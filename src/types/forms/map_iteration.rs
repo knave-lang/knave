@@ -81,120 +81,40 @@ impl<'e> MapIteration<'e> {
 #[cfg(test)]
 mod tests {
     use super::MapIteration;
-    use crate::core::{Expr, Literal};
-    use crate::diagnostic::Diagnostic;
-    use crate::source::Span;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{PreludeShapes, SyntheticCalls};
-    use crate::types::synthetic_call::SyntheticCall;
-    use crate::types::synthetic_signature::SyntheticSignature;
+    use crate::types::forms::iteration_fixture::{IterationCall, IterationFixture};
     use crate::types::synthetic_template::SyntheticTemplate;
     use crate::types::ty::Type;
-    use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
-
-    #[derive(Default)]
-    struct MapSideFixture {
-        calls: Vec<(String, Vec<Type>, Type)>,
-    }
-
-    impl MapSideFixture {
-        fn iterate(&mut self, iteration: MapIteration<'_>) -> Result<TypedExpr, Diagnostic> {
-            let map = CollectionFixtures::new().collection(&CollectionFixtures::map());
-            let value = FormFixtures::typed_leaf(Literal::Bool(true), CollectionFixtures::map());
-            iteration.type_with(self, value, map)
-        }
-
-        fn iterator_of(item: Type) -> Type {
-            CollectionFixtures::vector_of(item)
-        }
-
-        fn result(&self) -> Option<&Type> {
-            match self.calls.as_slice() {
-                [(_, _, result)] => Some(result),
-                _ => None,
-            }
-        }
-    }
-
-    impl PreludeShapes for MapSideFixture {
-        fn nested_vector_of(&self, depth: usize, element: &Type) -> Type {
-            CollectionFixtures::nested_vector_of(depth, element)
-        }
-
-        fn slice_of(&self, element: Type) -> Type {
-            CollectionFixtures::slice_of(element)
-        }
-
-        fn option_of(&self, _value: Type) -> Type {
-            unreachable!("this form builds no option")
-        }
-
-        fn iterator_of(&self, item: Type) -> Type {
-            Self::iterator_of(item)
-        }
-    }
-
-    impl SyntheticCalls for MapSideFixture {
-        fn type_synthetic_call(
-            &mut self,
-            call: SyntheticCall<'_>,
-        ) -> Result<TypedExpr, Diagnostic> {
-            let SyntheticSignature {
-                template,
-                parameters,
-                result,
-            } = call.signature;
-            self.calls.push((template.to_string(), parameters, result));
-            Ok(call.value)
-        }
-
-        fn pass_argument(
-            &mut self,
-            _parameter: &Type,
-            _value: &TypedExpr,
-        ) -> Result<Borrow, Diagnostic> {
-            Ok(Borrow::None)
-        }
-
-        fn finish_call(
-            &mut self,
-            signature: SyntheticSignature<'_>,
-            _arguments: Vec<TypedArgument>,
-            _span: Span,
-        ) -> TypedExpr {
-            FormFixtures::typed_leaf(Literal::Bool(true), signature.result)
-        }
-    }
 
     #[test]
     fn a_map_iteration_with_an_argument_is_refused() {
-        let arguments = [FormFixtures::leaf(Literal::Bool(true))];
-        let mut fixture = MapSideFixture::default();
+        let arguments = IterationFixture::arguments(1);
+        let mut fixture = IterationFixture::default();
         let iteration = MapIteration::keys(&arguments, FormFixtures::span());
-        assert!(fixture.iterate(iteration).is_err());
-        assert!(fixture.calls.is_empty());
+        assert!(fixture.iterate_map(iteration).is_err());
+        assert_eq!(fixture.call(), None);
     }
 
     #[test]
     fn keys_yield_borrowed_keys_through_the_keys_template() {
-        let arguments: [Expr; 0] = [];
-        let mut fixture = MapSideFixture::default();
-        let _ = fixture.iterate(MapIteration::keys(&arguments, FormFixtures::span()));
-        let expected = (
-            SyntheticTemplate::KEYS.text().to_string(),
-            vec![Type::shared(CollectionFixtures::map())],
-            MapSideFixture::iterator_of(Type::shared(CollectionFixtures::key())),
-        );
-        assert_eq!(fixture.calls, [expected]);
+        let arguments = IterationFixture::arguments(0);
+        let mut fixture = IterationFixture::default();
+        let _ = fixture.iterate_map(MapIteration::keys(&arguments, FormFixtures::span()));
+        let expected = IterationCall {
+            template: SyntheticTemplate::KEYS.text().to_string(),
+            parameters: vec![Type::shared(CollectionFixtures::map())],
+            result: IterationFixture::iterator_of(Type::shared(CollectionFixtures::key())),
+        };
+        assert_eq!(fixture.call(), Some(&expected));
     }
 
     #[test]
     fn values_yield_borrowed_values() {
-        let arguments: [Expr; 0] = [];
-        let mut fixture = MapSideFixture::default();
-        let _ = fixture.iterate(MapIteration::values(&arguments, FormFixtures::span()));
-        let expected = MapSideFixture::iterator_of(Type::shared(Type::bool()));
-        assert_eq!(fixture.result(), Some(&expected));
+        let arguments = IterationFixture::arguments(0);
+        let mut fixture = IterationFixture::default();
+        let _ = fixture.iterate_map(MapIteration::values(&arguments, FormFixtures::span()));
+        let expected = IterationFixture::iterator_of(Type::shared(Type::bool()));
+        assert_eq!(fixture.call().map(|call| &call.result), Some(&expected));
     }
 }

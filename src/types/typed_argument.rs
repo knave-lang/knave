@@ -1,5 +1,6 @@
 use super::ty::Type;
-use super::typed::{Borrow, TypedArgument};
+use super::typed::{Borrow, TypedArgument, TypedExprKind, TypedLeaf};
+use crate::core::BindingId;
 
 impl TypedArgument {
     pub fn collapsed_shared_layers(&self) -> Option<usize> {
@@ -14,6 +15,14 @@ impl TypedArgument {
             layer = inner;
         }
         matches!(layer, Type::Ref(..)).then_some(levels)
+    }
+
+    pub fn passes_local(&self, binding: BindingId) -> bool {
+        let value = match &self.value.kind {
+            TypedExprKind::Deref(copied) => copied,
+            _ => &self.value,
+        };
+        matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Local(local)) if local == binding)
     }
 }
 

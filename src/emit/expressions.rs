@@ -388,7 +388,7 @@ impl<'a> ExpressionEmitter<'a> {
                 Some(self.sure_arm_contents(&matched.value, arm))
             }
             TypedExprKind::Call(callee, arguments) => match &callee.kind {
-                TypedExprKind::Fn(lambda) if !Self::contains_try(&lambda.body) => {
+                TypedExprKind::Fn(lambda) if !lambda.body.contains_try() => {
                     Some(self.inline_call_contents(lambda, arguments))
                 }
                 _ => None,
@@ -605,28 +605,14 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn sole_sure_arm<'e>(&self, arms: &'e [TypedArm]) -> Option<&'e TypedArm> {
         match arms {
-            [arm] if self.sure_pattern(&arm.pattern) => Some(arm),
-            _ => None,
-        }
-    }
-
-    fn sure_pattern(&self, pattern: &TypedPattern) -> bool {
-        match &pattern.kind {
-            TypedPatternKind::Variant(binding, parts) => {
-                let BindingKind::Variant(_, VariantInfo { owner, .. }) =
-                    self.program.bindings.get(*binding).kind()
-                else {
-                    unreachable!("a typed variant pattern names a variant binding");
-                };
-                self.types
-                    .enums()
-                    .get(owner)
-                    .is_some_and(|definition| definition.variants.len() == 1)
-                    && parts.iter().all(|part| self.sure_pattern(part))
+            [arm]
+                if arm
+                    .pattern
+                    .is_sure(&self.program.bindings, self.types.enums()) =>
+            {
+                Some(arm)
             }
-            TypedPatternKind::Struct(_, parts) => parts.iter().all(|part| self.sure_pattern(part)),
-            TypedPatternKind::Literal(..) => false,
-            TypedPatternKind::Wildcard | TypedPatternKind::Bind(_) => true,
+            _ => None,
         }
     }
 
@@ -902,7 +888,7 @@ impl<'a> ExpressionEmitter<'a> {
         position: BoxPosition,
         guard_box: GuardBox,
     ) -> PatternShape {
-        let sure = self.sure_pattern(pattern);
+        let sure = pattern.is_sure(&self.program.bindings, self.types.enums());
         let name = self.locals.temporary(Self::BOX_BINDING);
         let expression = Self::peel_expression(&name, position);
         let guard = Self::guard_expression(&name, position, guard_box);
@@ -1631,7 +1617,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn call(&mut self, PassedCall { callee, arguments }: PassedCall, span: Span) -> Code {
         if let TypedExprKind::Fn(lambda) = &callee.kind
-            && !Self::contains_try(&lambda.body)
+            && !lambda.body.contains_try()
         {
             return self.inline_call(lambda, arguments);
         }
@@ -1780,21 +1766,6 @@ impl<'a> ExpressionEmitter<'a> {
         statements.push(Fragment::Newline);
         statements.extend(call.fragments);
         Code::block(Self::block_with(statements))
-    }
-
-    pub(super) fn contains_try(block: &TypedBlock) -> bool {
-        block.expressions().any(Self::expression_contains_try)
-    }
-
-    fn expression_contains_try(expr: &TypedExpr) -> bool {
-        match &expr.kind {
-            TypedExprKind::Try { .. } => true,
-            TypedExprKind::Fn(_) => false,
-            _ => expr
-                .children()
-                .into_iter()
-                .any(Self::expression_contains_try),
-        }
     }
 
     fn last_conflicting_argument(arguments: &[TypedArgument]) -> Option<usize> {
@@ -2106,7 +2077,7 @@ impl<'a> ExpressionEmitter<'a> {
         lambda.kind == ClosureKind::Fn
             && lambda.facts.moved_capture.is_none()
             && lambda.wraps.is_none()
-            && !Self::contains_try(&lambda.body)
+            && !lambda.body.contains_try()
             && matches!(lambda.body.items.as_slice(), [TypedBodyItem::Expr(_)])
             && lambda.params.len() == call_arguments.len()
     }
@@ -2366,7 +2337,7 @@ impl<'a> ExpressionEmitter<'a> {
         ty: &Type,
         bind: impl Fn(&mut Self, &TypedBinder) -> String,
     ) -> Code {
-        let annotated = Self::contains_try(&lambda.body);
+        let annotated = lambda.body.contains_try();
         let previous = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
         self.locals.enter();
         let inferred = lambda

@@ -318,6 +318,7 @@ mod typed_associated_type;
 mod typed_binder;
 mod typed_impl_method;
 mod typed_module_builder;
+mod typed_pattern;
 #[cfg(test)]
 mod typed_source;
 mod typed_trait;

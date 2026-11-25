@@ -147,31 +147,6 @@ pub enum TypedPatternKind {
     Literal(Literal, Type),
 }
 
-impl TypedPattern {
-    pub fn binders(&self) -> Vec<&TypedBinder> {
-        match &self.kind {
-            TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => Vec::new(),
-            TypedPatternKind::Bind(binder) => vec![binder],
-            TypedPatternKind::Variant(_, patterns) | TypedPatternKind::Struct(_, patterns) => {
-                patterns.iter().flat_map(TypedPattern::binders).collect()
-            }
-        }
-    }
-
-    pub fn binders_mut(&mut self) -> Vec<&mut TypedBinder> {
-        match &mut self.kind {
-            TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => Vec::new(),
-            TypedPatternKind::Bind(binder) => vec![binder],
-            TypedPatternKind::Variant(_, patterns) | TypedPatternKind::Struct(_, patterns) => {
-                patterns
-                    .iter_mut()
-                    .flat_map(TypedPattern::binders_mut)
-                    .collect()
-            }
-        }
-    }
-}
-
 #[derive(Clone, Debug)]
 pub enum TypedStructExpr {
     New(BindingId, Vec<(FieldLabel, TypedExpr)>),

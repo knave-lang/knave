@@ -1,5 +1,5 @@
 use super::prelude_index::PreludeIndex;
-use super::prelude_source_files::PreludeSourceFiles;
+use super::prelude_source_files::{PreludeSourceBytes, PreludeSourceFiles};
 use super::registry::{ModuleRecord, ModuleRegistry};
 use crate::core::ModuleId;
 use crate::scope::{ModulePathBytes, SavedModulePaths, SavedPositions};
@@ -17,7 +17,7 @@ impl BuiltPreludeRecords {
 impl serde::Serialize for BuiltPreludeRecords {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let paths = self.records.iter().map(|record| record.path().as_str());
-        let sources = PreludeSourceFiles::of(&self.records);
+        let sources = PreludeSourceBytes::of(&self.records);
         (&self.records, ModulePathBytes::of(paths), sources).serialize(serializer)
     }
 }

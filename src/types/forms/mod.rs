@@ -14,6 +14,8 @@ mod expression_form;
 mod form_fixtures;
 mod if_operands;
 mod inline_rust;
+#[cfg(test)]
+mod iteration_fixture;
 mod literal_value;
 mod local_binding;
 mod map_iteration;

@@ -1,9 +1,9 @@
 use super::bound_locals::{BoundLocal, BoundLocals};
-use super::built_parts::BuiltParts;
 use super::call_result_sources::CallResultSources;
 use super::kept_temporary_problems::KeptValue;
 use super::promoted_constants::PromotedConstants;
 use super::result_source::ResultSource;
+use crate::types::owners::BuiltParts;
 use crate::types::{
     PositionTie, ReturnedValues, Type, TypedBinder, TypedExpr, TypedExprKind, TypedProgram,
 };

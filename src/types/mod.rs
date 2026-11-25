@@ -177,6 +177,7 @@ mod open_round_end;
 mod open_set_at;
 mod owned_place;
 mod owner_uses;
+pub mod owners;
 mod ownership_facts;
 mod parameter_call_labels;
 mod parameter_call_request;
@@ -320,6 +321,8 @@ mod typed_impl_method;
 mod typed_module_builder;
 mod typed_pattern;
 #[cfg(test)]
+mod typed_program_fixture;
+#[cfg(test)]
 mod typed_source;
 mod typed_trait;
 mod typed_trait_impl;
@@ -438,6 +441,8 @@ pub use typed::{
 };
 pub use typed_associated_type::TypedAssociatedType;
 pub use typed_impl_method::TypedImplMethod;
+#[cfg(test)]
+pub use typed_program_fixture::TypedProgramFixture;
 #[cfg(test)]
 pub use typed_source::TypedSource;
 pub use typed_trait::TypedTrait;

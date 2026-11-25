@@ -15,6 +15,22 @@ enum MapSide {
     Values,
 }
 
+impl MapSide {
+    fn item(&self, map: &Collection) -> Type {
+        match self {
+            Self::Keys => map.key().clone(),
+            Self::Values => map.value().clone(),
+        }
+    }
+
+    fn template(&self) -> &'static str {
+        match self {
+            Self::Keys => SyntheticTemplate::KEYS.text(),
+            Self::Values => SyntheticTemplate::VALUES.text(),
+        }
+    }
+}
+
 pub(in crate::types) struct MapIteration<'e> {
     side: MapSide,
     arguments: &'e [Expr],
@@ -23,16 +39,14 @@ pub(in crate::types) struct MapIteration<'e> {
 
 impl<'e> MapIteration<'e> {
     pub(in crate::types) fn keys(arguments: &'e [Expr], span: Span) -> Self {
-        let side = MapSide::Keys;
-        Self {
-            side,
-            arguments,
-            span,
-        }
+        Self::new(MapSide::Keys, arguments, span)
     }
 
     pub(in crate::types) fn values(arguments: &'e [Expr], span: Span) -> Self {
-        let side = MapSide::Values;
+        Self::new(MapSide::Values, arguments, span)
+    }
+
+    fn new(side: MapSide, arguments: &'e [Expr], span: Span) -> Self {
         Self {
             side,
             arguments,
@@ -50,14 +64,10 @@ impl<'e> MapIteration<'e> {
             let found = self.arguments.len();
             return Err(TypeProblems::wrong_argument_count(0, found, self.span));
         }
-        let (item, template) = match self.side {
-            MapSide::Keys => (map.key().clone(), SyntheticTemplate::KEYS.text()),
-            MapSide::Values => (map.value().clone(), SyntheticTemplate::VALUES.text()),
-        };
-        let result = context.iterator_of(Type::shared(item));
+        let result = context.iterator_of(Type::shared(self.side.item(&map)));
         context.type_synthetic_call(SyntheticCall {
             signature: SyntheticSignature {
-                template,
+                template: self.side.template(),
                 parameters: vec![Type::shared(map.ty().clone())],
                 result,
             },

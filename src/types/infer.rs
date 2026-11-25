@@ -26,6 +26,7 @@ use super::assumed_collections::CollectionAssumption;
 use super::borrowed_items::ArgumentSite;
 use super::checker::TypeChecker;
 use super::collection::{Collection, CollectionKind};
+use super::collection_item::CollectionItem;
 use super::enums::VariantPayload;
 use super::expectation::Expectation;
 use super::field_owner_problems::FieldOwnerProblems;
@@ -1487,12 +1488,12 @@ impl TypeChecker {
         if value.is_written_form() || !self.prelude_types().is_pipeline(&expected) {
             return Ok(value);
         }
-        let Some((item, collection_type)) = self.collection_item(&value.ty) else {
+        let Some(found) = self.collection_item(&value.ty) else {
             return Ok(value);
         };
-        let (template, item) = self.iteration(&expected, item);
+        let (template, item) = self.iteration(&expected, found.item);
         let result = self.prelude_types().iterator_type(item);
-        let parameters = vec![Type::shared(collection_type)];
+        let parameters = vec![Type::shared(found.collection)];
         let span = value.span;
         let call =
             self.synthetic_call_with_value(template, parameters, result, value, &[], span)?;
@@ -1539,7 +1540,7 @@ impl TypeChecker {
         }
     }
 
-    fn collection_item(&self, ty: &Type) -> Option<(Type, Type)> {
+    fn collection_item(&self, ty: &Type) -> Option<CollectionItem> {
         let resolved = self.unifier.resolve(ty);
         let collection_type = match &resolved {
             Type::Ref(_, inner) | Type::Mut(_, inner) => self.unifier.resolve(inner),
@@ -1551,10 +1552,10 @@ impl TypeChecker {
             let [element] = arguments.as_slice() else {
                 return None;
             };
-            return Some((
-                Type::shared(self.unifier.resolve(element)),
-                collection_type.clone(),
-            ));
+            return Some(CollectionItem {
+                item: Type::shared(self.unifier.resolve(element)),
+                collection: collection_type.clone(),
+            });
         }
         let collection = Collection::of(&collection_type, &self.declarations.types().rust_types)?;
         let item = if collection.is_map() {
@@ -1565,7 +1566,10 @@ impl TypeChecker {
         } else {
             Type::shared(self.unifier.resolve(collection.value()))
         };
-        Some((item, collection.ty().clone()))
+        Some(CollectionItem {
+            item,
+            collection: collection.ty().clone(),
+        })
     }
 
     fn contains_box_object(&self, ty: &Type) -> bool {

@@ -7,6 +7,7 @@ use crate::source::Span;
 use crate::types::assumed_collections::CollectionAssumption;
 use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
+use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
     AnnotationLowering, ArgumentTyping, Bindings, CalleeFunctions, ChildTyping,
@@ -172,8 +173,8 @@ impl CollectionLookups for TypeChecker {
         Collection::of_referent(ty, &self.declarations.types().rust_types)
     }
 
-    fn collection_item(&self, ty: &Type) -> Option<(Type, Type)> {
-        TypeChecker::collection_item(self, ty)
+    fn resolved_collection_item(&self, ty: &Type) -> Option<CollectionItem> {
+        self.collection_item(ty)
     }
 }
 

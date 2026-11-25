@@ -7,6 +7,8 @@ impl TextHash {
     const FINAL_ROTATION: u32 = 26;
     const CHUNK: usize = size_of::<u64>();
 
+    pub(super) const UNTAGGED: u32 = u32::MAX;
+
     pub(super) fn of(text: &str, tag: u32) -> Self {
         let chunks = text.as_bytes().chunks(Self::CHUNK);
         let hash = chunks.fold(0, |hash, chunk| Self::mix(hash, Self::chunk_word(chunk)));

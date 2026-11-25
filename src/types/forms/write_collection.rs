@@ -49,6 +49,7 @@ mod tests {
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
     use crate::types::collection::Collection;
+    use crate::types::collection_item::CollectionItem;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
@@ -130,7 +131,7 @@ mod tests {
             self.collections.collection_of_referent(ty)
         }
 
-        fn collection_item(&self, _ty: &Type) -> Option<(Type, Type)> {
+        fn resolved_collection_item(&self, _ty: &Type) -> Option<CollectionItem> {
             None
         }
     }

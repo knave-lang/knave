@@ -29,14 +29,14 @@ impl<'e> MapUpdate<'e> {
         value: TypedExpr,
         map: Collection,
     ) -> Result<TypedExpr, Diagnostic> {
-        if self.arguments.len() != Self::ARGUMENTS {
+        let [_key, _updater, _default] = self.arguments else {
             let found = self.arguments.len();
             return Err(TypeProblems::wrong_argument_count(
                 Self::ARGUMENTS,
                 found,
                 self.span,
             ));
-        }
+        };
         let value_type = map.value().clone();
         let parameters = vec![
             map.ty().clone(),

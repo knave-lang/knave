@@ -2,7 +2,8 @@ use super::{CollectionIterationTyping, SliceIteration};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::collection::CollectionKind;
+use crate::types::collection::{Collection, CollectionKind};
+use crate::types::collection_item::CollectionItem;
 use crate::types::problems::TypeProblems;
 use crate::types::synthetic_call::SyntheticCall;
 use crate::types::synthetic_signature::SyntheticSignature;
@@ -29,22 +30,48 @@ impl<'e> CollectionIteration<'e> {
             let found = self.arguments.len();
             return Err(TypeProblems::wrong_argument_count(0, found, self.span));
         }
-        let Some((item, collection_type)) = context.collection_item(&value.ty) else {
-            return self.iterate_unknown(context, value);
-        };
-        if let Some(collection) = context.collection_of(&collection_type) {
-            if collection.kind() == CollectionKind::Vector {
-                return SliceIteration::new(self.span).type_with(context, value);
-            }
-            if collection.is_map() {
-                context.require_map_key(&collection, value.span);
-            }
+        match Self::base(context, &value) {
+            IteratedBase::Slice => SliceIteration::new(self.span).type_with(context, value),
+            IteratedBase::Collection(found) => self.iterate_collection(context, value, found),
+            IteratedBase::NotACollection(resolved) => Err(TypeProblems::iter_needs_collection(
+                &context.describe(&resolved),
+                value.span,
+            )),
         }
-        let result = context.iterator_of(item);
+    }
+
+    fn base<C: CollectionIterationTyping>(context: &C, value: &TypedExpr) -> IteratedBase {
+        let Some(found) = context.resolved_collection_item(&value.ty) else {
+            let resolved = context.resolve(&value.ty);
+            if resolved.is_unknown() && !context.is_literal(&resolved) {
+                return IteratedBase::Slice;
+            }
+            return IteratedBase::NotACollection(resolved);
+        };
+        let collection = context.collection_of(&found.collection);
+        if collection.is_some_and(|collection| collection.kind() == CollectionKind::Vector) {
+            return IteratedBase::Slice;
+        }
+        IteratedBase::Collection(found)
+    }
+
+    fn iterate_collection<C: CollectionIterationTyping>(
+        &self,
+        context: &mut C,
+        value: TypedExpr,
+        found: CollectionItem,
+    ) -> Result<TypedExpr, Diagnostic> {
+        if let Some(map) = context
+            .collection_of(&found.collection)
+            .filter(Collection::is_map)
+        {
+            context.require_map_key(&map, value.span);
+        }
+        let result = context.iterator_of(found.item);
         context.type_synthetic_call(SyntheticCall {
             signature: SyntheticSignature {
                 template: SyntheticTemplate::ITERATE.text(),
-                parameters: vec![Type::shared(collection_type)],
+                parameters: vec![Type::shared(found.collection)],
                 result,
             },
             value,
@@ -52,21 +79,12 @@ impl<'e> CollectionIteration<'e> {
             span: self.span,
         })
     }
+}
 
-    fn iterate_unknown<C: CollectionIterationTyping>(
-        &self,
-        context: &mut C,
-        value: TypedExpr,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let resolved = context.resolve(&value.ty);
-        if resolved.is_unknown() && !context.is_literal(&resolved) {
-            return SliceIteration::new(self.span).type_with(context, value);
-        }
-        Err(TypeProblems::iter_needs_collection(
-            &context.describe(&resolved),
-            value.span,
-        ))
-    }
+enum IteratedBase {
+    Slice,
+    Collection(CollectionItem),
+    NotACollection(Type),
 }
 
 #[cfg(test)]
@@ -76,6 +94,7 @@ mod tests {
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
     use crate::types::collection::Collection;
+    use crate::types::collection_item::CollectionItem;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
@@ -92,7 +111,7 @@ mod tests {
     #[derive(Default)]
     struct IterationFixture {
         collections: CollectionFixtures,
-        item: Option<(Type, Type)>,
+        collection: Option<Type>,
         literal: bool,
         required_keys: usize,
         calls: Vec<(Vec<Type>, Type)>,
@@ -101,7 +120,7 @@ mod tests {
     impl IterationFixture {
         fn of(collection: Type) -> Self {
             Self {
-                item: Some((Self::item(), collection)),
+                collection: Some(collection),
                 ..Default::default()
             }
         }
@@ -110,8 +129,12 @@ mod tests {
             let arguments: Vec<Expr> = (0..arguments)
                 .map(|_| FormFixtures::leaf(Literal::Bool(true)))
                 .collect();
-            let value = FormFixtures::typed_leaf(Literal::Bool(true), Type::Var(TypeVar::new(0)));
+            let value = FormFixtures::typed_leaf(Literal::Bool(true), Self::value_type());
             CollectionIteration::new(&arguments, FormFixtures::span()).type_with(self, value)
+        }
+
+        fn value_type() -> Type {
+            Type::Var(TypeVar::new(0))
         }
 
         fn item() -> Type {
@@ -169,8 +192,15 @@ mod tests {
             self.collections.collection_of_referent(ty)
         }
 
-        fn collection_item(&self, _ty: &Type) -> Option<(Type, Type)> {
-            self.item.clone()
+        fn resolved_collection_item(&self, ty: &Type) -> Option<CollectionItem> {
+            let collection = self
+                .collection
+                .clone()
+                .filter(|_| *ty == Self::value_type())?;
+            Some(CollectionItem {
+                item: Self::item(),
+                collection,
+            })
         }
     }
 

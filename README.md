@@ -22,7 +22,7 @@
        "Small compiler, big prelude."
        "No clones or allocations you did not write."
        "Interpret while you iterate, compile when you ship."
-       "Errors worth reading."))
+       "Errors that teach the language."))
 ```
 
 ## Install

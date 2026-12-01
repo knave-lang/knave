@@ -45,25 +45,36 @@ nix profile install github:knave-lang/knave
 
 To download a prebuilt binary instead of building it, run [`cachix use rslisp`](https://docs.cachix.org/installation) first.
 
-## Use
+## Getting Started with Knave
 
-A program starts at `main`, as `examples/hello.knv` shows:
+`knave new` generates the foundations of a fresh Knave application:
+```
+knave new my-app
+cd my-app
+```
+
+A program starts at `main`, as `my-app/src/main.knv` shows:
 
 ```clojure
-(defn main ()
-  (println (str "hello" " " "world")))
+(export greeting)
+
+(defn greeting () "hello")
+
+(defn main () (println (greeting)))
 ```
 
-Run `knave` alone to start the prompt, as `knave repl` does. Run `knave --help` to list the commands. Each command except `doc` and `repl` takes a source file, and `fmt` and `test` also take a directory:
+Try the following commands:
 
 ```sh
-knave run examples/hello.knv
-knave emit examples/geometry/main.knv
-knave fmt src/
-knave test tests/
-```
+cd my-app
 
-A project is a directory with a `project.knv` file, and `knave new <name>` creates one with a starter test, a git repository, a GitHub workflow and an agent skill for writing Knave. `--skip-git`, `--skip-github` and `--skip-agent-skill` leave out a part. The project file records the Knave version in `:knave`, which the workflow installs, and after an upgrade of Knave, `knave upgrade` records the new version and rewrites the skill, the workflow and its setup action that Knave wrote. Inside one, `build`, `run`, `check`, `types`, `expand` and `emit` take the project's entry file when given no file. Given no path, `fmt` lays out the whole project and `test` runs the project's `tests/` directory, and given no file, `check` also checks the project's tasks. `knave task <name> [arguments]` runs a task that a `deftask` under `tasks/` defines, and `knave task` lists them.
+knave run
+knave emit
+knave lint
+knave fmt
+knave test
+knave --help
+```
 
 ## Develop
 

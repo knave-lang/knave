@@ -6,6 +6,8 @@
 [![Nix flake](https://img.shields.io/badge/nix-flake-5277C3?logo=nixos&logoColor=white)](#develop)
 [![Rust 2024](https://img.shields.io/badge/rust-2024-B7410E?logo=rust&logoColor=white)](https://doc.rust-lang.org/edition-guide/rust-2024/)
 
+[knave-lang.org](https://knave-lang.org)
+
 > [!WARNING]
 > **Knave is experimental.** Expect breaking changes to the syntax, the prelude and the command line in any commit.
 
@@ -23,13 +25,8 @@
        "Errors worth reading."))
 ```
 
-[knave-lang.org](https://knave-lang.org) is the Knave website.
-
-[docs/language.md](docs/language.md) describes the language.
-
 ## Install
-
-Install the compiler with [Cargo](https://www.rust-lang.org/tools/install):
+### Cargo
 
 ```sh
 cargo install --locked knave
@@ -37,13 +34,16 @@ cargo install --locked knave
 
 The compiler runs the `rustc` and `rustfmt` on your `PATH`, and needs Rust 1.88 or later.
 
-If you use [Nix](https://nixos.org/download/), install the compiler with the `rustc` and `rustfmt` that CI tests against:
-
+### Nix
 ```sh
 nix profile install github:knave-lang/knave
 ```
 
-To download a prebuilt binary instead of building it, run [`cachix use rslisp`](https://docs.cachix.org/installation) first.
+### Prebuilt Binary ([`Cachix`](https://docs.cachix.org/installation))
+
+```sh
+cachix use rslisp
+```
 
 ## Getting Started with Knave
 
@@ -86,11 +86,11 @@ The repository uses a [Nix](https://nixos.org/download/) flake.
    nix develop
    ```
 
-   If you use [direnv](https://direnv.net/), run `direnv allow` once instead. The shell then loads when you enter the directory.
+   If you use [direnv](https://direnv.net/), run `direnv allow` once instead.
 
-2. Run the light tests locally, such as `cargo test --test stages expand_fixtures`. [AGENTS.md](AGENTS.md) lists which tests are light.
+2. Run the light tests locally, such as `cargo test --test stages expand_fixtures`.
 
-   Run the heavy tests on GitHub Actions: push your branch and dispatch the `Heavy tests` workflow, as [docs/pull-requests.md](docs/pull-requests.md) describes. CI runs the coverage, CRAP and emitted-Rust lint checks on each ready pull request. Off GitHub Actions, a heavy test fails at once. Only the project owner's local override lets one run there.
+   Run the heavy tests on GitHub Actions: push your branch and dispatch the `Heavy tests` workflow, as [docs/pull-requests.md](docs/pull-requests.md) describes. CI runs the coverage, CRAP and emitted-Rust lint checks on each ready pull request.
 
 3. Build the compiler:
 

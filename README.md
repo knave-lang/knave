@@ -53,7 +53,7 @@ knave new my-app
 cd my-app
 ```
 
-A program starts at `main`, as `my-app/src/main.knv` shows:
+A program starts at `my-app/src/main.knv`:
 
 ```clojure
 (export greeting)

@@ -3,7 +3,7 @@
 [![CI](https://github.com/knave-lang/knave/actions/workflows/ci.yml/badge.svg)](https://github.com/knave-lang/knave/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/knave-lang/knave)](https://github.com/knave-lang/knave/releases/latest)
 ![line coverage](https://img.shields.io/badge/line%20coverage-99%25-brightgreen)
-[![Nix flake](https://img.shields.io/badge/nix-flake-5277C3?logo=nixos&logoColor=white)](#develop)
+[![Nix flake](https://img.shields.io/badge/nix-flake-5277C3?logo=nixos&logoColor=white)](#working-on-the-compiler)
 [![Rust 2024](https://img.shields.io/badge/rust-2024-B7410E?logo=rust&logoColor=white)](https://doc.rust-lang.org/edition-guide/rust-2024/)
 
 [knave-lang.org](https://knave-lang.org)
@@ -28,14 +28,14 @@
 ## Install
 ### Cargo
 
-```sh
+```
 cargo install --locked knave
 ```
 
 The compiler runs the `rustc` and `rustfmt` on your `PATH`, and needs Rust 1.88 or later.
 
 ### Nix
-```sh
+```
 nix profile install github:knave-lang/knave
 ```
 
@@ -65,7 +65,7 @@ A program starts at `my-app/src/main.knv`:
 
 Try the following commands:
 
-```sh
+```
 cd my-app
 
 knave run
@@ -76,13 +76,13 @@ knave test
 knave --help
 ```
 
-## Develop
+## Working on the Compiler
 
 The repository uses a [Nix](https://nixos.org/download/) flake.
 
 1. Enter the development shell:
 
-   ```sh
+   ```
    nix develop
    ```
 
@@ -94,7 +94,7 @@ The repository uses a [Nix](https://nixos.org/download/) flake.
 
 3. Build the compiler:
 
-   ```sh
+   ```
    nix build
    ```
 

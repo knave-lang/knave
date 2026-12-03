@@ -181,7 +181,7 @@ shop/
 │   ├── main.knv         the entry module, which defines main
 │   └── order.knv        a module, imported as (use order order-total)
 ├── tests/
-│   └── order-tests.knv  the unit tests of order, which import what they test
+│   └── order-tests.knv  the unit tests of order
 └── tasks/
     └── deploy.knv       the task that knave task deploy runs
 ```

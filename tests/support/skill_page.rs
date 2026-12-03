@@ -25,7 +25,6 @@ impl SkillPage {
     const NAME_FIELD: &str = "\nname: ";
     const EXAMPLE_FENCE: &str = "```knave\n";
     const CLOSING_FENCE: &str = "```\n";
-    const PARAGRAPH_BREAK: &str = "\n\n";
 
     pub fn written() -> Self {
         let folder = Path::new(Self::FOLDER);
@@ -52,27 +51,24 @@ impl SkillPage {
     }
 
     pub fn value_failures(&self) -> Vec<String> {
-        self.program().value_failures()
+        self.programs()
+            .flat_map(|program| program.value_failures())
+            .collect()
     }
 
     pub fn mislaid_program(&self) -> Option<String> {
-        self.program().layout_failure()
+        self.programs().find_map(|program| program.layout_failure())
     }
 
-    fn program(&self) -> SkillProgram {
-        let mut program = SkillProgram::default();
-        for paragraph in self.code_paragraphs() {
-            program.add(paragraph);
-        }
-        program
+    fn programs(&self) -> impl Iterator<Item = SkillProgram> + '_ {
+        self.code_blocks().map(SkillProgram::of_block)
     }
 
-    fn code_paragraphs(&self) -> impl Iterator<Item = &str> {
+    fn code_blocks(&self) -> impl Iterator<Item = &str> {
         self.text
             .split(Self::EXAMPLE_FENCE)
             .skip(1)
             .filter_map(|rest| rest.split(Self::CLOSING_FENCE).next())
-            .flat_map(|block| block.trim_end().split(Self::PARAGRAPH_BREAK))
     }
 }
 
@@ -82,6 +78,15 @@ impl SkillProgram {
     const DOCSTRING_INDENT: &str = "  ";
     const EVALUATE_COMMAND: &str = "eval";
     const FORMAT_COMMAND: &str = "fmt";
+    const PARAGRAPH_BREAK: &str = "\n\n";
+
+    fn of_block(block: &str) -> Self {
+        let mut program = Self::default();
+        for paragraph in block.trim_end().split(Self::PARAGRAPH_BREAK) {
+            program.add(paragraph);
+        }
+        program
+    }
 
     fn add(&mut self, paragraph: &str) {
         match SkillExample::parse(paragraph) {

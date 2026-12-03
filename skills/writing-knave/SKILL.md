@@ -64,8 +64,6 @@ metadata:
 
 ## Idioms
 
-**The two code blocks form one file.** A `=>` line shows the value of the form above it, as `knave eval` prints that value.
-
 | To | Write |
 | --- | --- |
 | define a struct | `(defstruct name :field type ...)` |
@@ -127,12 +125,17 @@ metadata:
   (invalid-number (parse-error int))
   (invalid-quantity int))
 
-(type text->number
-  (fn ((ref str))
-    (result int line-item-error)))
+(defstruct line-item
+  :price money
+  :quantity int)
 
-(defn text->number (text)
-  (ok (try (parse text))))
+(defstruct money
+  :cents int)
+
+(defn main ()
+  (match (parse-line-item "450" "2")
+    ((ok line-item) (prn line-item))
+    ((err failure) (eprintln (error->message failure)) (exit 1))))
 
 (defn parse-line-item (price-text quantity-text)
   (let-try (cents (text->number price-text)
@@ -142,16 +145,18 @@ metadata:
                        :quantity quantity))
       (err (line-item-error/invalid-quantity quantity)))))
 
+(type text->number
+  (fn ((ref str))
+    (result int line-item-error)))
+
+(defn text->number (text)
+  (ok (try (parse text))))
+
 (defn error->message (failure)
   (match failure
     ((invalid-number cause) (str "not a number: " cause))
     ((invalid-quantity quantity)
      (str "a quantity must be 0 or more, got " quantity))))
-
-(defn main ()
-  (match (parse-line-item "450" "2")
-    ((ok line-item) (prn (line-item-total line-item)))
-    ((err failure) (eprintln (error->message failure)) (exit 1))))
 
 (parse-line-item "450" "-1")
 => (err (line-item-error/invalid-quantity -1))

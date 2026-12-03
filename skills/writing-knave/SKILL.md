@@ -35,9 +35,10 @@ metadata:
 **Domain and workflow modules form the functional core: each of their functions is pure.** Edge modules and the shell form the imperative shell.
 
 - If a type holds an invariant, export a function that parses into it and returns a `result`. NEVER export the type's constructor. Otherwise, export the type whole.
-- NEVER import an edge module from a workflow module. Return the action as a value, or take the edge function as a parameter.
+- A domain or workflow module NEVER imports an edge module. An edge module imports only domain modules. Only the shell imports all three kinds.
+- If a workflow needs an outside system, return the action as a value, or take the edge function as a parameter.
 - Keep the application state in one value. Compute the next state with a pure function of the old state and the input.
-- An edge module parses each output into domain types and maps each failure to one error enum.
+- An edge module returns domain types. It parses each output with a pure function from a domain module, such as `json->order`, and maps each failure to one error enum.
 - A decision is a choice of what the program does next. NEVER put a decision in an edge module.
 - Read input and write output only in an edge module or the shell.
 

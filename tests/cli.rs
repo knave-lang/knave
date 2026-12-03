@@ -8868,7 +8868,7 @@ fn new_creates_a_project_that_runs() {
         .compiler(&["new", "demo-app"])
         .assert_silent_success();
     let run = sandbox.compiler_in("demo-app", &["run"]);
-    assert_eq!(run.assert_exit_code(0).stdout(), "hello\n");
+    assert_eq!(run.assert_exit_code(0).stdout(), "hello, world\n");
 }
 
 #[test]
@@ -10014,7 +10014,7 @@ fn a_compiler_newer_than_the_project_warns_once_per_command() {
         &["fmt", "project.knv"],
         &["fmt", "--check", "project.knv"],
         &["fmt", "src/main.knv", "project.knv"],
-        &["eval", "src/main.knv", "(greeting)"],
+        &["eval", "src/main.knv", "(greeting \"Ana\")"],
     ] {
         let stderr = sandbox
             .compiler_in("demo-app", command)
@@ -10027,7 +10027,7 @@ fn a_compiler_newer_than_the_project_warns_once_per_command() {
             command.join(" ")
         );
     }
-    let repl = sandbox.compiler_reading_in("demo-app", "(greeting)\n(greeting)\n", &["repl"]);
+    let repl = sandbox.compiler_reading_in("demo-app", "(greeting \"Ana\")\n(greeting \"Ana\")\n", &["repl"]);
     let stderr = repl.assert_exit_code(0).stderr();
     assert_eq!(
         stderr.matches(NEWER_COMPILER_WARNING).count(),

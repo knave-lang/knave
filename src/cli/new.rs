@@ -24,7 +24,9 @@ pub struct NewCommand {
 impl NewCommand {
     const GREETING_FUNCTION: &str = "greeting";
     const GREETING_MODULE: &str = "greeting";
-    const GREETING: &str = "\"hello\"";
+    const SALUTATION: &str = "hello, ";
+    const DEFAULT_NAME: &str = "world";
+    const TEST_NAME: &str = "Ana";
     const UNIT_TESTS_DIRECTORY: &str = "unit";
     const INTEGRATION_TESTS_DIRECTORY: &str = "integration";
     const EMPTY_DIRECTORY_KEEPER: &str = ".gitkeep";
@@ -110,17 +112,18 @@ impl NewCommand {
         let project = sources.projects().read(source)?;
         let module = Self::GREETING_MODULE;
         let function = Self::GREETING_FUNCTION;
+        let name = Self::DEFAULT_NAME;
         let text = format!(
-            "(use {module} {function})\n\n(defn main ()\n  (println ({function})))\n"
+            "(use {module} {function})\n\n(defn main ()\n  (println ({function} \"{name}\")))\n"
         );
         Ok(NewFile::new(root.join(project.modules.entry.path()), text))
     }
 
     fn greeting_module(entry: &Path) -> NewFile {
         let function = Self::GREETING_FUNCTION;
+        let salutation = Self::SALUTATION;
         let text = format!(
-            "(export {function})\n\n(defn {function} () {})\n",
-            Self::GREETING
+            "(export {function})\n\n(defn {function} (name)\n  (str \"{salutation}\" name))\n"
         );
         let source_root = entry.parent().expect("the project's entry sits in a folder");
         let file_name = format!("{}.{}", Self::GREETING_MODULE, Language::EXTENSION);
@@ -130,9 +133,10 @@ impl NewCommand {
     fn starter_test(root: &Path) -> NewFile {
         let module = Self::GREETING_MODULE;
         let function = Self::GREETING_FUNCTION;
+        let name = Self::TEST_NAME;
+        let salutation = Self::SALUTATION;
         let text = format!(
-            "(use {module} {function})\n\n(deftest {function}-says-hello\n  (assert (= ({function}) {})))\n",
-            Self::GREETING
+            "(use {module} {function})\n\n(deftest {function}-says-hello\n  (assert (= ({function} \"{name}\") \"{salutation}{name}\")))\n"
         );
         let file_name = format!(
             "{module}{}.{}",
@@ -152,7 +156,8 @@ impl NewCommand {
         let function = Self::GREETING_FUNCTION;
         let task = Self::STARTER_TASK;
         let text = format!(
-            "(use {module} {function})\n\n(deftask {task} (:name \"world\")\n  \"Greets someone by name.\"\n  (println (str ({function}) \", \" name)))\n"
+            "(use {module} {function})\n\n(deftask {task} (:name \"{}\")\n  \"Greets someone by name.\"\n  (println ({function} name)))\n",
+            Self::DEFAULT_NAME
         );
         let file_name = format!("{task}.{}", Language::EXTENSION);
         NewFile::new(root.join(SearchScope::TASKS_DIRECTORY).join(file_name), text)

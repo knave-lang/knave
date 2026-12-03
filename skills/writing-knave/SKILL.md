@@ -226,16 +226,13 @@ shop/
 | --- | --- |
 | `i64`, `f64`, `String`, `&str` | `int`, `float`, `string`, `(ref str)` |
 | `Vec<T>`, `Option<T>`, `Result<T, E>` | `(vec t)`, `(option t)`, `(result t e)` |
-| `fn f(x: i64) -> i64` | `(defn f (x) ...)` |
 | `x += 1` | `(set! x (inc x))` |
 | `x as u8`, `u8::try_from(x)` | `(the u8 (convert x))` |
 | `x == y`, `x != y` | `(= x y)`, `(not= x y)` |
-| `x?` | `(try x)` |
-| `p.x`, `v.len()` | `(:x p)`, `(len v)` |
+| `v.len()` | `(len v)` |
 | `p.0`, `p.1` | `(first p)`, `(second p)` |
 | `Some(v) => v`, `None => 0` | `((some v) v)`, `(none 0)` |
 | `Ok(())` | `(ok (do))` |
-| `v.iter().map(f).sum()` | `(-> v (map f) sum)` |
 | `format!("x = {}", x)` | `(str "x = " x)` |
 | `"ana"` for a `String` field | `(str "ana")` |
 | `return x` | `x` as the last form |

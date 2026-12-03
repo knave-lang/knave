@@ -64,6 +64,8 @@ const DESCRIBED_EXAMPLE: &str =
     "## Described example\n\n```text\n(((( … ))))\n```\n\n```knave\n(def deep (vec))\n```\n";
 const UNREADABLE_EXAMPLE: &str = "## Erroneous example\n\n```knave\n(defn main (\n```\n";
 const WRONG_SKILL_VALUE: &str = "```knave\n(defn twice (n) (* 2 n))\n\n(twice 2)\n=> 5\n```\n";
+const SKILL_VALUE_FROM_ANOTHER_BLOCK: &str =
+    "```knave\n(defn twice (n) (* 2 n))\n```\n\n```knave\n(twice 2)\n=> 4\n```\n";
 const FAILING_EXIT_FIX: &str = "## Fixes\n\n```knave\n(defn main ()\n  (local empty (the (vec i64) (vec)))\n  (println (at empty 0)))\n```\n";
 
 #[test]
@@ -364,6 +366,15 @@ fn skill_example_fails_when_its_value_differs() {
     let failures = skill.value_failures();
     assert_eq!(failures.len(), 1);
     assert!(failures[0].contains("shows `=> 5` but `knave eval` prints:\n4"));
+}
+
+#[test]
+fn skill_example_sees_no_definition_of_another_block() {
+    let skill = SkillPage::new(
+        "writing-knave".to_string(),
+        SKILL_VALUE_FROM_ANOTHER_BLOCK.to_string(),
+    );
+    assert_eq!(skill.value_failures().len(), 1);
 }
 
 #[test]

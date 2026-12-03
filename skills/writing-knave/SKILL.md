@@ -95,6 +95,10 @@ metadata:
 | read a line of input | `(read-line)` |
 | print text or a value | `(println text)` or `(prn value)` |
 
+## Examples
+
+A `=>` line shows the value of the form above it, as `knave eval` prints it.
+
 ```knave
 (defstruct order
   :payment payment

@@ -182,6 +182,8 @@ metadata:
 | `knave eval <file> '<form>'` | Prints the value of a form, with the file's definitions in scope. |
 | `knave run -- <arguments>` | Runs the application with its arguments. |
 | `knave test` | Runs the tests under `tests/`. |
+| `knave task` | Lists the tasks of the project and of its libraries. |
+| `knave task <name> <arguments>` | Runs a task, such as `knave task ledelint --path src`. |
 | `knave fmt` | Lays out the files. |
 | `knave lint` | Prints style warnings. |
 

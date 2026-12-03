@@ -45,8 +45,8 @@ metadata:
 
 **Pass each setting and each dependency, such as an input source, as a parameter in a struct or an enum.**
 
-- Gather the settings in one struct. Build that struct in `main`.
-- NEVER read a setting or a dependency from a `def`.
+- Gather the settings in one struct, such as `(defstruct settings :host string :port int)`. Build that struct in `main`.
+- A `def` holds only a constant, a value that is the same in every run.
 
 ## Code rules
 

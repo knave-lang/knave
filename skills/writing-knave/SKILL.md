@@ -172,6 +172,20 @@ metadata:
 => "a quantity must be 0 or more, got -1"
 ```
 
+## Project structure
+
+```text
+shop/
+├── project.knv        (defproject shop :knave "{knave-version}")
+├── src/
+│   ├── main.knv       the entry module, which defines main
+│   └── order.knv      a module, imported as (use order order-total)
+├── tests/
+│   └── order.knv      tests, which import what they test
+└── tasks/
+    └── deploy.knv     the task that knave task deploy runs
+```
+
 ## Commands
 
 | Command | What it does |
@@ -188,13 +202,6 @@ metadata:
 | `knave lint` | Prints style warnings. |
 
 **The task is done when `knave check`, `knave test` and `knave lint` print no error or warning, and `knave fmt` changes nothing.**
-
-## Tests
-
-- Write a test for each exported pure function, in a file under `tests/`, as `(deftest name (assert (= actual expected)))`.
-- Test a private function through the exported functions that use it.
-- Write one test for each error case, as `(assert (= actual (err (enum/case value))))`.
-- NEVER compare the text of `pr-str`.
 
 ## Rust habits that fail
 

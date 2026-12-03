@@ -10027,7 +10027,11 @@ fn a_compiler_newer_than_the_project_warns_once_per_command() {
             command.join(" ")
         );
     }
-    let repl = sandbox.compiler_reading_in("demo-app", "(greeting \"Ana\")\n(greeting \"Ana\")\n", &["repl"]);
+    let repl = sandbox.compiler_reading_in(
+        "demo-app",
+        "(greeting \"Ana\")\n(greeting \"Ana\")\n",
+        &["repl"],
+    );
     let stderr = repl.assert_exit_code(0).stderr();
     assert_eq!(
         stderr.matches(NEWER_COMPILER_WARNING).count(),

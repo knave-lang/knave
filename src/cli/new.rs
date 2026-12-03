@@ -125,7 +125,9 @@ impl NewCommand {
         let text = format!(
             "(export {function})\n\n(defn {function} (name)\n  (str \"{salutation}\" name))\n"
         );
-        let source_root = entry.parent().expect("the project's entry sits in a folder");
+        let source_root = entry
+            .parent()
+            .expect("the project's entry sits in a folder");
         let file_name = format!("{}.{}", Self::GREETING_MODULE, Language::EXTENSION);
         NewFile::new(source_root.join(file_name), text)
     }
@@ -138,11 +140,7 @@ impl NewCommand {
         let text = format!(
             "(use {module} {function})\n\n(deftest {function}-says-hello\n  (assert (= ({function} \"{name}\") \"{salutation}{name}\")))\n"
         );
-        let file_name = format!(
-            "{module}{}.{}",
-            Self::TEST_FILE_SUFFIX,
-            Language::EXTENSION
-        );
+        let file_name = format!("{module}{}.{}", Self::TEST_FILE_SUFFIX, Language::EXTENSION);
         NewFile::new(
             root.join(SearchScope::TESTS_DIRECTORY)
                 .join(Self::UNIT_TESTS_DIRECTORY)
@@ -160,7 +158,10 @@ impl NewCommand {
             Self::DEFAULT_NAME
         );
         let file_name = format!("{task}.{}", Language::EXTENSION);
-        NewFile::new(root.join(SearchScope::TASKS_DIRECTORY).join(file_name), text)
+        NewFile::new(
+            root.join(SearchScope::TASKS_DIRECTORY).join(file_name),
+            text,
+        )
     }
 
     fn integration_tests_keeper(root: &Path) -> NewFile {

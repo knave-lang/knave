@@ -39,7 +39,7 @@ metadata:
 - Keep the application state in one value. Compute the next state with a pure function of the old state and the input.
 - An edge module parses each output into domain types and maps each failure to one error enum.
 - A decision is a choice of what the program does next. NEVER put a decision in an edge module.
-- Read input and write output only in an edge module or the shell. NEVER read or write inside a function that transforms data.
+- Read input and write output only in an edge module or the shell.
 
 ### Data over functions, functions over macros
 

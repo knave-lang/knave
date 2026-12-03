@@ -7,6 +7,10 @@ metadata:
 
 # Writing Knave
 
+**NEVER write a form from memory of another language.** Take each form from this file or from `knave doc`.
+
+**Before you write Knave code, run `knave --version`.** If it prints a version other than `{knave-version}`, trust `knave doc` over this file.
+
 ## Design principles
 
 ### Data-driven application design
@@ -168,21 +172,29 @@ metadata:
 => "a quantity must be 0 or more, got -1"
 ```
 
-## Work loop
+## Commands
 
-**NEVER write a form from memory of another language.** Take each form from this file or from `knave doc`.
+| Command | What it does |
+| --- | --- |
+| `knave doc "(module prelude)"` | Lists every prelude form. A module lists fewer, such as `"(module prelude/io)"`. |
+| `knave doc <name>` | Explains a form, or an error code such as `L0501`. |
+| `knave check` | Checks the program from the project's `:entry` and prints its errors and warnings. |
+| `knave eval <file> '<form>'` | Prints the value of a form, with the file's definitions in scope. |
+| `knave run -- <arguments>` | Runs the application with its arguments. |
+| `knave test` | Runs the tests under `tests/`. |
+| `knave fmt` | Lays out the files. |
+| `knave lint` | Prints style warnings. |
 
-**If `knave --version` prints a version other than `{knave-version}`, trust `knave doc` over this file.** If the shell cannot find `knave`, stop and tell the user.
+**The task is done when `knave check`, `knave test` and `knave lint` print no error or warning, and `knave fmt` changes nothing.**
 
-1. If you need a form this file does not show, search the output of `knave doc "(module prelude)"` for its name. Then run `knave doc <name>`. A module lists fewer forms, such as `knave doc "(module prelude/io)"` for input and output.
-2. Before you run or test the program, and before you report the task as done, run `knave check` once.
-3. For each error code, run `knave doc <code>`, such as `knave doc L0501`.
-4. If an error suggests a similar name, run `knave doc` on that name before you use the name.
-5. If one error remains after three fixes, stop and show the error to the user.
-6. If you need the value of a form, run `knave eval <file> '<form>'`.
-7. If you run the application, pass its arguments after `--`, as `knave run -- 10`.
-8. Write a test for each exported pure function in a file under `tests/`, as `(deftest name (assert (= actual expected)))`. Test a private function through the exported functions that use it. Write one test for each error case, as `(assert (= actual (err (enum/case value))))`. NEVER compare the text of `pr-str`. Run the tests with `knave test`.
-9. Before you report the task as done, run `knave fmt` and `knave lint`. Fix each warning that `knave lint` prints.
+**If one error remains after three fixes, stop and show the error to the user.**
+
+## Tests
+
+- Write a test for each exported pure function, in a file under `tests/`, as `(deftest name (assert (= actual expected)))`.
+- Test a private function through the exported functions that use it.
+- Write one test for each error case, as `(assert (= actual (err (enum/case value))))`.
+- NEVER compare the text of `pr-str`.
 
 ## Rust habits that fail
 

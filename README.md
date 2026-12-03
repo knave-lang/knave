@@ -58,7 +58,7 @@ A program starts at `my-app/src/main.knv`:
 ```clojure
 (use greeting greeting)
 
-(defn main () (println (greeting)))
+(defn main () (println (greeting "world")))
 ```
 
 Try the following commands:

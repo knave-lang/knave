@@ -176,14 +176,23 @@ metadata:
 
 ```text
 shop/
-├── project.knv          (defproject shop :knave "{knave-version}")
+├── project.knv                    (defproject shop :knave "{knave-version}")
 ├── src/
-│   ├── main.knv         the entry module, which defines main
-│   └── order.knv        a module, imported as (use order order-total)
+│   ├── main.knv                   the entry module, which defines main
+│   └── checkout/
+│       ├── order.knv              a module, imported as (use checkout/order order-total)
+│       └── payment.knv            a module that order uses
 ├── tests/
-│   └── order-tests.knv  the unit tests of order
+│   ├── unit/
+│   │   └── checkout/
+│   │       ├── order-tests.knv    the unit tests of checkout/order
+│   │       └── payment-tests.knv  the unit tests of checkout/payment
+│   ├── integration/
+│   │   └── checkout-tests.knv     tests of order and payment together
+│   └── e2e/
+│       └── shop-tests.knv         tests of the built application's output
 └── tasks/
-    └── deploy.knv       the task that knave task deploy runs
+    └── deploy.knv                 the task that knave task deploy runs
 ```
 
 ## Commands

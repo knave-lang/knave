@@ -23,13 +23,23 @@ metadata:
 - Give each concept its own struct, even when another struct has the same fields, such as `(defstruct position :x int :y int)` and `(defstruct offset :x int :y int)`.
 - Use a `defenum` in place of a `bool` flag plus an `option` field, such as `(defenum shipment pending (shipped tracking-number))`.
 
-### Pipelines of transformations
+### Functional core, imperative shell
 
-**Handle each kind of input, such as a command or a request, with its own pipeline.** A pipeline parses the input into structs and enums, transforms those values with pure functions, then writes the result.
+**Each module is one of four kinds:**
 
-- Parse input into structs and enums where the input enters the application. NEVER pass raw input text beyond that point.
+- **Domain module**: holds one domain concept, represented as structs and enums, and the functions on them.
+- **Workflow module**: holds one step of a process.
+- **Edge module**: wraps one outside system, such as a command-line tool, the file system or the clock.
+- **Shell**: `main` and the functions it calls, which wire the other kinds together.
+
+**Domain and workflow modules form the functional core: each of their functions is pure.** Edge modules and the shell form the imperative shell.
+
+- If a type holds an invariant, export a function that parses into it and returns a `result`. NEVER export the type's constructor. Otherwise, export the type whole.
+- NEVER import an edge module from a workflow module. Return the action as a value, or take the edge function as a parameter.
 - Keep the application state in one value. Compute the next state with a pure function of the old state and the input.
-- Read input and write output in `main` and in the functions it calls for that. NEVER read or write inside a function that transforms data.
+- An edge module parses each output into domain types and maps each failure to one error enum.
+- A decision is a choice of what the program does next. NEVER put a decision in an edge module.
+- Read input and write output only in an edge module or the shell. NEVER read or write inside a function that transforms data.
 
 ### Data over functions, functions over macros
 

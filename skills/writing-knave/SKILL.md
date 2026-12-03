@@ -178,7 +178,7 @@ metadata:
 shop/
 ├── project.knv                    (defproject shop :knave "{knave-version}")
 ├── src/
-│   ├── main.knv                   the entry module, which defines main
+│   ├── main.knv                   the entry, which defines main (lib.knv in a library)
 │   └── checkout/
 │       ├── order.knv              a module, imported as (use checkout/order order-total)
 │       └── payment.knv            a module that order uses

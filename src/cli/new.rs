@@ -23,7 +23,12 @@ pub struct NewCommand {
 
 impl NewCommand {
     const GREETING_FUNCTION: &str = "greeting";
+    const GREETING_MODULE: &str = "greeting";
     const GREETING: &str = "\"hello\"";
+    const UNIT_TESTS_DIRECTORY: &str = "unit";
+    const INTEGRATION_TESTS_DIRECTORY: &str = "integration";
+    const EMPTY_DIRECTORY_KEEPER: &str = ".gitkeep";
+    const TEST_FILE_SUFFIX: &str = "-tests";
     const NAME_ARGUMENT: &str = "<name argument>";
 
     pub fn new(name: String, components: Vec<Box<dyn ProjectComponent>>) -> Self {
@@ -61,7 +66,8 @@ impl NewCommand {
     ) -> Result<Vec<NewFile>, ExitStatus> {
         let project_file = self.project_file(root);
         let entry_file = Self::entry_file(terminal, root, &project_file)?;
-        let starter_test = Self::starter_test(root, entry_file.path());
+        let greeting_module = Self::greeting_module(entry_file.path());
+        let starter_test = Self::starter_test(root);
         let working_directory = WorkingDirectory::path();
         let source_lookup = ModuleLookup::beside(working_directory);
         Ok(vec![
@@ -71,7 +77,9 @@ impl NewCommand {
                 &ModuleLookup::beside_project_file(working_directory),
             ),
             self.formatted(terminal, entry_file, &source_lookup),
+            self.formatted(terminal, greeting_module, &source_lookup),
             self.formatted(terminal, starter_test, &source_lookup),
+            Self::integration_tests_keeper(root),
         ])
     }
 
@@ -97,29 +105,51 @@ impl NewCommand {
             project_file.text().to_string(),
         );
         let project = sources.projects().read(source)?;
+        let module = Self::GREETING_MODULE;
         let function = Self::GREETING_FUNCTION;
         let text = format!(
-            "(export {function})\n\n(defn {function} () {})\n\n(defn main ()\n  (println ({function})))\n",
-            Self::GREETING
+            "(use {module} {function})\n\n(defn main ()\n  (println ({function})))\n"
         );
         Ok(NewFile::new(root.join(project.modules.entry.path()), text))
     }
 
-    fn starter_test(root: &Path, entry: &Path) -> NewFile {
+    fn greeting_module(entry: &Path) -> NewFile {
         let function = Self::GREETING_FUNCTION;
-        let entry_module = entry
-            .file_stem()
-            .expect("the project's entry names a file")
-            .display();
         let text = format!(
-            "(use {entry_module} {function})\n\n(deftest {function}-says-hello\n  (assert (= ({function}) {})))\n",
+            "(export {function})\n\n(defn {function} () {})\n",
             Self::GREETING
         );
-        let file_name = format!("{function}.{}", Language::EXTENSION);
+        let source_root = entry.parent().expect("the project's entry sits in a folder");
+        let file_name = format!("{}.{}", Self::GREETING_MODULE, Language::EXTENSION);
+        NewFile::new(source_root.join(file_name), text)
+    }
+
+    fn starter_test(root: &Path) -> NewFile {
+        let module = Self::GREETING_MODULE;
+        let function = Self::GREETING_FUNCTION;
+        let text = format!(
+            "(use {module} {function})\n\n(deftest {function}-says-hello\n  (assert (= ({function}) {})))\n",
+            Self::GREETING
+        );
+        let file_name = format!(
+            "{module}{}.{}",
+            Self::TEST_FILE_SUFFIX,
+            Language::EXTENSION
+        );
         NewFile::new(
-            root.join(SearchScope::TESTS_DIRECTORY).join(file_name),
+            root.join(SearchScope::TESTS_DIRECTORY)
+                .join(Self::UNIT_TESTS_DIRECTORY)
+                .join(file_name),
             text,
         )
+    }
+
+    fn integration_tests_keeper(root: &Path) -> NewFile {
+        let path = root
+            .join(SearchScope::TESTS_DIRECTORY)
+            .join(Self::INTEGRATION_TESTS_DIRECTORY)
+            .join(Self::EMPTY_DIRECTORY_KEEPER);
+        NewFile::new(path, String::new())
     }
 
     fn check_name(&self, terminal: &mut Terminal) -> Result<(), ExitStatus> {

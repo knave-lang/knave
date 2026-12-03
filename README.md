@@ -56,9 +56,7 @@ cd my-app
 A program starts at `my-app/src/main.knv`:
 
 ```clojure
-(export greeting)
-
-(defn greeting () "hello")
+(use greeting greeting)
 
 (defn main () (println (greeting)))
 ```

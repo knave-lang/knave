@@ -21,7 +21,7 @@ use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, Selection, TestArgument
 const FAILING_GIT: &str = "#!/bin/sh\nexit 1\n";
 const NEW_PROJECT_CHECKS: [&[&str]; 3] = [&["fmt", "--check"], &["lint"], &["test"]];
 const VERSION_SLOT: &str = "{knave-version}";
-const EVERY_NEW_FILE: [&str; 10] = [
+const EVERY_NEW_FILE: [&str; 12] = [
     ".agents/skills/writing-knave/SKILL.md",
     ".claude/skills/writing-knave/SKILL.md",
     ".gitattributes",
@@ -30,9 +30,13 @@ const EVERY_NEW_FILE: [&str; 10] = [
     ".github/workflows/knave.yml",
     ".gitignore",
     "project.knv",
+    "src/greeting.knv",
     "src/main.knv",
-    "tests/greeting.knv",
+    INTEGRATION_TESTS_KEEPER,
+    STARTER_TEST_FILE,
 ];
+const STARTER_TEST_FILE: &str = "tests/unit/greeting-tests.knv";
+const INTEGRATION_TESTS_KEEPER: &str = "tests/integration/.gitkeep";
 const WORKFLOW_FILE: &str = ".github/workflows/knave.yml";
 const GITATTRIBUTES_FILE: &str = "demo-app/.gitattributes";
 const LINGUIST_LINE: &str = "*.knv linguist-language=Clojure linguist-detectable=false\n";
@@ -2488,7 +2492,7 @@ fn lint_of_a_starter_test_file_prints_nothing() {
     sandbox
         .compiler(&["new", "demo-app"])
         .assert_silent_success();
-    let lint = sandbox.compiler_in("demo-app", &["lint", "tests/greeting.knv"]);
+    let lint = sandbox.compiler_in("demo-app", &["lint", STARTER_TEST_FILE]);
     lint.assert_exit_code(0);
     assert_eq!(lint.stderr(), "");
 }
@@ -8942,8 +8946,10 @@ fn new_skips_the_github_workflow() {
             ".claude/skills/writing-knave/SKILL.md",
             ".gitignore",
             "project.knv",
+            "src/greeting.knv",
             "src/main.knv",
-            "tests/greeting.knv",
+            INTEGRATION_TESTS_KEEPER,
+            STARTER_TEST_FILE,
         ]
     );
     assert!(!sandbox.directory.join(GITATTRIBUTES_FILE).exists());
@@ -8973,8 +8979,10 @@ fn new_skips_the_agent_skill() {
             ".github/workflows/knave.yml",
             ".gitignore",
             "project.knv",
+            "src/greeting.knv",
             "src/main.knv",
-            "tests/greeting.knv",
+            INTEGRATION_TESTS_KEEPER,
+            STARTER_TEST_FILE,
         ]
     );
 }
@@ -8995,8 +9003,10 @@ fn new_skips_git_and_keeps_the_github_workflow() {
             ".github/actions/setup-knave/read-version.sh",
             ".github/workflows/knave.yml",
             "project.knv",
+            "src/greeting.knv",
             "src/main.knv",
-            "tests/greeting.knv",
+            INTEGRATION_TESTS_KEEPER,
+            STARTER_TEST_FILE,
         ]
     );
     assert!(!sandbox.has_git_repository("demo-app"));
@@ -9036,7 +9046,7 @@ fn new_writes_a_test_of_the_programs_own_function() {
     let test = sandbox.compiler_in("demo-app", &["test"]);
     assert_eq!(
         test.assert_exit_code(0).stdout(),
-        "running 1 test\ntest greeting/greeting-says-hello ... ok\n1 passed, 0 failed\n"
+        "running 1 test\ntest unit/greeting-tests/greeting-says-hello ... ok\n1 passed, 0 failed\n"
     );
 }
 
@@ -9738,8 +9748,10 @@ fn upgrade_writes_no_skill_into_a_project_made_without_one() {
             ".github/workflows/knave.yml",
             ".gitignore",
             "project.knv",
+            "src/greeting.knv",
             "src/main.knv",
-            "tests/greeting.knv",
+            INTEGRATION_TESTS_KEEPER,
+            STARTER_TEST_FILE,
         ]
     );
 }

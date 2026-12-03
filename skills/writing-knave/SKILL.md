@@ -1,6 +1,6 @@
 ---
 name: writing-knave
-description: This skill is the rule set for writing, designing, fixing and reviewing Knave code. Knave is a Lisp that compiles to Rust. Use this skill for every task that edits, runs, tests or explains a `.knv` file or a `project.knv`. Use this skill to read an error that the `knave` command reports. Load this skill before writing any Knave code.
+description: Rules for writing, designing, fixing and reviewing Knave code, a Lisp that compiles to Rust. Use this skill before you write, edit, run, test or explain a `.knv` file, and to read an error that the `knave` command reports.
 metadata:
   knave-version: "{knave-version}"
 ---

@@ -187,8 +187,6 @@ metadata:
 
 **The task is done when `knave check`, `knave test` and `knave lint` print no error or warning, and `knave fmt` changes nothing.**
 
-**If one error remains after three fixes, stop and show the error to the user.**
-
 ## Tests
 
 - Write a test for each exported pure function, in a file under `tests/`, as `(deftest name (assert (= actual expected)))`.

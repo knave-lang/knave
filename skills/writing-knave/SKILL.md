@@ -130,12 +130,6 @@ A `=>` line shows the value of the form above it, as `knave eval` prints it.
   (match (:payment order)
     (pending false)
     (paid true)))
-
-(line-item-total (->line-item :price (->money :cents 450) :quantity 2))
-=> (->money :cents 900)
-
-(paid? (->order :payment payment/pending :line-items (vec)))
-=> false
 ```
 
 ```knave

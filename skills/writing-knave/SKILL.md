@@ -27,10 +27,10 @@ metadata:
 
 **Each module is one of four kinds:**
 
-- **Domain module**: holds one domain concept, represented as structs and enums, and the functions on them.
-- **Workflow module**: holds one step of a process.
-- **Edge module**: wraps one outside system, such as a command-line tool, the file system or the clock.
-- **Shell**: `main` and the functions it calls, which wire the other kinds together.
+- **Domain module:** holds one domain concept, represented as structs and enums, and the functions on them. Examples: `order.knv`, `payment.knv` or `line-item.knv`.
+- **Workflow module:** holds one step of a process. Examples: `place-order.knv` or `refund-order.knv`.
+- **Edge module:** wraps one outside system, such as a command-line tool, the file system or the clock. Example: `payment-gateway.knv`.
+- **Shell:** `main` and the functions it calls, which wire the other kinds together.
 
 **Domain and workflow modules form the functional core: each of their functions is pure.** Edge modules and the shell form the imperative shell.
 

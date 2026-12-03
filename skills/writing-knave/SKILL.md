@@ -16,7 +16,7 @@ metadata:
 - Give each state its own enum case, such as `(defenum button-state on off)`.
 - Choose behavior with an enum value. NEVER choose behavior with a `bool` parameter or field.
 - Wrap a unit or an identifier in a one-field struct, such as `(defstruct money :cents int)`.
-- Give each concept its own struct, even when another struct has the same fields. An offset is not a position.
+- Give each concept its own struct, even when another struct has the same fields, such as `(defstruct position :x int :y int)` and `(defstruct offset :x int :y int)`.
 - Use a `defenum` in place of a `bool` flag plus an `option` field, such as `(defenum shipment pending (shipped tracking-number))`.
 
 ### Pipelines of transformations

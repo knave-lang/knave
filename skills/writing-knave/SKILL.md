@@ -34,7 +34,7 @@ metadata:
 
 **Domain and workflow modules form the functional core: each of their functions is pure.** Edge modules and the shell form the imperative shell.
 
-- If a type holds an invariant, export a function that parses into it and returns a `result`. NEVER export the type's constructor. Otherwise, export the type whole.
+- If a type holds an invariant, export a function that parses into it and returns a `result`. NEVER export the type's constructor. Otherwise, export the type and its constructor, as `(export money ->money)`.
 - A domain or workflow module NEVER imports an edge module. An edge module imports only domain modules. Only the shell imports all three kinds.
 - If a workflow needs an outside system, return the action as a value, or take the edge function as a parameter.
 - Keep the application state in one value. Compute the next state with a pure function of the old state and the input.
@@ -94,6 +94,7 @@ metadata:
 | state the type of a function | `(type name (fn (type ...) type))` |
 | read the arguments | `(command-line-args)` |
 | read a line of input | `(read-line)` |
+| read all of standard input | `(slurp stdin)` |
 | print text or a value | `(println text)` or `(prn value)` |
 
 ## Examples
@@ -202,6 +203,24 @@ shop/
     └── deploy.knv                 the task that knave task deploy runs
 ```
 
+## Tests
+
+- Write a unit test for each exported function of a domain or workflow module, in the mirrored file under `tests/unit/`.
+- Test a private function through the exported functions that use it.
+- Write one test for each error case. Compare the error's message, because an error that holds an outside failure, such as an `io-error`, cannot be compared with `=`.
+
+```knave
+(use checkout/line-item ->line-item ->money error->message parse-line-item)
+
+(deftest parse-line-item-reads-the-price-and-quantity
+  (assert (= (unwrap-ok (parse-line-item "450" "2"))
+             (->line-item :price (->money :cents 450) :quantity 2))))
+
+(deftest parse-line-item-rejects-a-negative-quantity
+  (assert (= (error->message (unwrap-err (parse-line-item "450" "-1")))
+             "a quantity must be 0 or more, got -1")))
+```
+
 ## Commands
 
 | Command | What it does |
@@ -217,7 +236,7 @@ shop/
 | `knave fmt` | Lays out the files. |
 | `knave lint` | Prints style warnings. |
 
-**The task is done when `knave check`, `knave test` and `knave lint` print no error or warning, and `knave fmt` changes nothing.**
+**The task is done when `knave check`, `knave test` and `knave lint` print no error or warning, and `knave fmt --check` lists no file.**
 
 ## Rust habits that fail
 
@@ -232,8 +251,9 @@ shop/
 | `p.0`, `p.1` | `(first p)`, `(second p)` |
 | `Some(v) => v`, `None => 0` | `((some v) v)`, `(none 0)` |
 | `Ok(())` | `(ok (do))` |
+| `r.map_err(Error::Case)` | `(map-err r (fn (cause) (error/case cause)))` |
 | `format!("x = {}", x)` | `(str "x = " x)` |
-| `"ana"` for a `String` field | `(str "ana")` |
+| `"ana"` where a `String` is needed, such as a field or a returned value | `(str "ana")` |
 | `return x` | `x` as the last form |
 | `[1, 2]`, `vec![1, 2]` | `(vec 1 2)` |
 | `use m::f;`, `pub fn f` | `(use m f)`, `(export f)` |

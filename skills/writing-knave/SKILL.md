@@ -175,14 +175,14 @@ metadata:
 **If `knave --version` prints a version other than `{knave-version}`, trust `knave doc` over this file.** If the shell cannot find `knave`, stop and tell the user.
 
 1. If you need a form this file does not show, search the output of `knave doc "(module prelude)"` for its name. Then run `knave doc <name>`. A module lists fewer forms, such as `knave doc "(module prelude/io)"` for input and output.
-2. After each definition you write, run `knave check`. Fix the first error or warning before the others.
+2. Before you run or test the program, and before you report the task as done, run `knave check` once.
 3. For each error code, run `knave doc <code>`, such as `knave doc L0501`.
 4. If an error suggests a similar name, run `knave doc` on that name before you use the name.
 5. If one error remains after three fixes, stop and show the error to the user.
 6. If you need the value of a form, run `knave eval <file> '<form>'`.
 7. If you run the application, pass its arguments after `--`, as `knave run -- 10`.
 8. Write a test for each exported pure function in a file under `tests/`, as `(deftest name (assert (= actual expected)))`. Test a private function through the exported functions that use it. Write one test for each error case, as `(assert (= actual (err (enum/case value))))`. NEVER compare the text of `pr-str`. Run the tests with `knave test`.
-9. Before you finish, run `knave fmt` and `knave lint`. Fix each warning that `knave lint` prints.
+9. Before you report the task as done, run `knave fmt` and `knave lint`. Fix each warning that `knave lint` prints.
 
 ## Rust habits that fail
 

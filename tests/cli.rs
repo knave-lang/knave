@@ -21,7 +21,7 @@ use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, Selection, TestArgument
 const FAILING_GIT: &str = "#!/bin/sh\nexit 1\n";
 const NEW_PROJECT_CHECKS: [&[&str]; 3] = [&["fmt", "--check"], &["lint"], &["test"]];
 const VERSION_SLOT: &str = "{knave-version}";
-const EVERY_NEW_FILE: [&str; 12] = [
+const EVERY_NEW_FILE: [&str; 13] = [
     ".agents/skills/writing-knave/SKILL.md",
     ".claude/skills/writing-knave/SKILL.md",
     ".gitattributes",
@@ -32,11 +32,13 @@ const EVERY_NEW_FILE: [&str; 12] = [
     "project.knv",
     "src/greeting.knv",
     "src/main.knv",
+    STARTER_TASK_FILE,
     INTEGRATION_TESTS_KEEPER,
     STARTER_TEST_FILE,
 ];
 const STARTER_TEST_FILE: &str = "tests/unit/greeting-tests.knv";
 const INTEGRATION_TESTS_KEEPER: &str = "tests/integration/.gitkeep";
+const STARTER_TASK_FILE: &str = "tasks/greet.knv";
 const WORKFLOW_FILE: &str = ".github/workflows/knave.yml";
 const GITATTRIBUTES_FILE: &str = "demo-app/.gitattributes";
 const LINGUIST_LINE: &str = "*.knv linguist-language=Clojure linguist-detectable=false\n";
@@ -8948,6 +8950,7 @@ fn new_skips_the_github_workflow() {
             "project.knv",
             "src/greeting.knv",
             "src/main.knv",
+            STARTER_TASK_FILE,
             INTEGRATION_TESTS_KEEPER,
             STARTER_TEST_FILE,
         ]
@@ -8981,6 +8984,7 @@ fn new_skips_the_agent_skill() {
             "project.knv",
             "src/greeting.knv",
             "src/main.knv",
+            STARTER_TASK_FILE,
             INTEGRATION_TESTS_KEEPER,
             STARTER_TEST_FILE,
         ]
@@ -9005,6 +9009,7 @@ fn new_skips_git_and_keeps_the_github_workflow() {
             "project.knv",
             "src/greeting.knv",
             "src/main.knv",
+            STARTER_TASK_FILE,
             INTEGRATION_TESTS_KEEPER,
             STARTER_TEST_FILE,
         ]
@@ -9048,6 +9053,16 @@ fn new_writes_a_test_of_the_programs_own_function() {
         test.assert_exit_code(0).stdout(),
         "running 1 test\ntest unit/greeting-tests/greeting-says-hello ... ok\n1 passed, 0 failed\n"
     );
+}
+
+#[test]
+fn new_writes_a_task_that_greets_by_name() {
+    let sandbox = Sandbox::admitted("new_starter_task");
+    sandbox
+        .compiler(&["new", "demo-app"])
+        .assert_silent_success();
+    let task = sandbox.compiler_in("demo-app", &["task", "greet", "--name", "Ana"]);
+    assert_eq!(task.assert_exit_code(0).stdout(), "hello, Ana\n");
 }
 
 #[test]
@@ -9750,6 +9765,7 @@ fn upgrade_writes_no_skill_into_a_project_made_without_one() {
             "project.knv",
             "src/greeting.knv",
             "src/main.knv",
+            STARTER_TASK_FILE,
             INTEGRATION_TESTS_KEEPER,
             STARTER_TEST_FILE,
         ]

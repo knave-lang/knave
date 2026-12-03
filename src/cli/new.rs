@@ -28,6 +28,7 @@ impl NewCommand {
     const UNIT_TESTS_DIRECTORY: &str = "unit";
     const INTEGRATION_TESTS_DIRECTORY: &str = "integration";
     const EMPTY_DIRECTORY_KEEPER: &str = ".gitkeep";
+    const STARTER_TASK: &str = "greet";
     const TEST_FILE_SUFFIX: &str = "-tests";
     const NAME_ARGUMENT: &str = "<name argument>";
 
@@ -68,6 +69,7 @@ impl NewCommand {
         let entry_file = Self::entry_file(terminal, root, &project_file)?;
         let greeting_module = Self::greeting_module(entry_file.path());
         let starter_test = Self::starter_test(root);
+        let starter_task = Self::starter_task(root);
         let working_directory = WorkingDirectory::path();
         let source_lookup = ModuleLookup::beside(working_directory);
         Ok(vec![
@@ -79,6 +81,7 @@ impl NewCommand {
             self.formatted(terminal, entry_file, &source_lookup),
             self.formatted(terminal, greeting_module, &source_lookup),
             self.formatted(terminal, starter_test, &source_lookup),
+            self.formatted(terminal, starter_task, &source_lookup),
             Self::integration_tests_keeper(root),
         ])
     }
@@ -142,6 +145,17 @@ impl NewCommand {
                 .join(file_name),
             text,
         )
+    }
+
+    fn starter_task(root: &Path) -> NewFile {
+        let module = Self::GREETING_MODULE;
+        let function = Self::GREETING_FUNCTION;
+        let task = Self::STARTER_TASK;
+        let text = format!(
+            "(use {module} {function})\n\n(deftask {task} (:name \"world\")\n  \"Greets someone by name.\"\n  (println (str ({function}) \", \" name)))\n"
+        );
+        let file_name = format!("{task}.{}", Language::EXTENSION);
+        NewFile::new(root.join(SearchScope::TASKS_DIRECTORY).join(file_name), text)
     }
 
     fn integration_tests_keeper(root: &Path) -> NewFile {

@@ -53,8 +53,8 @@ metadata:
 - NEVER write a `match` or an `if` inside another one. Write the inner form as a named function.
 - Thread a value through two or more calls with `->`, which passes the value as the first argument. Every sequence function, such as `map` and `filter`, takes the sequence first.
 - If each call takes the value as its last argument, thread with `->>` instead.
-- End the name of a predicate with `?`.
-- End the name of a function that mutates its argument with `!`, as `push!` does.
+- End the name of a predicate with `?`, such as `admin?`, `empty?` or `paid?`.
+- End the name of a function that mutates its argument with `!`, such as `push!`, `sort!` or `reverse!`.
 - Name a conversion `a->b`, such as `text->number` or `order->json`. A conversion returns the same information in another type.
 - Return a `result` for a failure the caller can expect, such as bad input. Give each such failure its own case of one error enum.
 - `try` converts a failure of another type to the enum case that holds that type. If `try` converts a failure in a function, give that function a `type` signature that names the error enum.

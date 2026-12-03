@@ -89,7 +89,7 @@ metadata:
 
 (defenum payment
   pending
-  paid)
+  (paid money))
 
 (defstruct line-item
   :price money

@@ -84,8 +84,9 @@ metadata:
 | print text or a value | `(println text)` or `(prn value)` |
 
 ```knave
-(defstruct money
-  :cents int)
+(defstruct order
+  :payment payment
+  :line-items (vec line-item))
 
 (defenum payment
   pending
@@ -95,20 +96,19 @@ metadata:
   :price money
   :quantity int)
 
-(defstruct order
-  :payment payment
-  :line-items (vec line-item))
-
-(defn line-item-total (line-item)
-  (let (price (:cents (:price line-item))
-        quantity (:quantity line-item))
-    (->money :cents (* price quantity))))
+(defstruct money
+  :cents int)
 
 (defn order-total (order)
   (->money :cents (-> (:line-items order)
                       (map line-item-total)
                       (map :cents)
                       sum)))
+
+(defn line-item-total (line-item)
+  (let (price (:cents (:price line-item))
+        quantity (:quantity line-item))
+    (->money :cents (* price quantity))))
 
 (defn paid? (order)
   (match (:payment order)

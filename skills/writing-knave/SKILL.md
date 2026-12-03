@@ -187,10 +187,8 @@ shop/
 │   │   └── checkout/
 │   │       ├── order-tests.knv    the unit tests of checkout/order
 │   │       └── payment-tests.knv  the unit tests of checkout/payment
-│   ├── integration/
-│   │   └── checkout-tests.knv     integration tests: several modules called together
-│   └── e2e/
-│       └── shop-tests.knv         end-to-end tests: the built application run as a user runs it
+│   └── integration/
+│       └── checkout-tests.knv     integration tests: several modules called together
 └── tasks/
     └── deploy.knv                 the task that knave task deploy runs
 ```

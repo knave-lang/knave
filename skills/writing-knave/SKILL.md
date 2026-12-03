@@ -176,14 +176,14 @@ metadata:
 
 ```text
 shop/
-├── project.knv        (defproject shop :knave "{knave-version}")
+├── project.knv          (defproject shop :knave "{knave-version}")
 ├── src/
-│   ├── main.knv       the entry module, which defines main
-│   └── order.knv      a module, imported as (use order order-total)
+│   ├── main.knv         the entry module, which defines main
+│   └── order.knv        a module, imported as (use order order-total)
 ├── tests/
-│   └── order.knv      tests, which import what they test
+│   └── order-tests.knv  the unit tests of order, which import what they test
 └── tasks/
-    └── deploy.knv     the task that knave task deploy runs
+    └── deploy.knv       the task that knave task deploy runs
 ```
 
 ## Commands

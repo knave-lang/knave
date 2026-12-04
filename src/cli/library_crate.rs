@@ -30,7 +30,7 @@ impl<'l> LibraryCrate<'l> {
     pub fn build(&self, terminal: &mut Terminal) -> Result<(), ExitStatus> {
         let program = terminal.check_file::<EnforcedOwnership>(&self.root)?;
         let emitted = terminal.emission()?.emit_library(&program)?;
-        let crate_name = CrateName::of_project(self.project.name());
+        let crate_name = CrateName::of_name(self.project.name());
         let directory = self.directory(&crate_name);
         let output = self.output(&crate_name);
         let route = BuildRoutes::default().preferring_cargo(

@@ -7,12 +7,13 @@ pub struct CrateName {
 
 impl CrateName {
     pub fn of(path: &Path) -> Self {
-        Self::of_project(&Self::module_name(path))
+        Self::of_name(&Self::module_name(path))
     }
 
-    pub fn of_project(project_name: &str) -> Self {
-        let name = project_name.replace(|character: char| !character.is_ascii_alphanumeric(), "_");
-        Self { name }
+    pub fn of_name(name: &str) -> Self {
+        Self {
+            name: name.replace(|character: char| !character.is_ascii_alphanumeric(), "_"),
+        }
     }
 
     pub fn path_in(&self, directory: &Path) -> PathBuf {
@@ -43,9 +44,9 @@ mod tests {
     }
 
     #[test]
-    fn replaces_each_character_rust_rejects_in_a_project_name() {
+    fn replaces_each_character_rust_rejects_in_a_name() {
         assert_eq!(
-            CrateName::of_project("shelf-library.v2").as_str(),
+            CrateName::of_name("shelf-library.v2").as_str(),
             "shelf_library_v2"
         );
     }

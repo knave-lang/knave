@@ -20,7 +20,7 @@ impl BuiltCrate<'_> {
             Self::Program(name_stem) => self.kind().target_name(name_stem, directory),
             Self::Library => {
                 let name = self.kind().target_name(project_name, directory);
-                CrateName::of_project(&name).as_str().to_string()
+                CrateName::of_name(&name).as_str().to_string()
             }
         }
     }

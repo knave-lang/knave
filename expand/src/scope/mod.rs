@@ -28,6 +28,7 @@ mod scope_kind;
 mod scope_set;
 mod scope_supply;
 mod scopes;
+mod tagged_text;
 mod text_hash;
 mod text_slots;
 mod use_mark;

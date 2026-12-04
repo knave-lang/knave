@@ -25,7 +25,7 @@ impl TextSlots {
             return None;
         }
         let mask = count - 1;
-        let mut slot = key.hash().first_slot(mask);
+        let mut slot = key.tagged().hash().first_slot(mask);
         loop {
             let [claimed] = self.positions.row(slot);
             let claimed = claimed as usize;
@@ -57,7 +57,7 @@ impl TextSlotsBuilder {
 
     pub(super) fn claim<'a>(&mut self, key: impl SavedKey<'a>, position: usize) {
         let mask = self.claimed.len() - 1;
-        let mut slot = key.hash().first_slot(mask);
+        let mut slot = key.tagged().hash().first_slot(mask);
         while self.claimed[slot] != TextSlots::EMPTY {
             slot = (slot + 1) & mask;
         }

@@ -33,6 +33,7 @@ impl SavedTexts {
     }
 
     fn holds<'a>(&self, position: usize, key: impl SavedKey<'a>) -> bool {
+        let key = key.tagged();
         let [start, end, tag] = self.rows().row(position);
         tag == key.tag() && &self.texts[start as usize..end as usize] == key.text().as_bytes()
     }
@@ -60,10 +61,11 @@ impl SavedTextsBuilder {
     }
 
     pub(super) fn add<'a>(&mut self, key: impl SavedKey<'a>) {
+        let tagged = key.tagged();
         let start = self.texts.len();
-        self.texts.extend(key.text().as_bytes());
+        self.texts.extend(tagged.text().as_bytes());
         self.rows
-            .push([start, self.texts.len(), key.tag() as usize]);
+            .push([start, self.texts.len(), tagged.tag() as usize]);
         self.slots.claim(key, self.count);
         self.count += 1;
     }

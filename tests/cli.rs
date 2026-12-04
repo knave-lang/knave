@@ -12887,14 +12887,23 @@ fn the_projects_own_task_shadows_a_librarys() {
 fn library_task_names_that_resolve_to_nothing_are_usage_errors() {
     let sandbox = LendingLibraries::both("library_task_unresolved")
         .with_file("hints/project.knv", "(defproject hints)\n")
+        .with_file("keymap/project.knv", "(defproject keymap)\n")
         .with_file(
-            "app/project.knv",
-            "(defproject app (libraries (lint :path \"../lint\") (other :path \"../other\") (hints :path \"../hints\")))\n",
+            "app/tasks/tidy.knv",
+            "(deftask tidy () (println \"tidy\"))\n",
         );
+    let commit = sandbox.git_repository("keymap");
+    let sandbox = sandbox.with_file(
+        "app/project.knv",
+        &format!(
+            "(defproject app (libraries (lint :path \"../lint\") (other :path \"../other\") (hints :path \"../hints\") (keymap :git \"../keymap.git\" :rev \"{commit}\")))\n"
+        ),
+    );
     let errors: Vec<String> = [
         "check",
         "lnt/check",
         "hints/check",
+        "keymap/bind",
         "lint/release",
         "release",
         "wher",
@@ -12910,7 +12919,29 @@ fn library_task_names_that_resolve_to_nothing_are_usage_errors() {
             .stderr()
     })
     .collect();
-    insta::assert_snapshot!(errors.join("---\n"));
+    insta::assert_snapshot!(errors.join("---\n").replace(&commit, "<commit>"));
+}
+
+#[test]
+fn a_task_named_after_a_library_without_exports_names_the_library_in_a_project_without_tasks() {
+    let (sandbox, commit) =
+        Sandbox::admitted("library_task_no_exports_no_tasks").with_git_library(None);
+    let sandbox = sandbox.with_file("quiet/project.knv", "(defproject quiet)\n").with_file(
+        &format!("git-app/{}", Language::project_file_name()),
+        &format!(
+            "(defproject app (libraries (keymap :git \"../keymap.git\" :rev \"{commit}\") (quiet :path \"../quiet\")))\n"
+        ),
+    );
+    let errors: Vec<String> = ["keymap", "keymap/bind", "quiet", "quiet/check", "lint"]
+        .iter()
+        .map(|name| {
+            sandbox
+                .compiler_in("git-app", &["task", name])
+                .assert_exit_code(2)
+                .stderr()
+        })
+        .collect();
+    insta::assert_snapshot!(errors.join("---\n").replace(&commit, "<commit>"));
 }
 
 #[test]

@@ -535,12 +535,19 @@ jobs:
             gh api --method POST "$COMMENTS" -F body=@"$REPORT" --silent
           fi
       - name: Check allocation growth
+        id: allocation-growth
         shell: bash
         env:
           ACCEPTED_PROGRAMS: ${{ steps.trailers.outputs.programs }}
         run: |
           read -ra accepted <<< "$ACCEPTED_PROGRAMS"
           nix develop .#ci -c cargo xtask bench check-counters target/bench/baseline.tsv target/bench/candidate.tsv "${accepted[@]/#/--accepted=}"
+      - name: Check instruction growth
+        if: ${{ !cancelled() && steps.allocation-growth.outcome != 'skipped' }}
+        shell: bash
+        run: |
+          read -ra accepted <<< "$(git log --format='%(trailers:key=Instructions-Accepted,valueonly)' HEAD^1..HEAD^2 | tr -s '[:space:]' ' ')"
+          nix develop .#ci -c cargo xtask bench check-instructions target/bench/baseline.tsv target/bench/candidate.tsv "${accepted[@]/#/--accepted=}"
       - name: Save cargo cache
         if: ${{ !cancelled() && steps.measure.outcome != 'skipped' && steps.cargo-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4

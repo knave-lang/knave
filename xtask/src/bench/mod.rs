@@ -12,9 +12,11 @@ mod failure;
 #[cfg(test)]
 mod fixture;
 mod gated_counters;
+mod gated_instructions;
 
 mod header;
 mod history;
+mod instruction_gate;
 mod measurement;
 mod method;
 mod output_file;
@@ -41,6 +43,7 @@ use counter_gate::CounterGate;
 use counter_run::CounterRun;
 use header::ResultHeader;
 use history::BenchHistory;
+use instruction_gate::InstructionGate;
 use method::MeasurementMethod;
 use output_file::OutputFile;
 use profile::EntryPointCheck;
@@ -75,6 +78,19 @@ pub enum BenchTask {
             long,
             action = clap::ArgAction::Append,
             help = "The programs whose counter rises a `Counters-Accepted:` trailer names"
+        )]
+        accepted: Vec<String>,
+    },
+    #[command(
+        about = "Fail when a stage's instruction count of a program rose past the tolerance, unless `--accepted` names the program"
+    )]
+    CheckInstructions {
+        baseline: PathBuf,
+        candidate: PathBuf,
+        #[arg(
+            long,
+            action = clap::ArgAction::Append,
+            help = "The programs whose instruction rises an `Instructions-Accepted:` trailer names"
         )]
         accepted: Vec<String>,
     },
@@ -152,6 +168,11 @@ impl BenchTask {
                 candidate,
                 accepted,
             } => Self::check_counters(&baseline, &candidate, &accepted.into_iter().collect()),
+            Self::CheckInstructions {
+                baseline,
+                candidate,
+                accepted,
+            } => Self::check_instructions(&baseline, &candidate, &accepted.into_iter().collect()),
             Self::Method => MeasurementMethod::new(Git::new(root))
                 .key()
                 .map(|key| format!("{key}\n")),
@@ -182,9 +203,21 @@ impl BenchTask {
         candidate: &Path,
         accepted: &BTreeSet<String>,
     ) -> Result<String, TaskFailure> {
-        let baseline = ResultSet::load(baseline)?;
-        let candidate = ResultSet::load(candidate)?;
+        let [baseline, candidate] = Self::load_both(baseline, candidate)?;
         CounterGate::new(&baseline, &candidate, accepted).check()
+    }
+
+    fn check_instructions(
+        baseline: &Path,
+        candidate: &Path,
+        accepted: &BTreeSet<String>,
+    ) -> Result<String, TaskFailure> {
+        let [baseline, candidate] = Self::load_both(baseline, candidate)?;
+        InstructionGate::new(&baseline, &candidate, accepted).check()
+    }
+
+    fn load_both(baseline: &Path, candidate: &Path) -> Result<[ResultSet; 2], TaskFailure> {
+        Ok([ResultSet::load(baseline)?, ResultSet::load(candidate)?])
     }
 }
 
@@ -357,9 +390,9 @@ mod tests {
 
         fn accepted(arguments: &[&str]) -> Vec<String> {
             match Self::parse(arguments) {
-                BenchTask::Compare { accepted, .. } | BenchTask::CheckCounters { accepted, .. } => {
-                    accepted
-                }
+                BenchTask::Compare { accepted, .. }
+                | BenchTask::CheckCounters { accepted, .. }
+                | BenchTask::CheckInstructions { accepted, .. } => accepted,
                 _ => panic!("{arguments:?} parsed to another task"),
             }
         }
@@ -443,6 +476,18 @@ mod tests {
         let accepted =
             BenchArgumentsFixture::accepted(&["check-counters", "a", "b", "--accepted=--help"]);
         assert_eq!(accepted, ["--help"]);
+    }
+
+    #[test]
+    fn check_instructions_collects_each_accepted_program() {
+        let accepted = BenchArgumentsFixture::accepted(&[
+            "check-instructions",
+            "a",
+            "b",
+            "--accepted=warehouse",
+            "--accepted=orders",
+        ]);
+        assert_eq!(accepted, ["warehouse", "orders"]);
     }
 
     #[test]

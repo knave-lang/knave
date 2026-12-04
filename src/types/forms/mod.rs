@@ -41,14 +41,16 @@ pub(super) use body::Body;
 pub(super) use borrowing::Borrowing;
 pub(super) use capabilities::{
     AnnotationLowering, ArgumentTyping, AssociationTyping, Bindings, BodyTyping, CalleeFunctions,
-    ChildTyping, CollectionAssumptions, CollectionIterationTyping, CollectionLookups,
-    ExpectedChildTyping, FieldMoves, GlobalReferences, LiteralUnknowns, LocalScope, LocalTypes,
-    MacroOrigins, MapIterationTyping, MapKeys, MapLookupTyping, MapWriteTyping, Obligations,
-    OperandTyping, PairPartTyping, PairParts, PlaceReads, PlaceWrites, PreludeShapes, RecurTargets,
-    SchemeInstantiation, SliceGetTyping, SliceIterationTyping, StringPushTyping, StructBases,
+    ChildTyping, CollectionAssumptions, CollectionItems, CollectionIterationTyping,
+    CollectionLookups, ExpectedChildTyping, FieldMoves, GlobalReferences, IteratorShapes,
+    KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope, LocalTypes, MacroOrigins,
+    MapIterationTyping, MapKeys, MapLookupTyping, MapWriteTyping, Obligations, OpenUnknowns,
+    OperandTyping, OptionShapes, PairPartTyping, PairParts, PlaceReads, PlaceWrites,
+    PlainTypeDisplays, RecurTargets, ReferentCollections, SchemeInstantiation, SliceGetTyping,
+    SliceIterationTyping, SliceShapes, StringPushTyping, StructBases, SyntheticCallSteps,
     SyntheticCalls, TemplateSchemes, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
-    Unknowns, VariableTyping, VariantArms, VariantSites, VectorPushTyping, VectorWriteTyping,
-    WholePlaceWriteTyping, WriteCollectionTyping,
+    UnknownResolution, Unknowns, VariableTyping, VariantArms, VariantSites, VectorPushTyping,
+    VectorShapes, VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
 };
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;

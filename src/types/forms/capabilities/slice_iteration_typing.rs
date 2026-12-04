@@ -1,8 +1,8 @@
-use super::{PreludeShapes, SyntheticCalls, Unknowns};
+use super::{IteratorShapes, SliceShapes, SyntheticCalls, Unknowns};
 
 pub(in crate::types) trait SliceIterationTyping:
-    Unknowns + PreludeShapes + SyntheticCalls
+    Unknowns + SliceShapes + IteratorShapes + SyntheticCalls
 {
 }
 
-impl<C> SliceIterationTyping for C where C: Unknowns + PreludeShapes + SyntheticCalls {}
+impl<C> SliceIterationTyping for C where C: Unknowns + SliceShapes + IteratorShapes + SyntheticCalls {}

@@ -1,10 +1,10 @@
 use super::collection_fixtures::CollectionFixtures;
 use super::form_fixtures::FormFixtures;
-use super::{CollectionIteration, MapIteration, SliceIteration};
 use super::{
-    CollectionLookups, LiteralUnknowns, MapKeys, PreludeShapes, SyntheticCalls, TypeDisplays,
-    Unknowns,
+    CollectionItems, CollectionLookups, IteratorShapes, LiteralChecks, MapKeys, SliceShapes,
+    SyntheticCalls, TypeDisplays, UnknownResolution, Unknowns,
 };
+use super::{CollectionIteration, MapIteration, SliceIteration};
 use crate::core::{Expr, Literal};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -13,8 +13,7 @@ use crate::types::collection_item::CollectionItem;
 use crate::types::synthetic_call::SyntheticCall;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::ty::{Type, TypeVar};
-use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
-use crate::types::unifier::LiteralKind;
+use crate::types::typed::TypedExpr;
 
 #[derive(Default)]
 pub(in crate::types) struct IterationFixture {
@@ -115,21 +114,15 @@ impl Unknowns for IterationFixture {
     fn fresh(&mut self) -> Type {
         CollectionFixtures::element()
     }
+}
 
+impl UnknownResolution for IterationFixture {
     fn resolve(&self, value: &Type) -> Type {
         value.clone()
     }
-
-    fn is_open(&self, _value: &Type) -> bool {
-        unreachable!("an iteration asks no open collection")
-    }
 }
 
-impl LiteralUnknowns for IterationFixture {
-    fn fresh_literal(&mut self, _kind: LiteralKind) -> Type {
-        unreachable!("an iteration makes no literal")
-    }
-
+impl LiteralChecks for IterationFixture {
     fn is_literal(&self, _value: &Type) -> bool {
         self.literal
     }
@@ -139,11 +132,9 @@ impl CollectionLookups for IterationFixture {
     fn collection_of(&self, ty: &Type) -> Option<Collection> {
         self.collections.collection_of(ty)
     }
+}
 
-    fn collection_of_referent(&self, _ty: &Type) -> Option<Collection> {
-        unreachable!("an iteration reads its collection item")
-    }
-
+impl CollectionItems for IterationFixture {
     fn resolved_collection_item(&self, ty: &Type) -> Option<CollectionItem> {
         let collection = self
             .collection
@@ -156,21 +147,15 @@ impl CollectionLookups for IterationFixture {
     }
 }
 
-impl PreludeShapes for IterationFixture {
-    fn nested_vector_of(&self, _depth: usize, _element: &Type) -> Type {
-        unreachable!("an iteration builds no nested vector")
-    }
-
-    fn slice_of(&self, element: Type) -> Type {
-        CollectionFixtures::slice_of(element)
-    }
-
-    fn option_of(&self, _value: Type) -> Type {
-        unreachable!("an iteration builds no option")
-    }
-
+impl IteratorShapes for IterationFixture {
     fn iterator_of(&self, item: Type) -> Type {
         Self::iterator_of(item)
+    }
+}
+
+impl SliceShapes for IterationFixture {
+    fn slice_of(&self, element: Type) -> Type {
+        CollectionFixtures::slice_of(element)
     }
 }
 
@@ -178,17 +163,9 @@ impl MapKeys for IterationFixture {
     fn require_map_key(&mut self, _map: &Collection, _span: Span) {
         self.required_keys += 1;
     }
-
-    fn require_key_borrow(&mut self, _map: &Collection, _query: &Type, _span: Span) {
-        unreachable!("an iteration passes no query")
-    }
 }
 
 impl TypeDisplays for IterationFixture {
-    fn show(&self, _ty: &Type) -> String {
-        unreachable!("an iteration describes the types it refuses")
-    }
-
     fn describe(&mut self, _ty: &Type) -> String {
         "described".to_string()
     }
@@ -208,22 +185,5 @@ impl SyntheticCalls for IterationFixture {
             result,
         });
         Ok(call.value)
-    }
-
-    fn pass_argument(
-        &mut self,
-        _parameter: &Type,
-        _value: &TypedExpr,
-    ) -> Result<Borrow, Diagnostic> {
-        unreachable!("an iteration passes its arguments through the synthetic call")
-    }
-
-    fn finish_call(
-        &mut self,
-        _signature: SyntheticSignature<'_>,
-        _arguments: Vec<TypedArgument>,
-        _span: Span,
-    ) -> TypedExpr {
-        unreachable!("an iteration passes its arguments through the synthetic call")
     }
 }

@@ -70,15 +70,13 @@ mod tests {
     use super::MapUpdate;
     use crate::core::{Expr, Literal};
     use crate::diagnostic::Diagnostic;
-    use crate::source::Span;
     use crate::types::ClosureKind;
     use crate::types::forms::SyntheticCalls;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::synthetic_call::SyntheticCall;
-    use crate::types::synthetic_signature::SyntheticSignature;
     use crate::types::ty::Type;
-    use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
+    use crate::types::typed::TypedExpr;
 
     #[derive(Default)]
     struct UpdateFixture {
@@ -104,23 +102,6 @@ mod tests {
             self.calls
                 .push((call.signature.parameters, call.signature.result));
             Ok(call.value)
-        }
-
-        fn pass_argument(
-            &mut self,
-            _parameter: &Type,
-            _value: &TypedExpr,
-        ) -> Result<Borrow, Diagnostic> {
-            Ok(Borrow::None)
-        }
-
-        fn finish_call(
-            &mut self,
-            signature: SyntheticSignature<'_>,
-            _arguments: Vec<TypedArgument>,
-            _span: Span,
-        ) -> TypedExpr {
-            FormFixtures::typed_leaf(Literal::Bool(true), signature.result)
         }
     }
 

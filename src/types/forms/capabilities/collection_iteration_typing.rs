@@ -1,11 +1,26 @@
-use super::{CollectionLookups, LiteralUnknowns, MapKeys, SliceIterationTyping, TypeDisplays};
+use super::{
+    CollectionItems, CollectionLookups, LiteralChecks, MapKeys, SliceIterationTyping, TypeDisplays,
+    UnknownResolution,
+};
 
 pub(in crate::types) trait CollectionIterationTyping:
-    SliceIterationTyping + LiteralUnknowns + CollectionLookups + MapKeys + TypeDisplays
+    SliceIterationTyping
+    + UnknownResolution
+    + LiteralChecks
+    + CollectionLookups
+    + CollectionItems
+    + MapKeys
+    + TypeDisplays
 {
 }
 
 impl<C> CollectionIterationTyping for C where
-    C: SliceIterationTyping + LiteralUnknowns + CollectionLookups + MapKeys + TypeDisplays
+    C: SliceIterationTyping
+        + UnknownResolution
+        + LiteralChecks
+        + CollectionLookups
+        + CollectionItems
+        + MapKeys
+        + TypeDisplays
 {
 }

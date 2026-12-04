@@ -1,8 +1,8 @@
-use super::{PreludeShapes, SyntheticCalls};
+use super::{IteratorShapes, SyntheticCalls};
 
 pub(in crate::types) trait MapIterationTyping:
-    PreludeShapes + SyntheticCalls
+    IteratorShapes + SyntheticCalls
 {
 }
 
-impl<C> MapIterationTyping for C where C: PreludeShapes + SyntheticCalls {}
+impl<C> MapIterationTyping for C where C: IteratorShapes + SyntheticCalls {}

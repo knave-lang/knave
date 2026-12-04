@@ -2406,7 +2406,7 @@ fn lint_keeps_a_declaration_that_a_test_program_needs() {
 }
 
 #[test]
-fn lint_never_tries_in_the_test_program_a_declaration_the_entry_refuses() {
+fn lint_warns_a_test_program_caller_of_a_declaration_the_entry_refuses() {
     let sandbox = NeedlessTypeProject::refused_by_the_entry("lint_refused_by_the_entry");
     let stderr = sandbox.compiler(&["lint"]).assert_exit_code(0).stderr();
     assert!(stderr.contains("`triple` does not need"), "{stderr}");

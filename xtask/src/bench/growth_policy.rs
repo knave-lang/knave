@@ -48,20 +48,34 @@ impl GrowthPolicy {
         )
     }
 
-    pub fn excuses(&self, missing: &MissingSubject, accepted: &AcceptedPrograms) -> bool {
+    pub fn unaccepted_missing(
+        &self,
+        missing: &MissingSubject,
+        accepted: &AcceptedPrograms,
+    ) -> Option<TaskFailure> {
         match self.missing_rule {
-            MissingRule::Fails => false,
-            MissingRule::AcceptedByTrailer => accepted.accepts(missing.program()),
+            MissingRule::Fails => Some(TaskFailure::new(missing.to_string())),
+            MissingRule::AcceptedByTrailer => (!accepted.accepts(missing.program())).then(|| {
+                TaskFailure::new(format!(
+                    "{missing}, and no `{}` trailer names the program",
+                    self.trailer
+                ))
+            }),
         }
     }
 
-    pub fn missing_failure(&self, missing: &MissingSubject) -> TaskFailure {
-        match self.missing_rule {
-            MissingRule::Fails => TaskFailure::new(missing.to_string()),
-            MissingRule::AcceptedByTrailer => TaskFailure::new(format!(
-                "{missing}, and no `{}` trailer names the program",
+    pub fn acceptance_note(
+        &self,
+        described: &str,
+        program: &str,
+        accepted: &AcceptedPrograms,
+    ) -> String {
+        match accepted.accepts(program) {
+            true => format!("{described}, and `{}` names the program", self.trailer),
+            false => format!(
+                "{described}, and no `{}` trailer names the program",
                 self.trailer
-            )),
+            ),
         }
     }
 

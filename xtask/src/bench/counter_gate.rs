@@ -1,11 +1,11 @@
 use super::accepted_programs::AcceptedPrograms;
 use super::change::Change;
 use super::gated_counters::GatedCounters;
+use super::growth_change::GrowthChange;
 use super::growth_gate::GrowthGate;
 use super::growth_policy::GrowthPolicy;
 use super::missing_subject::MissingSubject;
 use super::results::{ProgramResult, ResultSet};
-use super::rise::Rise;
 use crate::failure::TaskFailure;
 
 pub struct CounterGate<'a> {
@@ -59,7 +59,7 @@ impl<'a> CounterGate<'a> {
             .any(|result| !result.counters.is_empty())
     }
 
-    fn compared_of(&self, candidate: &'a ProgramResult) -> Vec<Rise<'a>> {
+    fn changes_of(&self, candidate: &'a ProgramResult) -> Vec<GrowthChange<'a>> {
         let Some(baseline) = self.baseline.find(&candidate.program) else {
             return Vec::new();
         };
@@ -73,12 +73,12 @@ impl<'a> CounterGate<'a> {
         counter: &'static str,
         baseline: &ProgramResult,
         candidate: &'a ProgramResult,
-    ) -> Option<Rise<'a>> {
+    ) -> Option<GrowthChange<'a>> {
         let change = Change::new(
             *baseline.counters.get(counter)?,
             *candidate.counters.get(counter)?,
         );
-        Some(Rise::new(&candidate.program, counter, change))
+        Some(GrowthChange::new(&candidate.program, counter, change))
     }
 }
 
@@ -87,11 +87,11 @@ impl<'a> GrowthGate<'a> for CounterGate<'a> {
         &GrowthPolicy::COUNTERS
     }
 
-    fn compared(&self) -> Vec<Rise<'a>> {
+    fn changes(&self) -> Vec<GrowthChange<'a>> {
         self.candidate
             .programs()
             .iter()
-            .flat_map(|candidate| self.compared_of(candidate))
+            .flat_map(|candidate| self.changes_of(candidate))
             .collect()
     }
 }
@@ -148,7 +148,7 @@ mod tests {
             CounterGate::new(baseline, candidate)
                 .rises()
                 .iter()
-                .map(Rise::describe)
+                .map(GrowthChange::describe)
                 .collect()
         }
     }

@@ -1,12 +1,12 @@
 use super::change::Change;
 
-pub struct Rise<'a> {
+pub struct GrowthChange<'a> {
     program: &'a str,
     subject: &'a str,
     change: Change,
 }
 
-impl<'a> Rise<'a> {
+impl<'a> GrowthChange<'a> {
     pub fn new(program: &'a str, subject: &'a str, change: Change) -> Self {
         Self {
             program,
@@ -40,7 +40,7 @@ mod tests {
 
     #[test]
     fn describes_its_program_subject_counts_and_percentage() {
-        let rise = Rise::new("warehouse", "check", Change::new(1_000, 1_011));
+        let rise = GrowthChange::new("warehouse", "check", Change::new(1_000, 1_011));
         assert_eq!(
             rise.describe(),
             "`warehouse` `check`: 1,000 to 1,011 (+1.10%)"

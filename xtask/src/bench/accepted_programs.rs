@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use super::rise::Rise;
+use super::growth_change::GrowthChange;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct AcceptedPrograms {
@@ -14,7 +14,7 @@ impl AcceptedPrograms {
         }
     }
 
-    pub fn accepts(&self, rise: &Rise) -> bool {
+    pub fn accepts(&self, rise: &GrowthChange) -> bool {
         self.programs.contains(rise.program())
     }
 }

@@ -14,6 +14,7 @@ mod failure;
 #[cfg(test)]
 mod fixture;
 mod gated_counters;
+mod growth_change;
 mod growth_gate;
 mod growth_policy;
 
@@ -27,7 +28,6 @@ mod output_file;
 mod profile;
 mod report_length;
 mod results;
-mod rise;
 mod table;
 
 use std::fs;

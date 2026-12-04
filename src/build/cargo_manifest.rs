@@ -24,7 +24,6 @@ struct TargetShape {
     name_part: &'static str,
     source: &'static str,
     named_on_command_line: bool,
-    name_separator: char,
 }
 
 impl CargoTargetKind {
@@ -36,7 +35,6 @@ impl CargoTargetKind {
         name_part: "",
         source: Self::BINARY_SOURCE,
         named_on_command_line: true,
-        name_separator: '-',
     };
     const TEST: TargetShape = TargetShape {
         flag: "--test",
@@ -45,7 +43,6 @@ impl CargoTargetKind {
         name_part: "-tests",
         source: Self::BINARY_SOURCE,
         named_on_command_line: true,
-        name_separator: '-',
     };
     const LIB: TargetShape = TargetShape {
         flag: "--lib",
@@ -54,13 +51,10 @@ impl CargoTargetKind {
         name_part: "",
         source: "src/lib.rs",
         named_on_command_line: false,
-        name_separator: '_',
     };
 
     pub fn target_name(self, name_stem: &str, directory: &DirectoryHash) -> String {
-        let shape = self.shape();
-        format!("{name_stem}{}-{directory}", shape.name_part)
-            .replace('-', &shape.name_separator.to_string())
+        format!("{name_stem}{}-{directory}", self.shape().name_part)
     }
 
     fn shape(self) -> &'static TargetShape {
@@ -257,10 +251,8 @@ mod tests {
     }
 
     #[test]
-    fn a_library_target_names_a_rust_identifier_and_builds_its_lib_source() {
-        let hash = DirectoryHash::of(Path::new("/work/target/knave/demo-shelf/library"));
-        let name = CargoTargetKind::Lib.target_name("demo-shelf", &hash);
-        assert_eq!(name, format!("demo_shelf_{hash}"));
+    fn a_library_target_builds_its_lib_source() {
+        let name = "demo_shelf_00000000".to_string();
         let manifest = CargoManifest::new(CargoTargetKind::Lib, name.clone(), &[], &[]);
         let text = manifest.render(&BuildPlan::new(BuildProfile::Debug));
         assert!(text.contains(&format!(

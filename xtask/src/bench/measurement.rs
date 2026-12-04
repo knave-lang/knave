@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
 
+use super::change::Change;
 use super::collection_toggles::CollectionToggles;
 use super::gated_counters::GatedCounters;
-use super::gated_instructions::GatedInstructions;
+use super::growth_policy::GrowthPolicy;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Measurement {
@@ -43,7 +44,7 @@ impl Measurement {
              program's file name from the program's directory, with only `PATH` set. Each counter \
              of that run is recorded. The check fails when a program's {gated} rises more \
              than {tolerance}% above the base commit, unless a commit of \
-             the pull request names the program in a `Counters-Accepted:` trailer. \
+             the pull request names the program in a `{counter_trailer}` trailer. \
              It also fails when a stage's instruction count of a program rises more than \
              {instruction_tolerance}% above the base commit, unless a commit of the pull request \
              names the program in an `{instruction_trailer}` trailer.\n",
@@ -51,9 +52,10 @@ impl Measurement {
             thread_entry = CollectionToggles::THREAD_ENTRY,
             rust_allocator = CollectionToggles::RUST_ALLOCATOR,
             gated = GatedCounters::listed(),
-            tolerance = GatedCounters::TOLERANCE_PERCENT,
-            instruction_tolerance = GatedInstructions::TOLERANCE_PERCENT,
-            instruction_trailer = GatedInstructions::TRAILER,
+            tolerance = GrowthPolicy::COUNTERS.tolerance_percent(),
+            counter_trailer = GrowthPolicy::COUNTERS.trailer(),
+            instruction_tolerance = GrowthPolicy::INSTRUCTIONS.tolerance_percent(),
+            instruction_trailer = GrowthPolicy::INSTRUCTIONS.trailer(),
         )
     }
 
@@ -74,6 +76,11 @@ impl Measurement {
 
     pub fn total(&self) -> u64 {
         self.total
+    }
+
+    pub fn change_of(&self, stage: &str, after: &Measurement) -> Change {
+        let count_of = |measurement: &Measurement| measurement.instructions_of(stage).unwrap_or(0);
+        Change::new(count_of(self), count_of(after))
     }
 
     pub fn instructions_of(&self, stage: &str) -> Option<u64> {

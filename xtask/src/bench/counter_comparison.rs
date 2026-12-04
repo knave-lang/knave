@@ -1,15 +1,20 @@
 use std::collections::BTreeSet;
 
+use super::accepted_programs::AcceptedPrograms;
 use super::change::Change;
-use super::counter_gate::{CounterGate, CounterRise};
+use super::counter_gate::CounterGate;
 use super::gated_counters::GatedCounters;
+use super::growth_gate::GrowthGate;
+use super::growth_policy::GrowthPolicy;
 use super::results::ResultSet;
+use super::rise::Rise;
 use super::table::{GroupedCount, MarkdownTable};
 
 pub struct CounterComparison<'a> {
     baseline: &'a ResultSet,
     candidate: &'a ResultSet,
     gate: CounterGate<'a>,
+    accepted: &'a AcceptedPrograms,
 }
 
 impl<'a> CounterComparison<'a> {
@@ -18,12 +23,13 @@ impl<'a> CounterComparison<'a> {
     pub fn new(
         baseline: &'a ResultSet,
         candidate: &'a ResultSet,
-        accepted: &'a BTreeSet<String>,
+        accepted: &'a AcceptedPrograms,
     ) -> Self {
         Self {
             baseline,
             candidate,
-            gate: CounterGate::new(baseline, candidate, accepted),
+            gate: CounterGate::new(baseline, candidate),
+            accepted,
         }
     }
 
@@ -43,22 +49,26 @@ impl<'a> CounterComparison<'a> {
             return format!(
                 "No program's {} rose more than {}%.\n",
                 GatedCounters::listed(),
-                GatedCounters::TOLERANCE_PERCENT
+                GrowthPolicy::COUNTERS.tolerance_percent()
             );
         }
         let list: String = rises.iter().map(|rise| self.rise_line(rise)).collect();
         format!(
             "These counters rose more than {}%:\n\n{list}",
-            GatedCounters::TOLERANCE_PERCENT
+            GrowthPolicy::COUNTERS.tolerance_percent()
         )
     }
 
-    fn rise_line(&self, rise: &CounterRise) -> String {
-        let acceptance = match self.gate.accepts(rise) {
-            true => "a `Counters-Accepted:` trailer names the program",
-            false => "no `Counters-Accepted:` trailer names the program",
+    fn rise_line(&self, rise: &Rise) -> String {
+        let naming = match self.accepted.accepts(rise) {
+            true => "a",
+            false => "no",
         };
-        format!("- {}, and {acceptance}\n", rise.describe())
+        format!(
+            "- {}, and {naming} `{}` trailer names the program\n",
+            rise.describe(),
+            GrowthPolicy::COUNTERS.trailer()
+        )
     }
 
     fn every_counter(&self) -> String {
@@ -169,7 +179,8 @@ mod tests {
         }
 
         fn report(baseline: &ResultSet, candidate: &ResultSet, accepted: &[&str]) -> String {
-            let accepted = accepted.iter().map(|program| program.to_string()).collect();
+            let accepted =
+                AcceptedPrograms::new(accepted.iter().map(|program| program.to_string()));
             CounterComparison::new(baseline, candidate, &accepted).report()
         }
     }

@@ -1,0 +1,126 @@
+use super::accepted_programs::AcceptedPrograms;
+use super::rise::Rise;
+use crate::failure::TaskFailure;
+
+pub struct GrowthPolicy {
+    every_subject: &'static str,
+    risen_subjects: &'static str,
+    tolerance_percent: u64,
+    trailer: &'static str,
+}
+
+impl GrowthPolicy {
+    pub const COUNTERS: Self = Self {
+        every_subject: "gated counter",
+        risen_subjects: "these counters",
+        tolerance_percent: 1,
+        trailer: "Counters-Accepted:",
+    };
+
+    pub const INSTRUCTIONS: Self = Self {
+        every_subject: "stage of any program",
+        risen_subjects: "these stages' instruction counts",
+        tolerance_percent: 1,
+        trailer: "Instructions-Accepted:",
+    };
+
+    pub fn tolerance_percent(&self) -> u64 {
+        self.tolerance_percent
+    }
+
+    pub fn trailer(&self) -> &'static str {
+        self.trailer
+    }
+
+    pub fn rises_among<'a>(&self, compared: Vec<Rise<'a>>) -> Vec<Rise<'a>> {
+        compared
+            .into_iter()
+            .filter(|rise| rise.exceeds(self.tolerance_percent))
+            .collect()
+    }
+
+    pub fn verdict(
+        &self,
+        rises: Vec<Rise>,
+        accepted: &AcceptedPrograms,
+    ) -> Result<String, TaskFailure> {
+        let unaccepted: Vec<String> = rises
+            .iter()
+            .filter(|rise| !accepted.accepts(rise))
+            .map(Rise::describe)
+            .collect();
+        match unaccepted.is_empty() {
+            true => Ok(self.pass_line()),
+            false => Err(self.failure(&unaccepted)),
+        }
+    }
+
+    fn pass_line(&self) -> String {
+        format!(
+            "No {} rose more than {}% outside the programs that `{}` trailers name.\n",
+            self.every_subject, self.tolerance_percent, self.trailer
+        )
+    }
+
+    fn failure(&self, unaccepted: &[String]) -> TaskFailure {
+        let list: String = unaccepted
+            .iter()
+            .map(|rise| format!("\n- {rise}"))
+            .collect();
+        TaskFailure::new(format!(
+            "{} rose more than {}%, and no `{}` trailer names their program:{list}",
+            self.risen_subjects, self.tolerance_percent, self.trailer
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bench::change::Change;
+
+    struct PolicyFixture;
+
+    impl PolicyFixture {
+        fn verdict(after: u64, accepted: &[&str]) -> Result<String, String> {
+            let compared = vec![
+                Rise::new("warehouse", "check", Change::new(1_000, after)),
+                Rise::new("orders", "check", Change::new(1_000, 1_000)),
+            ];
+            let accepted =
+                AcceptedPrograms::new(accepted.iter().map(|program| program.to_string()));
+            let policy = &GrowthPolicy::INSTRUCTIONS;
+            policy
+                .verdict(policy.rises_among(compared), &accepted)
+                .map_err(|failure| failure.to_string())
+        }
+    }
+
+    #[test]
+    fn a_rise_of_exactly_the_tolerance_passes_with_the_pass_line() {
+        assert_eq!(
+            PolicyFixture::verdict(1_010, &[]).unwrap(),
+            "No stage of any program rose more than 1% outside the programs that \
+             `Instructions-Accepted:` trailers name.\n"
+        );
+    }
+
+    #[test]
+    fn a_rise_just_over_the_tolerance_fails_with_one_line_per_rise() {
+        assert_eq!(
+            PolicyFixture::verdict(1_011, &[]).unwrap_err(),
+            "these stages' instruction counts rose more than 1%, and no `Instructions-Accepted:` \
+             trailer names their program:\n- `warehouse` `check`: 1,000 to 1,011 (+1.10%)"
+        );
+    }
+
+    #[test]
+    fn a_rise_of_an_accepted_program_passes() {
+        assert!(PolicyFixture::verdict(2_000, &["warehouse"]).is_ok());
+    }
+
+    #[test]
+    fn accepting_another_program_does_not_pass_a_rise() {
+        assert!(PolicyFixture::verdict(1_011, &["orders"]).is_err());
+    }
+}

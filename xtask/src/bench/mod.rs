@@ -1,3 +1,4 @@
+mod accepted_programs;
 mod benchmark_profile;
 mod callgrind;
 mod change;
@@ -12,19 +13,21 @@ mod failure;
 #[cfg(test)]
 mod fixture;
 mod gated_counters;
-mod gated_instructions;
+mod growth_gate;
+mod growth_policy;
 
 mod header;
 mod history;
 mod instruction_gate;
 mod measurement;
 mod method;
+mod missing_subject;
 mod output_file;
 mod profile;
 mod results;
+mod rise;
 mod table;
 
-use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -35,6 +38,7 @@ use crate::failure::TaskFailure;
 use crate::git::Git;
 use crate::language::LanguageSource;
 use crate::workspace::CargoWorkspace;
+use accepted_programs::AcceptedPrograms;
 use callgrind::Callgrind;
 use comparison::Comparison;
 use compiler::{BuiltCompiler, CompilerBuild};
@@ -161,18 +165,18 @@ impl BenchTask {
                 &baseline,
                 &candidate,
                 length,
-                &accepted.into_iter().collect(),
+                &AcceptedPrograms::new(accepted),
             ),
             Self::CheckCounters {
                 baseline,
                 candidate,
                 accepted,
-            } => Self::check_counters(&baseline, &candidate, &accepted.into_iter().collect()),
+            } => Self::check_counters(&baseline, &candidate, &AcceptedPrograms::new(accepted)),
             Self::CheckInstructions {
                 baseline,
                 candidate,
                 accepted,
-            } => Self::check_instructions(&baseline, &candidate, &accepted.into_iter().collect()),
+            } => Self::check_instructions(&baseline, &candidate, &AcceptedPrograms::new(accepted)),
             Self::Method => MeasurementMethod::new(Git::new(root))
                 .key()
                 .map(|key| format!("{key}\n")),
@@ -191,7 +195,7 @@ impl BenchTask {
         baseline: &Path,
         candidate: &Path,
         length: ReportLength,
-        accepted: &BTreeSet<String>,
+        accepted: &AcceptedPrograms,
     ) -> Result<String, TaskFailure> {
         let baseline = ResultSet::load(baseline)?;
         let candidate = ResultSet::load(candidate)?;
@@ -201,19 +205,19 @@ impl BenchTask {
     fn check_counters(
         baseline: &Path,
         candidate: &Path,
-        accepted: &BTreeSet<String>,
+        accepted: &AcceptedPrograms,
     ) -> Result<String, TaskFailure> {
         let [baseline, candidate] = Self::load_both(baseline, candidate)?;
-        CounterGate::new(&baseline, &candidate, accepted).check()
+        CounterGate::new(&baseline, &candidate).check(accepted)
     }
 
     fn check_instructions(
         baseline: &Path,
         candidate: &Path,
-        accepted: &BTreeSet<String>,
+        accepted: &AcceptedPrograms,
     ) -> Result<String, TaskFailure> {
         let [baseline, candidate] = Self::load_both(baseline, candidate)?;
-        InstructionGate::new(&baseline, &candidate, accepted).check()
+        InstructionGate::new(&baseline, &candidate).check(accepted)
     }
 
     fn load_both(baseline: &Path, candidate: &Path) -> Result<[ResultSet; 2], TaskFailure> {

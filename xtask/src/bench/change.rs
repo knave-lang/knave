@@ -1,4 +1,3 @@
-use super::measurement::Measurement;
 use super::table::GroupedCount;
 
 pub struct Change {
@@ -13,11 +12,6 @@ impl Change {
 
     pub fn new(before: u64, after: u64) -> Self {
         Self { before, after }
-    }
-
-    pub fn of(before: &Measurement, after: &Measurement, stage: &str) -> Self {
-        let count_of = |measurement: &Measurement| measurement.instructions_of(stage).unwrap_or(0);
-        Self::new(count_of(before), count_of(after))
     }
 
     pub fn counts(&self) -> [String; 2] {

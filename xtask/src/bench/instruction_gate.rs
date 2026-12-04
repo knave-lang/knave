@@ -1,73 +1,28 @@
-use std::collections::BTreeSet;
-
-use super::change::Change;
-use super::gated_instructions::GatedInstructions;
-use super::measurement::Measurement;
+use super::accepted_programs::AcceptedPrograms;
+use super::growth_gate::GrowthGate;
+use super::growth_policy::GrowthPolicy;
 use super::results::{ProgramResult, ResultSet};
+use super::rise::Rise;
 use crate::failure::TaskFailure;
 
 pub struct InstructionGate<'a> {
     baseline: &'a ResultSet,
     candidate: &'a ResultSet,
-    accepted: &'a BTreeSet<String>,
 }
 
 impl<'a> InstructionGate<'a> {
-    pub fn new(
-        baseline: &'a ResultSet,
-        candidate: &'a ResultSet,
-        accepted: &'a BTreeSet<String>,
-    ) -> Self {
+    pub fn new(baseline: &'a ResultSet, candidate: &'a ResultSet) -> Self {
         Self {
             baseline,
             candidate,
-            accepted,
         }
     }
 
-    pub fn check(&self) -> Result<String, TaskFailure> {
-        let unaccepted: Vec<String> = self
-            .rises()
-            .iter()
-            .filter(|rise| !self.accepts(rise))
-            .map(StageRise::describe)
-            .collect();
-        match unaccepted.is_empty() {
-            true => Ok(format!(
-                "No stage of any program rose more than {}% without an `{}` trailer that names its program.\n",
-                GatedInstructions::TOLERANCE_PERCENT,
-                GatedInstructions::TRAILER
-            )),
-            false => Err(Self::failure(&unaccepted)),
-        }
+    pub fn check(&self, accepted: &AcceptedPrograms) -> Result<String, TaskFailure> {
+        self.verdict(accepted)
     }
 
-    fn failure(unaccepted: &[String]) -> TaskFailure {
-        let list: String = unaccepted
-            .iter()
-            .map(|rise| format!("\n- {rise}"))
-            .collect();
-        TaskFailure::new(format!(
-            "these stages' instruction counts rose more than {tolerance}%, and no `{trailer}` trailer names their program:{list}\n\
-             A `{trailer} <program>` trailer that the project owner approves lets a program pass.",
-            tolerance = GatedInstructions::TOLERANCE_PERCENT,
-            trailer = GatedInstructions::TRAILER,
-        ))
-    }
-
-    fn rises(&self) -> Vec<StageRise<'a>> {
-        self.candidate
-            .programs()
-            .iter()
-            .flat_map(|candidate| self.rises_of(candidate))
-            .collect()
-    }
-
-    fn accepts(&self, rise: &StageRise) -> bool {
-        self.accepted.contains(rise.program)
-    }
-
-    fn rises_of(&self, candidate: &'a ProgramResult) -> Vec<StageRise<'a>> {
+    fn compared_of(&self, candidate: &'a ProgramResult) -> Vec<Rise<'a>> {
         let baseline = self
             .baseline
             .find(&candidate.program)
@@ -75,44 +30,26 @@ impl<'a> InstructionGate<'a> {
         baseline
             .zip(candidate.measurement.as_ref())
             .into_iter()
-            .flat_map(|(before, after)| StageRise::all(&candidate.program, before, after))
-            .filter(StageRise::exceeds_tolerance)
+            .flat_map(|(before, after)| {
+                before.rows().map(move |(stage, _)| {
+                    Rise::new(&candidate.program, stage, before.change_of(stage, after))
+                })
+            })
             .collect()
     }
 }
 
-struct StageRise<'a> {
-    program: &'a str,
-    stage: &'a str,
-    instructions: Change,
-}
-
-impl<'a> StageRise<'a> {
-    fn all(
-        program: &'a str,
-        before: &'a Measurement,
-        after: &'a Measurement,
-    ) -> impl Iterator<Item = Self> {
-        before.rows().map(move |(stage, _)| Self {
-            program,
-            stage,
-            instructions: Change::of(before, after, stage),
-        })
+impl<'a> GrowthGate<'a> for InstructionGate<'a> {
+    fn policy(&self) -> &'static GrowthPolicy {
+        &GrowthPolicy::INSTRUCTIONS
     }
 
-    fn exceeds_tolerance(&self) -> bool {
-        self.instructions
-            .rises_more_than_percent(GatedInstructions::TOLERANCE_PERCENT)
-    }
-
-    fn describe(&self) -> String {
-        let [before, after] = self.instructions.counts();
-        format!(
-            "`{}` `{}`: {before} to {after} ({})",
-            self.program,
-            self.stage,
-            self.instructions.percent()
-        )
+    fn compared(&self) -> Vec<Rise<'a>> {
+        self.candidate
+            .programs()
+            .iter()
+            .flat_map(|candidate| self.compared_of(candidate))
+            .collect()
     }
 }
 
@@ -121,6 +58,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
+    use crate::bench::measurement::Measurement;
     use crate::bench::results::Counters;
 
     struct InstructionGateFixture;
@@ -155,9 +93,10 @@ mod tests {
             candidate: &ResultSet,
             accepted: &[&str],
         ) -> Result<String, String> {
-            let accepted = accepted.iter().map(|program| program.to_string()).collect();
-            InstructionGate::new(baseline, candidate, &accepted)
-                .check()
+            let accepted =
+                AcceptedPrograms::new(accepted.iter().map(|program| program.to_string()));
+            InstructionGate::new(baseline, candidate)
+                .check(&accepted)
                 .map_err(|failure| failure.to_string())
         }
     }
@@ -169,11 +108,7 @@ mod tests {
             &InstructionGateFixture::checked(1_010),
             &[],
         );
-        assert_eq!(
-            checked.unwrap(),
-            "No stage of any program rose more than 1% without an `Instructions-Accepted:` \
-             trailer that names its program.\n"
-        );
+        assert!(checked.is_ok());
     }
 
     #[test]
@@ -199,7 +134,7 @@ mod tests {
         )
         .unwrap_err();
         assert!(
-            message.contains("`Instructions-Accepted: <program>`"),
+            message.contains("no `Instructions-Accepted:` trailer names their program"),
             "{message}"
         );
     }
@@ -244,5 +179,24 @@ mod tests {
             &[],
         );
         assert!(checked.is_ok());
+    }
+
+    #[test]
+    fn compares_every_stage_the_base_measured_with_other_and_total() {
+        let baseline = InstructionGateFixture::checked(1_000);
+        let candidate = InstructionGateFixture::checked(1_011);
+        let compared: Vec<String> = InstructionGate::new(&baseline, &candidate)
+            .compared()
+            .iter()
+            .map(Rise::describe)
+            .collect();
+        assert_eq!(
+            compared,
+            [
+                "`warehouse` `check`: 1,000 to 1,011 (+1.10%)",
+                "`warehouse` `other`: 1,000,000 to 1,000,000 (+0.00%)",
+                "`warehouse` `total`: 1,001,000 to 1,001,011 (+0.00%)",
+            ]
+        );
     }
 }

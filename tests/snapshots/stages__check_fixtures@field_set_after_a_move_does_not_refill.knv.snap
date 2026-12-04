@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_set_after_a_move_does_not_refill.knv
+---
+error[L0501]: use of moved value `b`
+  --> check/field_set_after_a_move_does_not_refill.knv:10:17
+   |
+ 9 |   (println (:count (consume b)))
+   |                             - value moved here
+10 |   (set! (:count b) 2)
+   |                 ^ value used here after it moved
+   |
+   = help: change the value in place instead of moving it, so both uses see the change
+   = note: run `knave doc L0501` for an explanation

@@ -1,0 +1,9 @@
+(defn consume (xs) xs)
+
+(defn main ()
+  (local kinds (vec 1))
+  (println (len (consume kinds)))
+  (local refill
+    (fn () (set! kinds (vec 2))))
+  (refill)
+  (println (len kinds)))

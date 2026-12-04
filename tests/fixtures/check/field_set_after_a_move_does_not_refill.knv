@@ -1,0 +1,11 @@
+(defstruct bag
+  :items (vec i64)
+  :count i64)
+
+(defn consume (b) b)
+
+(defn main ()
+  (local b (->bag :items (vec 1) :count 1))
+  (println (:count (consume b)))
+  (set! (:count b) 2)
+  (println (:count b)))

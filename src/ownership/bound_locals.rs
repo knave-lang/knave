@@ -1,8 +1,8 @@
 use rustc_hash::FxHashMap;
 
-use super::built_parts::BuiltParts;
 use super::changed_locals::ChangedLocals;
 use crate::core::BindingId;
+use crate::types::owners::BuiltParts;
 use crate::types::{
     TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
     TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,

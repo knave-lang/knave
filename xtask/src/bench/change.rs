@@ -1,4 +1,3 @@
-use super::measurement::Measurement;
 use super::table::GroupedCount;
 
 pub struct Change {
@@ -7,17 +6,11 @@ pub struct Change {
 }
 
 impl Change {
-    pub const NOTABLE_RISE_PERCENT: f64 = 1.0;
-    pub const PERCENT: f64 = 100.0;
+    const PERCENT: f64 = 100.0;
     const WHOLE_PERCENT: u64 = 100;
 
     pub fn new(before: u64, after: u64) -> Self {
         Self { before, after }
-    }
-
-    pub fn of(before: &Measurement, after: &Measurement, stage: &str) -> Self {
-        let count_of = |measurement: &Measurement| measurement.instructions_of(stage).unwrap_or(0);
-        Self::new(count_of(before), count_of(after))
     }
 
     pub fn counts(&self) -> [String; 2] {
@@ -25,13 +18,6 @@ impl Change {
             GroupedCount::new(self.before).to_string(),
             GroupedCount::new(self.after).to_string(),
         ]
-    }
-
-    pub fn exceeds_notable_rise(&self) -> bool {
-        match self.ratio() {
-            Some(percent) => percent > Self::NOTABLE_RISE_PERCENT,
-            None => self.after > 0,
-        }
     }
 
     pub fn differs(&self) -> bool {

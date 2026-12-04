@@ -1,9 +1,9 @@
-use super::built_parts::BuiltParts;
 use super::call_result_sources::CallResultSources;
 use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems, KeptUntil};
 use super::lent_temporary::{LentTemporary, LentValue};
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
+use crate::types::owners::BuiltParts;
 use crate::types::{
     CalledFunction, DefinitionTable, Regions, ResultRegions, ReturnedValues, TypedArgument,
     TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,

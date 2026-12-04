@@ -348,6 +348,21 @@ impl TypedLambda {
 }
 
 impl TypedBlock {
+    pub fn contains_try(&self) -> bool {
+        self.expressions().any(Self::expression_contains_try)
+    }
+
+    fn expression_contains_try(expr: &TypedExpr) -> bool {
+        match &expr.kind {
+            TypedExprKind::Try { .. } => true,
+            TypedExprKind::Fn(_) => false,
+            _ => expr
+                .children()
+                .into_iter()
+                .any(Self::expression_contains_try),
+        }
+    }
+
     pub fn expressions(&self) -> impl Iterator<Item = &TypedExpr> {
         self.items.iter().map(TypedBodyItem::expr)
     }

@@ -152,10 +152,10 @@ impl<'e> LendingExpression<'e> {
 #[cfg(test)]
 mod tests {
     use super::LendingExpression;
-    use crate::emit::test_program::TestProgram;
+    use crate::types::TypedProgramFixture;
 
     struct LendingFixture {
-        program: TestProgram,
+        program: TypedProgramFixture,
     }
 
     impl LendingFixture {
@@ -175,7 +175,7 @@ mod tests {
 
         fn new() -> Self {
             Self {
-                program: TestProgram::new(Self::SOURCE),
+                program: TypedProgramFixture::new(Self::SOURCE),
             }
         }
 

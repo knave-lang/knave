@@ -1,7 +1,7 @@
 use super::lift_placement::LiftPlacement;
 use super::lifted_temporary::LiftedTemporary;
-use super::temporary_scope::TemporaryScope;
 use super::tree_position::TreePosition;
+use crate::types::owners::TemporaryScope;
 use crate::types::{RustLeaf, TypedExpr};
 
 pub struct BoundBefore {

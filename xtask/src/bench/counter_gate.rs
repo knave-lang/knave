@@ -1,31 +1,28 @@
-use std::collections::BTreeSet;
-use std::fmt;
-
 use super::change::Change;
 use super::gated_counters::GatedCounters;
+use super::growth_change::GrowthChange;
+use super::growth_policy::GrowthPolicy;
+use super::growth_policy::accepted_programs::AcceptedPrograms;
+use super::growth_policy::growth_gate::GrowthGate;
+use super::missing_subject::MissingSubject;
 use super::results::{ProgramResult, ResultSet};
-use super::table::GroupedCount;
 use crate::failure::TaskFailure;
 
 pub struct CounterGate<'a> {
     baseline: &'a ResultSet,
     candidate: &'a ResultSet,
-    accepted: &'a BTreeSet<String>,
+    accepted: AcceptedPrograms,
 }
 
 impl<'a> CounterGate<'a> {
     pub const NO_BASELINE_COUNTERS: &'static str =
         "The base has no counters, so no counter is checked for growth.\n";
 
-    pub fn new(
-        baseline: &'a ResultSet,
-        candidate: &'a ResultSet,
-        accepted: &'a BTreeSet<String>,
-    ) -> Self {
+    pub fn new(baseline: &'a ResultSet, candidate: &'a ResultSet, accepted: Vec<String>) -> Self {
         Self {
             baseline,
             candidate,
-            accepted,
+            accepted: AcceptedPrograms::new(Self::POLICY, accepted),
         }
     }
 
@@ -33,46 +30,7 @@ impl<'a> CounterGate<'a> {
         if !self.baseline_has_counters() {
             return Ok(Self::NO_BASELINE_COUNTERS.to_string());
         }
-        self.require_gated_counters()?;
-        let unaccepted: Vec<String> = self
-            .rises()
-            .iter()
-            .filter(|rise| !self.accepts(rise))
-            .map(CounterRise::describe)
-            .collect();
-        match unaccepted.is_empty() {
-            true => Ok(format!(
-                "No gated counter rose more than {}% without a `Counters-Accepted:` trailer that names its program.\n",
-                GatedCounters::TOLERANCE_PERCENT
-            )),
-            false => Err(TaskFailure::counters_rose(
-                GatedCounters::TOLERANCE_PERCENT,
-                &unaccepted,
-            )),
-        }
-    }
-
-    fn require_gated_counters(&self) -> Result<(), TaskFailure> {
-        match self.missing_gated_counter() {
-            Some(missing) => Err(TaskFailure::gated_counter_missing(&missing)),
-            None => Ok(()),
-        }
-    }
-
-    pub fn missing_gated_counter(&self) -> Option<MissingGatedCounter<'a>> {
-        self.candidate.programs().iter().find_map(|candidate| {
-            let baseline = self.baseline.find(&candidate.program)?;
-            GatedCounters::NAMES
-                .into_iter()
-                .find(|counter| {
-                    baseline.counters.contains_key(*counter)
-                        && !candidate.counters.contains_key(*counter)
-                })
-                .map(|counter| MissingGatedCounter {
-                    program: &candidate.program,
-                    counter,
-                })
-        })
+        GrowthGate::check(self)
     }
 
     pub fn baseline_has_counters(&self) -> bool {
@@ -82,90 +40,61 @@ impl<'a> CounterGate<'a> {
             .any(|result| !result.counters.is_empty())
     }
 
-    pub fn rises(&self) -> Vec<CounterRise<'a>> {
-        self.candidate
-            .programs()
-            .iter()
-            .flat_map(|candidate| self.rises_of(candidate))
-            .collect()
-    }
-
-    pub fn accepts(&self, rise: &CounterRise) -> bool {
-        self.accepted.contains(rise.program)
-    }
-
-    fn rises_of(&self, candidate: &'a ProgramResult) -> Vec<CounterRise<'a>> {
-        let Some(baseline) = self.baseline.find(&candidate.program) else {
-            return Vec::new();
-        };
-        GatedCounters::NAMES
-            .into_iter()
-            .filter_map(|counter| CounterRise::of(counter, baseline, candidate))
-            .filter(|rise| rise.exceeds_tolerance())
-            .collect()
-    }
-}
-
-pub struct MissingGatedCounter<'a> {
-    program: &'a str,
-    counter: &'static str,
-}
-
-impl fmt::Display for MissingGatedCounter<'_> {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            formatter,
-            "the candidate has no `{}` for `{}`, so its growth cannot be checked",
-            self.counter, self.program
-        )
-    }
-}
-
-pub struct CounterRise<'a> {
-    program: &'a str,
-    counter: &'static str,
-    before: u64,
-    after: u64,
-}
-
-impl<'a> CounterRise<'a> {
-    fn of(
+    fn compare(
         counter: &'static str,
         baseline: &ProgramResult,
         candidate: &'a ProgramResult,
-    ) -> Option<Self> {
-        Some(Self {
-            program: &candidate.program,
-            counter,
-            before: *baseline.counters.get(counter)?,
-            after: *candidate.counters.get(counter)?,
-        })
+    ) -> Option<GrowthChange<'a>> {
+        let change = Change::new(
+            *baseline.counters.get(counter)?,
+            *candidate.counters.get(counter)?,
+        );
+        Some(GrowthChange::new(&candidate.program, counter, change))
+    }
+}
+
+impl<'a> GrowthGate<'a> for CounterGate<'a> {
+    const POLICY: &'static GrowthPolicy = &GrowthPolicy::COUNTERS;
+
+    fn compared_results(&self) -> [&'a ResultSet; 2] {
+        [self.baseline, self.candidate]
     }
 
-    fn exceeds_tolerance(&self) -> bool {
-        self.change()
-            .rises_more_than_percent(GatedCounters::TOLERANCE_PERCENT)
+    fn accepted(&self) -> &AcceptedPrograms {
+        &self.accepted
     }
 
-    pub fn describe(&self) -> String {
-        format!(
-            "`{}` `{}`: {} to {} ({})",
-            self.program,
-            self.counter,
-            GroupedCount::new(self.before),
-            GroupedCount::new(self.after),
-            self.change().percent()
-        )
+    fn changes_of(
+        &self,
+        baseline: &'a ProgramResult,
+        candidate: &'a ProgramResult,
+    ) -> Vec<GrowthChange<'a>> {
+        GatedCounters::NAMES
+            .into_iter()
+            .filter_map(|counter| Self::compare(counter, baseline, candidate))
+            .collect()
     }
 
-    fn change(&self) -> Change {
-        Change::new(self.before, self.after)
+    fn missing_of(
+        &self,
+        baseline: &'a ProgramResult,
+        candidate: &'a ProgramResult,
+    ) -> Vec<MissingSubject<'a>> {
+        GatedCounters::NAMES
+            .into_iter()
+            .filter(|counter| {
+                baseline.counters.contains_key(*counter)
+                    && !candidate.counters.contains_key(*counter)
+            })
+            .map(|counter| MissingSubject::new(&candidate.program, counter))
+            .collect()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bench::growth_finding::GrowthFinding;
     use crate::bench::results::Counters;
 
     struct GateFixture;
@@ -207,14 +136,14 @@ mod tests {
             accepted: &[&str],
         ) -> Result<String, TaskFailure> {
             let accepted = accepted.iter().map(|program| program.to_string()).collect();
-            CounterGate::new(baseline, candidate, &accepted).check()
+            CounterGate::new(baseline, candidate, accepted).check()
         }
 
         fn rises(baseline: &ResultSet, candidate: &ResultSet) -> Vec<String> {
-            CounterGate::new(baseline, candidate, &BTreeSet::new())
+            CounterGate::new(baseline, candidate, Vec::new())
                 .rises()
                 .iter()
-                .map(CounterRise::describe)
+                .map(GrowthChange::describe)
                 .collect()
         }
     }
@@ -262,10 +191,9 @@ mod tests {
     fn knows_a_baseline_without_counters() {
         let baseline = GateFixture::uncounted("warehouse");
         let candidate = GateFixture::results("warehouse", 5_000);
-        let accepted = BTreeSet::new();
-        let gate = CounterGate::new(&baseline, &candidate, &accepted);
+        let gate = CounterGate::new(&baseline, &candidate, Vec::new());
         assert!(!gate.baseline_has_counters());
-        assert!(CounterGate::new(&candidate, &baseline, &accepted).baseline_has_counters());
+        assert!(CounterGate::new(&candidate, &baseline, Vec::new()).baseline_has_counters());
     }
 
     #[test]
@@ -290,6 +218,21 @@ mod tests {
             failure
                 .to_string()
                 .contains("- `warehouse` `allocator.allocated_bytes`: 1,000 to 1,011 (+1.10%)")
+        );
+    }
+
+    #[test]
+    fn the_failure_lists_each_unaccepted_rise_under_the_counters_trailer() {
+        let failure = GateFixture::check(
+            &GateFixture::results("warehouse", 1_000),
+            &GateFixture::results("warehouse", 1_011),
+            &[],
+        )
+        .unwrap_err();
+        assert_eq!(
+            failure.to_string(),
+            "these counters rose more than 1%, and no `Counters-Accepted:` trailer names their \
+             program:\n- `warehouse` `allocator.allocated_bytes`: 1,000 to 1,011 (+1.10%)"
         );
     }
 
@@ -344,6 +287,16 @@ mod tests {
         let message = failure.to_string();
         assert!(message.contains("`warehouse`"), "{message}");
         assert!(message.contains("`allocator.allocated_bytes`"), "{message}");
+    }
+
+    #[test]
+    fn a_trailer_does_not_accept_a_missing_gated_counter() {
+        let checked = GateFixture::check(
+            &GateFixture::results("warehouse", 1_000),
+            &GateFixture::uncounted("warehouse"),
+            &["warehouse"],
+        );
+        assert!(checked.is_err());
     }
 
     #[test]

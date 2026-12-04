@@ -3,6 +3,7 @@ mod benchmark_profile;
 mod callgrind;
 mod change;
 mod collection_toggles;
+mod compared_results;
 mod comparison;
 mod compiler;
 mod corpus;
@@ -24,6 +25,7 @@ mod method;
 mod missing_subject;
 mod output_file;
 mod profile;
+mod report_length;
 mod results;
 mod rise;
 mod table;
@@ -32,25 +34,24 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use clap::{Args, Subcommand, ValueEnum};
+use clap::{Args, Subcommand};
 
 use crate::failure::TaskFailure;
 use crate::git::Git;
 use crate::language::LanguageSource;
 use crate::workspace::CargoWorkspace;
-use accepted_programs::AcceptedPrograms;
 use callgrind::Callgrind;
-use comparison::Comparison;
+use compared_results::ComparedResults;
 use compiler::{BuiltCompiler, CompilerBuild};
 use corpus::Corpus;
-use counter_gate::CounterGate;
 use counter_run::CounterRun;
+use growth_policy::GrowthPolicy;
 use header::ResultHeader;
 use history::BenchHistory;
-use instruction_gate::InstructionGate;
 use method::MeasurementMethod;
 use output_file::OutputFile;
 use profile::EntryPointCheck;
+use report_length::ReportLength;
 use results::{Counters, ProgramResult, ResultSet};
 
 #[derive(Subcommand)]
@@ -61,43 +62,15 @@ pub enum BenchTask {
     Measure(MeasureOptions),
     #[command(about = "Print a Markdown table of the change between two saved results")]
     Compare {
-        baseline: PathBuf,
-        candidate: PathBuf,
+        #[command(flatten)]
+        results: ComparedResults,
         #[arg(long, value_enum, default_value_t = ReportLength::Full)]
         length: ReportLength,
-        #[arg(
-            long,
-            action = clap::ArgAction::Append,
-            help = "The programs whose counter rises a `Counters-Accepted:` trailer names"
-        )]
-        accepted: Vec<String>,
     },
-    #[command(
-        about = "Fail when a gated counter of a program rose past the tolerance, unless `--accepted` names the program"
-    )]
-    CheckCounters {
-        baseline: PathBuf,
-        candidate: PathBuf,
-        #[arg(
-            long,
-            action = clap::ArgAction::Append,
-            help = "The programs whose counter rises a `Counters-Accepted:` trailer names"
-        )]
-        accepted: Vec<String>,
-    },
-    #[command(
-        about = "Fail when a stage's instruction count of a program rose past the tolerance, unless `--accepted` names the program"
-    )]
-    CheckInstructions {
-        baseline: PathBuf,
-        candidate: PathBuf,
-        #[arg(
-            long,
-            action = clap::ArgAction::Append,
-            help = "The programs whose instruction rises an `Instructions-Accepted:` trailer names"
-        )]
-        accepted: Vec<String>,
-    },
+    #[command(about = GrowthPolicy::COUNTERS.command_about())]
+    CheckCounters(ComparedResults),
+    #[command(about = GrowthPolicy::INSTRUCTIONS.command_about())]
+    CheckInstructions(ComparedResults),
     #[command(
         about = "Print the key of what besides the compiler's code decides the counts: the toolchain lock, the dev shell, the benchmark code and the corpus"
     )]
@@ -106,25 +79,6 @@ pub enum BenchTask {
         about = "Write a commit's saved results from its git note, if this workspace measures by the same method"
     )]
     Recall(RecallOptions),
-}
-
-#[derive(Clone, Copy, ValueEnum)]
-pub enum ReportLength {
-    #[value(help = "Every stage of every program")]
-    Full,
-    #[value(
-        help = "The number of notable rises and the largest changes, short enough for a comment"
-    )]
-    Brief,
-}
-
-impl ReportLength {
-    fn render(self, comparison: &Comparison) -> String {
-        match self {
-            Self::Full => comparison.full_report(),
-            Self::Brief => comparison.brief_report(),
-        }
-    }
 }
 
 #[derive(Args)]
@@ -156,27 +110,9 @@ impl BenchTask {
     pub fn run(self, root: &Path) -> ExitCode {
         let report = match self {
             Self::Measure(options) => FrontEndBenchmark::new(root, options).measure(),
-            Self::Compare {
-                baseline,
-                candidate,
-                length,
-                accepted,
-            } => Self::compare(
-                &baseline,
-                &candidate,
-                length,
-                &AcceptedPrograms::new(accepted),
-            ),
-            Self::CheckCounters {
-                baseline,
-                candidate,
-                accepted,
-            } => Self::check_counters(&baseline, &candidate, &AcceptedPrograms::new(accepted)),
-            Self::CheckInstructions {
-                baseline,
-                candidate,
-                accepted,
-            } => Self::check_instructions(&baseline, &candidate, &AcceptedPrograms::new(accepted)),
+            Self::Compare { results, length } => results.compare(length),
+            Self::CheckCounters(results) => results.check_counters(),
+            Self::CheckInstructions(results) => results.check_instructions(),
             Self::Method => MeasurementMethod::new(Git::new(root))
                 .key()
                 .map(|key| format!("{key}\n")),
@@ -189,39 +125,6 @@ impl BenchTask {
             }
             Err(failure) => failure.report(),
         }
-    }
-
-    fn compare(
-        baseline: &Path,
-        candidate: &Path,
-        length: ReportLength,
-        accepted: &AcceptedPrograms,
-    ) -> Result<String, TaskFailure> {
-        let baseline = ResultSet::load(baseline)?;
-        let candidate = ResultSet::load(candidate)?;
-        Ok(length.render(&Comparison::new(&baseline, &candidate, accepted)))
-    }
-
-    fn check_counters(
-        baseline: &Path,
-        candidate: &Path,
-        accepted: &AcceptedPrograms,
-    ) -> Result<String, TaskFailure> {
-        let [baseline, candidate] = Self::load_both(baseline, candidate)?;
-        CounterGate::new(&baseline, &candidate).check(accepted)
-    }
-
-    fn check_instructions(
-        baseline: &Path,
-        candidate: &Path,
-        accepted: &AcceptedPrograms,
-    ) -> Result<String, TaskFailure> {
-        let [baseline, candidate] = Self::load_both(baseline, candidate)?;
-        InstructionGate::new(&baseline, &candidate).check(accepted)
-    }
-
-    fn load_both(baseline: &Path, candidate: &Path) -> Result<[ResultSet; 2], TaskFailure> {
-        Ok([ResultSet::load(baseline)?, ResultSet::load(candidate)?])
     }
 }
 
@@ -385,6 +288,7 @@ mod tests {
     use clap::{Command, FromArgMatches};
 
     use super::*;
+    use crate::bench::accepted_programs::AcceptedPrograms;
     use crate::workspace::WorkspaceFixture;
 
     struct BenchArgumentsFixture;
@@ -392,13 +296,17 @@ mod tests {
     impl BenchArgumentsFixture {
         const COMMAND: &'static str = "bench";
 
-        fn accepted(arguments: &[&str]) -> Vec<String> {
+        fn accepted(arguments: &[&str]) -> AcceptedPrograms {
             match Self::parse(arguments) {
-                BenchTask::Compare { accepted, .. }
-                | BenchTask::CheckCounters { accepted, .. }
-                | BenchTask::CheckInstructions { accepted, .. } => accepted,
+                BenchTask::Compare { results, .. }
+                | BenchTask::CheckCounters(results)
+                | BenchTask::CheckInstructions(results) => results.accepted_programs(),
                 _ => panic!("{arguments:?} parsed to another task"),
             }
+        }
+
+        fn programs(programs: &[&str]) -> AcceptedPrograms {
+            AcceptedPrograms::new(programs.iter().map(|program| program.to_string()))
         }
 
         fn parse(arguments: &[&str]) -> BenchTask {
@@ -460,7 +368,7 @@ mod tests {
     #[test]
     fn check_counters_accepts_no_program_by_default() {
         let accepted = BenchArgumentsFixture::accepted(&["check-counters", "a", "b"]);
-        assert!(accepted.is_empty());
+        assert_eq!(accepted, AcceptedPrograms::default());
     }
 
     #[test]
@@ -472,14 +380,17 @@ mod tests {
             "--accepted=warehouse",
             "--accepted=orders",
         ]);
-        assert_eq!(accepted, ["warehouse", "orders"]);
+        assert_eq!(
+            accepted,
+            BenchArgumentsFixture::programs(&["warehouse", "orders"])
+        );
     }
 
     #[test]
     fn check_counters_takes_an_accepted_program_that_looks_like_a_flag() {
         let accepted =
             BenchArgumentsFixture::accepted(&["check-counters", "a", "b", "--accepted=--help"]);
-        assert_eq!(accepted, ["--help"]);
+        assert_eq!(accepted, BenchArgumentsFixture::programs(&["--help"]));
     }
 
     #[test]
@@ -491,13 +402,16 @@ mod tests {
             "--accepted=warehouse",
             "--accepted=orders",
         ]);
-        assert_eq!(accepted, ["warehouse", "orders"]);
+        assert_eq!(
+            accepted,
+            BenchArgumentsFixture::programs(&["warehouse", "orders"])
+        );
     }
 
     #[test]
     fn compare_accepts_no_program_by_default() {
         let accepted = BenchArgumentsFixture::accepted(&["compare", "a", "b"]);
-        assert!(accepted.is_empty());
+        assert_eq!(accepted, AcceptedPrograms::default());
     }
 
     #[test]
@@ -509,12 +423,15 @@ mod tests {
             "--accepted=warehouse",
             "--accepted=orders",
         ]);
-        assert_eq!(accepted, ["warehouse", "orders"]);
+        assert_eq!(
+            accepted,
+            BenchArgumentsFixture::programs(&["warehouse", "orders"])
+        );
     }
 
     #[test]
     fn compare_takes_an_accepted_program_that_looks_like_a_flag() {
         let accepted = BenchArgumentsFixture::accepted(&["compare", "a", "b", "--accepted=--help"]);
-        assert_eq!(accepted, ["--help"]);
+        assert_eq!(accepted, BenchArgumentsFixture::programs(&["--help"]));
     }
 }

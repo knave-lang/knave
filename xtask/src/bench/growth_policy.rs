@@ -32,6 +32,13 @@ impl GrowthPolicy {
         self.trailer
     }
 
+    pub fn command_about(&self) -> String {
+        format!(
+            "Fail when a {} rose more than {}%, unless `--accepted` names its program, as `{}` trailers do",
+            self.every_subject, self.tolerance_percent, self.trailer
+        )
+    }
+
     pub fn rises_among<'a>(&self, compared: Vec<Rise<'a>>) -> Vec<Rise<'a>> {
         compared
             .into_iter()

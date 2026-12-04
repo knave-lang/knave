@@ -12,6 +12,7 @@ pub struct DirectLibrary {
     root: PathBuf,
     exported_tasks: Vec<String>,
     checkout: Option<CheckoutBounds>,
+    pinned_commit: Option<String>,
 }
 
 impl DirectLibrary {
@@ -19,6 +20,7 @@ impl DirectLibrary {
         Self {
             name: library.name.clone(),
             checkout: CheckoutBounds::of_library(library, &root),
+            pinned_commit: library.source.pinned_commit().map(str::to_string),
             root,
             exported_tasks,
         }
@@ -26,6 +28,10 @@ impl DirectLibrary {
 
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    pub fn pinned_commit(&self) -> Option<&str> {
+        self.pinned_commit.as_deref()
     }
 
     pub fn walk_start(&self) -> WalkStart<'_> {

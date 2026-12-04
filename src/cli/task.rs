@@ -1,7 +1,9 @@
 use std::rc::Rc;
 
+use super::direct_library::DirectLibrary;
 use super::embedded_prelude::EmbeddedPrelude;
 use super::exit_status::ExitStatus;
+use super::lending_libraries::LendingLibraries;
 use super::library_task_run::LibraryTaskRun;
 use super::library_tasks::LibraryTasks;
 use super::library_walk::FetchingStore;
@@ -50,7 +52,7 @@ impl TaskCommand {
 
     fn execute(&self, terminal: &mut Terminal) -> Result<ExitStatus, ExitStatus> {
         let project = Self::project(terminal)?;
-        Self::expect_tasks(&project)?;
+        self.expect_tasks(&project)?;
         match self.name.as_deref().map(TaskAddress::parse).transpose()? {
             Some(address) => self.run_address(terminal, project, address),
             None => {
@@ -60,12 +62,24 @@ impl TaskCommand {
         }
     }
 
-    fn expect_tasks(project: &LocatedProject) -> Result<(), ExitStatus> {
+    fn expect_tasks(&self, project: &LocatedProject) -> Result<(), ExitStatus> {
         let layout = project.task_layout();
-        if layout.has_tasks() || !layout.lending().lenders().is_empty() {
+        let lending = layout.lending();
+        if layout.has_tasks() || !lending.lenders().is_empty() {
             return Ok(());
         }
-        Err(Self::report_no_tasks_directory())
+        match self.named_library(lending) {
+            Some(library) => Err(TaskNameLookup::report_no_exports(
+                library,
+                &Self::no_tasks_help(),
+            )),
+            None => Err(Self::report_no_tasks_directory()),
+        }
+    }
+
+    fn named_library<'l>(&self, lending: &'l LendingLibraries) -> Option<&'l DirectLibrary> {
+        let written = self.name.as_deref()?;
+        lending.named(TaskAddress::leading_name(written))
     }
 
     fn run_address(
@@ -151,12 +165,19 @@ impl TaskCommand {
 
     fn report_no_tasks_directory() -> ExitStatus {
         StandardError::write_line(format_args!(
-            "error: no `{0}/` directory at the project root\n\
-             help: define a task with `deftask` in a file under `{0}/`, \
-             or list a library whose `{1}` section names one",
+            "error: no `{}/` directory at the project root\nhelp: {}",
             SearchScope::TASKS_DIRECTORY,
-            EmbeddedPrelude::project_vocabulary().section_name(Section::ExportedTasks)
+            Self::no_tasks_help()
         ));
         ExitStatus::UsageError
+    }
+
+    fn no_tasks_help() -> String {
+        format!(
+            "define a task with `deftask` in a file under `{}/`, \
+             or list a library whose `{}` section names one",
+            SearchScope::TASKS_DIRECTORY,
+            EmbeddedPrelude::project_vocabulary().section_name(Section::ExportedTasks)
+        )
     }
 }

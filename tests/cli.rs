@@ -12537,6 +12537,28 @@ fn library_task_names_that_resolve_to_nothing_are_usage_errors() {
 }
 
 #[test]
+fn a_task_named_after_a_library_without_exports_names_the_library_in_a_project_without_tasks() {
+    let (sandbox, commit) =
+        Sandbox::admitted("library_task_no_exports_no_tasks").with_git_library(None);
+    let sandbox = sandbox.with_file("quiet/project.knv", "(defproject quiet)\n").with_file(
+        &format!("git-app/{}", Language::project_file_name()),
+        &format!(
+            "(defproject app (libraries (keymap :git \"../keymap.git\" :rev \"{commit}\") (quiet :path \"../quiet\")))\n"
+        ),
+    );
+    let errors: Vec<String> = ["keymap", "keymap/bind", "quiet", "quiet/check", "lint"]
+        .iter()
+        .map(|name| {
+            sandbox
+                .compiler_in("git-app", &["task", name])
+                .assert_exit_code(2)
+                .stderr()
+        })
+        .collect();
+    insta::assert_snapshot!(errors.join("---\n").replace(&commit, "<commit>"));
+}
+
+#[test]
 fn three_libraries_exporting_one_name_are_each_named() {
     let task = LendingLibraries::both("library_task_three_way")
         .with_file("third/project.knv", OTHER_LENDER.replace("other", "third").as_str())

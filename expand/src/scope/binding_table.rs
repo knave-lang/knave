@@ -92,7 +92,7 @@ impl BindingTable {
         self.prelude.import(scope, base, exports);
     }
 
-    pub(super) fn adopt_saved(&mut self, saved: SavedNames) {
+    pub fn adopt_saved(&mut self, saved: SavedNames) {
         self.prelude.adopt_saved(saved);
     }
 

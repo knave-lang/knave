@@ -14,7 +14,7 @@ use crate::interpret::{Closure, Value};
 use crate::modules::ReservedModulePaths;
 use crate::modules::{BuiltPreludeRecords, ModuleSources, PreludeRecords, PreludeSourceFiles};
 use crate::reader::Form;
-use crate::scope::{NameTables, SavedNameInstaller, SavedNames};
+use crate::scope::{NameTables, SavedNames};
 use crate::source::{SourceId, SourceMap, Span};
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -94,7 +94,7 @@ impl PreludeState {
         };
         let mut tables = self.tables;
         tables.bindings.adopt_saved(loaded.bindings);
-        SavedNameInstaller::install(loaded.names, &mut tables.table);
+        tables.table.adopt_saved(loaded.names);
         tables
     }
 
@@ -144,7 +144,7 @@ impl PreludeState {
         expander.tables = self.tables;
         expander.tables.module_notes.adopt(tables.notes);
         expander.tables.bindings.adopt_saved(tables.bindings);
-        SavedNameInstaller::install(tables.names, &mut expander.tables.table);
+        expander.tables.table.adopt_saved(tables.names);
         expander.tables.macro_origins = tables.origins.into_macro_origins();
         expander
             .tables

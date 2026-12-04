@@ -3,6 +3,7 @@ mod aliases;
 mod assigned_place;
 mod borrowing_lambdas;
 mod bound_closure_kinds;
+mod bound_closure_locals;
 mod bound_field_moves;
 mod bound_locals;
 mod built_parts;

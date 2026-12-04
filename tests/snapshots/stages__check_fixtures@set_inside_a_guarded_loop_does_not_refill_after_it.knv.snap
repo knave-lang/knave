@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/set_inside_a_guarded_loop_does_not_refill_after_it.knv
+---
+error[L0501]: use of moved value `kinds`
+  --> check/set_inside_a_guarded_loop_does_not_refill_after_it.knv:10:17
+   |
+ 5 |   (println (len (consume kinds)))
+   |                          ----- value moved here
+...
+10 |   (println (len kinds)))
+   |                 ^^^^^ value used here after it moved
+   |
+   = help: change the value in place instead of moving it, so both uses see the change
+   = note: run `knave doc L0501` for an explanation

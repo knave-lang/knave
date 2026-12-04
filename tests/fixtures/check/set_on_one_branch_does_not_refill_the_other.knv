@@ -1,0 +1,8 @@
+(defn consume (xs) xs)
+
+(defn main ()
+  (local kinds (vec 1))
+  (local flag (> (len kinds) 0))
+  (println (len (consume kinds)))
+  (if flag (set! kinds (vec 2)) (do))
+  (println (len kinds)))

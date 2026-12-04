@@ -1,0 +1,7 @@
+(defn main ()
+  (local kinds (hash-map (str "x") 0))
+  (loop (index 0)
+    (when (< index 3)
+      (set! kinds (assoc kinds (str index) index))
+      (recur (+ index 1))))
+  (println (len kinds)))

@@ -3,6 +3,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bound_closure_kinds::BoundClosureKinds;
+use super::bound_closure_locals::BoundClosureLocals;
 use super::bound_field_moves::BoundFieldMoves;
 use super::lambda_parameters::LambdaParameters;
 use super::moved_place::MovedPlace;
@@ -21,8 +22,9 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
     ClosureKind, CopyRules, FieldPlace, GenericId, GenericParam, InferredCopies, PassedCall,
-    Pipelines, StructTable, TemplateBorrows, Type, TypedArgument, TypedBlock, TypedBodyItem,
-    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
+    Pipelines, StructTable, TemplateBorrows, Type, TypedArgument, TypedAssignment, TypedBlock,
+    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    TypedStructExpr, WholeWrite,
 };
 
 struct MovedUse<'u> {
@@ -57,6 +59,7 @@ pub struct MoveChecker<'a> {
     repeating: Option<RepeatingBody>,
     moved_by_earlier_pass: MovedValues,
     closure_kinds: BoundClosureKinds,
+    closure_locals: BoundClosureLocals,
     reported: FxHashSet<BindingId>,
     parameters: LambdaParameters,
     bound_field_moves: BoundFieldMoves,
@@ -87,6 +90,7 @@ impl<'a> MoveChecker<'a> {
             repeating: None,
             moved_by_earlier_pass: MovedValues::default(),
             closure_kinds: BoundClosureKinds::default(),
+            closure_locals: BoundClosureLocals::default(),
             reported: FxHashSet::default(),
             parameters: LambdaParameters::default(),
             bound_field_moves: BoundFieldMoves::default(),
@@ -117,11 +121,25 @@ impl<'a> MoveChecker<'a> {
     fn expr(&mut self, expr: &TypedExpr, usage: ReadUsage) {
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, usage),
+            TypedExprKind::Assign(assignment)
+                if let Some(local) =
+                    WholeWrite::of(assignment).and_then(|whole| whole.replaced_local())
+                    && self.closure_locals.owns(local) =>
+            {
+                self.refill(local, assignment)
+            }
             _ if let Some(call) = PassedCall::of(expr) => self.call(call.callee, call.arguments),
             TypedExprKind::Control(control) => self.control(control, usage),
             TypedExprKind::Struct(structure) => self.structure(expr, structure, usage),
             other => self.nested_expr(expr, other),
         }
+    }
+
+    fn refill(&mut self, local: BindingId, assignment: &TypedAssignment) {
+        let (position, value) = (assignment.value_position(), assignment.value());
+        let usage = self.argument_usage(&assignment.template, position, value);
+        self.expr(&value.value, usage);
+        self.moved.retain(|moved| moved != local);
     }
 
     fn nested_expr(&mut self, expr: &TypedExpr, kind: &TypedExprKind) {
@@ -139,7 +157,7 @@ impl<'a> MoveChecker<'a> {
             TypedExprKind::Try { .. } | TypedExprKind::Borrow(..) | TypedExprKind::Deref(..) => {
                 self.written(expr)
             }
-            TypedExprKind::Fn(lambda) => self.closure(lambda),
+            TypedExprKind::Fn(lambda) => self.bound_closure(lambda),
             _ => unreachable!("the caller matches a nested expression"),
         }
     }
@@ -348,7 +366,7 @@ impl<'a> MoveChecker<'a> {
     fn bound_function_kind(&mut self, value: &TypedExpr) -> Option<ClosureKind> {
         match &value.kind {
             TypedExprKind::Fn(lambda) => {
-                self.closure(lambda);
+                self.bound_closure(lambda);
                 Some(lambda.kind)
             }
             TypedExprKind::Leaf(TypedLeaf::Global(_)) | TypedExprKind::Leaf(TypedLeaf::Rust(_)) => {
@@ -370,13 +388,21 @@ impl<'a> MoveChecker<'a> {
         }
     }
 
+    fn bound_closure(&mut self, lambda: &TypedLambda) {
+        let enclosing = self.closure_locals.enter(lambda);
+        self.closure(lambda);
+        self.closure_locals = enclosing;
+    }
+
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
-        if !matches!(
-            callee.kind,
-            TypedExprKind::Leaf(TypedLeaf::Global(_)) | TypedExprKind::Leaf(TypedLeaf::Rust(_))
-        ) {
-            let usage = self.callee_usage(callee);
-            self.expr(callee, usage);
+        match &callee.kind {
+            TypedExprKind::Fn(lambda) => self.closure(lambda),
+            TypedExprKind::Leaf(TypedLeaf::Global(_)) | TypedExprKind::Leaf(TypedLeaf::Rust(_)) => {
+            }
+            _ => {
+                let usage = self.callee_usage(callee);
+                self.expr(callee, usage);
+            }
         }
         for (position, argument) in arguments.iter().enumerate() {
             let usage = self.argument_usage(callee, position, argument);

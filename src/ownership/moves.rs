@@ -391,7 +391,7 @@ impl<'a> MoveChecker<'a> {
     fn deferred_closure(&mut self, lambda: &TypedLambda) {
         let enclosing = self.deferred_locals.enter(lambda);
         self.closure(lambda);
-        self.deferred_locals = enclosing;
+        self.deferred_locals.leave(enclosing);
     }
 
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {

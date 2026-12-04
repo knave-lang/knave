@@ -94,8 +94,8 @@ impl<'p> EmitPlan<'p> {
     }
 
     fn choose_main_body_name(&self) -> Option<String> {
-        self.definition(self.entry.function())?
-            .result_error(self.program.declarations.types().enums())?;
+        let main = self.definition(self.entry.function())?;
+        (self.program.declarations.types().enums()).result_error(&main.value.ty)?;
         let taken: BTreeSet<String> = self
             .reach
             .reached

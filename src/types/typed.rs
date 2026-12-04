@@ -14,7 +14,7 @@ pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
-use super::{Declarations, EnumTable, StructuralUses};
+use super::{Declarations, StructuralUses};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
     ModuleId, ModulePath, ReferenceKind, RustTemplate,
@@ -273,19 +273,6 @@ pub struct TypedDefinition {
     pub value: TypedExpr,
     pub span: Span,
     pub written_result: bool,
-}
-
-impl TypedDefinition {
-    pub fn result_error(&self, enums: &EnumTable) -> Option<&Type> {
-        let Type::Function(_, _, result) = &self.value.ty else {
-            return None;
-        };
-        let Type::Named(binding, arguments) = result.as_ref() else {
-            return None;
-        };
-        let definition = enums.get(*binding)?;
-        (definition.is_result_shaped() && arguments.len() == 2).then(|| &arguments[1])
-    }
 }
 
 pub struct TypedModule {

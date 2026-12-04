@@ -32,7 +32,7 @@ impl<'e> CollectionIteration<'e> {
         }
         match Self::base(context, &value) {
             IteratedBase::Slice => SliceIteration::new(self.span).type_with(context, value),
-            IteratedBase::Collection(found) => self.iterate_collection(context, value, found),
+            IteratedBase::Collection(iterated) => self.iterate_collection(context, value, iterated),
             IteratedBase::NotACollection(resolved) => Err(TypeProblems::iter_needs_collection(
                 &context.describe(&resolved),
                 value.span,
@@ -49,22 +49,23 @@ impl<'e> CollectionIteration<'e> {
             return IteratedBase::NotACollection(resolved);
         };
         let collection = context.collection_of(&found.collection);
-        if collection.is_some_and(|collection| collection.kind() == CollectionKind::Vector) {
+        if collection
+            .as_ref()
+            .is_some_and(|collection| collection.kind() == CollectionKind::Vector)
+        {
             return IteratedBase::Slice;
         }
-        IteratedBase::Collection(found)
+        IteratedBase::Collection(IteratedCollection { found, collection })
     }
 
     fn iterate_collection<C: CollectionIterationTyping>(
         &self,
         context: &mut C,
         value: TypedExpr,
-        found: CollectionItem,
+        iterated: IteratedCollection,
     ) -> Result<TypedExpr, Diagnostic> {
-        if let Some(map) = context
-            .collection_of(&found.collection)
-            .filter(Collection::is_map)
-        {
+        let IteratedCollection { found, collection } = iterated;
+        if let Some(map) = collection.filter(Collection::is_map) {
             context.require_map_key(&map, value.span);
         }
         let result = context.iterator_of(found.item);
@@ -83,8 +84,13 @@ impl<'e> CollectionIteration<'e> {
 
 enum IteratedBase {
     Slice,
-    Collection(CollectionItem),
+    Collection(IteratedCollection),
     NotACollection(Type),
+}
+
+struct IteratedCollection {
+    found: CollectionItem,
+    collection: Option<Collection>,
 }
 
 #[cfg(test)]

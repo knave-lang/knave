@@ -32,9 +32,8 @@ impl RunCommand {
     }
 
     fn build(self, terminal: &mut Terminal) -> Result<(PathBuf, Vec<String>), ExitStatus> {
-        let runs_the_project = self.entry.defaults_to_project_entry();
         let program = self.entry.locate(terminal)?;
-        if let Some(project) = program.project().filter(|_| runs_the_project) {
+        if let Some(project) = program.default_project() {
             Self::refuse_a_project_without_entry(project)?;
         }
         let binary = ProgramBinary::new(&program, &self.options).build(terminal)?;

@@ -19,8 +19,4 @@ impl EntryArgument {
             None => LocatedProgram::of_working_directory(terminal),
         }
     }
-
-    pub fn defaults_to_project_entry(&self) -> bool {
-        self.file.is_none()
-    }
 }

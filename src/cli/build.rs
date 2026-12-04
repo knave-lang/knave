@@ -23,9 +23,8 @@ impl BuildCommand {
     }
 
     fn build(self, terminal: &mut Terminal) -> Result<(), ExitStatus> {
-        let builds_the_project = self.entry.defaults_to_project_entry();
         let program = self.entry.locate(terminal)?;
-        match program.project().filter(|_| builds_the_project) {
+        match program.default_project() {
             Some(project) => ProjectBuild::new(&program, project, &self.options).build(terminal),
             None => ProgramBinary::new(&program, &self.options)
                 .build(terminal)

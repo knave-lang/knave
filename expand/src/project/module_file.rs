@@ -1,12 +1,12 @@
 use std::path::{Path, PathBuf};
 
 #[derive(Debug)]
-pub enum EntryModule {
+pub enum ModuleFile {
     Written(PathBuf),
     Default(PathBuf),
 }
 
-impl EntryModule {
+impl ModuleFile {
     pub fn path(&self) -> &Path {
         match self {
             Self::Written(path) | Self::Default(path) => path,

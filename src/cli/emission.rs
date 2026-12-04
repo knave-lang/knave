@@ -3,6 +3,7 @@ use super::exit_status::ExitStatus;
 use super::interruptible_formatting::InterruptibleFormatting;
 use super::source_report::SourceReport;
 use super::stage_work::StageWork;
+use crate::diagnostic::Diagnostics;
 use crate::emit::{EmittedCrate, RustEmitter};
 use crate::types::TypedProgram;
 
@@ -26,8 +27,18 @@ impl<'a> Emission<'a> {
     }
 
     pub fn emit(&mut self, program: &TypedProgram) -> Result<EmittedCrate, ExitStatus> {
-        let emitted = RustEmitter::emit(program, EntrySpan::start())
-            .map_err(|diagnostics| self.report.report(&diagnostics))?;
+        self.write(RustEmitter::emit(program, EntrySpan::start()))
+    }
+
+    pub fn emit_library(&mut self, program: &TypedProgram) -> Result<EmittedCrate, ExitStatus> {
+        self.write(RustEmitter::emit_library(program))
+    }
+
+    fn write(
+        &mut self,
+        emission: Result<EmittedCrate, Diagnostics>,
+    ) -> Result<EmittedCrate, ExitStatus> {
+        let emitted = emission.map_err(|diagnostics| self.report.report(&diagnostics))?;
         self.work.emitted_expressions = Some(emitted.emission.emitted_expressions);
         let written = self.formatting.format_or_keep_unformatted(emitted)?;
         self.work.scanned_tokens = written

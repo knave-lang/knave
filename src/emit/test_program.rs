@@ -2,7 +2,6 @@ use super::callee_definitions::CalleeDefinitions;
 use super::plan::EmitPlan;
 use super::short_form::ShortForm;
 use crate::ownership::OwnershipChecker;
-use crate::source::{SourceId, Span};
 use crate::types::{
     TypedArgument, TypedBodyItem, TypedExpr, TypedExprKind, TypedProgram, TypedSource,
 };
@@ -24,7 +23,7 @@ impl TestProgram {
     }
 
     pub fn plan(&self) -> EmitPlan<'_> {
-        EmitPlan::build(&self.program, Span::new(SourceId::new(0), 0..0))
+        EmitPlan::build(&self.program, &self.program.ownership.reach)
             .unwrap_or_else(|_| panic!("the source defines main"))
     }
 

@@ -1,0 +1,6 @@
+---
+source: tests/cli.rs
+expression: run.assert_exit_code(2).stderr()
+---
+error: project `shelf` is a library and has no entry to run
+help: write `src/main.knv` with a `main` function, or name a file to run

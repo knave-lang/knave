@@ -1,0 +1,5 @@
+(use hints shout)
+
+(export label)
+
+(defn label (text) (shout text))

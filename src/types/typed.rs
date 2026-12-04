@@ -278,6 +278,7 @@ pub struct TypedDefinition {
 pub struct TypedModule {
     pub id: ModuleId,
     pub path: ModulePath,
+    pub library: Option<Rc<str>>,
     pub definitions: Vec<TypedDefinition>,
     pub structs: Vec<BindingId>,
     pub enums: Vec<BindingId>,

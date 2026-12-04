@@ -40,14 +40,39 @@ pub enum BuildError {
 pub struct RustCompiler {
     directory: PathBuf,
     profile: BuildProfile,
+    shape: &'static CrateShape,
+}
+
+struct CrateShape {
+    source_file: &'static str,
+    crate_type: &'static [&'static str],
 }
 
 impl RustCompiler {
     const RUSTC: &str = "rustc";
-    const SOURCE_FILE: &str = "main.rs";
+    const BINARY: CrateShape = CrateShape {
+        source_file: "main.rs",
+        crate_type: &[],
+    };
+    const LIBRARY: CrateShape = CrateShape {
+        source_file: "lib.rs",
+        crate_type: &["--crate-type", "lib"],
+    };
 
     pub fn new(directory: PathBuf, profile: BuildProfile) -> Self {
-        Self { directory, profile }
+        Self {
+            directory,
+            profile,
+            shape: &Self::BINARY,
+        }
+    }
+
+    pub fn library(directory: PathBuf, profile: BuildProfile) -> Self {
+        Self {
+            directory,
+            profile,
+            shape: &Self::LIBRARY,
+        }
     }
 
     pub fn compile(
@@ -87,6 +112,7 @@ impl RustCompiler {
                 crate_name,
                 "--error-format=json",
             ])
+            .args(self.shape.crate_type)
             .args(BuildPlan::new(self.profile).lint_flags())
             .arg("-o")
             .arg(output)
@@ -97,7 +123,7 @@ impl RustCompiler {
 
     fn write_source(&self, emitted: &EmittedCrate) -> io::Result<PathBuf> {
         fs::create_dir_all(&self.directory)?;
-        let source = self.directory.join(Self::SOURCE_FILE);
+        let source = self.directory.join(self.shape.source_file);
         fs::write(&source, &emitted.code)?;
         Ok(source)
     }

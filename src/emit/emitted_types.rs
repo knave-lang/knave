@@ -49,7 +49,6 @@ mod tests {
     use crate::emit::plan::EmitPlan;
     use crate::emit::unsized_parameters::UnsizedParameters;
     use crate::ownership::OwnershipChecker;
-    use crate::source::{SourceId, Span};
     use crate::types::{BoxedPayload, GenericId, PayloadPosition, Type, TypedProgram, TypedSource};
 
     struct MeasureFixture {
@@ -112,7 +111,7 @@ mod tests {
                 variant: Self::LINK,
                 payload,
             };
-            let plan = EmitPlan::build(&self.program, Span::new(SourceId::new(0), 0..0))
+            let plan = EmitPlan::build(&self.program, &self.program.ownership.reach)
                 .unwrap_or_else(|_| panic!("the fixture plans"));
             let unsized_parameters = UnsizedParameters::of(&self.program, &plan);
             EmittedTypes::new(self.program.declarations.types(), &unsized_parameters)
@@ -120,7 +119,7 @@ mod tests {
         }
 
         fn measured_generic_is_unsized(&self) -> bool {
-            let plan = EmitPlan::build(&self.program, Span::new(SourceId::new(0), 0..0))
+            let plan = EmitPlan::build(&self.program, &self.program.ownership.reach)
                 .unwrap_or_else(|_| panic!("the fixture plans"));
             let unsized_parameters = UnsizedParameters::of(&self.program, &plan);
             EmittedTypes::new(self.program.declarations.types(), &unsized_parameters)

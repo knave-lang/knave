@@ -2,7 +2,6 @@ use std::path::PathBuf;
 
 use super::build_route::BuildRoute;
 use super::cargo_route::CargoRoute;
-use super::rustc_route::RustcRoute;
 use crate::build::{CargoCompiler, CargoTarget};
 
 pub struct BuildRoutes {
@@ -28,7 +27,7 @@ impl BuildRoutes {
     pub fn preferring_cargo<'a>(
         &self,
         cargo: Option<CargoTarget<'a>>,
-        rustc: RustcRoute<'a>,
+        rustc: impl BuildRoute + 'a,
     ) -> Box<dyn BuildRoute + 'a> {
         match cargo {
             Some(target) => Box::new(CargoRoute::new(target, (self.shared_target)())),
@@ -43,6 +42,7 @@ mod tests {
 
     use super::BuildRoutes;
     use crate::build::{BuildError, BuildProfile, CargoTarget};
+    use crate::cli::built_crate::BuiltCrate;
     use crate::cli::crate_name::CrateName;
     use crate::cli::fake_crates::FakeCrates;
     use crate::cli::fake_programs::FakePrograms;
@@ -111,8 +111,8 @@ mod tests {
         }
 
         fn cargo_target(&self) -> Option<CargoTarget<'_>> {
-            self.crates.program_target(
-                FakeCrates::PROJECT,
+            self.crates.cargo_target(
+                BuiltCrate::Program(FakeCrates::PROJECT),
                 self.crates.build_directory(),
                 self.cargo_output(),
             )

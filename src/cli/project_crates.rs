@@ -3,6 +3,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use super::build_directory::BuildDirectory;
+use super::built_crate::BuiltCrate;
 use crate::build::{CargoManifest, CargoTarget, CargoTargetKind, DirectoryHash};
 use crate::project::CrateDependency;
 
@@ -55,14 +56,14 @@ impl ProjectCrates {
         !self.crates.is_empty()
     }
 
-    pub fn program_target(
+    pub fn cargo_target(
         &self,
-        name_stem: &str,
+        built: BuiltCrate<'_>,
         directory: PathBuf,
         output: PathBuf,
     ) -> Option<CargoTarget<'_>> {
         self.has_crates().then(|| {
-            let manifest = self.manifest(CargoTargetKind::Bin, name_stem, &directory);
+            let manifest = self.manifest(built.kind(), built.name_stem(&self.name), &directory);
             self.target(manifest, directory, output)
         })
     }

@@ -95,10 +95,9 @@ impl<'b> ProjectBuild<'b> {
         let paths = layout.paths();
         StandardError::write_line(format_args!(
             "error: project `{}` has no entry, no library root and no tasks\n\
-             help: write `{}` with a `main` function, write `{}`, \
-             or define a task under `{}/`",
+             help: {}, write `{}`, or define a task under `{}/`",
             project.name(),
-            paths.entry.display(),
+            paths.entry_help(),
             paths.library_root.display(),
             SearchScope::TASKS_DIRECTORY,
         ));

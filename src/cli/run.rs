@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use super::build_options::BuildOptions;
 use super::entry_argument::EntryArgument;
@@ -52,14 +52,15 @@ impl RunCommand {
                 format!("project `{name}` has no entry to run")
             }
         };
-        Err(Self::report_no_entry(&problem, layout.paths().entry))
+        Err(Self::report_no_entry(
+            &problem,
+            &layout.paths().entry_help(),
+        ))
     }
 
-    fn report_no_entry(problem: &str, entry: &Path) -> ExitStatus {
+    fn report_no_entry(problem: &str, entry_help: &str) -> ExitStatus {
         StandardError::write_line(format_args!(
-            "error: {problem}\n\
-             help: write `{}` with a `main` function, or name a file to run",
-            entry.display()
+            "error: {problem}\nhelp: {entry_help}, or name a file to run"
         ));
         ExitStatus::UsageError
     }

@@ -28,28 +28,7 @@ impl<'a> CounterGate<'a> {
         if !self.baseline_has_counters() {
             return Ok(Self::NO_BASELINE_COUNTERS.to_string());
         }
-        self.require_gated_counters()?;
-        self.verdict(accepted)
-    }
-
-    fn require_gated_counters(&self) -> Result<(), TaskFailure> {
-        match self.missing_gated_counter() {
-            Some(missing) => Err(TaskFailure::subject_missing(&missing)),
-            None => Ok(()),
-        }
-    }
-
-    pub fn missing_gated_counter(&self) -> Option<MissingSubject<'a>> {
-        self.candidate.programs().iter().find_map(|candidate| {
-            let baseline = self.baseline.find(&candidate.program)?;
-            GatedCounters::NAMES
-                .into_iter()
-                .find(|counter| {
-                    baseline.counters.contains_key(*counter)
-                        && !candidate.counters.contains_key(*counter)
-                })
-                .map(|counter| MissingSubject::new(&candidate.program, counter))
-        })
+        GrowthGate::check(self, accepted)
     }
 
     pub fn baseline_has_counters(&self) -> bool {
@@ -57,16 +36,6 @@ impl<'a> CounterGate<'a> {
             .programs()
             .iter()
             .any(|result| !result.counters.is_empty())
-    }
-
-    fn changes_of(&self, candidate: &'a ProgramResult) -> Vec<GrowthChange<'a>> {
-        let Some(baseline) = self.baseline.find(&candidate.program) else {
-            return Vec::new();
-        };
-        GatedCounters::NAMES
-            .into_iter()
-            .filter_map(|counter| Self::compare(counter, baseline, candidate))
-            .collect()
     }
 
     fn compare(
@@ -87,11 +56,33 @@ impl<'a> GrowthGate<'a> for CounterGate<'a> {
         &GrowthPolicy::COUNTERS
     }
 
-    fn changes(&self) -> Vec<GrowthChange<'a>> {
-        self.candidate
-            .programs()
-            .iter()
-            .flat_map(|candidate| self.changes_of(candidate))
+    fn compared_results(&self) -> [&'a ResultSet; 2] {
+        [self.baseline, self.candidate]
+    }
+
+    fn changes_of(
+        &self,
+        baseline: &'a ProgramResult,
+        candidate: &'a ProgramResult,
+    ) -> Vec<GrowthChange<'a>> {
+        GatedCounters::NAMES
+            .into_iter()
+            .filter_map(|counter| Self::compare(counter, baseline, candidate))
+            .collect()
+    }
+
+    fn missing_of(
+        &self,
+        baseline: &'a ProgramResult,
+        candidate: &'a ProgramResult,
+    ) -> Vec<MissingSubject<'a>> {
+        GatedCounters::NAMES
+            .into_iter()
+            .filter(|counter| {
+                baseline.counters.contains_key(*counter)
+                    && !candidate.counters.contains_key(*counter)
+            })
+            .map(|counter| MissingSubject::new(&candidate.program, counter))
             .collect()
     }
 }

@@ -1,10 +1,9 @@
-use super::accepted_programs::AcceptedPrograms;
 use super::growth_change::GrowthChange;
 use super::growth_gate::GrowthGate;
 use super::growth_policy::GrowthPolicy;
+use super::measurement::Measurement;
 use super::missing_subject::MissingSubject;
 use super::results::{ProgramResult, ResultSet};
-use crate::failure::TaskFailure;
 
 pub struct InstructionGate<'a> {
     baseline: &'a ResultSet,
@@ -19,42 +18,14 @@ impl<'a> InstructionGate<'a> {
         }
     }
 
-    pub fn check(&self, accepted: &AcceptedPrograms) -> Result<String, TaskFailure> {
-        if let Some(missing) = self.missing_stage() {
-            return Err(TaskFailure::subject_missing(&missing));
-        }
-        self.verdict(accepted)
-    }
-
-    fn missing_stage(&self) -> Option<MissingSubject<'a>> {
-        self.candidate.programs().iter().find_map(|candidate| {
-            let before = self
-                .baseline
-                .find(&candidate.program)?
-                .measurement
-                .as_ref()?;
-            let after = candidate.measurement.as_ref()?;
-            before
-                .modules()
-                .find(|stage| after.instructions_of(stage).is_none())
-                .map(|stage| MissingSubject::new(&candidate.program, stage))
-        })
-    }
-
-    fn changes_of(&self, candidate: &'a ProgramResult) -> Vec<GrowthChange<'a>> {
-        let baseline = self
-            .baseline
-            .find(&candidate.program)
-            .and_then(|baseline| baseline.measurement.as_ref());
+    fn measurements(
+        baseline: &'a ProgramResult,
+        candidate: &'a ProgramResult,
+    ) -> Option<(&'a Measurement, &'a Measurement)> {
         baseline
+            .measurement
+            .as_ref()
             .zip(candidate.measurement.as_ref())
-            .into_iter()
-            .flat_map(|(before, after)| {
-                before.rows().map(move |(stage, _)| {
-                    GrowthChange::new(&candidate.program, stage, before.change_of(stage, after))
-                })
-            })
-            .collect()
     }
 }
 
@@ -63,11 +34,38 @@ impl<'a> GrowthGate<'a> for InstructionGate<'a> {
         &GrowthPolicy::INSTRUCTIONS
     }
 
-    fn changes(&self) -> Vec<GrowthChange<'a>> {
-        self.candidate
-            .programs()
-            .iter()
-            .flat_map(|candidate| self.changes_of(candidate))
+    fn compared_results(&self) -> [&'a ResultSet; 2] {
+        [self.baseline, self.candidate]
+    }
+
+    fn changes_of(
+        &self,
+        baseline: &'a ProgramResult,
+        candidate: &'a ProgramResult,
+    ) -> Vec<GrowthChange<'a>> {
+        Self::measurements(baseline, candidate)
+            .into_iter()
+            .flat_map(|(before, after)| {
+                before.rows().map(move |(stage, _)| {
+                    GrowthChange::new(&candidate.program, stage, before.change_of(stage, after))
+                })
+            })
+            .collect()
+    }
+
+    fn missing_of(
+        &self,
+        baseline: &'a ProgramResult,
+        candidate: &'a ProgramResult,
+    ) -> Vec<MissingSubject<'a>> {
+        Self::measurements(baseline, candidate)
+            .into_iter()
+            .flat_map(|(before, after)| {
+                before
+                    .modules()
+                    .filter(|stage| after.instructions_of(stage).is_none())
+                    .map(|stage| MissingSubject::new(&candidate.program, stage))
+            })
             .collect()
     }
 }
@@ -77,7 +75,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
-    use crate::bench::measurement::Measurement;
+    use crate::bench::accepted_programs::AcceptedPrograms;
     use crate::bench::results::Counters;
 
     struct InstructionGateFixture;
@@ -223,8 +221,9 @@ mod tests {
     fn compares_every_stage_the_base_measured_with_other_and_total() {
         let baseline = InstructionGateFixture::checked(1_000);
         let candidate = InstructionGateFixture::checked(1_011);
+        let [before, after] = [&baseline, &candidate].map(|results| &results.programs()[0]);
         let changes: Vec<String> = InstructionGate::new(&baseline, &candidate)
-            .changes()
+            .changes_of(before, after)
             .iter()
             .map(GrowthChange::describe)
             .collect();

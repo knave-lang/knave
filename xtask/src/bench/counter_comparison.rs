@@ -41,7 +41,7 @@ impl<'a> CounterComparison<'a> {
         if !self.gate.baseline_has_counters() {
             return CounterGate::NO_BASELINE_COUNTERS.to_string();
         }
-        if let Some(missing) = self.gate.missing_gated_counter() {
+        if let Some(missing) = self.gate.missing().first() {
             return format!("The check fails: {missing}.\n");
         }
         let rises = self.gate.rises();

@@ -5,6 +5,7 @@ use clap::Args;
 use super::accepted_programs::AcceptedPrograms;
 use super::comparison::Comparison;
 use super::counter_gate::CounterGate;
+use super::growth_gate::GrowthGate;
 use super::instruction_gate::InstructionGate;
 use super::report_length::ReportLength;
 use super::results::ResultSet;

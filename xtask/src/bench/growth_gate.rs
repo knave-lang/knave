@@ -1,18 +1,56 @@
 use super::accepted_programs::AcceptedPrograms;
 use super::growth_change::GrowthChange;
 use super::growth_policy::GrowthPolicy;
+use super::missing_subject::MissingSubject;
+use super::results::{ProgramResult, ResultSet};
 use crate::failure::TaskFailure;
 
 pub trait GrowthGate<'a> {
     fn policy(&self) -> &'static GrowthPolicy;
 
-    fn changes(&self) -> Vec<GrowthChange<'a>>;
+    fn compared_results(&self) -> [&'a ResultSet; 2];
 
-    fn rises(&self) -> Vec<GrowthChange<'a>> {
-        self.policy().rises_among(self.changes())
+    fn changes_of(
+        &self,
+        baseline: &'a ProgramResult,
+        candidate: &'a ProgramResult,
+    ) -> Vec<GrowthChange<'a>>;
+
+    fn missing_of(
+        &self,
+        baseline: &'a ProgramResult,
+        candidate: &'a ProgramResult,
+    ) -> Vec<MissingSubject<'a>>;
+
+    fn check(&self, accepted: &AcceptedPrograms) -> Result<String, TaskFailure> {
+        match self.missing().first() {
+            Some(missing) => Err(TaskFailure::subject_missing(missing)),
+            None => self.policy().verdict(self.rises(), accepted),
+        }
     }
 
-    fn verdict(&self, accepted: &AcceptedPrograms) -> Result<String, TaskFailure> {
-        self.policy().verdict(self.rises(), accepted)
+    fn rises(&self) -> Vec<GrowthChange<'a>> {
+        let changes = self
+            .program_pairs()
+            .into_iter()
+            .flat_map(|(baseline, candidate)| self.changes_of(baseline, candidate))
+            .collect();
+        self.policy().rises_among(changes)
+    }
+
+    fn missing(&self) -> Vec<MissingSubject<'a>> {
+        self.program_pairs()
+            .into_iter()
+            .flat_map(|(baseline, candidate)| self.missing_of(baseline, candidate))
+            .collect()
+    }
+
+    fn program_pairs(&self) -> Vec<(&'a ProgramResult, &'a ProgramResult)> {
+        let [baseline, candidate] = self.compared_results();
+        candidate
+            .programs()
+            .iter()
+            .filter_map(|candidate| Some((baseline.find(&candidate.program)?, candidate)))
+            .collect()
     }
 }

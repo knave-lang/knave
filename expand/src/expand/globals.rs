@@ -350,7 +350,7 @@ mod tests {
                 .1
         }
 
-        fn newest_first(&self) -> impl Iterator<Item = (BindingId, &Rc<Expr>)> {
+        fn out_of_id_order(&self) -> impl Iterator<Item = (BindingId, &Rc<Expr>)> {
             self.values
                 .iter()
                 .rev()
@@ -367,8 +367,8 @@ mod tests {
         lowered
             .iter()
             .for_each(|binding| definitions.lower(&mut built, *binding));
-        built.save_lowered(definitions.newest_first());
-        built.restore_lowered(definitions.newest_first());
+        built.save_lowered(definitions.out_of_id_order());
+        built.restore_lowered(definitions.out_of_id_order());
         assert!(
             lowered.iter().all(|binding| {
                 built.states[binding].is_lowered_to(definitions.value(*binding))
@@ -383,7 +383,7 @@ mod tests {
         let binding = definitions.define("fuel");
         let mut table = GlobalTable::default();
         definitions.lower(&mut table, binding);
-        table.save_lowered(definitions.newest_first());
+        table.save_lowered(definitions.out_of_id_order());
         assert!(table.states.is_empty());
     }
 
@@ -399,6 +399,6 @@ mod tests {
         table
             .states
             .insert(binding, GlobalState::Lowered(Rc::new(copy)));
-        table.save_lowered(definitions.newest_first());
+        table.save_lowered(definitions.out_of_id_order());
     }
 }

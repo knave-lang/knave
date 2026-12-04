@@ -7,6 +7,7 @@ mod directory_hash;
 mod formatting;
 mod git_store;
 mod interrupt_signal;
+mod library_file;
 mod profile;
 mod rustc_errors;
 mod token_alignment;
@@ -28,6 +29,7 @@ pub use directory_hash::DirectoryHash;
 pub use formatting::{EmittedFormatting, FormattingError};
 pub use git_store::{GitStore, StoreError};
 pub use interrupt_signal::InterruptSignal;
+pub use library_file::LibraryFile;
 pub use profile::BuildProfile;
 use rustc_errors::RustcDiagnosticMapper;
 

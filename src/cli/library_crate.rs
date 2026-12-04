@@ -9,6 +9,7 @@ use super::located_project::LocatedProject;
 use super::program_file::ProgramFile;
 use super::rustc_route::RustcRoute;
 use super::terminal::Terminal;
+use crate::build::LibraryFile;
 use crate::ownership::EnforcedOwnership;
 
 pub struct LibraryCrate<'l> {
@@ -18,9 +19,6 @@ pub struct LibraryCrate<'l> {
 }
 
 impl<'l> LibraryCrate<'l> {
-    const FILE_PREFIX: &'static str = "lib";
-    const FILE_EXTENSION: &'static str = "rlib";
-
     pub fn new(project: &'l LocatedProject, root: ProgramFile, options: &'l BuildOptions) -> Self {
         Self {
             project,
@@ -49,7 +47,7 @@ impl<'l> LibraryCrate<'l> {
     }
 
     fn output(&self, crate_name: &CrateName) -> PathBuf {
-        let file_name = format!("{}.{}", Self::file_stem(crate_name), Self::FILE_EXTENSION);
+        let file_name = format!("{}.{}", Self::file_stem(crate_name), LibraryFile::EXTENSION);
         self.options
             .output
             .clone()
@@ -64,6 +62,6 @@ impl<'l> LibraryCrate<'l> {
     }
 
     fn file_stem(crate_name: &CrateName) -> String {
-        format!("{}{}", Self::FILE_PREFIX, crate_name.as_str())
+        format!("{}{}", LibraryFile::PREFIX, crate_name.as_str())
     }
 }

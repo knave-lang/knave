@@ -12,6 +12,7 @@ use super::build_plan::BuildPlan;
 use super::cargo_manifest::CargoManifest;
 use super::crate_lock::CrateLock;
 use super::interrupt_signal::InterruptSignal;
+use super::library_file::LibraryFile;
 use super::rustc_errors::RustcDiagnosticMapper;
 use super::user_cache::UserCache;
 use crate::emit::EmittedCrate;
@@ -53,7 +54,6 @@ impl<'w> CargoCompiler<'w> {
     const COMPILER_MESSAGE: &'static str = "compiler-message";
     const COMPILER_ARTIFACT: &'static str = "compiler-artifact";
     const ERROR_LEVEL: &'static str = "error";
-    const LIBRARY_EXTENSION: &'static str = "rlib";
 
     pub fn new(shared_target: Option<PathBuf>, plan: BuildPlan, waiting: &'w dyn Fn(&str)) -> Self {
         Self {
@@ -256,7 +256,7 @@ impl<'m> CargoReport<'m> {
             .map(PathBuf::from)
             .find(|file| {
                 file.extension()
-                    .is_some_and(|extension| extension == CargoCompiler::LIBRARY_EXTENSION)
+                    .is_some_and(|extension| extension == LibraryFile::EXTENSION)
             })
     }
 

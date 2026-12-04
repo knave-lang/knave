@@ -60,6 +60,7 @@ mod fake_crates;
 mod fake_programs;
 #[cfg(test)]
 mod fake_stages;
+mod fetched_checkout;
 mod finished_program;
 mod fmt;
 mod form_block;

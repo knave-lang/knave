@@ -24,7 +24,7 @@ use crate::types::{
     ClosureKind, CopyRules, FieldPlace, GenericId, GenericParam, InferredCopies, PassedCall,
     Pipelines, StructTable, TemplateBorrows, Type, TypedArgument, TypedAssignment, TypedBlock,
     TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-    TypedStructExpr, WholeWrite,
+    TypedStructExpr,
 };
 
 struct MovedUse<'u> {
@@ -122,9 +122,7 @@ impl<'a> MoveChecker<'a> {
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, usage),
             TypedExprKind::Assign(assignment)
-                if let Some(local) =
-                    WholeWrite::of(assignment).and_then(|whole| whole.replaced_local())
-                    && self.deferred_locals.owns(local) =>
+                if let Some(local) = self.deferred_locals.refilled_local(assignment) =>
             {
                 self.refill(local, assignment)
             }

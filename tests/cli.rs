@@ -12193,7 +12193,6 @@ impl Sandbox {
 struct LibraryProject;
 
 impl LibraryProject {
-    const LIBRARY_DIRECTORY: &str = "library";
     const SOURCE: &str = "lib.rs";
     const START_UP_CALL: &str = "restore_default_sigpipe();";
 
@@ -12203,15 +12202,20 @@ impl LibraryProject {
             .with_file("src/lib.knv", library)
     }
 
+    fn build_directory(root: &Path, project: &str) -> PathBuf {
+        root.join("target").join(Language::NAME).join(project)
+    }
+
+    fn file_stem(project: &str) -> String {
+        format!("lib{}", project.replace('-', "_"))
+    }
+
     fn crate_directory(root: &Path, project: &str) -> PathBuf {
-        root.join("target")
-            .join(Language::NAME)
-            .join(project)
-            .join(Self::LIBRARY_DIRECTORY)
+        Self::build_directory(root, project).join(Self::file_stem(project))
     }
 
     fn built_library(root: &Path, project: &str) -> PathBuf {
-        Self::crate_directory(root, project).join(format!("lib{}.rlib", project.replace('-', "_")))
+        Self::build_directory(root, project).join(format!("{}.rlib", Self::file_stem(project)))
     }
 
     fn emitted_library(root: &Path, project: &str) -> String {
@@ -12408,6 +12412,18 @@ fn build_in_a_library_project_builds_the_library_after_a_failed_entry() {
     let stderr = sandbox.compiler(&["build"]).assert_exit_code(1).stderr();
     assert!(stderr.contains(MISMATCHED_TYPES_ERROR), "{stderr}");
     assert!(LibraryProject::built_library(&sandbox.directory, "shelf").is_file());
+}
+
+#[test]
+fn build_in_a_project_named_library_leaves_both_the_binary_and_the_library() {
+    let sandbox = Sandbox::admitted("library_project_named_library")
+        .with_file(&Language::project_file_name(), "(defproject library)\n")
+        .with_file("src/lib.knv", SHELF_LIBRARY)
+        .with_file("src/main.knv", SHELF_ENTRY);
+    sandbox.compiler(&["build"]).assert_exit_code(0);
+    assert!(LibraryProject::built_library(&sandbox.directory, "library").is_file());
+    let binary = sandbox.built_program(Sandbox::project_program("library"));
+    assert_eq!(binary.assert_exit_code(0).stdout(), "1\n");
 }
 
 #[test]

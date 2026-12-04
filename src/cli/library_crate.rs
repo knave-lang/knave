@@ -18,7 +18,6 @@ pub struct LibraryCrate<'l> {
 }
 
 impl<'l> LibraryCrate<'l> {
-    const DIRECTORY: &'static str = "library";
     const FILE_PREFIX: &'static str = "lib";
     const FILE_EXTENSION: &'static str = "rlib";
 
@@ -34,14 +33,15 @@ impl<'l> LibraryCrate<'l> {
         let program = terminal.check_file::<EnforcedOwnership>(&self.root)?;
         let emitted = terminal.emission()?.emit_library(&program)?;
         let crate_name = CrateName::of(Path::new(self.project.name()));
+        let directory = self.directory(&crate_name);
         let output = self.output(&crate_name);
         let route = BuildRoutes::default().preferring_cargo(
             self.project.crates().cargo_target(
                 BuiltCrate::Library,
-                self.directory(),
+                directory.clone(),
                 output.clone(),
             ),
-            RustcRoute::library(self.directory(), &crate_name, &output),
+            RustcRoute::library(directory, &crate_name, &output),
         );
         terminal
             .crate_build()
@@ -49,22 +49,21 @@ impl<'l> LibraryCrate<'l> {
     }
 
     fn output(&self, crate_name: &CrateName) -> PathBuf {
-        let file_name = format!(
-            "{}{}.{}",
-            Self::FILE_PREFIX,
-            crate_name.as_str(),
-            Self::FILE_EXTENSION
-        );
+        let file_name = format!("{}.{}", Self::file_stem(crate_name), Self::FILE_EXTENSION);
         self.options
             .output
             .clone()
-            .unwrap_or_else(|| self.directory().join(file_name))
+            .unwrap_or_else(|| self.project.crates().build_directory().join(file_name))
     }
 
-    fn directory(&self) -> PathBuf {
+    fn directory(&self, crate_name: &CrateName) -> PathBuf {
         self.project
             .crates()
             .build_directory()
-            .join(Self::DIRECTORY)
+            .join(Self::file_stem(crate_name))
+    }
+
+    fn file_stem(crate_name: &CrateName) -> String {
+        format!("{}{}", Self::FILE_PREFIX, crate_name.as_str())
     }
 }

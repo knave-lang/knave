@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::bound_closure_kinds::BoundClosureKinds;
 use super::bound_field_moves::BoundFieldMoves;
 use super::lambda_parameters::LambdaParameters;
 use super::moved_place::MovedPlace;
@@ -56,8 +57,7 @@ pub struct MoveChecker<'a> {
     moved: MovedValues,
     repeating: Option<RepeatingBody>,
     moved_by_earlier_pass: MovedValues,
-    copy_functions: FxHashSet<BindingId>,
-    once_functions: FxHashSet<BindingId>,
+    closure_kinds: BoundClosureKinds,
     reported: FxHashSet<BindingId>,
     parameters: LambdaParameters,
     bound_field_moves: BoundFieldMoves,
@@ -87,8 +87,7 @@ impl<'a> MoveChecker<'a> {
             moved: MovedValues::default(),
             repeating: None,
             moved_by_earlier_pass: MovedValues::default(),
-            copy_functions: FxHashSet::default(),
-            once_functions: FxHashSet::default(),
+            closure_kinds: BoundClosureKinds::default(),
             reported: FxHashSet::default(),
             parameters: LambdaParameters::default(),
             bound_field_moves: BoundFieldMoves::default(),
@@ -343,11 +342,8 @@ impl<'a> MoveChecker<'a> {
 
     fn bind(&mut self, binding: BindingId, value: &TypedExpr) {
         self.bound_field_moves.bind(value.span, binding);
-        match self.bound_function_kind(value) {
-            Some(ClosureKind::Fn) => self.copy_functions.insert(binding),
-            Some(ClosureKind::FnOnce) => self.once_functions.insert(binding),
-            _ => false,
-        };
+        let kind = self.bound_function_kind(value);
+        self.closure_kinds.record(binding, kind);
     }
 
     fn bound_function_kind(&mut self, value: &TypedExpr) -> Option<ClosureKind> {
@@ -360,35 +356,18 @@ impl<'a> MoveChecker<'a> {
                 matches!(value.ty, Type::Function(..)).then_some(ClosureKind::Fn)
             }
             TypedExprKind::Leaf(TypedLeaf::Local(other)) => {
-                let kind = self.local_function_kind(*other);
+                let kind = self.closure_kinds.kind_of(*other);
                 self.expr(value, ReadUsage::Move);
                 kind
             }
             TypedExprKind::Call(..) => {
                 self.expr(value, ReadUsage::Move);
-                Self::once_call_result(&value.ty)
+                BoundClosureKinds::of_call_result(&value.ty)
             }
             _ => {
                 self.expr(value, ReadUsage::Move);
                 None
             }
-        }
-    }
-
-    fn once_call_result(ty: &Type) -> Option<ClosureKind> {
-        match ty {
-            Type::Function(ClosureKind::FnOnce, _, _) => Some(ClosureKind::FnOnce),
-            _ => None,
-        }
-    }
-
-    fn local_function_kind(&self, binding: BindingId) -> Option<ClosureKind> {
-        if self.copy_functions.contains(&binding) {
-            Some(ClosureKind::Fn)
-        } else if self.once_functions.contains(&binding) {
-            Some(ClosureKind::FnOnce)
-        } else {
-            None
         }
     }
 
@@ -413,7 +392,7 @@ impl<'a> MoveChecker<'a> {
     fn callee_usage(&self, callee: &TypedExpr) -> ReadUsage {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding))
-                if self.once_functions.contains(binding) =>
+                if self.closure_kinds.is_once(*binding) =>
             {
                 ReadUsage::Move
             }
@@ -568,7 +547,7 @@ impl<'a> MoveChecker<'a> {
     }
 
     fn record_use(&mut self, binding: BindingId, ty: &Type, span: Span, usage: ReadUsage) {
-        let is_copy = self.copy.is_copy(ty) || self.copy_functions.contains(&binding);
+        let is_copy = self.copy.is_copy(ty) || self.closure_kinds.is_copied(binding);
         if usage == ReadUsage::Move && !is_copy {
             self.moved.move_whole(binding, span);
             self.bound_field_moves.record_move(binding);

@@ -73,6 +73,7 @@ mod interruption;
 mod json_replies;
 mod lender_arguments;
 mod lending_libraries;
+mod lent_tasks;
 mod leveled_diagnostics;
 mod library_task;
 mod library_task_run;

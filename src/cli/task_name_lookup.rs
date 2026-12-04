@@ -23,10 +23,10 @@ impl<'l> TaskNameLookup<'l> {
         let Some(found) = self.lending.named(library) else {
             return Err(self.report_unknown_library(library));
         };
-        if !found.lends_tasks() {
+        if found.lent_tasks().is_empty() {
             return Err(Self::report_no_exports(found, &self.listing_help()));
         }
-        if !found.exports(task) {
+        if !found.lent_tasks().includes(task) {
             return Err(self.report_unexported(library, task));
         }
         Ok(found)

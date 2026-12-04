@@ -4,13 +4,14 @@ use super::checkout_bounds::CheckoutBounds;
 use super::walk_start::WalkStart;
 
 use super::lender_arguments::LenderArguments;
+use super::lent_tasks::LentTasks;
 use crate::project::LibraryDependency;
 
 #[derive(Clone, Debug)]
 pub struct DirectLibrary {
     name: String,
     root: PathBuf,
-    exported_tasks: Vec<String>,
+    lent_tasks: LentTasks,
     checkout: Option<CheckoutBounds>,
     pinned_commit: Option<String>,
 }
@@ -22,7 +23,7 @@ impl DirectLibrary {
             checkout: CheckoutBounds::of_library(library, &root),
             pinned_commit: library.source.pinned_commit().map(str::to_string),
             root,
-            exported_tasks,
+            lent_tasks: LentTasks::new(exported_tasks),
         }
     }
 
@@ -41,23 +42,15 @@ impl DirectLibrary {
         }
     }
 
-    pub fn lends_tasks(&self) -> bool {
-        !self.exported_tasks.is_empty()
-    }
-
-    pub fn exports(&self, task: &str) -> bool {
-        self.exported_tasks.iter().any(|exported| exported == task)
-    }
-
-    pub fn exported_tasks(&self) -> &[String] {
-        &self.exported_tasks
+    pub fn lent_tasks(&self) -> &LentTasks {
+        &self.lent_tasks
     }
 
     pub fn arguments(&self) -> LenderArguments<'_> {
         if self.checkout.is_some() {
-            LenderArguments::fetched(&self.name, &self.exported_tasks)
+            LenderArguments::fetched(&self.name, self.lent_tasks.names())
         } else {
-            LenderArguments::local(&self.name, &self.exported_tasks)
+            LenderArguments::local(&self.name, self.lent_tasks.names())
         }
     }
 }

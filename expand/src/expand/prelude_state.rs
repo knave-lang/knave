@@ -65,7 +65,7 @@ impl Default for PreludeDefinitions {
 }
 
 #[derive(Debug)]
-pub struct UnreadablePrelude(pub(super) bincode::Error);
+pub struct UnreadablePrelude(pub(super) postcard::Error);
 
 impl fmt::Display for UnreadablePrelude {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -112,12 +112,12 @@ impl PreludeState {
         let PreludeDefinitions::Built(tables) = &self.definitions else {
             panic!("only a built prelude state saves")
         };
-        bincode::serialize(&(self, tables)).expect("every saved table serializes")
+        postcard::to_allocvec(&(self, tables)).expect("every saved table serializes")
     }
 
     pub fn load(bytes: &'static [u8]) -> Result<Self, UnreadablePrelude> {
         let (state, tables): (Self, LoadedTables) =
-            bincode::deserialize(bytes).map_err(UnreadablePrelude)?;
+            postcard::from_bytes(bytes).map_err(UnreadablePrelude)?;
         Ok(Self {
             definitions: PreludeDefinitions::Loaded(tables),
             ..state

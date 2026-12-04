@@ -286,6 +286,16 @@ mod tests {
     }
 
     #[test]
+    fn a_trailer_does_not_accept_a_missing_gated_counter() {
+        let checked = GateFixture::check(
+            &GateFixture::results("warehouse", 1_000),
+            &GateFixture::uncounted("warehouse"),
+            &["warehouse"],
+        );
+        assert!(checked.is_err());
+    }
+
+    #[test]
     fn the_check_fails_a_rise_in_allocations_above_the_tolerance() {
         let message = GateFixture::check(
             &GateFixture::allocations("warehouse", 1_000),

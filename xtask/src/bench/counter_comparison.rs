@@ -60,7 +60,7 @@ impl<'a> CounterComparison<'a> {
     }
 
     fn rise_line(&self, rise: &GrowthChange) -> String {
-        let naming = match self.accepted.accepts(rise) {
+        let naming = match self.accepted.accepts(rise.program()) {
             true => "a",
             false => "no",
         };

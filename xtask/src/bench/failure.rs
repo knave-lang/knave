@@ -2,7 +2,6 @@ use std::io;
 use std::path::Path;
 use std::process::ExitStatus;
 
-use super::missing_subject::MissingSubject;
 use crate::failure::TaskFailure;
 
 impl TaskFailure {
@@ -48,10 +47,6 @@ impl TaskFailure {
             program.display(),
             String::from_utf8_lossy(stderr)
         ))
-    }
-
-    pub fn subject_missing(missing: &MissingSubject) -> Self {
-        Self::new(missing.to_string())
     }
 
     pub fn stage_entry_missing(candidates: &[String]) -> Self {

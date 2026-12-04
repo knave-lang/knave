@@ -465,12 +465,17 @@ jobs:
           else
             echo "found=note-missing" >> "$GITHUB_OUTPUT"
           fi
-      - name: Read the programs whose counter rises the pull request accepts
+      - name: Read the programs whose rises the pull request accepts
         id: trailers
         shell: bash
         run: |
-          programs=$(git log --format='%(trailers:key=Counters-Accepted,valueonly)' HEAD^1..HEAD^2 | tr -s '[:space:]' ' ')
+          accepted_by() {
+            git log --format="%(trailers:key=$1,valueonly)" HEAD^1..HEAD^2 | tr -s '[:space:]' ' '
+          }
+          programs=$(accepted_by Counters-Accepted)
+          instruction_programs=$(accepted_by Instructions-Accepted)
           echo "programs=${programs# }" >> "$GITHUB_OUTPUT"
+          echo "instruction-programs=${instruction_programs# }" >> "$GITHUB_OUTPUT"
       - name: Compare
         shell: bash
         env:
@@ -545,8 +550,10 @@ jobs:
       - name: Check instruction growth
         if: ${{ !cancelled() && steps.allocation-growth.outcome != 'skipped' }}
         shell: bash
+        env:
+          ACCEPTED_PROGRAMS: ${{ steps.trailers.outputs.instruction-programs }}
         run: |
-          read -ra accepted <<< "$(git log --format='%(trailers:key=Instructions-Accepted,valueonly)' HEAD^1..HEAD^2 | tr -s '[:space:]' ' ')"
+          read -ra accepted <<< "$ACCEPTED_PROGRAMS"
           nix develop .#ci -c cargo xtask bench check-instructions target/bench/baseline.tsv target/bench/candidate.tsv "${accepted[@]/#/--accepted=}"
       - name: Save cargo cache
         if: ${{ !cancelled() && steps.measure.outcome != 'skipped' && steps.cargo-cache.outputs.cache-hit != 'true' }}

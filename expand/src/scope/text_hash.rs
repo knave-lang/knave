@@ -34,3 +34,64 @@ impl TextHash {
         u64::from_le_bytes(word)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::TextHash;
+    use crate::core::Namespace;
+    use crate::scope::saved_namespace::SavedNamespace;
+
+    struct HashFixture;
+
+    impl HashFixture {
+        fn of_name(name: &str) -> TextHash {
+            TextHash::of(name, SavedNamespace::of(Namespace::Value).code())
+        }
+    }
+
+    #[test]
+    fn a_hash_does_not_depend_on_the_word_size() {
+        const MAP_VALUE_HASH: TextHash = TextHash(0xbac4a085bbe42db9);
+        assert_eq!(HashFixture::of_name("map"), MAP_VALUE_HASH);
+    }
+
+    #[test]
+    fn a_type_name_has_a_fixed_hash() {
+        const MAP_TYPE_HASH: TextHash = TextHash(0x976128b00d2a20c0);
+        let type_code = SavedNamespace::of(Namespace::Type).code();
+        assert_eq!(TextHash::of("map", type_code), MAP_TYPE_HASH);
+    }
+
+    #[test]
+    fn an_untagged_text_has_a_fixed_hash() {
+        const MACROS_PATH_HASH: TextHash = TextHash(0x8b87a44fb3176fd6);
+        let hash = TextHash::of("prelude/macros", TextHash::UNTAGGED);
+        assert_eq!(hash, MACROS_PATH_HASH);
+    }
+
+    #[test]
+    fn a_text_of_exactly_two_chunks_has_a_fixed_hash() {
+        const TWO_CHUNK_HASH: TextHash = TextHash(0x1d2f75f1d58f090e);
+        assert_eq!(HashFixture::of_name("sixteen-bytes-ok"), TWO_CHUNK_HASH);
+    }
+
+    #[test]
+    fn a_text_past_two_chunks_has_a_fixed_hash() {
+        const THREE_CHUNK_HASH: TextHash = TextHash(0xb8e2b8c46ab4ebfc);
+        assert_eq!(HashFixture::of_name("eight-by-tail-one"), THREE_CHUNK_HASH);
+    }
+
+    #[test]
+    fn a_trailing_zero_byte_changes_the_hash() {
+        let hash = HashFixture::of_name;
+        assert_ne!(hash("a"), hash("a\0"));
+        assert_ne!(hash("abcdefgh"), hash("abcdefgh\0"));
+    }
+
+    #[test]
+    fn a_long_text_hashes_every_chunk() {
+        let hash = HashFixture::of_name;
+        assert_ne!(hash("aight-by-tail-one"), hash("eight-by-tail-one"));
+        assert_ne!(hash("eight-by-tail-one"), hash("eight-by-tail-two"));
+    }
+}

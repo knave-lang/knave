@@ -5,34 +5,40 @@ set -euo pipefail
 
 readonly PACKAGES="$PWD/target/package"
 readonly TARGET="$PWD/target"
-readonly UNPACKED=$(mktemp -d)
-readonly LOG="$UNPACKED/install.log"
 readonly PATH_REMINDER='be sure to add .* to your PATH'
+UNPACKED=$(mktemp -d)
+readonly UNPACKED
+readonly LOG="$UNPACKED/install.log"
 
 main() {
-  unpack_crates
+  local knave expand
+  knave=$(unpack_crate knave)
+  expand=$(unpack_crate knave-expand)
   cd "$UNPACKED"
-  install_knave
+  install_knave "$knave" "$expand"
   refuse_warnings
 }
 
-unpack_crates() {
-  for crate in "$PACKAGES"/*.crate; do
-    tar --extract --gzip --file "$crate" --directory "$UNPACKED"
-  done
+unpack_crate() {
+  local crate=$1 version
+  version=$(cargo pkgid --package "$crate")
+  version=${version##*@}
+  tar --extract --gzip --file "$PACKAGES/$crate-$version.crate" --directory "$UNPACKED"
+  echo "$UNPACKED/$crate-$version"
 }
 
 install_knave() {
-  local knave expand
-  knave=$(echo "$UNPACKED"/knave-[0-9]*/)
-  expand=$(echo "$UNPACKED"/knave-expand-[0-9]*/)
+  local knave=$1 expand=$2
   cargo install --debug --color never --path "$knave" --root "$UNPACKED/root" --target-dir "$TARGET" \
     --config "patch.crates-io.knave-expand.path=\"$expand\"" 2>&1 | tee "$LOG"
 }
 
 refuse_warnings() {
-  if grep '^warning:' "$LOG" | grep --invert-match --quiet "$PATH_REMINDER"; then
-    echo "::error::cargo install of the packaged crate printed a warning. A [profile.*.package.*] section that names a dev-dependency belongs in .cargo/config.toml, which cargo package leaves out."
+  local warnings
+  warnings=$(grep '^warning:' "$LOG" | grep --invert-match "$PATH_REMINDER" || true)
+  if [ -n "$warnings" ]; then
+    echo "::error::cargo install of the packaged crate printed a warning, such as for a [profile.*.package.*] section that names a dev-dependency. Such a section belongs in .cargo/config.toml, which cargo package leaves out."
+    echo "$warnings" >&2
     exit 1
   fi
 }

@@ -4,10 +4,10 @@ use super::accepted_programs::AcceptedPrograms;
 use super::change::Change;
 use super::counter_gate::CounterGate;
 use super::gated_counters::GatedCounters;
+use super::growth_change::GrowthChange;
 use super::growth_gate::GrowthGate;
 use super::growth_policy::GrowthPolicy;
 use super::results::ResultSet;
-use super::rise::Rise;
 use super::table::{GroupedCount, MarkdownTable};
 
 pub struct CounterComparison<'a> {
@@ -59,7 +59,7 @@ impl<'a> CounterComparison<'a> {
         )
     }
 
-    fn rise_line(&self, rise: &Rise) -> String {
+    fn rise_line(&self, rise: &GrowthChange) -> String {
         let naming = match self.accepted.accepts(rise) {
             true => "a",
             false => "no",

@@ -1,5 +1,5 @@
 use super::accepted_programs::AcceptedPrograms;
-use super::rise::Rise;
+use super::growth_change::GrowthChange;
 use crate::failure::TaskFailure;
 
 pub struct GrowthPolicy {
@@ -39,22 +39,22 @@ impl GrowthPolicy {
         )
     }
 
-    pub fn rises_among<'a>(&self, compared: Vec<Rise<'a>>) -> Vec<Rise<'a>> {
-        compared
+    pub fn rises_among<'a>(&self, changes: Vec<GrowthChange<'a>>) -> Vec<GrowthChange<'a>> {
+        changes
             .into_iter()
-            .filter(|rise| rise.exceeds(self.tolerance_percent))
+            .filter(|change| change.exceeds(self.tolerance_percent))
             .collect()
     }
 
     pub fn verdict(
         &self,
-        rises: Vec<Rise>,
+        rises: Vec<GrowthChange>,
         accepted: &AcceptedPrograms,
     ) -> Result<String, TaskFailure> {
         let unaccepted: Vec<String> = rises
             .iter()
             .filter(|rise| !accepted.accepts(rise))
-            .map(Rise::describe)
+            .map(GrowthChange::describe)
             .collect();
         match unaccepted.is_empty() {
             true => Ok(self.pass_line()),
@@ -90,15 +90,15 @@ mod tests {
 
     impl PolicyFixture {
         fn verdict(after: u64, accepted: &[&str]) -> Result<String, String> {
-            let compared = vec![
-                Rise::new("warehouse", "check", Change::new(1_000, after)),
-                Rise::new("orders", "check", Change::new(1_000, 1_000)),
+            let changes = vec![
+                GrowthChange::new("warehouse", "check", Change::new(1_000, after)),
+                GrowthChange::new("orders", "check", Change::new(1_000, 1_000)),
             ];
             let accepted =
                 AcceptedPrograms::new(accepted.iter().map(|program| program.to_string()));
             let policy = &GrowthPolicy::INSTRUCTIONS;
             policy
-                .verdict(policy.rises_among(compared), &accepted)
+                .verdict(policy.rises_among(changes), &accepted)
                 .map_err(|failure| failure.to_string())
         }
     }

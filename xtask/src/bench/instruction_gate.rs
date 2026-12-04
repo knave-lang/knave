@@ -1,9 +1,9 @@
 use super::accepted_programs::AcceptedPrograms;
+use super::growth_change::GrowthChange;
 use super::growth_gate::GrowthGate;
 use super::growth_policy::GrowthPolicy;
 use super::missing_subject::MissingSubject;
 use super::results::{ProgramResult, ResultSet};
-use super::rise::Rise;
 use crate::failure::TaskFailure;
 
 pub struct InstructionGate<'a> {
@@ -41,7 +41,7 @@ impl<'a> InstructionGate<'a> {
         })
     }
 
-    fn compared_of(&self, candidate: &'a ProgramResult) -> Vec<Rise<'a>> {
+    fn changes_of(&self, candidate: &'a ProgramResult) -> Vec<GrowthChange<'a>> {
         let baseline = self
             .baseline
             .find(&candidate.program)
@@ -51,7 +51,7 @@ impl<'a> InstructionGate<'a> {
             .into_iter()
             .flat_map(|(before, after)| {
                 before.rows().map(move |(stage, _)| {
-                    Rise::new(&candidate.program, stage, before.change_of(stage, after))
+                    GrowthChange::new(&candidate.program, stage, before.change_of(stage, after))
                 })
             })
             .collect()
@@ -63,11 +63,11 @@ impl<'a> GrowthGate<'a> for InstructionGate<'a> {
         &GrowthPolicy::INSTRUCTIONS
     }
 
-    fn compared(&self) -> Vec<Rise<'a>> {
+    fn changes(&self) -> Vec<GrowthChange<'a>> {
         self.candidate
             .programs()
             .iter()
-            .flat_map(|candidate| self.compared_of(candidate))
+            .flat_map(|candidate| self.changes_of(candidate))
             .collect()
     }
 }
@@ -223,13 +223,13 @@ mod tests {
     fn compares_every_stage_the_base_measured_with_other_and_total() {
         let baseline = InstructionGateFixture::checked(1_000);
         let candidate = InstructionGateFixture::checked(1_011);
-        let compared: Vec<String> = InstructionGate::new(&baseline, &candidate)
-            .compared()
+        let changes: Vec<String> = InstructionGate::new(&baseline, &candidate)
+            .changes()
             .iter()
-            .map(Rise::describe)
+            .map(GrowthChange::describe)
             .collect();
         assert_eq!(
-            compared,
+            changes,
             [
                 "`warehouse` `check`: 1,000 to 1,011 (+1.10%)",
                 "`warehouse` `other`: 1,000,000 to 1,000,000 (+0.00%)",

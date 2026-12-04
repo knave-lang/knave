@@ -1,6 +1,7 @@
 use super::accepted_programs::AcceptedPrograms;
 use super::growth_gate::GrowthGate;
 use super::growth_policy::GrowthPolicy;
+use super::missing_subject::MissingSubject;
 use super::results::{ProgramResult, ResultSet};
 use super::rise::Rise;
 use crate::failure::TaskFailure;
@@ -19,7 +20,25 @@ impl<'a> InstructionGate<'a> {
     }
 
     pub fn check(&self, accepted: &AcceptedPrograms) -> Result<String, TaskFailure> {
+        if let Some(missing) = self.missing_stage() {
+            return Err(TaskFailure::subject_missing(&missing));
+        }
         self.verdict(accepted)
+    }
+
+    fn missing_stage(&self) -> Option<MissingSubject<'a>> {
+        self.candidate.programs().iter().find_map(|candidate| {
+            let before = self
+                .baseline
+                .find(&candidate.program)?
+                .measurement
+                .as_ref()?;
+            let after = candidate.measurement.as_ref()?;
+            before
+                .modules()
+                .find(|stage| after.instructions_of(stage).is_none())
+                .map(|stage| MissingSubject::new(&candidate.program, stage))
+        })
     }
 
     fn compared_of(&self, candidate: &'a ProgramResult) -> Vec<Rise<'a>> {
@@ -179,6 +198,25 @@ mod tests {
             &[],
         );
         assert!(checked.is_ok());
+    }
+
+    #[test]
+    fn a_stage_of_the_base_that_the_candidate_lacks_fails() {
+        let candidate = ResultSet::new(vec![ProgramResult {
+            program: "warehouse".to_string(),
+            measurement: Some(Measurement::new(BTreeMap::new(), 1_000_000)),
+            counters: Counters::new(),
+        }]);
+        let message = InstructionGateFixture::check(
+            &InstructionGateFixture::checked(1_000),
+            &candidate,
+            &["warehouse"],
+        )
+        .unwrap_err();
+        assert_eq!(
+            message,
+            "the candidate has no `check` for `warehouse`, so its growth cannot be checked"
+        );
     }
 
     #[test]

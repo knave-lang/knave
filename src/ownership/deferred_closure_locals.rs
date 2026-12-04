@@ -7,11 +7,11 @@ use crate::core::BindingId;
 use crate::types::TypedLambda;
 
 #[derive(Default)]
-pub(super) struct BoundClosureLocals {
+pub(super) struct DeferredClosureLocals {
     innermost: Option<Rc<FxHashSet<BindingId>>>,
 }
 
-impl BoundClosureLocals {
+impl DeferredClosureLocals {
     pub(super) fn enter(&mut self, lambda: &TypedLambda) -> Self {
         let own = LocalDefinitions::default().of(lambda);
         std::mem::replace(

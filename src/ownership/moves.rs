@@ -3,8 +3,8 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bound_closure_kinds::BoundClosureKinds;
-use super::bound_closure_locals::BoundClosureLocals;
 use super::bound_field_moves::BoundFieldMoves;
+use super::deferred_closure_locals::DeferredClosureLocals;
 use super::lambda_parameters::LambdaParameters;
 use super::moved_place::MovedPlace;
 use super::moved_value_problems::{CopyBound, MoveSpans, MovedValueProblems};
@@ -59,7 +59,7 @@ pub struct MoveChecker<'a> {
     repeating: Option<RepeatingBody>,
     moved_by_earlier_pass: MovedValues,
     closure_kinds: BoundClosureKinds,
-    closure_locals: BoundClosureLocals,
+    deferred_locals: DeferredClosureLocals,
     reported: FxHashSet<BindingId>,
     parameters: LambdaParameters,
     bound_field_moves: BoundFieldMoves,
@@ -90,7 +90,7 @@ impl<'a> MoveChecker<'a> {
             repeating: None,
             moved_by_earlier_pass: MovedValues::default(),
             closure_kinds: BoundClosureKinds::default(),
-            closure_locals: BoundClosureLocals::default(),
+            deferred_locals: DeferredClosureLocals::default(),
             reported: FxHashSet::default(),
             parameters: LambdaParameters::default(),
             bound_field_moves: BoundFieldMoves::default(),
@@ -124,7 +124,7 @@ impl<'a> MoveChecker<'a> {
             TypedExprKind::Assign(assignment)
                 if let Some(local) =
                     WholeWrite::of(assignment).and_then(|whole| whole.replaced_local())
-                    && self.closure_locals.owns(local) =>
+                    && self.deferred_locals.owns(local) =>
             {
                 self.refill(local, assignment)
             }
@@ -157,7 +157,7 @@ impl<'a> MoveChecker<'a> {
             TypedExprKind::Try { .. } | TypedExprKind::Borrow(..) | TypedExprKind::Deref(..) => {
                 self.written(expr)
             }
-            TypedExprKind::Fn(lambda) => self.bound_closure(lambda),
+            TypedExprKind::Fn(lambda) => self.deferred_closure(lambda),
             _ => unreachable!("the caller matches a nested expression"),
         }
     }
@@ -366,7 +366,7 @@ impl<'a> MoveChecker<'a> {
     fn bound_function_kind(&mut self, value: &TypedExpr) -> Option<ClosureKind> {
         match &value.kind {
             TypedExprKind::Fn(lambda) => {
-                self.bound_closure(lambda);
+                self.deferred_closure(lambda);
                 Some(lambda.kind)
             }
             TypedExprKind::Leaf(TypedLeaf::Global(_)) | TypedExprKind::Leaf(TypedLeaf::Rust(_)) => {
@@ -388,10 +388,10 @@ impl<'a> MoveChecker<'a> {
         }
     }
 
-    fn bound_closure(&mut self, lambda: &TypedLambda) {
-        let enclosing = self.closure_locals.enter(lambda);
+    fn deferred_closure(&mut self, lambda: &TypedLambda) {
+        let enclosing = self.deferred_locals.enter(lambda);
         self.closure(lambda);
-        self.closure_locals = enclosing;
+        self.deferred_locals = enclosing;
     }
 
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {

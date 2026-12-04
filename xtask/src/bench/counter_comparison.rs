@@ -14,7 +14,6 @@ pub struct CounterComparison<'a> {
     baseline: &'a ResultSet,
     candidate: &'a ResultSet,
     gate: CounterGate<'a>,
-    accepted: &'a AcceptedPrograms,
 }
 
 impl<'a> CounterComparison<'a> {
@@ -28,8 +27,7 @@ impl<'a> CounterComparison<'a> {
         Self {
             baseline,
             candidate,
-            gate: CounterGate::new(baseline, candidate),
-            accepted,
+            gate: CounterGate::new(baseline, candidate, accepted),
         }
     }
 
@@ -60,9 +58,7 @@ impl<'a> CounterComparison<'a> {
     }
 
     fn rise_line(&self, rise: &GrowthChange) -> String {
-        let note =
-            GrowthPolicy::COUNTERS.acceptance_note(&rise.describe(), rise.program(), self.accepted);
-        format!("- {note}\n")
+        format!("- {}\n", self.gate.accepted().note(rise))
     }
 
     fn every_counter(&self) -> String {
@@ -173,8 +169,10 @@ mod tests {
         }
 
         fn report(baseline: &ResultSet, candidate: &ResultSet, accepted: &[&str]) -> String {
-            let accepted =
-                AcceptedPrograms::new(accepted.iter().map(|program| program.to_string()));
+            let accepted = AcceptedPrograms::new(
+                &GrowthPolicy::COUNTERS,
+                accepted.iter().map(|program| program.to_string()),
+            );
             CounterComparison::new(baseline, candidate, &accepted).report()
         }
     }

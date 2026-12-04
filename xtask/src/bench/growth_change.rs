@@ -1,4 +1,5 @@
 use super::change::Change;
+use super::growth_finding::GrowthFinding;
 
 pub struct GrowthChange<'a> {
     program: &'a str,
@@ -15,19 +16,21 @@ impl<'a> GrowthChange<'a> {
         }
     }
 
-    pub fn program(&self) -> &'a str {
-        self.program
-    }
-
-    pub fn subject(&self) -> &'a str {
-        self.subject
+    pub fn location(&self) -> (&'a str, &'a str) {
+        (self.program, self.subject)
     }
 
     pub fn exceeds(&self, tolerance_percent: u64) -> bool {
         self.change.rises_more_than_percent(tolerance_percent)
     }
+}
 
-    pub fn describe(&self) -> String {
+impl GrowthFinding for GrowthChange<'_> {
+    fn program(&self) -> &str {
+        self.program
+    }
+
+    fn describe(&self) -> String {
         let [before, after] = self.change.counts();
         format!(
             "`{}` `{}`: {before} to {after} ({})",

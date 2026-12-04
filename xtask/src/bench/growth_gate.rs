@@ -10,6 +10,8 @@ pub trait GrowthGate<'a> {
 
     fn compared_results(&self) -> [&'a ResultSet; 2];
 
+    fn accepted(&self) -> &'a AcceptedPrograms;
+
     fn changes_of(
         &self,
         baseline: &'a ProgramResult,
@@ -22,16 +24,8 @@ pub trait GrowthGate<'a> {
         candidate: &'a ProgramResult,
     ) -> Vec<MissingSubject<'a>>;
 
-    fn check(&self, accepted: &AcceptedPrograms) -> Result<String, TaskFailure> {
-        let policy = self.policy();
-        let unaccepted = self
-            .missing()
-            .iter()
-            .find_map(|missing| policy.unaccepted_missing(missing, accepted));
-        match unaccepted {
-            Some(failure) => Err(failure),
-            None => policy.verdict(self.rises(), accepted),
-        }
+    fn check(&self) -> Result<String, TaskFailure> {
+        self.accepted().verdict(&self.missing(), &self.rises())
     }
 
     fn rises(&self) -> Vec<GrowthChange<'a>> {

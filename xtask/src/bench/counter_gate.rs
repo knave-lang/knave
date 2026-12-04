@@ -11,24 +11,30 @@ use crate::failure::TaskFailure;
 pub struct CounterGate<'a> {
     baseline: &'a ResultSet,
     candidate: &'a ResultSet,
+    accepted: &'a AcceptedPrograms,
 }
 
 impl<'a> CounterGate<'a> {
     pub const NO_BASELINE_COUNTERS: &'static str =
         "The base has no counters, so no counter is checked for growth.\n";
 
-    pub fn new(baseline: &'a ResultSet, candidate: &'a ResultSet) -> Self {
+    pub fn new(
+        baseline: &'a ResultSet,
+        candidate: &'a ResultSet,
+        accepted: &'a AcceptedPrograms,
+    ) -> Self {
         Self {
             baseline,
             candidate,
+            accepted,
         }
     }
 
-    pub fn check(&self, accepted: &AcceptedPrograms) -> Result<String, TaskFailure> {
+    pub fn check(&self) -> Result<String, TaskFailure> {
         if !self.baseline_has_counters() {
             return Ok(Self::NO_BASELINE_COUNTERS.to_string());
         }
-        GrowthGate::check(self, accepted)
+        GrowthGate::check(self)
     }
 
     pub fn baseline_has_counters(&self) -> bool {
@@ -58,6 +64,10 @@ impl<'a> GrowthGate<'a> for CounterGate<'a> {
 
     fn compared_results(&self) -> [&'a ResultSet; 2] {
         [self.baseline, self.candidate]
+    }
+
+    fn accepted(&self) -> &'a AcceptedPrograms {
+        self.accepted
     }
 
     fn changes_of(
@@ -90,6 +100,7 @@ impl<'a> GrowthGate<'a> for CounterGate<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bench::growth_finding::GrowthFinding;
     use crate::bench::results::Counters;
 
     struct GateFixture;
@@ -130,13 +141,20 @@ mod tests {
             candidate: &ResultSet,
             accepted: &[&str],
         ) -> Result<String, TaskFailure> {
-            let accepted =
-                AcceptedPrograms::new(accepted.iter().map(|program| program.to_string()));
-            CounterGate::new(baseline, candidate).check(&accepted)
+            let accepted = Self::accepted(accepted);
+            CounterGate::new(baseline, candidate, &accepted).check()
+        }
+
+        fn accepted(programs: &[&str]) -> AcceptedPrograms {
+            AcceptedPrograms::new(
+                &GrowthPolicy::COUNTERS,
+                programs.iter().map(|program| program.to_string()),
+            )
         }
 
         fn rises(baseline: &ResultSet, candidate: &ResultSet) -> Vec<String> {
-            CounterGate::new(baseline, candidate)
+            let accepted = Self::accepted(&[]);
+            CounterGate::new(baseline, candidate, &accepted)
                 .rises()
                 .iter()
                 .map(GrowthChange::describe)
@@ -187,9 +205,10 @@ mod tests {
     fn knows_a_baseline_without_counters() {
         let baseline = GateFixture::uncounted("warehouse");
         let candidate = GateFixture::results("warehouse", 5_000);
-        let gate = CounterGate::new(&baseline, &candidate);
+        let accepted = GateFixture::accepted(&[]);
+        let gate = CounterGate::new(&baseline, &candidate, &accepted);
         assert!(!gate.baseline_has_counters());
-        assert!(CounterGate::new(&candidate, &baseline).baseline_has_counters());
+        assert!(CounterGate::new(&candidate, &baseline, &accepted).baseline_has_counters());
     }
 
     #[test]

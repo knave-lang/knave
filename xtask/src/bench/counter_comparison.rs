@@ -60,15 +60,9 @@ impl<'a> CounterComparison<'a> {
     }
 
     fn rise_line(&self, rise: &GrowthChange) -> String {
-        let naming = match self.accepted.accepts(rise.program()) {
-            true => "a",
-            false => "no",
-        };
-        format!(
-            "- {}, and {naming} `{}` trailer names the program\n",
-            rise.describe(),
-            GrowthPolicy::COUNTERS.trailer()
-        )
+        let note =
+            GrowthPolicy::COUNTERS.acceptance_note(&rise.describe(), rise.program(), self.accepted);
+        format!("- {note}\n")
     }
 
     fn every_counter(&self) -> String {
@@ -206,7 +200,7 @@ mod tests {
         let after =
             CounterComparisonFixture::results(&[("warehouse", "allocator.peak_live_bytes", 1_100)]);
         let report = CounterComparisonFixture::report(&before, &after, &["warehouse"]);
-        assert!(report.contains("and a `Counters-Accepted:` trailer names the program\n"));
+        assert!(report.contains("and `Counters-Accepted:` names the program\n"));
     }
 
     #[test]

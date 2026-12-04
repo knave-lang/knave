@@ -19,6 +19,10 @@ impl<'a> GrowthChange<'a> {
         self.program
     }
 
+    pub fn subject(&self) -> &'a str {
+        self.subject
+    }
+
     pub fn exceeds(&self, tolerance_percent: u64) -> bool {
         self.change.rises_more_than_percent(tolerance_percent)
     }

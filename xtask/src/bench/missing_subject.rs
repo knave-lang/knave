@@ -13,6 +13,10 @@ impl<'a> MissingSubject<'a> {
     pub fn program(&self) -> &'a str {
         self.program
     }
+
+    pub fn describe(&self) -> String {
+        format!("`{}` `{}`: missing after", self.program, self.subject)
+    }
 }
 
 impl fmt::Display for MissingSubject<'_> {

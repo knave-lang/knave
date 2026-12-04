@@ -24,12 +24,12 @@ pub trait GrowthGate<'a> {
 
     fn check(&self, accepted: &AcceptedPrograms) -> Result<String, TaskFailure> {
         let policy = self.policy();
-        let unexcused = self
+        let unaccepted = self
             .missing()
-            .into_iter()
-            .find(|missing| !policy.excuses(missing, accepted));
-        match unexcused {
-            Some(missing) => Err(policy.missing_failure(&missing)),
+            .iter()
+            .find_map(|missing| policy.unaccepted_missing(missing, accepted));
+        match unaccepted {
+            Some(failure) => Err(failure),
             None => policy.verdict(self.rises(), accepted),
         }
     }

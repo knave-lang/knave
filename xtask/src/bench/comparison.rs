@@ -3,7 +3,9 @@ use std::collections::BTreeSet;
 use super::accepted_programs::AcceptedPrograms;
 use super::change::Change;
 use super::counter_comparison::CounterComparison;
+use super::growth_gate::GrowthGate;
 use super::growth_policy::GrowthPolicy;
+use super::instruction_gate::InstructionGate;
 use super::measurement::Measurement;
 use super::results::{ProgramResult, ResultSet};
 use super::table::MarkdownTable;
@@ -11,8 +13,12 @@ use super::table::MarkdownTable;
 pub struct Comparison<'a> {
     baseline: &'a ResultSet,
     candidate: &'a ResultSet,
+    instructions: InstructionGate<'a>,
     counters: CounterComparison<'a>,
+    accepted: &'a AcceptedPrograms,
 }
+
+type RisenStages<'a> = BTreeSet<(&'a str, &'a str)>;
 
 impl<'a> Comparison<'a> {
     const HEADER: [&'static str; 5] = [
@@ -33,16 +39,19 @@ impl<'a> Comparison<'a> {
         Self {
             baseline,
             candidate,
+            instructions: InstructionGate::new(baseline, candidate),
             counters: CounterComparison::new(baseline, candidate, accepted),
+            accepted,
         }
     }
 
     pub fn full_report(&self) -> String {
         let programs = self.programs();
-        let rows = programs.iter().flat_map(ProgramComparison::rows);
+        let risen = self.risen_stages();
+        let rows = programs.iter().flat_map(|program| program.rows(&risen));
         format!(
             "{}\n<details><summary>Every stage of every program</summary>\n\n{}\n</details>\n\n{}\n{}\n\n{}",
-            Self::list_notes(&programs),
+            self.notes(&programs),
             Self::table(rows),
             self.counters.report(),
             Self::criterion(),
@@ -56,14 +65,15 @@ impl<'a> Comparison<'a> {
 
     fn brief_instructions(&self) -> String {
         let programs = self.programs();
+        let notes = self.note_lines(&programs);
         let changed = Self::changed_stages(&programs);
-        if changed.is_empty() && Self::note_count(&programs) == 0 {
+        if changed.is_empty() && notes.is_empty() {
             return "No instruction count changed.\n".to_string();
         }
         format!(
             "{}{}",
-            Self::count_notes(&programs),
-            Self::largest_changes(changed)
+            Self::list(notes),
+            Self::largest_changes(changed, &self.risen_stages())
         )
     }
 
@@ -103,34 +113,50 @@ impl<'a> Comparison<'a> {
         }
     }
 
-    fn list_notes(programs: &[ProgramComparison]) -> String {
-        let notes: Vec<String> = programs.iter().flat_map(ProgramComparison::notes).collect();
+    fn risen_stages(&self) -> RisenStages<'a> {
+        self.instructions
+            .rises()
+            .iter()
+            .map(|rise| (rise.program(), rise.subject()))
+            .collect()
+    }
+
+    fn notes(&self, programs: &[ProgramComparison]) -> String {
+        Self::list(self.note_lines(programs))
+    }
+
+    fn note_lines(&self, programs: &[ProgramComparison]) -> Vec<String> {
+        let policy = &GrowthPolicy::INSTRUCTIONS;
+        let missing = self.instructions.missing().into_iter().map(|missing| {
+            policy.acceptance_note(&missing.describe(), missing.program(), self.accepted)
+        });
+        let rises =
+            self.instructions.rises().into_iter().map(|rise| {
+                policy.acceptance_note(&rise.describe(), rise.program(), self.accepted)
+            });
+        let unmeasured = programs
+            .iter()
+            .filter_map(ProgramComparison::unmeasured_note);
+        missing.chain(rises).chain(unmeasured).collect()
+    }
+
+    fn list(notes: Vec<String>) -> String {
         if notes.is_empty() {
-            return Self::no_notable_rise();
+            return format!(
+                "No stage of any program rose more than {}%.\n",
+                GrowthPolicy::INSTRUCTIONS.tolerance_percent()
+            );
         }
         let list: String = notes.iter().map(|note| format!("- {note}\n")).collect();
-        format!("These stages rose notably, or could not be compared:\n\n{list}")
-    }
-
-    fn count_notes(programs: &[ProgramComparison]) -> String {
-        let count = Self::note_count(programs);
-        if count == 0 {
-            return Self::no_notable_rise();
-        }
-        format!("Stages that rose notably, or could not be compared: {count}.\n")
-    }
-
-    fn note_count(programs: &[ProgramComparison]) -> usize {
-        programs.iter().map(|program| program.notes().len()).sum()
-    }
-
-    fn no_notable_rise() -> String {
-        "No stage of any program rose notably.\n".to_string()
+        format!(
+            "These stages rose more than {}%, are missing, or could not be compared:\n\n{list}",
+            GrowthPolicy::INSTRUCTIONS.tolerance_percent()
+        )
     }
 
     fn criterion() -> String {
         format!(
-            "A stage rises notably when its instruction count grows by more than {}%. The check \
+            "A stage rises when its instruction count grows by more than {}%. The check \
              fails on such a rise unless an `{}` trailer names its program.",
             GrowthPolicy::INSTRUCTIONS.tolerance_percent(),
             GrowthPolicy::INSTRUCTIONS.trailer()
@@ -149,12 +175,12 @@ impl<'a> Comparison<'a> {
         changed
     }
 
-    fn largest_changes(changed: Vec<&StageChange>) -> String {
+    fn largest_changes(changed: Vec<&StageChange>, risen: &RisenStages) -> String {
         if changed.is_empty() {
             return String::new();
         }
         let shown = changed.len().min(Self::LARGEST_CHANGES);
-        let rows = changed.iter().take(shown).map(|stage| stage.row());
+        let rows = changed.iter().take(shown).map(|stage| stage.row(risen));
         format!(
             "\nThe {shown} largest of {} changes:\n\n{}",
             changed.len(),
@@ -178,15 +204,11 @@ enum ProgramComparison<'a> {
 }
 
 impl ProgramComparison<'_> {
-    fn notes(&self) -> Vec<String> {
+    fn unmeasured_note(&self) -> Option<String> {
         match self {
-            Self::Measured(stages) => stages
-                .iter()
-                .filter(|stage| stage.rises_notably())
-                .map(StageChange::note)
-                .collect(),
+            Self::Measured(_) => None,
             Self::Unmeasured { program, side } => {
-                vec![format!("`{program}` was not measured {side}")]
+                Some(format!("`{program}` was not measured {side}"))
             }
         }
     }
@@ -198,9 +220,9 @@ impl ProgramComparison<'_> {
         }
     }
 
-    fn rows(&self) -> Vec<Vec<String>> {
+    fn rows(&self, risen: &RisenStages) -> Vec<Vec<String>> {
         match self {
-            Self::Measured(stages) => stages.iter().map(StageChange::row).collect(),
+            Self::Measured(stages) => stages.iter().map(|stage| stage.row(risen)).collect(),
             Self::Unmeasured { program, side } => {
                 let mut row = vec![program.to_string(), format!("not measured {side}")];
                 row.resize(Comparison::HEADER.len(), String::new());
@@ -233,26 +255,12 @@ impl<'a> StageChange<'a> {
             .collect()
     }
 
-    fn rises_notably(&self) -> bool {
-        self.instructions
-            .rises_more_than_percent(GrowthPolicy::INSTRUCTIONS.tolerance_percent())
-    }
-
     fn share(&self) -> f64 {
         self.instructions.difference().abs() / self.program_instructions.max(1) as f64
     }
 
-    fn note(&self) -> String {
-        format!(
-            "`{}` `{}`: {}",
-            self.program,
-            self.stage,
-            self.instructions.percent()
-        )
-    }
-
-    fn row(&self) -> Vec<String> {
-        let instruction_change = match self.rises_notably() {
+    fn row(&self, risen: &RisenStages) -> Vec<String> {
+        let instruction_change = match risen.contains(&(self.program, self.stage)) {
             true => format!("**{}**", self.instructions.percent()),
             false => self.instructions.percent(),
         };
@@ -318,19 +326,20 @@ mod tests {
     }
 
     #[test]
-    fn lists_each_stage_that_rose_notably() {
+    fn lists_each_rise_the_gate_fails_on() {
         let before = ComparisonFixture::with_unmeasured(&[ComparisonFixture::expand(500_000)]);
         let after = ComparisonFixture::with_unmeasured(&[ComparisonFixture::expand(510_000)]);
         let report = ComparisonFixture::report(&before, &after);
         assert!(report.starts_with(
-            "These stages rose notably, or could not be compared:\n\n\
-             - `inventory` `expand`: +2.00%\n\
+            "These stages rose more than 1%, are missing, or could not be compared:\n\n\
+             - `inventory` `expand`: 500,000 to 510,000 (+2.00%), and no \
+             `Instructions-Accepted:` trailer names the program\n\
              - `orders` was not measured before\n"
         ));
     }
 
     #[test]
-    fn bolds_a_notable_rise() {
+    fn bolds_a_rise_the_gate_fails_on() {
         let before = ComparisonFixture::with_unmeasured(&[ComparisonFixture::expand(500_000)]);
         let after = ComparisonFixture::with_unmeasured(&[ComparisonFixture::expand(510_000)]);
         let report = ComparisonFixture::report(&before, &after);
@@ -349,12 +358,12 @@ mod tests {
         );
         assert!(
             ComparisonFixture::report(&before, &after)
-                .starts_with("No stage of any program rose notably.\n")
+                .starts_with("No stage of any program rose more than 1%.\n")
         );
     }
 
     #[test]
-    fn ranks_changes_by_their_share_of_the_program() {
+    fn names_every_rise_then_ranks_changes_by_their_share_of_the_program() {
         let before = ComparisonFixture::measured_only(&[
             ComparisonFixture::expand(500_000),
             ComparisonFixture::source(100),
@@ -365,8 +374,12 @@ mod tests {
         ]);
         let report = ComparisonFixture::brief(&before, &after);
         assert!(report.starts_with(
-            "Stages that rose notably, or could not be compared: 2.\n\n\
-             The 3 largest of 3 changes:\n"
+            "These stages rose more than 1%, are missing, or could not be compared:\n\n\
+             - `inventory` `expand`: 500,000 to 510,000 (+2.00%), and no \
+             `Instructions-Accepted:` trailer names the program\n\
+             - `inventory` `source`: 100 to 150 (+50.00%), and no \
+             `Instructions-Accepted:` trailer names the program\n\
+             \nThe 3 largest of 3 changes:\n"
         ));
         let expand = report.find("| inventory | expand |").unwrap();
         let source = report.find("| inventory | source |").unwrap();
@@ -375,17 +388,51 @@ mod tests {
     }
 
     #[test]
-    fn counts_an_unmeasured_program_in_the_brief_report() {
+    fn names_a_missing_stage_and_the_trailer_that_accepts_it() {
+        let before = ComparisonFixture::measured_only(&[
+            ComparisonFixture::expand(500_000),
+            ComparisonFixture::source(100),
+        ]);
+        let after = ComparisonFixture::measured_only(&[ComparisonFixture::expand(500_000)]);
+        let accepted = AcceptedPrograms::new(["inventory".to_string()]);
+        let report = Comparison::new(&before, &after, &accepted).brief_report();
+        assert!(
+            report.contains(
+                "- `inventory` `source`: missing after, and `Instructions-Accepted:` names the \
+                 program\n"
+            ),
+            "{report}"
+        );
+    }
+
+    #[test]
+    fn does_not_call_a_stage_new_in_the_candidate_a_rise() {
+        let before = ComparisonFixture::measured_only(&[ComparisonFixture::expand(500_000)]);
+        let after = ComparisonFixture::measured_only(&[
+            ComparisonFixture::expand(500_000),
+            ComparisonFixture::source(100),
+        ]);
+        let report = ComparisonFixture::report(&before, &after);
+        assert!(report.starts_with("No stage of any program rose more than 1%.\n"));
+        assert!(
+            report.contains("| inventory | source | 0 | 100 | new |"),
+            "{report}"
+        );
+    }
+
+    #[test]
+    fn lists_an_unmeasured_program_in_the_brief_report() {
         let results = ComparisonFixture::with_unmeasured(&[ComparisonFixture::expand(500_000)]);
         assert_eq!(
             ComparisonFixture::brief(&results, &results),
-            "Stages that rose notably, or could not be compared: 1.\n\n\
+            "These stages rose more than 1%, are missing, or could not be compared:\n\n\
+             - `orders` was not measured before\n\n\
              The base has no counters, so no counter is checked for growth.\n"
         );
     }
 
     #[test]
-    fn defines_a_notable_rise_in_the_full_report() {
+    fn defines_a_rise_in_the_full_report() {
         let results = ResultSet::new(vec![]);
         let report = ComparisonFixture::report(&results, &results);
         assert!(report.contains(

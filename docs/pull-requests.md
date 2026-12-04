@@ -31,9 +31,13 @@
 
 ## CI failures
 
-**The `front-end instruction counts` job posts a comparison of instruction counts and counters, and NEVER fails on a rise in an instruction count.** The job fails when a corpus program's `allocator.allocated_bytes`, `allocator.allocations` or `allocator.peak_live_bytes` rises more than 1% and no `Counters-Accepted:` trailer in a commit of the pull request names the program. The instruction counts leave out the allocator's own work, and the method text in the job's run summary, linked as `Every stage` from the counts comment, says what else they leave out, so those three counters are what show allocation growth. The job reads the base counts from the `front-end base counts` job, which runs beside it. If either job fails in any other step, its tooling broke: treat the failure as a CI failure.
+**The `front-end instruction counts` job posts a comparison of instruction counts and counters.** The job also fails when a corpus program's `allocator.allocated_bytes`, `allocator.allocations` or `allocator.peak_live_bytes` rises more than 1% and no `Counters-Accepted:` trailer in a commit of the pull request names the program. The instruction counts leave out the allocator's own work, and the method text in the job's run summary, linked as `Every stage` from the counts comment, says what else they leave out, so those three counters are what show allocation growth. The job reads the base counts from the `front-end base counts` job, which runs beside it. If either job fails in any other step, its tooling broke: treat the failure as a CI failure.
 
 **If the job fails on allocation growth, stop and report the programs and counters it names to the project owner.** NEVER add a `Counters-Accepted:` trailer before the project owner approves the rise.
+
+**The job fails when any stage of any corpus program rises more than 1% in instructions against the base counts.** The job's message names each program, stage and percentage, one per line. An `Instructions-Accepted: <program>` trailer in a commit of the pull request lets each program it names pass. One trailer MAY list several programs. A `Counters-Accepted:` trailer accepts no instruction rise. An `Instructions-Accepted:` trailer accepts no counter rise.
+
+**If the job fails on instruction growth, stop and report each line of its message to the project owner.** Only the project owner approves an `Instructions-Accepted:` trailer. NEVER add an `Instructions-Accepted:` trailer before the project owner approves the rise.
 
 **To read a program's counters, such as its `allocator.allocations`, read the job's comment on a ready pull request.** Before the pull request is ready, run `cargo xtask bench measure --save <file>` on Linux and read the program's line in `<file>`. Compare a local count only with another local count, and CI's only with CI's: the two environments give different counts for one tree.
 

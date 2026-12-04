@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use super::collection_toggles::CollectionToggles;
 use super::gated_counters::GatedCounters;
+use super::gated_instructions::GatedInstructions;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Measurement {
@@ -42,12 +43,17 @@ impl Measurement {
              program's file name from the program's directory, with only `PATH` set. Each counter \
              of that run is recorded. The check fails when a program's {gated} rises more \
              than {tolerance}% above the base commit, unless a commit of \
-             the pull request names the program in a `Counters-Accepted:` trailer.\n",
+             the pull request names the program in a `Counters-Accepted:` trailer. \
+             It also fails when a stage's instruction count of a program rises more than \
+             {instruction_tolerance}% above the base commit, unless a commit of the pull request \
+             names the program in an `{instruction_trailer}` trailer.\n",
             other = Self::OTHER,
             thread_entry = CollectionToggles::THREAD_ENTRY,
             rust_allocator = CollectionToggles::RUST_ALLOCATOR,
             gated = GatedCounters::listed(),
             tolerance = GatedCounters::TOLERANCE_PERCENT,
+            instruction_tolerance = GatedInstructions::TOLERANCE_PERCENT,
+            instruction_trailer = GatedInstructions::TRAILER,
         )
     }
 

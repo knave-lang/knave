@@ -20,10 +20,9 @@ use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Borrow, ClosureKind, CopyRules, FieldPlace, GenericId, GenericParam, InferredCopies,
-    PassedCall, Pipelines, StructTable, TemplateBorrows, Type, TypedArgument, TypedBlock,
-    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-    TypedStructExpr,
+    ClosureKind, CopyRules, FieldPlace, GenericId, GenericParam, InferredCopies, PassedCall,
+    Pipelines, StructTable, TemplateBorrows, Type, TypedArgument, TypedBlock, TypedBodyItem,
+    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
 };
 
 struct MovedUse<'u> {
@@ -380,11 +379,7 @@ impl<'a> MoveChecker<'a> {
             self.expr(callee, usage);
         }
         for (position, argument) in arguments.iter().enumerate() {
-            let usage = if self.moves(callee, position, argument) {
-                ReadUsage::Move
-            } else {
-                ReadUsage::Borrow
-            };
+            let usage = self.argument_usage(callee, position, argument);
             self.expr(&argument.value, usage);
         }
     }
@@ -400,22 +395,22 @@ impl<'a> MoveChecker<'a> {
         }
     }
 
-    fn moves(&self, callee: &TypedExpr, position: usize, argument: &TypedArgument) -> bool {
-        argument.borrow == Borrow::None
-            && !matches!(argument.value.ty, Type::Ref(_, _))
-            && !self.template_borrows.borrows(callee, position)
+    fn argument_usage(
+        &self,
+        callee: &TypedExpr,
+        position: usize,
+        argument: &TypedArgument,
+    ) -> ReadUsage {
+        if self.template_borrows.borrows(callee, position) {
+            ReadUsage::Borrow
+        } else {
+            ReadUsage::of_argument(argument)
+        }
     }
 
     fn recur(&mut self, arguments: &[TypedArgument]) {
         for argument in arguments {
-            let usage = if argument.borrow == Borrow::None
-                && !matches!(argument.value.ty, Type::Ref(_, _))
-            {
-                ReadUsage::Move
-            } else {
-                ReadUsage::Borrow
-            };
-            self.expr(&argument.value, usage);
+            self.expr(&argument.value, ReadUsage::of_argument(argument));
         }
         if let Some(body) = &mut self.repeating {
             body.carry(&self.moved);

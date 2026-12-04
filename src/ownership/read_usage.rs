@@ -1,5 +1,5 @@
 use crate::core::FieldSpelling;
-use crate::types::{CopyRules, FieldPlace, Type, TypedExpr};
+use crate::types::{Borrow, CopyRules, FieldPlace, Type, TypedArgument, TypedExpr};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ReadUsage {
@@ -8,6 +8,15 @@ pub enum ReadUsage {
 }
 
 impl ReadUsage {
+    pub fn of_argument(argument: &TypedArgument) -> Self {
+        let owned = argument.borrow == Borrow::None && !matches!(argument.value.ty, Type::Ref(..));
+        if owned {
+            ReadUsage::Move
+        } else {
+            ReadUsage::Borrow
+        }
+    }
+
     pub fn moves_field(self, read: &TypedExpr, place: &FieldPlace, copy: &CopyRules) -> bool {
         let shared = |ty: &Type| matches!(ty, Type::Ref(..));
         let reads_pair_part = place

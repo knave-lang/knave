@@ -556,7 +556,7 @@ mod tests {
             .name()
             .strip_suffix(&extension)
             .expect("a prelude file");
-        let embedded = EmbeddedModules::text(path).expect("an embedded module");
+        let embedded = EmbeddedModules::text(&ModulePath::new(path)).expect("an embedded module");
         assert_eq!(file.text().as_ptr(), embedded.as_ptr());
     }
 

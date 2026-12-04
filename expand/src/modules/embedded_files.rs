@@ -77,16 +77,16 @@ impl EmbeddedModules {
     }
 
     pub fn contains(path: &ModulePath) -> bool {
-        Self::position(path.as_str()).is_some()
+        Self::position(path).is_some()
     }
 
-    pub fn text(path: &str) -> Option<&'static str> {
+    pub fn text(path: &ModulePath) -> Option<&'static str> {
         let (_, text) = Self::FILES_IN_PAGE_OWNER_ORDER[Self::position(path)?];
         Some(text)
     }
 
-    fn position(path: &str) -> Option<usize> {
-        Self::paths().position(|listed| listed == path)
+    fn position(path: &ModulePath) -> Option<usize> {
+        Self::paths().position(|listed| listed == path.as_str())
     }
 }
 
@@ -149,7 +149,7 @@ mod tests {
         for (position, path) in EmbeddedModules::paths().enumerate() {
             let path = ModulePath::new(path);
             let (_, listed) = EmbeddedModules::FILES_IN_PAGE_OWNER_ORDER[position];
-            assert_eq!(EmbeddedModules::text(path.as_str()), Some(listed), "{path}");
+            assert_eq!(EmbeddedModules::text(&path), Some(listed), "{path}");
             assert!(EmbeddedModules::contains(&path), "{path}");
         }
     }
@@ -161,11 +161,7 @@ mod tests {
         for file in &files {
             let path = folder.module_path(file);
             let text = fs::read_to_string(file).expect("a prelude file reads");
-            assert_eq!(
-                EmbeddedModules::text(path.as_str()),
-                Some(text.as_str()),
-                "{path}"
-            );
+            assert_eq!(EmbeddedModules::text(&path), Some(text.as_str()), "{path}");
             assert!(
                 EmbeddedModules::paths().any(|listed| listed == path.as_str()),
                 "{path}"
@@ -179,7 +175,7 @@ mod tests {
         assert!(!EmbeddedModules::contains(&ModulePath::new(
             "prelude/tests/text"
         )));
-        assert_eq!(EmbeddedModules::text("geometry"), None);
+        assert_eq!(EmbeddedModules::text(&ModulePath::new("geometry")), None);
         assert!(EmbeddedModules::contains(&ModulePath::new(
             EmbeddedModules::LINT
         )));

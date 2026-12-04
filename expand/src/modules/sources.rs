@@ -231,7 +231,7 @@ impl ModuleSources {
     }
 
     fn prelude_file(&self, path: &ModulePath) -> Option<ModuleSource> {
-        EmbeddedModules::text(path.as_str()).map(|text| ModuleSource::Text {
+        EmbeddedModules::text(path).map(|text| ModuleSource::Text {
             name: Language::file_name(path.as_str()),
             text: text.to_string(),
             file: None,

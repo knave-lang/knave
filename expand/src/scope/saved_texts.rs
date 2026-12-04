@@ -1,6 +1,6 @@
-use super::name_slots::{NameSlots, NameSlotsBuilder};
 use super::saved_key::SavedKey;
 use super::saved_words::{SavedWords, SavedWordsBuilder};
+use super::text_slots::{TextSlots, TextSlotsBuilder};
 
 #[derive(Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub(super) struct SavedTexts {
@@ -14,7 +14,7 @@ pub(super) struct SavedTexts {
 
 impl SavedTexts {
     pub(super) fn position<'a>(&self, key: impl SavedKey<'a>) -> Option<usize> {
-        NameSlots::new(self.slots).find(key, |position| self.holds(position, key))
+        TextSlots::new(self.slots).find(key, |position| self.holds(position, key))
     }
 
     pub(super) fn text(&self, position: usize) -> &'static str {
@@ -43,7 +43,7 @@ impl SavedTexts {
 }
 
 pub(super) struct SavedTextsBuilder {
-    slots: NameSlotsBuilder,
+    slots: TextSlotsBuilder,
     rows: SavedWordsBuilder<3>,
     texts: Vec<u8>,
     count: usize,
@@ -52,7 +52,7 @@ pub(super) struct SavedTextsBuilder {
 impl SavedTextsBuilder {
     pub(super) fn for_count(count: usize) -> Self {
         Self {
-            slots: NameSlotsBuilder::for_count(count),
+            slots: TextSlotsBuilder::for_count(count),
             rows: SavedWordsBuilder::default(),
             texts: Vec::new(),
             count: 0,

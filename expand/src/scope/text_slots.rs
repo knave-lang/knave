@@ -2,11 +2,11 @@ use super::saved_key::SavedKey;
 use super::saved_words::{SavedWords, SavedWordsBuilder};
 
 #[derive(Clone, Copy)]
-pub(super) struct NameSlots {
+pub(super) struct TextSlots {
     positions: SavedWords<1>,
 }
 
-impl NameSlots {
+impl TextSlots {
     const EMPTY: usize = 0;
 
     pub(super) fn new(bytes: &'static [u8]) -> Self {
@@ -41,24 +41,24 @@ impl NameSlots {
     }
 }
 
-pub(super) struct NameSlotsBuilder {
+pub(super) struct TextSlotsBuilder {
     claimed: Vec<usize>,
 }
 
-impl NameSlotsBuilder {
+impl TextSlotsBuilder {
     const LOAD_DIVISOR: usize = 2;
 
-    pub(super) fn for_count(names: usize) -> Self {
-        let capacity = (names * Self::LOAD_DIVISOR).max(1).next_power_of_two();
+    pub(super) fn for_count(texts: usize) -> Self {
+        let capacity = (texts * Self::LOAD_DIVISOR).max(1).next_power_of_two();
         Self {
-            claimed: vec![NameSlots::EMPTY; capacity],
+            claimed: vec![TextSlots::EMPTY; capacity],
         }
     }
 
     pub(super) fn claim<'a>(&mut self, key: impl SavedKey<'a>, position: usize) {
         let mask = self.claimed.len() - 1;
         let mut slot = key.hash().first_slot(mask);
-        while self.claimed[slot] != NameSlots::EMPTY {
+        while self.claimed[slot] != TextSlots::EMPTY {
             slot = (slot + 1) & mask;
         }
         self.claimed[slot] = position + 1;

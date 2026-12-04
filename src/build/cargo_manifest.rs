@@ -28,12 +28,13 @@ struct TargetShape {
 }
 
 impl CargoTargetKind {
+    const BINARY_SOURCE: &'static str = "src/main.rs";
     const BIN: TargetShape = TargetShape {
         flag: "--bin",
         table: "[[bin]]",
         harness: "",
         name_part: "",
-        source: "src/main.rs",
+        source: Self::BINARY_SOURCE,
         named_on_command_line: true,
         name_separator: '-',
     };
@@ -42,7 +43,7 @@ impl CargoTargetKind {
         table: "[[test]]",
         harness: "harness = false\n",
         name_part: "-tests",
-        source: "src/main.rs",
+        source: Self::BINARY_SOURCE,
         named_on_command_line: true,
         name_separator: '-',
     };

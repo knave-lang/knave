@@ -1,5 +1,6 @@
 use super::accepted_programs::AcceptedPrograms;
 use super::growth_change::GrowthChange;
+use super::missing_subject::MissingSubject;
 use crate::failure::TaskFailure;
 
 pub struct GrowthPolicy {
@@ -7,6 +8,12 @@ pub struct GrowthPolicy {
     risen_subjects: &'static str,
     tolerance_percent: u64,
     trailer: &'static str,
+    missing_rule: MissingRule,
+}
+
+enum MissingRule {
+    Fails,
+    AcceptedByTrailer,
 }
 
 impl GrowthPolicy {
@@ -15,6 +22,7 @@ impl GrowthPolicy {
         risen_subjects: "these counters",
         tolerance_percent: 1,
         trailer: "Counters-Accepted:",
+        missing_rule: MissingRule::Fails,
     };
 
     pub const INSTRUCTIONS: Self = Self {
@@ -22,6 +30,7 @@ impl GrowthPolicy {
         risen_subjects: "these stages' instruction counts",
         tolerance_percent: 1,
         trailer: "Instructions-Accepted:",
+        missing_rule: MissingRule::AcceptedByTrailer,
     };
 
     pub fn tolerance_percent(&self) -> u64 {
@@ -39,6 +48,23 @@ impl GrowthPolicy {
         )
     }
 
+    pub fn excuses(&self, missing: &MissingSubject, accepted: &AcceptedPrograms) -> bool {
+        match self.missing_rule {
+            MissingRule::Fails => false,
+            MissingRule::AcceptedByTrailer => accepted.accepts(missing.program()),
+        }
+    }
+
+    pub fn missing_failure(&self, missing: &MissingSubject) -> TaskFailure {
+        match self.missing_rule {
+            MissingRule::Fails => TaskFailure::new(missing.to_string()),
+            MissingRule::AcceptedByTrailer => TaskFailure::new(format!(
+                "{missing}, and no `{}` trailer names the program",
+                self.trailer
+            )),
+        }
+    }
+
     pub fn rises_among<'a>(&self, changes: Vec<GrowthChange<'a>>) -> Vec<GrowthChange<'a>> {
         changes
             .into_iter()
@@ -53,7 +79,7 @@ impl GrowthPolicy {
     ) -> Result<String, TaskFailure> {
         let unaccepted: Vec<String> = rises
             .iter()
-            .filter(|rise| !accepted.accepts(rise))
+            .filter(|rise| !accepted.accepts(rise.program()))
             .map(GrowthChange::describe)
             .collect();
         match unaccepted.is_empty() {

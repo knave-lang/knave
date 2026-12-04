@@ -95,6 +95,14 @@ mod tests {
             ])
         }
 
+        fn unstaged() -> ResultSet {
+            ResultSet::new(vec![ProgramResult {
+                program: "warehouse".to_string(),
+                measurement: Some(Measurement::new(BTreeMap::new(), Self::OTHER_INSTRUCTIONS)),
+                counters: Counters::new(),
+            }])
+        }
+
         fn program(program: &str, instructions: u64) -> ProgramResult {
             let stages = BTreeMap::from([(Self::STAGE.to_string(), instructions)]);
             let total = Self::OTHER_INSTRUCTIONS + instructions;
@@ -200,21 +208,27 @@ mod tests {
 
     #[test]
     fn a_stage_of_the_base_that_the_candidate_lacks_fails() {
-        let candidate = ResultSet::new(vec![ProgramResult {
-            program: "warehouse".to_string(),
-            measurement: Some(Measurement::new(BTreeMap::new(), 1_000_000)),
-            counters: Counters::new(),
-        }]);
         let message = InstructionGateFixture::check(
             &InstructionGateFixture::checked(1_000),
-            &candidate,
-            &["warehouse"],
+            &InstructionGateFixture::unstaged(),
+            &[],
         )
         .unwrap_err();
         assert_eq!(
             message,
-            "the candidate has no `check` for `warehouse`, so its growth cannot be checked"
+            "the candidate has no `check` for `warehouse`, so its growth cannot be checked, \
+             and no `Instructions-Accepted:` trailer names the program"
         );
+    }
+
+    #[test]
+    fn a_stage_the_candidate_lacks_passes_for_an_accepted_program() {
+        let checked = InstructionGateFixture::check(
+            &InstructionGateFixture::checked(1_000),
+            &InstructionGateFixture::unstaged(),
+            &["warehouse"],
+        );
+        assert!(checked.is_ok());
     }
 
     #[test]

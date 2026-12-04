@@ -9,6 +9,10 @@ impl<'a> MissingSubject<'a> {
     pub fn new(program: &'a str, subject: &'a str) -> Self {
         Self { program, subject }
     }
+
+    pub fn program(&self) -> &'a str {
+        self.program
+    }
 }
 
 impl fmt::Display for MissingSubject<'_> {

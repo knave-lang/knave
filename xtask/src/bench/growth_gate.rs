@@ -23,9 +23,14 @@ pub trait GrowthGate<'a> {
     ) -> Vec<MissingSubject<'a>>;
 
     fn check(&self, accepted: &AcceptedPrograms) -> Result<String, TaskFailure> {
-        match self.missing().first() {
-            Some(missing) => Err(TaskFailure::subject_missing(missing)),
-            None => self.policy().verdict(self.rises(), accepted),
+        let policy = self.policy();
+        let unexcused = self
+            .missing()
+            .into_iter()
+            .find(|missing| !policy.excuses(missing, accepted));
+        match unexcused {
+            Some(missing) => Err(policy.missing_failure(&missing)),
+            None => policy.verdict(self.rises(), accepted),
         }
     }
 

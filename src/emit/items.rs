@@ -100,8 +100,9 @@ impl<'a> ItemEmitter<'a> {
         let (mut entry_items, entry_function) = self.entry_items();
         let modules = self.module_fragments();
         let runtime = RuntimeModule::of(&Self::text_of(&entry_items, &modules));
-        if let Some(call) = runtime.as_ref().and_then(RuntimeModule::start_up_call) {
-            Self::start_main_with(&mut entry_items[entry_function], call);
+        let start_up_call = runtime.as_ref().and_then(RuntimeModule::start_up_call);
+        if let (Some(call), Some(main)) = (start_up_call, entry_function) {
+            Self::start_main_with(&mut entry_items[main], call);
         }
         let mut fragments = ModuleTree::separated(entry_items);
         fragments.extend(modules);
@@ -113,16 +114,15 @@ impl<'a> ItemEmitter<'a> {
         fragments
     }
 
-    fn entry_items(&mut self) -> (Vec<Vec<Fragment>>, usize) {
+    fn entry_items(&mut self) -> (Vec<Vec<Fragment>>, Option<usize>) {
         let items = self.declared_items(self.program.entry);
         let (items, leading_uses) = self.with_use_lines(self.program.entry, items);
         let entry_function = self
             .plan
             .items_of(self.program.entry)
             .iter()
-            .position(|binding| *binding == self.plan.entry().function())
-            .expect("the entry function is an item of the entry module");
-        (items, leading_uses + entry_function)
+            .position(|binding| self.plan.entry().is(*binding));
+        (items, entry_function.map(|index| leading_uses + index))
     }
 
     fn module_fragments(&mut self) -> Vec<Fragment> {

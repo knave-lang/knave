@@ -165,42 +165,14 @@ impl<'p> LintReader<'p> {
 #[cfg(test)]
 mod tests {
     use crate::diagnostic::{DiagnosticCode, Diagnostics};
-    use crate::project::level_words::LevelWords;
-    use crate::project::section_names::SectionNames;
-    use crate::project::{LintLevel, Project, ProjectReader, ProjectVocabulary};
-    use crate::reader::Reader;
-    use crate::source::{SourceMap, Span};
+    use crate::project::project_fixture::ProjectFixture;
+    use crate::project::{LintLevel, Project};
 
     struct LintsFixture;
 
     impl LintsFixture {
-        fn vocabulary() -> ProjectVocabulary {
-            let sections = SectionNames {
-                libraries: "libraries".to_string(),
-                dependencies: "dependencies".to_string(),
-                dev_dependencies: "dev-dependencies".to_string(),
-                lints: "lints".to_string(),
-                exported_tasks: "exported-tasks".to_string(),
-            };
-            let levels = LevelWords::new(
-                LintLevel::ALL
-                    .into_iter()
-                    .zip(["allow", "warn", "deny"])
-                    .map(|(level, word)| (level, word.to_string()))
-                    .collect(),
-            );
-            ProjectVocabulary::new("defproject".to_string(), sections, levels)
-        }
-
         fn read(entries: &str) -> Result<Project, Diagnostics> {
-            let text = format!("(defproject demo (lints {entries}))\n");
-            let mut sources = SourceMap::default();
-            let source = sources.add("project", &text);
-            let forms = Reader::new(sources.file(source))
-                .read()
-                .expect("the project reads");
-            let file = Span::new(source, 0..text.len());
-            ProjectReader::new(&Self::vocabulary()).read(&forms, file)
+            ProjectFixture::read(&format!("(defproject demo (lints {entries}))\n"))
         }
 
         fn codes(entries: &str) -> Vec<String> {

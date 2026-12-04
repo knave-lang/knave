@@ -81,11 +81,13 @@ pub use runtime::RuntimeModule;
 pub use writer::SpanMap;
 
 use crate::diagnostic::Diagnostics;
+use crate::ownership::ReachSearch;
 use crate::source::Span;
-use crate::types::TypedProgram;
+use crate::types::{DefinitionTable, TypedProgram};
 use emitted_types::EmittedTypes;
 use items::ItemEmitter;
 use plan::EmitPlan;
+use problems::EmitProblems;
 use unsized_parameters::UnsizedParameters;
 use writer::RustWriter;
 
@@ -112,10 +114,25 @@ pub struct RustEmitter;
 impl RustEmitter {
     #[inline(never)]
     pub fn emit(program: &TypedProgram, entry: Span) -> Result<EmittedCrate, Diagnostics> {
-        let plan = EmitPlan::build(program, entry)?;
-        let unsized_parameters = UnsizedParameters::of(program, &plan);
+        if program.ownership.reach.main.is_none() {
+            return Err(Diagnostics::from(EmitProblems::missing_main(entry)));
+        }
+        let definitions = DefinitionTable::of(program);
+        let plan = EmitPlan::build(program, &program.ownership.reach, definitions)?;
+        Self::emit_planned(program, &plan)
+    }
+
+    #[inline(never)]
+    pub fn emit_library(program: &TypedProgram) -> Result<EmittedCrate, Diagnostics> {
+        let definitions = DefinitionTable::of(program);
+        let reach = ReachSearch::of_project_definitions(program, &definitions);
+        Self::emit_planned(program, &EmitPlan::build(program, &reach, definitions)?)
+    }
+
+    fn emit_planned(program: &TypedProgram, plan: &EmitPlan) -> Result<EmittedCrate, Diagnostics> {
+        let unsized_parameters = UnsizedParameters::of(program, plan);
         let types = EmittedTypes::new(program.declarations.types(), &unsized_parameters);
-        let mut items = ItemEmitter::new(program, &plan, types);
+        let mut items = ItemEmitter::new(program, plan, types);
         let fragments = items.crate_fragments();
         let emission = items.emission();
         let mut problems = Diagnostics::default();

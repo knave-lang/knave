@@ -38,3 +38,68 @@ impl DiagnosticOutput for DistinctOutput {
         self.inner.write_note(sources, message);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use super::DistinctOutput;
+    use crate::cli::diagnostic_output::DiagnosticOutput;
+    use crate::cli::recorded_output::RecordedOutput;
+    use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics, Label};
+    use crate::source::{SourceMap, Span};
+
+    struct DistinctFixture {
+        sources: SourceMap,
+        span: Span,
+        recorded: Rc<RecordedOutput>,
+        output: DistinctOutput,
+    }
+
+    impl DistinctFixture {
+        fn new() -> Self {
+            let mut sources = SourceMap::default();
+            let text = "(defn spare () (+ 1 \"x\"))\n";
+            let source = sources.add("src/lib.knv", text);
+            let recorded = Rc::new(RecordedOutput::default());
+            let output = DistinctOutput::new(Rc::clone(&recorded) as Rc<dyn DiagnosticOutput>);
+            Self {
+                sources,
+                span: Span::new(source, 0..text.len()),
+                recorded,
+                output,
+            }
+        }
+
+        fn write(&self, messages: &[&str]) {
+            let mut diagnostics = Diagnostics::default();
+            for message in messages {
+                diagnostics.push(Diagnostic::error(
+                    DiagnosticCode::UNBOUND_NAME,
+                    *message,
+                    Label::new(self.span, "here"),
+                ));
+            }
+            self.output.write(&self.sources, &diagnostics);
+        }
+    }
+
+    #[test]
+    fn a_diagnostic_that_a_second_crate_repeats_prints_once() {
+        let fixture = DistinctFixture::new();
+        fixture.write(&["an error"]);
+        fixture.write(&["an error"]);
+        assert_eq!(fixture.recorded.writes(), ["1 diagnostics"]);
+    }
+
+    #[test]
+    fn a_second_crate_prints_only_its_new_diagnostics() {
+        let fixture = DistinctFixture::new();
+        fixture.write(&["an error"]);
+        fixture.write(&["an error", "another error"]);
+        assert_eq!(
+            fixture.recorded.writes(),
+            ["1 diagnostics", "1 diagnostics"]
+        );
+    }
+}

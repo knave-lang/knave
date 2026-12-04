@@ -1,10 +1,10 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{BindingId, ModuleId};
-use crate::modules::ModuleSources;
+use crate::modules::{ModuleOrigin, ModuleSources};
 use crate::types::{
     DefinitionEntry, DefinitionTable, GenericParam, ProgramReach, Type, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram,
+    TypedLeaf, TypedModule, TypedProgram,
 };
 
 pub struct Reaches {
@@ -27,14 +27,44 @@ impl<'p, 'd> ReachSearch<'p, 'd> {
     ) -> Reaches {
         let mut search = Self::from_main(program, definitions);
         let mut main = std::mem::take(&mut search.reach);
-        for root in Self::user_definitions(program) {
-            search.visit_definition(root);
-        }
+        search.visit_definitions_of(Self::is_user_module);
         main.type_modules = search.type_modules;
         Reaches {
             main,
             from_user_definitions: search.visited,
         }
+    }
+
+    pub fn of_project_definitions(
+        program: &'p TypedProgram,
+        definitions: &'d DefinitionTable<'p>,
+    ) -> ProgramReach {
+        let mut search = Self::from_main(program, definitions);
+        search.visit_definitions_of(Self::is_project_module);
+        search.reach.type_modules = search.type_modules;
+        ProgramReach {
+            main: None,
+            ..search.reach
+        }
+    }
+
+    fn visit_definitions_of(&mut self, keeps: fn(&TypedModule) -> bool) {
+        let roots: Vec<BindingId> = (self.program.modules.iter())
+            .filter(|module| keeps(module))
+            .flat_map(|module| &module.definitions)
+            .map(|definition| definition.binding)
+            .collect();
+        for root in roots {
+            self.visit_definition(root);
+        }
+    }
+
+    fn is_user_module(module: &TypedModule) -> bool {
+        !ModuleSources::is_prelude(&module.path)
+    }
+
+    fn is_project_module(module: &TypedModule) -> bool {
+        ModuleOrigin::new(&module.path, module.library.as_deref()).is_project()
     }
 
     fn from_main(program: &'p TypedProgram, definitions: &'d DefinitionTable<'p>) -> Self {
@@ -54,16 +84,6 @@ impl<'p, 'd> ReachSearch<'p, 'd> {
         search.reach_implementations();
         search.reach_trait_defaults();
         search
-    }
-
-    fn user_definitions(program: &TypedProgram) -> Vec<BindingId> {
-        program
-            .modules
-            .iter()
-            .filter(|module| !ModuleSources::is_prelude(&module.path))
-            .flat_map(|module| &module.definitions)
-            .map(|definition| definition.binding)
-            .collect()
     }
 
     fn find_main(program: &TypedProgram) -> Option<BindingId> {

@@ -12,6 +12,7 @@ use super::build_plan::BuildPlan;
 use super::cargo_manifest::CargoManifest;
 use super::crate_lock::CrateLock;
 use super::interrupt_signal::InterruptSignal;
+use super::library_file::LibraryFile;
 use super::rustc_errors::RustcDiagnosticMapper;
 use super::user_cache::UserCache;
 use crate::emit::EmittedCrate;
@@ -34,7 +35,7 @@ struct CargoReport<'m> {
     manifest: &'m CargoManifest<'m>,
     program_messages: Vec<String>,
     dependency_errors: Vec<String>,
-    executable: Option<PathBuf>,
+    built: Option<PathBuf>,
 }
 
 impl<'w> CargoCompiler<'w> {
@@ -50,7 +51,6 @@ impl<'w> CargoCompiler<'w> {
     const CARGO_USE: &'static str = "run cargo, which builds a project with crate dependencies";
     const MANIFEST: &'static str = "Cargo.toml";
     const LOCK_FILE: &'static str = "Cargo.lock";
-    const SOURCE: &'static str = "src/main.rs";
     const COMPILER_MESSAGE: &'static str = "compiler-message";
     const COMPILER_ARTIFACT: &'static str = "compiler-artifact";
     const ERROR_LEVEL: &'static str = "error";
@@ -77,8 +77,8 @@ impl<'w> CargoCompiler<'w> {
             return Err(BuildError::Interrupted);
         }
         let report = CargoReport::read(&String::from_utf8_lossy(&output.stdout), &target.manifest);
-        match (&report.executable, output.status.success()) {
-            (Some(executable), true) => self.finish(executable, target),
+        match (&report.built, output.status.success()) {
+            (Some(built), true) => self.finish(built, target),
             _ => Err(report.failure(emitted, entry, &output.stderr)),
         }
     }
@@ -90,7 +90,7 @@ impl<'w> CargoCompiler<'w> {
     }
 
     fn write_crate(&self, emitted: &EmittedCrate, target: &CargoTarget<'_>) -> io::Result<()> {
-        let source = target.directory.join(Self::SOURCE);
+        let source = target.directory.join(target.manifest.source_path());
         fs::create_dir_all(source.parent().unwrap_or(&target.directory))?;
         Self::write_if_changed(
             &target.directory.join(Self::MANIFEST),
@@ -184,12 +184,12 @@ impl<'w> CargoCompiler<'w> {
         cache.map(|cache| cache.join(Self::TARGET_DIRECTORY))
     }
 
-    fn finish(&self, executable: &Path, target: &CargoTarget<'_>) -> Result<(), BuildError> {
+    fn finish(&self, built: &Path, target: &CargoTarget<'_>) -> Result<(), BuildError> {
         if let Some(directory) = target.output.parent() {
             fs::create_dir_all(directory)
                 .map_err(|error| Self::environment("create the output directory", &error))?;
         }
-        fs::copy(executable, &target.output)
+        fs::copy(built, &target.output)
             .map_err(|error| Self::environment("copy the built program", &error))?;
         fs::copy(target.directory.join(Self::LOCK_FILE), &target.lock_file)
             .map_err(|error| Self::environment("copy `Cargo.lock` back", &error))?;
@@ -207,7 +207,7 @@ impl<'m> CargoReport<'m> {
             manifest,
             program_messages: Vec::new(),
             dependency_errors: Vec::new(),
-            executable: None,
+            built: None,
         };
         stdout
             .lines()
@@ -238,9 +238,26 @@ impl<'m> CargoReport<'m> {
     }
 
     fn add_artifact(&mut self, record: &Value) {
-        if let Some(executable) = record["executable"].as_str() {
-            self.executable = Some(PathBuf::from(executable));
+        if let Some(built) = self.built_file(record) {
+            self.built = Some(built);
         }
+    }
+
+    fn built_file(&self, record: &Value) -> Option<PathBuf> {
+        let executable = record["executable"].as_str().map(PathBuf::from);
+        executable.or_else(|| Self::library_file(record).filter(|_| self.is_program(record)))
+    }
+
+    fn library_file(record: &Value) -> Option<PathBuf> {
+        record["filenames"]
+            .as_array()?
+            .iter()
+            .filter_map(Value::as_str)
+            .map(PathBuf::from)
+            .find(|file| {
+                file.extension()
+                    .is_some_and(|extension| extension == LibraryFile::EXTENSION)
+            })
     }
 
     fn is_program(&self, record: &Value) -> bool {

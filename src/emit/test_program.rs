@@ -2,8 +2,9 @@ use super::callee_definitions::CalleeDefinitions;
 use super::plan::EmitPlan;
 use super::short_form::ShortForm;
 use crate::ownership::OwnershipChecker;
-use crate::source::{SourceId, Span};
-use crate::types::{TypedArgument, TypedExpr, TypedExprKind, TypedProgram, TypedProgramFixture};
+use crate::types::{
+    DefinitionTable, TypedArgument, TypedExpr, TypedExprKind, TypedProgram, TypedProgramFixture,
+};
 
 pub struct TestProgram {
     source: &'static str,
@@ -22,8 +23,13 @@ impl TestProgram {
     }
 
     pub fn plan(&self) -> EmitPlan<'_> {
-        EmitPlan::build(self.fixture.program(), Span::new(SourceId::new(0), 0..0))
-            .unwrap_or_else(|_| panic!("the source defines main"))
+        let program = self.fixture.program();
+        EmitPlan::build(
+            program,
+            &program.ownership.reach,
+            DefinitionTable::of(program),
+        )
+        .unwrap_or_else(|_| panic!("the source defines main"))
     }
 
     pub fn short_form<'p>(plan: &'p EmitPlan<'p>) -> ShortForm<'p> {

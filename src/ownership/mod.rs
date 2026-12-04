@@ -117,7 +117,7 @@ pub use changes::InPlaceChanges;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
-use reach_search::ReachSearch;
+pub use reach_search::ReachSearch;
 use regions::RegionRecord;
 pub use tail_calls::TailCalls;
 pub use text::TextDecisions;

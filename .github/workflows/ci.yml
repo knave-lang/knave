@@ -486,11 +486,13 @@ jobs:
           RECALLED_SHA: ${{ steps.recall-base.outputs.commit }}
           ACCEPTED_FOUND: ${{ steps.accepted.outputs.found }}
           ACCEPTED_SHA: ${{ steps.accepted.outputs.sha }}
-          ACCEPTED_PROGRAMS: ${{ steps.trailers.outputs.programs }}
+          COUNTERS_ACCEPTED: ${{ steps.trailers.outputs.programs }}
+          INSTRUCTIONS_ACCEPTED: ${{ steps.trailers.outputs.instruction-programs }}
         run: |
-          read -ra accepted <<< "$ACCEPTED_PROGRAMS"
+          read -ra counters_accepted <<< "$COUNTERS_ACCEPTED"
+          read -ra instructions_accepted <<< "$INSTRUCTIONS_ACCEPTED"
           compare() {
-            nix develop .#ci -c cargo xtask bench compare --length "$1" "$2" target/bench/candidate.tsv "${accepted[@]/#/--accepted=}"
+            nix develop .#ci -c cargo xtask bench compare --length "$1" "$2" target/bench/candidate.tsv "${counters_accepted[@]/#/--counters-accepted=}" "${instructions_accepted[@]/#/--instructions-accepted=}"
           }
           full=$(compare full target/bench/baseline.tsv)
           brief=$(compare brief target/bench/baseline.tsv)
@@ -546,7 +548,7 @@ jobs:
           ACCEPTED_PROGRAMS: ${{ steps.trailers.outputs.programs }}
         run: |
           read -ra accepted <<< "$ACCEPTED_PROGRAMS"
-          nix develop .#ci -c cargo xtask bench check-counters target/bench/baseline.tsv target/bench/candidate.tsv "${accepted[@]/#/--accepted=}"
+          nix develop .#ci -c cargo xtask bench check-counters target/bench/baseline.tsv target/bench/candidate.tsv "${accepted[@]/#/--counters-accepted=}"
       - name: Check instruction growth
         if: ${{ !cancelled() && steps.allocation-growth.outcome != 'skipped' }}
         shell: bash
@@ -554,7 +556,7 @@ jobs:
           ACCEPTED_PROGRAMS: ${{ steps.trailers.outputs.instruction-programs }}
         run: |
           read -ra accepted <<< "$ACCEPTED_PROGRAMS"
-          nix develop .#ci -c cargo xtask bench check-instructions target/bench/baseline.tsv target/bench/candidate.tsv "${accepted[@]/#/--accepted=}"
+          nix develop .#ci -c cargo xtask bench check-instructions target/bench/baseline.tsv target/bench/candidate.tsv "${accepted[@]/#/--instructions-accepted=}"
       - name: Save cargo cache
         if: ${{ !cancelled() && steps.measure.outcome != 'skipped' && steps.cargo-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4

@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use super::accepted_programs::AcceptedPrograms;
 use super::change::Change;
 use super::counter_comparison::CounterComparison;
+use super::growth_change::GrowthChange;
 use super::growth_gate::GrowthGate;
 use super::growth_policy::GrowthPolicy;
 use super::instruction_gate::InstructionGate;
@@ -15,7 +16,6 @@ pub struct Comparison<'a> {
     candidate: &'a ResultSet,
     instructions: InstructionGate<'a>,
     counters: CounterComparison<'a>,
-    accepted: &'a AcceptedPrograms,
 }
 
 type RisenStages<'a> = BTreeSet<(&'a str, &'a str)>;
@@ -32,16 +32,15 @@ impl<'a> Comparison<'a> {
     const LARGEST_CHANGES: usize = 20;
 
     pub fn new(
-        baseline: &'a ResultSet,
-        candidate: &'a ResultSet,
-        accepted: &'a AcceptedPrograms,
+        [baseline, candidate]: [&'a ResultSet; 2],
+        counters_accepted: &'a AcceptedPrograms,
+        instructions_accepted: &'a AcceptedPrograms,
     ) -> Self {
         Self {
             baseline,
             candidate,
-            instructions: InstructionGate::new(baseline, candidate),
-            counters: CounterComparison::new(baseline, candidate, accepted),
-            accepted,
+            instructions: InstructionGate::new(baseline, candidate, instructions_accepted),
+            counters: CounterComparison::new(baseline, candidate, counters_accepted),
         }
     }
 
@@ -117,7 +116,7 @@ impl<'a> Comparison<'a> {
         self.instructions
             .rises()
             .iter()
-            .map(|rise| (rise.program(), rise.subject()))
+            .map(GrowthChange::location)
             .collect()
     }
 
@@ -126,14 +125,17 @@ impl<'a> Comparison<'a> {
     }
 
     fn note_lines(&self, programs: &[ProgramComparison]) -> Vec<String> {
-        let policy = &GrowthPolicy::INSTRUCTIONS;
-        let missing = self.instructions.missing().into_iter().map(|missing| {
-            policy.acceptance_note(&missing.describe(), missing.program(), self.accepted)
-        });
-        let rises =
-            self.instructions.rises().into_iter().map(|rise| {
-                policy.acceptance_note(&rise.describe(), rise.program(), self.accepted)
-            });
+        let accepted = self.instructions.accepted();
+        let missing = self
+            .instructions
+            .missing()
+            .into_iter()
+            .map(|missing| accepted.note(&missing));
+        let rises = self
+            .instructions
+            .rises()
+            .into_iter()
+            .map(|rise| accepted.note(&rise));
         let unmeasured = programs
             .iter()
             .filter_map(ProgramComparison::unmeasured_note);
@@ -318,11 +320,36 @@ mod tests {
         }
 
         fn report(before: &ResultSet, after: &ResultSet) -> String {
-            Comparison::new(before, after, &AcceptedPrograms::default()).full_report()
+            let [counters, instructions] = Self::accepted(&[], &[]);
+            Comparison::new([before, after], &counters, &instructions).full_report()
         }
 
         fn brief(before: &ResultSet, after: &ResultSet) -> String {
-            Comparison::new(before, after, &AcceptedPrograms::default()).brief_report()
+            let [counters, instructions] = Self::accepted(&[], &[]);
+            Comparison::new([before, after], &counters, &instructions).brief_report()
+        }
+
+        fn accepted(counters: &[&str], instructions: &[&str]) -> [AcceptedPrograms; 2] {
+            let programs = |programs: &[&str]| -> Vec<String> {
+                programs.iter().map(|program| program.to_string()).collect()
+            };
+            [
+                AcceptedPrograms::new(&GrowthPolicy::COUNTERS, programs(counters)),
+                AcceptedPrograms::new(&GrowthPolicy::INSTRUCTIONS, programs(instructions)),
+            ]
+        }
+
+        fn risen_in_both(count: u64) -> ResultSet {
+            let mut inventory = Self::inventory(&[Self::expand(count)]);
+            inventory.counters = Counters::from([("allocator.allocations".to_string(), count)]);
+            ResultSet::new(vec![inventory])
+        }
+
+        fn brief_accepting(counters: &[&str], instructions: &[&str]) -> String {
+            let before = Self::risen_in_both(500_000);
+            let after = Self::risen_in_both(510_000);
+            let [counters, instructions] = Self::accepted(counters, instructions);
+            Comparison::new([&before, &after], &counters, &instructions).brief_report()
         }
     }
 
@@ -395,12 +422,50 @@ mod tests {
             ComparisonFixture::source(100),
         ]);
         let after = ComparisonFixture::measured_only(&[ComparisonFixture::expand(500_000)]);
-        let accepted = AcceptedPrograms::new(["inventory".to_string()]);
-        let report = Comparison::new(&before, &after, &accepted).brief_report();
+        let [counters, instructions] = ComparisonFixture::accepted(&[], &["inventory"]);
+        let report = Comparison::new([&before, &after], &counters, &instructions).brief_report();
         assert!(
             report.contains(
                 "- `inventory` `source`: missing after, and `Instructions-Accepted:` names the \
                  program\n"
+            ),
+            "{report}"
+        );
+    }
+
+    #[test]
+    fn a_counters_trailer_does_not_accept_an_instruction_rise() {
+        let report = ComparisonFixture::brief_accepting(&["inventory"], &[]);
+        assert!(
+            report.contains(
+                "- `inventory` `expand`: 500,000 to 510,000 (+2.00%), and no \
+                 `Instructions-Accepted:` trailer names the program\n"
+            ),
+            "{report}"
+        );
+        assert!(
+            report.contains(
+                "- `inventory` `allocator.allocations`: 500,000 to 510,000 (+2.00%), and \
+                 `Counters-Accepted:` names the program\n"
+            ),
+            "{report}"
+        );
+    }
+
+    #[test]
+    fn an_instructions_trailer_does_not_accept_a_counter_rise() {
+        let report = ComparisonFixture::brief_accepting(&[], &["inventory"]);
+        assert!(
+            report.contains(
+                "- `inventory` `expand`: 500,000 to 510,000 (+2.00%), and \
+                 `Instructions-Accepted:` names the program\n"
+            ),
+            "{report}"
+        );
+        assert!(
+            report.contains(
+                "- `inventory` `allocator.allocations`: 500,000 to 510,000 (+2.00%), and no \
+                 `Counters-Accepted:` trailer names the program\n"
             ),
             "{report}"
         );

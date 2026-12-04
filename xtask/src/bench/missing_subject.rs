@@ -1,5 +1,7 @@
 use std::fmt;
 
+use super::growth_finding::GrowthFinding;
+
 pub struct MissingSubject<'a> {
     program: &'a str,
     subject: &'a str,
@@ -9,12 +11,14 @@ impl<'a> MissingSubject<'a> {
     pub fn new(program: &'a str, subject: &'a str) -> Self {
         Self { program, subject }
     }
+}
 
-    pub fn program(&self) -> &'a str {
+impl GrowthFinding for MissingSubject<'_> {
+    fn program(&self) -> &str {
         self.program
     }
 
-    pub fn describe(&self) -> String {
+    fn describe(&self) -> String {
         format!("`{}` `{}`: missing after", self.program, self.subject)
     }
 }

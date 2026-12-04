@@ -1,3 +1,4 @@
+use super::accepted_programs::AcceptedPrograms;
 use super::growth_change::GrowthChange;
 use super::growth_gate::GrowthGate;
 use super::growth_policy::GrowthPolicy;
@@ -8,13 +9,19 @@ use super::results::{ProgramResult, ResultSet};
 pub struct InstructionGate<'a> {
     baseline: &'a ResultSet,
     candidate: &'a ResultSet,
+    accepted: &'a AcceptedPrograms,
 }
 
 impl<'a> InstructionGate<'a> {
-    pub fn new(baseline: &'a ResultSet, candidate: &'a ResultSet) -> Self {
+    pub fn new(
+        baseline: &'a ResultSet,
+        candidate: &'a ResultSet,
+        accepted: &'a AcceptedPrograms,
+    ) -> Self {
         Self {
             baseline,
             candidate,
+            accepted,
         }
     }
 
@@ -36,6 +43,10 @@ impl<'a> GrowthGate<'a> for InstructionGate<'a> {
 
     fn compared_results(&self) -> [&'a ResultSet; 2] {
         [self.baseline, self.candidate]
+    }
+
+    fn accepted(&self) -> &'a AcceptedPrograms {
+        self.accepted
     }
 
     fn changes_of(
@@ -75,7 +86,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
-    use crate::bench::accepted_programs::AcceptedPrograms;
+    use crate::bench::growth_finding::GrowthFinding;
     use crate::bench::results::Counters;
 
     struct InstructionGateFixture;
@@ -118,11 +129,17 @@ mod tests {
             candidate: &ResultSet,
             accepted: &[&str],
         ) -> Result<String, String> {
-            let accepted =
-                AcceptedPrograms::new(accepted.iter().map(|program| program.to_string()));
-            InstructionGate::new(baseline, candidate)
-                .check(&accepted)
+            let accepted = Self::accepted(accepted);
+            InstructionGate::new(baseline, candidate, &accepted)
+                .check()
                 .map_err(|failure| failure.to_string())
+        }
+
+        fn accepted(programs: &[&str]) -> AcceptedPrograms {
+            AcceptedPrograms::new(
+                &GrowthPolicy::INSTRUCTIONS,
+                programs.iter().map(|program| program.to_string()),
+            )
         }
     }
 
@@ -236,7 +253,8 @@ mod tests {
         let baseline = InstructionGateFixture::checked(1_000);
         let candidate = InstructionGateFixture::checked(1_011);
         let [before, after] = [&baseline, &candidate].map(|results| &results.programs()[0]);
-        let changes: Vec<String> = InstructionGate::new(&baseline, &candidate)
+        let accepted = InstructionGateFixture::accepted(&[]);
+        let changes: Vec<String> = InstructionGate::new(&baseline, &candidate, &accepted)
             .changes_of(before, after)
             .iter()
             .map(GrowthChange::describe)

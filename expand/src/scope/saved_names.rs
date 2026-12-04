@@ -49,7 +49,7 @@ impl NameTables {
         self.keys.add(key);
         let entries_start = self.entries.len();
         self.entries
-            .extend(bincode::serialize(entries).expect("every name entry serializes"));
+            .extend(postcard::to_allocvec(entries).expect("every name entry serializes"));
         self.ranges.push([entries_start, self.entries.len()]);
     }
 }
@@ -136,7 +136,7 @@ impl SavedNames {
 
     fn decode(&self, position: usize) -> NameEntries {
         let [start, end] = self.ranges.row(position);
-        bincode::deserialize(&self.entries[start as usize..end as usize])
+        postcard::from_bytes(&self.entries[start as usize..end as usize])
             .expect("a saved name entry decodes")
     }
 }
@@ -165,9 +165,9 @@ mod tests {
                 .iter()
                 .map(|(name, namespace)| (Rc::from(*name), *namespace, NameEntries::default()))
                 .collect();
-            let bytes = bincode::serialize(&NameTables::of(entries, Self::no_scopes()))
+            let bytes = postcard::to_allocvec(&NameTables::of(entries, Self::no_scopes()))
                 .expect("the tables serialize");
-            bincode::deserialize(bytes.leak()).expect("the tables load")
+            postcard::from_bytes(bytes.leak()).expect("the tables load")
         }
     }
 

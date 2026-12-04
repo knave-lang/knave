@@ -88,8 +88,8 @@ mod tests {
             for (name, namespace) in keys {
                 builder.add(NameKey::new(name, *namespace));
             }
-            let bytes = bincode::serialize(&builder).expect("the keys save");
-            bincode::deserialize(bytes.leak()).expect("the keys load")
+            let bytes = postcard::to_allocvec(&builder).expect("the keys save");
+            postcard::from_bytes(bytes.leak()).expect("the keys load")
         }
 
         fn position(keys: &SavedKeys, name: &str, namespace: Namespace) -> Option<usize> {

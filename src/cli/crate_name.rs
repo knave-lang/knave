@@ -7,8 +7,11 @@ pub struct CrateName {
 
 impl CrateName {
     pub fn of(path: &Path) -> Self {
-        let name = Self::module_name(path)
-            .replace(|character: char| !character.is_ascii_alphanumeric(), "_");
+        Self::of_project(&Self::module_name(path))
+    }
+
+    pub fn of_project(project_name: &str) -> Self {
+        let name = project_name.replace(|character: char| !character.is_ascii_alphanumeric(), "_");
         Self { name }
     }
 
@@ -37,6 +40,14 @@ mod tests {
     fn replaces_each_character_rust_rejects_in_the_file_stem() {
         let name = CrateName::of(Path::new("shapes/two-dimensional.knv"));
         assert_eq!(name.as_str(), "two_dimensional");
+    }
+
+    #[test]
+    fn replaces_each_character_rust_rejects_in_a_project_name() {
+        assert_eq!(
+            CrateName::of_project("shelf-library.v2").as_str(),
+            "shelf_library_v2"
+        );
     }
 
     #[test]

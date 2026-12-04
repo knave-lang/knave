@@ -42,7 +42,7 @@ impl<'p> EntryLayout<'p> {
     }
 
     pub fn skips_entry(&self) -> bool {
-        self.leaves_out_entry() && self.starts_elsewhere()
+        matches!(self.start(), ProjectStart::Library(_) | ProjectStart::Tasks)
     }
 
     pub fn paths(&self) -> LayoutPaths<'_> {
@@ -86,9 +86,5 @@ impl<'p> EntryLayout<'p> {
     fn leaves_out_entry(&self) -> bool {
         let entry = &self.modules.entry;
         !entry.is_written() && !self.root.join(entry.path()).exists()
-    }
-
-    fn starts_elsewhere(&self) -> bool {
-        self.has_tasks || self.library_root().is_some()
     }
 }

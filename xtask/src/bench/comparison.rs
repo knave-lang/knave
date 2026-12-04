@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use super::accepted_programs::AcceptedPrograms;
 use super::change::Change;
 use super::counter_comparison::CounterComparison;
+use super::growth_policy::GrowthPolicy;
 use super::measurement::Measurement;
 use super::results::{ProgramResult, ResultSet};
 use super::table::MarkdownTable;
@@ -129,10 +130,10 @@ impl<'a> Comparison<'a> {
 
     fn criterion() -> String {
         format!(
-            "A stage rises notably when its instruction count grows by more than {}% and by at \
-             least {}% of its program's instructions.",
-            Change::NOTABLE_RISE_PERCENT,
-            StageChange::MINIMUM_NOTABLE_SHARE * Change::PERCENT
+            "A stage rises notably when its instruction count grows by more than {}%. The check \
+             fails on such a rise unless an `{}` trailer names its program.",
+            GrowthPolicy::INSTRUCTIONS.tolerance_percent(),
+            GrowthPolicy::INSTRUCTIONS.trailer()
         )
     }
 
@@ -217,8 +218,6 @@ struct StageChange<'a> {
 }
 
 impl<'a> StageChange<'a> {
-    const MINIMUM_NOTABLE_SHARE: f64 = 0.001;
-
     fn all(program: &'a str, before: &'a Measurement, after: &'a Measurement) -> Vec<Self> {
         let modules: BTreeSet<&str> = before.modules().chain(after.modules()).collect();
         let program_instructions = before.total();
@@ -235,7 +234,8 @@ impl<'a> StageChange<'a> {
     }
 
     fn rises_notably(&self) -> bool {
-        self.instructions.exceeds_notable_rise() && self.share() >= Self::MINIMUM_NOTABLE_SHARE
+        self.instructions
+            .rises_more_than_percent(GrowthPolicy::INSTRUCTIONS.tolerance_percent())
     }
 
     fn share(&self) -> f64 {
@@ -365,13 +365,13 @@ mod tests {
         ]);
         let report = ComparisonFixture::brief(&before, &after);
         assert!(report.starts_with(
-            "Stages that rose notably, or could not be compared: 1.\n\n\
+            "Stages that rose notably, or could not be compared: 2.\n\n\
              The 3 largest of 3 changes:\n"
         ));
         let expand = report.find("| inventory | expand |").unwrap();
         let source = report.find("| inventory | source |").unwrap();
         assert!(expand < source);
-        assert!(report.contains("| inventory | source | 100 | 150 | +50.00% |"));
+        assert!(report.contains("| inventory | source | 100 | 150 | **+50.00%** |"));
     }
 
     #[test]
@@ -388,11 +388,10 @@ mod tests {
     fn defines_a_notable_rise_in_the_full_report() {
         let results = ResultSet::new(vec![]);
         let report = ComparisonFixture::report(&results, &results);
-        assert!(
-            report.contains(
-                "grows by more than 1% and by at least 0.1% of its program's instructions"
-            )
-        );
+        assert!(report.contains(
+            "grows by more than 1%. The check fails on such a rise unless an \
+             `Instructions-Accepted:` trailer names its program."
+        ));
     }
 
     #[test]

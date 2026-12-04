@@ -1,12 +1,13 @@
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
+use super::declared_functions::DeclaredFunctions;
 use super::linted_program::LintedProgram;
 use super::needless_type_lint::NeedlessTypeLint;
 use super::program_position::ProgramPosition;
 use super::program_run::ProgramRun;
 use crate::check::ProgramChecker;
-use crate::core::ModulePath;
+use crate::core::{CoreModule, ModulePath};
 use crate::diagnostic::Diagnostics;
 use crate::expand::{Expander, Program};
 use crate::modules::ModuleSources;
@@ -24,8 +25,46 @@ pub enum Emission {
 pub struct ScriptedRun {
     emission: Emission,
     failing_check: Option<usize>,
+    needs: Vec<DeclarationNeed>,
     checks: usize,
     emissions: Cell<usize>,
+}
+
+pub struct DeclarationNeed {
+    declarations: &'static [&'static str],
+    program_defining: &'static str,
+}
+
+impl DeclarationNeed {
+    pub fn of(declarations: &'static [&'static str], program_defining: &'static str) -> Self {
+        Self {
+            declarations,
+            program_defining,
+        }
+    }
+
+    fn is_broken_in(&self, program: &Program) -> bool {
+        self.program_defines_its_function(program) && self.declarations_are_removed(program)
+    }
+
+    fn program_defines_its_function(&self, program: &Program) -> bool {
+        program
+            .project_modules()
+            .flat_map(CoreModule::definitions)
+            .any(|(binding, _)| program.bindings.get(binding).name() == self.program_defining)
+    }
+
+    fn declarations_are_removed(&self, program: &Program) -> bool {
+        let names: Vec<String> = self
+            .declarations
+            .iter()
+            .map(|name| name.to_string())
+            .collect();
+        let module = ModulePath::new(NeedlessTypeFixture::MODULE);
+        DeclaredFunctions::new(program)
+            .named_in(&module, &names)
+            .is_empty()
+    }
 }
 
 impl ScriptedRun {
@@ -33,6 +72,7 @@ impl ScriptedRun {
         Self {
             emission,
             failing_check: None,
+            needs: Vec::new(),
             checks: 0,
             emissions: Cell::new(0),
         }
@@ -44,6 +84,15 @@ impl ScriptedRun {
             ..self
         }
     }
+
+    pub fn failing_without(mut self, need: DeclarationNeed) -> Self {
+        self.needs.push(need);
+        self
+    }
+
+    fn breaks_a_need(&self, program: &Program) -> bool {
+        self.needs.iter().any(|need| need.is_broken_in(program))
+    }
 }
 
 impl ProgramRun for ScriptedRun {
@@ -51,6 +100,7 @@ impl ProgramRun for ScriptedRun {
         self.checks += 1;
         match self.failing_check {
             Some(failing) if failing == self.checks => Err(Diagnostics::default()),
+            _ if self.breaks_a_need(program) => Err(Diagnostics::default()),
             _ => ProgramChecker::check::<EnforcedOwnership>(program),
         }
     }
@@ -131,7 +181,7 @@ impl NeedlessTypeFixture {
         mut self,
         text: &str,
         mut run: ScriptedRun,
-    ) -> Vec<String> {
+    ) -> (Vec<String>, usize) {
         let mut second = Self::expand(text).program;
         let first_checked =
             ProgramChecker::check::<EnforcedOwnership>(&self.program).expect("the source checks");
@@ -147,10 +197,11 @@ impl NeedlessTypeFixture {
                 declared: &second_checked,
             },
         ];
-        NeedlessTypeLint::new(&mut run)
+        let titles = NeedlessTypeLint::new(&mut run)
             .warnings(Some(LintLevel::Warn), &mut programs)
             .into_iter()
             .map(|warning| warning.title().to_string())
-            .collect()
+            .collect();
+        (titles, run.checks)
     }
 }

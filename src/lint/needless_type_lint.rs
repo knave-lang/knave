@@ -130,16 +130,16 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
         keyed: &'k [KeyedCandidates],
         tried: &[DeclarationKey],
     ) -> Vec<ProgramRemoval<'k>> {
-        programs
-            .iter_mut()
-            .zip(keyed)
-            .enumerate()
-            .map(|(position, (linted, keyed))| {
-                let tried_here = keyed.tried_among(tried);
-                let removal = self.removal(ProgramPosition::nth(position), linted, tried_here);
-                ProgramRemoval { keyed, removal }
-            })
-            .collect()
+        let mut unrefused = tried.to_vec();
+        let mut removals = Vec::new();
+        for (position, (linted, keyed)) in programs.iter_mut().zip(keyed).enumerate() {
+            let tried_here = keyed.tried_among(&unrefused);
+            let removal = self.removal(ProgramPosition::nth(position), linted, tried_here);
+            let program_removal = ProgramRemoval { keyed, removal };
+            unrefused.retain(|key| !program_removal.refuses(key));
+            removals.push(program_removal);
+        }
+        removals
     }
 
     fn warned_once(
@@ -230,7 +230,9 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
 
 #[cfg(test)]
 mod tests {
-    use crate::lint::needless_type_fixture::{Emission, NeedlessTypeFixture, ScriptedRun};
+    use crate::lint::needless_type_fixture::{
+        DeclarationNeed, Emission, NeedlessTypeFixture, ScriptedRun,
+    };
     use crate::project::LintLevel;
 
     const TWICE: &str = "(type twice (fn (int) int))
@@ -281,6 +283,43 @@ mod tests {
         assert_eq!((titles.len(), checks), (1, 1));
     }
 
+    const SCALED_ENTRY: &str = "(type scale (fn (int) int))
+
+(defn scale (n) (* n 3))
+
+(type triple (fn (int) int))
+
+(defn triple (n) (scale n))
+
+(defn serve () (triple 2))
+
+(defn main () (println (serve)))
+";
+
+    const SCALED_TESTS: &str = "(type scale (fn (int) int))
+
+(defn scale (n) (* n 3))
+
+(type triple (fn (int) int))
+
+(defn triple (n) (scale n))
+
+(defn test-triple () (triple 2))
+
+(defn main () (println (test-triple)))
+";
+
+    #[test]
+    fn a_declaration_needed_only_while_a_refused_partner_is_removed_warns() {
+        let run = ScriptedRun::emitting(Emission::Unchanged)
+            .failing_without(DeclarationNeed::of(&["scale"], "serve"))
+            .failing_without(DeclarationNeed::of(&["scale", "triple"], "test-triple"));
+        let (titles, checks) = NeedlessTypeFixture::expand(SCALED_ENTRY)
+            .warning_titles_in_two_programs(SCALED_TESTS, run);
+        assert_eq!(titles, ["`triple` does not need its `type` declaration"]);
+        assert_eq!(checks, 4);
+    }
+
     #[test]
     fn a_declaration_that_writes_a_lifetime_runs_no_trial() {
         let (titles, checks) = NeedlessTypeFixture::expand(FIRST_WORD).warning_titles_at(
@@ -292,9 +331,28 @@ mod tests {
 
     #[test]
     fn a_declaration_that_two_programs_hold_warns_once() {
-        let titles = NeedlessTypeFixture::expand(TWICE)
+        let (titles, checks) = NeedlessTypeFixture::expand(TWICE)
             .warning_titles_in_two_programs(TWICE, ScriptedRun::emitting(Emission::Unchanged));
         assert_eq!(titles, ["`twice` does not need its `type` declaration"]);
+        assert_eq!(checks, 2);
+    }
+
+    #[test]
+    fn a_declaration_that_the_first_program_refuses_gets_no_trial_in_the_second() {
+        let first_program_trial = 1;
+        let run = ScriptedRun::emitting(Emission::Unchanged).failing_check(first_program_trial);
+        let (titles, checks) =
+            NeedlessTypeFixture::expand(TWICE).warning_titles_in_two_programs(TWICE, run);
+        assert_eq!((titles.len(), checks), (0, 1));
+    }
+
+    #[test]
+    fn a_declaration_that_the_first_program_accepts_is_tried_in_the_second() {
+        let second_program_trial = 2;
+        let run = ScriptedRun::emitting(Emission::Unchanged).failing_check(second_program_trial);
+        let (titles, checks) =
+            NeedlessTypeFixture::expand(TWICE).warning_titles_in_two_programs(TWICE, run);
+        assert_eq!((titles.len(), checks), (0, 2));
     }
 
     #[test]

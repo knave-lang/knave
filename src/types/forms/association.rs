@@ -112,6 +112,7 @@ mod tests {
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
     use crate::types::collection::Collection;
+    use crate::types::collection_item::CollectionItem;
     use crate::types::expectation::Expectation;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
@@ -205,6 +206,10 @@ mod tests {
         fn collection_of_referent(&self, ty: &Type) -> Option<Collection> {
             self.collections.collection_of_referent(ty)
         }
+
+        fn resolved_collection_item(&self, _ty: &Type) -> Option<CollectionItem> {
+            None
+        }
     }
 
     impl PreludeShapes for AssociationFixture {
@@ -218,6 +223,10 @@ mod tests {
 
         fn option_of(&self, _value: Type) -> Type {
             unreachable!("this form builds no option")
+        }
+
+        fn iterator_of(&self, _item: Type) -> Type {
+            unreachable!("this form builds no iterator")
         }
     }
 

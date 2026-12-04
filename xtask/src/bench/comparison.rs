@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use super::accepted_programs::AcceptedPrograms;
 use super::change::Change;
 use super::counter_comparison::CounterComparison;
 use super::measurement::Measurement;
@@ -26,7 +27,7 @@ impl<'a> Comparison<'a> {
     pub fn new(
         baseline: &'a ResultSet,
         candidate: &'a ResultSet,
-        accepted: &'a BTreeSet<String>,
+        accepted: &'a AcceptedPrograms,
     ) -> Self {
         Self {
             baseline,
@@ -228,7 +229,7 @@ impl<'a> StageChange<'a> {
                 program,
                 stage,
                 program_instructions,
-                instructions: Change::of(before, after, stage),
+                instructions: before.change_of(stage, after),
             })
             .collect()
     }
@@ -308,11 +309,11 @@ mod tests {
         }
 
         fn report(before: &ResultSet, after: &ResultSet) -> String {
-            Comparison::new(before, after, &BTreeSet::new()).full_report()
+            Comparison::new(before, after, &AcceptedPrograms::default()).full_report()
         }
 
         fn brief(before: &ResultSet, after: &ResultSet) -> String {
-            Comparison::new(before, after, &BTreeSet::new()).brief_report()
+            Comparison::new(before, after, &AcceptedPrograms::default()).brief_report()
         }
     }
 

@@ -157,7 +157,8 @@ impl<'a> Comparison<'a> {
     fn criterion() -> String {
         format!(
             "A stage rises when its instruction count grows by more than {}%. The check \
-             fails on such a rise unless an `{}` trailer names its program.",
+             compares each stage with the base branch's counts, not with the accepted \
+             baseline, and fails on a rise unless an `{}` trailer names its program.",
             GrowthPolicy::INSTRUCTIONS.tolerance_percent(),
             GrowthPolicy::INSTRUCTIONS.trailer()
         )
@@ -436,8 +437,9 @@ mod tests {
         let results = ResultSet::new(vec![]);
         let report = ComparisonFixture::report(&results, &results);
         assert!(report.contains(
-            "grows by more than 1%. The check fails on such a rise unless an \
-             `Instructions-Accepted:` trailer names its program."
+            "The check compares each stage with the base branch's counts, not with the \
+             accepted baseline, and fails on a rise unless an `Instructions-Accepted:` trailer \
+             names its program."
         ));
     }
 

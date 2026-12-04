@@ -65,19 +65,8 @@ jobs:
         run: nix develop .#ci -c cargo clippy --workspace --all-targets -- -D warnings
       - name: Package the published crates
         run: nix develop .#ci -c cargo package --locked --package knave-expand --package knave
-      - name: Install the workspace without a profile warning
-        shell: bash
-        run: |
-          scratch=$(mktemp -d)
-          log=$(mktemp)
-          status=0
-          ( cd "$scratch" && cargo install --locked --path "$GITHUB_WORKSPACE" --target-dir "$GITHUB_WORKSPACE/target" --root "$scratch/root" --debug --color never 2>"$log" ) || status=$?
-          cat "$log" >&2
-          if grep --extended-regexp --quiet '^warning: profile package spec .* did not match any packages' "$log"; then
-            echo "::error::the manifest names a package that cargo install does not build in a [profile.*.package.*] section. Move that section to .cargo/config.toml, which cargo package leaves out."
-            exit 1
-          fi
-          exit "$status"
+      - name: Install the packaged crate without a warning
+        run: nix develop .#ci -c bash .github/install/packaged-install.sh
       - name: Check out the pull request's head, as prepush measures it
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:

@@ -49,7 +49,9 @@ mod tests {
     use crate::emit::plan::EmitPlan;
     use crate::emit::unsized_parameters::UnsizedParameters;
     use crate::ownership::OwnershipChecker;
-    use crate::types::{BoxedPayload, GenericId, PayloadPosition, Type, TypedProgram, TypedSource};
+    use crate::types::{
+        BoxedPayload, DefinitionTable, GenericId, PayloadPosition, Type, TypedProgram, TypedSource,
+    };
 
     struct MeasureFixture {
         program: TypedProgram,
@@ -111,16 +113,20 @@ mod tests {
                 variant: Self::LINK,
                 payload,
             };
-            let plan = EmitPlan::build(&self.program, &self.program.ownership.reach)
-                .unwrap_or_else(|_| panic!("the fixture plans"));
+            let plan = self.plan();
             let unsized_parameters = UnsizedParameters::of(&self.program, &plan);
             EmittedTypes::new(self.program.declarations.types(), &unsized_parameters)
                 .boxes(&BoxedPayload::at(chain, link))
         }
 
+        fn plan(&self) -> EmitPlan<'_> {
+            let definitions = DefinitionTable::of(&self.program);
+            EmitPlan::build(&self.program, &self.program.ownership.reach, definitions)
+                .unwrap_or_else(|_| panic!("the fixture plans"))
+        }
+
         fn measured_generic_is_unsized(&self) -> bool {
-            let plan = EmitPlan::build(&self.program, &self.program.ownership.reach)
-                .unwrap_or_else(|_| panic!("the fixture plans"));
+            let plan = self.plan();
             let unsized_parameters = UnsizedParameters::of(&self.program, &plan);
             EmittedTypes::new(self.program.declarations.types(), &unsized_parameters)
                 .is_unsized(self.measured_generic())

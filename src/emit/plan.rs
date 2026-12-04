@@ -48,11 +48,15 @@ impl<'p> EmitPlan<'p> {
     const MODULE_SEPARATOR: char = '/';
     const FIRST_RENAME_SUFFIX: usize = 2;
 
-    pub fn build(program: &'p TypedProgram, reach: &'p ProgramReach) -> Result<Self, Diagnostics> {
+    pub fn build(
+        program: &'p TypedProgram,
+        reach: &'p ProgramReach,
+        definitions: DefinitionTable<'p>,
+    ) -> Result<Self, Diagnostics> {
         let mut plan = Self {
             program,
             entry: EntryPoint::new(reach.main),
-            definitions: DefinitionTable::of(program),
+            definitions,
             reach,
             visibilities: ItemVisibilities::new(
                 program

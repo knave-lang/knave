@@ -117,17 +117,16 @@ impl RustEmitter {
         if program.ownership.reach.main.is_none() {
             return Err(Diagnostics::from(EmitProblems::missing_main(entry)));
         }
-        Self::emit_planned(
-            program,
-            &EmitPlan::build(program, &program.ownership.reach)?,
-        )
+        let definitions = DefinitionTable::of(program);
+        let plan = EmitPlan::build(program, &program.ownership.reach, definitions)?;
+        Self::emit_planned(program, &plan)
     }
 
     #[inline(never)]
     pub fn emit_library(program: &TypedProgram) -> Result<EmittedCrate, Diagnostics> {
         let definitions = DefinitionTable::of(program);
         let reach = ReachSearch::of_project_definitions(program, &definitions);
-        Self::emit_planned(program, &EmitPlan::build(program, &reach)?)
+        Self::emit_planned(program, &EmitPlan::build(program, &reach, definitions)?)
     }
 
     fn emit_planned(program: &TypedProgram, plan: &EmitPlan) -> Result<EmittedCrate, Diagnostics> {

@@ -6,7 +6,7 @@ use super::saved_definitions::{SavedDefinitions, SavedTables};
 use super::saved_notes::{NoteTables, SavedNotes};
 use super::saved_origins::SavedOrigins;
 use super::saved_values::{SavedValues, ValueTables};
-use super::{Expander, ExpansionTables, LoweredGlobals};
+use super::{Expander, ExpansionTables};
 use crate::core::{BindingTables, SavedBindings};
 use crate::core::{ModuleId, ModulePath};
 use crate::diagnostic::DiagnosticRenderer;
@@ -25,7 +25,6 @@ pub struct PreludeState {
     first_source: SourceId,
     prelude: ModuleId,
     tables: ExpansionTables,
-    lowered_globals: LoweredGlobals,
     #[serde(skip)]
     definitions: PreludeDefinitions,
 }
@@ -150,9 +149,7 @@ impl PreludeState {
         expander.tables.bindings.adopt_saved(tables.bindings);
         expander.tables.table.adopt_saved(tables.names);
         expander.tables.macro_origins = tables.origins.into_macro_origins();
-        expander
-            .tables
-            .restore_lowered_globals(&self.lowered_globals);
+        expander.tables.restore_lowered_globals();
         self.prelude
     }
 }
@@ -172,7 +169,7 @@ impl Expander<'_> {
         self.assert_no_problems();
         self.tables.string_view = self.tables.find_string_view();
         self.tables.forget_locals();
-        let lowered_globals = self.tables.take_lowered_globals();
+        self.tables.save_lowered_globals();
         let saved_tables = self.tables.save_definitions();
         let macro_tables = ValueTables::of(self.tables.macros.take_ready());
         let global_tables = ValueTables::of(self.tables.globals.take_values());
@@ -189,7 +186,6 @@ impl Expander<'_> {
             first_source,
             prelude,
             tables: self.tables,
-            lowered_globals,
             definitions: PreludeDefinitions::Built(BuiltTables {
                 modules,
                 sources,

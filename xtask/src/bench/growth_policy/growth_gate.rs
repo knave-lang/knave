@@ -1,16 +1,16 @@
+use super::GrowthPolicy;
 use super::accepted_programs::AcceptedPrograms;
-use super::growth_change::GrowthChange;
-use super::growth_policy::GrowthPolicy;
-use super::missing_subject::MissingSubject;
-use super::results::{ProgramResult, ResultSet};
+use crate::bench::growth_change::GrowthChange;
+use crate::bench::missing_subject::MissingSubject;
+use crate::bench::results::{ProgramResult, ResultSet};
 use crate::failure::TaskFailure;
 
 pub trait GrowthGate<'a> {
-    fn policy(&self) -> &'static GrowthPolicy;
+    const POLICY: &'static GrowthPolicy;
 
     fn compared_results(&self) -> [&'a ResultSet; 2];
 
-    fn accepted(&self) -> &'a AcceptedPrograms;
+    fn accepted(&self) -> &AcceptedPrograms;
 
     fn changes_of(
         &self,
@@ -28,13 +28,23 @@ pub trait GrowthGate<'a> {
         self.accepted().verdict(&self.missing(), &self.rises())
     }
 
+    fn notes(&self) -> Vec<String> {
+        let accepted = self.accepted();
+        let missing = self
+            .missing()
+            .into_iter()
+            .map(|missing| accepted.note(&missing));
+        let rises = self.rises().into_iter().map(|rise| accepted.note(&rise));
+        missing.chain(rises).collect()
+    }
+
     fn rises(&self) -> Vec<GrowthChange<'a>> {
         let changes = self
             .program_pairs()
             .into_iter()
             .flat_map(|(baseline, candidate)| self.changes_of(baseline, candidate))
             .collect();
-        self.policy().rises_among(changes)
+        Self::POLICY.rises_among(changes)
     }
 
     fn missing(&self) -> Vec<MissingSubject<'a>> {

@@ -1,11 +1,10 @@
 use std::collections::BTreeSet;
 
-use super::accepted_programs::AcceptedPrograms;
 use super::change::Change;
 use super::counter_comparison::CounterComparison;
 use super::growth_change::GrowthChange;
-use super::growth_gate::GrowthGate;
 use super::growth_policy::GrowthPolicy;
+use super::growth_policy::growth_gate::GrowthGate;
 use super::instruction_gate::InstructionGate;
 use super::measurement::Measurement;
 use super::results::{ProgramResult, ResultSet};
@@ -33,8 +32,8 @@ impl<'a> Comparison<'a> {
 
     pub fn new(
         [baseline, candidate]: [&'a ResultSet; 2],
-        counters_accepted: &'a AcceptedPrograms,
-        instructions_accepted: &'a AcceptedPrograms,
+        counters_accepted: Vec<String>,
+        instructions_accepted: Vec<String>,
     ) -> Self {
         Self {
             baseline,
@@ -125,21 +124,14 @@ impl<'a> Comparison<'a> {
     }
 
     fn note_lines(&self, programs: &[ProgramComparison]) -> Vec<String> {
-        let accepted = self.instructions.accepted();
-        let missing = self
-            .instructions
-            .missing()
-            .into_iter()
-            .map(|missing| accepted.note(&missing));
-        let rises = self
-            .instructions
-            .rises()
-            .into_iter()
-            .map(|rise| accepted.note(&rise));
         let unmeasured = programs
             .iter()
             .filter_map(ProgramComparison::unmeasured_note);
-        missing.chain(rises).chain(unmeasured).collect()
+        self.instructions
+            .notes()
+            .into_iter()
+            .chain(unmeasured)
+            .collect()
     }
 
     fn list(notes: Vec<String>) -> String {
@@ -320,23 +312,15 @@ mod tests {
         }
 
         fn report(before: &ResultSet, after: &ResultSet) -> String {
-            let [counters, instructions] = Self::accepted(&[], &[]);
-            Comparison::new([before, after], &counters, &instructions).full_report()
+            Comparison::new([before, after], Vec::new(), Vec::new()).full_report()
         }
 
         fn brief(before: &ResultSet, after: &ResultSet) -> String {
-            let [counters, instructions] = Self::accepted(&[], &[]);
-            Comparison::new([before, after], &counters, &instructions).brief_report()
+            Comparison::new([before, after], Vec::new(), Vec::new()).brief_report()
         }
 
-        fn accepted(counters: &[&str], instructions: &[&str]) -> [AcceptedPrograms; 2] {
-            let programs = |programs: &[&str]| -> Vec<String> {
-                programs.iter().map(|program| program.to_string()).collect()
-            };
-            [
-                AcceptedPrograms::new(&GrowthPolicy::COUNTERS, programs(counters)),
-                AcceptedPrograms::new(&GrowthPolicy::INSTRUCTIONS, programs(instructions)),
-            ]
+        fn names(programs: &[&str]) -> Vec<String> {
+            programs.iter().map(|program| program.to_string()).collect()
         }
 
         fn risen_in_both(count: u64) -> ResultSet {
@@ -348,8 +332,12 @@ mod tests {
         fn brief_accepting(counters: &[&str], instructions: &[&str]) -> String {
             let before = Self::risen_in_both(500_000);
             let after = Self::risen_in_both(510_000);
-            let [counters, instructions] = Self::accepted(counters, instructions);
-            Comparison::new([&before, &after], &counters, &instructions).brief_report()
+            Comparison::new(
+                [&before, &after],
+                Self::names(counters),
+                Self::names(instructions),
+            )
+            .brief_report()
         }
     }
 
@@ -422,8 +410,8 @@ mod tests {
             ComparisonFixture::source(100),
         ]);
         let after = ComparisonFixture::measured_only(&[ComparisonFixture::expand(500_000)]);
-        let [counters, instructions] = ComparisonFixture::accepted(&[], &["inventory"]);
-        let report = Comparison::new([&before, &after], &counters, &instructions).brief_report();
+        let instructions = ComparisonFixture::names(&["inventory"]);
+        let report = Comparison::new([&before, &after], Vec::new(), instructions).brief_report();
         assert!(
             report.contains(
                 "- `inventory` `source`: missing after, and `Instructions-Accepted:` names the \

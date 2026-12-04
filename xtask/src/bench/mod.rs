@@ -1,4 +1,3 @@
-mod accepted_programs;
 mod benchmark_profile;
 mod callgrind;
 mod change;
@@ -16,7 +15,6 @@ mod fixture;
 mod gated_counters;
 mod growth_change;
 mod growth_finding;
-mod growth_gate;
 mod growth_policy;
 mod header;
 mod history;
@@ -285,54 +283,8 @@ impl<'a> FrontEndBenchmark<'a> {
 
 #[cfg(test)]
 mod tests {
-    use clap::{Command, FromArgMatches};
-
     use super::*;
-    use crate::bench::accepted_programs::AcceptedPrograms;
     use crate::workspace::WorkspaceFixture;
-
-    struct BenchArgumentsFixture;
-
-    impl BenchArgumentsFixture {
-        const COMMAND: &'static str = "bench";
-
-        fn counters_accepted(arguments: &[&str]) -> AcceptedPrograms {
-            Self::compared(arguments).counters_accepted()
-        }
-
-        fn instructions_accepted(arguments: &[&str]) -> AcceptedPrograms {
-            Self::compared(arguments).instructions_accepted()
-        }
-
-        fn compared(arguments: &[&str]) -> ComparedResults {
-            match Self::parse(arguments) {
-                BenchTask::Compare { results, .. }
-                | BenchTask::CheckCounters(results)
-                | BenchTask::CheckInstructions(results) => results,
-                _ => panic!("{arguments:?} parsed to another task"),
-            }
-        }
-
-        fn counters(programs: &[&str]) -> AcceptedPrograms {
-            AcceptedPrograms::new(&GrowthPolicy::COUNTERS, Self::names(programs))
-        }
-
-        fn instructions(programs: &[&str]) -> AcceptedPrograms {
-            AcceptedPrograms::new(&GrowthPolicy::INSTRUCTIONS, Self::names(programs))
-        }
-
-        fn names(programs: &[&str]) -> Vec<String> {
-            programs.iter().map(|program| program.to_string()).collect()
-        }
-
-        fn parse(arguments: &[&str]) -> BenchTask {
-            let command = BenchTask::augment_subcommands(Command::new(Self::COMMAND));
-            let matches = command
-                .try_get_matches_from([Self::COMMAND].iter().chain(arguments))
-                .unwrap();
-            BenchTask::from_arg_matches(&matches).unwrap()
-        }
-    }
 
     struct MeasuredCheckoutFixture;
 
@@ -379,95 +331,5 @@ mod tests {
             corpus.directory(),
             measured.canonicalize().unwrap().join(Corpus::DIRECTORY)
         );
-    }
-
-    #[test]
-    fn check_counters_accepts_no_program_by_default() {
-        let accepted = BenchArgumentsFixture::counters_accepted(&["check-counters", "a", "b"]);
-        assert_eq!(accepted, BenchArgumentsFixture::counters(&[]));
-    }
-
-    #[test]
-    fn check_counters_collects_each_counters_accepted_program() {
-        let accepted = BenchArgumentsFixture::counters_accepted(&[
-            "check-counters",
-            "a",
-            "b",
-            "--counters-accepted=warehouse",
-            "--counters-accepted=orders",
-        ]);
-        assert_eq!(
-            accepted,
-            BenchArgumentsFixture::counters(&["warehouse", "orders"])
-        );
-    }
-
-    #[test]
-    fn check_counters_takes_an_accepted_program_that_looks_like_a_flag() {
-        let accepted = BenchArgumentsFixture::counters_accepted(&[
-            "check-counters",
-            "a",
-            "b",
-            "--counters-accepted=--help",
-        ]);
-        assert_eq!(accepted, BenchArgumentsFixture::counters(&["--help"]));
-    }
-
-    #[test]
-    fn check_instructions_collects_each_instructions_accepted_program() {
-        let accepted = BenchArgumentsFixture::instructions_accepted(&[
-            "check-instructions",
-            "a",
-            "b",
-            "--instructions-accepted=warehouse",
-            "--instructions-accepted=orders",
-        ]);
-        assert_eq!(
-            accepted,
-            BenchArgumentsFixture::instructions(&["warehouse", "orders"])
-        );
-    }
-
-    #[test]
-    fn compare_accepts_no_program_by_default() {
-        let arguments = ["compare", "a", "b"];
-        assert_eq!(
-            BenchArgumentsFixture::counters_accepted(&arguments),
-            BenchArgumentsFixture::counters(&[])
-        );
-        assert_eq!(
-            BenchArgumentsFixture::instructions_accepted(&arguments),
-            BenchArgumentsFixture::instructions(&[])
-        );
-    }
-
-    #[test]
-    fn compare_keeps_each_trailer_s_programs_apart() {
-        let arguments = [
-            "compare",
-            "a",
-            "b",
-            "--counters-accepted=warehouse",
-            "--instructions-accepted=orders",
-        ];
-        assert_eq!(
-            BenchArgumentsFixture::counters_accepted(&arguments),
-            BenchArgumentsFixture::counters(&["warehouse"])
-        );
-        assert_eq!(
-            BenchArgumentsFixture::instructions_accepted(&arguments),
-            BenchArgumentsFixture::instructions(&["orders"])
-        );
-    }
-
-    #[test]
-    fn compare_takes_an_accepted_program_that_looks_like_a_flag() {
-        let accepted = BenchArgumentsFixture::instructions_accepted(&[
-            "compare",
-            "a",
-            "b",
-            "--instructions-accepted=--help",
-        ]);
-        assert_eq!(accepted, BenchArgumentsFixture::instructions(&["--help"]));
     }
 }

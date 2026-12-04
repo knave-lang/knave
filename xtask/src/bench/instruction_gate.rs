@@ -1,7 +1,7 @@
-use super::accepted_programs::AcceptedPrograms;
 use super::growth_change::GrowthChange;
-use super::growth_gate::GrowthGate;
 use super::growth_policy::GrowthPolicy;
+use super::growth_policy::accepted_programs::AcceptedPrograms;
+use super::growth_policy::growth_gate::GrowthGate;
 use super::measurement::Measurement;
 use super::missing_subject::MissingSubject;
 use super::results::{ProgramResult, ResultSet};
@@ -9,19 +9,15 @@ use super::results::{ProgramResult, ResultSet};
 pub struct InstructionGate<'a> {
     baseline: &'a ResultSet,
     candidate: &'a ResultSet,
-    accepted: &'a AcceptedPrograms,
+    accepted: AcceptedPrograms,
 }
 
 impl<'a> InstructionGate<'a> {
-    pub fn new(
-        baseline: &'a ResultSet,
-        candidate: &'a ResultSet,
-        accepted: &'a AcceptedPrograms,
-    ) -> Self {
+    pub fn new(baseline: &'a ResultSet, candidate: &'a ResultSet, accepted: Vec<String>) -> Self {
         Self {
             baseline,
             candidate,
-            accepted,
+            accepted: AcceptedPrograms::new(Self::POLICY, accepted),
         }
     }
 
@@ -37,16 +33,14 @@ impl<'a> InstructionGate<'a> {
 }
 
 impl<'a> GrowthGate<'a> for InstructionGate<'a> {
-    fn policy(&self) -> &'static GrowthPolicy {
-        &GrowthPolicy::INSTRUCTIONS
-    }
+    const POLICY: &'static GrowthPolicy = &GrowthPolicy::INSTRUCTIONS;
 
     fn compared_results(&self) -> [&'a ResultSet; 2] {
         [self.baseline, self.candidate]
     }
 
-    fn accepted(&self) -> &'a AcceptedPrograms {
-        self.accepted
+    fn accepted(&self) -> &AcceptedPrograms {
+        &self.accepted
     }
 
     fn changes_of(
@@ -107,11 +101,15 @@ mod tests {
         }
 
         fn unstaged() -> ResultSet {
-            ResultSet::new(vec![ProgramResult {
-                program: "warehouse".to_string(),
+            ResultSet::new(vec![Self::unstaged_program("warehouse")])
+        }
+
+        fn unstaged_program(program: &str) -> ProgramResult {
+            ProgramResult {
+                program: program.to_string(),
                 measurement: Some(Measurement::new(BTreeMap::new(), Self::OTHER_INSTRUCTIONS)),
                 counters: Counters::new(),
-            }])
+            }
         }
 
         fn program(program: &str, instructions: u64) -> ProgramResult {
@@ -129,28 +127,25 @@ mod tests {
             candidate: &ResultSet,
             accepted: &[&str],
         ) -> Result<String, String> {
-            let accepted = Self::accepted(accepted);
-            InstructionGate::new(baseline, candidate, &accepted)
+            let accepted = accepted.iter().map(|program| program.to_string()).collect();
+            InstructionGate::new(baseline, candidate, accepted)
                 .check()
                 .map_err(|failure| failure.to_string())
-        }
-
-        fn accepted(programs: &[&str]) -> AcceptedPrograms {
-            AcceptedPrograms::new(
-                &GrowthPolicy::INSTRUCTIONS,
-                programs.iter().map(|program| program.to_string()),
-            )
         }
     }
 
     #[test]
-    fn a_rise_of_exactly_the_tolerance_passes() {
+    fn a_rise_of_exactly_the_tolerance_passes_with_the_pass_line() {
         let checked = InstructionGateFixture::check(
             &InstructionGateFixture::checked(1_000),
             &InstructionGateFixture::checked(1_010),
             &[],
         );
-        assert!(checked.is_ok());
+        assert_eq!(
+            checked.unwrap(),
+            "No stage of any program rose more than 1% outside the programs that \
+             `Instructions-Accepted:` trailers name.\n"
+        );
     }
 
     #[test]
@@ -175,8 +170,27 @@ mod tests {
             &[],
         )
         .unwrap_err();
+        assert_eq!(
+            message,
+            "these stages' instruction counts rose more than 1%, and no `Instructions-Accepted:` \
+             trailer names their program:\n- `warehouse` `check`: 1,000 to 1,011 (+1.10%)"
+        );
+    }
+
+    #[test]
+    fn a_missing_stage_fails_before_any_rise_is_judged() {
+        let candidate = ResultSet::new(vec![
+            InstructionGateFixture::program("warehouse", 1_011),
+            InstructionGateFixture::unstaged_program("orders"),
+        ]);
+        let message = InstructionGateFixture::check(
+            &InstructionGateFixture::two_checked(1_000, 1_000),
+            &candidate,
+            &[],
+        )
+        .unwrap_err();
         assert!(
-            message.contains("no `Instructions-Accepted:` trailer names their program"),
+            message.starts_with("the candidate has no `check` for `orders`"),
             "{message}"
         );
     }
@@ -253,8 +267,7 @@ mod tests {
         let baseline = InstructionGateFixture::checked(1_000);
         let candidate = InstructionGateFixture::checked(1_011);
         let [before, after] = [&baseline, &candidate].map(|results| &results.programs()[0]);
-        let accepted = InstructionGateFixture::accepted(&[]);
-        let changes: Vec<String> = InstructionGate::new(&baseline, &candidate, &accepted)
+        let changes: Vec<String> = InstructionGate::new(&baseline, &candidate, Vec::new())
             .changes_of(before, after)
             .iter()
             .map(GrowthChange::describe)

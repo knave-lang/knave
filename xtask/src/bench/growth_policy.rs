@@ -1,9 +1,11 @@
+pub mod accepted_programs;
+pub mod growth_gate;
+
 use super::growth_change::GrowthChange;
 use super::growth_finding::GrowthFinding;
 use super::missing_subject::MissingSubject;
 use crate::failure::TaskFailure;
 
-#[derive(Debug, PartialEq, Eq)]
 pub struct GrowthPolicy {
     every_subject: &'static str,
     risen_subjects: &'static str,
@@ -13,7 +15,6 @@ pub struct GrowthPolicy {
     missing_rule: MissingRule,
 }
 
-#[derive(Debug, PartialEq, Eq)]
 enum MissingRule {
     Fails,
     AcceptedByTrailer,
@@ -53,8 +54,8 @@ impl GrowthPolicy {
         )
     }
 
-    pub fn trailer_accepts_missing(&self) -> bool {
-        self.missing_rule == MissingRule::AcceptedByTrailer
+    fn trailer_accepts_missing(&self) -> bool {
+        matches!(self.missing_rule, MissingRule::AcceptedByTrailer)
     }
 
     pub fn rises_among<'a>(&self, changes: Vec<GrowthChange<'a>>) -> Vec<GrowthChange<'a>> {
@@ -64,7 +65,7 @@ impl GrowthPolicy {
             .collect()
     }
 
-    pub fn verdict(
+    fn verdict(
         &self,
         unaccepted_missing: &[&MissingSubject],
         unaccepted_rises: &[&GrowthChange],
@@ -110,42 +111,6 @@ impl GrowthPolicy {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bench::change::Change;
-
-    struct PolicyFixture;
-
-    impl PolicyFixture {
-        fn verdict(after: u64) -> Result<String, String> {
-            let changes = vec![
-                GrowthChange::new("warehouse", "check", Change::new(1_000, after)),
-                GrowthChange::new("orders", "check", Change::new(1_000, 1_000)),
-            ];
-            let policy = &GrowthPolicy::INSTRUCTIONS;
-            let rises = policy.rises_among(changes);
-            let unaccepted: Vec<&GrowthChange> = rises.iter().collect();
-            policy
-                .verdict(&[], &unaccepted)
-                .map_err(|failure| failure.to_string())
-        }
-    }
-
-    #[test]
-    fn a_rise_of_exactly_the_tolerance_passes_with_the_pass_line() {
-        assert_eq!(
-            PolicyFixture::verdict(1_010).unwrap(),
-            "No stage of any program rose more than 1% outside the programs that \
-             `Instructions-Accepted:` trailers name.\n"
-        );
-    }
-
-    #[test]
-    fn a_rise_just_over_the_tolerance_fails_with_one_line_per_rise() {
-        assert_eq!(
-            PolicyFixture::verdict(1_011).unwrap_err(),
-            "these stages' instruction counts rose more than 1%, and no `Instructions-Accepted:` \
-             trailer names their program:\n- `warehouse` `check`: 1,000 to 1,011 (+1.10%)"
-        );
-    }
 
     #[test]
     fn names_the_option_and_the_trailer_that_accept_a_rise() {

@@ -52,8 +52,9 @@ impl TaskCommand {
 
     fn execute(&self, terminal: &mut Terminal) -> Result<ExitStatus, ExitStatus> {
         let project = Self::project(terminal)?;
-        self.expect_tasks(&project)?;
-        match self.name.as_deref().map(TaskAddress::parse).transpose()? {
+        let address = self.name.as_deref().map(TaskAddress::parse).transpose()?;
+        Self::expect_tasks(&project, address.as_ref())?;
+        match address {
             Some(address) => self.run_address(terminal, project, address),
             None => {
                 let own = OwnTasks::load(terminal, project)?;
@@ -62,13 +63,16 @@ impl TaskCommand {
         }
     }
 
-    fn expect_tasks(&self, project: &LocatedProject) -> Result<(), ExitStatus> {
+    fn expect_tasks(
+        project: &LocatedProject,
+        address: Option<&TaskAddress<'_>>,
+    ) -> Result<(), ExitStatus> {
         let layout = project.task_layout();
         let lending = layout.lending();
         if layout.has_tasks() || !lending.lenders().is_empty() {
             return Ok(());
         }
-        match self.named_library(lending) {
+        match address.and_then(|address| Self::named_library(lending, address)) {
             Some(library) => Err(TaskNameLookup::report_no_exports(
                 library,
                 &Self::no_tasks_help(),
@@ -77,9 +81,14 @@ impl TaskCommand {
         }
     }
 
-    fn named_library<'l>(&self, lending: &'l LendingLibraries) -> Option<&'l DirectLibrary> {
-        let written = self.name.as_deref()?;
-        lending.named(TaskAddress::leading_name(written))
+    fn named_library<'l>(
+        lending: &'l LendingLibraries,
+        address: &TaskAddress<'_>,
+    ) -> Option<&'l DirectLibrary> {
+        match address {
+            TaskAddress::Bare(name) => lending.named(name),
+            TaskAddress::Qualified { library, .. } => lending.named(library),
+        }
     }
 
     fn run_address(

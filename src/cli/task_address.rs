@@ -9,12 +9,6 @@ pub enum TaskAddress<'w> {
 impl<'w> TaskAddress<'w> {
     const SEPARATOR: char = '/';
 
-    pub fn leading_name(written: &'w str) -> &'w str {
-        written
-            .split_once(Self::SEPARATOR)
-            .map_or(written, |(leading, _)| leading)
-    }
-
     pub fn parse(written: &'w str) -> Result<Self, ExitStatus> {
         let Some((library, task)) = written.split_once(Self::SEPARATOR) else {
             return Ok(Self::Bare(written));

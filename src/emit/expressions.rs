@@ -51,6 +51,11 @@ mod compound_assignment;
 mod tail_loop;
 pub(super) use tail_loop::TailLoop;
 
+enum InlinedBody {
+    Loop(Vec<Fragment>),
+    Plain(Code),
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LoopExit {
     Return,
@@ -375,12 +380,8 @@ impl<'a> ExpressionEmitter<'a> {
                 let arm = self.sole_sure_arm(&matched.arms)?;
                 Some(self.sure_arm_contents(&matched.value, arm))
             }
-            TypedExprKind::Call(callee, arguments) => match &callee.kind {
-                TypedExprKind::Fn(lambda) if !lambda.body.contains_try() => {
-                    Some(self.inline_call_contents(lambda, arguments))
-                }
-                _ => None,
-            },
+            TypedExprKind::Call(callee, arguments) => TypedLambda::inlinable(callee)
+                .map(|lambda| self.inline_call_contents(lambda, arguments)),
             _ => None,
         }
     }
@@ -1595,9 +1596,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn call(&mut self, PassedCall { callee, arguments }: PassedCall, span: Span) -> Code {
-        if let TypedExprKind::Fn(lambda) = &callee.kind
-            && !lambda.body.contains_try()
-        {
+        if let Some(lambda) = TypedLambda::inlinable(callee) {
             return self.inline_call(lambda, arguments);
         }
         let trait_methods = self.program.declarations.traits().methods();
@@ -2078,7 +2077,7 @@ impl<'a> ExpressionEmitter<'a> {
         let map_name = self.map_update_base(&arguments[0].value);
         let map = self.expr(&arguments[0].value);
         let key = self.update_argument(&arguments[1].value, "key");
-        let function = match UpdateFunction::inlinable(&arguments[2].value) {
+        let function = match TypedLambda::inlinable(&arguments[2].value) {
             Some(lambda) => UpdateFunction::Inlined(lambda),
             None => UpdateFunction::Called(self.update_argument(&arguments[2].value, "function")),
         };
@@ -2115,16 +2114,21 @@ impl<'a> ExpressionEmitter<'a> {
                 }
             }
             UpdateFunction::Inlined(lambda) => {
-                let previous = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
-                let binding = self.bind_parameter(&lambda.params[0], TypePosition::Value);
-                let body = match self.tail_loop {
-                    Some(_) => Code::block(self.loop_expression(&lambda.body, LoopExit::Break)),
-                    None => self.closure_body(lambda, false),
+                let mut removed_binding = String::new();
+                let body = self.inlined_lambda(
+                    lambda,
+                    |emitter, param| {
+                        removed_binding = emitter.bind_parameter(param, TypePosition::Value);
+                    },
+                    |emitter| emitter.closure_body(lambda, false),
+                );
+                let updated = match body {
+                    InlinedBody::Loop(fragments) => Code::block(fragments),
+                    InlinedBody::Plain(code) => code,
                 };
-                self.tail_loop = previous;
                 AppliedUpdate {
-                    removed_binding: binding,
-                    updated: body,
+                    removed_binding,
+                    updated,
                 }
             }
         }
@@ -2385,30 +2389,55 @@ impl<'a> ExpressionEmitter<'a> {
         lambda: &TypedLambda,
         arguments: &[TypedArgument],
     ) -> Vec<Fragment> {
+        let mut arguments = arguments.iter();
+        let mut fragments = Vec::new();
+        let body = self.inlined_lambda(
+            lambda,
+            |emitter, param| {
+                let Some(argument) = arguments.next() else {
+                    return;
+                };
+                if let Some(local) = emitter.reused_locals.local_of(param.binding) {
+                    emitter.locals.reuse(param.binding, local);
+                    return;
+                }
+                let binding = emitter.bind_parameter(param, TypePosition::Value);
+                let value = emitter.annotated_binding_value(argument);
+                fragments.push(Fragment::Newline);
+                fragments.push(Fragment::Text(format!("let {binding} = ")));
+                fragments.extend(value.fragments);
+                fragments.push(Fragment::Text(";".to_string()));
+            },
+            |emitter| Code::block(emitter.statements(&lambda.body)),
+        );
+        match body {
+            InlinedBody::Loop(body) => {
+                fragments.push(Fragment::Newline);
+                fragments.extend(body);
+            }
+            InlinedBody::Plain(body) => fragments.extend(body.fragments),
+        }
+        fragments
+    }
+
+    fn inlined_lambda(
+        &mut self,
+        lambda: &TypedLambda,
+        mut bind: impl FnMut(&mut Self, &TypedBinder),
+        plain_body: impl FnOnce(&mut Self) -> Code,
+    ) -> InlinedBody {
         let previous = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
         self.locals.enter();
-        let mut fragments = Vec::new();
-        for (param, argument) in lambda.params.iter().zip(arguments) {
-            if let Some(local) = self.reused_locals.local_of(param.binding) {
-                self.locals.reuse(param.binding, local);
-                continue;
-            }
-            let binding = self.bind_parameter(param, TypePosition::Value);
-            let value = self.annotated_binding_value(argument);
-            fragments.push(Fragment::Newline);
-            fragments.push(Fragment::Text(format!("let {binding} = ")));
-            fragments.extend(value.fragments);
-            fragments.push(Fragment::Text(";".to_string()));
+        for param in &lambda.params {
+            bind(self, param);
         }
-        if self.tail_loop.is_some() {
-            fragments.push(Fragment::Newline);
-            fragments.extend(self.loop_expression(&lambda.body, LoopExit::Break));
-        } else {
-            fragments.extend(self.statements(&lambda.body));
-        }
+        let body = match self.tail_loop {
+            Some(_) => InlinedBody::Loop(self.loop_expression(&lambda.body, LoopExit::Break)),
+            None => InlinedBody::Plain(plain_body(self)),
+        };
         self.locals.leave();
         self.tail_loop = previous;
-        fragments
+        body
     }
 
     fn annotated_binding_value(&mut self, argument: &TypedArgument) -> Code {

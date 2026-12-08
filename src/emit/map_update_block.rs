@@ -1,20 +1,13 @@
 use super::fragment::{Code, Fragment};
 use super::update_argument::UpdateArgument;
-use crate::types::{TypedExpr, TypedExprKind, TypedLambda};
+use crate::types::TypedLambda;
 
 pub(super) enum UpdateFunction<'l> {
     Inlined(&'l TypedLambda),
     Called(UpdateArgument),
 }
 
-impl<'l> UpdateFunction<'l> {
-    pub(super) fn inlinable(function: &'l TypedExpr) -> Option<&'l TypedLambda> {
-        match &function.kind {
-            TypedExprKind::Fn(lambda) if !lambda.body.contains_try() => Some(lambda),
-            _ => None,
-        }
-    }
-
+impl UpdateFunction<'_> {
     fn argument(&self) -> Option<&UpdateArgument> {
         match self {
             Self::Inlined(_) => None,

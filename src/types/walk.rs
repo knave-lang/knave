@@ -303,6 +303,13 @@ impl TypedStructExpr {
 }
 
 impl TypedLambda {
+    pub fn inlinable(expr: &TypedExpr) -> Option<&TypedLambda> {
+        match &expr.kind {
+            TypedExprKind::Fn(lambda) if !lambda.body.contains_try() => Some(lambda),
+            _ => None,
+        }
+    }
+
     pub fn returns_closure(&self) -> bool {
         self.body
             .tail()

@@ -67,7 +67,7 @@ mod tests {
     use crate::types::expectation::Expectation;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{PlaceWrites, PreludeShapes, TypeFitting, Unknowns};
+    use crate::types::forms::{PlaceWrites, SliceShapes, TypeFitting, Unknowns, VectorShapes};
     use crate::types::problems::TypeProblems;
     use crate::types::synthetic_call::SyntheticCall;
     use crate::types::synthetic_template::SyntheticTemplate;
@@ -114,27 +114,17 @@ mod tests {
         fn fresh(&mut self) -> Type {
             CollectionFixtures::element()
         }
-
-        fn resolve(&self, value: &Type) -> Type {
-            value.clone()
-        }
-
-        fn is_open(&self, _value: &Type) -> bool {
-            false
-        }
     }
 
-    impl PreludeShapes for VectorFixture {
+    impl VectorShapes for VectorFixture {
         fn nested_vector_of(&self, depth: usize, element: &Type) -> Type {
             CollectionFixtures::nested_vector_of(depth, element)
         }
+    }
 
+    impl SliceShapes for VectorFixture {
         fn slice_of(&self, element: Type) -> Type {
             CollectionFixtures::slice_of(element)
-        }
-
-        fn option_of(&self, _value: Type) -> Type {
-            unreachable!("this form builds no option")
         }
     }
 

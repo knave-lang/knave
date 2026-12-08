@@ -55,16 +55,16 @@ mod tests {
     use super::SliceGet;
     use crate::core::{Expr, Literal};
     use crate::diagnostic::Diagnostic;
-    use crate::source::Span;
     use crate::types::assumed_collections::CollectionAssumption;
     use crate::types::collection::Collection;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{CollectionAssumptions, PreludeShapes, SyntheticCalls, Unknowns};
+    use crate::types::forms::{
+        CollectionAssumptions, OptionShapes, SliceShapes, SyntheticCalls, Unknowns,
+    };
     use crate::types::synthetic_call::SyntheticCall;
-    use crate::types::synthetic_signature::SyntheticSignature;
     use crate::types::ty::Type;
-    use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
+    use crate::types::typed::TypedExpr;
 
     #[derive(Default)]
     struct SliceFixture {
@@ -90,25 +90,15 @@ mod tests {
         fn fresh(&mut self) -> Type {
             CollectionFixtures::element()
         }
-
-        fn resolve(&self, value: &Type) -> Type {
-            value.clone()
-        }
-
-        fn is_open(&self, _value: &Type) -> bool {
-            false
-        }
     }
 
-    impl PreludeShapes for SliceFixture {
-        fn nested_vector_of(&self, depth: usize, element: &Type) -> Type {
-            CollectionFixtures::nested_vector_of(depth, element)
-        }
-
+    impl SliceShapes for SliceFixture {
         fn slice_of(&self, element: Type) -> Type {
             CollectionFixtures::slice_of(element)
         }
+    }
 
+    impl OptionShapes for SliceFixture {
         fn option_of(&self, value: Type) -> Type {
             Self::option_of(value)
         }
@@ -132,23 +122,6 @@ mod tests {
             self.calls
                 .push((call.signature.parameters, call.signature.result));
             Ok(call.value)
-        }
-
-        fn pass_argument(
-            &mut self,
-            _parameter: &Type,
-            _value: &TypedExpr,
-        ) -> Result<Borrow, Diagnostic> {
-            Ok(Borrow::None)
-        }
-
-        fn finish_call(
-            &mut self,
-            signature: SyntheticSignature<'_>,
-            _arguments: Vec<TypedArgument>,
-            _span: Span,
-        ) -> TypedExpr {
-            FormFixtures::typed_leaf(Literal::Bool(true), signature.result)
         }
     }
 

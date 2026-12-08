@@ -65,7 +65,7 @@ mod tests {
     use crate::types::collection::Collection;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{MapKeys, PlaceWrites, Unknowns};
+    use crate::types::forms::{KeyBorrows, MapKeys, PlaceWrites, UnknownResolution, Unknowns};
     use crate::types::synthetic_call::SyntheticCall;
     use crate::types::ty::Type;
     use crate::types::typed::AssignmentPath;
@@ -99,7 +99,9 @@ mod tests {
         fn require_map_key(&mut self, _map: &Collection, _span: Span) {
             self.required_keys += 1;
         }
+    }
 
+    impl KeyBorrows for MapFixture {
         fn require_key_borrow(&mut self, _map: &Collection, query: &Type, _span: Span) {
             self.borrows_checked.push(query.clone());
         }
@@ -109,13 +111,11 @@ mod tests {
         fn fresh(&mut self) -> Type {
             CollectionFixtures::element()
         }
+    }
 
+    impl UnknownResolution for MapFixture {
         fn resolve(&self, value: &Type) -> Type {
             value.clone()
-        }
-
-        fn is_open(&self, _value: &Type) -> bool {
-            false
         }
     }
 

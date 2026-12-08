@@ -61,6 +61,7 @@ mod fake_crates;
 mod fake_programs;
 #[cfg(test)]
 mod fake_stages;
+mod fetched_checkout;
 mod finished_program;
 mod fmt;
 mod form_block;
@@ -74,6 +75,7 @@ mod interruption;
 mod json_replies;
 mod lender_arguments;
 mod lending_libraries;
+mod lent_tasks;
 mod leveled_diagnostics;
 mod library_crate;
 mod library_task;

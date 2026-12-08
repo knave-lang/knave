@@ -74,6 +74,7 @@ mod types;
 mod unlent_parameters;
 mod unsized_parameters;
 mod untied_borrows;
+mod update_argument;
 mod visibility;
 mod writer;
 

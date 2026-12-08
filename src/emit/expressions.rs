@@ -28,6 +28,7 @@ use super::stored_functions::StoredFunctions;
 use super::template::{Template, TemplateError};
 use super::template_arguments::TemplateArguments;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::update_argument::UpdateArgument;
 use super::{EmissionWork, type_context::TypeContext};
 use crate::core::{
     BinderRenames, BindingId, BindingKind, FieldLabel, Literal, ModuleId, ParsedTemplate,
@@ -48,20 +49,6 @@ use crate::types::{
 mod compound_assignment;
 mod tail_loop;
 pub(super) use tail_loop::TailLoop;
-
-struct UpdateArgument {
-    name: Option<String>,
-    code: Code,
-}
-
-impl UpdateArgument {
-    fn usage(&self) -> Code {
-        match &self.name {
-            Some(name) => Code::atom(name.clone()),
-            None => self.code.clone(),
-        }
-    }
-}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LoopExit {
@@ -618,7 +605,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn sure_arm(&mut self, value: &TypedExpr, arm: &TypedArm) -> Code {
         let statements = self.sure_arm_contents(value, arm);
-        Code::block(Self::block_with(statements))
+        Code::block(Fragment::braced(statements))
     }
 
     fn sure_arm_contents(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
@@ -718,7 +705,7 @@ impl<'a> ExpressionEmitter<'a> {
             .collect();
         let body = vec![Fragment::Text(expression)];
         let contents = Self::with_prologue(body, &remaining);
-        Self::block_with(contents)
+        Fragment::braced(contents)
     }
 
     fn sure_match_arm_body(
@@ -734,7 +721,7 @@ impl<'a> ExpressionEmitter<'a> {
         };
         let arm = self.sole_sure_arm(&matched.arms)?;
         let contents = self.sure_arm_contents(&matched.value, arm);
-        Some(Self::block_with(Self::with_prologue(contents, prologue)))
+        Some(Fragment::braced(Self::with_prologue(contents, prologue)))
     }
 
     fn prologue_body(&mut self, body: &TypedBlock, prologue: Vec<Prologue>) -> Vec<Fragment> {
@@ -742,16 +729,7 @@ impl<'a> ExpressionEmitter<'a> {
         if prologue.is_empty() {
             return body;
         }
-        Self::block_with(Self::with_prologue(body, &prologue))
-    }
-
-    fn block_with(contents: Vec<Fragment>) -> Vec<Fragment> {
-        vec![
-            Fragment::Text("{".to_string()),
-            Fragment::Indented(contents),
-            Fragment::Newline,
-            Fragment::Text("}".to_string()),
-        ]
+        Fragment::braced(Self::with_prologue(body, &prologue))
     }
 
     fn peeled_local(prologue: &[Prologue], binding: BindingId) -> Option<&str> {
@@ -1338,7 +1316,7 @@ impl<'a> ExpressionEmitter<'a> {
         let name = self.assoc_name(value);
         let inner = self.assoc_assignment(&name, value, keys, item);
         self.locals.leave();
-        Code::block(Self::block_with(inner))
+        Code::block(Fragment::braced(inner))
     }
 
     fn assoc_name(&mut self, value: &TypedExpr) -> String {
@@ -1765,7 +1743,7 @@ impl<'a> ExpressionEmitter<'a> {
         self.locals.leave();
         statements.push(Fragment::Newline);
         statements.extend(call.fragments);
-        Code::block(Self::block_with(statements))
+        Code::block(Fragment::braced(statements))
     }
 
     fn last_conflicting_argument(arguments: &[TypedArgument]) -> Option<usize> {
@@ -2134,7 +2112,7 @@ impl<'a> ExpressionEmitter<'a> {
         inner.push(Fragment::Newline);
         inner.push(Fragment::Text(map_name));
         self.locals.leave();
-        Code::block(Self::block_with(inner))
+        Code::block(Fragment::braced(inner))
     }
 
     fn map_update_base(&mut self, value: &TypedExpr) -> String {
@@ -2398,12 +2376,12 @@ impl<'a> ExpressionEmitter<'a> {
     fn braced(fragments: Vec<Fragment>) -> Code {
         let mut inner = vec![Fragment::Newline];
         inner.extend(fragments);
-        Code::block(Self::block_with(inner))
+        Code::block(Fragment::braced(inner))
     }
 
     fn inline_call(&mut self, lambda: &TypedLambda, arguments: &[TypedArgument]) -> Code {
         let fragments = self.inline_call_contents(lambda, arguments);
-        Code::block(Self::block_with(fragments))
+        Code::block(Fragment::braced(fragments))
     }
 
     fn inline_call_contents(
@@ -2450,7 +2428,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn block(&mut self, block: &TypedBlock) -> Code {
         let statements = self.block_contents(block);
-        Code::block(Self::block_with(statements))
+        Code::block(Fragment::braced(statements))
     }
 
     fn block_contents(&mut self, block: &TypedBlock) -> Vec<Fragment> {
@@ -2627,7 +2605,7 @@ impl<'a> ExpressionEmitter<'a> {
         contents.push(Fragment::Text(";".to_string()));
         contents.push(Fragment::Newline);
         contents.extend(body.fragments);
-        Code::block(Self::block_with(contents))
+        Code::block(Fragment::braced(contents))
     }
 
     fn construction(&mut self, binding: BindingId, fields: &[(FieldLabel, TypedExpr)]) -> Code {

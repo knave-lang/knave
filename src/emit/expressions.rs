@@ -2359,7 +2359,9 @@ impl<'a> ExpressionEmitter<'a> {
         if self.tail_loop.is_some() {
             let fragments = self.loop_expression(&lambda.body, LoopExit::Return);
             return if annotated {
-                Self::braced(fragments)
+                let mut inner = vec![Fragment::Newline];
+                inner.extend(fragments);
+                Code::block(Fragment::braced(inner))
             } else {
                 Code::block(fragments)
             };
@@ -2371,12 +2373,6 @@ impl<'a> ExpressionEmitter<'a> {
             [TypedBodyItem::Expr(only)] => self.expr(only),
             _ => self.block(&lambda.body),
         }
-    }
-
-    fn braced(fragments: Vec<Fragment>) -> Code {
-        let mut inner = vec![Fragment::Newline];
-        inner.extend(fragments);
-        Code::block(Fragment::braced(inner))
     }
 
     fn inline_call(&mut self, lambda: &TypedLambda, arguments: &[TypedArgument]) -> Code {

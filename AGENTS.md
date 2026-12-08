@@ -175,6 +175,7 @@ The exceptions are:
 
 - Make each commit one logical change.
 - Each commit MUST build. The `commit builds` job in CI checks every commit of a ready pull request.
+- NEVER rewrite a pushed commit, rebase a pushed branch or force-push. To bring `main` into a branch, merge it as `docs/pull-requests.md` says.
 - Commit only the paths of that change: name the paths in `git commit`, because the index can hold other staged files.
 
 ## Commands

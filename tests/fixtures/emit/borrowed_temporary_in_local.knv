@@ -138,7 +138,8 @@
 
 (defn ref-of-ref-local (name)
   (local page (make-page name))
-  (local letter (label-of (ref (ref page))))
+  (local letter
+    (label-of (ref (ref page))))
   (println letter))
 
 (type kept
@@ -154,13 +155,15 @@
           (label-of (ref (ref (make-page name))))))
   (println letter))
 
-(type pick-label (fn ((ref label)) (ref label)))
+(type pick-label
+  (fn ((ref label)) (ref label)))
 
 (defn pick-label (tag) tag)
 
 (defn field-of-returned-ref (name)
   (local tag (->label :text name))
-  (local letter (first-letter (:text (pick-label (ref tag)))))
+  (local letter
+    (first-letter (:text (pick-label (ref tag)))))
   (println letter))
 
 (defn main ()

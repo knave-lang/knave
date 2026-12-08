@@ -23,31 +23,38 @@
 
 (defn named-reorder ()
   (local shown
-    (cut :size 2 :text (as-str (:title (make-page "ab")))))
+    (cut :size 2
+         :text (as-str (:title (make-page "ab")))))
   (println shown))
 
 (defn named-reorder-after-a-call ()
   (local shown
-    (cut :size (two) :text (as-str (:title (make-page "cd")))))
+    (cut :size (two)
+         :text (as-str (:title (make-page "cd")))))
   (println shown))
 
 (defn typed-value ()
   (local letter
-    (first-letter (the (ref str) (as-str (str "the" "-f")))))
+    (first-letter (the (ref str)
+                       (as-str (str "the" "-f")))))
   (println letter))
 
 (defn local-in-a-do ()
   (local shown
-    (do (local size 3)
-        (local text (as-str (:title (make-page "ef"))))
-        (cut text size)))
+    (do
+      (local size 3)
+      (local text
+        (as-str (:title (make-page "ef"))))
+      (cut text size)))
   (println shown))
 
 (defn local-in-a-branch (taken)
   (local shown
     (if taken
-      (do (local text (as-str (:title (make-page "gh"))))
-          text)
+      (do
+        (local text
+          (as-str (:title (make-page "gh"))))
+        text)
       "none"))
   (println shown))
 

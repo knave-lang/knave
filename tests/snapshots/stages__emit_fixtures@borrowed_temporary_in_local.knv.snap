@@ -192,6 +192,16 @@ fn ref_of_ref_after_a_call(name: &str) {
     println!("{}", letter)
 }
 
+fn pick_label<'a>(tag: &'a Label<'a>) -> &'a Label<'a> {
+    tag
+}
+
+fn field_of_returned_ref(name: &str) {
+    let tag = Label { text: name };
+    let letter = first_letter(pick_label(&tag).text);
+    println!("{}", letter)
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     through_as_str("ada");
@@ -211,7 +221,8 @@ fn main() {
     field_of_ref_of_ref("oz");
     field_of_ref_of_ref_local("oz");
     ref_of_ref_local("pip");
-    ref_of_ref_after_a_call("quin")
+    ref_of_ref_after_a_call("quin");
+    field_of_returned_ref("rae")
 }
 
 mod rt {

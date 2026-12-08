@@ -141,7 +141,10 @@ impl<'e> LendingExpression<'e> {
 
     fn lends_owner(self, owner: &'e TypedExpr) -> bool {
         let borrows_a_temporary = Self::new(owner).borrowed_temporary().is_some();
-        self.expr.ty.is_reference() && !borrows_a_temporary && Self::is_temporary(owner)
+        self.expr.ty.is_reference()
+            && !owner.ty.is_reference()
+            && !borrows_a_temporary
+            && Self::is_temporary(owner)
     }
 
     fn is_borrow(value: &TypedExpr) -> bool {
@@ -179,6 +182,9 @@ mod tests {
             (defn written-borrow () (local t (ref (announced \"a\"))) t)
             (defn field-of-temporary () (local t (first-letter (:text (->label :text \"a\")))) t)
             (defn plain-number () (local n (+ 1 2)) n)
+            (type pick-label (fn ((ref label)) (ref label)))
+            (defn pick-label (tag) tag)
+            (defn field-of-a-returned-reference (tag) (local t (first-letter (:text (pick-label tag)))) t)
             (defn main ())";
 
         fn new() -> Self {
@@ -236,5 +242,10 @@ mod tests {
     #[test]
     fn a_match_is_not_itself_a_borrowed_temporary() {
         assert!(!LendingFixture::new().borrows_a_temporary("scrutinee-borrow"));
+    }
+
+    #[test]
+    fn a_field_read_through_a_returned_reference_lends_nothing() {
+        assert!(!LendingFixture::new().may_lend("field-of-a-returned-reference"));
     }
 }

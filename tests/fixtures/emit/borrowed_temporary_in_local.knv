@@ -154,6 +154,15 @@
           (label-of (ref (ref (make-page name))))))
   (println letter))
 
+(type pick-label (fn ((ref label)) (ref label)))
+
+(defn pick-label (tag) tag)
+
+(defn field-of-returned-ref (name)
+  (local tag (->label :text name))
+  (local letter (first-letter (:text (pick-label (ref tag)))))
+  (println letter))
+
 (defn main ()
   (through-as-str "ada")
   (through-borrowed-argument "bea")
@@ -172,4 +181,5 @@
   (field-of-ref-of-ref "oz")
   (field-of-ref-of-ref-local "oz")
   (ref-of-ref-local "pip")
-  (ref-of-ref-after-a-call "quin"))
+  (ref-of-ref-after-a-call "quin")
+  (field-of-returned-ref "rae"))

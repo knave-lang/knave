@@ -19,7 +19,7 @@ use crate::source::Span;
 #[derive(
     Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
 )]
-pub struct BindingId(#[serde(with = "postcard::fixint::le")] u32);
+pub struct BindingId(u32);
 
 impl BindingId {
     pub const fn from_index(index: u32) -> Self {

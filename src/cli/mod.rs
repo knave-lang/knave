@@ -174,6 +174,7 @@ mod text_report_command;
 mod token_colors;
 mod tree_bounds;
 mod tree_file;
+mod tree_kind;
 mod tree_modules;
 mod tree_walk;
 mod trial_runs;

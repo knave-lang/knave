@@ -4,7 +4,8 @@ use std::ops::ControlFlow;
 use super::loan::Loan;
 use super::temporary_scope::TemporaryScope;
 use crate::types::{
-    Borrow, PassedCall, TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedStructExpr,
+    Borrow, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -103,9 +104,7 @@ impl<'e> LendingExpression<'e> {
                 lend(Loan::Operand(then, scope))?;
                 lend(Loan::Operand(otherwise, scope))
             }
-            TypedControl::Block(block) => block.tail().map_or(ControlFlow::Continue(()), |tail| {
-                lend(Loan::Operand(tail, scope))
-            }),
+            TypedControl::Block(block) => Self::block_loans(block, scope, lend),
             TypedControl::Match(matched) => {
                 lend(Loan::Operand(&matched.value, TemporaryScope::Statement))?;
                 matched
@@ -115,6 +114,24 @@ impl<'e> LendingExpression<'e> {
                     .try_for_each(|tail| lend(Loan::Operand(tail, scope)))
             }
         }
+    }
+
+    fn block_loans<B>(
+        block: &'e TypedBlock,
+        scope: TemporaryScope,
+        lend: &mut impl FnMut(Loan<'e>) -> ControlFlow<B>,
+    ) -> ControlFlow<B> {
+        block
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                TypedBodyItem::Let(_, value) => Some(value),
+                TypedBodyItem::Expr(_) => None,
+            })
+            .try_for_each(|bound| lend(Loan::Operand(bound, TemporaryScope::Statement)))?;
+        block.tail().map_or(ControlFlow::Continue(()), |tail| {
+            lend(Loan::Operand(tail, scope))
+        })
     }
 
     fn argument_loan(argument: &'e TypedArgument) -> Loan<'e> {
@@ -185,6 +202,7 @@ mod tests {
             (type pick-label (fn ((ref label)) (ref label)))
             (defn pick-label (tag) tag)
             (defn field-of-a-returned-reference (tag) (local t (first-letter (:text (pick-label tag)))) t)
+            (defn block-local () (local t (do (local s (first-letter (as-str (announced \"a\")))) s)) t)
             (defn main ())";
 
         fn new() -> Self {
@@ -247,5 +265,10 @@ mod tests {
     #[test]
     fn a_field_read_through_a_returned_reference_lends_nothing() {
         assert!(!LendingFixture::new().may_lend("field-of-a-returned-reference"));
+    }
+
+    #[test]
+    fn a_block_local_on_a_temporary_may_lend() {
+        assert!(LendingFixture::new().may_lend("block-local"));
     }
 }

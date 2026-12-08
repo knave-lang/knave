@@ -1,0 +1,59 @@
+(defstruct page
+  :title string)
+
+(type make-page (fn ((ref str)) page))
+
+(defn make-page (name)
+  (println name)
+  (->page :title (str name "-p")))
+
+(type first-letter
+  (fn ((ref str)) (ref str)))
+
+(defn first-letter (text) (subs text 0 1))
+
+(type two (fn () int))
+
+(defn two ()
+  (println "two")
+  2)
+
+(defn cut (:text (ref str) :size int)
+  (subs text 0 size))
+
+(defn named-reorder ()
+  (local shown
+    (cut :size 2 :text (as-str (:title (make-page "ab")))))
+  (println shown))
+
+(defn named-reorder-after-a-call ()
+  (local shown
+    (cut :size (two) :text (as-str (:title (make-page "cd")))))
+  (println shown))
+
+(defn typed-value ()
+  (local letter
+    (first-letter (the (ref str) (as-str (str "the" "-f")))))
+  (println letter))
+
+(defn local-in-a-do ()
+  (local shown
+    (do (local size 3)
+        (local text (as-str (:title (make-page "ef"))))
+        (cut text size)))
+  (println shown))
+
+(defn local-in-a-branch (taken)
+  (local shown
+    (if taken
+      (do (local text (as-str (:title (make-page "gh"))))
+          text)
+      "none"))
+  (println shown))
+
+(defn main ()
+  (named-reorder)
+  (named-reorder-after-a-call)
+  (typed-value)
+  (local-in-a-do)
+  (local-in-a-branch true))

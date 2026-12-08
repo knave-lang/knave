@@ -1,7 +1,8 @@
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use crate::core::{ParsedTemplate, Piece, RustTemplate};
 use crate::types::{
-    PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
+    PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -35,6 +36,9 @@ impl<'p> ShortForm<'p> {
                 Self::only_literals_ahead(fields.iter().map(|(_, value)| value), child)
             }
             TypedExprKind::Variant(_, values, _) => Self::only_literals_ahead(values.iter(), child),
+            TypedExprKind::Control(TypedControl::Block(block)) => {
+                Self::only_literal_bindings_ahead(block, child)
+            }
             TypedExprKind::Borrow(..)
             | TypedExprKind::Struct(TypedStructExpr::Field(..))
             | TypedExprKind::Try { .. } => true,
@@ -49,6 +53,14 @@ impl<'p> ShortForm<'p> {
         operands
             .take_while(|operand| !std::ptr::eq(*operand, child))
             .all(Self::is_literal)
+    }
+
+    fn only_literal_bindings_ahead(block: &TypedBlock, child: &TypedExpr) -> bool {
+        block
+            .items
+            .iter()
+            .take_while(|item| !std::ptr::eq(item.expr(), child))
+            .all(|item| matches!(item, TypedBodyItem::Let(_, value) if Self::is_literal(value)))
     }
 
     fn is_literal(operand: &TypedExpr) -> bool {

@@ -391,6 +391,18 @@ mod tests {
               (local page (->page :title (str name)))
               (local t (first-letter (as-str (:title (ref (ref page))))))
               (len t))
+            (defn block-local (name)
+              (local t (do (local text (as-str (str name \"-r\"))) (first-letter text)))
+              (len t))
+            (defn block-local-after-literal (name)
+              (local t (do (local size 1) (local text (as-str (str name \"-s\"))) (prefix size text)))
+              (len t))
+            (defn block-local-after-call (name)
+              (local t (do (local size (len (announced \"a\"))) (local text (as-str (str name \"-t\"))) (prefix size text)))
+              (len t))
+            (defn block-local-after-statement (name)
+              (local t (do (announced \"a\") (local text (as-str (str name \"-u\"))) text))
+              (len t))
             (defn main ())";
 
         fn new() -> Self {
@@ -796,6 +808,38 @@ mod tests {
             LiftFixture::new()
                 .lifted("field-of-ref-of-ref-local")
                 .is_empty()
+        );
+    }
+
+    #[test]
+    fn binds_a_temporary_that_a_block_local_lends_before_the_block() {
+        assert_eq!(
+            LiftFixture::new().lifted("block-local"),
+            ["short (str name \"-r\")"]
+        );
+    }
+
+    #[test]
+    fn binds_a_temporary_that_a_block_local_lends_after_a_literal() {
+        assert_eq!(
+            LiftFixture::new().lifted("block-local-after-literal"),
+            ["short (str name \"-s\")"]
+        );
+    }
+
+    #[test]
+    fn assigns_a_temporary_that_a_block_local_lends_after_a_call_in_place() {
+        assert_eq!(
+            LiftFixture::new().lifted("block-local-after-call"),
+            ["in place (str name \"-t\")"]
+        );
+    }
+
+    #[test]
+    fn assigns_a_temporary_that_a_block_local_lends_after_a_statement_in_place() {
+        assert_eq!(
+            LiftFixture::new().lifted("block-local-after-statement"),
+            ["in place (str name \"-u\")"]
         );
     }
 }

@@ -14,7 +14,7 @@ pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
-use super::{Declarations, EnumTable, StructuralUses};
+use super::{Declarations, StructuralUses};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
     ModuleId, ModulePath, ReferenceKind, RustTemplate,
@@ -147,31 +147,6 @@ pub enum TypedPatternKind {
     Literal(Literal, Type),
 }
 
-impl TypedPattern {
-    pub fn binders(&self) -> Vec<&TypedBinder> {
-        match &self.kind {
-            TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => Vec::new(),
-            TypedPatternKind::Bind(binder) => vec![binder],
-            TypedPatternKind::Variant(_, patterns) | TypedPatternKind::Struct(_, patterns) => {
-                patterns.iter().flat_map(TypedPattern::binders).collect()
-            }
-        }
-    }
-
-    pub fn binders_mut(&mut self) -> Vec<&mut TypedBinder> {
-        match &mut self.kind {
-            TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => Vec::new(),
-            TypedPatternKind::Bind(binder) => vec![binder],
-            TypedPatternKind::Variant(_, patterns) | TypedPatternKind::Struct(_, patterns) => {
-                patterns
-                    .iter_mut()
-                    .flat_map(TypedPattern::binders_mut)
-                    .collect()
-            }
-        }
-    }
-}
-
 #[derive(Clone, Debug)]
 pub enum TypedStructExpr {
     New(BindingId, Vec<(FieldLabel, TypedExpr)>),
@@ -275,22 +250,10 @@ pub struct TypedDefinition {
     pub written_result: bool,
 }
 
-impl TypedDefinition {
-    pub fn result_error(&self, enums: &EnumTable) -> Option<&Type> {
-        let Type::Function(_, _, result) = &self.value.ty else {
-            return None;
-        };
-        let Type::Named(binding, arguments) = result.as_ref() else {
-            return None;
-        };
-        let definition = enums.get(*binding)?;
-        (definition.is_result_shaped() && arguments.len() == 2).then(|| &arguments[1])
-    }
-}
-
 pub struct TypedModule {
     pub id: ModuleId,
     pub path: ModulePath,
+    pub library: Option<Rc<str>>,
     pub definitions: Vec<TypedDefinition>,
     pub structs: Vec<BindingId>,
     pub enums: Vec<BindingId>,

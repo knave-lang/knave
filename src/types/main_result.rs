@@ -65,8 +65,8 @@ impl<'a> MainResult<'a> {
 
     fn is_admissible(&self, definition: &TypedDefinition, result: &Type) -> bool {
         *result == Type::unit()
-            || definition
-                .result_error(self.program.declarations.types().enums())
+            || (self.program.declarations.types().enums())
+                .result_error(&definition.value.ty)
                 .is_some()
     }
 

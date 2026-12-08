@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/set_on_one_branch_does_not_refill_the_other.knv
+---
+error[L0501]: use of moved value `kinds`
+ --> check/set_on_one_branch_does_not_refill_the_other.knv:8:17
+  |
+6 |   (println (len (consume kinds)))
+  |                          ----- value moved here
+7 |   (if flag (set! kinds (vec 2)) (do))
+8 |   (println (len kinds)))
+  |                 ^^^^^ value used here after it moved
+  |
+  = help: change the value in place instead of moving it, so both uses see the change
+  = note: run `knave doc L0501` for an explanation

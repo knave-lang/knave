@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/set_of_a_borrowed_part_leaves_the_pair_usable.knv
+---
+"a"
+(pair "a" "b")

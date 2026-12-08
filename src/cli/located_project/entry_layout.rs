@@ -3,6 +3,8 @@ use std::path::{Path, PathBuf};
 use rustc_hash::FxHashSet;
 
 use super::file_placement::FilePlacement;
+use super::layout_paths::LayoutPaths;
+use super::project_start::ProjectStart;
 use crate::cli::program_file::ProgramFile;
 use crate::project::ProjectModules;
 
@@ -40,27 +42,49 @@ impl<'p> EntryLayout<'p> {
     }
 
     pub fn skips_entry(&self) -> bool {
-        self.leaves_out_entry() && self.starts_elsewhere()
+        matches!(self.start(), ProjectStart::Library(_) | ProjectStart::Tasks)
+    }
+
+    pub fn paths(&self) -> LayoutPaths<'_> {
+        LayoutPaths {
+            entry: self.modules.entry.path(),
+            library_root: self.modules.library_root.path(),
+        }
+    }
+
+    pub fn start(&self) -> ProjectStart {
+        let library_root = self.library_root().map(Box::new);
+        if !self.leaves_out_entry() {
+            return ProjectStart::Entry(library_root);
+        }
+        match library_root {
+            Some(library_root) => ProjectStart::Library(library_root),
+            None if self.has_tasks => ProjectStart::Tasks,
+            None => ProjectStart::Nothing,
+        }
     }
 
     pub fn library_root_outside(&self, loaded: &FxHashSet<PathBuf>) -> Option<ProgramFile> {
         self.library_root().filter(|library_root| {
-            ProgramFile::canonical(library_root.path()).is_some_and(|path| !loaded.contains(&path))
+            ProgramFile::canonical(library_root.path()).is_none_or(|path| !loaded.contains(&path))
         })
+    }
+
+    fn library_root(&self) -> Option<ProgramFile> {
+        let library_root = &self.modules.library_root;
+        let file = self
+            .placement
+            .file_within(self.root.join(library_root.path()));
+        let declared = library_root.is_written() || file.path().is_file();
+        (declared && !self.is_readable_entry(&file)).then_some(file)
+    }
+
+    fn is_readable_entry(&self, file: &ProgramFile) -> bool {
+        ProgramFile::canonical(file.path()).is_some() && self.is_entry(file)
     }
 
     fn leaves_out_entry(&self) -> bool {
         let entry = &self.modules.entry;
         !entry.is_written() && !self.root.join(entry.path()).exists()
-    }
-
-    fn starts_elsewhere(&self) -> bool {
-        self.has_tasks || self.library_root().is_some()
-    }
-
-    fn library_root(&self) -> Option<ProgramFile> {
-        let library_root = self.root.join(&self.modules.library_root);
-        let file = self.placement.file_within(library_root);
-        (file.path().is_file() && !self.is_entry(&file)).then_some(file)
     }
 }

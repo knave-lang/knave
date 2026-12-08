@@ -1,0 +1,6 @@
+---
+source: tests/cli.rs
+expression: build.assert_exit_code(2).stderr()
+---
+error: project `shelf` has no entry, no library root and no tasks
+help: write `src/main.knv` with a `main` function, write `src/lib.knv`, or define a task under `tasks/`

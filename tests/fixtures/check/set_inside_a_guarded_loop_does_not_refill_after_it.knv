@@ -1,0 +1,10 @@
+(defn consume (xs) xs)
+
+(defn main ()
+  (local kinds (vec 1))
+  (println (len (consume kinds)))
+  (loop (index 0)
+    (when (< index 3)
+      (set! kinds (vec index))
+      (recur (+ index 1))))
+  (println (len kinds)))

@@ -140,7 +140,7 @@ impl EvalCommand {
             None => {
                 let program = LocatedProgram::of_file(path, terminal)?;
                 Self::refuse_crates(program.project(), terminal)?;
-                Ok(program.into_file())
+                Ok(program.file().clone())
             }
         }
     }

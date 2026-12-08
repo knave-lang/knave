@@ -1,0 +1,7 @@
+(defn main ()
+  (local p (pair (str "a") (str "b")))
+  (local xs (vec (str "z")))
+  (local f (unwrap (get xs 0)))
+  (set! f (first p))
+  (prn f)
+  (prn p))

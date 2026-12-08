@@ -1,7 +1,9 @@
 mod entry_layout;
 mod file_placement;
+mod layout_paths;
 mod library_entrance;
 mod project_root;
+mod project_start;
 mod task_layout;
 
 use std::path::{Path, PathBuf};
@@ -24,6 +26,7 @@ pub use entry_layout::EntryLayout;
 use file_placement::FilePlacement;
 pub use library_entrance::LibraryEntrance;
 pub use project_root::ProjectRoot;
+pub use project_start::ProjectStart;
 pub use task_layout::{ProjectFacts, TaskLayout};
 
 pub struct LocatedProject {

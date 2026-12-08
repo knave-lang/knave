@@ -167,6 +167,8 @@ The exceptions are:
 - To stop a compiling `cargo` that runs too long, set `KNAVE_BUILD_TIME_LIMIT` to a positive whole number of seconds. The limit counts from when the command takes a slot, not from when the command starts to wait for one.
 - `knave` runs `cargo` from `PATH` and knows nothing of build slots. In the dev shell, a project build through Cargo takes a slot.
 - A `knave` under `cargo test` or `cargo run` inherits `KNAVE_BUILD_SLOT_HELD`. Its `cargo` then takes no second slot and no time limit of its own.
+- If a local test runs past five minutes, rerun the same command with `cargo nextest run` in place of `cargo test`. `.config/nextest.toml` ends each test after five minutes.
+- Give `cargo nextest run` the same test target and test name that the `cargo test` command takes.
 - Outside CI, the dev shell stops the sccache server after 120 idle seconds. Set `SCCACHE_IDLE_TIMEOUT` to change the timeout.
 
 ### Commits
@@ -255,6 +257,7 @@ cargo test <narrowest test>
 
 - `cargo test` without a test target
 - `cargo test --test cli` without `--exact` and a test name
+- `cargo nextest run` without a test target, or with `--test cli` and no full test name: nextest passes `--exact` to each test, so the heavy-run guard admits every test it runs
 - `cargo clippy --workspace`
 - `cargo build --release` or `cargo build --profile local` to probe a pull request's unedited code: download the binaries, as `docs/pull-requests.md` says
 - `git rebase -x` with a build command, or another loop that builds each commit

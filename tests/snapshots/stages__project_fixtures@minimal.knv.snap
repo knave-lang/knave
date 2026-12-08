@@ -10,7 +10,9 @@ Project {
         entry: Default(
             "src/main.knv",
         ),
-        library_root: "src/lib.knv",
+        library_root: Default(
+            "src/lib.knv",
+        ),
     },
     edition: 2026,
     compiler_version: None,

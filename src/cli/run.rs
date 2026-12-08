@@ -1,8 +1,12 @@
+use std::path::PathBuf;
+
 use super::build_options::BuildOptions;
 use super::entry_argument::EntryArgument;
 use super::exit_status::ExitStatus;
 use super::finished_program::FinishedProgram;
+use super::located_project::{LocatedProject, ProjectStart};
 use super::program_binary::ProgramBinary;
+use super::standard_error::StandardError;
 use super::terminal::Terminal;
 
 pub struct RunCommand {
@@ -21,13 +25,43 @@ impl RunCommand {
     }
 
     pub fn run(self, terminal: &mut Terminal) -> ExitStatus {
-        match self
-            .entry
-            .locate(terminal)
-            .and_then(|program| ProgramBinary::new(&program, &self.options).build(terminal))
-        {
-            Ok(binary) => FinishedProgram::run_with(&binary, &self.arguments).status(),
+        match self.build(terminal) {
+            Ok((binary, arguments)) => FinishedProgram::run_with(&binary, &arguments).status(),
             Err(status) => status,
         }
+    }
+
+    fn build(self, terminal: &mut Terminal) -> Result<(PathBuf, Vec<String>), ExitStatus> {
+        let program = self.entry.locate(terminal)?;
+        if let Some(project) = program.default_project() {
+            Self::refuse_a_project_without_entry(project)?;
+        }
+        let binary = ProgramBinary::new(&program, &self.options).build(terminal)?;
+        Ok((binary, self.arguments))
+    }
+
+    fn refuse_a_project_without_entry(project: &LocatedProject) -> Result<(), ExitStatus> {
+        let layout = project.entry_layout();
+        let name = project.name();
+        let problem = match layout.start() {
+            ProjectStart::Entry(_) => return Ok(()),
+            ProjectStart::Library(_) => {
+                format!("project `{name}` is a library and has no entry to run")
+            }
+            ProjectStart::Tasks | ProjectStart::Nothing => {
+                format!("project `{name}` has no entry to run")
+            }
+        };
+        Err(Self::report_no_entry(
+            &problem,
+            &layout.paths().entry_help(),
+        ))
+    }
+
+    fn report_no_entry(problem: &str, entry_help: &str) -> ExitStatus {
+        StandardError::write_line(format_args!(
+            "error: {problem}\nhelp: {entry_help}, or name a file to run"
+        ));
+        ExitStatus::UsageError
     }
 }

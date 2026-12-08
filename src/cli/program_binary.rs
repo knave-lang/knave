@@ -4,6 +4,7 @@ use super::build_directory::BuildDirectory;
 use super::build_options::BuildOptions;
 use super::build_route::BuildRoute;
 use super::build_routes::BuildRoutes;
+use super::built_crate::BuiltCrate;
 use super::crate_name::CrateName;
 use super::exit_status::ExitStatus;
 use super::located_program::LocatedProgram;
@@ -78,9 +79,11 @@ impl<'p> ProgramBinary<'p> {
         output: &'r Path,
     ) -> Box<dyn BuildRoute + 'r> {
         let cargo = self.program.project().and_then(|project| {
-            project
-                .crates()
-                .program_target(project.name(), directory.clone(), output.to_path_buf())
+            project.crates().cargo_target(
+                BuiltCrate::Program(project.name()),
+                directory.clone(),
+                output.to_path_buf(),
+            )
         });
         BuildRoutes::default()
             .preferring_cargo(cargo, RustcRoute::new(directory, crate_name, output))

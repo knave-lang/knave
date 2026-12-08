@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::expressions::{ExpressionEmitter, TailLoop};
+use super::expressions::TailLoop;
 use crate::core::BindingId;
 use crate::types::{
     Borrow, PassedCall, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
@@ -125,7 +125,7 @@ impl<'a> InlineCall<'a> {
         let TypedExprKind::Fn(lambda) = &callee.kind else {
             return None;
         };
-        (!ExpressionEmitter::contains_try(&lambda.body)).then_some(Self {
+        (!lambda.body.contains_try()).then_some(Self {
             body,
             position,
             lambda,

@@ -1,9 +1,9 @@
 use super::lift_placement::LiftPlacement;
 use super::lifted_temporary::LiftedTemporary;
-use super::temporary_scope::TemporaryScope;
 use super::tree_position::TreePosition;
 #[cfg(test)]
 use crate::types::TypedLeaf;
+use crate::types::owners::TemporaryScope;
 use crate::types::{
     Borrow, ClosureKind, Lifetime, RustLeaf, Type, TypedArgument, TypedExpr, TypedExprKind,
 };

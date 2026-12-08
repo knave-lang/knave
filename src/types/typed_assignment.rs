@@ -15,11 +15,15 @@ impl TypedAssignment {
         &self.arguments[Self::PLACE_POSITION]
     }
 
+    pub fn value(&self) -> &TypedArgument {
+        &self.arguments[self.value_position()]
+    }
+
     pub fn keys(&self) -> &[TypedArgument] {
         &self.arguments[Self::PLACE_POSITION + 1..self.value_position()]
     }
 
-    fn value_position(&self) -> usize {
+    pub fn value_position(&self) -> usize {
         self.arguments.len() - 1
     }
 }

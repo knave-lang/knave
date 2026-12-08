@@ -15,7 +15,7 @@ When a project holds both files and the entry never uses the library root, `knav
 
 ### A library crate from the library root
 
-`knave build` with no file, in a project whose entry the project file does not write and that has no entry file, builds the library root as a Rust library crate, as `cargo build` builds `lib.rs`. The library root is the crate root. Emission starts from every runtime definition of the library root and of the project's own modules that it loads, writes no `main`, and marks each export `pub`. rustc builds with `--crate-type lib`, or Cargo with a `[lib]` target, into `target/knave/<name>/library/lib<crate>.rlib`.
+`knave build` with no file, in a project whose entry the project file does not write and that has no entry file, builds the library root as a Rust library crate, as `cargo build` builds `lib.rs`. The library root is the crate root. Emission starts from every runtime definition of the library root and of the project's own modules that it loads, writes no `main`, and marks each export `pub`. rustc builds with `--crate-type lib`, or Cargo with a `[lib]` target, into `target/knave/<name>/lib<crate>.rlib`.
 
 ```lisp
 (defproject shelf)
@@ -81,8 +81,8 @@ The rules it would set:
 
 1. `knave build` with no file skips a missing entry that the project file does not write when the library root exists, and builds the library root as a library crate.
 2. A library crate's emission starts from every runtime definition of the library root and of the project's own modules that it loads. A listed library's items emit as they are reached, as in a binary.
-3. rustc builds the crate with `--crate-type lib`, and Cargo with a `[lib]` target and `cargo rustc --lib`, into `target/knave/<name>/library/`, with the same edition, profile and capped lints as a binary. The crate's source file is `lib.rs`: the rustc route writes it in `target/knave/<name>/library/` whatever `-o` names, and the Cargo route writes `src/lib.rs` and names it in the `[lib]` target's `path`.
-4. Without `-o`, both routes leave the library at `target/knave/<name>/library/lib<crate>.rlib`, where `<crate>` is the project's name with each `-` written `_`. The Cargo route copies the rlib there from Cargo's target directory, as it copies a binary.
+3. rustc builds the crate with `--crate-type lib`, and Cargo with a `[lib]` target and `cargo rustc --lib`, in `target/knave/<name>/lib<crate>/`, with the same edition, profile and capped lints as a binary. The crate's source file is `lib.rs`: the rustc route writes it in `target/knave/<name>/lib<crate>/` whatever `-o` names, and the Cargo route writes `src/lib.rs` and names it in the `[lib]` target's `path`.
+4. Without `-o`, both routes leave the library at `target/knave/<name>/lib<crate>.rlib`, beside the binary as Cargo leaves it, where `<crate>` is the project's name with each `-` written `_`. The Cargo route copies the rlib there from Cargo's target directory, as it copies a binary.
 5. `knave build -o <path>` writes the rlib to `<path>` in a project that rule 1 builds as a library. In a project with both files, `-o <path>` names the binary, and the rlib goes to its default path.
 6. When the entry exists, `knave build` builds the entry's binary, then, when the library root exists, the library root as a library crate, whether or not the entry's program loads it, so every library function reaches rustc. A function that the program uses compiles in both crates, and an error that both crates report prints once. When the entry's binary fails, `knave build` still builds the library crate, and exits with the code of the first failure, the entry's before the library's, as `knave check` does.
 7. A written `:entry` whose file is missing stays an error that exits 2, even when the library root exists. Its error takes the place of rule 8's, which covers only an entry that the project file does not write.

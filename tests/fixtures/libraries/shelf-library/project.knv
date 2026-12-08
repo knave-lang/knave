@@ -1,0 +1,2 @@
+(defproject shelf-library
+  (libraries (hints :path "../hints")))

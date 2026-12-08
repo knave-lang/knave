@@ -2,7 +2,6 @@ use std::io;
 use std::path::Path;
 use std::process::ExitStatus;
 
-use super::counter_gate::MissingGatedCounter;
 use crate::failure::TaskFailure;
 
 impl TaskFailure {
@@ -48,17 +47,6 @@ impl TaskFailure {
             program.display(),
             String::from_utf8_lossy(stderr)
         ))
-    }
-
-    pub fn counters_rose(tolerance_percent: u64, rises: &[String]) -> Self {
-        let list: String = rises.iter().map(|rise| format!("\n- {rise}")).collect();
-        Self::new(format!(
-            "these counters rose more than {tolerance_percent}%, and no `Counters-Accepted:` trailer names their program:{list}"
-        ))
-    }
-
-    pub fn gated_counter_missing(missing: &MissingGatedCounter) -> Self {
-        Self::new(missing.to_string())
     }
 
     pub fn stage_entry_missing(candidates: &[String]) -> Self {

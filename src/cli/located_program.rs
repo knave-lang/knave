@@ -12,6 +12,7 @@ use crate::language::Language;
 pub struct LocatedProgram {
     file: ProgramFile,
     project: Option<LocatedProject>,
+    defaults_to_project_entry: bool,
 }
 
 impl LocatedProgram {
@@ -25,7 +26,11 @@ impl LocatedProgram {
             Some(project) => project.placement().file_within(file),
             None => ProgramFile::beside_itself(file),
         };
-        Ok(Self { file, project })
+        Ok(Self {
+            file,
+            project,
+            defaults_to_project_entry: false,
+        })
     }
 
     pub fn of_working_directory(terminal: &mut Terminal) -> Result<Self, ExitStatus> {
@@ -34,6 +39,7 @@ impl LocatedProgram {
             Some(project) => Ok(Self {
                 file: project.entry_layout().entry(),
                 project: Some(project),
+                defaults_to_project_entry: true,
             }),
             None => Err(Self::report_no_program()),
         }
@@ -43,16 +49,16 @@ impl LocatedProgram {
         &self.file
     }
 
-    pub fn into_file(self) -> ProgramFile {
-        self.file
-    }
-
     pub fn into_project(self) -> Option<LocatedProject> {
         self.project
     }
 
     pub fn project(&self) -> Option<&LocatedProject> {
         self.project.as_ref()
+    }
+
+    pub fn default_project(&self) -> Option<&LocatedProject> {
+        self.project().filter(|_| self.defaults_to_project_entry)
     }
 
     pub fn entry_project(&self) -> Option<&LocatedProject> {

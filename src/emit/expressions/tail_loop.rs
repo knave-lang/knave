@@ -56,8 +56,7 @@ impl TailLoop {
                     .iter()
                     .zip(arguments.iter())
                     .filter(|(param, argument)| {
-                        !Self::passes_through(**param, argument)
-                            && !self.writes_through(**param, argument)
+                        !argument.passes_local(**param) && !self.writes_through(**param, argument)
                     })
                     .map(|(param, _)| *param)
             })
@@ -74,14 +73,6 @@ impl TailLoop {
 
     pub fn recurrence<'e>(&self, expr: &'e TypedExpr) -> Option<&'e [TypedArgument]> {
         TailCalls::recurrence(self.function, expr)
-    }
-
-    fn passes_through(param: BindingId, argument: &TypedArgument) -> bool {
-        let value = match &argument.value.kind {
-            TypedExprKind::Deref(copied) => copied,
-            _ => &argument.value,
-        };
-        matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Local(binding)) if binding == param)
     }
 }
 
@@ -358,7 +349,7 @@ impl ExpressionEmitter<'_> {
         let changed: Vec<(BindingId, &TypedArgument)> = params
             .into_iter()
             .zip(arguments)
-            .filter(|(param, argument)| !TailLoop::passes_through(*param, argument))
+            .filter(|(param, argument)| !argument.passes_local(*param))
             .collect();
         let mut fragments = match changed.as_slice() {
             [] => Vec::new(),
@@ -443,7 +434,7 @@ impl ExpressionEmitter<'_> {
             return None;
         };
         let operator = self.compound_operator(callee, &argument.value.ty)?;
-        TailLoop::passes_through(param, target).then_some((operator, operand))
+        target.passes_local(param).then_some((operator, operand))
     }
 
     pub(super) fn compound_operator(&self, callee: &TypedExpr, ty: &Type) -> Option<&'static str> {

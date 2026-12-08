@@ -1,9 +1,7 @@
-use std::path::PathBuf;
-
-use super::entry_module::EntryModule;
+use super::module_file::ModuleFile;
 
 #[derive(Debug)]
 pub struct ProjectModules {
-    pub entry: EntryModule,
-    pub library_root: PathBuf,
+    pub entry: ModuleFile,
+    pub library_root: ModuleFile,
 }

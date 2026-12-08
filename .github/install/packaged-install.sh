@@ -2,6 +2,7 @@
 # Leave out --locked: only then does cargo check the manifest's [profile.*.package.*] sections against the
 # install graph, which has no dev-dependencies, as `cargo install knave` does.
 set -euo pipefail
+shopt -s inherit_errexit
 
 readonly PACKAGES="$PWD/target/package"
 readonly TARGET="$PWD/target"
@@ -21,8 +22,8 @@ main() {
 
 unpack_crate() {
   local crate=$1 version
-  version=$(cargo pkgid --package "$crate")
-  version=${version##*@}
+  version=$(cargo metadata --no-deps --format-version 1 |
+    jq --exit-status --raw-output --arg crate "$crate" '.packages[] | select(.name == $crate) | .version')
   tar --extract --gzip --file "$PACKAGES/$crate-$version.crate" --directory "$UNPACKED"
   echo "$UNPACKED/$crate-$version"
 }

@@ -9,11 +9,7 @@
 
 ## Branch history
 
-**NEVER rewrite a pushed commit, rebase a pushed branch or force-push:** reviewers and other branches hold the pushed history.
-
-**If a pushed commit does not build, stop and show the failing output to the project owner.**
-
-**Build the code before each commit, so every commit builds on its own.** You MAY rewrite a commit that is not pushed yet.
+**NEVER force-push `main` or another person's branch.**
 
 **To bring `main` into a branch, follow these steps:**
 
@@ -79,7 +75,7 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 
 **If the `source-format` flake check fails, lay out each file it names with `cargo run --quiet -- fmt <file>`.** The check names each file by its Nix store path. Run the command on the same path in the repository.
 
-**If the `commit builds` job fails, stop and show its failing output to the project owner.** NEVER rewrite the commit that its error names.
+**If the `commit builds` job fails, rewrite the commit that its error names:** a later fix commit leaves that commit broken. Push the rewrite to the pull request's own branch with `git push --force-with-lease`.
 
 **If the same failure survives three fixes, stop and show the failing output to the project owner.**
 

@@ -15,6 +15,7 @@ use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
+use super::map_update_block::{MapUpdateBlock, UpdateFunction};
 use super::number_literal::NumberLiteral;
 use super::open_literals::OpenLiterals;
 use super::operator::{RustOperator, Side};
@@ -2077,42 +2078,23 @@ impl<'a> ExpressionEmitter<'a> {
         let map_name = self.map_update_base(&arguments[0].value);
         let map = self.expr(&arguments[0].value);
         let key = self.update_argument(&arguments[1].value, "key");
-        let function = self.update_argument(&arguments[2].value, "function");
+        let function = match UpdateFunction::inlinable(&arguments[2].value) {
+            Some(lambda) => UpdateFunction::Inlined(lambda),
+            None => UpdateFunction::Called(self.update_argument(&arguments[2].value, "function")),
+        };
         let default = self.update_argument(&arguments[3].value, "default");
-        let old = self.locals.temporary("old");
-        let mut inner = vec![
-            Fragment::Newline,
-            Fragment::Text(format!("let mut {map_name} = ")),
-        ];
-        inner.extend(map.fragments);
-        inner.push(Fragment::Text(";".to_string()));
-        for argument in [&key, &function, &default] {
-            if let Some(name) = &argument.name {
-                inner.push(Fragment::Newline);
-                inner.push(Fragment::Text(format!("let {name} = ")));
-                inner.extend(argument.code.fragments.clone());
-                inner.push(Fragment::Text(";".to_string()));
-            }
-        }
-        let key_use = key.usage();
-        let function_use = function.usage();
-        let default_use = default.usage();
-        inner.push(Fragment::Newline);
-        inner.push(Fragment::Text(format!("let {old} = {map_name}.remove(&")));
-        inner.extend(key_use.fragments.clone());
-        inner.push(Fragment::Text(").unwrap_or(".to_string()));
-        inner.extend(default_use.fragments);
-        inner.push(Fragment::Text(");".to_string()));
-        inner.push(Fragment::Newline);
-        inner.push(Fragment::Text(format!("{map_name}.insert(")));
-        inner.extend(key_use.fragments);
-        inner.push(Fragment::Text(", ".to_string()));
-        inner.extend(function_use.fragments);
-        inner.push(Fragment::Text(format!("({old}));")));
-        inner.push(Fragment::Newline);
-        inner.push(Fragment::Text(map_name));
+        let (removed_binding, updated) = self.applied_update(&function);
         self.locals.leave();
-        Code::block(Fragment::braced(inner))
+        let block = MapUpdateBlock {
+            map_name,
+            map,
+            key,
+            function,
+            default,
+            removed_binding,
+            updated,
+        };
+        block.code()
     }
 
     fn map_update_base(&mut self, value: &TypedExpr) -> String {
@@ -2123,6 +2105,26 @@ impl<'a> ExpressionEmitter<'a> {
                 .map(str::to_string)
                 .unwrap_or_else(|| self.locals.temporary("map")),
             _ => self.locals.temporary("map"),
+        }
+    }
+
+    fn applied_update(&mut self, function: &UpdateFunction<'_>) -> (String, Code) {
+        match function {
+            UpdateFunction::Called(called) => {
+                let old = self.locals.temporary("old");
+                let call = called.called_with(&old);
+                (old, call)
+            }
+            UpdateFunction::Inlined(lambda) => {
+                let previous = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
+                let binding = self.bind_parameter(&lambda.params[0], TypePosition::Value);
+                let body = match self.tail_loop {
+                    Some(_) => Code::block(self.loop_expression(&lambda.body, LoopExit::Break)),
+                    None => self.closure_body(lambda, false),
+                };
+                self.tail_loop = previous;
+                (binding, body)
+            }
         }
     }
 

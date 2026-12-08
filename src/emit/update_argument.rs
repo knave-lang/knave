@@ -1,4 +1,4 @@
-use super::fragment::Code;
+use super::fragment::{Code, Fragment};
 
 pub(super) struct UpdateArgument {
     pub name: Option<String>,
@@ -11,5 +11,11 @@ impl UpdateArgument {
             Some(name) => Code::atom(name.clone()),
             None => self.code.clone(),
         }
+    }
+
+    pub(super) fn called_with(&self, argument: &str) -> Code {
+        let mut call = self.usage();
+        call.fragments.push(Fragment::Text(format!("({argument})")));
+        call
     }
 }

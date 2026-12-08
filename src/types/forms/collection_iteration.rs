@@ -41,21 +41,24 @@ impl<'e> CollectionIteration<'e> {
     }
 
     fn base<C: CollectionIterationTyping>(context: &C, value: &TypedExpr) -> IteratedBase {
-        let Some(found) = context.resolved_collection_item(&value.ty) else {
+        let Some(collection_item) = context.resolved_collection_item(&value.ty) else {
             let resolved = context.resolve(&value.ty);
             if resolved.is_unknown() && !context.is_literal(&resolved) {
                 return IteratedBase::Slice;
             }
             return IteratedBase::NotACollection(resolved);
         };
-        let collection = context.collection_of(&found.collection);
-        if collection
+        let classified = context.collection_of(&collection_item.collection);
+        if classified
             .as_ref()
             .is_some_and(|collection| collection.kind() == CollectionKind::Vector)
         {
             return IteratedBase::Slice;
         }
-        IteratedBase::Collection(IteratedCollection { found, collection })
+        IteratedBase::Collection(IteratedCollection {
+            collection_item,
+            classified,
+        })
     }
 
     fn iterate_collection<C: CollectionIterationTyping>(
@@ -64,15 +67,18 @@ impl<'e> CollectionIteration<'e> {
         value: TypedExpr,
         iterated: IteratedCollection,
     ) -> Result<TypedExpr, Diagnostic> {
-        let IteratedCollection { found, collection } = iterated;
-        if let Some(map) = collection.filter(Collection::is_map) {
+        let IteratedCollection {
+            collection_item,
+            classified,
+        } = iterated;
+        if let Some(map) = classified.filter(Collection::is_map) {
             context.require_map_key(&map, value.span);
         }
-        let result = context.iterator_of(found.item);
+        let result = context.iterator_of(collection_item.item);
         context.type_synthetic_call(SyntheticCall {
             signature: SyntheticSignature {
                 template: SyntheticTemplate::ITERATE.text(),
-                parameters: vec![Type::shared(found.collection)],
+                parameters: vec![Type::shared(collection_item.collection)],
                 result,
             },
             value,
@@ -89,8 +95,8 @@ enum IteratedBase {
 }
 
 struct IteratedCollection {
-    found: CollectionItem,
-    collection: Option<Collection>,
+    collection_item: CollectionItem,
+    classified: Option<Collection>,
 }
 
 #[cfg(test)]
@@ -152,7 +158,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_type_that_is_no_collection_is_iterated_through_a_borrow() {
+    fn an_unclassified_collection_is_iterated_through_a_borrow_without_key_bounds() {
         let slice = CollectionFixtures::slice_of(Type::bool());
         let mut fixture = IterationFixture::of(slice.clone());
         let _ = fixture.iterate(0);

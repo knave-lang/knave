@@ -1488,12 +1488,12 @@ impl TypeChecker {
         if value.is_written_form() || !self.prelude_types().is_pipeline(&expected) {
             return Ok(value);
         }
-        let Some(found) = self.collection_item(&value.ty) else {
+        let Some(collection_item) = self.collection_item(&value.ty) else {
             return Ok(value);
         };
-        let (template, item) = self.iteration(&expected, found.item);
+        let (template, item) = self.iteration(&expected, collection_item.item);
         let result = self.prelude_types().iterator_type(item);
-        let parameters = vec![Type::shared(found.collection)];
+        let parameters = vec![Type::shared(collection_item.collection)];
         let span = value.span;
         let call =
             self.synthetic_call_with_value(template, parameters, result, value, &[], span)?;

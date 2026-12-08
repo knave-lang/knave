@@ -35,6 +35,7 @@ mod collected_rust_trait;
 mod collected_struct;
 mod collected_trait;
 mod collection;
+mod collection_item;
 mod constructed_types;
 mod contained_types;
 mod copied_out;

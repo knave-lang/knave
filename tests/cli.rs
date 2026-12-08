@@ -8816,9 +8816,14 @@ fn test_without_a_path_in_a_project_without_tests_directory_runs_no_tests() {
 #[test]
 fn test_of_a_named_missing_tests_directory_in_a_project_is_a_usage_error() {
     let sandbox = Sandbox::admitted("project_test_named_no_tests").with_fixture_tree("libraries");
-    sandbox
-        .compiler_in("app", &["test", "tests"])
-        .assert_exit_code(2);
+    let test = sandbox.compiler_in("app", &["test", "tests"]);
+    assert!(
+        test.assert_exit_code(2)
+            .stderr()
+            .starts_with("error: cannot read `tests`"),
+        "{}",
+        test.stderr()
+    );
 }
 
 #[test]

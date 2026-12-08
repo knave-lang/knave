@@ -34,7 +34,7 @@ impl<'p> PromotedDivisions<'p> {
                 self.promotes_constant_division(division.dividend, value, arguments)
             }
             Operand::Float => true,
-            Operand::Unknown => self.divides_floats(division.dividend, arguments, result),
+            Operand::Unknown => self.divides_floats(division, arguments, result),
         }
     }
 
@@ -63,17 +63,17 @@ impl<'p> PromotedDivisions<'p> {
 
     fn divides_floats(
         &self,
-        dividend: Operand,
+        division: &Division,
         arguments: &[TypedArgument],
         result: &Type,
     ) -> bool {
-        match dividend {
+        match division.dividend {
             Operand::Argument(position) => arguments
                 .get(position)
                 .is_some_and(|argument| self.types.is_float(&argument.value.ty)),
             Operand::Constant(value) => value.is_none(),
             Operand::Float => true,
-            Operand::Unknown => self.types.is_float(result),
+            Operand::Unknown => division.spans_the_template && self.types.is_float(result),
         }
     }
 

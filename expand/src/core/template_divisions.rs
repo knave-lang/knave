@@ -15,6 +15,7 @@ pub enum Operand {
 pub struct Division {
     pub dividend: Operand,
     pub divisor: Operand,
+    pub spans_the_template: bool,
 }
 
 pub(super) struct TemplateDivisions<'l, 't> {
@@ -54,9 +55,21 @@ impl<'l, 't> TemplateDivisions<'l, 't> {
     }
 
     fn division_at(&self, position: usize) -> Division {
+        let divisor_end = self.divisor_end(position + 1);
         Division {
             dividend: self.dividend_before(position),
             divisor: self.divisor_after(position + 1),
+            spans_the_template: self.dividend_start(position) == Some(0)
+                && divisor_end + 1 == self.lexemes.len(),
+        }
+    }
+
+    fn dividend_start(&self, position: usize) -> Option<usize> {
+        let end = position.checked_sub(1)?;
+        match self.lexemes[end] {
+            Lexeme::Symbol(Self::GROUP_END) => self.brackets.matching_open(end),
+            _ if self.casts_at(end) => Some(end - 2),
+            _ => Some(end),
         }
     }
 
@@ -87,18 +100,20 @@ impl<'l, 't> TemplateDivisions<'l, 't> {
     }
 
     fn divisor_after(&self, start: usize) -> Operand {
+        let end = self.divisor_end(start);
+        if self.continues_past(end) {
+            return Operand::Unknown;
+        }
+        self.operand(start, end)
+    }
+
+    fn divisor_end(&self, start: usize) -> usize {
         let end = match self.lexemes.get(start) {
             Some(open) if LexemeBrackets::opens(open) => self.brackets.matching_close(start),
             Some(Lexeme::Symbol(Self::NEGATION)) => start + 1,
             _ => start,
         };
-        if self.continues_past(end) {
-            return Operand::Unknown;
-        }
-        if self.casts_at(end + 2) {
-            return self.operand(start, end + 2);
-        }
-        self.operand(start, end)
+        if self.casts_at(end + 2) { end + 2 } else { end }
     }
 
     fn casts_at(&self, target: usize) -> bool {
@@ -190,6 +205,7 @@ mod tests {
             [Division {
                 dividend: Operand::Argument(1),
                 divisor: Operand::Argument(0),
+                spans_the_template: true,
             }]
         );
         assert!(DivisionsFixture::divisions("{0} + {1}").is_empty());
@@ -215,6 +231,7 @@ mod tests {
                 [Division {
                     dividend: Operand::Argument(0),
                     divisor: Operand::Constant(value),
+                    spans_the_template: true,
                 }],
                 "{text}"
             );
@@ -228,6 +245,7 @@ mod tests {
             [Division {
                 dividend: Operand::Constant(Some(10)),
                 divisor: Operand::Argument(0),
+                spans_the_template: true,
             }]
         );
     }
@@ -239,6 +257,7 @@ mod tests {
             [Division {
                 dividend: Operand::Argument(0),
                 divisor: Operand::Argument(1),
+                spans_the_template: true,
             }]
         );
     }
@@ -255,6 +274,7 @@ mod tests {
                 [Division {
                     dividend: Operand::Float,
                     divisor: Operand::Float,
+                    spans_the_template: true,
                 }],
                 "{text}"
             );
@@ -268,8 +288,25 @@ mod tests {
             [Division {
                 dividend: Operand::Argument(0),
                 divisor: Operand::Constant(Some(2)),
+                spans_the_template: false,
             }]
         );
+    }
+
+    #[test]
+    fn finds_whether_a_division_spans_the_template() {
+        for (text, spans) in [
+            ("({0} * 2.0) / ({1} * 3.0)", true),
+            ("(({0} + 1) / (1 - 1)) as f64", false),
+            ("1.0 + ((2 * 3) / (1 - 1)) as f64", false),
+            ("{0} / (1 - 1) + 1", false),
+        ] {
+            assert_eq!(
+                DivisionsFixture::divisions(text)[0].spans_the_template,
+                spans,
+                "{text}"
+            );
+        }
     }
 
     #[test]
@@ -302,6 +339,7 @@ mod tests {
             [Division {
                 dividend: Operand::Argument(0),
                 divisor: Operand::Constant(Some(0)),
+                spans_the_template: false,
             }]
         );
     }

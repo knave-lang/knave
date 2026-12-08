@@ -13,7 +13,7 @@
 
 **If a pushed commit does not build, stop and show the failing output to the project owner.**
 
-**Before each push, make every new commit build on its own.** A new commit is a commit that the branch on GitHub does not hold. You MAY rewrite a commit that is not pushed yet.
+**Build the code before each commit, so every commit builds on its own.** You MAY rewrite a commit that is not pushed yet.
 
 **To bring `main` into a branch, follow these steps:**
 

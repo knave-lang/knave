@@ -15,7 +15,7 @@ use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
-use super::map_update_block::{MapUpdateBlock, UpdateFunction};
+use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
 use super::number_literal::NumberLiteral;
 use super::open_literals::OpenLiterals;
 use super::operator::{RustOperator, Side};
@@ -2083,18 +2083,14 @@ impl<'a> ExpressionEmitter<'a> {
             None => UpdateFunction::Called(self.update_argument(&arguments[2].value, "function")),
         };
         let default = self.update_argument(&arguments[3].value, "default");
-        let (removed_binding, updated) = self.applied_update(&function);
+        let applied = self.applied_update(&function);
         self.locals.leave();
-        let block = MapUpdateBlock {
-            map_name,
-            map,
+        let entry = UpdatedEntry {
             key,
             function,
             default,
-            removed_binding,
-            updated,
         };
-        block.code()
+        MapUpdateBlock::new(map_name, map, entry).code(&applied)
     }
 
     fn map_update_base(&mut self, value: &TypedExpr) -> String {
@@ -2108,12 +2104,15 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn applied_update(&mut self, function: &UpdateFunction<'_>) -> (String, Code) {
+    fn applied_update(&mut self, function: &UpdateFunction<'_>) -> AppliedUpdate {
         match function {
             UpdateFunction::Called(called) => {
-                let old = self.locals.temporary("old");
-                let call = called.called_with(&old);
-                (old, call)
+                let removed_binding = self.locals.temporary("old");
+                let updated = called.called_with(&removed_binding);
+                AppliedUpdate {
+                    removed_binding,
+                    updated,
+                }
             }
             UpdateFunction::Inlined(lambda) => {
                 let previous = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
@@ -2123,7 +2122,10 @@ impl<'a> ExpressionEmitter<'a> {
                     None => self.closure_body(lambda, false),
                 };
                 self.tail_loop = previous;
-                (binding, body)
+                AppliedUpdate {
+                    removed_binding: binding,
+                    updated: body,
+                }
             }
         }
     }
@@ -2134,13 +2136,9 @@ impl<'a> ExpressionEmitter<'a> {
             value.kind,
             TypedExprKind::Leaf(TypedLeaf::Literal(_)) | TypedExprKind::Leaf(TypedLeaf::Local(_))
         ) {
-            UpdateArgument { name: None, code }
+            UpdateArgument::inline(code)
         } else {
-            let name = self.locals.temporary(role);
-            UpdateArgument {
-                name: Some(name),
-                code,
-            }
+            UpdateArgument::named(self.locals.temporary(role), code)
         }
     }
 
@@ -2559,18 +2557,15 @@ impl<'a> ExpressionEmitter<'a> {
         let base = self.update_base(base);
         let update = self.struct_update(path, fields, base.usage());
         self.locals.leave();
-        match base.name {
-            Some(name) => Self::bound_block(&name, base.code, update),
+        match base.into_named() {
+            Some((name, code)) => Self::bound_block(&name, code, update),
             None => update,
         }
     }
 
     fn update_base(&mut self, base: &TypedExpr) -> UpdateArgument {
         match StructUpdateOrder::of(base) {
-            StructUpdateOrder::FieldsBeforePlace(_) => UpdateArgument {
-                name: None,
-                code: self.expr(base),
-            },
+            StructUpdateOrder::FieldsBeforePlace(_) => UpdateArgument::inline(self.expr(base)),
             StructUpdateOrder::BaseFirst => self.update_argument(base, "base"),
         }
     }

@@ -1,11 +1,37 @@
 use super::fragment::{Code, Fragment};
 
 pub(super) struct UpdateArgument {
-    pub name: Option<String>,
-    pub code: Code,
+    name: Option<String>,
+    code: Code,
 }
 
 impl UpdateArgument {
+    pub(super) fn inline(code: Code) -> Self {
+        Self { name: None, code }
+    }
+
+    pub(super) fn named(name: String, code: Code) -> Self {
+        Self {
+            name: Some(name),
+            code,
+        }
+    }
+
+    pub(super) fn into_named(self) -> Option<(String, Code)> {
+        let name = self.name?;
+        Some((name, self.code))
+    }
+
+    pub(super) fn binding(&self) -> Vec<Fragment> {
+        let Some(name) = &self.name else {
+            return Vec::new();
+        };
+        let mut binding = vec![Fragment::Newline, Fragment::Text(format!("let {name} = "))];
+        binding.extend(self.code.fragments.clone());
+        binding.push(Fragment::Text(";".to_string()));
+        binding
+    }
+
     pub(super) fn usage(&self) -> Code {
         match &self.name {
             Some(name) => Code::atom(name.clone()),

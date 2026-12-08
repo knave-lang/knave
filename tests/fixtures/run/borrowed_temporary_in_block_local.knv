@@ -81,12 +81,12 @@
   (local t
     (do
       (local first
-        (first-letter (as-str (str name "-e"))))
+        (first-letter (as-str (str "e-" name))))
       (local inner
         (do
           (println "inner")
           (local second
-            (first-letter (as-str (str name "-f"))))
+            (first-letter (as-str (str "f-" name))))
           (println second)
           second))
       (println first)
@@ -94,10 +94,10 @@
   (println t))
 
 (defn explicit-nested-block (name)
-  (local text (str name "-e"))
+  (local text (str "e-" name))
   (local first (first-letter (as-str text)))
   (println "inner")
-  (local other (str name "-f"))
+  (local other (str "f-" name))
   (local inner (first-letter (as-str other)))
   (println inner)
   (println first)
@@ -133,6 +133,33 @@
   (local letter (first-letter (as-str text)))
   (println (len letter)))
 
+(defn nested-sole-local (name)
+  (local t
+    (do
+      (local outer
+        (do
+          (local letter
+            (first-letter (as-str (str name "-z"))))
+          letter))
+      outer))
+  (println t))
+
+(defn explicit-nested-sole-local (name)
+  (local text (str name "-z"))
+  (local t (first-letter (as-str text)))
+  (println t))
+
+(defn nested-sole-number ()
+  (local k
+    (do
+      (local outer (do (local n 5) n))
+      outer))
+  (println k))
+
+(defn explicit-nested-sole-number ()
+  (local k 5)
+  (println k))
+
 (defn main ()
   (returned-local "ann")
   (explicit-returned-local "ann")
@@ -147,4 +174,8 @@
   (local-ahead "fay")
   (explicit-local-ahead "fay")
   (unborrowed-block "gus")
-  (explicit-unborrowed-block "gus"))
+  (explicit-unborrowed-block "gus")
+  (nested-sole-local "hal")
+  (explicit-nested-sole-local "hal")
+  (nested-sole-number)
+  (explicit-nested-sole-number))

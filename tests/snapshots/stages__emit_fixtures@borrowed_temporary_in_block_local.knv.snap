@@ -108,11 +108,11 @@ fn nested_block(name: &str) {
     let owner;
     let owner_2;
     let t = {
-        owner = format!("{}-e", name);
+        owner = format!("e-{}", name);
         let first = first_letter(owner.as_str());
         let inner = {
             println!("inner");
-            owner_2 = format!("{}-f", name);
+            owner_2 = format!("f-{}", name);
             let second = first_letter(owner_2.as_str());
             println!("{}", second);
             second
@@ -124,10 +124,10 @@ fn nested_block(name: &str) {
 }
 
 fn explicit_nested_block(name: &str) {
-    let text = format!("{}-e", name);
+    let text = format!("e-{}", name);
     let first = first_letter(text.as_str());
     println!("inner");
-    let other = format!("{}-f", name);
+    let other = format!("f-{}", name);
     let inner = first_letter(other.as_str());
     println!("{}", inner);
     println!("{}", first);
@@ -169,6 +169,28 @@ fn explicit_unborrowed_block(name: &str) {
     println!("{}", crate::rt::length(letter.len()))
 }
 
+fn nested_sole_local(name: &str) {
+    let owner = format!("{}-z", name);
+    let t = first_letter(owner.as_str());
+    println!("{}", t)
+}
+
+fn explicit_nested_sole_local(name: &str) {
+    let text = format!("{}-z", name);
+    let t = first_letter(text.as_str());
+    println!("{}", t)
+}
+
+fn nested_sole_number() {
+    let k: i64 = 5;
+    println!("{}", k)
+}
+
+fn explicit_nested_sole_number() {
+    let k: i64 = 5;
+    println!("{}", k)
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     returned_local("ann");
@@ -184,7 +206,11 @@ fn main() {
     local_ahead("fay");
     explicit_local_ahead("fay");
     unborrowed_block("gus");
-    explicit_unborrowed_block("gus")
+    explicit_unborrowed_block("gus");
+    nested_sole_local("hal");
+    explicit_nested_sole_local("hal");
+    nested_sole_number();
+    explicit_nested_sole_number()
 }
 
 mod rt {

@@ -3,6 +3,7 @@ use rustc_hash::FxHashMap;
 use super::declared_variant::DeclaredVariant;
 use super::enums::EnumDefinition;
 use super::payload_lowering::PayloadLowering;
+use super::ty::Type;
 use super::undeclared_variant::UndeclaredVariant;
 use super::unlowered_variant::UnloweredVariant;
 use super::variant_shape::VariantShape;
@@ -40,6 +41,17 @@ impl EnumTable {
             PayloadLowering::Failed => Box::new(UnloweredVariant::new(variant)),
             PayloadLowering::Complete => Box::new(DeclaredVariant::new(definition, info.index)),
         }
+    }
+
+    pub fn result_error<'t>(&self, function: &'t Type) -> Option<&'t Type> {
+        let Type::Function(_, _, result) = function else {
+            return None;
+        };
+        let Type::Named(binding, arguments) = result.as_ref() else {
+            return None;
+        };
+        let definition = self.get(*binding)?;
+        (definition.is_result_shaped() && arguments.len() == 2).then(|| &arguments[1])
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (BindingId, &EnumDefinition)> {

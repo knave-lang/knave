@@ -12161,11 +12161,20 @@ const UNCLOSED_SHELF_LIBRARY: &str = "(export shelve)\n\n(defn shelve (count)\n"
 const UNUSED_BINDING_SHELF_LIBRARY: &str =
     "(export shelve)\n\n(defn shelve (count) (let (unused 1) (* 2 count)))\n";
 const UNIMPLEMENTED_TRAIT_ERROR: &str = "error[L0404]";
+const MISMATCHED_TYPES_ERROR: &str = "error[L0401]";
 const UNREADABLE_SOURCE: &[u8] = b"\xff\xfe";
 const UNREADABLE_ENTRY: &str = "cannot read `src/main.knv`";
 const SHELF_ENTRY: &str = "(defn main () (println 1))\n";
 const MISTYPED_SHELF_ENTRY: &str = "(defn main () (println (+ 1 \"x\")))\n";
 const SHELF_ENTRY_USING_LIBRARY: &str = "(use lib shelve)\n\n(defn main () (println (shelve 2)))\n";
+const SHELF_LIBRARY_WITH_A_PRIVATE_FUNCTION: &str = "(export shelve)\n\n(defn shelve (count) (twice count))\n\n(defn twice (count) (* 2 count))\n\n(defn spare () 1)\n";
+const MISTYPED_PRIVATE_SHELF_LIBRARY: &str =
+    "(export shelve)\n\n(defn shelve (count) (* 2 count))\n\n(defn spare () (+ 1 \"x\"))\n";
+const PRINTING_SHELF_LIBRARY: &str = "(export main)\n\n(defn main () (println 1))\n";
+const GENERIC_SHELF_LIBRARY: &str = "(export keep)\n\n(defn keep (item) item)\n";
+const SHELF_TASK: &str = "(deftask stock () (println 1))\n";
+const STARTER_LIBRARY: &str =
+    "(export shout)\n\n(use greeting greeting)\n\n(defn shout (name) (greeting name))\n";
 
 impl Sandbox {
     fn with_unreadable_entry(self) -> Self {
@@ -12184,10 +12193,71 @@ impl Sandbox {
 struct LibraryProject;
 
 impl LibraryProject {
+    const SOURCE: &str = "lib.rs";
+    const START_UP_CALL: &str = "restore_default_sigpipe();";
+
     fn of(test_name: &str, library: &str) -> Sandbox {
         Sandbox::admitted(test_name)
             .with_file(&Language::project_file_name(), SHELF_PROJECT)
             .with_file("src/lib.knv", library)
+    }
+
+    fn build_directory(root: &Path, project: &str) -> PathBuf {
+        root.join("target").join(Language::NAME).join(project)
+    }
+
+    fn file_stem(project: &str) -> String {
+        format!("lib{}", project.replace('-', "_"))
+    }
+
+    fn crate_directory(root: &Path, project: &str) -> PathBuf {
+        Self::build_directory(root, project).join(Self::file_stem(project))
+    }
+
+    fn built_library(root: &Path, project: &str) -> PathBuf {
+        Self::build_directory(root, project).join(format!("{}.rlib", Self::file_stem(project)))
+    }
+
+    fn emitted_library(root: &Path, project: &str) -> String {
+        fs::read_to_string(Self::crate_directory(root, project).join(Self::SOURCE))
+            .expect("the library build writes its Rust")
+    }
+}
+
+struct ProjectOfTasks;
+
+impl ProjectOfTasks {
+    const NOTHING_TO_BUILD: &str = "nothing to build: the project has no entry and no library root";
+
+    fn assert_nothing_to_build(sandbox: &Sandbox) {
+        let stderr = sandbox.compiler(&["build"]).assert_exit_code(0).stderr();
+        assert_eq!(
+            stderr.matches(Self::NOTHING_TO_BUILD).count(),
+            1,
+            "{stderr}"
+        );
+        assert!(
+            !sandbox
+                .directory
+                .join("target")
+                .join(Language::NAME)
+                .exists()
+        );
+    }
+}
+
+struct WrittenLib;
+
+impl WrittenLib {
+    const UNREADABLE: &str = "cannot read `src/shelf.knv`";
+
+    fn missing(test_name: &str) -> Sandbox {
+        Sandbox::admitted(test_name)
+            .with_file(
+                &Language::project_file_name(),
+                "(defproject shelf :lib \"src/shelf.knv\")\n",
+            )
+            .with_file("tasks/stock.knv", SHELF_TASK)
     }
 }
 
@@ -12261,9 +12331,316 @@ fn check_in_a_library_project_with_a_written_entry_that_names_no_file_stays_an_e
 }
 
 #[test]
-fn build_in_a_library_project_stays_an_error() {
-    let build = LibraryProject::of("library_project_build", SHELF_LIBRARY).compiler(&["build"]);
+fn build_in_a_library_project_builds_its_library_root_as_a_library_crate() {
+    let sandbox = LibraryProject::of(
+        "library_project_build",
+        SHELF_LIBRARY_WITH_A_PRIVATE_FUNCTION,
+    );
+    sandbox.compiler(&["build"]).assert_exit_code(0);
+    assert!(LibraryProject::built_library(&sandbox.directory, "shelf").is_file());
+    let emitted = LibraryProject::emitted_library(&sandbox.directory, "shelf");
+    assert!(emitted.contains("pub fn shelve("), "{emitted}");
+    assert!(emitted.contains("\nfn spare()"), "{emitted}");
+    assert!(!emitted.contains("fn main("), "{emitted}");
+}
+
+#[test]
+fn build_reports_a_type_error_in_a_library_project_before_rustc() {
+    let sandbox = LibraryProject::of("library_project_build_type_error", MISTYPED_SHELF_LIBRARY);
+    let stderr = sandbox.compiler(&["build"]).assert_exit_code(1).stderr();
+    assert!(stderr.contains(UNIMPLEMENTED_TRAIT_ERROR), "{stderr}");
+    assert!(!LibraryProject::built_library(&sandbox.directory, "shelf").exists());
+}
+
+#[test]
+fn run_in_a_library_project_says_the_library_has_no_entry_to_run() {
+    let run = LibraryProject::of("library_project_run", SHELF_LIBRARY).compiler(&["run"]);
+    insta::assert_snapshot!(run.assert_exit_code(2).stderr());
+}
+
+#[test]
+fn build_covers_a_library_root_that_the_entry_never_uses() {
+    let sandbox = LibraryProject::of("library_project_build_unused_root", MISTYPED_SHELF_LIBRARY)
+        .with_file("src/main.knv", SHELF_ENTRY);
+    let stderr = sandbox.compiler(&["build"]).assert_exit_code(1).stderr();
+    assert!(stderr.contains(UNIMPLEMENTED_TRAIT_ERROR), "{stderr}");
+    let shelf = sandbox.built_program(Sandbox::project_program("shelf"));
+    assert_eq!(shelf.assert_exit_code(0).stdout(), "1\n");
+}
+
+#[test]
+fn build_in_a_library_project_builds_a_library_root_that_the_entry_uses() {
+    let sandbox = LibraryProject::of("library_project_build_used_root", SHELF_LIBRARY)
+        .with_file("src/main.knv", SHELF_ENTRY_USING_LIBRARY);
+    sandbox.compiler(&["build"]).assert_exit_code(0);
+    assert!(LibraryProject::built_library(&sandbox.directory, "shelf").is_file());
+    let shelf = sandbox.built_program(Sandbox::project_program("shelf"));
+    assert_eq!(shelf.assert_exit_code(0).stdout(), "4\n");
+}
+
+#[test]
+fn build_in_a_library_project_reports_an_uncalled_private_error_once() {
+    let sandbox = LibraryProject::of(
+        "library_project_build_uncalled_error",
+        MISTYPED_PRIVATE_SHELF_LIBRARY,
+    )
+    .with_file("src/main.knv", SHELF_ENTRY_USING_LIBRARY);
+    let stderr = sandbox.compiler(&["build"]).assert_exit_code(1).stderr();
+    assert_eq!(
+        stderr.matches(MISMATCHED_TYPES_ERROR).count(),
+        1,
+        "{stderr}"
+    );
+}
+
+#[test]
+fn build_in_a_library_project_reports_an_error_of_a_used_function_once() {
+    let sandbox = LibraryProject::of("library_project_build_used_error", MISTYPED_SHELF_LIBRARY)
+        .with_file("src/main.knv", SHELF_ENTRY_USING_LIBRARY);
+    let stderr = sandbox.compiler(&["build"]).assert_exit_code(1).stderr();
+    assert_eq!(
+        stderr.matches(UNIMPLEMENTED_TRAIT_ERROR).count(),
+        1,
+        "{stderr}"
+    );
+}
+
+#[test]
+fn build_in_a_library_project_builds_the_library_after_a_failed_entry() {
+    let sandbox = LibraryProject::of("library_project_build_failed_entry", SHELF_LIBRARY)
+        .with_file("src/main.knv", MISTYPED_SHELF_ENTRY);
+    let stderr = sandbox.compiler(&["build"]).assert_exit_code(1).stderr();
+    assert!(stderr.contains(MISMATCHED_TYPES_ERROR), "{stderr}");
+    assert!(LibraryProject::built_library(&sandbox.directory, "shelf").is_file());
+}
+
+#[test]
+fn build_in_a_project_named_library_leaves_both_the_binary_and_the_library() {
+    let sandbox = Sandbox::admitted("library_project_named_library")
+        .with_file(&Language::project_file_name(), "(defproject library)\n")
+        .with_file("src/lib.knv", SHELF_LIBRARY)
+        .with_file("src/main.knv", SHELF_ENTRY);
+    sandbox.compiler(&["build"]).assert_exit_code(0);
+    assert!(LibraryProject::built_library(&sandbox.directory, "library").is_file());
+    let binary = sandbox.built_program(Sandbox::project_program("library"));
+    assert_eq!(binary.assert_exit_code(0).stdout(), "1\n");
+}
+
+#[test]
+fn build_in_a_library_project_with_an_entry_writes_only_the_binary_to_the_output_path() {
+    let sandbox = LibraryProject::of("library_project_build_entry_output", SHELF_LIBRARY)
+        .with_file("src/main.knv", SHELF_ENTRY);
+    sandbox
+        .compiler(&["build", "-o", "shelf-binary"])
+        .assert_exit_code(0);
+    let shelf = sandbox.built_program("shelf-binary");
+    assert_eq!(shelf.assert_exit_code(0).stdout(), "1\n");
+    assert!(LibraryProject::built_library(&sandbox.directory, "shelf").is_file());
+}
+
+#[test]
+fn build_in_a_library_project_with_a_written_entry_that_names_no_file_stays_an_error() {
+    let build = Sandbox::admitted("library_project_build_missing_written_entry")
+        .with_file(
+            &Language::project_file_name(),
+            "(defproject shelf :entry \"src/app.knv\")\n",
+        )
+        .with_file("src/lib.knv", SHELF_LIBRARY)
+        .compiler(&["build"]);
+    assert!(
+        build
+            .assert_exit_code(2)
+            .stderr()
+            .contains("cannot read `src/app.knv`")
+    );
+}
+
+#[test]
+fn build_in_a_project_of_tasks_alone_has_nothing_to_build() {
+    let sandbox = Sandbox::admitted("project_of_tasks_build")
+        .with_file(&Language::project_file_name(), SHELF_PROJECT)
+        .with_file("tasks/stock.knv", SHELF_TASK);
+    ProjectOfTasks::assert_nothing_to_build(&sandbox);
+}
+
+#[test]
+fn build_in_a_project_of_tasks_that_only_exports_tasks_has_nothing_to_build() {
+    let sandbox = Sandbox::admitted("project_of_tasks_build_exported").with_file(
+        &Language::project_file_name(),
+        "(defproject shelf (exported-tasks stock))\n",
+    );
+    ProjectOfTasks::assert_nothing_to_build(&sandbox);
+}
+
+#[test]
+fn build_in_a_project_of_tasks_reads_no_task() {
+    let sandbox = Sandbox::admitted("project_of_tasks_build_broken_task")
+        .with_file(&Language::project_file_name(), SHELF_PROJECT)
+        .with_file("tasks/sum.knv", MISTYPED_TASK);
+    ProjectOfTasks::assert_nothing_to_build(&sandbox);
+}
+
+#[test]
+fn build_without_a_program_names_what_a_project_of_tasks_would_need() {
+    let build = Sandbox::admitted("project_of_tasks_build_nothing")
+        .with_file(&Language::project_file_name(), SHELF_PROJECT)
+        .compiler(&["build"]);
     insta::assert_snapshot!(build.assert_exit_code(2).stderr());
+}
+
+#[test]
+fn build_in_a_project_of_tasks_with_a_written_entry_that_names_no_file_stays_an_error() {
+    let build = Sandbox::admitted("project_of_tasks_build_missing_written_entry")
+        .with_file(
+            &Language::project_file_name(),
+            "(defproject shelf :entry \"src/app.knv\")\n",
+        )
+        .with_file("tasks/stock.knv", SHELF_TASK)
+        .compiler(&["build"]);
+    let stderr = build.assert_exit_code(2).stderr();
+    assert!(stderr.contains("cannot read `src/app.knv`"), "{stderr}");
+}
+
+#[test]
+fn run_in_a_project_of_tasks_says_the_project_has_no_entry_to_run() {
+    let sandbox = Sandbox::admitted("project_of_tasks_run")
+        .with_file(&Language::project_file_name(), SHELF_PROJECT)
+        .with_file("tasks/stock.knv", SHELF_TASK);
+    let run = sandbox.compiler(&["run"]);
+    insta::assert_snapshot!(run.assert_exit_code(2).stderr());
+    assert!(!sandbox.directory.join("target").exists());
+}
+
+#[test]
+fn run_with_a_written_lib_that_names_no_file_says_the_library_has_no_entry_to_run() {
+    let sandbox = WrittenLib::missing("written_lib_run");
+    let run = sandbox.compiler(&["run"]);
+    insta::assert_snapshot!(run.assert_exit_code(2).stderr());
+    assert!(!sandbox.directory.join("target").exists());
+}
+
+#[test]
+fn a_written_lib_that_names_no_file_fails_check_lint_and_build_once() {
+    let sandbox = WrittenLib::missing("written_lib_missing");
+    for command in ["check", "lint", "build"] {
+        let stderr = sandbox.compiler(&[command]).assert_exit_code(2).stderr();
+        assert_eq!(
+            stderr.matches(WrittenLib::UNREADABLE).count(),
+            1,
+            "{command}: {stderr}"
+        );
+    }
+}
+
+#[test]
+fn check_with_a_written_lib_that_names_no_file_still_checks_the_entry_first() {
+    let check = WrittenLib::missing("written_lib_check_entry_first")
+        .with_file("src/main.knv", MISTYPED_SHELF_ENTRY)
+        .compiler(&["check"]);
+    let stderr = check.assert_exit_code(1).stderr();
+    let entry_error = stderr.find(MISMATCHED_TYPES_ERROR);
+    let library_error = stderr.find(WrittenLib::UNREADABLE);
+    assert!(
+        entry_error.is_some() && entry_error < library_error,
+        "{stderr}"
+    );
+}
+
+#[test]
+fn build_with_a_written_lib_that_names_no_file_still_builds_the_entry() {
+    let sandbox =
+        WrittenLib::missing("written_lib_build_entry").with_file("src/main.knv", SHELF_ENTRY);
+    let stderr = sandbox.compiler(&["build"]).assert_exit_code(2).stderr();
+    assert!(stderr.contains(WrittenLib::UNREADABLE), "{stderr}");
+    let shelf = sandbox.built_program(Sandbox::project_program("shelf"));
+    assert_eq!(shelf.assert_exit_code(0).stdout(), "1\n");
+}
+
+#[test]
+fn check_with_a_written_entry_and_a_written_lib_that_name_no_file_reports_both() {
+    let check = Sandbox::admitted("written_lib_and_entry_missing")
+        .with_file(
+            &Language::project_file_name(),
+            "(defproject shelf :entry \"src/app.knv\" :lib \"src/shelf.knv\")\n",
+        )
+        .compiler(&["check"]);
+    let stderr = check.assert_exit_code(2).stderr();
+    let entry_error = stderr.find("cannot read `src/app.knv`");
+    let library_error = stderr.find(WrittenLib::UNREADABLE);
+    assert!(
+        entry_error.is_some() && entry_error < library_error,
+        "{stderr}"
+    );
+}
+
+#[test]
+fn a_new_project_made_a_library_passes_each_step_of_its_workflow() {
+    let sandbox = Sandbox::admitted("library_project_workflow");
+    sandbox
+        .compiler(&["new", "demo-app"])
+        .assert_silent_success();
+    let sandbox = sandbox
+        .without_file("demo-app/src/main.knv")
+        .with_file("demo-app/src/lib.knv", STARTER_LIBRARY);
+    for step in [&["fmt", "--check"][..], &["lint"], &["build"], &["test"]] {
+        sandbox.compiler_in("demo-app", step).assert_exit_code(0);
+    }
+}
+
+#[test]
+fn build_of_a_library_project_emits_only_what_it_reaches_of_a_listed_library() {
+    let sandbox =
+        Sandbox::admitted("library_project_build_lists_a_library").with_fixture_tree("libraries");
+    sandbox
+        .compiler_in("shelf-library", &["build"])
+        .assert_exit_code(0);
+    let library = sandbox.directory.join("shelf-library");
+    assert!(LibraryProject::built_library(&library, "shelf-library").is_file());
+    let emitted = LibraryProject::emitted_library(&library, "shelf-library");
+    assert!(emitted.contains("pub fn label<"), "{emitted}");
+    assert!(emitted.contains("pub fn shout<"), "{emitted}");
+}
+
+#[test]
+fn build_of_a_library_project_with_crates_copies_its_library_out_of_cargo() {
+    let sandbox = Sandbox::admitted("crate_library_build").with_fixture_tree("crates");
+    sandbox
+        .compiler_in("answer-library", &["build"])
+        .assert_exit_code(0);
+    let library = sandbox.directory.join("answer-library");
+    assert!(LibraryProject::built_library(&library, "answer-library").is_file());
+}
+
+#[test]
+fn build_of_a_library_project_writes_the_library_to_the_output_path() {
+    let sandbox = LibraryProject::of("library_project_build_output", SHELF_LIBRARY);
+    sandbox
+        .compiler(&["build", "-o", "shelf.rlib"])
+        .assert_exit_code(0);
+    assert!(sandbox.directory.join("shelf.rlib").is_file());
+}
+
+#[test]
+fn build_of_a_library_project_emits_an_unpinned_export_as_a_generic_function() {
+    let sandbox = LibraryProject::of("library_project_build_generic", GENERIC_SHELF_LIBRARY);
+    sandbox.compiler(&["build"]).assert_exit_code(0);
+    let emitted = LibraryProject::emitted_library(&sandbox.directory, "shelf");
+    assert!(
+        emitted.contains("pub fn keep<A>(item: A) -> A"),
+        "{emitted}"
+    );
+}
+
+#[test]
+fn build_of_a_library_project_starts_no_function_named_main() {
+    let sandbox = LibraryProject::of("library_project_build_main", PRINTING_SHELF_LIBRARY);
+    sandbox.compiler(&["build"]).assert_exit_code(0);
+    let emitted = LibraryProject::emitted_library(&sandbox.directory, "shelf");
+    assert!(emitted.contains("pub fn main()"), "{emitted}");
+    assert!(
+        !emitted.contains(LibraryProject::START_UP_CALL),
+        "{emitted}"
+    );
 }
 
 #[test]
@@ -12510,14 +12887,23 @@ fn the_projects_own_task_shadows_a_librarys() {
 fn library_task_names_that_resolve_to_nothing_are_usage_errors() {
     let sandbox = LendingLibraries::both("library_task_unresolved")
         .with_file("hints/project.knv", "(defproject hints)\n")
+        .with_file("keymap/project.knv", "(defproject keymap)\n")
         .with_file(
-            "app/project.knv",
-            "(defproject app (libraries (lint :path \"../lint\") (other :path \"../other\") (hints :path \"../hints\")))\n",
+            "app/tasks/tidy.knv",
+            "(deftask tidy () (println \"tidy\"))\n",
         );
+    let commit = sandbox.git_repository("keymap");
+    let sandbox = sandbox.with_file(
+        "app/project.knv",
+        &format!(
+            "(defproject app (libraries (lint :path \"../lint\") (other :path \"../other\") (hints :path \"../hints\") (keymap :git \"../keymap.git\" :rev \"{commit}\")))\n"
+        ),
+    );
     let errors: Vec<String> = [
         "check",
         "lnt/check",
         "hints/check",
+        "keymap/bind",
         "lint/release",
         "release",
         "wher",
@@ -12533,7 +12919,29 @@ fn library_task_names_that_resolve_to_nothing_are_usage_errors() {
             .stderr()
     })
     .collect();
-    insta::assert_snapshot!(errors.join("---\n"));
+    insta::assert_snapshot!(errors.join("---\n").replace(&commit, "<commit>"));
+}
+
+#[test]
+fn a_task_named_after_a_library_without_exports_names_the_library_in_a_project_without_tasks() {
+    let (sandbox, commit) =
+        Sandbox::admitted("library_task_no_exports_no_tasks").with_git_library(None);
+    let sandbox = sandbox.with_file("quiet/project.knv", "(defproject quiet)\n").with_file(
+        &format!("git-app/{}", Language::project_file_name()),
+        &format!(
+            "(defproject app (libraries (keymap :git \"../keymap.git\" :rev \"{commit}\") (quiet :path \"../quiet\")))\n"
+        ),
+    );
+    let errors: Vec<String> = ["keymap", "keymap/bind", "quiet", "quiet/check", "lint"]
+        .iter()
+        .map(|name| {
+            sandbox
+                .compiler_in("git-app", &["task", name])
+                .assert_exit_code(2)
+                .stderr()
+        })
+        .collect();
+    insta::assert_snapshot!(errors.join("---\n").replace(&commit, "<commit>"));
 }
 
 #[test]

@@ -14,7 +14,6 @@ use super::trait_use_search::TraitUseSearch;
 use super::visibility::Visibility;
 use crate::core::{BindingId, ModuleId};
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::source::Span;
 use crate::types::{DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind, TypedProgram};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,15 +48,15 @@ impl<'p> EmitPlan<'p> {
     const MODULE_SEPARATOR: char = '/';
     const FIRST_RENAME_SUFFIX: usize = 2;
 
-    pub fn build(program: &'p TypedProgram, entry_span: Span) -> Result<Self, Diagnostics> {
-        let reach = &program.ownership.reach;
-        let main = reach
-            .main
-            .ok_or_else(|| Diagnostics::from(EmitProblems::missing_main(entry_span)))?;
+    pub fn build(
+        program: &'p TypedProgram,
+        reach: &'p ProgramReach,
+        definitions: DefinitionTable<'p>,
+    ) -> Result<Self, Diagnostics> {
         let mut plan = Self {
             program,
-            entry: EntryPoint::new(main),
-            definitions: DefinitionTable::of(program),
+            entry: EntryPoint::new(reach.main),
+            definitions,
             reach,
             visibilities: ItemVisibilities::new(
                 program
@@ -94,13 +93,13 @@ impl<'p> EmitPlan<'p> {
     }
 
     fn choose_main_body_name(&self) -> Option<String> {
-        self.definition(self.entry.function())?
-            .result_error(self.program.declarations.types().enums())?;
+        let main = self.definition(self.entry.function()?)?;
+        (self.program.declarations.types().enums()).result_error(&main.value.ty)?;
         let taken: BTreeSet<String> = self
             .reach
             .reached
             .iter()
-            .filter(|binding| **binding != self.entry.function())
+            .filter(|binding| !self.entry.is(**binding))
             .filter(|binding| !self.program.synthetic_bindings.contains(*binding))
             .map(|binding| self.item_info(*binding))
             .filter(|info| info.module == self.program.entry)
@@ -272,7 +271,7 @@ impl<'p> EmitPlan<'p> {
     }
 
     fn yields_name(&self, binding: BindingId, holder: BindingId) -> bool {
-        holder == self.entry.function() || self.program.bindings.origin(binding).is_introduced()
+        self.entry.is(holder) || self.program.bindings.origin(binding).is_introduced()
     }
 
     fn entry_and_written_items_first(&self) -> Vec<BindingId> {
@@ -281,10 +280,12 @@ impl<'p> EmitPlan<'p> {
             .reached
             .iter()
             .copied()
-            .filter(|binding| *binding != self.entry.function())
+            .filter(|binding| !self.entry.is(*binding))
             .filter(|binding| !self.program.synthetic_bindings.contains(binding))
             .partition(|binding| self.program.bindings.origin(*binding).is_introduced());
-        std::iter::once(self.entry.function())
+        self.entry
+            .function()
+            .into_iter()
             .chain(written)
             .chain(introduced)
             .collect()
@@ -340,11 +341,7 @@ impl<'p> EmitPlan<'p> {
                 self.named_type_kind(binding),
             ),
         };
-        let rust_name = match (
-            kind,
-            binding == self.entry.function(),
-            self.entry.body_name(),
-        ) {
+        let rust_name = match (kind, self.entry.is(binding), self.entry.body_name()) {
             (ItemKind::Function, true, Some(body)) => body.to_string(),
             (ItemKind::Function, true, None) => Self::ENTRY_RUST_NAME.to_string(),
             (ItemKind::Function, ..) => NameMangler::value(name),

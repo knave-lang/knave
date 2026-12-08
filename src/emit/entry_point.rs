@@ -1,24 +1,28 @@
 use crate::core::BindingId;
 
 pub struct EntryPoint {
-    function: BindingId,
+    function: Option<BindingId>,
     body_name: Option<String>,
 }
 
 impl EntryPoint {
-    pub fn new(function: BindingId) -> Self {
+    pub fn new(function: Option<BindingId>) -> Self {
         Self {
             function,
             body_name: None,
         }
     }
 
-    pub fn function(&self) -> BindingId {
+    pub fn function(&self) -> Option<BindingId> {
         self.function
     }
 
+    pub fn is(&self, binding: BindingId) -> bool {
+        self.function == Some(binding)
+    }
+
     pub fn is_result_main(&self, binding: BindingId) -> bool {
-        binding == self.function && self.body_name.is_some()
+        self.is(binding) && self.body_name.is_some()
     }
 
     pub fn body_name(&self) -> Option<&str> {

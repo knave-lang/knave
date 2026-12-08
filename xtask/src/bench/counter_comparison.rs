@@ -1,8 +1,10 @@
 use std::collections::BTreeSet;
 
 use super::change::Change;
-use super::counter_gate::{CounterGate, CounterRise};
+use super::counter_gate::CounterGate;
 use super::gated_counters::GatedCounters;
+use super::growth_policy::GrowthPolicy;
+use super::growth_policy::growth_gate::GrowthGate;
 use super::results::ResultSet;
 use super::table::{GroupedCount, MarkdownTable};
 
@@ -15,11 +17,7 @@ pub struct CounterComparison<'a> {
 impl<'a> CounterComparison<'a> {
     const HEADER: [&'static str; 5] = ["Program", "Counter", "Before", "After", "Change"];
 
-    pub fn new(
-        baseline: &'a ResultSet,
-        candidate: &'a ResultSet,
-        accepted: &'a BTreeSet<String>,
-    ) -> Self {
+    pub fn new(baseline: &'a ResultSet, candidate: &'a ResultSet, accepted: Vec<String>) -> Self {
         Self {
             baseline,
             candidate,
@@ -35,30 +33,22 @@ impl<'a> CounterComparison<'a> {
         if !self.gate.baseline_has_counters() {
             return CounterGate::NO_BASELINE_COUNTERS.to_string();
         }
-        if let Some(missing) = self.gate.missing_gated_counter() {
+        if let Some(missing) = self.gate.missing().first() {
             return format!("The check fails: {missing}.\n");
         }
-        let rises = self.gate.rises();
-        if rises.is_empty() {
+        let notes = self.gate.notes();
+        if notes.is_empty() {
             return format!(
                 "No program's {} rose more than {}%.\n",
                 GatedCounters::listed(),
-                GatedCounters::TOLERANCE_PERCENT
+                GrowthPolicy::COUNTERS.tolerance_percent()
             );
         }
-        let list: String = rises.iter().map(|rise| self.rise_line(rise)).collect();
+        let list: String = notes.iter().map(|note| format!("- {note}\n")).collect();
         format!(
             "These counters rose more than {}%:\n\n{list}",
-            GatedCounters::TOLERANCE_PERCENT
+            GrowthPolicy::COUNTERS.tolerance_percent()
         )
-    }
-
-    fn rise_line(&self, rise: &CounterRise) -> String {
-        let acceptance = match self.gate.accepts(rise) {
-            true => "a `Counters-Accepted:` trailer names the program",
-            false => "no `Counters-Accepted:` trailer names the program",
-        };
-        format!("- {}, and {acceptance}\n", rise.describe())
     }
 
     fn every_counter(&self) -> String {
@@ -170,7 +160,7 @@ mod tests {
 
         fn report(baseline: &ResultSet, candidate: &ResultSet, accepted: &[&str]) -> String {
             let accepted = accepted.iter().map(|program| program.to_string()).collect();
-            CounterComparison::new(baseline, candidate, &accepted).report()
+            CounterComparison::new(baseline, candidate, accepted).report()
         }
     }
 
@@ -195,7 +185,7 @@ mod tests {
         let after =
             CounterComparisonFixture::results(&[("warehouse", "allocator.peak_live_bytes", 1_100)]);
         let report = CounterComparisonFixture::report(&before, &after, &["warehouse"]);
-        assert!(report.contains("and a `Counters-Accepted:` trailer names the program\n"));
+        assert!(report.contains("and `Counters-Accepted:` names the program\n"));
     }
 
     #[test]

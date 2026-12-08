@@ -46,6 +46,7 @@ mod tests {
     use super::CargoRoute;
     use crate::build::{BuildError, BuildProfile};
     use crate::cli::build_route::BuildRoute;
+    use crate::cli::built_crate::BuiltCrate;
     use crate::cli::fake_crates::FakeCrates;
     use crate::cli::fake_programs::FakePrograms;
     use crate::cli::fake_stages::FakeStages;
@@ -90,8 +91,8 @@ mod tests {
         fn compile(&self, text: &str) -> Result<(), BuildError> {
             let target = self
                 .crates
-                .program_target(
-                    FakeCrates::PROJECT,
+                .cargo_target(
+                    BuiltCrate::Program(FakeCrates::PROJECT),
                     self.crates.build_directory(),
                     self.binary(),
                 )

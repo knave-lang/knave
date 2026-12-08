@@ -3,6 +3,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use super::build_directory::BuildDirectory;
+use super::built_crate::BuiltCrate;
 use crate::build::{CargoManifest, CargoTarget, CargoTargetKind, DirectoryHash};
 use crate::project::CrateDependency;
 
@@ -55,14 +56,15 @@ impl ProjectCrates {
         !self.crates.is_empty()
     }
 
-    pub fn program_target(
+    pub fn cargo_target(
         &self,
-        name_stem: &str,
+        built: BuiltCrate<'_>,
         directory: PathBuf,
         output: PathBuf,
     ) -> Option<CargoTarget<'_>> {
         self.has_crates().then(|| {
-            let manifest = self.manifest(CargoTargetKind::Bin, name_stem, &directory);
+            let target_name = built.target_name(&self.name, &DirectoryHash::of(&directory));
+            let manifest = self.manifest(built.kind(), target_name);
             self.target(manifest, directory, output)
         })
     }
@@ -71,7 +73,9 @@ impl ProjectCrates {
         let directory = self.build_directory().join(Self::TEST_CRATE_DIRECTORY);
         let tests_use_crates = self.has_crates() || !self.dev_crates.is_empty();
         tests_use_crates.then(|| {
-            let manifest = self.manifest(CargoTargetKind::Test, &self.name, &directory);
+            let target_name =
+                CargoTargetKind::Test.target_name(&self.name, &DirectoryHash::of(&directory));
+            let manifest = self.manifest(CargoTargetKind::Test, target_name);
             self.target(manifest, directory, output)
         })
     }
@@ -80,18 +84,8 @@ impl ProjectCrates {
         self.root.join(BuildDirectory::root()).join(&self.name)
     }
 
-    fn manifest(
-        &self,
-        kind: CargoTargetKind,
-        name_stem: &str,
-        directory: &Path,
-    ) -> CargoManifest<'_> {
-        CargoManifest::new(
-            kind,
-            kind.target_name(name_stem, &DirectoryHash::of(directory)),
-            &self.crates,
-            &self.dev_crates,
-        )
+    fn manifest(&self, kind: CargoTargetKind, target_name: String) -> CargoManifest<'_> {
+        CargoManifest::new(kind, target_name, &self.crates, &self.dev_crates)
     }
 
     fn target<'c>(

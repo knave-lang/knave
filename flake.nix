@@ -39,6 +39,7 @@
         ciPackages pkgs
         ++ [
           pkgs.cargo-insta
+          pkgs.cargo-nextest
           pkgs.nixfmt
           pkgs.rust-analyzer
           pkgs.sccache

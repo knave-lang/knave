@@ -14,6 +14,7 @@ pub struct CargoManifest<'p> {
 pub enum CargoTargetKind {
     Bin,
     Test,
+    Lib,
 }
 
 struct TargetShape {
@@ -21,20 +22,35 @@ struct TargetShape {
     table: &'static str,
     harness: &'static str,
     name_part: &'static str,
+    source: &'static str,
+    named_on_command_line: bool,
 }
 
 impl CargoTargetKind {
+    const BINARY_SOURCE: &'static str = "src/main.rs";
     const BIN: TargetShape = TargetShape {
         flag: "--bin",
         table: "[[bin]]",
         harness: "",
         name_part: "",
+        source: Self::BINARY_SOURCE,
+        named_on_command_line: true,
     };
     const TEST: TargetShape = TargetShape {
         flag: "--test",
         table: "[[test]]",
         harness: "harness = false\n",
         name_part: "-tests",
+        source: Self::BINARY_SOURCE,
+        named_on_command_line: true,
+    };
+    const LIB: TargetShape = TargetShape {
+        flag: "--lib",
+        table: "[lib]",
+        harness: "",
+        name_part: "",
+        source: "src/lib.rs",
+        named_on_command_line: false,
     };
 
     pub fn target_name(self, name_stem: &str, directory: &DirectoryHash) -> String {
@@ -45,6 +61,7 @@ impl CargoTargetKind {
         match self {
             Self::Bin => &Self::BIN,
             Self::Test => &Self::TEST,
+            Self::Lib => &Self::LIB,
         }
     }
 }
@@ -64,8 +81,17 @@ impl<'p> CargoManifest<'p> {
         }
     }
 
-    pub fn target_arguments(&self) -> [&str; 2] {
-        [self.kind.shape().flag, &self.target_name]
+    pub fn target_arguments(&self) -> Vec<&str> {
+        let shape = self.kind.shape();
+        let mut arguments = vec![shape.flag];
+        if shape.named_on_command_line {
+            arguments.push(&self.target_name);
+        }
+        arguments
+    }
+
+    pub fn source_path(&self) -> &'static str {
+        self.kind.shape().source
     }
 
     pub fn names_target(&self, name: &str) -> bool {
@@ -75,7 +101,6 @@ impl<'p> CargoManifest<'p> {
 
 impl CargoManifest<'_> {
     const PACKAGE_SUFFIX: &'static str = "-program";
-    const SOURCE_PATH: &'static str = "src/main.rs";
 
     pub fn package_name() -> String {
         format!("{}{}", Language::NAME, Self::PACKAGE_SUFFIX)
@@ -90,7 +115,7 @@ impl CargoManifest<'_> {
             Self::quoted(BuildPlan::EDITION),
             self.kind.shape().table,
             Self::quoted(&self.target_name),
-            Self::quoted(Self::SOURCE_PATH),
+            Self::quoted(self.source_path()),
             self.kind.shape().harness,
             plan.manifest_profile(),
         );
@@ -223,5 +248,16 @@ mod tests {
             "[[test]]\nname = \"demo-tests-00000000\"\npath = \"src/main.rs\"\nharness = false\n\n[workspace]\n"
         ));
         assert!(!text.contains("[[bin]]"));
+    }
+
+    #[test]
+    fn a_library_target_builds_its_lib_source() {
+        let name = "demo_shelf_00000000".to_string();
+        let manifest = CargoManifest::new(CargoTargetKind::Lib, name.clone(), &[], &[]);
+        let text = manifest.render(&BuildPlan::new(BuildProfile::Debug));
+        assert!(text.contains(&format!(
+            "[lib]\nname = \"{name}\"\npath = \"src/lib.rs\"\n"
+        )));
+        assert_eq!(manifest.target_arguments(), ["--lib"]);
     }
 }

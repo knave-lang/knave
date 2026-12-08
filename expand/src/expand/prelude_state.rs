@@ -12,9 +12,7 @@ use crate::core::{ModuleId, ModulePath};
 use crate::diagnostic::DiagnosticRenderer;
 use crate::interpret::{Closure, Value};
 use crate::modules::ReservedModulePaths;
-use crate::modules::{
-    BuiltPreludeRecords, ModuleSources, PreludeRecords, PreludeSourceBytes, PreludeSourceFiles,
-};
+use crate::modules::{BuiltPreludeRecords, ModuleSources, PreludeRecords, PreludeSourceFiles};
 use crate::reader::Form;
 use crate::scope::{NameTables, SavedNames};
 use crate::source::{SourceId, SourceMap, Span};
@@ -37,7 +35,6 @@ enum PreludeDefinitions {
 #[derive(serde::Serialize)]
 struct BuiltTables {
     modules: BuiltPreludeRecords,
-    sources: PreludeSourceBytes,
     bindings: BindingTables,
     names: NameTables,
     origins: OriginTables,
@@ -51,7 +48,6 @@ struct BuiltTables {
 #[serde(bound(deserialize = "'de: 'static"))]
 struct LoadedTables {
     modules: PreludeRecords,
-    sources: PreludeSourceFiles,
     bindings: SavedBindings,
     names: SavedNames,
     origins: SavedOrigins,
@@ -139,7 +135,7 @@ impl PreludeState {
         let PreludeDefinitions::Loaded(tables) = self.definitions else {
             panic!("a built prelude state installs only after a save and a load")
         };
-        expander.add_prelude_sources(self.first_source, tables.sources);
+        expander.add_prelude_sources(self.first_source, tables.modules.source_files());
         tables.modules.install_into(&mut expander.modules);
         expander.saved_definitions = tables.definitions;
         expander.saved_macros = tables.macros;
@@ -180,7 +176,6 @@ impl Expander<'_> {
             OriginTables::of_own_layers(std::mem::take(&mut self.tables.macro_origins));
         let note_tables = self.tables.module_notes.take_saved();
         let records = self.modules.into_records_after(placeholder);
-        let sources = PreludeSourceFiles::of(&records);
         let modules = BuiltPreludeRecords::of(records);
         PreludeState {
             first_source,
@@ -188,7 +183,6 @@ impl Expander<'_> {
             tables: self.tables,
             definitions: PreludeDefinitions::Built(BuiltTables {
                 modules,
-                sources,
                 bindings: binding_tables,
                 names: name_tables,
                 origins: origin_tables,

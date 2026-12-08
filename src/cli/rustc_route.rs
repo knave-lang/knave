@@ -11,6 +11,7 @@ pub struct RustcRoute<'a> {
     directory: PathBuf,
     crate_name: &'a CrateName,
     output: &'a Path,
+    compiler: fn(PathBuf, BuildProfile) -> RustCompiler,
 }
 
 impl<'a> RustcRoute<'a> {
@@ -19,6 +20,14 @@ impl<'a> RustcRoute<'a> {
             directory,
             crate_name,
             output,
+            compiler: RustCompiler::new,
+        }
+    }
+
+    pub fn library(directory: PathBuf, crate_name: &'a CrateName, output: &'a Path) -> Self {
+        Self {
+            compiler: RustCompiler::library,
+            ..Self::new(directory, crate_name, output)
         }
     }
 }
@@ -30,7 +39,7 @@ impl BuildRoute for RustcRoute<'_> {
         profile: BuildProfile,
         _report: &SourceReport<'_>,
     ) -> Result<(), BuildError> {
-        RustCompiler::new(self.directory.clone(), profile).compile(
+        (self.compiler)(self.directory.clone(), profile).compile(
             emitted,
             self.crate_name.as_str(),
             self.output,

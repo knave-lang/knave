@@ -13,6 +13,7 @@ impl TypedModuleBuilder {
         let mut typed = TypedModule {
             id: module.id,
             path: module.path.clone(),
+            library: module.library.clone(),
             definitions: Vec::new(),
             structs: Vec::new(),
             enums: Vec::new(),

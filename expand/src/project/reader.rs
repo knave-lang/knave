@@ -10,7 +10,7 @@ use super::problems::ProjectProblems;
 use super::release_version::ReleaseVersion;
 use super::section::Section;
 use super::vocabulary::ProjectVocabulary;
-use super::{CompilerVersion, EntryModule, Project, ProjectModules};
+use super::{CompilerVersion, ModuleFile, Project, ProjectModules};
 use crate::diagnostic::Diagnostics;
 use crate::language::Language;
 use crate::reader::Form;
@@ -212,20 +212,17 @@ impl<'v> ProjectReader<'v> {
     }
 
     fn modules(&mut self, fields: &Fields<'_>) -> ProjectModules {
-        let entry = match self.written_module_file(fields, "entry") {
-            Some(written) => EntryModule::Written(written),
-            None => EntryModule::Default(Self::default_module_file(Self::DEFAULT_ENTRY)),
-        };
         ProjectModules {
-            entry,
-            library_root: self
-                .written_module_file(fields, "lib")
-                .unwrap_or_else(|| Self::default_module_file(Self::DEFAULT_LIBRARY_ROOT)),
+            entry: self.module_file(fields, "entry", Self::DEFAULT_ENTRY),
+            library_root: self.module_file(fields, "lib", Self::DEFAULT_LIBRARY_ROOT),
         }
     }
 
-    fn written_module_file(&mut self, fields: &Fields<'_>, key: &str) -> Option<PathBuf> {
-        fields.string(key, &mut self.problems).map(PathBuf::from)
+    fn module_file(&mut self, fields: &Fields<'_>, key: &str, default_module: &str) -> ModuleFile {
+        match fields.string(key, &mut self.problems) {
+            Some(written) => ModuleFile::Written(PathBuf::from(written)),
+            None => ModuleFile::Default(Self::default_module_file(default_module)),
+        }
     }
 
     fn default_module_file(default_module: &str) -> PathBuf {
@@ -271,4 +268,43 @@ pub struct SectionTable {
     pub dev_dependencies: Vec<super::CrateDependency>,
     pub lints: super::LintTable,
     pub exported_tasks: super::ExportedTasks,
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use crate::project::ModuleFile;
+    use crate::project::project_fixture::ProjectFixture;
+
+    struct ModulesFixture;
+
+    impl ModulesFixture {
+        fn library_root(fields: &str) -> ModuleFile {
+            let text = format!("(defproject shelf {fields})\n");
+            let project = ProjectFixture::read(&text).expect("the project file is valid");
+            project.modules.library_root
+        }
+    }
+
+    #[test]
+    fn a_written_lib_is_written() {
+        let library_root = ModulesFixture::library_root(":lib \"src/shelf.knv\"");
+        assert!(library_root.is_written());
+        assert_eq!(library_root.path(), Path::new("src/shelf.knv"));
+    }
+
+    #[test]
+    fn a_written_lib_at_the_default_path_is_still_written() {
+        let library_root = ModulesFixture::library_root(":lib \"src/lib.knv\"");
+        assert!(library_root.is_written());
+        assert_eq!(library_root.path(), Path::new("src/lib.knv"));
+    }
+
+    #[test]
+    fn no_lib_is_the_default_library_root() {
+        let library_root = ModulesFixture::library_root("");
+        assert!(!library_root.is_written());
+        assert_eq!(library_root.path(), Path::new("src/lib.knv"));
+    }
 }

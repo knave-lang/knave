@@ -31,13 +31,12 @@ impl ProjectInspection {
         print_warnings: &WarningPrinter,
         inspect_entry: impl Fn(&mut Terminal, &ProgramFile, &WarningPrinter) -> Result<(), ExitStatus>,
     ) -> Result<(), ExitStatus> {
-        let defaults_to_project_entry = self.entry.defaults_to_project_entry();
         let program = self.entry.locate(terminal)?;
+        let inspected_project = program.default_project();
+        let defaults_to_project_entry = inspected_project.is_some();
         let checks_tasks = defaults_to_project_entry || Self::names_a_task_file(&program);
-        let skips_entry = defaults_to_project_entry
-            && program
-                .project()
-                .is_some_and(|project| project.entry_layout().skips_entry());
+        let skips_entry =
+            inspected_project.is_some_and(|project| project.entry_layout().skips_entry());
         let separated = Rc::new(SeparatedBatches::new(terminal.diagnostic_output()));
         let output = TaskCatalog::user_output(separated);
         terminal.configure(|settings| settings.rerouted_to(output));
@@ -46,7 +45,6 @@ impl ProjectInspection {
         } else {
             inspect_entry(terminal, program.file(), print_warnings)
         };
-        let inspected_project = program.project().filter(|_| defaults_to_project_entry);
         let library = match Self::unchecked_library_root(terminal, inspected_project) {
             Some(library_root) => inspect_entry(terminal, &library_root, print_warnings),
             None => Ok(()),

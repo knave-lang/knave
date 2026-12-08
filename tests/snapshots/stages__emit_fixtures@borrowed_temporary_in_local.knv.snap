@@ -152,6 +152,46 @@ fn explicit_ref_of_ref_argument(name: &str) {
     println!("{}", letter)
 }
 
+fn field_of_ref_of_ref(name: &str) {
+    let owner = make_page(name);
+    let letter = first_letter(owner.title.as_str());
+    println!("{}", letter)
+}
+
+fn field_of_ref_of_ref_local(name: &str) {
+    let page = make_page(name);
+    let letter = first_letter(page.title.as_str());
+    println!("{}", letter)
+}
+
+fn ref_of_ref_local(name: &str) {
+    let page = make_page(name);
+    let owner = &page;
+    let letter = label_of(&owner);
+    println!("{}", letter)
+}
+
+fn kept(seen: String, text: &str) -> &str {
+    println!("{}", seen);
+    text
+}
+
+fn ref_of_ref_after_a_call(name: &str) {
+    let owner;
+    let owner_2;
+    let letter = kept(
+        announced("ahead"),
+        label_of({
+            owner_2 = {
+                owner = make_page(name);
+                &owner
+            };
+            &owner_2
+        }),
+    );
+    println!("{}", letter)
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     through_as_str("ada");
@@ -167,7 +207,11 @@ fn main() {
     field_of_ref("mo");
     field_of_ref_local("mo");
     ref_of_ref_argument("ned");
-    explicit_ref_of_ref_argument("ned")
+    explicit_ref_of_ref_argument("ned");
+    field_of_ref_of_ref("oz");
+    field_of_ref_of_ref_local("oz");
+    ref_of_ref_local("pip");
+    ref_of_ref_after_a_call("quin")
 }
 
 mod rt {

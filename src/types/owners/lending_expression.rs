@@ -47,7 +47,11 @@ impl<'e> LendingExpression<'e> {
 
     pub fn borrowed_temporary(self) -> Option<&'e TypedExpr> {
         match &self.expr.kind {
-            TypedExprKind::Borrow(_, value) if Self::is_temporary(value) => Some(value),
+            TypedExprKind::Borrow(_, value)
+                if Self::is_temporary(value) || Self::is_borrow(value) =>
+            {
+                Some(value)
+            }
             _ => None,
         }
     }
@@ -138,6 +142,10 @@ impl<'e> LendingExpression<'e> {
     fn lends_owner(self, owner: &'e TypedExpr) -> bool {
         let borrows_a_temporary = Self::new(owner).borrowed_temporary().is_some();
         self.expr.ty.is_reference() && !borrows_a_temporary && Self::is_temporary(owner)
+    }
+
+    fn is_borrow(value: &TypedExpr) -> bool {
+        matches!(value.kind, TypedExprKind::Borrow(..))
     }
 
     fn is_temporary(value: &TypedExpr) -> bool {

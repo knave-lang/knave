@@ -125,6 +125,35 @@
   (local letter (label-of (ref borrowed)))
   (println letter))
 
+(defn field-of-ref-of-ref (name)
+  (local letter
+    (first-letter (as-str (:title (ref (ref (make-page name)))))))
+  (println letter))
+
+(defn field-of-ref-of-ref-local (name)
+  (local page (make-page name))
+  (local letter
+    (first-letter (as-str (:title (ref (ref page))))))
+  (println letter))
+
+(defn ref-of-ref-local (name)
+  (local page (make-page name))
+  (local letter (label-of (ref (ref page))))
+  (println letter))
+
+(type kept
+  (fn (string (ref str)) (ref str)))
+
+(defn kept (seen text)
+  (println seen)
+  text)
+
+(defn ref-of-ref-after-a-call (name)
+  (local letter
+    (kept (announced "ahead")
+          (label-of (ref (ref (make-page name))))))
+  (println letter))
+
 (defn main ()
   (through-as-str "ada")
   (through-borrowed-argument "bea")
@@ -139,4 +168,8 @@
   (field-of-ref "mo")
   (field-of-ref-local "mo")
   (ref-of-ref-argument "ned")
-  (explicit-ref-of-ref-argument "ned"))
+  (explicit-ref-of-ref-argument "ned")
+  (field-of-ref-of-ref "oz")
+  (field-of-ref-of-ref-local "oz")
+  (ref-of-ref-local "pip")
+  (ref-of-ref-after-a-call "quin"))

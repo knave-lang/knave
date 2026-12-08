@@ -116,8 +116,8 @@ mod tests {
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
-        ChildTyping, CollectionLookups, ExpressionForm, FieldMoves, MapKeys, PreludeShapes,
-        StructBases, TypeFitting, Unknowns,
+        ChildTyping, CollectionLookups, ExpressionForm, FieldMoves, MapKeys, StructBases,
+        TypeFitting, UnknownResolution, Unknowns, VectorShapes,
     };
     use crate::types::problems::TypeProblems;
     use crate::types::ty::Type;
@@ -187,13 +187,11 @@ mod tests {
         fn fresh(&mut self) -> Type {
             CollectionFixtures::element()
         }
+    }
 
+    impl UnknownResolution for AssociationFixture {
         fn resolve(&self, value: &Type) -> Type {
             value.clone()
-        }
-
-        fn is_open(&self, _value: &Type) -> bool {
-            false
         }
     }
 
@@ -201,23 +199,11 @@ mod tests {
         fn collection_of(&self, ty: &Type) -> Option<Collection> {
             self.collections.collection_of(ty)
         }
-
-        fn collection_of_referent(&self, ty: &Type) -> Option<Collection> {
-            self.collections.collection_of_referent(ty)
-        }
     }
 
-    impl PreludeShapes for AssociationFixture {
+    impl VectorShapes for AssociationFixture {
         fn nested_vector_of(&self, depth: usize, element: &Type) -> Type {
             CollectionFixtures::nested_vector_of(depth, element)
-        }
-
-        fn slice_of(&self, element: Type) -> Type {
-            CollectionFixtures::slice_of(element)
-        }
-
-        fn option_of(&self, _value: Type) -> Type {
-            unreachable!("this form builds no option")
         }
     }
 
@@ -225,8 +211,6 @@ mod tests {
         fn require_map_key(&mut self, _map: &Collection, _span: Span) {
             self.required_keys += 1;
         }
-
-        fn require_key_borrow(&mut self, _map: &Collection, _query: &Type, _span: Span) {}
     }
 
     impl StructBases for AssociationFixture {

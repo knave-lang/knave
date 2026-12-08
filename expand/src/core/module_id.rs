@@ -1,5 +1,5 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub struct ModuleId(u32);
+pub struct ModuleId(#[serde(with = "postcard::fixint::le")] u32);
 
 impl ModuleId {
     pub fn new(index: usize) -> Self {

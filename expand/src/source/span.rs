@@ -3,7 +3,7 @@ use std::ops::Range;
 #[derive(
     Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
 )]
-pub struct SourceId(u32);
+pub struct SourceId(#[serde(with = "postcard::fixint::le")] u32);
 
 impl SourceId {
     const PINNED: u32 = 1 << 31;
@@ -32,7 +32,9 @@ impl SourceId {
 )]
 pub struct Span {
     source: SourceId,
+    #[serde(with = "postcard::fixint::le")]
     start: u32,
+    #[serde(with = "postcard::fixint::le")]
     end: u32,
 }
 

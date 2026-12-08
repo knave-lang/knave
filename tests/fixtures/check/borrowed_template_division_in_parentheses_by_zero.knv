@@ -1,0 +1,6 @@
+(def split
+  (rust "({0}) / ({1})" (fn (i64 i64) i64)))
+
+(defn ratio () (ref (split 7 0)))
+
+(defn main () (println (ratio)))

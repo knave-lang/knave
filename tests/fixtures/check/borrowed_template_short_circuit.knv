@@ -1,0 +1,6 @@
+(def both
+  (rust "{0} && {1}" (fn (bool bool) bool)))
+
+(defn ready () (ref (both true false)))
+
+(defn main () (println (ready)))

@@ -1,19 +1,10 @@
-use super::PrimitiveType;
 use super::lexeme::Lexeme;
+use super::lexeme_brackets::LexemeBrackets;
+use super::lexeme_generics::LexemeGenerics;
 use super::piece::Piece;
+use super::template_divisions::{Division, TemplateDivisions};
 use super::template_lexer::TemplateLexer;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Operand {
-    Argument(usize),
-    Constant(Option<i128>),
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Division {
-    pub dividend: Option<Operand>,
-    pub divisor: Operand,
-}
+use super::template_operators::TemplateOperators;
 
 pub struct TemplateOperation<'t> {
     lexemes: Vec<Lexeme<'t>>,
@@ -21,11 +12,10 @@ pub struct TemplateOperation<'t> {
 }
 
 impl<'t> TemplateOperation<'t> {
-    const OPERATORS: &'static str = "+-*/%!<>=&|^";
-    const DIVISIONS: &'static str = "/%";
     const CAST: &'static str = "as";
     const NEGATION: char = '-';
     const CALL: char = '(';
+    const CALL_END: char = ')';
     const MEMBER: char = '.';
     const MACRO: char = '!';
     const ASSIGNMENT: char = '=';
@@ -35,11 +25,9 @@ impl<'t> TemplateOperation<'t> {
         "async", "break", "continue", "else", "for", "if", "let", "loop", "match", "move", "mut",
         "ref", "return", "static", "unsafe", "while", "yield",
     ];
-    const GENERICS_START: char = '<';
     const GENERICS_END: char = '>';
     const PATH_SEPARATOR: char = ':';
-    const OPENING_BRACKETS: &'static str = "([{";
-    const CLOSING_BRACKETS: &'static str = ")]}";
+    const INDEX_END: char = ']';
     const PROMOTABLE_FUNCTIONS: [&'static str; 6] = [
         "align_of",
         "max_value",
@@ -89,16 +77,8 @@ impl<'t> TemplateOperation<'t> {
         self.calls_function() || self.calls_macro()
     }
 
-    pub fn operator_arguments(&self) -> impl Iterator<Item = usize> + '_ {
-        self.lexemes.windows(2).filter_map(|pair| match pair {
-            [Lexeme::Argument(index), Lexeme::Symbol(symbol)]
-            | [Lexeme::Symbol(symbol), Lexeme::Argument(index)]
-                if Self::OPERATORS.contains(*symbol) =>
-            {
-                Some(*index)
-            }
-            _ => None,
-        })
+    pub fn operators(&self) -> TemplateOperators<'_, 't> {
+        TemplateOperators::new(&self.lexemes)
     }
 
     pub fn is_pure(&self) -> bool {
@@ -121,12 +101,7 @@ impl<'t> TemplateOperation<'t> {
     }
 
     pub fn divisions(&self) -> Vec<Division> {
-        self.lexemes
-            .iter()
-            .enumerate()
-            .filter(|(_, lexeme)| Self::divides(lexeme))
-            .filter_map(|(position, _)| self.division_at(position))
-            .collect()
+        TemplateDivisions::new(&self.lexemes).all()
     }
 
     fn is_pure_at(&self, position: usize) -> bool {
@@ -134,7 +109,7 @@ impl<'t> TemplateOperation<'t> {
             Lexeme::Word(word) => !Self::IMPURE_WORDS.contains(&word),
             Lexeme::Symbol(symbol) => self.is_pure_symbol(position, symbol),
             Lexeme::Argument(_) => !self.calls_through_argument_at(position),
-            Lexeme::Number(_) | Lexeme::Text => true,
+            Lexeme::Number(_) | Lexeme::Text | Lexeme::Character => true,
         }
     }
 
@@ -198,7 +173,7 @@ impl<'t> TemplateOperation<'t> {
         while position < lexemes.len() {
             if Self::opens_literal_macro(&lexemes[position..]) {
                 let open = position + 2;
-                let close = Self::matching_close(&lexemes, open);
+                let close = LexemeBrackets::new(&lexemes).matching_close(open);
                 lexemes.drain(open + 1..close);
             }
             position += 1;
@@ -209,33 +184,23 @@ impl<'t> TemplateOperation<'t> {
     fn opens_literal_macro(lexemes: &[Lexeme]) -> bool {
         matches!(
             lexemes,
-            [Lexeme::Word(name), Lexeme::Symbol(Self::MACRO), Lexeme::Symbol(open), ..]
-                if Self::LITERAL_MACROS.contains(name) && Self::OPENING_BRACKETS.contains(*open)
+            [Lexeme::Word(name), Lexeme::Symbol(Self::MACRO), open, ..]
+                if Self::LITERAL_MACROS.contains(name) && LexemeBrackets::opens(open)
         )
     }
 
-    fn matching_close(lexemes: &[Lexeme], open: usize) -> usize {
-        let mut depth = 0;
-        (open..lexemes.len())
-            .find(|&position| {
-                depth += Self::bracket_depth(&lexemes[position]);
-                depth == 0
-            })
-            .unwrap_or(lexemes.len())
-    }
-
-    fn bracket_depth(lexeme: &Lexeme) -> i32 {
-        match lexeme {
-            Lexeme::Symbol(symbol) if Self::OPENING_BRACKETS.contains(*symbol) => 1,
-            Lexeme::Symbol(symbol) if Self::CLOSING_BRACKETS.contains(*symbol) => -1,
-            _ => 0,
-        }
-    }
-
     fn calls_function(&self) -> bool {
-        self.positions_of(Self::CALL)
-            .filter_map(|open| self.callee(open))
-            .any(Self::names_function)
+        self.positions_of(Self::CALL).any(|open| {
+            self.callee(open).is_some_and(Self::names_function) || self.calls_a_value(open)
+        })
+    }
+
+    fn calls_a_value(&self, open: usize) -> bool {
+        let before = open.checked_sub(1).map(|at| self.lexemes[at]);
+        matches!(
+            before,
+            Some(Lexeme::Argument(_) | Lexeme::Symbol(Self::CALL_END | Self::INDEX_END))
+        )
     }
 
     fn calls_macro(&self) -> bool {
@@ -261,7 +226,7 @@ impl<'t> TemplateOperation<'t> {
     }
 
     fn turbofish_callee(&self, end: usize) -> Option<&'t str> {
-        let start = self.generics_start(end)?;
+        let start = LexemeGenerics::new(&self.lexemes).start(end)?;
         match self.lexemes.get(start.checked_sub(3)?..start)? {
             [
                 Lexeme::Word(name),
@@ -272,22 +237,6 @@ impl<'t> TemplateOperation<'t> {
         }
     }
 
-    fn generics_start(&self, end: usize) -> Option<usize> {
-        let mut depth = 0;
-        (0..=end).rev().find(|&position| {
-            depth += self.nesting(position);
-            depth == 0
-        })
-    }
-
-    fn nesting(&self, position: usize) -> i32 {
-        match self.lexemes[position] {
-            Lexeme::Symbol(Self::GENERICS_END) => 1,
-            Lexeme::Symbol(Self::GENERICS_START) => -1,
-            _ => 0,
-        }
-    }
-
     fn names_function(name: &str) -> bool {
         !Self::names_constructor(name) && !Self::PROMOTABLE_FUNCTIONS.contains(&name)
     }
@@ -295,55 +244,10 @@ impl<'t> TemplateOperation<'t> {
     fn names_constructor(name: &str) -> bool {
         name.starts_with(char::is_uppercase)
     }
-
-    fn divides(lexeme: &Lexeme) -> bool {
-        matches!(lexeme, Lexeme::Symbol(symbol) if Self::DIVISIONS.contains(*symbol))
-    }
-
-    fn division_at(&self, position: usize) -> Option<Division> {
-        let divisor = self.operand_after(position + 1)?;
-        let dividend = position
-            .checked_sub(1)
-            .and_then(|before| self.operand(before));
-        Some(Division { dividend, divisor })
-    }
-
-    fn operand_after(&self, position: usize) -> Option<Operand> {
-        match self.lexemes.get(position)? {
-            Lexeme::Symbol(Self::NEGATION) => self.negated_operand(position + 1),
-            _ => self.operand(position),
-        }
-    }
-
-    fn negated_operand(&self, position: usize) -> Option<Operand> {
-        match self.lexemes.get(position)? {
-            Lexeme::Number(text) => Some(Operand::Constant(
-                Self::integer_value(text).map(|value| -value),
-            )),
-            _ => None,
-        }
-    }
-
-    fn operand(&self, position: usize) -> Option<Operand> {
-        match self.lexemes.get(position)? {
-            Lexeme::Argument(index) => Some(Operand::Argument(*index)),
-            Lexeme::Number(text) => Some(Operand::Constant(Self::integer_value(text))),
-            Lexeme::Word(_) | Lexeme::Text | Lexeme::Symbol(_) => None,
-        }
-    }
-
-    fn integer_value(text: &str) -> Option<i128> {
-        let digits = PrimitiveType::all()
-            .filter(|primitive| primitive.is_integer())
-            .find_map(|primitive| text.strip_suffix(primitive.names().rust()))
-            .unwrap_or(text);
-        TemplateLexer::digits(digits).parse().ok()
-    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Division, Operand};
     use crate::core::ParsedTemplate;
 
     struct OperationFixture;
@@ -360,16 +264,13 @@ mod tests {
         fn operator_arguments(text: &str) -> Vec<usize> {
             Self::parsed(text)
                 .operation()
-                .operator_arguments()
+                .operators()
+                .arguments()
                 .collect()
         }
 
         fn is_pure(text: &str) -> bool {
             Self::parsed(text).operation().is_pure()
-        }
-
-        fn divisions(text: &str) -> Vec<Division> {
-            Self::parsed(text).operation().divisions()
         }
     }
 
@@ -438,6 +339,13 @@ mod tests {
     }
 
     #[test]
+    fn finds_a_call_of_a_value() {
+        for text in ["(|x: i64| x + 1)({0})", "{1}({0})", "[f][0]({0})"] {
+            assert!(OperationFixture::calls(text), "{text}");
+        }
+    }
+
+    #[test]
     fn finds_a_macro_call() {
         for text in ["vec![{0}]", "dbg!({0}) + 1"] {
             assert!(OperationFixture::calls(text), "{text}");
@@ -467,74 +375,6 @@ mod tests {
                 .is_negation()
         );
         assert!(!OperationFixture::parsed("!{0}").operation().is_negation());
-    }
-
-    #[test]
-    fn finds_a_division_between_placeholders() {
-        assert_eq!(
-            OperationFixture::divisions("{1} % {0}"),
-            [Division {
-                dividend: Some(Operand::Argument(1)),
-                divisor: Operand::Argument(0),
-            }]
-        );
-        assert!(OperationFixture::divisions("{0} + {1}").is_empty());
-    }
-
-    #[test]
-    fn reads_a_number_divisor() {
-        for (text, value) in [
-            ("{0} / 0", Some(0)),
-            ("{0} % -1", Some(-1)),
-            ("{0} / 1_000_i64", Some(1000)),
-            ("{0} / 2.5", None),
-            ("{0} / 0.", None),
-        ] {
-            assert_eq!(
-                OperationFixture::divisions(text),
-                [Division {
-                    dividend: Some(Operand::Argument(0)),
-                    divisor: Operand::Constant(value),
-                }],
-                "{text}"
-            );
-        }
-    }
-
-    #[test]
-    fn reads_a_number_dividend() {
-        assert_eq!(
-            OperationFixture::divisions("10 / {0}"),
-            [Division {
-                dividend: Some(Operand::Constant(Some(10))),
-                divisor: Operand::Argument(0),
-            }]
-        );
-        assert_eq!(
-            OperationFixture::divisions("({0}) / {1}"),
-            [Division {
-                dividend: None,
-                divisor: Operand::Argument(1),
-            }]
-        );
-    }
-
-    #[test]
-    fn reads_a_division_only_where_it_runs() {
-        assert!(OperationFixture::divisions("stringify!({0} / 0)").is_empty());
-        assert_eq!(
-            OperationFixture::divisions("vec![{0} / 0]"),
-            [Division {
-                dividend: Some(Operand::Argument(0)),
-                divisor: Operand::Constant(Some(0)),
-            }]
-        );
-    }
-
-    #[test]
-    fn skips_a_division_by_a_negated_placeholder() {
-        assert!(OperationFixture::divisions("{0} / -{1}").is_empty());
-        assert!(OperationFixture::divisions("{0} / ({1})").is_empty());
     }
 
     #[test]

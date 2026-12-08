@@ -1,6 +1,10 @@
 use super::constant_values::ConstantValues;
+use super::dropped_value::DroppedValue;
 use super::local_borrows::LocalBorrows;
-use crate::core::{Division, Operand, ParsedTemplate, PrimitiveType, TemplateOperation};
+use super::operand_types::OperandTypes;
+use super::promoted_definitions::PromotedDefinitions;
+use super::promoted_divisions::PromotedDivisions;
+use crate::core::{OperatorOperand, ParsedTemplate, TemplateOperation, TemplateOperators};
 use crate::types::{
     ClauseChoice, PassedCall, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind,
     TypedLeaf, TypedProgram,
@@ -10,40 +14,52 @@ use crate::types::{
 pub(super) struct PromotedConstants<'p> {
     program: &'p TypedProgram,
     values: ConstantValues<'p>,
+    definitions: PromotedDefinitions<'p>,
+    divisions: PromotedDivisions<'p>,
+    types: OperandTypes<'p>,
 }
 
 impl<'p> PromotedConstants<'p> {
-    const ZERO: i128 = 0;
-    const MINUS_ONE: i128 = -1;
-
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
             values: ConstantValues::new(program),
+            definitions: PromotedDefinitions::new(program),
+            divisions: PromotedDivisions::new(program),
+            types: OperandTypes::new(program),
         }
     }
 
-    pub fn is_temporary(&self, borrowed: &TypedExpr) -> bool {
-        (PassedCall::of(borrowed).is_some() || matches!(borrowed.kind, TypedExprKind::Control(_)))
-            && !self.is_promoted(borrowed)
+    pub fn dropped_temporary(&self, borrowed: &TypedExpr) -> Option<DroppedValue> {
+        let built = if self.definitions.names_an_inlined_template(borrowed) {
+            DroppedValue::InlinedTemplate(borrowed.span)
+        } else if PassedCall::of(borrowed).is_some()
+            || matches!(borrowed.kind, TypedExprKind::Control(_))
+        {
+            DroppedValue::Temporary(borrowed.span)
+        } else {
+            return None;
+        };
+        (!self.is_promoted(borrowed)).then_some(built)
     }
 
     pub fn is_promoted(&self, value: &TypedExpr) -> bool {
         match &value.kind {
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(value) => {
-                self.promotes_operation(callee, arguments)
+                self.promotes_operation(callee, arguments, &value.ty)
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
                 ParsedTemplate::parse(&template.template)
-                    .is_ok_and(|parsed| self.promotes_template(&parsed, &[]))
+                    .is_ok_and(|parsed| self.promotes_template(&parsed, &[], &value.ty))
             }
             TypedExprKind::Control(TypedControl::Block(block)) => {
                 LocalBorrows::tail_of(block).is_none_or(|tail| self.is_promoted(tail))
             }
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self
-                .values
-                .definition_value(*binding)
-                .is_some_and(|value| self.is_promoted(value)),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+                self.values.definition_value(*binding).is_some_and(|value| {
+                    self.definitions.emits_without_a_static(value) && self.is_promoted(value)
+                })
+            }
             TypedExprKind::Leaf(TypedLeaf::Local(_)) | TypedExprKind::Control(_) => false,
             _ => value
                 .children()
@@ -52,142 +68,57 @@ impl<'p> PromotedConstants<'p> {
         }
     }
 
-    fn promotes_operation(&self, callee: &TypedExpr, arguments: &[TypedArgument]) -> bool {
+    fn promotes_operation(
+        &self,
+        callee: &TypedExpr,
+        arguments: &[TypedArgument],
+        result: &Type,
+    ) -> bool {
         arguments
             .iter()
             .all(|argument| self.is_promoted(&argument.value))
             && ClauseChoice::new(self.program).read_selected_template(callee, false, |template| {
-                self.promotes_template(template, arguments)
+                self.promotes_template(template, arguments, result)
             })
     }
 
-    fn promotes_template(&self, template: &ParsedTemplate, arguments: &[TypedArgument]) -> bool {
+    fn promotes_template(
+        &self,
+        template: &ParsedTemplate,
+        arguments: &[TypedArgument],
+        result: &Type,
+    ) -> bool {
         let operation = template.operation();
+        let operators = operation.operators();
         !operation.calls()
-            && self.operates_on_builtins(&operation, arguments)
-            && self.divides_by_constants(&operation, arguments)
+            && !operators.short_circuits()
+            && self.operates_on_builtins(&operators, arguments)
+            && self.divides_by_constants(&operation, arguments, result)
     }
 
     fn operates_on_builtins(
         &self,
-        operation: &TemplateOperation,
+        operators: &TemplateOperators,
         arguments: &[TypedArgument],
     ) -> bool {
-        operation.operator_arguments().all(|position| {
-            arguments
-                .get(position)
-                .is_some_and(|argument| self.is_builtin_operand(&argument.value.ty))
+        operators.operands().iter().all(|operand| match operand {
+            OperatorOperand::Argument(position) => arguments
+                .get(*position)
+                .is_some_and(|argument| self.types.is_builtin(&argument.value.ty)),
+            OperatorOperand::Builtin => true,
+            OperatorOperand::Other => false,
         })
-    }
-
-    fn is_builtin_operand(&self, ty: &Type) -> bool {
-        self.primitive(ty).is_some_and(|primitive| {
-            primitive.is_integer()
-                || primitive.is_float()
-                || matches!(primitive, PrimitiveType::Bool | PrimitiveType::Char)
-        })
-    }
-
-    fn primitive(&self, ty: &Type) -> Option<PrimitiveType> {
-        match ty {
-            Type::Primitive(primitive) => Some(*primitive),
-            Type::Generic(generic) => self
-                .program
-                .literal_generics
-                .get(generic)
-                .map(|literal| literal.default_type()),
-            _ => None,
-        }
     }
 
     fn divides_by_constants(
         &self,
         operation: &TemplateOperation,
         arguments: &[TypedArgument],
+        result: &Type,
     ) -> bool {
         operation
             .divisions()
             .iter()
-            .all(|division| self.promotes_division(division, arguments))
-    }
-
-    fn promotes_division(&self, division: &Division, arguments: &[TypedArgument]) -> bool {
-        match division.divisor {
-            Operand::Argument(position) => arguments.get(position).is_some_and(|divisor| {
-                self.promotes_argument_division(division.dividend, &divisor.value, arguments)
-            }),
-            Operand::Constant(value) => {
-                self.promotes_constant_division(division.dividend, value, arguments)
-            }
-        }
-    }
-
-    fn promotes_argument_division(
-        &self,
-        dividend: Option<Operand>,
-        divisor: &TypedExpr,
-        arguments: &[TypedArgument],
-    ) -> bool {
-        !self.is_integer(&divisor.ty)
-            || self.promotes_integer_division(dividend, divisor, arguments)
-    }
-
-    fn promotes_constant_division(
-        &self,
-        dividend: Option<Operand>,
-        divisor: Option<i128>,
-        arguments: &[TypedArgument],
-    ) -> bool {
-        match divisor {
-            Some(Self::ZERO) => false,
-            Some(Self::MINUS_ONE) => self.is_constant_dividend(dividend, arguments),
-            _ => true,
-        }
-    }
-
-    fn is_integer(&self, ty: &Type) -> bool {
-        self.primitive(ty)
-            .is_some_and(|primitive| primitive.is_integer())
-    }
-
-    fn promotes_integer_division(
-        &self,
-        dividend: Option<Operand>,
-        divisor: &TypedExpr,
-        arguments: &[TypedArgument],
-    ) -> bool {
-        let cannot_divide_by_zero =
-            self.is_constant_operand(divisor) && !self.values.has_value(divisor, Self::ZERO);
-        let cannot_overflow = !self.values.has_value(divisor, Self::MINUS_ONE)
-            || self.is_constant_dividend(dividend, arguments);
-        cannot_divide_by_zero && cannot_overflow
-    }
-
-    fn is_constant_dividend(&self, dividend: Option<Operand>, arguments: &[TypedArgument]) -> bool {
-        match dividend {
-            Some(Operand::Argument(position)) => arguments.get(position).is_some_and(|argument| {
-                self.is_constant_operand(&argument.value) && !self.is_type_minimum(&argument.value)
-            }),
-            Some(Operand::Constant(_)) | None => true,
-        }
-    }
-
-    fn is_constant_operand(&self, operand: &TypedExpr) -> bool {
-        match &operand.kind {
-            TypedExprKind::Leaf(TypedLeaf::Literal(_) | TypedLeaf::Global(_)) => true,
-            _ => self.values.negated(operand).is_some_and(Self::is_literal),
-        }
-    }
-
-    fn is_type_minimum(&self, operand: &TypedExpr) -> bool {
-        self.primitive(&operand.ty)
-            .and_then(PrimitiveType::integer_range)
-            .is_some_and(|(minimum, _)| {
-                minimum < Self::ZERO && self.values.has_value(operand, minimum)
-            })
-    }
-
-    fn is_literal(operand: &TypedExpr) -> bool {
-        matches!(operand.kind, TypedExprKind::Leaf(TypedLeaf::Literal(_)))
+            .all(|division| self.divisions.promotes(division, arguments, result))
     }
 }

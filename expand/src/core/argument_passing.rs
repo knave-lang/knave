@@ -26,7 +26,8 @@ impl<'t> ArgumentPassing<'t> {
             called: template.called_arguments(argument),
             operand: template
                 .operation()
-                .operator_arguments()
+                .operators()
+                .arguments()
                 .any(|operand| operand == argument),
         }
     }

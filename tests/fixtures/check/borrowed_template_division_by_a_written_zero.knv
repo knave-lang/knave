@@ -1,0 +1,27 @@
+(def by-hex
+  (rust "{0} / 0x0" (fn (i64) i64)))
+
+(def by-binary
+  (rust "{0} / 0b0" (fn (i64) i64)))
+
+(def by-difference
+  (rust "{0} / (1 - 1)" (fn (i64) i64)))
+
+(def shifted-by-difference
+  (rust "({0} + 1) / (1 - 1)" (fn (i64) i64)))
+
+(defn hex () (ref (by-hex 7)))
+
+(defn binary () (ref (by-binary 7)))
+
+(defn difference ()
+  (ref (by-difference 7)))
+
+(defn shifted ()
+  (ref (shifted-by-difference 7)))
+
+(defn main ()
+  (println (hex))
+  (println (binary))
+  (println (difference))
+  (println (shifted)))

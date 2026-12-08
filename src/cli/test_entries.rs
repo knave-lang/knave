@@ -37,7 +37,7 @@ impl TestEntries {
 
     fn at(path: PathBuf, terminal: &mut Terminal) -> Result<EntryTree, ExitStatus> {
         let project = LocatedProject::enter_from(&path, terminal, FetchingStore::default())?;
-        Ok(EntryTree::new(TreeKind::Tests, path, project))
+        Ok(EntryTree::new(TreeKind::NamedTests, path, project))
     }
 
     fn of_working_project(terminal: &mut Terminal) -> Result<EntryTree, ExitStatus> {
@@ -50,6 +50,6 @@ impl TestEntries {
 
     pub fn project_tree(project: LocatedProject) -> EntryTree {
         let path = project.placement().tests_directory().to_path_buf();
-        EntryTree::new(TreeKind::ProjectTests, path, Some(project))
+        EntryTree::new(TreeKind::DefaultProjectTests, path, Some(project))
     }
 }

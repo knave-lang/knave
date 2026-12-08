@@ -1,0 +1,221 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/borrowed_temporary_in_block_local.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Entry<'a> {
+    name: String,
+    tag: &'a str,
+}
+
+fn first_letter(text: &str) -> &str {
+    &text[0..1]
+}
+
+fn make_entry<'a>(name: &str, tag: &'a str) -> Entry<'a> {
+    println!("made");
+    Entry {
+        name: format!("{}-n", name),
+        tag,
+    }
+}
+
+fn returned_local(name: &str) {
+    let owner;
+    let t = {
+        println!("in");
+        owner = format!("{}-a", name);
+        let letter = first_letter(owner.as_str());
+        println!("{}", letter);
+        letter
+    };
+    println!("{}", t)
+}
+
+fn explicit_returned_local(name: &str) {
+    println!("in");
+    let text = format!("{}-a", name);
+    let t = first_letter(text.as_str());
+    println!("{}", t);
+    println!("{}", t)
+}
+
+fn sole_local(name: &str) {
+    let owner = format!("{}-b", name);
+    let t = first_letter(owner.as_str());
+    println!("{}", t)
+}
+
+fn explicit_sole_local(name: &str) {
+    let text = format!("{}-b", name);
+    let t = first_letter(text.as_str());
+    println!("{}", t)
+}
+
+fn sole_struct_local(name: &str) {
+    let owner;
+    let t = Entry {
+        name: name.to_string(),
+        tag: {
+            owner = format!("{}-c", name);
+            &owner
+        }
+        .as_str(),
+    };
+    println!("{}", t.tag)
+}
+
+fn explicit_sole_struct_local(name: &str) {
+    let text = format!("{}-c", name);
+    let t = Entry {
+        name: name.to_string(),
+        tag: text.as_str(),
+    };
+    println!("{}", t.tag)
+}
+
+fn owned_field_of_temporary(name: &str) {
+    let owner;
+    let owner_2;
+    let t = {
+        println!("in");
+        owner_2 = make_entry(
+            name,
+            {
+                owner = format!("{}-d", name);
+                &owner
+            }
+            .as_str(),
+        );
+        let field = owner_2.name.as_str();
+        println!("{}", field);
+        field
+    };
+    println!("{}", t)
+}
+
+fn explicit_owned_field_of_temporary(name: &str) {
+    println!("in");
+    let text = format!("{}-d", name);
+    let made = make_entry(name, text.as_str());
+    let t = made.name.as_str();
+    println!("{}", t);
+    println!("{}", t)
+}
+
+fn nested_block(name: &str) {
+    let owner;
+    let owner_2;
+    let t = {
+        owner = format!("{}-e", name);
+        let first = first_letter(owner.as_str());
+        let inner = {
+            println!("inner");
+            owner_2 = format!("{}-f", name);
+            let second = first_letter(owner_2.as_str());
+            println!("{}", second);
+            second
+        };
+        println!("{}", first);
+        inner
+    };
+    println!("{}", t)
+}
+
+fn explicit_nested_block(name: &str) {
+    let text = format!("{}-e", name);
+    let first = first_letter(text.as_str());
+    println!("inner");
+    let other = format!("{}-f", name);
+    let inner = first_letter(other.as_str());
+    println!("{}", inner);
+    println!("{}", first);
+    println!("{}", inner)
+}
+
+fn local_ahead(name: &str) {
+    let owner;
+    let t = {
+        let n: i64 = 1;
+        owner = format!("{}{}", name, n);
+        let letter = first_letter(owner.as_str());
+        println!("{}", letter);
+        letter
+    };
+    println!("{}", t)
+}
+
+fn explicit_local_ahead(name: &str) {
+    let n: i64 = 1;
+    let text = format!("{}{}", name, n);
+    let t = first_letter(text.as_str());
+    println!("{}", t);
+    println!("{}", t)
+}
+
+fn unborrowed_block(name: &str) {
+    let size: i64 = {
+        let owner = format!("{}-g", name);
+        let letter = first_letter(owner.as_str());
+        crate::rt::length(letter.len())
+    };
+    println!("{}", size)
+}
+
+fn explicit_unborrowed_block(name: &str) {
+    let text = format!("{}-g", name);
+    let letter = first_letter(text.as_str());
+    println!("{}", crate::rt::length(letter.len()))
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    returned_local("ann");
+    explicit_returned_local("ann");
+    sole_local("bo");
+    explicit_sole_local("bo");
+    sole_struct_local("cy");
+    explicit_sole_struct_local("cy");
+    owned_field_of_temporary("dee");
+    explicit_owned_field_of_temporary("dee");
+    nested_block("eve");
+    explicit_nested_block("eve");
+    local_ahead("fay");
+    explicit_local_ahead("fay");
+    unborrowed_block("gus");
+    explicit_unborrowed_block("gus")
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

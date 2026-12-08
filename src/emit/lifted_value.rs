@@ -26,6 +26,10 @@ impl<'v, T: EmittedValue> LiftedValue<'v, T> {
             .collect()
     }
 
+    pub fn into_parts(self) -> (Vec<LiftedTemporary>, T) {
+        (self.temporaries, self.value.into_owned())
+    }
+
     #[cfg(test)]
     pub fn temporaries(&self) -> &[LiftedTemporary] {
         &self.temporaries

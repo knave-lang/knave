@@ -1,0 +1,37 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_temporary_in_block_local.knv
+---
+in
+a
+a
+in
+a
+a
+b
+b
+cy-c
+cy-c
+in
+made
+dee-n
+dee-n
+in
+made
+dee-n
+dee-n
+inner
+e
+e
+e
+inner
+e
+e
+e
+f
+f
+f
+f
+1
+1

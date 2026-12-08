@@ -11,7 +11,8 @@ use crate::core::BindingId;
 
 impl TypedExpr {
     pub fn let_block_value(&self) -> Option<&TypedExpr> {
-        self.let_block().map(|(_, value)| value)
+        let (_, value) = self.let_block()?;
+        Some(value.let_block_value().unwrap_or(value))
     }
 
     pub fn needs_written_type(&self) -> bool {

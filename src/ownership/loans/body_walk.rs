@@ -229,7 +229,7 @@ impl<'w> BodyWalk<'w> {
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.expr_holding(expr, at);
-        if ClosureCaptures::keeps_loans(expr) || self.rules.holds_a_borrow(&expr.ty) {
+        if self.rules.holds_a_borrow(&expr.ty) {
             walked
         } else {
             Walked::at(walked.end)
@@ -242,7 +242,11 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
             .iter()
             .fold(Walked::at(at), |walked, item| match item {
                 TypedBodyItem::Let(binder, value) => {
-                    let read = self.expr(value, walked.end);
+                    let read = if ClosureCaptures::is_closure(value) {
+                        self.expr_holding(value, walked.end)
+                    } else {
+                        self.expr(value, walked.end)
+                    };
                     let bound = self.moved_after(read, value);
                     self.builder.define(bound.end, binder, &bound.held);
                     Walked::at(bound.end)

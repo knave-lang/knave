@@ -1,5 +1,3 @@
-use rustc_hash::FxHashSet;
-
 use super::body_builder::BodyBuilder;
 use super::holdings::Holdings;
 use super::lending::Lending;
@@ -9,7 +7,7 @@ use super::point_id::PointId;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::ownership::definitions::LocalDefinitions;
-use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use crate::types::{TypedExpr, TypedExprKind, TypedLambda};
 
 pub struct ClosureCaptures<'w> {
     lambda: &'w TypedLambda,
@@ -20,7 +18,7 @@ impl<'w> ClosureCaptures<'w> {
         Self { lambda }
     }
 
-    pub fn keeps_loans(expr: &TypedExpr) -> bool {
+    pub fn is_closure(expr: &TypedExpr) -> bool {
         matches!(expr.kind, TypedExprKind::Fn(_))
     }
 
@@ -39,38 +37,38 @@ impl<'w> ClosureCaptures<'w> {
             return Vec::new();
         }
         let own = LocalDefinitions::default().of(self.lambda);
-        let mut captured = FxHashSet::default();
-        self.local_reads()
-            .into_iter()
-            .filter_map(|read| Some((read, LoanPlace::of(read)?)))
-            .filter(|(_, place)| !own.contains(&place.root()) && captured.insert(place.root()))
-            .map(|(read, place)| Self::shared_lending(read, place))
-            .collect()
+        let mut captured: Vec<LoanPlace> = Vec::new();
+        let mut lendings = Vec::new();
+        for (read, place) in self.place_reads() {
+            if !own.contains(&place.root()) && !captured.contains(&place) {
+                captured.push(place.clone());
+                lendings.push(Self::shared_lending(read, place));
+            }
+        }
+        lendings
     }
 
     fn captures_by_value(&self) -> bool {
         self.lambda.facts.returned || self.lambda.facts.moved_capture.is_some()
     }
 
-    fn local_reads(&self) -> Vec<&'w TypedExpr> {
+    fn place_reads(&self) -> Vec<(&'w TypedExpr, LoanPlace)> {
         let mut reads = Vec::new();
         for expr in self.lambda.body.expressions() {
-            Self::collect_local_reads(expr, &mut reads);
+            Self::collect_place_reads(expr, &mut reads);
         }
         reads
     }
 
-    fn collect_local_reads(expr: &'w TypedExpr, reads: &mut Vec<&'w TypedExpr>) {
-        if Self::reads_a_local(expr) {
-            reads.push(expr);
+    fn collect_place_reads(expr: &'w TypedExpr, reads: &mut Vec<(&'w TypedExpr, LoanPlace)>) {
+        match LoanPlace::of(expr) {
+            Some(place) => reads.push((expr, place)),
+            None => {
+                for child in expr.children() {
+                    Self::collect_place_reads(child, reads);
+                }
+            }
         }
-        for child in expr.children() {
-            Self::collect_local_reads(child, reads);
-        }
-    }
-
-    fn reads_a_local(expr: &TypedExpr) -> bool {
-        matches!(expr.kind, TypedExprKind::Leaf(TypedLeaf::Local(_)))
     }
 
     fn shared_lending(read: &TypedExpr, place: LoanPlace) -> Lending {
@@ -137,5 +135,33 @@ mod tests {
         );
         let line = source.line_of("change `base`");
         assert!(line.ends_with("no live loan"), "{line}");
+    }
+
+    #[test]
+    fn a_closure_lends_only_the_field_it_reads() {
+        let source = LoanSource::new(
+            "(defstruct car :make string :year i64)\n\n(defn main ()\n  (local c (->car :make (str \"a\") :year 1))\n  (local show (fn () (len (:make c))))\n  (set! (:year c) 2)\n  (println (show) (:year c)))",
+        );
+        let line = source.line_of("change `c.year`");
+        assert!(
+            line.ends_with("`c.make` lent at 5:27, held by `show`"),
+            "{line}"
+        );
+    }
+
+    #[test]
+    fn a_closure_reading_one_place_twice_lends_it_once() {
+        let source = LoanSource::new(
+            "(defn main ()\n  (local base 10)\n  (local show (fn () (+ base base)))\n  (println (show)))",
+        );
+        assert_eq!(source.report().matches("borrow `base`").count(), 1);
+    }
+
+    #[test]
+    fn a_closure_passed_to_a_call_leaves_no_loan_on_the_result() {
+        let line = CaptureFixture::change_of_base_in(
+            "  (local v (vec 1 2))\n  (local hit (find v (fn (x) (> x base))))\n  (set! base 5)\n  (prn hit)",
+        );
+        assert!(!line.contains("`base` lent"), "{line}");
     }
 }

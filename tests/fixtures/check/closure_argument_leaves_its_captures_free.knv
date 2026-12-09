@@ -1,0 +1,7 @@
+(defn main ()
+  (local limit 1)
+  (local years (vec 2019 2024))
+  (local hit
+    (find years (fn (year) (> year limit))))
+  (set! limit 5)
+  (prn hit limit))

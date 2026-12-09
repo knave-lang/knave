@@ -1,16 +1,16 @@
-use super::bounds::{BoundProof, GenericBoundCheck, GenericBoundTables, ImpliedBounds};
-use super::field_read_selection::FieldReadSelection;
-use super::literal_settlement::LiteralSettlement;
 use super::obligation_pass::ObligationPass;
 use super::selection::{Requirement, Selection};
 use super::solver_event::SolverEvent;
 use super::solver_sources::SolverSources;
 use super::solver_state::SolverState;
-use super::ty::{Bound, GenericId, Type};
-use super::unifier::{Obligation, Unifier};
 use crate::source::Span;
+use crate::types::bounds::{BoundProof, GenericBoundCheck, GenericBoundTables, ImpliedBounds};
+use crate::types::field_read_selection::FieldReadSelection;
+use crate::types::literal_settlement::LiteralSettlement;
+use crate::types::ty::{Bound, GenericId, Type};
+use crate::types::unifier::{Obligation, Unifier};
 
-pub(super) struct ObligationSolver<'a> {
+pub(in crate::types) struct ObligationSolver<'a> {
     unifier: &'a mut Unifier,
     implied_bounds: &'a mut ImpliedBounds,
     sources: SolverSources<'a>,
@@ -19,7 +19,7 @@ pub(super) struct ObligationSolver<'a> {
 }
 
 impl<'a> ObligationSolver<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         state: SolverState<'a>,
         sources: SolverSources<'a>,
         pass: ObligationPass,
@@ -33,7 +33,10 @@ impl<'a> ObligationSolver<'a> {
         }
     }
 
-    pub(super) fn discharge_all(mut self, obligations: Vec<Obligation>) -> Vec<SolverEvent> {
+    pub(in crate::types) fn discharge_all(
+        mut self,
+        obligations: Vec<Obligation>,
+    ) -> Vec<SolverEvent> {
         for obligation in obligations {
             self.discharge(obligation);
         }
@@ -169,8 +172,8 @@ impl<'a> ObligationSolver<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::obligation_pass::ObligationPass;
-    use crate::types::obligation_solver_fixture::ObligationSolverFixture as Fixture;
+    use crate::types::obligations::obligation_pass::ObligationPass;
+    use crate::types::obligations::obligation_solver_fixture::ObligationSolverFixture as Fixture;
 
     #[test]
     fn an_open_variable_takes_the_bound() {

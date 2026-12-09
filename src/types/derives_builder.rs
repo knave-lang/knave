@@ -4,7 +4,7 @@ use super::declarations::TraitDeclarations;
 use super::declarations::TypeDeclarations;
 use super::definition_kind::DefinitionKind;
 use super::derive_candidate::DeriveCandidate;
-use super::implementor::Implementor;
+use super::obligations::Implementor;
 use super::ty::Type;
 use crate::core::BindingId;
 use crate::source::Span;

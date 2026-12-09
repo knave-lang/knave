@@ -9,7 +9,7 @@ use super::derive_catalog::DeriveCatalog;
 use super::derive_listings::DeriveListings;
 use super::derive_source::DeriveSource;
 use super::derive_target::DeriveTarget;
-use super::implementor::Implementor;
+use super::obligations::Implementor;
 use super::passing::ParameterNames;
 use super::problems::TypeProblems;
 use super::ty::{Bound, GenericParam, Scheme, Type};

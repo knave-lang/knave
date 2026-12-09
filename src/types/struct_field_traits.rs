@@ -5,7 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::copy::CopyRules;
 use super::declarations::Declarations;
 use super::field_trait::FieldTrait;
-use super::implementor::Implementor;
+use super::obligations::Implementor;
 use super::open_read::OpenRead;
 use super::structs::{StructDefinition, StructTable};
 use super::ty::{GenericId, GenericParam, Scheme, Type};

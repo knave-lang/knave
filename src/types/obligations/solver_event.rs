@@ -1,7 +1,7 @@
-use super::ty::{Bound, GenericId, Type};
 use crate::source::Span;
+use crate::types::ty::{Bound, GenericId, Type};
 
-pub(super) enum SolverEvent {
+pub(in crate::types) enum SolverEvent {
     MissingTrait {
         bound: Bound,
         implementor: Type,

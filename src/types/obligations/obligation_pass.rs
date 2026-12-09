@@ -1,5 +1,5 @@
 #[derive(Clone, Copy)]
-pub(super) enum ObligationPass {
+pub(in crate::types) enum ObligationPass {
     Deferring,
     Final,
 }

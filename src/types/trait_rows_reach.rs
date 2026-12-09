@@ -1,5 +1,5 @@
-use super::implementor::Implementor;
-use super::indexed_implementors::IndexedImplementors;
+use super::obligations::Implementor;
+use super::obligations::IndexedImplementors;
 use super::ty::{Bound, Scheme, Type};
 use crate::core::BindingId;
 

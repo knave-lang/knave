@@ -2,11 +2,11 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::implementor::Implementor;
-use super::indexed_implementors::IndexedImplementors;
+use super::obligations::Implementor;
+use super::obligations::IndexedImplementors;
+use super::obligations::{ImplementorMatch, Selection};
 use super::projection::ProjectionTable;
 use super::rust_trait::RustTrait;
-use super::selection::{ImplementorMatch, Selection};
 use super::trait_inclusions::TraitInclusions;
 use super::trait_rows_reach::LoweredRows;
 use super::ty::{Bound, GenericId, Scheme, Type};
@@ -268,7 +268,7 @@ impl<'t> TraitRows<'t> {
 #[cfg(test)]
 mod tests {
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId, PrimitiveType};
-    use crate::types::selection::Selection;
+    use crate::types::obligations::Selection;
     use crate::types::trait_arguments::TraitArguments;
     use crate::types::{
         Bound, GenericId, Implementor, LoweredRows, RustTrait, Scheme, TraitTable, Type, TypeVar,

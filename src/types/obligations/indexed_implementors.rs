@@ -1,8 +1,8 @@
 use std::cell::OnceCell;
 
 use super::implementor::Implementor;
-use super::ty::{Scheme, Type};
 use crate::core::{BindingId, PrimitiveType};
+use crate::types::ty::{Scheme, Type};
 
 pub struct IndexedImplementors {
     implementors: Vec<Implementor>,

@@ -1,10 +1,11 @@
 (use prelude/macros defmacro defrule document header-shape
                     map-list module template)
 
-(use prelude/internal/macros docstring-before-body?
-                             docstring-before-parameters
-                             note-docstring value-doc-key
-                             whole-pairs?)
+(use prelude/internal/definition-forms docstring-before-body?
+                                       docstring-before-parameters
+                                       whole-pairs?)
+
+(use prelude/internal/macros note-docstring value-doc-key)
 
 (use prelude/internal/syntax call-signature declared-forms
                              declared-name default-bindings

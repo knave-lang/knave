@@ -1,5 +1,5 @@
 (use prelude/macros document map-list template)
-(use prelude/internal/macros whole-pairs?)
+(use prelude/internal/definition-forms whole-pairs?)
 
 (use code closest-name drop empty? fail field-keyword first
           keyword-field keyword-name keyword-trim-end

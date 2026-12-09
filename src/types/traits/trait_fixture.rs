@@ -1,24 +1,24 @@
-use super::declarations::CollectedRustTrait;
-use super::declarations::CollectedTrait;
-use super::declarations::TraitDeclarationCollector;
-use super::written_type_fixture::WrittenTypeFixture;
 use crate::core::{
     BindingId, BindingKind, ImplementorRows, RustTraitDeclaration, TraitMethod, TraitRelations,
     TypeExpr,
 };
+use crate::types::declarations::CollectedRustTrait;
+use crate::types::declarations::CollectedTrait;
+use crate::types::declarations::TraitDeclarationCollector;
+use crate::types::written_type_fixture::WrittenTypeFixture;
 
-pub(super) struct TraitFixture {
-    pub(super) types: WrittenTypeFixture,
+pub(in crate::types) struct TraitFixture {
+    pub(in crate::types) types: WrittenTypeFixture,
 }
 
 impl TraitFixture {
-    pub(super) fn new() -> Self {
+    pub(in crate::types) fn new() -> Self {
         Self {
             types: WrittenTypeFixture::new(),
         }
     }
 
-    pub(super) fn declaration(
+    pub(in crate::types) fn declaration(
         binding: BindingId,
         methods: Vec<TraitMethod>,
     ) -> RustTraitDeclaration {
@@ -36,7 +36,7 @@ impl TraitFixture {
         }
     }
 
-    pub(super) fn rust_trait_declaration(
+    pub(in crate::types) fn rust_trait_declaration(
         &mut self,
         methods: Vec<TraitMethod>,
     ) -> RustTraitDeclaration {
@@ -44,7 +44,7 @@ impl TraitFixture {
         Self::declaration(binding, methods)
     }
 
-    pub(super) fn trait_method(
+    pub(in crate::types) fn trait_method(
         &mut self,
         signature: TypeExpr,
         default: Option<BindingId>,
@@ -56,15 +56,15 @@ impl TraitFixture {
         }
     }
 
-    pub(super) fn default_method(&mut self) -> BindingId {
+    pub(in crate::types) fn default_method(&mut self) -> BindingId {
         self.types.binding("default", BindingKind::Local)
     }
 
-    pub(super) fn trait_collector(&mut self) -> TraitDeclarationCollector<'_> {
+    pub(in crate::types) fn trait_collector(&mut self) -> TraitDeclarationCollector<'_> {
         TraitDeclarationCollector::new(self.types.checker.written_types())
     }
 
-    pub(super) fn enter_trait(&mut self, collected: CollectedTrait) {
+    pub(in crate::types) fn enter_trait(&mut self, collected: CollectedTrait) {
         let checker = &mut self.types.checker;
         checker.declarations.open_builder().traits().enter_trait(
             collected,
@@ -73,7 +73,7 @@ impl TraitFixture {
         );
     }
 
-    pub(super) fn enter_rust_trait(&mut self, collected: CollectedRustTrait<'_>) {
+    pub(in crate::types) fn enter_rust_trait(&mut self, collected: CollectedRustTrait<'_>) {
         let checker = &mut self.types.checker;
         let traits = checker.declarations.open_builder().traits();
         traits.enter_rust_trait(collected, &mut checker.synthetic_bindings);

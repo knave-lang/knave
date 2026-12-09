@@ -1,17 +1,17 @@
 use super::derivable_trait::DerivableTrait;
 use super::derived_trait::DerivedTrait;
 use super::structural_trait::StructuralTrait;
-use super::written_derive::WrittenDerive;
 use crate::core::{BindingArena, BindingId, CoreModule, ItemKind, StructDerives};
 use crate::modules::ModuleSources;
 use crate::source::Span;
+use crate::types::written_derive::WrittenDerive;
 
-pub(super) struct DeriveCatalog {
+pub(in crate::types) struct DeriveCatalog {
     traits: Vec<DerivableTrait>,
 }
 
 impl DeriveCatalog {
-    pub(super) fn of(modules: &[CoreModule], structural: &[StructuralTrait]) -> Self {
+    pub(in crate::types) fn of(modules: &[CoreModule], structural: &[StructuralTrait]) -> Self {
         let prelude_traits: Vec<(BindingId, &str)> = modules
             .iter()
             .filter(|module| ModuleSources::is_prelude(&module.path))
@@ -41,24 +41,24 @@ impl DeriveCatalog {
         }
     }
 
-    pub(super) fn entries(&self) -> &[DerivableTrait] {
+    pub(in crate::types) fn entries(&self) -> &[DerivableTrait] {
         &self.traits
     }
 
-    pub(super) fn accepts(&self, trait_binding: BindingId) -> bool {
+    pub(in crate::types) fn accepts(&self, trait_binding: BindingId) -> bool {
         self.traits
             .iter()
             .any(|entry| entry.binding == trait_binding)
     }
 
-    pub(super) fn names(&self, bindings: &BindingArena) -> Vec<String> {
+    pub(in crate::types) fn names(&self, bindings: &BindingArena) -> Vec<String> {
         self.traits
             .iter()
             .map(|entry| bindings.get(entry.binding).name().to_string())
             .collect()
     }
 
-    pub(super) fn listing_span(
+    pub(in crate::types) fn listing_span(
         &self,
         derive: &WrittenDerive,
         entry: DerivableTrait,
@@ -70,7 +70,7 @@ impl DeriveCatalog {
             .map(|(_, span)| *span)
     }
 
-    pub(super) fn written_name(&self, trait_binding: BindingId) -> Option<&'static str> {
+    pub(in crate::types) fn written_name(&self, trait_binding: BindingId) -> Option<&'static str> {
         self.traits
             .iter()
             .find(|entry| entry.binding == trait_binding)
@@ -99,8 +99,8 @@ impl DeriveCatalog {
 mod tests {
     use crate::source::{SourceId, Span};
     use crate::types::declarations::DeclarationsFixture;
-    use crate::types::derivable_trait::DerivableTrait;
-    use crate::types::derived_trait::DerivedTrait;
+    use crate::types::traits::derivable_trait::DerivableTrait;
+    use crate::types::traits::derived_trait::DerivedTrait;
     use crate::types::written_derive::WrittenDerive;
 
     const SOURCE: &str = "(struct point)\n(defn main () (do))";

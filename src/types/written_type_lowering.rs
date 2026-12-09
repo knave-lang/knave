@@ -8,7 +8,7 @@ use super::field_owner_problems::FieldOwnerProblems;
 use super::lowered_binders::LoweredBinders;
 use super::open_read::OpenRead;
 use super::problems::TypeProblems;
-use super::trait_boxing::TraitBoxing;
+use super::traits::TraitBoxing;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Type};
 use super::written_projection::WrittenProjection;
 use super::written_type_facts::WrittenTypeFacts;

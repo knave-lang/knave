@@ -12,7 +12,7 @@ use super::scheme_lowering::SchemeLowering;
 use super::signature_owner::SignatureOwner;
 use super::signature_scheme::SignatureScheme;
 use super::text_place::TextPlace;
-use super::trait_arguments::TraitArguments;
+use super::traits::TraitArguments;
 use super::ty::Scheme;
 use super::unheld_at::UnheldAt;
 use super::unheld_binder::UnheldBinder;

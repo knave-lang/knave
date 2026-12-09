@@ -4,8 +4,8 @@ use rustc_hash::FxHashMap;
 
 use super::checker::TypeChecker;
 use super::problems::TypeProblems;
-use super::structural_trait::StructuralTrait;
 use super::structural_uses::{ImplBoundUse, StructuralUse};
+use super::traits::StructuralTrait;
 use super::ty::{Bound, Type};
 use super::typed_trait_impl::TypedTraitImpl;
 use crate::core::{BindingId, CoreModule, ItemKind, RustTraitDeclaration};

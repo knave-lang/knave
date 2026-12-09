@@ -1,29 +1,29 @@
-use super::declarations::TraitDeclarations;
 use crate::core::{BindingId, FunctionFieldTraits, StructDerives};
+use crate::types::declarations::TraitDeclarations;
 
 #[derive(Clone, Copy)]
-pub(super) struct DerivableTraits<'a> {
+pub(in crate::types) struct DerivableTraits<'a> {
     traits: &'a TraitDeclarations,
 }
 
 impl<'a> DerivableTraits<'a> {
-    pub(super) fn new(traits: &'a TraitDeclarations) -> Self {
+    pub(in crate::types) fn new(traits: &'a TraitDeclarations) -> Self {
         Self { traits }
     }
 
-    pub(super) fn is_derivable(&self, trait_binding: BindingId) -> bool {
+    pub(in crate::types) fn is_derivable(&self, trait_binding: BindingId) -> bool {
         self.derive_name_is_one_of(trait_binding, &StructDerives::DERIVABLE)
             || self.is_structural(trait_binding)
     }
 
-    pub(super) fn is_structural(&self, trait_binding: BindingId) -> bool {
+    pub(in crate::types) fn is_structural(&self, trait_binding: BindingId) -> bool {
         self.traits
             .structural
             .iter()
             .any(|structural| structural.binding == trait_binding)
     }
 
-    pub(super) fn allows_function_fields(&self, trait_binding: BindingId) -> bool {
+    pub(in crate::types) fn allows_function_fields(&self, trait_binding: BindingId) -> bool {
         self.derive_name_is_one_of(trait_binding, &FunctionFieldTraits::ALLOWED)
     }
 

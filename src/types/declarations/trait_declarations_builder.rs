@@ -7,7 +7,7 @@ use super::trait_declarations::TraitDeclarations;
 use crate::core::{BindingArena, BindingId};
 use crate::types::checking_facts::CheckingFacts;
 use crate::types::field_trait::FieldTrait;
-use crate::types::structural_trait::StructuralTrait;
+use crate::types::traits::StructuralTrait;
 
 pub(in crate::types) struct TraitDeclarationsBuilder<'a> {
     traits: &'a mut TraitDeclarations,

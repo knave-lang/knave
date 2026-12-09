@@ -1,5 +1,5 @@
 use super::TraitTable;
-use super::trait_arguments::TraitArguments;
+use super::traits::TraitArguments;
 use super::ty::{Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;

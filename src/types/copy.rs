@@ -112,8 +112,8 @@ mod tests {
     use crate::core::{BindingArena, BindingInfo, BindingKind, ModuleId, PrimitiveType};
     use crate::types::Type;
     use crate::types::obligations::Implementor;
-    use crate::types::rust_trait::RustTrait;
-    use crate::types::trait_rows_reach::LoweredRows;
+    use crate::types::traits::LoweredRows;
+    use crate::types::traits::RustTrait;
     use crate::types::traits::TraitTable;
     use crate::types::ty::Scheme;
 

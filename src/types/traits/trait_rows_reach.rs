@@ -1,7 +1,7 @@
-use super::obligations::Implementor;
-use super::obligations::IndexedImplementors;
-use super::ty::{Bound, Scheme, Type};
 use crate::core::BindingId;
+use crate::types::obligations::Implementor;
+use crate::types::obligations::IndexedImplementors;
+use crate::types::ty::{Bound, Scheme, Type};
 
 pub struct TraitRowsReach(Lowering);
 

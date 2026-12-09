@@ -1,20 +1,20 @@
-use super::declarations::Declarations;
-use super::display::TypeDisplay;
-use super::problems::TypeProblems;
-use super::ty::{Bound, Type};
-use super::typed_trait_impl::TypedTraitImpl;
-use super::unifier::Unifier;
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::types::declarations::Declarations;
+use crate::types::display::TypeDisplay;
+use crate::types::problems::TypeProblems;
+use crate::types::ty::{Bound, Type};
+use crate::types::typed_trait_impl::TypedTraitImpl;
+use crate::types::unifier::Unifier;
 
-pub(super) struct SupertraitCheck<'c> {
+pub(in crate::types) struct SupertraitCheck<'c> {
     declarations: &'c Declarations,
     bindings: &'c BindingArena,
     unifier: &'c Unifier,
 }
 
 impl<'c> SupertraitCheck<'c> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         declarations: &'c Declarations,
         bindings: &'c BindingArena,
         unifier: &'c Unifier,
@@ -26,7 +26,7 @@ impl<'c> SupertraitCheck<'c> {
         }
     }
 
-    pub(super) fn missing(&self, display: &TypeDisplay) -> Diagnostics {
+    pub(in crate::types) fn missing(&self, display: &TypeDisplay) -> Diagnostics {
         let implementations = self.declarations.traits().impls.iter();
         implementations
             .flat_map(|implementation| {

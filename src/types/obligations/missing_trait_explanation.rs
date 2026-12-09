@@ -5,15 +5,15 @@ use crate::diagnostic::Diagnostic;
 use crate::types::bounds::{BoundOrigin, BoundOriginProblems};
 use crate::types::declarations::DeclaredTraits;
 use crate::types::declarations::DeclaredTypes;
-use crate::types::derivable_traits::DerivableTraits;
 use crate::types::enum_trait_help::EnumTraitHelp;
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::field_read_mismatch::FieldReadMismatch;
 use crate::types::problems::TypeProblems;
 use crate::types::struct_trait_help::StructTraitHelp;
-use crate::types::trait_boxing::TraitBoxing;
-use crate::types::trait_help::TraitHelp;
-use crate::types::trait_help_visibility::TraitHelpVisibility;
+use crate::types::traits::DerivableTraits;
+use crate::types::traits::TraitBoxing;
+use crate::types::traits::TraitHelp;
+use crate::types::traits::TraitHelpVisibility;
 use crate::types::ty::{Bound, Type};
 
 pub(in crate::types) struct MissingTraitExplanation<'a> {

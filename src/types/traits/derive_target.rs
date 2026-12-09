@@ -1,14 +1,14 @@
-use super::definition_kind::DefinitionKind;
 use crate::core::{BindingId, CoreModule, ItemKind};
+use crate::types::definition_kind::DefinitionKind;
 
-pub(super) struct DeriveTarget {
-    pub(super) binding: BindingId,
-    pub(super) arity: usize,
-    pub(super) kind: DefinitionKind,
+pub(in crate::types) struct DeriveTarget {
+    pub(in crate::types) binding: BindingId,
+    pub(in crate::types) arity: usize,
+    pub(in crate::types) kind: DefinitionKind,
 }
 
 impl DeriveTarget {
-    pub(super) fn all(modules: &[CoreModule]) -> Vec<Self> {
+    pub(in crate::types) fn all(modules: &[CoreModule]) -> Vec<Self> {
         modules
             .iter()
             .flat_map(|module| &module.items)

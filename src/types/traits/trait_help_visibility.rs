@@ -1,19 +1,19 @@
-use super::declarations::Declarations;
-use super::declarations::DeclaredTypes;
 use super::derivable_traits::DerivableTraits;
-use super::ty::Type;
 use crate::core::BindingId;
+use crate::types::declarations::Declarations;
+use crate::types::declarations::DeclaredTypes;
+use crate::types::ty::Type;
 
-pub(super) struct TraitHelpVisibility<'a> {
+pub(in crate::types) struct TraitHelpVisibility<'a> {
     declarations: &'a Declarations,
 }
 
 impl<'a> TraitHelpVisibility<'a> {
-    pub(super) fn new(declarations: &'a Declarations) -> Self {
+    pub(in crate::types) fn new(declarations: &'a Declarations) -> Self {
         Self { declarations }
     }
 
-    pub(super) fn shows(&self, trait_binding: BindingId, implementor: &Type) -> bool {
+    pub(in crate::types) fn shows(&self, trait_binding: BindingId, implementor: &Type) -> bool {
         if !DerivableTraits::new(self.declarations.traits()).is_structural(trait_binding) {
             let program_type =
                 DeclaredTypes::new(self.declarations.types()).declares_type(implementor);

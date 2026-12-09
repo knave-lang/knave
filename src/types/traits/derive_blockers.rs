@@ -1,16 +1,16 @@
 use std::rc::Rc;
 
-use super::boxed_payload::BoxedPayload;
-use super::declarations::Declarations;
-use super::declarations::DeclaredTraits;
-use super::declarations::TypeDeclarations;
 use super::derivable_traits::DerivableTraits;
-use super::obligations::Selection;
-use super::ty::{Bound, GenericId, Type};
-use super::variant_payloads::VariantPayloads;
 use crate::core::BindingId;
+use crate::types::boxed_payload::BoxedPayload;
+use crate::types::declarations::Declarations;
+use crate::types::declarations::DeclaredTraits;
+use crate::types::declarations::TypeDeclarations;
+use crate::types::obligations::Selection;
+use crate::types::ty::{Bound, GenericId, Type};
+use crate::types::variant_payloads::VariantPayloads;
 
-pub(super) struct DeriveBlockers<'a> {
+pub(in crate::types) struct DeriveBlockers<'a> {
     types: &'a TypeDeclarations,
     traits: DeclaredTraits<'a>,
     derivability: DerivableTraits<'a>,
@@ -18,7 +18,10 @@ pub(super) struct DeriveBlockers<'a> {
 }
 
 impl<'a> DeriveBlockers<'a> {
-    pub(super) fn new(declarations: &'a Declarations, payloads: VariantPayloads<'a>) -> Self {
+    pub(in crate::types) fn new(
+        declarations: &'a Declarations,
+        payloads: VariantPayloads<'a>,
+    ) -> Self {
         Self {
             types: declarations.types(),
             traits: DeclaredTraits::new(declarations.traits()),
@@ -27,7 +30,7 @@ impl<'a> DeriveBlockers<'a> {
         }
     }
 
-    pub(super) fn blocking_enum_payload(
+    pub(in crate::types) fn blocking_enum_payload(
         &self,
         binding: BindingId,
         trait_binding: BindingId,
@@ -41,7 +44,7 @@ impl<'a> DeriveBlockers<'a> {
         })
     }
 
-    pub(super) fn blocking_field(
+    pub(in crate::types) fn blocking_field(
         &self,
         struct_binding: BindingId,
         trait_binding: BindingId,

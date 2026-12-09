@@ -1,8 +1,8 @@
 use rustc_hash::FxHashMap;
 
-use super::bounds::BoundOrigin;
-use super::ty::Bound;
 use crate::core::BindingId;
+use crate::types::bounds::BoundOrigin;
+use crate::types::ty::Bound;
 
 #[derive(Clone, Default)]
 pub struct TraitInclusions {

@@ -1,24 +1,27 @@
-use super::declarations::DeclaredTraits;
-use super::declarations::TraitDeclarations;
-use super::receiver_kind::ReceiverKind;
-use super::typed_trait::TypedTrait;
 use crate::core::{BindingArena, BindingId};
+use crate::types::declarations::DeclaredTraits;
+use crate::types::declarations::TraitDeclarations;
+use crate::types::receiver_kind::ReceiverKind;
+use crate::types::typed_trait::TypedTrait;
 
-pub(super) struct TraitBoxing<'a> {
+pub(in crate::types) struct TraitBoxing<'a> {
     traits: &'a TraitDeclarations,
     bindings: &'a BindingArena,
 }
 
 impl<'a> TraitBoxing<'a> {
-    pub(super) fn new(traits: &'a TraitDeclarations, bindings: &'a BindingArena) -> Self {
+    pub(in crate::types) fn new(traits: &'a TraitDeclarations, bindings: &'a BindingArena) -> Self {
         Self { traits, bindings }
     }
 
-    pub(super) fn suggests_box(&self, trait_binding: BindingId) -> bool {
+    pub(in crate::types) fn suggests_box(&self, trait_binding: BindingId) -> bool {
         self.definition(trait_binding).is_some() && self.blocker(trait_binding).is_none()
     }
 
-    pub(super) fn blocker(&self, trait_binding: BindingId) -> Option<(String, &'static str)> {
+    pub(in crate::types) fn blocker(
+        &self,
+        trait_binding: BindingId,
+    ) -> Option<(String, &'static str)> {
         let definition = self.definition(trait_binding)?;
         if let Some(associated) = self
             .traits

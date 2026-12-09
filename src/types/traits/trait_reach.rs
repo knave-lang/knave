@@ -1,12 +1,12 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::reached_traits::ReachedTraits;
-use super::rust_types::RustType;
 use crate::core::{
     BindingId, ConsultedTraits, CoreModule, ItemKind, MemberOwners, NamedTypes, References,
     RustTraitDeclaration,
 };
 use crate::modules::ModuleSources;
+use crate::types::reached_traits::ReachedTraits;
+use crate::types::rust_types::RustType;
 
 pub struct TraitReach<'p> {
     declarations: FxHashMap<BindingId, &'p RustTraitDeclaration>,

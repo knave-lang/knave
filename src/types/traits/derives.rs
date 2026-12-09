@@ -2,23 +2,23 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::checker::TypeChecker;
-use super::definition_kind::DefinitionKind;
 use super::derive_candidate::DeriveCandidate;
 use super::derive_catalog::DeriveCatalog;
 use super::derive_listings::DeriveListings;
 use super::derive_source::DeriveSource;
 use super::derive_target::DeriveTarget;
-use super::obligations::Implementor;
-use super::passing::ParameterNames;
-use super::problems::TypeProblems;
-use super::ty::{Bound, GenericParam, Scheme, Type};
-use super::written_derive::WrittenDerive;
 use crate::core::{BindingId, CoreModule, ItemKind};
 use crate::source::Span;
+use crate::types::checker::TypeChecker;
+use crate::types::definition_kind::DefinitionKind;
+use crate::types::obligations::Implementor;
+use crate::types::passing::ParameterNames;
+use crate::types::problems::TypeProblems;
+use crate::types::ty::{Bound, GenericParam, Scheme, Type};
+use crate::types::written_derive::WrittenDerive;
 
 impl TypeChecker {
-    pub(super) fn register_derived_traits(&mut self, modules: &[CoreModule]) {
+    pub(in crate::types) fn register_derived_traits(&mut self, modules: &[CoreModule]) {
         let targets = DeriveTarget::all(modules);
         let catalog = DeriveCatalog::of(modules, &self.declarations.traits().structural);
         let written = self.written_derives(modules, &catalog);

@@ -6,7 +6,7 @@ use super::display::TypeDisplay;
 use super::impl_item::ImplItem;
 use super::implementation_verdict::ImplementationVerdict;
 use super::problems::TypeProblems;
-use super::rust_trait_paths::RustTraitPaths;
+use super::traits::RustTraitPaths;
 use super::ty::Type;
 use crate::core::{BindingArena, BindingId, ImplMethod};
 use crate::diagnostic::{Diagnostic, Diagnostics};

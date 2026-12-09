@@ -27,11 +27,15 @@ impl TraitMethods {
         declared.or_else(|| self.defaults.get(&method).copied())
     }
 
-    pub(super) fn record_method(&mut self, method: BindingId, info: TraitMethodInfo) {
+    pub(in crate::types) fn record_method(&mut self, method: BindingId, info: TraitMethodInfo) {
         self.declared.insert(method, info);
     }
 
-    pub(super) fn record_default(&mut self, default: BindingId, trait_binding: BindingId) {
+    pub(in crate::types) fn record_default(
+        &mut self,
+        default: BindingId,
+        trait_binding: BindingId,
+    ) {
         self.defaults.insert(default, trait_binding);
     }
 }

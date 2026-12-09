@@ -1,5 +1,5 @@
-use super::ty::Type;
 use crate::core::{BindingId, StructuralClause};
+use crate::types::ty::Type;
 
 #[derive(Clone)]
 pub struct StructuralTrait {

@@ -1,25 +1,28 @@
 use std::rc::Rc;
 
-use super::declarations::TraitDeclarations;
-use super::declarations::TypeDeclarations;
-use super::definition_kind::DefinitionKind;
 use super::derive_candidate::DeriveCandidate;
-use super::obligations::Implementor;
-use super::ty::Type;
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::declarations::TraitDeclarations;
+use crate::types::declarations::TypeDeclarations;
+use crate::types::definition_kind::DefinitionKind;
+use crate::types::obligations::Implementor;
+use crate::types::ty::Type;
 
-pub(super) struct DerivesBuilder<'a> {
+pub(in crate::types) struct DerivesBuilder<'a> {
     types: &'a mut TypeDeclarations,
     traits: &'a mut TraitDeclarations,
 }
 
 impl<'a> DerivesBuilder<'a> {
-    pub(super) fn new(types: &'a mut TypeDeclarations, traits: &'a mut TraitDeclarations) -> Self {
+    pub(in crate::types) fn new(
+        types: &'a mut TypeDeclarations,
+        traits: &'a mut TraitDeclarations,
+    ) -> Self {
         Self { types, traits }
     }
 
-    pub(super) fn mark_written_derive(self, binding: BindingId, span: Span) {
+    pub(in crate::types) fn mark_written_derive(self, binding: BindingId, span: Span) {
         if let Some(definition) = self.types.structs.get_mut(binding) {
             definition.written_derive = Some(span);
         }
@@ -28,19 +31,28 @@ impl<'a> DerivesBuilder<'a> {
         }
     }
 
-    pub(super) fn add_implementor(self, trait_binding: BindingId, implementor: Implementor) {
+    pub(in crate::types) fn add_implementor(
+        self,
+        trait_binding: BindingId,
+        implementor: Implementor,
+    ) {
         if let Some(rows) = self.traits.table.reached_rows_mut(trait_binding) {
             rows.add(implementor);
         }
     }
 
-    pub(super) fn remove_implementor(self, trait_binding: BindingId, binding: BindingId) {
+    pub(in crate::types) fn remove_implementor(self, trait_binding: BindingId, binding: BindingId) {
         if let Some(rows) = self.traits.table.reached_rows_mut(trait_binding) {
             rows.remove_struct(binding);
         }
     }
 
-    pub(super) fn record_block(self, candidate: DeriveCandidate, field: Rc<str>, ty: Type) {
+    pub(in crate::types) fn record_block(
+        self,
+        candidate: DeriveCandidate,
+        field: Rc<str>,
+        ty: Type,
+    ) {
         let blocked = match candidate.kind {
             DefinitionKind::Struct => self
                 .types
@@ -58,7 +70,7 @@ impl<'a> DerivesBuilder<'a> {
         }
     }
 
-    pub(super) fn record_derive(
+    pub(in crate::types) fn record_derive(
         self,
         candidate: &DeriveCandidate,
         written_name: Option<&'static str>,
@@ -89,8 +101,8 @@ mod tests {
     use crate::types::Type;
     use crate::types::declarations::DeclarationsFixture;
     use crate::types::definition_kind::DefinitionKind;
-    use crate::types::derive_candidate::DeriveCandidate;
-    use crate::types::derive_source::DeriveSource;
+    use crate::types::traits::derive_candidate::DeriveCandidate;
+    use crate::types::traits::derive_source::DeriveSource;
 
     const SOURCE: &str = "(struct point)\n(enum mood calm angry)\n(defn main () (do))";
     const WRITTEN_AT: usize = 3;

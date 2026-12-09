@@ -173,10 +173,8 @@ impl<'p> PromotedConstants<'p> {
     }
 
     fn is_constant_operand(&self, operand: &TypedExpr) -> bool {
-        match &operand.kind {
-            TypedExprKind::Leaf(TypedLeaf::Literal(_) | TypedLeaf::Global(_)) => true,
-            _ => self.values.negated(operand).is_some_and(Self::is_literal),
-        }
+        let operand = self.values.resolved(operand);
+        Self::is_literal(operand) || self.values.negated(operand).is_some_and(Self::is_literal)
     }
 
     fn is_type_minimum(&self, operand: &TypedExpr) -> bool {

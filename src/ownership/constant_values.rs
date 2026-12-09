@@ -26,7 +26,7 @@ impl<'p> ConstantValues<'p> {
                 .is_some_and(|negated| Self::is_literal_of(negated, -value))
     }
 
-    fn resolved<'e>(&self, operand: &'e TypedExpr) -> &'e TypedExpr
+    pub fn resolved<'e>(&self, operand: &'e TypedExpr) -> &'e TypedExpr
     where
         'p: 'e,
     {

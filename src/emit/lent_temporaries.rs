@@ -10,7 +10,7 @@ use super::lifted_value::LiftedValue;
 use super::plan::EmitPlan;
 use super::short_form::ShortForm;
 use super::template::call_layout::TemplateCallLayout;
-use super::template_bindings::TemplateBindings;
+use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
@@ -146,7 +146,7 @@ impl KeptBlock {
 struct TemporarySearch<'p, 'e> {
     program: &'p TypedProgram,
     short_form: ShortForm<'p>,
-    template_bindings: TemplateBindings<'p>,
+    template_call_layouts: TemplateCallLayouts<'p>,
     path: Vec<&'e TypedExpr>,
     root: Option<usize>,
     lifted: Vec<&'e TypedExpr>,
@@ -158,7 +158,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         Self {
             program,
             short_form: ShortForm::new(CalleeDefinitions::new(plan)),
-            template_bindings: TemplateBindings::new(plan),
+            template_call_layouts: TemplateCallLayouts::new(plan),
             path: Vec::new(),
             root: Some(0),
             lifted: Vec::new(),
@@ -185,7 +185,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         if self.is_lifted(expr) || Self::emits_its_own_statements(expr) {
             return;
         }
-        let layout = self.template_bindings.layout_of(expr);
+        let layout = self.template_call_layouts.layout_of(expr);
         if layout.binds_arguments() {
             self.visit(expr, TemporaryScope::Binding);
         }

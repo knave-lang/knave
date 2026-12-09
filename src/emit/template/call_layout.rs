@@ -1,30 +1,32 @@
-use std::rc::Rc;
-
-use super::argument_layout::ArgumentLayout;
+use super::judged_templates::JudgedTemplates;
+use crate::core::{DeferredArguments, RustTemplate};
 
 #[derive(Clone, Default)]
 pub struct TemplateCallLayout {
-    texts: Rc<[ArgumentLayout]>,
+    binds_arguments: bool,
+    deferred: DeferredArguments,
 }
 
 impl TemplateCallLayout {
     const CALLEE_CHILDREN: usize = 1;
+    const NO_PLACES: &'static [bool] = &[];
 
-    pub fn new(texts: Rc<[ArgumentLayout]>) -> Self {
-        Self { texts }
+    pub fn of(template: &RustTemplate, judged: &JudgedTemplates) -> Self {
+        Self {
+            binds_arguments: template
+                .texts()
+                .any(|text| judged.template(text).binds_arguments(Self::NO_PLACES)),
+            deferred: DeferredArguments::of(template),
+        }
     }
 
     pub fn binds_arguments(&self) -> bool {
-        self.texts.iter().any(ArgumentLayout::binds_arguments)
+        self.binds_arguments
     }
 
     pub fn defers_child(&self, child: usize) -> bool {
         child
             .checked_sub(Self::CALLEE_CHILDREN)
-            .is_some_and(|argument| {
-                self.texts
-                    .iter()
-                    .any(|text| text.deferred().contains(&argument))
-            })
+            .is_some_and(|argument| self.deferred.defers(argument))
     }
 }

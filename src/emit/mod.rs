@@ -42,6 +42,7 @@ mod local_closures;
 mod locals;
 mod macro_call;
 mod map_update_block;
+mod memo;
 mod method_elisions;
 mod module_tree;
 mod mutable_locals;
@@ -68,7 +69,7 @@ mod structural_impls;
 mod substitution;
 mod template;
 mod template_arguments;
-mod template_bindings;
+mod template_call_layouts;
 #[cfg(test)]
 mod test_program;
 mod trait_use_search;

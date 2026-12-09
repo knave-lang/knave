@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::plan::EmitPlan;
 use super::template::call_layout::TemplateCallLayout;
@@ -7,11 +5,11 @@ use crate::core::{BindingId, RustTemplate};
 use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLeaf};
 
 #[derive(Clone, Copy)]
-pub struct TemplateBindings<'p> {
+pub struct TemplateCallLayouts<'p> {
     plan: &'p EmitPlan<'p>,
 }
 
-impl<'p> TemplateBindings<'p> {
+impl<'p> TemplateCallLayouts<'p> {
     pub fn new(plan: &'p EmitPlan<'p>) -> Self {
         Self { plan }
     }
@@ -20,41 +18,33 @@ impl<'p> TemplateBindings<'p> {
         let Some(PassedCall { callee, .. }) = PassedCall::of(call) else {
             return TemplateCallLayout::default();
         };
+        let known = self.plan.templates().call_layouts();
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.bound_layout(*binding),
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self.template_layout(template),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+                known.of_callee(*binding, || self.callee_layout(*binding))
+            }
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
+                known.of_inline_template(&template.template, || self.template_layout(template))
+            }
             _ => TemplateCallLayout::default(),
         }
     }
 
-    fn bound_layout(&self, binding: BindingId) -> TemplateCallLayout {
-        self.plan.templates().call_layout(binding, || {
-            match CalleeDefinitions::new(self.plan).of_definition(binding) {
-                CalleeDefinition::Template { template, .. } => self.template_layout(template),
-                CalleeDefinition::Function | CalleeDefinition::Unknown => {
-                    TemplateCallLayout::default()
-                }
-            }
-        })
+    fn callee_layout(&self, binding: BindingId) -> TemplateCallLayout {
+        match CalleeDefinitions::new(self.plan).of_definition(binding) {
+            CalleeDefinition::Template { template, .. } => self.template_layout(template),
+            CalleeDefinition::Function | CalleeDefinition::Unknown => TemplateCallLayout::default(),
+        }
     }
 
     fn template_layout(&self, template: &RustTemplate) -> TemplateCallLayout {
-        TemplateCallLayout::new(
-            Self::texts(template)
-                .map(|text| self.plan.templates().argument_layout(text))
-                .collect(),
-        )
-    }
-
-    fn texts(template: &RustTemplate) -> impl Iterator<Item = &Rc<str>> {
-        std::iter::once(&template.template)
-            .chain(template.clauses.iter().map(|clause| &clause.template))
+        TemplateCallLayout::of(template, self.plan.templates().judged())
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::TemplateBindings;
+    use super::TemplateCallLayouts;
     use crate::emit::test_program::TestProgram;
 
     struct BindingFixture {
@@ -84,7 +74,7 @@ mod tests {
 
         fn binds(&self, function: &str) -> bool {
             let plan = self.program.plan();
-            TemplateBindings::new(&plan)
+            TemplateCallLayouts::new(&plan)
                 .layout_of(self.program.last_let_value(function))
                 .binds_arguments()
         }

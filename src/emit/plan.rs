@@ -7,7 +7,7 @@ use super::constant_definitions::ConstantDefinitions;
 use super::entry_point::EntryPoint;
 use super::item_visibilities::ItemVisibilities;
 use super::problems::EmitProblems;
-use super::template::judged_templates::JudgedTemplates;
+use super::template::plan_templates::PlanTemplates;
 use super::trait_use_search::TraitUseSearch;
 use super::visibility::Visibility;
 use crate::core::{BindingId, ModuleId};
@@ -38,7 +38,7 @@ pub struct EmitPlan<'p> {
     visibilities: ItemVisibilities,
     items: FxHashMap<BindingId, ItemInfo>,
     trait_uses: FxHashMap<ModuleId, BTreeSet<BindingId>>,
-    templates: JudgedTemplates,
+    templates: PlanTemplates,
 }
 
 impl<'p> EmitPlan<'p> {
@@ -66,7 +66,7 @@ impl<'p> EmitPlan<'p> {
             ),
             items: FxHashMap::default(),
             trait_uses: FxHashMap::default(),
-            templates: JudgedTemplates::default(),
+            templates: PlanTemplates::default(),
         };
         plan.entry.name_body(plan.choose_main_body_name());
         plan.assign_items()?;
@@ -86,7 +86,7 @@ impl<'p> EmitPlan<'p> {
         &self.entry
     }
 
-    pub fn templates(&self) -> &JudgedTemplates {
+    pub fn templates(&self) -> &PlanTemplates {
         &self.templates
     }
 

@@ -338,6 +338,7 @@ mod written_field_bounds;
 mod written_impls;
 mod written_projection;
 mod written_refusal;
+mod written_signatures;
 mod written_type_facts;
 #[cfg(test)]
 mod written_type_fixture;

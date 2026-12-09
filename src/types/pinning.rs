@@ -1,12 +1,13 @@
 use std::collections::BTreeMap;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::display::TypeDisplay;
 use super::graph::DefinitionGraph;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
-use crate::core::{BindingId, ItemKind, PrimitiveType};
+use super::written_signatures::WrittenSignatures;
+use crate::core::{BindingId, PrimitiveType};
 use crate::expand::Program;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -51,7 +52,7 @@ pub struct InstantiationReport {
 
 impl InstantiationReport {
     pub fn of(program: &Program, graph: &DefinitionGraph, typed: &TypedProgram) -> Self {
-        let written = Self::written_signatures(program);
+        let written = WrittenSignatures::of(program);
         let groups = Self::recursive_groups(graph);
         let targets = Self::targets(typed);
         let mut entries = Self::entries(&targets, &written);
@@ -83,18 +84,6 @@ impl InstantiationReport {
         self.entries
             .get(&binding)
             .is_some_and(|entry| !entry.sites.is_empty())
-    }
-
-    fn written_signatures(program: &Program) -> FxHashSet<BindingId> {
-        program
-            .modules
-            .iter()
-            .flat_map(|module| &module.items)
-            .filter_map(|item| match &item.kind {
-                ItemKind::Signature(binding, _) => Some(*binding),
-                _ => None,
-            })
-            .collect()
     }
 
     fn recursive_groups(graph: &DefinitionGraph) -> FxHashMap<BindingId, usize> {
@@ -144,7 +133,7 @@ impl InstantiationReport {
 
     fn entries(
         targets: &FxHashMap<BindingId, Target>,
-        written: &FxHashSet<BindingId>,
+        written: &WrittenSignatures,
     ) -> BTreeMap<BindingId, FunctionUses> {
         targets
             .iter()
@@ -155,7 +144,7 @@ impl InstantiationReport {
                     body: target.body.clone(),
                     sites: Vec::new(),
                     uses: Vec::new(),
-                    written: written.contains(binding),
+                    written: written.contains(*binding),
                 };
                 (*binding, entry)
             })

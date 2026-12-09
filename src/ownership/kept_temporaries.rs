@@ -1,3 +1,4 @@
+use super::bound_locals::BoundLocals;
 use super::call_result_sources::CallResultSources;
 use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems, KeptUntil};
 use super::lent_temporary::{LentTemporary, LentValue};
@@ -18,9 +19,24 @@ pub struct KeptTemporaries<'p> {
     problems: Vec<Diagnostic>,
 }
 
-struct OutlivingCall<'p> {
+struct OutlivingCall<'o, 'p> {
     called: CalledFunction<'p, 'p>,
-    kept_until: KeptUntil,
+    outlives: Outlives<'o, 'p>,
+}
+
+#[derive(Clone, Copy)]
+enum Outlives<'o, 'p> {
+    Statement,
+    Function(&'o BoundLocals<'o, 'p, 'p>),
+}
+
+impl Outlives<'_, '_> {
+    fn kept_until(self) -> KeptUntil {
+        match self {
+            Self::Statement => KeptUntil::StatementEnd,
+            Self::Function(_) => KeptUntil::FunctionReturn,
+        }
+    }
 }
 
 impl<'p> KeptTemporaries<'p> {
@@ -73,7 +89,9 @@ impl<'p> KeptTemporaries<'p> {
     fn lambda(&mut self, lambda: &'p TypedLambda) {
         self.block(&lambda.body);
         if let Some(tail) = lambda.body.tail() {
-            self.outliving(tail, KeptUntil::FunctionReturn);
+            let function_locals = self.temporaries.function_locals(&lambda.body);
+            let problems = self.outliving(tail, Outlives::Function(&function_locals));
+            self.problems.extend(problems);
         }
     }
 
@@ -86,7 +104,8 @@ impl<'p> KeptTemporaries<'p> {
 
     fn bound_arguments(&mut self, arguments: &'p [TypedArgument]) {
         for argument in arguments {
-            self.outliving(&argument.value, KeptUntil::StatementEnd);
+            let problems = self.outliving(&argument.value, Outlives::Statement);
+            self.problems.extend(problems);
             self.walk(&argument.value);
         }
     }
@@ -95,7 +114,8 @@ impl<'p> KeptTemporaries<'p> {
         for item in &block.items {
             match item {
                 TypedBodyItem::Let(_, value) => {
-                    self.outliving(value, KeptUntil::StatementEnd);
+                    let problems = self.outliving(value, Outlives::Statement);
+                    self.problems.extend(problems);
                     self.walk(value);
                 }
                 TypedBodyItem::Expr(expr) => self.walk(expr),
@@ -103,41 +123,60 @@ impl<'p> KeptTemporaries<'p> {
         }
     }
 
-    fn outliving(&mut self, value: &'p TypedExpr, kept_until: KeptUntil) {
-        for outliving in ReturnedValues::new(self.program).of_value(value) {
-            if let Some(called) = self.definitions.called_function(outliving) {
-                self.kept_call(OutlivingCall { called, kept_until });
-            }
-        }
+    fn outliving(&self, value: &'p TypedExpr, outlives: Outlives<'_, 'p>) -> Vec<Diagnostic> {
+        ReturnedValues::new(self.program)
+            .of_value(value)
+            .into_iter()
+            .filter_map(|outliving| self.definitions.called_function(outliving))
+            .flat_map(|called| self.kept_call(&OutlivingCall { called, outlives }))
+            .collect()
     }
 
-    fn kept_call(&mut self, call: OutlivingCall<'p>) {
+    fn kept_call(&self, call: &OutlivingCall<'_, 'p>) -> Vec<Diagnostic> {
         let lambda = call.called.lambda;
         if !lambda.returns_closure() {
-            return;
+            return Vec::new();
         }
         let kept = ResultRegions::of(self.regions, lambda).kept();
-        for (parameter, argument) in lambda.params.iter().zip(call.called.arguments) {
-            if !kept.contains(&parameter.binding) {
-                continue;
-            }
-            if let Some(lent) = self.temporaries.lent_in(parameter, &argument.value) {
-                self.report(&call, parameter, lent);
-            }
+        lambda
+            .params
+            .iter()
+            .zip(call.called.arguments)
+            .filter(|(parameter, _)| kept.contains(&parameter.binding))
+            .filter_map(|(parameter, argument)| {
+                let lent = self.lent(call, parameter, &argument.value)?;
+                Some(self.report(call, parameter, lent))
+            })
+            .collect()
+    }
+
+    fn lent(
+        &self,
+        call: &OutlivingCall<'_, 'p>,
+        parameter: &TypedBinder,
+        argument: &'p TypedExpr,
+    ) -> Option<LentValue<'p>> {
+        let scope = self.temporaries.argument_scope(argument);
+        let temporary = self.temporaries.lent_in(parameter, &scope);
+        match call.outlives {
+            Outlives::Function(function_locals) => temporary.or_else(|| {
+                self.temporaries
+                    .lent_from_function(parameter, &scope, function_locals)
+            }),
+            Outlives::Statement => temporary,
         }
     }
 
-    fn report(&mut self, call: &OutlivingCall, parameter: &TypedBinder, lent: LentValue) {
+    fn report(&self, call: &OutlivingCall, parameter: &TypedBinder, lent: LentValue) -> Diagnostic {
         let bindings = &self.program.bindings;
-        self.problems
-            .push(KeptTemporaryProblems::kept_temporary(&KeptTemporary {
-                argument: lent.value.span,
-                callee: bindings.get(call.called.function).name(),
-                parameter: bindings.get(parameter.binding).name(),
-                parameter_span: parameter.span,
-                kept_borrow: KeptBorrow::of(&parameter.ty),
-                kept_until: call.kept_until,
-                kept_value: lent.kind,
-            }));
+        KeptTemporaryProblems::kept_temporary(&KeptTemporary {
+            argument: lent.value.span,
+            callee: bindings.get(call.called.function).name(),
+            parameter: bindings.get(parameter.binding).name(),
+            parameter_span: parameter.span,
+            kept_borrow: KeptBorrow::of(&parameter.ty),
+            kept_until: call.outlives.kept_until(),
+            kept_value: lent.kind,
+        })
     }
 }

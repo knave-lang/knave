@@ -1,4 +1,4 @@
-use super::declarations_fixture::DeclarationsFixture;
+use super::declarations::DeclarationsFixture;
 use super::explanation_sources::ExplanationSources;
 use super::problems::TypeProblems;
 use super::ty::Bound;

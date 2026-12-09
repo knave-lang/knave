@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/set_at_map_struct_key.knv
+---
+1
+(some "grown")

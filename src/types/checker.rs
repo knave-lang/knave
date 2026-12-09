@@ -13,14 +13,18 @@ use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program::CheckedProgram;
 use super::checking_facts::CheckingFacts;
 use super::clause_check::ClauseCheck;
-use super::collected_rust_trait::CollectedRustTrait;
+use super::component_signatures::ComponentSignatures;
 use super::copy::InferredCopies;
 use super::copy_requirement::CopyRequirement;
 use super::coverage::{ConstructorCatalog, MatchCoverage, WitnessText};
+use super::declarations::CollectedRustTrait;
 use super::declarations::Declarations;
-use super::declared_generics::DeclaredGenerics;
-use super::declared_traits::DeclaredTraits;
-use super::declared_types::DeclaredTypes;
+use super::declarations::DeclaredGenerics;
+use super::declarations::DeclaredTraits;
+use super::declarations::DeclaredTypes;
+use super::declarations::GenericDeclarations;
+use super::declarations::TraitDeclarationCollector;
+use super::declarations::TypeDeclarationCollector;
 use super::deferred_decisions::DeferredDecisions;
 use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
@@ -35,7 +39,6 @@ use super::field_read_selection::FieldReadSelection;
 use super::field_readers::FieldReaders;
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
-use super::generic_declarations::GenericDeclarations;
 use super::generic_registry::GenericRegistry;
 use super::graph::{Definition, DefinitionGraph};
 use super::impl_absorption::ImplAbsorption;
@@ -72,7 +75,7 @@ use super::place_types::PlaceTypes;
 use super::prelude_types::PreludeTypes;
 use super::problems::{MismatchContext, TypeProblems};
 use super::reached_traits::{ReachedDeclaration, ReachedTraits};
-use super::reopened_parameters::ReopenedParameters;
+use super::reopened_positions::ReopenedPositions;
 use super::round_facts::RoundFacts;
 use super::round_failure::RoundFailure;
 use super::shared_call::SharedCall;
@@ -87,9 +90,7 @@ use super::string_views::StringViews;
 use super::struct_field_traits::StructFieldTraits;
 use super::supertrait_check::SupertraitCheck;
 use super::template_clauses::{ClauseTarget, TemplateClauses};
-use super::trait_declaration_collector::TraitDeclarationCollector;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
-use super::type_declaration_collector::TypeDeclarationCollector;
 use super::type_variables::TypeVariables;
 use super::typed_module_builder::TypedModuleBuilder;
 use super::unification::Unification;
@@ -682,9 +683,9 @@ impl TypeChecker {
         ArgumentPassing::new(tables, unifier, deferred)
     }
 
-    fn reopened_parameters(&mut self) -> ReopenedParameters<'_> {
+    fn reopened_positions(&mut self) -> ReopenedPositions<'_> {
         let (tables, unifier, deferred) = self.passing_borrows();
-        ReopenedParameters::new(tables, unifier, deferred)
+        ReopenedPositions::new(tables, unifier, deferred)
     }
 
     fn passing_borrows(&mut self) -> (PassingTables<'_>, &mut Unifier, &mut DeferredDecisions) {
@@ -857,17 +858,19 @@ impl TypeChecker {
             .copied()
             .filter(|member| !self.assign_rust_scheme(member))
             .collect();
-        let signatures: FxHashMap<BindingId, Scheme> = inferred
-            .iter()
-            .filter_map(|member| self.prepare_member(member))
-            .collect();
+        let mut signatures = ComponentSignatures::default();
+        for member in &inferred {
+            self.prepare_member(member, &mut signatures);
+        }
         self.recursive_group = members.iter().map(|member| member.binding).collect();
         let mut typed: Vec<(BindingId, TypedExpr)> = Vec::new();
         for member in &inferred {
             match self.infer_member(member) {
                 Ok(value) => typed.push((member.binding, value)),
                 Err(diagnostic) => {
-                    self.diagnostics.push(diagnostic);
+                    if let Some(reported) = signatures.unrepeated(member.binding, diagnostic) {
+                        self.diagnostics.push(reported);
+                    }
                     self.outcomes.fail([member.binding]);
                     let failed = self.generic_declarations().failed_scheme();
                     self.schemes.insert(member.binding, failed);
@@ -876,7 +879,7 @@ impl TypeChecker {
         }
         self.close_open_set_ats();
         let decided = self.decide_pending_borrows();
-        self.reopened_parameters().close();
+        self.reopened_positions().close();
         for (binding, value) in &mut typed {
             decided.patch(value);
             self.borrow_unsized_result(*binding, value);
@@ -886,17 +889,10 @@ impl TypeChecker {
             .iter()
             .map(|(binding, value)| (*binding, value))
             .collect();
-        if !generics.is_empty() {
-            let signature_count = signatures
-                .values()
-                .map(|signature| signature.params.len())
-                .max()
-                .unwrap_or_default();
-            self.generalize_component(&generics, signature_count);
-        }
+        self.generalize_component(&generics, signatures.most_params());
         let mut results = Vec::new();
         for (binding, value) in typed {
-            let signature = signatures.get(&binding);
+            let signature = signatures.get(binding);
             let written_result = signature.is_some_and(Self::writes_function_result);
             let scheme = self.finish_scheme(binding, &value, signature);
             self.schemes.insert(binding, scheme.clone());
@@ -1019,10 +1015,10 @@ impl TypeChecker {
         ))
     }
 
-    fn prepare_member(&mut self, member: &Definition) -> Option<(BindingId, Scheme)> {
+    fn prepare_member(&mut self, member: &Definition, signatures: &mut ComponentSignatures) {
         if let Some((signature, _)) = self.signatures.get(&member.binding).cloned() {
             let lowered = (self.written_schemes()).lower_signature(&signature, member.binding);
-            return match lowered.map(|lowered| lowered.reported_into(&mut self.diagnostics)) {
+            match lowered.map(|lowered| lowered.reported_into(&mut self.diagnostics)) {
                 Ok(scheme) => {
                     if self
                         .declarations
@@ -1033,25 +1029,24 @@ impl TypeChecker {
                         self.implied_bounds.mark_impl_generics(&scheme.params);
                     }
                     self.component.insert(member.binding, scheme.body.clone());
-                    Some((member.binding, scheme))
+                    signatures.record_lowered(member.binding, scheme);
                 }
                 Err(diagnostic) => {
+                    signatures.record_refusal(member.binding, &diagnostic);
                     self.diagnostics.push(diagnostic);
                     self.component.insert(member.binding, self.unifier.fresh());
-                    None
                 }
-            };
+            }
+            return;
         }
         if let Some(pinned) = self.pinned.get(&member.binding).cloned() {
             let pinned = self.open_unpinned_parameters(&pinned);
-            let reopened =
-                (self.reopened_parameters()).reopen_borrowed_copy_parameters(pinned, member.span);
+            let reopened = (self.reopened_positions()).reopen_borrowed_copies(pinned, member.span);
             self.component.insert(member.binding, reopened);
-            return None;
+            return;
         }
         let shape = self.unwritten_shape(member.value);
         self.component.insert(member.binding, shape);
-        None
     }
 
     fn open_unpinned_parameters(&mut self, pinned: &Type) -> Type {
@@ -1123,11 +1118,11 @@ impl TypeChecker {
     }
 
     fn generalize_component(&mut self, members: &[(BindingId, &TypedExpr)], start: usize) {
+        let Some((_, first)) = members.first() else {
+            return;
+        };
+        let span = first.span;
         let vars = self.component_vars(members);
-        let span = members
-            .first()
-            .map(|(_, value)| value.span)
-            .expect("a recursive group has at least one member");
         self.variable_linking().link(&vars, span);
         self.settle_entry_success(members, span);
         let literal_parameters = if self.default_literal_parameters {

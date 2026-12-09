@@ -22,6 +22,7 @@ impl KeptBorrow {
 pub enum KeptValue {
     Temporary,
     BlockLocal,
+    FunctionLocal,
 }
 
 #[derive(Clone, Copy)]
@@ -89,6 +90,10 @@ impl KeptTemporaryProblems {
             KeptValue::BlockLocal => KeptValueWording {
                 noun: "a local of its argument",
                 dropped: "this value is dropped at the end of its block, while the result still borrows it",
+            },
+            KeptValue::FunctionLocal => KeptValueWording {
+                noun: "a local value",
+                dropped: "this borrows a local value, which is dropped when the function returns",
             },
         }
     }

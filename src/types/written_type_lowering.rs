@@ -3,8 +3,8 @@ use rustc_hash::FxHashMap;
 use super::checking_facts::CheckingFacts;
 use super::copy::CopyRules;
 use super::declarations::Declarations;
+use super::declarations::GenericDeclarations;
 use super::field_owner_problems::FieldOwnerProblems;
-use super::generic_declarations::GenericDeclarations;
 use super::lowered_binders::LoweredBinders;
 use super::open_read::OpenRead;
 use super::problems::TypeProblems;
@@ -14,8 +14,8 @@ use super::written_projection::WrittenProjection;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_records::WrittenTypeRecords;
 use crate::core::{
-    BindingArena, BindingId, BindingKind, ClosureKind, ReferenceKind, TypeBinder, TypeBound,
-    TypeExpr, TypeExprKind,
+    BindingArena, BindingId, BindingKind, BoundField, ClosureKind, ReferenceKind, TypeBinder,
+    TypeBound, TypeExpr, TypeExprKind,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
@@ -81,8 +81,8 @@ impl<'l> WrittenTypeLowering<'l> {
         };
         if let Some(field) = &bound.field {
             let field_traits = &self.declarations.traits().rust_paths().field_traits();
-            let field_trait = (field_traits.bindings().trait_of(field))
-                .ok_or_else(|| self.unregistered_field(field, argument.span()))?;
+            let field_trait = (field_traits.bindings().trait_of(&field.name))
+                .ok_or_else(|| self.unregistered_field(field))?;
             let written = self.lower_type(argument, scope)?;
             let no_generics = FxHashMap::default();
             let read =
@@ -94,14 +94,14 @@ impl<'l> WrittenTypeLowering<'l> {
         Ok(Bound::with_argument(bound.binding, argument))
     }
 
-    fn unregistered_field(&self, field: &str, span: Span) -> Diagnostic {
+    fn unregistered_field(&self, field: &BoundField) -> Diagnostic {
         let structs = &self.declarations.types().structs;
-        match structs.with_field(field).as_slice() {
+        match structs.with_field(&field.name).as_slice() {
             [owner] => {
                 let owner = self.bindings.get(*owner).name();
-                FieldOwnerProblems::unshared_written(field, owner, span)
+                FieldOwnerProblems::unshared_written(field, owner)
             }
-            _ => FieldOwnerProblems::undeclared_written(field, span),
+            _ => FieldOwnerProblems::undeclared_written(field, structs.closest_field(&field.name)),
         }
     }
 

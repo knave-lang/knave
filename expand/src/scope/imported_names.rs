@@ -133,9 +133,9 @@ pub(super) mod tests {
         }
 
         fn saved(exports: &[(&str, Namespace, BindingId)]) -> SavedExports {
-            let bytes = bincode::serialize(&ExportBytes::of(exports.iter().copied()))
+            let bytes = postcard::to_allocvec(&ExportBytes::of(exports.iter().copied()))
                 .expect("the exports save");
-            bincode::deserialize(bytes.leak()).expect("the exports load")
+            postcard::from_bytes(bytes.leak()).expect("the exports load")
         }
 
         fn resolve(&self, name: &str, scopes: &[Scope]) -> Resolution {

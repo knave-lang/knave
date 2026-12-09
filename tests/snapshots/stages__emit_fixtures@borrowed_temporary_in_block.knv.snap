@@ -85,7 +85,7 @@ fn local_in_a_branch(taken: bool) {
         }
         .title
         .as_str();
-        text
+        first_letter(text)
     } else {
         "none"
     };

@@ -54,7 +54,7 @@
       (do
         (local text
           (as-str (:title (make-page "gh"))))
-        text)
+        (first-letter text))
       "none"))
   (println shown))
 

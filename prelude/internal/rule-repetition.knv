@@ -1,0 +1,75 @@
+(use prelude/internal/rule-entries entry-kind? map-count)
+
+(use code empty? fail first len list list? nth number-lt
+          rest string value-eq)
+
+(export repetition-count)
+
+(def repetition-count
+  (fn (repeated entries fill-iteration)
+    (local count (entry-length (first entries)))
+    (local mismatched (mismatched-entry count (rest entries)))
+    (if (list? mismatched)
+      (do
+        (map-count (shortest-length count (rest entries))
+                   fill-iteration)
+        (unequal-repetitions repeated (first entries) mismatched))
+      count)))
+
+(def entry-length
+  (fn (entry) (len (nth entry 2))))
+
+(def mismatched-entry
+  (fn (count entries)
+    (if (empty? entries)
+      false
+      (if (value-eq (entry-length (first entries)) count)
+        (recur count (rest entries))
+        (first entries)))))
+
+(def shortest-length
+  (fn (shortest entries)
+    (if (empty? entries)
+      shortest
+      (recur (shorter-length shortest (first entries))
+             (rest entries)))))
+
+(def shorter-length
+  (fn (shortest entry)
+    (if (number-lt (entry-length entry) shortest)
+      (entry-length entry)
+      shortest)))
+
+(def unequal-repetitions
+  (fn (repeated leader mismatched)
+    (local names
+      (string "`" (nth leader 1) "` and `" (nth mismatched 1) "`"))
+    (local label
+      (if (number-lt (entry-length leader) (entry-length mismatched))
+        (unpaired-label repeated names mismatched leader)
+        (unpaired-label repeated names leader mismatched)))
+    (fail (string "`"
+                  (nth leader 1)
+                  "` has length "
+                  (entry-length leader)
+                  " but `"
+                  (nth mismatched 1)
+                  "` has length "
+                  (entry-length mismatched))
+      (first label)
+      (string "give " names " the same length")
+      (list (quote :code)
+            (quote unequal-repetitions)
+            (quote :label)
+            (nth label 1)))))
+
+(def unpaired-label
+  (fn (repeated names longer shorter)
+    (if (entry-kind? longer (quote forms))
+      (list (nth (nth longer 2) (entry-length shorter))
+            (string "this `"
+                    (nth longer 1)
+                    "` has no matching `"
+                    (nth shorter 1)
+                    "`"))
+      (list repeated (string names " repeat together here")))))

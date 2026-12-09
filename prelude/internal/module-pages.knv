@@ -1,0 +1,147 @@
+(use prelude/internal/docstring-lines join-lines
+                                      shared-indentation
+                                      without-leading-blanks
+                                      without-trailing-newlines)
+
+(use prelude/internal/docstring-regions docstring-regions
+                                        unindented-regions)
+
+(use prelude/internal/macros map-list module-docstrings-key)
+(use prelude/internal/rule-entries map-count)
+
+(use prelude/internal/term-notes note-docstrings note-header
+                                 term-note)
+
+(use code distinct-leading-lines empty? fail first len list
+          module-exports module-notes module-symbol nth
+          number-sub prepend rest string string-lines
+          string-trim-start take value-eq)
+
+(export distinct-entries listing-entry malformed-term
+        module-note module-part term-part undocumented
+        without-repeated-headers)
+
+(def module-part
+  (fn (part path)
+    (local note (module-note path))
+    (if (missing-docstring? part note)
+      (undocumented path "no docstring for this module"
+                    "write `(module \"...\")` in the module's file")
+      (string (doc-part part note)
+              (if (value-eq part (quote doc-header))
+                ""
+                (if (value-eq part (quote docstring))
+                  ""
+                  (export-listing path)))))))
+
+(def module-note
+  (fn (path)
+    (prepend (list (quote module) path)
+             (written-texts (module-notes (module-symbol path)
+                                          module-docstrings-key)))))
+
+(def written-texts
+  (fn (texts)
+    (if (empty? texts)
+      texts
+      (if (value-eq (clean-docstring (first texts)) "")
+        (list)
+        (take texts 1)))))
+
+(def export-listing
+  (fn (path)
+    (local entries
+      (distinct-entries (map-list (module-exports path) listing-entry)))
+    (if (empty? entries)
+      ""
+      (string "\n\n" (join-lines entries)))))
+
+(def listing-entry
+  (fn (term)
+    (local note (term-note term))
+    (local docstrings (written-texts (note-docstrings note)))
+    (if (empty? docstrings)
+      (string (note-header note))
+      (string (note-header note)
+              "\n    "
+              (first (string-lines (clean-docstring (first docstrings))))))))
+
+(def distinct-entries
+  (fn (entries)
+    (reversed (distinct-leading-lines (reversed entries)))))
+
+(def without-repeated-headers
+  (fn (entries) (distinct-leading-lines entries)))
+
+(def reversed
+  (fn (items)
+    (local last-index (number-sub (len items) 1))
+    (map-count (len items)
+      (fn (index)
+        (nth items (number-sub last-index index))))))
+
+(def malformed-term
+  (fn (term)
+    (fail "a documentation lookup takes a name, a module or a listing"
+      term
+      (string "write a name, a module as in `(module geometry)`, or a "
+              "listing as in `(dir geometry)`")
+      (quote (:label "not a name, a module or a listing")))))
+
+(def term-part
+  (fn (part term)
+    (local note (term-note term))
+    (if (missing-docstring? part note)
+      (undocumented term "no docstring for this name"
+                    (string "write a docstring where it is defined, as the "
+                            "first form after the parameter list or the "
+                            "header"))
+      (doc-part part note))))
+
+(def missing-docstring?
+  (fn (part note)
+    (if (value-eq part (quote docstring))
+      (empty? (note-docstrings note))
+      false)))
+
+(def undocumented
+  (fn (term label help)
+    (fail (string "`" term "` has no docstring")
+      term help
+      (list (quote :code)
+            (quote undocumented-term)
+            (quote :label)
+            label))))
+
+(def doc-part
+  (fn (part note)
+    (if (value-eq part (quote doc-header))
+      (string (note-header note))
+      (if (value-eq part (quote docstring))
+        (clean-docstring (first (note-docstrings note)))
+        (if (value-eq part (quote doc-body))
+          (page-body-text note)
+          (string (note-header note) (page-body-text note)))))))
+
+(def page-body-text
+  (fn (note)
+    (local docstrings (note-docstrings note))
+    (string "\n\n"
+            (if (empty? docstrings)
+              "No documentation."
+              (clean-docstring (first docstrings))))))
+
+(def clean-docstring
+  (fn (text)
+    (local lines (string-lines text))
+    (local margin (shared-indentation (rest lines)))
+    (local continuation
+      (unindented-regions margin
+                          (docstring-regions (rest lines)
+                                             (list)
+                                             (list)
+                                             (list))
+                          (list)))
+    (local first-line (string-trim-start (first lines)))
+    (without-trailing-newlines
+      (join-lines (without-leading-blanks (prepend first-line continuation))))))

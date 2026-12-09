@@ -1,0 +1,90 @@
+(use prelude/internal/doc-listings dir-listing?
+                                   listing-text)
+
+(use prelude/internal/module-pages malformed-term
+                                   module-part term-part
+                                   undocumented)
+
+(use code empty? fail first len list? nth rest string
+          string? symbol? value-eq)
+
+(export documentation-part module-lookup?)
+
+(def documentation-part
+  (fn (part term)
+    (if (symbol? term)
+      (term-part part term)
+      (if (module-lookup? term)
+        (module-part part (nth term 1))
+        (if (listing-lookup? term)
+          (listing-part part term)
+          (malformed-term term))))))
+
+(def module-lookup?
+  (fn (term)
+    (if (list? term)
+      (if (value-eq (len term) 2)
+        (if (value-eq (first term) (quote module))
+          (symbol? (nth term 1))
+          false)
+        false)
+      false)))
+
+(def listing-lookup?
+  (fn (term)
+    (if (list? term)
+      (if (empty? term)
+        false
+        (if (dir-listing? term)
+          true
+          (if (value-eq (first term) (quote apropos))
+            true
+            (value-eq (first term) (quote find-doc)))))
+      false)))
+
+(def listing-part
+  (fn (part term)
+    (if (listing-arguments? term)
+      (listing-page part term)
+      (malformed-listing term))))
+
+(def listing-arguments?
+  (fn (term)
+    (local written (rest term))
+    (if (dir-listing? term)
+      (if (empty? written)
+        true
+        (if (value-eq (len written) 1)
+          (symbol? (first written))
+          false))
+      (if (value-eq (len written) 1)
+        (if (symbol? (first written))
+          true
+          (string? (first written)))
+        false))))
+
+(def malformed-listing
+  (fn (term)
+    (local head (first term))
+    (if (dir-listing? term)
+      (fail "`dir` takes one module name, or nothing"
+        term
+        "write `(dir)`, or a module as in `(dir geometry)`"
+        (quote (:label "not one module name")))
+      (fail (string "`" head
+                    "` takes one symbol or string to search for")
+        term
+        (string "write `(" head " sort)`, or `(" head
+                " \"sorted map\")` " "for text with spaces")
+        (quote (:label "not one search text"))))))
+
+(def listing-page
+  (fn (part term)
+    (if (value-eq part (quote doc-header))
+      (string term)
+      (if (value-eq part (quote docstring))
+        (undocumented term "a listing has no docstring"
+                      "read its results with `doc-page`")
+        (if (value-eq part (quote doc-body))
+          (string "\n\n" (listing-text term))
+          (string term "\n\n" (listing-text term)))))))

@@ -1,0 +1,138 @@
+(use prelude/internal/docstring-lines join-lines join-with)
+
+(use prelude/internal/macros map-list module-docstring-notes
+                             noted-term type-doc-key
+                             value-doc-key)
+
+(use prelude/internal/module-pages distinct-entries
+                                   listing-entry
+                                   without-repeated-headers)
+
+(use prelude/internal/term-notes docstring-notes)
+
+(use code concat current-module definition-symbol empty?
+          first len list module-definitions module-exports
+          nth number-sub program-modules rest sorted-names
+          string string-contains? string-lowercase
+          symbol-name type-definition-symbol value-eq)
+
+(export dir-listing? listing-text)
+
+(def dir-listing?
+  (fn (term)
+    (value-eq (first term) (quote dir))))
+
+(def listing-text
+  (fn (term)
+    (if (dir-listing? term)
+      (dir-text term)
+      (if (value-eq (first term) (quote apropos))
+        (apropos-text (nth term 1))
+        (find-doc-text (nth term 1))))))
+
+(def dir-text
+  (fn (term)
+    (local names
+      (if (empty? (rest term))
+        (module-definitions (current-module))
+        (module-exports (nth term 1))))
+    (if (empty? names) "No names." (join-with " " names))))
+
+(def apropos-text
+  (fn (text)
+    (local wanted (string-lowercase (string text)))
+    (local names
+      (sorted-names (items-where (fn (name) (name-holds? wanted name))
+                                 (searched-names))))
+    (if (empty? names)
+      (string "No matches. Try "
+              (list (quote find-doc) text)
+              " to search docstrings.")
+      (join-with " " names))))
+
+(def find-doc-text
+  (fn (text)
+    (local wanted (string-lowercase (string text)))
+    (local named
+      (items-where (fn (name) (name-holds? wanted name))
+                   (searched-names)))
+    (local documented
+      (concat (documented-program-names wanted)
+              (items-where (fn (name)
+                             (if (name-holds? wanted name)
+                               false
+                               (docstring-holds? wanted name)))
+                           (module-exports (quote prelude)))))
+    (local entries
+      (without-repeated-headers
+        (distinct-entries (map-list (concat named documented) listing-entry))))
+    (if (empty? entries) "No matches." (join-lines entries))))
+
+(def documented-program-names
+  (fn (wanted)
+    (local noted-in
+      (fn (names paths)
+        (if (empty? paths)
+          names
+          (recur (concat names
+                         (sorted-names
+                           (map-list (items-where
+                                       (fn (note)
+                                         (only-note-holds? wanted note))
+                                       (module-docstring-notes (first paths)))
+                                     noted-term)))
+                 (rest paths)))))
+    (noted-in (list) (program-modules))))
+
+(def only-note-holds?
+  (fn (wanted note)
+    (if (name-holds? wanted (noted-term note))
+      false
+      (note-holds? wanted note))))
+
+(def searched-names
+  (fn ()
+    (local definitions-of
+      (fn (names paths)
+        (if (empty? paths)
+          names
+          (recur (concat names (module-definitions (first paths)))
+                 (rest paths)))))
+    (concat (definitions-of (list) (program-modules))
+            (module-exports (quote prelude)))))
+
+(def items-where
+  (fn (matches? names)
+    (local kept-of
+      (fn (kept remaining)
+        (if (empty? remaining)
+          kept
+          (recur (if (matches? (first remaining))
+                   (concat kept (list (first remaining)))
+                   kept)
+                 (rest remaining)))))
+    (kept-of (list) names)))
+
+(def name-holds?
+  (fn (wanted name)
+    (string-contains? (string-lowercase (symbol-name name))
+                      wanted)))
+
+(def docstring-holds?
+  (fn (wanted name)
+    (local values
+      (docstring-notes (definition-symbol name "doc")
+                       (value-doc-key name)))
+    (local notes
+      (if (empty? values)
+        (docstring-notes (type-definition-symbol name "doc")
+                         (type-doc-key name))
+        values))
+    (if (empty? notes)
+      false
+      (note-holds? wanted (first notes)))))
+
+(def note-holds?
+  (fn (wanted note)
+    (string-contains? (string-lowercase (nth note (number-sub (len note) 1)))
+                      wanted)))

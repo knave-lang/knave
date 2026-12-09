@@ -9,7 +9,7 @@ impl EmbeddedModules {
     pub const DOCUMENTATION: &str = "prelude/documentation";
     pub const DOCSTRINGS: &str = "prelude/internal/docstrings";
     pub const LINT: &str = "prelude/lint";
-    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 34] = [
+    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 41] = [
         ("prelude", include_str!("../../prelude/prelude.knv")),
         (
             "prelude/internal/macros",
@@ -46,6 +46,22 @@ impl EmbeddedModules {
         ("prelude/text", include_str!("../../prelude/text.knv")),
         ("prelude/struct", include_str!("../../prelude/struct.knv")),
         (
+            "prelude/internal/definer-clauses",
+            include_str!("../../prelude/internal/definer-clauses.knv"),
+        ),
+        (
+            "prelude/internal/enum-definition",
+            include_str!("../../prelude/internal/enum-definition.knv"),
+        ),
+        (
+            "prelude/internal/trait-definition",
+            include_str!("../../prelude/internal/trait-definition.knv"),
+        ),
+        (
+            "prelude/internal/type-definition",
+            include_str!("../../prelude/internal/type-definition.knv"),
+        ),
+        (
             "prelude/definers",
             include_str!("../../prelude/definers.knv"),
         ),
@@ -55,6 +71,18 @@ impl EmbeddedModules {
         ),
         ("prelude/types", include_str!("../../prelude/types.knv")),
         ("prelude/pair", include_str!("../../prelude/pair.knv")),
+        (
+            "prelude/internal/update-base",
+            include_str!("../../prelude/internal/update-base.knv"),
+        ),
+        (
+            "prelude/internal/assoc-arguments",
+            include_str!("../../prelude/internal/assoc-arguments.knv"),
+        ),
+        (
+            "prelude/internal/update-forms",
+            include_str!("../../prelude/internal/update-forms.knv"),
+        ),
         ("prelude/assoc", include_str!("../../prelude/assoc.knv")),
         ("prelude/place", include_str!("../../prelude/place.knv")),
         ("prelude/vec", include_str!("../../prelude/vec.knv")),

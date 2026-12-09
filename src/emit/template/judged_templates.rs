@@ -10,22 +10,16 @@ use crate::emit::format_arguments::FormatArguments;
 
 #[derive(Default)]
 pub struct JudgedTemplates {
-    formatted: RefCell<FxHashMap<Rc<str>, Rc<[usize]>>>,
+    judged: RefCell<FxHashMap<Rc<str>, Rc<JudgedTemplate>>>,
     layouts: RefCell<FxHashMap<Rc<str>, ArgumentLayout>>,
 }
 
 impl JudgedTemplates {
     pub fn template(&self, text: &Rc<str>) -> Template {
-        let parsed = ParsedTemplate::parse(text).expect("the expansion stage checked the template");
-        let formatted = Rc::clone(
-            self.formatted
-                .borrow_mut()
-                .entry(Rc::clone(text))
-                .or_insert_with(|| FormatArguments::new(parsed.pieces()).formatted().into()),
-        );
+        let judged = self.judged(text);
         Template {
-            parsed,
-            formatted: OnceCell::from(formatted),
+            parsed: judged.parsed.clone(),
+            formatted: OnceCell::from(Rc::clone(&judged.formatted)),
         }
     }
 
@@ -38,5 +32,29 @@ impl JudgedTemplates {
             .borrow_mut()
             .insert(Rc::clone(text), layout.clone());
         layout
+    }
+
+    fn judged(&self, text: &Rc<str>) -> Rc<JudgedTemplate> {
+        if let Some(known) = self.judged.borrow().get(text) {
+            return Rc::clone(known);
+        }
+        let judged = Rc::new(JudgedTemplate::of(text));
+        self.judged
+            .borrow_mut()
+            .insert(Rc::clone(text), Rc::clone(&judged));
+        judged
+    }
+}
+
+struct JudgedTemplate {
+    parsed: ParsedTemplate,
+    formatted: Rc<[usize]>,
+}
+
+impl JudgedTemplate {
+    fn of(text: &str) -> Self {
+        let parsed = ParsedTemplate::parse(text).expect("the expansion stage checked the template");
+        let formatted = FormatArguments::new(parsed.pieces()).formatted().into();
+        Self { parsed, formatted }
     }
 }

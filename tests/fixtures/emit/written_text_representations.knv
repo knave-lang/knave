@@ -1,0 +1,12 @@
+(defstruct badge
+  :label (own str))
+
+(defn make ((label (own str)))
+  (->badge :label label))
+
+(defn shout ((text (ref str)))
+  (upper-case text))
+
+(defn main ()
+  (let (gold (make (str "gold")))
+    (println (shout (:label gold)))))

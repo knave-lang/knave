@@ -266,6 +266,7 @@ pub enum KernelType {
     With,
     Has,
     Hole,
+    Owned,
     Primitive(PrimitiveType),
 }
 
@@ -282,6 +283,19 @@ impl ReferenceKind {
             ReferenceKind::Mutable => "mut",
         }
     }
+
+    fn shape(self) -> &'static str {
+        match self {
+            ReferenceKind::Shared => "(ref type)",
+            ReferenceKind::Mutable => "(mut type)",
+        }
+    }
+}
+
+struct KernelTypeForm {
+    kind: KernelType,
+    name: &'static str,
+    shape: &'static str,
 }
 
 impl KernelType {
@@ -292,24 +306,46 @@ impl KernelType {
             KernelType::Function(ClosureKind::FnOnce),
             KernelType::Reference(ReferenceKind::Shared),
             KernelType::Reference(ReferenceKind::Mutable),
-            KernelType::Where,
-            KernelType::With,
-            KernelType::Has,
-            KernelType::Hole,
         ]
         .into_iter()
+        .chain(Self::FORMS.iter().map(|form| form.kind))
         .chain(PrimitiveType::all().map(KernelType::Primitive))
     }
+
+    const FORMS: [KernelTypeForm; 5] = [
+        KernelTypeForm {
+            kind: KernelType::Where,
+            name: "where",
+            shape: "(where (variable (variable trait ...) ...) type)",
+        },
+        KernelTypeForm {
+            kind: KernelType::With,
+            name: "with",
+            shape: "(with type type)",
+        },
+        KernelTypeForm {
+            kind: KernelType::Has,
+            name: "has",
+            shape: "(has :field type)",
+        },
+        KernelTypeForm {
+            kind: KernelType::Hole,
+            name: "_",
+            shape: "_",
+        },
+        KernelTypeForm {
+            kind: KernelType::Owned,
+            name: "own",
+            shape: "(own str)",
+        },
+    ];
 
     pub fn shape(self) -> &'static str {
         match self {
             KernelType::Function(kind) => kind.shape(),
-            KernelType::Reference(ReferenceKind::Shared) => "(ref type)",
-            KernelType::Reference(ReferenceKind::Mutable) => "(mut type)",
-            KernelType::Where => "(where (variable (variable trait ...) ...) type)",
-            KernelType::With => "(with type type)",
-            KernelType::Has => "(has :field type)",
-            KernelType::Hole | KernelType::Primitive(_) => self.name(),
+            KernelType::Reference(kind) => kind.shape(),
+            KernelType::Primitive(_) => self.name(),
+            form => form.form().shape,
         }
     }
 
@@ -317,12 +353,16 @@ impl KernelType {
         match self {
             KernelType::Function(kind) => kind.name(),
             KernelType::Reference(kind) => kind.keyword(),
-            KernelType::Where => "where",
-            KernelType::With => "with",
-            KernelType::Has => "has",
-            KernelType::Hole => "_",
             KernelType::Primitive(primitive) => primitive.names().shown(),
+            form => form.form().name,
         }
+    }
+
+    fn form(self) -> &'static KernelTypeForm {
+        Self::FORMS
+            .iter()
+            .find(|form| form.kind == self)
+            .expect("every kernel type but a function, a reference and a primitive is a form")
     }
 
     pub fn names(self) -> impl Iterator<Item = &'static str> {

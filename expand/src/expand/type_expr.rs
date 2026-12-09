@@ -1,3 +1,5 @@
+mod kernel_application;
+
 use super::Expander;
 use super::field_bound_form::FieldBoundForm;
 use super::namespace_problems::NamespaceProblems;
@@ -10,6 +12,7 @@ use crate::core::{
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, FormKind, Symbol};
 use crate::source::Span;
+use kernel_application::KernelApplication;
 
 impl Expander<'_> {
     const FUNCTION_TYPE_PARTS: usize = 3;
@@ -75,24 +78,22 @@ impl Expander<'_> {
         items: &[Form],
     ) -> Result<TypeExprKind, Diagnostic> {
         let (head, binding) = self.type_constructor(form, items)?;
-        match self.kind(binding) {
-            BindingKind::KernelType(KernelType::Function(kind)) => {
-                self.lower_function_type(kind, form, items)
+        let lowered = match self.kind(binding) {
+            BindingKind::KernelType(kernel) => {
+                KernelApplication::new(self).lower(kernel, form, items)
             }
-            BindingKind::KernelType(KernelType::Reference(kind)) => {
-                self.lower_reference_type(kind, form, items)
-            }
-            BindingKind::KernelType(KernelType::Where) => self.lower_where(form, items),
-            BindingKind::KernelType(KernelType::With) => self.lower_with_type(form, items),
             BindingKind::Struct(_) | BindingKind::Enum(_) | BindingKind::RustType(_) => {
-                self.lower_named_application(binding, items)
+                Some(self.lower_named_application(binding, items))
             }
-            _ => Err(NamespaceProblems::wrong_namespace(
+            _ => None,
+        };
+        lowered.unwrap_or_else(|| {
+            Err(NamespaceProblems::wrong_namespace(
                 &head.to_string(),
                 "a type constructor",
                 head.span(),
-            )),
-        }
+            ))
+        })
     }
 
     fn type_constructor<'f>(

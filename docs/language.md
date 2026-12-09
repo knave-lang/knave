@@ -84,7 +84,7 @@ These forms are the compiler's complete vocabulary. Every other form is a macro 
 | `use` | `(use module name...)` | path | module: module path. names: binders. |
 | `export` | `(export name...)` | `pub` | names: references in every namespace. |
 
-In type positions, the kernel provides `fn`, `fn-mut`, `fn-once`, `ref`, `mut`, `where`, `with`, `has`, `_`, and the primitive types `bool char str string unit i8 i16 i32 int i128 isize u8 u16 u32 u64 u128 usize f32 float`. `i64` and `f64` are other names of `int` and `float`.
+In type positions, the kernel provides `fn`, `fn-mut`, `fn-once`, `ref`, `mut`, `where`, `with`, `has`, `own`, `_`, and the primitive types `bool char str string unit i8 i16 i32 int i128 isize u8 u16 u32 u64 u128 usize f32 float`. `i64` and `f64` are other names of `int` and `float`.
 
 In expression positions, the kernel provides `ref`, `mut` and `deref`, and the constants `true` and `false`. The constants are kernel constants, not prelude definitions. Macro code and program code then see the same booleans, so `if`, `and` and `or` work in both.
 
@@ -95,6 +95,8 @@ In expression positions, the kernel provides `ref`, `mut` and `deref`, and the c
 `infer` is a kernel form because only the checker knows an expression's inferred type ([RFC 0054](../rfcs/0054-infer.md)). A prelude macro runs before the checker and sees forms, never types. A prelude function runs in the emitted program, where Rust's `type_name` spells Rust's names, runs its argument, and cannot name a type variable.
 
 `has` is a kernel name in type positions because the prelude cannot define a family of bounds keyed by a field name ([RFC 0077](../rfcs/0077-generic-field-reads.md)). Only the checker sees every struct of the program and the calls that reach a reader, and the printed bound must paste back into a signature.
+
+`own` is a kernel name in type positions because `str` is the one text type that a program sees, and only the compiler chooses how Rust holds it ([RFC 0078](../rfcs/0078-one-text-type.md), decision 4). `(own str)` pins the owned representation, Rust's `String`, so a prelude type cannot state it. `own` takes `str` only: any other argument, or a bare `own`, is `L0228`.
 
 `assoc-at` is a kernel form because only the compiler knows a collection's inferred type. A prelude macro cannot choose between a vector and a map, so the `assoc-at` collection rule picks the emitted Rust by type. The rule knows `(vec a)`, `(sorted-map k v)` and `(hash-map k v)`.
 
@@ -149,6 +151,7 @@ Type syntax mirrors value syntax:
 | `(fn-mut (int) int)` | `impl FnMut(i64) -> i64` |
 | `(fn-once (int) int)` | `impl FnOnce(i64) -> i64` |
 | `(ref str)` | `&str` |
+| `(own str)` | `String` |
 | `(ref 'a str)` | `&'a str` |
 | `(mut point)` | `&mut Point` |
 | `(mut 'a point)` | `&'a mut Point` |
@@ -160,6 +163,7 @@ Type syntax mirrors value syntax:
 `int` and `float` are the default number types ([RFC 0074](../rfcs/0074-int-and-float.md)). `i64` and `f64` are other names of the same two types, for code where the width is the point. A large collection of small numbers can use `u8`, `u16` or `i32`, and a large collection of floats can use `f32`, to save memory.
 
 The compiler prints a type by its shown name, `int` or `float`, wherever it prints a type: in a diagnostic, an `infer` text, a list of implementors, `knave types` and a doc page's signature. A name the user wrote prints as written, so a source window, a message that quotes a written name and a doc page's header keep `i64` or `f64` where the program wrote them. A relayed rustc error keeps Rust's `i64` and `f64`, because its text is Rust.
+
 
 A function type's kind is `fn`, `fn-mut` or `fn-once`. A written `fn-mut` or `fn-once` is exact, a plain `fn` leaves the kind to inference, and an inferred function never needs a written kind. Type variables are bound by a `where`, by a `struct`'s head or by a `rust-type`'s head. A type definition names its parameters on its name, as `(struct (pair a b) (first a) (second b))` and `(rust-type (boxed item) "Box<{0}>")` do. A `where` binds them over what its form holds: a signature's type, a `rust-trait` implementor or a function type. An unknown type name is an unbound-name error that suggests the closest name.
 

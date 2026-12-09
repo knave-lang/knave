@@ -1,0 +1,122 @@
+(use prelude/macros template)
+(use prelude/internal/definition-forms documented-body?)
+(use prelude/internal/macros note-docstring type-doc-key)
+
+(use code bool-not concat empty? fail first keyword? len
+          list list? nth rest string string? symbol-name
+          symbol? value-eq)
+
+(export after-docstring after-rust-clause bare-word?
+        check-head check-no-late-rust check-one-string
+        head-name headed-by? named-list? plain-symbol?
+        rust-clause-of starts-with-rust-clause?
+        type-definition)
+
+(def check-head
+  (fn (definer head)
+    (if (plain-symbol? (head-name head))
+      (quote named)
+      (fail (string "`" definer "` needs a name")
+        head
+        (string "write a name, as in (" definer " shape ...)")
+        (template (:code malformed-definer-head))))))
+
+(def head-name
+  (fn (head)
+    (if (list? head)
+      (if (empty? head) head (first head))
+      head)))
+
+(def plain-symbol?
+  (fn (form)
+    (if (symbol? form)
+      (bool-not (keyword? form))
+      false)))
+
+(def after-docstring
+  (fn (head body)
+    (if (documented-body? body)
+      (do
+        (note-docstring (type-doc-key (head-name head))
+                        (first body))
+        (rest body))
+      body)))
+
+(def bare-word?
+  (fn (form)
+    (if (plain-symbol? form)
+      (value-eq (symbol-name form) "bare")
+      false)))
+
+(def after-rust-clause
+  (fn (forms)
+    (if (starts-with-rust-clause? forms) (rest forms) forms)))
+
+(def rust-clause-of
+  (fn (forms)
+    (if (starts-with-rust-clause? forms)
+      (list (first forms))
+      (list))))
+
+(def starts-with-rust-clause?
+  (fn (forms)
+    (if (empty? forms)
+      false
+      (rust-clause? (first forms)))))
+
+(def rust-clause?
+  (fn (form)
+    (if (headed-by? form "rust")
+      (if (value-eq (len form) 1)
+        false
+        (string? (nth form 1)))
+      false)))
+
+(def headed-by?
+  (fn (form word)
+    (if (named-list? form)
+      (value-eq (symbol-name (first form)) word)
+      false)))
+
+(def named-list?
+  (fn (form)
+    (if (list? form)
+      (if (empty? form)
+        false
+        (plain-symbol? (first form)))
+      false)))
+
+(def check-no-late-rust
+  (fn (forms)
+    (if (empty? forms)
+      (quote checked)
+      (if (rust-clause? (first forms))
+        (fail "the `rust` clause comes right after the name"
+          (first forms)
+          "move it to the first place after the name, or after the docstring"
+          (template (:code misplaced-rust-clause)))
+        (check-no-late-rust (rest forms))))))
+
+(def check-one-string
+  (fn (definer clause)
+    (if (value-eq (len clause) 2)
+      (quote checked)
+      (fail (string "a `rust` clause on `" definer "` holds one string")
+        clause "write it as `(rust \"Path\")`"
+        (template (:code malformed-rust-clause))))))
+
+(def type-definition
+  (fn (head forms)
+    (check-no-late-rust (after-rust-clause forms))
+    (if (starts-with-rust-clause? forms)
+      (rust-type-definition head (first forms) (rest forms))
+      (fail "`deftype` names a Rust type"
+        (if (empty? forms) head (first forms))
+        "write `(deftype name (rust \"Path\"))`"
+        (template (:code deftype-without-rust))))))
+
+(def rust-type-definition
+  (fn (head clause entries)
+    (check-one-string "deftype" clause)
+    (concat (list (quote rust-type) head (nth clause 1))
+            entries)))

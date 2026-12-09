@@ -1,0 +1,145 @@
+(use prelude/macros map-list template)
+
+(use prelude/internal/definer-clauses after-rust-clause
+                                      bare-word?
+                                      check-no-late-rust
+                                      head-name headed-by?
+                                      named-list?
+                                      plain-symbol?
+                                      rust-clause-of)
+
+(use prelude/internal/syntax declared-name type-missing?)
+
+(use code concat declare-definition drop empty? fail first
+          keyword? len list nth prepend rest string symbol
+          symbol-name value-eq)
+
+(export enum-definition)
+
+(def enum-definition
+  (fn (head forms)
+    (local variants (after-rust-clause forms))
+    (declare-variants (head-name head) variants)
+    (check-no-late-rust variants)
+    (check-enum-clause (rust-clause-of forms))
+    (concat (list (quote enum) head)
+            (rust-clause-of forms)
+            (map-list variants variant-form))))
+
+(def check-enum-clause
+  (fn (clauses)
+    (if (empty? clauses)
+      (quote checked)
+      (if (enum-clause? (first clauses))
+        (quote checked)
+        (fail "a `rust` clause on `defenum` holds one string, then an optional `bare`"
+          (first clauses)
+          "write it as `(rust \"Path\")` or `(rust \"Path\" bare)`"
+          (template (:code malformed-rust-clause)))))))
+
+(def enum-clause?
+  (fn (clause)
+    (if (value-eq (len clause) 2)
+      true
+      (if (value-eq (len clause) 3)
+        (bare-word? (nth clause 2))
+        false))))
+
+(def declare-variants
+  (fn (enum-name variants)
+    (if (empty? variants)
+      (quote declared)
+      (do
+        (declare-variant enum-name (first variants))
+        (declare-variants enum-name (rest variants))))))
+
+(def declare-variant
+  (fn (enum-name variant)
+    (if (plain-symbol? variant)
+      (declare-variant-name enum-name variant)
+      (if (named-list? variant)
+        (declare-variant-name enum-name (first variant))
+        (quote skipped)))))
+
+(def declare-variant-name
+  (fn (enum-name variant)
+    (declare-definition variant)
+    (declare-definition (symbol enum-name enum-name "/" variant))))
+
+(def variant-form
+  (fn (variant)
+    (if (plain-symbol? variant)
+      variant
+      (if (named-list? variant)
+        (variant-with-items variant)
+        (variant-error variant)))))
+
+(def variant-error
+  (fn (variant)
+    (fail "a case is a name or a list that starts with a name"
+      variant
+      "write it as `name`, `(name type ...)` or `(name :field type ...)`"
+      (template (:code malformed-case)))))
+
+(def variant-with-items
+  (fn (variant)
+    (local items (rest variant))
+    (if (if (empty? items)
+          false
+          (keyword? (first items)))
+      (list (first variant)
+            (prepend (quote struct) (variant-fields items)))
+      (positional-variant variant items))))
+
+(def positional-variant
+  (fn (variant items) (check-variant-types items) variant))
+
+(def check-variant-types
+  (fn (items)
+    (if (empty? items)
+      (quote checked)
+      (do
+        (check-variant-type (first items))
+        (check-variant-types (rest items))))))
+
+(def check-variant-type
+  (fn (item)
+    (if (keyword? item)
+      (fail "this case's first item is a type, so it takes no fields"
+        item
+        "write only types, or give every item a `:field`"
+        (template (:code mixed-case-items)))
+      (if (headed-by? item "struct")
+        (fail "a case writes its fields flat"
+          item
+          "write them after its name, as in (labeled :text string :size float)"
+          (template (:code case-struct-payload)))
+        (quote checked)))))
+
+(def variant-fields
+  (fn (items)
+    (if (empty? items)
+      (list)
+      (prepend (variant-field (first items) (rest items))
+               (variant-fields (drop items 2))))))
+
+(def variant-field
+  (fn (keyword more)
+    (if (keyword? keyword)
+      (list (declared-name keyword "field")
+            (variant-field-type keyword more))
+      (fail "a field must start with `:`"
+        keyword
+        "write each field as `:name type`, as in (labeled :text string)"
+        (template (:code mixed-case-items))))))
+
+(def variant-field-type
+  (fn (keyword more)
+    (if (type-missing? more)
+      (fail "this field has no type"
+        keyword
+        (string "write a type after it, as in "
+                (symbol-name keyword)
+                " int")
+        (template (:code case-field-without-type)))
+      (first more))))

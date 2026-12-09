@@ -1,5 +1,3 @@
-use rustc_hash::FxHashSet;
-
 use super::indexed_points::IndexedPoints;
 use super::loan_id::LoanId;
 use super::place_access::PlaceAccess;
@@ -17,17 +15,8 @@ impl<'p> PointFacts<'p> {
         Self { facts, point }
     }
 
-    pub fn narrow_to_live_before(&self, live: &mut FxHashSet<BindingId>) {
-        for defined in self.facts.defined.at(self.point) {
-            live.remove(defined);
-        }
-        live.extend(
-            self.facts
-                .used
-                .at(self.point)
-                .iter()
-                .map(|used| used.binding),
-        );
+    pub fn point(&self) -> PointId {
+        self.point
     }
 
     pub fn use_of(&self, binding: BindingId) -> Option<Span> {

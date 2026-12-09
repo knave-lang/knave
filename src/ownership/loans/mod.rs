@@ -30,6 +30,7 @@ mod loan_depth;
 mod loan_facts;
 mod loan_holder;
 mod loan_id;
+mod loan_index;
 mod loan_kind;
 mod loan_layers;
 mod loan_names;

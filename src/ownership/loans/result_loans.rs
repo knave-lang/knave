@@ -21,11 +21,10 @@ impl ResultLoans {
         }
     }
 
-    pub fn live_at(&self, point: PointId) -> impl Iterator<Item = LoanId> + '_ {
+    pub fn holds_at(&self, loan: LoanId, point: PointId) -> bool {
         self.reached
             .iter()
-            .filter(move |(_, points)| points.contains(&point))
-            .map(|(loan, _)| *loan)
+            .any(|(reached, points)| *reached == loan && points.contains(&point))
     }
 }
 
@@ -73,8 +72,9 @@ mod tests {
         let loan = ResultFixture::lent_local(&mut loans, branch);
         let exit = graph.join(&[branch, other]);
         let result = ResultLoans::of(&graph.finished(), &loans, &BTreeSet::from([loan]));
-        assert_eq!(result.live_at(exit).collect::<Vec<_>>(), [loan]);
-        assert_eq!(result.live_at(other).count(), 0);
-        assert_eq!(result.live_at(PointId::ENTRY).count(), 0);
+        assert!(result.holds_at(loan, exit));
+        assert!(!result.holds_at(loan, other));
+        assert!(!result.holds_at(loan, PointId::ENTRY));
+        assert!(!result.holds_at(LoanId::new(loan.index() + 1), exit));
     }
 }

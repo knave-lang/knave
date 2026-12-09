@@ -46,7 +46,7 @@ impl<'p> LoanFacts<'p> {
     ) -> String {
         let facts = BodyWalk::new(&self.rules).walk(lambda);
         let accesses: String = facts
-            .accesses()
+            .accesses_with_every_live_loan()
             .iter()
             .map(|access| format!("  {}\n", access.written(names)))
             .collect();

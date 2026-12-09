@@ -1,0 +1,26 @@
+(use prelude/macros template)
+
+(use prelude/internal/definer-clauses after-rust-clause
+                                      check-no-late-rust
+                                      check-one-string
+                                      starts-with-rust-clause?)
+
+(use code concat empty? fail first list nth rest)
+
+(export type-definition)
+
+(def type-definition
+  (fn (head forms)
+    (check-no-late-rust (after-rust-clause forms))
+    (if (starts-with-rust-clause? forms)
+      (rust-type-definition head (first forms) (rest forms))
+      (fail "`deftype` names a Rust type"
+        (if (empty? forms) head (first forms))
+        "write `(deftype name (rust \"Path\"))`"
+        (template (:code deftype-without-rust))))))
+
+(def rust-type-definition
+  (fn (head clause entries)
+    (check-one-string "deftype" clause)
+    (concat (list (quote rust-type) head (nth clause 1))
+            entries)))

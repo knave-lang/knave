@@ -4,6 +4,7 @@ use super::shared_variables::SharedVariables;
 use crate::core::{BindingId, BindingKind, Expr, RustTemplate, TypeExpr, VariantInfo};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::TextSpelling;
 use crate::types::assumed_collections::CollectionAssumption;
 use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
@@ -281,8 +282,7 @@ impl GlobalReferences for TypeChecker {
             .schemes
             .get(&binding)
             .expect("a trait method has a scheme before any call");
-        let replacement = self
-            .display()
+        let replacement = (self.display().with_text(TextSpelling::Representation))
             .scheme(&ReceiverScheme::new(scheme, method.trait_binding()).written());
         Some(TypeProblems::selfless_method_call(
             self.bindings.get(method.trait_binding()).name(),

@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/selfless_method_owned_text.knv
+---
+error[L0456]: cannot choose which implementor of `labeled` runs `label`
+  --> check/selfless_method_owned_text.knv:15:13
+   |
+ 8 |   (label (fn ((own str)) (own str))))
+   |          -------------------------- this signature never mentions `self`
+...
+15 |   (println (label (str "pear"))))
+   |             ^^^^^ no type here picks an implementor of `labeled`
+   |
+   = note: a call picks an implementor from the type of a parameter or result that is `self`
+   = help: add `(ref self)` as the first parameter of `label`, as in `(fn ((ref self) (own str)) (own str))`
+   = note: run `knave doc L0456` for an explanation

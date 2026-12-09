@@ -869,7 +869,7 @@ impl TypeChecker {
                 Ok(value) => typed.push((member.binding, value)),
                 Err(diagnostic) => {
                     let reported = signatures.unrepeated(member.binding, diagnostic);
-                    self.diagnostics.extend(reported);
+                    self.diagnostics.extend(reported.into_iter().collect());
                     self.outcomes.fail([member.binding]);
                     let failed = self.generic_declarations().failed_scheme();
                     self.schemes.insert(member.binding, failed);

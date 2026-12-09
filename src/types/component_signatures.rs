@@ -2,7 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::ty::Scheme;
 use crate::core::BindingId;
-use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::diagnostic::Diagnostic;
 
 #[derive(Default)]
 pub(super) struct ComponentSignatures {
@@ -30,12 +30,8 @@ impl ComponentSignatures {
             .unwrap_or_default()
     }
 
-    pub(super) fn unrepeated(&self, binding: BindingId, problem: Diagnostic) -> Diagnostics {
-        let mut reported = Diagnostics::default();
-        if !self.repeats_refusal(binding, &problem) {
-            reported.push(problem);
-        }
-        reported
+    pub(super) fn unrepeated(&self, binding: BindingId, problem: Diagnostic) -> Option<Diagnostic> {
+        (!self.repeats_refusal(binding, &problem)).then_some(problem)
     }
 
     fn repeats_refusal(&self, binding: BindingId, problem: &Diagnostic) -> bool {

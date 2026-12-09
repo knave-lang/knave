@@ -156,11 +156,12 @@ impl<'p> KeptTemporaries<'p> {
         parameter: &TypedBinder,
         argument: &'p TypedExpr,
     ) -> Option<LentValue<'p>> {
-        let temporary = self.temporaries.lent_in(parameter, argument);
+        let scope = self.temporaries.argument_scope(argument);
+        let temporary = self.temporaries.lent_in(parameter, &scope);
         match call.outlives {
             Outlives::Function(function_locals) => temporary.or_else(|| {
                 self.temporaries
-                    .lent_from_function(parameter, argument, function_locals)
+                    .lent_from_function(parameter, &scope, function_locals)
             }),
             Outlives::Statement => temporary,
         }

@@ -32,6 +32,11 @@
       (recur spare (+ round 1))
       (let (name spare) (greeter name)))))
 
+(defn some-greeter ((maybe (option string)))
+  (match maybe
+    ((some found) (let (name found) (greeter name)))
+    (none (greeter "nobody"))))
+
 (defn counter ((count (ref int)))
   (fn () (println count)))
 
@@ -55,6 +60,7 @@
         kim (kim-greeter)
         jo (looped-greeter)
         five (five-counter)
+        lu (some-greeter (some (str "lu")))
         dee (named-greeter "dee")
         cy (cy-greeter))
     (ana)
@@ -65,5 +71,6 @@
     (kim)
     (jo)
     (five)
+    (lu)
     (dee)
     (cy)))

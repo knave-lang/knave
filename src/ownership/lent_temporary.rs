@@ -31,19 +31,24 @@ impl<'p> LentTemporary<'p> {
         }
     }
 
+    pub fn argument_scope<'e>(&self, argument: &'e TypedExpr) -> ArgumentScope<'_, 'p, 'e> {
+        ArgumentScope {
+            argument,
+            locals: BoundLocals::in_argument(argument, &self.parts),
+        }
+    }
+
     pub fn lent_in<'e>(
         &self,
         parameter: &TypedBinder,
-        argument: &'e TypedExpr,
+        scope: &ArgumentScope<'_, 'p, 'e>,
     ) -> Option<LentValue<'e>> {
-        let bound = BoundLocals::in_argument(argument, &self.parts);
         let walk = ArgumentWalk {
             lent: self,
-            bound: &bound,
+            bound: &scope.locals,
         };
-        let value =
-            walk.first_temporary([ResultSource::kept_by_closure(&parameter.ty, argument)])?;
-        let kind = if bound.owns(value) {
+        let value = walk.first_temporary([scope.kept_by(parameter)])?;
+        let kind = if scope.locals.owns(value) {
             KeptValue::BlockLocal
         } else {
             KeptValue::Temporary
@@ -58,32 +63,41 @@ impl<'p> LentTemporary<'p> {
     pub fn lent_from_function<'e>(
         &self,
         parameter: &TypedBinder,
-        argument: &'e TypedExpr,
+        scope: &ArgumentScope<'_, 'p, 'e>,
         function_locals: &BoundLocals<'_, 'p, 'e>,
     ) -> Option<LentValue<'e>> {
         let walk = ArgumentWalk {
             lent: self,
             bound: function_locals,
         };
-        let value =
-            walk.first_temporary([ResultSource::kept_by_closure(&parameter.ty, argument)])?;
-        Some(self.dropped_in_function(argument, value, function_locals))
+        let value = walk.first_temporary([scope.kept_by(parameter)])?;
+        Some(scope.dropped_in_function(value, function_locals))
+    }
+}
+
+pub struct ArgumentScope<'b, 'p, 'e> {
+    argument: &'e TypedExpr,
+    locals: BoundLocals<'b, 'p, 'e>,
+}
+
+impl<'p, 'e> ArgumentScope<'_, 'p, 'e> {
+    fn kept_by(&self, parameter: &TypedBinder) -> ResultSource<'e> {
+        ResultSource::kept_by_closure(&parameter.ty, self.argument)
     }
 
-    fn dropped_in_function<'e>(
+    fn dropped_in_function(
         &self,
-        argument: &'e TypedExpr,
         value: &'e TypedExpr,
         function_locals: &BoundLocals<'_, 'p, 'e>,
     ) -> LentValue<'e> {
-        if BoundLocals::in_argument(argument, &self.parts).owns(value) {
+        if self.locals.owns(value) {
             LentValue {
                 value,
                 kind: KeptValue::BlockLocal,
             }
         } else if function_locals.owns(value) {
             LentValue {
-                value: argument,
+                value: self.argument,
                 kind: KeptValue::FunctionLocal,
             }
         } else {
@@ -138,16 +152,13 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             return false;
         }
         match initializer.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
-                self.holds_named_value(initializer, binding)
-            }
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => !self.is_borrowed_parameter(binding),
             _ => true,
         }
     }
 
-    fn holds_named_value(&self, local: &TypedExpr, binding: BindingId) -> bool {
-        let bound_outside_scope = self.bound.of(local).is_none();
-        bound_outside_scope && !self.lent.program.ownership.parameter_modes.borrows(binding)
+    fn is_borrowed_parameter(&self, binding: BindingId) -> bool {
+        self.lent.program.ownership.parameter_modes.borrows(binding)
     }
 
     fn held_in(&self, value: &'e TypedExpr) -> Option<&'e TypedExpr> {

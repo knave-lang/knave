@@ -2,26 +2,26 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
-use super::declarations::Declarations;
-use super::declarations::DeclaredTraits;
-use super::definition_kind::DefinitionKind;
 use super::derivable_trait::DerivableTrait;
 use super::derive_blockers::DeriveBlockers;
 use super::derive_candidate::DeriveCandidate;
 use super::derive_listings::DeriveListings;
 use super::derive_source::DeriveSource;
 use super::derived_trait::DerivedTrait;
-use super::ty::Type;
 use crate::core::{BindingId, StructDerives};
+use crate::types::declarations::Declarations;
+use crate::types::declarations::DeclaredTraits;
+use crate::types::definition_kind::DefinitionKind;
+use crate::types::ty::Type;
 
-pub(super) struct DeriveRules<'a> {
+pub(in crate::types) struct DeriveRules<'a> {
     traits: DeclaredTraits<'a>,
     blockers: DeriveBlockers<'a>,
     changed_structs: &'a FxHashSet<BindingId>,
 }
 
 impl<'a> DeriveRules<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         declarations: &'a Declarations,
         blockers: DeriveBlockers<'a>,
         changed_structs: &'a FxHashSet<BindingId>,
@@ -33,7 +33,7 @@ impl<'a> DeriveRules<'a> {
         }
     }
 
-    pub(super) fn source(
+    pub(in crate::types) fn source(
         &self,
         binding: BindingId,
         entry: DerivableTrait,
@@ -46,7 +46,7 @@ impl<'a> DeriveRules<'a> {
         }
     }
 
-    pub(super) fn blocked(
+    pub(in crate::types) fn blocked(
         &self,
         candidates: &[DeriveCandidate],
     ) -> Vec<(DeriveCandidate, Rc<str>, Type)> {
@@ -59,7 +59,10 @@ impl<'a> DeriveRules<'a> {
             .collect()
     }
 
-    pub(super) fn blocking(&self, candidate: &DeriveCandidate) -> Option<(Rc<str>, Type)> {
+    pub(in crate::types) fn blocking(
+        &self,
+        candidate: &DeriveCandidate,
+    ) -> Option<(Rc<str>, Type)> {
         match candidate.kind {
             DefinitionKind::Struct => {
                 self.blocking_field(candidate.binding, candidate.trait_binding)
@@ -70,7 +73,7 @@ impl<'a> DeriveRules<'a> {
         }
     }
 
-    pub(super) fn blocking_field(
+    pub(in crate::types) fn blocking_field(
         &self,
         struct_binding: BindingId,
         trait_binding: BindingId,
@@ -78,7 +81,7 @@ impl<'a> DeriveRules<'a> {
         self.blockers.blocking_field(struct_binding, trait_binding)
     }
 
-    pub(super) fn blocking_enum_payload(
+    pub(in crate::types) fn blocking_enum_payload(
         &self,
         binding: BindingId,
         trait_binding: BindingId,
@@ -117,11 +120,11 @@ mod tests {
 
     use crate::types::declarations::DeclarationsFixture;
     use crate::types::definition_kind::DefinitionKind;
-    use crate::types::derivable_trait::DerivableTrait;
-    use crate::types::derive_candidate::DeriveCandidate;
-    use crate::types::derive_listings::DeriveListings;
-    use crate::types::derive_source::DeriveSource;
-    use crate::types::derived_trait::DerivedTrait;
+    use crate::types::traits::derivable_trait::DerivableTrait;
+    use crate::types::traits::derive_candidate::DeriveCandidate;
+    use crate::types::traits::derive_listings::DeriveListings;
+    use crate::types::traits::derive_source::DeriveSource;
+    use crate::types::traits::derived_trait::DerivedTrait;
 
     const SOURCE: &str = "
         (struct point)

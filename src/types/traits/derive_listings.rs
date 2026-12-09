@@ -3,27 +3,27 @@ use rustc_hash::FxHashMap;
 use super::derivable_trait::DerivableTrait;
 use super::derive_catalog::DeriveCatalog;
 use super::derive_source::DeriveSource;
-use super::written_derive::WrittenDerive;
 use crate::core::BindingId;
+use crate::types::written_derive::WrittenDerive;
 
-pub(super) struct DeriveListings<'a> {
+pub(in crate::types) struct DeriveListings<'a> {
     catalog: &'a DeriveCatalog,
     written: FxHashMap<BindingId, WrittenDerive>,
 }
 
 impl<'a> DeriveListings<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         catalog: &'a DeriveCatalog,
         written: FxHashMap<BindingId, WrittenDerive>,
     ) -> Self {
         Self { catalog, written }
     }
 
-    pub(super) fn lists(&self, binding: BindingId) -> bool {
+    pub(in crate::types) fn lists(&self, binding: BindingId) -> bool {
         self.written.contains_key(&binding)
     }
 
-    pub(super) fn listed_source(
+    pub(in crate::types) fn listed_source(
         &self,
         binding: BindingId,
         entry: DerivableTrait,
@@ -42,10 +42,10 @@ mod tests {
     use super::DeriveListings;
     use crate::source::{SourceId, Span};
     use crate::types::declarations::DeclarationsFixture;
-    use crate::types::derivable_trait::DerivableTrait;
-    use crate::types::derive_catalog::DeriveCatalog;
-    use crate::types::derive_source::DeriveSource;
-    use crate::types::derived_trait::DerivedTrait;
+    use crate::types::traits::derivable_trait::DerivableTrait;
+    use crate::types::traits::derive_catalog::DeriveCatalog;
+    use crate::types::traits::derive_source::DeriveSource;
+    use crate::types::traits::derived_trait::DerivedTrait;
     use crate::types::written_derive::WrittenDerive;
 
     const SOURCE: &str = "(struct point)\n(struct depot)\n(defn main () (do))";

@@ -3,8 +3,8 @@ use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::types::method_signature::MethodSignature;
 use crate::types::selfless_method::SelflessMethod;
+use crate::types::traits::UserTrait;
 use crate::types::ty::Bound;
-use crate::types::user_trait::UserTrait;
 use crate::types::written_type_lowering::WrittenTypeLowering;
 use crate::types::{LoweredRows, RustTrait, TypedAssociatedType, TypedTrait, TypedTraitMethod};
 
@@ -96,9 +96,9 @@ mod tests {
 
     use crate::core::{ReferenceKind, TraitAssociatedType};
     use crate::types::ReceiverKind;
-    use crate::types::trait_fixture::TraitFixture;
+    use crate::types::traits::TraitFixture;
+    use crate::types::traits::UserTrait;
     use crate::types::ty::Bound;
-    use crate::types::user_trait::UserTrait;
     use crate::types::written_type_fixture::WrittenTypeFixture as Fixture;
 
     #[test]

@@ -40,7 +40,7 @@ impl<'a> CollectedRustTrait<'a> {
 mod tests {
     use super::CollectedRustTrait;
     use crate::core::ReferenceKind;
-    use crate::types::trait_fixture::TraitFixture;
+    use crate::types::traits::TraitFixture;
     use crate::types::written_type_fixture::WrittenTypeFixture as Fixture;
     use crate::types::{ReceiverKind, RustTrait};
 

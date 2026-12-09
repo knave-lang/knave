@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::admissible::Admissible;
-use super::rust_trait::RustTrait;
+use super::traits::RustTrait;
 use super::traits::TraitTable;
 use super::ty::{Bound, GenericId, GenericParam, Type};
 

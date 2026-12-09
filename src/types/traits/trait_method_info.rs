@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
-use super::receiver_kind::ReceiverKind;
 use crate::core::BindingId;
+use crate::types::receiver_kind::ReceiverKind;
 
 pub struct TraitMethodInfo {
     pub trait_binding: BindingId,

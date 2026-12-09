@@ -1,15 +1,15 @@
 use std::rc::Rc;
 
-use super::RustTrait;
 use super::derivable_traits::DerivableTraits;
-use super::explanation_sources::ExplanationSources;
-use super::problems::TypeProblems;
-use super::ty::{Bound, Type};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::RustTrait;
+use crate::types::explanation_sources::ExplanationSources;
+use crate::types::problems::TypeProblems;
+use crate::types::ty::{Bound, Type};
 
-pub(super) trait TraitHelp {
+pub(in crate::types) trait TraitHelp {
     fn needed(&self) -> &Bound;
 
     fn sources(&self) -> &ExplanationSources<'_>;

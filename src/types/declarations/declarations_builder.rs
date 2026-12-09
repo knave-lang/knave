@@ -2,8 +2,8 @@ use super::trait_declarations::TraitDeclarations;
 use super::trait_declarations_builder::TraitDeclarationsBuilder;
 use super::type_declarations::TypeDeclarations;
 use super::type_declarations_builder::TypeDeclarationsBuilder;
-use crate::types::derives_builder::DerivesBuilder;
 use crate::types::projections_builder::ProjectionsBuilder;
+use crate::types::traits::DerivesBuilder;
 use crate::types::written_bodies::WrittenBodies;
 
 pub(in crate::types) struct DeclarationsBuilder<'a> {

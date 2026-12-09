@@ -6,7 +6,7 @@ use super::check_order::CheckOrder;
 use super::deferred_definitions::DeferredDefinitions;
 use super::dependency_graph::DependencyGraph;
 use super::reached_traits::ReachedTraits;
-use super::trait_reach::TraitReach;
+use super::traits::TraitReach;
 use super::written_bodies::WrittenBodies;
 use super::written_field_bounds::WrittenFieldBounds;
 use crate::core::{BindingArena, BindingId, Expr, ItemKind, References};

@@ -2,15 +2,15 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::obligations::Implementor;
-use super::obligations::IndexedImplementors;
-use super::obligations::{ImplementorMatch, Selection};
-use super::projection::ProjectionTable;
 use super::rust_trait::RustTrait;
 use super::trait_inclusions::TraitInclusions;
 use super::trait_rows_reach::LoweredRows;
-use super::ty::{Bound, GenericId, Scheme, Type};
 use crate::core::BindingId;
+use crate::types::obligations::Implementor;
+use crate::types::obligations::IndexedImplementors;
+use crate::types::obligations::{ImplementorMatch, Selection};
+use crate::types::projection::ProjectionTable;
+use crate::types::ty::{Bound, GenericId, Scheme, Type};
 
 #[derive(Default)]
 pub struct TraitTable {
@@ -269,7 +269,7 @@ impl<'t> TraitRows<'t> {
 mod tests {
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId, PrimitiveType};
     use crate::types::obligations::Selection;
-    use crate::types::trait_arguments::TraitArguments;
+    use crate::types::traits::trait_arguments::TraitArguments;
     use crate::types::{
         Bound, GenericId, Implementor, LoweredRows, RustTrait, Scheme, TraitTable, Type, TypeVar,
     };

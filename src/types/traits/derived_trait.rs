@@ -1,5 +1,5 @@
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum DerivedTrait {
+pub(in crate::types) enum DerivedTrait {
     Written(&'static str),
     Structural,
 }

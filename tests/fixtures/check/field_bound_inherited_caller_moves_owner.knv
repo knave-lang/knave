@@ -14,6 +14,16 @@
   (local z y)
   (title-len (ref z)))
 
+(type take-title
+  (where ((a (has :title string)))
+    (fn (a) int)))
+
+(defn take-title (x)
+  (local z x)
+  (len (:title z)))
+
 (defn main ()
   (println (shelve (->book (str "dune"))))
-  (println (shelve (->film (str "jaws")))))
+  (println (shelve (->film (str "jaws"))))
+  (println (take-title (->book (str "emma"))))
+  (println (take-title (->film (str "heat")))))

@@ -128,6 +128,7 @@ mod inferred_bound_problems;
 mod inferred_read;
 mod inferred_span;
 mod inferring_checker;
+mod inherited_refusals;
 mod inline_scheme;
 mod inline_schemes;
 mod inline_templates;

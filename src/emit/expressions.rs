@@ -2059,9 +2059,9 @@ impl<'a> ExpressionEmitter<'a> {
         let map_name = self.map_update_base(&arguments[0].value);
         let map = self.expr(&arguments[0].value);
         let key = self.update_argument(&arguments[1].value, "key");
-        let function = match TypedLambda::inlinable_literal(&arguments[2].value) {
-            Some(lambda) => UpdateFunction::Inlined(lambda),
-            None => UpdateFunction::Called(self.update_argument(&arguments[2].value, "function")),
+        let function = match &arguments[2].value.kind {
+            TypedExprKind::Fn(lambda) => UpdateFunction::Inlined(lambda, &arguments[2].value.ty),
+            _ => UpdateFunction::Called(self.update_argument(&arguments[2].value, "function")),
         };
         let default = self.update_argument(&arguments[3].value, "default");
         let applied = self.applied_update(&function);
@@ -2095,11 +2095,11 @@ impl<'a> ExpressionEmitter<'a> {
                     updated,
                 }
             }
-            UpdateFunction::Inlined(lambda) => {
+            UpdateFunction::Inlined(lambda, ty) => {
                 let inlined = self.inlined_lambda(
                     lambda,
                     |emitter, param| emitter.bind_parameter(param, TypePosition::Value),
-                    |emitter| emitter.closure_body(lambda, false),
+                    |emitter| emitter.closure_body(lambda, lambda.body.contains_try()),
                 );
                 let removed_binding = inlined
                     .parameters
@@ -2108,7 +2108,7 @@ impl<'a> ExpressionEmitter<'a> {
                     .expect("a map update's function takes one parameter");
                 AppliedUpdate {
                     removed_binding,
-                    updated: inlined.body.into_code(),
+                    updated: inlined.body.into_update(lambda, ty, &self.types()),
                 }
             }
         }

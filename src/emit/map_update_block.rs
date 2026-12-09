@@ -1,16 +1,16 @@
 use super::fragment::{Code, Fragment};
 use super::update_argument::UpdateArgument;
-use crate::types::TypedLambda;
+use crate::types::{Type, TypedLambda};
 
 pub(super) enum UpdateFunction<'l> {
-    Inlined(&'l TypedLambda),
+    Inlined(&'l TypedLambda, &'l Type),
     Called(UpdateArgument),
 }
 
 impl UpdateFunction<'_> {
     fn argument(&self) -> Option<&UpdateArgument> {
         match self {
-            Self::Inlined(_) => None,
+            Self::Inlined(..) => None,
             Self::Called(called) => Some(called),
         }
     }

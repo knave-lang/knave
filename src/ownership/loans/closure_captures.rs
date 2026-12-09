@@ -1,4 +1,5 @@
 use super::body_builder::BodyBuilder;
+use super::capture_uses::{CaptureUse, CaptureUses};
 use super::holdings::Holdings;
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
@@ -36,14 +37,14 @@ impl<'w> ClosureCaptures<'w> {
         if self.is_move_closure() {
             return Vec::new();
         }
-        let own = LocalDefinitions::default().of(self.lambda);
-        let mut captured: Vec<LoanPlace> = Vec::new();
+        let uses = self.uses_by_reference();
+        let mut lent: Vec<&LoanPlace> = Vec::new();
         let mut lendings = Vec::new();
-        for (read, place) in self.place_reads() {
-            let by_reference = !own.contains(&place.root()) && !self.moves(place.root());
-            if by_reference && !captured.contains(&place) {
-                captured.push(place.clone());
-                lendings.push(Self::shared_lending(read, place));
+        for captured in &uses {
+            if !lent.contains(&&captured.place) {
+                lent.push(&captured.place);
+                let kind = Self::strongest_kind(&uses, &captured.place);
+                lendings.push(Lending::new(captured.place.clone(), kind, captured.span));
             }
         }
         lendings
@@ -53,33 +54,32 @@ impl<'w> ClosureCaptures<'w> {
         self.lambda.facts.returned
     }
 
+    fn uses_by_reference(&self) -> Vec<CaptureUse> {
+        let own = LocalDefinitions::default().of(self.lambda);
+        CaptureUses::in_body_of(self.lambda)
+            .into_iter()
+            .filter(|captured| {
+                let root = captured.place.root();
+                !own.contains(&root) && !self.moves(root)
+            })
+            .collect()
+    }
+
     fn moves(&self, capture: BindingId) -> bool {
         let moved = &self.lambda.facts.moved_captures;
         moved.iter().any(|(binding, _)| *binding == capture)
     }
 
-    fn place_reads(&self) -> Vec<(&'w TypedExpr, LoanPlace)> {
-        let mut reads = Vec::new();
-        for expr in self.lambda.body.expressions() {
-            Self::collect_place_reads(expr, &mut reads);
-        }
-        reads
-    }
-
-    fn collect_place_reads(expr: &'w TypedExpr, reads: &mut Vec<(&'w TypedExpr, LoanPlace)>) {
-        match LoanPlace::of(expr) {
-            Some(place) => reads.push((expr, place)),
-            None => {
-                for child in expr.children() {
-                    Self::collect_place_reads(child, reads);
-                }
-            }
-        }
-    }
-
-    fn shared_lending(read: &TypedExpr, place: LoanPlace) -> Lending {
-        let shared = <dyn LoanKind>::of(ReferenceKind::Shared);
-        Lending::new(place, shared, read.span)
+    fn strongest_kind(uses: &[CaptureUse], place: &LoanPlace) -> &'static dyn LoanKind {
+        let changed = uses.iter().any(|captured| {
+            captured.kind == ReferenceKind::Mutable && captured.place.overlaps(place)
+        });
+        let kind = if changed {
+            ReferenceKind::Mutable
+        } else {
+            ReferenceKind::Shared
+        };
+        <dyn LoanKind>::of(kind)
     }
 }
 
@@ -178,5 +178,31 @@ mod tests {
             "  (local name (str \"a\"))\n  (local take (fn () (println base) (keep name)))\n  (set! base 20)\n  (println (take))",
         );
         assert!(line.ends_with("held by `take`"), "{line}");
+    }
+
+    #[test]
+    fn a_closure_that_changes_a_capture_lends_it_as_mut() {
+        let source = LoanSource::new(
+            "(defn main ()\n  (local count 0)\n  (local bump (fn () (set! count (+ count 1))))\n  (bump)\n  (println count)\n  (bump))",
+        );
+        let line = source.line_of("borrow `count`");
+        assert!(
+            line.ends_with("mut `count` lent at 3:28, held by `bump`"),
+            "{line}"
+        );
+    }
+
+    #[test]
+    fn a_closure_that_changes_one_field_lends_the_other_shared() {
+        let source = LoanSource::new(
+            "(defstruct car :make string :year i64)\n\n(defn main ()\n  (local c (->car :make (str \"a\") :year 1))\n  (local age (fn () (set! (:year c) (len (:make c)))))\n  (age)\n  (println (:make c))\n  (age))",
+        );
+        let line = source.line_of("7:12 borrow `c.make`");
+        assert!(
+            line.ends_with(
+                "mut `c.year` lent at 5:27, held by `age`; `c.make` lent at 5:42, held by `age`"
+            ),
+            "{line}"
+        );
     }
 }

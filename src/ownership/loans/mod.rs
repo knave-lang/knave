@@ -7,6 +7,7 @@ mod body_facts;
 mod body_walk;
 mod call_site;
 mod call_walk;
+mod capture_uses;
 mod closure;
 mod closure_captures;
 mod conflict_parts;

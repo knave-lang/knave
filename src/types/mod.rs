@@ -159,6 +159,8 @@ mod problems;
 mod program_definitions;
 mod program_reach;
 mod projection;
+mod projection_check;
+mod projection_facts;
 mod projections_builder;
 mod reached_traits;
 mod reaching_read;

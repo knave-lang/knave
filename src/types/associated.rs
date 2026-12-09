@@ -4,12 +4,11 @@ use super::checker::TypeChecker;
 use super::declarations::CollectedRustTrait;
 use super::lowered_associated_value::LoweredAssociatedValue;
 use super::obligations::Implementor;
-use super::problems::{MismatchContext, ProjectionNames, TypeProblems};
+use super::problems::{MismatchContext, TypeProblems};
 use super::projection::AssociatedType;
 use super::reached_traits::ReachedTraits;
-use super::ty::{Bound, GenericId, Type};
+use super::ty::Bound;
 use super::unifier::DeferredEquality;
-use super::written_projection::WrittenProjection;
 use super::{LoweredRows, RustTrait};
 use crate::core::{BindingId, CoreModule, ItemKind, RustTraitDeclaration, RustTraitImplementor};
 use crate::diagnostic::Diagnostic;
@@ -149,71 +148,6 @@ impl TypeChecker {
     pub(super) fn share_projections(&mut self) {
         let projections = self.declarations.builder().projections().share();
         self.unifier.adopt_projections(projections);
-    }
-
-    pub(super) fn check_written_projections(&mut self) {
-        let unchecked = self.checked_projections..self.written_projections.len();
-        self.checked_projections = self.written_projections.len();
-        for index in unchecked {
-            if let Err(diagnostic) = self.check_written_projection(&self.written_projections[index])
-            {
-                self.diagnostics.push(diagnostic);
-            }
-        }
-    }
-
-    pub(super) fn has_written_projection_on(
-        &self,
-        generic: GenericId,
-        trait_binding: BindingId,
-    ) -> bool {
-        self.written_projections.iter().any(|written| {
-            written.owner == Type::Generic(generic)
-                && self.projection_trait(written.projection) == trait_binding
-        })
-    }
-
-    fn projection_trait(&self, projection: BindingId) -> BindingId {
-        self.declarations
-            .traits()
-            .table
-            .projections()
-            .associated(projection)
-            .expect("a written projection names a declared associated type")
-            .trait_binding
-    }
-
-    fn check_written_projection(&self, written: &WrittenProjection) -> Result<(), Diagnostic> {
-        let projections = self.declarations.traits().table.projections();
-        let trait_binding = self.projection_trait(written.projection);
-        let names = ProjectionNames {
-            projection: self.bindings.get(written.projection).name(),
-            trait_name: self.bindings.get(trait_binding).name(),
-            owner: &self.display().show(&written.owner),
-        };
-        match &written.owner {
-            Type::Generic(generic) if !self.generic_implements(*generic, trait_binding) => {
-                Err(TypeProblems::projection_without_bound(&names, written.span))
-            }
-            _ if written.owner.is_unknown()
-                || projections
-                    .normalize_projection(written.projection, &written.owner)
-                    .is_some() =>
-            {
-                Ok(())
-            }
-            _ => Err(TypeProblems::projection_without_implementor(
-                &names,
-                written.span,
-            )),
-        }
-    }
-
-    fn generic_implements(&self, generic: GenericId, trait_binding: BindingId) -> bool {
-        self.unifier
-            .generic_bounds(generic)
-            .iter()
-            .any(|bound| bound.binding == trait_binding)
     }
 
     pub(super) fn recheck_deferred_equalities(&mut self) {

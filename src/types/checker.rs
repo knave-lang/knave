@@ -74,6 +74,8 @@ use super::pinning::LiteralDefaults;
 use super::place_types::PlaceTypes;
 use super::prelude_types::PreludeTypes;
 use super::problems::{MismatchContext, TypeProblems};
+use super::projection_check::ProjectionCheck;
+use super::projection_facts::ProjectionFacts;
 use super::reached_traits::{ReachedDeclaration, ReachedTraits};
 use super::reopened_positions::ReopenedPositions;
 use super::round_facts::RoundFacts;
@@ -96,6 +98,9 @@ use super::variable_linking::VariableLinking;
 use super::variant_arm_reference::VariantArmReference;
 use super::variant_payloads::VariantPayloads;
 use super::wrapper::FunctionValueWrapper;
+use super::written_type_facts::WrittenTypeFacts;
+use super::written_type_lowering::WrittenTypeLowering;
+use super::written_type_records::WrittenTypeRecords;
 use super::{TemplateBorrows, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{
     BindingArena, BindingId, BodyItem, CopyTrait, CoreModule, DefinitionForm, Expr, ExprKind, Item,
@@ -126,8 +131,7 @@ pub struct TypeChecker {
     pub(super) type_texts: super::type_text::TypeTexts,
     pub(super) holds_infer_forms: bool,
     pub(super) type_arities: FxHashMap<BindingId, usize>,
-    pub(super) written_projections: Vec<super::written_projection::WrittenProjection>,
-    pub(super) checked_projections: usize,
+    projection_check: ProjectionCheck,
     signatures: FxHashMap<BindingId, (TypeExpr, Span)>,
     pub(super) checking_facts: CheckingFacts,
     monomorphic: Vec<Type>,
@@ -181,8 +185,7 @@ impl TypeChecker {
             type_texts: super::type_text::TypeTexts::default(),
             holds_infer_forms: false,
             type_arities: FxHashMap::default(),
-            written_projections: Vec::new(),
-            checked_projections: 0,
+            projection_check: ProjectionCheck::default(),
             signatures: FxHashMap::default(),
             checking_facts: CheckingFacts::default(),
             monomorphic: Vec::new(),
@@ -238,7 +241,7 @@ impl TypeChecker {
             }
         }
         self.share_projections();
-        self.check_written_projections();
+        self.report_written_projections();
         self.declarations.builder().types().plan_boxes();
         self.collect_trait_impls(modules);
         self.record_structural_traits(modules);
@@ -751,31 +754,23 @@ impl TypeChecker {
         ImplBounds::new(&mut self.declarations, &self.implied_bounds, generics)
     }
 
-    fn written_type_parts(
-        &mut self,
-    ) -> (
-        super::written_type_lowering::WrittenTypeLowering<'_>,
-        super::written_type_facts::WrittenTypeFacts<'_>,
-    ) {
-        let facts = super::written_type_facts::WrittenTypeFacts {
+    fn written_type_parts(&mut self) -> (WrittenTypeLowering<'_>, WrittenTypeFacts<'_>) {
+        let facts = WrittenTypeFacts {
             bindings: &self.bindings,
             declarations: &self.declarations,
             checking_facts: &self.checking_facts,
             type_arities: &self.type_arities,
         };
         let generics = GenericDeclarations::new(&mut self.generics, &mut self.unifier);
-        let records = super::written_type_records::WrittenTypeRecords {
-            projections: &mut self.written_projections,
+        let records = WrittenTypeRecords {
+            projection_check: &mut self.projection_check,
             diagnostics: &mut self.diagnostics,
         };
-        let lowering =
-            super::written_type_lowering::WrittenTypeLowering::new(facts, generics, records);
+        let lowering = WrittenTypeLowering::new(facts, generics, records);
         (lowering, facts)
     }
 
-    pub(super) fn written_types(
-        &mut self,
-    ) -> super::written_type_lowering::WrittenTypeLowering<'_> {
+    pub(super) fn written_types(&mut self) -> WrittenTypeLowering<'_> {
         self.written_type_parts().0
     }
 
@@ -790,6 +785,24 @@ impl TypeChecker {
 
     pub(super) fn written_schemes(&mut self) -> DefinitionSignatures<'_> {
         DefinitionSignatures::new(self.written_type_parts())
+    }
+
+    fn report_written_projections(&mut self) {
+        let (check, facts) = self.projection_parts();
+        let problems = check.check_written_projections(&facts);
+        self.diagnostics.extend(problems);
+    }
+
+    fn projection_parts(&mut self) -> (&mut ProjectionCheck, ProjectionFacts<'_>) {
+        let generics = self.generics.params();
+        let display = TypeDisplay::of_declarations(&self.bindings, generics, &self.declarations);
+        let facts = ProjectionFacts {
+            bindings: &self.bindings,
+            projections: self.declarations.traits().table.projections(),
+            unifier: &self.unifier,
+            display,
+        };
+        (&mut self.projection_check, facts)
     }
 
     pub(super) fn instantiation(&mut self) -> Instantiation<'_> {
@@ -1313,7 +1326,8 @@ impl TypeChecker {
     }
 
     fn report_unproven_bound(&mut self, generic: GenericId, bound: Bound, span: Span) {
-        if self.has_written_projection_on(generic, bound.binding) {
+        let (check, facts) = self.projection_parts();
+        if check.has_written_projection_on(generic, bound.binding, &facts) {
             return;
         }
         let generic_name = self.display().show(&Type::Generic(generic));
@@ -1418,7 +1432,7 @@ impl TypeChecker {
             return CheckRound::Grown(RoundGrowth::SharedFields(shared), self.checking);
         }
         self.discharge_obligations(ObligationPass::Final);
-        self.check_written_projections();
+        self.report_written_projections();
         let open = (self.open_annotations).end_round(&self.unifier, &self.diagnostics);
         self.label_parameter_calls(&program.modules);
         self.check_opaque_positions(&program.modules, &definitions);

@@ -8,6 +8,7 @@ use super::field_owner_problems::FieldOwnerProblems;
 use super::lowered_binders::LoweredBinders;
 use super::open_read::OpenRead;
 use super::problems::TypeProblems;
+use super::projection_check::ProjectionCheck;
 use super::traits::TraitBoxing;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Type};
 use super::written_projection::WrittenProjection;
@@ -26,7 +27,7 @@ pub(super) struct WrittenTypeLowering<'l> {
     checking_facts: &'l CheckingFacts,
     type_arities: &'l FxHashMap<BindingId, usize>,
     generics: GenericDeclarations<'l>,
-    projections: &'l mut Vec<WrittenProjection>,
+    projection_check: &'l mut ProjectionCheck,
     diagnostics: &'l mut Diagnostics,
 }
 
@@ -47,7 +48,7 @@ impl<'l> WrittenTypeLowering<'l> {
             checking_facts: facts.checking_facts,
             type_arities: facts.type_arities,
             generics,
-            projections: records.projections,
+            projection_check: records.projection_check,
             diagnostics: records.diagnostics,
         }
     }
@@ -214,7 +215,7 @@ impl<'l> WrittenTypeLowering<'l> {
                 .projections()
                 .is_projection(*binding)
         {
-            self.projections.push(WrittenProjection {
+            self.projection_check.record(WrittenProjection {
                 projection: *binding,
                 owner: arguments[0].clone(),
                 span,

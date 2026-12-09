@@ -1,37 +1,71 @@
-use super::fragment::{Code, Fragment};
+use super::fragment::Fragment;
 use super::let_statement::LetStatement;
-use crate::types::{RustLeaf, Type, TypedExpr};
+use super::lifted_statements::LiftedStatements;
+use crate::types::{RustLeaf, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct LiftedTemporary {
-    name: String,
+    declaration: Declaration,
     value: Option<TypedExpr>,
 }
 
+enum Declaration {
+    Temporary(String),
+    Local(TypedBinder),
+}
+
 impl LiftedTemporary {
+    const ASSIGNMENT: &'static str = "{0} = {1}";
+
     pub fn bound(name: String, value: TypedExpr) -> Self {
         Self {
-            name,
+            declaration: Declaration::Temporary(name),
             value: Some(value),
         }
     }
 
     pub fn declared(name: String) -> Self {
-        Self { name, value: None }
+        Self {
+            declaration: Declaration::Temporary(name),
+            value: None,
+        }
+    }
+
+    pub fn declared_local(binder: TypedBinder, value: TypedExpr) -> (Self, TypedExpr) {
+        let local = TypedExpr {
+            kind: TypedExprKind::Leaf(TypedLeaf::Local(binder.binding)),
+            ty: binder.ty.clone(),
+            span: binder.span,
+        };
+        let span = value.span;
+        let assignment =
+            RustLeaf::new(Self::ASSIGNMENT).called_with_all(vec![local, value], Type::unit(), span);
+        let declaration = Self {
+            declaration: Declaration::Local(binder),
+            value: None,
+        };
+        (declaration, assignment)
     }
 
     pub fn declared_apart(self) -> (Self, Option<TypedExpr>) {
-        let assignment = self.value.map(|value| Self::assignment(&self.name, value));
-        (Self::declared(self.name), assignment)
+        let Declaration::Temporary(name) = self.declaration else {
+            return (self, None);
+        };
+        let assignment = self.value.map(|value| Self::assignment(&name, value));
+        (Self::declared(name), assignment)
     }
 
     fn assignment(name: &str, value: TypedExpr) -> TypedExpr {
         RustLeaf::new(format!("{name} = {{0}}")).called_with(value, Type::unit())
     }
 
-    pub fn statement(&self, emit: impl FnOnce(&TypedExpr) -> Code) -> Vec<Fragment> {
+    pub fn statement(&self, emitter: &mut impl LiftedStatements) -> Vec<Fragment> {
+        let binding = match &self.declaration {
+            Declaration::Temporary(name) => name.clone(),
+            Declaration::Local(binder) => emitter.local_binding(binder),
+        };
         let statement = match &self.value {
-            Some(value) => LetStatement::new(self.name.as_str(), emit(value)),
-            None => LetStatement::declared(self.name.as_str()),
+            Some(value) => LetStatement::new(binding, emitter.lifted_value(value)),
+            None => LetStatement::declared(binding),
         };
         statement.fragments()
     }

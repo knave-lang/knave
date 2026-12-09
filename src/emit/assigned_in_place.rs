@@ -80,9 +80,10 @@ mod tests {
     use super::AssignedInPlace;
     use crate::emit::fragment::Code;
     use crate::emit::lift_placement::LiftPlacement;
+    use crate::emit::lifted_statements::LiftedStatements;
     use crate::emit::test_program::TestProgram;
     use crate::emit::tree_position::TreePosition;
-    use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
+    use crate::types::{TypedBinder, TypedExpr, TypedExprKind, TypedLeaf};
 
     struct AssignedFixture {
         program: TestProgram,
@@ -131,6 +132,16 @@ mod tests {
         }
     }
 
+    impl LiftedStatements for AssignedFixture {
+        fn lifted_value(&mut self, value: &TypedExpr) -> Code {
+            Code::atom(self.program.text(value))
+        }
+
+        fn local_binding(&mut self, _binder: &TypedBinder) -> String {
+            unreachable!("a lent argument lifts no local")
+        }
+    }
+
     #[test]
     fn assigns_a_lent_argument_where_it_is_written() {
         let fixture = AssignedFixture::new();
@@ -140,7 +151,7 @@ mod tests {
         let temporary = AssignedInPlace::of_argument(position.clone())
             .take(&mut rewritten, "owner".to_string());
         assert_eq!(
-            Code::text_of(&temporary.statement(|_| Code::atom(""))),
+            Code::text_of(&temporary.statement(&mut AssignedFixture::new())),
             "let owner;"
         );
         let assigned = position.node_mut(&mut rewritten);

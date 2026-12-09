@@ -1,13 +1,17 @@
 use std::borrow::Cow;
 
+use rustc_hash::FxHashSet;
+
 use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
 use super::emitted_value::EmittedValue;
+use super::lent_locals::LentLocals;
 use super::lift_placement::LiftPlacement;
 use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
 use super::short_form::ShortForm;
 use super::tree_position::TreePosition;
+use crate::core::BindingId;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
     TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
@@ -67,15 +71,16 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         if !self.program.type_holds_borrow(&value.ty) {
             return None;
         }
+        let lent = LentLocals::of(self.program, block);
         let lifted: Vec<_> = block
             .items
             .iter()
             .map(|item| self.lift_local(item))
             .collect();
-        if lifted.iter().flatten().all(LiftedValue::lifts_nothing) {
+        if lent.is_empty() && lifted.iter().flatten().all(LiftedValue::lifts_nothing) {
             return None;
         }
-        let mut kept = KeptBlock::default();
+        let mut kept = KeptBlock::new(lent);
         for (item, local) in block.items.iter().zip(lifted) {
             kept.keep(item, local);
         }
@@ -90,13 +95,21 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
     }
 }
 
-#[derive(Default)]
 struct KeptBlock {
+    lent: FxHashSet<BindingId>,
     declarations: Vec<LiftedTemporary>,
     items: Vec<TypedBodyItem>,
 }
 
 impl KeptBlock {
+    fn new(lent: FxHashSet<BindingId>) -> Self {
+        Self {
+            lent,
+            declarations: Vec::new(),
+            items: Vec::new(),
+        }
+    }
+
     fn keep(&mut self, item: &TypedBodyItem, local: Option<LiftedValue<'_, TypedExpr>>) {
         match (item, local) {
             (TypedBodyItem::Let(binder, _), Some(local)) => self.keep_local(binder, local),
@@ -111,7 +124,18 @@ impl KeptBlock {
             self.declarations.push(declaration);
             self.items.extend(assignment.map(TypedBodyItem::Expr));
         }
-        self.items.push(TypedBodyItem::Let(binder.clone(), value));
+        if self.lent.contains(&binder.binding) {
+            self.declare(binder, value);
+        } else {
+            self.items.push(TypedBodyItem::Let(binder.clone(), value));
+        }
+    }
+
+    fn declare(&mut self, binder: &TypedBinder, value: TypedExpr) {
+        let written = binder.with_written_type(&value);
+        let (declaration, assignment) = LiftedTemporary::declared_local(written, value);
+        self.declarations.push(declaration);
+        self.items.push(TypedBodyItem::Expr(assignment));
     }
 
     fn into_parts(self, block: &TypedExpr) -> (Vec<LiftedTemporary>, TypedExpr) {

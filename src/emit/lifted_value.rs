@@ -1,9 +1,9 @@
 use std::borrow::Cow;
 
 use super::emitted_value::EmittedValue;
-use super::fragment::{Code, Fragment};
+use super::fragment::Fragment;
+use super::lifted_statements::LiftedStatements;
 use super::lifted_temporary::LiftedTemporary;
-use crate::types::TypedExpr;
 
 pub struct LiftedValue<'v, T: EmittedValue> {
     temporaries: Vec<LiftedTemporary>,
@@ -19,10 +19,10 @@ impl<'v, T: EmittedValue> LiftedValue<'v, T> {
         &self.value
     }
 
-    pub fn statements(&self, mut emit: impl FnMut(&TypedExpr) -> Code) -> Vec<Fragment> {
+    pub fn statements(&self, emitter: &mut impl LiftedStatements) -> Vec<Fragment> {
         self.temporaries
             .iter()
-            .flat_map(|temporary| temporary.statement(&mut emit))
+            .flat_map(|temporary| temporary.statement(emitter))
             .collect()
     }
 

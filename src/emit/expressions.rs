@@ -15,6 +15,7 @@ use super::fragment::{Code, Fragment, Precedence};
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
+use super::lifted_statements::LiftedStatements;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
@@ -164,6 +165,23 @@ pub struct ExpressionEmitter<'a> {
     tail_loop: Option<TailLoop>,
     loop_exit: LoopExit,
     emission: EmissionWork,
+}
+
+impl LiftedStatements for ExpressionEmitter<'_> {
+    fn lifted_value(&mut self, value: &TypedExpr) -> Code {
+        self.expr(value)
+    }
+
+    fn local_binding(&mut self, binder: &TypedBinder) -> String {
+        let source_name = self.program.bindings.get(binder.binding).name();
+        let name = self.locals.bind(binder.binding, source_name);
+        let annotation = LetAnnotation::new(self.program)
+            .is_emitted(binder)
+            .then(|| format!(": {}", self.types().show(&binder.ty, TypePosition::Value)))
+            .unwrap_or_default();
+        let mutability = Self::mutability(self.mutable_locals.contains(&binder.binding));
+        format!("{mutability}{name}{annotation}")
+    }
 }
 
 impl<'a> ExpressionEmitter<'a> {
@@ -1388,20 +1406,10 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &Self::with_written_type(binder, value);
+        let binder = &binder.with_written_type(value);
         let value = value.let_block_value().unwrap_or(value);
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
-        let name = self.locals.bind(
-            binder.binding,
-            self.program.bindings.get(binder.binding).name(),
-        );
-        let annotation = if LetAnnotation::new(self.program).is_emitted(binder) {
-            format!(": {}", self.types().show(&binder.ty, TypePosition::Value))
-        } else {
-            String::new()
-        };
-        let mutability = Self::mutability(self.mutable_locals.contains(&binder.binding));
-        Code::block(value.bind(&format!("{mutability}{name}{annotation}")))
+        Code::block(value.bind(&self.local_binding(binder)))
     }
 
     fn preceded<T: EmittedValue>(
@@ -1412,16 +1420,8 @@ impl<'a> ExpressionEmitter<'a> {
         let mut names = |base: &str| self.locals.temporary(base);
         let short_form = ShortForm::new(CalleeDefinitions::new(self.plan));
         let lifted = LentTemporaries::new(self.program, short_form, &mut names).lift(value);
-        let statements = lifted.statements(|temporary| self.expr(temporary));
+        let statements = lifted.statements(self);
         PrecededCode::new(statements, emit(self, lifted.value()))
-    }
-
-    fn with_written_type(binder: &TypedBinder, value: &TypedExpr) -> TypedBinder {
-        let written = value.needs_written_type() && !binder.ty.holds_function();
-        TypedBinder {
-            annotated: binder.annotated || written,
-            ..binder.clone()
-        }
     }
 
     fn let_value(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {

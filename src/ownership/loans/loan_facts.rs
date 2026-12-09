@@ -86,7 +86,7 @@ mod tests {
         );
         assert_eq!(
             source.report(),
-            "closure at 5:15\n  5:29 change `v`: no live loan\n"
+            "main\n  5:29 borrow `v`: no live loan\nclosure at 5:15\n  5:29 change `v`: no live loan\n"
         );
     }
 }

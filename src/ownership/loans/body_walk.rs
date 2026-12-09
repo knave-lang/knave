@@ -3,6 +3,7 @@ use super::body_facts::BodyFacts;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
 use super::closure::Closure;
+use super::closure_captures::ClosureCaptures;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
 use super::lending::Lending;
@@ -70,10 +71,24 @@ impl<'w> BodyWalk<'w> {
             }
             TypedExprKind::Fn(lambda) => {
                 self.closures.push(Closure::new(lambda, expr.span));
-                Walked::at(at)
+                self.captured(lambda, at)
             }
             _ => Walked::at(at),
         }
+    }
+
+    fn captured(&mut self, lambda: &'w TypedLambda, at: PointId) -> Walked {
+        let point = self.builder.join(&[at]);
+        let held = ClosureCaptures::of(lambda)
+            .lendings()
+            .into_iter()
+            .map(|lending| self.builder.lender(point).lend(lending))
+            .fold(Holdings::default(), Holdings::merged);
+        Walked::holding(point, held)
+    }
+
+    fn is_closure(expr: &TypedExpr) -> bool {
+        matches!(expr.kind, TypedExprKind::Fn(_))
     }
 
     fn call(&mut self, site: CallSite<'w>, at: PointId) -> Walked {
@@ -204,7 +219,7 @@ impl<'w> BodyWalk<'w> {
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.expr_holding(expr, at);
-        if self.rules.holds_a_borrow(&expr.ty) {
+        if Self::is_closure(expr) || self.rules.holds_a_borrow(&expr.ty) {
             walked
         } else {
             Walked::at(walked.end)

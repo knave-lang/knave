@@ -1,6 +1,4 @@
-use std::rc::Rc;
-
-use super::{BindingId, PrimitiveType, ReferenceKind};
+use super::{BindingId, BoundField, PrimitiveType, ReferenceKind};
 use crate::source::Span;
 
 #[derive(
@@ -81,7 +79,7 @@ impl TypeBinder {
 pub struct TypeBound {
     pub binding: BindingId,
     pub argument: Option<TypeExpr>,
-    pub field: Option<Rc<str>>,
+    pub field: Option<BoundField>,
 }
 
 impl TypeBound {

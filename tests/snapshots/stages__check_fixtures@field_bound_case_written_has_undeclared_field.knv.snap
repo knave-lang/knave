@@ -9,4 +9,9 @@ error[L0408]: no struct has a field `:agee`
 8 |   (where ((a (has :agee int)))
   |                         ^^^ this bound names it
   |
+help: a field with a similar name exists
+  |
+8 -   (where ((a (has :agee int)))
+8 +   (where ((a (has :age int)))
+  |
   = note: run `knave doc L0408` for an explanation

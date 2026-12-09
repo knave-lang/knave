@@ -14,8 +14,8 @@ use super::written_projection::WrittenProjection;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_records::WrittenTypeRecords;
 use crate::core::{
-    BindingArena, BindingId, BindingKind, ClosureKind, ReferenceKind, TypeBinder, TypeBound,
-    TypeExpr, TypeExprKind,
+    BindingArena, BindingId, BindingKind, BoundField, ClosureKind, ReferenceKind, TypeBinder,
+    TypeBound, TypeExpr, TypeExprKind,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
@@ -81,7 +81,7 @@ impl<'l> WrittenTypeLowering<'l> {
         };
         if let Some(field) = &bound.field {
             let field_traits = &self.declarations.traits().rust_paths().field_traits();
-            let field_trait = (field_traits.bindings().trait_of(field))
+            let field_trait = (field_traits.bindings().trait_of(&field.name))
                 .ok_or_else(|| self.unregistered_field(field, argument.span()))?;
             let written = self.lower_type(argument, scope)?;
             let no_generics = FxHashMap::default();
@@ -94,14 +94,18 @@ impl<'l> WrittenTypeLowering<'l> {
         Ok(Bound::with_argument(bound.binding, argument))
     }
 
-    fn unregistered_field(&self, field: &str, span: Span) -> Diagnostic {
+    fn unregistered_field(&self, field: &BoundField, span: Span) -> Diagnostic {
         let structs = &self.declarations.types().structs;
-        match structs.with_field(field).as_slice() {
+        match structs.with_field(&field.name).as_slice() {
             [owner] => {
                 let owner = self.bindings.get(*owner).name();
-                FieldOwnerProblems::unshared_written(field, owner, span)
+                FieldOwnerProblems::unshared_written(&field.name, owner, span)
             }
-            _ => FieldOwnerProblems::undeclared_written(field, span),
+            _ => FieldOwnerProblems::undeclared_written(
+                field,
+                span,
+                structs.closest_field(&field.name),
+            ),
         }
     }
 

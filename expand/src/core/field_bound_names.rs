@@ -12,17 +12,20 @@ impl FieldBoundNames {
     }
 
     fn collect(written: &TypeExpr, names: &mut Vec<Rc<str>>) {
-        let parts = match written.kind() {
-            TypeExprKind::Where(binders, body) => {
-                let bounds = binders.iter().flat_map(|binder| &binder.bounds);
-                names.extend(bounds.filter_map(|bound| bound.field.clone()));
-                vec![body.as_ref()]
-            }
-            TypeExprKind::With(implementor, argument) => {
-                vec![implementor.as_ref(), argument.as_ref()]
-            }
-            _ => written.parts(),
-        };
+        let parts =
+            match written.kind() {
+                TypeExprKind::Where(binders, body) => {
+                    let bounds = binders.iter().flat_map(|binder| &binder.bounds);
+                    names.extend(bounds.filter_map(|bound| {
+                        bound.field.as_ref().map(|field| Rc::clone(&field.name))
+                    }));
+                    vec![body.as_ref()]
+                }
+                TypeExprKind::With(implementor, argument) => {
+                    vec![implementor.as_ref(), argument.as_ref()]
+                }
+                _ => written.parts(),
+            };
         for part in parts {
             Self::collect(part, names);
         }

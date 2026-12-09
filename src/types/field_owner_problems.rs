@@ -5,7 +5,7 @@ use super::refusal_wording::RefusalWording;
 use super::shown_read_mismatch::ShownReadMismatch;
 use super::unifier::LiteralKind;
 use super::written_refusal::WrittenRefusal;
-use crate::core::{FieldLabel, Keyword};
+use crate::core::{BoundField, FieldLabel, FieldSpelling, Keyword};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
 
@@ -64,12 +64,22 @@ impl FieldOwnerProblems {
         .with_help(help)
     }
 
-    pub(super) fn undeclared_written(field: &str, span: Span) -> Diagnostic {
-        Diagnostic::error(
+    pub(super) fn undeclared_written(
+        field: &BoundField,
+        span: Span,
+        similar: Option<Rc<str>>,
+    ) -> Diagnostic {
+        let label = FieldLabel {
+            name: Rc::clone(&field.name),
+            span: field.span,
+            spelling: FieldSpelling::Keyword,
+        };
+        let absent = Diagnostic::error(
             DiagnosticCode::UNKNOWN_FIELD,
-            format!("no struct has a field `{}{field}`", Keyword::MARKER),
+            format!("no struct has a field `{}`", label.spelled(&label.name)),
             Label::new(span, "this bound names it"),
-        )
+        );
+        TypeProblems::with_similar_field(absent, &label, similar)
     }
 
     pub(super) fn unshared_written(field: &str, owner: &str, span: Span) -> Diagnostic {

@@ -1,12 +1,8 @@
-(use prelude/syntax let)
-
 (use code bool-not concat drop empty? fail field-keyword
           first keyword? len list list? nth number-sub rest
           string symbol? value-eq)
 
-(export base-binding bound-root? collection-updates
-        keyword-steps read-root rebased-read
-        unpaired-key-error)
+(export collection-updates unpaired-key-error)
 
 (def collection-updates
   (fn (value pairs)
@@ -67,42 +63,3 @@
       (list (field-keyword (first argument))
             (nth argument 1))
       (list argument))))
-
-(def bound-root?
-  (fn (root value path)
-    (if (symbol? root)
-      false
-      (if (value-eq root value)
-        (bool-not (empty? (keyword-steps path)))
-        true))))
-
-(def read-root
-  (fn (form)
-    (if (list? form)
-      (if (value-eq (len form) 2)
-        (if (keyword? (first form))
-          (read-root (nth form 1))
-          form)
-        form)
-      form)))
-
-(def base-binding
-  (fn (root body)
-    (list (quote let)
-          (list (quote base) root)
-          body)))
-
-(def rebased-read
-  (fn (form root)
-    (if (value-eq form root)
-      (quote base)
-      (list (first form)
-            (rebased-read (nth form 1) root)))))
-
-(def keyword-steps
-  (fn (path)
-    (if (empty? path)
-      path
-      (if (keyword? (first path))
-        path
-        (keyword-steps (rest path))))))

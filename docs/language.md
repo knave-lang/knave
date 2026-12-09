@@ -302,7 +302,7 @@ Time uses Rust's `std::time` through the prelude. A `duration` is a value built 
 - `(sleep d)` emits `std::thread::sleep(d)`.
 - `(now)` emits `std::time::Instant::now()`.
 - `(elapsed start)` returns the `duration` since `start` and emits `start.elapsed()`.
-- Durations and instants implement `copy`, `partial-eq`, `eq`, `partial-ord`, `ord`, `hash`, `borrow` and `debug`, so `(>= (elapsed start) (millis 5))` compares two durations and either type works as a map key. They implement no arithmetic.
+- Durations and instants implement `copy`, `partial-eq`, `eq`, `partial-ord`, `ord`, `hash` and `debug`, so `(>= (elapsed start) (millis 5))` compares two durations and either type works as a map key. They implement no arithmetic.
 - A duration prints with `show` as the call that builds it, in its largest whole unit: `(prn (millis 2000))` prints `(seconds 2)`.
 - An instant has no source that rebuilds it, so it does not implement `show`.
 - A duration prints with `print`, `println`, `eprint`, `eprintln` and `str` through Rust's `Debug`, as `250ms` or `1.5s`, because its `rust-type` writes `(format debug)`. It still does not implement `display`, because Rust's `Duration` does not, so a function generic over a printed value, which takes `display`, does not take a duration: `(defn show (x) (println x))` called with a duration is `L0404`, whose help says to give the parameter a type or print the value with `prn`.

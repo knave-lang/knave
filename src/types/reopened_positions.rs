@@ -32,7 +32,8 @@ impl<'a> ReopenedPositions<'a> {
             .into_iter()
             .map(|parameter| self.reopen_position(parameter, span))
             .collect();
-        Type::Function(kind, parameters, result)
+        let result = self.reopen_position(*result, span);
+        Type::Function(kind, parameters, Box::new(result))
     }
 
     pub(super) fn close(&mut self) {
@@ -65,7 +66,7 @@ impl<'a> ReopenedPositions<'a> {
     fn pinned_part_left_open(&self, reopened: &ReopenedPosition) -> Option<Type> {
         match self.unifier.resolve(&reopened.variable) {
             Type::Var(_) => Some(reopened.pinned.referent().clone()),
-            Type::Ref(..) => Some(reopened.pinned.clone()),
+            borrow @ Type::Ref(..) if borrow.has_vars() => Some(reopened.pinned.clone()),
             _ => None,
         }
     }
@@ -116,5 +117,31 @@ mod tests {
         let reopened = (fixture.reopened_positions())
             .reopen_borrowed_copies(pinned.clone(), PassingFixture::span());
         assert_eq!(reopened, pinned);
+    }
+
+    #[test]
+    fn a_borrowed_copy_result_reopens_to_what_the_body_gives() {
+        let mut fixture = PassingFixture::new();
+        let result = fixture.reopened_result(Type::shared(PassingFixture::int()));
+        let given =
+            fixture
+                .unifier()
+                .unify(&result, &PassingFixture::int(), PassingFixture::span());
+        assert!(given.is_ok());
+        fixture.reopened_positions().close();
+        assert_eq!(fixture.unifier().resolve(&result), PassingFixture::int());
+    }
+
+    #[test]
+    fn a_reopened_borrow_that_the_body_fixes_keeps_the_body_type() {
+        let mut fixture = PassingFixture::new();
+        let read = Type::shared(PassingFixture::int());
+        let result = fixture.reopened_result(Type::shared(read.clone()));
+        let given = fixture
+            .unifier()
+            .unify(&result, &read, PassingFixture::span());
+        assert!(given.is_ok());
+        fixture.reopened_positions().close();
+        assert_eq!(fixture.unifier().resolve(&result), read);
     }
 }

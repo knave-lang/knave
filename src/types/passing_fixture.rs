@@ -25,7 +25,9 @@ use super::ty::{Bound, Type};
 use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use super::unifier::{LiteralKind, Unifier};
 use super::written_argument::WrittenArgument;
-use crate::core::{BindingId, PrimitiveType, ReferenceKind, RustTemplate, TypeExpr, TypeExprKind};
+use crate::core::{
+    BindingId, ClosureKind, PrimitiveType, ReferenceKind, RustTemplate, TypeExpr, TypeExprKind,
+};
 use crate::source::{SourceId, Span};
 
 pub(super) struct PassingFixture {
@@ -95,6 +97,15 @@ impl PassingFixture {
     pub(super) fn reopened_positions(&mut self) -> ReopenedPositions<'_> {
         let (tables, unifier, deferred) = self.split();
         ReopenedPositions::new(tables, unifier, deferred)
+    }
+
+    pub(super) fn reopened_result(&mut self, pinned: Type) -> Type {
+        let function = Type::Function(ClosureKind::Fn, Vec::new(), Box::new(pinned));
+        let reopened = (self.reopened_positions()).reopen_borrowed_copies(function, Self::span());
+        let Type::Function(_, _, result) = reopened else {
+            unreachable!("a function stays a function")
+        };
+        *result
     }
 
     pub(super) fn copy_requirement(&mut self) -> CopyRequirement<'_> {

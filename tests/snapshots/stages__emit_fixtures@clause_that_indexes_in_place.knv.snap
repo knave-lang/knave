@@ -1,0 +1,47 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/clause_that_indexes_in_place.knv
+---
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let mut v: Vec<i64> = vec![1_i64, 2_i64, 3_i64];
+    let i: usize = 0;
+    v.push(v[i]);
+    let n: i64 = v[i];
+    v.push(4);
+    println!("{}{}", n, crate::rt::length(v.len()))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

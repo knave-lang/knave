@@ -2,7 +2,7 @@
                     doc-page docstring document header-shape
                     module template with-macro-steps)
 
-(use prelude/internal/macros kernel-definition)
+(use prelude/internal/definition-forms kernel-definition)
 (use prelude/internal/docstrings)
 (use prelude/logic and cond not or unless when)
 

@@ -1,23 +1,29 @@
 (use prelude/macros defmacro defrule document header-shape
                     map-list module template)
 
-(use prelude/internal/macros docstring-before-body?
-                             docstring-before-parameters
-                             note-docstring value-doc-key
-                             whole-pairs?)
+(use prelude/internal/definition-forms docstring-before-body?
+                                       docstring-before-parameters
+                                       whole-pairs?)
+
+(use prelude/internal/macros note-docstring value-doc-key)
+(use prelude/internal/call-reading read-call)
+
+(use prelude/internal/default-bindings default-bindings
+                                       find-keyword)
+
+(use prelude/internal/keyword-arguments joined-names
+                                        key-names-one-of?
+                                        keyword-of?
+                                        names-without-argument
+                                        pair-keys
+                                        unknown-key-error)
 
 (use prelude/internal/syntax call-signature declared-forms
-                             declared-name default-bindings
-                             default-pairs defaults-clause?
-                             definition find-keyword
-                             joined-names key-names-one-of?
-                             keyword-of?
-                             names-without-argument
-                             pair-keys read-call
+                             declared-name default-pairs
+                             defaults-clause? definition
                              signature-defaults
                              signature-name signature-names
-                             type-missing?
-                             unknown-key-error)
+                             type-missing?)
 
 (use code bool-not concat declare-definition drop empty?
           fail field-keyword first keyword-name keyword? len

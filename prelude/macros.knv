@@ -4,10 +4,12 @@
                                  fence-holds-code?
                                  opening-fence)
 
+(use prelude/internal/definition-forms docstring-before-body?
+                                       docstring-before-parameters
+                                       documented-body?)
+
 (use prelude/internal/macros add-docstring-note
-                             docstring-before-body?
-                             docstring-before-parameters
-                             docstrings-key documented-body?
+                             docstrings-key
                              documented-terms-key head-of
                              map-list module-docstring-notes
                              module-docstrings-key

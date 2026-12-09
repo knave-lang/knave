@@ -1,16 +1,18 @@
 (use prelude/macros defmacro header-shape map-list module
                     template)
 
-(use prelude/internal/macros documented-body? note-docstring
-                             type-doc-key)
-
+(use prelude/internal/definition-forms documented-body?)
+(use prelude/internal/macros note-docstring type-doc-key)
 (use prelude/syntax defn)
+(use prelude/internal/call-reading read-call)
+(use prelude/internal/default-bindings default-bindings)
+
+(use prelude/internal/keyword-arguments has-argument?
+                                        pair-keys)
 
 (use prelude/internal/syntax call-signature declared-forms
-                             declared-name default-bindings
-                             default-pairs defaults-clause?
-                             definition has-argument?
-                             pair-keys read-call
+                             declared-name default-pairs
+                             defaults-clause? definition
                              signature-defaults
                              signature-name type-missing?)
 

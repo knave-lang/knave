@@ -121,7 +121,7 @@ impl<'s, 'a> ImplementorListing<'s, 'a> {
 #[cfg(test)]
 mod tests {
     use super::ImplementorListing;
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
     use crate::types::problems::ImplementorList;
 
     const SOURCE: &str = "

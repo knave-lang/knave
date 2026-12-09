@@ -1,6 +1,6 @@
-use super::declared_traits::DeclaredTraits;
+use super::declarations::DeclaredTraits;
+use super::declarations::TraitDeclarations;
 use super::receiver_kind::ReceiverKind;
-use super::trait_declarations::TraitDeclarations;
 use super::typed_trait::TypedTrait;
 use crate::core::{BindingArena, BindingId};
 
@@ -69,7 +69,7 @@ impl<'a> TraitBoxing<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
 
     struct BoxingFixture {
         declarations: DeclarationsFixture,

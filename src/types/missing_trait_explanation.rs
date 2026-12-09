@@ -1,7 +1,7 @@
 use super::bound_origin_problems::BoundOriginProblems;
 use super::bound_origins::BoundOrigin;
-use super::declared_traits::DeclaredTraits;
-use super::declared_types::DeclaredTypes;
+use super::declarations::DeclaredTraits;
+use super::declarations::DeclaredTypes;
 use super::derivable_traits::DerivableTraits;
 use super::enum_trait_help::EnumTraitHelp;
 use super::explanation_sources::ExplanationSources;
@@ -166,7 +166,7 @@ mod tests {
     use crate::source::{SourceId, Span};
     use crate::types::Type;
     use crate::types::bound_origins::BoundOrigin;
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
     use crate::types::missing_trait::MissingTrait;
     use crate::types::ty::Bound;
 

@@ -1,33 +1,36 @@
 use std::rc::Rc;
 
-use super::generic_registry::GenericRegistry;
-use super::parameter_names::ParameterNames;
-use super::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
-use super::unifier::Unifier;
+use crate::types::generic_registry::GenericRegistry;
+use crate::types::parameter_names::ParameterNames;
+use crate::types::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
+use crate::types::unifier::Unifier;
 
-pub(super) struct GenericDeclarations<'a> {
+pub(in crate::types) struct GenericDeclarations<'a> {
     registry: &'a mut GenericRegistry,
     unifier: &'a mut Unifier,
 }
 
 impl<'a> GenericDeclarations<'a> {
-    pub(super) fn new(registry: &'a mut GenericRegistry, unifier: &'a mut Unifier) -> Self {
+    pub(in crate::types) fn new(
+        registry: &'a mut GenericRegistry,
+        unifier: &'a mut Unifier,
+    ) -> Self {
         Self { registry, unifier }
     }
 
-    pub(super) fn declare(&mut self, name: &str, bounds: Vec<Bound>) -> GenericParam {
+    pub(in crate::types) fn declare(&mut self, name: &str, bounds: Vec<Bound>) -> GenericParam {
         let param = self.registry.declare(name, bounds.clone());
         self.unifier.register_generic(param.id, bounds);
         param
     }
 
-    pub(super) fn redeclare(&mut self, param: &mut GenericParam, bounds: Vec<Bound>) {
+    pub(in crate::types) fn redeclare(&mut self, param: &mut GenericParam, bounds: Vec<Bound>) {
         param.bounds = bounds.clone();
         self.registry.replace(param);
         self.unifier.register_generic(param.id, bounds);
     }
 
-    pub(super) fn generalize(
+    pub(in crate::types) fn generalize(
         &mut self,
         var: TypeVar,
         name: &str,
@@ -38,17 +41,17 @@ impl<'a> GenericDeclarations<'a> {
         param
     }
 
-    pub(super) fn declare_associated_type(&mut self, name: &str) -> GenericParam {
+    pub(in crate::types) fn declare_associated_type(&mut self, name: &str) -> GenericParam {
         let param = self.declare(name, Vec::new());
         self.registry.mark_associated_type(param.id, Rc::from(name));
         param
     }
 
-    pub(super) fn fresh_variable(&mut self) -> Type {
+    pub(in crate::types) fn fresh_variable(&mut self) -> Type {
         self.unifier.fresh()
     }
 
-    pub(super) fn failed_scheme(&mut self) -> Scheme {
+    pub(in crate::types) fn failed_scheme(&mut self) -> Scheme {
         let param = self.declare(ParameterNames::at(0).as_str(), Vec::new());
         Scheme {
             lifetimes: Vec::new(),
@@ -62,7 +65,7 @@ impl<'a> GenericDeclarations<'a> {
 mod tests {
     use super::GenericDeclarations;
     use crate::core::BindingId;
-    use crate::types::declared_generics::DeclaredGenerics;
+    use crate::types::declarations::DeclaredGenerics;
     use crate::types::generic_registry::GenericRegistry;
     use crate::types::ty::{Bound, Type};
     use crate::types::unifier::Unifier;

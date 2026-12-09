@@ -22,6 +22,7 @@ pub enum KeptValue {
     Temporary,
     ArgumentLocal,
     LeftBlockLocal,
+    FunctionLocal,
     MovedPlace(String),
 }
 
@@ -103,6 +104,11 @@ impl KeptTemporaryProblems {
                 noun: "a local of the block that returns it",
                 dropped: Self::DROPPED_AT_BLOCK_END,
                 help: wording.left_block_help.to_string(),
+            },
+            KeptValue::FunctionLocal => KeptValueWording {
+                noun: "a local value",
+                dropped: "this borrows a local value, which is dropped when the function returns",
+                help: wording.help.to_string(),
             },
             KeptValue::MovedPlace(place) => KeptValueWording {
                 noun: "a local that a value moves into",

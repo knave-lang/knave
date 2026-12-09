@@ -4,28 +4,35 @@ use crate::core::BindingId;
 use crate::types::{TypedBinder, TypedLambda};
 
 #[derive(Clone, Copy)]
-pub enum ResultScope<'e> {
+pub enum ResultScope<'o, 'p> {
     Statement,
-    ReturnedByFunction(&'e TypedLambda),
-    ReturnedByClosure,
+    ReturnedByFunction(&'p TypedLambda, &'o BoundLocals<'o, 'p, 'p>),
+    ReturnedByClosure(&'o BoundLocals<'o, 'p, 'p>),
 }
 
-impl ResultScope<'_> {
+impl<'o, 'p> ResultScope<'o, 'p> {
     pub fn kept_until(self) -> KeptUntil {
         match self {
             Self::Statement => KeptUntil::StatementEnd,
-            Self::ReturnedByFunction(_) | Self::ReturnedByClosure => KeptUntil::FunctionReturn,
+            Self::ReturnedByFunction(..) | Self::ReturnedByClosure(_) => KeptUntil::FunctionReturn,
+        }
+    }
+
+    pub fn function_locals(self) -> Option<&'o BoundLocals<'o, 'p, 'p>> {
+        match self {
+            Self::Statement => None,
+            Self::ReturnedByFunction(_, locals) | Self::ReturnedByClosure(locals) => Some(locals),
         }
     }
 
     pub fn outlived_by(self, local: BindingId, bound_in_value: &BoundLocals) -> bool {
         match self {
             Self::Statement => !bound_in_value.binds(local),
-            Self::ReturnedByFunction(function) => function
+            Self::ReturnedByFunction(function, _) => function
                 .params
                 .iter()
                 .any(|parameter| parameter.binding == local && Self::has_inferred_mode(parameter)),
-            Self::ReturnedByClosure => false,
+            Self::ReturnedByClosure(_) => false,
         }
     }
 

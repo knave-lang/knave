@@ -1,10 +1,10 @@
 use super::declarations_builder::DeclarationsBuilder;
-use super::field_traits::FieldTraitPlan;
 use super::trait_declarations::TraitDeclarations;
-use super::ty::GenericParam;
 use super::type_declarations::TypeDeclarations;
-use super::written_bodies::WrittenBodies;
 use crate::core::BindingId;
+use crate::types::field_traits::FieldTraitPlan;
+use crate::types::ty::GenericParam;
+use crate::types::written_bodies::WrittenBodies;
 
 #[derive(Default)]
 pub struct Declarations {
@@ -27,7 +27,7 @@ impl Declarations {
         &self.written
     }
 
-    pub(super) fn builder(&mut self) -> DeclarationsBuilder<'_> {
+    pub(in crate::types) fn builder(&mut self) -> DeclarationsBuilder<'_> {
         debug_assert!(
             !self.frozen,
             "declarations are built only during collection"
@@ -35,29 +35,37 @@ impl Declarations {
         DeclarationsBuilder::new(&mut self.types, &mut self.traits, &mut self.written)
     }
 
-    pub(super) fn settle_field_trait(&mut self, binding: BindingId, plan: FieldTraitPlan) {
+    pub(in crate::types) fn settle_field_trait(
+        &mut self,
+        binding: BindingId,
+        plan: FieldTraitPlan,
+    ) {
         self.traits.rust_paths.field_traits.settle(binding, plan);
     }
 
-    pub(super) fn freeze(&mut self) {
+    pub(in crate::types) fn freeze(&mut self) {
         self.frozen = true;
     }
 
-    pub(super) fn record_impl_params(&mut self, position: usize, params: Vec<GenericParam>) {
+    pub(in crate::types) fn record_impl_params(
+        &mut self,
+        position: usize,
+        params: Vec<GenericParam>,
+    ) {
         self.traits.record_impl_params(position, params);
     }
 }
 
 #[cfg(test)]
 impl Declarations {
-    pub(super) fn open_builder(&mut self) -> DeclarationsBuilder<'_> {
+    pub(in crate::types) fn open_builder(&mut self) -> DeclarationsBuilder<'_> {
         DeclarationsBuilder::new(&mut self.types, &mut self.traits, &mut self.written)
     }
 
-    pub(super) fn take_types(&mut self) -> TypeDeclarations {
+    pub(in crate::types) fn take_types(&mut self) -> TypeDeclarations {
         std::mem::take(&mut self.types)
     }
-    pub fn with_traits(table: super::TraitTable) -> Self {
+    pub fn with_traits(table: crate::types::TraitTable) -> Self {
         Self {
             traits: TraitDeclarations {
                 table,

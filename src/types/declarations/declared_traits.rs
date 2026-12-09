@@ -1,22 +1,22 @@
-use super::impl_overlap::ImplementorOverlap;
-use super::selection::Selection;
 use super::trait_declarations::TraitDeclarations;
-use super::ty::{Bound, Type};
-use super::typed_trait_impl::TypedTraitImpl;
-use super::{ReceiverKind, TypedTrait};
 use crate::core::BindingId;
+use crate::types::impl_overlap::ImplementorOverlap;
+use crate::types::selection::Selection;
+use crate::types::ty::{Bound, Type};
+use crate::types::typed_trait_impl::TypedTraitImpl;
+use crate::types::{ReceiverKind, TypedTrait};
 
 #[derive(Clone, Copy)]
-pub(super) struct DeclaredTraits<'a> {
+pub(in crate::types) struct DeclaredTraits<'a> {
     traits: &'a TraitDeclarations,
 }
 
 impl<'a> DeclaredTraits<'a> {
-    pub(super) fn new(traits: &'a TraitDeclarations) -> Self {
+    pub(in crate::types) fn new(traits: &'a TraitDeclarations) -> Self {
         Self { traits }
     }
 
-    pub(super) fn written_impl(
+    pub(in crate::types) fn written_impl(
         &self,
         trait_binding: BindingId,
         head: BindingId,
@@ -27,21 +27,21 @@ impl<'a> DeclaredTraits<'a> {
         })
     }
 
-    pub(super) fn definition(&self, trait_binding: BindingId) -> Option<&'a TypedTrait> {
+    pub(in crate::types) fn definition(&self, trait_binding: BindingId) -> Option<&'a TypedTrait> {
         self.traits
             .definitions
             .iter()
             .find(|definition| definition.binding == trait_binding)
     }
 
-    pub(super) fn receiver(&self, trait_method: BindingId) -> Option<ReceiverKind> {
+    pub(in crate::types) fn receiver(&self, trait_method: BindingId) -> Option<ReceiverKind> {
         self.traits
             .methods
             .get(&trait_method)
             .and_then(|info| info.receiver)
     }
 
-    pub(super) fn overlapping_impl(
+    pub(in crate::types) fn overlapping_impl(
         &self,
         trait_binding: BindingId,
         implementor: &Type,
@@ -52,7 +52,7 @@ impl<'a> DeclaredTraits<'a> {
         })
     }
 
-    pub(super) fn select(&self, bound: &Bound, implementor: &Type) -> Selection {
+    pub(in crate::types) fn select(&self, bound: &Bound, implementor: &Type) -> Selection {
         self.traits
             .table
             .rows(bound.binding)
@@ -62,7 +62,7 @@ impl<'a> DeclaredTraits<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
 
     const SOURCE: &str = "
         (struct point)

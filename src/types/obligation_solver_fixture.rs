@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::declarations_fixture::DeclarationsFixture;
+use super::declarations::DeclarationsFixture;
 use super::implied_bounds::ImpliedBounds;
 use super::obligation_pass::ObligationPass;
 use super::obligation_solver::ObligationSolver;

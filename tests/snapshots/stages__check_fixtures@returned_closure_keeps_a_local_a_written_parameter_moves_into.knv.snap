@@ -3,14 +3,14 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/returned_closure_keeps_a_local_a_written_parameter_moves_into.knv
 ---
-error[L0520]: the result of `sizer` keeps a borrow of a local of the block that returns it
- --> check/returned_closure_keeps_a_local_a_written_parameter_moves_into.knv:4:12
+error[L0520]: the result of `sizer` keeps a borrow of a local value
+ --> check/returned_closure_keeps_a_local_a_written_parameter_moves_into.knv:4:23
   |
 1 | (defn sizer (items) (fn () (len items)))
   |              ----- the returned closure keeps this borrow of `items`
 ...
 4 |   (let (ys xs) (sizer ys)))
-  |            ^^ this value is dropped at the end of its block, while the result still borrows it
+  |                       ^^ this borrows a local value, which is dropped when the function returns
   |
   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
   = note: run `knave doc L0520` for an explanation

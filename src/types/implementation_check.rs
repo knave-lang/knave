@@ -1,7 +1,7 @@
 use super::ReceiverKind;
 use super::declarations::Declarations;
-use super::declared_traits::DeclaredTraits;
-use super::declared_types::DeclaredTypes;
+use super::declarations::DeclaredTraits;
+use super::declarations::DeclaredTypes;
 use super::display::TypeDisplay;
 use super::impl_item::ImplItem;
 use super::implementation_verdict::ImplementationVerdict;
@@ -123,7 +123,7 @@ impl<'a> ImplementationCheck<'a> {
 mod tests {
     use crate::core::{BindingId, PrimitiveType};
     use crate::types::Type;
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
     use crate::types::implementation_verdict::ImplementationVerdict;
 
     const SOURCE: &str = "(trait numbered (number (fn ((ref self)) i64)))\n\

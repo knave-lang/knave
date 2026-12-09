@@ -1,0 +1,162 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/borrowed_temporary_in_block.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Page {
+    title: String,
+}
+
+fn make_page(name: &str) -> Page {
+    println!("{}", name);
+    Page {
+        title: format!("{}-p", name),
+    }
+}
+
+fn first_letter(text: &str) -> &str {
+    &text[0..1]
+}
+
+fn two() -> i64 {
+    println!("two");
+    2
+}
+
+fn cut(text: &str, size: i64) -> &str {
+    &text[0..crate::rt::index(size)]
+}
+
+fn named_reorder() {
+    let owner;
+    let shown = {
+        owner = make_page("ab");
+        let text = owner.title.as_str();
+        cut(text, 2)
+    };
+    println!("{}", shown)
+}
+
+fn named_reorder_after_a_call() {
+    let owner;
+    let shown = {
+        let size: i64 = two();
+        owner = make_page("cd");
+        let text = owner.title.as_str();
+        cut(text, size)
+    };
+    println!("{}", shown)
+}
+
+fn typed_value() {
+    let owner = "the-f".to_string();
+    let letter = first_letter({
+        let result: &str = owner.as_str();
+        result
+    });
+    println!("{}", letter)
+}
+
+fn local_in_a_do() {
+    let owner;
+    let shown = {
+        let size: i64 = 3;
+        owner = make_page("ef");
+        let text = owner.title.as_str();
+        cut(text, size)
+    };
+    println!("{}", shown)
+}
+
+fn local_in_a_branch(taken: bool) {
+    let owner;
+    let shown = if taken {
+        let text = {
+            owner = make_page("gh");
+            &owner
+        }
+        .title
+        .as_str();
+        first_letter(text)
+    } else {
+        "none"
+    };
+    println!("{}", shown)
+}
+
+fn tail_after_a_literal_local(name: &str) {
+    let owner;
+    let shown = {
+        let suffix = "-q";
+        first_letter(
+            {
+                owner = format!("{}{}", name, suffix);
+                &owner
+            }
+            .as_str(),
+        )
+    };
+    println!("{}", shown)
+}
+
+fn local_in_an_arm(found: Option<i64>) {
+    let owner;
+    let shown = match found {
+        Some(size) => {
+            let text = {
+                owner = make_page("ij");
+                &owner
+            }
+            .title
+            .as_str();
+            cut(text, size)
+        }
+        None => "none",
+    };
+    println!("{}", shown)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    named_reorder();
+    named_reorder_after_a_call();
+    typed_value();
+    local_in_a_do();
+    local_in_a_branch(true);
+    tail_after_a_literal_local("kl");
+    local_in_an_arm(Some(2))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn index(value: i64) -> usize {
+        match usize::try_from(value) {
+            Ok(index) => index,
+            Err(_) => negative(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn negative(value: i64) -> ! {
+        panic!("attempt to use a negative value as an index or a size: {value}")
+    }
+}

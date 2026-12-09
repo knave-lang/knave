@@ -1,17 +1,20 @@
 use std::rc::Rc;
 
-use super::method_signature::MethodSignature;
-use super::{RustTrait, TraitMethodInfo};
 use crate::core::{BindingId, RustTraitDeclaration};
+use crate::types::method_signature::MethodSignature;
+use crate::types::{RustTrait, TraitMethodInfo};
 
-pub(super) struct CollectedRustTrait<'a> {
-    pub(super) declaration: &'a RustTraitDeclaration,
-    pub(super) rust_trait: RustTrait,
-    pub(super) methods: Vec<(BindingId, TraitMethodInfo)>,
+pub(in crate::types) struct CollectedRustTrait<'a> {
+    pub(in crate::types) declaration: &'a RustTraitDeclaration,
+    pub(in crate::types) rust_trait: RustTrait,
+    pub(in crate::types) methods: Vec<(BindingId, TraitMethodInfo)>,
 }
 
 impl<'a> CollectedRustTrait<'a> {
-    pub(super) fn new(declaration: &'a RustTraitDeclaration, rust_trait: RustTrait) -> Self {
+    pub(in crate::types) fn new(
+        declaration: &'a RustTraitDeclaration,
+        rust_trait: RustTrait,
+    ) -> Self {
         let methods = declaration
             .methods
             .iter()

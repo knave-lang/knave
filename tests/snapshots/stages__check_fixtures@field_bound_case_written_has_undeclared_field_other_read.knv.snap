@@ -1,0 +1,25 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_bound_case_written_has_undeclared_field_other_read.knv
+---
+error[L0408]: no struct has a field `:agee`
+ --> check/field_bound_case_written_has_undeclared_field_other_read.knv:5:19
+  |
+5 |   (where ((a (has :agee int)))
+  |                   ^^^^^ this bound names it
+  |
+help: a field with a similar name exists
+  |
+5 -   (where ((a (has :agee int)))
+5 +   (where ((a (has :age int)))
+  |
+  = note: run `knave doc L0408` for an explanation
+
+error[L0408]: no struct has a field `:yaer`
+ --> check/field_bound_case_written_has_undeclared_field_other_read.knv:8:14
+  |
+8 | (defn f (x) (:yaer x))
+  |              ^^^^^ unknown field
+  |
+  = note: run `knave doc L0408` for an explanation

@@ -1,24 +1,24 @@
 use rustc_hash::FxHashSet;
 
-use super::checking_facts::CheckingFacts;
 use super::collected_impl::CollectedImpl;
 use super::collected_rust_trait::CollectedRustTrait;
 use super::collected_trait::CollectedTrait;
-use super::field_trait::FieldTrait;
-use super::structural_trait::StructuralTrait;
 use super::trait_declarations::TraitDeclarations;
 use crate::core::{BindingArena, BindingId};
+use crate::types::checking_facts::CheckingFacts;
+use crate::types::field_trait::FieldTrait;
+use crate::types::structural_trait::StructuralTrait;
 
-pub(super) struct TraitDeclarationsBuilder<'a> {
+pub(in crate::types) struct TraitDeclarationsBuilder<'a> {
     traits: &'a mut TraitDeclarations,
 }
 
 impl<'a> TraitDeclarationsBuilder<'a> {
-    pub(super) fn new(traits: &'a mut TraitDeclarations) -> Self {
+    pub(in crate::types) fn new(traits: &'a mut TraitDeclarations) -> Self {
         Self { traits }
     }
 
-    pub(super) fn enter_trait(
+    pub(in crate::types) fn enter_trait(
         self,
         collected: CollectedTrait,
         facts: &mut CheckingFacts,
@@ -44,7 +44,7 @@ impl<'a> TraitDeclarationsBuilder<'a> {
         traits.definitions.push(collected.definition);
     }
 
-    pub(super) fn enter_field_traits(
+    pub(in crate::types) fn enter_field_traits(
         self,
         field_traits: Vec<FieldTrait>,
         bindings: &mut BindingArena,
@@ -59,7 +59,7 @@ impl<'a> TraitDeclarationsBuilder<'a> {
         }
     }
 
-    pub(super) fn enter_rust_trait(
+    pub(in crate::types) fn enter_rust_trait(
         self,
         collected: CollectedRustTrait,
         synthetic: &mut FxHashSet<BindingId>,
@@ -80,7 +80,11 @@ impl<'a> TraitDeclarationsBuilder<'a> {
         }
     }
 
-    pub(super) fn enter_impl(self, collected: CollectedImpl, synthetic: &mut FxHashSet<BindingId>) {
+    pub(in crate::types) fn enter_impl(
+        self,
+        collected: CollectedImpl,
+        synthetic: &mut FxHashSet<BindingId>,
+    ) {
         let traits = self.traits;
         if let Some(rows) = traits
             .table
@@ -96,7 +100,7 @@ impl<'a> TraitDeclarationsBuilder<'a> {
         traits.impls.push(collected.definition);
     }
 
-    pub(super) fn add_structural(self, structural: StructuralTrait) {
+    pub(in crate::types) fn add_structural(self, structural: StructuralTrait) {
         self.traits.structural.push(structural);
     }
 }

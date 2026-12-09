@@ -98,7 +98,7 @@ impl DeriveCatalog {
 #[cfg(test)]
 mod tests {
     use crate::source::{SourceId, Span};
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
     use crate::types::derivable_trait::DerivableTrait;
     use crate::types::derived_trait::DerivedTrait;
     use crate::types::written_derive::WrittenDerive;

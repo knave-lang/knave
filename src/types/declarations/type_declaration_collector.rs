@@ -5,24 +5,24 @@ use rustc_hash::FxHashMap;
 use super::collected_enum::CollectedEnum;
 use super::collected_struct::CollectedStruct;
 use super::declared_types::DeclaredTypes;
-use super::enum_item::EnumItem;
-use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
-use super::field_parameters::FieldParameters;
-use super::lowered_payload::LoweredPayload;
-use super::mismatch_helps::MismatchHelpRow;
-use super::parameter_usage::ParameterUsage;
-use super::payload_lowering::PayloadLowering;
-use super::problems::TypeProblems;
-use super::ty::{GenericId, GenericParam, Type};
 use super::type_declarations::TypeDeclarations;
-use super::written_type_lowering::WrittenTypeLowering;
-use super::{RustType, StructDefinition};
 use crate::core::{
     BindingArena, BindingId, FieldLabel, MismatchHelp, PrintFormat, RustTypeDeclaration,
     TypeBinder, TypeExpr, TypeExprKind, VariantPayload as CoreVariantPayload,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::enum_item::EnumItem;
+use crate::types::enums::{EnumDefinition, VariantDefinition, VariantPayload};
+use crate::types::field_parameters::FieldParameters;
+use crate::types::lowered_payload::LoweredPayload;
+use crate::types::mismatch_helps::MismatchHelpRow;
+use crate::types::parameter_usage::ParameterUsage;
+use crate::types::payload_lowering::PayloadLowering;
+use crate::types::problems::TypeProblems;
+use crate::types::ty::{GenericId, GenericParam, Type};
+use crate::types::written_type_lowering::WrittenTypeLowering;
+use crate::types::{RustType, StructDefinition};
 
 type LoweredFields = Vec<(Rc<str>, Type)>;
 
@@ -33,14 +33,14 @@ struct LoweredStructFields {
     bare_text: Vec<Rc<str>>,
 }
 
-pub(super) struct TypeDeclarationCollector<'c> {
+pub(in crate::types) struct TypeDeclarationCollector<'c> {
     lowering: WrittenTypeLowering<'c>,
     bindings: &'c BindingArena,
     types: &'c TypeDeclarations,
 }
 
 impl<'c> TypeDeclarationCollector<'c> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         lowering: WrittenTypeLowering<'c>,
         bindings: &'c BindingArena,
         types: &'c TypeDeclarations,
@@ -52,7 +52,7 @@ impl<'c> TypeDeclarationCollector<'c> {
         }
     }
 
-    pub(super) fn collect_mismatch_help(
+    pub(in crate::types) fn collect_mismatch_help(
         &mut self,
         help: &MismatchHelp,
         span: Span,
@@ -65,7 +65,7 @@ impl<'c> TypeDeclarationCollector<'c> {
         })
     }
 
-    pub(super) fn collect_struct(
+    pub(in crate::types) fn collect_struct(
         &mut self,
         binders: &[TypeBinder],
         fields: &[(FieldLabel, TypeExpr)],
@@ -102,7 +102,10 @@ impl<'c> TypeDeclarationCollector<'c> {
         Ok(CollectedStruct::new(definition, problem))
     }
 
-    pub(super) fn collect_enum(&mut self, item: EnumItem<'_>) -> Result<CollectedEnum, Diagnostic> {
+    pub(in crate::types) fn collect_enum(
+        &mut self,
+        item: EnumItem<'_>,
+    ) -> Result<CollectedEnum, Diagnostic> {
         let EnumItem {
             binders,
             variants,
@@ -160,7 +163,7 @@ impl<'c> TypeDeclarationCollector<'c> {
         Ok(CollectedEnum::new(definition, rust_type, problems))
     }
 
-    pub(super) fn collect_rust_type(
+    pub(in crate::types) fn collect_rust_type(
         &mut self,
         declaration: &RustTypeDeclaration,
     ) -> Result<RustType, Diagnostic> {

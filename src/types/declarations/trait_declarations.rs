@@ -1,27 +1,31 @@
 use rustc_hash::FxHashMap;
 
-use super::rust_trait_paths::RustTraitPaths;
-use super::structural_trait::StructuralTrait;
-use super::trait_methods::TraitMethods;
-use super::traits::TraitTable;
-use super::ty::{GenericParam, Scheme};
-use super::typed_trait::TypedTrait;
-use super::typed_trait_impl::TypedTraitImpl;
 use crate::core::BindingId;
+use crate::types::rust_trait_paths::RustTraitPaths;
+use crate::types::structural_trait::StructuralTrait;
+use crate::types::trait_methods::TraitMethods;
+use crate::types::traits::TraitTable;
+use crate::types::ty::{GenericParam, Scheme};
+use crate::types::typed_trait::TypedTrait;
+use crate::types::typed_trait_impl::TypedTraitImpl;
 
 #[derive(Default)]
 pub struct TraitDeclarations {
-    pub(super) table: TraitTable,
-    pub(super) definitions: Vec<TypedTrait>,
-    pub(super) impls: Vec<TypedTraitImpl>,
-    pub(super) methods: TraitMethods,
-    pub(super) impl_methods: FxHashMap<BindingId, usize>,
-    pub(super) rust_paths: RustTraitPaths,
-    pub(super) structural: Vec<StructuralTrait>,
+    pub(in crate::types) table: TraitTable,
+    pub(in crate::types) definitions: Vec<TypedTrait>,
+    pub(in crate::types) impls: Vec<TypedTraitImpl>,
+    pub(in crate::types) methods: TraitMethods,
+    pub(in crate::types) impl_methods: FxHashMap<BindingId, usize>,
+    pub(in crate::types) rust_paths: RustTraitPaths,
+    pub(in crate::types) structural: Vec<StructuralTrait>,
 }
 
 impl TraitDeclarations {
-    pub(super) fn record_impl_params(&mut self, position: usize, params: Vec<GenericParam>) {
+    pub(in crate::types) fn record_impl_params(
+        &mut self,
+        position: usize,
+        params: Vec<GenericParam>,
+    ) {
         let implementation = &mut self.impls[position];
         implementation.params = params.clone();
         let implementor = implementation.implementor.clone();
@@ -63,7 +67,7 @@ impl TraitDeclarations {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
     use crate::types::ty::Bound;
 
     const SOURCE: &str = "

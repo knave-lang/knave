@@ -1,23 +1,23 @@
 use super::collected_trait::CollectedTrait;
-use super::method_signature::MethodSignature;
-use super::selfless_method::SelflessMethod;
-use super::ty::Bound;
-use super::user_trait::UserTrait;
-use super::written_type_lowering::WrittenTypeLowering;
-use super::{LoweredRows, RustTrait, TypedAssociatedType, TypedTrait, TypedTraitMethod};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
+use crate::types::method_signature::MethodSignature;
+use crate::types::selfless_method::SelflessMethod;
+use crate::types::ty::Bound;
+use crate::types::user_trait::UserTrait;
+use crate::types::written_type_lowering::WrittenTypeLowering;
+use crate::types::{LoweredRows, RustTrait, TypedAssociatedType, TypedTrait, TypedTraitMethod};
 
-pub(super) struct TraitDeclarationCollector<'c> {
+pub(in crate::types) struct TraitDeclarationCollector<'c> {
     lowering: WrittenTypeLowering<'c>,
 }
 
 impl<'c> TraitDeclarationCollector<'c> {
-    pub(super) fn new(lowering: WrittenTypeLowering<'c>) -> Self {
+    pub(in crate::types) fn new(lowering: WrittenTypeLowering<'c>) -> Self {
         Self { lowering }
     }
 
-    pub(super) fn collect_user_trait(
+    pub(in crate::types) fn collect_user_trait(
         &mut self,
         declaration: UserTrait<'_>,
     ) -> Result<CollectedTrait, Diagnostic> {

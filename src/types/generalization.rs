@@ -1,5 +1,5 @@
+use super::declarations::GenericDeclarations;
 use super::generalization_rules::GeneralizationRules;
-use super::generic_declarations::GenericDeclarations;
 use super::generic_registry::GenericRegistry;
 use super::parameter_names::ParameterNames;
 use super::ty::{GenericParam, Type, TypeVar};

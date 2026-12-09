@@ -162,20 +162,42 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         match loan {
             Loan::Temporary(temporary) => self.lift_argument(temporary),
             Loan::Operand(operand, scope) => self.operand(operand, scope),
+            Loan::Through(borrow) => self.through(borrow),
         }
     }
 
     fn operand(&mut self, operand: &'e TypedExpr, scope: TemporaryScope) {
         self.path.push(operand);
-        match LendingExpression::new(operand).borrowed_temporary() {
-            Some(temporary) if scope == TemporaryScope::Statement => {
-                let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
-                self.path.push(temporary);
-                self.lift(in_place);
-                self.path.pop();
+        let lending = LendingExpression::new(operand);
+        match lending.borrowed_temporary() {
+            Some(inner) if scope == TemporaryScope::Statement && lending.borrows_a_borrow() => {
+                self.borrowed_borrow(inner)
             }
+            Some(temporary) if scope == TemporaryScope::Statement => self.borrowed(temporary),
             _ => self.visit(operand, scope),
         }
+        self.path.pop();
+    }
+
+    fn borrowed_borrow(&mut self, inner: &'e TypedExpr) {
+        if self.binds_before() {
+            return self.borrowed(inner);
+        }
+        let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
+        self.operand(inner, TemporaryScope::Statement);
+        self.lifts.push(Box::new(in_place));
+    }
+
+    fn borrowed(&mut self, temporary: &'e TypedExpr) {
+        let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
+        self.path.push(temporary);
+        self.lift(in_place);
+        self.path.pop();
+    }
+
+    fn through(&mut self, borrow: &'e TypedExpr) {
+        self.path.push(borrow);
+        self.take(LendingExpression::new(borrow).loan_through());
         self.path.pop();
     }
 
@@ -198,12 +220,16 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn placement(&self, in_place: AssignedInPlace) -> Box<dyn LiftPlacement> {
-        match self.root {
-            Some(root) if self.short_form.admits(&self.path[root..]) => {
-                Box::new(BoundBefore::new(TreePosition::along(&self.path)))
-            }
-            _ => Box::new(in_place),
+        if self.binds_before() {
+            Box::new(BoundBefore::new(TreePosition::along(&self.path)))
+        } else {
+            Box::new(in_place)
         }
+    }
+
+    fn binds_before(&self) -> bool {
+        self.root
+            .is_some_and(|root| self.short_form.admits(&self.path[root..]))
     }
 }
 
@@ -426,6 +452,46 @@ mod tests {
               size)
             (defn block-of-places (name)
               (local t (do (len name) (local letter (first-letter name)) letter))
+              (len t))
+            (type label-of (fn ((ref (ref page))) (ref str)))
+            (defn label-of (page) (as-str (:title page)))
+            (type label-after (fn (int (ref (ref page))) (ref str)))
+            (defn label-after (size page) (subs (:title page) 0 size))
+            (defn ref-of-ref-local (name)
+              (local page (->page :title (str name)))
+              (local t (label-of (ref (ref page))))
+              (len t))
+            (defn ref-of-ref-temporary (name)
+              (local t (label-of (ref (ref (->page :title (str name))))))
+              (len t))
+            (defn ref-of-ref-local-after-code (name)
+              (local page (->page :title (str name)))
+              (local t (label-after (len (announced \"a\")) (ref (ref page))))
+              (len t))
+            (defn ref-of-ref-temporary-after-code (name)
+              (local t (label-after (len (announced \"a\")) (ref (ref (->page :title (str name))))))
+              (len t))
+            (defn field-of-ref-of-ref (name)
+              (local t (first-letter (as-str (:title (ref (ref (->page :title (str name))))))))
+              (len t))
+            (defn field-of-ref-of-ref-local (name)
+              (local page (->page :title (str name)))
+              (local t (first-letter (as-str (:title (ref (ref page))))))
+              (len t))
+            (defn opening-block-local (name)
+              (local t (first-letter (do (local text (as-str (str name \"-r\"))) (first-letter text))))
+              (len t))
+            (defn block-local-after-literal (name)
+              (local t (first-letter (do (local suffix \"-s\") (local text (as-str (str name suffix))) (first-letter text))))
+              (len t))
+            (defn arm-local (flag name)
+              (local t (match flag (true (local text (as-str (str name \"-w\"))) text) (false \"z\")))
+              (len t))
+            (defn block-local-after-call (name)
+              (local t (first-letter (do (local size (len (announced \"a\"))) (local text (as-str (str name \"-t\"))) (prefix size text))))
+              (len t))
+            (defn block-local-after-statement (name)
+              (local t (first-letter (do (announced \"a\") (local text (as-str (str name \"-u\"))) text)))
               (len t))
             (defn main ())";
 
@@ -807,5 +873,97 @@ mod tests {
     #[test]
     fn leaves_a_block_whose_locals_borrow_no_temporary() {
         assert!(LiftFixture::new().lifted("block-of-places").is_empty());
+    }
+
+    #[test]
+    fn binds_the_borrow_of_a_local_that_is_borrowed_again() {
+        assert_eq!(
+            LiftFixture::new().lifted("ref-of-ref-local"),
+            ["short (ref page)"]
+        );
+    }
+
+    #[test]
+    fn binds_the_borrow_of_a_temporary_that_is_borrowed_again() {
+        assert_eq!(
+            LiftFixture::new().lifted("ref-of-ref-temporary"),
+            ["short (ref (->page :title (str name)))"]
+        );
+    }
+
+    #[test]
+    fn assigns_the_borrow_of_a_local_that_is_borrowed_again_in_place() {
+        assert_eq!(
+            LiftFixture::new().rewritten("ref-of-ref-local-after-code"),
+            "assign (ref page)"
+        );
+    }
+
+    #[test]
+    fn assigns_each_borrow_of_a_borrowed_temporary_in_place() {
+        assert_eq!(
+            LiftFixture::new().lifted("ref-of-ref-temporary-after-code"),
+            [
+                "in place (->page :title (str name))",
+                "in place (->page :title (str name))",
+            ]
+        );
+    }
+
+    #[test]
+    fn binds_the_temporary_whose_field_is_read_through_two_borrows() {
+        assert_eq!(
+            LiftFixture::new().lifted("field-of-ref-of-ref"),
+            ["short (->page :title (str name))"]
+        );
+    }
+
+    #[test]
+    fn keeps_a_local_whose_field_is_read_through_two_borrows() {
+        assert!(
+            LiftFixture::new()
+                .lifted("field-of-ref-of-ref-local")
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn binds_a_temporary_that_a_block_local_lends_before_the_block() {
+        assert_eq!(
+            LiftFixture::new().lifted("opening-block-local"),
+            ["short (str name \"-r\")"]
+        );
+    }
+
+    #[test]
+    fn assigns_a_temporary_that_reads_an_earlier_block_local_in_place() {
+        assert_eq!(
+            LiftFixture::new().lifted("block-local-after-literal"),
+            ["in place (str name suffix)"]
+        );
+    }
+
+    #[test]
+    fn assigns_a_temporary_that_a_match_arm_local_lends_in_place() {
+        assert_eq!(
+            LiftFixture::new().lifted("arm-local"),
+            ["in place (str name \"-w\")"]
+        );
+    }
+
+    #[test]
+    fn assigns_a_temporary_that_a_block_local_lends_after_a_call_in_place() {
+        assert_eq!(
+            LiftFixture::new().lifted("block-local-after-call"),
+            ["in place (str name \"-t\")"]
+        );
+    }
+
+    #[test]
+    fn assigns_a_temporary_that_a_block_local_lends_after_a_statement_in_place() {
+        assert_eq!(
+            LiftFixture::new().lifted("block-local-after-statement"),
+            ["in place (str name \"-u\")"]
+        );
     }
 }

@@ -1,4 +1,4 @@
-use super::declared_types::DeclaredTypes;
+use super::declarations::DeclaredTypes;
 use super::display::TypeDisplay;
 use super::expectation::Expectation;
 use super::problems::TypeProblems;
@@ -117,10 +117,10 @@ mod tests {
     use crate::core::PrimitiveType;
     use crate::diagnostic::Diagnostic;
     use crate::source::{SourceId, Span};
-    use crate::types::declared_types::DeclaredTypes;
+    use crate::types::declarations::DeclaredTypes;
+    use crate::types::declarations::TypeDeclarations;
     use crate::types::display::TypeDisplay;
     use crate::types::expectation::Expectation;
-    use crate::types::type_declarations::TypeDeclarations;
     use crate::types::unifier::{LiteralKind, Unifier};
     use crate::types::{GenericId, GenericParam, Type, TypedProgram, TypedSource};
 

@@ -10,9 +10,11 @@
   (println text)
   (str text))
 
-(type first-letter (fn ((ref str)) (ref str)))
+(type first-letter
+  (fn ((ref str)) (ref str)))
 
 (defn first-letter (text) (subs text 0 1))
 
 (defn main ()
-  (println (last-of-three "none" (first-letter (as-str (announced "x"))))))
+  (println (last-of-three "none"
+                          (first-letter (as-str (announced "x"))))))

@@ -10,7 +10,8 @@
   (println text)
   (str text))
 
-(type first-letter (fn ((ref str)) (ref str)))
+(type first-letter
+  (fn ((ref str)) (ref str)))
 
 (defn first-letter (text) (subs text 0 1))
 
@@ -19,5 +20,7 @@
 (defn maybe () (some "s"))
 
 (defn main ()
-  (local t (or-else (maybe) (first-letter (as-str (announced "fallback")))))
+  (local t
+    (or-else (maybe)
+             (first-letter (as-str (announced "fallback")))))
   (println t))

@@ -31,6 +31,7 @@ mod clause_problems;
 mod closure_facts;
 mod collection;
 mod collection_item;
+mod component_signatures;
 mod constructed_types;
 mod contained_types;
 mod copied_out;

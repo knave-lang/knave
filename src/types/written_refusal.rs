@@ -6,6 +6,12 @@ pub(super) enum WrittenRefusal {
     Use(UseRefusal),
 }
 
+impl WrittenRefusal {
+    pub(super) fn passes_to_callers(self) -> bool {
+        matches!(self, Self::Read(_) | Self::Use(UseRefusal::NameTaken))
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum ReadRefusal {
     Differing,

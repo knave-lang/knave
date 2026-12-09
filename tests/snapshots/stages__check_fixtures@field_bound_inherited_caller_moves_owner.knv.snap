@@ -6,10 +6,21 @@ input_file: tests/fixtures/check/field_bound_inherited_caller_moves_owner.knv
 error[L0427]: this function moves a value that it reads `:title` from through a `has` bound
   --> check/field_bound_inherited_caller_moves_owner.knv:13:1
    |
-13 | / (defn shelve (y)
+13 | / (defn shelve (y w)
 14 | |   (local z y)
-15 | |   (title-len (ref z)))
-   | |______________________^ this read goes through the `has` bound
+15 | |   (+ (title-len (ref z)) (take-title w)))
+   | |_________________________________________^ this read goes through the `has` bound
+   |
+   = help: take the value as `(ref a)`, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function moves a value that it reads `:title` from through a `has` bound
+  --> check/field_bound_inherited_caller_moves_owner.knv:13:1
+   |
+13 | / (defn shelve (y w)
+14 | |   (local z y)
+15 | |   (+ (title-len (ref z)) (take-title w)))
+   | |_________________________________________^ this read goes through the `has` bound
    |
    = help: take the value as `(ref a)`, or name the struct in the signature, or write one function for each struct
    = note: run `knave doc L0427` for an explanation

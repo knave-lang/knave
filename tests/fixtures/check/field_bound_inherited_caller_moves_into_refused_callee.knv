@@ -1,0 +1,19 @@
+(defstruct book
+  :title string)
+
+(defstruct film
+  :title string)
+
+(type take-title
+  (where ((a (has :title string)))
+    (fn (a) int)))
+
+(defn take-title (x)
+  (local z x)
+  (len (:title z)))
+
+(defn shelve (y) (+ (take-title y) 1))
+
+(defn main ()
+  (println (shelve (->book (str "a"))))
+  (println (shelve (->film (str "b")))))

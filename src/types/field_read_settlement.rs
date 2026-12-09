@@ -53,7 +53,7 @@ impl<'r> FieldReadSettlement<'r> {
             self.count(program, reader, &mut tally);
         }
         let inherited = std::mem::take(&mut tally.inherited);
-        tally.errors.extend(inherited.admitted(self.report));
+        tally.errors.extend(inherited.admitted(program));
         if !tally.errors.is_empty() {
             return Err(tally.errors);
         }
@@ -71,10 +71,11 @@ impl<'r> FieldReadSettlement<'r> {
             let refusals = self.refusals(program, &reader, refusal);
             let refused = RefusedRead {
                 function: reader.binding,
+                owner: reader.owner,
                 field_trait: reader.trait_binding,
                 refusal,
             };
-            if self.inherits_bound(&reader) {
+            if self.inherits_bound(&reader) && refusal.passes_to_callers() {
                 tally.inherited.hold(refused, refusals);
             } else {
                 tally.refuse(refused, refusals);

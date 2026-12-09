@@ -86,11 +86,6 @@ impl InstantiationReport {
             .is_some_and(|entry| !entry.sites.is_empty())
     }
 
-    pub fn callers_of(&self, binding: BindingId) -> impl Iterator<Item = BindingId> + '_ {
-        let sites = (self.entries.get(&binding).into_iter()).flat_map(|entry| &entry.sites);
-        sites.map(|site| site.enclosing)
-    }
-
     fn recursive_groups(graph: &DefinitionGraph) -> FxHashMap<BindingId, usize> {
         let mut groups = FxHashMap::default();
         for (index, component) in graph.components().iter().enumerate() {

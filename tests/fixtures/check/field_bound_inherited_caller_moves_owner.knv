@@ -10,9 +10,9 @@
 
 (defn title-len (x) (len (:title x)))
 
-(defn shelve (y)
+(defn shelve (y w)
   (local z y)
-  (title-len (ref z)))
+  (+ (title-len (ref z)) (take-title w)))
 
 (type take-title
   (where ((a (has :title string)))
@@ -23,7 +23,7 @@
   (len (:title z)))
 
 (defn main ()
-  (println (shelve (->book (str "dune"))))
-  (println (shelve (->film (str "jaws"))))
-  (println (take-title (->book (str "emma"))))
-  (println (take-title (->film (str "heat")))))
+  (println (shelve (->book (str "dune"))
+                   (->film (str "jaws"))))
+  (println (shelve (->film (str "heat"))
+                   (->book (str "emma")))))

@@ -1,0 +1,71 @@
+use std::rc::Rc;
+
+use super::deferred_placeholders::DeferredPlaceholders;
+use super::expr::RustTemplate;
+use super::template::ParsedTemplate;
+
+#[derive(Clone, Default)]
+pub struct DeferredArguments {
+    positions: Rc<[usize]>,
+}
+
+impl DeferredArguments {
+    pub fn of(template: &RustTemplate) -> Self {
+        let mut positions: Vec<usize> = template
+            .texts()
+            .filter_map(|text| ParsedTemplate::parse(text).ok())
+            .flat_map(|parsed| DeferredPlaceholders::of(parsed.pieces()))
+            .collect();
+        positions.sort_unstable();
+        positions.dedup();
+        Self {
+            positions: positions.into(),
+        }
+    }
+
+    pub fn defers(&self, position: usize) -> bool {
+        self.positions.binary_search(&position).is_ok()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DeferredArguments;
+    use crate::core::{DroppedBorrows, RustClause, RustTemplate, TypeExpr, TypeExprKind};
+    use crate::source::{SourceId, Span};
+
+    struct DeferralFixture;
+
+    impl DeferralFixture {
+        fn template(text: &str, clause_texts: &[&str]) -> RustTemplate {
+            RustTemplate {
+                template: text.into(),
+                type_expr: Self::hole(),
+                clauses: clause_texts
+                    .iter()
+                    .map(|clause| RustClause {
+                        target: Self::hole(),
+                        template: (*clause).into(),
+                        dropped_borrows: DroppedBorrows::default(),
+                    })
+                    .collect(),
+            }
+        }
+
+        fn hole() -> TypeExpr {
+            TypeExpr::new(TypeExprKind::Hole, Span::new(SourceId::new(0), 0..0))
+        }
+    }
+
+    #[test]
+    fn an_argument_that_a_clause_runs_in_a_closure_is_deferred() {
+        let template = DeferralFixture::template("{0} + {1}", &["{0}.map(|x| {1})"]);
+        assert!(DeferredArguments::of(&template).defers(1));
+    }
+
+    #[test]
+    fn an_argument_that_every_text_runs_once_is_not_deferred() {
+        let template = DeferralFixture::template("{0} + {1}", &["{0}.map(|x| {1})"]);
+        assert!(!DeferredArguments::of(&template).defers(0));
+    }
+}

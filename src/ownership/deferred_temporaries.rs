@@ -1,14 +1,18 @@
+use std::cell::OnceCell;
+
 use super::kept_temporary_problems::{DeferredTemporary, KeptTemporaryProblems};
-use crate::core::DeferredPlaceholders;
+use crate::core::{DeferredArguments, RustTemplate};
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
 use crate::types::owners::LendingExpression;
 use crate::types::{
-    PassedCall, TemplateTies, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    DefinitionTable, PassedCall, TemplateTies, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram,
 };
 
 pub struct DeferredTemporaries<'p> {
     program: &'p TypedProgram,
+    definitions: OnceCell<DefinitionTable<'p>>,
     problems: Vec<Diagnostic>,
 }
 
@@ -16,6 +20,7 @@ impl<'p> DeferredTemporaries<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
+            definitions: OnceCell::new(),
             problems: Vec::new(),
         }
     }
@@ -52,19 +57,35 @@ impl<'p> DeferredTemporaries<'p> {
     }
 
     fn deferred_lent_arguments(&self, call: &PassedCall<'p>) -> Vec<&'p TypedArgument> {
-        self.program
-            .template_borrows
-            .read_template(call.callee, Vec::new(), |parsed, ties| {
-                let lent = Self::tied_lent_positions(call.arguments, ties);
-                if lent.is_empty() {
-                    return Vec::new();
-                }
-                let deferred = DeferredPlaceholders::of(parsed.pieces());
-                lent.into_iter()
-                    .filter(|position| deferred.contains(position))
-                    .map(|position| &call.arguments[position])
-                    .collect()
-            })
+        let lent =
+            self.program
+                .template_borrows
+                .read_template(call.callee, Vec::new(), |_, ties| {
+                    Self::tied_lent_positions(call.arguments, ties)
+                });
+        if lent.is_empty() {
+            return Vec::new();
+        }
+        let deferred = self
+            .callee_template(call.callee)
+            .map(DeferredArguments::of)
+            .unwrap_or_default();
+        lent.into_iter()
+            .filter(|position| deferred.defers(*position))
+            .map(|position| &call.arguments[position])
+            .collect()
+    }
+
+    fn callee_template(&self, callee: &'p TypedExpr) -> Option<&'p RustTemplate> {
+        let value = self
+            .definitions
+            .get_or_init(|| DefinitionTable::of(self.program))
+            .called_definition(callee)
+            .map_or(callee, |definition| &definition.value);
+        match &value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => Some(template),
+            _ => None,
+        }
     }
 
     fn tied_lent_positions(arguments: &[TypedArgument], ties: Option<&TemplateTies>) -> Vec<usize> {

@@ -9,6 +9,7 @@ mod builtin;
 mod clause_comparison;
 mod consulted_traits;
 mod conversion;
+mod deferred_arguments;
 mod deferred_placeholders;
 mod dropped_borrows;
 mod expr;
@@ -63,6 +64,7 @@ pub use consulted_traits::{
     BorrowTrait, ConsultedTraits, CopyTrait, EqualityTrait, HashTrait, OrderTrait,
 };
 pub use conversion::Conversion;
+pub use deferred_arguments::DeferredArguments;
 pub use deferred_placeholders::DeferredPlaceholders;
 pub use dropped_borrows::DroppedBorrows;
 pub use expr::{

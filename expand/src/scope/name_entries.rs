@@ -224,6 +224,7 @@ impl<'e> AnchoredEntries<'e> {
 pub(super) mod tests {
     use super::NameEntries;
     use crate::core::BindingId;
+    use crate::scope::entry_anchor::EntryAnchor;
     use crate::scope::{Phase, Scope, ScopeKind, ScopeSet, Scopes};
 
     pub(in crate::scope) struct NameEntriesFixture {
@@ -292,6 +293,18 @@ pub(super) mod tests {
                 .filter(|(subset, _)| subset.iter().all(|scope| reference.contains(scope)))
                 .map(|(_, binding)| *binding)
                 .collect()
+        }
+    }
+
+    #[test]
+    fn each_anchored_group_holds_only_entries_of_its_anchor() {
+        let fixture = NameEntriesFixture::bound_under_subsets(NameEntriesFixture::SCOPE_COUNT);
+        for (anchor, group) in fixture.entries.anchored_groups() {
+            let anchors = group
+                .plain_sorted_by_anchor
+                .iter()
+                .map(|entry| entry.anchor());
+            assert!(anchors.map(EntryAnchor::Plain).all(|held| held == anchor));
         }
     }
 

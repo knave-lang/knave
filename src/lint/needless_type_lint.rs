@@ -230,9 +230,8 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
 
 #[cfg(test)]
 mod tests {
-    use crate::lint::needless_type_fixture::{
-        DeclarationNeed, Emission, NeedlessTypeFixture, ScriptedRun,
-    };
+    use crate::lint::declaration_need::DeclarationNeed;
+    use crate::lint::needless_type_fixture::{Emission, NeedlessTypeFixture, ScriptedRun};
     use crate::project::LintLevel;
 
     const TWICE: &str = "(type twice (fn (int) int))

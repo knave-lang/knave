@@ -1,13 +1,13 @@
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
-use super::declared_functions::DeclaredFunctions;
+use super::declaration_need::DeclarationNeed;
 use super::linted_program::LintedProgram;
 use super::needless_type_lint::NeedlessTypeLint;
 use super::program_position::ProgramPosition;
 use super::program_run::ProgramRun;
 use crate::check::ProgramChecker;
-use crate::core::{CoreModule, ModulePath};
+use crate::core::ModulePath;
 use crate::diagnostic::Diagnostics;
 use crate::expand::{Expander, Program};
 use crate::modules::ModuleSources;
@@ -28,43 +28,6 @@ pub struct ScriptedRun {
     needs: Vec<DeclarationNeed>,
     checks: usize,
     emissions: Cell<usize>,
-}
-
-pub struct DeclarationNeed {
-    declarations: &'static [&'static str],
-    marker_function: &'static str,
-}
-
-impl DeclarationNeed {
-    pub fn of(declarations: &'static [&'static str], marker_function: &'static str) -> Self {
-        Self {
-            declarations,
-            marker_function,
-        }
-    }
-
-    fn is_broken_in(&self, program: &Program) -> bool {
-        self.program_defines_its_marker_function(program) && self.declarations_are_removed(program)
-    }
-
-    fn program_defines_its_marker_function(&self, program: &Program) -> bool {
-        program
-            .project_modules()
-            .flat_map(CoreModule::definitions)
-            .any(|(binding, _)| program.bindings.get(binding).name() == self.marker_function)
-    }
-
-    fn declarations_are_removed(&self, program: &Program) -> bool {
-        let names: Vec<String> = self
-            .declarations
-            .iter()
-            .map(|name| name.to_string())
-            .collect();
-        let module = ModulePath::new(NeedlessTypeFixture::MODULE);
-        DeclaredFunctions::new(program)
-            .named_in(&module, &names)
-            .is_empty()
-    }
 }
 
 impl ScriptedRun {
@@ -127,7 +90,7 @@ pub struct NeedlessTypeFixture {
 }
 
 impl NeedlessTypeFixture {
-    const MODULE: &str = "fixture";
+    pub const MODULE: &str = "fixture";
 
     pub fn expand(text: &str) -> Self {
         Self::expand_in(PathBuf::from("."), Self::MODULE, text)

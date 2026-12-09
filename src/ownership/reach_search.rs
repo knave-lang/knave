@@ -324,7 +324,7 @@ mod tests {
             (defn heads (items) (+ (deref (head-of items)) (doubled-head items)))
             (defn main () (println 1))";
 
-        const TRAIT_OUTSIDE_MAIN: &str = "headed";
+        const HEADED_TRAIT: &str = "headed";
 
         fn new() -> Self {
             Self::of(Self::ENTRY_CALLING_ITS_OWN_AND_A_PRELUDE_FUNCTION)
@@ -349,7 +349,7 @@ mod tests {
                 .iter()
                 .flat_map(|module| &module.definitions)
                 .map(|definition| definition.binding)
-                .find(|binding| self.program.bindings.get(*binding).name() == name)
+                .find(|binding| self.is_named(*binding, name))
                 .expect("the fixture reaches the definition")
         }
 
@@ -421,16 +421,16 @@ mod tests {
     }
 
     #[test]
-    fn an_implementation_method_main_never_calls_is_reached_from_every_user_definition() {
+    fn every_implementation_method_is_reached_from_every_user_definition() {
         let fixture = ReachFixture::of(ReachFixture::TRAIT_USE_OUTSIDE_MAIN);
-        let methods = fixture.implementation_methods(ReachFixture::TRAIT_OUTSIDE_MAIN);
+        let methods = fixture.implementation_methods(ReachFixture::HEADED_TRAIT);
         fixture.assert_reached_from_user_definitions(&methods);
     }
 
     #[test]
-    fn a_trait_default_main_never_calls_is_reached_from_every_user_definition() {
+    fn every_trait_default_is_reached_from_every_user_definition() {
         let fixture = ReachFixture::of(ReachFixture::TRAIT_USE_OUTSIDE_MAIN);
-        let defaults = fixture.trait_defaults(ReachFixture::TRAIT_OUTSIDE_MAIN);
+        let defaults = fixture.trait_defaults(ReachFixture::HEADED_TRAIT);
         fixture.assert_reached_from_user_definitions(&defaults);
     }
 }

@@ -1,4 +1,4 @@
-use super::bound_origins::BoundOrigins;
+use super::bounds::BoundOrigins;
 use super::ty::{Bound, Type};
 use super::unifier::Unifier;
 use crate::core::BindingId;
@@ -30,7 +30,7 @@ impl<'u> CopyRequirement<'u> {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::bound_origins::BoundOrigins;
+    use crate::types::bounds::BoundOrigins;
     use crate::types::passing_fixture::PassingFixture;
 
     #[test]

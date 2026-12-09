@@ -144,8 +144,8 @@ pub(super) mod tests {
         fn save_names_from(&mut self, first: Scope) {
             let prelude_scopes = first..self.scopes.next_scope();
             let tables = self.table.take_saved(prelude_scopes);
-            let encoded = bincode::serialize(&tables).expect("the tables serialize");
-            let saved = bincode::deserialize(encoded.leak()).expect("the tables load");
+            let encoded = postcard::to_allocvec(&tables).expect("the tables serialize");
+            let saved = postcard::from_bytes(encoded.leak()).expect("the tables load");
             self.table.adopt_saved(saved);
         }
 

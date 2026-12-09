@@ -16,7 +16,7 @@ use super::real_path::RealPath;
 use super::reserved_module_paths::ReservedModulePaths;
 use super::search_scope::SearchScope;
 use super::unlisted_library::UnlistedLibrary;
-use crate::core::{BuiltinModule, ModulePath};
+use crate::core::{BuiltinModule, ModulePath, TextOrigin};
 use crate::language::Language;
 
 pub struct LocalModuleClash<'s> {
@@ -235,6 +235,7 @@ impl ModuleSources {
             name: Language::file_name(path.as_str()),
             text: text.to_string(),
             file: None,
+            origin: TextOrigin::Embedded,
         })
     }
 
@@ -281,6 +282,7 @@ impl ModuleSources {
             name: file.display.display().to_string(),
             text,
             file: fs::canonicalize(&file.path).ok().map(RealPath::new),
+            origin: TextOrigin::Written,
         })
     }
 
@@ -291,6 +293,7 @@ impl ModuleSources {
                 name: reached.shown.display().to_string(),
                 text,
                 file: fs::canonicalize(&reached.path).ok().map(RealPath::new),
+                origin: TextOrigin::Written,
             })
         })
     }

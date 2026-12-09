@@ -1,4 +1,4 @@
-use super::held_bound::HeldBound;
+use super::bounds::HeldBound;
 use crate::diagnostic::Diagnostics;
 
 pub(super) struct OpenRoundEnd {

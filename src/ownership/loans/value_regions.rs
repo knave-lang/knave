@@ -29,8 +29,10 @@ impl ValueRegions {
         self
     }
 
-    pub fn of(&self, binding: BindingId) -> BTreeSet<LoanId> {
-        self.layers_of(binding).map(|(_, loan)| loan).collect()
+    pub fn held(&self) -> impl Iterator<Item = (BindingId, LoanId)> + '_ {
+        self.loans
+            .iter()
+            .flat_map(|(binding, layers)| layers.loans().map(move |(_, loan)| (*binding, loan)))
     }
 
     pub fn of_holdings(&self, held: &Holdings) -> BTreeSet<LoanId> {
@@ -89,6 +91,8 @@ impl ValueRegions {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::ValueRegions;
     use crate::core::BindingId;
     use crate::ownership::loans::holdings::Holdings;
@@ -103,7 +107,12 @@ mod tests {
         }
 
         fn loans_of(regions: &ValueRegions, index: u32) -> Vec<LoanId> {
-            regions.of(Self::value(index)).into_iter().collect()
+            let loans: BTreeSet<LoanId> = regions
+                .held()
+                .filter(|(value, _)| *value == Self::value(index))
+                .map(|(_, loan)| loan)
+                .collect();
+            loans.into_iter().collect()
         }
     }
 

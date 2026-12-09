@@ -25,6 +25,10 @@ impl Lending {
         access.excluding(&self.place, self.kind)
     }
 
+    pub fn overlaps(&self, place: &LoanPlace) -> bool {
+        self.place.overlaps(place)
+    }
+
     pub fn access(&self) -> PlaceAccess {
         PlaceAccess::new(self.place.clone(), self.kind.access(), self.span)
     }

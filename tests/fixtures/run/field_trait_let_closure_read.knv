@@ -1,0 +1,18 @@
+(defstruct cat
+  :age int
+  :tag string)
+
+(defstruct dog
+  :age int
+  :tag string)
+
+(type f
+  (where ((a (has :age int)))
+    (fn ((ref a)) int)))
+
+(defn f (x)
+  (let (g (fn (y) (:age y))) (g x)))
+
+(defn main ()
+  (println (f (ref (->cat 3 (str "t")))))
+  (println (f (ref (->dog 4 (str "u"))))))

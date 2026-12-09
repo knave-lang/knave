@@ -135,7 +135,7 @@ use documented_terms::DocumentedTerms;
 use duplicate_definitions::DuplicateDefinitions;
 use evaluated_forms::EvaluatedForms;
 pub use generated_entry::GeneratedEntry;
-use globals::{GlobalTable, LoweredGlobals};
+use globals::GlobalTable;
 pub use input_terms::InputTerms;
 use lint_records::{CompileTimeRoots, LintHandOff, MacroReferences, MemberTables, UsedImports};
 use loaded_text_modules::LoadedTextModules;
@@ -306,27 +306,27 @@ impl ExpansionTables {
             .order
             .iter()
             .filter_map(|id| self.expanded.get(id))
-            .filter(|module| ModuleSources::is_embedded_prelude(&module.path));
+            .filter(|module| module.is_embedded());
         StringViewSearch::in_modules(modules)
     }
 
     fn save_definitions(&mut self) -> SavedTables {
         let mut saver = DefinitionSaver::new(&self.bindings, self.string_view);
         let modules = self.expanded.values_mut();
-        for module in modules.filter(|module| ModuleSources::is_embedded_prelude(&module.path)) {
+        for module in modules.filter(|module| module.is_embedded()) {
             saver.take_from(module);
         }
         saver.finish()
     }
 
-    fn take_lowered_globals(&mut self) -> LoweredGlobals {
+    fn save_lowered_globals(&mut self) {
         let definitions = self.expanded.values().flat_map(CoreModule::definitions);
-        self.globals.take_lowered(definitions)
+        self.globals.save_lowered(definitions);
     }
 
-    fn restore_lowered_globals(&mut self, lowered: &LoweredGlobals) {
+    fn restore_lowered_globals(&mut self) {
         let definitions = self.expanded.values().flat_map(CoreModule::definitions);
-        self.globals.restore_lowered(lowered, definitions);
+        self.globals.restore_lowered(definitions);
     }
 }
 

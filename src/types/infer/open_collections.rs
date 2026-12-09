@@ -8,7 +8,7 @@ use crate::types::check_round::{CheckRound, RoundGrowth};
 use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
 use crate::types::expectation::Expectation;
-use crate::types::forms::{PlaceWrites, Unknowns};
+use crate::types::forms::{OpenUnknowns, PlaceWrites};
 use crate::types::graph::DefinitionGraph;
 use crate::types::open_set_at::OpenSetAt;
 use crate::types::pinning::InstantiationReport;
@@ -178,7 +178,7 @@ impl TypeChecker {
         depth == ONE_KEY
             && !self.vector_bases.contains(&value.span)
             && !self.defaults_literal_parameters()
-            && Unknowns::is_open(self, &self.unifier.resolve(&value.ty))
+            && OpenUnknowns::is_open(self, &self.unifier.resolve(&value.ty))
     }
 
     pub(in crate::types) fn close_open_set_ats(&mut self) {

@@ -1,0 +1,12 @@
+(type first-letter
+  (fn ((ref str)) (ref str)))
+
+(defn first-letter (text) (subs text 0 1))
+
+(defn main ()
+  (local dir "north")
+  (local w
+    (do
+      (local x 1)
+      (first-letter (as-str (str dir x)))))
+  (println w))

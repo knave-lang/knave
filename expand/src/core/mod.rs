@@ -4,6 +4,7 @@ mod argument_positions;
 mod binder_origin;
 mod binder_renames;
 mod binding;
+mod bound_field;
 mod builtin;
 mod clause_comparison;
 mod consulted_traits;
@@ -42,6 +43,7 @@ mod template;
 mod template_braces;
 mod template_lexer;
 mod template_operation;
+mod text_origin;
 mod types;
 mod unnamed_part_path;
 mod written_types;
@@ -54,6 +56,7 @@ pub use binding::{
     BindingArena, BindingId, BindingInfo, BindingKind, Declaration, ModuleDefinitions, Namespace,
     VariantInfo,
 };
+pub use bound_field::BoundField;
 pub use builtin::{Builtin, BuiltinModule};
 pub use clause_comparison::ClauseComparison;
 pub use consulted_traits::{
@@ -107,6 +110,7 @@ pub use structural::{
 pub use template::{MalformedPlaceholder, ParsedTemplate, PassingAspect, PassingDifference};
 pub use template_braces::TemplateBraces;
 pub use template_operation::{Division, Operand, TemplateOperation};
+pub use text_origin::TextOrigin;
 pub use types::{ClosureKind, TypeBinder, TypeBound, TypeExpr, TypeExprKind};
 pub use unnamed_part_path::UnnamedPartPath;
 pub use written_types::WrittenTypes;

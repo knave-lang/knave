@@ -3,7 +3,7 @@ use std::rc::Rc;
 use super::{
     BindingArena, BindingId, Expr, FieldLabel, ImplementorRow, ImplementorRows, Lambda, LintFacts,
     MismatchHelp, ModuleId, ModulePath, ParsedTemplate, PrimitiveType, PrintFormat,
-    StructuralClause, TypeBinder, TypeBound, TypeExpr, TypeExprKind,
+    StructuralClause, TextOrigin, TypeBinder, TypeBound, TypeExpr, TypeExprKind,
 };
 use crate::rust_trait_path::RustTraitPath;
 use crate::source::Span;
@@ -194,6 +194,7 @@ pub struct CoreModule {
     pub items: Vec<Item>,
     exports: ModuleExports,
     pub library: Option<Rc<str>>,
+    pub origin: TextOrigin,
     #[serde(skip)]
     pub lint_facts: LintFacts,
 }
@@ -240,8 +241,20 @@ impl CoreModule {
             items: Vec::new(),
             exports: ModuleExports::default(),
             library,
+            origin: TextOrigin::Written,
             lint_facts: LintFacts::default(),
         }
+    }
+
+    pub fn embedded(id: ModuleId, path: ModulePath) -> Self {
+        Self {
+            origin: TextOrigin::Embedded,
+            ..Self::new(id, path, None)
+        }
+    }
+
+    pub fn is_embedded(&self) -> bool {
+        self.origin == TextOrigin::Embedded
     }
 
     pub fn exports(&self) -> &ModuleExports {

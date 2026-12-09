@@ -1,8 +1,6 @@
-use std::rc::Rc;
-
 use super::Expander;
 use super::problems::ExpandProblems;
-use crate::core::{BindingKind, KernelType, Keyword, Namespace, TypeBound};
+use crate::core::{BindingKind, BoundField, KernelType, Keyword, Namespace, TypeBound};
 use crate::diagnostic::Diagnostic;
 use crate::reader::Form;
 
@@ -32,11 +30,15 @@ impl<'e, 's> FieldBoundForm<'e, 's> {
         let [field, read] = parts else {
             return Some(Err(malformed()));
         };
-        let field = field
+        let name = field
             .as_symbol()
             .and_then(|symbol| Keyword::field_name(symbol.name()));
-        let Some(field) = field.map(Rc::<str>::from) else {
+        let Some(name) = name else {
             return Some(Err(malformed()));
+        };
+        let field = BoundField {
+            name: name.into(),
+            span: field.span(),
         };
         Some(self.expander.lower_type(read).map(|read| TypeBound {
             binding,

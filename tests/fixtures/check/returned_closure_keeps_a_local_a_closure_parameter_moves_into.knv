@@ -1,0 +1,7 @@
+(defn sizer (items) (fn () (len items)))
+
+(defn main ()
+  (let (mk (fn (xs) (let (ys xs) (sizer ys)))
+        v (vec 1)
+        g (mk v))
+    (println (g))))

@@ -110,7 +110,7 @@ impl ProjectPrograms {
         project: LocatedProject,
         loaded: &mut LoadedPrograms,
     ) -> LocatedProject {
-        if !project.placement().tests_directory().is_dir() {
+        if Self::would_build_an_empty_test_program(&project) {
             return project;
         }
         let tree = TestEntries::project_tree(project);
@@ -120,6 +120,10 @@ impl ProjectPrograms {
             Ok(ProjectProgram { file, program })
         }));
         Self::project_of(tree)
+    }
+
+    fn would_build_an_empty_test_program(project: &LocatedProject) -> bool {
+        !project.placement().tests_directory().is_dir()
     }
 
     fn tasks(

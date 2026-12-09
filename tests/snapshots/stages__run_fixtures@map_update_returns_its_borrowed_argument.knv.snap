@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/map_update_returns_its_borrowed_argument.knv
+---
+filling nobody
+Ada
+nobody

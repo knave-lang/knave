@@ -69,7 +69,13 @@ impl Expander<'_> {
                 ..
             }) => Ok(self.create_builtin(path, builtin)),
             Some(LocatedModule {
-                source: ModuleSource::Text { name, text, file },
+                source:
+                    ModuleSource::Text {
+                        name,
+                        text,
+                        file,
+                        origin,
+                    },
                 owner,
             }) => {
                 let load = TextModuleLoad {
@@ -80,6 +86,7 @@ impl Expander<'_> {
                         importer: self.importing_owner(),
                     },
                     file,
+                    origin,
                 };
                 if let TextModuleRecord::BindsTo { loaded, diagnostic } =
                     self.text_modules.record(load, self.sources)
@@ -489,7 +496,6 @@ impl Expander<'_> {
 #[cfg(test)]
 mod tests {
     use crate::expand::expanded_module::ExpandedModule;
-    use crate::modules::ModuleSources;
 
     #[test]
     fn a_written_module_and_a_prelude_module_each_record_their_imports() {
@@ -499,7 +505,7 @@ mod tests {
             program
                 .modules
                 .iter()
-                .filter(|module| ModuleSources::is_embedded_prelude(&module.path))
+                .filter(|module| module.is_embedded())
                 .any(|module| !module.lint_facts.imports().is_empty())
         );
     }

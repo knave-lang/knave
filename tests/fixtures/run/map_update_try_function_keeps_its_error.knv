@@ -1,0 +1,7 @@
+(defn main ()
+  (local totals
+    (update (hash-map "ada" (err 7))
+            "ada"
+            (fn (total) (ok (+ 1 (try total))))
+            (ok 0)))
+  (println (err? (unwrap (get totals "ada")))))

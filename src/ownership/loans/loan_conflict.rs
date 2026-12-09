@@ -53,7 +53,7 @@ impl<'b> LoanConflict<'b> {
 
     fn parts(&self, bindings: &BindingArena) -> ConflictParts {
         ConflictParts {
-            place: self.access.named(bindings),
+            place: self.access.place().named(bindings),
             lent_place: self.lending.lent().named(bindings),
             access_span: self.access.span(),
             lent_span: self.lending.lent().span(),

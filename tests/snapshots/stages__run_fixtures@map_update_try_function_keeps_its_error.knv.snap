@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/map_update_try_function_keeps_its_error.knv
+---
+true

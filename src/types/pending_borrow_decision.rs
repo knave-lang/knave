@@ -1,5 +1,5 @@
 use super::borrow_rules::BorrowRules;
-use super::bound_origins::BoundOrigins;
+use super::bounds::BoundOrigins;
 use super::copy_requirement::CopyRequirement;
 use super::passed_types::PassedTypes;
 use super::passing_facts::PassingFacts;

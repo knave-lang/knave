@@ -23,7 +23,7 @@ impl OriginTables {
 
     fn add(&mut self, call_site: Span, row: &OriginRow) {
         let start = SavedWords::index(self.origins.len());
-        let encoded = bincode::serialize(row).expect("every macro origin serializes");
+        let encoded = postcard::to_allocvec(row).expect("every macro origin serializes");
         self.origins.extend(encoded);
         let [source, span_start, span_end] = SavedOriginRows::key_of(call_site);
         let end = SavedWords::index(self.origins.len());

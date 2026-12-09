@@ -1411,8 +1411,7 @@ impl<'a> ExpressionEmitter<'a> {
         emit: impl FnOnce(&mut Self, &T) -> Code,
     ) -> PrecededCode {
         let mut names = |base: &str| self.locals.temporary(base);
-        let callees = CalleeDefinitions::new(self.plan);
-        let lifted = LentTemporaries::new(self.program, callees, &mut names).lift(value);
+        let lifted = LentTemporaries::new(self.program, self.plan, &mut names).lift(value);
         let statements = lifted.statements(|temporary| self.expr(temporary));
         PrecededCode::new(statements, emit(self, lifted.value()))
     }
@@ -1853,6 +1852,7 @@ impl<'a> ExpressionEmitter<'a> {
         let formats = PrintFormats::new(self.types.rust_types(), arguments);
         let resolved = self
             .plan
+            .templates()
             .template(&template.template)
             .with_literals(&formats);
         let parsed = self.with_fresh_template_binders(resolved);

@@ -7,6 +7,7 @@ use super::emitted_value::EmittedValue;
 use super::lift_placement::LiftPlacement;
 use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
+use super::plan::EmitPlan;
 use super::short_form::ShortForm;
 use super::template_bindings::TemplateBindings;
 use super::tree_position::TreePosition;
@@ -17,7 +18,7 @@ use crate::types::{
 
 pub struct LentTemporaries<'p, 'n> {
     program: &'p TypedProgram,
-    callees: CalleeDefinitions<'p>,
+    plan: &'p EmitPlan<'p>,
     names: &'n mut dyn FnMut(&str) -> String,
 }
 
@@ -26,12 +27,12 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
 
     pub fn new(
         program: &'p TypedProgram,
-        callees: CalleeDefinitions<'p>,
+        plan: &'p EmitPlan<'p>,
         names: &'n mut dyn FnMut(&str) -> String,
     ) -> Self {
         Self {
             program,
-            callees,
+            plan,
             names,
         }
     }
@@ -39,7 +40,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
     pub fn lift<'v, T: EmittedValue>(mut self, value: &'v T) -> LiftedValue<'v, T> {
         let (mut temporaries, kept_value) = self.kept_block(value);
         let expression = kept_value.as_ref().unwrap_or(value.expression());
-        let search = TemporarySearch::new(self.program, self.callees);
+        let search = TemporarySearch::new(self.program, self.plan);
         let lifts = if value.outlives_its_statement() {
             search.bound_lifts(expression)
         } else {
@@ -101,7 +102,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         let TypedBodyItem::Let(_, value) = item else {
             return None;
         };
-        Some(LentTemporaries::new(self.program, self.callees, &mut *self.names).lift(value))
+        Some(LentTemporaries::new(self.program, self.plan, &mut *self.names).lift(value))
     }
 }
 
@@ -151,11 +152,11 @@ struct TemporarySearch<'p, 'e> {
 }
 
 impl<'p, 'e> TemporarySearch<'p, 'e> {
-    fn new(program: &'p TypedProgram, callees: CalleeDefinitions<'p>) -> Self {
+    fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
         Self {
             program,
-            short_form: ShortForm::new(callees),
-            template_bindings: TemplateBindings::new(callees),
+            short_form: ShortForm::new(CalleeDefinitions::new(plan)),
+            template_bindings: TemplateBindings::new(plan),
             path: Vec::new(),
             root: Some(0),
             lifted: Vec::new(),
@@ -182,12 +183,12 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         if self.is_lifted(expr) || Self::emits_its_own_statements(expr) {
             return;
         }
-        if self.template_bindings.binds_arguments(expr) {
+        let layout = self.template_bindings.layout_of(expr);
+        if layout.binds_arguments() {
             self.visit(expr, TemporaryScope::Binding);
         }
-        let deferred = self.template_bindings.deferred_children(expr);
         for (position, child) in expr.children().into_iter().enumerate() {
-            if !deferred.contains(&position) {
+            if !layout.defers_child(position) {
                 self.path.push(child);
                 self.binding_blocks(child);
                 self.path.pop();
@@ -296,7 +297,6 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
 mod tests {
     use super::LentTemporaries;
     use crate::emit::assigned_in_place::AssignedInPlace;
-    use crate::emit::callee_definitions::CalleeDefinitions;
     use crate::emit::expression_statement::ExpressionStatement;
     use crate::emit::test_program::TestProgram;
     use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
@@ -589,8 +589,7 @@ mod tests {
         fn lifted(&self, function: &str) -> Vec<String> {
             let mut names = |base: &str| base.to_string();
             let plan = self.program.plan();
-            let callees = CalleeDefinitions::new(&plan);
-            let lifted = LentTemporaries::new(self.program.program(), callees, &mut names)
+            let lifted = LentTemporaries::new(self.program.program(), &plan, &mut names)
                 .lift(self.last_let_value(function));
             let mut assigned = Vec::new();
             Self::collect_owned(lifted.value(), &mut assigned);
@@ -611,9 +610,8 @@ mod tests {
         fn lifted_statement(&self, function: &str) -> usize {
             let mut names = |base: &str| base.to_string();
             let plan = self.program.plan();
-            let callees = CalleeDefinitions::new(&plan);
             let statement = ExpressionStatement::leading(self.last_let_value(function));
-            LentTemporaries::new(self.program.program(), callees, &mut names)
+            LentTemporaries::new(self.program.program(), &plan, &mut names)
                 .lift(&statement)
                 .temporaries()
                 .len()
@@ -635,8 +633,7 @@ mod tests {
         fn rewritten(&self, function: &str) -> String {
             let mut names = |base: &str| base.to_string();
             let plan = self.program.plan();
-            let callees = CalleeDefinitions::new(&plan);
-            let lifted = LentTemporaries::new(self.program.program(), callees, &mut names)
+            let lifted = LentTemporaries::new(self.program.program(), &plan, &mut names)
                 .lift(self.last_let_value(function));
             Self::named_leaves(lifted.value()).join(" ")
         }

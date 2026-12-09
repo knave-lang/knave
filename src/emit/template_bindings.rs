@@ -1,45 +1,36 @@
 use std::rc::Rc;
 
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
-use super::template::Template;
-use crate::core::{DeferredPlaceholders, ParsedTemplate, RustTemplate};
+use super::plan::EmitPlan;
+use super::template::argument_layout::ArgumentLayout;
+use crate::core::RustTemplate;
 use crate::types::{PassedCall, TypedExpr};
 
 #[derive(Clone, Copy)]
 pub struct TemplateBindings<'p> {
-    callees: CalleeDefinitions<'p>,
+    plan: &'p EmitPlan<'p>,
 }
 
 impl<'p> TemplateBindings<'p> {
-    const CALLEE_CHILDREN: usize = 1;
-
-    pub fn new(callees: CalleeDefinitions<'p>) -> Self {
-        Self { callees }
+    pub fn new(plan: &'p EmitPlan<'p>) -> Self {
+        Self { plan }
     }
 
-    pub fn binds_arguments(&self, call: &TypedExpr) -> bool {
-        let Some(PassedCall { callee, arguments }) = PassedCall::of(call) else {
-            return false;
+    pub fn layout_of(&self, call: &TypedExpr) -> TemplateCallLayout {
+        let Some(PassedCall { callee, .. }) = PassedCall::of(call) else {
+            return TemplateCallLayout::default();
         };
-        match self.callees.of(callee) {
-            CalleeDefinition::Template { template, .. } => {
-                Self::any_text_binds(template, arguments.len())
-            }
-            CalleeDefinition::Function | CalleeDefinition::Unknown => false,
+        match CalleeDefinitions::new(self.plan).of(callee) {
+            CalleeDefinition::Template { template, .. } => self.template_layout(template),
+            CalleeDefinition::Function | CalleeDefinition::Unknown => TemplateCallLayout::default(),
         }
     }
 
-    pub fn deferred_children(&self, call: &TypedExpr) -> Vec<usize> {
-        let Some(PassedCall { callee, .. }) = PassedCall::of(call) else {
-            return Vec::new();
-        };
-        match self.callees.of(callee) {
-            CalleeDefinition::Template { template, .. } => Self::texts(template)
-                .filter_map(|text| ParsedTemplate::parse(text).ok())
-                .flat_map(|parsed| DeferredPlaceholders::of(parsed.pieces()))
-                .map(|argument| argument + Self::CALLEE_CHILDREN)
+    fn template_layout(&self, template: &RustTemplate) -> TemplateCallLayout {
+        TemplateCallLayout {
+            texts: Self::texts(template)
+                .map(|text| self.plan.templates().argument_layout(text))
                 .collect(),
-            CalleeDefinition::Function | CalleeDefinition::Unknown => Vec::new(),
         }
     }
 
@@ -47,17 +38,34 @@ impl<'p> TemplateBindings<'p> {
         std::iter::once(&template.template)
             .chain(template.clauses.iter().map(|clause| &clause.template))
     }
+}
 
-    fn any_text_binds(template: &RustTemplate, arguments: usize) -> bool {
-        let no_places = vec![false; arguments];
-        Self::texts(template).any(|text| Template::new(text).binds_arguments(&no_places))
+#[derive(Default)]
+pub struct TemplateCallLayout {
+    texts: Vec<ArgumentLayout>,
+}
+
+impl TemplateCallLayout {
+    const CALLEE_CHILDREN: usize = 1;
+
+    pub fn binds_arguments(&self) -> bool {
+        self.texts.iter().any(ArgumentLayout::binds_arguments)
+    }
+
+    pub fn defers_child(&self, child: usize) -> bool {
+        child
+            .checked_sub(Self::CALLEE_CHILDREN)
+            .is_some_and(|argument| {
+                self.texts
+                    .iter()
+                    .any(|text| text.deferred().contains(&argument))
+            })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::TemplateBindings;
-    use crate::emit::callee_definitions::CalleeDefinitions;
     use crate::emit::test_program::TestProgram;
 
     struct BindingFixture {
@@ -87,8 +95,9 @@ mod tests {
 
         fn binds(&self, function: &str) -> bool {
             let plan = self.program.plan();
-            TemplateBindings::new(CalleeDefinitions::new(&plan))
-                .binds_arguments(self.program.last_let_value(function))
+            TemplateBindings::new(&plan)
+                .layout_of(self.program.last_let_value(function))
+                .binds_arguments()
         }
     }
 

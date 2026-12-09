@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::rc::Rc;
 
 use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashMap;
@@ -8,7 +7,6 @@ use super::constant_definitions::ConstantDefinitions;
 use super::entry_point::EntryPoint;
 use super::item_visibilities::ItemVisibilities;
 use super::problems::EmitProblems;
-use super::template::Template;
 use super::template::judged_templates::JudgedTemplates;
 use super::trait_use_search::TraitUseSearch;
 use super::visibility::Visibility;
@@ -88,8 +86,8 @@ impl<'p> EmitPlan<'p> {
         &self.entry
     }
 
-    pub fn template(&self, text: &Rc<str>) -> Template {
-        self.templates.template(text)
+    pub fn templates(&self) -> &JudgedTemplates {
+        &self.templates
     }
 
     fn choose_main_body_name(&self) -> Option<String> {

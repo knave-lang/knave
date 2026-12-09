@@ -20,10 +20,6 @@ impl<'a> PlaceText<'a> {
         Some(place)
     }
 
-    pub fn written(&self, place: &TypedExpr) -> Option<String> {
-        self.place(place).map(|place| place.written)
-    }
-
     fn place(&self, place: &TypedExpr) -> Option<AssignedPlace<'a>> {
         match &place.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(AssignedPlace {

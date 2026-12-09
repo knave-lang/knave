@@ -1,7 +1,6 @@
 use super::bound_locals::{BoundLocal, BoundLocals};
 use super::call_result_sources::CallResultSources;
 use super::kept_temporary_problems::KeptValue;
-use super::place_text::PlaceText;
 use super::promoted_constants::PromotedConstants;
 use super::result_scope::ResultScope;
 use super::result_source::ResultSource;
@@ -9,7 +8,7 @@ use crate::core::BindingId;
 use crate::types::owners::BuiltParts;
 use crate::types::{
     PositionTie, ReturnedValues, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram, TypedStructExpr,
+    TypedProgram,
 };
 
 pub struct LentTemporary<'p> {
@@ -51,32 +50,29 @@ impl<'p> LentTemporary<'p> {
     fn kept_value(&self, bound: &BoundLocals, call: KeptCall, value: &TypedExpr) -> KeptValue {
         if !bound.owns(value) {
             KeptValue::Temporary
-        } else if let Some(place) = self.place_outliving_the_result(bound, call.scope, value) {
-            KeptValue::MovedPlace(place)
+        } else if let Some(local) = self.moved_local_outliving_the_result(bound, call.scope, value)
+        {
+            KeptValue::MovedPlace(local)
         } else if BoundLocals::in_value(call.argument, &self.parts).owns(value) {
             KeptValue::ArgumentLocal
         } else {
             KeptValue::LeftBlockLocal
         }
     }
-    fn place_outliving_the_result(
+    fn moved_local_outliving_the_result(
         &self,
         bound: &BoundLocals,
         scope: ResultScope,
         place: &TypedExpr,
     ) -> Option<String> {
-        let root = Self::root_local(place)?;
-        if !scope.outlived_by(root, bound) {
-            return None;
-        }
-        PlaceText::new(&self.program.bindings).written(place)
+        let local = Self::moved_local(place)?;
+        let outlives = scope.outlived_by(local, bound);
+        outlives.then(|| self.program.bindings.get(local).name().to_string())
     }
 
-    fn root_local(place: &TypedExpr) -> Option<BindingId> {
-        match &place.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(*binding),
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => Self::root_local(owner),
-            TypedExprKind::Borrow(_, inner) => Self::root_local(inner),
+    fn moved_local(place: &TypedExpr) -> Option<BindingId> {
+        match place.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(binding),
             _ => None,
         }
     }

@@ -20,7 +20,22 @@ pub struct KeptTemporaries<'p> {
 
 struct OutlivingCall<'p> {
     called: CalledFunction<'p, 'p>,
-    kept_until: KeptUntil,
+    outlives: Outlives<'p>,
+}
+
+#[derive(Clone, Copy)]
+enum Outlives<'p> {
+    Statement,
+    Function(&'p TypedBlock),
+}
+
+impl Outlives<'_> {
+    fn kept_until(self) -> KeptUntil {
+        match self {
+            Self::Statement => KeptUntil::StatementEnd,
+            Self::Function(_) => KeptUntil::FunctionReturn,
+        }
+    }
 }
 
 impl<'p> KeptTemporaries<'p> {
@@ -73,7 +88,7 @@ impl<'p> KeptTemporaries<'p> {
     fn lambda(&mut self, lambda: &'p TypedLambda) {
         self.block(&lambda.body);
         if let Some(tail) = lambda.body.tail() {
-            self.outliving(tail, KeptUntil::FunctionReturn);
+            self.outliving(tail, Outlives::Function(&lambda.body));
         }
     }
 
@@ -86,7 +101,7 @@ impl<'p> KeptTemporaries<'p> {
 
     fn bound_arguments(&mut self, arguments: &'p [TypedArgument]) {
         for argument in arguments {
-            self.outliving(&argument.value, KeptUntil::StatementEnd);
+            self.outliving(&argument.value, Outlives::Statement);
             self.walk(&argument.value);
         }
     }
@@ -95,7 +110,7 @@ impl<'p> KeptTemporaries<'p> {
         for item in &block.items {
             match item {
                 TypedBodyItem::Let(_, value) => {
-                    self.outliving(value, KeptUntil::StatementEnd);
+                    self.outliving(value, Outlives::Statement);
                     self.walk(value);
                 }
                 TypedBodyItem::Expr(expr) => self.walk(expr),
@@ -103,10 +118,10 @@ impl<'p> KeptTemporaries<'p> {
         }
     }
 
-    fn outliving(&mut self, value: &'p TypedExpr, kept_until: KeptUntil) {
+    fn outliving(&mut self, value: &'p TypedExpr, outlives: Outlives<'p>) {
         for outliving in ReturnedValues::new(self.program).of_value(value) {
             if let Some(called) = self.definitions.called_function(outliving) {
-                self.kept_call(OutlivingCall { called, kept_until });
+                self.kept_call(OutlivingCall { called, outlives });
             }
         }
     }
@@ -121,9 +136,25 @@ impl<'p> KeptTemporaries<'p> {
             if !kept.contains(&parameter.binding) {
                 continue;
             }
-            if let Some(lent) = self.temporaries.lent_in(parameter, &argument.value) {
+            if let Some(lent) = self.lent(&call, parameter, &argument.value) {
                 self.report(&call, parameter, lent);
             }
+        }
+    }
+
+    fn lent(
+        &self,
+        call: &OutlivingCall<'p>,
+        parameter: &TypedBinder,
+        argument: &'p TypedExpr,
+    ) -> Option<LentValue<'p>> {
+        let temporary = self.temporaries.lent_in(parameter, argument);
+        match call.outlives {
+            Outlives::Function(body) => temporary.or_else(|| {
+                self.temporaries
+                    .lent_from_function(parameter, argument, body)
+            }),
+            Outlives::Statement => temporary,
         }
     }
 
@@ -136,7 +167,7 @@ impl<'p> KeptTemporaries<'p> {
                 parameter: bindings.get(parameter.binding).name(),
                 parameter_span: parameter.span,
                 kept_borrow: KeptBorrow::of(&parameter.ty),
-                kept_until: call.kept_until,
+                kept_until: call.outlives.kept_until(),
                 kept_value: lent.kind,
             }));
     }

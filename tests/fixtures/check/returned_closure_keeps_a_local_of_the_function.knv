@@ -1,0 +1,27 @@
+(defn greeter (name)
+  (fn () (println (str "hi " name))))
+
+(defn ana-greeter ()
+  (let (name (str "ana")) (greeter name)))
+
+(defn bo-greeter ()
+  (local name (str "bo"))
+  (greeter (as-str name)))
+
+(defn named-greeter (name)
+  (local kept name)
+  (greeter kept))
+
+(defn cy-greeter ()
+  (local name "cy")
+  (greeter name))
+
+(defn main ()
+  (let (ana (ana-greeter)
+        bo (bo-greeter)
+        dee (named-greeter "dee")
+        cy (cy-greeter))
+    (ana)
+    (bo)
+    (dee)
+    (cy)))

@@ -5,7 +5,8 @@ use super::promoted_constants::PromotedConstants;
 use super::result_source::ResultSource;
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    PositionTie, ReturnedValues, Type, TypedBinder, TypedExpr, TypedExprKind, TypedProgram,
+    PositionTie, ReturnedValues, Type, TypedBinder, TypedBlock, TypedExpr, TypedExprKind,
+    TypedProgram,
 };
 
 pub struct LentTemporary<'p> {
@@ -46,6 +47,23 @@ impl<'p> LentTemporary<'p> {
             KeptValue::Temporary
         };
         Some(LentValue { value, kind })
+    }
+
+    pub fn lent_from_function<'e>(
+        &self,
+        parameter: &TypedBinder,
+        argument: &'e TypedExpr,
+        body: &'e TypedBlock,
+    ) -> Option<LentValue<'e>> {
+        let walk = ArgumentWalk {
+            lent: self,
+            bound: BoundLocals::in_body(body, &self.parts),
+        };
+        walk.first_temporary([ResultSource::kept_by_closure(&parameter.ty, argument)])?;
+        Some(LentValue {
+            value: argument,
+            kind: KeptValue::FunctionLocal,
+        })
     }
 }
 

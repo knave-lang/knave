@@ -33,6 +33,18 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
         bound
     }
 
+    pub fn in_body(body: &'e TypedBlock, parts: &'b BuiltParts<'p>) -> Self {
+        let mut bound = Self {
+            parts,
+            changed: ChangedLocals::in_block(body),
+            locals: FxHashMap::default(),
+        };
+        bound.lets(body);
+        body.expressions()
+            .for_each(|expression| bound.collect(expression));
+        bound
+    }
+
     pub fn of(&self, value: &TypedExpr) -> Option<BoundLocal<'e>> {
         match value.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.locals.get(&binding).copied(),

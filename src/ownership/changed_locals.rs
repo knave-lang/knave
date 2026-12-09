@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::types::{ChangedRoot, PassedCall, TypedExpr};
+use crate::types::{ChangedRoot, PassedCall, TypedBlock, TypedExpr};
 
 pub struct ChangedLocals {
     changed: FxHashSet<BindingId>,
@@ -13,6 +13,16 @@ impl ChangedLocals {
             changed: FxHashSet::default(),
         };
         locals.collect(value);
+        locals
+    }
+
+    pub fn in_block(block: &TypedBlock) -> Self {
+        let mut locals = Self {
+            changed: FxHashSet::default(),
+        };
+        block
+            .expressions()
+            .for_each(|expression| locals.collect(expression));
         locals
     }
 

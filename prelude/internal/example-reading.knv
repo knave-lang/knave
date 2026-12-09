@@ -1,0 +1,116 @@
+(use prelude/macros map-list template)
+(use prelude/number =)
+
+(use prelude/internal/assertions check-equal comparison-call
+                                 comparison-closure)
+
+(use prelude/internal/docstrings example-arrow)
+
+(use prelude/internal/example-lines form-ends-its-line?
+                                    line-indent line-offset
+                                    line-text lines-after)
+
+(use code bool-not concat empty? fail first form-location
+          list list? located nth number-add read-form rest
+          string string-length string-strip-suffix
+          string-trim-end value-eq)
+
+(export check-example finished-block read-example
+        run-example unreadable-example)
+
+(def finished-block
+  (fn (steps) (list (list) steps)))
+
+(def read-example
+  (fn (context text lines steps code)
+    (local arrow-form (read-arrow context text (first lines)))
+    (local read
+      (read-form context text (result-offset (first lines))))
+    (local remaining (result-lines lines read))
+    (if (unchecked-result? remaining)
+      (list (rest remaining)
+            (concat steps (list (unchecked-step arrow-form code))))
+      (compared-state steps arrow-form code read remaining))))
+
+(def read-arrow
+  (fn (context text line)
+    (first (read-form context text
+                      (number-add (line-offset line) (line-indent line))))))
+
+(def result-offset
+  (fn (line)
+    (number-add (line-offset line)
+                (number-add (line-indent line)
+                            (string-length example-arrow)))))
+
+(def result-lines
+  (fn (lines read)
+    (if (empty? read)
+      lines
+      (lines-after lines (nth read 1)))))
+
+(def unchecked-result?
+  (fn (lines)
+    (if (empty? lines)
+      false
+      (ends-with-unchecked-mark? (string-trim-end (line-text (first lines)))))))
+
+(def ends-with-unchecked-mark?
+  (fn (text)
+    (bool-not (value-eq (string-strip-suffix text unchecked-result-mark)
+                        text))))
+
+(def unchecked-result-mark "...")
+
+(def compared-state
+  (fn (steps arrow-form code read remaining)
+    (if (if (empty? read) false (form-ends-its-line? remaining))
+      (list (rest remaining)
+            (concat steps
+                    (list (example-step arrow-form code (first read)))))
+      (finished-block (concat steps (list (unreadable-step code)))))))
+
+(def example-step
+  (fn (arrow-form code expected)
+    (located arrow-form
+             (template (check-example (unquote code) (unquote expected))))))
+
+(def unchecked-step
+  (fn (arrow-form code)
+    (located arrow-form
+             (template (run-example (unquote code))))))
+
+(def unreadable-step
+  (fn (code)
+    (located code
+             (template (unreadable-example (unquote code))))))
+
+(def run-example
+  (macro (form) (nth form 1)))
+
+(def unreadable-example
+  (macro (form)
+    (fail "the result of this example does not read as one form"
+      (nth form 1)
+      "write the result as one form, end it with `...` to run the example without comparing its result, or put the example in a fenced code block to show it without running it"
+      (quote (:code unreadable-doc-example
+                    :label "the line after this form starts with `=> `")))))
+
+(def check-example
+  (macro (form)
+    (local code (nth form 1))
+    (local expected (nth form 2))
+    (comparison-call (quote check-equal)
+                     (list (form-location code)
+                           (string (string code) " => " (string expected)))
+                     (list (quote =) code expected)
+                     (located-forms code (comparison-closure))
+                     (list))))
+
+(def located-forms
+  (fn (place form)
+    (if (list? form)
+      (located place
+               (map-list form
+                 (fn (item) (located-forms place item))))
+      (located place form))))

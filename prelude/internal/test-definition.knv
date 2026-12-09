@@ -1,0 +1,81 @@
+(use prelude/macros template)
+
+(use prelude/internal/definition-forms docstring-before-body?
+                                       holds-folder?)
+
+(use code add-module-note definition-symbol empty? fail
+          first form-location module-notes nth rest string
+          string-lines string-trim-start symbol symbol-name)
+
+(export note-body note-function note-location note-name
+        note-summary test-definition test-move-help)
+
+(def test-move-help
+  (fn (folders)
+    (if (holds-folder? folders (quote tasks))
+      "move the code this test tests into a module under the source root, and test that module from a file under `tests/`"
+      "move this test into a file under `tests/`, and test the module through the functions it exports")))
+
+(def test-definition
+  (fn (form)
+    (local name (nth form 1))
+    (local body (rest (rest form)))
+    (local documented (docstring-before-body? body))
+    (local forms (if documented (rest body) body))
+    (local function
+      (symbol (quote test) "test-" (symbol-name name)))
+    (template (do
+                (def (unquote function)
+                  (fn () (splice forms) (do)))
+                (note-test (unquote function)
+                           (unquote name)
+                           (unquote (summary documented body))
+                           (unquote (form-location form))
+                           (unquote forms))))))
+
+(def summary
+  (fn (documented body)
+    (if documented
+      (string-trim-start (first (string-lines (first body))))
+      "")))
+
+(def note-test
+  (macro (form)
+    (local name (nth form 2))
+    (local key
+      (symbol (quote test) "test " (symbol-name name)))
+    (local module (definition-symbol (nth form 1) "tests"))
+    (check-new-test name (module-notes module key))
+    (add-module-note key name)
+    (add-module-note (quote tests) (rest form))
+    (template (do))))
+
+(def check-new-test
+  (fn (name earlier)
+    (if (empty? earlier)
+      name
+      (duplicate-test name (first earlier)))))
+
+(def duplicate-test
+  (fn (name earlier)
+    (fail (string "test `"
+                  (symbol-name name)
+                  "` is defined more than once")
+      name "rename one of the tests"
+      (template (:code duplicate-test
+                       :label "defined again here"
+                       :earlier (unquote earlier)
+                       :earlier-label "first defined here")))))
+
+(def note-function
+  (fn (note) (nth note 0)))
+
+(def note-name (fn (note) (nth note 1)))
+
+(def note-summary
+  (fn (note) (nth note 2)))
+
+(def note-location
+  (fn (note) (nth note 3)))
+
+(def note-body (fn (note) (nth note 4)))

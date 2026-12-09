@@ -8,6 +8,11 @@
   (local name (str "bo"))
   (greeter (as-str name)))
 
+(defn renamed-greeter ()
+  (local name (str "ed"))
+  (set! name (str "eve"))
+  (greeter name))
+
 (defn named-greeter (name)
   (local kept name)
   (greeter kept))
@@ -19,9 +24,11 @@
 (defn main ()
   (let (ana (ana-greeter)
         bo (bo-greeter)
+        eve (renamed-greeter)
         dee (named-greeter "dee")
         cy (cy-greeter))
     (ana)
     (bo)
+    (eve)
     (dee)
     (cy)))

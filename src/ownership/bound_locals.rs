@@ -36,7 +36,7 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
     pub fn in_body(body: &'e TypedBlock, parts: &'b BuiltParts<'p>) -> Self {
         let mut bound = Self {
             parts,
-            changed: ChangedLocals::in_block(body),
+            changed: ChangedLocals::none(),
             locals: FxHashMap::default(),
         };
         bound.lets(body);

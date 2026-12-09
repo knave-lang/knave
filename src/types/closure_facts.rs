@@ -7,3 +7,9 @@ pub struct ClosureFacts {
     pub changed_capture: Option<(BindingId, Span)>,
     pub returned: bool,
 }
+
+impl ClosureFacts {
+    pub fn first_moved_capture(&self) -> Option<(BindingId, Span)> {
+        self.moved_captures.first().copied()
+    }
+}

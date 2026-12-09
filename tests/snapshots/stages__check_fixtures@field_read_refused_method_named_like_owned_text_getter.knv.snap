@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_read_refused_method_named_like_owned_text_getter.knv
+---
+error[L0407]: type annotations needed
+  --> check/field_read_refused_method_named_like_owned_text_getter.knv:15:12
+   |
+15 |   (+ (len (:tags x)) (tags x)))
+   |            ^^^^^ this read of `:tags` infers a `has` bound
+   |
+   = note: the bound `(has :tags (ref (vec (own str))))` inferred from this read cannot be kept: the Rust trait `HasTags`, its method `tags` or the module `field_traits` for `:tags` would take a name the program already uses
+   = help: rename what the program names that way, or write one function for each struct
+   = note: run `knave doc L0407` for an explanation

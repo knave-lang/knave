@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::needed_trait::NeededTrait;
 use super::passing::ParameterCall;
-use super::pinning::LiteralDefault;
+use super::{pasted_type::PastedType, pinning::LiteralDefault};
 use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label, Suggestion};
 use crate::source::Span;
@@ -284,7 +284,7 @@ impl TypeProblems {
             .join(" and ")
     }
 
-    fn listed_types(types: &[String]) -> String {
+    fn listed_types(types: &[PastedType]) -> String {
         types
             .iter()
             .map(|ty| format!("`{ty}`"))
@@ -305,7 +305,7 @@ impl TypeProblems {
         )
     }
 
-    pub fn borrowed_items_help(function: &str, signature: &str) -> String {
+    pub fn borrowed_items_help(function: &str, signature: &PastedType) -> String {
         format!(
             "`{function}` takes owned items, but the argument yields borrowed items: write `(type {function} {signature})` to take borrowed items"
         )
@@ -679,7 +679,7 @@ impl TypeProblems {
         )
     }
 
-    pub fn cannot_infer_value(open_type: &str, span: Span) -> Diagnostic {
+    pub fn cannot_infer_value(open_type: &PastedType, span: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::CANNOT_INFER,
             "type annotations needed",

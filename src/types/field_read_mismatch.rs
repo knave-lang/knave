@@ -5,6 +5,7 @@ use super::inferred_at::InferredAt;
 use super::inferred_bound_problems::InferredBoundProblems;
 use super::obligations::MissingTrait;
 use super::obligations::Selection;
+use super::pasted_type::PastedType;
 use super::shown_read_mismatch::ShownReadMismatch;
 use super::ty::Type;
 use super::unborrowed::Unborrowed;
@@ -53,10 +54,12 @@ impl<'s, 'a> FieldReadMismatch<'s, 'a> {
         let bound = missing.shown_argument.as_ref()?;
         let display = &self.sources.display;
         Some(ShownReadMismatch {
-            owner: display.show(missing.implementor),
+            owner: display
+                .with_text_representations()
+                .show(missing.implementor),
             field: field.to_string(),
-            read: display.show(&read),
-            bound: display.show(bound),
+            read: PastedType::of(display, &read),
+            bound: PastedType::of(display, bound),
         })
     }
 

@@ -26,7 +26,7 @@ impl<'s, 'a> ImplementorListing<'s, 'a> {
     }
 
     fn group_implementors(&self, rust_trait: &RustTrait) -> ImplementorList {
-        let display = &self.sources.display;
+        let display = self.sources.display.with_text_representations();
         let implementors = rust_trait.rows().reached().implementors();
         let mut grouped: Vec<(BindingId, Vec<(usize, String)>)> = Vec::new();
         for (position, known) in implementors.iter().enumerate() {
@@ -109,7 +109,7 @@ impl<'s, 'a> ImplementorListing<'s, 'a> {
     }
 
     fn show_implementor(&self, implementor: &Implementor) -> String {
-        let display = &self.sources.display;
+        let display = self.sources.display.with_text_representations();
         let body = display.scheme(&implementor.scheme);
         match &implementor.argument {
             Some(argument) => format!("(with {body} {})", display.show(argument)),
@@ -164,7 +164,7 @@ mod tests {
                 )
             })
             .collect();
-        assert_eq!(groups, [("vec", "item", vec!["int", "string"])]);
+        assert_eq!(groups, [("vec", "item", vec!["int", "(own str)"])]);
     }
 
     #[test]

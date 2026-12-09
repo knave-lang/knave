@@ -74,7 +74,7 @@ impl<'a> MissingTraitExplanation<'a> {
             span,
             shown_argument,
         } = missing;
-        let display = &self.sources.display;
+        let display = self.sources.display.with_text_representations();
         let needed = display.needed(bound.binding, shown_argument, implementor);
         let found = display.show(implementor);
         let types = self.sources.declarations.types();
@@ -220,7 +220,10 @@ mod tests {
         let boolean = Type::Primitive(PrimitiveType::Bool);
         let diagnostic = fixture.explain(&fixture.shown(), &boolean);
         assert_eq!(diagnostic.title(), "`bool` does not implement `shown`");
-        assert_eq!(diagnostic.notes(), ["`shown` is implemented for: string"]);
+        assert_eq!(
+            diagnostic.notes(),
+            ["`shown` is implemented for: (own str)"]
+        );
     }
 
     #[test]

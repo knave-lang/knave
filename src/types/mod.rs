@@ -139,6 +139,7 @@ pub mod owners;
 mod ownership_facts;
 mod parameterized;
 mod passing;
+mod pasted_type;
 mod pattern_fields;
 mod pattern_placement;
 mod payload_lowering;
@@ -317,6 +318,7 @@ pub use parameterized::Parameterized;
 pub use passing::{
     ParamMode, ParameterCopy, ParameterModes, ParameterRole, PassedCall, PassedCallMut,
 };
+pub use pasted_type::PastedType;
 pub use payload_position::PayloadPosition;
 pub use pinning::{InstantiationReport, LiteralDefaults, Pinning};
 pub use pipelines::Pipelines;

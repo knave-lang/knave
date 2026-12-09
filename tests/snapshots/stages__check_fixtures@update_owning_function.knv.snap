@@ -9,7 +9,7 @@ error[L0503]: this value is borrowed, but the call needs to own it
 7 |   (prn (update (->item :name (str "plum")) :name take-name))
   |                                            ^^^^^ `update` passes this field as a borrow
   |
-  = help: `update` passes `:name` as a `(ref string)`; take a borrow and clone it, as in `(fn ((name (ref string))) (take-name (clone name)))`
+  = help: `update` passes `:name` as a `(ref (own str))`; take a borrow and clone it, as in `(fn ((name (ref (own str)))) (take-name (clone name)))`
   = note: run `knave doc L0503` for an explanation
 
 error[L0503]: this value is borrowed, but the call needs to own it
@@ -18,5 +18,5 @@ error[L0503]: this value is borrowed, but the call needs to own it
 9 |                :name (fn (name) (take-name (clone name))))))
   |                ^^^^^ `update` passes this field as a borrow
   |
-  = help: `update` passes `:name` as a `(ref string)`; annotate the parameter as `(ref string)` and clone it before the owning call
+  = help: `update` passes `:name` as a `(ref (own str))`; annotate the parameter as `(ref (own str))` and clone it before the owning call
   = note: run `knave doc L0503` for an explanation

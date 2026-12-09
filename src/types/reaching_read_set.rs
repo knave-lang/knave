@@ -30,17 +30,37 @@ impl ReachingReadSet {
 
     pub(super) fn shown(&self, program: &TypedProgram) -> Vec<(String, String)> {
         let display = TypeDisplay::new(&program.bindings, &program.generics);
-        let mut by_owner: Vec<&ReachingRead> = self.0.iter().collect();
-        by_owner.sort_by_key(|reached| reached.owner);
+        let one_type = self.shown_in(display);
+        let listed = if Self::reads_print_alike(&one_type) {
+            self.shown_in(display.with_text_representations())
+        } else {
+            one_type
+        };
         let mut shown: Vec<(String, String)> = Vec::new();
-        for reached in by_owner {
-            let owner = Type::Named(reached.owner, reached.arguments.clone());
-            let entry = (display.show(&owner), display.show(&reached.read.read));
+        for entry in listed {
             if !shown.contains(&entry) {
                 shown.push(entry);
             }
         }
         shown
+    }
+
+    fn shown_in(&self, display: TypeDisplay<'_>) -> Vec<(String, String)> {
+        let mut by_owner: Vec<&ReachingRead> = self.0.iter().collect();
+        by_owner.sort_by_key(|reached| reached.owner);
+        (by_owner.into_iter())
+            .map(|reached| {
+                let owner = Type::Named(reached.owner, reached.arguments.clone());
+                (display.show(&owner), display.show(&reached.read.read))
+            })
+            .collect()
+    }
+
+    fn reads_print_alike(shown: &[(String, String)]) -> bool {
+        (shown.iter().enumerate()).any(|(position, (owner, read))| {
+            (shown[position + 1..].iter())
+                .any(|(other_owner, other_read)| other_owner != owner && other_read == read)
+        })
     }
 
     pub(super) fn into_reads(self) -> Vec<ReachingRead> {

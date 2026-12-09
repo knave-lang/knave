@@ -5,6 +5,7 @@ use rustc_hash::FxHashMap;
 use super::display::TypeDisplay;
 use super::graph::DefinitionGraph;
 use super::instantiation_target::InstantiationTarget;
+use super::pasted_type::PastedType;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use super::written_signatures::WrittenSignatures;
@@ -423,10 +424,10 @@ pub struct LiteralDefaults {
 pub struct LiteralDefault {
     pub parameter: String,
     pub default: String,
-    pub calls: Vec<String>,
-    pub values: Vec<String>,
-    pub signature: String,
-    pub generic_signature: String,
+    pub calls: Vec<PastedType>,
+    pub values: Vec<PastedType>,
+    pub signature: PastedType,
+    pub generic_signature: PastedType,
 }
 
 impl LiteralDefaults {
@@ -434,9 +435,8 @@ impl LiteralDefaults {
         let display = TypeDisplay::new(&typed.bindings, &typed.generics)
             .with_projections(typed.declarations.traits().table().projections());
         let mut defaults = Self::default();
-        for definition in typed.modules.iter().flat_map(|module| &module.definitions) {
-            defaults.collect(report, typed, definition, &display);
-        }
+        (typed.modules.iter().flat_map(|module| &module.definitions))
+            .for_each(|definition| defaults.collect(report, typed, definition, &display));
         defaults
     }
 
@@ -513,7 +513,7 @@ impl LiteralDefaults {
         entry: &FunctionUses,
         generic_index: usize,
         display: &TypeDisplay<'_>,
-    ) -> Vec<String> {
+    ) -> Vec<PastedType> {
         let values = entry.uses.iter().filter(|used| used.kind == UseKind::Value);
         let calls = entry.uses.iter().filter(|used| used.kind == UseKind::Call);
         Self::distinct_types(values.chain(calls), generic_index, display)
@@ -524,7 +524,7 @@ impl LiteralDefaults {
         generic_index: usize,
         kind: UseKind,
         display: &TypeDisplay<'_>,
-    ) -> Vec<String> {
+    ) -> Vec<PastedType> {
         let uses = entry.uses.iter().filter(|used| used.kind == kind);
         Self::distinct_types(uses, generic_index, display)
     }
@@ -533,13 +533,13 @@ impl LiteralDefaults {
         uses: impl Iterator<Item = &'b UseTypes>,
         generic_index: usize,
         display: &TypeDisplay<'_>,
-    ) -> Vec<String> {
+    ) -> Vec<PastedType> {
         let mut types = Vec::new();
         for used in uses {
             let Some(Some(ty)) = used.types.get(generic_index) else {
                 continue;
             };
-            let shown = display.show(ty);
+            let shown = PastedType::of(display, ty);
             if !types.contains(&shown) {
                 types.push(shown);
             }
@@ -556,19 +556,15 @@ struct LiteralSignature<'a> {
 }
 
 impl LiteralSignature<'_> {
-    fn concrete(&self, parameters: &[Type], result: &Type) -> String {
-        let parameters: Vec<String> = parameters
+    fn concrete(&self, parameters: &[Type], result: &Type) -> PastedType {
+        let parameters: Vec<PastedType> = parameters
             .iter()
             .map(|parameter| self.shown_type(parameter))
             .collect();
-        format!(
-            "(fn ({}) {})",
-            parameters.join(" "),
-            self.shown_type(result)
-        )
+        PastedType::function(&parameters, &self.shown_type(result))
     }
 
-    fn generic(&self) -> String {
+    fn generic(&self) -> PastedType {
         let scheme = Scheme {
             params: self
                 .definition
@@ -579,7 +575,7 @@ impl LiteralSignature<'_> {
                 .collect(),
             ..self.definition.scheme.clone()
         };
-        self.display.scheme(&scheme)
+        PastedType::of_scheme(self.display, &scheme)
     }
 
     fn with_literal_bound(&self, param: &GenericParam) -> GenericParam {
@@ -604,20 +600,22 @@ impl LiteralSignature<'_> {
         traits.implemented_exactly_by(&accepted).map(Bound::plain)
     }
 
-    fn shown_type(&self, shown: &Type) -> String {
+    fn shown_type(&self, shown: &Type) -> PastedType {
         let Type::Generic(generic) = shown else {
-            return self.display.show(shown);
+            return PastedType::of(self.display, shown);
         };
         let Some(literal) = self.typed.literal_generics.get(generic) else {
-            return self.display.show(shown);
+            return PastedType::of(self.display, shown);
         };
         let Some(generic_index) = LiteralDefaults::generic_index(self.definition, *generic) else {
-            return self.display.show(shown);
+            return PastedType::of(self.display, shown);
         };
         LiteralDefaults::distinct_use_types(self.entry, generic_index, self.display)
             .first()
             .cloned()
-            .unwrap_or_else(|| literal.default_type().names().shown().to_string())
+            .unwrap_or_else(|| {
+                PastedType::of(self.display, &Type::Primitive(literal.default_type()))
+            })
     }
 }
 

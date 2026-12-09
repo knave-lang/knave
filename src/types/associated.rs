@@ -4,7 +4,7 @@ use super::checker::TypeChecker;
 use super::declarations::CollectedRustTrait;
 use super::lowered_associated_value::LoweredAssociatedValue;
 use super::obligations::Implementor;
-use super::problems::{MismatchContext, TypeProblems};
+use super::problems::TypeProblems;
 use super::projection::AssociatedType;
 use super::reached_traits::ReachedTraits;
 use super::ty::Bound;
@@ -164,13 +164,8 @@ impl TypeChecker {
             .map_err(|_| {
                 let other = self.unifier.resolve(&deferred.other);
                 let projected = self.unifier.resolve(&deferred.projected);
-                let unification = self.unification();
-                TypeProblems::mismatch(
-                    &unification.describe(&other),
-                    &unification.describe(&projected),
-                    deferred.span,
-                    MismatchContext::Plain,
-                )
+                self.unification()
+                    .plain_mismatch(&other, &projected, deferred.span)
             })
     }
 }

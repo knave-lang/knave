@@ -256,6 +256,13 @@ mod tests {
 (defn main () (println (first-word \"knave\")))
 ";
 
+    const LABEL_SIZE: &str = "(type label-size (fn ((own str)) int))
+
+(defn label-size (label) (len label))
+
+(defn main () (println (label-size (str \"pear\"))))
+";
+
     #[test]
     fn a_declaration_that_inference_gives_warns() {
         let titles = NeedlessTypeFixture::expand(TWICE)
@@ -301,6 +308,13 @@ mod tests {
     fn a_declaration_whose_removal_changes_only_the_rust_stays_silent() {
         let titles = NeedlessTypeFixture::expand(TWICE)
             .warning_titles(ScriptedRun::emitting(Emission::DifferentEachTime));
+        assert!(titles.is_empty(), "{titles:?}");
+    }
+
+    #[test]
+    fn a_declaration_whose_removal_turns_owned_text_into_a_view_stays_silent() {
+        let titles = NeedlessTypeFixture::expand(LABEL_SIZE)
+            .warning_titles(ScriptedRun::emitting(Emission::Unchanged));
         assert!(titles.is_empty(), "{titles:?}");
     }
 

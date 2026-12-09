@@ -14,7 +14,7 @@ impl<Typed: Borrow<TypedProgram>> TrialFace<Typed> {
     pub fn new(typed: Typed, definitions: &[BindingId]) -> Self {
         let signatures = definitions
             .iter()
-            .map(|binding| typed.borrow().signature(*binding))
+            .map(|binding| typed.borrow().written_signature(*binding))
             .collect();
         Self {
             typed,

@@ -33,6 +33,7 @@ use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_expr::FieldReadExpr;
 use super::inferred_span::InferredSpan;
 use super::passing::ParameterCallRequest;
+use super::pasted_type::PastedType;
 use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
 use super::problems::{MismatchContext, TypeProblems};
@@ -1774,19 +1775,15 @@ impl TypeChecker {
         ))
     }
 
-    fn signature_with_parameter(&self, callee: BindingId, position: usize, found: &Type) -> String {
+    fn signature_with_parameter(
+        &self,
+        callee: BindingId,
+        position: usize,
+        found: &Type,
+    ) -> PastedType {
         let count = self.checking_facts.written_parameter_count(callee);
-        let shown = self.display().show(&self.unifier.resolve(found));
-        let parameters: Vec<&str> = (0..count)
-            .map(|index| {
-                if index == position {
-                    shown.as_str()
-                } else {
-                    "_"
-                }
-            })
-            .collect();
-        format!("(fn ({}) _)", parameters.join(" "))
+        let parameter = PastedType::of(&self.display(), &self.unifier.resolve(found));
+        parameter.as_only_written_parameter(count, position)
     }
 
     fn explain_literal_default(

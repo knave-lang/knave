@@ -534,17 +534,20 @@ impl TypedProgram {
     }
 
     pub fn signature(&self, binding: BindingId) -> Option<String> {
-        let definition = self
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .find(|definition| self.answers_to(definition, binding))?;
-        self.signature_line(&self.type_display(), definition)
+        self.signature_in(&self.type_display(), binding)
     }
 
-    fn answers_to(&self, definition: &TypedDefinition, binding: BindingId) -> bool {
-        definition.binding == binding
-            || self.bindings.answering_macro(definition.binding) == Some(binding)
+    pub fn written_signature(&self, binding: BindingId) -> Option<String> {
+        self.signature_in(&self.type_display().with_text_representations(), binding)
+    }
+
+    fn signature_in(&self, display: &TypeDisplay<'_>, binding: BindingId) -> Option<String> {
+        let answers = |answering: BindingId| {
+            answering == binding || self.bindings.answering_macro(answering) == Some(binding)
+        };
+        let definition = (self.modules.iter().flat_map(|module| &module.definitions))
+            .find(|definition| answers(definition.binding))?;
+        self.signature_line(display, definition)
     }
 
     fn signature_line(
@@ -560,10 +563,6 @@ impl TypedProgram {
             "(type {name} {})",
             display.scheme(&definition.scheme)
         ))
-    }
-
-    pub fn show_type(&self, shown: &Type) -> String {
-        self.type_display().show(shown)
     }
 
     fn type_display(&self) -> TypeDisplay<'_> {

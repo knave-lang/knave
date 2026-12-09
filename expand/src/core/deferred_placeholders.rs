@@ -255,6 +255,11 @@ mod tests {
     }
 
     #[test]
+    fn a_block_after_a_word_that_starts_no_loop_runs_once() {
+        assert!(DeferralFixture::deferred("if {0} {{ {1} }} else {{ {2} }}").is_empty());
+    }
+
+    #[test]
     fn an_argument_after_a_loop_runs_once() {
         assert!(DeferralFixture::deferred("{{ loop {{ break; }} {0} }}").is_empty());
     }

@@ -1,5 +1,7 @@
 use std::borrow::Cow;
 
+use rustc_hash::FxHashSet;
+
 use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
 use super::callee_definitions::CalleeDefinitions;
@@ -149,7 +151,7 @@ struct TemporarySearch<'p, 'e> {
     template_call_layouts: TemplateCallLayouts<'p>,
     path: Vec<&'e TypedExpr>,
     root: Option<usize>,
-    lifted: Vec<&'e TypedExpr>,
+    lifted: FxHashSet<*const TypedExpr>,
     lifts: Vec<Box<dyn LiftPlacement>>,
 }
 
@@ -161,7 +163,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             template_call_layouts: TemplateCallLayouts::new(plan),
             path: Vec::new(),
             root: Some(0),
-            lifted: Vec::new(),
+            lifted: FxHashSet::default(),
             lifts: Vec::new(),
         }
     }
@@ -221,7 +223,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn is_lifted(&self, expr: &TypedExpr) -> bool {
-        self.lifted.iter().any(|lifted| std::ptr::eq(*lifted, expr))
+        self.lifted.contains(&std::ptr::from_ref(expr))
     }
 
     fn visit(&mut self, expr: &'e TypedExpr, scope: TemporaryScope) {
@@ -282,10 +284,9 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
 
     fn lift(&mut self, in_place: AssignedInPlace) {
         let temporary = self.path[self.path.len() - 1];
-        if self.is_lifted(temporary) {
+        if !self.lifted.insert(std::ptr::from_ref(temporary)) {
             return;
         }
-        self.lifted.push(temporary);
         let placement = self.placement(in_place);
         let inner_scope = placement.inner_scope();
         let inner_root = (inner_scope == TemporaryScope::Binding).then_some(self.path.len() - 1);

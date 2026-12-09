@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrowed_template_product_by_a_negated_literal_divided_by_minus_one.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/borrowed_template_product_by_a_negated_literal_divided_by_minus_one.knv:4:15
+  |
+4 | (defn same () (ref (unflipped 3)))
+  |               ^^^^^-------------^
+  |               |    |
+  |               |    this temporary value is dropped when the function returns
+  |               this borrows a temporary value
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation

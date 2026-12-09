@@ -26,6 +26,7 @@ mod module;
 mod module_id;
 mod module_path;
 mod named_types;
+mod operand_bounds;
 mod operand_values;
 mod operator_operand;
 mod operator_positions;

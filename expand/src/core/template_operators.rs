@@ -118,6 +118,8 @@ mod tests {
             "Some({0})",
             "{0} + std::mem::size_of::<i64>()",
             "{0} == cfg!(unix)",
+            "{0} + ((1))",
+            "(({0})) / -1",
         ] {
             assert!(OperatorsFixture::are_builtin(text), "{text}");
         }

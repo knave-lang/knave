@@ -189,7 +189,7 @@ impl<'l, 't> OperandValues<'l, 't> {
         let is_tuple = top_level
             .iter()
             .any(|&at| self.lexemes[at] == Lexeme::Symbol(Self::SEPARATOR));
-        if is_tuple || top_level.is_empty() {
+        if is_tuple || open + 1 == close {
             OperatorOperand::Other
         } else if top_level.iter().any(|&at| self.operators.is_operator(at)) {
             OperatorOperand::Builtin

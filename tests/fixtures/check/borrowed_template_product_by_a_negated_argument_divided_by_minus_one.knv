@@ -1,0 +1,6 @@
+(def scaled
+  (rust "{0} * -{1} / -1" (fn (i64 i64) i64)))
+
+(defn product () (ref (scaled 3 2)))
+
+(defn main () (println (product)))

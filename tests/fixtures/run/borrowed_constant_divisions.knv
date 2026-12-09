@@ -26,6 +26,11 @@
 (def float-shift
   (rust "{0} / (2.0 - 1.0)" (fn (f64) f64)))
 
+(def flipped-twice
+  (rust "(({0})) / ((-1))" (fn (i64) i64)))
+
+(def negated-quotient (rust "-(9) / -1" i64))
+
 (def literal-ratio (rust "1.5 / (2.0 - 1.0)" f64))
 
 (defn ratio () (ref (/ 7 base)))
@@ -59,6 +64,11 @@
 
 (defn literal () (ref literal-ratio))
 
+(defn flipped ()
+  (ref (flipped-twice 6)))
+
+(defn negated () (ref negated-quotient))
+
 (defn main ()
   (println (ratio))
   (println (halved-minimum))
@@ -71,4 +81,6 @@
   (println (unbounded))
   (println (shifted))
   (println (float-shifted))
-  (println (literal)))
+  (println (literal))
+  (println (flipped))
+  (println (negated)))

@@ -1,6 +1,7 @@
 use super::PrimitiveType;
 use super::lexeme::Lexeme;
 use super::lexeme_brackets::LexemeBrackets;
+use super::operand_bounds::OperandBounds;
 use super::template_lexer::TemplateLexer;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,7 +21,7 @@ pub struct Division {
 
 pub(super) struct TemplateDivisions<'l, 't> {
     lexemes: &'l [Lexeme<'t>],
-    brackets: LexemeBrackets<'l, 't>,
+    bounds: OperandBounds<'l, 't>,
 }
 
 impl<'l, 't> TemplateDivisions<'l, 't> {
@@ -29,16 +30,13 @@ impl<'l, 't> TemplateDivisions<'l, 't> {
     const NEGATION: char = '-';
     const GROUP: char = '(';
     const GROUP_END: char = ')';
-    const MEMBER: char = '.';
-    const INDEX_START: char = '[';
     const CAST: &'static str = "as";
-    const CALLEE_ENDS: &'static str = ")]>!";
     const RADIX_PREFIXES: [(&'static str, u32); 3] = [("0x", 16), ("0o", 8), ("0b", 2)];
 
     pub fn new(lexemes: &'l [Lexeme<'t>]) -> Self {
         Self {
             lexemes,
-            brackets: LexemeBrackets::new(lexemes),
+            bounds: OperandBounds::new(lexemes),
         }
     }
 
@@ -56,102 +54,37 @@ impl<'l, 't> TemplateDivisions<'l, 't> {
     }
 
     fn division_at(&self, position: usize) -> Division {
-        let divisor_end = self.divisor_end(position + 1);
+        let dividend_start = self.dividend_start(position);
+        let divisor_end = self.bounds.end(position + 1);
+        let depth = self.wrapping_depth();
         Division {
-            dividend: self.dividend_before(position),
-            divisor: self.divisor_after(position + 1),
-            spans_the_template: self.dividend_start(position) == Some(self.wrapping_depth())
-                && divisor_end + 1 + self.wrapping_depth() == self.lexemes.len(),
+            dividend: dividend_start
+                .map_or(Operand::Unknown, |start| self.operand(start, position - 1)),
+            divisor: divisor_end.map_or(Operand::Unknown, |end| self.operand(position + 1, end)),
+            spans_the_template: dividend_start == Some(depth)
+                && divisor_end.map(|end| end + 1 + depth) == Some(self.lexemes.len()),
         }
     }
 
+    fn dividend_start(&self, position: usize) -> Option<usize> {
+        let start = self.bounds.start(position.checked_sub(1)?)?;
+        (!self.continues_a_product(start)).then_some(start)
+    }
+
+    fn continues_a_product(&self, start: usize) -> bool {
+        matches!(start.checked_sub(1).map(|before| self.lexemes[before]),
+            Some(Lexeme::Symbol(symbol)) if Self::MULTIPLICATIVE.contains(symbol))
+    }
+
     fn wrapping_depth(&self) -> usize {
+        let brackets = LexemeBrackets::new(self.lexemes);
         let last = self.lexemes.len().saturating_sub(1);
         (0..self.lexemes.len() / 2)
             .take_while(|&depth| {
                 self.lexemes[depth] == Lexeme::Symbol(Self::GROUP)
-                    && self.brackets.matching_close(depth) == last - depth
+                    && brackets.matching_close(depth) == last - depth
             })
             .count()
-    }
-
-    fn dividend_start(&self, position: usize) -> Option<usize> {
-        let end = position.checked_sub(1)?;
-        match self.lexemes[end] {
-            Lexeme::Symbol(Self::GROUP_END) => self.brackets.matching_open(end),
-            _ if self.casts_at(end) => Some(end - 2),
-            _ => Some(end),
-        }
-    }
-
-    fn dividend_before(&self, position: usize) -> Operand {
-        let Some(end) = position.checked_sub(1) else {
-            return Operand::Unknown;
-        };
-        if self.continues_a_product(position) {
-            return Operand::Unknown;
-        }
-        match self.lexemes[end] {
-            Lexeme::Symbol(Self::GROUP_END) => self.parenthesized_dividend(end),
-            _ if self.casts_at(end) => self.operand(end - 2, end),
-            _ => self.operand(end, end),
-        }
-    }
-
-    fn continues_a_product(&self, position: usize) -> bool {
-        let before_the_dividend = self
-            .dividend_start(position)
-            .and_then(|start| start.checked_sub(1))
-            .map(|before| self.lexemes[before]);
-        matches!(before_the_dividend, Some(Lexeme::Symbol(symbol)) if Self::MULTIPLICATIVE.contains(symbol))
-    }
-
-    fn parenthesized_dividend(&self, close: usize) -> Operand {
-        match self.brackets.matching_open(close) {
-            Some(open) if !self.follows_a_value(open) => self.operand(open, close),
-            _ => Operand::Unknown,
-        }
-    }
-
-    fn follows_a_value(&self, open: usize) -> bool {
-        match open.checked_sub(1).map(|before| self.lexemes[before]) {
-            Some(Lexeme::Symbol(symbol)) => Self::CALLEE_ENDS.contains(symbol),
-            Some(_) => true,
-            None => false,
-        }
-    }
-
-    fn divisor_after(&self, start: usize) -> Operand {
-        let end = self.divisor_end(start);
-        if self.continues_past(end) {
-            return Operand::Unknown;
-        }
-        self.operand(start, end)
-    }
-
-    fn divisor_end(&self, start: usize) -> usize {
-        let end = match self.lexemes.get(start) {
-            Some(open) if LexemeBrackets::opens(open) => self.brackets.matching_close(start),
-            Some(Lexeme::Symbol(Self::NEGATION)) => start + 1,
-            _ => start,
-        };
-        if self.casts_at(end + 2) { end + 2 } else { end }
-    }
-
-    fn casts_at(&self, target: usize) -> bool {
-        target
-            .checked_sub(1)
-            .is_some_and(|cast| self.lexemes.get(cast) == Some(&Lexeme::Word(Self::CAST)))
-            && matches!(self.lexemes.get(target), Some(Lexeme::Word(_)))
-    }
-
-    fn continues_past(&self, end: usize) -> bool {
-        matches!(
-            self.lexemes.get(end + 1),
-            Some(Lexeme::Symbol(
-                Self::MEMBER | Self::INDEX_START | Self::GROUP
-            ))
-        )
     }
 
     fn operand(&self, start: usize, end: usize) -> Operand {
@@ -159,9 +92,12 @@ impl<'l, 't> TemplateDivisions<'l, 't> {
         match Self::unwrapped(inside) {
             [Lexeme::Argument(index)] => Operand::Argument(*index),
             [Lexeme::Number(text)] => Operand::Constant(Self::integer_value(text)),
-            [Lexeme::Symbol(Self::NEGATION), Lexeme::Number(text)] => {
-                Operand::Constant(Self::integer_value(text).map(|value| -value))
-            }
+            [Lexeme::Symbol(Self::NEGATION), negated @ ..] => match Self::unwrapped(negated) {
+                [Lexeme::Number(text)] => {
+                    Operand::Constant(Self::integer_value(text).map(|value| -value))
+                }
+                _ => Operand::Unknown,
+            },
             [.., Lexeme::Word(Self::CAST), Lexeme::Word(target)] if Self::names_float(target) => {
                 Operand::Float
             }
@@ -322,12 +258,57 @@ mod tests {
             "{0} / {1} / -1",
             "2 * {0} / {1}",
             "(2 * 3) % {0} / -1",
+            "{0} * -1 / -1",
+            "{0} * -{1} / -1",
+            "-{0} / -1",
+            "-{0} as i64 / -1",
+            "2 * {0} as i64 / -1",
+            "{0}.0 / -1",
+            "{0}.abs() / -1",
+            "i64::MAX / -1",
+            "{0}[0] / -1",
+            "*{0} / -1",
+            "!{0} / -1",
         ] {
             assert_eq!(
                 DivisionsFixture::divisions(text)
                     .last()
                     .map(|division| division.dividend),
                 Some(Operand::Unknown),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn reads_a_negated_number_as_a_constant() {
+        for (text, dividend, divisor) in [
+            ("-3 / -1", Some(-3), Some(-1)),
+            ("{0} - 3 / -(1)", Some(3), Some(-1)),
+            ("(-3) / 2", Some(-3), Some(2)),
+            ("((3)) / ((-1))", Some(3), Some(-1)),
+        ] {
+            let division = DivisionsFixture::divisions(text)[0];
+            assert_eq!(
+                (division.dividend, division.divisor),
+                (Operand::Constant(dividend), Operand::Constant(divisor)),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn reads_a_divisor_that_continues_as_unknown() {
+        for text in [
+            "{0} / -{1}",
+            "{0} / 2.pow(1)",
+            "{0} / {1}.0",
+            "{0} / 2 as i64",
+            "{0} / -(1 - 1)",
+        ] {
+            assert_eq!(
+                DivisionsFixture::divisions(text)[0].divisor,
+                Operand::Unknown,
                 "{text}"
             );
         }
@@ -343,6 +324,8 @@ mod tests {
             ("(({0} * 2.0) / ({1} * 3.0))", true),
             ("((({0} * 2.0) / ({1} * 3.0)))", true),
             ("(1.0 + ((2 * 3) / (1 - 1)) as f64)", false),
+            ("-{0} / -{1}", true),
+            ("({0} * 2.0) / -({1})", true),
         ] {
             assert_eq!(
                 DivisionsFixture::divisions(text)[0].spans_the_template,

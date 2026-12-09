@@ -9,8 +9,8 @@ use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Borrow, PassedCall, PastedType, Pipelines, Type, TypeDisplay, TypedArgument, TypedAssignment,
-    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    Borrow, PassedCall, Pipelines, Type, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -139,7 +139,7 @@ impl<'a> OwnershipNeeds<'a> {
             macro_name: Rc::clone(macro_name),
             field: Rc::clone(&label.name),
             field_span: label.span,
-            field_type: PastedType::of(&self.display(), value.ty.referent()),
+            field_type: self.program.pasted_type(value.ty.referent()),
             used: self.field_read_use(site),
         })
     }
@@ -165,11 +165,6 @@ impl<'a> OwnershipNeeds<'a> {
             }
             _ => None,
         }
-    }
-
-    fn display(&self) -> TypeDisplay<'a> {
-        TypeDisplay::new(&self.program.bindings, &self.program.generics)
-            .with_projections(self.program.declarations.traits().table().projections())
     }
 
     fn parameters(&self, callee: &TypedExpr) -> Vec<Type> {

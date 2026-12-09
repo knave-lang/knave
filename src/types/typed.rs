@@ -8,6 +8,7 @@ use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
 use super::field_order::FieldOrder;
 use super::field_place::FieldPlace;
 use super::ownership_facts::OwnershipFacts;
+use super::pasted_type::PastedType;
 use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
 pub use super::try_error_conversion::TryErrorConversion;
@@ -539,6 +540,10 @@ impl TypedProgram {
 
     pub fn written_signature(&self, binding: BindingId) -> Option<String> {
         self.signature_in(&self.type_display().with_text_representations(), binding)
+    }
+
+    pub fn pasted_type(&self, pasted: &Type) -> PastedType {
+        PastedType::of(&self.type_display(), pasted)
     }
 
     fn signature_in(&self, display: &TypeDisplay<'_>, binding: BindingId) -> Option<String> {

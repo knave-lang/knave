@@ -244,4 +244,22 @@ mod tests {
             "{line}"
         );
     }
+
+    #[test]
+    fn a_returned_closure_that_calls_a_closure_argument_keeps_its_loans() {
+        let source = LoanSource::new(
+            "(defn wrap (f) (fn () (f)))\n\n(defn main ()\n  (local base 10)\n  (local show (fn () base))\n  (local wrapped (wrap show))\n  (set! base 20)\n  (println (wrapped)))",
+        );
+        let line = source.line_of("change `base`");
+        assert!(line.ends_with("held by `wrapped`"), "{line}");
+    }
+
+    #[test]
+    fn a_returned_closure_that_ignores_a_closure_argument_leaves_its_loans() {
+        let source = LoanSource::new(
+            "(defn ignore (f) (fn () 1))\n\n(defn main ()\n  (local base 10)\n  (local show (fn () base))\n  (local ignored (ignore show))\n  (set! base 20)\n  (println (ignored)))",
+        );
+        let line = source.line_of("change `base`");
+        assert!(!line.contains("held by `ignored`"), "{line}");
+    }
 }

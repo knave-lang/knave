@@ -34,6 +34,10 @@ impl<'p> LoanRules<'p> {
         self.ties.of(callee)
     }
 
+    pub fn captured_function_parameters(&self, callee: &TypedExpr) -> Vec<usize> {
+        self.ties.captured_function_parameters(callee)
+    }
+
     pub fn reads_through_a_stored_reference(&self, read: &TypedExpr) -> bool {
         match &read.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {

@@ -98,7 +98,7 @@ impl SavedDefinitions {
 
     fn item(&self, entry: SavedItem) -> Item {
         let encoded = &self.items[entry.item_start as usize..entry.item_end as usize];
-        bincode::deserialize(encoded).expect("a saved prelude item decodes")
+        postcard::from_bytes(encoded).expect("a saved prelude item decodes")
     }
 
     fn references(&self, entry: SavedItem) -> impl Iterator<Item = BindingId> + '_ {
@@ -232,7 +232,7 @@ impl<'a> DefinitionSaver<'a> {
                 references_start: 0,
                 references_end: 0,
             },
-            item: bincode::serialize(item).expect("every prelude item serializes"),
+            item: postcard::to_allocvec(item).expect("every prelude item serializes"),
             references: self.references_of(item),
         });
     }
@@ -342,8 +342,8 @@ mod tests {
                 .find(|module| module.id == entry);
             saver.take_from(module.expect("the entry module is expanded"));
             let tables = saver.finish();
-            let encoded = bincode::serialize(&tables).expect("the tables serialize");
-            bincode::deserialize(encoded.leak()).expect("the tables load")
+            let encoded = postcard::to_allocvec(&tables).expect("the tables serialize");
+            postcard::from_bytes(encoded.leak()).expect("the tables load")
         }
 
         fn saves(saved: &SavedDefinitions, binding: BindingId) -> bool {

@@ -1,0 +1,18 @@
+---
+source: tests/cli.rs
+expression: "errors.join(\"---\\n\").replace(&commit, \"<commit>\")"
+---
+error: library `keymap` exports no tasks at its pinned revision `<commit>`
+help: pin a `:rev` of `keymap` whose `exported-tasks` section names a task
+---
+error: library `keymap` exports no tasks at its pinned revision `<commit>`
+help: pin a `:rev` of `keymap` whose `exported-tasks` section names a task
+---
+error: library `quiet` exports no tasks
+help: define a task with `deftask` in a file under `tasks/`, or list a library whose `exported-tasks` section names one
+---
+error: library `quiet` exports no tasks
+help: define a task with `deftask` in a file under `tasks/`, or list a library whose `exported-tasks` section names one
+---
+error: no `tasks/` directory at the project root
+help: define a task with `deftask` in a file under `tasks/`, or list a library whose `exported-tasks` section names one

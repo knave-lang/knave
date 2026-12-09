@@ -42,9 +42,9 @@ mod tests {
 
     #[test]
     fn a_saved_position_reads_back_at_its_index() {
-        let bytes = bincode::serialize(&PositionBytes::of([4, 0, 70_000].into_iter()))
+        let bytes = postcard::to_allocvec(&PositionBytes::of([4, 0, 70_000].into_iter()))
             .expect("the positions save");
-        let saved: SavedPositions = bincode::deserialize(bytes.leak()).expect("the positions load");
+        let saved: SavedPositions = postcard::from_bytes(bytes.leak()).expect("the positions load");
         assert_eq!(saved.count(), 3);
         assert_eq!([saved.at(0), saved.at(1), saved.at(2)], [4, 0, 70_000]);
     }

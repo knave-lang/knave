@@ -1,8 +1,12 @@
 use rustc_hash::FxHashSet;
 
+use super::body_builder::BodyBuilder;
+use super::holdings::Holdings;
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
+use super::point_id::PointId;
+use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::ownership::definitions::LocalDefinitions;
 use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
@@ -16,7 +20,21 @@ impl<'w> ClosureCaptures<'w> {
         Self { lambda }
     }
 
-    pub fn lendings(&self) -> Vec<Lending> {
+    pub fn keeps_loans(expr: &TypedExpr) -> bool {
+        matches!(expr.kind, TypedExprKind::Fn(_))
+    }
+
+    pub fn lend_at(&self, builder: &mut BodyBuilder<'_>, at: PointId) -> Walked {
+        let point = builder.join(&[at]);
+        let held = self
+            .lendings()
+            .into_iter()
+            .map(|lending| builder.lender(point).lend(lending))
+            .fold(Holdings::default(), Holdings::merged);
+        Walked::holding(point, held)
+    }
+
+    fn lendings(&self) -> Vec<Lending> {
         if self.captures_by_value() {
             return Vec::new();
         }

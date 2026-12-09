@@ -1,2 +1,5 @@
 [alias]
 xtask = "run --quiet --package xtask --"
+
+[profile.dev.package.insta]
+opt-level = 3

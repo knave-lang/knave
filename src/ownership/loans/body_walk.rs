@@ -59,8 +59,32 @@ impl<'w> BodyWalk<'w> {
             }
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
             TypedExprKind::Control(control) => self.control(control, at),
+            TypedExprKind::Assoc(collection, keys, item) => {
+                let written = keys.iter().chain(std::iter::once(item.as_ref()));
+                self.updated(collection, written, at)
+            }
             _ => self.sequence(expr.children().into_iter(), at),
         }
+    }
+
+    fn updated(
+        &mut self,
+        collection: &'w TypedExpr,
+        written: impl Iterator<Item = &'w TypedExpr>,
+        at: PointId,
+    ) -> Walked {
+        let read = self.expr(collection, at);
+        let moved = self.moved_after(read, collection);
+        let written = self.sequence(written, moved.end);
+        Walked::holding(written.end, moved.held.merged(written.held))
+    }
+
+    fn moved_after(&mut self, read: Walked, value: &'w TypedExpr) -> Walked {
+        let point = self.builder.join(&[read.end]);
+        if let Some(place) = LoanPlace::of(value).filter(|_| self.rules.moves(&value.ty)) {
+            self.builder.lender(point).move_out(place, value.span);
+        }
+        Walked::holding(point, read.held)
     }
 
     fn value(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
@@ -71,24 +95,10 @@ impl<'w> BodyWalk<'w> {
             }
             TypedExprKind::Fn(lambda) => {
                 self.closures.push(Closure::new(lambda, expr.span));
-                self.captured(lambda, at)
+                ClosureCaptures::of(lambda).lend_at(&mut self.builder, at)
             }
             _ => Walked::at(at),
         }
-    }
-
-    fn captured(&mut self, lambda: &'w TypedLambda, at: PointId) -> Walked {
-        let point = self.builder.join(&[at]);
-        let held = ClosureCaptures::of(lambda)
-            .lendings()
-            .into_iter()
-            .map(|lending| self.builder.lender(point).lend(lending))
-            .fold(Holdings::default(), Holdings::merged);
-        Walked::holding(point, held)
-    }
-
-    fn is_closure(expr: &TypedExpr) -> bool {
-        matches!(expr.kind, TypedExprKind::Fn(_))
     }
 
     fn call(&mut self, site: CallSite<'w>, at: PointId) -> Walked {
@@ -219,7 +229,7 @@ impl<'w> BodyWalk<'w> {
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.expr_holding(expr, at);
-        if Self::is_closure(expr) || self.rules.holds_a_borrow(&expr.ty) {
+        if ClosureCaptures::keeps_loans(expr) || self.rules.holds_a_borrow(&expr.ty) {
             walked
         } else {
             Walked::at(walked.end)
@@ -232,15 +242,10 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
             .iter()
             .fold(Walked::at(at), |walked, item| match item {
                 TypedBodyItem::Let(binder, value) => {
-                    let bound = self.expr(value, walked.end);
-                    let defined = self.builder.join(&[bound.end]);
-                    if let Some(place) =
-                        LoanPlace::of(value).filter(|_| self.rules.moves(&value.ty))
-                    {
-                        self.builder.lender(defined).move_out(place, value.span);
-                    }
-                    self.builder.define(defined, binder, &bound.held);
-                    Walked::at(defined)
+                    let read = self.expr(value, walked.end);
+                    let bound = self.moved_after(read, value);
+                    self.builder.define(bound.end, binder, &bound.held);
+                    Walked::at(bound.end)
                 }
                 TypedBodyItem::Expr(value) => self.expr(value, walked.end),
             })
@@ -436,6 +441,17 @@ mod tests {
             source
                 .line_of("change `v`")
                 .contains("`v` lent at 5:30, held by `l`")
+        );
+    }
+
+    #[test]
+    fn an_update_moves_its_collection_before_it_reads_the_item() {
+        let source = LoanSource::new(
+            "(defn main ()\n  (local v (vec 1 2))\n  (local held (at v 0))\n  (local updated (assoc v 1 (deref held)))\n  (println (at updated 1)))",
+        );
+        assert_eq!(
+            source.line_of("move `v`"),
+            "4:25 move `v`: `v` lent at 3:19, held by `held`"
         );
     }
 

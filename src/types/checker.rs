@@ -1326,8 +1326,11 @@ impl TypeChecker {
     }
 
     fn report_unproven_bound(&mut self, generic: GenericId, bound: Bound, span: Span) {
-        let (check, facts) = self.projection_parts();
-        if check.has_written_projection_on(generic, bound.binding, &facts) {
+        let projections = self.declarations.traits().table.projections();
+        if self
+            .projection_check
+            .has_written_projection_on(generic, bound.binding, projections)
+        {
             return;
         }
         let generic_name = self.display().show(&Type::Generic(generic));

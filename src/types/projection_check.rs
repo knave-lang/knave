@@ -1,4 +1,5 @@
 use super::problems::{ProjectionNames, TypeProblems};
+use super::projection::ProjectionTable;
 use super::projection_facts::ProjectionFacts;
 use super::ty::{GenericId, Type};
 use super::written_projection::WrittenProjection;
@@ -30,11 +31,11 @@ impl ProjectionCheck {
         &self,
         generic: GenericId,
         trait_binding: BindingId,
-        facts: &ProjectionFacts<'_>,
+        projections: &ProjectionTable,
     ) -> bool {
         self.written_projections.iter().any(|written| {
             written.owner == Type::Generic(generic)
-                && Self::projection_trait(written.projection, facts) == trait_binding
+                && Self::projection_trait(written.projection, projections) == trait_binding
         })
     }
 
@@ -42,7 +43,7 @@ impl ProjectionCheck {
         written: &WrittenProjection,
         facts: &ProjectionFacts<'_>,
     ) -> Result<(), Diagnostic> {
-        let trait_binding = Self::projection_trait(written.projection, facts);
+        let trait_binding = Self::projection_trait(written.projection, facts.projections);
         let names = ProjectionNames {
             projection: facts.bindings.get(written.projection).name(),
             trait_name: facts.bindings.get(trait_binding).name(),
@@ -67,9 +68,8 @@ impl ProjectionCheck {
         }
     }
 
-    fn projection_trait(projection: BindingId, facts: &ProjectionFacts<'_>) -> BindingId {
-        facts
-            .projections
+    fn projection_trait(projection: BindingId, projections: &ProjectionTable) -> BindingId {
+        projections
             .associated(projection)
             .expect("a written projection names a declared associated type")
             .trait_binding
@@ -178,7 +178,7 @@ mod tests {
 
         fn has_projection_of_shown_on(&self, generic: GenericId) -> bool {
             self.check
-                .has_written_projection_on(generic, self.shown, &self.tables.facts())
+                .has_written_projection_on(generic, self.shown, &self.tables.projections)
         }
 
         fn integer() -> Type {

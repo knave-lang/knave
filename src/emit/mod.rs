@@ -10,6 +10,7 @@ mod converted_argument;
 mod destructured_wrapper;
 mod double_negation;
 mod emitted_code;
+mod emitted_modules;
 mod emitted_types;
 mod emitted_value;
 mod entry_point;

@@ -5,6 +5,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::EmissionWork;
+use super::emitted_modules::EmittedModules;
 use super::emitted_types::EmittedTypes;
 use super::expressions::ExpressionEmitter;
 use super::field_trait_items::FieldTraitItems;
@@ -127,12 +128,11 @@ impl<'a> ItemEmitter<'a> {
 
     fn module_fragments(&mut self) -> Vec<Fragment> {
         let mut tree = ModuleTree::default();
-        for module in &self.program.modules {
-            if module.id != self.program.entry {
-                let items = self.module_items(module.id);
-                if !items.is_empty() {
-                    tree.insert(&self.plan.module_segments(module.id), items);
-                }
+        let emitted = EmittedModules::of(self.program, self.plan);
+        for module in emitted.walked(self.program) {
+            let items = self.module_items(module);
+            if !items.is_empty() {
+                tree.insert(&self.plan.module_segments(module), items);
             }
         }
         tree.top_modules()

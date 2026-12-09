@@ -1,0 +1,110 @@
+use rustc_hash::FxHashSet;
+
+use super::plan::EmitPlan;
+use crate::core::ModuleId;
+use crate::types::TypedProgram;
+
+pub struct EmittedModules {
+    modules: FxHashSet<ModuleId>,
+}
+
+impl EmittedModules {
+    pub fn of(program: &TypedProgram, plan: &EmitPlan<'_>) -> Self {
+        let traits = program.declarations.traits();
+        let item_modules = (plan.reached().iter()).filter_map(|binding| plan.item(*binding));
+        let trait_modules = traits
+            .definitions()
+            .iter()
+            .map(|definition| definition.module);
+        let impl_modules = traits
+            .impls()
+            .iter()
+            .map(|implementation| implementation.module);
+        let mut modules: FxHashSet<ModuleId> = (item_modules.map(|item| item.module))
+            .chain(trait_modules)
+            .chain(impl_modules)
+            .collect();
+        modules.remove(&program.entry);
+        Self { modules }
+    }
+
+    pub fn walked<'w>(&'w self, program: &'w TypedProgram) -> impl Iterator<Item = ModuleId> + 'w {
+        (program.modules.iter())
+            .map(|module| module.id)
+            .filter(|module| self.modules.contains(module))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use knave_expand::mangle::NameMangler;
+
+    use super::EmittedModules;
+    use crate::core::ModuleId;
+    use crate::emit::RustEmitter;
+    use crate::emit::plan::EmitPlan;
+    use crate::ownership::OwnershipChecker;
+    use crate::source::{SourceId, Span};
+    use crate::types::{DefinitionTable, TypedProgram, TypedSource};
+
+    struct EmittedModulesFixture {
+        program: TypedProgram,
+    }
+
+    impl EmittedModulesFixture {
+        const USES_NO_PRELUDE_TYPE: &str = "(defn main () (println \"hello\"))";
+
+        fn new() -> Self {
+            let mut program = TypedSource::expand(Self::USES_NO_PRELUDE_TYPE).typed();
+            OwnershipChecker::record_regions(&mut program);
+            Self { program }
+        }
+
+        fn idle_prelude_module(&self) -> (ModuleId, String) {
+            let held = (self.program.modules.iter())
+                .filter(|module| module.path.as_str().starts_with("prelude"))
+                .find(|module| !module.enums.is_empty() || !module.structs.is_empty());
+            let module = held.expect("the program holds a prelude module with an unreached type");
+            let segments = module.path.as_str().split('/');
+            let rust_name = NameMangler::value(segments.last().expect("a path has a segment"));
+            (module.id, rust_name)
+        }
+
+        fn emitted(&self) -> String {
+            let entry = Span::new(SourceId::new(0), 0..0);
+            let emitted = RustEmitter::emit(&self.program, entry);
+            emitted.unwrap_or_else(|_| panic!("the fixture emits")).code
+        }
+
+        fn walked(&self) -> Vec<ModuleId> {
+            let definitions = DefinitionTable::of(&self.program);
+            let reach = &self.program.ownership.reach;
+            let plan = EmitPlan::build(&self.program, reach, definitions)
+                .unwrap_or_else(|_| panic!("the fixture plans"));
+            EmittedModules::of(&self.program, &plan)
+                .walked(&self.program)
+                .collect()
+        }
+    }
+
+    #[test]
+    fn emit_walks_no_prelude_module_without_a_reached_item() {
+        let fixture = EmittedModulesFixture::new();
+        let (idle, _) = fixture.idle_prelude_module();
+        assert!(!fixture.walked().contains(&idle));
+    }
+
+    #[test]
+    fn a_prelude_module_without_a_reached_item_emits_no_module() {
+        let fixture = EmittedModulesFixture::new();
+        let (_, rust_name) = fixture.idle_prelude_module();
+        let emitted = fixture.emitted();
+        assert!(!emitted.contains(&format!("mod {rust_name} ")), "{emitted}");
+    }
+
+    #[test]
+    fn emit_walks_the_entry_module_apart() {
+        let fixture = EmittedModulesFixture::new();
+        assert!(!fixture.walked().contains(&fixture.program.entry));
+    }
+}

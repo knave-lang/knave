@@ -177,49 +177,26 @@ impl<'p> EmitPlan<'p> {
     }
 
     fn collect_trait_uses(&mut self) {
-        let modules: Vec<ModuleId> = self
-            .program
-            .modules
-            .iter()
-            .map(|module| module.id)
-            .collect();
-        for module in modules {
-            let mut uses = BTreeSet::new();
-            self.collect_module_trait_uses(module, &mut uses);
-            self.collect_hidden_trait_uses(module, &mut uses);
-            if !uses.is_empty() {
-                self.trait_uses.insert(module, uses);
-            }
-        }
-    }
-
-    fn collect_module_trait_uses(&self, module: ModuleId, uses: &mut BTreeSet<BindingId>) {
-        for binding in self.items_of(module) {
-            if let Some(definition) = self.definition(binding) {
+        for (module, body) in self.bodies_by_module() {
+            if let Some(definition) = self.definition(body) {
+                let uses = self.trait_uses.entry(module).or_default();
                 TraitUseSearch::new(self.program).collect(&definition.value, uses);
             }
         }
     }
 
-    fn collect_hidden_trait_uses(&self, module: ModuleId, uses: &mut BTreeSet<BindingId>) {
+    fn bodies_by_module(&self) -> Vec<(ModuleId, BindingId)> {
         let traits = &self.program.declarations.traits();
-        let impl_methods = traits
-            .impls()
-            .iter()
-            .filter(|implementation| implementation.module == module)
-            .flat_map(|implementation| implementation.methods.iter())
-            .map(|method| method.binding);
-        let defaults = traits
-            .definitions()
-            .iter()
-            .filter(|trait_definition| trait_definition.module == module)
-            .flat_map(|trait_definition| trait_definition.methods.iter())
-            .filter_map(|method| method.default);
-        for binding in impl_methods.chain(defaults) {
-            if let Some(definition) = self.definition(binding) {
-                TraitUseSearch::new(self.program).collect(&definition.value, uses);
-            }
-        }
+        let items = (self.items.iter()).map(|(binding, info)| (info.module, *binding));
+        let impl_methods = traits.impls().iter().flat_map(|implementation| {
+            (implementation.methods.iter()).map(|method| (implementation.module, method.binding))
+        });
+        let defaults = traits.definitions().iter().flat_map(|trait_definition| {
+            (trait_definition.methods.iter())
+                .filter_map(|method| method.default)
+                .map(|default| (trait_definition.module, default))
+        });
+        items.chain(impl_methods).chain(defaults).collect()
     }
 
     pub fn module_segments(&self, module: ModuleId) -> Vec<String> {

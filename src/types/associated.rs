@@ -1,11 +1,16 @@
+use rustc_hash::FxHashMap;
+
 use super::checker::TypeChecker;
+use super::declarations::CollectedRustTrait;
 use super::lowered_associated_value::LoweredAssociatedValue;
 use super::obligations::Implementor;
 use super::problems::{MismatchContext, ProjectionNames, TypeProblems};
 use super::projection::AssociatedType;
-use super::ty::{GenericId, Type};
+use super::reached_traits::ReachedTraits;
+use super::ty::{Bound, GenericId, Type};
 use super::unifier::DeferredEquality;
 use super::written_projection::WrittenProjection;
+use super::{LoweredRows, RustTrait};
 use crate::core::{BindingId, CoreModule, ItemKind, RustTraitDeclaration, RustTraitImplementor};
 use crate::diagnostic::Diagnostic;
 
@@ -39,7 +44,25 @@ impl TypeChecker {
             })
     }
 
-    pub(super) fn lower_rust_trait_implementors(
+    pub(super) fn collect_rust_trait(
+        &mut self,
+        declaration: &RustTraitDeclaration,
+        reached: &ReachedTraits,
+    ) -> Result<(), Diagnostic> {
+        let rust_trait = if reached.reaches(declaration.binding) {
+            let implementors = self.lower_rust_trait_implementors(declaration)?;
+            let supertraits = self.acyclic_requirements(declaration)?;
+            RustTrait::lowered(declaration, LoweredRows::new(implementors, supertraits))
+        } else {
+            RustTrait::unreached(declaration)
+        };
+        let collected = CollectedRustTrait::new(declaration, rust_trait);
+        let traits = self.declarations.builder().traits();
+        traits.enter_rust_trait(collected, &mut self.synthetic_bindings);
+        Ok(())
+    }
+
+    fn lower_rust_trait_implementors(
         &mut self,
         declaration: &RustTraitDeclaration,
     ) -> Result<Vec<Implementor>, Diagnostic> {
@@ -61,6 +84,35 @@ impl TypeChecker {
             implementors.push(implementor);
         }
         Ok(implementors)
+    }
+
+    fn acyclic_requirements(
+        &mut self,
+        declaration: &RustTraitDeclaration,
+    ) -> Result<Vec<Bound>, Diagnostic> {
+        let mut supertraits = Vec::new();
+        for required in &declaration.relations.requires {
+            let bound = self
+                .written_types()
+                .lower_type_bound(&required.bound, &FxHashMap::default())?;
+            if self.leads_back(&bound, declaration.binding) {
+                self.diagnostics.push(TypeProblems::requirement_cycle(
+                    self.bindings.get(declaration.binding).name(),
+                    self.bindings.get(bound.binding).name(),
+                    required.span,
+                ));
+            } else {
+                supertraits.push(bound);
+            }
+        }
+        Ok(supertraits)
+    }
+
+    fn leads_back(&self, required: &Bound, declared: BindingId) -> bool {
+        self.declarations
+            .traits()
+            .table
+            .brings(required, &|brought| brought.binding == declared)
     }
 
     fn check_associated_values(

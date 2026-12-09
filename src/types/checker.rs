@@ -15,7 +15,6 @@ use super::component_signatures::ComponentSignatures;
 use super::copy::InferredCopies;
 use super::copy_requirement::CopyRequirement;
 use super::coverage::{ConstructorCatalog, MatchCoverage, WitnessText};
-use super::declarations::CollectedRustTrait;
 use super::declarations::Declarations;
 use super::declarations::DeclaredGenerics;
 use super::declarations::DeclaredTraits;
@@ -97,9 +96,7 @@ use super::variable_linking::VariableLinking;
 use super::variant_arm_reference::VariantArmReference;
 use super::variant_payloads::VariantPayloads;
 use super::wrapper::FunctionValueWrapper;
-use super::{
-    LoweredRows, RustTrait, TemplateBorrows, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
-};
+use super::{TemplateBorrows, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{
     BindingArena, BindingId, BodyItem, CopyTrait, CoreModule, DefinitionForm, Expr, ExprKind, Item,
     ItemKind, KernelForm, Leaf, ModuleId, RustTemplate, StructDerives, StructExpr, TypeExpr,
@@ -1313,53 +1310,6 @@ impl TypeChecker {
     fn report_supertraits(&mut self) {
         let check = SupertraitCheck::new(&self.declarations, &self.bindings, &self.unifier);
         self.diagnostics.extend(check.missing(&self.display()));
-    }
-
-    fn acyclic_requirements(
-        &mut self,
-        declaration: &crate::core::RustTraitDeclaration,
-    ) -> Result<Vec<Bound>, Diagnostic> {
-        let mut supertraits = Vec::new();
-        for required in &declaration.relations.requires {
-            let bound = self
-                .written_types()
-                .lower_type_bound(&required.bound, &FxHashMap::default())?;
-            if self.leads_back(&bound, declaration.binding) {
-                self.diagnostics.push(TypeProblems::requirement_cycle(
-                    self.bindings.get(declaration.binding).name(),
-                    self.bindings.get(bound.binding).name(),
-                    required.span,
-                ));
-            } else {
-                supertraits.push(bound);
-            }
-        }
-        Ok(supertraits)
-    }
-
-    fn leads_back(&self, required: &Bound, declared: BindingId) -> bool {
-        self.declarations
-            .traits()
-            .table
-            .brings(required, &|brought| brought.binding == declared)
-    }
-
-    fn collect_rust_trait(
-        &mut self,
-        declaration: &crate::core::RustTraitDeclaration,
-        reached: &ReachedTraits,
-    ) -> Result<(), Diagnostic> {
-        let rust_trait = if reached.reaches(declaration.binding) {
-            let implementors = self.lower_rust_trait_implementors(declaration)?;
-            let supertraits = self.acyclic_requirements(declaration)?;
-            RustTrait::lowered(declaration, LoweredRows::new(implementors, supertraits))
-        } else {
-            RustTrait::unreached(declaration)
-        };
-        let collected = CollectedRustTrait::new(declaration, rust_trait);
-        let traits = self.declarations.builder().traits();
-        traits.enter_rust_trait(collected, &mut self.synthetic_bindings);
-        Ok(())
     }
 
     fn report_unproven_bound(&mut self, generic: GenericId, bound: Bound, span: Span) {

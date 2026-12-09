@@ -16,19 +16,26 @@ pub struct CaptureLoans(pub Holdings);
 
 impl Holdings {
     pub fn without_captures(self) -> Self {
+        let Self {
+            loans,
+            captures,
+            values,
+        } = self;
         Self {
-            loans: self
-                .loans
-                .loans()
-                .filter(|(_, loan)| !self.captures.contains(loan))
-                .collect(),
+            loans: Self::loans_without(loans, &captures),
             captures: SortedSet::default(),
-            values: self
-                .values
-                .iter()
-                .map(HeldValue::without_captures)
-                .collect(),
+            values: values.iter().map(HeldValue::without_captures).collect(),
         }
+    }
+
+    fn loans_without(loans: LoanLayers, captures: &SortedSet<LoanId>) -> LoanLayers {
+        if captures.iter().next().is_none() {
+            return loans;
+        }
+        loans
+            .loans()
+            .filter(|(_, loan)| !captures.contains(loan))
+            .collect()
     }
 
     pub fn merged(mut self, other: Self) -> Self {

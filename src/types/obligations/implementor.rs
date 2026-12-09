@@ -1,4 +1,4 @@
-use super::ty::{Scheme, Type};
+use crate::types::ty::{Scheme, Type};
 
 pub struct Implementor {
     pub scheme: Scheme,

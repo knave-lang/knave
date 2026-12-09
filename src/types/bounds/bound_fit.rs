@@ -1,4 +1,4 @@
-use crate::types::selection::Selection;
+use crate::types::obligations::Selection;
 use crate::types::traits::TraitTable;
 use crate::types::ty::{Bound, Type, TypeVar};
 use crate::types::unifier::Unifier;

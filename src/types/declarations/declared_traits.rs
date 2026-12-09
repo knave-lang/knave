@@ -1,7 +1,7 @@
 use super::trait_declarations::TraitDeclarations;
 use crate::core::BindingId;
 use crate::types::impl_overlap::ImplementorOverlap;
-use crate::types::selection::Selection;
+use crate::types::obligations::Selection;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed_trait_impl::TypedTraitImpl;
 use crate::types::{ReceiverKind, TypedTrait};

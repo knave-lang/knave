@@ -1,31 +1,31 @@
-use super::bounds::{BoundOrigin, BoundOriginProblems};
-use super::declarations::DeclaredTraits;
-use super::declarations::DeclaredTypes;
-use super::derivable_traits::DerivableTraits;
-use super::enum_trait_help::EnumTraitHelp;
-use super::explanation_sources::ExplanationSources;
-use super::field_read_mismatch::FieldReadMismatch;
 use super::implementor_listing::ImplementorListing;
 use super::missing_trait::MissingTrait;
-use super::problems::TypeProblems;
-use super::struct_trait_help::StructTraitHelp;
-use super::trait_boxing::TraitBoxing;
-use super::trait_help::TraitHelp;
-use super::trait_help_visibility::TraitHelpVisibility;
-use super::ty::{Bound, Type};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
+use crate::types::bounds::{BoundOrigin, BoundOriginProblems};
+use crate::types::declarations::DeclaredTraits;
+use crate::types::declarations::DeclaredTypes;
+use crate::types::derivable_traits::DerivableTraits;
+use crate::types::enum_trait_help::EnumTraitHelp;
+use crate::types::explanation_sources::ExplanationSources;
+use crate::types::field_read_mismatch::FieldReadMismatch;
+use crate::types::problems::TypeProblems;
+use crate::types::struct_trait_help::StructTraitHelp;
+use crate::types::trait_boxing::TraitBoxing;
+use crate::types::trait_help::TraitHelp;
+use crate::types::trait_help_visibility::TraitHelpVisibility;
+use crate::types::ty::{Bound, Type};
 
-pub(super) struct MissingTraitExplanation<'a> {
+pub(in crate::types) struct MissingTraitExplanation<'a> {
     sources: ExplanationSources<'a>,
 }
 
 impl<'a> MissingTraitExplanation<'a> {
-    pub(super) fn new(sources: ExplanationSources<'a>) -> Self {
+    pub(in crate::types) fn new(sources: ExplanationSources<'a>) -> Self {
         Self { sources }
     }
 
-    pub(super) fn explain(&self, missing: MissingTrait<'_>) -> Diagnostic {
+    pub(in crate::types) fn explain(&self, missing: MissingTrait<'_>) -> Diagnostic {
         if let Some(mismatch) = FieldReadMismatch::new(&self.sources).explain(&missing) {
             return mismatch;
         }
@@ -166,7 +166,7 @@ mod tests {
     use crate::types::Type;
     use crate::types::bounds::BoundOrigin;
     use crate::types::declarations::DeclarationsFixture;
-    use crate::types::missing_trait::MissingTrait;
+    use crate::types::obligations::missing_trait::MissingTrait;
     use crate::types::ty::Bound;
 
     const SOURCE: &str = "

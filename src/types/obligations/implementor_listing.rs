@@ -1,21 +1,21 @@
 use rustc_hash::FxHashSet;
 
-use super::explanation_sources::ExplanationSources;
-use super::problems::{ImplementorGroup, ImplementorList};
-use super::ty::Type;
-use super::{Implementor, RustTrait};
 use crate::core::BindingId;
+use crate::types::explanation_sources::ExplanationSources;
+use crate::types::problems::{ImplementorGroup, ImplementorList};
+use crate::types::ty::Type;
+use crate::types::{Implementor, RustTrait};
 
-pub(super) struct ImplementorListing<'s, 'a> {
+pub(in crate::types) struct ImplementorListing<'s, 'a> {
     sources: &'s ExplanationSources<'a>,
 }
 
 impl<'s, 'a> ImplementorListing<'s, 'a> {
-    pub(super) fn new(sources: &'s ExplanationSources<'a>) -> Self {
+    pub(in crate::types) fn new(sources: &'s ExplanationSources<'a>) -> Self {
         Self { sources }
     }
 
-    pub(super) fn list(&self, trait_binding: BindingId) -> ImplementorList {
+    pub(in crate::types) fn list(&self, trait_binding: BindingId) -> ImplementorList {
         self.sources
             .declarations
             .traits()

@@ -5,7 +5,7 @@ use super::declarations::Declarations;
 use super::declarations::DeclaredTraits;
 use super::declarations::TypeDeclarations;
 use super::derivable_traits::DerivableTraits;
-use super::selection::Selection;
+use super::obligations::Selection;
 use super::ty::{Bound, GenericId, Type};
 use super::variant_payloads::VariantPayloads;
 use crate::core::BindingId;

@@ -1,18 +1,18 @@
 use rustc_hash::FxHashMap;
 
-use super::bounds::ImpliedBounds;
-use super::declarations::DeclarationsFixture;
 use super::obligation_pass::ObligationPass;
 use super::obligation_solver::ObligationSolver;
 use super::solver_event::SolverEvent;
 use super::solver_sources::SolverSources;
 use super::solver_state::SolverState;
-use super::ty::{Bound, GenericId, GenericParam, Type};
-use super::unifier::{Obligation, ObligationSite, Unifier};
 use crate::core::PrimitiveType;
 use crate::source::{SourceId, Span};
+use crate::types::bounds::ImpliedBounds;
+use crate::types::declarations::DeclarationsFixture;
+use crate::types::ty::{Bound, GenericId, GenericParam, Type};
+use crate::types::unifier::{Obligation, ObligationSite, Unifier};
 
-pub(super) struct ObligationSolverFixture {
+pub(in crate::types) struct ObligationSolverFixture {
     declarations: DeclarationsFixture,
     unifier: Unifier,
     implied_bounds: ImpliedBounds,
@@ -28,7 +28,7 @@ impl ObligationSolverFixture {
           (println (= (vec 1) (vec 2)))
           (println 3))";
 
-    pub(super) fn new() -> Self {
+    pub(in crate::types) fn new() -> Self {
         Self {
             declarations: DeclarationsFixture::new(Self::SOURCE),
             unifier: Unifier::default(),
@@ -37,7 +37,7 @@ impl ObligationSolverFixture {
         }
     }
 
-    pub(super) fn discharge(
+    pub(in crate::types) fn discharge(
         &mut self,
         obligations: Vec<Obligation>,
         pass: ObligationPass,
@@ -53,7 +53,7 @@ impl ObligationSolverFixture {
         ObligationSolver::new(state, sources, pass).discharge_all(obligations)
     }
 
-    pub(super) fn kinds(events: &[SolverEvent]) -> Vec<&'static str> {
+    pub(in crate::types) fn kinds(events: &[SolverEvent]) -> Vec<&'static str> {
         events
             .iter()
             .map(|event| match event {
@@ -64,7 +64,7 @@ impl ObligationSolverFixture {
             .collect()
     }
 
-    pub(super) fn obligation(&self, bound: Bound, implementor: Type) -> Obligation {
+    pub(in crate::types) fn obligation(&self, bound: Bound, implementor: Type) -> Obligation {
         Obligation {
             bound,
             implementor,
@@ -72,47 +72,47 @@ impl ObligationSolverFixture {
         }
     }
 
-    pub(super) fn trait_bound(&self, name: &str) -> Bound {
+    pub(in crate::types) fn trait_bound(&self, name: &str) -> Bound {
         Bound::plain(self.declarations.trait_named(name))
     }
 
-    pub(super) fn trait_bound_with(&self, name: &str, argument: Type) -> Bound {
+    pub(in crate::types) fn trait_bound_with(&self, name: &str, argument: Type) -> Bound {
         Bound::with_argument(self.declarations.trait_named(name), argument)
     }
 
-    pub(super) fn point(&self) -> Type {
+    pub(in crate::types) fn point(&self) -> Type {
         Type::Named(self.declarations.type_named("point"), Vec::new())
     }
 
-    pub(super) fn vec_of(&self, element: Type) -> Type {
+    pub(in crate::types) fn vec_of(&self, element: Type) -> Type {
         Type::Named(self.declarations.rust_type_named("vec"), vec![element])
     }
 
-    pub(super) fn int() -> Type {
+    pub(in crate::types) fn int() -> Type {
         Type::Primitive(PrimitiveType::I64)
     }
 
-    pub(super) fn boolean() -> Type {
+    pub(in crate::types) fn boolean() -> Type {
         Type::Primitive(PrimitiveType::Bool)
     }
 
-    pub(super) fn var(&mut self) -> Type {
+    pub(in crate::types) fn var(&mut self) -> Type {
         self.unifier.fresh()
     }
 
-    pub(super) fn bind(&mut self, var: &Type, value: Type) {
+    pub(in crate::types) fn bind(&mut self, var: &Type, value: Type) {
         let bound = self.unifier.unify(var, &value, Self::span());
         assert!(bound.is_ok(), "a fresh variable takes any type");
     }
 
-    pub(super) fn bounds_of(&self, var: &Type) -> Vec<Bound> {
+    pub(in crate::types) fn bounds_of(&self, var: &Type) -> Vec<Bound> {
         let Type::Var(var) = var else {
             panic!("bounds_of takes a variable")
         };
         self.unifier.bounds(*var).to_vec()
     }
 
-    pub(super) fn unbounded_generic(&mut self) -> Type {
+    pub(in crate::types) fn unbounded_generic(&mut self) -> Type {
         let generic = GenericId::new(0);
         self.unifier.register_generic(generic, Vec::new());
         self.generics.insert(
@@ -126,11 +126,11 @@ impl ObligationSolverFixture {
         Type::Generic(generic)
     }
 
-    pub(super) fn deferred_count(&mut self) -> usize {
+    pub(in crate::types) fn deferred_count(&mut self) -> usize {
         self.unifier.take_obligations().len()
     }
 
-    pub(super) fn structural_argument(events: &[SolverEvent]) -> Option<Type> {
+    pub(in crate::types) fn structural_argument(events: &[SolverEvent]) -> Option<Type> {
         events.iter().find_map(|event| match event {
             SolverEvent::StructuralUse { bound, .. } => bound.argument.clone(),
             _ => None,

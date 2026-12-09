@@ -114,6 +114,7 @@ pub enum PatternKind {
     Wildcard,
     Bind(BindingId),
     BareName {
+        #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
         name: Rc<str>,
         binding: BindingId,
         candidates: Vec<BindingId>,
@@ -122,6 +123,7 @@ pub enum PatternKind {
     Variant(BindingId, PatternArguments),
     Struct(BindingId, PatternArguments),
     ShortVariant {
+        #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
         name: Rc<str>,
         candidates: Vec<BindingId>,
         arguments: PatternArguments,
@@ -205,12 +207,13 @@ pub enum StructExpr {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub enum Literal {
     Number(Number),
-    String(Rc<str>),
+    String(#[serde(deserialize_with = "crate::shared_text::SharedText::decode")] Rc<str>),
     Bool(bool),
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct FieldLabel {
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     pub name: Rc<str>,
     pub span: Span,
     pub spelling: FieldSpelling,
@@ -295,6 +298,7 @@ pub enum BodyItem {
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RustTemplate {
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     pub template: Rc<str>,
     pub type_expr: TypeExpr,
     pub clauses: Vec<RustClause>,
@@ -309,6 +313,7 @@ impl RustTemplate {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RustClause {
     pub target: TypeExpr,
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     pub template: Rc<str>,
     pub dropped_borrows: DroppedBorrows,
 }

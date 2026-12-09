@@ -1,0 +1,58 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/map_update_function.knv
+---
+fn double(n: i64) -> i64 {
+    n * 2
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let scores: std::collections::HashMap<&str, i64> = {
+        let mut map = std::collections::HashMap::new();
+        map.insert("ada", 3_i64);
+        map
+    };
+    let doubled: std::collections::HashMap<&str, i64> = {
+        let mut scores = scores;
+        let function = double;
+        let old = scores.remove(&"ada").unwrap_or(0);
+        scores.insert("ada", function(old));
+        scores
+    };
+    let grown: std::collections::HashMap<&str, i64> = {
+        let mut doubled = doubled;
+        let mut n: i64 = doubled.remove(&"ada").unwrap_or(0);
+        doubled.insert(
+            "ada",
+            loop {
+                if n > 100 {
+                    break n;
+                } else {
+                    n *= 2;
+                    continue;
+                }
+            },
+        );
+        doubled
+    };
+    println!("{}", grown.get("ada").unwrap())
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

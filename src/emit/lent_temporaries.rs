@@ -10,7 +10,7 @@ use super::short_form::ShortForm;
 use super::tree_position::TreePosition;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
-    TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
+    TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
 };
 
 pub struct LentTemporaries<'p, 'n> {
@@ -51,10 +51,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
     }
 
     fn kept_block(&mut self, value: &TypedExpr) -> (Vec<LiftedTemporary>, Option<TypedExpr>) {
-        match self
-            .keep_block_owners(value)
-            .filter(KeptBlock::holds_owners)
-        {
+        match self.keep_block_owners(value) {
             Some(kept) => {
                 let (declarations, block) = kept.into_parts(value);
                 (declarations, Some(block))
@@ -70,30 +67,26 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         if !self.program.type_holds_borrow(&value.ty) {
             return None;
         }
-        let kept = block
+        let lifted: Vec<_> = block
             .items
             .iter()
-            .map(|item| self.keep_item_owners(item))
-            .fold(KeptBlock::default(), KeptBlock::joined);
+            .map(|item| self.lift_local(item))
+            .collect();
+        if lifted.iter().flatten().all(LiftedValue::lifts_nothing) {
+            return None;
+        }
+        let mut kept = KeptBlock::default();
+        for (item, local) in block.items.iter().zip(lifted) {
+            kept.keep(item, local);
+        }
         Some(kept)
     }
 
-    fn keep_item_owners(&mut self, item: &TypedBodyItem) -> KeptBlock {
-        let TypedBodyItem::Let(binder, value) = item else {
-            return KeptBlock::of_item(item.clone());
+    fn lift_local<'b>(&mut self, item: &'b TypedBodyItem) -> Option<LiftedValue<'b, TypedExpr>> {
+        let TypedBodyItem::Let(_, value) = item else {
+            return None;
         };
-        let (temporaries, value) =
-            LentTemporaries::new(self.program, self.short_form, &mut *self.names)
-                .lift(value)
-                .into_parts();
-        let mut kept = KeptBlock::default();
-        for temporary in temporaries {
-            let (declaration, assignment) = temporary.declared_apart();
-            kept.declarations.push(declaration);
-            kept.items.extend(assignment.map(TypedBodyItem::Expr));
-        }
-        kept.items.push(TypedBodyItem::Let(binder.clone(), value));
-        kept
+        Some(LentTemporaries::new(self.program, self.short_form, &mut *self.names).lift(value))
     }
 }
 
@@ -104,28 +97,29 @@ struct KeptBlock {
 }
 
 impl KeptBlock {
-    fn of_item(item: TypedBodyItem) -> Self {
-        Self {
-            declarations: Vec::new(),
-            items: vec![item],
+    fn keep(&mut self, item: &TypedBodyItem, local: Option<LiftedValue<'_, TypedExpr>>) {
+        match (item, local) {
+            (TypedBodyItem::Let(binder, _), Some(local)) => self.keep_local(binder, local),
+            _ => self.items.push(item.clone()),
         }
     }
 
-    fn joined(mut self, next: Self) -> Self {
-        self.declarations.extend(next.declarations);
-        self.items.extend(next.items);
-        self
-    }
-
-    fn holds_owners(&self) -> bool {
-        !self.declarations.is_empty()
+    fn keep_local(&mut self, binder: &TypedBinder, local: LiftedValue<'_, TypedExpr>) {
+        let (temporaries, value) = local.into_parts();
+        for temporary in temporaries {
+            let (declaration, assignment) = temporary.declared_apart();
+            self.declarations.push(declaration);
+            self.items.extend(assignment.map(TypedBodyItem::Expr));
+        }
+        self.items.push(TypedBodyItem::Let(binder.clone(), value));
     }
 
     fn into_parts(self, block: &TypedExpr) -> (Vec<LiftedTemporary>, TypedExpr) {
         let items = self.items;
         let kept = TypedExpr {
             kind: TypedExprKind::Control(TypedControl::Block(TypedBlock { items })),
-            ..block.clone()
+            ty: block.ty.clone(),
+            span: block.span,
         };
         (self.declarations, kept)
     }

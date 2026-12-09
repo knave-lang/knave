@@ -1322,13 +1322,17 @@ impl TypeChecker {
             })
             .collect();
         if candidates.len() > 1 {
-            let variants: Vec<(String, String)> = candidates
-                .iter()
-                .map(|(_, name, payload)| (name.to_string(), self.unification().describe(payload)))
+            let payloads = candidates.iter().map(|(_, _, payload)| payload);
+            let compared: Vec<&Type> = [source, error].into_iter().chain(payloads).collect();
+            let described = self.unification().describe_all_apart(&compared);
+            let variants: Vec<(String, String)> = (candidates.iter().zip(&described[2..]))
+                .map(|((_, name, _), payload)| (name.to_string(), payload.clone()))
                 .collect();
-            let (source, error) = self.unification().describe_apart(source, error);
             return Err(TypeProblems::try_ambiguous_conversion(
-                &source, &error, &variants, span,
+                &described[0],
+                &described[1],
+                &variants,
+                span,
             ));
         }
         let Some((variant, _, payload)) = candidates.first() else {
@@ -1345,8 +1349,8 @@ impl TypeChecker {
     }
 
     fn no_conversion(&mut self, error: &Type, source: &Type, span: Span) -> Diagnostic {
-        let (source, error) = self.unification().describe_apart(source, error);
-        TypeProblems::try_no_conversion(&source, &error, span)
+        let described = self.unification().describe_all_apart(&[source, error]);
+        TypeProblems::try_no_conversion(&described[0], &described[1], span)
     }
 
     fn could_unify(left: &Type, right: &Type) -> bool {

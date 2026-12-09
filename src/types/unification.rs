@@ -73,10 +73,18 @@ impl<'a> Unification<'a> {
         TypeProblems::mismatch(&expected, &found, span, MismatchContext::Plain)
     }
 
-    pub(super) fn describe_apart(&self, expected: &Type, found: &Type) -> (String, String) {
+    fn describe_apart(&self, expected: &Type, found: &Type) -> (String, String) {
         SpelledApart::new(self.display).described_pair(expected, found, |display, shown| {
             self.describe_in(display, shown)
         })
+    }
+
+    pub(super) fn describe_all_apart(&self, compared: &[&Type]) -> Vec<String> {
+        let describe = |display, shown: &Type| self.describe_in(display, shown);
+        let display = SpelledApart::new(self.display).spelling(compared, describe);
+        (compared.iter())
+            .map(|shown| describe(display, shown))
+            .collect()
     }
 
     fn describe_in(&self, display: TypeDisplay<'_>, described: &Type) -> String {

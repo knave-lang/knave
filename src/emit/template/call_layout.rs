@@ -1,3 +1,4 @@
+use super::Template;
 use super::judged_templates::JudgedTemplates;
 use crate::core::{DeferredArguments, RustTemplate};
 
@@ -12,11 +13,12 @@ impl TemplateCallLayout {
     const NO_PLACES: &'static [bool] = &[];
 
     pub fn of(template: &RustTemplate, judged: &JudgedTemplates) -> Self {
+        let texts: Vec<Template> = template.texts().map(|text| judged.template(text)).collect();
         Self {
-            binds_arguments: template
-                .texts()
-                .any(|text| judged.template(text).binds_arguments(Self::NO_PLACES)),
-            deferred: DeferredArguments::of(template),
+            binds_arguments: texts
+                .iter()
+                .any(|text| text.binds_arguments(Self::NO_PLACES)),
+            deferred: DeferredArguments::of_pieces(texts.iter().map(|text| text.parsed.pieces())),
         }
     }
 

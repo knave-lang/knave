@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use super::deferred_placeholders::DeferredPlaceholders;
 use super::expr::RustTemplate;
+use super::piece::Piece;
 use super::template::ParsedTemplate;
 
 #[derive(Clone, Default)]
@@ -11,10 +12,17 @@ pub struct DeferredArguments {
 
 impl DeferredArguments {
     pub fn of(template: &RustTemplate) -> Self {
-        let mut positions: Vec<usize> = template
+        let parsed: Vec<ParsedTemplate> = template
             .texts()
             .filter_map(|text| ParsedTemplate::parse(text).ok())
-            .flat_map(|parsed| DeferredPlaceholders::of(parsed.pieces()))
+            .collect();
+        Self::of_pieces(parsed.iter().map(ParsedTemplate::pieces))
+    }
+
+    pub fn of_pieces<'t>(texts: impl IntoIterator<Item = &'t [Piece]>) -> Self {
+        let mut positions: Vec<usize> = texts
+            .into_iter()
+            .flat_map(DeferredPlaceholders::of)
             .collect();
         positions.sort_unstable();
         positions.dedup();

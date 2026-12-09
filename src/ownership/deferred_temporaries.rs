@@ -3,7 +3,9 @@ use crate::core::DeferredPlaceholders;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
 use crate::types::owners::LendingExpression;
-use crate::types::{PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{
+    PassedCall, TemplateTies, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+};
 
 pub struct DeferredTemporaries<'p> {
     program: &'p TypedProgram,
@@ -32,36 +34,49 @@ impl<'p> DeferredTemporaries<'p> {
     }
 
     fn walk(&mut self, expr: &'p TypedExpr) {
-        if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) {
-            let positions = self.tied_deferred_positions(callee);
-            if !positions.is_empty() && self.program.type_holds_borrow(&expr.ty) {
-                for position in positions {
-                    self.check_argument(callee, arguments.get(position));
-                }
-            }
+        if let Some(call) = PassedCall::of(expr) {
+            self.check_call(expr, &call);
         }
         for child in expr.children() {
             self.walk(child);
         }
     }
 
-    fn tied_deferred_positions(&self, callee: &TypedExpr) -> Vec<usize> {
+    fn check_call(&mut self, expr: &TypedExpr, call: &PassedCall<'p>) {
+        let deferred = self.deferred_lent_arguments(call);
+        if !deferred.is_empty() && self.program.type_holds_borrow(&expr.ty) {
+            for argument in deferred {
+                self.report(call.callee, argument);
+            }
+        }
+    }
+
+    fn deferred_lent_arguments(&self, call: &PassedCall<'p>) -> Vec<&'p TypedArgument> {
         self.program
             .template_borrows
-            .read_template(callee, Vec::new(), |parsed, ties| {
-                DeferredPlaceholders::of(parsed.pieces())
-                    .into_iter()
-                    .filter(|position| ties.and_then(|ties| ties.tie_at(*position)).is_some())
+            .read_template(call.callee, Vec::new(), |parsed, ties| {
+                let lent = Self::tied_lent_positions(call.arguments, ties);
+                if lent.is_empty() {
+                    return Vec::new();
+                }
+                let deferred = DeferredPlaceholders::of(parsed.pieces());
+                lent.into_iter()
+                    .filter(|position| deferred.contains(position))
+                    .map(|position| &call.arguments[position])
                     .collect()
             })
     }
 
-    fn check_argument(&mut self, callee: &TypedExpr, argument: Option<&TypedArgument>) {
-        if let Some(argument) = argument
-            && LendingExpression::argument_lends_a_temporary(argument)
-        {
-            self.report(callee, argument);
-        }
+    fn tied_lent_positions(arguments: &[TypedArgument], ties: Option<&TemplateTies>) -> Vec<usize> {
+        let Some(ties) = ties else {
+            return Vec::new();
+        };
+        (0..arguments.len())
+            .filter(|position| {
+                ties.tie_at(*position).is_some()
+                    && LendingExpression::argument_lends_a_temporary(&arguments[*position])
+            })
+            .collect()
     }
 
     fn report(&mut self, callee: &TypedExpr, argument: &TypedArgument) {

@@ -33,7 +33,7 @@ impl<'p> PromotedDivisions<'p> {
             Operand::Constant(value) => {
                 self.promotes_constant_division(division.dividend, value, arguments)
             }
-            Operand::Float => true,
+            Operand::LargeConstant | Operand::Float => true,
             Operand::Unknown => self.divides_floats(division, arguments, result),
         }
     }
@@ -71,7 +71,7 @@ impl<'p> PromotedDivisions<'p> {
             Operand::Argument(position) => arguments
                 .get(position)
                 .is_some_and(|argument| self.types.is_float(&argument.value.ty)),
-            Operand::Constant(_) => false,
+            Operand::Constant(_) | Operand::LargeConstant => false,
             Operand::Float => true,
             Operand::Unknown => division.spans_the_template && self.types.is_float(result),
         }
@@ -95,7 +95,7 @@ impl<'p> PromotedDivisions<'p> {
             Operand::Argument(position) => arguments.get(position).is_some_and(|argument| {
                 self.is_constant_operand(&argument.value) && !self.is_type_minimum(&argument.value)
             }),
-            Operand::Constant(_) => true,
+            Operand::Constant(_) | Operand::LargeConstant => true,
             Operand::Float | Operand::Unknown => false,
         }
     }

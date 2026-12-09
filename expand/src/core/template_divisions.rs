@@ -9,6 +9,7 @@ use super::template_symbols::TemplateSymbols;
 pub enum Operand {
     Argument(usize),
     Constant(i128),
+    LargeConstant,
     Float,
     Unknown,
 }
@@ -123,6 +124,7 @@ impl<'l, 't> TemplateDivisions<'l, 't> {
     fn number(literal: NumberLiteral) -> Operand {
         match literal {
             NumberLiteral::Integer(value) => Operand::Constant(value),
+            NumberLiteral::Large => Operand::LargeConstant,
             NumberLiteral::Float => Operand::Float,
             NumberLiteral::Unreadable => Operand::Unknown,
         }
@@ -174,6 +176,10 @@ mod tests {
             ("{0} / ((-1))", Operand::Constant(-1)),
             ("{0} / 2f64", Operand::Float),
             ("{0} / -2.5", Operand::Float),
+            (
+                "{0} / 300000000000000000000000000000000000000",
+                Operand::LargeConstant,
+            ),
             (
                 "{0} / 999999999999999999999999999999999999999999",
                 Operand::Unknown,

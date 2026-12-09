@@ -4,6 +4,7 @@ use super::template_lexer::TemplateLexer;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum NumberLiteral {
     Integer(i128),
+    Large,
     Float,
     Unreadable,
 }
@@ -24,13 +25,18 @@ impl NumberLiteral {
         if suffix.is_some_and(PrimitiveType::is_float) || marks_a_float {
             return NumberLiteral::Float;
         }
-        i128::from_str_radix(&TemplateLexer::digits(digits), radix)
-            .map_or(NumberLiteral::Unreadable, NumberLiteral::Integer)
+        let digits = TemplateLexer::digits(digits);
+        match i128::from_str_radix(&digits, radix) {
+            Ok(value) => NumberLiteral::Integer(value),
+            Err(_) if u128::from_str_radix(&digits, radix).is_ok() => NumberLiteral::Large,
+            Err(_) => NumberLiteral::Unreadable,
+        }
     }
 
     pub fn negated(self) -> Self {
         match self {
             NumberLiteral::Integer(value) => NumberLiteral::Integer(-value),
+            NumberLiteral::Large => NumberLiteral::Unreadable,
             other => other,
         }
     }
@@ -79,11 +85,22 @@ mod tests {
     }
 
     #[test]
-    fn reads_an_integer_too_large_for_i128_as_unreadable() {
+    fn reads_an_integer_that_fits_only_u128_as_large() {
+        for text in [
+            "300000000000000000000000000000000000000",
+            "0xffffffffffffffffffffffffffffffffu128",
+        ] {
+            assert_eq!(NumberLiteral::of(text), NumberLiteral::Large, "{text}");
+        }
+    }
+
+    #[test]
+    fn reads_an_integer_too_large_for_u128_as_unreadable() {
         assert_eq!(
             NumberLiteral::of("999999999999999999999999999999999999999999"),
             NumberLiteral::Unreadable
         );
+        assert_eq!(NumberLiteral::Large.negated(), NumberLiteral::Unreadable);
     }
 
     #[test]

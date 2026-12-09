@@ -31,6 +31,10 @@
 
 (def negated-quotient (rust "-(9) / -1" i64))
 
+(def tiny-share
+  (rust "{0} / 300000000000000000000000000000000000000"
+    (fn (u128) u128)))
+
 (def literal-ratio (rust "1.5 / (2.0 - 1.0)" f64))
 
 (defn ratio () (ref (/ 7 base)))
@@ -69,6 +73,8 @@
 
 (defn negated () (ref negated-quotient))
 
+(defn share () (ref (tiny-share 7)))
+
 (defn main ()
   (println (ratio))
   (println (halved-minimum))
@@ -83,4 +89,5 @@
   (println (float-shifted))
   (println (literal))
   (println (flipped))
-  (println (negated)))
+  (println (negated))
+  (println (share)))

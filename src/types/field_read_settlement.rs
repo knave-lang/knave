@@ -12,7 +12,7 @@ use super::reaching_reads::ReachingReads;
 use super::read_settlements::ReadSettlements;
 use super::reader_shape::ReaderShape;
 use super::refusal_wording::RefusalWording;
-use super::ty::{GenericId, Type};
+use super::ty::Type;
 use super::typed::{TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
 use super::unborrowed::Unborrowed;
 use super::written_refusal::{ReadRefusal, WrittenRefusal};
@@ -110,7 +110,7 @@ impl<'r> FieldReadSettlement<'r> {
         let refused = definitions.filter(|definition| definition.binding == reader.binding);
         refused
             .map(|definition| {
-                let span = Self::first_read(&definition.value, reader.owner)
+                let span = Self::first_read(&definition.value, reader)
                     .map_or(definition.span, |label| label.span);
                 match (reader.inferred_at.first(), &note) {
                     (Some(read), _) => InferredBoundProblems::new(&reader.field, read).unkept(
@@ -154,13 +154,14 @@ impl<'r> FieldReadSettlement<'r> {
         }
     }
 
-    fn first_read(expr: &TypedExpr, owner: GenericId) -> Option<&FieldLabel> {
+    fn first_read<'e>(expr: &'e TypedExpr, reader: &FieldReader) -> Option<&'e FieldLabel> {
         if let TypedExprKind::Struct(TypedStructExpr::Field(value, label)) = &expr.kind
-            && Unborrowed::of(&value.ty) == &Type::Generic(owner)
+            && Unborrowed::of(&value.ty) == &Type::Generic(reader.owner)
+            && label.name == reader.field
         {
             return Some(label);
         }
-        (expr.children().into_iter()).find_map(|child| Self::first_read(child, owner))
+        (expr.children().into_iter()).find_map(|child| Self::first_read(child, reader))
     }
 }
 

@@ -8,7 +8,7 @@ use super::lifted_value::LiftedValue;
 use super::short_form::ShortForm;
 use super::tree_position::TreePosition;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
-use crate::types::{TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
+use crate::types::{TypedExpr, TypedProgram};
 
 pub struct LentTemporaries<'p, 'n> {
     program: &'p TypedProgram,
@@ -82,48 +82,43 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         match loan {
             Loan::Temporary(temporary) => self.lift_argument(temporary),
             Loan::Operand(operand, scope) => self.operand(operand, scope),
+            Loan::Through(borrow) => self.through(borrow),
         }
     }
 
     fn operand(&mut self, operand: &'e TypedExpr, scope: TemporaryScope) {
         self.path.push(operand);
-        match LendingExpression::new(operand).borrowed_temporary() {
+        let lending = LendingExpression::new(operand);
+        match lending.borrowed_temporary() {
+            Some(inner) if scope == TemporaryScope::Statement && lending.borrows_a_borrow() => {
+                self.borrowed_borrow(inner)
+            }
             Some(temporary) if scope == TemporaryScope::Statement => self.borrowed(temporary),
             _ => self.visit(operand, scope),
         }
         self.path.pop();
     }
 
-    fn borrowed(&mut self, temporary: &'e TypedExpr) {
-        let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
-        match &temporary.kind {
-            TypedExprKind::Borrow(..) if self.reads_a_field() => {
-                self.operand(temporary, TemporaryScope::Statement)
-            }
-            TypedExprKind::Borrow(..) if !self.binds_before() => {
-                self.borrowed_borrow(temporary, in_place)
-            }
-            _ => {
-                self.path.push(temporary);
-                self.lift(in_place);
-                self.path.pop();
-            }
+    fn borrowed_borrow(&mut self, inner: &'e TypedExpr) {
+        if self.binds_before() {
+            return self.borrowed(inner);
         }
-    }
-
-    fn reads_a_field(&self) -> bool {
-        self.path
-            .iter()
-            .rev()
-            .find(|node| !matches!(node.kind, TypedExprKind::Borrow(..)))
-            .is_some_and(|node| {
-                matches!(node.kind, TypedExprKind::Struct(TypedStructExpr::Field(..)))
-            })
-    }
-
-    fn borrowed_borrow(&mut self, inner: &'e TypedExpr, in_place: AssignedInPlace) {
+        let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
         self.operand(inner, TemporaryScope::Statement);
         self.lifts.push(Box::new(in_place));
+    }
+
+    fn borrowed(&mut self, temporary: &'e TypedExpr) {
+        let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
+        self.path.push(temporary);
+        self.lift(in_place);
+        self.path.pop();
+    }
+
+    fn through(&mut self, borrow: &'e TypedExpr) {
+        self.path.push(borrow);
+        self.take(LendingExpression::new(borrow).loan_through());
+        self.path.pop();
     }
 
     fn lift_argument(&mut self, temporary: &'e TypedExpr) {

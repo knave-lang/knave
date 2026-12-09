@@ -36,6 +36,7 @@ impl<'e> LendingExpression<'e> {
                 let operand = Self::new(operand);
                 operand.borrowed_temporary().is_some() || operand.may_lend()
             }
+            Loan::Through(borrow) => Self::loan_may_lend(&Self::new(borrow).loan_through()),
         }
     }
 
@@ -48,12 +49,19 @@ impl<'e> LendingExpression<'e> {
 
     pub fn borrowed_temporary(self) -> Option<&'e TypedExpr> {
         match &self.expr.kind {
-            TypedExprKind::Borrow(_, value)
-                if Self::is_temporary(value) || Self::is_borrow(value) =>
-            {
-                Some(value)
-            }
+            TypedExprKind::Borrow(_, value) if Self::is_temporary(value) => Some(value),
             _ => None,
+        }
+    }
+
+    pub fn borrows_a_borrow(self) -> bool {
+        matches!(&self.expr.kind, TypedExprKind::Borrow(_, value) if Self::is_borrow(value))
+    }
+
+    pub fn loan_through(self) -> Loan<'e> {
+        match &self.expr.kind {
+            TypedExprKind::Borrow(_, value) => Self::read_loan(value),
+            _ => Loan::Operand(self.expr, TemporaryScope::Statement),
         }
     }
 
@@ -145,6 +153,14 @@ impl<'e> LendingExpression<'e> {
         if scope == TemporaryScope::Statement && self.lends_owner(owner) {
             Loan::Temporary(owner)
         } else {
+            Self::read_loan(owner)
+        }
+    }
+
+    fn read_loan(owner: &'e TypedExpr) -> Loan<'e> {
+        if Self::new(owner).borrows_a_borrow() {
+            Loan::Through(owner)
+        } else {
             Loan::Operand(owner, TemporaryScope::Statement)
         }
     }
@@ -170,7 +186,7 @@ impl<'e> LendingExpression<'e> {
     fn is_temporary(value: &TypedExpr) -> bool {
         match &value.kind {
             TypedExprKind::Leaf(_) | TypedExprKind::Deref(_) => false,
-            TypedExprKind::Borrow(_, inner) => Self::is_temporary(inner),
+            TypedExprKind::Borrow(..) => true,
             _ => !value.is_place(),
         }
     }

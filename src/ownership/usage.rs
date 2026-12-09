@@ -1,12 +1,13 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::argument_context::ArgumentContext;
 use super::functions::{FunctionTable, ParamMode};
 use super::recurrence::Recurrence;
 use super::value_kinds::ValueKind;
 use crate::core::{BindingId, ReferenceKind};
 use crate::types::{
-    Borrow, CopyRules, PassedCall, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedPattern, TypedStructExpr,
+    CopyRules, PassedCall, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedPattern, TypedStructExpr,
 };
 
 pub struct UsageCollector<'a> {
@@ -220,24 +221,8 @@ impl<'a> UsageCollector<'a> {
 
     fn arguments(&mut self, arguments: &[TypedArgument], modes: &[ParamMode]) {
         for (position, argument) in arguments.iter().enumerate() {
-            let callee_mode = modes.get(position).copied();
-            let context = match argument.borrow {
-                Borrow::Passthrough
-                    if callee_mode == Some(ParamMode::Mut)
-                        && argument.passes_field_place_through() =>
-                {
-                    ParamMode::Mut
-                }
-                Borrow::Shared | Borrow::Passthrough | Borrow::Deref(_) | Borrow::Collapse(_) => {
-                    ParamMode::Ref
-                }
-                Borrow::Mutable | Borrow::Reborrow => ParamMode::Mut,
-                Borrow::None => callee_mode.map_or(ParamMode::Own, Self::argument_context),
-                Borrow::Pending(_) => {
-                    unreachable!("the type checker decides every pending borrow")
-                }
-            };
-            self.expr(&argument.value, context);
+            let context = ArgumentContext::new(argument, modes.get(position).copied());
+            self.expr(&argument.value, context.mode());
         }
     }
 
@@ -261,13 +246,6 @@ impl<'a> UsageCollector<'a> {
                     .collect()
             })
             .unwrap_or_default()
-    }
-
-    fn argument_context(callee_mode: ParamMode) -> ParamMode {
-        match callee_mode {
-            ParamMode::Ref | ParamMode::Mut => callee_mode,
-            ParamMode::Copy | ParamMode::Own => ParamMode::Own,
-        }
     }
 
     fn pattern_bindings(pattern: &TypedPattern) -> Vec<(BindingId, Type)> {

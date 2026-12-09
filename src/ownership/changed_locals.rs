@@ -9,9 +9,7 @@ pub struct ChangedLocals {
 
 impl ChangedLocals {
     pub fn in_value(value: &TypedExpr) -> Self {
-        let mut locals = Self {
-            changed: FxHashSet::default(),
-        };
+        let mut locals = Self::none();
         locals.collect(value);
         locals
     }

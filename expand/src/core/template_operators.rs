@@ -19,14 +19,12 @@ impl<'l, 't> TemplateOperators<'l, 't> {
         }
     }
 
-    pub fn arguments(&self) -> impl Iterator<Item = usize> + '_ {
-        self.positions
-            .all()
-            .flat_map(|operator| [operator.checked_sub(1), Some(operator + 1)])
-            .flatten()
-            .filter_map(|beside| match self.lexemes.get(beside) {
-                Some(Lexeme::Argument(index)) => Some(*index),
-                _ => None,
+    pub fn arguments(&self) -> impl Iterator<Item = usize> {
+        self.operands()
+            .into_iter()
+            .filter_map(|operand| match operand {
+                OperatorOperand::Argument(index) => Some(index),
+                OperatorOperand::Builtin | OperatorOperand::Other => None,
             })
     }
 

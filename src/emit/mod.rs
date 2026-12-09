@@ -24,6 +24,7 @@ mod function_borrow;
 mod generic_callees;
 mod generic_positions;
 mod identifier;
+mod inlined_lambda;
 mod item_lifetimes;
 mod item_visibilities;
 mod items;

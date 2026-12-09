@@ -167,9 +167,10 @@ mod tests {
         }
 
         fn saved_paths() -> SavedModulePaths {
-            let bytes = bincode::serialize(&ModulePathBytes::of(Self::PRELUDE_PATHS.into_iter()))
-                .expect("the prelude's paths save");
-            bincode::deserialize(bytes.leak()).expect("the prelude's paths load")
+            let bytes =
+                postcard::to_allocvec(&ModulePathBytes::of(Self::PRELUDE_PATHS.into_iter()))
+                    .expect("the prelude's paths save");
+            postcard::from_bytes(bytes.leak()).expect("the prelude's paths load")
         }
 
         fn register(&mut self, registry: &mut ModuleRegistry, path: &str) -> ModuleId {

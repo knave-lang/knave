@@ -4,6 +4,7 @@ mod assigned_in_place;
 mod bound_before;
 mod call_order;
 mod callee_definitions;
+mod conflicting_arguments;
 mod constant_definitions;
 mod converted_argument;
 mod destructured_wrapper;

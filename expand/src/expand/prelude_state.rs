@@ -6,7 +6,7 @@ use super::saved_definitions::{SavedDefinitions, SavedTables};
 use super::saved_notes::{NoteTables, SavedNotes};
 use super::saved_origins::SavedOrigins;
 use super::saved_values::{SavedValues, ValueTables};
-use super::{Expander, ExpansionTables, LoweredGlobals};
+use super::{Expander, ExpansionTables};
 use crate::core::{BindingTables, SavedBindings};
 use crate::core::{ModuleId, ModulePath};
 use crate::diagnostic::DiagnosticRenderer;
@@ -23,7 +23,6 @@ pub struct PreludeState {
     first_source: SourceId,
     prelude: ModuleId,
     tables: ExpansionTables,
-    lowered_globals: LoweredGlobals,
     #[serde(skip)]
     definitions: PreludeDefinitions,
 }
@@ -65,7 +64,7 @@ impl Default for PreludeDefinitions {
 }
 
 #[derive(Debug)]
-pub struct UnreadablePrelude(pub(super) bincode::Error);
+pub struct UnreadablePrelude(pub(super) postcard::Error);
 
 impl fmt::Display for UnreadablePrelude {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -112,12 +111,12 @@ impl PreludeState {
         let PreludeDefinitions::Built(tables) = &self.definitions else {
             panic!("only a built prelude state saves")
         };
-        bincode::serialize(&(self, tables)).expect("every saved table serializes")
+        postcard::to_allocvec(&(self, tables)).expect("every saved table serializes")
     }
 
     pub fn load(bytes: &'static [u8]) -> Result<Self, UnreadablePrelude> {
         let (state, tables): (Self, LoadedTables) =
-            bincode::deserialize(bytes).map_err(UnreadablePrelude)?;
+            postcard::from_bytes(bytes).map_err(UnreadablePrelude)?;
         Ok(Self {
             definitions: PreludeDefinitions::Loaded(tables),
             ..state
@@ -146,9 +145,7 @@ impl PreludeState {
         expander.tables.bindings.adopt_saved(tables.bindings);
         expander.tables.table.adopt_saved(tables.names);
         expander.tables.macro_origins = tables.origins.into_macro_origins();
-        expander
-            .tables
-            .restore_lowered_globals(&self.lowered_globals);
+        expander.tables.restore_lowered_globals();
         self.prelude
     }
 }
@@ -168,7 +165,7 @@ impl Expander<'_> {
         self.assert_no_problems();
         self.tables.string_view = self.tables.find_string_view();
         self.tables.forget_locals();
-        let lowered_globals = self.tables.take_lowered_globals();
+        self.tables.save_lowered_globals();
         let saved_tables = self.tables.save_definitions();
         let macro_tables = ValueTables::of(self.tables.macros.take_ready());
         let global_tables = ValueTables::of(self.tables.globals.take_values());
@@ -184,7 +181,6 @@ impl Expander<'_> {
             first_source,
             prelude,
             tables: self.tables,
-            lowered_globals,
             definitions: PreludeDefinitions::Built(BuiltTables {
                 modules,
                 bindings: binding_tables,

@@ -1,14 +1,20 @@
 use super::{
-    ArgumentTyping, CalleeFunctions, ChildTyping, CollectionAssumptions, PairParts, Unknowns,
+    ArgumentTyping, CalleeFunctions, ChildTyping, CollectionAssumptions, PairParts,
+    UnknownResolution,
 };
 
 pub(in crate::types) trait PairPartTyping:
-    Unknowns + PairParts + CollectionAssumptions + ChildTyping + CalleeFunctions + ArgumentTyping
+    UnknownResolution
+    + PairParts
+    + CollectionAssumptions
+    + ChildTyping
+    + CalleeFunctions
+    + ArgumentTyping
 {
 }
 
 impl<C> PairPartTyping for C where
-    C: Unknowns
+    C: UnknownResolution
         + PairParts
         + CollectionAssumptions
         + ChildTyping

@@ -24,11 +24,11 @@ impl LendingLibraries {
     }
 
     pub fn lenders(&self) -> Vec<&DirectLibrary> {
-        self.sorted(DirectLibrary::lends_tasks)
+        self.sorted(|library| !library.lent_tasks().is_empty())
     }
 
     pub fn exporters_of(&self, task: &str) -> Vec<&DirectLibrary> {
-        self.sorted(|library| library.exports(task))
+        self.sorted(|library| library.lent_tasks().includes(task))
     }
 
     fn sorted(&self, keep: impl Fn(&DirectLibrary) -> bool) -> Vec<&DirectLibrary> {
@@ -44,7 +44,8 @@ impl LendingLibraries {
     pub fn rows(&self, own: &[Rc<str>]) -> Vec<Rc<str>> {
         let lent = self.libraries.iter().flat_map(|library| {
             library
-                .exported_tasks()
+                .lent_tasks()
+                .names()
                 .iter()
                 .map(|task| Rc::from(self.row_name(library, task, own)))
         });

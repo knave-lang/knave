@@ -29,10 +29,11 @@ pub struct GlobalTable {
     evaluating: FxHashSet<BindingId>,
     compile_time_checks: FxHashMap<BindingId, CompileTimeCheck>,
     failed_definition_count: usize,
+    saved_lowered: LoweredGlobals,
 }
 
-#[derive(serde::Serialize, serde::Deserialize)]
-pub struct LoweredGlobals(Vec<BindingId>);
+#[derive(Default, serde::Serialize, serde::Deserialize)]
+struct LoweredGlobals(Vec<BindingId>);
 
 #[derive(Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum CompileTimeCheck {
@@ -108,10 +109,10 @@ impl GlobalTable {
         matches!(self.states.get(&binding), Some(GlobalState::Failed))
     }
 
-    pub fn take_lowered<'m>(
+    pub fn save_lowered<'m>(
         &mut self,
         definitions: impl Iterator<Item = (BindingId, &'m Rc<Expr>)>,
-    ) -> LoweredGlobals {
+    ) {
         let states = std::mem::take(&mut self.states);
         let mut lowered: Vec<BindingId> = definitions
             .filter(|(binding, value)| {
@@ -124,17 +125,17 @@ impl GlobalTable {
         assert_eq!(
             lowered.len(),
             states.len(),
-            "every global to take is lowered to the expression of its definition"
+            "every global to save is lowered to the expression of its definition"
         );
         lowered.sort_unstable();
-        LoweredGlobals(lowered)
+        self.saved_lowered = LoweredGlobals(lowered);
     }
 
     pub fn restore_lowered<'m>(
         &mut self,
-        lowered: &LoweredGlobals,
         definitions: impl Iterator<Item = (BindingId, &'m Rc<Expr>)>,
     ) {
+        let lowered = std::mem::take(&mut self.saved_lowered);
         for (binding, value) in definitions.filter(|(binding, _)| lowered.contains(*binding)) {
             self.states
                 .insert(binding, GlobalState::Lowered(Rc::clone(value)));
@@ -349,7 +350,7 @@ mod tests {
                 .1
         }
 
-        fn newest_first(&self) -> impl Iterator<Item = (BindingId, &Rc<Expr>)> {
+        fn out_of_id_order(&self) -> impl Iterator<Item = (BindingId, &Rc<Expr>)> {
             self.values
                 .iter()
                 .rev()
@@ -366,30 +367,31 @@ mod tests {
         lowered
             .iter()
             .for_each(|binding| definitions.lower(&mut built, *binding));
-        let taken = built.take_lowered(definitions.newest_first());
-        let mut restored = GlobalTable::default();
-        restored.restore_lowered(&taken, definitions.newest_first());
-        assert!(lowered.iter().all(|binding| {
-            restored.states[binding].is_lowered_to(definitions.value(*binding))
-        }));
-        assert!(!restored.states.contains_key(&method));
+        built.save_lowered(definitions.out_of_id_order());
+        built.restore_lowered(definitions.out_of_id_order());
+        assert!(
+            lowered.iter().all(|binding| {
+                built.states[binding].is_lowered_to(definitions.value(*binding))
+            })
+        );
+        assert!(!built.states.contains_key(&method));
     }
 
     #[test]
-    fn a_take_leaves_no_state_behind() {
+    fn a_save_leaves_no_state_behind() {
         let mut definitions = Definitions::new();
         let binding = definitions.define("fuel");
         let mut table = GlobalTable::default();
         definitions.lower(&mut table, binding);
-        table.take_lowered(definitions.newest_first());
+        table.save_lowered(definitions.out_of_id_order());
         assert!(table.states.is_empty());
     }
 
     #[test]
     #[should_panic(
-        expected = "every global to take is lowered to the expression of its definition"
+        expected = "every global to save is lowered to the expression of its definition"
     )]
-    fn a_global_lowered_to_another_expression_stops_the_take() {
+    fn a_global_lowered_to_another_expression_stops_the_save() {
         let mut definitions = Definitions::new();
         let binding = definitions.define("fuel");
         let mut table = GlobalTable::default();
@@ -397,6 +399,6 @@ mod tests {
         table
             .states
             .insert(binding, GlobalState::Lowered(Rc::new(copy)));
-        table.take_lowered(definitions.newest_first());
+        table.save_lowered(definitions.out_of_id_order());
     }
 }

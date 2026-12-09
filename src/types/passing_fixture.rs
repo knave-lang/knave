@@ -6,7 +6,7 @@ use super::argument_passing::ArgumentPassing;
 use super::borrow_rules::BorrowRules;
 use super::callee_borrows::CalleeBorrows;
 use super::copy_requirement::CopyRequirement;
-use super::declarations_fixture::DeclarationsFixture;
+use super::declarations::DeclarationsFixture;
 use super::deferred_decisions::DeferredDecisions;
 use super::group_depths::GroupDepths;
 use super::passing_facts::PassingFacts;

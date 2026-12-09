@@ -106,7 +106,7 @@ impl ImplAbsorption {
 mod tests {
     use super::ImplAbsorption;
     use crate::core::BindingId;
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
 
     const SOURCE: &str = "
         (trait pair-check

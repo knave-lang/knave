@@ -41,7 +41,7 @@ mod tests {
 
     use super::DeriveListings;
     use crate::source::{SourceId, Span};
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
     use crate::types::derivable_trait::DerivableTrait;
     use crate::types::derive_catalog::DeriveCatalog;
     use crate::types::derive_source::DeriveSource;

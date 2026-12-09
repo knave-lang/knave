@@ -1,21 +1,21 @@
-use super::ty::Type;
 use super::type_declarations::TypeDeclarations;
-use super::view_coercion::ViewCoercion;
 use crate::core::BindingId;
 use crate::diagnostic::FallbackHelp;
 use crate::source::Span;
+use crate::types::ty::Type;
+use crate::types::view_coercion::ViewCoercion;
 
 #[derive(Clone, Copy)]
-pub(super) struct DeclaredTypes<'a> {
+pub(in crate::types) struct DeclaredTypes<'a> {
     types: &'a TypeDeclarations,
 }
 
 impl<'a> DeclaredTypes<'a> {
-    pub(super) fn new(types: &'a TypeDeclarations) -> Self {
+    pub(in crate::types) fn new(types: &'a TypeDeclarations) -> Self {
         Self { types }
     }
 
-    pub(super) fn field_type(
+    pub(in crate::types) fn field_type(
         &self,
         owner: BindingId,
         label: &str,
@@ -27,16 +27,16 @@ impl<'a> DeclaredTypes<'a> {
             .and_then(|definition| definition.instantiated_field(label, arguments))
     }
 
-    pub(super) fn declares_type(&self, candidate: &Type) -> bool {
+    pub(in crate::types) fn declares_type(&self, candidate: &Type) -> bool {
         matches!(candidate, Type::Named(binding, _)
             if self.is_struct(*binding) || self.types.enums.get(*binding).is_some())
     }
 
-    pub(super) fn is_struct(&self, binding: BindingId) -> bool {
+    pub(in crate::types) fn is_struct(&self, binding: BindingId) -> bool {
         self.types.structs.get(binding).is_some()
     }
 
-    pub(super) fn mismatch_help(
+    pub(in crate::types) fn mismatch_help(
         &self,
         expected: &Type,
         found: &Type,
@@ -45,14 +45,17 @@ impl<'a> DeclaredTypes<'a> {
         self.types.mismatch_helps.help(expected, found, value)
     }
 
-    pub(super) fn is_unsized(&self, candidate: &Type) -> bool {
+    pub(in crate::types) fn is_unsized(&self, candidate: &Type) -> bool {
         match candidate {
             Type::Named(binding, _) => self.types.rust_types.is_slice(*binding),
             _ => candidate.is_unsized(),
         }
     }
 
-    pub(super) fn viewed_items(&self, coercion: ViewCoercion) -> Option<Vec<(Type, Type)>> {
+    pub(in crate::types) fn viewed_items(
+        &self,
+        coercion: ViewCoercion,
+    ) -> Option<Vec<(Type, Type)>> {
         coercion.viewed_items(&self.types.rust_types)
     }
 }
@@ -61,7 +64,7 @@ impl<'a> DeclaredTypes<'a> {
 mod tests {
     use crate::core::PrimitiveType;
     use crate::types::Type;
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
     use crate::types::view_coercion::ViewCoercion;
 
     const SOURCE: &str = "

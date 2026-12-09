@@ -1,7 +1,7 @@
 use super::boxed_payload::BoxedPayload;
+use super::declarations::TypeDeclarations;
 use super::payload_position::PayloadPosition;
 use super::ty::Type;
-use super::type_declarations::TypeDeclarations;
 use crate::core::BindingId;
 
 #[derive(Clone, Copy)]

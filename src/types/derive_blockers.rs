@@ -2,11 +2,11 @@ use std::rc::Rc;
 
 use super::boxed_payload::BoxedPayload;
 use super::declarations::Declarations;
-use super::declared_traits::DeclaredTraits;
+use super::declarations::DeclaredTraits;
+use super::declarations::TypeDeclarations;
 use super::derivable_traits::DerivableTraits;
 use super::selection::Selection;
 use super::ty::{Bound, GenericId, Type};
-use super::type_declarations::TypeDeclarations;
 use super::variant_payloads::VariantPayloads;
 use crate::core::BindingId;
 
@@ -100,7 +100,7 @@ impl<'a> DeriveBlockers<'a> {
 mod tests {
     use crate::core::PrimitiveType;
     use crate::types::Type;
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
 
     const SOURCE: &str = "
         (struct ticket (id u32) (owner string))

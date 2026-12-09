@@ -1,19 +1,19 @@
 use std::rc::Rc;
 
-use super::enums::{EnumDefinition, VariantDefinition};
-use super::pattern_fields::PatternFields;
-use super::ty::Type;
-use super::unifier::Unifier;
-use super::variant_shape::VariantShape;
 use crate::core::{Expr, FieldLabel};
+use crate::types::enums::{EnumDefinition, VariantDefinition};
+use crate::types::pattern_fields::PatternFields;
+use crate::types::ty::Type;
+use crate::types::unifier::Unifier;
+use crate::types::variant_shape::VariantShape;
 
-pub(super) struct DeclaredVariant<'a> {
+pub(in crate::types) struct DeclaredVariant<'a> {
     definition: &'a EnumDefinition,
     index: usize,
 }
 
 impl<'a> DeclaredVariant<'a> {
-    pub(super) fn new(definition: &'a EnumDefinition, index: usize) -> Self {
+    pub(in crate::types) fn new(definition: &'a EnumDefinition, index: usize) -> Self {
         Self { definition, index }
     }
 

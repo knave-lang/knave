@@ -3,7 +3,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 
 use super::declarations::Declarations;
-use super::declared_traits::DeclaredTraits;
+use super::declarations::DeclaredTraits;
 use super::definition_kind::DefinitionKind;
 use super::derivable_trait::DerivableTrait;
 use super::derive_blockers::DeriveBlockers;
@@ -115,7 +115,7 @@ impl<'a> DeriveRules<'a> {
 mod tests {
     use rustc_hash::{FxHashMap, FxHashSet};
 
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
     use crate::types::definition_kind::DefinitionKind;
     use crate::types::derivable_trait::DerivableTrait;
     use crate::types::derive_candidate::DeriveCandidate;

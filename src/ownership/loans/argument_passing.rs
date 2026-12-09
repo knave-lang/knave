@@ -5,8 +5,9 @@ use super::loan_kind::{LoanKind, MutableLoan, SharedLoan};
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
+use crate::core::ReferenceKind;
 use crate::source::Span;
-use crate::types::{Borrow, Type, TypedArgument};
+use crate::types::{Borrow, ChangedRoot, Type, TypedArgument};
 
 pub trait Passing {
     fn takes_the_place(&self) -> bool;
@@ -72,9 +73,9 @@ impl dyn Passing {
     }
 
     fn reborrowed(parameter: Option<&Type>) -> &'static dyn Passing {
-        match parameter {
-            Some(Type::Ref(..)) => &Lends::SHARED,
-            _ => &Lends::MUTABLE,
+        match ChangedRoot::reborrow_kind(parameter) {
+            ReferenceKind::Shared => &Lends::SHARED,
+            ReferenceKind::Mutable => &Lends::MUTABLE,
         }
     }
 

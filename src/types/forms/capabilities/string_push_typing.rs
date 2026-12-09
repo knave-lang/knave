@@ -1,8 +1,8 @@
-use super::{SyntheticCalls, TypeDisplays, Unknowns};
+use super::{SyntheticCallSteps, TypeDisplays, UnknownResolution};
 
 pub(in crate::types) trait StringPushTyping:
-    Unknowns + SyntheticCalls + TypeDisplays
+    UnknownResolution + SyntheticCallSteps + TypeDisplays
 {
 }
 
-impl<C> StringPushTyping for C where C: Unknowns + SyntheticCalls + TypeDisplays {}
+impl<C> StringPushTyping for C where C: UnknownResolution + SyntheticCallSteps + TypeDisplays {}

@@ -1,11 +1,28 @@
-use super::{CollectionLookups, PreludeShapes, TypeDisplays, TypeUnification, Unknowns};
+use super::{
+    CollectionLookups, OpenUnknowns, PlainTypeDisplays, ReferentCollections, TypeUnification,
+    UnknownResolution, Unknowns, VectorShapes,
+};
 
 pub(in crate::types) trait WriteCollectionTyping:
-    Unknowns + TypeUnification + CollectionLookups + PreludeShapes + TypeDisplays
+    Unknowns
+    + UnknownResolution
+    + OpenUnknowns
+    + TypeUnification
+    + CollectionLookups
+    + ReferentCollections
+    + VectorShapes
+    + PlainTypeDisplays
 {
 }
 
 impl<C> WriteCollectionTyping for C where
-    C: Unknowns + TypeUnification + CollectionLookups + PreludeShapes + TypeDisplays
+    C: Unknowns
+        + UnknownResolution
+        + OpenUnknowns
+        + TypeUnification
+        + CollectionLookups
+        + ReferentCollections
+        + VectorShapes
+        + PlainTypeDisplays
 {
 }

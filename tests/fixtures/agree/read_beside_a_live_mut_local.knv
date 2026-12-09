@@ -1,0 +1,10 @@
+(type push-one!
+  (fn ((mut (vec i64))) unit))
+
+(defn push-one! (v) (push! v 1))
+
+(defn main ()
+  (local items (vec 3 5 8))
+  (local m (mut items))
+  (println (at items 0))
+  (push-one! m))

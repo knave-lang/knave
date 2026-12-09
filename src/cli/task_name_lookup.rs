@@ -1,11 +1,13 @@
 use std::rc::Rc;
 
 use super::direct_library::DirectLibrary;
+use super::embedded_prelude::EmbeddedPrelude;
 use super::exit_status::ExitStatus;
 use super::lending_libraries::LendingLibraries;
 use super::standard_error::StandardError;
 use crate::diagnostic::SimilarName;
 use crate::language::Language;
+use crate::project::Section;
 
 pub struct TaskNameLookup<'l> {
     lending: &'l LendingLibraries,
@@ -21,10 +23,10 @@ impl<'l> TaskNameLookup<'l> {
         let Some(found) = self.lending.named(library) else {
             return Err(self.report_unknown_library(library));
         };
-        if !found.lends_tasks() {
-            return Err(self.report_no_exports(library));
+        if found.lent_tasks().is_empty() {
+            return Err(Self::report_no_exports(found, &self.listing_help()));
         }
-        if !found.exports(task) {
+        if !found.lent_tasks().includes(task) {
             return Err(self.report_unexported(library, task));
         }
         Ok(found)
@@ -56,11 +58,18 @@ impl<'l> TaskNameLookup<'l> {
         Self::report(&format!("no library named `{library}`"), &help)
     }
 
-    fn report_no_exports(&self, library: &str) -> ExitStatus {
-        Self::report(
-            &format!("library `{library}` exports no tasks"),
-            &self.listing_help(),
-        )
+    pub fn report_no_exports(library: &DirectLibrary, path_help: &str) -> ExitStatus {
+        let name = library.name();
+        match library.pinned_commit() {
+            Some(commit) => Self::report(
+                &format!("library `{name}` exports no tasks at its pinned revision `{commit}`"),
+                &format!(
+                    "pin a `:rev` of `{name}` whose `{}` section names a task",
+                    EmbeddedPrelude::project_vocabulary().section_name(Section::ExportedTasks)
+                ),
+            ),
+            None => Self::report(&format!("library `{name}` exports no tasks"), path_help),
+        }
     }
 
     fn report_unexported(&self, library: &str, task: &str) -> ExitStatus {

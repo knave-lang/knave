@@ -14,6 +14,7 @@ mod control_flow_graph;
 mod escaping_loans;
 mod expression_walk;
 mod held_value;
+mod holders_by_loan;
 mod holdings;
 mod indexed_points;
 mod labeled_spans;
@@ -38,6 +39,7 @@ mod loan_rules;
 #[cfg(test)]
 mod loan_source;
 mod loan_table;
+mod loans_by_root;
 mod loop_heads;
 mod loop_scope;
 mod loop_walk;

@@ -27,7 +27,7 @@ impl ValueTables {
 
     fn add<T: Serialize>(&mut self, binding: BindingId, value: &T) {
         let start = SavedWords::index(self.encoded.len());
-        let encoded = bincode::serialize(value).expect("every saved prelude value serializes");
+        let encoded = postcard::to_allocvec(value).expect("every saved prelude value serializes");
         self.encoded.extend(encoded);
         let end = SavedWords::index(self.encoded.len());
         SavedWords::write(&[binding.index(), start, end], &mut self.rows);
@@ -76,7 +76,7 @@ impl<T: DeserializeOwned> SavedValues<T> {
         let row = self.index.rows_of(binding).next()?;
         let start = self.index.word(row, ValueTables::START) as usize;
         let end = self.index.word(row, ValueTables::END) as usize;
-        let value = bincode::deserialize(&self.encoded[start..end]);
+        let value = postcard::from_bytes(&self.encoded[start..end]);
         Some(value.expect("a saved prelude value decodes"))
     }
 }

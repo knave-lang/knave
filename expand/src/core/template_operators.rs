@@ -147,6 +147,7 @@ mod tests {
             "1 + {0}[1]",
             "1 + (f)(2)",
             "::<i64>() + 1",
+            "{0}) + 1",
         ] {
             assert!(!OperatorsFixture::are_builtin(text), "{text}");
         }

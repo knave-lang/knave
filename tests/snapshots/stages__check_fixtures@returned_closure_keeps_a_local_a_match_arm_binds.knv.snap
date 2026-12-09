@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_keeps_a_local_a_match_arm_binds.knv
+---
+error[L0520]: the result of `sizer` keeps a borrow of a local of the block that returns it
+ --> check/returned_closure_keeps_a_local_a_match_arm_binds.knv:5:36
+  |
+1 | (defn sizer (items) (fn () (len items)))
+  |              ----- the returned closure keeps this borrow of `items`
+...
+5 |                  ((some n) (let (v (vec n)) (sizer v)))
+  |                                    ^^^^^^^ this value is dropped at the end of its block, while the result still borrows it
+  |
+  = help: bind the value with `let` before the statement that binds the result, moving into that `let` any `if` or `match` that chooses the value, and make the call after it
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `sizer` keeps a borrow of a local of the block that returns it
+ --> check/returned_closure_keeps_a_local_a_match_arm_binds.knv:6:32
+  |
+1 | (defn sizer (items) (fn () (len items)))
+  |              ----- the returned closure keeps this borrow of `items`
+...
+6 |                  (none (let (v (vec 0)) (sizer v)))))
+  |                                ^^^^^^^ this value is dropped at the end of its block, while the result still borrows it
+  |
+  = help: bind the value with `let` before the statement that binds the result, moving into that `let` any `if` or `match` that chooses the value, and make the call after it
+  = note: run `knave doc L0520` for an explanation

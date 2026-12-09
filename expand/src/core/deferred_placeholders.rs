@@ -5,6 +5,7 @@ use super::template_lexer::TemplateLexer;
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Region {
     Bracket { closer: char, deferred: bool },
+    ClosureHead,
     ClosureExpression,
     LoopHead { repeated: bool },
 }
@@ -61,6 +62,9 @@ impl DeferredPlaceholders {
     }
 
     fn read(&mut self, lexeme: Lexeme<'_>) {
+        if lexeme != Lexeme::Symbol(Self::BLOCK_OPENER) {
+            self.start_closure_expression();
+        }
         match lexeme {
             Lexeme::Argument(index) if self.is_deferred() => self.deferred.push(index),
             Lexeme::Word(word) => self.read_word(word),
@@ -81,7 +85,7 @@ impl DeferredPlaceholders {
     fn is_deferred(&self) -> bool {
         self.regions.iter().any(|region| match region {
             Region::Bracket { deferred, .. } => *deferred,
-            Region::ClosureExpression => true,
+            Region::ClosureHead | Region::ClosureExpression => true,
             Region::LoopHead { repeated } => *repeated,
         })
     }
@@ -109,7 +113,7 @@ impl DeferredPlaceholders {
     fn read_bar(&mut self) {
         if self.closure_parameters {
             self.closure_parameters = false;
-            self.regions.push(Region::ClosureExpression);
+            self.regions.push(Region::ClosureHead);
         } else if self.after_expression_start {
             self.closure_parameters = true;
         }
@@ -126,12 +130,19 @@ impl DeferredPlaceholders {
     fn ends_head_with_a_block(&mut self) -> bool {
         let ends = matches!(
             self.regions.last(),
-            Some(Region::ClosureExpression | Region::LoopHead { .. })
+            Some(Region::ClosureHead | Region::LoopHead { .. })
         );
         if ends {
             self.regions.pop();
         }
         ends
+    }
+
+    fn start_closure_expression(&mut self) {
+        if self.regions.last() == Some(&Region::ClosureHead) {
+            self.regions.pop();
+            self.regions.push(Region::ClosureExpression);
+        }
     }
 
     fn closer_of(opener: char) -> char {
@@ -196,6 +207,14 @@ mod tests {
         assert_eq!(
             DeferralFixture::deferred("{0}.fold(0, |total, (key, _)| total + key + {1})"),
             [1]
+        );
+    }
+
+    #[test]
+    fn a_closure_without_braces_runs_past_an_inner_block() {
+        assert_eq!(
+            DeferralFixture::deferred("{0}.map(|x| if x {{ {1} }} else {{ {2} }})"),
+            [1, 2]
         );
     }
 

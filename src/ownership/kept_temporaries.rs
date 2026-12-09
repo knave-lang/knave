@@ -2,8 +2,9 @@ use rustc_hash::FxHashSet;
 
 use super::bound_locals::BoundLocals;
 use super::call_result_sources::CallResultSources;
+use super::kept_call::KeptCall;
 use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems};
-use super::lent_temporary::{KeptCall, LentTemporary, LentValue};
+use super::lent_temporary::{LentTemporary, LentValue};
 use super::result_scope::ResultScope;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;

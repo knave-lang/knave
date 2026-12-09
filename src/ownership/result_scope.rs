@@ -1,6 +1,6 @@
 use super::bound_locals::BoundLocals;
+use super::kept_call::KeptCall;
 use super::kept_temporary_problems::KeptUntil;
-use super::lent_temporary::KeptCall;
 use crate::core::BindingId;
 use crate::types::{TypedBinder, TypedExpr, TypedLambda};
 

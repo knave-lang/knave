@@ -1,5 +1,6 @@
 use super::bound_locals::{BoundLocal, BoundLocals};
 use super::call_result_sources::CallResultSources;
+use super::kept_call::KeptCall;
 use super::kept_temporary_problems::KeptValue;
 use super::promoted_constants::PromotedConstants;
 use super::result_scope::ResultScope;
@@ -126,12 +127,6 @@ impl<'p> LentTemporary<'p> {
             _ => None,
         }
     }
-}
-
-#[derive(Clone, Copy)]
-pub struct KeptCall<'e> {
-    pub argument: &'e TypedExpr,
-    pub outliving: &'e TypedExpr,
 }
 
 pub struct ArgumentScope<'b, 'p, 'e> {

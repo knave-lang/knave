@@ -43,14 +43,11 @@ impl TypedExpr {
         let TypedExprKind::Leaf(TypedLeaf::Local(result)) = &result.kind else {
             return None;
         };
-        (*result == binder.binding).then_some((binder, inner))
+        (*result == binder.binding).then(|| inner.let_block().unwrap_or((binder, inner)))
     }
 
     pub fn lambda_value(&self) -> Option<&TypedLambda> {
-        if let Some(inner) = self.let_block_value() {
-            return inner.lambda_value();
-        }
-        match &self.kind {
+        match &self.let_block_value().unwrap_or(self).kind {
             TypedExprKind::Fn(lambda) => Some(lambda),
             _ => None,
         }

@@ -1,0 +1,11 @@
+(defn count-in! (values n)
+  (push! values n)
+  (len values))
+
+(defn f (n) (* n 10))
+
+(defn main ()
+  (local values (vec 1 2))
+  (println (count-in! (mut values)
+                      (f (len values))))
+  (println (len values)))

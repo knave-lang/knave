@@ -72,7 +72,7 @@ use super::place_types::PlaceTypes;
 use super::prelude_types::PreludeTypes;
 use super::problems::{MismatchContext, TypeProblems};
 use super::reached_traits::{ReachedDeclaration, ReachedTraits};
-use super::reopened_parameters::ReopenedParameters;
+use super::reopened_positions::ReopenedPositions;
 use super::round_facts::RoundFacts;
 use super::round_failure::RoundFailure;
 use super::shared_call::SharedCall;
@@ -682,9 +682,9 @@ impl TypeChecker {
         ArgumentPassing::new(tables, unifier, deferred)
     }
 
-    fn reopened_parameters(&mut self) -> ReopenedParameters<'_> {
+    fn reopened_positions(&mut self) -> ReopenedPositions<'_> {
         let (tables, unifier, deferred) = self.passing_borrows();
-        ReopenedParameters::new(tables, unifier, deferred)
+        ReopenedPositions::new(tables, unifier, deferred)
     }
 
     fn passing_borrows(&mut self) -> (PassingTables<'_>, &mut Unifier, &mut DeferredDecisions) {
@@ -876,7 +876,7 @@ impl TypeChecker {
         }
         self.close_open_set_ats();
         let decided = self.decide_pending_borrows();
-        self.reopened_parameters().close();
+        self.reopened_positions().close();
         for (binding, value) in &mut typed {
             decided.patch(value);
             self.borrow_unsized_result(*binding, value);
@@ -1044,8 +1044,7 @@ impl TypeChecker {
         }
         if let Some(pinned) = self.pinned.get(&member.binding).cloned() {
             let pinned = self.open_unpinned_parameters(&pinned);
-            let reopened =
-                (self.reopened_parameters()).reopen_borrowed_copy_parameters(pinned, member.span);
+            let reopened = (self.reopened_positions()).reopen_borrowed_copies(pinned, member.span);
             self.component.insert(member.binding, reopened);
             return None;
         }

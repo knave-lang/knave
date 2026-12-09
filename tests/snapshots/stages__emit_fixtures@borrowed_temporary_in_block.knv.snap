@@ -29,8 +29,9 @@ fn cut(text: &str, size: i64) -> &str {
 }
 
 fn named_reorder() {
-    let owner = make_page("ab");
+    let owner;
     let shown = {
+        owner = make_page("ab");
         let text = owner.title.as_str();
         cut(text, 2)
     };
@@ -41,12 +42,8 @@ fn named_reorder_after_a_call() {
     let owner;
     let shown = {
         let size: i64 = two();
-        let text = {
-            owner = make_page("cd");
-            &owner
-        }
-        .title
-        .as_str();
+        owner = make_page("cd");
+        let text = owner.title.as_str();
         cut(text, size)
     };
     println!("{}", shown)
@@ -65,12 +62,8 @@ fn local_in_a_do() {
     let owner;
     let shown = {
         let size: i64 = 3;
-        let text = {
-            owner = make_page("ef");
-            &owner
-        }
-        .title
-        .as_str();
+        owner = make_page("ef");
+        let text = owner.title.as_str();
         cut(text, size)
     };
     println!("{}", shown)

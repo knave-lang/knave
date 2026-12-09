@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::copy::CopyRules;
 use super::declarations::Declarations;
-use super::declared_types::DeclaredTypes;
+use super::declarations::DeclaredTypes;
 use super::display::TypeDisplay;
 use super::ty::{GenericId, GenericParam};
 use super::unification::Unification;

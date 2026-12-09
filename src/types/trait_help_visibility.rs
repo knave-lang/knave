@@ -1,5 +1,5 @@
 use super::declarations::Declarations;
-use super::declared_types::DeclaredTypes;
+use super::declarations::DeclaredTypes;
 use super::derivable_traits::DerivableTraits;
 use super::ty::Type;
 use crate::core::BindingId;
@@ -61,7 +61,7 @@ mod tests {
     use super::TraitHelpVisibility;
     use crate::core::PrimitiveType;
     use crate::types::Type;
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
 
     const SOURCE: &str = "
         (defstruct score :points i64)

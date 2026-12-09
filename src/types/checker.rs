@@ -13,14 +13,17 @@ use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program::CheckedProgram;
 use super::checking_facts::CheckingFacts;
 use super::clause_check::ClauseCheck;
-use super::collected_rust_trait::CollectedRustTrait;
 use super::copy::InferredCopies;
 use super::copy_requirement::CopyRequirement;
 use super::coverage::{ConstructorCatalog, MatchCoverage, WitnessText};
+use super::declarations::CollectedRustTrait;
 use super::declarations::Declarations;
-use super::declared_generics::DeclaredGenerics;
-use super::declared_traits::DeclaredTraits;
-use super::declared_types::DeclaredTypes;
+use super::declarations::DeclaredGenerics;
+use super::declarations::DeclaredTraits;
+use super::declarations::DeclaredTypes;
+use super::declarations::GenericDeclarations;
+use super::declarations::TraitDeclarationCollector;
+use super::declarations::TypeDeclarationCollector;
 use super::deferred_decisions::DeferredDecisions;
 use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
@@ -35,7 +38,6 @@ use super::field_read_selection::FieldReadSelection;
 use super::field_readers::FieldReaders;
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
-use super::generic_declarations::GenericDeclarations;
 use super::generic_registry::GenericRegistry;
 use super::graph::{Definition, DefinitionGraph};
 use super::impl_absorption::ImplAbsorption;
@@ -72,7 +74,7 @@ use super::place_types::PlaceTypes;
 use super::prelude_types::PreludeTypes;
 use super::problems::{MismatchContext, TypeProblems};
 use super::reached_traits::{ReachedDeclaration, ReachedTraits};
-use super::reopened_parameters::ReopenedParameters;
+use super::reopened_positions::ReopenedPositions;
 use super::round_facts::RoundFacts;
 use super::round_failure::RoundFailure;
 use super::shared_call::SharedCall;
@@ -87,9 +89,7 @@ use super::string_views::StringViews;
 use super::struct_field_traits::StructFieldTraits;
 use super::supertrait_check::SupertraitCheck;
 use super::template_clauses::{ClauseTarget, TemplateClauses};
-use super::trait_declaration_collector::TraitDeclarationCollector;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
-use super::type_declaration_collector::TypeDeclarationCollector;
 use super::type_variables::TypeVariables;
 use super::typed_module_builder::TypedModuleBuilder;
 use super::unification::Unification;
@@ -682,9 +682,9 @@ impl TypeChecker {
         ArgumentPassing::new(tables, unifier, deferred)
     }
 
-    fn reopened_parameters(&mut self) -> ReopenedParameters<'_> {
+    fn reopened_positions(&mut self) -> ReopenedPositions<'_> {
         let (tables, unifier, deferred) = self.passing_borrows();
-        ReopenedParameters::new(tables, unifier, deferred)
+        ReopenedPositions::new(tables, unifier, deferred)
     }
 
     fn passing_borrows(&mut self) -> (PassingTables<'_>, &mut Unifier, &mut DeferredDecisions) {
@@ -876,7 +876,7 @@ impl TypeChecker {
         }
         self.close_open_set_ats();
         let decided = self.decide_pending_borrows();
-        self.reopened_parameters().close();
+        self.reopened_positions().close();
         for (binding, value) in &mut typed {
             decided.patch(value);
             self.borrow_unsized_result(*binding, value);
@@ -1044,8 +1044,7 @@ impl TypeChecker {
         }
         if let Some(pinned) = self.pinned.get(&member.binding).cloned() {
             let pinned = self.open_unpinned_parameters(&pinned);
-            let reopened =
-                (self.reopened_parameters()).reopen_borrowed_copy_parameters(pinned, member.span);
+            let reopened = (self.reopened_positions()).reopen_borrowed_copies(pinned, member.span);
             self.component.insert(member.binding, reopened);
             return None;
         }

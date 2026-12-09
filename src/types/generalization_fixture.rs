@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
-use super::declarations_fixture::DeclarationsFixture;
+use super::declarations::DeclarationsFixture;
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
 use super::generic_registry::GenericRegistry;

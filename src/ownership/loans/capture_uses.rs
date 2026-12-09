@@ -40,7 +40,7 @@ impl CaptureUses {
         self.collect(call.callee);
         let parameters = call.callee.ty.parameters().unwrap_or_default();
         for (position, argument) in call.arguments.iter().enumerate() {
-            if ChangedRoot::lends_mutably(argument, parameters.get(position)) {
+            if ChangedRoot::takes_mutably(argument, parameters.get(position)) {
                 self.collect_changed(&argument.value);
             } else {
                 self.collect(&argument.value);

@@ -1,6 +1,6 @@
-use super::collected_rust_trait::CollectedRustTrait;
-use super::collected_trait::CollectedTrait;
-use super::trait_declaration_collector::TraitDeclarationCollector;
+use super::declarations::CollectedRustTrait;
+use super::declarations::CollectedTrait;
+use super::declarations::TraitDeclarationCollector;
 use super::written_type_fixture::WrittenTypeFixture;
 use crate::core::{
     BindingId, BindingKind, ImplementorRows, RustTraitDeclaration, TraitMethod, TraitRelations,

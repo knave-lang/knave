@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::declarations::Declarations;
-use super::generic_declarations::GenericDeclarations;
+use super::declarations::GenericDeclarations;
 use super::impl_absorption::ImplAbsorption;
 use super::impl_bound_seeds::ImplBoundSeeds;
 use super::impl_position::ImplPosition;
@@ -102,7 +102,7 @@ impl<'a> ImplBounds<'a> {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
     use crate::types::ty::GenericParam;
 
     const SOURCE: &str = "

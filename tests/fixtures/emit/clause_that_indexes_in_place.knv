@@ -1,0 +1,13 @@
+(def pick
+  (rust "(&{0}[{1}])"
+    (where (a)
+      (fn ((ref (vec a)) usize) (ref a)))
+    (i64 "&{0}[{1}]")))
+
+(defn main ()
+  (local v (vec 1 2 3))
+  (local i (the usize 0))
+  (push! v (deref (pick v i)))
+  (local n (deref (pick v i)))
+  (push! v 4)
+  (println n (len v)))

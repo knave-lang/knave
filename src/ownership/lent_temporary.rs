@@ -89,9 +89,17 @@ impl<'p> LentTemporary<'p> {
         result: ResultScope,
         place: &TypedExpr,
     ) -> Option<String> {
-        let local = Self::moved_local(place)?;
+        let local = Self::first_moved_local(bound, place)?;
         let outlives = result.outlived_by(local, bound);
         outlives.then(|| self.program.bindings.get(local).name().to_string())
+    }
+
+    fn first_moved_local(bound: &BoundLocals, place: &TypedExpr) -> Option<BindingId> {
+        let moved = Self::moved_local(place)?;
+        match bound.owner(place) {
+            Some(earlier) => Self::first_moved_local(bound, earlier).or(Some(moved)),
+            None => Some(moved),
+        }
     }
 
     fn moved_local(place: &TypedExpr) -> Option<BindingId> {

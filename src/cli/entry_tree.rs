@@ -11,6 +11,7 @@ use super::taken_module_paths::TakenModulePaths;
 use super::terminal::Terminal;
 use super::tree_bounds::TreeBounds;
 use super::tree_file::TreeFile;
+use super::tree_kind::TreeKind;
 use super::tree_modules::TreeModules;
 use super::tree_walk::TreeWalk;
 use super::unreadable_file::UnreadableFile;
@@ -22,46 +23,10 @@ pub struct EntryTree {
     kind: TreeKind,
 }
 
-#[derive(Clone, Copy)]
-enum TreeKind {
-    Tests,
-    Tasks,
-}
-
-impl TreeKind {
-    const TESTS_ENTRY: &'static str = "<tests>";
-    const TASKS_ENTRY: &'static str = "<tasks>";
-    fn stays_inside(self) -> bool {
-        matches!(self, Self::Tasks)
-    }
-
-    fn allows_absent_folder(self) -> bool {
-        matches!(self, Self::Tasks)
-    }
-
-    fn entry_name(self) -> &'static str {
-        match self {
-            Self::Tests => Self::TESTS_ENTRY,
-            Self::Tasks => Self::TASKS_ENTRY,
-        }
-    }
-
-    fn shares_source_paths(self) -> bool {
-        matches!(self, Self::Tests)
-    }
-
-    fn program_file(self, project: &LocatedProject, file: ProgramFile) -> ProgramFile {
-        match self {
-            Self::Tests => project.placement().trees().test_file(file),
-            Self::Tasks => project.placement().trees().task_file(file),
-        }
-    }
-}
-
 impl EntryTree {
     pub const TASKS_ENTRY: &'static str = TreeKind::TASKS_ENTRY;
 
-    pub fn of_tests(path: PathBuf, project: Option<LocatedProject>) -> Self {
+    pub fn new(kind: TreeKind, path: PathBuf, project: Option<LocatedProject>) -> Self {
         let build_root = project
             .as_ref()
             .map_or(path.as_path(), LocatedProject::root);
@@ -70,16 +35,13 @@ impl EntryTree {
             path,
             project,
             skipped,
-            kind: TreeKind::Tests,
+            kind,
         }
     }
 
     pub fn of_tasks(project: LocatedProject) -> Self {
         let directory = project.placement().tasks_directory().to_path_buf();
-        Self {
-            kind: TreeKind::Tasks,
-            ..Self::of_tests(directory, Some(project))
-        }
+        Self::new(TreeKind::Tasks, directory, Some(project))
     }
 
     pub fn project(&self) -> Option<&LocatedProject> {

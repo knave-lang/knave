@@ -21,18 +21,19 @@ impl<'a> ConflictingArguments<'a> {
     }
 
     pub fn takes_mutably(&self, position: usize) -> bool {
-        ChangedRoot::lends_mutably(&self.arguments[position], self.parameters.get(position))
+        let argument = &self.arguments[position];
+        ChangedRoot::takes_new_loan(argument)
+            || ChangedRoot::lends_mutably(argument, self.parameters.get(position))
     }
 
     fn last_mentioning_a_lent_place(&self) -> Option<usize> {
         let lent: Vec<BindingId> = self
             .arguments
             .iter()
-            .filter(|argument| argument.borrow == Borrow::Mutable)
-            .filter_map(|argument| argument.value.place_root())
+            .filter_map(ChangedRoot::of_new_loan)
             .collect();
         self.arguments.iter().rposition(|argument| {
-            argument.borrow != Borrow::Mutable
+            !ChangedRoot::takes_new_loan(argument)
                 && lent
                     .iter()
                     .any(|binding| argument.value.mentions_local(*binding))

@@ -82,6 +82,7 @@ impl Program {
         );
         module.items.extend(entry.items());
         self.entry.function = Some(entry.binding);
-        self.restore_reached();
+        self.pending_definitions
+            .restore_reached(&mut self.modules, &self.bindings);
     }
 }

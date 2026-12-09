@@ -1,0 +1,27 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(defn printed-longer ()
+  (println (longer (as-str (announced "aa"))
+                   (as-str (announced "b")))))
+
+(defn length-of-longer ()
+  (local size
+    (len (longer (as-str (announced "ccc"))
+                 (as-str (announced "dd")))))
+  (println size))
+
+(defn main ()
+  (printed-longer)
+  (length-of-longer)
+  (println (longer (as-str (announced "e"))
+                   (as-str (announced "ff")))))

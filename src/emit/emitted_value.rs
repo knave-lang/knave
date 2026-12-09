@@ -4,6 +4,10 @@ pub trait EmittedValue: Clone {
     fn expression(&self) -> &TypedExpr;
 
     fn with_expression(&self, expression: TypedExpr) -> Self;
+
+    fn outlives_its_statement(&self) -> bool {
+        true
+    }
 }
 
 impl EmittedValue for TypedExpr {

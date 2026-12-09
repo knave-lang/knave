@@ -25,6 +25,12 @@ impl PrecededCode {
         fragments
     }
 
+    pub fn into_statement(self) -> Code {
+        let mut fragments = self.statements;
+        fragments.extend(self.code.fragments);
+        Code::block(fragments)
+    }
+
     pub fn into_plain_code(self) -> Code {
         debug_assert!(self.statements.is_empty());
         self.code

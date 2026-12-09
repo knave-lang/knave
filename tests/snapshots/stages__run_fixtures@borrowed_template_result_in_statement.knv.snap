@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_template_result_in_statement.knv
+---
+aa
+b
+aa
+ccc
+dd
+3
+e
+ff
+ff

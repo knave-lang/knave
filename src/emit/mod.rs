@@ -12,6 +12,7 @@ mod emitted_code;
 mod emitted_types;
 mod emitted_value;
 mod entry_point;
+mod expression_statement;
 mod expressions;
 mod field_getter;
 mod field_trait_items;
@@ -64,6 +65,7 @@ mod structural_impls;
 mod substitution;
 mod template;
 mod template_arguments;
+mod template_bindings;
 #[cfg(test)]
 mod test_program;
 mod trait_use_search;

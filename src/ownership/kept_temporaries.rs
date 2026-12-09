@@ -23,6 +23,11 @@ pub struct KeptTemporaries<'p> {
     problems: Vec<Diagnostic>,
 }
 
+struct KeptReport {
+    kept_value: Span,
+    diagnostic: Diagnostic,
+}
+
 struct OutlivingCall<'o, 'p> {
     called: CalledFunction<'p, 'p>,
     scope: ResultScope<'o, 'p>,
@@ -100,7 +105,7 @@ impl<'p> KeptTemporaries<'p> {
         self.block(&lambda.body);
     }
 
-    fn returned_tail(&self, lambda: &'p TypedLambda, returner: Returner) -> Vec<Diagnostic> {
+    fn returned_tail(&self, lambda: &'p TypedLambda, returner: Returner) -> Vec<KeptReport> {
         let Some(tail) = lambda.body.tail() else {
             return Vec::new();
         };
@@ -140,17 +145,16 @@ impl<'p> KeptTemporaries<'p> {
         }
     }
 
-    fn report_once(&mut self, problems: Vec<Diagnostic>) {
-        for problem in problems {
-            let reported_from_an_outer_value =
-                !self.reported_kept_values.insert(problem.primary().span());
+    fn report_once(&mut self, reports: Vec<KeptReport>) {
+        for report in reports {
+            let reported_from_an_outer_value = !self.reported_kept_values.insert(report.kept_value);
             if !reported_from_an_outer_value {
-                self.problems.push(problem);
+                self.problems.push(report.diagnostic);
             }
         }
     }
 
-    fn outliving(&self, value: &'p TypedExpr, scope: ResultScope<'_, 'p>) -> Vec<Diagnostic> {
+    fn outliving(&self, value: &'p TypedExpr, scope: ResultScope<'_, 'p>) -> Vec<KeptReport> {
         ReturnedValues::new(self.program)
             .through_locals(value)
             .into_iter()
@@ -165,7 +169,7 @@ impl<'p> KeptTemporaries<'p> {
             .collect()
     }
 
-    fn kept_call(&self, call: &OutlivingCall<'_, 'p>) -> Vec<Diagnostic> {
+    fn kept_call(&self, call: &OutlivingCall<'_, 'p>) -> Vec<KeptReport> {
         let lambda = call.called.lambda;
         if !lambda.returns_closure() {
             return Vec::new();
@@ -202,16 +206,20 @@ impl<'p> KeptTemporaries<'p> {
             })
     }
 
-    fn report(&self, call: &OutlivingCall, parameter: &TypedBinder, lent: LentValue) -> Diagnostic {
+    fn report(&self, call: &OutlivingCall, parameter: &TypedBinder, lent: LentValue) -> KeptReport {
         let bindings = &self.program.bindings;
-        KeptTemporaryProblems::kept_temporary(&KeptTemporary {
-            argument: lent.value.span,
+        let diagnostic = KeptTemporaryProblems::kept_temporary(&KeptTemporary {
+            argument: lent.labeled.span,
             callee: bindings.get(call.called.function).name(),
             parameter: bindings.get(parameter.binding).name(),
             parameter_span: parameter.span,
             kept_borrow: KeptBorrow::of(&parameter.ty),
             kept_until: call.scope.kept_until(),
             kept_value: lent.kind,
-        })
+        });
+        KeptReport {
+            kept_value: lent.kept.span,
+            diagnostic,
+        }
     }
 }

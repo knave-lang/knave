@@ -61,7 +61,7 @@ impl<'p> LentTemporary<'p> {
         };
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
         let kind = self.kept_value(scope, result, value);
-        Some(LentValue { value, kind })
+        Some(LentValue::of(value, kind))
     }
 
     fn kept_value(
@@ -72,7 +72,9 @@ impl<'p> LentTemporary<'p> {
     ) -> KeptValue {
         if !scope.locals.owns(value) {
             KeptValue::Temporary
-        } else if let Some(local) = self.moved_local_outliving_the_result(scope, result, value) {
+        } else if let Some(local) =
+            self.moved_local_outliving_the_result(&scope.locals, result, value)
+        {
             KeptValue::MovedPlace(local)
         } else if BoundLocals::in_value(scope.argument, &self.parts).owns(value) {
             KeptValue::ArgumentLocal
@@ -83,12 +85,12 @@ impl<'p> LentTemporary<'p> {
 
     fn moved_local_outliving_the_result(
         &self,
-        scope: &ArgumentScope,
+        bound: &BoundLocals,
         result: ResultScope,
         place: &TypedExpr,
     ) -> Option<String> {
         let local = Self::moved_local(place)?;
-        let outlives = result.outlived_by(local, &scope.locals);
+        let outlives = result.outlived_by(local, bound);
         outlives.then(|| self.program.bindings.get(local).name().to_string())
     }
 
@@ -115,9 +117,8 @@ impl<'p> LentTemporary<'p> {
             bound: function_locals,
         };
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
-        if let Some(local) = self.moved_local_outliving_the_result(scope, result, value) {
-            let kind = KeptValue::MovedPlace(local);
-            return Some(LentValue { value, kind });
+        if let Some(local) = self.moved_local_outliving_the_result(function_locals, result, value) {
+            return Some(LentValue::of(value, KeptValue::MovedPlace(local)));
         }
         Some(scope.dropped_in_function(value, function_locals))
     }
@@ -145,27 +146,33 @@ impl<'p, 'e> ArgumentScope<'_, 'p, 'e> {
         function_locals: &BoundLocals<'_, 'p, 'e>,
     ) -> LentValue<'e> {
         if self.locals.owns(value) {
-            LentValue {
-                value,
-                kind: KeptValue::ArgumentLocal,
-            }
+            LentValue::of(value, KeptValue::ArgumentLocal)
         } else if function_locals.owns(value) {
             LentValue {
-                value: self.argument,
+                labeled: self.argument,
+                kept: value,
                 kind: KeptValue::FunctionLocal,
             }
         } else {
-            LentValue {
-                value,
-                kind: KeptValue::Temporary,
-            }
+            LentValue::of(value, KeptValue::Temporary)
         }
     }
 }
 
 pub struct LentValue<'e> {
-    pub value: &'e TypedExpr,
+    pub labeled: &'e TypedExpr,
+    pub kept: &'e TypedExpr,
     pub kind: KeptValue,
+}
+
+impl<'e> LentValue<'e> {
+    fn of(value: &'e TypedExpr, kind: KeptValue) -> Self {
+        Self {
+            labeled: value,
+            kept: value,
+            kind,
+        }
+    }
 }
 
 struct ArgumentWalk<'w, 'b, 'p, 'e> {

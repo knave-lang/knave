@@ -1,0 +1,121 @@
+(use prelude/macros template)
+
+(use code bool-not fail keyword-name keyword? len list nth
+          number-add number-lt string? symbol? value-eq)
+
+(export check-assert-shape check-doctest-shape
+        check-library-examples-shape check-run-tests-shape
+        check-test-shape runner-marker untested-option)
+
+(def check-test-shape
+  (fn (form)
+    (if (number-lt 1 (len form))
+      (if (test-name? (nth form 1))
+        form
+        (misshapen-test form))
+      (misshapen-test form))))
+
+(def test-name?
+  (fn (name)
+    (if (symbol? name)
+      (bool-not (keyword? name))
+      false)))
+
+(def misshapen-test
+  (fn (form)
+    (fail "this use of `deftest` does not match its shape"
+      form "write it as `(deftest name body ...)`")))
+
+(def check-assert-shape
+  (fn (form)
+    (if (number-lt 1 (len form))
+      (if (number-lt (len form) 4)
+        form
+        (misshapen-assert form))
+      (misshapen-assert form))))
+
+(def misshapen-assert
+  (fn (form)
+    (fail "this use of `assert` does not match its shape"
+      form
+      "write it as `(assert form)` or `(assert form \"message\")`")))
+
+(def check-library-examples-shape
+  (fn (form)
+    (if (value-eq (len form) 1)
+      form
+      (fail "this use of `check-library-examples` does not match its shape"
+        form "write it as `(check-library-examples)`"))))
+
+(def check-doctest-shape
+  (fn (form)
+    (if (doctest-call? form)
+      form
+      (fail "this use of `doctest` does not match its shape"
+        form "write it as `(doctest module)`"))))
+
+(def doctest-call?
+  (fn (form)
+    (if (value-eq (len form) 2)
+      (symbol? (nth form 1))
+      false)))
+
+(def runner-marker
+  (fn (form)
+    (if (marker-option? form)
+      (nth form 2)
+      (template (run-marker)))))
+
+(def untested-option
+  (fn (form)
+    (if (value-eq (len form) 5)
+      (list (nth form 4))
+      (if (value-eq (len form) 3)
+        (if (marker-option? form)
+          (list)
+          (list (nth form 2)))
+        (list)))))
+
+(def check-run-tests-shape
+  (fn (form)
+    (if (runner-call? form)
+      form
+      (fail "this use of `run-tests` does not match its shape"
+        form
+        "write it as `(run-tests)` or `(run-tests :marker \"text\")`, either one with `:untested module` at the end"))))
+
+(def runner-call?
+  (fn (form)
+    (if (value-eq (len form) 1)
+      true
+      (if (value-eq (len form) 3)
+        (if (marker-option? form) true (untested-option-at? form 1))
+        (if (value-eq (len form) 5)
+          (if (marker-option? form)
+            (untested-option-at? form 3)
+            false)
+          false)))))
+
+(def marker-option?
+  (fn (form)
+    (if (value-eq (len form) 1)
+      false
+      (if (named-key? (nth form 1) "marker")
+        (string? (nth form 2))
+        false))))
+
+(def untested-option-at?
+  (fn (form index)
+    (if (named-key? (nth form index) "untested")
+      (symbol? (nth form (number-add index 1)))
+      false)))
+
+(def named-key?
+  (fn (key name)
+    (if (keyword? key)
+      (value-eq (keyword-name key) name)
+      false)))
+
+(def run-marker
+  (rust "crate::rt::run_marker()"
+    (fn () (ref str))))

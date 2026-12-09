@@ -1,0 +1,143 @@
+(use prelude/macros map-list template)
+(use prelude/types vec)
+(use prelude/vec vec)
+(use prelude/internal/doc-test-collection program-doc-tests)
+
+(use prelude/internal/test-definition note-body
+                                      note-function
+                                      note-location
+                                      note-name
+                                      note-summary)
+
+(use prelude/internal/test-shapes check-run-tests-shape
+                                  runner-marker
+                                  untested-option)
+
+(use code concat empty? first len list list? module-exports
+          module-notes prepend project-modules rest
+          same-binding? string symbol-name symbol?)
+
+(export runner-expansion)
+
+(def runner-expansion
+  (fn (form)
+    (check-run-tests-shape form)
+    (local marker (runner-marker form))
+    (local modules (project-modules))
+    (local notes
+      (concat (program-tests modules) (program-doc-tests modules)))
+    (template (do
+                (splice (untested-records marker (untested-option form) notes))
+                (start-run (unquote marker)
+                           (vec (splice (map-list notes test-full-name))))
+                (splice (map-list notes
+                          (fn (note) (test-run marker note))))
+                (finish-run (unquote marker))))))
+
+(def program-tests
+  (fn (modules)
+    (if (empty? modules)
+      (list)
+      (concat (map-list (module-notes (first modules) (quote tests))
+                (fn (note)
+                  (prepend (first modules) note)))
+              (program-tests (rest modules))))))
+
+(def test-full-name
+  (fn (module-note)
+    (string (symbol-name (first module-note))
+            "/"
+            (symbol-name (note-name (rest module-note))))))
+
+(def test-run
+  (fn (marker module-note)
+    (local note (rest module-note))
+    (template (run-test (unquote marker)
+                        (unquote (test-full-name module-note))
+                        (unquote (note-summary note))
+                        (unquote (note-location note))
+                        (unquote (note-function note))))))
+
+(def untested-records
+  (fn (marker option notes)
+    (if (empty? option)
+      (list)
+      (untested-record marker
+                       (first option)
+                       (module-exports (first option))
+                       (written-symbols (map-list (map-list notes rest)
+                                                  note-body))))))
+
+(def untested-record
+  (fn (marker module exports written)
+    (local untested (unwritten exports written))
+    (list (template (note-untested (unquote marker)
+                                   (unquote (symbol-name module))
+                                   (unquote (len exports))
+                                   (unquote (joined-names untested)))))))
+
+(def written-symbols
+  (fn (form)
+    (if (list? form)
+      (written-symbols-of (list) form)
+      (if (symbol? form) (list form) (list)))))
+
+(def written-symbols-of
+  (fn (found forms)
+    (if (empty? forms)
+      found
+      (recur (concat found (written-symbols (first forms)))
+             (rest forms)))))
+
+(def unwritten
+  (fn (exports written)
+    (if (empty? exports)
+      (list)
+      (if (written? (first exports) written)
+        (unwritten (rest exports) written)
+        (prepend (first exports)
+                 (unwritten (rest exports) written))))))
+
+(def written?
+  (fn (export written)
+    (if (empty? written)
+      false
+      (if (same-binding? export (first written))
+        true
+        (recur export (rest written))))))
+
+(def joined-names
+  (fn (names)
+    (if (empty? names)
+      ""
+      (joined-onto (symbol-name (first names))
+                   (rest names)))))
+
+(def joined-onto
+  (fn (joined names)
+    (if (empty? names)
+      joined
+      (recur (string joined " " (symbol-name (first names)))
+             (rest names)))))
+
+(def note-untested
+  (rust "crate::rt::note_untested({0}, {1}, {2}, {3})"
+    (fn ((ref str) (ref str) usize (ref str))
+      unit)))
+
+(def start-run
+  (rust "crate::rt::start_run({0}, {1})"
+    (fn ((ref str) (vec (ref str))) unit)))
+
+(def run-test
+  (rust "crate::rt::run_test({0}, {1}, {2}, {3}, {4})"
+    (fn ((ref str)
+         (ref str)
+         (ref str)
+         (ref str)
+         (fn () unit))
+      unit)))
+
+(def finish-run
+  (rust "crate::rt::finish_run({0})"
+    (fn ((ref str)) unit)))

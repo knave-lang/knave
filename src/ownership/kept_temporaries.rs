@@ -53,9 +53,19 @@ impl<'p> KeptTemporaries<'p> {
             .filter(|module| !ModuleSources::is_prelude(&module.path))
             .flat_map(|module| &module.definitions);
         for definition in user_definitions {
-            self.walk(&definition.value);
+            self.definition(&definition.value);
         }
         self.problems
+    }
+
+    fn definition(&mut self, value: &'p TypedExpr) {
+        match &value.kind {
+            TypedExprKind::Fn(function) => self.returned_tail_before_its_statements(
+                function,
+                ResultScope::ReturnedByFunction(function),
+            ),
+            _ => self.walk(value),
+        }
     }
 
     fn walk(&mut self, expr: &'p TypedExpr) {
@@ -67,7 +77,9 @@ impl<'p> KeptTemporaries<'p> {
                 self.block(&body.body);
             }
             TypedExprKind::Recur(arguments) => self.bound_arguments(arguments),
-            TypedExprKind::Fn(lambda) => self.returned_tail_before_its_statements(lambda),
+            TypedExprKind::Fn(closure) => {
+                self.returned_tail_before_its_statements(closure, ResultScope::ReturnedByClosure)
+            }
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
             _ => expr
@@ -77,9 +89,13 @@ impl<'p> KeptTemporaries<'p> {
         }
     }
 
-    fn returned_tail_before_its_statements(&mut self, lambda: &'p TypedLambda) {
+    fn returned_tail_before_its_statements(
+        &mut self,
+        lambda: &'p TypedLambda,
+        scope: ResultScope<'p>,
+    ) {
         if let Some(tail) = lambda.body.tail() {
-            self.outliving(tail, ResultScope::ReturnedBy(&lambda.params));
+            self.outliving(tail, scope);
         }
         self.block(&lambda.body);
     }

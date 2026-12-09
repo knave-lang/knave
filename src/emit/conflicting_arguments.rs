@@ -1,6 +1,6 @@
 use crate::core::BindingId;
 use crate::ownership::ChangedLocals;
-use crate::types::{Borrow, ChangedRoot, Type, TypedArgument, TypedExpr};
+use crate::types::{ChangedRoot, Type, TypedArgument, TypedExpr};
 
 pub struct ConflictingArguments<'a> {
     parameters: &'a [Type],
@@ -21,9 +21,7 @@ impl<'a> ConflictingArguments<'a> {
     }
 
     pub fn takes_mutably(&self, position: usize) -> bool {
-        let argument = &self.arguments[position];
-        ChangedRoot::takes_new_loan(argument)
-            || ChangedRoot::lends_mutably(argument, self.parameters.get(position))
+        ChangedRoot::takes_mutably(&self.arguments[position], self.parameters.get(position))
     }
 
     fn last_mentioning_a_lent_place(&self) -> Option<usize> {
@@ -32,11 +30,11 @@ impl<'a> ConflictingArguments<'a> {
             .iter()
             .filter_map(ChangedRoot::of_new_loan)
             .collect();
-        self.arguments.iter().rposition(|argument| {
-            !ChangedRoot::takes_new_loan(argument)
+        (0..self.arguments.len()).rposition(|position| {
+            !self.takes_mutably(position)
                 && lent
                     .iter()
-                    .any(|binding| argument.value.mentions_local(*binding))
+                    .any(|binding| self.arguments[position].value.mentions_local(*binding))
         })
     }
 
@@ -58,10 +56,16 @@ impl<'a> ConflictingArguments<'a> {
     }
 
     fn places_passed_on_mutably(&self) -> Vec<(usize, BindingId)> {
-        (0..self.arguments.len())
-            .filter(|&position| self.arguments[position].borrow == Borrow::Reborrow)
-            .filter(|&position| self.takes_mutably(position))
-            .filter_map(|position| Some((position, self.arguments[position].value.place_root()?)))
+        self.arguments
+            .iter()
+            .enumerate()
+            .filter_map(|(position, argument)| {
+                let parameter = self.parameters.get(position);
+                Some((
+                    position,
+                    ChangedRoot::of_mutable_reborrow(argument, parameter)?,
+                ))
+            })
             .collect()
     }
 }

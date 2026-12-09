@@ -19,10 +19,6 @@ impl ChangedRoot {
             .flatten()
     }
 
-    pub fn takes_new_loan(argument: &TypedArgument) -> bool {
-        argument.borrow == Borrow::Mutable || Self::written_loan(&argument.value).is_some()
-    }
-
     pub fn of_borrow(expr: &TypedExpr) -> Option<BindingId> {
         Self::written_loan(expr)?.place_root()
     }
@@ -34,21 +30,26 @@ impl ChangedRoot {
         }
     }
 
-    pub fn lends_mutably(argument: &TypedArgument, parameter: Option<&Type>) -> bool {
-        match argument.borrow {
-            Borrow::Mutable => true,
-            Borrow::Reborrow => Self::reborrow_kind(parameter) == ReferenceKind::Mutable,
-            _ => false,
-        }
+    pub fn takes_mutably(argument: &TypedArgument, parameter: Option<&Type>) -> bool {
+        Self::takes_new_loan(argument) || Self::takes_mutable_reborrow(argument, parameter)
     }
 
-    fn of_mutable_reborrow(
+    pub fn of_mutable_reborrow(
         argument: &TypedArgument,
         parameter: Option<&Type>,
     ) -> Option<BindingId> {
-        (argument.borrow == Borrow::Reborrow && Self::lends_mutably(argument, parameter))
+        Self::takes_mutable_reborrow(argument, parameter)
             .then(|| argument.value.place_root())
             .flatten()
+    }
+
+    fn takes_new_loan(argument: &TypedArgument) -> bool {
+        argument.borrow == Borrow::Mutable || Self::written_loan(&argument.value).is_some()
+    }
+
+    fn takes_mutable_reborrow(argument: &TypedArgument, parameter: Option<&Type>) -> bool {
+        argument.borrow == Borrow::Reborrow
+            && Self::reborrow_kind(parameter) == ReferenceKind::Mutable
     }
 
     fn loaned_place(expr: &TypedExpr) -> &TypedExpr {

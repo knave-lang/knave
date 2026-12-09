@@ -107,6 +107,7 @@ impl BindingKind {
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct BindingInfo {
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     name: Rc<str>,
     kind: BindingKind,
     span: Option<Span>,

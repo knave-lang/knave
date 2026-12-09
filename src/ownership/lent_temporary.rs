@@ -37,15 +37,12 @@ impl<'p> LentTemporary<'p> {
         call: KeptCall<'e>,
         result: ResultScope,
     ) -> ArgumentScope<'_, 'p, 'e> {
-        let walked = match result {
-            ResultScope::Statement => call.outliving,
-            ResultScope::ReturnedByFunction(..) | ResultScope::ReturnedByClosure(_) => {
-                call.argument
-            }
-        };
         ArgumentScope {
             argument: call.argument,
-            locals: BoundLocals::in_value(walked, &self.parts),
+            argument_locals: BoundLocals::in_value(call.argument, &self.parts),
+            outliving_locals: result
+                .outliving_value_to_walk(call)
+                .map(|outliving| BoundLocals::in_value(outliving, &self.parts)),
         }
     }
 
@@ -57,33 +54,54 @@ impl<'p> LentTemporary<'p> {
     ) -> Option<LentValue<'e>> {
         let walk = ArgumentWalk {
             lent: self,
-            bound: &scope.locals,
+            bound: scope.walked_locals(),
         };
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
-        let kind = self.kept_value(scope, result, value);
+        let kind = self.kind_of_kept(scope, result, value);
         Some(LentValue::of(value, kind))
     }
 
-    fn kept_value(
+    fn kind_of_kept(
         &self,
         scope: &ArgumentScope,
         result: ResultScope,
         value: &TypedExpr,
     ) -> KeptValue {
-        if !scope.locals.owns(value) {
+        let walked = scope.walked_locals();
+        if !walked.owns(value) {
             KeptValue::Temporary
-        } else if let Some(local) =
-            self.moved_local_outliving_the_result(&scope.locals, result, value)
-        {
-            KeptValue::MovedPlace(local)
-        } else if BoundLocals::in_value(scope.argument, &self.parts).owns(value) {
+        } else if let Some(place) = self.outliving_moved_place_name(walked, result, value) {
+            KeptValue::MovedPlace(place)
+        } else if scope.argument_locals.owns(value) {
             KeptValue::ArgumentLocal
         } else {
             KeptValue::LeftBlockLocal
         }
     }
 
-    fn moved_local_outliving_the_result(
+    pub fn function_locals<'e>(&self, body: &'e TypedBlock) -> BoundLocals<'_, 'p, 'e> {
+        BoundLocals::in_body(body, &self.parts)
+    }
+
+    pub fn lent_from_function(
+        &self,
+        parameter: &TypedBinder,
+        scope: &ArgumentScope<'_, 'p, 'p>,
+        result: ResultScope<'_, 'p>,
+    ) -> Option<LentValue<'p>> {
+        let function_locals = result.function_locals()?;
+        let walk = ArgumentWalk {
+            lent: self,
+            bound: function_locals,
+        };
+        let value = walk.first_temporary([scope.kept_by(parameter)])?;
+        if let Some(place) = self.outliving_moved_place_name(function_locals, result, value) {
+            return Some(LentValue::of(value, KeptValue::MovedPlace(place)));
+        }
+        Some(scope.dropped_in_function(value, function_locals))
+    }
+
+    fn outliving_moved_place_name(
         &self,
         bound: &BoundLocals,
         result: ResultScope,
@@ -108,28 +126,6 @@ impl<'p> LentTemporary<'p> {
             _ => None,
         }
     }
-
-    pub fn function_locals<'e>(&self, body: &'e TypedBlock) -> BoundLocals<'_, 'p, 'e> {
-        BoundLocals::in_body(body, &self.parts)
-    }
-
-    pub fn lent_from_function(
-        &self,
-        parameter: &TypedBinder,
-        scope: &ArgumentScope<'_, 'p, 'p>,
-        result: ResultScope<'_, 'p>,
-    ) -> Option<LentValue<'p>> {
-        let function_locals = result.function_locals()?;
-        let walk = ArgumentWalk {
-            lent: self,
-            bound: function_locals,
-        };
-        let value = walk.first_temporary([scope.kept_by(parameter)])?;
-        if let Some(local) = self.moved_local_outliving_the_result(function_locals, result, value) {
-            return Some(LentValue::of(value, KeptValue::MovedPlace(local)));
-        }
-        Some(scope.dropped_in_function(value, function_locals))
-    }
 }
 
 #[derive(Clone, Copy)]
@@ -140,10 +136,17 @@ pub struct KeptCall<'e> {
 
 pub struct ArgumentScope<'b, 'p, 'e> {
     argument: &'e TypedExpr,
-    locals: BoundLocals<'b, 'p, 'e>,
+    argument_locals: BoundLocals<'b, 'p, 'e>,
+    outliving_locals: Option<BoundLocals<'b, 'p, 'e>>,
 }
 
-impl<'p, 'e> ArgumentScope<'_, 'p, 'e> {
+impl<'b, 'p, 'e> ArgumentScope<'b, 'p, 'e> {
+    fn walked_locals(&self) -> &BoundLocals<'b, 'p, 'e> {
+        self.outliving_locals
+            .as_ref()
+            .unwrap_or(&self.argument_locals)
+    }
+
     fn kept_by(&self, parameter: &TypedBinder) -> ResultSource<'e> {
         ResultSource::kept_by_closure(&parameter.ty, self.argument)
     }
@@ -153,7 +156,7 @@ impl<'p, 'e> ArgumentScope<'_, 'p, 'e> {
         value: &'e TypedExpr,
         function_locals: &BoundLocals<'_, 'p, 'e>,
     ) -> LentValue<'e> {
-        if self.locals.owns(value) {
+        if self.argument_locals.owns(value) {
             LentValue::of(value, KeptValue::ArgumentLocal)
         } else if function_locals.owns(value) {
             LentValue {

@@ -1,7 +1,8 @@
 use super::bound_locals::BoundLocals;
 use super::kept_temporary_problems::KeptUntil;
+use super::lent_temporary::KeptCall;
 use crate::core::BindingId;
-use crate::types::{TypedBinder, TypedLambda};
+use crate::types::{TypedBinder, TypedExpr, TypedLambda};
 
 #[derive(Clone, Copy)]
 pub enum ResultScope<'o, 'p> {
@@ -11,6 +12,13 @@ pub enum ResultScope<'o, 'p> {
 }
 
 impl<'o, 'p> ResultScope<'o, 'p> {
+    pub fn outliving_value_to_walk<'e>(self, call: KeptCall<'e>) -> Option<&'e TypedExpr> {
+        match self {
+            Self::Statement => Some(call.outliving),
+            Self::ReturnedByFunction(..) | Self::ReturnedByClosure(_) => None,
+        }
+    }
+
     pub fn kept_until(self) -> KeptUntil {
         match self {
             Self::Statement => KeptUntil::StatementEnd,

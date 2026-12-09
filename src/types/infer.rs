@@ -1326,11 +1326,9 @@ impl TypeChecker {
                 .iter()
                 .map(|(_, name, payload)| (name.to_string(), self.unification().describe(payload)))
                 .collect();
+            let (source, error) = self.unification().describe_apart(source, error);
             return Err(TypeProblems::try_ambiguous_conversion(
-                &self.unification().describe(source),
-                &self.unification().describe(error),
-                &variants,
-                span,
+                &source, &error, &variants, span,
             ));
         }
         let Some((variant, _, payload)) = candidates.first() else {
@@ -1347,11 +1345,8 @@ impl TypeChecker {
     }
 
     fn no_conversion(&mut self, error: &Type, source: &Type, span: Span) -> Diagnostic {
-        TypeProblems::try_no_conversion(
-            &self.unification().describe(source),
-            &self.unification().describe(error),
-            span,
-        )
+        let (source, error) = self.unification().describe_apart(source, error);
+        TypeProblems::try_no_conversion(&source, &error, span)
     }
 
     fn could_unify(left: &Type, right: &Type) -> bool {

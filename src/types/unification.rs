@@ -73,7 +73,7 @@ impl<'a> Unification<'a> {
         TypeProblems::mismatch(&expected, &found, span, MismatchContext::Plain)
     }
 
-    fn describe_apart(&self, expected: &Type, found: &Type) -> (String, String) {
+    pub(super) fn describe_apart(&self, expected: &Type, found: &Type) -> (String, String) {
         SpelledApart::new(self.display).described_pair(expected, found, |display, shown| {
             self.describe_in(display, shown)
         })

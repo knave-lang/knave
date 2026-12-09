@@ -1,6 +1,6 @@
 use super::fragment::{Code, Fragment};
 use super::let_statement::LetStatement;
-use crate::types::{Borrow, ClosureKind, RustLeaf, Type, TypedArgument, TypedExpr, TypedExprKind};
+use crate::types::{RustLeaf, Type, TypedExpr};
 
 pub struct LiftedTemporary {
     name: String,
@@ -25,22 +25,7 @@ impl LiftedTemporary {
     }
 
     fn assignment(name: &str, value: TypedExpr) -> TypedExpr {
-        let span = value.span;
-        let callee_type = Type::Function(
-            ClosureKind::Fn,
-            vec![value.ty.clone()],
-            Box::new(Type::unit()),
-        );
-        let callee = RustLeaf::new(format!("{name} = {{0}}")).typed(callee_type, span);
-        let argument = TypedArgument {
-            value,
-            borrow: Borrow::None,
-        };
-        TypedExpr {
-            kind: TypedExprKind::Call(Box::new(callee), vec![argument]),
-            ty: Type::unit(),
-            span,
-        }
+        RustLeaf::new(format!("{name} = {{0}}")).called_with(value, Type::unit())
     }
 
     pub fn statement(&self, emit: impl FnOnce(&TypedExpr) -> Code) -> Vec<Fragment> {

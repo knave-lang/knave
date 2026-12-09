@@ -1,0 +1,25 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_temporary_in_block_under_a_value.knv
+---
+in
+a
+a
+in
+a
+a
+in
+b
+b
+in
+b
+b
+in
+c
+c
+in
+c
+c
+q
+q

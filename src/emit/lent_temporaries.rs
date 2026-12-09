@@ -35,14 +35,13 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
     }
 
     pub fn lift<'v, T: EmittedValue>(mut self, value: &'v T) -> LiftedValue<'v, T> {
-        let mut temporaries = Vec::new();
-        let kept_block = self.keep_block_owners(value.expression(), &mut temporaries);
-        let expression = kept_block.as_ref().unwrap_or(value.expression());
+        let (mut temporaries, kept_value) = self.kept_block(value.expression());
+        let expression = kept_value.as_ref().unwrap_or(value.expression());
         let lifts = TemporarySearch::new(self.program, self.short_form).lifts(expression);
-        if lifts.is_empty() && kept_block.is_none() {
+        if lifts.is_empty() && kept_value.is_none() {
             return LiftedValue::new(Vec::new(), Cow::Borrowed(value));
         }
-        let mut rewritten = kept_block.unwrap_or_else(|| value.expression().clone());
+        let mut rewritten = kept_value.unwrap_or_else(|| value.expression().clone());
         temporaries.extend(
             lifts
                 .iter()
@@ -51,50 +50,84 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         LiftedValue::new(temporaries, Cow::Owned(value.with_expression(rewritten)))
     }
 
-    fn keep_block_owners(
-        &mut self,
-        value: &TypedExpr,
-        declared: &mut Vec<LiftedTemporary>,
-    ) -> Option<TypedExpr> {
+    fn kept_block(&mut self, value: &TypedExpr) -> (Vec<LiftedTemporary>, Option<TypedExpr>) {
+        match self
+            .keep_block_owners(value)
+            .filter(KeptBlock::holds_owners)
+        {
+            Some(kept) => {
+                let (declarations, block) = kept.into_parts(value);
+                (declarations, Some(block))
+            }
+            None => (Vec::new(), None),
+        }
+    }
+
+    fn keep_block_owners(&mut self, value: &TypedExpr) -> Option<KeptBlock> {
         let TypedExprKind::Control(TypedControl::Block(block)) = &value.kind else {
             return None;
         };
         if !self.program.type_holds_borrow(&value.ty) {
             return None;
         }
-        let declared_before = declared.len();
-        let items = block
+        let kept = block
             .items
             .iter()
-            .flat_map(|item| self.keep_item_owners(item, declared))
-            .collect();
-        let kept = TypedExprKind::Control(TypedControl::Block(TypedBlock { items }));
-        (declared.len() > declared_before).then(|| TypedExpr {
-            kind: kept,
-            ..value.clone()
-        })
+            .map(|item| self.keep_item_owners(item))
+            .fold(KeptBlock::default(), KeptBlock::joined);
+        Some(kept)
     }
 
-    fn keep_item_owners(
-        &mut self,
-        item: &TypedBodyItem,
-        declared: &mut Vec<LiftedTemporary>,
-    ) -> Vec<TypedBodyItem> {
+    fn keep_item_owners(&mut self, item: &TypedBodyItem) -> KeptBlock {
         let TypedBodyItem::Let(binder, value) = item else {
-            return vec![item.clone()];
+            return KeptBlock::of_item(item.clone());
         };
         let (temporaries, value) =
             LentTemporaries::new(self.program, self.short_form, &mut *self.names)
                 .lift(value)
                 .into_parts();
-        let mut items = Vec::new();
+        let mut kept = KeptBlock::default();
         for temporary in temporaries {
             let (declaration, assignment) = temporary.declared_apart();
-            declared.push(declaration);
-            items.extend(assignment.map(TypedBodyItem::Expr));
+            kept.declarations.push(declaration);
+            kept.items.extend(assignment.map(TypedBodyItem::Expr));
         }
-        items.push(TypedBodyItem::Let(binder.clone(), value));
-        items
+        kept.items.push(TypedBodyItem::Let(binder.clone(), value));
+        kept
+    }
+}
+
+#[derive(Default)]
+struct KeptBlock {
+    declarations: Vec<LiftedTemporary>,
+    items: Vec<TypedBodyItem>,
+}
+
+impl KeptBlock {
+    fn of_item(item: TypedBodyItem) -> Self {
+        Self {
+            declarations: Vec::new(),
+            items: vec![item],
+        }
+    }
+
+    fn joined(mut self, next: Self) -> Self {
+        self.declarations.extend(next.declarations);
+        self.items.extend(next.items);
+        self
+    }
+
+    fn holds_owners(&self) -> bool {
+        !self.declarations.is_empty()
+    }
+
+    fn into_parts(self, block: &TypedExpr) -> (Vec<LiftedTemporary>, TypedExpr) {
+        let items = self.items;
+        let kept = TypedExpr {
+            kind: TypedExprKind::Control(TypedControl::Block(TypedBlock { items })),
+            ..block.clone()
+        };
+        (self.declarations, kept)
     }
 }
 
@@ -773,12 +806,12 @@ mod tests {
     }
 
     #[test]
-    fn keeps_the_owners_of_a_block_whose_value_holds_no_borrow() {
+    fn leaves_the_owners_inside_a_block_whose_value_holds_no_borrow() {
         assert!(LiftFixture::new().lifted("unborrowed-block").is_empty());
     }
 
     #[test]
-    fn keeps_a_block_whose_locals_borrow_no_temporary() {
+    fn leaves_a_block_whose_locals_borrow_no_temporary() {
         assert!(LiftFixture::new().lifted("block-of-places").is_empty());
     }
 }

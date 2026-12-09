@@ -105,7 +105,7 @@ impl<'p> KeptTemporaries<'p> {
     }
 
     fn outliving(&mut self, value: &'p TypedExpr, kept_until: KeptUntil) {
-        for returned in ReturnedValues::new(self.program).of_value(value) {
+        for returned in ReturnedValues::new(self.program).through_locals(value) {
             if let Some(called) = self.definitions.called_function(returned) {
                 self.kept_call(OutlivingCall {
                     called,

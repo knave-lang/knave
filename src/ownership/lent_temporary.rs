@@ -84,7 +84,7 @@ impl<'w, 'p, 'e> ArgumentWalk<'w, 'p, 'e> {
             TypedExprKind::Borrow(_, value) => value,
             _ => argument,
         };
-        if let Some(found) = self.through_bound(value, Self::lent_by) {
+        if let Some(found) = self.through_bound(value, Self::lent_by_local) {
             return found;
         }
         if value.ty.is_reference() {
@@ -92,6 +92,14 @@ impl<'w, 'p, 'e> ArgumentWalk<'w, 'p, 'e> {
         }
         let owns_its_value = !value.is_place() && !self.lent.constants.is_promoted(value);
         owns_its_value.then_some(value)
+    }
+
+    fn lent_by_local(&self, bound: &'e TypedExpr) -> Option<&'e TypedExpr> {
+        let moves_into_the_local = bound.is_place() && !bound.ty.is_reference();
+        if moves_into_the_local {
+            return Some(bound);
+        }
+        self.lent_by(bound)
     }
 
     fn held_in(&self, value: &'e TypedExpr) -> Option<&'e TypedExpr> {
@@ -117,7 +125,7 @@ impl<'w, 'p, 'e> ArgumentWalk<'w, 'p, 'e> {
     }
 
     fn borrowed_through(&self, reference: &'e TypedExpr) -> Option<&'e TypedExpr> {
-        if let Some(found) = self.through_bound(reference, Self::lent_by) {
+        if let Some(found) = self.through_bound(reference, Self::lent_by_local) {
             return found;
         }
         if let TypedExprKind::Borrow(..) = reference.kind {

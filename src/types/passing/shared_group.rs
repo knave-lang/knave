@@ -1,48 +1,48 @@
-use super::ty::TypeVar;
+use crate::types::ty::TypeVar;
 
-pub(super) struct SharedGroup {
+pub(in crate::types) struct SharedGroup {
     root: TypeVar,
     members: Vec<SharedMember>,
 }
 
-pub(super) struct SharedMember {
-    pub(super) var: TypeVar,
-    pub(super) positions: Vec<usize>,
+pub(in crate::types) struct SharedMember {
+    pub(in crate::types) var: TypeVar,
+    pub(in crate::types) positions: Vec<usize>,
 }
 
 impl SharedGroup {
-    pub(super) fn new(root: TypeVar) -> Self {
+    pub(in crate::types) fn new(root: TypeVar) -> Self {
         Self {
             root,
             members: Vec::new(),
         }
     }
 
-    pub(super) fn root(&self) -> TypeVar {
+    pub(in crate::types) fn root(&self) -> TypeVar {
         self.root
     }
 
-    pub(super) fn members(&self) -> &[SharedMember] {
+    pub(in crate::types) fn members(&self) -> &[SharedMember] {
         &self.members
     }
 
-    pub(super) fn is_linked(&self) -> bool {
+    pub(in crate::types) fn is_linked(&self) -> bool {
         self.members.len() > 1
     }
 
-    pub(super) fn positions(&self) -> impl Iterator<Item = usize> + Clone + '_ {
+    pub(in crate::types) fn positions(&self) -> impl Iterator<Item = usize> + Clone + '_ {
         self.members
             .iter()
             .flat_map(|member| member.positions.iter().copied())
     }
 
-    pub(super) fn contains(&self, position: usize) -> bool {
+    pub(in crate::types) fn contains(&self, position: usize) -> bool {
         self.members
             .iter()
             .any(|member| member.positions.contains(&position))
     }
 
-    pub(super) fn add_position(&mut self, var: TypeVar, position: usize) {
+    pub(in crate::types) fn add_position(&mut self, var: TypeVar, position: usize) {
         match self.members.iter_mut().find(|member| member.var == var) {
             Some(member) => member.positions.push(position),
             None => self.members.push(SharedMember {
@@ -55,7 +55,7 @@ impl SharedGroup {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::passing_fixture::PassingFixture;
+    use crate::types::passing::PassingFixture;
 
     #[test]
     fn positions_of_one_variable_join_one_member() {

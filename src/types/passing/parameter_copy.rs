@@ -1,7 +1,7 @@
 use std::fmt;
 
-use super::copy::CopyRules;
-use super::typed::TypedBinder;
+use crate::types::copy::CopyRules;
+use crate::types::typed::TypedBinder;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParameterCopy<'n> {

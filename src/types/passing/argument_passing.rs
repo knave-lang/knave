@@ -1,28 +1,28 @@
-use super::borrow_rules::BorrowRules;
-use super::deferred_decisions::DeferredDecisions;
 use super::passed_types::PassedTypes;
 use super::passing_facts::PassingFacts;
 use super::passing_tables::PassingTables;
-use super::pending::PendingBorrow;
-use super::pending_borrow_decision::PendingBorrowDecision;
-use super::place_types::PlaceTypes;
-use super::problems::{MismatchContext, TypeProblems};
-use super::ty::{Type, TypeVar};
-use super::typed::TypedExpr;
-use super::unifier::Unifier;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::RustType;
+use crate::types::borrow_rules::BorrowRules;
+use crate::types::deferred_decisions::DeferredDecisions;
+use crate::types::pending::PendingBorrow;
+use crate::types::pending_borrow_decision::PendingBorrowDecision;
+use crate::types::place_types::PlaceTypes;
+use crate::types::problems::{MismatchContext, TypeProblems};
+use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::Borrow;
+use crate::types::typed::TypedExpr;
+use crate::types::unifier::Unifier;
 
-pub(super) struct ArgumentPassing<'a> {
+pub(in crate::types) struct ArgumentPassing<'a> {
     tables: PassingTables<'a>,
     unifier: &'a mut Unifier,
     deferred: &'a mut DeferredDecisions,
 }
 
 impl<'a> ArgumentPassing<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         tables: PassingTables<'a>,
         unifier: &'a mut Unifier,
         deferred: &'a mut DeferredDecisions,
@@ -34,7 +34,7 @@ impl<'a> ArgumentPassing<'a> {
         }
     }
 
-    pub(super) fn pass_argument(
+    pub(in crate::types) fn pass_argument(
         &mut self,
         parameter: &Type,
         value: &TypedExpr,
@@ -79,7 +79,7 @@ impl<'a> ArgumentPassing<'a> {
         }
     }
 
-    pub(super) fn pass_held_view(
+    pub(in crate::types) fn pass_held_view(
         &mut self,
         callee: Option<&TypedExpr>,
         parameter: &Type,
@@ -89,7 +89,10 @@ impl<'a> ArgumentPassing<'a> {
         Some(self.pass_view_under(parameter, value, layers))
     }
 
-    pub(super) fn decide(&mut self, pending: &PendingBorrow) -> Result<Borrow, Diagnostic> {
+    pub(in crate::types) fn decide(
+        &mut self,
+        pending: &PendingBorrow,
+    ) -> Result<Borrow, Diagnostic> {
         PendingBorrowDecision::new(self.tables, self.unifier).decide(pending)
     }
 
@@ -240,7 +243,7 @@ impl<'a> ArgumentPassing<'a> {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::passing_fixture::PassingFixture;
+    use crate::types::passing::PassingFixture;
     use crate::types::typed::Borrow;
 
     #[test]

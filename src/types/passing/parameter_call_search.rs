@@ -15,21 +15,21 @@ struct CallSite {
     arguments: usize,
 }
 
-pub(super) struct CalledParameters<'m> {
+pub(in crate::types) struct CalledParameters<'m> {
     modules: &'m [CoreModule],
     bindings: &'m BindingArena,
 }
 
 impl<'m> CalledParameters<'m> {
-    pub(super) fn new(modules: &'m [CoreModule], bindings: &'m BindingArena) -> Self {
+    pub(in crate::types) fn new(modules: &'m [CoreModule], bindings: &'m BindingArena) -> Self {
         Self { modules, bindings }
     }
 
-    pub(super) fn function_name(&self, function: BindingId) -> &'m str {
+    pub(in crate::types) fn function_name(&self, function: BindingId) -> &'m str {
         self.bindings.get(function).name()
     }
 
-    pub(super) fn first_call_of(
+    pub(in crate::types) fn first_call_of(
         &self,
         function: BindingId,
         position: usize,

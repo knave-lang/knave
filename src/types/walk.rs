@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::Type;
 use super::parameterized::Parameterized;
-use super::passed_call::PassedCall;
+use super::passing::PassedCall;
 use super::typed::{
     LetValue, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,

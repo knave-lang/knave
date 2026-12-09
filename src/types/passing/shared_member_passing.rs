@@ -1,20 +1,20 @@
-use super::callee_borrows::CalleeBorrows;
-use super::place_types::PlaceTypes;
-use super::reference_depth::ReferenceDepth;
 use super::shared_group::SharedGroup;
-use super::ty::Type;
-use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
-use super::unifier::{LiteralKind, Unifier};
 use crate::core::ReferenceKind;
+use crate::types::callee_borrows::CalleeBorrows;
+use crate::types::place_types::PlaceTypes;
+use crate::types::reference_depth::ReferenceDepth;
+use crate::types::ty::Type;
+use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
+use crate::types::unifier::{LiteralKind, Unifier};
 
-pub(super) struct SharedMemberPassing<'a> {
+pub(in crate::types) struct SharedMemberPassing<'a> {
     places: PlaceTypes<'a>,
     unifier: &'a Unifier,
     callee: CalleeBorrows<'a>,
 }
 
 impl<'a> SharedMemberPassing<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         places: PlaceTypes<'a>,
         unifier: &'a Unifier,
         callee: CalleeBorrows<'a>,
@@ -26,7 +26,7 @@ impl<'a> SharedMemberPassing<'a> {
         }
     }
 
-    pub(super) fn order(
+    pub(in crate::types) fn order(
         &self,
         group: &SharedGroup,
         shared: &Type,
@@ -43,7 +43,7 @@ impl<'a> SharedMemberPassing<'a> {
         positions
     }
 
-    pub(super) fn template_place<'v>(
+    pub(in crate::types) fn template_place<'v>(
         &self,
         position: usize,
         shared: &Type,
@@ -56,7 +56,7 @@ impl<'a> SharedMemberPassing<'a> {
             .then_some(place)
     }
 
-    pub(super) fn dereference_where_rust_borrows(
+    pub(in crate::types) fn dereference_where_rust_borrows(
         &self,
         position: usize,
         borrow: Borrow,
@@ -109,7 +109,7 @@ impl<'a> SharedMemberPassing<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::passing_fixture::PassingFixture;
+    use crate::types::passing::PassingFixture;
     use crate::types::{Borrow, Type};
 
     #[test]

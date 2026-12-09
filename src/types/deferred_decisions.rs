@@ -1,5 +1,5 @@
 use super::open_set_at::OpenSetAt;
-use super::parameter_call_request::ParameterCallRequest;
+use super::passing::ParameterCallRequest;
 use super::pending::PendingBorrow;
 use super::reopened_position::ReopenedPosition;
 use super::ty::Type;

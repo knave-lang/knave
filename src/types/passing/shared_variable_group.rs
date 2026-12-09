@@ -1,19 +1,19 @@
 use rustc_hash::FxHashMap;
 
-use super::callee_borrows::CalleeBorrows;
-use super::group_depths::GroupDepths;
 use super::passing_facts::PassingFacts;
 use super::passing_tables::PassingTables;
-use super::place_types::PlaceTypes;
-use super::reference_depth::ReferenceDepth;
 use super::shared_call::SharedCall;
 use super::shared_group::SharedGroup;
-use super::ty::{Bound, Type, TypeVar};
-use super::typed::TypedArgument;
-use super::unifier::Unifier;
-use super::written_argument::WrittenArgument;
+use crate::types::callee_borrows::CalleeBorrows;
+use crate::types::group_depths::GroupDepths;
+use crate::types::place_types::PlaceTypes;
+use crate::types::reference_depth::ReferenceDepth;
+use crate::types::ty::{Bound, Type, TypeVar};
+use crate::types::typed::TypedArgument;
+use crate::types::unifier::Unifier;
+use crate::types::written_argument::WrittenArgument;
 
-pub(super) struct SharedVariableGroup<'a> {
+pub(in crate::types) struct SharedVariableGroup<'a> {
     group: &'a SharedGroup,
     callee: CalleeBorrows<'a>,
     tables: PassingTables<'a>,
@@ -21,7 +21,7 @@ pub(super) struct SharedVariableGroup<'a> {
 }
 
 impl<'a> SharedVariableGroup<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         call: SharedCall<'a>,
         tables: PassingTables<'a>,
         unifier: &'a Unifier,
@@ -34,12 +34,12 @@ impl<'a> SharedVariableGroup<'a> {
         }
     }
 
-    pub(super) fn passes_as_written(&self, arguments: &[TypedArgument]) -> bool {
+    pub(in crate::types) fn passes_as_written(&self, arguments: &[TypedArgument]) -> bool {
         let facts = self.facts();
         (self.group.positions()).any(|at| facts.passes_as_written(&arguments[at].value))
     }
 
-    pub(super) fn written_assignment(
+    pub(in crate::types) fn written_assignment(
         &self,
         arguments: &[TypedArgument],
     ) -> Option<FxHashMap<TypeVar, Type>> {
@@ -50,7 +50,7 @@ impl<'a> SharedVariableGroup<'a> {
         Some(assignment)
     }
 
-    pub(super) fn depths(&self, arguments: &[TypedArgument]) -> GroupDepths {
+    pub(in crate::types) fn depths(&self, arguments: &[TypedArgument]) -> GroupDepths {
         let places = self.places();
         let written = (self.group.positions()).map(|position| {
             let value = &arguments[position].value;
@@ -63,13 +63,17 @@ impl<'a> SharedVariableGroup<'a> {
         GroupDepths::new(written.collect())
     }
 
-    pub(super) fn leaves_referent_to_each(&self, depths: &GroupDepths) -> bool {
+    pub(in crate::types) fn leaves_referent_to_each(&self, depths: &GroupDepths) -> bool {
         (depths.arguments().iter())
             .any(|argument| self.facts().referent_unknown(&argument.resolved))
             && !self.copies_known_referent(depths)
     }
 
-    pub(super) fn target_depth(&self, referent: &Type, depths: &GroupDepths) -> ReferenceDepth {
+    pub(in crate::types) fn target_depth(
+        &self,
+        referent: &Type,
+        depths: &GroupDepths,
+    ) -> ReferenceDepth {
         if self.copies_out(referent) {
             ReferenceDepth::VALUE
         } else if depths.depths_agree() {
@@ -198,7 +202,7 @@ impl<'a> SharedVariableGroup<'a> {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::passing_fixture::PassingFixture;
+    use crate::types::passing::PassingFixture;
     use crate::types::reference_depth::ReferenceDepth;
     use crate::types::ty::{Bound, GenericId};
 

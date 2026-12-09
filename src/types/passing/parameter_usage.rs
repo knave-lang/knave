@@ -1,7 +1,7 @@
 use crate::core::{BindingId, TypeExpr, TypeExprKind, VariantDeclaration, VariantPayload};
 use crate::source::Span;
 
-pub(super) struct ParameterUsage {
+pub(in crate::types) struct ParameterUsage {
     enum_binding: BindingId,
     variable: BindingId,
     outside_self: bool,
@@ -21,7 +21,7 @@ enum Place {
 }
 
 impl ParameterUsage {
-    pub(super) fn scan(
+    pub(in crate::types) fn scan(
         variants: &[VariantDeclaration],
         enum_binding: BindingId,
         variable: BindingId,
@@ -38,11 +38,11 @@ impl ParameterUsage {
         usage
     }
 
-    pub(super) fn used_outside_self(&self) -> bool {
+    pub(in crate::types) fn used_outside_self(&self) -> bool {
         self.outside_self
     }
 
-    pub(super) fn first_recursive_use(&self) -> Option<Span> {
+    pub(in crate::types) fn first_recursive_use(&self) -> Option<Span> {
         self.first_recursive
     }
 

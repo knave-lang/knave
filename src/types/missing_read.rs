@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::display::TypeDisplay;
-use super::parameter_names::ParameterNames;
+use super::passing::ParameterNames;
 use super::ty::Type;
 
 pub(super) enum MissingRead {

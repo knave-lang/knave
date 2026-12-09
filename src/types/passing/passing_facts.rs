@@ -1,38 +1,38 @@
 use super::passing_tables::PassingTables;
-use super::ty::{Type, TypeVar};
-use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
-use super::unifier::Unifier;
 use crate::core::{Keyword, PrimitiveType};
+use crate::types::ty::{Type, TypeVar};
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
+use crate::types::unifier::Unifier;
 
-pub(super) struct PassingFacts<'a> {
+pub(in crate::types) struct PassingFacts<'a> {
     tables: PassingTables<'a>,
     unifier: &'a Unifier,
 }
 
 impl<'a> PassingFacts<'a> {
-    pub(super) fn new(tables: PassingTables<'a>, unifier: &'a Unifier) -> Self {
+    pub(in crate::types) fn new(tables: PassingTables<'a>, unifier: &'a Unifier) -> Self {
         Self { tables, unifier }
     }
 
-    pub(super) fn passes_as_written(&self, value: &TypedExpr) -> bool {
+    pub(in crate::types) fn passes_as_written(&self, value: &TypedExpr) -> bool {
         value.is_written_form() && !self.dereference_may_leave_borrow(value)
     }
 
-    pub(super) fn referent_unknown(&self, argument: &Type) -> bool {
+    pub(in crate::types) fn referent_unknown(&self, argument: &Type) -> bool {
         matches!(
             argument.innermost_referent(),
             Type::Var(var) if self.unifier.literal_kind(*var).is_none()
         )
     }
 
-    pub(super) fn holds_copy_value(&self, referent: &Type) -> bool {
+    pub(in crate::types) fn holds_copy_value(&self, referent: &Type) -> bool {
         match referent {
             Type::Var(var) => self.unifier.literal_kind(*var).is_some(),
             _ => self.tables.copy_rules().is_small_copy(referent),
         }
     }
 
-    pub(super) fn allows_only_copy_values(&self, var: TypeVar) -> bool {
+    pub(in crate::types) fn allows_only_copy_values(&self, var: TypeVar) -> bool {
         self.unifier.bounds(var).iter().any(|bound| {
             self.tables
                 .copy_rules()
@@ -40,7 +40,7 @@ impl<'a> PassingFacts<'a> {
         })
     }
 
-    pub(super) fn string_as_str_help(
+    pub(in crate::types) fn string_as_str_help(
         &self,
         expected: &Type,
         found: &Type,
@@ -55,7 +55,7 @@ impl<'a> PassingFacts<'a> {
         Some(format!("borrow it as a `str` with `(as-str {place})`"))
     }
 
-    pub(super) fn field_place(&self, value: &TypedExpr) -> Option<String> {
+    pub(in crate::types) fn field_place(&self, value: &TypedExpr) -> Option<String> {
         let TypedExprKind::Call(callee, arguments) = &value.kind else {
             return None;
         };
@@ -97,7 +97,7 @@ impl<'a> PassingFacts<'a> {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::passing_fixture::PassingFixture;
+    use crate::types::passing::PassingFixture;
     use crate::types::ty::Bound;
 
     #[test]

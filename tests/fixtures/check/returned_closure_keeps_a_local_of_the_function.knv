@@ -32,6 +32,12 @@
       (recur spare (+ round 1))
       (let (name spare) (greeter name)))))
 
+(defn counter ((count (ref int)))
+  (fn () (println count)))
+
+(defn five-counter ()
+  (let (count 5) (counter count)))
+
 (defn named-greeter (name)
   (local kept name)
   (greeter kept))
@@ -48,6 +54,7 @@
         gus (reborn-greeter)
         kim (kim-greeter)
         jo (looped-greeter)
+        five (five-counter)
         dee (named-greeter "dee")
         cy (cy-greeter))
     (ana)
@@ -57,5 +64,6 @@
     (gus)
     (kim)
     (jo)
+    (five)
     (dee)
     (cy)))

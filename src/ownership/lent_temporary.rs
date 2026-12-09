@@ -40,7 +40,6 @@ impl<'p> LentTemporary<'p> {
         let walk = ArgumentWalk {
             lent: self,
             bound: &bound,
-            loans: LocalLoans::OfValue,
         };
         let value =
             walk.first_temporary([ResultSource::kept_by_closure(&parameter.ty, argument)])?;
@@ -65,7 +64,6 @@ impl<'p> LentTemporary<'p> {
         let walk = ArgumentWalk {
             lent: self,
             bound: function_locals,
-            loans: LocalLoans::OfOwner,
         };
         let value =
             walk.first_temporary([ResultSource::kept_by_closure(&parameter.ty, argument)])?;
@@ -102,16 +100,9 @@ pub struct LentValue<'e> {
     pub kind: KeptValue,
 }
 
-#[derive(Clone, Copy)]
-enum LocalLoans {
-    OfValue,
-    OfOwner,
-}
-
 struct ArgumentWalk<'w, 'b, 'p, 'e> {
     lent: &'w LentTemporary<'p>,
     bound: &'w BoundLocals<'b, 'p, 'e>,
-    loans: LocalLoans,
 }
 
 type Follow<'w, 'b, 'p, 'e> =
@@ -137,13 +128,9 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     }
 
     fn owned_by_local(&self, value: &'e TypedExpr) -> Option<&'e TypedExpr> {
-        match self.loans {
-            LocalLoans::OfOwner => self
-                .bound
-                .owner(value)
-                .filter(|initializer| self.holds_own_value(initializer)),
-            LocalLoans::OfValue => None,
-        }
+        self.bound
+            .owner(value)
+            .filter(|initializer| self.holds_own_value(initializer))
     }
 
     fn holds_own_value(&self, initializer: &TypedExpr) -> bool {
@@ -159,14 +146,8 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     }
 
     fn holds_named_value(&self, local: &TypedExpr, binding: BindingId) -> bool {
-        match self.bound.of(local) {
-            Some(BoundLocal::Value(_)) => self
-                .bound
-                .owner(local)
-                .is_some_and(|initializer| self.holds_own_value(initializer)),
-            Some(_) => false,
-            None => !self.lent.program.ownership.parameter_modes.borrows(binding),
-        }
+        let bound_outside_scope = self.bound.of(local).is_none();
+        bound_outside_scope && !self.lent.program.ownership.parameter_modes.borrows(binding)
     }
 
     fn held_in(&self, value: &'e TypedExpr) -> Option<&'e TypedExpr> {

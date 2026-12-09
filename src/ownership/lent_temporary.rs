@@ -32,21 +32,38 @@ impl<'p> LentTemporary<'p> {
     pub fn lent_in<'e>(
         &self,
         parameter: &TypedBinder,
-        argument: &'e TypedExpr,
+        call: KeptCall<'e>,
     ) -> Option<LentValue<'e>> {
         let walk = ArgumentWalk {
             lent: self,
-            bound: BoundLocals::in_argument(argument, &self.parts),
+            bound: BoundLocals::in_value(call.outliving, &self.parts),
         };
         let value =
-            walk.first_temporary([ResultSource::kept_by_closure(&parameter.ty, argument)])?;
-        let kind = if walk.bound.owns(value) {
-            KeptValue::BlockLocal
-        } else {
-            KeptValue::Temporary
-        };
+            walk.first_temporary([ResultSource::kept_by_closure(&parameter.ty, call.argument)])?;
+        let kind = self.kept_value(&walk.bound, call.argument, value);
         Some(LentValue { value, kind })
     }
+
+    fn kept_value(
+        &self,
+        bound: &BoundLocals,
+        argument: &TypedExpr,
+        value: &TypedExpr,
+    ) -> KeptValue {
+        if !bound.owns(value) {
+            KeptValue::Temporary
+        } else if BoundLocals::in_value(argument, &self.parts).owns(value) {
+            KeptValue::ArgumentLocal
+        } else {
+            KeptValue::LeftBlockLocal
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct KeptCall<'e> {
+    pub argument: &'e TypedExpr,
+    pub outliving: &'e TypedExpr,
 }
 
 pub struct LentValue<'e> {

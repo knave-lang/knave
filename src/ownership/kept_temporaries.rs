@@ -1,6 +1,6 @@
 use super::call_result_sources::CallResultSources;
 use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems, KeptUntil};
-use super::lent_temporary::{LentTemporary, LentValue};
+use super::lent_temporary::{KeptCall, LentTemporary, LentValue};
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
 use crate::types::owners::BuiltParts;
@@ -21,6 +21,7 @@ pub struct KeptTemporaries<'p> {
 struct OutlivingCall<'p> {
     called: CalledFunction<'p, 'p>,
     kept_until: KeptUntil,
+    outliving: &'p TypedExpr,
 }
 
 impl<'p> KeptTemporaries<'p> {
@@ -104,9 +105,13 @@ impl<'p> KeptTemporaries<'p> {
     }
 
     fn outliving(&mut self, value: &'p TypedExpr, kept_until: KeptUntil) {
-        for outliving in ReturnedValues::new(self.program).of_value(value) {
-            if let Some(called) = self.definitions.called_function(outliving) {
-                self.kept_call(OutlivingCall { called, kept_until });
+        for returned in ReturnedValues::new(self.program).of_value(value) {
+            if let Some(called) = self.definitions.called_function(returned) {
+                self.kept_call(OutlivingCall {
+                    called,
+                    kept_until,
+                    outliving: value,
+                });
             }
         }
     }
@@ -121,7 +126,11 @@ impl<'p> KeptTemporaries<'p> {
             if !kept.contains(&parameter.binding) {
                 continue;
             }
-            if let Some(lent) = self.temporaries.lent_in(parameter, &argument.value) {
+            let kept_call = KeptCall {
+                argument: &argument.value,
+                outliving: call.outliving,
+            };
+            if let Some(lent) = self.temporaries.lent_in(parameter, kept_call) {
                 self.report(&call, parameter, lent);
             }
         }

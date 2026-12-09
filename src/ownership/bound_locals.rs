@@ -23,13 +23,13 @@ pub struct BoundLocals<'b, 'p, 'e> {
 }
 
 impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
-    pub fn in_argument(argument: &'e TypedExpr, parts: &'b BuiltParts<'p>) -> Self {
+    pub fn in_value(value: &'e TypedExpr, parts: &'b BuiltParts<'p>) -> Self {
         let mut bound = Self {
             parts,
-            changed: ChangedLocals::in_value(argument),
+            changed: ChangedLocals::in_value(value),
             locals: FxHashMap::default(),
         };
-        bound.collect(argument);
+        bound.collect(value);
         bound
     }
 

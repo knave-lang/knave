@@ -380,7 +380,7 @@ impl<'a> ExpressionEmitter<'a> {
                 let arm = self.sole_sure_arm(&matched.arms)?;
                 Some(self.sure_arm_contents(&matched.value, arm))
             }
-            TypedExprKind::Call(callee, arguments) => TypedLambda::inlinable(callee)
+            TypedExprKind::Call(callee, arguments) => TypedLambda::inlinable_literal(callee)
                 .map(|lambda| self.inline_call_contents(lambda, arguments)),
             _ => None,
         }
@@ -1596,7 +1596,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn call(&mut self, PassedCall { callee, arguments }: PassedCall, span: Span) -> Code {
-        if let Some(lambda) = TypedLambda::inlinable(callee) {
+        if let Some(lambda) = TypedLambda::inlinable_literal(callee) {
             return self.inline_call(lambda, arguments);
         }
         let trait_methods = self.program.declarations.traits().methods();
@@ -2077,7 +2077,7 @@ impl<'a> ExpressionEmitter<'a> {
         let map_name = self.map_update_base(&arguments[0].value);
         let map = self.expr(&arguments[0].value);
         let key = self.update_argument(&arguments[1].value, "key");
-        let function = match TypedLambda::inlinable(&arguments[2].value) {
+        let function = match TypedLambda::inlinable_literal(&arguments[2].value) {
             Some(lambda) => UpdateFunction::Inlined(lambda),
             None => UpdateFunction::Called(self.update_argument(&arguments[2].value, "function")),
         };

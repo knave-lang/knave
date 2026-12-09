@@ -303,7 +303,7 @@ impl TypedStructExpr {
 }
 
 impl TypedLambda {
-    pub fn inlinable(expr: &TypedExpr) -> Option<&TypedLambda> {
+    pub fn inlinable_literal(expr: &TypedExpr) -> Option<&TypedLambda> {
         match &expr.kind {
             TypedExprKind::Fn(lambda) if !lambda.body.contains_try() => Some(lambda),
             _ => None,

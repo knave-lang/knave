@@ -3,4 +3,4 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/returned_closure_keeps_a_value_an_if_chooses_before_the_statement.knv
 ---
-2
+1

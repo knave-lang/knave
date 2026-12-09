@@ -3,7 +3,9 @@ use super::body_facts::BodyFacts;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
 use super::closure::Closure;
+use super::closure_captures::ClosureCaptures;
 use super::expression_walk::ExpressionWalk;
+use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
@@ -90,11 +92,11 @@ impl<'w> BodyWalk<'w> {
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 let point = self.builder.read(at, *binding, expr.span);
-                Walked::holding(point, Holdings::of_value(*binding))
+                Walked::holding(point, Holdings::from(HeldValue::of(*binding)))
             }
             TypedExprKind::Fn(lambda) => {
                 self.closures.push(Closure::new(lambda, expr.span));
-                Walked::at(at)
+                ClosureCaptures::of(lambda).lend_at(&mut self.builder, at)
             }
             _ => Walked::at(at),
         }

@@ -1,0 +1,9 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local describe (fn () (len (:make c))))
+  (set! (:year c) 2024)
+  (println (describe) " " (:year c)))

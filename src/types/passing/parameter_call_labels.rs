@@ -1,16 +1,16 @@
-use super::checker::TypeChecker;
 use super::parameter_call_request::ParameterCallRequest;
 use super::parameter_call_search::CalledParameters;
-use super::problems::TypeProblems;
 use crate::core::CoreModule;
 use crate::diagnostic::Diagnostic;
+use crate::types::checker::TypeChecker;
+use crate::types::problems::TypeProblems;
 
 struct ParameterCallLabels<'m> {
     calls: CalledParameters<'m>,
 }
 
 impl TypeChecker {
-    pub(super) fn label_parameter_calls(&mut self, modules: &[CoreModule]) {
+    pub(in crate::types) fn label_parameter_calls(&mut self, modules: &[CoreModule]) {
         if self.deferred.label_requests.is_empty() {
             return;
         }

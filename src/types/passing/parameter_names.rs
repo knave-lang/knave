@@ -1,11 +1,11 @@
 use rustc_hash::FxHashSet;
 
-pub(super) struct ParameterNames;
+pub(in crate::types) struct ParameterNames;
 
 impl ParameterNames {
     const LETTERS: &str = "abcdefghijklmnopqrstuvwxyz";
 
-    pub(super) fn at(position: usize) -> String {
+    pub(in crate::types) fn at(position: usize) -> String {
         let letters: Vec<char> = Self::LETTERS.chars().collect();
         match letters.get(position) {
             Some(letter) => letter.to_string(),
@@ -13,7 +13,7 @@ impl ParameterNames {
         }
     }
 
-    pub(super) fn first_free_from(first: char, taken: &FxHashSet<&str>) -> String {
+    pub(in crate::types) fn first_free_from(first: char, taken: &FxHashSet<&str>) -> String {
         let start = Self::LETTERS.find(first).unwrap_or_default();
         (start..)
             .map(Self::at)

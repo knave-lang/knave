@@ -1,7 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::parameter_role::ParameterRole;
 use super::parameterized::Parameterized;
+use super::passing::ParameterRole;
 use super::stored_flows::StoredFlows;
 use crate::core::BindingId;
 

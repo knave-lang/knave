@@ -5,7 +5,7 @@ use rustc_hash::FxHashSet;
 use super::admissible::Admissible;
 use super::checker::TypeChecker;
 use super::literal_fit::LiteralFit;
-use super::passed_call_mut::PassedCallMut;
+use super::passing::PassedCallMut;
 use super::problems::TypeProblems;
 use super::ty::{GenericId, Type, TypeVar};
 use super::type_text_writer::TypeTextWriter;

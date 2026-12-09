@@ -31,7 +31,7 @@ impl<'u> CopyRequirement<'u> {
 mod tests {
     use crate::types::Type;
     use crate::types::bounds::BoundOrigins;
-    use crate::types::passing_fixture::PassingFixture;
+    use crate::types::passing::PassingFixture;
 
     #[test]
     fn a_variable_gets_the_copy_bound() {

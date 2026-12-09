@@ -30,7 +30,7 @@ impl GroupDepths {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::passing_fixture::PassingFixture;
+    use crate::types::passing::PassingFixture;
 
     #[test]
     fn equal_depths_agree() {

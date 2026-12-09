@@ -1,6 +1,5 @@
 mod admissible;
 mod admissible_types;
-mod argument_passing;
 mod associated;
 mod assumed_collection_problems;
 mod assumed_collections;
@@ -156,22 +155,8 @@ mod owned_place;
 mod owner_uses;
 pub mod owners;
 mod ownership_facts;
-mod parameter_call_labels;
-mod parameter_call_request;
-mod parameter_call_search;
-mod parameter_copy;
-mod parameter_modes;
-mod parameter_names;
-mod parameter_role;
-mod parameter_usage;
 mod parameterized;
-mod passed_call;
-mod passed_call_mut;
-mod passed_types;
-mod passing_facts;
-#[cfg(test)]
-mod passing_fixture;
-mod passing_tables;
+mod passing;
 mod pattern_fields;
 mod pattern_placement;
 mod payload_lowering;
@@ -230,10 +215,6 @@ mod selfless_methods;
 mod settled_read;
 mod settlement_failure;
 mod settlement_verdicts;
-mod shared_call;
-mod shared_group;
-mod shared_member_passing;
-mod shared_variable_group;
 mod shown_read_mismatch;
 mod signature_names;
 mod signature_owner;
@@ -368,12 +349,10 @@ pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes}
 pub use main_result::MainResult;
 pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
-pub use parameter_copy::ParameterCopy;
-pub use parameter_modes::{ParamMode, ParameterModes};
-pub use parameter_role::ParameterRole;
 pub use parameterized::Parameterized;
-pub use passed_call::PassedCall;
-pub use passed_call_mut::PassedCallMut;
+pub use passing::{
+    ParamMode, ParameterCopy, ParameterModes, ParameterRole, PassedCall, PassedCallMut,
+};
 pub use payload_position::PayloadPosition;
 pub use pinning::{InstantiationReport, LiteralDefaults, Pinning};
 pub use pipelines::Pipelines;

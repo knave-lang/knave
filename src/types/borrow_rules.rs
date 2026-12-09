@@ -1,7 +1,7 @@
 use super::bounds::BoundFit;
 use super::expectation::Expectation;
-use super::passing_facts::PassingFacts;
-use super::passing_tables::PassingTables;
+use super::passing::PassingFacts;
+use super::passing::PassingTables;
 use super::ty::{Type, TypeVar};
 use super::unification::Unification;
 use super::unifier::Unifier;
@@ -162,7 +162,7 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::passing_fixture::PassingFixture;
+    use crate::types::passing::PassingFixture;
     use crate::types::ty::{Bound, GenericId};
     use crate::types::typed::Borrow;
 

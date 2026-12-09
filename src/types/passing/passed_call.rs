@@ -1,4 +1,4 @@
-use super::typed::{TypedArgument, TypedExpr, TypedExprKind};
+use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind};
 
 pub struct PassedCall<'e> {
     pub callee: &'e TypedExpr,

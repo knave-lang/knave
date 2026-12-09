@@ -10,7 +10,7 @@ use super::derive_listings::DeriveListings;
 use super::derive_source::DeriveSource;
 use super::derive_target::DeriveTarget;
 use super::implementor::Implementor;
-use super::parameter_names::ParameterNames;
+use super::passing::ParameterNames;
 use super::problems::TypeProblems;
 use super::ty::{Bound, GenericParam, Scheme, Type};
 use super::written_derive::WrittenDerive;

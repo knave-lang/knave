@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::passed_call_mut::PassedCallMut;
+use super::passing::PassedCallMut;
 use super::ty::{Type, TypeVar};
 use super::typed::{Borrow, TypedExpr, TypedExprKind};
 use crate::source::Span;

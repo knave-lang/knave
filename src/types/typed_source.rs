@@ -6,7 +6,7 @@ use super::{
     DefinitionGraph, DroppedInlineSchemes, InferredCopies, LiteralDefaults, TypeChecker,
     TypedProgram,
 };
-use crate::core::{BindingId, ModulePath};
+use crate::core::{BindingId, CoreModule, ModulePath, TextOrigin};
 use crate::expand::{Expander, PreludeState, Program};
 use crate::language::Language;
 use crate::modules::ModuleSources;
@@ -52,13 +52,20 @@ impl TypedSource {
     }
 
     pub fn move_entry_to(&mut self, path: ModulePath) {
+        self.entry_module_mut().path = path;
+    }
+
+    pub fn embed_entry(&mut self) {
+        self.entry_module_mut().origin = TextOrigin::Embedded;
+    }
+
+    fn entry_module_mut(&mut self) -> &mut CoreModule {
         let entry = self.program.entry.module;
-        let module = self
-            .program
+        self.program
             .modules
             .iter_mut()
-            .find(|module| module.id == entry);
-        module.expect("the entry module is expanded").path = path;
+            .find(|module| module.id == entry)
+            .expect("the entry module is expanded")
     }
 
     pub fn detach_entry(&mut self) {

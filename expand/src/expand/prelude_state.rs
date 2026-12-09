@@ -232,8 +232,8 @@ mod tests {
 
     use super::*;
     use crate::core::{
-        BindingArena, BindingKind, ExprKind, Item, ItemKind, KernelConstants, KernelForm,
-        KernelType, Leaf, Literal, Namespace,
+        BindingArena, BindingKind, CoreModule, ExprKind, Item, ItemKind, KernelConstants,
+        KernelForm, KernelType, Leaf, Literal, Namespace,
     };
     use crate::language::Language;
     use crate::modules::{EmbeddedModules, ModuleRecord};
@@ -563,6 +563,15 @@ mod tests {
         for (path, found) in installed {
             assert_eq!(found.as_ref(), Some(&path));
         }
+    }
+
+    #[test]
+    fn each_loaded_module_is_embedded() {
+        let bytes: &'static [u8] = PreludeState::build().save().leak();
+        let state = PreludeState::load(bytes).expect("the saved prelude loads");
+        let modules = state.installed_tables().expanded;
+        assert!(!modules.is_empty(), "the prelude saves its modules");
+        assert!(modules.values().all(CoreModule::is_embedded));
     }
 
     #[test]

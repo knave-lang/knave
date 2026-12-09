@@ -24,7 +24,7 @@ impl<'p> LoanFacts<'p> {
             .collect()
     }
 
-    fn functions(&self) -> impl Iterator<Item = (&'p str, &'p TypedLambda)> + '_ {
+    pub fn functions(&self) -> impl Iterator<Item = (&'p str, &'p TypedLambda)> + '_ {
         self.program
             .entry_module()
             .definitions

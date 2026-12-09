@@ -5,7 +5,7 @@ use super::loan_names::LoanNames;
 use super::loan_rules::LoanRules;
 use crate::ownership::OwnershipChecker;
 use crate::source::SourceMap;
-use crate::types::{TypedExprKind, TypedLambda, TypedProgram, TypedSource};
+use crate::types::{TypedLambda, TypedProgram, TypedSource};
 
 pub struct LoanSource {
     program: TypedProgram,
@@ -43,15 +43,9 @@ impl LoanSource {
     }
 
     fn main(&self) -> &TypedLambda {
-        self.program
-            .entry_module()
-            .definitions
-            .iter()
-            .filter(|definition| self.program.bindings.get(definition.binding).name() == "main")
-            .find_map(|definition| match &definition.value.kind {
-                TypedExprKind::Fn(lambda) => Some(lambda.as_ref()),
-                _ => None,
-            })
+        LoanFacts::of(&self.program)
+            .functions()
+            .find_map(|(name, lambda)| (name == "main").then_some(lambda))
             .expect("the source defines `main`")
     }
 }

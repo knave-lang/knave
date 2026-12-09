@@ -196,11 +196,12 @@ impl<'t> TemplateOperation<'t> {
     }
 
     fn calls_a_value(&self, open: usize) -> bool {
-        let before = open.checked_sub(1).map(|at| self.lexemes[at]);
-        matches!(
-            before,
-            Some(Lexeme::Argument(_) | Lexeme::Symbol(Self::CALL_END | Self::INDEX_END))
-        )
+        let lexeme_at = |offset: usize| open.checked_sub(offset).map(|at| self.lexemes[at]);
+        match lexeme_at(1) {
+            Some(Lexeme::Argument(_)) => lexeme_at(2) != Some(Lexeme::Symbol(Self::MEMBER)),
+            Some(Lexeme::Symbol(Self::CALL_END | Self::INDEX_END)) => true,
+            _ => false,
+        }
     }
 
     fn calls_macro(&self) -> bool {

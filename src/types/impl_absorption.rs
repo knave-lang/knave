@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::impl_bound_seeds::ImplBoundSeeds;
+use super::bounds::ImplBoundSeeds;
 use super::impl_position::ImplPosition;
 use super::structural_uses::ImplBoundUse;
 use super::ty::{Bound, GenericParam};

@@ -1,23 +1,23 @@
 use rustc_hash::FxHashMap;
 
-use super::declarations::Declarations;
-use super::declarations::GenericDeclarations;
-use super::impl_absorption::ImplAbsorption;
 use super::impl_bound_seeds::ImplBoundSeeds;
-use super::impl_position::ImplPosition;
 use super::implied_bounds::ImpliedBounds;
-use super::ty::{Bound, GenericId, Type};
-use super::typed::TypedDefinition;
 use crate::core::BindingId;
+use crate::types::declarations::Declarations;
+use crate::types::declarations::GenericDeclarations;
+use crate::types::impl_absorption::ImplAbsorption;
+use crate::types::impl_position::ImplPosition;
+use crate::types::ty::{Bound, GenericId, Type};
+use crate::types::typed::TypedDefinition;
 
-pub(super) struct ImplBounds<'a> {
+pub(in crate::types) struct ImplBounds<'a> {
     declarations: &'a mut Declarations,
     implied: &'a ImpliedBounds,
     generics: GenericDeclarations<'a>,
 }
 
 impl<'a> ImplBounds<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         declarations: &'a mut Declarations,
         implied: &'a ImpliedBounds,
         generics: GenericDeclarations<'a>,
@@ -29,7 +29,7 @@ impl<'a> ImplBounds<'a> {
         }
     }
 
-    pub(super) fn seed(mut self, seeds: &ImplBoundSeeds) {
+    pub(in crate::types) fn seed(mut self, seeds: &ImplBoundSeeds) {
         for position in ImplPosition::all(self.declarations.traits().impls.len()) {
             let params = &self.declarations.traits().impls[position.index()].params;
             if let Some(bounds) = seeds.bounds_of(position, params) {
@@ -38,7 +38,7 @@ impl<'a> ImplBounds<'a> {
         }
     }
 
-    pub(super) fn absorb(
+    pub(in crate::types) fn absorb(
         mut self,
         positions: &[ImplPosition],
         definitions: &FxHashMap<BindingId, TypedDefinition>,

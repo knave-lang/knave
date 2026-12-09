@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
-use super::impl_position::ImplPosition;
-use super::ty::{Bound, GenericId, GenericParam};
+use crate::types::impl_position::ImplPosition;
+use crate::types::ty::{Bound, GenericId, GenericParam};
 
 struct SeededImpl {
     params: Vec<GenericId>,
@@ -9,12 +9,12 @@ struct SeededImpl {
 }
 
 #[derive(Default)]
-pub(super) struct ImplBoundSeeds {
+pub(in crate::types) struct ImplBoundSeeds {
     by_position: FxHashMap<ImplPosition, SeededImpl>,
 }
 
 impl ImplBoundSeeds {
-    pub(super) fn record(
+    pub(in crate::types) fn record(
         &mut self,
         position: ImplPosition,
         params: &[GenericParam],
@@ -34,7 +34,7 @@ impl ImplBoundSeeds {
         self.by_position.insert(position, seeded);
     }
 
-    pub(super) fn bounds_of(
+    pub(in crate::types) fn bounds_of(
         &self,
         position: ImplPosition,
         params: &[GenericParam],
@@ -48,7 +48,7 @@ impl ImplBoundSeeds {
         Some(seeded.bounds.clone())
     }
 
-    pub(super) fn strictly_extends(&self, earlier: &ImplBoundSeeds) -> bool {
+    pub(in crate::types) fn strictly_extends(&self, earlier: &ImplBoundSeeds) -> bool {
         let holds_earlier = earlier.by_position.iter().all(|(position, seeded)| {
             self.by_position
                 .get(position)

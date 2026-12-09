@@ -1,20 +1,20 @@
-use super::signature_owner::SignatureOwner;
-use super::text_place::TextPlace;
-use super::unheld_binder::UnheldBinder;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
+use crate::types::signature_owner::SignatureOwner;
+use crate::types::text_place::TextPlace;
+use crate::types::unheld_binder::UnheldBinder;
 
-pub(super) struct BoundOnlyProblems;
+pub(in crate::types) struct BoundOnlyProblems;
 
-pub(super) struct NamedUnheld<'a> {
-    pub(super) unheld: &'a UnheldBinder,
-    pub(super) trait_name: Option<&'a str>,
-    pub(super) form: Span,
-    pub(super) text: Option<TextPlace>,
+pub(in crate::types) struct NamedUnheld<'a> {
+    pub(in crate::types) unheld: &'a UnheldBinder,
+    pub(in crate::types) trait_name: Option<&'a str>,
+    pub(in crate::types) form: Span,
+    pub(in crate::types) text: Option<TextPlace>,
 }
 
 impl BoundOnlyProblems {
-    pub(super) fn unheld_binders(
+    pub(in crate::types) fn unheld_binders(
         unheld: &[NamedUnheld<'_>],
         span: Span,
         owner: &SignatureOwner,

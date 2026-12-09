@@ -2,10 +2,10 @@ use super::bound_origins::{BoundOrigin, BoundOrigins};
 use crate::diagnostic::{Diagnostic, Label};
 use crate::source::Span;
 
-pub(super) struct BoundOriginProblems;
+pub(in crate::types) struct BoundOriginProblems;
 
 impl BoundOriginProblems {
-    pub(super) fn annotate(diagnostic: Diagnostic, origins: &BoundOrigins) -> Diagnostic {
+    pub(in crate::types) fn annotate(diagnostic: Diagnostic, origins: &BoundOrigins) -> Diagnostic {
         let origins = origins.as_slice();
         let labeled = origins.iter().fold(diagnostic, Self::with_origin_label);
         match origins.first() {

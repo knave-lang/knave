@@ -1,4 +1,4 @@
-use super::implied_bounds::ImpliedBounds;
+use super::bounds::ImpliedBounds;
 use super::unifier::Unifier;
 
 pub(super) struct SolverState<'a> {

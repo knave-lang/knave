@@ -1,6 +1,6 @@
-use super::inferred_read::InferredRead;
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::inferred_read::InferredRead;
 
 #[derive(Clone, Copy, Debug)]
 pub enum BoundOrigin {

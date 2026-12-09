@@ -395,7 +395,10 @@ mod tests {
               (local t (do (local text (as-str (str name \"-r\"))) (first-letter text)))
               (len t))
             (defn block-local-after-literal (name)
-              (local t (do (local size 1) (local text (as-str (str name \"-s\"))) (prefix size text)))
+              (local t (do (local suffix \"-s\") (local text (as-str (str name suffix))) (first-letter text)))
+              (len t))
+            (defn arm-local (flag name)
+              (local t (match flag (true (local text (as-str (str name \"-w\"))) text) (false \"z\")))
               (len t))
             (defn block-local-after-call (name)
               (local t (do (local size (len (announced \"a\"))) (local text (as-str (str name \"-t\"))) (prefix size text)))
@@ -820,10 +823,18 @@ mod tests {
     }
 
     #[test]
-    fn binds_a_temporary_that_a_block_local_lends_after_a_literal() {
+    fn assigns_a_temporary_that_reads_an_earlier_block_local_in_place() {
         assert_eq!(
             LiftFixture::new().lifted("block-local-after-literal"),
-            ["short (str name \"-s\")"]
+            ["in place (str name suffix)"]
+        );
+    }
+
+    #[test]
+    fn assigns_a_temporary_that_a_match_arm_local_lends_in_place() {
+        assert_eq!(
+            LiftFixture::new().lifted("arm-local"),
+            ["in place (str name \"-w\")"]
         );
     }
 

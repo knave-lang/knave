@@ -62,10 +62,15 @@ fn typed_value() {
 }
 
 fn local_in_a_do() {
-    let owner = make_page("ef");
+    let owner;
     let shown = {
         let size: i64 = 3;
-        let text = owner.title.as_str();
+        let text = {
+            owner = make_page("ef");
+            &owner
+        }
+        .title
+        .as_str();
         cut(text, size)
     };
     println!("{}", shown)
@@ -87,13 +92,47 @@ fn local_in_a_branch(taken: bool) {
     println!("{}", shown)
 }
 
+fn tail_after_a_literal_local(name: &str) {
+    let owner;
+    let shown = {
+        let suffix = "-q";
+        first_letter(
+            {
+                owner = format!("{}{}", name, suffix);
+                &owner
+            }
+            .as_str(),
+        )
+    };
+    println!("{}", shown)
+}
+
+fn local_in_an_arm(found: Option<i64>) {
+    let owner;
+    let shown = match found {
+        Some(size) => {
+            let text = {
+                owner = make_page("ij");
+                &owner
+            }
+            .title
+            .as_str();
+            cut(text, size)
+        }
+        None => "none",
+    };
+    println!("{}", shown)
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     named_reorder();
     named_reorder_after_a_call();
     typed_value();
     local_in_a_do();
-    local_in_a_branch(true)
+    local_in_a_branch(true);
+    tail_after_a_literal_local("kl");
+    local_in_an_arm(Some(2))
 }
 
 mod rt {

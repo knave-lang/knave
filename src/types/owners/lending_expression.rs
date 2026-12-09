@@ -110,8 +110,7 @@ impl<'e> LendingExpression<'e> {
                 matched
                     .arms
                     .iter()
-                    .filter_map(|arm| arm.body.tail())
-                    .try_for_each(|tail| lend(Loan::Operand(tail, scope)))
+                    .try_for_each(|arm| Self::block_loans(&arm.body, scope, lend))
             }
         }
     }

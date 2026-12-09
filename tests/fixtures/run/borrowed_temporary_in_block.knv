@@ -58,9 +58,28 @@
       "none"))
   (println shown))
 
+(defn tail-after-a-literal-local (name)
+  (local shown
+    (do
+      (local suffix "-q")
+      (first-letter (as-str (str name suffix)))))
+  (println shown))
+
+(defn local-in-an-arm (found)
+  (local shown
+    (match found
+      ((some size)
+       (local text
+         (as-str (:title (make-page "ij"))))
+       (cut :size size :text text))
+      (none "none")))
+  (println shown))
+
 (defn main ()
   (named-reorder)
   (named-reorder-after-a-call)
   (typed-value)
   (local-in-a-do)
-  (local-in-a-branch true))
+  (local-in-a-branch true)
+  (tail-after-a-literal-local "kl")
+  (local-in-an-arm (some 2)))

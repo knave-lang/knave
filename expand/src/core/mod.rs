@@ -4,6 +4,7 @@ mod argument_positions;
 mod binder_origin;
 mod binder_renames;
 mod binding;
+mod bound_field;
 mod builtin;
 mod clause_comparison;
 mod consulted_traits;
@@ -53,6 +54,7 @@ pub use binding::{
     BindingArena, BindingId, BindingInfo, BindingKind, Declaration, ModuleDefinitions, Namespace,
     VariantInfo,
 };
+pub use bound_field::BoundField;
 pub use builtin::{Builtin, BuiltinModule};
 pub use clause_comparison::ClauseComparison;
 pub use consulted_traits::{

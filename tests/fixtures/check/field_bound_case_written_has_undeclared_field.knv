@@ -1,0 +1,15 @@
+(defstruct user
+  :age int)
+
+(defstruct animal
+  :age int)
+
+(type f
+  (where ((a (has :agee int)))
+    (fn ((ref a)) int)))
+
+(defn f (x) (:agee x))
+
+(defn main ()
+  (println (f (->user 1)))
+  (println (f (->animal 2))))

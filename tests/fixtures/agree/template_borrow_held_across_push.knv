@@ -1,0 +1,10 @@
+(def peek-int
+  (rust "std::convert::identity::<&i64>({0})"
+    (fn ((ref i64)) (ref i64))))
+
+(defn main ()
+  (local items (vec 3 5 8))
+  (local p (peek-int (at items 0)))
+  (push! items 9)
+  (local v (deref p))
+  (println v))

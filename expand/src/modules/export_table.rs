@@ -120,11 +120,11 @@ mod tests {
         }
 
         fn saved(&self) -> ExportTable {
-            bincode::deserialize(self.bytes().leak()).expect("the table loads")
+            postcard::from_bytes(self.bytes().leak()).expect("the table loads")
         }
 
         fn bytes(&self) -> Vec<u8> {
-            bincode::serialize(&self.built).expect("the table saves")
+            postcard::to_allocvec(&self.built).expect("the table saves")
         }
 
         fn listed(table: &ExportTable) -> Vec<(Rc<str>, Namespace, BindingId)> {
@@ -167,7 +167,7 @@ mod tests {
         let fixture = ExportFixture::of(&EXPORTS);
         let saved = fixture.saved();
         assert_eq!(
-            bincode::serialize(&saved).expect("the table saves"),
+            postcard::to_allocvec(&saved).expect("the table saves"),
             fixture.bytes()
         );
     }

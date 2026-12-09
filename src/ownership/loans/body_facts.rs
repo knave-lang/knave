@@ -1,5 +1,6 @@
 use super::access_facts::AccessFacts;
 use super::closure::Closure;
+use super::holders_by_loan::HoldersByLoan;
 use super::holdings::Holdings;
 use super::lent_place::LentPlace;
 use super::live_loan::LiveLoan;
@@ -7,19 +8,20 @@ use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
 use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
-use super::loan_index::LoanIndex;
 use super::loan_table::LoanTable;
+use super::loans_by_root::LoansByRoot;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
 use super::result_loans::ResultLoans;
 use super::value_regions::ValueRegions;
 
-struct Liveness<'b> {
+struct LiveLoanFinder<'b> {
     loans: &'b LoanTable,
     values: LiveValues,
     result: ResultLoans,
-    index: LoanIndex,
+    lent: LoansByRoot,
+    holders: HoldersByLoan,
 }
 
 pub struct BodyFacts<'w> {
@@ -54,8 +56,8 @@ impl<'w> BodyFacts<'w> {
     }
 
     pub fn accesses_with_every_live_loan(&self) -> Vec<AccessFacts<'_>> {
-        let liveness = self.liveness();
-        self.each_access(|facts, access| self.every_live_loan(facts, access, &liveness))
+        let finder = self.live_loan_finder();
+        self.each_access(|facts, access| self.every_live_loan(facts, access, &finder))
     }
 
     pub fn escapes(&self) -> Vec<LentPlace<'_>> {
@@ -74,18 +76,19 @@ impl<'w> BodyFacts<'w> {
     }
 
     fn accesses(&self) -> Vec<AccessFacts<'_>> {
-        let liveness = self.liveness();
-        self.each_access(|facts, access| self.live_loans(facts, access, &liveness))
+        let finder = self.live_loan_finder();
+        self.each_access(|facts, access| self.live_loans(facts, access, &finder))
     }
 
-    fn liveness(&self) -> Liveness<'_> {
+    fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
         let returned = self.regions.of_holdings(&self.returned);
-        let index = LoanIndex::of(&self.loans, &self.regions);
-        Liveness {
+        let holders = HoldersByLoan::of(&self.regions);
+        LiveLoanFinder {
             loans: &self.loans,
-            values: LiveValues::of(&self.graph, index.holding_values()),
+            values: LiveValues::of(&self.graph, holders.holding_values()),
             result: ResultLoans::of(&self.graph, &self.loans, &returned),
-            index,
+            lent: LoansByRoot::of(&self.loans),
+            holders,
         }
     }
 
@@ -109,28 +112,28 @@ impl<'w> BodyFacts<'w> {
         &self,
         facts: &PointFacts<'_>,
         access: &PlaceAccess,
-        liveness: &Liveness<'s>,
+        finder: &LiveLoanFinder<'s>,
     ) -> Vec<LiveLoan<'s>> {
-        let lent_from_the_place = liveness
-            .index
+        let lent_from_the_place = finder
+            .lent
             .lent_from(access.place().root())
             .iter()
             .copied()
             .filter(|loan| self.loans.loan(*loan).lending().overlaps(access.place()));
-        liveness.listed(lent_from_the_place, facts, access)
+        finder.listed(lent_from_the_place, facts, access)
     }
 
     fn every_live_loan<'s>(
         &'s self,
         facts: &PointFacts<'_>,
         access: &PlaceAccess,
-        liveness: &Liveness<'s>,
+        finder: &LiveLoanFinder<'s>,
     ) -> Vec<LiveLoan<'s>> {
-        liveness.listed(self.loans.ids(), facts, access)
+        finder.listed(self.loans.ids(), facts, access)
     }
 }
 
-impl<'b> Liveness<'b> {
+impl<'b> LiveLoanFinder<'b> {
     fn listed(
         &self,
         candidates: impl Iterator<Item = LoanId>,
@@ -152,7 +155,7 @@ impl<'b> Liveness<'b> {
 
     fn holder(&self, loan: LoanId, facts: &PointFacts<'_>) -> Option<LoanHolder> {
         let point = facts.point();
-        self.index
+        self.holders
             .holders(loan)
             .find(|value| self.values.holds_before(point, *value))
             .map(LoanHolder::Value)

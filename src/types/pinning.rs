@@ -4,6 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::display::TypeDisplay;
 use super::graph::DefinitionGraph;
+use super::instantiation_target::InstantiationTarget;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use super::written_signatures::WrittenSignatures;
@@ -37,12 +38,6 @@ struct FunctionUses {
     written: bool,
 }
 
-struct Target {
-    params: Vec<GenericId>,
-    literal: Vec<(GenericId, PrimitiveType)>,
-    body: Type,
-}
-
 pub type SitedUse = (BindingId, Option<Type>);
 
 pub struct InstantiationReport {
@@ -54,7 +49,7 @@ impl InstantiationReport {
     pub fn of(program: &Program, graph: &DefinitionGraph, typed: &TypedProgram) -> Self {
         let written = WrittenSignatures::of(program);
         let groups = Self::recursive_groups(graph);
-        let targets = Self::targets(typed);
+        let targets = InstantiationTarget::all_of(typed);
         let mut entries = Self::entries(&targets, &written);
         Self::collect_uses(typed, &targets, &groups, &mut entries);
         let substitutions = Self::group_substitutions(graph, &mut entries);
@@ -96,43 +91,8 @@ impl InstantiationReport {
         groups
     }
 
-    fn targets(typed: &TypedProgram) -> FxHashMap<BindingId, Target> {
-        typed
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .filter(|definition| {
-                matches!(definition.value.kind, TypedExprKind::Fn(_))
-                    && !definition.scheme.params.is_empty()
-            })
-            .map(|definition| {
-                let target = Target {
-                    params: definition
-                        .scheme
-                        .params
-                        .iter()
-                        .map(|param| param.id)
-                        .collect(),
-                    literal: definition
-                        .scheme
-                        .params
-                        .iter()
-                        .filter_map(|param| {
-                            typed
-                                .literal_generics
-                                .get(&param.id)
-                                .map(|literal| (param.id, literal.default_type()))
-                        })
-                        .collect(),
-                    body: definition.scheme.body.clone(),
-                };
-                (definition.binding, target)
-            })
-            .collect()
-    }
-
     fn entries(
-        targets: &FxHashMap<BindingId, Target>,
+        targets: &FxHashMap<BindingId, InstantiationTarget>,
         written: &WrittenSignatures,
     ) -> BTreeMap<BindingId, FunctionUses> {
         targets
@@ -153,7 +113,7 @@ impl InstantiationReport {
 
     fn collect_uses(
         typed: &TypedProgram,
-        targets: &FxHashMap<BindingId, Target>,
+        targets: &FxHashMap<BindingId, InstantiationTarget>,
         groups: &FxHashMap<BindingId, usize>,
         entries: &mut BTreeMap<BindingId, FunctionUses>,
     ) {
@@ -170,7 +130,7 @@ impl InstantiationReport {
     fn collect_expr(
         expr: &TypedExpr,
         enclosing: BindingId,
-        targets: &FxHashMap<BindingId, Target>,
+        targets: &FxHashMap<BindingId, InstantiationTarget>,
         groups: &FxHashMap<BindingId, usize>,
         entries: &mut BTreeMap<BindingId, FunctionUses>,
     ) {
@@ -196,7 +156,7 @@ impl InstantiationReport {
         callee: &TypedExpr,
         arguments: &[super::typed::TypedArgument],
         enclosing: BindingId,
-        targets: &FxHashMap<BindingId, Target>,
+        targets: &FxHashMap<BindingId, InstantiationTarget>,
         groups: &FxHashMap<BindingId, usize>,
         entries: &mut BTreeMap<BindingId, FunctionUses>,
     ) {
@@ -219,7 +179,7 @@ impl InstantiationReport {
     fn record(
         target_binding: BindingId,
         site: UseSite,
-        targets: &FxHashMap<BindingId, Target>,
+        targets: &FxHashMap<BindingId, InstantiationTarget>,
         groups: &FxHashMap<BindingId, usize>,
         entries: &mut BTreeMap<BindingId, FunctionUses>,
     ) {

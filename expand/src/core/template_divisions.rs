@@ -25,6 +25,7 @@ pub(super) struct TemplateDivisions<'l, 't> {
 
 impl<'l, 't> TemplateDivisions<'l, 't> {
     const DIVISIONS: &'static str = "/%";
+    const MULTIPLICATIVE: &'static str = "*/%";
     const NEGATION: char = '-';
     const GROUP: char = '(';
     const GROUP_END: char = ')';
@@ -87,11 +88,22 @@ impl<'l, 't> TemplateDivisions<'l, 't> {
         let Some(end) = position.checked_sub(1) else {
             return Operand::Unknown;
         };
+        if self.continues_a_product(position) {
+            return Operand::Unknown;
+        }
         match self.lexemes[end] {
             Lexeme::Symbol(Self::GROUP_END) => self.parenthesized_dividend(end),
             _ if self.casts_at(end) => self.operand(end - 2, end),
             _ => self.operand(end, end),
         }
+    }
+
+    fn continues_a_product(&self, position: usize) -> bool {
+        let before_the_dividend = self
+            .dividend_start(position)
+            .and_then(|start| start.checked_sub(1))
+            .map(|before| self.lexemes[before]);
+        matches!(before_the_dividend, Some(Lexeme::Symbol(symbol)) if Self::MULTIPLICATIVE.contains(symbol))
     }
 
     fn parenthesized_dividend(&self, close: usize) -> Operand {
@@ -301,6 +313,24 @@ mod tests {
                 spans_the_template: false,
             }]
         );
+    }
+
+    #[test]
+    fn reads_a_dividend_that_continues_a_product_as_unknown() {
+        for text in [
+            "2 * {0} / -1",
+            "{0} / {1} / -1",
+            "2 * {0} / {1}",
+            "(2 * 3) % {0} / -1",
+        ] {
+            assert_eq!(
+                DivisionsFixture::divisions(text)
+                    .last()
+                    .map(|division| division.dividend),
+                Some(Operand::Unknown),
+                "{text}"
+            );
+        }
     }
 
     #[test]

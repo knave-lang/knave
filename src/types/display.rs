@@ -23,10 +23,7 @@ pub enum TextSpelling {
 
 impl TextSpelling {
     pub fn spell(self, display: TypeDisplay<'_>) -> TypeDisplay<'_> {
-        TypeDisplay {
-            text: self,
-            ..display
-        }
+        display.with_text(self)
     }
 }
 
@@ -48,10 +45,11 @@ impl<'a> TypeDisplay<'a> {
     }
 
     pub fn with_text_representations(self) -> Self {
-        Self {
-            text: TextSpelling::Representation,
-            ..self
-        }
+        self.with_text(TextSpelling::Representation)
+    }
+
+    fn with_text(self, text: TextSpelling) -> Self {
+        Self { text, ..self }
     }
 
     pub(super) fn of_declarations(

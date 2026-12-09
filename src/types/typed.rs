@@ -3,7 +3,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::closure_facts::ClosureFacts;
-use super::display::TypeDisplay;
+use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
 use super::field_order::FieldOrder;
 use super::field_place::FieldPlace;
@@ -534,25 +534,17 @@ impl TypedProgram {
         format!("{structs}{definitions}")
     }
 
-    pub fn signature(&self, binding: BindingId) -> Option<String> {
-        self.signature_in(&self.type_display(), binding)
-    }
-
-    pub fn written_signature(&self, binding: BindingId) -> Option<String> {
-        self.signature_in(&self.type_display().with_text_representations(), binding)
-    }
-
-    pub fn pasted_type(&self, pasted: &Type) -> PastedType {
-        PastedType::of(&self.type_display(), pasted)
-    }
-
-    fn signature_in(&self, display: &TypeDisplay<'_>, binding: BindingId) -> Option<String> {
+    pub fn signature(&self, binding: BindingId, text: TextSpelling) -> Option<String> {
         let answers = |answering: BindingId| {
             answering == binding || self.bindings.answering_macro(answering) == Some(binding)
         };
         let definition = (self.modules.iter().flat_map(|module| &module.definitions))
             .find(|definition| answers(definition.binding))?;
-        self.signature_line(display, definition)
+        self.signature_line(&text.spell(self.type_display()), definition)
+    }
+
+    pub fn pasted_type(&self, pasted: &Type) -> PastedType {
+        PastedType::of(&self.type_display(), pasted)
     }
 
     fn signature_line(

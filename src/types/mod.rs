@@ -299,7 +299,7 @@ pub use declarations::TraitDeclarations;
 pub use declarations::TypeDeclarations;
 pub use definition_entry::DefinitionEntry;
 pub use definition_table::DefinitionTable;
-pub use display::TypeDisplay;
+pub use display::{TextSpelling, TypeDisplay};
 pub use enum_cases::EnumCases;
 pub use enum_table::EnumTable;
 pub use enums::{EnumDefinition, VariantDefinition, VariantPayload};

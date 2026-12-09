@@ -16,9 +16,18 @@ pub struct TypeDisplay<'a> {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum TextSpelling {
+pub enum TextSpelling {
     OneType,
     Representation,
+}
+
+impl TextSpelling {
+    pub fn spell(self, display: TypeDisplay<'_>) -> TypeDisplay<'_> {
+        TypeDisplay {
+            text: self,
+            ..display
+        }
+    }
 }
 
 impl<'a> TypeDisplay<'a> {

@@ -35,6 +35,10 @@
   (rust "{0} / 300000000000000000000000000000000000000"
     (fn (u128) u128)))
 
+(def minimum-share
+  (rust "{0} / -170141183460469231731687303715884105728"
+    (fn (i128) i128)))
+
 (def literal-ratio (rust "1.5 / (2.0 - 1.0)" f64))
 
 (defn ratio () (ref (/ 7 base)))
@@ -75,6 +79,9 @@
 
 (defn share () (ref (tiny-share 7)))
 
+(defn minimum ()
+  (ref (minimum-share 3)))
+
 (defn main ()
   (println (ratio))
   (println (halved-minimum))
@@ -90,4 +97,5 @@
   (println (literal))
   (println (flipped))
   (println (negated))
-  (println (share)))
+  (println (share))
+  (println (minimum)))

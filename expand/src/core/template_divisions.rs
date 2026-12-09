@@ -124,7 +124,7 @@ impl<'l, 't> TemplateDivisions<'l, 't> {
     fn number(literal: NumberLiteral) -> Operand {
         match literal {
             NumberLiteral::Integer(value) => Operand::Constant(value),
-            NumberLiteral::Large => Operand::LargeConstant,
+            NumberLiteral::Large(_) => Operand::LargeConstant,
             NumberLiteral::Float => Operand::Float,
             NumberLiteral::Unreadable => Operand::Unknown,
         }

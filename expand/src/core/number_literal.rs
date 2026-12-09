@@ -4,7 +4,7 @@ use super::template_lexer::TemplateLexer;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum NumberLiteral {
     Integer(i128),
-    Large,
+    Large(u128),
     Float,
     Unreadable,
 }
@@ -28,15 +28,18 @@ impl NumberLiteral {
         let digits = TemplateLexer::digits(digits);
         match i128::from_str_radix(&digits, radix) {
             Ok(value) => NumberLiteral::Integer(value),
-            Err(_) if u128::from_str_radix(&digits, radix).is_ok() => NumberLiteral::Large,
-            Err(_) => NumberLiteral::Unreadable,
+            Err(_) => u128::from_str_radix(&digits, radix)
+                .map_or(NumberLiteral::Unreadable, NumberLiteral::Large),
         }
     }
 
     pub fn negated(self) -> Self {
         match self {
             NumberLiteral::Integer(value) => NumberLiteral::Integer(-value),
-            NumberLiteral::Large => NumberLiteral::Unreadable,
+            NumberLiteral::Large(magnitude) if magnitude == i128::MIN.unsigned_abs() => {
+                NumberLiteral::Integer(i128::MIN)
+            }
+            NumberLiteral::Large(_) => NumberLiteral::Unreadable,
             other => other,
         }
     }
@@ -90,7 +93,10 @@ mod tests {
             "300000000000000000000000000000000000000",
             "0xffffffffffffffffffffffffffffffffu128",
         ] {
-            assert_eq!(NumberLiteral::of(text), NumberLiteral::Large, "{text}");
+            assert!(
+                matches!(NumberLiteral::of(text), NumberLiteral::Large(_)),
+                "{text}"
+            );
         }
     }
 
@@ -100,7 +106,18 @@ mod tests {
             NumberLiteral::of("999999999999999999999999999999999999999999"),
             NumberLiteral::Unreadable
         );
-        assert_eq!(NumberLiteral::Large.negated(), NumberLiteral::Unreadable);
+        assert_eq!(
+            NumberLiteral::of("300000000000000000000000000000000000000").negated(),
+            NumberLiteral::Unreadable
+        );
+    }
+
+    #[test]
+    fn negates_the_magnitude_of_i128_min_into_i128_min() {
+        assert_eq!(
+            NumberLiteral::of("170141183460469231731687303715884105728").negated(),
+            NumberLiteral::Integer(i128::MIN)
+        );
     }
 
     #[test]

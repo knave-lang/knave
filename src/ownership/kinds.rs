@@ -339,10 +339,7 @@ impl<'a> ClosureKinds<'a> {
             }
             let report = self.analyze_lambda(lambda);
             lambda.kind = report.kind();
-            lambda.facts.moved_capture = report
-                .moved
-                .first_key_value()
-                .map(|(binding, span)| (*binding, *span));
+            lambda.facts.moved_captures = report.moved.into_iter().collect();
             lambda.facts.changed_capture = report
                 .changed
                 .first_key_value()
@@ -868,7 +865,10 @@ impl<'a> ClosureKinds<'a> {
         match lambda.kind {
             ClosureKind::Fn => None,
             ClosureKind::FnMut => lambda.facts.changed_capture.map(|(binding, _)| binding),
-            ClosureKind::FnOnce => lambda.facts.moved_capture.map(|(binding, _)| binding),
+            ClosureKind::FnOnce => lambda
+                .facts
+                .first_moved_capture()
+                .map(|(binding, _)| binding),
         }
     }
 
@@ -1564,7 +1564,7 @@ impl<'a> ClosureKinds<'a> {
         if lambda.kind == ClosureKind::FnMut {
             return lambda.facts.changed_capture.map(|(_, span)| span);
         }
-        lambda.facts.moved_capture.map(|(_, span)| span)
+        lambda.facts.first_moved_capture().map(|(_, span)| span)
     }
 
     fn called_mutable_bindings(&self, modules: &[TypedModule]) -> FxHashSet<BindingId> {

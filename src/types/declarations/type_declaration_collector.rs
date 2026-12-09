@@ -17,7 +17,7 @@ use crate::types::enums::{EnumDefinition, VariantDefinition, VariantPayload};
 use crate::types::field_parameters::FieldParameters;
 use crate::types::lowered_payload::LoweredPayload;
 use crate::types::mismatch_helps::MismatchHelpRow;
-use crate::types::parameter_usage::ParameterUsage;
+use crate::types::passing::ParameterUsage;
 use crate::types::payload_lowering::PayloadLowering;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::{GenericId, GenericParam, Type};

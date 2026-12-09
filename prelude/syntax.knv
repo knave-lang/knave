@@ -182,21 +182,35 @@
     (fail (string "a name in the binding list of `"
                   (form-name form)
                   "` has no value")
-      (nth bindings (number-sub (len bindings) 1))
+      (last-binder bindings)
       (value-help form bindings pair-list?)
       (quote (:code binding-without-value
                     :label "this name has no value")))))
 
 (def value-help
   (fn (form bindings paired?)
-    (local with-value (with-value-help form bindings))
     (if (every-binder? bindings paired?)
-      (string with-value
-              ", or write each name and its value without their own "
-              "parentheses, as `"
-              (elided-call form (unwrapped-pairs bindings))
-              "`")
-      with-value)))
+      (two-fixes-help form bindings paired?)
+      (with-value-help form bindings))))
+
+(def two-fixes-help
+  (fn (form bindings paired?)
+    (local with-value (with-value-help form bindings))
+    (local unwrapped (unwrapped-help form bindings))
+    (if (parenthesized-pair? (last-binder bindings) paired?)
+      (string unwrapped ", or " with-value)
+      (string with-value ", or " unwrapped))))
+
+(def last-binder
+  (fn (bindings)
+    (nth bindings (number-sub (len bindings) 1))))
+
+(def unwrapped-help
+  (fn (form bindings)
+    (string "write each name and its value without their own "
+            "parentheses, as `"
+            (elided-call form (unwrapped-pairs bindings))
+            "`")))
 
 (def with-value-help
   (fn (form bindings)
@@ -751,7 +765,7 @@
 (def pattern-without-value
   (fn (form bindings)
     (fail "a pattern in the binding list of `let-match` has no value"
-      (nth bindings (number-sub (len bindings) 1))
+      (last-binder bindings)
       (value-help form bindings name-pair-list?)
       (quote (:code binding-without-value
                     :label "this pattern has no value")))))

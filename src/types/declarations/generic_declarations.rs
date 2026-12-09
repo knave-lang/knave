@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::types::generic_registry::GenericRegistry;
-use crate::types::parameter_names::ParameterNames;
+use crate::types::passing::ParameterNames;
 use crate::types::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
 use crate::types::unifier::Unifier;
 

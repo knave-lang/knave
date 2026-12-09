@@ -5,15 +5,31 @@ use crate::core::BindingId;
 pub struct HeldValue {
     binding: BindingId,
     depth: isize,
+    keeps_captures: bool,
 }
 
 impl HeldValue {
     pub fn of(binding: BindingId) -> Self {
-        Self { binding, depth: 0 }
+        Self {
+            binding,
+            depth: 0,
+            keeps_captures: true,
+        }
     }
 
     pub fn binding(&self) -> BindingId {
         self.binding
+    }
+
+    pub fn keeps_captures(&self) -> bool {
+        self.keeps_captures
+    }
+
+    pub fn without_captures(self) -> Self {
+        Self {
+            keeps_captures: false,
+            ..self
+        }
     }
 
     pub fn within(self) -> Self {

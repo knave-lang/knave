@@ -1,0 +1,28 @@
+(defstruct book
+  :title string)
+
+(defstruct film
+  :title string)
+
+(type title-of
+  (where ((a (has :title b)) b)
+    (fn ((ref a)) int)))
+
+(defn title-of (x)
+  (local t (:title x))
+  1)
+
+(type title-len
+  (where ((a (has :title string)))
+    (fn ((ref a)) int)))
+
+(defn title-len (x) (len (:title x)))
+
+(defn shelve (y)
+  (local z y)
+  (title-len (ref z)))
+
+(defn main ()
+  (println (title-of (ref (->book (str "a")))))
+  (println (shelve (->book (str "dune"))))
+  (println (shelve (->film (str "jaws")))))

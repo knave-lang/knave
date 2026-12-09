@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::needed_trait::NeededTrait;
-use super::parameter_call_search::ParameterCall;
+use super::passing::ParameterCall;
 use super::pinning::LiteralDefault;
 use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label, Suggestion};

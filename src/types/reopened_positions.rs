@@ -1,5 +1,5 @@
 use super::deferred_decisions::DeferredDecisions;
-use super::passing_tables::PassingTables;
+use super::passing::PassingTables;
 use super::reopened_position::ReopenedPosition;
 use super::ty::Type;
 use super::unifier::Unifier;
@@ -81,7 +81,7 @@ impl<'a> ReopenedPositions<'a> {
 mod tests {
     use crate::types::ClosureKind;
     use crate::types::Type;
-    use crate::types::passing_fixture::PassingFixture;
+    use crate::types::passing::PassingFixture;
 
     #[test]
     fn a_borrowed_copy_parameter_reopens_and_closes_to_its_pinned_type() {

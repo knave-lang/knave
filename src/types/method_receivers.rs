@@ -1,4 +1,4 @@
-use super::passed_call::PassedCall;
+use super::passing::PassedCall;
 use super::templates::TemplateBorrows;
 use super::typed::{TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::BindingId;

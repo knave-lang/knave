@@ -2,9 +2,9 @@ use std::rc::Rc;
 
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::plan::EmitPlan;
-use super::template::argument_layout::ArgumentLayout;
-use crate::core::RustTemplate;
-use crate::types::{PassedCall, TypedExpr};
+use super::template::call_layout::TemplateCallLayout;
+use crate::core::{BindingId, RustTemplate};
+use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLeaf};
 
 #[derive(Clone, Copy)]
 pub struct TemplateBindings<'p> {
@@ -20,46 +20,35 @@ impl<'p> TemplateBindings<'p> {
         let Some(PassedCall { callee, .. }) = PassedCall::of(call) else {
             return TemplateCallLayout::default();
         };
-        match CalleeDefinitions::new(self.plan).of(callee) {
-            CalleeDefinition::Template { template, .. } => self.template_layout(template),
-            CalleeDefinition::Function | CalleeDefinition::Unknown => TemplateCallLayout::default(),
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.bound_layout(*binding),
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self.template_layout(template),
+            _ => TemplateCallLayout::default(),
         }
     }
 
+    fn bound_layout(&self, binding: BindingId) -> TemplateCallLayout {
+        self.plan.templates().call_layout(binding, || {
+            match CalleeDefinitions::new(self.plan).of_definition(binding) {
+                CalleeDefinition::Template { template, .. } => self.template_layout(template),
+                CalleeDefinition::Function | CalleeDefinition::Unknown => {
+                    TemplateCallLayout::default()
+                }
+            }
+        })
+    }
+
     fn template_layout(&self, template: &RustTemplate) -> TemplateCallLayout {
-        TemplateCallLayout {
-            texts: Self::texts(template)
+        TemplateCallLayout::new(
+            Self::texts(template)
                 .map(|text| self.plan.templates().argument_layout(text))
                 .collect(),
-        }
+        )
     }
 
     fn texts(template: &RustTemplate) -> impl Iterator<Item = &Rc<str>> {
         std::iter::once(&template.template)
             .chain(template.clauses.iter().map(|clause| &clause.template))
-    }
-}
-
-#[derive(Default)]
-pub struct TemplateCallLayout {
-    texts: Vec<ArgumentLayout>,
-}
-
-impl TemplateCallLayout {
-    const CALLEE_CHILDREN: usize = 1;
-
-    pub fn binds_arguments(&self) -> bool {
-        self.texts.iter().any(ArgumentLayout::binds_arguments)
-    }
-
-    pub fn defers_child(&self, child: usize) -> bool {
-        child
-            .checked_sub(Self::CALLEE_CHILDREN)
-            .is_some_and(|argument| {
-                self.texts
-                    .iter()
-                    .any(|text| text.deferred().contains(&argument))
-            })
     }
 }
 

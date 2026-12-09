@@ -9,7 +9,8 @@ use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
 use super::plan::EmitPlan;
 use super::short_form::ShortForm;
-use super::template_bindings::{TemplateBindings, TemplateCallLayout};
+use super::template::call_layout::TemplateCallLayout;
+use super::template_bindings::TemplateBindings;
 use super::tree_position::TreePosition;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{

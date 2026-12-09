@@ -5,13 +5,15 @@ use rustc_hash::FxHashMap;
 
 use super::Template;
 use super::argument_layout::ArgumentLayout;
-use crate::core::ParsedTemplate;
+use super::call_layout::TemplateCallLayout;
+use crate::core::{BindingId, ParsedTemplate};
 use crate::emit::format_arguments::FormatArguments;
 
 #[derive(Default)]
 pub struct JudgedTemplates {
     judged: RefCell<FxHashMap<Rc<str>, Rc<JudgedTemplate>>>,
     layouts: RefCell<FxHashMap<Rc<str>, ArgumentLayout>>,
+    call_layouts: RefCell<FxHashMap<BindingId, TemplateCallLayout>>,
 }
 
 impl JudgedTemplates {
@@ -31,6 +33,21 @@ impl JudgedTemplates {
         self.layouts
             .borrow_mut()
             .insert(Rc::clone(text), layout.clone());
+        layout
+    }
+
+    pub fn call_layout(
+        &self,
+        callee: BindingId,
+        layout_of: impl FnOnce() -> TemplateCallLayout,
+    ) -> TemplateCallLayout {
+        if let Some(known) = self.call_layouts.borrow().get(&callee) {
+            return known.clone();
+        }
+        let layout = layout_of();
+        self.call_layouts
+            .borrow_mut()
+            .insert(callee, layout.clone());
         layout
     }
 

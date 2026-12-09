@@ -12,6 +12,7 @@ use super::template_arguments::TemplateArguments;
 use crate::core::{Access, ParsedTemplate, Piece, PieceLiterals};
 
 pub(super) mod argument_layout;
+pub(super) mod call_layout;
 pub(super) mod judged_templates;
 
 #[derive(Debug, PartialEq, Eq)]

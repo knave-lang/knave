@@ -1,8 +1,11 @@
+use rustc_hash::FxHashSet;
+
 use super::call_result_sources::CallResultSources;
 use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems, KeptUntil};
 use super::lent_temporary::{KeptCall, LentTemporary, LentValue};
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
+use crate::source::Span;
 use crate::types::owners::BuiltParts;
 use crate::types::{
     CalledFunction, DefinitionTable, Regions, ResultRegions, ReturnedValues, TypedArgument,
@@ -15,6 +18,7 @@ pub struct KeptTemporaries<'p> {
     definitions: &'p DefinitionTable<'p>,
     regions: &'p Regions,
     temporaries: LentTemporary<'p>,
+    reported: FxHashSet<Span>,
     problems: Vec<Diagnostic>,
 }
 
@@ -35,6 +39,7 @@ impl<'p> KeptTemporaries<'p> {
                 CallResultSources::new(program),
                 BuiltParts::new(program, definitions),
             ),
+            reported: FxHashSet::default(),
             problems: Vec::new(),
         }
     }
@@ -72,10 +77,10 @@ impl<'p> KeptTemporaries<'p> {
     }
 
     fn lambda(&mut self, lambda: &'p TypedLambda) {
-        self.block(&lambda.body);
         if let Some(tail) = lambda.body.tail() {
             self.outliving(tail, KeptUntil::FunctionReturn);
         }
+        self.block(&lambda.body);
     }
 
     fn matched(&mut self, matched: &'p TypedMatch) {
@@ -137,6 +142,10 @@ impl<'p> KeptTemporaries<'p> {
     }
 
     fn report(&mut self, call: &OutlivingCall, parameter: &TypedBinder, lent: LentValue) {
+        let reported_from_an_outer_value = !self.reported.insert(lent.value.span);
+        if reported_from_an_outer_value {
+            return;
+        }
         let bindings = &self.program.bindings;
         self.problems
             .push(KeptTemporaryProblems::kept_temporary(&KeptTemporary {

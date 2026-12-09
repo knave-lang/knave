@@ -82,7 +82,7 @@ impl<'l> WrittenTypeLowering<'l> {
         if let Some(field) = &bound.field {
             let field_traits = &self.declarations.traits().rust_paths().field_traits();
             let field_trait = (field_traits.bindings().trait_of(&field.name))
-                .ok_or_else(|| self.unregistered_field(field, argument.span()))?;
+                .ok_or_else(|| self.unregistered_field(field))?;
             let written = self.lower_type(argument, scope)?;
             let no_generics = FxHashMap::default();
             let read =
@@ -94,18 +94,14 @@ impl<'l> WrittenTypeLowering<'l> {
         Ok(Bound::with_argument(bound.binding, argument))
     }
 
-    fn unregistered_field(&self, field: &BoundField, span: Span) -> Diagnostic {
+    fn unregistered_field(&self, field: &BoundField) -> Diagnostic {
         let structs = &self.declarations.types().structs;
         match structs.with_field(&field.name).as_slice() {
             [owner] => {
                 let owner = self.bindings.get(*owner).name();
-                FieldOwnerProblems::unshared_written(&field.name, owner, span)
+                FieldOwnerProblems::unshared_written(field, owner)
             }
-            _ => FieldOwnerProblems::undeclared_written(
-                field,
-                span,
-                structs.closest_field(&field.name),
-            ),
+            _ => FieldOwnerProblems::undeclared_written(field, structs.closest_field(&field.name)),
         }
     }
 

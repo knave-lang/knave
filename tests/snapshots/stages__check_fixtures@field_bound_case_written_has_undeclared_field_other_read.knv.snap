@@ -4,10 +4,10 @@ expression: report
 input_file: tests/fixtures/check/field_bound_case_written_has_undeclared_field_other_read.knv
 ---
 error[L0408]: no struct has a field `:agee`
- --> check/field_bound_case_written_has_undeclared_field_other_read.knv:5:25
+ --> check/field_bound_case_written_has_undeclared_field_other_read.knv:5:19
   |
 5 |   (where ((a (has :agee int)))
-  |                         ^^^ this bound names it
+  |                   ^^^^^ this bound names it
   |
 help: a field with a similar name exists
   |

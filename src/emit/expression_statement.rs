@@ -2,6 +2,7 @@ use std::borrow::Cow;
 
 use super::emitted_value::EmittedValue;
 use super::fragment::{Code, Precedence};
+use super::preceded_code::PrecededCode;
 use crate::types::{Type, TypedExpr};
 
 pub type StatementPlace = for<'e> fn(&'e TypedExpr) -> ExpressionStatement<'e>;
@@ -10,6 +11,7 @@ pub type StatementPlace = for<'e> fn(&'e TypedExpr) -> ExpressionStatement<'e>;
 enum Position {
     Leading,
     Tail,
+    Body,
 }
 
 #[derive(Clone)]
@@ -35,9 +37,23 @@ impl ExpressionStatement<'_> {
         }
     }
 
+    pub fn body<'e>(expression: &'e TypedExpr) -> ExpressionStatement<'e> {
+        ExpressionStatement {
+            expression: Cow::Borrowed(expression),
+            position: Position::Body,
+        }
+    }
+
+    pub fn enclosed(&self, preceded: PrecededCode) -> Code {
+        match self.position {
+            Position::Leading | Position::Tail => preceded.into_statement(),
+            Position::Body => preceded.into_body(),
+        }
+    }
+
     pub fn terminated(&self, code: Code) -> Code {
         match self.position {
-            Position::Tail => code,
+            Position::Tail | Position::Body => code,
             Position::Leading => {
                 let terminator = self.terminator_after(&code);
                 Code::joined(vec![code, Code::atom(terminator)], Precedence::Block)

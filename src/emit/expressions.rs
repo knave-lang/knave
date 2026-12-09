@@ -743,7 +743,9 @@ impl<'a> ExpressionEmitter<'a> {
             [TypedBodyItem::Expr(only)] if Self::is_empty_block(only) => {
                 vec![Fragment::Text("{}".to_string())]
             }
-            [TypedBodyItem::Expr(only)] => self.expr(only).fragments,
+            [only @ TypedBodyItem::Expr(_)] => {
+                self.statement(only, ExpressionStatement::body).fragments
+            }
             _ => self.block(body).fragments,
         }
     }
@@ -1376,11 +1378,13 @@ impl<'a> ExpressionEmitter<'a> {
     fn statement(&mut self, item: &TypedBodyItem, place: StatementPlace) -> Code {
         match item {
             TypedBodyItem::Let(binder, value) => self.let_statement(binder, value),
-            TypedBodyItem::Expr(expr) => self
-                .preceded(&place(expr), |emitter, statement| {
+            TypedBodyItem::Expr(expr) => {
+                let statement = place(expr);
+                let code = self.preceded(&statement, |emitter, statement| {
                     statement.terminated(emitter.expr(statement.expression()))
-                })
-                .into_statement(),
+                });
+                statement.enclosed(code)
+            }
         }
     }
 
@@ -2347,11 +2351,10 @@ impl<'a> ExpressionEmitter<'a> {
                 Code::block(fragments)
             };
         }
-        if annotated {
-            return self.block(&lambda.body);
-        }
         match lambda.body.items.as_slice() {
-            [TypedBodyItem::Expr(only)] => self.expr(only),
+            [only @ TypedBodyItem::Expr(_)] if !annotated => {
+                self.statement(only, ExpressionStatement::body)
+            }
             _ => self.block(&lambda.body),
         }
     }

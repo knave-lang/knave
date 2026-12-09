@@ -56,10 +56,79 @@ fn length_of_longer() {
     println!("{}", size)
 }
 
+fn twice(mut action: impl FnMut()) {
+    action();
+    action()
+}
+
+fn longer_twice() {
+    twice(|| {
+        let owner;
+        println!("{}", {
+            let template_argument_0 = {
+                owner = announced("g");
+                &owner
+            }
+            .as_str();
+            let template_argument_1 = "hh";
+            if template_argument_1.len() > template_argument_0.len() {
+                template_argument_1
+            } else {
+                template_argument_0
+            }
+        })
+    })
+}
+
+fn longer_in_a_closure() {
+    let shown = || {
+        let owner;
+        println!("{}", {
+            let template_argument_0 = {
+                owner = announced("i");
+                &owner
+            }
+            .as_str();
+            let template_argument_1 = "jj";
+            if template_argument_1.len() > template_argument_0.len() {
+                template_argument_1
+            } else {
+                template_argument_0
+            }
+        })
+    };
+    shown()
+}
+
+fn longer_in_an_arm(flag: i64) {
+    match flag {
+        1 => {
+            let owner;
+            println!("{}", {
+                let template_argument_0 = {
+                    owner = announced("k");
+                    &owner
+                }
+                .as_str();
+                let template_argument_1 = "ll";
+                if template_argument_1.len() > template_argument_0.len() {
+                    template_argument_1
+                } else {
+                    template_argument_0
+                }
+            })
+        }
+        _ => println!("none"),
+    }
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     printed_longer();
     length_of_longer();
+    longer_twice();
+    longer_in_a_closure();
+    longer_in_an_arm(1);
     let owner;
     let owner_2;
     println!("{}", {

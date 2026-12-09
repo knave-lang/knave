@@ -20,8 +20,30 @@
                  (as-str (announced "dd")))))
   (println size))
 
+(defn twice (action)
+  (action)
+  (action))
+
+(defn longer-twice ()
+  (twice (fn ()
+           (println (longer (as-str (announced "g")) "hh")))))
+
+(defn longer-in-a-closure ()
+  (local shown
+    (fn ()
+      (println (longer (as-str (announced "i")) "jj"))))
+  (shown))
+
+(defn longer-in-an-arm (flag)
+  (match flag
+    (1 (println (longer (as-str (announced "k")) "ll")))
+    (_ (println "none"))))
+
 (defn main ()
   (printed-longer)
   (length-of-longer)
+  (longer-twice)
+  (longer-in-a-closure)
+  (longer-in-an-arm 1)
   (println (longer (as-str (announced "e"))
                    (as-str (announced "ff")))))

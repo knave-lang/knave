@@ -1,0 +1,84 @@
+(type first-letter
+  (fn ((ref str)) (ref str)))
+
+(defn first-letter (text) (subs text 0 1))
+
+(type keep
+  (fn (int (ref str)) (ref str)))
+
+(defn keep (_count text) text)
+
+(def larger-of-itself
+  (rust "std::cmp::max({0}, {0})"
+    (fn ((ref str)) (ref str))))
+
+(defn call-argument (name)
+  (local t
+    (keep 1
+          (do
+            (println "in")
+            (local l
+              (first-letter (as-str (str name "-z"))))
+            (println l)
+            l)))
+  (println t))
+
+(defn explicit-call-argument (name)
+  (println "in")
+  (local text (str name "-z"))
+  (local l (first-letter (as-str text)))
+  (println l)
+  (local t (keep 1 l))
+  (println t))
+
+(defn template-argument (name)
+  (local t
+    (larger-of-itself (do
+                        (println "in")
+                        (local l
+                          (first-letter (as-str (str name "-y"))))
+                        (println l)
+                        l)))
+  (println t))
+
+(defn explicit-template-argument (name)
+  (println "in")
+  (local text (str name "-y"))
+  (local l (first-letter (as-str text)))
+  (println l)
+  (local t (larger-of-itself l))
+  (println t))
+
+(defn if-branch (name flag)
+  (local t
+    (if flag
+      (do
+        (println "in")
+        (local l
+          (first-letter (as-str (str name "-x"))))
+        (println l)
+        l)
+      "q"))
+  (println t))
+
+(defn explicit-if-branch (name flag)
+  (local text (str name "-x"))
+  (local t
+    (if flag
+      (do
+        (println "in")
+        (local l (first-letter (as-str text)))
+        (println l)
+        l)
+      "q"))
+  (println t))
+
+(defn main ()
+  (call-argument "ann")
+  (explicit-call-argument "ann")
+  (template-argument "bo")
+  (explicit-template-argument "bo")
+  (if-branch "cy" true)
+  (explicit-if-branch "cy" true)
+  (if-branch "dee" false)
+  (explicit-if-branch "dee" false))

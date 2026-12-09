@@ -1,6 +1,6 @@
 use super::body_builder::BodyBuilder;
 use super::capture_uses::{CaptureUse, CaptureUses};
-use super::holdings::Holdings;
+use super::holdings::{CaptureLoans, Holdings};
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
@@ -26,7 +26,7 @@ impl<'w> ClosureCaptures<'w> {
             .into_iter()
             .map(|lending| builder.lender(point).lend(lending))
             .fold(Holdings::default(), Holdings::merged);
-        Walked::holding(point, held)
+        Walked::holding(point, Holdings::from(CaptureLoans(held)))
     }
 
     fn lendings(&self) -> Vec<Lending> {
@@ -261,5 +261,23 @@ mod tests {
         );
         let line = source.line_of("change `base`");
         assert!(!line.contains("held by `ignored`"), "{line}");
+    }
+
+    #[test]
+    fn a_consumed_iterator_leaves_its_closure_captures_free() {
+        let source = LoanSource::new(
+            "(defn main ()\n  (local limit 2020)\n  (local years (vec 2019 2024))\n  (local picked (collect (filter (iter years) (fn (year) (> (deref year) limit)))))\n  (set! limit 5)\n  (prn picked limit))",
+        );
+        let line = source.line_of("change `limit`");
+        assert!(!line.contains("`limit` lent"), "{line}");
+    }
+
+    #[test]
+    fn a_consumed_iterator_local_leaves_its_closure_captures_free() {
+        let source = LoanSource::new(
+            "(defn main ()\n  (local limit 2020)\n  (local years (vec 2019 2024))\n  (local kept (filter (iter years) (fn (year) (> (deref year) limit))))\n  (local picked (collect kept))\n  (set! limit 5)\n  (prn picked limit))",
+        );
+        let line = source.line_of("change `limit`");
+        assert!(!line.contains("`limit` lent"), "{line}");
     }
 }

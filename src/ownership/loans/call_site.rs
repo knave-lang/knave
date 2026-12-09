@@ -65,18 +65,23 @@ impl<'c> CallSite<'c> {
     }
 
     pub fn result_holdings(&self, passed: Vec<PassedHoldings>) -> Holdings {
-        passed
-            .into_iter()
-            .enumerate()
-            .filter(|(position, _)| !self.drops_the_closure_at(*position))
-            .fold(Holdings::default(), |held, (position, passed)| {
-                match self.tie_at(position) {
-                    Some(PositionTie::Lent) => held.merged(passed.all()),
-                    Some(PositionTie::HeldBeneath) => held.merged(passed.held().referent()),
-                    Some(PositionTie::Held) => held.merged(passed.all()),
-                    None => held,
-                }
-            })
+        let held =
+            passed
+                .into_iter()
+                .enumerate()
+                .fold(Holdings::default(), |held, (position, passed)| {
+                    match self.tie_at(position) {
+                        Some(PositionTie::Lent) => held.merged(passed.all()),
+                        Some(PositionTie::HeldBeneath) => held.merged(passed.held().referent()),
+                        Some(PositionTie::Held) => held.merged(passed.all()),
+                        None => held,
+                    }
+                });
+        if self.result_keeps_closures {
+            held
+        } else {
+            held.without_captures()
+        }
     }
 
     fn tie_at(&self, position: usize) -> Option<PositionTie> {
@@ -84,11 +89,6 @@ impl<'c> CallSite<'c> {
             return Some(PositionTie::Held);
         }
         self.ties.as_ref()?.tie_at(position)
-    }
-
-    fn drops_the_closure_at(&self, position: usize) -> bool {
-        let passes_a_closure = matches!(self.parameter(position), Some(Type::Function(..)));
-        passes_a_closure && !self.result_keeps_closures
     }
 }
 

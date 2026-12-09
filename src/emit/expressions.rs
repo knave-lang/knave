@@ -5,6 +5,7 @@ use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
+use super::conflicting_arguments::ConflictingArguments;
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
@@ -1632,7 +1633,7 @@ impl<'a> ExpressionEmitter<'a> {
         }
         if let Some(last) = self
             .last_argument_mentioning_mutable_callee(callee, arguments)
-            .max(Self::last_conflicting_argument(arguments))
+            .max(ConflictingArguments::of(callee, arguments).last())
         {
             return self.call_with_temporaries(callee, arguments, last);
         }
@@ -1745,10 +1746,11 @@ impl<'a> ExpressionEmitter<'a> {
         last: usize,
     ) -> Code {
         self.locals.enter();
+        let conflicts = ConflictingArguments::of(callee, arguments);
         let mut statements = Vec::new();
         let mut codes = Vec::new();
         for (position, argument) in arguments.iter().enumerate() {
-            let moves = argument.borrow != Borrow::Mutable && position <= last;
+            let moves = !conflicts.takes_mutably(position) && position <= last;
             if !moves {
                 codes.push(self.call_argument(callee, position, argument));
                 continue;
@@ -1766,20 +1768,6 @@ impl<'a> ExpressionEmitter<'a> {
         statements.push(Fragment::Newline);
         statements.extend(call.fragments);
         Code::block(Self::block_with(statements))
-    }
-
-    fn last_conflicting_argument(arguments: &[TypedArgument]) -> Option<usize> {
-        let borrowed: Vec<BindingId> = arguments
-            .iter()
-            .filter(|argument| argument.borrow == Borrow::Mutable)
-            .filter_map(|argument| argument.value.place_root())
-            .collect();
-        arguments.iter().rposition(|argument| {
-            argument.borrow != Borrow::Mutable
-                && borrowed
-                    .iter()
-                    .any(|binding| argument.value.mentions_local(*binding))
-        })
     }
 
     fn last_argument_mentioning_mutable_callee(

@@ -229,7 +229,7 @@ impl TemplateLexer {
     }
 
     fn starts_word(character: char) -> bool {
-        character.is_alphabetic()
+        character.is_alphabetic() || character == Self::UNDERSCORE
     }
 
     fn continues_word(character: char) -> bool {

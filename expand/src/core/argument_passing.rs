@@ -1,6 +1,7 @@
 use super::access::Access;
 use super::passing_relaxation::PassingRelaxation;
 use super::template::{ParsedTemplate, PassingAspect};
+use super::template_expression::TemplateExpression;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct ArgumentPassing<'t> {
@@ -14,21 +15,48 @@ pub(super) struct ArgumentPassing<'t> {
 
 impl<'t> ArgumentPassing<'t> {
     pub(super) fn of(template: &'t ParsedTemplate, argument: usize) -> Self {
+        let accesses: Vec<Access> = template
+            .pieces()
+            .iter()
+            .filter_map(|piece| piece.access_for(argument))
+            .collect();
+        let operation = template.operation();
+        let expression = operation.expression().ok();
+        let receives_by_value = !accesses.contains(&Access::Borrowed)
+            && expression.is_some_and(|expression| Self::receives_in(expression, argument));
         Self {
-            accesses: template
-                .pieces()
-                .iter()
-                .filter_map(|piece| piece.access_for(argument))
-                .collect(),
-            receives: template.receives(argument),
+            accesses,
+            receives: template.receives(argument) || receives_by_value,
             indexes: template.indexes(argument),
             dereferences: template.dereferences(argument),
             called: template.called_arguments(argument),
-            operand: template
-                .operation()
-                .operators()
-                .arguments()
-                .any(|operand| operand == argument),
+            operand: expression.is_some_and(|expression| Self::is_operand_in(expression, argument)),
+        }
+    }
+
+    fn receives_in(expression: &TemplateExpression, argument: usize) -> bool {
+        expression.any(&|node| {
+            matches!(node, TemplateExpression::MethodCall(receiver, _)
+                if receiver.placeholder() == Some(argument))
+        })
+    }
+
+    fn is_operand_in(expression: &TemplateExpression, argument: usize) -> bool {
+        expression.any(&|node| match node {
+            TemplateExpression::Reference { value, .. } => {
+                Self::indexed_placeholder(value) == Some(argument)
+            }
+            _ => node
+                .operator_operands()
+                .iter()
+                .any(|operand| operand.placeholder() == Some(argument)),
+        })
+    }
+
+    fn indexed_placeholder(value: &TemplateExpression) -> Option<usize> {
+        match value.unwrapped() {
+            TemplateExpression::Index(indexed, _) => Self::indexed_placeholder(indexed),
+            other => other.placeholder(),
         }
     }
 
@@ -76,5 +104,73 @@ impl<'t> ArgumentPassing<'t> {
         ]
         .into_iter()
         .find_map(|(aspect, differs)| differs.then_some(aspect))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ArgumentPassing;
+    use crate::core::ParsedTemplate;
+
+    struct PassingFixture;
+
+    impl PassingFixture {
+        fn operand(text: &str, argument: usize) -> bool {
+            let template = ParsedTemplate::parse(text).expect("a valid template");
+            ArgumentPassing::of(&template, argument).operand
+        }
+
+        fn receives(text: &str, argument: usize) -> bool {
+            let template = ParsedTemplate::parse(text).expect("a valid template");
+            ArgumentPassing::of(&template, argument).receives
+        }
+    }
+
+    #[test]
+    fn finds_an_argument_an_operator_reads() {
+        for text in [
+            "{0} == {1}",
+            "-{0}",
+            "({0}) == {1}",
+            "-({0}) + 1",
+            "{0} == 1",
+            "{0} <= 1",
+            "x <<= {0}",
+            "{0} /* {1} */ % 2",
+            "&{0} == &{1}",
+        ] {
+            assert!(PassingFixture::operand(text, 0), "{text}");
+        }
+    }
+
+    #[test]
+    fn finds_no_operand_in_a_written_place_a_receiver_or_a_cast() {
+        for text in [
+            "{0} += 1",
+            "({0}) += 1",
+            "{0} = 1",
+            "{0} <<= 1",
+            "{0}.len() % 2 == 0",
+            "0 == {0}.len() % 2",
+            "{0} as i64",
+            "({0}, {1} + 1)",
+            "\"{0}\" == \"a\"",
+        ] {
+            assert!(!PassingFixture::operand(text, 0), "{text}");
+        }
+    }
+
+    #[test]
+    fn finds_a_receiver_on_either_side_of_an_operator() {
+        for text in [
+            "{0}.len() % 2 == 0",
+            "0 == {0}.len() % 2",
+            "() == {0}.make_ascii_uppercase()",
+            "{0}.make_ascii_uppercase() == ()",
+        ] {
+            assert!(PassingFixture::receives(text, 0), "{text}");
+        }
+        assert!(!PassingFixture::receives("{&0}.len() + 1", 0));
+        assert!(!PassingFixture::receives("crate::rt::is_even({0})", 0));
     }
 }

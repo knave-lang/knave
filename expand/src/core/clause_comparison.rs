@@ -91,9 +91,17 @@ impl<'t> ClauseComparison<'t> {
             } else {
                 aspect
             };
-            return Err(PassingDifference::Argument(argument, reported));
+            return Err(self.difference(argument, reported));
         }
         Ok(!allowance.passes_shared_reference(argument))
+    }
+
+    fn difference(&self, argument: usize, aspect: PassingAspect) -> PassingDifference {
+        let unreadable = self.clause.operation().expression().is_err();
+        match aspect {
+            PassingAspect::Operand if unreadable => PassingDifference::ImpureClause,
+            _ => PassingDifference::Argument(argument, aspect),
+        }
     }
 
     fn compared<'p>(

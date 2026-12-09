@@ -39,6 +39,16 @@
   (rust "{0} / -170141183460469231731687303715884105728"
     (fn (i128) i128)))
 
+(def lifted
+  (rust "-({0}) + 1" (fn (i64) i64)))
+
+(def negated-cast-ratio
+  (rust "2.0 * (-{0} as f64 / -{1} as f64)"
+    (fn (i64 i64) f64)))
+
+(def lined
+  (rust "line!() * 0 + {0}" (fn (u32) u32)))
+
 (def literal-ratio (rust "1.5 / (2.0 - 1.0)" f64))
 
 (defn ratio () (ref (/ 7 base)))
@@ -79,6 +89,13 @@
 
 (defn share () (ref (tiny-share 7)))
 
+(defn lift () (ref (lifted 4)))
+
+(defn negated-ratio ()
+  (ref (negated-cast-ratio 1 4)))
+
+(defn line-shifted () (ref (lined 5)))
+
 (defn minimum ()
   (ref (minimum-share 3)))
 
@@ -98,4 +115,7 @@
   (println (flipped))
   (println (negated))
   (println (share))
-  (println (minimum)))
+  (println (minimum))
+  (println (lift))
+  (println (negated-ratio))
+  (println (line-shifted)))

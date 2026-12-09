@@ -3,8 +3,8 @@ use super::dropped_value::DroppedValue;
 use super::local_borrows::LocalBorrows;
 use super::operand_types::OperandTypes;
 use super::promoted_definitions::PromotedDefinitions;
-use super::promoted_divisions::PromotedDivisions;
-use crate::core::{OperatorOperand, ParsedTemplate, TemplateOperation, TemplateOperators};
+use super::promoted_divisions::{Division, DivisionOperand, PromotedDivisions};
+use crate::core::{ParsedTemplate, PromotedCalls, TemplateExpression};
 use crate::types::{
     ClauseChoice, PassedCall, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind,
     TypedLeaf, TypedProgram,
@@ -89,36 +89,79 @@ impl<'p> PromotedConstants<'p> {
         result: &Type,
     ) -> bool {
         let operation = template.operation();
-        let operators = operation.operators();
-        !operation.calls()
-            && !operators.short_circuits()
-            && self.operates_on_builtins(&operators, arguments)
-            && self.divides_by_constants(&operation, arguments, result)
-    }
-
-    fn operates_on_builtins(
-        &self,
-        operators: &TemplateOperators,
-        arguments: &[TypedArgument],
-    ) -> bool {
-        operators.operands().iter().all(|operand| match operand {
-            OperatorOperand::Argument(position) => arguments
-                .get(*position)
-                .is_some_and(|argument| self.types.is_builtin(&argument.value.ty)),
-            OperatorOperand::Builtin => true,
-            OperatorOperand::Receiver(_) | OperatorOperand::Other => false,
+        operation.expression().is_ok_and(|whole| {
+            let used = TemplateUse {
+                arguments,
+                result,
+                whole,
+            };
+            self.promotes_node(whole, &used)
         })
     }
 
-    fn divides_by_constants(
-        &self,
-        operation: &TemplateOperation,
-        arguments: &[TypedArgument],
-        result: &Type,
-    ) -> bool {
-        operation
-            .divisions()
-            .iter()
-            .all(|division| self.divisions.promotes(division, arguments, result))
+    fn promotes_node(&self, node: &TemplateExpression, used: &TemplateUse) -> bool {
+        self.allows(node, used)
+            && node
+                .children()
+                .into_iter()
+                .all(|child| self.promotes_node(child, used))
     }
+
+    fn allows(&self, node: &TemplateExpression, used: &TemplateUse) -> bool {
+        match node {
+            TemplateExpression::Reference { mutable, .. } => !mutable,
+            TemplateExpression::Unary(..) => self.operates_on_builtins(node, used),
+            TemplateExpression::Binary(..) => self.allows_binary(node, used),
+            TemplateExpression::Call(..) | TemplateExpression::Macro(_) => {
+                PromotedCalls::value(node).is_some()
+            }
+            other => !Self::is_never_promoted(other),
+        }
+    }
+
+    fn allows_binary(&self, node: &TemplateExpression, used: &TemplateUse) -> bool {
+        let TemplateExpression::Binary(operator, left, right) = node else {
+            return true;
+        };
+        !operator.short_circuits()
+            && self.operates_on_builtins(node, used)
+            && (!operator.divides() || self.divides_promotably(node, [left, right], used))
+    }
+
+    fn is_never_promoted(node: &TemplateExpression) -> bool {
+        matches!(
+            node,
+            TemplateExpression::MethodCall(..)
+                | TemplateExpression::Block(_)
+                | TemplateExpression::Closure(_)
+                | TemplateExpression::Assignment(..)
+        )
+    }
+
+    fn operates_on_builtins(&self, node: &TemplateExpression, used: &TemplateUse) -> bool {
+        node.operator_operands()
+            .into_iter()
+            .all(|operand| self.types.is_builtin_operand(operand, used.arguments))
+    }
+
+    fn divides_promotably(
+        &self,
+        node: &TemplateExpression,
+        [dividend, divisor]: [&TemplateExpression; 2],
+        used: &TemplateUse,
+    ) -> bool {
+        let division = Division {
+            dividend: DivisionOperand::of(dividend),
+            divisor: DivisionOperand::of(divisor),
+            spans_the_template: std::ptr::eq(node, used.whole.unwrapped()),
+        };
+        self.divisions
+            .promotes(&division, used.arguments, used.result)
+    }
+}
+
+struct TemplateUse<'u, 't> {
+    arguments: &'u [TypedArgument],
+    result: &'u Type,
+    whole: &'u TemplateExpression<'t>,
 }

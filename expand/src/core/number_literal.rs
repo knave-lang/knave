@@ -2,7 +2,7 @@ use super::PrimitiveType;
 use super::template_lexer::TemplateLexer;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum NumberLiteral {
+pub enum NumberLiteral {
     Integer(i128),
     Large(u128),
     Float,

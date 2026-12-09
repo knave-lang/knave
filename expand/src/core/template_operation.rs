@@ -1,28 +1,21 @@
+use super::expression_operators::{BinaryOperator, UnaryOperator};
 use super::lexeme::Lexeme;
-use super::lexeme_brackets::LexemeBrackets;
 use super::piece::Piece;
-use super::template_callee::{Callee, TemplateCallee};
-use super::template_divisions::{Division, TemplateDivisions};
+use super::promoted_calls::PromotedCalls;
+use super::template_expression::TemplateExpression;
 use super::template_lexer::TemplateLexer;
-use super::template_operators::TemplateOperators;
-use super::template_symbols::TemplateSymbols;
+use super::template_tokens::Unsupported;
 
 pub struct TemplateOperation<'t> {
-    lexemes: Vec<Lexeme<'t>>,
+    expression: Result<TemplateExpression<'t>, Unsupported>,
     quotes_an_argument: bool,
 }
 
 impl<'t> TemplateOperation<'t> {
-    const COMPARISON_STARTS: &'static str = "!<>";
-    const PURE_SYMBOLS: &'static str = "+-*/%<>^.:()[],";
-    const IMPURE_WORDS: [&'static str; 17] = [
-        "async", "break", "continue", "else", "for", "if", "let", "loop", "match", "move", "mut",
-        "ref", "return", "static", "unsafe", "while", "yield",
-    ];
     pub fn of(pieces: &'t [Piece]) -> Self {
         let mut lexer = TemplateLexer::default();
         let mut quotes_an_argument = false;
-        let lexemes = pieces
+        let lexemes: Vec<Lexeme<'t>> = pieces
             .iter()
             .flat_map(|piece| match piece {
                 Piece::Literal(literal) => lexer.lex(literal),
@@ -33,154 +26,69 @@ impl<'t> TemplateOperation<'t> {
                     quotes_an_argument = true;
                     Vec::new()
                 }
-                Piece::TypePlaceholder { .. }
-                | Piece::BinderPlaceholder { .. }
-                | Piece::FormatPlaceholder { .. } => Vec::new(),
+                Piece::TypePlaceholder { name } | Piece::BinderPlaceholder { name } => {
+                    vec![Lexeme::Word(name)]
+                }
+                Piece::FormatPlaceholder { .. } => Vec::new(),
             })
             .collect();
         Self {
-            lexemes: Self::without_literal_macro_arguments(lexemes),
+            expression: TemplateExpression::parse(&lexemes),
             quotes_an_argument,
         }
     }
 
-    pub fn calls(&self) -> bool {
-        self.calls_function() || self.calls_macro()
+    pub fn expression(&self) -> Result<&TemplateExpression<'t>, Unsupported> {
+        self.expression.as_ref().map_err(|unsupported| *unsupported)
     }
 
-    pub fn operators(&self) -> TemplateOperators<'_, 't> {
-        TemplateOperators::new(&self.lexemes)
+    pub fn calls(&self) -> bool {
+        self.expression
+            .as_ref()
+            .is_ok_and(|expression| expression.any(&PromotedCalls::is_a_call))
     }
 
     pub fn is_pure(&self) -> bool {
         !self.quotes_an_argument
-            && (0..self.lexemes.len()).all(|position| self.is_pure_at(position))
+            && self
+                .expression
+                .as_ref()
+                .is_ok_and(|expression| !expression.any(&Self::may_write))
     }
 
     pub fn is_logical_not(&self) -> bool {
-        matches!(
-            self.lexemes.as_slice(),
-            [Lexeme::Symbol(TemplateSymbols::MACRO), Lexeme::Argument(_)]
-        )
+        self.negates_an_argument(UnaryOperator::Not)
     }
 
     pub fn is_negation(&self) -> bool {
-        matches!(
-            self.lexemes.as_slice(),
-            [
-                Lexeme::Symbol(TemplateSymbols::NEGATION),
-                Lexeme::Argument(_)
-            ]
-        )
+        self.negates_an_argument(UnaryOperator::Negate)
     }
 
-    pub fn divisions(&self) -> Vec<Division> {
-        TemplateDivisions::new(&self.lexemes).all()
+    fn negates_an_argument(&self, negation: UnaryOperator) -> bool {
+        matches!(&self.expression, Ok(TemplateExpression::Unary(operator, value))
+            if *operator == negation && matches!(**value, TemplateExpression::Placeholder(_)))
     }
 
-    fn is_pure_at(&self, position: usize) -> bool {
-        match self.lexemes[position] {
-            Lexeme::Word(word) => !Self::IMPURE_WORDS.contains(&word),
-            Lexeme::Symbol(symbol) => self.is_pure_symbol(position, symbol),
-            Lexeme::Argument(_) => !self.calls_through_argument_at(position),
-            Lexeme::Number(_) | Lexeme::Text | Lexeme::Character => true,
-        }
-    }
-
-    fn is_pure_symbol(&self, position: usize, symbol: char) -> bool {
-        match symbol {
-            TemplateSymbols::MACRO => !self.calls_macro_at(position),
-            TemplateSymbols::ASSIGNMENT => self.compares_at(position),
-            TemplateSymbols::MEMBER => !self.calls_method_at(position),
-            other => Self::PURE_SYMBOLS.contains(other),
-        }
-    }
-
-    fn calls_through_argument_at(&self, argument: usize) -> bool {
-        match self.lexemes.get(argument + 1..).unwrap_or_default() {
-            [Lexeme::Symbol(TemplateSymbols::GROUP), ..] => true,
-            [
-                Lexeme::Symbol(TemplateSymbols::MACRO),
-                Lexeme::Symbol(TemplateSymbols::ASSIGNMENT),
-                ..,
-            ] => false,
-            [Lexeme::Symbol(TemplateSymbols::MACRO), ..] => true,
+    fn may_write(expression: &TemplateExpression) -> bool {
+        match expression {
+            TemplateExpression::Reference { .. }
+            | TemplateExpression::Block(_)
+            | TemplateExpression::Closure(_)
+            | TemplateExpression::Macro(_)
+            | TemplateExpression::MethodCall(..)
+            | TemplateExpression::Assignment(..) => true,
+            TemplateExpression::Binary(operator, ..) => matches!(
+                operator,
+                BinaryOperator::BitAnd
+                    | BinaryOperator::BitOr
+                    | BinaryOperator::And
+                    | BinaryOperator::Or
+            ),
+            TemplateExpression::Call(callee, _) => {
+                !matches!(callee.unwrapped(), TemplateExpression::Path(_))
+            }
             _ => false,
         }
-    }
-
-    fn calls_method_at(&self, member: usize) -> bool {
-        matches!(
-            self.lexemes.get(member + 1..).unwrap_or_default(),
-            [Lexeme::Argument(_), ..]
-                | [
-                    Lexeme::Word(_),
-                    Lexeme::Symbol(TemplateSymbols::GROUP | TemplateSymbols::PATH_SEPARATOR),
-                    ..
-                ]
-        )
-    }
-
-    fn calls_macro_at(&self, position: usize) -> bool {
-        let after_a_word = position
-            .checked_sub(1)
-            .is_some_and(|before| matches!(self.lexemes[before], Lexeme::Word(_)));
-        after_a_word
-            && self.lexemes.get(position + 1) != Some(&Lexeme::Symbol(TemplateSymbols::ASSIGNMENT))
-    }
-
-    fn compares_at(&self, position: usize) -> bool {
-        let symbol_at = |offset: Option<usize>| match offset.and_then(|at| self.lexemes.get(at)) {
-            Some(Lexeme::Symbol(symbol)) => Some(*symbol),
-            _ => None,
-        };
-        let before = symbol_at(position.checked_sub(1));
-        let earlier = symbol_at(position.checked_sub(2));
-        match (before, symbol_at(Some(position + 1))) {
-            (_, Some(TemplateSymbols::ASSIGNMENT)) | (Some(TemplateSymbols::ASSIGNMENT), _) => true,
-            (Some(start), _) => Self::COMPARISON_STARTS.contains(start) && earlier != Some(start),
-            (None, _) => false,
-        }
-    }
-
-    fn without_literal_macro_arguments(mut lexemes: Vec<Lexeme<'t>>) -> Vec<Lexeme<'t>> {
-        let mut position = 0;
-        while position < lexemes.len() {
-            if Self::opens_literal_macro(&lexemes[position..]) {
-                let open = position + 2;
-                let close = LexemeBrackets::new(&lexemes).matching_close(open);
-                lexemes.drain(open + 1..close);
-            }
-            position += 1;
-        }
-        lexemes
-    }
-
-    fn opens_literal_macro(lexemes: &[Lexeme]) -> bool {
-        matches!(
-            lexemes,
-            [Lexeme::Word(name), Lexeme::Symbol(TemplateSymbols::MACRO), open, ..]
-                if Callee::is_literal_macro(name) && LexemeBrackets::opens(open)
-        )
-    }
-
-    fn calls_function(&self) -> bool {
-        let callee = TemplateCallee::new(&self.lexemes);
-        self.positions_of(TemplateSymbols::GROUP)
-            .any(|open| callee.of_group(open).is_a_call())
-    }
-
-    fn calls_macro(&self) -> bool {
-        self.positions_of(TemplateSymbols::MACRO).any(|position| {
-            self.calls_macro_at(position)
-                && !matches!(self.lexemes[position - 1],
-                    Lexeme::Word(name) if Callee::is_literal_macro(name))
-        })
-    }
-
-    fn positions_of(&self, symbol: char) -> impl Iterator<Item = usize> + '_ {
-        (0..self.lexemes.len())
-            .filter(move |&position| self.lexemes[position] == Lexeme::Symbol(symbol))
     }
 }
 
@@ -197,14 +105,6 @@ mod tests {
 
         fn calls(text: &str) -> bool {
             Self::parsed(text).operation().calls()
-        }
-
-        fn operator_arguments(text: &str) -> Vec<usize> {
-            Self::parsed(text)
-                .operation()
-                .operators()
-                .arguments()
-                .collect()
         }
 
         fn is_pure(text: &str) -> bool {
@@ -250,7 +150,6 @@ mod tests {
             "(\"a\\\"vec![\", {0})",
             "std::mem::size_of::<i64>() + {0}",
             "stringify!({0})",
-            "|{!item}| {0}",
             "cfg!(any(unix, windows)) == {0}",
             "(stringify!(f({0})), 1)",
             "(stringify!(vec![{0}]), 1)",
@@ -288,34 +187,6 @@ mod tests {
         for text in ["vec![{0}]", "dbg!({0}) + 1"] {
             assert!(OperationFixture::calls(text), "{text}");
         }
-    }
-
-    #[test]
-    fn names_the_arguments_an_operator_touches() {
-        assert_eq!(OperationFixture::operator_arguments("{0} == {1}"), [0, 1]);
-        assert_eq!(OperationFixture::operator_arguments("-{0}"), [0]);
-        assert_eq!(OperationFixture::operator_arguments("({0}) == {1}"), [0, 1]);
-        assert!(OperationFixture::operator_arguments("-({0}) + 1").contains(&0));
-        for written in ["{0} += 1", "({0}) += 1", "{0} = 1", "{0} <<= 1"] {
-            assert!(
-                !OperationFixture::operator_arguments(written).contains(&0),
-                "{written}"
-            );
-        }
-        for read in ["{0} == 1", "{0} <= 1", "1 == {0}.len()"] {
-            assert!(
-                OperationFixture::operator_arguments(read).contains(&0),
-                "{read}"
-            );
-        }
-        assert_eq!(OperationFixture::operator_arguments("({0}, {1} + 1)"), [1]);
-        assert!(OperationFixture::operator_arguments("({0}, -1)").is_empty());
-        assert!(OperationFixture::operator_arguments("{0} as i64").is_empty());
-        assert_eq!(
-            OperationFixture::operator_arguments("{0} /* {1} */ % 2"),
-            [0]
-        );
-        assert!(OperationFixture::operator_arguments("\"{0}\" == \"a\"").is_empty());
     }
 
     #[test]

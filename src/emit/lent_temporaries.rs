@@ -9,11 +9,12 @@ use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
 use super::plan::EmitPlan;
 use super::short_form::ShortForm;
-use super::template_bindings::TemplateBindings;
+use super::template_bindings::{TemplateBindings, TemplateCallLayout};
 use super::tree_position::TreePosition;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
-    TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
+    PassedCall, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedProgram,
 };
 
 pub struct LentTemporaries<'p, 'n> {
@@ -187,7 +188,21 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         if layout.binds_arguments() {
             self.visit(expr, TemporaryScope::Binding);
         }
-        for (position, child) in expr.children().into_iter().enumerate() {
+        match PassedCall::of(expr) {
+            Some(PassedCall { callee, arguments }) => {
+                let values = arguments.iter().map(|argument| &argument.value);
+                self.child_binding_blocks(std::iter::once(callee).chain(values), &layout);
+            }
+            None => self.child_binding_blocks(expr.children(), &layout),
+        }
+    }
+
+    fn child_binding_blocks(
+        &mut self,
+        children: impl IntoIterator<Item = &'e TypedExpr>,
+        layout: &TemplateCallLayout,
+    ) {
+        for (position, child) in children.into_iter().enumerate() {
             if !layout.defers_child(position) {
                 self.path.push(child);
                 self.binding_blocks(child);

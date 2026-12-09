@@ -8,7 +8,7 @@ use super::point_id::PointId;
 use super::walked::Walked;
 use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::definitions::LocalDefinitions;
-use crate::types::{TypedExpr, TypedExprKind, TypedLambda};
+use crate::types::TypedLambda;
 
 pub struct ClosureCaptures<'w> {
     lambda: &'w TypedLambda,
@@ -17,10 +17,6 @@ pub struct ClosureCaptures<'w> {
 impl<'w> ClosureCaptures<'w> {
     pub fn of(lambda: &'w TypedLambda) -> Self {
         Self { lambda }
-    }
-
-    pub fn is_closure(expr: &TypedExpr) -> bool {
-        matches!(expr.kind, TypedExprKind::Fn(_))
     }
 
     pub fn lend_at(&self, builder: &mut BodyBuilder<'_>, at: PointId) -> Walked {
@@ -202,6 +198,49 @@ mod tests {
             line.ends_with(
                 "mut `c.year` lent at 5:27, held by `age`; `c.make` lent at 5:42, held by `age`"
             ),
+            "{line}"
+        );
+    }
+
+    #[test]
+    fn an_alias_of_a_closure_holds_its_loans() {
+        let line = CaptureFixture::change_of_base_in(
+            "  (local show (fn () base))\n  (local again show)\n  (set! base 20)\n  (println (again))",
+        );
+        assert!(line.contains("held by `again`"), "{line}");
+    }
+
+    #[test]
+    fn a_closure_chosen_by_a_branch_holds_its_loans() {
+        let line = CaptureFixture::change_of_base_in(
+            "  (local flag true)\n  (local show (if flag (fn () base) (fn () 0)))\n  (set! base 20)\n  (println (show))",
+        );
+        assert!(line.ends_with("held by `show`"), "{line}");
+    }
+
+    #[test]
+    fn a_closure_that_ends_a_do_holds_its_loans() {
+        let line = CaptureFixture::change_of_base_in(
+            "  (local show (do (println 1) (fn () base)))\n  (set! base 20)\n  (println (show))",
+        );
+        assert!(line.ends_with("held by `show`"), "{line}");
+    }
+
+    #[test]
+    fn a_named_closure_passed_to_a_call_leaves_no_loan_on_its_result() {
+        let line = CaptureFixture::change_of_base_in(
+            "  (local v (vec 1 2))\n  (local above (fn (x) (> (deref x) base)))\n  (local hit (find v above))\n  (set! base 5)\n  (prn hit)",
+        );
+        assert!(!line.contains("`base` lent"), "{line}");
+    }
+
+    #[test]
+    fn a_named_closure_kept_by_an_iterator_lends_to_it() {
+        let line = CaptureFixture::change_of_base_in(
+            "  (local v (vec 1 2))\n  (local above (fn (x) (> (deref x) base)))\n  (local kept (filter (iter v) above))\n  (set! base 5)\n  (prn (count kept))",
+        );
+        assert!(
+            line.contains("`base` lent at 6:37, held by `kept`"),
             "{line}"
         );
     }

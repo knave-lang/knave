@@ -9,6 +9,7 @@ pub struct CallSite<'c> {
     callee: &'c TypedExpr,
     arguments: &'c [TypedArgument],
     ties: Option<TemplateTies>,
+    result_keeps_closures: bool,
 }
 
 impl<'c> CallSite<'c> {
@@ -21,6 +22,15 @@ impl<'c> CallSite<'c> {
             callee,
             arguments,
             ties: rules.ties(callee),
+            result_keeps_closures: Self::result_of(callee)
+                .is_some_and(|result| rules.can_keep_a_closure(result)),
+        }
+    }
+
+    fn result_of(callee: &TypedExpr) -> Option<&Type> {
+        match &callee.ty {
+            Type::Function(_, _, result) => Some(result),
+            _ => None,
         }
     }
 
@@ -53,6 +63,7 @@ impl<'c> CallSite<'c> {
         passed
             .into_iter()
             .enumerate()
+            .filter(|(position, _)| !self.drops_the_closure_at(*position))
             .fold(Holdings::default(), |held, (position, passed)| {
                 match ties.tie_at(position) {
                     Some(PositionTie::Lent) => held.merged(passed.all()),
@@ -61,6 +72,11 @@ impl<'c> CallSite<'c> {
                     None => held,
                 }
             })
+    }
+
+    fn drops_the_closure_at(&self, position: usize) -> bool {
+        let passes_a_closure = matches!(self.parameter(position), Some(Type::Function(..)));
+        passes_a_closure && !self.result_keeps_closures
     }
 }
 

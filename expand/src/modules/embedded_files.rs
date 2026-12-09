@@ -9,11 +9,71 @@ impl EmbeddedModules {
     pub const DOCUMENTATION: &str = "prelude/documentation";
     pub const DOCSTRINGS: &str = "prelude/internal/docstrings";
     pub const LINT: &str = "prelude/lint";
-    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 29] = [
+    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 44] = [
         ("prelude", include_str!("../../prelude/prelude.knv")),
         (
             "prelude/internal/macros",
             include_str!("../../prelude/internal/macros.knv"),
+        ),
+        (
+            "prelude/internal/rule-entries",
+            include_str!("../../prelude/internal/rule-entries.knv"),
+        ),
+        (
+            "prelude/internal/rule-matching",
+            include_str!("../../prelude/internal/rule-matching.knv"),
+        ),
+        (
+            "prelude/internal/rule-repetition",
+            include_str!("../../prelude/internal/rule-repetition.knv"),
+        ),
+        (
+            "prelude/internal/rule-filling",
+            include_str!("../../prelude/internal/rule-filling.knv"),
+        ),
+        (
+            "prelude/internal/rule-expansion",
+            include_str!("../../prelude/internal/rule-expansion.knv"),
+        ),
+        (
+            "prelude/internal/shape-markers",
+            include_str!("../../prelude/internal/shape-markers.knv"),
+        ),
+        (
+            "prelude/internal/shape-marker-problems",
+            include_str!("../../prelude/internal/shape-marker-problems.knv"),
+        ),
+        (
+            "prelude/internal/doc-statements",
+            include_str!("../../prelude/internal/doc-statements.knv"),
+        ),
+        (
+            "prelude/internal/doc-parts",
+            include_str!("../../prelude/internal/doc-parts.knv"),
+        ),
+        (
+            "prelude/internal/doc-listings",
+            include_str!("../../prelude/internal/doc-listings.knv"),
+        ),
+        (
+            "prelude/internal/module-pages",
+            include_str!("../../prelude/internal/module-pages.knv"),
+        ),
+        (
+            "prelude/internal/term-notes",
+            include_str!("../../prelude/internal/term-notes.knv"),
+        ),
+        (
+            "prelude/internal/doc-headers",
+            include_str!("../../prelude/internal/doc-headers.knv"),
+        ),
+        (
+            "prelude/internal/docstring-lines",
+            include_str!("../../prelude/internal/docstring-lines.knv"),
+        ),
+        (
+            "prelude/internal/docstring-regions",
+            include_str!("../../prelude/internal/docstring-regions.knv"),
         ),
         ("prelude/macros", include_str!("../../prelude/macros.knv")),
         ("prelude/logic", include_str!("../../prelude/logic.knv")),

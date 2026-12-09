@@ -2,15 +2,14 @@
 (use prelude/internal/definition-forms documented-body?)
 (use prelude/internal/macros note-docstring type-doc-key)
 
-(use code bool-not concat empty? fail first keyword? len
-          list list? nth rest string string? symbol-name
-          symbol? value-eq)
+(use code bool-not empty? fail first keyword? len list list?
+          nth rest string string? symbol-name symbol?
+          value-eq)
 
 (export after-docstring after-rust-clause bare-word?
         check-head check-no-late-rust check-one-string
         head-name headed-by? named-list? plain-symbol?
-        rust-clause-of starts-with-rust-clause?
-        type-definition)
+        rust-clause-of starts-with-rust-clause?)
 
 (def check-head
   (fn (definer head)
@@ -104,19 +103,3 @@
       (fail (string "a `rust` clause on `" definer "` holds one string")
         clause "write it as `(rust \"Path\")`"
         (template (:code malformed-rust-clause))))))
-
-(def type-definition
-  (fn (head forms)
-    (check-no-late-rust (after-rust-clause forms))
-    (if (starts-with-rust-clause? forms)
-      (rust-type-definition head (first forms) (rest forms))
-      (fail "`deftype` names a Rust type"
-        (if (empty? forms) head (first forms))
-        "write `(deftype name (rust \"Path\"))`"
-        (template (:code deftype-without-rust))))))
-
-(def rust-type-definition
-  (fn (head clause entries)
-    (check-one-string "deftype" clause)
-    (concat (list (quote rust-type) head (nth clause 1))
-            entries)))

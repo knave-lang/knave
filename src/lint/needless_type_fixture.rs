@@ -32,26 +32,26 @@ pub struct ScriptedRun {
 
 pub struct DeclarationNeed {
     declarations: &'static [&'static str],
-    program_defining: &'static str,
+    marker_function: &'static str,
 }
 
 impl DeclarationNeed {
-    pub fn of(declarations: &'static [&'static str], program_defining: &'static str) -> Self {
+    pub fn of(declarations: &'static [&'static str], marker_function: &'static str) -> Self {
         Self {
             declarations,
-            program_defining,
+            marker_function,
         }
     }
 
     fn is_broken_in(&self, program: &Program) -> bool {
-        self.program_defines_its_function(program) && self.declarations_are_removed(program)
+        self.program_defines_its_marker_function(program) && self.declarations_are_removed(program)
     }
 
-    fn program_defines_its_function(&self, program: &Program) -> bool {
+    fn program_defines_its_marker_function(&self, program: &Program) -> bool {
         program
             .project_modules()
             .flat_map(CoreModule::definitions)
-            .any(|(binding, _)| program.bindings.get(binding).name() == self.program_defining)
+            .any(|(binding, _)| program.bindings.get(binding).name() == self.marker_function)
     }
 
     fn declarations_are_removed(&self, program: &Program) -> bool {

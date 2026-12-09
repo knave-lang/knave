@@ -6,8 +6,8 @@ use super::namespace_problems::NamespaceProblems;
 use super::numeric_bound::NumericBound;
 use super::problems::ExpandProblems;
 use crate::core::{
-    AssociatedValue, BindingId, BindingKind, ClosureKind, KernelType, Namespace, ReferenceKind,
-    RustTraitImplementor, TypeBinder, TypeBound, TypeExpr, TypeExprKind,
+    AssociatedValue, BindingId, BindingKind, ClosureKind, KernelType, KernelTypeForm, Namespace,
+    ReferenceKind, RustTraitImplementor, TypeBinder, TypeBound, TypeExpr, TypeExprKind,
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, FormKind, Symbol};
@@ -47,7 +47,9 @@ impl Expander<'_> {
             BindingKind::KernelType(KernelType::Primitive(primitive)) => {
                 Ok(TypeExprKind::Primitive(primitive))
             }
-            BindingKind::KernelType(KernelType::Hole) => Ok(TypeExprKind::Hole),
+            BindingKind::KernelType(KernelType::Form(KernelTypeForm::Hole)) => {
+                Ok(TypeExprKind::Hole)
+            }
             BindingKind::KernelType(constructor) => {
                 Err(ExpandProblems::malformed_type(constructor, span))
             }
@@ -168,7 +170,8 @@ impl Expander<'_> {
     }
 
     fn lower_where(&mut self, form: &Form, items: &[Form]) -> Result<TypeExprKind, Diagnostic> {
-        let malformed = || ExpandProblems::malformed_type(KernelType::Where, form.span());
+        let malformed =
+            || ExpandProblems::malformed_type(KernelType::Form(KernelTypeForm::Where), form.span());
         if items.len() != Self::WHERE_PARTS {
             return Err(malformed());
         }
@@ -199,7 +202,9 @@ impl Expander<'_> {
         entry: &Form,
         items: &[Form],
     ) -> Result<RustTraitImplementor, Diagnostic> {
-        let malformed = || ExpandProblems::malformed_type(KernelType::Where, entry.span());
+        let malformed = || {
+            ExpandProblems::malformed_type(KernelType::Form(KernelTypeForm::Where), entry.span())
+        };
         let parameterized = self.lower_parameters(items, malformed)?;
         let (implemented, values) = parameterized
             .body
@@ -245,7 +250,7 @@ impl Expander<'_> {
     fn lower_with_type(&mut self, form: &Form, items: &[Form]) -> Result<TypeExprKind, Diagnostic> {
         if items.len() != Self::WITH_PARTS {
             return Err(ExpandProblems::malformed_type(
-                KernelType::With,
+                KernelType::Form(KernelTypeForm::With),
                 form.span(),
             ));
         }

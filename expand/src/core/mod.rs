@@ -73,7 +73,8 @@ pub use implementor_rows::{ImplementorRow, ImplementorRows};
 pub use imported_bindings::ImportedBindings;
 pub use kernel::{
     CollectionForm, ControlForm, DefinitionForm, ExpressionForm, FunctionFieldTraits,
-    KernelConstants, KernelForm, KernelType, LeafForm, ReferenceKind, StructDerives, StructForm,
+    KernelConstants, KernelForm, KernelType, KernelTypeForm, LeafForm, ReferenceKind,
+    StructDerives, StructForm,
 };
 pub use keyword::Keyword;
 pub use lint_facts::{Import, ImportedName, LintFacts, Provenance, WrittenName, WrittenUse};

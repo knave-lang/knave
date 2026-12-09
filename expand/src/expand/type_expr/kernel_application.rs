@@ -1,6 +1,6 @@
 use super::super::Expander;
 use super::super::problems::ExpandProblems;
-use crate::core::{KernelType, PrimitiveType, TypeExprKind};
+use crate::core::{KernelType, KernelTypeForm, PrimitiveType, TypeExprKind};
 use crate::diagnostic::Diagnostic;
 use crate::reader::Form;
 
@@ -22,16 +22,19 @@ impl<'e, 's> KernelApplication<'e, 's> {
         let lowered = match kernel {
             KernelType::Function(kind) => self.expander.lower_function_type(kind, form, items),
             KernelType::Reference(kind) => self.expander.lower_reference_type(kind, form, items),
-            KernelType::Where => self.expander.lower_where(form, items),
-            KernelType::With => self.expander.lower_with_type(form, items),
-            KernelType::Owned => self.lower_owned(form, items),
-            KernelType::Has | KernelType::Hole | KernelType::Primitive(_) => return None,
+            KernelType::Form(KernelTypeForm::Where) => self.expander.lower_where(form, items),
+            KernelType::Form(KernelTypeForm::With) => self.expander.lower_with_type(form, items),
+            KernelType::Form(KernelTypeForm::Owned) => self.lower_owned(form, items),
+            KernelType::Form(KernelTypeForm::Has)
+            | KernelType::Form(KernelTypeForm::Hole)
+            | KernelType::Primitive(_) => return None,
         };
         Some(lowered)
     }
 
     fn lower_owned(self, form: &Form, items: &[Form]) -> Result<TypeExprKind, Diagnostic> {
-        let malformed = || ExpandProblems::malformed_type(KernelType::Owned, form.span());
+        let malformed =
+            || ExpandProblems::malformed_type(KernelType::Form(KernelTypeForm::Owned), form.span());
         let [_, text] = items else {
             return Err(malformed());
         };

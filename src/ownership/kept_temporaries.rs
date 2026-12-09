@@ -1,12 +1,12 @@
 use rustc_hash::FxHashSet;
 
+use super::bound_locals::BoundLocals;
 use super::call_result_sources::CallResultSources;
 use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems};
 use super::lent_temporary::{KeptCall, LentTemporary, LentValue};
 use super::result_scope::ResultScope;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
-use crate::source::Span;
 use crate::types::owners::BuiltParts;
 use crate::types::{
     CalledFunction, DefinitionTable, Regions, ResultRegions, ReturnedValues, TypedArgument,
@@ -19,12 +19,12 @@ pub struct KeptTemporaries<'p> {
     definitions: &'p DefinitionTable<'p>,
     regions: &'p Regions,
     temporaries: LentTemporary<'p>,
-    reported_kept_values: FxHashSet<Span>,
+    reported_kept_values: FxHashSet<*const TypedExpr>,
     problems: Vec<Diagnostic>,
 }
 
-struct KeptReport {
-    kept_value: Span,
+struct KeptReport<'p> {
+    kept: &'p TypedExpr,
     diagnostic: Diagnostic,
 }
 
@@ -32,12 +32,6 @@ struct OutlivingCall<'o, 'p> {
     called: CalledFunction<'p, 'p>,
     scope: ResultScope<'o, 'p>,
     outliving: &'p TypedExpr,
-}
-
-#[derive(Clone, Copy)]
-enum Returner {
-    Function,
-    Closure,
 }
 
 impl<'p> KeptTemporaries<'p> {
@@ -71,9 +65,10 @@ impl<'p> KeptTemporaries<'p> {
 
     fn definition(&mut self, value: &'p TypedExpr) {
         match &value.kind {
-            TypedExprKind::Fn(function) => {
-                self.returned_tail_before_its_statements(function, Returner::Function)
-            }
+            TypedExprKind::Fn(function) => self
+                .returned_tail_before_its_statements(function, |locals| {
+                    ResultScope::ReturnedByFunction(function, locals)
+                }),
             _ => self.walk(value),
         }
     }
@@ -87,9 +82,10 @@ impl<'p> KeptTemporaries<'p> {
                 self.block(&body.body);
             }
             TypedExprKind::Recur(arguments) => self.bound_arguments(arguments),
-            TypedExprKind::Fn(closure) => {
-                self.returned_tail_before_its_statements(closure, Returner::Closure)
-            }
+            TypedExprKind::Fn(closure) => self
+                .returned_tail_before_its_statements(closure, |locals| {
+                    ResultScope::ReturnedByClosure(locals)
+                }),
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
             _ => expr
@@ -99,22 +95,26 @@ impl<'p> KeptTemporaries<'p> {
         }
     }
 
-    fn returned_tail_before_its_statements(&mut self, lambda: &'p TypedLambda, returner: Returner) {
-        let problems = self.returned_tail(lambda, returner);
+    fn returned_tail_before_its_statements(
+        &mut self,
+        lambda: &'p TypedLambda,
+        scope_of: impl for<'o> FnOnce(&'o BoundLocals<'o, 'p, 'p>) -> ResultScope<'o, 'p>,
+    ) {
+        let problems = self.returned_tail(lambda, scope_of);
         self.report_once(problems);
         self.block(&lambda.body);
     }
 
-    fn returned_tail(&self, lambda: &'p TypedLambda, returner: Returner) -> Vec<KeptReport> {
+    fn returned_tail(
+        &self,
+        lambda: &'p TypedLambda,
+        scope_of: impl for<'o> FnOnce(&'o BoundLocals<'o, 'p, 'p>) -> ResultScope<'o, 'p>,
+    ) -> Vec<KeptReport<'p>> {
         let Some(tail) = lambda.body.tail() else {
             return Vec::new();
         };
         let locals = self.temporaries.function_locals(&lambda.body);
-        let scope = match returner {
-            Returner::Function => ResultScope::ReturnedByFunction(lambda, &locals),
-            Returner::Closure => ResultScope::ReturnedByClosure(&locals),
-        };
-        self.outliving(tail, scope)
+        self.outliving(tail, scope_of(&locals))
     }
 
     fn matched(&mut self, matched: &'p TypedMatch) {
@@ -145,16 +145,18 @@ impl<'p> KeptTemporaries<'p> {
         }
     }
 
-    fn report_once(&mut self, reports: Vec<KeptReport>) {
+    fn report_once(&mut self, reports: Vec<KeptReport<'p>>) {
         for report in reports {
-            let reported_from_an_outer_value = !self.reported_kept_values.insert(report.kept_value);
+            let reported_from_an_outer_value = !self
+                .reported_kept_values
+                .insert(std::ptr::from_ref(report.kept));
             if !reported_from_an_outer_value {
                 self.problems.push(report.diagnostic);
             }
         }
     }
 
-    fn outliving(&self, value: &'p TypedExpr, scope: ResultScope<'_, 'p>) -> Vec<KeptReport> {
+    fn outliving(&self, value: &'p TypedExpr, scope: ResultScope<'_, 'p>) -> Vec<KeptReport<'p>> {
         ReturnedValues::new(self.program)
             .through_locals(value)
             .into_iter()
@@ -169,7 +171,7 @@ impl<'p> KeptTemporaries<'p> {
             .collect()
     }
 
-    fn kept_call(&self, call: &OutlivingCall<'_, 'p>) -> Vec<KeptReport> {
+    fn kept_call(&self, call: &OutlivingCall<'_, 'p>) -> Vec<KeptReport<'p>> {
         let lambda = call.called.lambda;
         if !lambda.returns_closure() {
             return Vec::new();
@@ -206,7 +208,12 @@ impl<'p> KeptTemporaries<'p> {
             })
     }
 
-    fn report(&self, call: &OutlivingCall, parameter: &TypedBinder, lent: LentValue) -> KeptReport {
+    fn report(
+        &self,
+        call: &OutlivingCall,
+        parameter: &TypedBinder,
+        lent: LentValue<'p>,
+    ) -> KeptReport<'p> {
         let bindings = &self.program.bindings;
         let diagnostic = KeptTemporaryProblems::kept_temporary(&KeptTemporary {
             argument: lent.labeled.span,
@@ -215,10 +222,10 @@ impl<'p> KeptTemporaries<'p> {
             parameter_span: parameter.span,
             kept_borrow: KeptBorrow::of(&parameter.ty),
             kept_until: call.scope.kept_until(),
-            kept_value: lent.kind,
+            kept_kind: lent.kind,
         });
         KeptReport {
-            kept_value: lent.kept.span,
+            kept: lent.kept,
             diagnostic,
         }
     }

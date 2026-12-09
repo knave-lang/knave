@@ -113,6 +113,7 @@ use stored_definitions::StoredDefinitions;
 use uncoerced_parameters::UncoercedMethodParameters;
 use values::FunctionValueModes;
 
+pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};

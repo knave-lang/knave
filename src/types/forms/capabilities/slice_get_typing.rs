@@ -1,11 +1,11 @@
-use super::{CollectionAssumptions, PreludeShapes, SyntheticCalls, Unknowns};
+use super::{CollectionAssumptions, OptionShapes, SliceShapes, SyntheticCalls, Unknowns};
 
 pub(in crate::types) trait SliceGetTyping:
-    Unknowns + PreludeShapes + CollectionAssumptions + SyntheticCalls
+    Unknowns + SliceShapes + OptionShapes + CollectionAssumptions + SyntheticCalls
 {
 }
 
 impl<C> SliceGetTyping for C where
-    C: Unknowns + PreludeShapes + CollectionAssumptions + SyntheticCalls
+    C: Unknowns + SliceShapes + OptionShapes + CollectionAssumptions + SyntheticCalls
 {
 }

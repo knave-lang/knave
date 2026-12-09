@@ -53,7 +53,7 @@ impl SavedOriginRows {
         let row = self.row(index);
         let start = Self::word(row, Self::START) as usize;
         let end = Self::word(row, Self::END) as usize;
-        bincode::deserialize(&self.origins[start..end]).expect("a saved macro origin decodes")
+        postcard::from_bytes(&self.origins[start..end]).expect("a saved macro origin decodes")
     }
 
     fn count(&self) -> usize {

@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/loans/update_moves_a_borrowed_vector.knv
+---
+main
+  3:19 borrow `v`: no live loan
+  4:25 move `v`: `v` lent at 3:19, held by `held`
+  5:21 borrow `updated`: `v` lent at 3:19, held by `held`

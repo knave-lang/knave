@@ -33,7 +33,9 @@ impl<'l, 't> OperandBounds<'l, 't> {
 
     pub fn end(&self, start: usize) -> Option<usize> {
         let atom = (start..self.lexemes.len()).find(|&at| !Self::prefixes(self.lexemes[at]))?;
-        let mut end = self.starts_a_value(atom).then(|| self.chain_end(atom))?;
+        let starts_a_value = !matches!(self.lexemes[atom], Lexeme::Symbol(_))
+            || LexemeBrackets::opens(&self.lexemes[atom]);
+        let mut end = starts_a_value.then(|| self.chain_end(atom))?;
         while self.casts_at(end + 2) {
             end += 2;
         }
@@ -46,15 +48,6 @@ impl<'l, 't> OperandBounds<'l, 't> {
             end = next;
         }
         end
-    }
-
-    pub fn chain_start(&self, end: usize) -> Option<usize> {
-        (0..=end).find(|&start| self.starts_a_value(start) && self.chain_end(start) == end)
-    }
-
-    fn starts_a_value(&self, position: usize) -> bool {
-        let lexeme = &self.lexemes[position];
-        !matches!(lexeme, Lexeme::Symbol(_)) || LexemeBrackets::opens(lexeme)
     }
 
     fn group_end(&self, position: usize) -> usize {

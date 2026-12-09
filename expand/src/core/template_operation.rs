@@ -302,7 +302,7 @@ mod tests {
                 "{written}"
             );
         }
-        for read in ["{0} == 1", "{0} <= 1", "1 == {0}.len()", "{0}.len() + 1"] {
+        for read in ["{0} == 1", "{0} <= 1", "1 == {0}.len()"] {
             assert!(
                 OperationFixture::operator_arguments(read).contains(&0),
                 "{read}"

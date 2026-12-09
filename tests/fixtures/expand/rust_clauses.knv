@@ -14,3 +14,10 @@
     (str "str::len({0})")))
 
 (defn count-letters () (measure-borrowed "Leaf"))
+
+(def size2
+  (rust "crate::rt::is_even({0}.len() as i64)"
+    (where ((s show)) (fn (s) bool))
+    (string "{0}.len() % 2 == 0")))
+
+(defn even-size () (size2 "abcd"))

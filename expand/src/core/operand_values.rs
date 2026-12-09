@@ -36,11 +36,7 @@ impl<'l, 't> OperandValues<'l, 't> {
     }
 
     fn left_of(&self, operator: usize) -> Option<OperatorOperand> {
-        let end = operator.checked_sub(1)?;
-        match self.bounds.chain_start(end) {
-            Some(head) => self.chain_value(head, end),
-            None => self.value_ending_at(end),
-        }
+        self.value_ending_at(operator.checked_sub(1)?)
     }
 
     fn right_of(&self, operator: usize) -> Option<OperatorOperand> {

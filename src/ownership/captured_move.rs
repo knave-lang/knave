@@ -20,7 +20,7 @@ impl<'a> CapturedMove<'a> {
     pub fn place(&self, capture: Option<BindingId>) -> Option<MovedPlace> {
         let capture = capture?;
         let moved_part = self.lambda.and_then(|lambda| {
-            let (_, span) = lambda.facts.moved_capture?;
+            let (_, span) = *lambda.facts.moved_captures.first()?;
             let mut body = lambda.body.expressions();
             body.find_map(|expr| self.field_read_at(expr, span))
         });

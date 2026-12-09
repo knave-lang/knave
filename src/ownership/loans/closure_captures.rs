@@ -5,7 +5,7 @@ use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
 use super::point_id::PointId;
 use super::walked::Walked;
-use crate::core::ReferenceKind;
+use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::definitions::LocalDefinitions;
 use crate::types::{TypedExpr, TypedExprKind, TypedLambda};
 
@@ -33,14 +33,15 @@ impl<'w> ClosureCaptures<'w> {
     }
 
     fn lendings(&self) -> Vec<Lending> {
-        if self.captures_by_value() {
+        if self.is_move_closure() {
             return Vec::new();
         }
         let own = LocalDefinitions::default().of(self.lambda);
         let mut captured: Vec<LoanPlace> = Vec::new();
         let mut lendings = Vec::new();
         for (read, place) in self.place_reads() {
-            if !own.contains(&place.root()) && !captured.contains(&place) {
+            let by_reference = !own.contains(&place.root()) && !self.moves(place.root());
+            if by_reference && !captured.contains(&place) {
                 captured.push(place.clone());
                 lendings.push(Self::shared_lending(read, place));
             }
@@ -48,8 +49,13 @@ impl<'w> ClosureCaptures<'w> {
         lendings
     }
 
-    fn captures_by_value(&self) -> bool {
-        self.lambda.facts.returned || self.lambda.facts.moved_capture.is_some()
+    fn is_move_closure(&self) -> bool {
+        self.lambda.facts.returned
+    }
+
+    fn moves(&self, capture: BindingId) -> bool {
+        let moved = &self.lambda.facts.moved_captures;
+        moved.iter().any(|(binding, _)| *binding == capture)
     }
 
     fn place_reads(&self) -> Vec<(&'w TypedExpr, LoanPlace)> {
@@ -163,5 +169,14 @@ mod tests {
             "  (local v (vec 1 2))\n  (local hit (find v (fn (x) (> x base))))\n  (set! base 5)\n  (prn hit)",
         );
         assert!(!line.contains("`base` lent"), "{line}");
+    }
+
+    #[test]
+    fn a_closure_that_moves_one_capture_lends_the_others() {
+        let line = CaptureFixture::change_of_base_from(
+            "10",
+            "  (local name (str \"a\"))\n  (local take (fn () (println base) (keep name)))\n  (set! base 20)\n  (println (take))",
+        );
+        assert!(line.ends_with("held by `take`"), "{line}");
     }
 }

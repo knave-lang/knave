@@ -19,7 +19,7 @@ pub struct KeptTemporaries<'p> {
     definitions: &'p DefinitionTable<'p>,
     regions: &'p Regions,
     temporaries: LentTemporary<'p>,
-    reported: FxHashSet<Span>,
+    reported_kept_values: FxHashSet<Span>,
     problems: Vec<Diagnostic>,
 }
 
@@ -40,7 +40,7 @@ impl<'p> KeptTemporaries<'p> {
                 CallResultSources::new(program),
                 BuiltParts::new(program, definitions),
             ),
-            reported: FxHashSet::default(),
+            reported_kept_values: FxHashSet::default(),
             problems: Vec::new(),
         }
     }
@@ -67,7 +67,7 @@ impl<'p> KeptTemporaries<'p> {
                 self.block(&body.body);
             }
             TypedExprKind::Recur(arguments) => self.bound_arguments(arguments),
-            TypedExprKind::Fn(lambda) => self.lambda(lambda),
+            TypedExprKind::Fn(lambda) => self.returned_tail_before_its_statements(lambda),
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
             _ => expr
@@ -77,7 +77,7 @@ impl<'p> KeptTemporaries<'p> {
         }
     }
 
-    fn lambda(&mut self, lambda: &'p TypedLambda) {
+    fn returned_tail_before_its_statements(&mut self, lambda: &'p TypedLambda) {
         if let Some(tail) = lambda.body.tail() {
             self.outliving(tail, ResultScope::ReturnedBy(&lambda.params));
         }
@@ -138,13 +138,13 @@ impl<'p> KeptTemporaries<'p> {
                 scope: call.scope,
             };
             if let Some(lent) = self.temporaries.lent_in(parameter, kept_call) {
-                self.report(&call, parameter, lent);
+                self.report_once(&call, parameter, lent);
             }
         }
     }
 
-    fn report(&mut self, call: &OutlivingCall, parameter: &TypedBinder, lent: LentValue) {
-        let reported_from_an_outer_value = !self.reported.insert(lent.value.span);
+    fn report_once(&mut self, call: &OutlivingCall, parameter: &TypedBinder, lent: LentValue) {
+        let reported_from_an_outer_value = !self.reported_kept_values.insert(lent.value.span);
         if reported_from_an_outer_value {
             return;
         }

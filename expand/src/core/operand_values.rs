@@ -91,18 +91,29 @@ impl<'l, 't> OperandValues<'l, 't> {
     }
 
     fn value_ending_at(&self, end: usize) -> Option<OperatorOperand> {
-        let after_member = self.is_symbol_at(end.checked_sub(1), Self::MEMBER);
         match self.lexemes.get(end)? {
-            Lexeme::Argument(_) | Lexeme::Number(_) if after_member => Some(OperatorOperand::Other),
-            Lexeme::Argument(index) => Some(OperatorOperand::Argument(*index)),
-            Lexeme::Number(_) | Lexeme::Character => Some(OperatorOperand::Builtin),
-            Lexeme::Text => Some(OperatorOperand::Other),
+            Lexeme::Symbol(symbol) => self.symbol_value(end, *symbol),
             Lexeme::Word(word) => Some(self.word_value(end, word)),
-            Lexeme::Symbol(Self::GROUP_END) => Some(self.group_value(end)),
-            closing if LexemeBrackets::closes(closing) => Some(OperatorOperand::Other),
-            _ if self.generics.closes(end) => Some(OperatorOperand::Other),
-            Lexeme::Symbol(_) => None,
+            literal => Some(self.literal_value(end, literal)),
         }
+    }
+
+    fn literal_value(&self, end: usize, literal: &Lexeme) -> OperatorOperand {
+        let after_member = self.is_symbol_at(end.checked_sub(1), Self::MEMBER);
+        match literal {
+            Lexeme::Argument(_) | Lexeme::Number(_) if after_member => OperatorOperand::Other,
+            Lexeme::Argument(index) => OperatorOperand::Argument(*index),
+            Lexeme::Number(_) | Lexeme::Character => OperatorOperand::Builtin,
+            _ => OperatorOperand::Other,
+        }
+    }
+
+    fn symbol_value(&self, end: usize, symbol: char) -> Option<OperatorOperand> {
+        if symbol == Self::GROUP_END {
+            return Some(self.group_value(end));
+        }
+        let closes = LexemeBrackets::closes(&Lexeme::Symbol(symbol)) || self.generics.closes(end);
+        closes.then_some(OperatorOperand::Other)
     }
 
     fn word_value(&self, end: usize, word: &str) -> OperatorOperand {

@@ -31,8 +31,7 @@ impl<'a> PassingTables<'a> {
     }
 
     pub(in crate::types) fn display(&self) -> TypeDisplay<'a> {
-        TypeDisplay::new(self.bindings, self.generics)
-            .with_projections(self.declarations.traits().table.projections())
+        TypeDisplay::of_declarations(self.bindings, self.generics, self.declarations)
     }
 
     pub(in crate::types) fn declared_types(&self) -> DeclaredTypes<'a> {

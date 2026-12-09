@@ -6,13 +6,14 @@ use super::field_reader::FieldReader;
 use super::field_readers::FieldReaders;
 use super::field_traits::FieldTraitPlan;
 use super::inferred_bound_problems::InferredBoundProblems;
-use super::inherited_refusals::{InheritedRefusals, RefusedRead};
+use super::inherited_refusals::InheritedRefusals;
 use super::pinning::InstantiationReport;
 use super::reaching_read_set::ReachingReadSet;
 use super::reaching_reads::ReachingReads;
 use super::read_settlements::ReadSettlements;
 use super::reader_shape::ReaderShape;
 use super::refusal_wording::RefusalWording;
+use super::refused_read::RefusedRead;
 use super::ty::Type;
 use super::typed::{TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
 use super::unborrowed::Unborrowed;
@@ -53,7 +54,7 @@ impl<'r> FieldReadSettlement<'r> {
             self.count(program, reader, &mut tally);
         }
         let inherited = std::mem::take(&mut tally.inherited);
-        tally.errors.extend(inherited.admitted(program));
+        tally.errors.extend(inherited.admitted(self.report));
         if !tally.errors.is_empty() {
             return Err(tally.errors);
         }

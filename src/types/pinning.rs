@@ -64,15 +64,29 @@ impl InstantiationReport {
     }
 
     pub fn sited_uses_of(&self, binding: BindingId, generic: GenericId) -> Vec<SitedUse> {
-        let Some(entry) = self.entries.get(&binding) else {
-            return Vec::new();
-        };
-        let Some(index) = entry.params.iter().position(|param| *param == generic) else {
+        let Some((entry, index)) = self.param_of(binding, generic) else {
             return Vec::new();
         };
         let used = entry.uses.iter().map(|used| used.types[index].clone());
         let sites = entry.sites.iter().map(|site| site.enclosing);
         sites.zip(used).collect()
+    }
+
+    pub fn passed_types_of(&self, binding: BindingId, generic: GenericId) -> Vec<SitedUse> {
+        let Some((entry, index)) = self.param_of(binding, generic) else {
+            return Vec::new();
+        };
+        let passed = |site: &UseSite| {
+            let types = Self::use_types(&entry.body, &entry.params, &site.actual, site.kind);
+            (site.enclosing, types.types[index].clone())
+        };
+        entry.sites.iter().map(passed).collect()
+    }
+
+    fn param_of(&self, binding: BindingId, generic: GenericId) -> Option<(&FunctionUses, usize)> {
+        let entry = self.entries.get(&binding)?;
+        let index = entry.params.iter().position(|param| *param == generic)?;
+        Some((entry, index))
     }
 
     pub fn is_used(&self, binding: BindingId) -> bool {

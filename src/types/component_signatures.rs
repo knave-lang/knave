@@ -7,16 +7,16 @@ use crate::diagnostic::Diagnostic;
 #[derive(Default)]
 pub(super) struct ComponentSignatures {
     lowered: FxHashMap<BindingId, Scheme>,
-    unlowered: FxHashMap<BindingId, Diagnostic>,
+    refusals: FxHashMap<BindingId, Diagnostic>,
 }
 
 impl ComponentSignatures {
-    pub(super) fn lower(&mut self, binding: BindingId, scheme: Scheme) {
+    pub(super) fn record_lowered(&mut self, binding: BindingId, scheme: Scheme) {
         self.lowered.insert(binding, scheme);
     }
 
-    pub(super) fn refuse(&mut self, binding: BindingId, problem: &Diagnostic) {
-        self.unlowered.insert(binding, problem.clone());
+    pub(super) fn record_refusal(&mut self, binding: BindingId, refusal: &Diagnostic) {
+        self.refusals.insert(binding, refusal.clone());
     }
 
     pub(super) fn get(&self, binding: BindingId) -> Option<&Scheme> {
@@ -35,7 +35,7 @@ impl ComponentSignatures {
     }
 
     fn repeats_refusal(&self, binding: BindingId, problem: &Diagnostic) -> bool {
-        self.unlowered.get(&binding).is_some_and(|refusal| {
+        self.refusals.get(&binding).is_some_and(|refusal| {
             refusal.code() == problem.code() && refusal.title() == problem.title()
         })
     }

@@ -868,8 +868,9 @@ impl TypeChecker {
             match self.infer_member(member) {
                 Ok(value) => typed.push((member.binding, value)),
                 Err(diagnostic) => {
-                    let reported = signatures.unrepeated(member.binding, diagnostic);
-                    self.diagnostics.extend(reported.into_iter().collect());
+                    if let Some(reported) = signatures.unrepeated(member.binding, diagnostic) {
+                        self.diagnostics.push(reported);
+                    }
                     self.outcomes.fail([member.binding]);
                     let failed = self.generic_declarations().failed_scheme();
                     self.schemes.insert(member.binding, failed);
@@ -888,9 +889,7 @@ impl TypeChecker {
             .iter()
             .map(|(binding, value)| (*binding, value))
             .collect();
-        if !generics.is_empty() {
-            self.generalize_component(&generics, signatures.most_params());
-        }
+        self.generalize_component(&generics, signatures.most_params());
         let mut results = Vec::new();
         for (binding, value) in typed {
             let signature = signatures.get(binding);
@@ -1030,10 +1029,10 @@ impl TypeChecker {
                         self.implied_bounds.mark_impl_generics(&scheme.params);
                     }
                     self.component.insert(member.binding, scheme.body.clone());
-                    signatures.lower(member.binding, scheme);
+                    signatures.record_lowered(member.binding, scheme);
                 }
                 Err(diagnostic) => {
-                    signatures.refuse(member.binding, &diagnostic);
+                    signatures.record_refusal(member.binding, &diagnostic);
                     self.diagnostics.push(diagnostic);
                     self.component.insert(member.binding, self.unifier.fresh());
                 }
@@ -1119,11 +1118,11 @@ impl TypeChecker {
     }
 
     fn generalize_component(&mut self, members: &[(BindingId, &TypedExpr)], start: usize) {
+        let Some((_, first)) = members.first() else {
+            return;
+        };
+        let span = first.span;
         let vars = self.component_vars(members);
-        let span = members
-            .first()
-            .map(|(_, value)| value.span)
-            .expect("a recursive group has at least one member");
         self.variable_linking().link(&vars, span);
         self.settle_entry_success(members, span);
         let literal_parameters = if self.default_literal_parameters {

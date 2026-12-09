@@ -1,17 +1,17 @@
 use super::deferred_decisions::DeferredDecisions;
 use super::passing_tables::PassingTables;
-use super::reopened_parameter::ReopenedParameter;
+use super::reopened_position::ReopenedPosition;
 use super::ty::Type;
 use super::unifier::Unifier;
 use crate::source::Span;
 
-pub(super) struct ReopenedParameters<'a> {
+pub(super) struct ReopenedPositions<'a> {
     tables: PassingTables<'a>,
     unifier: &'a mut Unifier,
     deferred: &'a mut DeferredDecisions,
 }
 
-impl<'a> ReopenedParameters<'a> {
+impl<'a> ReopenedPositions<'a> {
     pub(super) fn new(
         tables: PassingTables<'a>,
         unifier: &'a mut Unifier,
@@ -24,37 +24,37 @@ impl<'a> ReopenedParameters<'a> {
         }
     }
 
-    pub(super) fn reopen_borrowed_copy_parameters(&mut self, pinned: Type, span: Span) -> Type {
+    pub(super) fn reopen_borrowed_copies(&mut self, pinned: Type, span: Span) -> Type {
         let Type::Function(kind, parameters, result) = pinned else {
             return pinned;
         };
         let parameters = parameters
             .into_iter()
-            .map(|parameter| self.reopen_parameter(parameter, span))
+            .map(|parameter| self.reopen_position(parameter, span))
             .collect();
         Type::Function(kind, parameters, result)
     }
 
     pub(super) fn close(&mut self) {
-        for reopened in std::mem::take(&mut self.deferred.reopened_parameters) {
+        for reopened in std::mem::take(&mut self.deferred.reopened_positions) {
             if let Some(pinned) = self.pinned_part_left_open(&reopened) {
                 let closed = self
                     .unifier
                     .unify(&reopened.variable, &pinned, reopened.span);
                 debug_assert!(
                     closed.is_ok(),
-                    "a reopened parameter accepts its pinned type"
+                    "a reopened position accepts its pinned type"
                 );
             }
         }
     }
 
-    fn reopen_parameter(&mut self, pinned: Type, span: Span) -> Type {
+    fn reopen_position(&mut self, pinned: Type, span: Span) -> Type {
         if !self.borrows_copy_value(&pinned) {
             return pinned;
         }
         let variable = self.unifier.fresh();
-        self.deferred.reopened_parameters.push(ReopenedParameter {
+        self.deferred.reopened_positions.push(ReopenedPosition {
             variable: variable.clone(),
             pinned,
             span,
@@ -62,7 +62,7 @@ impl<'a> ReopenedParameters<'a> {
         variable
     }
 
-    fn pinned_part_left_open(&self, reopened: &ReopenedParameter) -> Option<Type> {
+    fn pinned_part_left_open(&self, reopened: &ReopenedPosition) -> Option<Type> {
         match self.unifier.resolve(&reopened.variable) {
             Type::Var(_) => Some(reopened.pinned.referent().clone()),
             Type::Ref(..) => Some(reopened.pinned.clone()),
@@ -70,9 +70,9 @@ impl<'a> ReopenedParameters<'a> {
         }
     }
 
-    fn borrows_copy_value(&self, parameter: &Type) -> bool {
+    fn borrows_copy_value(&self, position: &Type) -> bool {
         let copy_rules = || self.tables.copy_rules();
-        matches!(parameter, Type::Ref(_, referent) if copy_rules().is_small_copy(referent))
+        matches!(position, Type::Ref(_, referent) if copy_rules().is_small_copy(referent))
     }
 }
 
@@ -91,14 +91,14 @@ mod tests {
             vec![borrowed.clone()],
             Box::new(Type::unit()),
         );
-        let reopened = (fixture.reopened_parameters())
-            .reopen_borrowed_copy_parameters(pinned, PassingFixture::span());
+        let reopened =
+            (fixture.reopened_positions()).reopen_borrowed_copies(pinned, PassingFixture::span());
         let Type::Function(_, parameters, _) = reopened else {
             unreachable!("a function stays a function")
         };
         assert!(matches!(parameters[0], Type::Var(_)));
-        assert_eq!(fixture.deferred().reopened_parameters.len(), 1);
-        fixture.reopened_parameters().close();
+        assert_eq!(fixture.deferred().reopened_positions.len(), 1);
+        fixture.reopened_positions().close();
         assert_eq!(
             fixture.unifier().resolve(&parameters[0]),
             PassingFixture::int()
@@ -113,8 +113,8 @@ mod tests {
             vec![PassingFixture::string()],
             Box::new(Type::unit()),
         );
-        let reopened = (fixture.reopened_parameters())
-            .reopen_borrowed_copy_parameters(pinned.clone(), PassingFixture::span());
+        let reopened = (fixture.reopened_positions())
+            .reopen_borrowed_copies(pinned.clone(), PassingFixture::span());
         assert_eq!(reopened, pinned);
     }
 }

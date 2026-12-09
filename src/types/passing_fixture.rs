@@ -14,7 +14,7 @@ use super::passing_tables::PassingTables;
 use super::pending::PendingBorrow;
 use super::place_types::PlaceTypes;
 use super::reference_depth::ReferenceDepth;
-use super::reopened_parameters::ReopenedParameters;
+use super::reopened_positions::ReopenedPositions;
 use super::shared_call::SharedCall;
 use super::shared_group::SharedGroup;
 use super::shared_member_passing::SharedMemberPassing;
@@ -92,9 +92,9 @@ impl PassingFixture {
         }
     }
 
-    pub(super) fn reopened_parameters(&mut self) -> ReopenedParameters<'_> {
+    pub(super) fn reopened_positions(&mut self) -> ReopenedPositions<'_> {
         let (tables, unifier, deferred) = self.split();
-        ReopenedParameters::new(tables, unifier, deferred)
+        ReopenedPositions::new(tables, unifier, deferred)
     }
 
     pub(super) fn copy_requirement(&mut self) -> CopyRequirement<'_> {

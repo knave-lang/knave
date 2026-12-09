@@ -1,0 +1,76 @@
+(defn greeter (name)
+  (fn () (println (str "hi " name))))
+
+(defn ana-greeter ()
+  (let (name (str "ana")) (greeter name)))
+
+(defn bo-greeter ()
+  (local name (str "bo"))
+  (greeter (as-str name)))
+
+(defn renamed-greeter ()
+  (local name (str "ed"))
+  (set! name (str "eve"))
+  (greeter name))
+
+(defn moved-greeter ((moved string))
+  (let (name moved) (greeter name)))
+
+(defn reborn-greeter ()
+  (greeter (let (name (str "fay"))
+             (set! name (str "gus"))
+             (as-str name))))
+
+(defn kim-greeter ()
+  (local name (as-str (str "kim")))
+  (greeter name))
+
+(defn looped-greeter ()
+  (loop (spare (str "jo")
+         round 0)
+    (if (< round 1)
+      (recur spare (+ round 1))
+      (let (name spare) (greeter name)))))
+
+(defn some-greeter ((maybe (option string)))
+  (match maybe
+    ((some found) (let (name found) (greeter name)))
+    (none (greeter "nobody"))))
+
+(defn counter ((count (ref int)))
+  (fn () (println count)))
+
+(defn five-counter ()
+  (let (count 5) (counter count)))
+
+(defn named-greeter (name)
+  (local kept name)
+  (greeter kept))
+
+(defn cy-greeter ()
+  (local name "cy")
+  (greeter name))
+
+(defn main ()
+  (let (ana (ana-greeter)
+        bo (bo-greeter)
+        eve (renamed-greeter)
+        hal (moved-greeter (str "hal"))
+        gus (reborn-greeter)
+        kim (kim-greeter)
+        jo (looped-greeter)
+        five (five-counter)
+        lu (some-greeter (some (str "lu")))
+        dee (named-greeter "dee")
+        cy (cy-greeter))
+    (ana)
+    (bo)
+    (eve)
+    (hal)
+    (gus)
+    (kim)
+    (jo)
+    (five)
+    (lu)
+    (dee)
+    (cy)))

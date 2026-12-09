@@ -13,6 +13,7 @@ use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program::CheckedProgram;
 use super::checking_facts::CheckingFacts;
 use super::clause_check::ClauseCheck;
+use super::component_signatures::ComponentSignatures;
 use super::copy::InferredCopies;
 use super::copy_requirement::CopyRequirement;
 use super::coverage::{ConstructorCatalog, MatchCoverage, WitnessText};
@@ -857,17 +858,19 @@ impl TypeChecker {
             .copied()
             .filter(|member| !self.assign_rust_scheme(member))
             .collect();
-        let signatures: FxHashMap<BindingId, Scheme> = inferred
-            .iter()
-            .filter_map(|member| self.prepare_member(member))
-            .collect();
+        let mut signatures = ComponentSignatures::default();
+        for member in &inferred {
+            self.prepare_member(member, &mut signatures);
+        }
         self.recursive_group = members.iter().map(|member| member.binding).collect();
         let mut typed: Vec<(BindingId, TypedExpr)> = Vec::new();
         for member in &inferred {
             match self.infer_member(member) {
                 Ok(value) => typed.push((member.binding, value)),
                 Err(diagnostic) => {
-                    self.diagnostics.push(diagnostic);
+                    if let Some(reported) = signatures.unrepeated(member.binding, diagnostic) {
+                        self.diagnostics.push(reported);
+                    }
                     self.outcomes.fail([member.binding]);
                     let failed = self.generic_declarations().failed_scheme();
                     self.schemes.insert(member.binding, failed);
@@ -886,17 +889,10 @@ impl TypeChecker {
             .iter()
             .map(|(binding, value)| (*binding, value))
             .collect();
-        if !generics.is_empty() {
-            let signature_count = signatures
-                .values()
-                .map(|signature| signature.params.len())
-                .max()
-                .unwrap_or_default();
-            self.generalize_component(&generics, signature_count);
-        }
+        self.generalize_component(&generics, signatures.most_params());
         let mut results = Vec::new();
         for (binding, value) in typed {
-            let signature = signatures.get(&binding);
+            let signature = signatures.get(binding);
             let written_result = signature.is_some_and(Self::writes_function_result);
             let scheme = self.finish_scheme(binding, &value, signature);
             self.schemes.insert(binding, scheme.clone());
@@ -1019,10 +1015,10 @@ impl TypeChecker {
         ))
     }
 
-    fn prepare_member(&mut self, member: &Definition) -> Option<(BindingId, Scheme)> {
+    fn prepare_member(&mut self, member: &Definition, signatures: &mut ComponentSignatures) {
         if let Some((signature, _)) = self.signatures.get(&member.binding).cloned() {
             let lowered = (self.written_schemes()).lower_signature(&signature, member.binding);
-            return match lowered.map(|lowered| lowered.reported_into(&mut self.diagnostics)) {
+            match lowered.map(|lowered| lowered.reported_into(&mut self.diagnostics)) {
                 Ok(scheme) => {
                     if self
                         .declarations
@@ -1033,24 +1029,24 @@ impl TypeChecker {
                         self.implied_bounds.mark_impl_generics(&scheme.params);
                     }
                     self.component.insert(member.binding, scheme.body.clone());
-                    Some((member.binding, scheme))
+                    signatures.record_lowered(member.binding, scheme);
                 }
                 Err(diagnostic) => {
+                    signatures.record_refusal(member.binding, &diagnostic);
                     self.diagnostics.push(diagnostic);
                     self.component.insert(member.binding, self.unifier.fresh());
-                    None
                 }
-            };
+            }
+            return;
         }
         if let Some(pinned) = self.pinned.get(&member.binding).cloned() {
             let pinned = self.open_unpinned_parameters(&pinned);
             let reopened = (self.reopened_positions()).reopen_borrowed_copies(pinned, member.span);
             self.component.insert(member.binding, reopened);
-            return None;
+            return;
         }
         let shape = self.unwritten_shape(member.value);
         self.component.insert(member.binding, shape);
-        None
     }
 
     fn open_unpinned_parameters(&mut self, pinned: &Type) -> Type {
@@ -1122,11 +1118,11 @@ impl TypeChecker {
     }
 
     fn generalize_component(&mut self, members: &[(BindingId, &TypedExpr)], start: usize) {
+        let Some((_, first)) = members.first() else {
+            return;
+        };
+        let span = first.span;
         let vars = self.component_vars(members);
-        let span = members
-            .first()
-            .map(|(_, value)| value.span)
-            .expect("a recursive group has at least one member");
         self.variable_linking().link(&vars, span);
         self.settle_entry_success(members, span);
         let literal_parameters = if self.default_literal_parameters {

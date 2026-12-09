@@ -1987,7 +1987,7 @@ impl TypeChecker {
     fn check_borrow(&mut self, collection: &Collection, query: &Type, span: Span) {
         let key = self.unifier.resolve(collection.key());
         let query = self.unifier.resolve(query).without_reference();
-        if key.is_unknown() || query.is_unknown() {
+        if key.is_unknown() || query.is_unknown() || key == query {
             return;
         }
         let binding = self

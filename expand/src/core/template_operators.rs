@@ -2,6 +2,7 @@ use super::lexeme::Lexeme;
 use super::operand_values::OperandValues;
 use super::operator_operand::OperatorOperand;
 use super::operator_positions::OperatorPositions;
+use super::template_symbols::TemplateSymbols;
 
 pub struct TemplateOperators<'l, 't> {
     lexemes: &'l [Lexeme<'t>],
@@ -10,7 +11,6 @@ pub struct TemplateOperators<'l, 't> {
 
 impl<'l, 't> TemplateOperators<'l, 't> {
     const SHORT_CIRCUITS: &'static str = "&|";
-    const VALUE_ENDS: &'static str = ")]";
 
     pub(super) fn new(lexemes: &'l [Lexeme<'t>]) -> Self {
         Self {
@@ -20,15 +20,14 @@ impl<'l, 't> TemplateOperators<'l, 't> {
     }
 
     pub fn arguments(&self) -> impl Iterator<Item = usize> + '_ {
-        self.lexemes.windows(2).filter_map(|pair| match pair {
-            [Lexeme::Argument(index), Lexeme::Symbol(symbol)]
-            | [Lexeme::Symbol(symbol), Lexeme::Argument(index)]
-                if OperatorPositions::OPERATORS.contains(*symbol) =>
-            {
-                Some(*index)
-            }
-            _ => None,
-        })
+        self.positions
+            .all()
+            .flat_map(|operator| [operator.checked_sub(1), Some(operator + 1)])
+            .flatten()
+            .filter_map(|beside| match self.lexemes.get(beside) {
+                Some(Lexeme::Argument(index)) => Some(*index),
+                _ => None,
+            })
     }
 
     pub fn operands(&self) -> Vec<OperatorOperand> {
@@ -45,17 +44,10 @@ impl<'l, 't> TemplateOperators<'l, 't> {
             [value, Lexeme::Symbol(first), Lexeme::Symbol(second)] => {
                 first == second
                     && Self::SHORT_CIRCUITS.contains(*first)
-                    && Self::ends_a_value(value)
+                    && TemplateSymbols::ends_a_value(value)
             }
             _ => false,
         })
-    }
-
-    fn ends_a_value(lexeme: &Lexeme) -> bool {
-        match lexeme {
-            Lexeme::Symbol(symbol) => Self::VALUE_ENDS.contains(*symbol),
-            _ => true,
-        }
     }
 }
 
@@ -160,6 +152,7 @@ mod tests {
             "{0} || {1}",
             "f() && true",
             "(1 < 2) || false",
+            "{0}? && true",
         ] {
             assert!(OperatorsFixture::short_circuits(text), "{text}");
         }

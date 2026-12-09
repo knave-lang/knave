@@ -1,4 +1,5 @@
 use super::lexeme::Lexeme;
+use super::template_symbols::TemplateSymbols;
 
 #[derive(Clone, Copy)]
 pub(super) struct LexemeGenerics<'l, 't> {
@@ -6,10 +7,6 @@ pub(super) struct LexemeGenerics<'l, 't> {
 }
 
 impl<'l, 't> LexemeGenerics<'l, 't> {
-    const START: char = '<';
-    const END: char = '>';
-    const PATH_SEPARATOR: char = ':';
-
     pub fn new(lexemes: &'l [Lexeme<'t>]) -> Self {
         Self { lexemes }
     }
@@ -31,20 +28,20 @@ impl<'l, 't> LexemeGenerics<'l, 't> {
     }
 
     pub fn closes(&self, position: usize) -> bool {
-        self.lexemes[position] == Lexeme::Symbol(Self::END)
+        self.lexemes[position] == Lexeme::Symbol(TemplateSymbols::GENERICS_END)
             && self.start(position).is_some_and(|start| self.opens(start))
     }
 
     pub fn opens(&self, position: usize) -> bool {
-        self.lexemes[position] == Lexeme::Symbol(Self::START)
+        self.lexemes[position] == Lexeme::Symbol(TemplateSymbols::GENERICS_START)
             && position.checked_sub(1).map(|before| &self.lexemes[before])
-                == Some(&Lexeme::Symbol(Self::PATH_SEPARATOR))
+                == Some(&Lexeme::Symbol(TemplateSymbols::PATH_SEPARATOR))
     }
 
     fn depth_change(&self, position: usize) -> i32 {
         match self.lexemes[position] {
-            Lexeme::Symbol(Self::END) => 1,
-            Lexeme::Symbol(Self::START) => -1,
+            Lexeme::Symbol(TemplateSymbols::GENERICS_END) => 1,
+            Lexeme::Symbol(TemplateSymbols::GENERICS_START) => -1,
             _ => 0,
         }
     }

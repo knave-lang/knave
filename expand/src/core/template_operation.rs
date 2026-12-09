@@ -1,10 +1,11 @@
 use super::lexeme::Lexeme;
 use super::lexeme_brackets::LexemeBrackets;
-use super::lexeme_generics::LexemeGenerics;
 use super::piece::Piece;
+use super::template_callee::{Callee, TemplateCallee};
 use super::template_divisions::{Division, TemplateDivisions};
 use super::template_lexer::TemplateLexer;
 use super::template_operators::TemplateOperators;
+use super::template_symbols::TemplateSymbols;
 
 pub struct TemplateOperation<'t> {
     lexemes: Vec<Lexeme<'t>>,
@@ -12,42 +13,12 @@ pub struct TemplateOperation<'t> {
 }
 
 impl<'t> TemplateOperation<'t> {
-    const CAST: &'static str = "as";
-    const NEGATION: char = '-';
-    const CALL: char = '(';
-    const CALL_END: char = ')';
-    const MEMBER: char = '.';
-    const MACRO: char = '!';
-    const ASSIGNMENT: char = '=';
     const COMPARISON_STARTS: &'static str = "!<>";
     const PURE_SYMBOLS: &'static str = "+-*/%<>^.:()[],";
     const IMPURE_WORDS: [&'static str; 17] = [
         "async", "break", "continue", "else", "for", "if", "let", "loop", "match", "move", "mut",
         "ref", "return", "static", "unsafe", "while", "yield",
     ];
-    const GENERICS_END: char = '>';
-    const PATH_SEPARATOR: char = ':';
-    const INDEX_END: char = ']';
-    const PROMOTABLE_FUNCTIONS: [&'static str; 6] = [
-        "align_of",
-        "max_value",
-        "min_value",
-        "null",
-        "null_mut",
-        "size_of",
-    ];
-    const LITERAL_MACROS: [&'static str; 9] = [
-        "cfg",
-        "column",
-        "concat",
-        "env",
-        "file",
-        "line",
-        "module_path",
-        "option_env",
-        "stringify",
-    ];
-
     pub fn of(pieces: &'t [Piece]) -> Self {
         let mut lexer = TemplateLexer::default();
         let mut quotes_an_argument = false;
@@ -89,14 +60,17 @@ impl<'t> TemplateOperation<'t> {
     pub fn is_logical_not(&self) -> bool {
         matches!(
             self.lexemes.as_slice(),
-            [Lexeme::Symbol(Self::MACRO), Lexeme::Argument(_)]
+            [Lexeme::Symbol(TemplateSymbols::MACRO), Lexeme::Argument(_)]
         )
     }
 
     pub fn is_negation(&self) -> bool {
         matches!(
             self.lexemes.as_slice(),
-            [Lexeme::Symbol(Self::NEGATION), Lexeme::Argument(_)]
+            [
+                Lexeme::Symbol(TemplateSymbols::NEGATION),
+                Lexeme::Argument(_)
+            ]
         )
     }
 
@@ -115,22 +89,22 @@ impl<'t> TemplateOperation<'t> {
 
     fn is_pure_symbol(&self, position: usize, symbol: char) -> bool {
         match symbol {
-            Self::MACRO => !self.calls_macro_at(position),
-            Self::ASSIGNMENT => self.compares_at(position),
-            Self::MEMBER => !self.calls_method_at(position),
+            TemplateSymbols::MACRO => !self.calls_macro_at(position),
+            TemplateSymbols::ASSIGNMENT => self.compares_at(position),
+            TemplateSymbols::MEMBER => !self.calls_method_at(position),
             other => Self::PURE_SYMBOLS.contains(other),
         }
     }
 
     fn calls_through_argument_at(&self, argument: usize) -> bool {
         match self.lexemes.get(argument + 1..).unwrap_or_default() {
-            [Lexeme::Symbol(Self::CALL), ..] => true,
+            [Lexeme::Symbol(TemplateSymbols::GROUP), ..] => true,
             [
-                Lexeme::Symbol(Self::MACRO),
-                Lexeme::Symbol(Self::ASSIGNMENT),
+                Lexeme::Symbol(TemplateSymbols::MACRO),
+                Lexeme::Symbol(TemplateSymbols::ASSIGNMENT),
                 ..,
             ] => false,
-            [Lexeme::Symbol(Self::MACRO), ..] => true,
+            [Lexeme::Symbol(TemplateSymbols::MACRO), ..] => true,
             _ => false,
         }
     }
@@ -141,7 +115,7 @@ impl<'t> TemplateOperation<'t> {
             [Lexeme::Argument(_), ..]
                 | [
                     Lexeme::Word(_),
-                    Lexeme::Symbol(Self::CALL | Self::PATH_SEPARATOR),
+                    Lexeme::Symbol(TemplateSymbols::GROUP | TemplateSymbols::PATH_SEPARATOR),
                     ..
                 ]
         )
@@ -151,7 +125,8 @@ impl<'t> TemplateOperation<'t> {
         let after_a_word = position
             .checked_sub(1)
             .is_some_and(|before| matches!(self.lexemes[before], Lexeme::Word(_)));
-        after_a_word && self.lexemes.get(position + 1) != Some(&Lexeme::Symbol(Self::ASSIGNMENT))
+        after_a_word
+            && self.lexemes.get(position + 1) != Some(&Lexeme::Symbol(TemplateSymbols::ASSIGNMENT))
     }
 
     fn compares_at(&self, position: usize) -> bool {
@@ -162,7 +137,7 @@ impl<'t> TemplateOperation<'t> {
         let before = symbol_at(position.checked_sub(1));
         let earlier = symbol_at(position.checked_sub(2));
         match (before, symbol_at(Some(position + 1))) {
-            (_, Some(Self::ASSIGNMENT)) | (Some(Self::ASSIGNMENT), _) => true,
+            (_, Some(TemplateSymbols::ASSIGNMENT)) | (Some(TemplateSymbols::ASSIGNMENT), _) => true,
             (Some(start), _) => Self::COMPARISON_STARTS.contains(start) && earlier != Some(start),
             (None, _) => false,
         }
@@ -184,66 +159,28 @@ impl<'t> TemplateOperation<'t> {
     fn opens_literal_macro(lexemes: &[Lexeme]) -> bool {
         matches!(
             lexemes,
-            [Lexeme::Word(name), Lexeme::Symbol(Self::MACRO), open, ..]
-                if Self::LITERAL_MACROS.contains(name) && LexemeBrackets::opens(open)
+            [Lexeme::Word(name), Lexeme::Symbol(TemplateSymbols::MACRO), open, ..]
+                if Callee::is_literal_macro(name) && LexemeBrackets::opens(open)
         )
     }
 
     fn calls_function(&self) -> bool {
-        self.positions_of(Self::CALL).any(|open| {
-            self.callee(open).is_some_and(Self::names_function) || self.calls_a_value(open)
-        })
-    }
-
-    fn calls_a_value(&self, open: usize) -> bool {
-        let lexeme_at = |offset: usize| open.checked_sub(offset).map(|at| self.lexemes[at]);
-        match lexeme_at(1) {
-            Some(Lexeme::Argument(_)) => lexeme_at(2) != Some(Lexeme::Symbol(Self::MEMBER)),
-            Some(Lexeme::Symbol(Self::CALL_END | Self::INDEX_END)) => true,
-            _ => false,
-        }
+        let callee = TemplateCallee::new(&self.lexemes);
+        self.positions_of(TemplateSymbols::GROUP)
+            .any(|open| callee.of_group(open).is_a_call())
     }
 
     fn calls_macro(&self) -> bool {
-        self.positions_of(Self::MACRO).any(|position| {
+        self.positions_of(TemplateSymbols::MACRO).any(|position| {
             self.calls_macro_at(position)
                 && !matches!(self.lexemes[position - 1],
-                    Lexeme::Word(name) if Self::LITERAL_MACROS.contains(&name))
+                    Lexeme::Word(name) if Callee::is_literal_macro(name))
         })
     }
 
     fn positions_of(&self, symbol: char) -> impl Iterator<Item = usize> + '_ {
         (0..self.lexemes.len())
             .filter(move |&position| self.lexemes[position] == Lexeme::Symbol(symbol))
-    }
-
-    fn callee(&self, open: usize) -> Option<&'t str> {
-        let before = open.checked_sub(1)?;
-        match self.lexemes[before] {
-            Lexeme::Word(name) if name != Self::CAST => Some(name),
-            Lexeme::Symbol(Self::GENERICS_END) => self.turbofish_callee(before),
-            _ => None,
-        }
-    }
-
-    fn turbofish_callee(&self, end: usize) -> Option<&'t str> {
-        let start = LexemeGenerics::new(&self.lexemes).start(end)?;
-        match self.lexemes.get(start.checked_sub(3)?..start)? {
-            [
-                Lexeme::Word(name),
-                Lexeme::Symbol(Self::PATH_SEPARATOR),
-                Lexeme::Symbol(Self::PATH_SEPARATOR),
-            ] => Some(name),
-            _ => None,
-        }
-    }
-
-    fn names_function(name: &str) -> bool {
-        !Self::names_constructor(name) && !Self::PROMOTABLE_FUNCTIONS.contains(&name)
-    }
-
-    fn names_constructor(name: &str) -> bool {
-        name.starts_with(char::is_uppercase)
     }
 }
 

@@ -1,13 +1,14 @@
 use super::PrimitiveType;
 use super::lexeme::Lexeme;
 use super::lexeme_brackets::LexemeBrackets;
+use super::number_literal::NumberLiteral;
 use super::operand_bounds::OperandBounds;
-use super::template_lexer::TemplateLexer;
+use super::template_symbols::TemplateSymbols;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Operand {
     Argument(usize),
-    Constant(Option<i128>),
+    Constant(i128),
     Float,
     Unknown,
 }
@@ -27,11 +28,6 @@ pub(super) struct TemplateDivisions<'l, 't> {
 impl<'l, 't> TemplateDivisions<'l, 't> {
     const DIVISIONS: &'static str = "/%";
     const MULTIPLICATIVE: &'static str = "*/%";
-    const NEGATION: char = '-';
-    const GROUP: char = '(';
-    const GROUP_END: char = ')';
-    const CAST: &'static str = "as";
-    const RADIX_PREFIXES: [(&'static str, u32); 3] = [("0x", 16), ("0o", 8), ("0b", 2)];
 
     pub fn new(lexemes: &'l [Lexeme<'t>]) -> Self {
         Self {
@@ -81,7 +77,7 @@ impl<'l, 't> TemplateDivisions<'l, 't> {
         let last = self.lexemes.len().saturating_sub(1);
         (0..self.lexemes.len() / 2)
             .take_while(|&depth| {
-                self.lexemes[depth] == Lexeme::Symbol(Self::GROUP)
+                self.lexemes[depth] == Lexeme::Symbol(TemplateSymbols::GROUP)
                     && brackets.matching_close(depth) == last - depth
             })
             .count()
@@ -91,16 +87,18 @@ impl<'l, 't> TemplateDivisions<'l, 't> {
         let inside = self.lexemes.get(start..=end).unwrap_or_default();
         match Self::unwrapped(inside) {
             [Lexeme::Argument(index)] => Operand::Argument(*index),
-            [Lexeme::Number(text)] => Operand::Constant(Self::integer_value(text)),
-            [Lexeme::Symbol(Self::NEGATION), negated @ ..] => match Self::unwrapped(negated) {
-                [Lexeme::Number(text)] => {
-                    Operand::Constant(Self::integer_value(text).map(|value| -value))
+            [Lexeme::Number(text)] => Self::number(NumberLiteral::of(text)),
+            [Lexeme::Symbol(TemplateSymbols::NEGATION), negated @ ..] => {
+                match Self::unwrapped(negated) {
+                    [Lexeme::Number(text)] => Self::number(NumberLiteral::of(text).negated()),
+                    _ => Operand::Unknown,
                 }
-                _ => Operand::Unknown,
-            },
-            [.., Lexeme::Word(Self::CAST), Lexeme::Word(target)] if Self::names_float(target) => {
-                Operand::Float
             }
+            [
+                ..,
+                Lexeme::Word(TemplateSymbols::CAST),
+                Lexeme::Word(target),
+            ] if Self::names_float(target) => Operand::Float,
             _ => Operand::Unknown,
         }
     }
@@ -108,9 +106,9 @@ impl<'l, 't> TemplateDivisions<'l, 't> {
     fn unwrapped<'s>(lexemes: &'s [Lexeme<'t>]) -> &'s [Lexeme<'t>] {
         match lexemes {
             [
-                Lexeme::Symbol(Self::GROUP),
+                Lexeme::Symbol(TemplateSymbols::GROUP),
                 inside @ ..,
-                Lexeme::Symbol(Self::GROUP_END),
+                Lexeme::Symbol(TemplateSymbols::GROUP_END),
             ] if LexemeBrackets::new(lexemes).matching_close(0) == lexemes.len() - 1 => {
                 Self::unwrapped(inside)
             }
@@ -119,24 +117,15 @@ impl<'l, 't> TemplateDivisions<'l, 't> {
     }
 
     fn names_float(name: &str) -> bool {
-        PrimitiveType::all()
-            .filter(|primitive| primitive.is_float())
-            .any(|primitive| primitive.names().rust() == name)
+        PrimitiveType::named_in_rust(name).is_some_and(PrimitiveType::is_float)
     }
 
-    fn integer_value(text: &str) -> Option<i128> {
-        let digits = PrimitiveType::all()
-            .filter(|primitive| primitive.is_integer())
-            .find_map(|primitive| text.strip_suffix(primitive.names().rust()))
-            .unwrap_or(text);
-        let digits = TemplateLexer::digits(digits);
-        Self::RADIX_PREFIXES
-            .iter()
-            .find_map(|(prefix, radix)| {
-                let rest = digits.strip_prefix(prefix)?;
-                Some(i128::from_str_radix(rest, *radix).ok())
-            })
-            .unwrap_or_else(|| digits.parse().ok())
+    fn number(literal: NumberLiteral) -> Operand {
+        match literal {
+            NumberLiteral::Integer(value) => Operand::Constant(value),
+            NumberLiteral::Float => Operand::Float,
+            NumberLiteral::Unreadable => Operand::Unknown,
+        }
     }
 }
 
@@ -172,23 +161,29 @@ mod tests {
     #[test]
     fn reads_a_number_divisor() {
         for (text, value) in [
-            ("{0} / 0", Some(0)),
-            ("{0} % -1", Some(-1)),
-            ("{0} / 1_000_i64", Some(1000)),
-            ("{0} / 2.5", None),
-            ("{0} / 0.", None),
-            ("{0} / 0x0", Some(0)),
-            ("{0} / 0b0", Some(0)),
-            ("{0} / 0o17_i64", Some(15)),
-            ("{0} / 0xFF", Some(255)),
-            ("{0} / (2)", Some(2)),
-            ("{0} / ((-1))", Some(-1)),
+            ("{0} / 0", Operand::Constant(0)),
+            ("{0} % -1", Operand::Constant(-1)),
+            ("{0} / 1_000_i64", Operand::Constant(1000)),
+            ("{0} / 2.5", Operand::Float),
+            ("{0} / 0.", Operand::Float),
+            ("{0} / 0x0", Operand::Constant(0)),
+            ("{0} / 0b0", Operand::Constant(0)),
+            ("{0} / 0o17_i64", Operand::Constant(15)),
+            ("{0} / 0xFF", Operand::Constant(255)),
+            ("{0} / (2)", Operand::Constant(2)),
+            ("{0} / ((-1))", Operand::Constant(-1)),
+            ("{0} / 2f64", Operand::Float),
+            ("{0} / -2.5", Operand::Float),
+            (
+                "{0} / 999999999999999999999999999999999999999999",
+                Operand::Unknown,
+            ),
         ] {
             assert_eq!(
                 DivisionsFixture::divisions(text),
                 [Division {
                     dividend: Operand::Argument(0),
-                    divisor: Operand::Constant(value),
+                    divisor: value,
                     spans_the_template: true,
                 }],
                 "{text}"
@@ -201,7 +196,7 @@ mod tests {
         assert_eq!(
             DivisionsFixture::divisions("10 / {0}"),
             [Division {
-                dividend: Operand::Constant(Some(10)),
+                dividend: Operand::Constant(10),
                 divisor: Operand::Argument(0),
                 spans_the_template: true,
             }]
@@ -245,7 +240,7 @@ mod tests {
             DivisionsFixture::divisions("1 + ({0}) / 2"),
             [Division {
                 dividend: Operand::Argument(0),
-                divisor: Operand::Constant(Some(2)),
+                divisor: Operand::Constant(2),
                 spans_the_template: false,
             }]
         );
@@ -283,10 +278,10 @@ mod tests {
     #[test]
     fn reads_a_negated_number_as_a_constant() {
         for (text, dividend, divisor) in [
-            ("-3 / -1", Some(-3), Some(-1)),
-            ("{0} - 3 / -(1)", Some(3), Some(-1)),
-            ("(-3) / 2", Some(-3), Some(2)),
-            ("((3)) / ((-1))", Some(3), Some(-1)),
+            ("-3 / -1", -3, -1),
+            ("{0} - 3 / -(1)", 3, -1),
+            ("(-3) / 2", -3, 2),
+            ("((3)) / ((-1))", 3, -1),
         ] {
             let division = DivisionsFixture::divisions(text)[0];
             assert_eq!(
@@ -364,7 +359,7 @@ mod tests {
             DivisionsFixture::divisions("vec![{0} / 0]"),
             [Division {
                 dividend: Operand::Argument(0),
-                divisor: Operand::Constant(Some(0)),
+                divisor: Operand::Constant(0),
                 spans_the_template: false,
             }]
         );

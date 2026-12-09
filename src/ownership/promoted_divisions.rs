@@ -51,12 +51,12 @@ impl<'p> PromotedDivisions<'p> {
     fn promotes_constant_division(
         &self,
         dividend: Operand,
-        divisor: Option<i128>,
+        divisor: i128,
         arguments: &[TypedArgument],
     ) -> bool {
         match divisor {
-            Some(Self::ZERO) => false,
-            Some(Self::MINUS_ONE) => self.is_constant_dividend(dividend, arguments),
+            Self::ZERO => false,
+            Self::MINUS_ONE => self.is_constant_dividend(dividend, arguments),
             _ => true,
         }
     }
@@ -71,7 +71,7 @@ impl<'p> PromotedDivisions<'p> {
             Operand::Argument(position) => arguments
                 .get(position)
                 .is_some_and(|argument| self.types.is_float(&argument.value.ty)),
-            Operand::Constant(value) => value.is_none(),
+            Operand::Constant(_) => false,
             Operand::Float => true,
             Operand::Unknown => division.spans_the_template && self.types.is_float(result),
         }

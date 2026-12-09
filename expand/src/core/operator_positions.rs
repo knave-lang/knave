@@ -1,5 +1,6 @@
 use super::lexeme::Lexeme;
 use super::lexeme_generics::LexemeGenerics;
+use super::template_symbols::TemplateSymbols;
 
 #[derive(Clone, Copy)]
 pub(super) struct OperatorPositions<'l, 't> {
@@ -8,9 +9,7 @@ pub(super) struct OperatorPositions<'l, 't> {
 }
 
 impl<'l, 't> OperatorPositions<'l, 't> {
-    pub const OPERATORS: &'static str = "+-*/%!<>=&|^";
-    const MACRO: char = '!';
-    const ASSIGNMENT: char = '=';
+    const OPERATORS: &'static str = "+-*/%!<>=&|^";
 
     pub fn new(lexemes: &'l [Lexeme<'t>]) -> Self {
         Self {
@@ -34,8 +33,8 @@ impl<'l, 't> OperatorPositions<'l, 't> {
         let after_a_word = position
             .checked_sub(1)
             .is_some_and(|before| matches!(self.lexemes[before], Lexeme::Word(_)));
-        self.lexemes[position] == Lexeme::Symbol(Self::MACRO)
+        self.lexemes[position] == Lexeme::Symbol(TemplateSymbols::MACRO)
             && after_a_word
-            && self.lexemes.get(position + 1) != Some(&Lexeme::Symbol(Self::ASSIGNMENT))
+            && self.lexemes.get(position + 1) != Some(&Lexeme::Symbol(TemplateSymbols::ASSIGNMENT))
     }
 }

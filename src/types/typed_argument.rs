@@ -1,5 +1,5 @@
 use super::ty::Type;
-use super::typed::{Borrow, TypedArgument, TypedExprKind, TypedLeaf};
+use super::typed::{Borrow, TypedArgument, TypedExprKind, TypedLeaf, TypedStructExpr};
 use crate::core::BindingId;
 
 impl TypedArgument {
@@ -17,6 +17,22 @@ impl TypedArgument {
         matches!(layer, Type::Ref(..)).then_some(levels)
     }
 
+    pub fn passes_field_place_through(&self) -> bool {
+        self.borrow == Borrow::Passthrough && self.passes_field_place()
+    }
+
+    pub fn changes_field_place(&self) -> bool {
+        self.borrow == Borrow::Mutable && self.passes_field_place()
+    }
+
+    fn passes_field_place(&self) -> bool {
+        let reads_field = matches!(
+            self.value.kind,
+            TypedExprKind::Struct(TypedStructExpr::Field(..))
+        );
+        reads_field && self.value.is_place()
+    }
+
     pub fn passes_local(&self, binding: BindingId) -> bool {
         let value = match &self.value.kind {
             TypedExprKind::Deref(copied) => copied,
@@ -28,22 +44,102 @@ impl TypedArgument {
 
 #[cfg(test)]
 mod tests {
-    use crate::core::Literal;
+    use crate::core::{BindingId, FieldLabel, FieldSpelling, Literal};
     use crate::source::{SourceId, Span};
-    use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+    use crate::types::{
+        Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
+    };
 
     struct ArgumentFixture;
 
     impl ArgumentFixture {
         fn collapsed(ty: Type, levels: usize) -> Option<usize> {
-            let value = TypedExpr {
-                kind: TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Bool(true))),
-                ty,
-                span: Span::new(SourceId::new(0), 0..0),
-            };
             let borrow = Borrow::Collapse(levels);
-            TypedArgument { value, borrow }.collapsed_shared_layers()
+            TypedArgument {
+                value: Self::literal(ty),
+                borrow,
+            }
+            .collapsed_shared_layers()
         }
+
+        fn literal(ty: Type) -> TypedExpr {
+            Self::typed(
+                TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Bool(true))),
+                ty,
+            )
+        }
+
+        fn local() -> TypedExpr {
+            let binding = BindingId::from_index(0);
+            Self::typed(
+                TypedExprKind::Leaf(TypedLeaf::Local(binding)),
+                Type::str_ref(),
+            )
+        }
+
+        fn field_of(owner: TypedExpr) -> TypedExpr {
+            let label = FieldLabel {
+                name: "items".into(),
+                span: Self::span(),
+                spelling: FieldSpelling::Keyword,
+            };
+            let read = TypedStructExpr::Field(Box::new(owner), label);
+            Self::typed(TypedExprKind::Struct(read), Type::shared(Type::str_ref()))
+        }
+
+        fn typed(kind: TypedExprKind, ty: Type) -> TypedExpr {
+            TypedExpr {
+                kind,
+                ty,
+                span: Self::span(),
+            }
+        }
+
+        fn span() -> Span {
+            Span::new(SourceId::new(0), 0..0)
+        }
+    }
+
+    #[test]
+    fn a_field_of_a_local_passed_through_passes_its_place_through() {
+        let value = ArgumentFixture::field_of(ArgumentFixture::local());
+        let borrow = Borrow::Passthrough;
+        assert!(TypedArgument { value, borrow }.passes_field_place_through());
+    }
+
+    #[test]
+    fn a_field_of_a_local_lent_as_a_borrow_passes_no_place_through() {
+        let value = ArgumentFixture::field_of(ArgumentFixture::local());
+        let borrow = Borrow::Shared;
+        assert!(!TypedArgument { value, borrow }.passes_field_place_through());
+    }
+
+    #[test]
+    fn a_local_passed_through_passes_no_field_place() {
+        let value = ArgumentFixture::local();
+        let borrow = Borrow::Passthrough;
+        assert!(!TypedArgument { value, borrow }.passes_field_place_through());
+    }
+
+    #[test]
+    fn a_field_of_a_value_that_is_no_place_passes_no_place_through() {
+        let value = ArgumentFixture::field_of(ArgumentFixture::literal(Type::str_ref()));
+        let borrow = Borrow::Passthrough;
+        assert!(!TypedArgument { value, borrow }.passes_field_place_through());
+    }
+
+    #[test]
+    fn a_field_of_a_local_passed_mutably_changes_its_place() {
+        let value = ArgumentFixture::field_of(ArgumentFixture::local());
+        let borrow = Borrow::Mutable;
+        assert!(TypedArgument { value, borrow }.changes_field_place());
+    }
+
+    #[test]
+    fn a_field_of_a_local_passed_through_changes_no_place() {
+        let value = ArgumentFixture::field_of(ArgumentFixture::local());
+        let borrow = Borrow::Passthrough;
+        assert!(!TypedArgument { value, borrow }.changes_field_place());
     }
 
     #[test]

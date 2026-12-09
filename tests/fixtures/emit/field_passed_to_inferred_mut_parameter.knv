@@ -1,0 +1,37 @@
+(defstruct bag
+  :items (vec int))
+
+(defstruct shelf
+  :bag bag)
+
+(defn bump! (values)
+  (push! values 1)
+  (len values))
+
+(defn add! (values n) (push! values n))
+
+(type grow! (fn ((mut (vec int))) unit))
+
+(defn grow! (values) (push! values 5))
+
+(defn counted (values) (len values))
+
+(defn add-field! (b)
+  (add! (:items b) (bump! (:items b))))
+
+(defn grow-field! (b)
+  (grow! (:items b)))
+
+(defn add-nested! (s)
+  (add! (:items (:bag s))
+        (counted (:items (:bag s)))))
+
+(defn main ()
+  (local b (->bag (vec 7)))
+  (add-field! b)
+  (grow-field! b)
+  (bump! (:items b))
+  (local s (->shelf (->bag (vec 3))))
+  (add-nested! s)
+  (println (len (:items b)))
+  (println (len (:items (:bag s)))))

@@ -395,6 +395,10 @@ impl<'a> ModeRewrite<'a> {
             argument.borrow = Borrow::Reborrow;
             return;
         }
+        if matches!(param, Type::Mut(_, _)) && argument.passes_field_place_through() {
+            argument.borrow = Borrow::Mutable;
+            return;
+        }
         if Self::already_borrowed(argument) {
             return;
         }

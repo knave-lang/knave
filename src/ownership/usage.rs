@@ -220,15 +220,19 @@ impl<'a> UsageCollector<'a> {
 
     fn arguments(&mut self, arguments: &[TypedArgument], modes: &[ParamMode]) {
         for (position, argument) in arguments.iter().enumerate() {
+            let callee_mode = modes.get(position).copied();
             let context = match argument.borrow {
+                Borrow::Passthrough
+                    if callee_mode == Some(ParamMode::Mut)
+                        && argument.passes_field_place_through() =>
+                {
+                    ParamMode::Mut
+                }
                 Borrow::Shared | Borrow::Passthrough | Borrow::Deref(_) | Borrow::Collapse(_) => {
                     ParamMode::Ref
                 }
                 Borrow::Mutable | Borrow::Reborrow => ParamMode::Mut,
-                Borrow::None => modes
-                    .get(position)
-                    .copied()
-                    .map_or(ParamMode::Own, Self::argument_context),
+                Borrow::None => callee_mode.map_or(ParamMode::Own, Self::argument_context),
                 Borrow::Pending(_) => {
                     unreachable!("the type checker decides every pending borrow")
                 }

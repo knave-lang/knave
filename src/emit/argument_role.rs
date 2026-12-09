@@ -9,6 +9,7 @@ pub(super) enum ArgumentRole {
     Formatted,
     MutPlace,
     Coerced,
+    ChangedField,
     Ordinary,
 }
 
@@ -26,6 +27,14 @@ impl ArgumentRole {
             ArgumentRole::Receiver
         } else {
             ArgumentRole::FieldOwner
+        }
+    }
+
+    pub(super) fn of(argument: &TypedArgument) -> Self {
+        if argument.changes_field_place() {
+            ArgumentRole::ChangedField
+        } else {
+            ArgumentRole::Coerced
         }
     }
 
@@ -84,7 +93,9 @@ impl ArgumentRole {
     }
 
     fn borrowed_already(self, argument: &TypedArgument) -> bool {
-        argument.value.ty.is_reference() || self.borrows_by_itself(argument.borrow)
+        let read_as_reference =
+            argument.value.ty.is_reference() && self != ArgumentRole::ChangedField;
+        read_as_reference || self.borrows_by_itself(argument.borrow)
     }
 
     fn borrows_by_itself(self, borrow: Borrow) -> bool {

@@ -1,0 +1,102 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_passed_to_inferred_mut_parameter.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Bag {
+    items: Vec<i64>,
+}
+
+fn make_bag(items: Vec<i64>) -> Bag {
+    Bag { items }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Shelf {
+    bag: Bag,
+}
+
+fn make_shelf(bag: Bag) -> Shelf {
+    Shelf { bag }
+}
+
+fn bump(values: &mut Vec<i64>) -> i64 {
+    values.push(1);
+    crate::rt::length(values.len())
+}
+
+fn add(values: &mut Vec<i64>, n: i64) {
+    values.push(n)
+}
+
+fn grow(values: &mut Vec<i64>) {
+    values.push(5)
+}
+
+fn counted(values: &[i64]) -> i64 {
+    crate::rt::length(values.len())
+}
+
+fn add_field(b: &mut Bag) {
+    {
+        let call_argument_1 = bump(&mut b.items);
+        add(&mut b.items, call_argument_1)
+    }
+}
+
+fn grow_field(b: &mut Bag) {
+    grow(&mut b.items)
+}
+
+fn add_nested(s: &mut Shelf) {
+    {
+        let call_argument_1 = counted(&s.bag.items);
+        add(&mut s.bag.items, call_argument_1)
+    }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let mut b = make_bag(vec![7_i64]);
+    add_field(&mut b);
+    grow_field(&mut b);
+    bump(&mut b.items);
+    let mut s = make_shelf(make_bag(vec![3_i64]));
+    add_nested(&mut s);
+    println!("{}", crate::rt::length(b.items.len()));
+    println!("{}", crate::rt::length(s.bag.items.len()))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

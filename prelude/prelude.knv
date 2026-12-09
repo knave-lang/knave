@@ -585,8 +585,9 @@
 (document (own str)
   "Types text that owns its bytes, as Rust's `String` does.
 
-  A bare `str` leaves the choice to the compiler. `(own str)` fixes it, so a
-  field or a parameter written `(own str)` emits `String`.
+  A written bare `str` is a view, as Rust's `&str` is. `(own str)` states the
+  owned representation, so a field or a parameter written `(own str)` emits
+  `String`.
 
   (the (own str) (str \"pear\"))
   => \"pear\"")

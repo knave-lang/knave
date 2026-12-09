@@ -2,10 +2,10 @@ use rustc_hash::FxHashMap;
 
 use super::RustTrait;
 use super::checker::TypeChecker;
-use super::collected_enum::CollectedEnum;
-use super::collected_rust_trait::CollectedRustTrait;
-use super::collected_struct::CollectedStruct;
-use super::declared_generics::DeclaredGenerics;
+use super::declarations::CollectedEnum;
+use super::declarations::CollectedRustTrait;
+use super::declarations::CollectedStruct;
+use super::declarations::DeclaredGenerics;
 use super::trait_fixture::TraitFixture;
 use super::ty::{Bound, GenericId, Type};
 use super::written_type_variables::WrittenTypeVariables;

@@ -5,24 +5,24 @@ use super::declarations::Declarations;
 use super::declarations_builder::DeclarationsBuilder;
 use super::declared_traits::DeclaredTraits;
 use super::declared_types::DeclaredTypes;
-use super::derivable_traits::DerivableTraits;
-use super::derive_blockers::DeriveBlockers;
-use super::derive_catalog::DeriveCatalog;
-use super::derive_rules::DeriveRules;
-use super::display::TypeDisplay;
-use super::explanation_sources::ExplanationSources;
-use super::impl_item::ImplItem;
-use super::implementation_check::ImplementationCheck;
-use super::implementation_collector::ImplementationCollector;
-use super::trait_boxing::TraitBoxing;
 use super::trait_declarations::TraitDeclarations;
-use super::ty::{GenericId, GenericParam};
 use super::type_declarations::TypeDeclarations;
-use super::variant_payloads::VariantPayloads;
-use super::{Type, TypedProgram, TypedSource};
 use crate::core::{BindingId, ItemKind};
+use crate::types::derivable_traits::DerivableTraits;
+use crate::types::derive_blockers::DeriveBlockers;
+use crate::types::derive_catalog::DeriveCatalog;
+use crate::types::derive_rules::DeriveRules;
+use crate::types::display::TypeDisplay;
+use crate::types::explanation_sources::ExplanationSources;
+use crate::types::impl_item::ImplItem;
+use crate::types::implementation_check::ImplementationCheck;
+use crate::types::implementation_collector::ImplementationCollector;
+use crate::types::trait_boxing::TraitBoxing;
+use crate::types::ty::{GenericId, GenericParam};
+use crate::types::variant_payloads::VariantPayloads;
+use crate::types::{Type, TypedProgram, TypedSource};
 
-pub(super) struct DeclarationsFixture {
+pub(in crate::types) struct DeclarationsFixture {
     source: TypedSource,
     program: TypedProgram,
     declarations: Declarations,
@@ -30,7 +30,7 @@ pub(super) struct DeclarationsFixture {
 }
 
 impl DeclarationsFixture {
-    pub(super) fn new(source: &str) -> Self {
+    pub(in crate::types) fn new(source: &str) -> Self {
         let source = TypedSource::expand(source);
         let mut program = source.typed();
         let declarations = std::mem::take(&mut program.declarations);
@@ -42,46 +42,46 @@ impl DeclarationsFixture {
         }
     }
 
-    pub(super) fn declarations(&self) -> &Declarations {
+    pub(in crate::types) fn declarations(&self) -> &Declarations {
         &self.declarations
     }
 
-    pub(super) fn types(&self) -> &TypeDeclarations {
+    pub(in crate::types) fn types(&self) -> &TypeDeclarations {
         self.declarations.types()
     }
 
-    pub(super) fn trait_boxing(&self) -> TraitBoxing<'_> {
+    pub(in crate::types) fn trait_boxing(&self) -> TraitBoxing<'_> {
         TraitBoxing::new(self.declarations.traits(), &self.program.bindings)
     }
 
-    pub(super) fn declared_types(&self) -> DeclaredTypes<'_> {
+    pub(in crate::types) fn declared_types(&self) -> DeclaredTypes<'_> {
         DeclaredTypes::new(self.declarations.types())
     }
 
-    pub(super) fn declared_traits(&self) -> DeclaredTraits<'_> {
+    pub(in crate::types) fn declared_traits(&self) -> DeclaredTraits<'_> {
         DeclaredTraits::new(self.declarations.traits())
     }
 
-    pub(super) fn program_bindings(&self) -> &crate::core::BindingArena {
+    pub(in crate::types) fn program_bindings(&self) -> &crate::core::BindingArena {
         &self.program.bindings
     }
 
-    pub(super) fn modules(&self) -> &[crate::core::CoreModule] {
+    pub(in crate::types) fn modules(&self) -> &[crate::core::CoreModule] {
         &self.source.program().modules
     }
 
-    pub(super) fn derive_catalog(&self) -> DeriveCatalog {
+    pub(in crate::types) fn derive_catalog(&self) -> DeriveCatalog {
         DeriveCatalog::of(self.modules(), &self.declarations.traits().structural)
     }
 
-    pub(super) fn derive_rules<'a>(
+    pub(in crate::types) fn derive_rules<'a>(
         &'a self,
         changed_structs: &'a FxHashSet<BindingId>,
     ) -> DeriveRules<'a> {
         DeriveRules::new(&self.declarations, self.derive_blockers(), changed_structs)
     }
 
-    pub(super) fn explanation_sources(&self) -> ExplanationSources<'_> {
+    pub(in crate::types) fn explanation_sources(&self) -> ExplanationSources<'_> {
         ExplanationSources {
             declarations: &self.declarations,
             bindings: &self.program.bindings,
@@ -91,24 +91,24 @@ impl DeclarationsFixture {
         }
     }
 
-    pub(super) fn derivable_traits(&self) -> DerivableTraits<'_> {
+    pub(in crate::types) fn derivable_traits(&self) -> DerivableTraits<'_> {
         DerivableTraits::new(self.declarations.traits())
     }
 
-    pub(super) fn derive_blockers(&self) -> DeriveBlockers<'_> {
+    pub(in crate::types) fn derive_blockers(&self) -> DeriveBlockers<'_> {
         DeriveBlockers::new(
             &self.declarations,
             VariantPayloads::new(self.declarations.types()),
         )
     }
 
-    pub(super) fn implementation_check(&self) -> ImplementationCheck<'_> {
+    pub(in crate::types) fn implementation_check(&self) -> ImplementationCheck<'_> {
         let display = TypeDisplay::new(&self.program.bindings, &self.program.generics)
             .with_projections(self.declarations.traits().table.projections());
         ImplementationCheck::new(&self.program.bindings, &self.declarations, display)
     }
 
-    pub(super) fn impl_item(&self, trait_name: &str) -> ImplItem<'_> {
+    pub(in crate::types) fn impl_item(&self, trait_name: &str) -> ImplItem<'_> {
         let trait_binding = self.trait_named(trait_name);
         self.source
             .program()
@@ -132,55 +132,59 @@ impl DeclarationsFixture {
             .expect("the source implements the trait")
     }
 
-    pub(super) fn implementation_collector(&self) -> ImplementationCollector<'_> {
+    pub(in crate::types) fn implementation_collector(&self) -> ImplementationCollector<'_> {
         ImplementationCollector::new(self.declared_traits())
     }
 
-    pub(super) fn builder(&mut self) -> DeclarationsBuilder<'_> {
+    pub(in crate::types) fn builder(&mut self) -> DeclarationsBuilder<'_> {
         self.declarations.open_builder()
     }
 
-    pub(super) fn record_impl_params(&mut self, position: usize, params: Vec<GenericParam>) {
+    pub(in crate::types) fn record_impl_params(
+        &mut self,
+        position: usize,
+        params: Vec<GenericParam>,
+    ) {
         self.declarations.record_impl_params(position, params);
     }
 
-    pub(super) fn enter_impl(&mut self, collected: CollectedImpl) {
+    pub(in crate::types) fn enter_impl(&mut self, collected: CollectedImpl) {
         let mut synthetic = Default::default();
         let traits = self.declarations.open_builder().traits();
         traits.enter_impl(collected, &mut synthetic);
     }
 
-    pub(super) fn traits(&self) -> &TraitDeclarations {
+    pub(in crate::types) fn traits(&self) -> &TraitDeclarations {
         self.declarations.traits()
     }
 
-    pub(super) fn generics(&self) -> &FxHashMap<GenericId, GenericParam> {
+    pub(in crate::types) fn generics(&self) -> &FxHashMap<GenericId, GenericParam> {
         &self.program.generics
     }
 
-    pub(super) fn binding(&self, name: &str) -> BindingId {
+    pub(in crate::types) fn binding(&self, name: &str) -> BindingId {
         self.binding_named(name, &|_| true)
     }
 
-    pub(super) fn trait_named(&self, name: &str) -> BindingId {
+    pub(in crate::types) fn trait_named(&self, name: &str) -> BindingId {
         self.binding_named(name, &|binding| {
             self.declarations.traits().table.get(binding).is_some()
         })
     }
 
-    pub(super) fn rust_type_named(&self, name: &str) -> BindingId {
+    pub(in crate::types) fn rust_type_named(&self, name: &str) -> BindingId {
         let types = self.declarations.types();
         self.binding_named(name, &|binding| types.rust_types.get(binding).is_some())
     }
 
-    pub(super) fn type_named(&self, name: &str) -> BindingId {
+    pub(in crate::types) fn type_named(&self, name: &str) -> BindingId {
         let types = self.declarations.types();
         self.binding_named(name, &|binding| {
             types.structs.get(binding).is_some() || types.enums.get(binding).is_some()
         })
     }
 
-    pub(super) fn parameter(&self, function: &str) -> Type {
+    pub(in crate::types) fn parameter(&self, function: &str) -> Type {
         let definition = self
             .program
             .modules

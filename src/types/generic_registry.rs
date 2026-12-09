@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::declared_generics::DeclaredGenerics;
+use super::declarations::DeclaredGenerics;
 use super::ty::{Bound, GenericId, GenericParam};
 use super::unifier::LiteralKind;
 
@@ -63,7 +63,7 @@ impl From<GenericRegistry> for DeclaredGenerics {
 mod tests {
     use super::GenericRegistry;
     use crate::core::BindingId;
-    use crate::types::declared_generics::DeclaredGenerics;
+    use crate::types::declarations::DeclaredGenerics;
     use crate::types::ty::{Bound, GenericId};
     use crate::types::unifier::LiteralKind;
 

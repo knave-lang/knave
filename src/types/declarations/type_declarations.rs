@@ -1,21 +1,21 @@
 use std::collections::BTreeSet;
 
-use super::boxed_payload::BoxedPayload;
-use super::enum_table::EnumTable;
-use super::mismatch_helps::MismatchHelps;
-use super::rust_types::RustTypeTable;
-use super::structs::StructTable;
-use super::ty::Type;
 use crate::core::BindingId;
+use crate::types::boxed_payload::BoxedPayload;
+use crate::types::enum_table::EnumTable;
+use crate::types::mismatch_helps::MismatchHelps;
+use crate::types::rust_types::RustTypeTable;
+use crate::types::structs::StructTable;
+use crate::types::ty::Type;
 
 #[derive(Default)]
 pub struct TypeDeclarations {
-    pub(super) structs: StructTable,
-    pub(super) enums: EnumTable,
-    pub(super) rust_types: RustTypeTable,
-    pub(super) box_binding: Option<BindingId>,
-    pub(super) inferred_boxes: BTreeSet<BoxedPayload>,
-    pub(super) mismatch_helps: MismatchHelps,
+    pub(in crate::types) structs: StructTable,
+    pub(in crate::types) enums: EnumTable,
+    pub(in crate::types) rust_types: RustTypeTable,
+    pub(in crate::types) box_binding: Option<BindingId>,
+    pub(in crate::types) inferred_boxes: BTreeSet<BoxedPayload>,
+    pub(in crate::types) mismatch_helps: MismatchHelps,
 }
 
 impl TypeDeclarations {
@@ -62,7 +62,7 @@ impl TypeDeclarations {
 #[cfg(test)]
 mod tests {
     use crate::types::boxed_payload::BoxedPayload;
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
     use crate::types::{PayloadPosition, Type};
 
     struct BoxFixture {

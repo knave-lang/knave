@@ -4,11 +4,14 @@ use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
 use super::emitted_value::EmittedValue;
 use super::lift_placement::LiftPlacement;
+use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
 use super::short_form::ShortForm;
 use super::tree_position::TreePosition;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
-use crate::types::{TypedExpr, TypedProgram};
+use crate::types::{
+    TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
+};
 
 pub struct LentTemporaries<'p, 'n> {
     program: &'p TypedProgram,
@@ -31,17 +34,94 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         }
     }
 
-    pub fn lift<'v, T: EmittedValue>(self, value: &'v T) -> LiftedValue<'v, T> {
-        let lifts = TemporarySearch::new(self.program, self.short_form).lifts(value.expression());
-        if lifts.is_empty() {
+    pub fn lift<'v, T: EmittedValue>(mut self, value: &'v T) -> LiftedValue<'v, T> {
+        let (mut temporaries, kept_value) = self.kept_block(value.expression());
+        let expression = kept_value.as_ref().unwrap_or(value.expression());
+        let lifts = TemporarySearch::new(self.program, self.short_form).lifts(expression);
+        if lifts.is_empty() && kept_value.is_none() {
             return LiftedValue::new(Vec::new(), Cow::Borrowed(value));
         }
-        let mut rewritten = value.expression().clone();
-        let temporaries = lifts
-            .iter()
-            .map(|lift| lift.take(&mut rewritten, (self.names)(Self::OWNER)))
-            .collect();
+        let mut rewritten = kept_value.unwrap_or_else(|| value.expression().clone());
+        temporaries.extend(
+            lifts
+                .iter()
+                .map(|lift| lift.take(&mut rewritten, (self.names)(Self::OWNER))),
+        );
         LiftedValue::new(temporaries, Cow::Owned(value.with_expression(rewritten)))
+    }
+
+    fn kept_block(&mut self, value: &TypedExpr) -> (Vec<LiftedTemporary>, Option<TypedExpr>) {
+        match self.keep_block_owners(value) {
+            Some(kept) => {
+                let (declarations, block) = kept.into_parts(value);
+                (declarations, Some(block))
+            }
+            None => (Vec::new(), None),
+        }
+    }
+
+    fn keep_block_owners(&mut self, value: &TypedExpr) -> Option<KeptBlock> {
+        let TypedExprKind::Control(TypedControl::Block(block)) = &value.kind else {
+            return None;
+        };
+        if !self.program.type_holds_borrow(&value.ty) {
+            return None;
+        }
+        let lifted: Vec<_> = block
+            .items
+            .iter()
+            .map(|item| self.lift_local(item))
+            .collect();
+        if lifted.iter().flatten().all(LiftedValue::lifts_nothing) {
+            return None;
+        }
+        let mut kept = KeptBlock::default();
+        for (item, local) in block.items.iter().zip(lifted) {
+            kept.keep(item, local);
+        }
+        Some(kept)
+    }
+
+    fn lift_local<'b>(&mut self, item: &'b TypedBodyItem) -> Option<LiftedValue<'b, TypedExpr>> {
+        let TypedBodyItem::Let(_, value) = item else {
+            return None;
+        };
+        Some(LentTemporaries::new(self.program, self.short_form, &mut *self.names).lift(value))
+    }
+}
+
+#[derive(Default)]
+struct KeptBlock {
+    declarations: Vec<LiftedTemporary>,
+    items: Vec<TypedBodyItem>,
+}
+
+impl KeptBlock {
+    fn keep(&mut self, item: &TypedBodyItem, local: Option<LiftedValue<'_, TypedExpr>>) {
+        match (item, local) {
+            (TypedBodyItem::Let(binder, _), Some(local)) => self.keep_local(binder, local),
+            _ => self.items.push(item.clone()),
+        }
+    }
+
+    fn keep_local(&mut self, binder: &TypedBinder, local: LiftedValue<'_, TypedExpr>) {
+        let (temporaries, value) = local.into_parts();
+        for temporary in temporaries {
+            let (declaration, assignment) = temporary.declared_apart();
+            self.declarations.push(declaration);
+            self.items.extend(assignment.map(TypedBodyItem::Expr));
+        }
+        self.items.push(TypedBodyItem::Let(binder.clone(), value));
+    }
+
+    fn into_parts(self, block: &TypedExpr) -> (Vec<LiftedTemporary>, TypedExpr) {
+        let items = self.items;
+        let kept = TypedExpr {
+            kind: TypedExprKind::Control(TypedControl::Block(TypedBlock { items })),
+            ty: block.ty.clone(),
+            span: block.span,
+        };
+        (self.declarations, kept)
     }
 }
 
@@ -334,6 +414,18 @@ mod tests {
               (len t))
             (defn else-branch (flag name)
               (local t (if flag \"z\" (first-letter (as-str (str name \"-q\")))))
+              (len t))
+            (defn block-local (name)
+              (local t (do (len name) (local letter (first-letter (as-str (str name \"-s\")))) letter))
+              (len t))
+            (defn nested-block-local (name)
+              (local t (do (len name) (local inner (do (len name) (local letter (first-letter (as-str (str name \"-t\")))) letter)) inner))
+              (len t))
+            (defn unborrowed-block (name)
+              (local size (do (local letter (first-letter (as-str (str name \"-u\")))) (len letter)))
+              size)
+            (defn block-of-places (name)
+              (local t (do (len name) (local letter (first-letter name)) letter))
               (len t))
             (defn main ())";
 
@@ -689,5 +781,31 @@ mod tests {
             LiftFixture::new().lifted("else-branch"),
             ["in place (str name \"-q\")",]
         );
+    }
+
+    #[test]
+    fn assigns_the_owner_of_a_block_local_ahead_of_its_let() {
+        assert_eq!(
+            LiftFixture::new().rewritten("block-local"),
+            "owner = {0} format!(\"{format 0}-s\", {&0}) owner"
+        );
+    }
+
+    #[test]
+    fn assigns_the_owner_of_a_nested_block_local_ahead_of_its_let() {
+        assert_eq!(
+            LiftFixture::new().rewritten("nested-block-local"),
+            "owner = {0} format!(\"{format 0}-t\", {&0}) owner"
+        );
+    }
+
+    #[test]
+    fn leaves_the_owners_inside_a_block_whose_value_holds_no_borrow() {
+        assert!(LiftFixture::new().lifted("unborrowed-block").is_empty());
+    }
+
+    #[test]
+    fn leaves_a_block_whose_locals_borrow_no_temporary() {
+        assert!(LiftFixture::new().lifted("block-of-places").is_empty());
     }
 }

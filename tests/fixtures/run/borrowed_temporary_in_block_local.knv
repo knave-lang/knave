@@ -1,0 +1,181 @@
+(defstruct entry
+  :name string
+  :tag (ref str))
+
+(type first-letter
+  (fn ((ref str)) (ref str)))
+
+(defn first-letter (text) (subs text 0 1))
+
+(type make-entry
+  (fn ((ref str) (ref str)) entry))
+
+(defn make-entry (name tag)
+  (println "made")
+  (->entry :name (str name "-n") :tag tag))
+
+(defn returned-local (name)
+  (local t
+    (do
+      (println "in")
+      (local letter
+        (first-letter (as-str (str name "-a"))))
+      (println letter)
+      letter))
+  (println t))
+
+(defn explicit-returned-local (name)
+  (println "in")
+  (local text (str name "-a"))
+  (local t (first-letter (as-str text)))
+  (println t)
+  (println t))
+
+(defn sole-local (name)
+  (local t
+    (do
+      (local letter
+        (first-letter (as-str (str name "-b"))))
+      letter))
+  (println t))
+
+(defn explicit-sole-local (name)
+  (local text (str name "-b"))
+  (local t (first-letter (as-str text)))
+  (println t))
+
+(defn sole-struct-local (name)
+  (local t
+    (do
+      (local held
+        (->entry :name (str name)
+                 :tag (as-str (str name "-c"))))
+      held))
+  (println (:tag t)))
+
+(defn explicit-sole-struct-local (name)
+  (local text (str name "-c"))
+  (local t
+    (->entry :name (str name) :tag (as-str text)))
+  (println (:tag t)))
+
+(defn owned-field-of-temporary (name)
+  (local t
+    (do
+      (println "in")
+      (local field
+        (as-str (:name (make-entry name (as-str (str name "-d"))))))
+      (println field)
+      field))
+  (println t))
+
+(defn explicit-owned-field-of-temporary (name)
+  (println "in")
+  (local text (str name "-d"))
+  (local made (make-entry name (as-str text)))
+  (local t (as-str (:name made)))
+  (println t)
+  (println t))
+
+(defn nested-block (name)
+  (local t
+    (do
+      (local first
+        (first-letter (as-str (str "e-" name))))
+      (local inner
+        (do
+          (println "inner")
+          (local second
+            (first-letter (as-str (str "f-" name))))
+          (println second)
+          second))
+      (println first)
+      inner))
+  (println t))
+
+(defn explicit-nested-block (name)
+  (local text (str "e-" name))
+  (local first (first-letter (as-str text)))
+  (println "inner")
+  (local other (str "f-" name))
+  (local inner (first-letter (as-str other)))
+  (println inner)
+  (println first)
+  (println inner))
+
+(defn local-ahead (name)
+  (local t
+    (do
+      (local n 1)
+      (local letter
+        (first-letter (as-str (str name n))))
+      (println letter)
+      letter))
+  (println t))
+
+(defn explicit-local-ahead (name)
+  (local n 1)
+  (local text (str name n))
+  (local t (first-letter (as-str text)))
+  (println t)
+  (println t))
+
+(defn unborrowed-block (name)
+  (local size
+    (do
+      (local letter
+        (first-letter (as-str (str name "-g"))))
+      (len letter)))
+  (println size))
+
+(defn explicit-unborrowed-block (name)
+  (local text (str name "-g"))
+  (local letter (first-letter (as-str text)))
+  (println (len letter)))
+
+(defn nested-sole-local (name)
+  (local t
+    (do
+      (local outer
+        (do
+          (local letter
+            (first-letter (as-str (str name "-z"))))
+          letter))
+      outer))
+  (println t))
+
+(defn explicit-nested-sole-local (name)
+  (local text (str name "-z"))
+  (local t (first-letter (as-str text)))
+  (println t))
+
+(defn nested-sole-number ()
+  (local k
+    (do
+      (local outer (do (local n 5) n))
+      outer))
+  (println k))
+
+(defn explicit-nested-sole-number ()
+  (local k 5)
+  (println k))
+
+(defn main ()
+  (returned-local "ann")
+  (explicit-returned-local "ann")
+  (sole-local "bo")
+  (explicit-sole-local "bo")
+  (sole-struct-local "cy")
+  (explicit-sole-struct-local "cy")
+  (owned-field-of-temporary "dee")
+  (explicit-owned-field-of-temporary "dee")
+  (nested-block "eve")
+  (explicit-nested-block "eve")
+  (local-ahead "fay")
+  (explicit-local-ahead "fay")
+  (unborrowed-block "gus")
+  (explicit-unborrowed-block "gus")
+  (nested-sole-local "hal")
+  (explicit-nested-sole-local "hal")
+  (nested-sole-number)
+  (explicit-nested-sole-number))

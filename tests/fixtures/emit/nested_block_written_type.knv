@@ -1,0 +1,13 @@
+(defn main ()
+  (local names
+    (do
+      (local held
+        (do
+          (local (empty (vec string)) (vec))
+          empty))
+      held))
+  (local shown
+    (do
+      (local (empty (vec string)) (vec))
+      empty))
+  (println (len names) (len shown)))

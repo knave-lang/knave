@@ -1389,6 +1389,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
         let binder = &Self::with_written_type(binder, value);
+        let value = value.let_block_value().unwrap_or(value);
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
         let name = self.locals.bind(
             binder.binding,
@@ -1424,9 +1425,6 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_value(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        if let Some(inner) = value.let_block_value() {
-            return self.let_value(binder, inner);
-        }
         if !binder.annotated {
             return self.unannotated_let_value(binder, value);
         }

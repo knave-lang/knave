@@ -34,7 +34,7 @@ impl<'w> ArgumentValues<'w> {
                 Some(passing) if passing.takes_the_place() => {
                     walk.place_root(&argument.value, evaluated.end)
                 }
-                _ => walk.passed(&argument.value, evaluated.end),
+                _ => walk.expr(&argument.value, evaluated.end),
             };
             evaluated.end = walked.end;
             evaluated.held.push(walked.held);

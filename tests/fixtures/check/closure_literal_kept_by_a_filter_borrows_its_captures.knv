@@ -1,0 +1,8 @@
+(defn main ()
+  (local limit 1)
+  (local years (vec 2019 2024))
+  (local kept
+    (filter (iter years)
+      (fn (year) (> (deref year) limit))))
+  (set! limit 5)
+  (prn (count kept)))

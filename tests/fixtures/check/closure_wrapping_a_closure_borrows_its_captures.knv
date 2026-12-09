@@ -1,0 +1,8 @@
+(defn wrap (f) (fn () (f)))
+
+(defn main ()
+  (local base 10)
+  (local show (fn () base))
+  (local wrapped (wrap show))
+  (set! base 20)
+  (println (wrapped)))

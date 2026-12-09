@@ -94,15 +94,11 @@ impl<'w> BodyWalk<'w> {
                 Walked::holding(point, Holdings::of_value(*binding))
             }
             TypedExprKind::Fn(lambda) => {
-                self.closure(lambda, expr.span);
+                self.closures.push(Closure::new(lambda, expr.span));
                 ClosureCaptures::of(lambda).lend_at(&mut self.builder, at)
             }
             _ => Walked::at(at),
         }
-    }
-
-    fn closure(&mut self, lambda: &'w TypedLambda, span: Span) {
-        self.closures.push(Closure::new(lambda, span));
     }
 
     fn call(&mut self, site: CallSite<'w>, at: PointId) -> Walked {
@@ -237,16 +233,6 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
             walked
         } else {
             Walked::at(walked.end)
-        }
-    }
-
-    fn passed(&mut self, argument: &'w TypedExpr, at: PointId) -> Walked {
-        match &argument.kind {
-            TypedExprKind::Fn(lambda) => {
-                self.closure(lambda, argument.span);
-                Walked::at(at)
-            }
-            _ => self.expr(argument, at),
         }
     }
 

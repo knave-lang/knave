@@ -1,0 +1,10 @@
+(use loan_through_an_imported_impl_main_never_calls/head head-of)
+
+(export grow!)
+
+(defn grow! (v)
+  (local first (head-of v))
+  (push! v 1)
+  (println (deref first)))
+
+(defn main () (println 1))

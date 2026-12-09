@@ -201,7 +201,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn typed_and_owned(&self, defaulting: DefaultingRule) -> Result<CheckedProgram, Diagnostics> {
         let mut typed = self.check_types(self.pinning.pins(), defaulting.clone())?;
         let instantiations = InstantiationReport::of(self.program, &self.graph, &typed);
-        FieldReadSettlement::new(&instantiations).settle(&mut typed)?;
+        FieldReadSettlement::new(&instantiations, self.program).settle(&mut typed)?;
         let inferred_copies = Self::check_ownership(&mut typed)?;
         Ok(CheckedProgram {
             program: typed,

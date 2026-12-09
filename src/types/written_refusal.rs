@@ -1,12 +1,12 @@
 use super::read_kind::ReadKind;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum WrittenRefusal {
     Read(ReadRefusal),
     Use(UseRefusal),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum ReadRefusal {
     Differing,
     Function,
@@ -15,7 +15,7 @@ pub(super) enum ReadRefusal {
     Otherwise,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum UseRefusal {
     ChangesField,
     MovesOwner,

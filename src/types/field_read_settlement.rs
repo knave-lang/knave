@@ -1,4 +1,4 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::declarations::Declarations;
 use super::field_owner_problems::FieldOwnerProblems;
@@ -16,23 +16,33 @@ use super::ty::Type;
 use super::typed::{TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
 use super::unborrowed::Unborrowed;
 use super::written_refusal::{ReadRefusal, WrittenRefusal};
+use super::written_signatures::WrittenSignatures;
 use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostics;
+use crate::expand::Program;
 
 pub struct FieldReadSettlement<'r> {
     report: &'r InstantiationReport,
+    written: WrittenSignatures,
 }
+
+type RefusedRead = (BindingId, WrittenRefusal);
 
 #[derive(Default)]
 struct Tally {
     settlements: ReadSettlements,
     errors: Diagnostics,
     plans: FxHashMap<BindingId, FieldTraitPlan>,
+    refused_reads: FxHashSet<RefusedRead>,
+    inherited_refusals: Vec<(RefusedRead, Diagnostics)>,
 }
 
 impl<'r> FieldReadSettlement<'r> {
-    pub fn new(report: &'r InstantiationReport) -> Self {
-        Self { report }
+    pub fn new(report: &'r InstantiationReport, program: &Program) -> Self {
+        Self {
+            report,
+            written: WrittenSignatures::of(program),
+        }
     }
 
     pub fn settle(&self, program: &mut TypedProgram) -> Result<(), Diagnostics> {
@@ -44,6 +54,7 @@ impl<'r> FieldReadSettlement<'r> {
         for reader in readers {
             self.count(program, reader, &mut tally);
         }
+        tally.admit_inherited_refusals();
         if !tally.errors.is_empty() {
             return Err(tally.errors);
         }
@@ -58,10 +69,18 @@ impl<'r> FieldReadSettlement<'r> {
             None => Ok(()),
         });
         if let Err(refusal) = planned {
-            tally
-                .errors
-                .extend(self.refusals(program, &reader, refusal));
+            let refusals = self.refusals(program, &reader, refusal);
+            let refused = (reader.trait_binding, refusal);
+            if self.inherits_bound(&reader) {
+                tally.inherited_refusals.push((refused, refusals));
+            } else {
+                tally.refuse(refused, refusals);
+            }
         }
+    }
+
+    fn inherits_bound(&self, reader: &FieldReader) -> bool {
+        !reader.inferred_at.is_inferred() && !self.written.contains(reader.binding)
     }
 
     fn readers(program: &TypedProgram) -> Vec<FieldReader> {
@@ -166,6 +185,19 @@ impl<'r> FieldReadSettlement<'r> {
 }
 
 impl Tally {
+    fn refuse(&mut self, refused: RefusedRead, refusals: Diagnostics) {
+        self.refused_reads.insert(refused);
+        self.errors.extend(refusals);
+    }
+
+    fn admit_inherited_refusals(&mut self) {
+        for (refused, refusals) in std::mem::take(&mut self.inherited_refusals) {
+            if !self.refused_reads.contains(&refused) {
+                self.errors.extend(refusals);
+            }
+        }
+    }
+
     fn kept(
         &mut self,
         program: &TypedProgram,

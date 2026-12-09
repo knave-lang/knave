@@ -42,6 +42,7 @@ mod template;
 mod template_braces;
 mod template_lexer;
 mod template_operation;
+mod text_origin;
 mod types;
 mod unnamed_part_path;
 mod written_types;
@@ -107,6 +108,7 @@ pub use structural::{
 pub use template::{MalformedPlaceholder, ParsedTemplate, PassingAspect, PassingDifference};
 pub use template_braces::TemplateBraces;
 pub use template_operation::{Division, Operand, TemplateOperation};
+pub use text_origin::TextOrigin;
 pub use types::{ClosureKind, TypeBinder, TypeBound, TypeExpr, TypeExprKind};
 pub use unnamed_part_path::UnnamedPartPath;
 pub use written_types::WrittenTypes;

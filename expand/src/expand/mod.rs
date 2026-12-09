@@ -306,14 +306,14 @@ impl ExpansionTables {
             .order
             .iter()
             .filter_map(|id| self.expanded.get(id))
-            .filter(|module| ModuleSources::is_embedded_prelude(&module.path));
+            .filter(|module| module.is_embedded());
         StringViewSearch::in_modules(modules)
     }
 
     fn save_definitions(&mut self) -> SavedTables {
         let mut saver = DefinitionSaver::new(&self.bindings, self.string_view);
         let modules = self.expanded.values_mut();
-        for module in modules.filter(|module| ModuleSources::is_embedded_prelude(&module.path)) {
+        for module in modules.filter(|module| module.is_embedded()) {
             saver.take_from(module);
         }
         saver.finish()

@@ -269,7 +269,6 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 mod tests {
     use super::{CheckRuns, CheckedProgram, ProgramChecker};
     use crate::core::BindingId;
-    use crate::modules::ModuleSources;
     use crate::ownership::EnforcedOwnership;
     use crate::types::{LiteralDefaults, TypedSource};
 
@@ -325,7 +324,7 @@ mod tests {
                 .program()
                 .modules
                 .iter()
-                .filter(|module| ModuleSources::is_embedded_prelude(&module.path))
+                .filter(|module| module.is_embedded())
                 .flat_map(|module| module.definitions())
                 .map(|(binding, _)| binding)
                 .collect()

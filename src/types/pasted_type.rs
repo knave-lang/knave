@@ -22,7 +22,7 @@ impl PastedType {
         Self(format!("(fn ({}) {result})", parameters.join(" ")))
     }
 
-    pub fn as_only_written_parameter(&self, parameter_count: usize, position: usize) -> Self {
+    pub fn signature_with_only_parameter(&self, parameter_count: usize, position: usize) -> Self {
         let hole = Self(Self::HOLE.to_string());
         let mut parameters = vec![hole.clone(); parameter_count];
         if let Some(parameter) = parameters.get_mut(position) {

@@ -1778,7 +1778,7 @@ impl TypeChecker {
     ) -> PastedType {
         let count = self.checking_facts.written_parameter_count(callee);
         let parameter = PastedType::of(&self.display(), &self.unifier.resolve(found));
-        parameter.as_only_written_parameter(count, position)
+        parameter.signature_with_only_parameter(count, position)
     }
 
     fn explain_literal_default(

@@ -1,0 +1,17 @@
+(defstruct cat
+  :age int)
+
+(defstruct dog
+  :age string)
+
+(type age-of
+  (where ((a (has :age b)) b)
+    (fn ((ref a)) b)))
+
+(defn age-of (x) (:age x))
+
+(defn wrap (y) (age-of y))
+
+(defn main ()
+  (println (wrap (->cat 3)))
+  (println (age-of (->dog (str "four")))))

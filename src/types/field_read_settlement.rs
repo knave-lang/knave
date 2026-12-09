@@ -70,16 +70,18 @@ impl<'r> FieldReadSettlement<'r> {
         });
         if let Err(refusal) = planned {
             let refusals = self.refusals(program, &reader, refusal);
-            let refused = RefusedRead {
+            let passed = refusal.passed_cause().map(|cause| RefusedRead {
                 function: reader.binding,
                 owner: reader.owner,
                 field_trait: reader.trait_binding,
-                refusal,
-            };
-            if self.inherits_bound(&reader) && refusal.passes_to_callers() {
-                tally.inherited.hold(refused, refusals);
-            } else {
-                tally.refuse(refused, refusals);
+                cause,
+            });
+            match passed {
+                Some(refused) if self.inherits_bound(&reader) => {
+                    tally.inherited.hold(refused, refusals)
+                }
+                Some(refused) => tally.refuse(refused, refusals),
+                None => tally.errors.extend(refusals),
             }
         }
     }

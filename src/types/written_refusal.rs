@@ -1,18 +1,28 @@
 use super::read_kind::ReadKind;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum WrittenRefusal {
     Read(ReadRefusal),
     Use(UseRefusal),
 }
 
 impl WrittenRefusal {
-    pub(super) fn passes_to_callers(self) -> bool {
-        matches!(self, Self::Read(_) | Self::Use(UseRefusal::NameTaken))
+    pub(super) fn passed_cause(self) -> Option<PassedCause> {
+        match self {
+            Self::Read(_) => Some(PassedCause::Read),
+            Self::Use(UseRefusal::NameTaken) => Some(PassedCause::NameTaken),
+            Self::Use(_) => None,
+        }
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) enum PassedCause {
+    Read,
+    NameTaken,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ReadRefusal {
     Differing,
     Function,
@@ -21,7 +31,7 @@ pub(super) enum ReadRefusal {
     Otherwise,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum UseRefusal {
     ChangesField,
     MovesOwner,

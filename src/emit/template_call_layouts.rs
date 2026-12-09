@@ -62,6 +62,12 @@ mod tests {
             (defn first-letter (text) (subs text 0 1))
             (defn reordered () (local t (longer \"a\" \"b\")) t)
             (defn in-order () (local t (joined \"a\" \"b\")) t)
+            (defn inline-reordered ()
+              (local t
+                ((rust \"if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}\"
+                   (where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str))))
+                 \"a\" \"b\"))
+              t)
             (defn function () (local t (first-letter \"a\")) t)
             (defn literal () (local t 1) t)
             (defn main ())";
@@ -83,6 +89,11 @@ mod tests {
     #[test]
     fn a_template_that_reorders_its_placeholders_binds_its_arguments() {
         assert!(BindingFixture::new().binds("reordered"));
+    }
+
+    #[test]
+    fn an_inline_template_that_reorders_its_placeholders_binds_its_arguments() {
+        assert!(BindingFixture::new().binds("inline-reordered"));
     }
 
     #[test]

@@ -1,0 +1,7 @@
+(defstruct (boxed a)
+  :name a)
+
+(defn hello (x) (:name x))
+
+(defn main ()
+  (println (hello (->boxed "fake name"))))

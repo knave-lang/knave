@@ -1,0 +1,108 @@
+(use prelude/syntax let)
+
+(use code bool-not concat drop empty? fail field-keyword
+          first keyword? len list list? nth number-sub rest
+          string symbol? value-eq)
+
+(export base-binding bound-root? collection-updates
+        keyword-steps read-root rebased-read
+        unpaired-key-error)
+
+(def collection-updates
+  (fn (value pairs)
+    (if (empty? pairs)
+      value
+      (collection-updates (list (quote assoc-at)
+                                value
+                                (first pairs)
+                                (nth pairs 1))
+                          (drop pairs 2)))))
+
+(def unpaired-key-error
+  (fn (value arguments)
+    (local message
+      "a collection update takes keys and values in pairs")
+    (local unpaired-key
+      (nth arguments (number-sub (len arguments) 1)))
+    (if (every-field-group? arguments)
+      (fail message
+        unpaired-key
+        (string "to update a field, write "
+                (concat (list (quote assoc) value)
+                        (keyword-arguments arguments))))
+      (fail message unpaired-key))))
+
+(def every-field-group?
+  (fn (arguments)
+    (if (empty? arguments)
+      true
+      (if (field-group? (first arguments))
+        (every-field-group? (rest arguments))
+        false))))
+
+(def field-group?
+  (fn (form)
+    (if (list? form)
+      (if (value-eq (len form) 2)
+        (field-name? (first form))
+        false)
+      false)))
+
+(def field-name?
+  (fn (form)
+    (if (symbol? form)
+      (bool-not (keyword? form))
+      false)))
+
+(def keyword-arguments
+  (fn (arguments)
+    (if (empty? arguments)
+      (list)
+      (concat (keyword-pair (first arguments))
+              (keyword-arguments (rest arguments))))))
+
+(def keyword-pair
+  (fn (argument)
+    (if (field-group? argument)
+      (list (field-keyword (first argument))
+            (nth argument 1))
+      (list argument))))
+
+(def bound-root?
+  (fn (root value path)
+    (if (symbol? root)
+      false
+      (if (value-eq root value)
+        (bool-not (empty? (keyword-steps path)))
+        true))))
+
+(def read-root
+  (fn (form)
+    (if (list? form)
+      (if (value-eq (len form) 2)
+        (if (keyword? (first form))
+          (read-root (nth form 1))
+          form)
+        form)
+      form)))
+
+(def base-binding
+  (fn (root body)
+    (list (quote let)
+          (list (quote base) root)
+          body)))
+
+(def rebased-read
+  (fn (form root)
+    (if (value-eq form root)
+      (quote base)
+      (list (first form)
+            (rebased-read (nth form 1) root)))))
+
+(def keyword-steps
+  (fn (path)
+    (if (empty? path)
+      path
+      (if (keyword? (first path))
+        path
+        (keyword-steps (rest path))))))

@@ -1,11 +1,20 @@
-(use prelude/macros defmacro document module template)
+(use prelude/macros defmacro document module)
 (use prelude/internal/definition-forms whole-pairs?)
 (use prelude/syntax let)
 
-(use code bool-not concat drop empty? fail field-keyword
-          first keyword-name keyword? len list list? nth
-          number-sub prepend rest string symbol symbol?
-          value-eq)
+(use prelude/internal/assoc-arguments base-binding
+                                      bound-root?
+                                      collection-updates
+                                      keyword-steps
+                                      read-root rebased-read
+                                      unpaired-key-error)
+
+(use prelude/internal/update-forms collection-update
+                                   field-update
+                                   struct-update)
+
+(use code concat empty? fail first keyword-name keyword?
+          list prepend rest symbol)
 
 (module
   "Returns structs and collections with new values at their keys.
@@ -49,147 +58,6 @@
     (field-update value key more)
     (collection-update value key more)))
 
-(def field-update
-  (fn (value key more)
-    (if (value-eq (len more) 1)
-      (field-update-once value key (first more))
-      (field-update-error key more))))
-
-(def field-update-once
-  (fn (value key function)
-    (local root (read-root value))
-    (if (symbol? root)
-      (field-replacement value key function)
-      (list (quote let)
-            (list (quote base) root)
-            (field-replacement (rebased-read value root) key function)))))
-
-(def field-replacement
-  (fn (value key function)
-    (list (quote new)
-          (quote _)
-          value
-          (list key (list function (list key value))))))
-
-(def field-update-error
-  (fn (key more)
-    (if (empty? more)
-      (fail "this field update has no function"
-        key
-        "write a function after the field, as in `(update item :count neg)`"
-        (template (:code update-arguments)))
-      (fail "a field update takes no default, because the field always exists"
-        (nth more 1)
-        "drop the default"
-        (template (:code update-arguments))))))
-
-(def collection-update
-  (fn (value key more)
-    (if (value-eq (len more) 2)
-      (list (quote map-at)
-            (quote update)
-            value key
-            (first more)
-            (nth more 1))
-      (collection-update-error key more))))
-
-(def collection-update-error
-  (fn (key more)
-    (local message
-      "a map update takes a function and a default")
-    (local help "write `(update map key function default)`")
-    (if (value-eq (len more) 1)
-      (fail message
-        (first more)
-        help
-        (template (:code update-arguments
-                         :label "no default follows this function")))
-      (fail message key help (template (:code update-arguments))))))
-
-(def struct-update
-  (fn (value pairs)
-    (concat (list (quote new) (quote _) value)
-            (field-initializers pairs))))
-
-(def field-initializers
-  (fn (pairs)
-    (if (empty? pairs)
-      (list)
-      (prepend (field-initializer (first pairs) (rest pairs))
-               (field-initializers (drop pairs 2))))))
-
-(def field-initializer
-  (fn (key more)
-    (if (keyword? key)
-      (if (empty? more)
-        (fail "this field has no value"
-          key
-          "write `:field value` pairs, as in (assoc leaf :year 2025)")
-        (list key (first more)))
-      (fail "a struct update takes only `:field value` pairs"
-        key
-        "update the collection in a separate `assoc`"))))
-
-(def collection-updates
-  (fn (value pairs)
-    (if (empty? pairs)
-      value
-      (collection-updates (list (quote assoc-at)
-                                value
-                                (first pairs)
-                                (nth pairs 1))
-                          (drop pairs 2)))))
-
-(def unpaired-key-error
-  (fn (value arguments)
-    (local message
-      "a collection update takes keys and values in pairs")
-    (local unpaired-key
-      (nth arguments (number-sub (len arguments) 1)))
-    (if (every-field-group? arguments)
-      (fail message
-        unpaired-key
-        (string "to update a field, write "
-                (concat (list (quote assoc) value)
-                        (keyword-arguments arguments))))
-      (fail message unpaired-key))))
-
-(def every-field-group?
-  (fn (arguments)
-    (if (empty? arguments)
-      true
-      (if (field-group? (first arguments))
-        (every-field-group? (rest arguments))
-        false))))
-
-(def field-group?
-  (fn (form)
-    (if (list? form)
-      (if (value-eq (len form) 2)
-        (field-name? (first form))
-        false)
-      false)))
-
-(def field-name?
-  (fn (form)
-    (if (symbol? form)
-      (bool-not (keyword? form))
-      false)))
-
-(def keyword-arguments
-  (fn (arguments)
-    (if (empty? arguments)
-      (list)
-      (concat (keyword-pair (first arguments))
-              (keyword-arguments (rest arguments))))))
-
-(def keyword-pair
-  (fn (argument)
-    (if (field-group? argument)
-      (list (field-keyword (first argument))
-            (nth argument 1))
-      (list argument))))
-
 (defmacro assoc-in (value (step ...) item)
   "Returns a struct or a collection with a new item at a path of steps.
 
@@ -218,43 +86,9 @@
   => (some (ref 7))"
   (local root (read-root value))
   (if (bound-root? root value step)
-    (list (quote let)
-          (list (quote base) root)
-          (path-update (rebased-read value root) step item))
+    (base-binding root
+                  (path-update (rebased-read value root) step item))
     (path-update value step item)))
-
-(def bound-root?
-  (fn (root value path)
-    (if (symbol? root)
-      false
-      (if (value-eq root value)
-        (bool-not (empty? (keyword-steps path)))
-        true))))
-
-(def read-root
-  (fn (form)
-    (if (list? form)
-      (if (value-eq (len form) 2)
-        (if (keyword? (first form))
-          (read-root (nth form 1))
-          form)
-        form)
-      form)))
-
-(def rebased-read
-  (fn (form root)
-    (if (value-eq form root)
-      (quote base)
-      (list (first form)
-            (rebased-read (nth form 1) root)))))
-
-(def keyword-steps
-  (fn (path)
-    (if (empty? path)
-      path
-      (if (keyword? (first path))
-        path
-        (keyword-steps (rest path))))))
 
 (def path-update
   (fn (base path item)

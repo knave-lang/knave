@@ -2,6 +2,7 @@ use super::declarations::DeclaredTypes;
 use super::display::TypeDisplay;
 use super::expectation::Expectation;
 use super::problems::{MismatchContext, TypeProblems};
+use super::spelled_apart::SpelledApart;
 use super::ty::Type;
 use super::unifier::{LiteralKind, Unifier, UnifyError};
 use super::view_coercion::ViewCoercion;
@@ -73,15 +74,9 @@ impl<'a> Unification<'a> {
     }
 
     fn describe_apart(&self, expected: &Type, found: &Type) -> (String, String) {
-        let (expected_described, found_described) = (self.describe(expected), self.describe(found));
-        if expected_described != found_described {
-            return (expected_described, found_described);
-        }
-        let representations = self.display.with_text_representations();
-        (
-            self.describe_in(representations, expected),
-            self.describe_in(representations, found),
-        )
+        SpelledApart::new(self.display).described_pair(expected, found, |display, shown| {
+            self.describe_in(display, shown)
+        })
     }
 
     fn describe_in(&self, display: TypeDisplay<'_>, described: &Type) -> String {

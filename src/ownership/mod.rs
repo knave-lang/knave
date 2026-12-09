@@ -57,6 +57,7 @@ mod reference_param_at_value;
 mod refusals;
 mod regions;
 mod repeats;
+mod result_scope;
 mod result_source;
 mod result_ties;
 mod returned;

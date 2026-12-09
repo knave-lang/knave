@@ -3,10 +3,13 @@ use super::call_result_sources::CallResultSources;
 use super::kept_temporary_problems::KeptValue;
 use super::place_text::PlaceText;
 use super::promoted_constants::PromotedConstants;
+use super::result_scope::ResultScope;
 use super::result_source::ResultSource;
+use crate::core::BindingId;
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    PositionTie, ReturnedValues, Type, TypedBinder, TypedExpr, TypedExprKind, TypedProgram,
+    PositionTie, ReturnedValues, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram, TypedStructExpr,
 };
 
 pub struct LentTemporary<'p> {
@@ -41,24 +44,40 @@ impl<'p> LentTemporary<'p> {
         };
         let value =
             walk.first_temporary([ResultSource::kept_by_closure(&parameter.ty, call.argument)])?;
-        let kind = self.kept_value(&walk.bound, call.argument, value);
+        let kind = self.kept_value(&walk.bound, call, value);
         Some(LentValue { value, kind })
     }
 
-    fn kept_value(
-        &self,
-        bound: &BoundLocals,
-        argument: &TypedExpr,
-        value: &TypedExpr,
-    ) -> KeptValue {
+    fn kept_value(&self, bound: &BoundLocals, call: KeptCall, value: &TypedExpr) -> KeptValue {
         if !bound.owns(value) {
             KeptValue::Temporary
-        } else if let Some(place) = PlaceText::new(&self.program.bindings).written(value) {
+        } else if let Some(place) = self.place_outliving_the_result(bound, call.scope, value) {
             KeptValue::MovedPlace(place)
-        } else if BoundLocals::in_value(argument, &self.parts).owns(value) {
+        } else if BoundLocals::in_value(call.argument, &self.parts).owns(value) {
             KeptValue::ArgumentLocal
         } else {
             KeptValue::LeftBlockLocal
+        }
+    }
+    fn place_outliving_the_result(
+        &self,
+        bound: &BoundLocals,
+        scope: ResultScope,
+        place: &TypedExpr,
+    ) -> Option<String> {
+        let root = Self::root_local(place)?;
+        if !scope.outlived_by(root, bound) {
+            return None;
+        }
+        PlaceText::new(&self.program.bindings).written(place)
+    }
+
+    fn root_local(place: &TypedExpr) -> Option<BindingId> {
+        match &place.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(*binding),
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => Self::root_local(owner),
+            TypedExprKind::Borrow(_, inner) => Self::root_local(inner),
+            _ => None,
         }
     }
 }
@@ -67,6 +86,7 @@ impl<'p> LentTemporary<'p> {
 pub struct KeptCall<'e> {
     pub argument: &'e TypedExpr,
     pub outliving: &'e TypedExpr,
+    pub scope: ResultScope<'e>,
 }
 
 pub struct LentValue<'e> {

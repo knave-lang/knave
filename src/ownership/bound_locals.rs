@@ -40,6 +40,10 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
         }
     }
 
+    pub fn binds(&self, binding: BindingId) -> bool {
+        self.locals.contains_key(&binding)
+    }
+
     pub fn owns(&self, value: &TypedExpr) -> bool {
         self.locals
             .values()

@@ -71,7 +71,7 @@ impl KeptTemporaryProblems {
             kept_value,
         } = kept;
         let wording = Self::wording(*kept_until);
-        let kept_value = Self::kept_value_wording(kept_value, &wording, *kept_until);
+        let kept_value = Self::kept_value_wording(kept_value, &wording);
         Diagnostic::error(
             DiagnosticCode::KEPT_TEMPORARY_ARGUMENT,
             format!(
@@ -87,11 +87,7 @@ impl KeptTemporaryProblems {
         .with_help(kept_value.help)
     }
 
-    fn kept_value_wording(
-        kept: &KeptValue,
-        wording: &KeptWording,
-        kept_until: KeptUntil,
-    ) -> KeptValueWording {
+    fn kept_value_wording(kept: &KeptValue, wording: &KeptWording) -> KeptValueWording {
         match kept {
             KeptValue::Temporary => KeptValueWording {
                 noun: "a temporary",
@@ -111,19 +107,10 @@ impl KeptTemporaryProblems {
             KeptValue::MovedPlace(place) => KeptValueWording {
                 noun: "a local that a value moves into",
                 dropped: "this value moves into a local that is dropped at the end of its block, while the result still borrows it",
-                help: Self::moved_place_help(kept_until, place),
-            },
-        }
-    }
-
-    fn moved_place_help(kept_until: KeptUntil, place: &str) -> String {
-        match kept_until {
-            KeptUntil::StatementEnd => {
-                format!(
+                help: format!(
                     "pass `{place}` to the call itself instead of a local that takes it, so the result borrows `{place}`"
-                )
-            }
-            KeptUntil::FunctionReturn => Self::TAKE_AS_PARAMETER.to_string(),
+                ),
+            },
         }
     }
 

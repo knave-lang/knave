@@ -1,4 +1,4 @@
-(use loan_through_a_library_impl_main_never_calls/head head-of)
+(use loan_through_an_imported_impl_main_never_calls/head head-of)
 
 (export grow!)
 

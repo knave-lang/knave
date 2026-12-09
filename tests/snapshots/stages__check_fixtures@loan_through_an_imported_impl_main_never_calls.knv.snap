@@ -1,10 +1,10 @@
 ---
 source: tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/loan_through_a_library_impl_main_never_calls.knv
+input_file: tests/fixtures/check/loan_through_an_imported_impl_main_never_calls.knv
 ---
 error[L0518]: `v` changes while `first` still borrows it
- --> check/loan_through_a_library_impl_main_never_calls.knv:7:10
+ --> check/loan_through_an_imported_impl_main_never_calls.knv:7:10
   |
 6 |   (local first (head-of v))
   |                         - `first` borrows `v` here

@@ -316,13 +316,15 @@ mod tests {
             (defn main () (println 1))";
 
         const TRAIT_USE_OUTSIDE_MAIN: &str = "
-            (trait head-of
+            (trait headed
               (head-of (fn ((ref self)) (ref i64)))
               (doubled-head (fn ((ref self)) i64) (* 2 (deref (head-of self)))))
-            (impl head-of (vec i64)
+            (impl headed (vec i64)
               (head-of (items) (at items 0)))
             (defn heads (items) (+ (deref (head-of items)) (doubled-head items)))
             (defn main () (println 1))";
+
+        const TRAIT_OUTSIDE_MAIN: &str = "headed";
 
         fn new() -> Self {
             Self::of(Self::ENTRY_CALLING_ITS_OWN_AND_A_PRELUDE_FUNCTION)
@@ -351,36 +353,32 @@ mod tests {
                 .expect("the fixture reaches the definition")
         }
 
-        fn implementation_methods(&self) -> Vec<BindingId> {
+        fn implementation_methods(&self, trait_name: &str) -> Vec<BindingId> {
             (self.program.declarations.traits().impls().iter())
+                .filter(|implementation| self.is_named(implementation.trait_binding, trait_name))
                 .flat_map(|implementation| &implementation.methods)
                 .map(|method| method.binding)
-                .filter(|binding| self.is_function(*binding))
                 .collect()
         }
 
-        fn trait_defaults(&self) -> Vec<BindingId> {
+        fn trait_defaults(&self, trait_name: &str) -> Vec<BindingId> {
             (self.program.declarations.traits().definitions().iter())
+                .filter(|trait_definition| self.is_named(trait_definition.binding, trait_name))
                 .flat_map(|trait_definition| &trait_definition.methods)
                 .filter_map(|method| method.default)
-                .filter(|binding| self.is_function(*binding))
                 .collect()
         }
 
-        fn is_function(&self, binding: BindingId) -> bool {
-            DefinitionTable::of(&self.program)
-                .definition(binding)
-                .is_some_and(|definition| definition.value.lambda_value().is_some())
+        fn is_named(&self, binding: BindingId, name: &str) -> bool {
+            self.program.bindings.get(binding).name() == name
         }
 
-        fn misses_from_user_definitions(&self, bindings: &[BindingId]) -> Vec<&str> {
+        fn assert_reached_from_user_definitions(&self, bindings: &[BindingId]) {
             let reaches = self.reaches();
-            assert!(!bindings.is_empty(), "the fixture defines such methods");
-            bindings
-                .iter()
-                .filter(|binding| !reaches.from_user_definitions.contains(binding))
-                .map(|binding| self.program.bindings.get(*binding).name())
-                .collect()
+            assert!(!bindings.is_empty());
+            for binding in bindings {
+                assert!(reaches.from_user_definitions.contains(binding));
+            }
         }
     }
 
@@ -425,20 +423,14 @@ mod tests {
     #[test]
     fn an_implementation_method_main_never_calls_is_reached_from_every_user_definition() {
         let fixture = ReachFixture::of(ReachFixture::TRAIT_USE_OUTSIDE_MAIN);
-        let methods = fixture.implementation_methods();
-        assert_eq!(
-            fixture.misses_from_user_definitions(&methods),
-            Vec::<&str>::new()
-        );
+        let methods = fixture.implementation_methods(ReachFixture::TRAIT_OUTSIDE_MAIN);
+        fixture.assert_reached_from_user_definitions(&methods);
     }
 
     #[test]
     fn a_trait_default_main_never_calls_is_reached_from_every_user_definition() {
         let fixture = ReachFixture::of(ReachFixture::TRAIT_USE_OUTSIDE_MAIN);
-        let defaults = fixture.trait_defaults();
-        assert_eq!(
-            fixture.misses_from_user_definitions(&defaults),
-            Vec::<&str>::new()
-        );
+        let defaults = fixture.trait_defaults(ReachFixture::TRAIT_OUTSIDE_MAIN);
+        fixture.assert_reached_from_user_definitions(&defaults);
     }
 }

@@ -1,4 +1,4 @@
-use super::display::TypeDisplay;
+use super::display::{TextSpelling, TypeDisplay};
 use super::ty::Type;
 
 pub struct SpelledApart<'d> {
@@ -33,7 +33,7 @@ impl<'d> SpelledApart<'d> {
             .map(|shown| describe(self.display, shown))
             .collect();
         if Self::any_alike(&one_type) {
-            self.display.with_text_representations()
+            self.display.with_text(TextSpelling::Representation)
         } else {
             self.display
         }

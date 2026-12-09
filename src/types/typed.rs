@@ -540,7 +540,7 @@ impl TypedProgram {
         };
         let definition = (self.modules.iter().flat_map(|module| &module.definitions))
             .find(|definition| answers(definition.binding))?;
-        self.signature_line(&text.spell(self.type_display()), definition)
+        self.signature_line(&self.type_display().with_text(text), definition)
     }
 
     pub fn pasted_type(&self, pasted: &Type) -> PastedType {

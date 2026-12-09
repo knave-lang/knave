@@ -2,6 +2,7 @@ use super::implementor_listing::ImplementorListing;
 use super::missing_trait::MissingTrait;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
+use crate::types::TextSpelling;
 use crate::types::bounds::{BoundOrigin, BoundOriginProblems};
 use crate::types::declarations::DeclaredTraits;
 use crate::types::declarations::DeclaredTypes;
@@ -74,7 +75,7 @@ impl<'a> MissingTraitExplanation<'a> {
             span,
             shown_argument,
         } = missing;
-        let display = self.sources.display.with_text_representations();
+        let display = self.sources.display.with_text(TextSpelling::Representation);
         let needed = display.needed(bound.binding, shown_argument, implementor);
         let found = display.show(implementor);
         let types = self.sources.declarations.types();

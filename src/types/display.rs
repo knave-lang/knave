@@ -21,12 +21,6 @@ pub enum TextSpelling {
     Representation,
 }
 
-impl TextSpelling {
-    pub fn spell(self, display: TypeDisplay<'_>) -> TypeDisplay<'_> {
-        display.with_text(self)
-    }
-}
-
 impl<'a> TypeDisplay<'a> {
     const UNKNOWN: &'static str = "_";
     const TEXT: &'static str = "str";
@@ -44,11 +38,7 @@ impl<'a> TypeDisplay<'a> {
         }
     }
 
-    pub fn with_text_representations(self) -> Self {
-        self.with_text(TextSpelling::Representation)
-    }
-
-    fn with_text(self, text: TextSpelling) -> Self {
+    pub fn with_text(self, text: TextSpelling) -> Self {
         Self { text, ..self }
     }
 

@@ -1,3 +1,4 @@
+use super::TextSpelling;
 use super::explanation_sources::ExplanationSources;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_selection::FieldReadSelection;
@@ -55,7 +56,7 @@ impl<'s, 'a> FieldReadMismatch<'s, 'a> {
         let display = &self.sources.display;
         Some(ShownReadMismatch {
             owner: display
-                .with_text_representations()
+                .with_text(TextSpelling::Representation)
                 .show(missing.implementor),
             field: field.to_string(),
             read: PastedType::of(display, &read),

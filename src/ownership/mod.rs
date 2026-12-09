@@ -272,7 +272,7 @@ impl OwnershipChecker {
             .check()
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
-        DeferredTemporaries::new(program, &definitions)
+        DeferredTemporaries::new(program)
             .check()
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));

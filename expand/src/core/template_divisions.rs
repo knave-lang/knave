@@ -59,9 +59,19 @@ impl<'l, 't> TemplateDivisions<'l, 't> {
         Division {
             dividend: self.dividend_before(position),
             divisor: self.divisor_after(position + 1),
-            spans_the_template: self.dividend_start(position) == Some(0)
-                && divisor_end + 1 == self.lexemes.len(),
+            spans_the_template: self.dividend_start(position) == Some(self.wrapping_depth())
+                && divisor_end + 1 + self.wrapping_depth() == self.lexemes.len(),
         }
+    }
+
+    fn wrapping_depth(&self) -> usize {
+        let last = self.lexemes.len().saturating_sub(1);
+        (0..self.lexemes.len() / 2)
+            .take_while(|&depth| {
+                self.lexemes[depth] == Lexeme::Symbol(Self::GROUP)
+                    && self.brackets.matching_close(depth) == last - depth
+            })
+            .count()
     }
 
     fn dividend_start(&self, position: usize) -> Option<usize> {
@@ -300,6 +310,9 @@ mod tests {
             ("(({0} + 1) / (1 - 1)) as f64", false),
             ("1.0 + ((2 * 3) / (1 - 1)) as f64", false),
             ("{0} / (1 - 1) + 1", false),
+            ("(({0} * 2.0) / ({1} * 3.0))", true),
+            ("((({0} * 2.0) / ({1} * 3.0)))", true),
+            ("(1.0 + ((2 * 3) / (1 - 1)) as f64)", false),
         ] {
             assert_eq!(
                 DivisionsFixture::divisions(text)[0].spans_the_template,

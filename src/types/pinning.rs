@@ -435,8 +435,9 @@ impl LiteralDefaults {
         let display = TypeDisplay::new(&typed.bindings, &typed.generics)
             .with_projections(typed.declarations.traits().table().projections());
         let mut defaults = Self::default();
-        (typed.modules.iter().flat_map(|module| &module.definitions))
-            .for_each(|definition| defaults.collect(report, typed, definition, &display));
+        for definition in typed.modules.iter().flat_map(|module| &module.definitions) {
+            defaults.collect(report, typed, definition, &display);
+        }
         defaults
     }
 

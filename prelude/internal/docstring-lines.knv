@@ -1,0 +1,91 @@
+(use prelude/internal/macros map-list)
+
+(use code concat drop empty? first list nth number-lt
+          number-sub prepend rest string string-drop
+          string-length string-strip-suffix
+          string-trim-start value-eq)
+
+(export blank? join-lines join-with shared-indentation
+        unindent without-leading-blanks
+        without-trailing-newlines)
+
+(def shared-indentation
+  (fn (lines)
+    (smallest (map-list (written-lines lines) indentation))))
+
+(def indentation
+  (fn (line)
+    (number-sub (string-length line)
+                (string-length (string-trim-start line)))))
+
+(def blank?
+  (fn (line)
+    (value-eq (string-trim-start line) "")))
+
+(def written-lines
+  (fn (lines)
+    (if (empty? lines)
+      lines
+      (if (blank? (first lines))
+        (written-lines (rest lines))
+        (prepend (first lines)
+                 (written-lines (rest lines)))))))
+
+(def smallest
+  (fn (numbers)
+    (if (empty? numbers)
+      0
+      (smallest-from (first numbers) (rest numbers)))))
+
+(def smallest-from
+  (fn (least numbers)
+    (if (empty? numbers)
+      least
+      (recur (if (number-lt (first numbers) least)
+               (first numbers)
+               least)
+             (rest numbers)))))
+
+(def unindent
+  (fn (margin line)
+    (if (blank? line) "" (string-drop line margin))))
+
+(def without-leading-blanks
+  (fn (lines)
+    (if (empty? lines)
+      lines
+      (if (blank? (first lines))
+        (recur (rest lines))
+        lines))))
+
+(def join-lines
+  (fn (lines) (join-with "\n" lines)))
+
+(def join-with
+  (fn (separator parts)
+    (if (empty? parts)
+      ""
+      (pairs-joined separator (map-list parts string)))))
+
+(def pairs-joined
+  (fn (separator parts)
+    (if (empty? (rest parts))
+      (first parts)
+      (recur separator
+             (adjacent-pairs-joined separator (list) parts)))))
+
+(def adjacent-pairs-joined
+  (fn (separator joined parts)
+    (if (empty? parts)
+      joined
+      (if (empty? (rest parts))
+        (concat joined parts)
+        (recur separator
+               (concat joined
+                       (list (string (first parts) separator (nth parts 1))))
+               (drop parts 2))))))
+
+(def without-trailing-newlines
+  (fn (text)
+    (local stripped (string-strip-suffix text "\n"))
+    (if (value-eq stripped text) text (recur stripped))))

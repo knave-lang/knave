@@ -20,12 +20,21 @@ impl<'l, 't> TemplateOperators<'l, 't> {
     }
 
     pub fn arguments(&self) -> impl Iterator<Item = usize> {
-        self.operands()
-            .into_iter()
-            .filter_map(|operand| match operand {
-                OperatorOperand::Argument(index) => Some(index),
-                OperatorOperand::Builtin | OperatorOperand::Other => None,
+        let values = OperandValues::new(self.lexemes);
+        let read: Vec<OperatorOperand> = self
+            .positions
+            .all()
+            .flat_map(|operator| {
+                let [left, right] = values.beside(operator);
+                let written = self.positions.assigns(operator);
+                [left.filter(|_| !written), right]
             })
+            .flatten()
+            .collect();
+        read.into_iter().filter_map(|operand| match operand {
+            OperatorOperand::Argument(index) | OperatorOperand::Receiver(index) => Some(index),
+            OperatorOperand::Builtin | OperatorOperand::Other => None,
+        })
     }
 
     pub fn operands(&self) -> Vec<OperatorOperand> {
@@ -66,9 +75,12 @@ mod tests {
         }
 
         fn are_builtin(text: &str) -> bool {
-            Self::operands(text)
-                .iter()
-                .all(|operand| *operand != OperatorOperand::Other)
+            Self::operands(text).iter().all(|operand| {
+                matches!(
+                    operand,
+                    OperatorOperand::Argument(_) | OperatorOperand::Builtin
+                )
+            })
         }
 
         fn short_circuits(text: &str) -> bool {

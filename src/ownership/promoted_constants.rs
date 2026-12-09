@@ -106,7 +106,7 @@ impl<'p> PromotedConstants<'p> {
                 .get(*position)
                 .is_some_and(|argument| self.types.is_builtin(&argument.value.ty)),
             OperatorOperand::Builtin => true,
-            OperatorOperand::Other => false,
+            OperatorOperand::Receiver(_) | OperatorOperand::Other => false,
         })
     }
 

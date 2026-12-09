@@ -256,7 +256,7 @@ error[L0247]: a `rust` clause must pass its arguments as its template does
     |         ------------------------------ unlike the template's `{0}` here
 133 |     (where ((a clone)) (fn (a) usize))
 134 |     (i64 "std::mem::size_of_val(&{&0}[0])")))
-    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause differs in whether it indexes `{0}`
     |
     = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
     = note: run `knave doc L0247` for an explanation

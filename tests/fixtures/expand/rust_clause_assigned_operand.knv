@@ -111,3 +111,8 @@
     (where ((n number) (t number))
       (fn (n t) unit))
     (u8 "[{0}.{1}()][0]")))
+
+(def bump-byte
+  (rust "{0} * 1"
+    (where ((n integer)) (fn (n) n))
+    (u8 "{{ {0} += 1; 0 }}")))

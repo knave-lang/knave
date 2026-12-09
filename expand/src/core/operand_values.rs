@@ -36,7 +36,11 @@ impl<'l, 't> OperandValues<'l, 't> {
     }
 
     fn left_of(&self, operator: usize) -> Option<OperatorOperand> {
-        self.value_ending_at(operator.checked_sub(1)?)
+        let end = operator.checked_sub(1)?;
+        match self.bounds.chain_start(end) {
+            Some(head) => self.chain_value(head, end),
+            None => self.value_ending_at(end),
+        }
     }
 
     fn right_of(&self, operator: usize) -> Option<OperatorOperand> {
@@ -44,9 +48,14 @@ impl<'l, 't> OperandValues<'l, 't> {
         let starts_a_value = self.lexemes.get(start).is_some_and(|lexeme| {
             !matches!(lexeme, Lexeme::Symbol(_)) || LexemeBrackets::opens(lexeme)
         });
-        starts_a_value
-            .then(|| self.bounds.chain_end(start))
-            .and_then(|end| self.value_ending_at(end))
+        starts_a_value.then(|| self.chain_value(start, self.bounds.chain_end(start)))?
+    }
+
+    fn chain_value(&self, head: usize, end: usize) -> Option<OperatorOperand> {
+        match self.lexemes[head] {
+            Lexeme::Argument(index) if head < end => Some(OperatorOperand::Receiver(index)),
+            _ => self.value_ending_at(end),
+        }
     }
 
     fn value_ending_at(&self, end: usize) -> Option<OperatorOperand> {

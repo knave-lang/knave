@@ -296,6 +296,18 @@ mod tests {
         assert_eq!(OperationFixture::operator_arguments("-{0}"), [0]);
         assert_eq!(OperationFixture::operator_arguments("({0}) == {1}"), [0, 1]);
         assert!(OperationFixture::operator_arguments("-({0}) + 1").contains(&0));
+        for written in ["{0} += 1", "({0}) += 1", "{0} = 1", "{0} <<= 1"] {
+            assert!(
+                !OperationFixture::operator_arguments(written).contains(&0),
+                "{written}"
+            );
+        }
+        for read in ["{0} == 1", "{0} <= 1", "1 == {0}.len()", "{0}.len() + 1"] {
+            assert!(
+                OperationFixture::operator_arguments(read).contains(&0),
+                "{read}"
+            );
+        }
         assert_eq!(OperationFixture::operator_arguments("({0}, {1} + 1)"), [1]);
         assert!(OperationFixture::operator_arguments("({0}, -1)").is_empty());
         assert!(OperationFixture::operator_arguments("{0} as i64").is_empty());

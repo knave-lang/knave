@@ -32,11 +32,12 @@ impl<'p> DeferredTemporaries<'p> {
     }
 
     fn walk(&mut self, expr: &'p TypedExpr) {
-        if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr)
-            && self.program.type_holds_borrow(&expr.ty)
-        {
-            for position in self.tied_deferred_positions(callee) {
-                self.check_argument(callee, arguments.get(position));
+        if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) {
+            let positions = self.tied_deferred_positions(callee);
+            if !positions.is_empty() && self.program.type_holds_borrow(&expr.ty) {
+                for position in positions {
+                    self.check_argument(callee, arguments.get(position));
+                }
             }
         }
         for child in expr.children() {

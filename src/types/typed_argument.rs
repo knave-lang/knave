@@ -44,7 +44,7 @@ impl TypedArgument {
 
 #[cfg(test)]
 mod tests {
-    use crate::core::{BindingId, FieldLabel, FieldSpelling, Literal};
+    use crate::core::{BindingId, FieldLabel, FieldSpelling, Literal, PrimitiveType};
     use crate::source::{SourceId, Span};
     use crate::types::{
         Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
@@ -79,12 +79,15 @@ mod tests {
 
         fn field_of(owner: TypedExpr) -> TypedExpr {
             let label = FieldLabel {
-                name: "items".into(),
+                name: "label".into(),
                 span: Self::span(),
                 spelling: FieldSpelling::Keyword,
             };
             let read = TypedStructExpr::Field(Box::new(owner), label);
-            Self::typed(TypedExprKind::Struct(read), Type::shared(Type::str_ref()))
+            Self::typed(
+                TypedExprKind::Struct(read),
+                Type::shared(Type::Primitive(PrimitiveType::String)),
+            )
         }
 
         fn typed(kind: TypedExprKind, ty: Type) -> TypedExpr {

@@ -23,7 +23,7 @@ impl DeferredPlaceholders {
     const CLOSERS: &'static str = ")]}";
     const BLOCK_OPENER: char = '{';
     const EXPRESSION_ENDS: &'static str = ",;";
-    const EXPRESSION_STARTS: &'static str = "([{,;=";
+    const EXPRESSION_STARTS: &'static str = "([{,;=:>";
     const EXPRESSION_START_WORDS: [&'static str; 3] = ["move", "return", "in"];
     const REPEATED_HEAD_LOOP: &'static str = "while";
     const ONCE_HEAD_LOOPS: [&'static str; 2] = ["loop", "for"];
@@ -215,6 +215,19 @@ mod tests {
         assert_eq!(
             DeferralFixture::deferred("{0}.map(|x| if x {{ {1} }} else {{ {2} }})"),
             [1, 2]
+        );
+    }
+
+    #[test]
+    fn a_closure_in_a_struct_field_defers_its_body() {
+        assert_eq!(DeferralFixture::deferred("Holder {{ run: || {0} }}"), [0]);
+    }
+
+    #[test]
+    fn a_closure_in_a_match_arm_defers_its_body() {
+        assert_eq!(
+            DeferralFixture::deferred("match {0} {{ _ => || {1} }}"),
+            [1]
         );
     }
 

@@ -3,14 +3,14 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/returned_closure_keeps_a_local_an_if_branch_moves_into.knv
 ---
-error[L0520]: the result of `sizer` keeps a borrow of a local of the block that returns it
+error[L0520]: the result of `sizer` keeps a borrow of a local that a value moves into
  --> check/returned_closure_keeps_a_local_an_if_branch_moves_into.knv:8:27
   |
 1 | (defn sizer (items) (fn () (len items)))
   |              ----- the returned closure keeps this borrow of `items`
 ...
 8 |                  (let (ys xs) (sizer ys))
-  |                           ^^ this value is dropped at the end of its block, while the result still borrows it
+  |                           ^^ this value moves into a local that is dropped at the end of its block, while the result still borrows it
   |
-  = help: bind the value with `let` before the statement that binds the result, moving into that `let` any `if` or `match` that chooses the value, and make the call after it
+  = help: pass `xs` to the call itself instead of a local that takes it, so the result borrows `xs`
   = note: run `knave doc L0520` for an explanation

@@ -1,6 +1,7 @@
 use super::bound_locals::{BoundLocal, BoundLocals};
 use super::call_result_sources::CallResultSources;
 use super::kept_temporary_problems::KeptValue;
+use super::place_text::PlaceText;
 use super::promoted_constants::PromotedConstants;
 use super::result_source::ResultSource;
 use crate::types::owners::BuiltParts;
@@ -52,6 +53,8 @@ impl<'p> LentTemporary<'p> {
     ) -> KeptValue {
         if !bound.owns(value) {
             KeptValue::Temporary
+        } else if let Some(place) = PlaceText::new(&self.program.bindings).written(value) {
+            KeptValue::MovedPlace(place)
         } else if BoundLocals::in_value(argument, &self.parts).owns(value) {
             KeptValue::ArgumentLocal
         } else {

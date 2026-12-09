@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::bound_only_problems::{BoundOnlyProblems, NamedUnheld};
+use super::bounds::{BoundOnlyProblems, NamedUnheld};
 use super::declarations::TraitDeclarations;
 use super::given_holders::GivenHolders;
 use super::held_binders::HeldBinders;

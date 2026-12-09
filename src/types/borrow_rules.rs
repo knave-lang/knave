@@ -1,4 +1,4 @@
-use super::bound_fit::BoundFit;
+use super::bounds::BoundFit;
 use super::expectation::Expectation;
 use super::passing_facts::PassingFacts;
 use super::passing_tables::PassingTables;

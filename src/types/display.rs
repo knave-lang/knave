@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::bound_origins::BoundOrigins;
+use super::bounds::BoundOrigins;
 use super::needed_trait::NeededTrait;
 use super::projection::ProjectionTable;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};

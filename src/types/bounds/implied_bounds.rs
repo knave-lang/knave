@@ -1,42 +1,47 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bound_origins::BoundOrigin;
-use super::ty::{Bound, GenericId, GenericParam};
 use crate::source::Span;
+use crate::types::ty::{Bound, GenericId, GenericParam};
 
 #[derive(Default)]
-pub(super) struct ImpliedBounds {
+pub(in crate::types) struct ImpliedBounds {
     impl_generics: FxHashSet<GenericId>,
     bounds: FxHashMap<GenericId, Vec<Bound>>,
 }
 
 impl ImpliedBounds {
-    pub(super) fn mark_impl_generics(&mut self, params: &[GenericParam]) {
+    pub(in crate::types) fn mark_impl_generics(&mut self, params: &[GenericParam]) {
         self.impl_generics
             .extend(params.iter().map(|param| param.id));
     }
 
-    pub(super) fn is_impl_generic(&self, generic: GenericId) -> bool {
+    pub(in crate::types) fn is_impl_generic(&self, generic: GenericId) -> bool {
         self.impl_generics.contains(&generic)
     }
 
-    pub(super) fn record(&mut self, generic: GenericId, bound: Bound) {
+    pub(in crate::types) fn record(&mut self, generic: GenericId, bound: Bound) {
         let implied = self.bounds.entry(generic).or_default();
         if !implied.contains(&bound) {
             implied.push(bound);
         }
     }
 
-    pub(super) fn record_from_body(&mut self, generic: GenericId, mut bound: Bound, needed: Span) {
+    pub(in crate::types) fn record_from_body(
+        &mut self,
+        generic: GenericId,
+        mut bound: Bound,
+        needed: Span,
+    ) {
         bound.origins.add(BoundOrigin::ImplBody(needed));
         self.record(generic, bound);
     }
 
-    pub(super) fn of(&self, generic: GenericId) -> impl Iterator<Item = &Bound> {
+    pub(in crate::types) fn of(&self, generic: GenericId) -> impl Iterator<Item = &Bound> {
         self.bounds.get(&generic).into_iter().flatten()
     }
 
-    pub(super) fn into_bounds(self) -> FxHashMap<GenericId, Vec<Bound>> {
+    pub(in crate::types) fn into_bounds(self) -> FxHashMap<GenericId, Vec<Bound>> {
         self.bounds
     }
 }

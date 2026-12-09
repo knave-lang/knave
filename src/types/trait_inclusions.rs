@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::bound_origins::BoundOrigin;
+use super::bounds::BoundOrigin;
 use super::ty::Bound;
 use crate::core::BindingId;
 

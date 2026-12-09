@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
+use super::bounds::ImpliedBounds;
 use super::declarations::DeclarationsFixture;
-use super::implied_bounds::ImpliedBounds;
 use super::obligation_pass::ObligationPass;
 use super::obligation_solver::ObligationSolver;
 use super::solver_event::SolverEvent;

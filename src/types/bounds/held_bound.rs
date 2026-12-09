@@ -1,21 +1,21 @@
 use super::bound_origin_problems::BoundOriginProblems;
 use super::bound_origins::BoundOrigins;
-use super::failure_kind::FailureKind;
-use super::field_bound_problems::FieldBoundProblems;
-use super::inferred_at::InferredAt;
-use super::missing_read::MissingRead;
-use super::settlement_verdicts::SettlementVerdicts;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
+use crate::types::failure_kind::FailureKind;
+use crate::types::field_bound_problems::FieldBoundProblems;
+use crate::types::inferred_at::InferredAt;
+use crate::types::missing_read::MissingRead;
+use crate::types::settlement_verdicts::SettlementVerdicts;
 
-pub(super) struct HeldBound {
+pub(in crate::types) struct HeldBound {
     problems: FieldBoundProblems,
     open_read: String,
     origins: BoundOrigins,
 }
 
 impl HeldBound {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         problems: FieldBoundProblems,
         open_read: String,
         origins: BoundOrigins,
@@ -27,7 +27,7 @@ impl HeldBound {
         }
     }
 
-    pub(super) fn after(
+    pub(in crate::types) fn after(
         &self,
         verdicts: &SettlementVerdicts,
         reported: &Diagnostics,

@@ -1,19 +1,19 @@
-use super::admissible_types::AdmissibleTypes;
 use super::bound_proof::BoundProof;
 use super::generic_bound_tables::GenericBoundTables;
 use super::implied_bounds::ImpliedBounds;
-use super::ty::{Bound, GenericId, Type};
-use super::unifier::Unifier;
 use crate::source::Span;
+use crate::types::admissible_types::AdmissibleTypes;
+use crate::types::ty::{Bound, GenericId, Type};
+use crate::types::unifier::Unifier;
 
-pub(super) struct GenericBoundCheck<'a> {
+pub(in crate::types) struct GenericBoundCheck<'a> {
     unifier: &'a mut Unifier,
     implied_bounds: &'a mut ImpliedBounds,
     tables: GenericBoundTables<'a>,
 }
 
 impl<'a> GenericBoundCheck<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         unifier: &'a mut Unifier,
         implied_bounds: &'a mut ImpliedBounds,
         tables: GenericBoundTables<'a>,
@@ -25,7 +25,12 @@ impl<'a> GenericBoundCheck<'a> {
         }
     }
 
-    pub(super) fn settle(&mut self, generic: GenericId, bound: Bound, span: Span) -> BoundProof {
+    pub(in crate::types) fn settle(
+        &mut self,
+        generic: GenericId,
+        bound: Bound,
+        span: Span,
+    ) -> BoundProof {
         if self.declares_bound(generic, &bound) {
             return BoundProof::Proven;
         }
@@ -94,8 +99,7 @@ impl<'a> GenericBoundCheck<'a> {
 #[cfg(test)]
 mod tests {
     use crate::types::Bound;
-    use crate::types::bound_proof::BoundProof;
-    use crate::types::generic_bound_fixture::GenericBoundFixture;
+    use crate::types::bounds::{BoundProof, GenericBoundFixture};
 
     #[test]
     fn a_declared_bound_is_proven_without_recording_it() {

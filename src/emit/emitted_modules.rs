@@ -65,8 +65,8 @@ mod tests {
                 .filter(|module| module.path.as_str().starts_with("prelude"))
                 .find(|module| !module.enums.is_empty() || !module.structs.is_empty());
             let module = held.expect("the program holds a prelude module with an unreached type");
-            let segments = module.path.as_str().split('/');
-            let rust_name = NameMangler::value(segments.last().expect("a path has a segment"));
+            let mut segments = module.path.as_str().rsplit('/');
+            let rust_name = NameMangler::value(segments.next().expect("a path has a segment"));
             (module.id, rust_name)
         }
 

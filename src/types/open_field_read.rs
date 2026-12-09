@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::bound_origins::BoundOrigin;
+use super::bounds::BoundOrigin;
 use super::declarations::Declarations;
 use super::inferred_read::InferredRead;
 use super::open_read_facts::{OpenReadFacts, OpenedRead};

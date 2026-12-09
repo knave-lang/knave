@@ -1,11 +1,11 @@
-use super::{CollectionAssumptions, PreludeShapes, SyntheticCalls, Unknowns};
+use super::{CollectionAssumptions, SyntheticCalls, Unknowns, VectorShapes};
 
 pub(in crate::types) trait VectorPushTyping:
-    Unknowns + PreludeShapes + CollectionAssumptions + SyntheticCalls
+    Unknowns + VectorShapes + CollectionAssumptions + SyntheticCalls
 {
 }
 
 impl<C> VectorPushTyping for C where
-    C: Unknowns + PreludeShapes + CollectionAssumptions + SyntheticCalls
+    C: Unknowns + VectorShapes + CollectionAssumptions + SyntheticCalls
 {
 }

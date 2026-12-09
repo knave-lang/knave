@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_struct_parameter_field_read.knv
+---
+3

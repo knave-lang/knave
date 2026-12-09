@@ -131,12 +131,14 @@ impl RuleProgram {
 
 #[cfg(test)]
 mod tests {
-    use rustc_hash::FxHashMap;
+    use rustc_hash::{FxHashMap, FxHashSet};
 
     use super::RuleProgram;
     use crate::core::BindingArena;
+    use crate::expand::PreludeState;
     use crate::lint::bound_names::BoundNames;
     use crate::lint::expanded_source::ExpandedSource;
+    use crate::lint::rule_entries::RuleEntries;
     use crate::lint::rule_host::{ProgramFacts, RuleHost};
     use crate::reader::{Form, Symbol};
 
@@ -184,6 +186,33 @@ mod tests {
                 .rule_names(self.source.span_of("(def one 1)"))
                 .expect("the rule names evaluate")
         }
+    }
+
+    struct SavedPreludeRules;
+
+    impl SavedPreludeRules {
+        fn expand() -> RuleProgram {
+            let state = PreludeState::load(PreludeState::build().save().leak())
+                .expect("the saved prelude loads");
+            RuleProgram::expand_on(state)
+                .unwrap_or_else(|_| panic!("the lint rules expand on the saved prelude"))
+        }
+    }
+
+    #[test]
+    fn the_lint_module_expands_fresh_on_the_saved_prelude_with_its_four_entries() {
+        let rules = SavedPreludeRules::expand();
+        let RuleEntries {
+            check,
+            check_module,
+            kept,
+            names,
+        } = rules.entries();
+        let entries = [check, check_module, kept, names];
+        let distinct: FxHashSet<_> = entries.into_iter().collect();
+        assert_eq!(distinct.len(), entries.len());
+        let bindings = &rules.program.bindings;
+        assert!(entries.iter().all(|entry| !bindings.is_saved(*entry)));
     }
 
     #[test]

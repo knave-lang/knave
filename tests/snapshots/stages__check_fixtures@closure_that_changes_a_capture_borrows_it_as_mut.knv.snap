@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_changes_a_capture_borrows_it_as_mut.knv
+---
+error[L0518]: `count` is borrowed while `bump` still borrows it as `mut`
+ --> check/closure_that_changes_a_capture_borrows_it_as_mut.knv:6:12
+  |
+4 |     (fn () (set! count (+ count 1))))
+  |                  ----- `bump` borrows `count` here
+5 |   (bump)
+6 |   (println count)
+  |            ^^^^^ `count` is borrowed here
+7 |   (bump))
+  |    ---- `bump` is used here, after this borrow
+  |
+  = help: finish using `bump` before borrowing `count`
+  = note: run `knave doc L0518` for an explanation

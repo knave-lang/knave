@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
+use super::declarations::TraitDeclarations;
+use super::declarations::TypeDeclarations;
 use super::definition_kind::DefinitionKind;
 use super::derive_candidate::DeriveCandidate;
 use super::implementor::Implementor;
-use super::trait_declarations::TraitDeclarations;
 use super::ty::Type;
-use super::type_declarations::TypeDeclarations;
 use crate::core::BindingId;
 use crate::source::Span;
 
@@ -87,7 +87,7 @@ impl<'a> DerivesBuilder<'a> {
 mod tests {
     use crate::source::{SourceId, Span};
     use crate::types::Type;
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
     use crate::types::definition_kind::DefinitionKind;
     use crate::types::derive_candidate::DeriveCandidate;
     use crate::types::derive_source::DeriveSource;

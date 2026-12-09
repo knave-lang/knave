@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_temporary_in_block.knv
+---
+ab
+ab
+two
+cd
+cd
+t
+ef
+ef-
+gh
+g
+k
+ij
+ij

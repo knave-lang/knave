@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/written_mut_argument_read_later.knv
+---
+3
+3

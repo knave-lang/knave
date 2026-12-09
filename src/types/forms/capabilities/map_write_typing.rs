@@ -1,8 +1,11 @@
-use super::{MapKeys, PlaceWrites, Unknowns};
+use super::{KeyBorrows, MapKeys, PlaceWrites, UnknownResolution, Unknowns};
 
 pub(in crate::types) trait MapWriteTyping:
-    MapKeys + Unknowns + PlaceWrites
+    MapKeys + KeyBorrows + Unknowns + UnknownResolution + PlaceWrites
 {
 }
 
-impl<C> MapWriteTyping for C where C: MapKeys + Unknowns + PlaceWrites {}
+impl<C> MapWriteTyping for C where
+    C: MapKeys + KeyBorrows + Unknowns + UnknownResolution + PlaceWrites
+{
+}

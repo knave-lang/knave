@@ -3,7 +3,6 @@ use super::loan_id::LoanId;
 use super::loan_kind::LoanKind;
 use super::loan_names::LoanNames;
 use super::loan_place::LoanPlace;
-use crate::core::BindingArena;
 use crate::source::Span;
 
 pub struct PlaceAccess {
@@ -34,8 +33,8 @@ impl PlaceAccess {
         self.span
     }
 
-    pub fn named(&self, bindings: &BindingArena) -> String {
-        self.place.named(bindings)
+    pub fn place(&self) -> &LoanPlace {
+        &self.place
     }
 
     pub fn excluding(&self, lent: &LoanPlace, kind: &dyn LoanKind) -> Option<&'static dyn Access> {

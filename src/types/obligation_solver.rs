@@ -1,8 +1,5 @@
-use super::bound_proof::BoundProof;
+use super::bounds::{BoundProof, GenericBoundCheck, GenericBoundTables, ImpliedBounds};
 use super::field_read_selection::FieldReadSelection;
-use super::generic_bound_check::GenericBoundCheck;
-use super::generic_bound_tables::GenericBoundTables;
-use super::implied_bounds::ImpliedBounds;
 use super::literal_settlement::LiteralSettlement;
 use super::obligation_pass::ObligationPass;
 use super::selection::{Requirement, Selection};

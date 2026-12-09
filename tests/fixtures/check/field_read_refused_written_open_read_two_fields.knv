@@ -1,0 +1,20 @@
+(defstruct user
+  :n (option string)
+  :m string)
+
+(defstruct animal
+  :n (option int)
+  :m int)
+
+(type both
+  (where ((c display)
+          b
+          (a (has :n (option b)) (has :m c)))
+    (fn ((ref a)) string)))
+
+(defn both (x)
+  (str (some? (:n x)) (:m x)))
+
+(defn main ()
+  (println (both (->user (some (str "a")) (str "b"))))
+  (println (both (->animal none 3))))

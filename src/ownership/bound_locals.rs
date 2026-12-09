@@ -20,17 +20,31 @@ pub struct BoundLocals<'b, 'p, 'e> {
     parts: &'b BuiltParts<'p>,
     changed: ChangedLocals,
     locals: FxHashMap<BindingId, BoundLocal<'e>>,
+    owners: FxHashMap<BindingId, &'e TypedExpr>,
 }
 
 impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
-    pub fn in_argument(argument: &'e TypedExpr, parts: &'b BuiltParts<'p>) -> Self {
-        let mut bound = Self {
-            parts,
-            changed: ChangedLocals::in_value(argument),
-            locals: FxHashMap::default(),
-        };
-        bound.collect(argument);
+    pub fn in_value(value: &'e TypedExpr, parts: &'b BuiltParts<'p>) -> Self {
+        let mut bound = Self::new(parts, ChangedLocals::in_value(value));
+        bound.collect(value);
         bound
+    }
+
+    pub fn in_body(body: &'e TypedBlock, parts: &'b BuiltParts<'p>) -> Self {
+        let mut bound = Self::new(parts, ChangedLocals::none());
+        bound.lets(body);
+        body.expressions()
+            .for_each(|expression| bound.collect(expression));
+        bound
+    }
+
+    fn new(parts: &'b BuiltParts<'p>, changed: ChangedLocals) -> Self {
+        Self {
+            parts,
+            changed,
+            locals: FxHashMap::default(),
+            owners: FxHashMap::default(),
+        }
     }
 
     pub fn of(&self, value: &TypedExpr) -> Option<BoundLocal<'e>> {
@@ -40,10 +54,21 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
         }
     }
 
+    pub fn binds(&self, binding: BindingId) -> bool {
+        self.locals.contains_key(&binding)
+    }
+
+    pub fn owner(&self, value: &TypedExpr) -> Option<&'e TypedExpr> {
+        match value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.owners.get(&binding).copied(),
+            _ => None,
+        }
+    }
+
     pub fn owns(&self, value: &TypedExpr) -> bool {
-        self.locals
+        self.owners
             .values()
-            .any(|local| matches!(local, BoundLocal::Value(bound) if std::ptr::eq(*bound, value)))
+            .any(|owned| std::ptr::eq(*owned, value))
     }
 
     fn collect(&mut self, expr: &'e TypedExpr) {
@@ -128,7 +153,14 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
         for item in &block.items {
             if let TypedBodyItem::Let(binder, value) = item {
                 self.bind_local(binder.binding, BoundLocal::Value(value));
+                self.bind_owner(binder, value);
             }
+        }
+    }
+
+    fn bind_owner(&mut self, binder: &TypedBinder, value: &'e TypedExpr) {
+        if !binder.ty.is_reference() {
+            self.owners.insert(binder.binding, value);
         }
     }
 

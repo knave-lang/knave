@@ -65,6 +65,8 @@ jobs:
         run: nix develop .#ci -c cargo clippy --workspace --all-targets -- -D warnings
       - name: Package the published crates
         run: nix develop .#ci -c cargo package --locked --package knave-expand --package knave
+      - name: Install the packaged crate without a warning
+        run: nix develop .#ci -c bash .github/install/packaged-install.sh
       - name: Check out the pull request's head, as prepush measures it
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:

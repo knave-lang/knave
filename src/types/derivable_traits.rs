@@ -1,4 +1,4 @@
-use super::trait_declarations::TraitDeclarations;
+use super::declarations::TraitDeclarations;
 use crate::core::{BindingId, FunctionFieldTraits, StructDerives};
 
 #[derive(Clone, Copy)]
@@ -37,7 +37,7 @@ impl<'a> DerivableTraits<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
 
     const SOURCE: &str = "
         (struct point)

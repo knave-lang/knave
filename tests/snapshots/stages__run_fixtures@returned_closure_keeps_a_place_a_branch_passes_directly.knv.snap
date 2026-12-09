@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closure_keeps_a_place_a_branch_passes_directly.knv
+---
+2

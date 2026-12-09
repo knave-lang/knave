@@ -36,7 +36,7 @@ impl DeriveTarget {
 #[cfg(test)]
 mod tests {
     use super::DeriveTarget;
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
     use crate::types::definition_kind::DefinitionKind;
 
     const SOURCE: &str = "

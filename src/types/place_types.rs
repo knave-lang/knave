@@ -1,5 +1,5 @@
 use super::copy::CopyRules;
-use super::declared_types::DeclaredTypes;
+use super::declarations::DeclaredTypes;
 use super::peeling::ReferencePeeling;
 use super::ty::Type;
 use super::typed::{TypedExpr, TypedExprKind, TypedStructExpr};
@@ -110,8 +110,8 @@ mod tests {
     use super::PlaceTypes;
     use crate::core::{FieldLabel, FieldSpelling, Literal, PairPosition, PrimitiveType};
     use crate::source::{SourceId, Span};
-    use crate::types::declared_types::DeclaredTypes;
-    use crate::types::type_declarations::TypeDeclarations;
+    use crate::types::declarations::DeclaredTypes;
+    use crate::types::declarations::TypeDeclarations;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
     use crate::types::unifier::Unifier;
     use crate::types::{Type, TypedProgram, TypedSource};

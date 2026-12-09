@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::impl_bound_seeds::ImplBoundSeeds;
+use super::bounds::ImplBoundSeeds;
 use super::impl_position::ImplPosition;
 use super::structural_uses::ImplBoundUse;
 use super::ty::{Bound, GenericParam};
@@ -106,7 +106,7 @@ impl ImplAbsorption {
 mod tests {
     use super::ImplAbsorption;
     use crate::core::BindingId;
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
 
     const SOURCE: &str = "
         (trait pair-check

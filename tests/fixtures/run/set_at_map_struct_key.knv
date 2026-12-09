@@ -1,0 +1,14 @@
+(defstruct grid-cell
+  :row i64
+  :column i64)
+
+(defn main ()
+  (local cells
+    (hash-map (new grid-cell (row 1) (column 2))
+              "seed"))
+  (set! (at cells
+            (new grid-cell (row 1) (column 2)))
+        "grown")
+  (println (len cells))
+  (prn (get cells
+            (new grid-cell (row 1) (column 2)))))

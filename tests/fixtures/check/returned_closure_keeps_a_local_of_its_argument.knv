@@ -3,4 +3,8 @@
 
 (defn main ()
   (let (g (greeter (let (x (str "zz")) (as-str x))))
-    (g)))
+    (g))
+  (let (h (greeter (let (y (str "a"))
+                     (set! y (str "b"))
+                     (as-str y))))
+    (h)))

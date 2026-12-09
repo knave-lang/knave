@@ -13,6 +13,7 @@ use crate::core::BindingId;
 pub struct ValueRegions {
     loans: FxHashMap<BindingId, LoanLayers>,
     sources: FxHashMap<BindingId, BTreeSet<HeldValue>>,
+    captures: BTreeSet<LoanId>,
 }
 
 impl ValueRegions {
@@ -22,6 +23,7 @@ impl ValueRegions {
             .entry(binding)
             .or_default()
             .extend(held.values());
+        self.captures.extend(held.captures());
     }
 
     pub fn resolved(mut self) -> Self {
@@ -29,8 +31,10 @@ impl ValueRegions {
         self
     }
 
-    pub fn of(&self, binding: BindingId) -> BTreeSet<LoanId> {
-        self.layers_of(binding).map(|(_, loan)| loan).collect()
+    pub fn held(&self) -> impl Iterator<Item = (BindingId, LoanId)> + '_ {
+        self.loans
+            .iter()
+            .flat_map(|(binding, layers)| layers.loans().map(move |(_, loan)| (*binding, loan)))
     }
 
     pub fn of_holdings(&self, held: &Holdings) -> BTreeSet<LoanId> {
@@ -49,6 +53,7 @@ impl ValueRegions {
 
     fn placed(&self, value: HeldValue) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
         self.layers_of(value.binding())
+            .filter(move |(_, loan)| value.keeps_captures() || !self.captures.contains(loan))
             .filter_map(move |(depth, loan)| Some((value.placed(depth)?, loan)))
     }
 
@@ -89,8 +94,11 @@ impl ValueRegions {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::ValueRegions;
     use crate::core::BindingId;
+    use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_id::LoanId;
@@ -103,7 +111,12 @@ mod tests {
         }
 
         fn loans_of(regions: &ValueRegions, index: u32) -> Vec<LoanId> {
-            regions.of(Self::value(index)).into_iter().collect()
+            let loans: BTreeSet<LoanId> = regions
+                .held()
+                .filter(|(value, _)| *value == Self::value(index))
+                .map(|(_, loan)| loan)
+                .collect();
+            loans.into_iter().collect()
         }
     }
 
@@ -112,11 +125,11 @@ mod tests {
         let mut regions = ValueRegions::default();
         regions.flow_into(
             RegionFixture::value(3),
-            &Holdings::of_value(RegionFixture::value(2)),
+            &Holdings::from(HeldValue::of(RegionFixture::value(2))),
         );
         regions.flow_into(
             RegionFixture::value(2),
-            &Holdings::of_value(RegionFixture::value(1)),
+            &Holdings::from(HeldValue::of(RegionFixture::value(1))),
         );
         regions.flow_into(RegionFixture::value(1), &Holdings::from(LoanId::new(0)));
         let resolved = regions.resolved();
@@ -127,8 +140,8 @@ mod tests {
     fn the_loans_of_holdings_join_their_own_loans_and_their_values_regions() {
         let mut regions = ValueRegions::default();
         regions.flow_into(RegionFixture::value(1), &Holdings::from(LoanId::new(0)));
-        let held =
-            Holdings::of_value(RegionFixture::value(1)).merged(Holdings::from(LoanId::new(4)));
+        let held = Holdings::from(HeldValue::of(RegionFixture::value(1)))
+            .merged(Holdings::from(LoanId::new(4)));
         let loans: Vec<LoanId> = regions.resolved().of_holdings(&held).into_iter().collect();
         assert_eq!(loans, [LoanId::new(0), LoanId::new(4)]);
     }
@@ -138,7 +151,7 @@ mod tests {
         let mut regions = ValueRegions::default();
         let value = RegionFixture::value(1);
         regions.flow_into(value, &Holdings::from(LoanId::new(0)));
-        regions.flow_into(value, &Holdings::of_value(value).within());
+        regions.flow_into(value, &Holdings::from(HeldValue::of(value)).within());
         assert_eq!(
             RegionFixture::loans_of(&regions.resolved(), 1),
             [LoanId::new(0)]
@@ -151,10 +164,10 @@ mod tests {
         let buried = (0..=LoanDepth::DEEPEST.index())
             .fold(Holdings::from(LoanId::new(0)), |held, _| held.within());
         regions.flow_into(RegionFixture::value(1), &buried);
-        let read = (0..=LoanDepth::DEEPEST.index())
-            .fold(Holdings::of_value(RegionFixture::value(1)), |held, _| {
-                held.referent()
-            });
+        let read = (0..=LoanDepth::DEEPEST.index()).fold(
+            Holdings::from(HeldValue::of(RegionFixture::value(1))),
+            |held, _| held.referent(),
+        );
         let loans: Vec<LoanId> = regions.resolved().of_holdings(&read).into_iter().collect();
         assert_eq!(loans, [LoanId::new(0)]);
     }

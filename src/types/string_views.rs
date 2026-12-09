@@ -82,7 +82,7 @@ impl<'a> StringViews<'a> {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::passing_fixture::PassingFixture;
+    use crate::types::passing::PassingFixture;
 
     #[test]
     fn a_closure_returning_a_borrowed_string_as_a_view_is_viewed() {

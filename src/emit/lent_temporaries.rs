@@ -185,10 +185,13 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         if self.template_bindings.binds_arguments(expr) {
             self.visit(expr, TemporaryScope::Binding);
         }
-        for child in expr.children() {
-            self.path.push(child);
-            self.binding_blocks(child);
-            self.path.pop();
+        let deferred = self.template_bindings.deferred_children(expr);
+        for (position, child) in expr.children().into_iter().enumerate() {
+            if !deferred.contains(&position) {
+                self.path.push(child);
+                self.binding_blocks(child);
+                self.path.pop();
+            }
         }
     }
 
@@ -568,6 +571,12 @@ mod tests {
               n)
             (defn template-in-arm (flag)
               (local n (match flag (_ (len (longer (as-str (announced \"i\")) \"j\")))))
+              n)
+            (def length-thrice
+              (rust \"{{ let mut total = 0; for _ in 0..3 {{ total += {0}.len(); }} total }}\"
+                (fn ((ref str)) usize)))
+            (defn template-in-a-loop-argument ()
+              (local n (length-thrice (longer (as-str (announced \"k\")) \"l\")))
               n)
             (defn main ())";
 
@@ -1096,5 +1105,14 @@ mod tests {
     #[test]
     fn leaves_a_binding_template_in_a_match_arm_to_the_arm() {
         assert!(LiftFixture::new().lifted("template-in-arm").is_empty());
+    }
+
+    #[test]
+    fn leaves_a_binding_template_that_another_template_runs_in_a_loop() {
+        assert!(
+            LiftFixture::new()
+                .lifted("template-in-a-loop-argument")
+                .is_empty()
+        );
     }
 }

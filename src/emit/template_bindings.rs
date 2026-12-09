@@ -1,6 +1,8 @@
+use std::rc::Rc;
+
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::template::Template;
-use crate::core::RustTemplate;
+use crate::core::{DeferredPlaceholders, ParsedTemplate, RustTemplate};
 use crate::types::{PassedCall, TypedExpr};
 
 #[derive(Clone, Copy)]
@@ -9,6 +11,8 @@ pub struct TemplateBindings<'p> {
 }
 
 impl<'p> TemplateBindings<'p> {
+    const CALLEE_CHILDREN: usize = 1;
+
     pub fn new(callees: CalleeDefinitions<'p>) -> Self {
         Self { callees }
     }
@@ -25,11 +29,28 @@ impl<'p> TemplateBindings<'p> {
         }
     }
 
-    fn any_text_binds(template: &RustTemplate, arguments: usize) -> bool {
-        let no_places = vec![false; arguments];
+    pub fn deferred_children(&self, call: &TypedExpr) -> Vec<usize> {
+        let Some(PassedCall { callee, .. }) = PassedCall::of(call) else {
+            return Vec::new();
+        };
+        match self.callees.of(callee) {
+            CalleeDefinition::Template { template, .. } => Self::texts(template)
+                .filter_map(|text| ParsedTemplate::parse(text).ok())
+                .flat_map(|parsed| DeferredPlaceholders::of(parsed.pieces()))
+                .map(|argument| argument + Self::CALLEE_CHILDREN)
+                .collect(),
+            CalleeDefinition::Function | CalleeDefinition::Unknown => Vec::new(),
+        }
+    }
+
+    fn texts(template: &RustTemplate) -> impl Iterator<Item = &Rc<str>> {
         std::iter::once(&template.template)
             .chain(template.clauses.iter().map(|clause| &clause.template))
-            .any(|text| Template::new(text).binds_arguments(&no_places))
+    }
+
+    fn any_text_binds(template: &RustTemplate, arguments: usize) -> bool {
+        let no_places = vec![false; arguments];
+        Self::texts(template).any(|text| Template::new(text).binds_arguments(&no_places))
     }
 }
 

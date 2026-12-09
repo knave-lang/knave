@@ -2,12 +2,12 @@
 (use prelude/internal/definition-forms whole-pairs?)
 (use prelude/syntax let)
 
-(use prelude/internal/assoc-arguments base-binding
-                                      bound-root?
-                                      collection-updates
-                                      keyword-steps
-                                      read-root rebased-read
+(use prelude/internal/assoc-arguments collection-updates
                                       unpaired-key-error)
+
+(use prelude/internal/update-base base-binding bound-root?
+                                  keyword-steps read-root
+                                  rebased-read)
 
 (use prelude/internal/update-forms collection-update
                                    field-update

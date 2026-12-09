@@ -1,7 +1,7 @@
 (use prelude/macros template)
 
-(use prelude/internal/assoc-arguments base-binding read-root
-                                      rebased-read)
+(use prelude/internal/update-base base-binding read-root
+                                  rebased-read)
 
 (use code concat drop empty? fail first keyword? len list
           nth prepend rest symbol? value-eq)

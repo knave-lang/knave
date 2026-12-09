@@ -30,9 +30,8 @@ fn main() {
     );
     let next: std::collections::HashMap<&str, i64> = {
         let mut changed = changed;
-        let function = |n: i64| n + 1;
-        let old = changed.remove(&"a").unwrap_or(0);
-        changed.insert("a", function(old));
+        let n: i64 = changed.remove(&"a").unwrap_or(0);
+        changed.insert("a", n + 1);
         changed
     };
     println!("{} {}", crate::rt::length(next.len()), empty.is_empty());

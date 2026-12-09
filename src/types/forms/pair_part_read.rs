@@ -52,7 +52,8 @@ mod tests {
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
-        ArgumentTyping, CalleeFunctions, ChildTyping, CollectionAssumptions, PairParts, Unknowns,
+        ArgumentTyping, CalleeFunctions, ChildTyping, CollectionAssumptions, PairParts,
+        UnknownResolution,
     };
     use crate::types::function_shape::FunctionShape;
     use crate::types::positional_read::{PairPart, PositionalRead};
@@ -95,17 +96,9 @@ mod tests {
         }
     }
 
-    impl Unknowns for PartFixture {
-        fn fresh(&mut self) -> Type {
-            Type::bool()
-        }
-
+    impl UnknownResolution for PartFixture {
         fn resolve(&self, value: &Type) -> Type {
             value.clone()
-        }
-
-        fn is_open(&self, _value: &Type) -> bool {
-            false
         }
     }
 

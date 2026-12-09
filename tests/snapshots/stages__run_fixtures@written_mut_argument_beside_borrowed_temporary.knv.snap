@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/written_mut_argument_beside_borrowed_temporary.knv
+---
+4

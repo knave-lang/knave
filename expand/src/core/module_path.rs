@@ -99,8 +99,8 @@ mod tests {
 
     impl SavedPathFixture {
         fn loaded(path: &ModulePath) -> ModulePath {
-            let bytes = bincode::serialize(path).expect("a module path saves");
-            bincode::deserialize(bytes.leak()).expect("a module path loads")
+            let bytes = postcard::to_allocvec(path).expect("a module path saves");
+            postcard::from_bytes(bytes.leak()).expect("a module path loads")
         }
     }
 

@@ -1,0 +1,11 @@
+(defn double (n) (* n 2))
+
+(defn main ()
+  (local scores (hash-map "ada" 3))
+  (local doubled (update scores "ada" double 0))
+  (local grown
+    (update doubled "ada"
+            (fn (n)
+              (if (> n 100) n (recur (* n 2))))
+            0))
+  (println (unwrap (get grown "ada"))))

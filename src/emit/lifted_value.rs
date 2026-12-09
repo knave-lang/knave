@@ -26,6 +26,14 @@ impl<'v, T: EmittedValue> LiftedValue<'v, T> {
             .collect()
     }
 
+    pub fn lifts_nothing(&self) -> bool {
+        self.temporaries.is_empty()
+    }
+
+    pub fn into_parts(self) -> (Vec<LiftedTemporary>, T) {
+        (self.temporaries, self.value.into_owned())
+    }
+
     #[cfg(test)]
     pub fn temporaries(&self) -> &[LiftedTemporary] {
         &self.temporaries

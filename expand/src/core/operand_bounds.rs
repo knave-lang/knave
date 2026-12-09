@@ -64,14 +64,8 @@ impl<'l, 't> OperandBounds<'l, 't> {
             [
                 Lexeme::Symbol(TemplateSymbols::PATH_SEPARATOR),
                 Lexeme::Symbol(TemplateSymbols::PATH_SEPARATOR),
-                Lexeme::Word(_),
                 ..,
-            ] => Some(after + 2),
-            [
-                Lexeme::Symbol(TemplateSymbols::PATH_SEPARATOR),
-                Lexeme::Symbol(TemplateSymbols::PATH_SEPARATOR),
-                ..,
-            ] => self.generics.end(after + 2),
+            ] => self.path_segment_end(after + 2),
             [Lexeme::Symbol(TemplateSymbols::MEMBER), _, ..] => Some(after + 1),
             [Lexeme::Symbol(TemplateSymbols::MACRO), open, ..] if LexemeBrackets::opens(open) => {
                 Some(self.brackets.matching_close(after + 1))
@@ -79,6 +73,13 @@ impl<'l, 't> OperandBounds<'l, 't> {
             [Lexeme::Symbol(TemplateSymbols::TRY), ..] => Some(after),
             [open, ..] if LexemeBrackets::opens(open) => Some(self.brackets.matching_close(after)),
             _ => None,
+        }
+    }
+
+    fn path_segment_end(&self, start: usize) -> Option<usize> {
+        match self.lexemes.get(start) {
+            Some(Lexeme::Word(_)) => Some(start),
+            _ => self.generics.end(start),
         }
     }
 

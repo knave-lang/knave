@@ -96,11 +96,16 @@ impl<'l, 't> TemplateCallee<'l, 't> {
             Lexeme::Word(name) => Callee::Function(name),
             Lexeme::Argument(_) if self.follows_a_member(before) => Callee::Method,
             Lexeme::Argument(_) => Callee::Value,
-            Lexeme::Symbol(TemplateSymbols::MACRO) => Callee::Macro(self.word_before(before)),
-            Lexeme::Symbol(TemplateSymbols::GROUP_END | TemplateSymbols::INDEX_END) => {
-                Callee::Value
-            }
-            Lexeme::Symbol(_) if self.generics.closes(before) => self.turbofish(before),
+            Lexeme::Symbol(symbol) => self.after_symbol(before, symbol),
+            _ => Callee::Group,
+        }
+    }
+
+    fn after_symbol(&self, position: usize, symbol: char) -> Callee<'t> {
+        match symbol {
+            TemplateSymbols::MACRO => Callee::Macro(self.word_before(position)),
+            TemplateSymbols::GROUP_END | TemplateSymbols::INDEX_END => Callee::Value,
+            _ if self.generics.closes(position) => self.turbofish(position),
             _ => Callee::Group,
         }
     }

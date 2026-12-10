@@ -148,7 +148,7 @@ pub struct TypeChecker {
     pub(super) assumed_collections: AssumedCollections,
     default_literal_parameters: bool,
     pub(super) recursive_group: Vec<BindingId>,
-    pub(super) reported_unknown_try_groups: FxHashSet<BindingId>,
+    reported_unknown_try_groups: FxHashSet<BindingId>,
     pub(super) checking: super::typed::CheckWork,
     pub(super) inferring: super::inferred_span::InferredSpan,
 }
@@ -697,7 +697,7 @@ impl TypeChecker {
     ) -> Option<Result<(), Diagnostic>> {
         let facts = &self.collected.checking_facts;
         let warning = RecursiveTryWarning::new(&self.recursive_group, &self.bindings, facts);
-        warning.report(value, span, &mut self.reported_unknown_try_groups)
+        warning.report_once(value, span, &mut self.reported_unknown_try_groups)
     }
 
     pub(super) fn passing_facts(&self) -> PassingFacts<'_> {

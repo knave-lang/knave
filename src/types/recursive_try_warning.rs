@@ -26,7 +26,7 @@ impl<'a> RecursiveTryWarning<'a> {
         }
     }
 
-    pub(super) fn report(
+    pub(super) fn report_once(
         &self,
         value: &TypedExpr,
         span: Span,

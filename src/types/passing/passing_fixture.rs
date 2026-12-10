@@ -15,6 +15,7 @@ use crate::core::{
 use crate::source::{SourceId, Span};
 use crate::types::borrow_rules::BorrowRules;
 use crate::types::callee_borrows::CalleeBorrows;
+use crate::types::collected_facts::CollectedFacts;
 use crate::types::copy_requirement::CopyRequirement;
 use crate::types::declarations::DeclarationsFixture;
 use crate::types::deferred_decisions::DeferredDecisions;
@@ -33,6 +34,7 @@ use crate::types::written_argument::WrittenArgument;
 pub(in crate::types) struct PassingFixture {
     declarations: DeclarationsFixture,
     field_readers: FxHashMap<BindingId, Rc<str>>,
+    collected: CollectedFacts,
     unifier: Unifier,
     deferred: DeferredDecisions,
     templates: TemplateBorrows,
@@ -48,6 +50,7 @@ impl PassingFixture {
         Self {
             declarations: DeclarationsFixture::new(Self::SOURCE),
             field_readers: FxHashMap::default(),
+            collected: CollectedFacts::default(),
             unifier: Unifier::default(),
             deferred: DeferredDecisions::default(),
             templates: TemplateBorrows::default(),
@@ -204,7 +207,7 @@ impl PassingFixture {
         callee: Option<&'f TypedExpr>,
         group: &'f SharedGroup,
     ) -> SharedVariableGroup<'f> {
-        let tables = Self::tables_of(&self.declarations, &self.field_readers);
+        let tables = Self::tables_of(&self.declarations, &self.field_readers, &self.collected);
         let call = SharedCall {
             group,
             callee: self.callee_borrows(callee),
@@ -216,7 +219,7 @@ impl PassingFixture {
         &'f self,
         callee: Option<&'f TypedExpr>,
     ) -> SharedMemberPassing<'f> {
-        let tables = Self::tables_of(&self.declarations, &self.field_readers);
+        let tables = Self::tables_of(&self.declarations, &self.field_readers, &self.collected);
         let places = PlaceTypes::new(&self.unifier, tables.declared_types());
         SharedMemberPassing::new(places, &self.unifier, self.callee_borrows(callee))
     }
@@ -335,19 +338,21 @@ impl PassingFixture {
     }
 
     fn split(&mut self) -> (PassingTables<'_>, &mut Unifier, &mut DeferredDecisions) {
-        let tables = Self::tables_of(&self.declarations, &self.field_readers);
+        let tables = Self::tables_of(&self.declarations, &self.field_readers, &self.collected);
         (tables, &mut self.unifier, &mut self.deferred)
     }
 
     fn tables_of<'f>(
         declarations: &'f DeclarationsFixture,
         field_readers: &'f FxHashMap<BindingId, Rc<str>>,
+        collected: &'f CollectedFacts,
     ) -> PassingTables<'f> {
         PassingTables {
             declarations: declarations.declarations(),
             bindings: declarations.program_bindings(),
             generics: declarations.generics(),
             single_field_readers: field_readers,
+            collected,
             copy_trait: Some(declarations.trait_named("copy")),
             enclosing: None,
         }

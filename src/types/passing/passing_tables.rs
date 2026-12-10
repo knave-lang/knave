@@ -4,6 +4,7 @@ use rustc_hash::FxHashMap;
 
 use crate::core::{BindingArena, BindingId};
 use crate::source::Span;
+use crate::types::collected_facts::CollectedFacts;
 use crate::types::copy::CopyRules;
 use crate::types::declarations::Declarations;
 use crate::types::declarations::DeclaredTypes;
@@ -19,6 +20,7 @@ pub(in crate::types) struct PassingTables<'a> {
     pub(in crate::types) generics: &'a FxHashMap<GenericId, GenericParam>,
     pub(in crate::types) single_field_readers: &'a FxHashMap<BindingId, Rc<str>>,
     pub(in crate::types) copy_trait: Option<BindingId>,
+    pub(in crate::types) collected: &'a CollectedFacts,
     pub(in crate::types) enclosing: Option<Span>,
 }
 

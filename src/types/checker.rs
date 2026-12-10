@@ -96,6 +96,7 @@ use super::typed_module_builder::TypedModuleBuilder;
 use super::unification::Unification;
 use super::unifier::{LiteralKind, Unifier};
 use super::variable_linking::VariableLinking;
+use super::variant_candidates::VariantCandidates;
 use super::variant_payloads::VariantPayloads;
 use super::wrapper::FunctionValueWrapper;
 use super::written_type_facts::WrittenTypeFacts;
@@ -634,6 +635,11 @@ impl TypeChecker {
         SharedMemberPassing::new(self.place_types(), &self.unifier, callee)
     }
 
+    pub(super) fn variant_candidates(&mut self) -> VariantCandidates<'_> {
+        let (tables, unifier, _) = self.passing_borrows();
+        VariantCandidates::new(tables, unifier)
+    }
+
     pub(super) fn unification(&mut self) -> Unification<'_> {
         let (tables, unifier, _) = self.passing_borrows();
         tables.unification(unifier)
@@ -678,6 +684,7 @@ impl TypeChecker {
             generics: self.generics.params(),
             single_field_readers: &self.collected.single_field_readers,
             copy_trait: self.collected.copy_trait,
+            collected: &self.collected,
             enclosing: self.inferring.innermost(),
         };
         (tables, &mut self.unifier, &mut self.deferred)
@@ -694,6 +701,7 @@ impl TypeChecker {
             generics: self.generics.params(),
             single_field_readers: &self.collected.single_field_readers,
             copy_trait: self.collected.copy_trait,
+            collected: &self.collected,
             enclosing: self.inferring.innermost(),
         }
     }

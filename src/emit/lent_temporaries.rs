@@ -257,7 +257,9 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     fn take(&mut self, loan: Loan<'e>) {
         match loan {
             Loan::Temporary(temporary) => self.lift_argument(temporary),
-            Loan::Operand(operand, scope) => self.operand(operand, scope),
+            Loan::Operand(operand, scope) | Loan::Place(operand, scope) => {
+                self.operand(operand, scope)
+            }
             Loan::Through(borrow) => self.through(borrow),
         }
     }

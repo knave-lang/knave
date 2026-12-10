@@ -1,9 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::BindingId;
+use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
-    Borrow, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub struct LentLocals<'p, 'b> {
@@ -16,93 +16,42 @@ impl<'p, 'b> LentLocals<'p, 'b> {
     pub fn of(program: &'p TypedProgram, block: &'b TypedBlock) -> FxHashSet<BindingId> {
         let mut search = Self {
             program,
-            values: FxHashMap::default(),
+            values: Self::bound_values(block),
             lent: FxHashSet::default(),
         };
-        search.flow_from_block(block);
-        let mut lent = search.lent;
-        lent.retain(|binding| Self::binds(block, *binding));
-        lent
+        if let Some(tail) = block.tail() {
+            search.flow(tail);
+        }
+        search.lent
     }
 
-    fn binds(block: &TypedBlock, binding: BindingId) -> bool {
+    fn bound_values(block: &'b TypedBlock) -> FxHashMap<BindingId, &'b TypedExpr> {
         block
             .items
             .iter()
-            .any(|item| matches!(item, TypedBodyItem::Let(binder, _) if binder.binding == binding))
-    }
-
-    fn flow_from_block(&mut self, block: &'b TypedBlock) {
-        self.values
-            .extend(block.items.iter().filter_map(|item| match item {
+            .filter_map(|item| match item {
                 TypedBodyItem::Let(binder, value) => Some((binder.binding, value)),
                 TypedBodyItem::Expr(_) => None,
-            }));
-        if let Some(tail) = block.tail() {
-            self.flow(tail);
-        }
+            })
+            .collect()
     }
 
     fn flow(&mut self, expr: &'b TypedExpr) {
-        if self.program.type_holds_borrow(&expr.ty) {
-            self.flow_from_parts(expr);
+        if !self.program.type_holds_borrow(&expr.ty) {
+            return;
         }
-    }
-
-    fn flow_from_parts(&mut self, expr: &'b TypedExpr) {
         match &expr.kind {
-            _ if let Some(call) = PassedCall::of(expr) => self.pass(call.arguments),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.flow_from_local(*binding),
-            TypedExprKind::Borrow(_, place) => self.lend(place),
-            TypedExprKind::Struct(structure) => self.flow_from_structure(structure),
-            TypedExprKind::Control(control) => self.flow_from_control(control),
-            kind => self.flow_from_payload(kind),
+            _ => LendingExpression::new(expr)
+                .for_each_loan(TemporaryScope::Binding, |loan| self.take(loan)),
         }
     }
 
-    fn flow_from_payload(&mut self, kind: &'b TypedExprKind) {
-        match kind {
-            TypedExprKind::Variant(_, values, _) => {
-                values.iter().for_each(|value| self.flow(value))
-            }
-            TypedExprKind::Try { value, .. } => self.flow(value),
-            _ => {}
-        }
-    }
-
-    fn flow_from_structure(&mut self, structure: &'b TypedStructExpr) {
-        match structure {
-            TypedStructExpr::Field(owner, _) => self.lend(owner),
-            TypedStructExpr::New(_, fields) => {
-                fields.iter().for_each(|(_, value)| self.flow(value));
-            }
-            _ => {}
-        }
-    }
-
-    fn flow_from_control(&mut self, control: &'b TypedControl) {
-        match control {
-            TypedControl::Block(block) => self.flow_from_block(block),
-            TypedControl::If(_, then, otherwise) => {
-                self.flow(then);
-                self.flow(otherwise);
-            }
-            TypedControl::Match(matched) => {
-                self.flow(&matched.value);
-                matched
-                    .arms
-                    .iter()
-                    .for_each(|arm| self.flow_from_block(&arm.body));
-            }
-        }
-    }
-
-    fn pass(&mut self, arguments: &'b [TypedArgument]) {
-        for argument in arguments {
-            match argument.borrow {
-                Borrow::Shared | Borrow::Mutable => self.lend(&argument.value),
-                _ => self.flow(&argument.value),
-            }
+    fn take(&mut self, loan: Loan<'b>) {
+        match loan {
+            Loan::Temporary(place) | Loan::Place(place, _) => self.lend(place),
+            Loan::Operand(operand, _) => self.flow(operand),
+            Loan::Through(borrow) => self.take(LendingExpression::new(borrow).loan_through()),
         }
     }
 

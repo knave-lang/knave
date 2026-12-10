@@ -17,6 +17,12 @@ impl Fragment {
             Fragment::Text("}".to_string()),
         ]
     }
+
+    pub fn braced_statement(statement: Vec<Fragment>) -> Vec<Fragment> {
+        let mut contents = vec![Fragment::Newline];
+        contents.extend(statement);
+        Self::braced(contents)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

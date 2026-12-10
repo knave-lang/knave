@@ -30,6 +30,7 @@ use super::short_form::ShortForm;
 use super::stored_functions::StoredFunctions;
 use super::template::{Template, TemplateError};
 use super::template_arguments::TemplateArguments;
+use super::try_scope::TryScope;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::update_argument::UpdateArgument;
 use super::{EmissionWork, type_context::TypeContext};
@@ -2059,9 +2060,12 @@ impl<'a> ExpressionEmitter<'a> {
         let map_name = self.map_update_base(&arguments[0].value);
         let map = self.expr(&arguments[0].value);
         let key = self.update_argument(&arguments[1].value, "key");
-        let function = match &arguments[2].value.kind {
-            TypedExprKind::Fn(lambda) => UpdateFunction::Inlined(lambda, &arguments[2].value.ty),
-            _ => UpdateFunction::Called(self.update_argument(&arguments[2].value, "function")),
+        let literal = &arguments[2].value;
+        let function = match &literal.kind {
+            TypedExprKind::Fn(lambda) => {
+                UpdateFunction::inlined(lambda, &literal.ty, &self.types())
+            }
+            _ => UpdateFunction::Called(self.update_argument(literal, "function")),
         };
         let default = self.update_argument(&arguments[3].value, "default");
         let applied = self.applied_update(&function);
@@ -2095,11 +2099,11 @@ impl<'a> ExpressionEmitter<'a> {
                     updated,
                 }
             }
-            UpdateFunction::Inlined(lambda, ty) => {
+            UpdateFunction::Inlined(lambda, scope) => {
                 let inlined = self.inlined_lambda(
                     lambda,
                     |emitter, param| emitter.bind_parameter(param, TypePosition::Value),
-                    |emitter| emitter.closure_body(lambda, lambda.body.contains_try()),
+                    |emitter| emitter.closure_body(lambda, scope.is_some()),
                 );
                 let removed_binding = inlined
                     .parameters
@@ -2108,7 +2112,7 @@ impl<'a> ExpressionEmitter<'a> {
                     .expect("a map update's function takes one parameter");
                 AppliedUpdate {
                     removed_binding,
-                    updated: inlined.body.into_update(lambda, ty, &self.types()),
+                    updated: inlined.body.into_scoped(scope.as_ref()),
                 }
             }
         }
@@ -2299,7 +2303,7 @@ impl<'a> ExpressionEmitter<'a> {
         ty: &Type,
         bind: impl Fn(&mut Self, &TypedBinder) -> String,
     ) -> Code {
-        let annotated = lambda.body.contains_try();
+        let scope = TryScope::of(lambda, ty, &self.types());
         let previous = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
         self.locals.enter();
         let inferred = lambda
@@ -2320,17 +2324,14 @@ impl<'a> ExpressionEmitter<'a> {
                 }
             })
             .collect();
-        let body = self.closure_body(lambda, annotated);
+        let body = self.closure_body(lambda, scope.is_some());
         self.locals.leave();
         self.tail_loop = previous;
         let capture = if lambda.facts.returned { "move " } else { "" };
-        let head = match (annotated, ty) {
-            (true, Type::Function(_, _, result)) => {
-                let result = self.types().show(result, TypePosition::Value);
-                Code::atom(format!("{capture}|{}| -> {result} ", params.join(", ")))
-            }
-            _ => Code::atom(format!("{capture}|{}| ", params.join(", "))),
-        };
+        let result = scope
+            .map(|scope| scope.result_annotation())
+            .unwrap_or_default();
+        let head = Code::atom(format!("{capture}|{}| {result}", params.join(", ")));
         Code::joined(vec![head, body], Precedence::Operator)
     }
 
@@ -2343,9 +2344,7 @@ impl<'a> ExpressionEmitter<'a> {
         if self.tail_loop.is_some() {
             let fragments = self.loop_expression(&lambda.body, LoopExit::Return);
             return if annotated {
-                let mut inner = vec![Fragment::Newline];
-                inner.extend(fragments);
-                Code::block(Fragment::braced(inner))
+                Code::block(Fragment::braced_statement(fragments))
             } else {
                 Code::block(fragments)
             };

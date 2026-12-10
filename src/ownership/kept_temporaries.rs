@@ -21,7 +21,7 @@ pub struct KeptTemporaries<'p> {
     definitions: &'p DefinitionTable<'p>,
     regions: &'p Regions,
     temporaries: LentTemporary<'p>,
-    labeled: &'p LabeledSpans,
+    local_borrows: &'p LabeledSpans,
     reported_kept_values: FxHashSet<*const TypedExpr>,
     problems: Vec<Diagnostic>,
 }
@@ -41,7 +41,7 @@ impl<'p> KeptTemporaries<'p> {
     pub fn new(
         program: &'p TypedProgram,
         definitions: &'p DefinitionTable<'p>,
-        labeled: &'p LabeledSpans,
+        local_borrows: &'p LabeledSpans,
     ) -> Self {
         Self {
             program,
@@ -52,7 +52,7 @@ impl<'p> KeptTemporaries<'p> {
                 CallResultSources::new(program),
                 BuiltParts::new(program, definitions),
             ),
-            labeled,
+            local_borrows,
             reported_kept_values: FxHashSet::default(),
             problems: Vec::new(),
         }
@@ -192,15 +192,15 @@ impl<'p> KeptTemporaries<'p> {
             .filter(|(parameter, _)| kept.contains(&parameter.binding))
             .filter_map(|(parameter, argument)| {
                 let lent = self.lent(call, parameter, &argument.value)?;
-                let unreported = !self.reported_as_returned_local_borrow(&lent);
+                let unreported = !self.reported_as_local_borrow(&lent);
                 unreported.then(|| self.report(call, parameter, lent))
             })
             .collect()
     }
 
-    fn reported_as_returned_local_borrow(&self, lent: &LentValue) -> bool {
+    fn reported_as_local_borrow(&self, lent: &LentValue) -> bool {
         matches!(lent.kind, KeptValue::OwnedParameter)
-            && self.labeled.cover_any(&[lent.labeled.span])
+            && self.local_borrows.cover_any(&[lent.labeled.span])
     }
 
     fn lent(

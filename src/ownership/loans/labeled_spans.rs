@@ -1,13 +1,24 @@
-use crate::diagnostic::Diagnostics;
+use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics};
 use crate::source::Span;
 
 pub struct LabeledSpans(Vec<Span>);
 
 impl LabeledSpans {
     pub fn of(diagnostics: &Diagnostics) -> Self {
-        Self(
+        Self::of_reports(diagnostics.into_iter())
+    }
+
+    pub fn of_code(diagnostics: &Diagnostics, code: &DiagnosticCode) -> Self {
+        Self::of_reports(
             diagnostics
                 .into_iter()
+                .filter(|diagnostic| diagnostic.code() == Some(code)),
+        )
+    }
+
+    fn of_reports<'d>(diagnostics: impl Iterator<Item = &'d Diagnostic>) -> Self {
+        Self(
+            diagnostics
                 .flat_map(|diagnostic| diagnostic.labels().map(|label| label.span()))
                 .collect(),
         )

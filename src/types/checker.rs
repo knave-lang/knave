@@ -6,6 +6,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::admissible_types::AdmissibleTypes;
 use super::assumed_collections::AssumedCollections;
 use super::body_scope::BodyScope;
+use super::borrowed_items::BorrowedItemsHelp;
+use super::borrowed_items_sources::BorrowedItemsSources;
 use super::bounds::{BoundOriginProblems, BoundOrigins, ImplBounds, ImpliedBounds};
 use super::callee_borrows::CalleeBorrows;
 use super::check_round::{CheckRound, RoundGrowth};
@@ -723,6 +725,16 @@ impl TypeChecker {
 
     fn signature_names(&self) -> SignatureNames<'_> {
         SignatureNames::new(&self.schemes, &self.component, &self.generics)
+    }
+
+    pub(super) fn borrowing_help(&self) -> BorrowedItemsHelp<'_> {
+        BorrowedItemsHelp::new(BorrowedItemsSources {
+            checking_facts: &self.collected.checking_facts,
+            bindings: &self.bindings,
+            unifier: &self.unifier,
+            rust_types: &self.declarations.types().rust_types,
+            display: self.display(),
+        })
     }
 
     pub(super) fn display(&self) -> TypeDisplay<'_> {

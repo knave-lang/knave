@@ -1,9 +1,13 @@
-use super::checker::TypeChecker;
+use super::borrowed_items_sources::BorrowedItemsSources;
+use super::checking_facts::CheckingFacts;
+use super::display::TypeDisplay;
 use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
+use super::rust_types::RustTypeTable;
 use super::ty::Type;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::BindingId;
+use super::unifier::Unifier;
+use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
 
 pub(super) struct ArgumentSite<'a> {
@@ -27,8 +31,26 @@ impl<'a> ArgumentSite<'a> {
     }
 }
 
-impl TypeChecker {
-    pub(super) fn explain_borrowed_items(
+pub(super) struct BorrowedItemsHelp<'a> {
+    checking_facts: &'a CheckingFacts,
+    bindings: &'a BindingArena,
+    unifier: &'a Unifier,
+    rust_types: &'a RustTypeTable,
+    display: TypeDisplay<'a>,
+}
+
+impl<'a> BorrowedItemsHelp<'a> {
+    pub(super) fn new(sources: BorrowedItemsSources<'a>) -> Self {
+        Self {
+            checking_facts: sources.checking_facts,
+            bindings: sources.bindings,
+            unifier: sources.unifier,
+            rust_types: sources.rust_types,
+            display: sources.display,
+        }
+    }
+
+    pub(super) fn explain(
         &self,
         site: &ArgumentSite<'_>,
         found: &Type,
@@ -37,20 +59,16 @@ impl TypeChecker {
         if diagnostic.code() != Some(&DiagnosticCode::MISMATCHED_TYPES) {
             return diagnostic;
         }
-        match self.borrowing_help(site, found) {
+        match self.signature_help(site, found) {
             Some(help) => diagnostic.with_help(help),
             None => diagnostic,
         }
     }
 
-    fn borrowing_help(&self, site: &ArgumentSite<'_>, found: &Type) -> Option<String> {
+    fn signature_help(&self, site: &ArgumentSite<'_>, found: &Type) -> Option<String> {
         let callee = site.callee?;
         let function = Self::called_function(callee)?;
-        if self
-            .collected
-            .checking_facts
-            .written_at(function, site.position)
-        {
+        if self.checking_facts.written_at(function, site.position) {
             return None;
         }
         let signature = self.borrowing_signature(callee, function, site.position, found)?;
@@ -82,7 +100,7 @@ impl TypeChecker {
         let borrowed = self.iterator_of(Type::shared(item.clone()))?;
         self.borrow_owned_items(function, &mut parameters, &item, &borrowed);
         let signature = Type::Function(kind, parameters, result);
-        Some(PastedType::of(&self.display(), &signature))
+        Some(PastedType::of(&self.display, &signature))
     }
 
     fn borrow_owned_items(
@@ -93,7 +111,7 @@ impl TypeChecker {
         borrowed: &Type,
     ) {
         for (position, parameter) in parameters.iter_mut().enumerate() {
-            if !self.collected.checking_facts.written_at(function, position)
+            if !self.checking_facts.written_at(function, position)
                 && self.owned_iterator_item(parameter).as_ref() == Some(item)
             {
                 *parameter = borrowed.clone();
@@ -106,10 +124,7 @@ impl TypeChecker {
             return None;
         };
         match arguments.as_slice() {
-            [item]
-                if self.declarations.types().rust_types.is_iterator(*binding)
-                    && !item.is_reference() =>
-            {
+            [item] if self.rust_types.is_iterator(*binding) && !item.is_reference() => {
                 Some(item.clone())
             }
             _ => None,
@@ -118,9 +133,7 @@ impl TypeChecker {
 
     fn yields_borrowed(&self, found: &Type, item: &Type) -> bool {
         match self.unifier.resolve(found) {
-            Type::Named(binding, arguments)
-                if self.declarations.types().rust_types.is_iterator(binding) =>
-            {
+            Type::Named(binding, arguments) if self.rust_types.is_iterator(binding) => {
                 matches!(arguments.as_slice(), [Type::Ref(_, borrowed)] if **borrowed == *item)
             }
             _ => false,
@@ -128,7 +141,7 @@ impl TypeChecker {
     }
 
     fn iterator_of(&self, item: Type) -> Option<Type> {
-        let iterator = self.declarations.types().rust_types.iterator_binding()?;
+        let iterator = self.rust_types.iterator_binding()?;
         Some(Type::Named(iterator, vec![item]))
     }
 }

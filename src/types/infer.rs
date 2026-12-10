@@ -641,7 +641,7 @@ impl TypeChecker {
             self.synthetic_call_with_value(template, parameters, result, value, &[], span)?;
         self.unification()
             .expect(Expectation::plain(&expected), &call.ty, span)
-            .map_err(|diagnostic| self.explain_borrowed_items(site, &call.ty, diagnostic))?;
+            .map_err(|diagnostic| self.borrowing_help().explain(site, &call.ty, diagnostic))?;
         Ok(call)
     }
 

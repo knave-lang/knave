@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/plain_parameter_given_borrowed_items.knv
+---
+error[L0401]: mismatched types
+ --> check/plain_parameter_given_borrowed_items.knv:7:22
+  |
+7 |   (println (next-age (iter ages))))
+  |                      ^^^^^^^^^^^ expected `u16`, found `(iterator (ref u16))`
+  |
+  = note: run `knave doc L0401` for an explanation

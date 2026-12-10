@@ -80,7 +80,7 @@ impl BorrowedItemsExplanations for TypeChecker {
         found: &Type,
         diagnostic: Diagnostic,
     ) -> Diagnostic {
-        TypeChecker::explain_borrowed_items(self, site, found, diagnostic)
+        self.borrowing_help().explain(site, found, diagnostic)
     }
 }
 

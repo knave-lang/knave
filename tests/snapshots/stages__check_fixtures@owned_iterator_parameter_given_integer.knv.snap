@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/owned_iterator_parameter_given_integer.knv
+---
+error[L0401]: mismatched types
+  --> check/owned_iterator_parameter_given_integer.knv:10:25
+   |
+10 |   (for-each (adult-ages 5)
+   |                         ^ expected `(iterator user)`, found an integer
+   |
+   = note: run `knave doc L0401` for an explanation

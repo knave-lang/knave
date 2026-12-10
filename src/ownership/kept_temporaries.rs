@@ -3,8 +3,9 @@ use rustc_hash::FxHashSet;
 use super::bound_locals::BoundLocals;
 use super::call_result_sources::CallResultSources;
 use super::kept_call::KeptCall;
-use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems};
+use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems, KeptValue};
 use super::lent_temporary::{LentTemporary, LentValue};
+use super::loans::LabeledSpans;
 use super::result_scope::ResultScope;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
@@ -20,6 +21,7 @@ pub struct KeptTemporaries<'p> {
     definitions: &'p DefinitionTable<'p>,
     regions: &'p Regions,
     temporaries: LentTemporary<'p>,
+    local_borrows: &'p LabeledSpans,
     reported_kept_values: FxHashSet<*const TypedExpr>,
     problems: Vec<Diagnostic>,
 }
@@ -36,7 +38,11 @@ struct OutlivingCall<'o, 'p> {
 }
 
 impl<'p> KeptTemporaries<'p> {
-    pub fn new(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
+    pub fn new(
+        program: &'p TypedProgram,
+        definitions: &'p DefinitionTable<'p>,
+        local_borrows: &'p LabeledSpans,
+    ) -> Self {
         Self {
             program,
             definitions,
@@ -46,6 +52,7 @@ impl<'p> KeptTemporaries<'p> {
                 CallResultSources::new(program),
                 BuiltParts::new(program, definitions),
             ),
+            local_borrows,
             reported_kept_values: FxHashSet::default(),
             problems: Vec::new(),
         }
@@ -85,7 +92,7 @@ impl<'p> KeptTemporaries<'p> {
             TypedExprKind::Recur(arguments) => self.bound_arguments(arguments),
             TypedExprKind::Fn(closure) => self
                 .returned_tail_before_its_statements(closure, |locals| {
-                    ResultScope::ReturnedByClosure(locals)
+                    ResultScope::ReturnedByClosure(closure, locals)
                 }),
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
@@ -185,9 +192,19 @@ impl<'p> KeptTemporaries<'p> {
             .filter(|(parameter, _)| kept.contains(&parameter.binding))
             .filter_map(|(parameter, argument)| {
                 let lent = self.lent(call, parameter, &argument.value)?;
-                Some(self.report(call, parameter, lent))
+                let unreported = !self.reported_as_local_borrow(call, &lent);
+                unreported.then(|| self.report(call, parameter, lent))
             })
             .collect()
+    }
+
+    fn reported_as_local_borrow(&self, call: &OutlivingCall, lent: &LentValue) -> bool {
+        matches!(lent.kind, KeptValue::OwnedParameter)
+            && call
+                .scope
+                .owned_parameters()
+                .binder_of(lent.kept)
+                .is_some_and(|binder| self.local_borrows.labels(binder))
     }
 
     fn lent(

@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_reports_each_closure_parameter_once.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/returned_closure_reports_each_closure_parameter_once.knv:6:18
+  |
+5 |   (let (keeper (fn ((n int) (xs (vec int)))
+  |                     ------- this parameter owns its value, which is dropped when the function returns
+6 |                  (both n xs)))
+  |                  ^^^^^^^^^^^ this borrows a local value
+  |
+  = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+  = note: run `knave doc L0510` for an explanation
+
+error[L0520]: the result of `both` keeps a borrow of a closure's own parameter
+ --> check/returned_closure_reports_each_closure_parameter_once.knv:6:26
+  |
+1 | (defn both ((x (ref int)) items)
+  |                           ----- the returned closure keeps this borrow of `items`
+...
+6 |                  (both n xs)))
+  |                          ^^ this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it
+  |
+  = help: capture the value instead of passing it to the closure, so it outlives the closure's result
+  = note: run `knave doc L0520` for an explanation

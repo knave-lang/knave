@@ -44,6 +44,7 @@ mod moves;
 mod mutation;
 mod names;
 mod needs_ownership_problems;
+mod owned_parameters;
 mod owned_values;
 mod parameter_adjustments;
 mod parameter_owner;
@@ -89,7 +90,7 @@ mod worklist;
 use rustc_hash::FxHashMap;
 
 use crate::core::{BindingArena, BindingId};
-use crate::diagnostic::Diagnostics;
+use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::types::{
     CopyRules, DefinitionTable, InferredCopies, ParameterModes, PendingModeCheck, Pipelines,
     TypedExprKind, TypedProgram,
@@ -269,7 +270,8 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
-        KeptTemporaries::new(program, &definitions)
+        let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
+        KeptTemporaries::new(program, &definitions, &local_borrows)
             .check()
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));

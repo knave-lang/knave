@@ -42,6 +42,7 @@ mod locals;
 mod macro_call;
 mod map_update_block;
 mod method_elisions;
+mod module_items;
 mod module_tree;
 mod mutable_locals;
 mod nesting;

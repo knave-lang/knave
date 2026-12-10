@@ -9,7 +9,7 @@ error[L0407]: type annotations needed
 11 | (defn age (x) (:age x))
    |                ^^^^ this read of `:age` infers a `has` bound
    |
-   = note: the structs that reach this function read `:age` as different types: `book` as `int`, `film` as `(ref string)`
+   = note: the structs that reach this function read `:age` as different types: `book` as `int`, `film` as `str`
    = help: write one function for each struct, or declare the field with one type in every struct
    = note: run `knave doc L0407` for an explanation
 

@@ -171,8 +171,8 @@ impl<'a> ItemEmitter<'a> {
         let mut items: Vec<Vec<Fragment>> = self
             .plan
             .items_of(module)
-            .into_iter()
-            .map(|binding| self.item(binding))
+            .iter()
+            .map(|binding| self.item(*binding))
             .collect();
         items.extend(self.traits(module));
         items.extend(self.trait_impls(module));
@@ -1524,8 +1524,8 @@ impl<'a> ItemEmitter<'a> {
         let reserved = self
             .plan
             .items_of(module)
-            .into_iter()
-            .filter_map(|binding| self.plan.item(binding))
+            .iter()
+            .filter_map(|binding| self.plan.item(*binding))
             .map(|item| item.name.clone());
         let mut mutable = MutableLocals::of(value);
         mutable.extend(

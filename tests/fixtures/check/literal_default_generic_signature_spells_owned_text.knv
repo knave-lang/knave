@@ -1,0 +1,7 @@
+(defn flip (b)
+  (pair (+ (neg b) 1) (str "flipped")))
+
+(defn main ()
+  (local shorts (the (vec i16) (vec 3 7)))
+  (println (first (flip 5)))
+  (println (count (map (iter shorts) flip))))

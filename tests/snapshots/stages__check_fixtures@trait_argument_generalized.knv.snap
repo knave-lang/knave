@@ -7,4 +7,4 @@ input_file: tests/fixtures/check/trait_argument_generalized.knv
 (type has? (where ((a (holds b)) b) (fn ((ref a) b) bool)))
 (type same? (where ((a partial-eq)) (fn (a a) bool)))
 (type has-two? (fn ((vec int)) bool))
-(type has-ana? (fn ((vec (ref str))) bool))
+(type has-ana? (fn ((vec str)) bool))

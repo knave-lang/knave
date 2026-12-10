@@ -7,7 +7,7 @@ error[L0401]: mismatched types
  --> check/field_read_refused_owned_use_in_let.knv:8:20
   |
 8 |   (let ((t string) (:title x)) t))
-  |            ------  ^^^^^^^^^^ expected `string`, found `(ref string)`
+  |            ------  ^^^^^^^^^^ expected `(own str)`, found `(ref (own str))`
   |            |
   |            expected because of this annotation
   |

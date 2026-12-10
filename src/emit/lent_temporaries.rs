@@ -985,7 +985,7 @@ mod tests {
     fn assigns_the_owner_of_a_block_local_ahead_of_its_let() {
         assert_eq!(
             LiftFixture::new().rewritten("block-local"),
-            "owner = {0} format!(\"{format 0}-s\", {&0}) owner"
+            "{0} = {1} owner format!(\"{format 0}-s\", {&0}) owner"
         );
     }
 
@@ -993,7 +993,7 @@ mod tests {
     fn assigns_the_owner_of_a_nested_block_local_ahead_of_its_let() {
         assert_eq!(
             LiftFixture::new().rewritten("nested-block-local"),
-            "owner = {0} format!(\"{format 0}-t\", {&0}) owner"
+            "{0} = {1} owner format!(\"{format 0}-t\", {&0}) owner"
         );
     }
 

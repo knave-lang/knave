@@ -36,9 +36,7 @@ impl LiftedTemporary {
             ty: binder.ty.clone(),
             span: binder.span,
         };
-        let span = value.span;
-        let assignment =
-            RustLeaf::new(Self::ASSIGNMENT).called_with_all(vec![local, value], Type::unit(), span);
+        let assignment = Self::assignment(local, value);
         let declaration = Self {
             declaration: Declaration::Local(binder),
             value: None,
@@ -50,12 +48,16 @@ impl LiftedTemporary {
         let Declaration::Temporary(name) = self.declaration else {
             return (self, None);
         };
-        let assignment = self.value.map(|value| Self::assignment(&name, value));
+        let assignment = self.value.map(|value| {
+            let temporary = RustLeaf::new(name.clone()).typed(value.ty.clone(), value.span);
+            Self::assignment(temporary, value)
+        });
         (Self::declared(name), assignment)
     }
 
-    fn assignment(name: &str, value: TypedExpr) -> TypedExpr {
-        RustLeaf::new(format!("{name} = {{0}}")).called_with(value, Type::unit())
+    fn assignment(target: TypedExpr, value: TypedExpr) -> TypedExpr {
+        let span = value.span;
+        RustLeaf::new(Self::ASSIGNMENT).called_with_all(vec![target, value], Type::unit(), span)
     }
 
     pub fn statement(&self, emitter: &mut impl LiftedStatementWriter) -> Vec<Fragment> {

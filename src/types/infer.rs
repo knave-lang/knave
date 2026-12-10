@@ -1,17 +1,18 @@
+mod box_coercion;
+mod callee_functions;
 mod form_capabilities;
 mod labeled_variant;
 mod open_collections;
 mod shared_variables;
 
 use super::forms::{
-    ArgumentTyping, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
+    Application, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
     ExpressionForm, FunctionFrames, IfOperands, InlineRust, LiteralValue, MapIteration, MapLookup,
     MapUpdate, MapWrite, PairPartRead, Recurrence, Sequence, SliceGet, StringPush, TypeTextRequest,
     VariableReference, VariantConstruction, VectorPush, VectorWrite, WholePlaceWrite,
     WriteCollection,
 };
 use super::function_frame::FunctionFrame;
-use super::function_shape::FunctionShape;
 use super::result_span::ResultSpan;
 use super::rust_leaf::RustLeaf;
 use std::rc::Rc;
@@ -110,7 +111,9 @@ impl TypeChecker {
         InferredSpan::around(self, span, |checker| match expr.kind() {
             ExprKind::Leaf(leaf) => checker.infer_leaf(leaf, span),
             ExprKind::Fn(lambda) => Self::typed(checker.infer_lambda(lambda, span, None), span),
-            ExprKind::Call(callee, arguments) => checker.infer_call(callee, arguments, span),
+            ExprKind::Call(callee, arguments) => {
+                Application::new(callee, arguments, span).type_against(checker, None)
+            }
             ExprKind::Control(control) => checker.infer_control(control, span),
             other => checker.infer_nested(other, span),
         })
@@ -788,7 +791,8 @@ impl TypeChecker {
                 })
             }
             (ExprKind::Call(callee, arguments), _) => {
-                checker.infer_call_expecting(callee, arguments, Some(expected), expr.span())
+                Application::new(callee, arguments, expr.span())
+                    .type_against(checker, Some(Expectation::plain(expected)))
             }
             (ExprKind::Control(Control::Match(value, arms)), _) => {
                 checker.infer_match_expecting(value, arms, Some(expected), expr.span())
@@ -906,134 +910,6 @@ impl TypeChecker {
             span: param.span,
             annotated: param.annotation.is_some() || written_by_signature,
         })
-    }
-
-    fn infer_call(
-        &mut self,
-        callee: &Expr,
-        arguments: &[Expr],
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        self.infer_call_expecting(callee, arguments, None, span)
-    }
-
-    fn infer_call_expecting(
-        &mut self,
-        callee: &Expr,
-        arguments: &[Expr],
-        expected: Option<&Type>,
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let callee = self.infer(callee)?;
-        let FunctionShape { parameters, result } = self.function_shape(&callee, arguments.len())?;
-        if parameters.len() != arguments.len() {
-            return Err(TypeProblems::wrong_argument_count(
-                parameters.len(),
-                arguments.len(),
-                span,
-            ));
-        }
-        let boxed = self.box_object(expected, &result);
-        if boxed.is_none() {
-            self.expect_call_result(expected, &result, span)?;
-        }
-        let typed_arguments = self.type_arguments(Some(&callee), &parameters, arguments)?;
-        let call = TypedExpr {
-            kind: TypedExprKind::Call(Box::new(callee), typed_arguments),
-            ty: result,
-            span,
-        };
-        self.finish_call(call, boxed, expected, span)
-    }
-
-    fn finish_call(
-        &mut self,
-        call: TypedExpr,
-        boxed: Option<BindingId>,
-        expected: Option<&Type>,
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        match (boxed, expected) {
-            (Some(trait_binding), Some(expected)) => {
-                self.coerce_box(call, trait_binding, expected, span)
-            }
-            _ => Ok(call),
-        }
-    }
-
-    fn box_object(&self, expected: Option<&Type>, result: &Type) -> Option<BindingId> {
-        let expected = expected?;
-        let Type::Named(expected_box, expected_arguments) = self.unifier.resolve(expected) else {
-            return None;
-        };
-        let [Type::TraitObject(trait_binding)] = expected_arguments.as_slice() else {
-            return None;
-        };
-        let Type::Named(result_box, result_arguments) = self.unifier.resolve(result) else {
-            return None;
-        };
-        if result_box != expected_box || result_arguments.len() != 1 {
-            return None;
-        }
-        Some(*trait_binding)
-    }
-
-    fn coerce_box(
-        &mut self,
-        call: TypedExpr,
-        trait_binding: BindingId,
-        expected: &Type,
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let Type::Named(_, arguments) = self.unifier.resolve(&call.ty) else {
-            unreachable!("a boxed call has a box type")
-        };
-        let argument = arguments
-            .first()
-            .expect("a boxed call has one type argument");
-        if matches!(argument, Type::TraitObject(object) if *object == trait_binding) {
-            return Ok(TypedExpr {
-                ty: expected.clone(),
-                ..call
-            });
-        }
-        let bound = Bound::plain(trait_binding);
-        let satisfied = self
-            .declarations
-            .traits()
-            .table
-            .satisfies(&bound, argument, &|_, _| false);
-        if !satisfied {
-            self.report_missing_trait(&bound, argument, span);
-        }
-        Ok(TypedExpr {
-            kind: TypedExprKind::TraitObject(Box::new(call), trait_binding),
-            ty: expected.clone(),
-            span,
-        })
-    }
-
-    fn expect_call_result(
-        &mut self,
-        expected: Option<&Type>,
-        result: &Type,
-        span: Span,
-    ) -> Result<(), Diagnostic> {
-        let Some(expected) = expected else {
-            return Ok(());
-        };
-        let resolved = self.unifier.resolve(result);
-        let expected_resolved = self.unifier.resolve(expected);
-        if resolved.has_vars()
-            && (resolved.shares_head_with(&expected_resolved)
-                || self
-                    .unification()
-                    .coerces(&expected_resolved, &resolved, span))
-        {
-            self.unification()
-                .expect(Expectation::plain(expected), result, span)?;
-        }
-        Ok(())
     }
 
     fn infer_try(&mut self, value: &Expr, span: Span) -> Result<TypedExpr, Diagnostic> {
@@ -1523,36 +1399,6 @@ impl TypeChecker {
             .iter()
             .zip(found)
             .any(|(expected, found)| expected.is_reference() && !found.is_reference())
-    }
-
-    fn function_shape(
-        &mut self,
-        callee: &TypedExpr,
-        argument_count: usize,
-    ) -> Result<FunctionShape, Diagnostic> {
-        match self.unifier.shallow(&callee.ty) {
-            Type::Function(_, parameters, result) => Ok(FunctionShape {
-                parameters,
-                result: *result,
-            }),
-            Type::Var(var) if self.unifier.literal_kind(var).is_none() => {
-                let parameters: Vec<Type> =
-                    (0..argument_count).map(|_| self.unifier.fresh()).collect();
-                let result = self.unifier.fresh();
-                let shape = Type::Function(
-                    crate::types::ClosureKind::Fn,
-                    parameters.clone(),
-                    Box::new(result.clone()),
-                );
-                self.unification()
-                    .expect(Expectation::plain(&shape), &callee.ty, callee.span)?;
-                Ok(FunctionShape { parameters, result })
-            }
-            other => Err(TypeProblems::not_a_function(
-                &self.unification().describe(&other),
-                callee.span,
-            )),
-        }
     }
 
     pub(super) fn pass_call_argument(

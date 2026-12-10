@@ -1170,7 +1170,7 @@ impl TypeChecker {
     ) -> Result<Vec<TypedArgument>, Diagnostic> {
         let mut typed_arguments = Vec::new();
         for (position, (parameter, argument)) in parameters.iter().zip(arguments).enumerate() {
-            let site = ArgumentSite { callee, position };
+            let site = ArgumentSite::of(callee, position);
             let value = self.infer_argument(parameter, argument, &site)?;
             let borrow = if shared.contains(position) {
                 Borrow::None
@@ -1602,8 +1602,8 @@ impl TypeChecker {
     ) -> Result<TypedExpr, Diagnostic> {
         let mut typed_arguments = Vec::with_capacity(parameters.len());
         let borrow = CalleePassing::new(self).pass_call_argument(
-            &ArgumentSite::without_callee(0),
-            &parameters[0],
+            &ArgumentSite::without_callee(ArgumentSite::FIRST_POSITION),
+            &parameters[ArgumentSite::FIRST_POSITION],
             &value,
         )?;
         typed_arguments.push(TypedArgument { value, borrow });

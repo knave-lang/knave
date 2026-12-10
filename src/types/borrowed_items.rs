@@ -14,18 +14,16 @@ pub(super) struct ArgumentSite<'a> {
 impl<'a> ArgumentSite<'a> {
     pub(super) const FIRST_POSITION: usize = 0;
 
+    pub(super) fn of(callee: Option<&'a TypedExpr>, position: usize) -> Self {
+        Self { callee, position }
+    }
+
     pub(super) fn first_of(callee: &'a TypedExpr) -> Self {
-        Self {
-            callee: Some(callee),
-            position: Self::FIRST_POSITION,
-        }
+        Self::of(Some(callee), Self::FIRST_POSITION)
     }
 
     pub(super) fn without_callee(position: usize) -> Self {
-        Self {
-            callee: None,
-            position,
-        }
+        Self::of(None, position)
     }
 }
 

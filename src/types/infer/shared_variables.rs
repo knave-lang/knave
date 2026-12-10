@@ -225,7 +225,7 @@ impl TypeChecker {
             }
             None => {
                 let borrow = CalleePassing::new(self).pass_call_argument(
-                    &ArgumentSite { callee, position },
+                    &ArgumentSite::of(callee, position),
                     shared,
                     &argument.value,
                 )?;

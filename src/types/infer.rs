@@ -3,6 +3,7 @@ mod callee_functions;
 mod form_capabilities;
 mod labeled_variant;
 mod open_collections;
+mod passing_capabilities;
 mod shared_variables;
 mod try_capabilities;
 
@@ -20,7 +21,6 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::assumed_collection_problems::AssumedCollectionProblems;
 use super::assumed_collections::CollectionAssumption;
 use super::borrowed_items::ArgumentSite;
 use super::checker::TypeChecker;
@@ -30,8 +30,7 @@ use super::expectation::Expectation;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_expr::FieldReadExpr;
 use super::inferred_span::InferredSpan;
-use super::passing::ParameterCallRequest;
-use super::pasted_type::PastedType;
+use super::passing::{CalleePassing, ParameterSlot};
 use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
 use super::problems::{MismatchContext, TypeProblems};
@@ -39,15 +38,15 @@ use super::synthetic_signature::SyntheticSignature;
 use super::synthetic_template::SyntheticTemplate;
 use super::ty::{Bound, Type};
 use super::typed::{
-    Borrow, PendingModeCheck, TypedArgument, TypedArm, TypedBinder, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
+    Borrow, TypedArgument, TypedArm, TypedBinder, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
 };
 use crate::core::{
     Arm, Binder, BindingId, BorrowTrait, Control, EqualityTrait, Expr, ExprKind, FieldLabel,
     HashTrait, KeyedPath, Lambda, Leaf, Literal, MapOperation, OrderTrait, Pattern, PatternKind,
     PrimitiveType, Push, StructExpr,
 };
-use crate::diagnostic::{Diagnostic, DiagnosticCode, SimilarName};
+use crate::diagnostic::{Diagnostic, SimilarName};
 use crate::source::Span;
 use shared_variables::SharedVariables;
 
@@ -577,12 +576,12 @@ impl TypeChecker {
     ) -> Result<Vec<TypedArgument>, Diagnostic> {
         let mut typed_arguments = Vec::new();
         for (position, (parameter, argument)) in parameters.iter().zip(arguments).enumerate() {
-            let site = ArgumentSite { callee, position };
+            let site = ArgumentSite::of(callee, position);
             let value = self.infer_argument(parameter, argument, &site)?;
             let borrow = if shared.contains(position) {
                 Borrow::None
             } else {
-                self.pass_call_argument(callee, position, parameter, &value)?
+                CalleePassing::new(self).pass_call_argument(&site, parameter, &value)?
             };
             typed_arguments.push(TypedArgument { value, borrow });
         }
@@ -790,11 +789,13 @@ impl TypeChecker {
         for (position, (expected, found)) in expected.iter().zip(found).enumerate() {
             if !found.is_reference() {
                 let (item, _) = self.reference_peeling().peel(expected);
-                self.unification()
-                    .expect(Expectation::plain(&item), found, span)
-                    .map_err(|diagnostic| {
-                        self.explain_literal_default(function, position, diagnostic)
-                    })?;
+                let fitted = self
+                    .unification()
+                    .expect(Expectation::plain(&item), found, span);
+                fitted.map_err(|diagnostic| {
+                    CalleePassing::new(self)
+                        .explain_literal_default(ParameterSlot { function, position }, diagnostic)
+                })?;
             }
         }
         Ok(())
@@ -805,145 +806,6 @@ impl TypeChecker {
             .iter()
             .zip(found)
             .any(|(expected, found)| expected.is_reference() && !found.is_reference())
-    }
-
-    pub(super) fn pass_call_argument(
-        &mut self,
-        callee: Option<&TypedExpr>,
-        position: usize,
-        parameter: &Type,
-        value: &TypedExpr,
-    ) -> Result<Borrow, Diagnostic> {
-        if let Type::Ref(_, referent) = self.unifier.shallow(parameter)
-            && value.kind.is_dereference()
-            && callee.is_some_and(|callee| self.records.template_borrows.is_template(callee))
-            && self.passing_facts().passes_as_written(value)
-        {
-            return self
-                .unification()
-                .expect(Expectation::plain(&referent), &value.ty, value.span)
-                .map(|()| Borrow::Shared);
-        }
-        if let Some(passed) = (self.argument_passing()).pass_held_view(callee, parameter, value) {
-            return passed;
-        }
-        self.pass_to_callee(callee, position, parameter, value)
-    }
-
-    fn pass_to_callee(
-        &mut self,
-        callee: Option<&TypedExpr>,
-        position: usize,
-        parameter: &Type,
-        value: &TypedExpr,
-    ) -> Result<Borrow, Diagnostic> {
-        let call = match callee.map(|callee| &callee.kind) {
-            Some(TypedExprKind::Leaf(TypedLeaf::Global(binding))) => *binding,
-            _ => return self.argument_passing().pass_argument(parameter, value),
-        };
-        if let TypedExprKind::Borrow(kind, _) = &value.kind
-            && !self.collected.checking_facts.written_at(call, position)
-            && !self.unifier.shallow(parameter).is_reference()
-            && let Type::Ref(_, referent) | Type::Mut(_, referent) = &value.ty
-        {
-            self.unification()
-                .expect(Expectation::plain(parameter), referent, value.span)
-                .map_err(|diagnostic| {
-                    self.explain_assumed_collection(call, position, &value.ty, diagnostic)
-                })?;
-            self.deferred.mode_checks.push(PendingModeCheck {
-                callee: call,
-                position,
-                kind: *kind,
-                span: value.span,
-            });
-            return Ok(Borrow::None);
-        }
-        let site = ArgumentSite { callee, position };
-        self.argument_passing()
-            .pass_argument(parameter, value)
-            .map_err(|diagnostic| self.explain_literal_default(call, position, diagnostic))
-            .inspect_err(|diagnostic| {
-                self.request_parameter_call_label(call, position, &value.ty, diagnostic)
-            })
-            .map_err(|diagnostic| self.explain_borrowed_items(&site, &value.ty, diagnostic))
-            .map_err(|diagnostic| {
-                self.explain_assumed_collection(call, position, &value.ty, diagnostic)
-            })
-    }
-
-    fn explain_assumed_collection(
-        &self,
-        callee: BindingId,
-        position: usize,
-        found: &Type,
-        diagnostic: Diagnostic,
-    ) -> Diagnostic {
-        let Some(assumption) = self.assumed_collections.get(callee, position) else {
-            return diagnostic;
-        };
-        let function = self.bindings.get(callee).name();
-        let signature = self.signature_with_parameter(callee, position, found);
-        diagnostic.with_help(AssumedCollectionProblems::help(
-            assumption, function, &signature,
-        ))
-    }
-
-    fn signature_with_parameter(
-        &self,
-        callee: BindingId,
-        position: usize,
-        found: &Type,
-    ) -> PastedType {
-        let count = (self.collected.checking_facts).written_parameter_count(callee);
-        let parameter = PastedType::of(&self.display(), &self.unifier.resolve(found));
-        parameter.signature_with_only_parameter(count, position)
-    }
-
-    fn explain_literal_default(
-        &self,
-        callee: BindingId,
-        position: usize,
-        diagnostic: Diagnostic,
-    ) -> Diagnostic {
-        if diagnostic.code() != Some(&DiagnosticCode::MISMATCHED_TYPES) {
-            return diagnostic;
-        }
-        let Some(default) = self.literal_defaults.get(callee, position) else {
-            return diagnostic;
-        };
-        let function = self.bindings.get(callee).name();
-        diagnostic
-            .with_note(TypeProblems::literal_default_note(default, function))
-            .with_help(TypeProblems::literal_default_help(default, function))
-    }
-
-    fn request_parameter_call_label(
-        &mut self,
-        callee: BindingId,
-        position: usize,
-        found: &Type,
-        diagnostic: &Diagnostic,
-    ) {
-        if self.function_type_comes_from_call(callee, position, found, diagnostic) {
-            self.deferred.label_requests.push(ParameterCallRequest {
-                callee,
-                position,
-                argument: diagnostic.primary().span(),
-            });
-        }
-    }
-
-    fn function_type_comes_from_call(
-        &self,
-        function: BindingId,
-        position: usize,
-        found: &Type,
-        diagnostic: &Diagnostic,
-    ) -> bool {
-        diagnostic.code() == Some(&DiagnosticCode::MISMATCHED_TYPES)
-            && !self.collected.checking_facts.written_at(function, position)
-            && !matches!(self.unifier.shallow(found), Type::Function(..))
     }
 
     pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {
@@ -1145,17 +1007,18 @@ impl TypeChecker {
         span: Span,
     ) -> Result<TypedExpr, Diagnostic> {
         let mut typed_arguments = Vec::with_capacity(parameters.len());
-        let borrow = self.pass_call_argument(None, 0, &parameters[0], &value)?;
+        let borrow = CalleePassing::new(self).pass_call_argument(
+            &ArgumentSite::without_callee(ArgumentSite::FIRST_POSITION),
+            &parameters[ArgumentSite::FIRST_POSITION],
+            &value,
+        )?;
         typed_arguments.push(TypedArgument { value, borrow });
         for (position, argument) in arguments.iter().enumerate() {
             let index = position + 1;
             let parameter = &parameters[index];
-            let site = ArgumentSite {
-                callee: None,
-                position: index,
-            };
+            let site = ArgumentSite::without_callee(index);
             let value = self.infer_argument(parameter, argument, &site)?;
-            let borrow = self.pass_call_argument(None, index, parameter, &value)?;
+            let borrow = CalleePassing::new(self).pass_call_argument(&site, parameter, &value)?;
             typed_arguments.push(TypedArgument { value, borrow });
         }
         let signature = SyntheticSignature {

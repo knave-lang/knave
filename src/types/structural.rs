@@ -60,7 +60,7 @@ impl TypeChecker {
     pub(super) fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span) {
         let definitions = self.recursive_group.clone();
         if self.has_generic_program_impl(bound.binding) {
-            self.structural_uses.record_impl_use(ImplBoundUse {
+            self.records.structural_uses.record_impl_use(ImplBoundUse {
                 bound: bound.clone(),
                 implementor: implementor.clone(),
             });
@@ -96,7 +96,7 @@ impl TypeChecker {
             trait_binding,
             head: *head,
         };
-        self.structural_uses.record(definitions, used);
+        self.records.structural_uses.record(definitions, used);
     }
 
     fn report_path_clash(&mut self, trait_binding: BindingId, head: BindingId, span: Span) {
@@ -109,7 +109,7 @@ impl TypeChecker {
             trait_binding,
             head,
         };
-        if !self.reported_path_clashes.insert(clash) {
+        if !self.records.reported_path_clashes.insert(clash) {
             return;
         }
         let written_trait = self.bindings.get(written_binding).name().to_string();

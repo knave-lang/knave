@@ -250,6 +250,7 @@ mod typed_source;
 mod typed_trait;
 mod typed_trait_impl;
 mod typed_trait_method;
+mod typing_records;
 mod unborrowed;
 mod undeclared_variant;
 mod unheld_at;

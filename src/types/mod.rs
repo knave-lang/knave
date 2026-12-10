@@ -97,6 +97,7 @@ mod implementation_verdict;
 mod index_checks;
 mod index_problems;
 mod infer;
+mod inference_state;
 mod inferred_at;
 mod inferred_bound_problems;
 mod inferred_read;

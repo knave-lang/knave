@@ -177,6 +177,6 @@ impl WrittenTypeFixture {
     }
 
     pub(super) fn declared_generics(&mut self) -> DeclaredGenerics {
-        DeclaredGenerics::from(std::mem::take(&mut self.checker.generics))
+        DeclaredGenerics::from(std::mem::take(&mut self.checker.inference.generics))
     }
 }

@@ -4,9 +4,8 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::admissible_types::AdmissibleTypes;
-use super::assumed_collections::AssumedCollections;
 use super::body_scope::BodyScope;
-use super::bounds::{BoundOriginProblems, BoundOrigins, ImplBounds, ImpliedBounds};
+use super::bounds::{BoundOriginProblems, BoundOrigins, ImplBounds};
 use super::callee_borrows::CalleeBorrows;
 use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program::CheckedProgram;
@@ -32,9 +31,7 @@ use super::explanation_sources::ExplanationSources;
 use super::field_bound_problems::FieldBoundProblems;
 use super::field_read_selection::FieldReadSelection;
 use super::field_readers::FieldReaders;
-use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
-use super::generic_registry::GenericRegistry;
 use super::graph::{Definition, DefinitionGraph};
 use super::impl_absorption::ImplAbsorption;
 use super::impl_item::ImplItem;
@@ -43,7 +40,7 @@ use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
 use super::implementation_verdict::ImplementationVerdict;
 use super::index_checks::IndexChecks;
-use super::instantiation::Instantiation;
+use super::inference_state::InferenceState;
 use super::literal_parameters::LiteralParameters;
 use super::literal_settlement::LiteralSettlement;
 use super::mentioned_generics::MentionedGenerics;
@@ -69,8 +66,6 @@ use super::passing::SharedCall;
 use super::passing::SharedGroup;
 use super::passing::SharedMemberPassing;
 use super::passing::SharedVariableGroup;
-use super::peeling::ReferencePeeling;
-use super::pinnable_variables::PinnableVariables;
 use super::pinning::LiteralDefaults;
 use super::place_types::PlaceTypes;
 use super::prelude_types::PreludeTypes;
@@ -94,7 +89,7 @@ use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::typed_module_builder::TypedModuleBuilder;
 use super::unification::Unification;
-use super::unifier::{LiteralKind, Unifier};
+use super::unifier::Unifier;
 use super::variable_linking::VariableLinking;
 use super::variant_payloads::VariantPayloads;
 use super::wrapper::FunctionValueWrapper;
@@ -113,9 +108,8 @@ use crate::source::Span;
 
 pub struct TypeChecker {
     pub(super) bindings: BindingArena,
-    pub(super) unifier: Unifier,
+    pub(super) inference: InferenceState,
     pub(super) declarations: Declarations,
-    pub(super) generics: GenericRegistry,
     pub(super) schemes: FxHashMap<BindingId, Scheme>,
     pub(super) component: FxHashMap<BindingId, Type>,
     pub(super) scope: BodyScope,
@@ -134,14 +128,12 @@ pub struct TypeChecker {
     signatures: FxHashMap<BindingId, (TypeExpr, Span)>,
     pub(super) checking_facts: CheckingFacts,
     monomorphic: Vec<Type>,
-    pub(super) implied_bounds: ImpliedBounds,
     pub(super) single_field_readers: FxHashMap<BindingId, Rc<str>>,
     pub(super) deferred: DeferredDecisions,
     pub(super) vector_bases: FxHashSet<Span>,
     pub(super) template_borrows: TemplateBorrows,
     template_clauses: TemplateClauses,
     pub(super) changed_structs: FxHashSet<BindingId>,
-    pub(super) inferred_copies: InferredCopies,
     call_origins: Rc<dyn MacroCallLookup>,
     macro_field_reads: FxHashMap<Span, Rc<str>>,
     copy_trait: Option<BindingId>,
@@ -149,9 +141,6 @@ pub struct TypeChecker {
     pub(super) reported_path_clashes: FxHashSet<super::structural_uses::StructuralUse>,
     pub(super) synthetic_bindings: FxHashSet<BindingId>,
     pub(super) pinned: FxHashMap<BindingId, Type>,
-    pub(super) literal_defaults: LiteralDefaults,
-    pub(super) assumed_collections: AssumedCollections,
-    default_literal_parameters: bool,
     pub(super) recursive_group: Vec<BindingId>,
     pub(super) reported_unknown_try_groups: FxHashSet<BindingId>,
     pub(super) string_view: Option<BindingId>,
@@ -163,9 +152,8 @@ impl TypeChecker {
     pub(super) fn new<Schemes: super::InlineSchemes>(bindings: BindingArena) -> Self {
         Self {
             bindings,
-            unifier: Unifier::default(),
+            inference: InferenceState::default(),
             declarations: Declarations::default(),
-            generics: GenericRegistry::default(),
             schemes: FxHashMap::default(),
             component: FxHashMap::default(),
             scope: BodyScope::default(),
@@ -184,14 +172,12 @@ impl TypeChecker {
             signatures: FxHashMap::default(),
             checking_facts: CheckingFacts::default(),
             monomorphic: Vec::new(),
-            implied_bounds: ImpliedBounds::default(),
             single_field_readers: FxHashMap::default(),
             deferred: DeferredDecisions::default(),
             vector_bases: FxHashSet::default(),
             template_borrows: Schemes::template_borrows(),
             template_clauses: TemplateClauses::default(),
             changed_structs: FxHashSet::default(),
-            inferred_copies: InferredCopies::default(),
             call_origins: <dyn MacroCallLookup>::empty(),
             macro_field_reads: FxHashMap::default(),
             copy_trait: None,
@@ -199,9 +185,6 @@ impl TypeChecker {
             reported_path_clashes: FxHashSet::default(),
             synthetic_bindings: FxHashSet::default(),
             pinned: FxHashMap::default(),
-            literal_defaults: LiteralDefaults::default(),
-            assumed_collections: AssumedCollections::default(),
-            default_literal_parameters: false,
             recursive_group: Vec::new(),
             reported_unknown_try_groups: FxHashSet::default(),
             string_view: None,
@@ -238,7 +221,7 @@ impl TypeChecker {
         self.collect_trait_impls(modules);
         self.record_structural_traits(modules);
         self.register_derived_traits(modules);
-        let fields = StructFieldTraits::new(&self.declarations, self.generics.params())
+        let fields = StructFieldTraits::new(&self.declarations, self.inference.generics.params())
             .traits(graph.reach().field_bounds(), facts.shared_fields());
         (self.declarations.builder().traits()).enter_field_traits(fields, &mut self.bindings);
         self.report_supertraits();
@@ -260,7 +243,8 @@ impl TypeChecker {
         for definition in definitions {
             self.record_single_field_reader(definition.binding, definition.value);
             self.record_written_parameters(definition.binding, definition.value);
-            self.assumed_collections
+            self.inference
+                .assumed_collections
                 .record_parameters(definition.binding, definition.value);
         }
     }
@@ -507,11 +491,18 @@ impl TypeChecker {
     ) {
         self.impl_bounds().absorb(impls, definitions, absorption);
         let uses = self.structural_uses.impl_uses();
-        absorption.settle(uses, &self.unifier, self.declarations.traits().impls());
+        absorption.settle(
+            uses,
+            &self.inference.unifier,
+            self.declarations.traits().impls(),
+        );
     }
 
     pub(super) fn admissible_types(&self) -> AdmissibleTypes<'_> {
-        AdmissibleTypes::new(self.generics.params(), &self.declarations.traits().table)
+        AdmissibleTypes::new(
+            self.inference.generics.params(),
+            &self.declarations.traits().table,
+        )
     }
 
     pub(super) fn copy_rules(&self) -> super::copy::CopyRules<'_> {
@@ -523,12 +514,20 @@ impl TypeChecker {
     }
 
     pub(super) fn field_bound(&self) -> super::field_bound::FieldBound<'_> {
-        super::field_bound::FieldBound::new(&self.unifier, &self.declarations, &self.bindings)
+        super::field_bound::FieldBound::new(
+            &self.inference.unifier,
+            &self.declarations,
+            &self.bindings,
+        )
     }
 
     pub(super) fn open_field_read(&mut self) -> super::open_field_read::OpenFieldRead<'_> {
         let reads = self.open_annotations.reads_mut();
-        super::open_field_read::OpenFieldRead::new(&mut self.unifier, reads, &self.declarations)
+        super::open_field_read::OpenFieldRead::new(
+            &mut self.inference.unifier,
+            reads,
+            &self.declarations,
+        )
     }
 
     pub(super) fn variant_payloads(&self) -> VariantPayloads<'_> {
@@ -580,10 +579,6 @@ impl TypeChecker {
         OpaquePositions::new(self.declarations.types(), receivers, checked)
     }
 
-    pub(super) fn reference_peeling(&self) -> ReferencePeeling<'_> {
-        ReferencePeeling::new(&self.unifier)
-    }
-
     fn missing_trait_explanation(&self) -> MissingTraitExplanation<'_> {
         MissingTraitExplanation::new(ExplanationSources {
             declarations: &self.declarations,
@@ -594,11 +589,11 @@ impl TypeChecker {
     }
 
     fn literal_settlement(&self) -> LiteralSettlement<'_> {
-        LiteralSettlement::new(&self.unifier, &self.declarations.traits().table)
+        LiteralSettlement::new(&self.inference.unifier, &self.declarations.traits().table)
     }
 
     fn clause_check(&mut self) -> ClauseCheck<'_> {
-        let open = self.unifier.fresh();
+        let open = self.inference.unifier.fresh();
         ClauseCheck::new(&self.declarations.traits().table, self.display(), open)
     }
 
@@ -615,11 +610,15 @@ impl TypeChecker {
     }
 
     pub(super) fn place_types(&self) -> PlaceTypes<'_> {
-        PlaceTypes::new(&self.unifier, self.declared_types())
+        PlaceTypes::new(&self.inference.unifier, self.declared_types())
     }
 
     pub(super) fn string_views(&self) -> StringViews<'_> {
-        StringViews::new(&self.unifier, self.place_types(), self.string_view)
+        StringViews::new(
+            &self.inference.unifier,
+            self.place_types(),
+            self.string_view,
+        )
     }
 
     pub(super) fn shared_variable_group<'g>(
@@ -629,7 +628,7 @@ impl TypeChecker {
     ) -> SharedVariableGroup<'g> {
         let callee = CalleeBorrows::new(callee, &self.template_borrows);
         let call = SharedCall { group, callee };
-        SharedVariableGroup::new(call, self.passing_tables(), &self.unifier)
+        SharedVariableGroup::new(call, self.passing_tables(), &self.inference.unifier)
     }
 
     pub(super) fn shared_member_passing<'c>(
@@ -637,7 +636,7 @@ impl TypeChecker {
         callee: Option<&'c TypedExpr>,
     ) -> SharedMemberPassing<'c> {
         let callee = CalleeBorrows::new(callee, &self.template_borrows);
-        SharedMemberPassing::new(self.place_types(), &self.unifier, callee)
+        SharedMemberPassing::new(self.place_types(), &self.inference.unifier, callee)
     }
 
     pub(super) fn unification(&mut self) -> Unification<'_> {
@@ -654,7 +653,7 @@ impl TypeChecker {
 
     pub(super) fn match_coverage(&self) -> MatchCoverage<'_> {
         let catalog = ConstructorCatalog::new(
-            self.reference_peeling(),
+            self.inference.reference_peeling(),
             self.declarations.types(),
             self.variant_payloads(),
         );
@@ -663,7 +662,7 @@ impl TypeChecker {
     }
 
     pub(super) fn require_copy(&mut self, value: &Type) {
-        CopyRequirement::new(self.copy_trait, &mut self.unifier)
+        CopyRequirement::new(self.copy_trait, &mut self.inference.unifier)
             .require(value, BoundOrigins::none());
     }
 
@@ -681,23 +680,23 @@ impl TypeChecker {
         let tables = PassingTables {
             declarations: &self.declarations,
             bindings: &self.bindings,
-            generics: self.generics.params(),
+            generics: self.inference.generics.params(),
             single_field_readers: &self.single_field_readers,
             copy_trait: self.copy_trait,
             enclosing: self.inferring.innermost(),
         };
-        (tables, &mut self.unifier, &mut self.deferred)
+        (tables, &mut self.inference.unifier, &mut self.deferred)
     }
 
     pub(super) fn passing_facts(&self) -> PassingFacts<'_> {
-        PassingFacts::new(self.passing_tables(), &self.unifier)
+        PassingFacts::new(self.passing_tables(), &self.inference.unifier)
     }
 
     fn passing_tables(&self) -> PassingTables<'_> {
         PassingTables {
             declarations: &self.declarations,
             bindings: &self.bindings,
-            generics: self.generics.params(),
+            generics: self.inference.generics.params(),
             single_field_readers: &self.single_field_readers,
             copy_trait: self.copy_trait,
             enclosing: self.inferring.innermost(),
@@ -705,7 +704,7 @@ impl TypeChecker {
     }
 
     fn signature_names(&self) -> SignatureNames<'_> {
-        SignatureNames::new(&self.schemes, &self.component, &self.generics)
+        SignatureNames::new(&self.schemes, &self.component, &self.inference.generics)
     }
 
     pub(super) fn display(&self) -> TypeDisplay<'_> {
@@ -726,24 +725,16 @@ impl TypeChecker {
     }
 
     fn variable_linking(&mut self) -> VariableLinking<'_> {
-        VariableLinking::new(&mut self.unifier, &self.declarations.traits().table)
-    }
-
-    fn pinnable_variables(&self) -> PinnableVariables<'_> {
-        PinnableVariables::new(&self.unifier)
-    }
-
-    fn generalization(&mut self, span: Span) -> Generalization<'_> {
-        Generalization::new(&mut self.unifier, &mut self.generics, span)
-    }
-
-    pub(super) fn generic_declarations(&mut self) -> GenericDeclarations<'_> {
-        GenericDeclarations::new(&mut self.generics, &mut self.unifier)
+        VariableLinking::new(
+            &mut self.inference.unifier,
+            &self.declarations.traits().table,
+        )
     }
 
     fn impl_bounds(&mut self) -> ImplBounds<'_> {
-        let generics = GenericDeclarations::new(&mut self.generics, &mut self.unifier);
-        ImplBounds::new(&mut self.declarations, &self.implied_bounds, generics)
+        let inference = &mut self.inference;
+        let generics = GenericDeclarations::new(&mut inference.generics, &mut inference.unifier);
+        ImplBounds::new(&mut self.declarations, &inference.implied_bounds, generics)
     }
 
     fn written_type_parts(&mut self) -> (WrittenTypeLowering<'_>, WrittenTypeFacts<'_>) {
@@ -753,7 +744,7 @@ impl TypeChecker {
             checking_facts: &self.checking_facts,
             type_arities: &self.type_arities,
         };
-        let generics = GenericDeclarations::new(&mut self.generics, &mut self.unifier);
+        let generics = self.inference.generic_declarations();
         let records = WrittenTypeRecords {
             projection_check: &mut self.projection_check,
             diagnostics: &mut self.diagnostics,
@@ -786,24 +777,20 @@ impl TypeChecker {
     }
 
     fn projection_parts(&mut self) -> (&mut ProjectionCheck, ProjectionFacts<'_>) {
-        let generics = self.generics.params();
+        let generics = self.inference.generics.params();
         let display = TypeDisplay::of_declarations(&self.bindings, generics, &self.declarations);
         let facts = ProjectionFacts {
             bindings: &self.bindings,
             projections: self.declarations.traits().table.projections(),
-            unifier: &self.unifier,
+            unifier: &self.inference.unifier,
             display,
         };
         (&mut self.projection_check, facts)
     }
 
-    pub(super) fn instantiation(&mut self) -> Instantiation<'_> {
-        Instantiation::new(&self.generics, &self.implied_bounds, &mut self.unifier)
-    }
-
     fn discharge_obligations(&mut self, pass: ObligationPass) {
         self.recheck_deferred_equalities();
-        let obligations = self.unifier.take_obligations();
+        let obligations = self.inference.unifier.take_obligations();
         for event in self.obligation_solver(pass).discharge_all(obligations) {
             match event {
                 SolverEvent::MissingTrait {
@@ -837,18 +824,14 @@ impl TypeChecker {
 
     fn obligation_solver(&mut self, pass: ObligationPass) -> ObligationSolver<'_> {
         let state = SolverState {
-            unifier: &mut self.unifier,
-            implied_bounds: &mut self.implied_bounds,
+            unifier: &mut self.inference.unifier,
+            implied_bounds: &mut self.inference.implied_bounds,
         };
         let sources = SolverSources {
             declarations: &self.declarations,
-            generics: self.generics.params(),
+            generics: self.inference.generics.params(),
         };
         ObligationSolver::new(state, sources, pass)
-    }
-
-    pub(super) fn defaults_literal_parameters(&self) -> bool {
-        self.default_literal_parameters
     }
 
     fn check_component(&mut self, members: &[&Definition]) -> Vec<(BindingId, TypedDefinition)> {
@@ -871,7 +854,7 @@ impl TypeChecker {
                         self.diagnostics.push(reported);
                     }
                     self.outcomes.fail([member.binding]);
-                    let failed = self.generic_declarations().failed_scheme();
+                    let failed = self.inference.generic_declarations().failed_scheme();
                     self.schemes.insert(member.binding, failed);
                 }
             }
@@ -932,7 +915,8 @@ impl TypeChecker {
     }
 
     fn borrow_unsized_result(&mut self, binding: BindingId, value: &mut TypedExpr) {
-        let Type::Function(kind, parameters, result) = self.unifier.resolve(&value.ty) else {
+        let Type::Function(kind, parameters, result) = self.inference.unifier.resolve(&value.ty)
+        else {
             return;
         };
         if !result.is_unsized() {
@@ -951,7 +935,7 @@ impl TypeChecker {
         let lowered = lowered.map(|lowered| lowered.reported_into(&mut self.diagnostics));
         let scheme = lowered.unwrap_or_else(|diagnostic| {
             self.diagnostics.push(diagnostic);
-            self.generic_declarations().failed_scheme()
+            self.inference.generic_declarations().failed_scheme()
         });
         self.collect_clauses(member.binding, template, &scheme);
         let author = self.checking_facts.template_author(member.binding);
@@ -1025,7 +1009,9 @@ impl TypeChecker {
                         .impl_methods
                         .contains_key(&member.binding)
                     {
-                        self.implied_bounds.mark_impl_generics(&scheme.params);
+                        self.inference
+                            .implied_bounds
+                            .mark_impl_generics(&scheme.params);
                     }
                     self.component.insert(member.binding, scheme.body.clone());
                     signatures.record_lowered(member.binding, scheme);
@@ -1033,7 +1019,8 @@ impl TypeChecker {
                 Err(diagnostic) => {
                     signatures.record_refusal(member.binding, &diagnostic);
                     self.diagnostics.push(diagnostic);
-                    self.component.insert(member.binding, self.unifier.fresh());
+                    self.component
+                        .insert(member.binding, self.inference.unifier.fresh());
                 }
             }
             return;
@@ -1052,20 +1039,24 @@ impl TypeChecker {
         let fresh = MentionedGenerics::of(pinned)
             .into_ids()
             .into_iter()
-            .map(|generic| (generic, self.unifier.fresh()))
+            .map(|generic| (generic, self.inference.unifier.fresh()))
             .collect();
         pinned.substitute(&fresh)
     }
 
     fn unwritten_shape(&mut self, value: &Expr) -> Type {
         let ExprKind::Fn(lambda) = value.kind() else {
-            return self.unifier.fresh();
+            return self.inference.unifier.fresh();
         };
-        let parameters = lambda.params.iter().map(|_| self.unifier.fresh()).collect();
+        let parameters = lambda
+            .params
+            .iter()
+            .map(|_| self.inference.unifier.fresh())
+            .collect();
         Type::Function(
             crate::core::ClosureKind::Fn,
             parameters,
-            Box::new(self.unifier.fresh()),
+            Box::new(self.inference.unifier.fresh()),
         )
     }
 
@@ -1087,7 +1078,7 @@ impl TypeChecker {
         value: &TypedExpr,
         signature: Option<&Scheme>,
     ) -> Scheme {
-        let inferred = self.unifier.resolve(&self.component[&binding]);
+        let inferred = self.inference.unifier.resolve(&self.component[&binding]);
         if let Some(signature) = signature {
             return Scheme {
                 lifetimes: signature.lifetimes.clone(),
@@ -1102,7 +1093,7 @@ impl TypeChecker {
                     bound.argument = bound
                         .argument
                         .as_ref()
-                        .map(|argument| self.unifier.resolve(argument));
+                        .map(|argument| self.inference.unifier.resolve(argument));
                 }
             }
             return Scheme {
@@ -1123,15 +1114,17 @@ impl TypeChecker {
         let vars = self.component_vars(members);
         self.variable_linking().link(&vars, span);
         self.settle_entry_success(members, span);
-        let literal_parameters = if self.default_literal_parameters {
+        let literal_parameters = if self.inference.default_literal_parameters {
             LiteralParameters::Default
         } else {
             LiteralParameters::KeepOpen
         };
-        let pinnable = self.pinnable_variables().of(members);
+        let pinnable = self.inference.pinnable_variables().of(members);
         let inclusions = Rc::clone(self.declarations.traits().table.inclusions());
         let rules = GeneralizationRules::new(pinnable, literal_parameters, inclusions);
-        self.generalization(span).generalize(vars, start, &rules);
+        self.inference
+            .generalization(span)
+            .generalize(vars, start, &rules);
         self.discharge_obligations(ObligationPass::Deferring);
     }
 
@@ -1140,12 +1133,15 @@ impl TypeChecker {
             .iter()
             .find(|(binding, _)| Some(*binding) == self.entry_function);
         if let Some(success) = entry.and_then(|(_, value)| self.open_result_success(&value.ty)) {
-            self.unifier.unify(&success, &Type::unit(), span).ok();
+            self.inference
+                .unifier
+                .unify(&success, &Type::unit(), span)
+                .ok();
         }
     }
 
     fn open_result_success(&self, function: &Type) -> Option<Type> {
-        let Type::Function(_, _, result) = self.unifier.resolve(function) else {
+        let Type::Function(_, _, result) = self.inference.unifier.resolve(function) else {
             return None;
         };
         let Type::Named(binding, arguments) = *result else {
@@ -1154,8 +1150,9 @@ impl TypeChecker {
         let [success, _] = arguments.as_slice() else {
             return None;
         };
-        let success = self.unifier.shallow(success);
-        let open = matches!(success, Type::Var(var) if self.unifier.bounds(var).is_empty());
+        let success = self.inference.unifier.shallow(success);
+        let open =
+            matches!(success, Type::Var(var) if self.inference.unifier.bounds(var).is_empty());
         (open
             && self
                 .declarations
@@ -1204,25 +1201,22 @@ impl TypeChecker {
 
     fn read_variables(&self) -> super::read_variables::ReadVariables<'_> {
         let fields = self.declarations.traits().rust_paths().field_traits();
-        super::read_variables::ReadVariables::new(fields.bindings(), &self.unifier)
+        super::read_variables::ReadVariables::new(fields.bindings(), &self.inference.unifier)
     }
 
     fn mentioned_generics(&self, inferred: &Type) -> Vec<GenericParam> {
         let mut mentioned = MentionedGenerics::of(inferred);
-        (self.read_variables()).add_generics(&mut mentioned, |id| self.generics.param(id));
+        (self.read_variables())
+            .add_generics(&mut mentioned, |id| self.inference.generics.param(id));
         mentioned
             .into_ids()
             .into_iter()
-            .filter_map(|id| self.generics.param(id).cloned())
+            .filter_map(|id| self.inference.generics.param(id).cloned())
             .collect()
     }
 
-    pub(super) fn default_literal(&mut self, var: TypeVar, literal: LiteralKind, span: Span) {
-        self.generalization(span).default_literal(var, literal);
-    }
-
     pub(super) fn self_plain_bounds(&self, var: TypeVar) -> Vec<Bound> {
-        let bounds = TypeVariables::new(&self.unifier).self_plain_bounds(var);
+        let bounds = TypeVariables::new(&self.inference.unifier).self_plain_bounds(var);
         self.declarations
             .traits()
             .table
@@ -1238,7 +1232,7 @@ impl TypeChecker {
     }
 
     pub(super) fn free_vars(&self, value: &Type) -> Vec<TypeVar> {
-        TypeVariables::new(&self.unifier).free_in(value)
+        TypeVariables::new(&self.inference.unifier).free_in(value)
     }
 
     fn collect_user_trait(&mut self, declaration: UserTrait<'_>) -> Result<(), Diagnostic> {
@@ -1312,7 +1306,8 @@ impl TypeChecker {
     }
 
     fn report_supertraits(&mut self) {
-        let check = SupertraitCheck::new(&self.declarations, &self.bindings, &self.unifier);
+        let check =
+            SupertraitCheck::new(&self.declarations, &self.bindings, &self.inference.unifier);
         self.diagnostics.extend(check.missing(&self.display()));
     }
 
@@ -1336,7 +1331,7 @@ impl TypeChecker {
         let read =
             (bound.argument.as_ref()).filter(|_| FieldReadSelection::reads_field(table, &bound));
         let taken = self.signature_names().of(generic);
-        let missing = (read.map(|read| self.unifier.resolve(read)))
+        let missing = (read.map(|read| self.inference.unifier.resolve(read)))
             .map(|read| MissingRead::of(&read, &self.display(), &taken));
         let problems = FieldBoundProblems::new(trait_name, &generic_name, span);
         let diagnostic = match missing {
@@ -1377,10 +1372,10 @@ impl TypeChecker {
             checker.string_view = program.string_view;
             checker.checking = facts.checking();
             checker.changed_structs = changed_structs.clone();
-            checker.inferred_copies = inferred_copies.clone();
+            checker.inference.inferred_copies = inferred_copies.clone();
             checker.pinned = pinned.clone();
-            checker.literal_defaults = literal_defaults.clone();
-            checker.default_literal_parameters = default_literal_parameters;
+            checker.inference.literal_defaults = literal_defaults.clone();
+            checker.inference.default_literal_parameters = default_literal_parameters;
             checker.vector_bases = facts.vector_bases().clone();
             checker.open_annotations = OpenAnnotations::new(Rc::clone(facts.settled_reads()));
             checker.call_origins = Rc::clone(&program.call_origins);
@@ -1427,7 +1422,7 @@ impl TypeChecker {
         }
         self.discharge_obligations(ObligationPass::Final);
         self.report_written_projections();
-        let open = (self.open_annotations).end_round(&self.unifier, &self.diagnostics);
+        let open = (self.open_annotations).end_round(&self.inference.unifier, &self.diagnostics);
         self.label_parameter_calls(&program.modules);
         self.check_opaque_positions(&program.modules, &definitions);
         let open_collections = self.open_collections();
@@ -1459,7 +1454,7 @@ impl TypeChecker {
         {
             return CheckRound::Failed(failure.alone());
         }
-        let generics = DeclaredGenerics::from(self.generics);
+        let generics = DeclaredGenerics::from(self.inference.generics);
         let typed = Box::new(super::typed::TypedProgram {
             modules,
             entry: program.entry.module,
@@ -1472,7 +1467,7 @@ impl TypeChecker {
             conversions: self.deferred.conversions,
             synthetic_bindings: self.synthetic_bindings,
             generics: generics.params,
-            implied_bounds: self.implied_bounds.into_bounds(),
+            implied_bounds: self.inference.implied_bounds.into_bounds(),
             template_borrows: self.template_borrows,
             template_clauses: self.template_clauses,
             pending_mode_checks: self.deferred.mode_checks,

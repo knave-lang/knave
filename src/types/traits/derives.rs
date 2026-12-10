@@ -207,7 +207,8 @@ impl TypeChecker {
     ) -> Implementor {
         let params: Vec<GenericParam> = (0..arity)
             .map(|position| {
-                self.generic_declarations()
+                self.inference
+                    .generic_declarations()
                     .declare(&ParameterNames::at(position), vec![Bound::plain(derived)])
             })
             .collect();

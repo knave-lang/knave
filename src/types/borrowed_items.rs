@@ -52,7 +52,9 @@ impl TypeChecker {
         position: usize,
         found: &Type,
     ) -> Option<PastedType> {
-        let Type::Function(kind, mut parameters, result) = self.unifier.resolve(&callee.ty) else {
+        let Type::Function(kind, mut parameters, result) =
+            self.inference.unifier.resolve(&callee.ty)
+        else {
             return None;
         };
         let item = self.owned_iterator_item(parameters.get(position)?)?;
@@ -97,7 +99,7 @@ impl TypeChecker {
     }
 
     fn yields_borrowed(&self, found: &Type, item: &Type) -> bool {
-        match self.unifier.resolve(found) {
+        match self.inference.unifier.resolve(found) {
             Type::Named(binding, arguments)
                 if self.declarations.types().rust_types.is_iterator(binding) =>
             {

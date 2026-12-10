@@ -88,19 +88,19 @@ impl PlaceReads for TypeChecker {
 
 impl Unknowns for TypeChecker {
     fn fresh(&mut self) -> Type {
-        self.unifier.fresh()
+        self.inference.unifier.fresh()
     }
 }
 
 impl UnknownResolution for TypeChecker {
     fn resolve(&self, value: &Type) -> Type {
-        self.unifier.resolve(value)
+        self.inference.unifier.resolve(value)
     }
 }
 
 impl OpenUnknowns for TypeChecker {
     fn is_open(&self, value: &Type) -> bool {
-        matches!(value, Type::Var(var) if self.unifier.literal_kind(*var).is_none())
+        matches!(value, Type::Var(var) if self.inference.unifier.literal_kind(*var).is_none())
     }
 }
 
@@ -222,7 +222,7 @@ impl FieldMoves for TypeChecker {
 
 impl LiteralUnknowns for TypeChecker {
     fn fresh_literal(&mut self, kind: LiteralKind) -> Type {
-        self.unifier.fresh_literal(kind)
+        self.inference.unifier.fresh_literal(kind)
     }
 }
 
@@ -247,7 +247,7 @@ impl TemplateSchemes for TypeChecker {
 
 impl SchemeInstantiation for TypeChecker {
     fn instantiate(&mut self, scheme: &Scheme) -> Type {
-        self.instantiation().instantiate(scheme)
+        self.inference.instantiation().instantiate(scheme)
     }
 }
 
@@ -325,8 +325,11 @@ impl ArgumentTyping for TypeChecker {
         parameters: &[Type],
         arguments: &[Expr],
     ) -> Result<Vec<TypedArgument>, Diagnostic> {
-        let shared =
-            SharedVariables::of(parameters, &self.unifier, &self.declarations.traits().table);
+        let shared = SharedVariables::of(
+            parameters,
+            &self.inference.unifier,
+            &self.declarations.traits().table,
+        );
         let mut typed_arguments = self.infer_arguments(callee, parameters, arguments, &shared)?;
         self.pass_shared_arguments(callee, &shared, &mut typed_arguments)?;
         Ok(typed_arguments)
@@ -420,7 +423,7 @@ impl PlaceWrites for TypeChecker {
 
 impl TypeUnification for TypeChecker {
     fn unify(&mut self, left: &Type, right: &Type, span: Span) -> Result<(), UnifyError> {
-        self.unifier.unify(left, right, span)
+        self.inference.unifier.unify(left, right, span)
     }
 }
 

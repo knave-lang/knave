@@ -137,7 +137,12 @@ impl<'c> Finalizer<'c> {
         let site = Enclosure::site_of(enclosure, expr.span);
         self.report_index_problems(expr);
         if let Some(PassedCallMut { callee, arguments }) = PassedCallMut::of(&mut expr.kind) {
-            if self.checker.unifier.holds_open_literal(&callee.ty) {
+            if self
+                .checker
+                .inference
+                .unifier
+                .holds_open_literal(&callee.ty)
+            {
                 self.default_literals(&callee.ty, callee.span);
             }
             self.enclosure = Some(Enclosure::Form(expr.span));
@@ -180,7 +185,7 @@ impl<'c> Finalizer<'c> {
 
     fn default_literals(&mut self, ty: &Type, span: Span) {
         for var in self.checker.free_vars(ty) {
-            if let Some(kind) = self.checker.unifier.literal_kind(var) {
+            if let Some(kind) = self.checker.inference.unifier.literal_kind(var) {
                 self.default_literal(var, kind, span);
             }
         }
@@ -204,11 +209,11 @@ impl<'c> Finalizer<'c> {
         for var in self.checker.free_vars(ty) {
             self.default_var(var, site, ty);
         }
-        *ty = self.checker.unifier.resolve(ty);
+        *ty = self.checker.inference.unifier.resolve(ty);
     }
 
     fn default_var(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
-        match self.checker.unifier.literal_kind(var) {
+        match self.checker.inference.unifier.literal_kind(var) {
             Some(kind) => self.default_literal(var, kind, site.span()),
             None => self.report_unresolved(var, site, ty),
         }
@@ -221,6 +226,7 @@ impl<'c> Finalizer<'c> {
         };
         let defaulted =
             self.checker
+                .inference
                 .unifier
                 .unify(&Type::Var(var), &Type::Primitive(default), span);
         debug_assert!(
@@ -239,7 +245,7 @@ impl<'c> Finalizer<'c> {
     fn missing_annotation(&self, site: OpenSite, ty: &Type) -> Diagnostic {
         match site {
             OpenSite::WrittenValue(span) => {
-                let open = self.checker.unifier.resolve(ty);
+                let open = self.checker.inference.unifier.resolve(ty);
                 let open_type = PastedType::of(&self.checker.display(), &open);
                 TypeProblems::cannot_infer_value(&open_type, span)
             }
@@ -254,7 +260,9 @@ impl<'c> Finalizer<'c> {
                 let diagnostic = TypeProblems::out_of_range(number.text(), widest, span);
                 self.checker.diagnostics.push(diagnostic);
             }
-            Type::Generic(generic) if self.checker.generics.literal(*generic).is_none() => {
+            Type::Generic(generic)
+                if self.checker.inference.generics.literal(*generic).is_none() =>
+            {
                 self.check_generic_literal(number, *generic, span);
             }
             Type::Primitive(primitive) if !LiteralFit::fits(number.value(), ty) => {

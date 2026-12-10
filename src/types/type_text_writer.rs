@@ -53,15 +53,15 @@ impl TypeTextWriter {
                 .into_iter()
                 .map(|param| Self::with_named_bounds(checker, param))
                 .collect(),
-            body: checker.unifier.resolve(operand),
+            body: checker.inference.unifier.resolve(operand),
         }
     }
 
     fn open_vars(checker: &mut TypeChecker, operand: &Type, span: Span) -> Vec<TypeVar> {
         let mut open_vars = Vec::new();
         for var in Self::vars_with_their_bounds(checker, operand) {
-            match checker.unifier.literal_kind(var) {
-                Some(literal) => checker.default_literal(var, literal, span),
+            match checker.inference.unifier.literal_kind(var) {
+                Some(literal) => checker.inference.default_literal(var, literal, span),
                 None => open_vars.push(var),
             }
         }
@@ -102,7 +102,7 @@ impl TypeTextWriter {
             bound.argument = bound
                 .argument
                 .as_ref()
-                .map(|argument| checker.unifier.resolve(argument));
+                .map(|argument| checker.inference.unifier.resolve(argument));
         }
         param
     }
@@ -123,6 +123,7 @@ impl OpenVariable {
 
     fn generalize(self, checker: &mut TypeChecker, name: &str) -> GenericParam {
         checker
+            .inference
             .generic_declarations()
             .generalize(self.var, name, self.bounds)
     }

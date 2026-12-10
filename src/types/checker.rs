@@ -46,6 +46,7 @@ use super::index_checks::IndexChecks;
 use super::instantiation::Instantiation;
 use super::literal_parameters::LiteralParameters;
 use super::literal_settlement::LiteralSettlement;
+use super::locals::Locals;
 use super::mentioned_generics::MentionedGenerics;
 use super::method_receivers::MethodReceivers;
 use super::missing_read::MissingRead;
@@ -627,8 +628,8 @@ impl TypeChecker {
     }
 
     pub(super) fn pattern_typing(&mut self) -> PatternTyping<'_> {
-        let (tables, unifier, _, scope) = self.passing_borrows();
-        PatternTyping::new(tables, unifier, scope.locals_mut())
+        let (tables, unifier, _, locals) = self.passing_borrows();
+        PatternTyping::new(tables, unifier, locals)
     }
 
     pub(super) fn unification(&mut self) -> Unification<'_> {
@@ -674,7 +675,7 @@ impl TypeChecker {
         PassingTables<'_>,
         &mut Unifier,
         &mut DeferredDecisions,
-        &mut BodyScope,
+        &mut Locals,
     ) {
         let tables = PassingTables {
             declarations: &self.declarations,
@@ -687,7 +688,7 @@ impl TypeChecker {
             tables,
             &mut self.unifier,
             &mut self.deferred,
-            &mut self.scope,
+            self.scope.locals_mut(),
         )
     }
 

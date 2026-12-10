@@ -1,3 +1,4 @@
+use super::enums::VariantPayload;
 use super::expectation::Expectation;
 use super::forms::{LiteralUnknowns, LiteralValue};
 use super::locals::Locals;
@@ -195,7 +196,7 @@ impl<'a> PatternTyping<'a> {
             .variants
             .iter()
             .find(|variant| variant.name.as_ref() == name)?;
-        if !matches!(variant.payload, super::enums::VariantPayload::None) {
+        if !matches!(variant.payload, VariantPayload::None) {
             return None;
         }
         candidates.iter().copied().find(|binding| {
@@ -341,9 +342,9 @@ impl<'a> PatternTyping<'a> {
         let mut typed = Vec::with_capacity(patterns.len());
         for (payload, (pattern, storage)) in patterns.iter().zip(&storage).enumerate() {
             let boxed = BoxedPayload::at(owner, PayloadPosition { variant, payload });
-            let payloads = VariantPayloads::new(self.tables.declarations.types());
-            let inferred = payloads.is_inferred_box(boxed);
-            let payload = payloads.seen_by_pattern(boxed, storage.clone());
+            let variant_payloads = VariantPayloads::new(self.tables.declarations.types());
+            let inferred = variant_payloads.is_inferred_box(boxed);
+            let payload = variant_payloads.seen_by_pattern(boxed, storage.clone());
             let mut value = self.lower_pattern(pattern, &payload, mode)?;
             value.boxed = inferred;
             typed.push(value);

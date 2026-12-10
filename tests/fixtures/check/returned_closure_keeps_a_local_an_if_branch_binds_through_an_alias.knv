@@ -1,0 +1,11 @@
+(defn sizer (items) (fn () (len items)))
+
+(defn main ()
+  (let (xs (vec 3)
+        c true
+        chosen (if c
+                 (let (v (vec 1 2)
+                       g (sizer v))
+                   g)
+                 (sizer xs)))
+    (println (chosen))))

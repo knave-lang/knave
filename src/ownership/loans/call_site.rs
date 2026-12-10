@@ -9,6 +9,8 @@ pub struct CallSite<'c> {
     callee: &'c TypedExpr,
     arguments: &'c [TypedArgument],
     ties: Option<TemplateTies>,
+    result_keeps_closures: bool,
+    captured_closures: Vec<usize>,
 }
 
 impl<'c> CallSite<'c> {
@@ -17,10 +19,26 @@ impl<'c> CallSite<'c> {
         arguments: &'c [TypedArgument],
         rules: &LoanRules<'_>,
     ) -> Self {
+        let result_keeps_closures =
+            Self::result_of(callee).is_some_and(|result| rules.can_keep_a_closure(result));
+        let captured_closures = if result_keeps_closures {
+            rules.captured_function_parameters(callee)
+        } else {
+            Vec::new()
+        };
         Self {
             callee,
             arguments,
             ties: rules.ties(callee),
+            result_keeps_closures,
+            captured_closures,
+        }
+    }
+
+    fn result_of(callee: &TypedExpr) -> Option<&Type> {
+        match &callee.ty {
+            Type::Function(_, _, result) => Some(result),
+            _ => None,
         }
     }
 
@@ -47,20 +65,30 @@ impl<'c> CallSite<'c> {
     }
 
     pub fn result_holdings(&self, passed: Vec<PassedHoldings>) -> Holdings {
-        let Some(ties) = &self.ties else {
-            return Holdings::default();
-        };
-        passed
-            .into_iter()
-            .enumerate()
-            .fold(Holdings::default(), |held, (position, passed)| {
-                match ties.tie_at(position) {
-                    Some(PositionTie::Lent) => held.merged(passed.all()),
-                    Some(PositionTie::HeldBeneath) => held.merged(passed.held().referent()),
-                    Some(PositionTie::Held) => held.merged(passed.all()),
-                    None => held,
-                }
-            })
+        let held =
+            passed
+                .into_iter()
+                .enumerate()
+                .fold(Holdings::default(), |held, (position, passed)| {
+                    match self.tie_at(position) {
+                        Some(PositionTie::Lent) => held.merged(passed.all()),
+                        Some(PositionTie::HeldBeneath) => held.merged(passed.held().referent()),
+                        Some(PositionTie::Held) => held.merged(passed.all()),
+                        None => held,
+                    }
+                });
+        if self.result_keeps_closures {
+            held
+        } else {
+            held.without_captures()
+        }
+    }
+
+    fn tie_at(&self, position: usize) -> Option<PositionTie> {
+        if self.captured_closures.contains(&position) {
+            return Some(PositionTie::Held);
+        }
+        self.ties.as_ref()?.tie_at(position)
     }
 }
 

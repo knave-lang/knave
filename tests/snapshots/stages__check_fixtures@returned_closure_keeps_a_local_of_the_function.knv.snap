@@ -1,0 +1,112 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_keeps_a_local_of_the_function.knv
+---
+error[L0520]: the result of `greeter` keeps a borrow of a local value
+ --> check/returned_closure_keeps_a_local_of_the_function.knv:5:36
+  |
+1 | (defn greeter (name)
+  |                ---- the returned closure keeps this borrow of `name`
+...
+5 |   (let (name (str "ana")) (greeter name)))
+  |                                    ^^^^ this borrows a local value, which is dropped when the function returns
+  |
+  = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `greeter` keeps a borrow of a local value
+ --> check/returned_closure_keeps_a_local_of_the_function.knv:9:12
+  |
+1 | (defn greeter (name)
+  |                ---- the returned closure keeps this borrow of `name`
+...
+9 |   (greeter (as-str name)))
+  |            ^^^^^^^^^^^^^ this borrows a local value, which is dropped when the function returns
+  |
+  = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `greeter` keeps a borrow of a local value
+  --> check/returned_closure_keeps_a_local_of_the_function.knv:14:12
+   |
+ 1 | (defn greeter (name)
+   |                ---- the returned closure keeps this borrow of `name`
+...
+14 |   (greeter name))
+   |            ^^^^ this borrows a local value, which is dropped when the function returns
+   |
+   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `greeter` keeps a borrow of a local value
+  --> check/returned_closure_keeps_a_local_of_the_function.knv:17:30
+   |
+ 1 | (defn greeter (name)
+   |                ---- the returned closure keeps this borrow of `name`
+...
+17 |   (let (name moved) (greeter name)))
+   |                              ^^^^ this borrows a local value, which is dropped when the function returns
+   |
+   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `greeter` keeps a borrow of a local of its argument
+  --> check/returned_closure_keeps_a_local_of_the_function.knv:20:23
+   |
+ 1 | (defn greeter (name)
+   |                ---- the returned closure keeps this borrow of `name`
+...
+20 |   (greeter (let (name (str "fay"))
+   |                       ^^^^^^^^^^^ this value is dropped at the end of its block, while the result still borrows it
+   |
+   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `greeter` keeps a borrow of a temporary
+  --> check/returned_closure_keeps_a_local_of_the_function.knv:25:23
+   |
+ 1 | (defn greeter (name)
+   |                ---- the returned closure keeps this borrow of `name`
+...
+25 |   (local name (as-str (str "kim")))
+   |                       ^^^^^^^^^^^ this temporary is dropped when the function returns, while the result still borrows it
+   |
+   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `greeter` keeps a borrow of a local value
+  --> check/returned_closure_keeps_a_local_of_the_function.knv:33:34
+   |
+ 1 | (defn greeter (name)
+   |                ---- the returned closure keeps this borrow of `name`
+...
+33 |       (let (name spare) (greeter name)))))
+   |                                  ^^^^ this borrows a local value, which is dropped when the function returns
+   |
+   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `greeter` keeps a borrow of a local value
+  --> check/returned_closure_keeps_a_local_of_the_function.knv:37:46
+   |
+ 1 | (defn greeter (name)
+   |                ---- the returned closure keeps this borrow of `name`
+...
+37 |     ((some found) (let (name found) (greeter name)))
+   |                                              ^^^^ this borrows a local value, which is dropped when the function returns
+   |
+   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `counter` keeps a borrow of a local value
+  --> check/returned_closure_keeps_a_local_of_the_function.knv:44:27
+   |
+40 | (defn counter ((count (ref int)))
+   |                ----------------- the returned closure keeps this borrow of `count`
+...
+44 |   (let (count 5) (counter count)))
+   |                           ^^^^^ this borrows a local value, which is dropped when the function returns
+   |
+   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+   = note: run `knave doc L0520` for an explanation

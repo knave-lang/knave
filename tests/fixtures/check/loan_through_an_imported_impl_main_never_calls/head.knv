@@ -1,0 +1,8 @@
+(export head-of)
+
+(trait head-of
+  (head-of
+    (fn ((ref self)) (ref i64))))
+
+(impl head-of (vec i64)
+  (head-of (items) (at items 0)))

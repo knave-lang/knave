@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::{TypeExpr, TypeExprKind};
+use super::{TypeBound, TypeExpr, TypeExprKind};
 
 pub struct FieldBoundNames;
 
@@ -15,7 +15,7 @@ impl FieldBoundNames {
         let parts = match written.kind() {
             TypeExprKind::Where(binders, body) => {
                 let bounds = binders.iter().flat_map(|binder| &binder.bounds);
-                names.extend(bounds.filter_map(|bound| bound.field.clone()));
+                names.extend(bounds.filter_map(TypeBound::field_name));
                 vec![body.as_ref()]
             }
             TypeExprKind::With(implementor, argument) => {

@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
-use super::bound_origins::BoundOrigins;
+use super::bounds::BoundOrigins;
+use super::declarations::Declarations;
 use super::needed_trait::NeededTrait;
 use super::projection::ProjectionTable;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
@@ -24,6 +25,14 @@ impl<'a> TypeDisplay<'a> {
             generics,
             projections: None,
         }
+    }
+
+    pub(super) fn of_declarations(
+        bindings: &'a BindingArena,
+        generics: &'a FxHashMap<GenericId, GenericParam>,
+        declarations: &'a Declarations,
+    ) -> Self {
+        Self::new(bindings, generics).with_projections(declarations.traits().table.projections())
     }
 
     pub fn with_projections(self, projections: &'a ProjectionTable) -> Self {

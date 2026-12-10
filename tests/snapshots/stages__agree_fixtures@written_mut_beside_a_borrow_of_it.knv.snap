@@ -1,9 +1,8 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/agree/written_mut_beside_a_borrow_of_it.knv
 ---
 Checker: accepted
-CheckerWithoutOwnership: rejected: E0502 in `main`
-CompiledDebug: rejected: E0502 in `main`
-finding CheckAcceptsRustcRejects: check accepts and rustc rejects: E0502 in `main`
+CheckerWithoutOwnership: accepted
+CompiledDebug: ran: Code(0), stdout "2\n", stderr ""

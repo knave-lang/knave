@@ -1,0 +1,93 @@
+(use prelude/macros document template)
+(use prelude/internal/keyword-arguments keyword-pairs?)
+
+(use prelude/internal/syntax definition-noun
+                             signature-names)
+
+(use code drop empty? fail field-keyword first keyword? len
+          prepend rest string symbol-name value-eq)
+
+(export read-call)
+
+(def read-call
+  (fn (form positional signature owner by-name)
+    (local arguments (rest form))
+    (if (keyword-pairs? arguments)
+      (by-name form)
+      (if (any-keyword? arguments)
+        (partly-labeled-error form signature)
+        (if (value-eq (len arguments)
+                      (len (signature-names signature)))
+          (prepend positional arguments)
+          (call-arity-error form signature owner))))))
+
+(def any-keyword?
+  (fn (forms)
+    (if (empty? forms)
+      false
+      (if (keyword? (first forms))
+        true
+        (any-keyword? (rest forms))))))
+
+(def partly-labeled-error
+  (fn (form signature)
+    (local unpaired (first-unpaired (rest form)))
+    (fail (string "`"
+                  (symbol-name (first form))
+                  "` takes a label on every argument or on none")
+      unpaired
+      (labeled-call-help (signature-names signature))
+      (template (:code partly-labeled-call
+                       :label (unquote (unpaired-label unpaired)))))))
+
+(def labeled-call-help
+  (fn (names)
+    (if (empty? names)
+      "remove the arguments"
+      (string "a keyword argument is always a label: write `"
+              (labeled-values names)
+              "`"))))
+
+(def labeled-values
+  (fn (names)
+    (local labeled
+      (string (symbol-name (field-keyword (first names)))
+              " value"))
+    (if (empty? (rest names))
+      labeled
+      (string labeled " " (labeled-values (rest names))))))
+
+(def first-unpaired
+  (fn (arguments)
+    (if (empty? (rest arguments))
+      (first arguments)
+      (if (keyword? (first arguments))
+        (first-unpaired (drop arguments 2))
+        (first arguments)))))
+
+(def unpaired-label
+  (fn (argument)
+    (if (keyword? argument)
+      "this label has no value"
+      "this argument has no label")))
+
+(def call-arity-error
+  (fn (form signature owner)
+    (local noun (definition-noun owner))
+    (fail (string "`"
+                  (symbol-name (first form))
+                  "` takes "
+                  (len (signature-names signature))
+                  " arguments, one per " noun ", or a `:"
+                  noun " value` pair for each " noun
+                  " without a default")
+      form
+      (string "write it as `"
+              (prepend (first form) (signature-names signature))
+              "`"))))
+
+(document (read-call form positional signature owner by-name)
+  "Reads a keyword function's call as a call by name or by position.
+
+  A call by position needs one argument per name of the signature, and any
+  other count is an error.")

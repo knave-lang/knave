@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/named_closure_kept_by_a_filter_borrows_its_captures.knv
+---
+error[L0518]: `limit` changes while `kept` still borrows it
+ --> check/named_closure_kept_by_a_filter_borrows_its_captures.knv:7:9
+  |
+5 |     (fn (year) (> (deref year) limit)))
+  |                                ----- `kept` borrows `limit` here
+6 |   (local kept (filter (iter years) above))
+7 |   (set! limit 5)
+  |         ^^^^^ `limit` changes here
+8 |   (prn (count kept)))
+  |               ---- `kept` is used here, after the change
+  |
+  = help: finish using `kept` before changing `limit`, or copy what you need out of `limit` first
+  = note: run `knave doc L0518` for an explanation

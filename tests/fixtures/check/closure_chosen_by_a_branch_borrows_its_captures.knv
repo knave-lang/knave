@@ -1,0 +1,7 @@
+(defn main ()
+  (local base 10)
+  (local flag true)
+  (local show
+    (if flag (fn () base) (fn () 0)))
+  (set! base 20)
+  (println (show)))

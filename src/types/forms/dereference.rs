@@ -1,4 +1,4 @@
-use super::{ChildTyping, ExpressionForm, Obligations, TypeFitting, Unknowns};
+use super::{ChildTyping, ExpressionForm, Obligations, TypeFitting, UnknownResolution, Unknowns};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -19,7 +19,7 @@ impl<'e> Dereference<'e> {
 
 impl<C> ExpressionForm<C> for Dereference<'_>
 where
-    C: ChildTyping + TypeFitting + Unknowns + Obligations,
+    C: ChildTyping + TypeFitting + Unknowns + UnknownResolution + Obligations,
 {
     fn type_against(
         &self,
@@ -51,7 +51,9 @@ mod tests {
     use crate::source::Span;
     use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{ChildTyping, ExpressionForm, Obligations, TypeFitting, Unknowns};
+    use crate::types::forms::{
+        ChildTyping, ExpressionForm, Obligations, TypeFitting, UnknownResolution, Unknowns,
+    };
     use crate::types::ty::Type;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -113,13 +115,11 @@ mod tests {
         fn fresh(&mut self) -> Type {
             Self::referent()
         }
+    }
 
+    impl UnknownResolution for DereferenceFixture {
         fn resolve(&self, value: &Type) -> Type {
             value.clone()
-        }
-
-        fn is_open(&self, _value: &Type) -> bool {
-            false
         }
     }
 

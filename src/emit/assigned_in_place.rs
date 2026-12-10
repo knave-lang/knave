@@ -4,9 +4,7 @@ use super::tree_position::TreePosition;
 #[cfg(test)]
 use crate::types::TypedLeaf;
 use crate::types::owners::TemporaryScope;
-use crate::types::{
-    Borrow, ClosureKind, Lifetime, RustLeaf, Type, TypedArgument, TypedExpr, TypedExprKind,
-};
+use crate::types::{Lifetime, RustLeaf, Type, TypedExpr, TypedExprKind};
 
 pub struct AssignedInPlace {
     site: TreePosition,
@@ -47,25 +45,8 @@ impl AssignedInPlace {
 
     fn assigned(&self, name: &str, site: TypedExpr) -> TypedExpr {
         let (owned, reference) = self.owned_and_reference(site);
-        let span = owned.span;
         let block = Self::BLOCK.replace(Self::OWNER_SLOT, name);
-        let callee_type = Type::Function(
-            ClosureKind::Fn,
-            vec![owned.ty.clone()],
-            Box::new(reference.clone()),
-        );
-        let argument = TypedArgument {
-            value: owned,
-            borrow: Borrow::None,
-        };
-        TypedExpr {
-            kind: TypedExprKind::Call(
-                Box::new(RustLeaf::new(block).typed(callee_type, span)),
-                vec![argument],
-            ),
-            ty: reference,
-            span,
-        }
+        RustLeaf::new(block).called_with(owned, reference)
     }
 
     fn owned_and_reference(&self, site: TypedExpr) -> (TypedExpr, Type) {

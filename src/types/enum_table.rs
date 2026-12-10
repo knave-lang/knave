@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::declared_variant::DeclaredVariant;
+use super::declarations::DeclaredVariant;
 use super::enums::EnumDefinition;
 use super::payload_lowering::PayloadLowering;
 use super::ty::Type;
@@ -63,7 +63,7 @@ impl EnumTable {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::declarations_fixture::DeclarationsFixture;
+    use crate::types::declarations::DeclarationsFixture;
 
     const SOURCE: &str = "
         (struct point)

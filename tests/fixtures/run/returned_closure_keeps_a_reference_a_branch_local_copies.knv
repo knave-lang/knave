@@ -1,0 +1,12 @@
+(defn greeter (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (let (s (str "ana")
+        t (str "bo")
+        name (as-str s)
+        c true
+        greet (if c
+                (let (r name) (greeter r))
+                (greeter (as-str t))))
+    (greet)))

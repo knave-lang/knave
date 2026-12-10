@@ -31,6 +31,10 @@ impl<'b> LiveLoan<'b> {
         Some(conflict.used_later_at(later_use))
     }
 
+    pub fn source_order(&self) -> (usize, usize) {
+        self.loan.source_order()
+    }
+
     pub fn written(&self, names: &LoanNames<'_>) -> String {
         format!(
             "{}, {}",

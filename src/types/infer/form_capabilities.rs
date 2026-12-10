@@ -39,7 +39,6 @@ use crate::types::variant_arm_reference::VariantArmReference;
 use crate::types::variant_site::VariantSite;
 
 const UNREAD_POSITION_WITHOUT_CALLEE: usize = 0;
-const FIRST_POSITION: usize = 0;
 
 impl ChildTyping for TypeChecker {
     fn type_child(&mut self, child: &Expr) -> Result<TypedExpr, Diagnostic> {
@@ -347,7 +346,7 @@ impl ArgumentTyping for TypeChecker {
     ) -> Result<Borrow, Diagnostic> {
         CalleePassing::new(self).pass_call_argument(
             &ArgumentSite::first_of(callee),
-            &parameters[FIRST_POSITION],
+            &parameters[ArgumentSite::FIRST_POSITION],
             value,
         )
     }

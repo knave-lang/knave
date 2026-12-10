@@ -12,7 +12,7 @@ pub(super) struct ArgumentSite<'a> {
 }
 
 impl<'a> ArgumentSite<'a> {
-    const FIRST_POSITION: usize = 0;
+    pub(super) const FIRST_POSITION: usize = 0;
 
     pub(super) fn first_of(callee: &'a TypedExpr) -> Self {
         Self {

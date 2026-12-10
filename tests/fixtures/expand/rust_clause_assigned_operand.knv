@@ -91,6 +91,16 @@
       (fn (n (mut i64)) bool))
     (i64 "{{ *{1} += 1; crate::rt::is_even({0}) }}")))
 
+(def empty-in-a-match
+  (rust "{{ match 0 {{ _ => {0}.is_empty() }} }}"
+    (where ((s show)) (fn (s) bool))
+    (string "{{ {0}.is_empty() }}")))
+
+(def empty-in-a-block
+  (rust "{{ {0}.is_empty() }}"
+    (where ((s show)) (fn (s) bool))
+    (string "{{ match 0 {{ _ => {0}.is_empty() }} }}")))
+
 (defn main ()
   (let (b 41)
     (set! b (+ b 0))

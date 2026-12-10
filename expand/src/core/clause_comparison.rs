@@ -24,6 +24,9 @@ impl<'t> ClauseComparison<'t> {
     }
 
     pub fn dropped_borrows(&self) -> Result<DroppedBorrows, PassingDifference> {
+        if self.reads_one_tree_only() {
+            return Err(PassingDifference::ImpureClause);
+        }
         match self.compared_under(&self.allowance.exact()) {
             Ok(dropped) if !self.skips_the_template_call() => Ok(dropped),
             Ok(_) => self.relaxed(),
@@ -91,24 +94,14 @@ impl<'t> ClauseComparison<'t> {
             } else {
                 aspect
             };
-            return Err(self.difference(argument, reported));
+            return Err(PassingDifference::Argument(argument, reported));
         }
         Ok(!allowance.passes_shared_reference(argument))
     }
 
-    fn difference(&self, argument: usize, aspect: PassingAspect) -> PassingDifference {
-        match aspect {
-            PassingAspect::Operand if self.reads_either_tree_as_unsupported() => {
-                PassingDifference::ImpureClause
-            }
-            _ => PassingDifference::Argument(argument, aspect),
-        }
-    }
-
-    fn reads_either_tree_as_unsupported(&self) -> bool {
-        [self.template, self.clause]
-            .iter()
-            .any(|side| side.operation().expression().is_err())
+    fn reads_one_tree_only(&self) -> bool {
+        self.template.operation().expression().is_ok()
+            != self.clause.operation().expression().is_ok()
     }
 
     fn compared<'p>(
@@ -174,5 +167,29 @@ mod tests {
             ComparisonFixture::difference("f({0}, {1})", "f({0}, {1} + 1)"),
             Some(PassingDifference::Argument(1, PassingAspect::Operand))
         );
+    }
+
+    #[test]
+    fn refuses_a_clause_read_as_a_tree_on_one_side_only() {
+        for (template, clause) in [
+            (
+                "{{ match 0 {{ _ => {1}.is_empty() }} }}",
+                "{{ {1}.is_empty() }}",
+            ),
+            (
+                "{{ {1}.is_empty() }}",
+                "{{ match 0 {{ _ => {1}.is_empty() }} }}",
+            ),
+            (
+                "{{ *{1} += 1; match {0} {{ ref mut r => *r += 1 }}; true }}",
+                "{{ *{1} += 1; crate::rt::is_even({0}) }}",
+            ),
+        ] {
+            assert_eq!(
+                ComparisonFixture::difference(template, clause),
+                Some(PassingDifference::ImpureClause),
+                "{template} against {clause}"
+            );
+        }
     }
 }

@@ -1,0 +1,30 @@
+(def three 3)
+
+(def also-three three)
+
+(def sum (+ 1 2))
+
+(def below (- 3))
+
+(def leftover (rem 7 4))
+
+(def minus-one (- 0 1))
+
+(def year 2019)
+
+(defn by-chain () (ref (/ 7 also-three)))
+
+(defn by-sum () (ref (/ 7 sum)))
+
+(defn by-negation () (ref (/ 7 below)))
+
+(defn by-remainder () (ref (rem 7 leftover)))
+
+(defn flipped-year () (ref (/ year minus-one)))
+
+(defn main ()
+  (println (by-chain))
+  (println (by-sum))
+  (println (by-negation))
+  (println (by-remainder))
+  (println (flipped-year)))

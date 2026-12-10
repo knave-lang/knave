@@ -1,0 +1,32 @@
+(def nothing-left (- 1 1))
+
+(def none-sold 0)
+
+(def none-counted none-sold)
+
+(def past-the-end (+ 9223372036854775807 1))
+
+(def minus-one (- 0 1))
+
+(def earliest (- -9223372036854775807 1))
+
+(def flip-bits (rust "!{0}" (fn (i64) i64)))
+
+(def all-flipped (flip-bits -1))
+
+(defn leftover () (ref (/ 7 nothing-left)))
+
+(defn counted () (ref (rem 7 none-counted)))
+
+(defn overflowed () (ref (/ 7 past-the-end)))
+
+(defn flipped-earliest () (ref (/ earliest minus-one)))
+
+(defn by-flipped () (ref (/ 7 all-flipped)))
+
+(defn main ()
+  (println (leftover))
+  (println (counted))
+  (println (overflowed))
+  (println (flipped-earliest))
+  (println (by-flipped)))

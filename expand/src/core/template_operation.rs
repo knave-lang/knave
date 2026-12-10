@@ -1,5 +1,6 @@
 use super::PrimitiveType;
 use super::lexeme::Lexeme;
+use super::operator_shape::OperatorShape;
 use super::piece::Piece;
 use super::template_lexer::TemplateLexer;
 
@@ -24,7 +25,6 @@ impl<'t> TemplateOperation<'t> {
     const OPERATORS: &'static str = "+-*/%!<>=&|^";
     const DIVISIONS: &'static str = "/%";
     const CAST: &'static str = "as";
-    const NEGATION: char = '-';
     const CALL: char = '(';
     const MEMBER: char = '.';
     const MACRO: char = '!';
@@ -106,18 +106,8 @@ impl<'t> TemplateOperation<'t> {
             && (0..self.lexemes.len()).all(|position| self.is_pure_at(position))
     }
 
-    pub fn is_logical_not(&self) -> bool {
-        matches!(
-            self.lexemes.as_slice(),
-            [Lexeme::Symbol(Self::MACRO), Lexeme::Argument(_)]
-        )
-    }
-
-    pub fn is_negation(&self) -> bool {
-        matches!(
-            self.lexemes.as_slice(),
-            [Lexeme::Symbol(Self::NEGATION), Lexeme::Argument(_)]
-        )
+    pub fn shape(&self) -> Option<OperatorShape> {
+        OperatorShape::of(&self.lexemes)
     }
 
     pub fn divisions(&self) -> Vec<Division> {
@@ -310,7 +300,7 @@ impl<'t> TemplateOperation<'t> {
 
     fn operand_after(&self, position: usize) -> Option<Operand> {
         match self.lexemes.get(position)? {
-            Lexeme::Symbol(Self::NEGATION) => self.negated_operand(position + 1),
+            Lexeme::Symbol(OperatorShape::NEGATION) => self.negated_operand(position + 1),
             _ => self.operand(position),
         }
     }
@@ -345,6 +335,7 @@ impl<'t> TemplateOperation<'t> {
 mod tests {
     use super::{Division, Operand};
     use crate::core::ParsedTemplate;
+    use crate::core::{Arithmetic, ArithmeticOperator, OperatorShape};
 
     struct OperationFixture;
 
@@ -459,14 +450,28 @@ mod tests {
     }
 
     #[test]
-    fn names_a_negation() {
-        assert!(OperationFixture::parsed("-{0}").operation().is_negation());
-        assert!(
-            !OperationFixture::parsed("{0} - {1}")
-                .operation()
-                .is_negation()
-        );
-        assert!(!OperationFixture::parsed("!{0}").operation().is_negation());
+    fn names_the_shape_of_a_lone_operator() {
+        for (text, shape) in [
+            ("-{0}", Some(OperatorShape::Negation)),
+            ("!{0}", Some(OperatorShape::LogicalNot)),
+            (
+                "{1} - {0}",
+                Some(OperatorShape::Arithmetic(Arithmetic {
+                    operator: ArithmeticOperator::Subtract,
+                    left: 1,
+                    right: 0,
+                })),
+            ),
+            ("{0} < {1}", None),
+            ("{0} + {1} + 1", None),
+            ("{0} + 1", None),
+        ] {
+            assert_eq!(
+                OperationFixture::parsed(text).operation().shape(),
+                shape,
+                "{text}"
+            );
+        }
     }
 
     #[test]

@@ -1,7 +1,10 @@
-use crate::core::{BindingId, Literal};
+use std::ops::RangeInclusive;
+
+use crate::core::{Arithmetic, BindingId, Literal, OperatorShape, PrimitiveType};
 use crate::reader::NumberValue;
 use crate::types::{
-    ClauseChoice, ProgramDefinitions, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    ClauseChoice, ProgramDefinitions, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -18,23 +21,10 @@ impl<'p> ConstantValues<'p> {
         }
     }
 
-    pub fn has_value(&self, operand: &TypedExpr, value: i128) -> bool {
-        let operand = self.resolved(operand);
-        Self::is_literal_of(operand, value)
-            || self
-                .negated(operand)
-                .is_some_and(|negated| Self::is_literal_of(negated, -value))
-    }
-
-    pub fn resolved<'e>(&self, operand: &'e TypedExpr) -> &'e TypedExpr
-    where
-        'p: 'e,
-    {
+    pub fn integer(&self, operand: &TypedExpr) -> Option<i128> {
         match &operand.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
-                self.definition_value(*binding).unwrap_or(operand)
-            }
-            _ => operand,
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.definition_integer(*binding),
+            _ => self.written_integer(operand),
         }
     }
 
@@ -44,13 +34,30 @@ impl<'p> ConstantValues<'p> {
             .map(|definition| &definition.value)
     }
 
-    pub fn negated<'e>(&self, operand: &'e TypedExpr) -> Option<&'e TypedExpr> {
+    pub fn primitive(&self, ty: &Type) -> Option<PrimitiveType> {
+        match ty {
+            Type::Primitive(primitive) => Some(*primitive),
+            Type::Generic(generic) => self
+                .program
+                .literal_generics
+                .get(generic)
+                .map(|literal| literal.default_type()),
+            _ => None,
+        }
+    }
+
+    fn integer_range(&self, ty: &Type) -> Option<RangeInclusive<i128>> {
+        let (minimum, maximum) = self.primitive(ty)?.integer_range()?;
+        Some(minimum..=maximum)
+    }
+
+    fn negated<'e>(&self, operand: &'e TypedExpr) -> Option<&'e TypedExpr> {
         let TypedExprKind::Call(callee, arguments) = &operand.kind else {
             return None;
         };
         let negates =
             ClauseChoice::new(self.program).read_selected_template(callee, false, |template| {
-                template.operation().is_negation()
+                template.operation().shape() == Some(OperatorShape::Negation)
             });
         arguments
             .first()
@@ -58,8 +65,60 @@ impl<'p> ConstantValues<'p> {
             .map(|argument| &argument.value)
     }
 
-    fn is_literal_of(operand: &TypedExpr, value: i128) -> bool {
-        matches!(&operand.kind, TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number)))
-            if *number.value() == NumberValue::Integer(value))
+    fn literal_integer(operand: &TypedExpr) -> Option<i128> {
+        match &operand.kind {
+            TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))) => {
+                match number.value() {
+                    NumberValue::Integer(value) => Some(*value),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+
+    fn written_integer(&self, operand: &TypedExpr) -> Option<i128> {
+        Self::literal_integer(operand).or_else(|| {
+            self.negated(operand)
+                .and_then(Self::literal_integer)
+                .and_then(i128::checked_neg)
+        })
+    }
+
+    fn definition_integer(&self, binding: BindingId) -> Option<i128> {
+        self.definition_value(binding)
+            .and_then(|value| self.evaluated(value))
+    }
+
+    fn evaluated(&self, value: &TypedExpr) -> Option<i128> {
+        match &value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.definition_integer(*binding),
+            TypedExprKind::Call(callee, arguments) => self.evaluated_call(value, callee, arguments),
+            _ => Self::literal_integer(value),
+        }
+    }
+
+    fn evaluated_call(
+        &self,
+        call: &TypedExpr,
+        callee: &TypedExpr,
+        arguments: &[TypedArgument],
+    ) -> Option<i128> {
+        let range = self.integer_range(&call.ty)?;
+        let shape =
+            ClauseChoice::new(self.program)
+                .read_selected_template(callee, None, |template| template.operation().shape())?;
+        let operand = |position: usize| self.evaluated(&arguments.get(position)?.value);
+        match shape {
+            OperatorShape::Negation => operand(0)?
+                .checked_neg()
+                .filter(|value| range.contains(value)),
+            OperatorShape::Arithmetic(Arithmetic {
+                operator,
+                left,
+                right,
+            }) => operator.apply_within(operand(left)?, operand(right)?, &range),
+            OperatorShape::LogicalNot => None,
+        }
     }
 }

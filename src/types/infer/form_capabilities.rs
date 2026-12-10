@@ -13,15 +13,14 @@ use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
     AnnotationLowering, ArgumentTyping, Bindings, ChildTyping, CollectionAssumptions,
-    CollectionItems, CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames,
-    GlobalReferences, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
-    LocalTypes, MacroOrigins, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
-    OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
-    ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCallSteps,
-    SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
-    TypeUnification, UnknownResolution, Unknowns, VariantArms, VariantSites, VectorShapes,
+    CollectionItems, CollectionLookups, ExpectedChildTyping, FieldMoves, GlobalReferences,
+    IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope, LocalTypes,
+    MacroOrigins, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes,
+    PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections,
+    SchemeInstantiation, SliceShapes, StructBases, SyntheticCallSteps, SyntheticCalls,
+    TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
+    UnknownResolution, Unknowns, VariantArms, VariantSites, VectorShapes,
 };
-use crate::types::function_frame::FunctionFrame;
 use crate::types::passing::{CalleePassing, SharedArguments};
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
@@ -311,15 +310,6 @@ impl RecurTargets for TypeChecker {
             .expect("expansion checks that `recur` is inside a function")
             .recur_target()
             .clone()
-    }
-}
-
-impl FunctionFrames for TypeChecker {
-    fn within_frame<T>(&mut self, frame: FunctionFrame, body: impl FnOnce(&mut Self) -> T) -> T {
-        let enclosing = self.scope.enter_frame(frame);
-        let result = body(self);
-        self.scope.restore_frame(enclosing);
-        result
     }
 }
 

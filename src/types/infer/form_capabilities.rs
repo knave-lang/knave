@@ -12,17 +12,16 @@ use crate::types::collection::Collection;
 use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
-    AnnotationLowering, ArgumentTyping, Bindings, CalleeFunctions, ChildTyping,
-    CollectionAssumptions, CollectionItems, CollectionLookups, ExpectedChildTyping, FieldMoves,
-    FunctionFrames, GlobalReferences, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns,
-    LocalScope, LocalTypes, MacroOrigins, MapKeys, Obligations, OpenUnknowns, OperandTyping,
-    OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
-    ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCallSteps,
-    SyntheticCalls, TemplateSchemes, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
+    AnnotationLowering, ArgumentTyping, Bindings, ChildTyping, CollectionAssumptions,
+    CollectionItems, CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames,
+    GlobalReferences, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
+    LocalTypes, MacroOrigins, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes,
+    PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections,
+    SchemeInstantiation, SliceShapes, StructBases, SyntheticCallSteps, SyntheticCalls,
+    TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
     UnknownResolution, Unknowns, VariantArms, VariantSites, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
-use crate::types::function_shape::FunctionShape;
 use crate::types::passing::CalleePassing;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
@@ -113,7 +112,7 @@ impl Obligations for TypeChecker {
 
 impl VariantSites for TypeChecker {
     fn variant_site(&mut self, binding: BindingId, expected: Option<&Type>) -> VariantSite {
-        TypeChecker::variant_site(self, binding, expected)
+        self.variant_candidates().variant_site(binding, expected)
     }
 
     fn is_result_ok(&self, info: VariantInfo) -> bool {
@@ -352,13 +351,9 @@ impl ArgumentTyping for TypeChecker {
     }
 }
 
-impl CalleeFunctions for TypeChecker {
-    fn expect_function(
-        &mut self,
-        callee: &TypedExpr,
-        argument_count: usize,
-    ) -> Result<FunctionShape, Diagnostic> {
-        self.function_shape(callee, argument_count)
+impl TypeCoercions for TypeChecker {
+    fn coerces(&mut self, expected: &Type, found: &Type, span: Span) -> bool {
+        self.unification().coerces(expected, found, span)
     }
 }
 

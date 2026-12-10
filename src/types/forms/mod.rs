@@ -1,3 +1,4 @@
+mod application;
 mod association;
 mod body;
 #[cfg(test)]
@@ -36,12 +37,13 @@ mod vector_write;
 mod whole_place_write;
 mod write_collection;
 
+pub(super) use application::Application;
 pub(super) use association::Association;
 pub(super) use body::Body;
 pub(super) use borrowing::Borrowing;
 pub(super) use capabilities::{
     AnnotationLowering, ArgumentPassings, ArgumentTyping, AssociationTyping, Bindings, BodyTyping,
-    BorrowedItemsExplanations, CalleeFunctions, CalleeParameterFacts, ChildTyping,
+    BorrowedItemsExplanations, BoxCoercion, CalleeFunctions, CalleeParameterFacts, ChildTyping,
     CollectionAssumptions, CollectionItems, CollectionIterationTyping, CollectionLookups,
     DeferredCallChecks, ExpectedChildTyping, FieldMoves, FunctionFrames, GlobalReferences,
     IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope, LocalTypes,
@@ -49,10 +51,10 @@ pub(super) use capabilities::{
     OpenUnknowns, OperandTyping, OptionShapes, PairPartTyping, PairParts, PastedTypes, PlaceReads,
     PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections, SchemeInstantiation,
     ShallowResolution, SliceGetTyping, SliceIterationTyping, SliceShapes, StringPushTyping,
-    StructBases, SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TypeDisplays, TypeFitting,
-    TypeTextRecords, TypeUnification, UnknownResolution, Unknowns, VariableTyping, VariantArms,
-    VariantSites, VectorPushTyping, VectorShapes, VectorWriteTyping, WholePlaceWriteTyping,
-    WriteCollectionTyping,
+    StructBases, SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays,
+    TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution, Unknowns, VariableTyping,
+    VariantArms, VariantSites, VectorPushTyping, VectorShapes, VectorWriteTyping,
+    WholePlaceWriteTyping, WriteCollectionTyping,
 };
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;

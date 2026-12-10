@@ -93,7 +93,7 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
     }
 
     fn copy_through_borrow(&mut self, parameter: &Type, argument: &Type, copied: Span) -> Borrow {
-        CopyRequirement::new(self.tables.copy_trait, self.unifier)
+        CopyRequirement::new(self.tables.collected.copy_trait, self.unifier)
             .require(parameter, BoundOrigins::borrow_copied(copied));
         Borrow::Deref(argument.reference_depth())
     }

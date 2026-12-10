@@ -46,6 +46,7 @@ use super::index_checks::IndexChecks;
 use super::instantiation::Instantiation;
 use super::literal_parameters::LiteralParameters;
 use super::literal_settlement::LiteralSettlement;
+use super::locals::Locals;
 use super::mentioned_generics::MentionedGenerics;
 use super::method_receivers::MethodReceivers;
 use super::missing_read::MissingRead;
@@ -69,6 +70,7 @@ use super::passing::SharedCall;
 use super::passing::SharedGroup;
 use super::passing::SharedMemberPassing;
 use super::passing::SharedVariableGroup;
+use super::pattern_typing::PatternTyping;
 use super::peeling::ReferencePeeling;
 use super::pinnable_variables::PinnableVariables;
 use super::pinning::LiteralDefaults;
@@ -621,12 +623,17 @@ impl TypeChecker {
     }
 
     pub(super) fn variant_candidates(&mut self) -> VariantCandidates<'_> {
-        let (tables, unifier, _) = self.passing_borrows();
+        let (tables, unifier, _, _) = self.passing_borrows();
         VariantCandidates::new(tables, unifier)
     }
 
+    pub(super) fn pattern_typing(&mut self) -> PatternTyping<'_> {
+        let (tables, unifier, _, locals) = self.passing_borrows();
+        PatternTyping::new(tables, unifier, locals)
+    }
+
     pub(super) fn unification(&mut self) -> Unification<'_> {
-        let (tables, unifier, _) = self.passing_borrows();
+        let (tables, unifier, _, _) = self.passing_borrows();
         tables.unification(unifier)
     }
 
@@ -653,16 +660,23 @@ impl TypeChecker {
     }
 
     pub(super) fn argument_passing(&mut self) -> ArgumentPassing<'_> {
-        let (tables, unifier, deferred) = self.passing_borrows();
+        let (tables, unifier, deferred, _) = self.passing_borrows();
         ArgumentPassing::new(tables, unifier, deferred)
     }
 
     fn reopened_positions(&mut self) -> ReopenedPositions<'_> {
-        let (tables, unifier, deferred) = self.passing_borrows();
+        let (tables, unifier, deferred, _) = self.passing_borrows();
         ReopenedPositions::new(tables, unifier, deferred)
     }
 
-    fn passing_borrows(&mut self) -> (PassingTables<'_>, &mut Unifier, &mut DeferredDecisions) {
+    fn passing_borrows(
+        &mut self,
+    ) -> (
+        PassingTables<'_>,
+        &mut Unifier,
+        &mut DeferredDecisions,
+        &mut Locals,
+    ) {
         let tables = PassingTables {
             declarations: &self.declarations,
             bindings: &self.bindings,
@@ -670,11 +684,16 @@ impl TypeChecker {
             collected: &self.collected,
             enclosing: self.inferring.innermost(),
         };
-        (tables, &mut self.unifier, &mut self.deferred)
+        (
+            tables,
+            &mut self.unifier,
+            &mut self.deferred,
+            self.scope.locals_mut(),
+        )
     }
 
     pub(super) fn try_conversion(&mut self) -> TryConversion<'_> {
-        let (tables, unifier, deferred) = self.passing_borrows();
+        let (tables, unifier, deferred, _) = self.passing_borrows();
         TryConversion::new(tables, unifier, deferred)
     }
 

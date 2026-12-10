@@ -146,6 +146,7 @@ mod passing;
 mod pasted_type;
 mod pattern_fields;
 mod pattern_placement;
+mod pattern_typing;
 mod payload_lowering;
 mod payload_position;
 mod peeling;

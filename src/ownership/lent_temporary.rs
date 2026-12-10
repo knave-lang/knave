@@ -56,6 +56,7 @@ impl<'p> LentTemporary<'p> {
         let walk = ArgumentWalk {
             lent: self,
             bound: scope.walked_locals(),
+            argument: &scope.argument_locals,
         };
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
         let kind = self.kind_of_kept(scope, result, value);
@@ -94,6 +95,7 @@ impl<'p> LentTemporary<'p> {
         let walk = ArgumentWalk {
             lent: self,
             bound: function_locals,
+            argument: &scope.argument_locals,
         };
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
         if let Some(place) = self.outliving_moved_place_name(function_locals, result, value) {
@@ -184,6 +186,7 @@ impl<'e> LentValue<'e> {
 struct ArgumentWalk<'w, 'b, 'p, 'e> {
     lent: &'w LentTemporary<'p>,
     bound: &'w BoundLocals<'b, 'p, 'e>,
+    argument: &'w BoundLocals<'b, 'p, 'e>,
 }
 
 type Follow<'w, 'b, 'p, 'e> =
@@ -195,7 +198,10 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             TypedExprKind::Borrow(_, value) => value,
             _ => argument,
         };
-        if let Some(owned) = self.owned_by_local(value) {
+        if let Some(owned) = self
+            .owned_by_local(value)
+            .or_else(|| self.owning_binder(value))
+        {
             return Some(owned);
         }
         if let Some(found) = self.through_bound(value, Self::lent_by) {
@@ -212,6 +218,25 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         self.bound
             .owner(value)
             .filter(|initializer| self.holds_own_value(initializer))
+    }
+
+    fn owning_binder(&self, binder: &'e TypedExpr) -> Option<&'e TypedExpr> {
+        let taken = self.bound.taken_by_binder(binder)?;
+        let owns = self.argument.taken_by_binder(binder).is_none()
+            && self.type_owns_its_value(&binder.ty)
+            && self.takes_own_value(taken);
+        owns.then_some(binder)
+    }
+
+    fn type_owns_its_value(&self, ty: &Type) -> bool {
+        !matches!(ty, Type::Generic(_)) && self.binder_owns_its_value(ty)
+    }
+
+    fn takes_own_value(&self, taken: &TypedExpr) -> bool {
+        match self.bound.of(taken) {
+            Some(BoundLocal::Value(initializer)) => self.takes_own_value(initializer),
+            _ => self.holds_own_value(taken),
+        }
     }
 
     fn holds_own_value(&self, initializer: &TypedExpr) -> bool {

@@ -21,6 +21,7 @@ pub struct BoundLocals<'b, 'p, 'e> {
     changed: ChangedLocals,
     locals: FxHashMap<BindingId, BoundLocal<'e>>,
     owners: FxHashMap<BindingId, &'e TypedExpr>,
+    taken_by_binders: FxHashMap<BindingId, &'e TypedExpr>,
 }
 
 impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
@@ -44,14 +45,12 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
             changed,
             locals: FxHashMap::default(),
             owners: FxHashMap::default(),
+            taken_by_binders: FxHashMap::default(),
         }
     }
 
     pub fn of(&self, value: &TypedExpr) -> Option<BoundLocal<'e>> {
-        match value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.locals.get(&binding).copied(),
-            _ => None,
-        }
+        Self::binding_of(value).and_then(|binding| self.locals.get(&binding).copied())
     }
 
     pub fn binds(&self, binding: BindingId) -> bool {
@@ -59,16 +58,26 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
     }
 
     pub fn owner(&self, value: &TypedExpr) -> Option<&'e TypedExpr> {
-        match value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.owners.get(&binding).copied(),
-            _ => None,
-        }
+        Self::binding_of(value).and_then(|binding| self.owners.get(&binding).copied())
+    }
+
+    pub fn taken_by_binder(&self, binder: &TypedExpr) -> Option<&'e TypedExpr> {
+        Self::binding_of(binder).and_then(|binding| self.taken_by_binders.get(&binding).copied())
     }
 
     pub fn owns(&self, value: &TypedExpr) -> bool {
-        self.owners
-            .values()
-            .any(|owned| std::ptr::eq(*owned, value))
+        self.taken_by_binder(value).is_some()
+            || self
+                .owners
+                .values()
+                .any(|owned| std::ptr::eq(*owned, value))
+    }
+
+    fn binding_of(value: &TypedExpr) -> Option<BindingId> {
+        match value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(binding),
+            _ => None,
+        }
     }
 
     fn collect(&mut self, expr: &'e TypedExpr) {
@@ -93,6 +102,9 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
 
     fn arms(&mut self, matched: &'e TypedMatch) {
         for arm in &matched.arms {
+            for binder in arm.pattern.binders() {
+                self.taken_by_binders.insert(binder.binding, &matched.value);
+            }
             self.pattern(&arm.pattern, &matched.value);
             self.lets(&arm.body);
         }
@@ -141,6 +153,8 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
 
     fn loop_binders(&mut self, body: &'e TypedLambda, arguments: &'e [TypedArgument]) {
         for (parameter, argument) in body.params.iter().zip(arguments) {
+            self.taken_by_binders
+                .insert(parameter.binding, &argument.value);
             self.bind_local(
                 parameter.binding,
                 BoundLocal::LoopBinder(parameter, &argument.value),

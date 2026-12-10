@@ -1,0 +1,10 @@
+(defn sizer (xs) (fn () (len xs)))
+
+(defn main ()
+  (let (w (vec 0)
+        g (match (some (vec 1))
+            ((some xs) (sizer xs))
+            (none (sizer w)))
+        h (loop (ys (vec 2)) (sizer ys)))
+    (println (g))
+    (println (h))))

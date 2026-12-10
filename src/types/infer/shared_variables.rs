@@ -259,6 +259,6 @@ impl TypeChecker {
             self.unification()
                 .expect(Expectation::plain(&referent), found, span)?;
         }
-        Ok(self.unifier.resolve(&referent))
+        Ok(self.inference.unifier.resolve(&referent))
     }
 }

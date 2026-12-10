@@ -147,8 +147,8 @@ impl TypeChecker {
     ) -> Result<TypedExpr, Diagnostic> {
         let open = OpenSetAt {
             collection: value.ty.clone(),
-            key: self.unifier.fresh(),
-            item: self.unifier.fresh(),
+            key: self.inference.unifier.fresh(),
+            item: self.inference.unifier.fresh(),
             span: value.span,
         };
         let parameters = vec![
@@ -178,7 +178,7 @@ impl TypeChecker {
         depth == ONE_KEY
             && !self.vector_bases.contains(&value.span)
             && !self.defaults_literal_parameters()
-            && Unknowns::is_open(self, &self.unifier.resolve(&value.ty))
+            && Unknowns::is_open(self, &self.inference.unifier.resolve(&value.ty))
     }
 
     pub(in crate::types) fn close_open_set_ats(&mut self) {
@@ -193,7 +193,7 @@ impl TypeChecker {
         let generics = std::mem::take(&mut self.deferred.unsettled_collections)
             .into_iter()
             .filter_map(
-                |(collection, span)| match self.unifier.resolve(&collection) {
+                |(collection, span)| match self.inference.unifier.resolve(&collection) {
                     Type::Generic(generic) => Some((generic, span)),
                     _ => None,
                 },
@@ -203,7 +203,7 @@ impl TypeChecker {
     }
 
     fn close_open_set_at(&mut self, open: &OpenSetAt) -> Result<(), Diagnostic> {
-        let resolved = self.unifier.resolve(&open.collection);
+        let resolved = self.inference.unifier.resolve(&open.collection);
         if matches!(resolved, Type::Var(_)) {
             self.deferred
                 .unsettled_collections

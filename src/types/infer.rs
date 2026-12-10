@@ -212,14 +212,15 @@ impl TypeChecker {
 
     fn variant_site(&mut self, binding: BindingId, expected: Option<&Type>) -> VariantSite {
         let info = self.variant_info(binding);
-        let type_arguments = match expected.map(|expected| self.unifier.shallow(expected)) {
+        let unifier = &self.inference.unifier;
+        let type_arguments = match expected.map(|expected| unifier.shallow(expected)) {
             Some(Type::Named(expected_owner, arguments)) if expected_owner == info.owner => {
                 arguments
             }
             _ => self.fresh_arguments(info.owner),
         };
         let shape = self.declarations.types().enums.variant_shape(info);
-        let stored = shape.storage(&type_arguments, &mut self.unifier);
+        let stored = shape.storage(&type_arguments, &mut self.inference.unifier);
         let payload = self
             .variant_payloads()
             .seen_by_patterns(info.owner, info.index, stored);
@@ -325,24 +326,25 @@ impl TypeChecker {
     }
 
     fn copy_target(&mut self, reference: &Type, value: &Type, span: Span) -> Option<Type> {
-        let Type::Ref(_, inner) = self.unifier.resolve(reference) else {
+        let Type::Ref(_, inner) = self.inference.unifier.resolve(reference) else {
             return None;
         };
-        let value = self.unifier.resolve(value);
+        let value = self.inference.unifier.resolve(value);
         let literal = self.is_literal(&value);
         if !literal && !self.copy_rules().is_small_copy(&value) {
             return None;
         }
-        self.unifier.unify(inner.as_ref(), &value, span).ok()?;
+        let unifier = &mut self.inference.unifier;
+        unifier.unify(inner.as_ref(), &value, span).ok()?;
         if literal && matches!(inner.as_ref(), Type::Var(_)) {
             return Some(value);
         }
-        let target = self.unifier.resolve(&value);
+        let target = self.inference.unifier.resolve(&value);
         self.copy_rules().is_small_copy(&target).then_some(target)
     }
 
     fn is_literal(&self, value: &Type) -> bool {
-        matches!(value, Type::Var(var) if self.unifier.literal_kind(*var).is_some())
+        matches!(value, Type::Var(var) if self.inference.unifier.literal_kind(*var).is_some())
     }
 
     fn copy_arm_out(&self, arm: &mut TypedArm, expected: &Type) {
@@ -364,7 +366,7 @@ impl TypeChecker {
         span: Span,
     ) -> Result<Option<BindingId>, Diagnostic> {
         let (matched, _) = self.reference_peeling().peel(scrutinee);
-        match self.unifier.shallow(&matched) {
+        match self.inference.unifier.shallow(&matched) {
             Type::Named(owner, _) if self.declarations.types().enums.get(owner).is_some() => {
                 Ok(Some(owner))
             }
@@ -561,12 +563,12 @@ impl TypeChecker {
         matched: &Type,
         span: Span,
     ) -> Result<Option<BindingId>, Diagnostic> {
-        if let Type::Named(owner, _) = self.unifier.shallow(matched)
+        if let Type::Named(owner, _) = self.inference.unifier.shallow(matched)
             && self.declarations.types().enums.get(owner).is_some()
         {
             return Ok(self.find_nullary_variant(owner, name, candidates));
         }
-        if !matches!(self.unifier.shallow(matched), Type::Var(_)) {
+        if !matches!(self.inference.unifier.shallow(matched), Type::Var(_)) {
             return Ok(None);
         }
         let candidate = self.unique_candidate(candidates, span)?;
@@ -608,7 +610,7 @@ impl TypeChecker {
         span: Span,
     ) -> Result<TypedPatternKind, Diagnostic> {
         let literal_type = LiteralValue::new(literal, span).literal_type(self);
-        let matched = self.unifier.resolve(matched);
+        let matched = self.inference.unifier.resolve(matched);
         if matches!(literal, Literal::String(_)) && Self::is_string_position(&matched) {
             return Ok(TypedPatternKind::Literal(literal.clone(), matched));
         }
@@ -620,7 +622,7 @@ impl TypeChecker {
             .expect(Expectation::plain(compared), &literal_type, span)?;
         Ok(TypedPatternKind::Literal(
             literal.clone(),
-            self.unifier.resolve(&literal_type),
+            self.inference.unifier.resolve(&literal_type),
         ))
     }
 
@@ -665,7 +667,7 @@ impl TypeChecker {
     ) -> Result<TypedPatternKind, Diagnostic> {
         let VariantTarget { binding, info, .. } = target;
         let shape = self.declarations.types().enums.variant_shape(info);
-        let storage = shape.storage(&target.arguments, &mut self.unifier);
+        let storage = shape.storage(&target.arguments, &mut self.inference.unifier);
         let placed = placement.place(self.variant_name(binding), &shape.pattern_fields())?;
         drop(shape);
         let typed = self.lower_payload_patterns(info.owner, info.index, &placed, &storage, mode)?;
@@ -739,7 +741,7 @@ impl TypeChecker {
         short: &ShortPattern<'_>,
         matched: &Type,
     ) -> Result<VariantTarget, Diagnostic> {
-        if let Type::Named(owner, arguments) = self.unifier.shallow(matched) {
+        if let Type::Named(owner, arguments) = self.inference.unifier.shallow(matched) {
             let named = short
                 .candidates
                 .iter()
@@ -755,7 +757,7 @@ impl TypeChecker {
                 return target;
             }
         }
-        let binding = if matches!(self.unifier.shallow(matched), Type::Var(_)) {
+        let binding = if matches!(self.inference.unifier.shallow(matched), Type::Var(_)) {
             self.unique_candidate(short.candidates, short.span)?
         } else {
             self.candidates_by_owner(short.candidates)[0]
@@ -837,7 +839,7 @@ impl TypeChecker {
         owner: BindingId,
         span: Span,
     ) -> Result<Vec<Type>, Diagnostic> {
-        match self.unifier.shallow(&matched) {
+        match self.inference.unifier.shallow(&matched) {
             Type::Named(binding, arguments) if binding == owner => Ok(arguments),
             Type::Var(_) => {
                 let arguments = self.fresh_arguments(owner);
@@ -882,7 +884,7 @@ impl TypeChecker {
                     "the definition graph missed a reference to the prelude's `{}`",
                     self.bindings.get(binding).name()
                 );
-                self.unifier.fresh()
+                self.inference.unifier.fresh()
             }
         }
     }
@@ -906,7 +908,7 @@ impl TypeChecker {
         expected: &Type,
         context: &MismatchContext,
     ) -> Result<TypedExpr, Diagnostic> {
-        let shape = self.unifier.shallow(expected);
+        let shape = self.inference.unifier.shallow(expected);
         InferredSpan::around(self, expr.span(), |checker| match (expr.kind(), shape) {
             (ExprKind::Fn(lambda), Type::Function(_, parameters, result))
                 if parameters.len() == lambda.params.len() =>
@@ -946,8 +948,8 @@ impl TypeChecker {
             return value;
         }
         let span = value.span;
-        let expected = self.unifier.resolve(expected);
-        let found = self.unifier.resolve(&value.ty);
+        let expected = self.inference.unifier.resolve(expected);
+        let found = self.inference.unifier.resolve(&value.ty);
         match found {
             Type::Ref(_, referent)
                 if *referent == expected && self.copy_rules().is_small_copy(&expected) =>
@@ -980,7 +982,7 @@ impl TypeChecker {
         }
         let result = match &expected {
             Some(expected) => expected.result.clone(),
-            None => self.unifier.fresh(),
+            None => self.inference.unifier.fresh(),
         };
         let target = RecurTarget {
             parameters: params.iter().map(|param| param.ty.clone()).collect(),
@@ -1032,14 +1034,14 @@ impl TypeChecker {
         let ty = match (&param.annotation, expected) {
             (Some(annotation), _) => self.written_types().lower_without_generics(annotation)?,
             (None, Some((expected, _))) => expected.clone(),
-            (None, None) => self.unifier.fresh(),
+            (None, None) => self.inference.unifier.fresh(),
         };
         self.locals.insert(param.binding, ty.clone());
-        if self.inferred_copies.contains(param.binding) {
+        if self.inference.inferred_copies.contains(param.binding) {
             self.require_copy(&ty);
         }
         let written_by_signature = expected.is_some_and(|(expected, written)| {
-            written && !matches!(self.unifier.shallow(expected), Type::Var(_))
+            written && !matches!(self.inference.unifier.shallow(expected), Type::Var(_))
         });
         let signature = written_by_signature.then_some(&ty);
         Ok(TypedBinder {
@@ -1106,13 +1108,14 @@ impl TypeChecker {
 
     fn box_object(&self, expected: Option<&Type>, result: &Type) -> Option<BindingId> {
         let expected = expected?;
-        let Type::Named(expected_box, expected_arguments) = self.unifier.resolve(expected) else {
+        let unifier = &self.inference.unifier;
+        let Type::Named(expected_box, expected_arguments) = unifier.resolve(expected) else {
             return None;
         };
         let [Type::TraitObject(trait_binding)] = expected_arguments.as_slice() else {
             return None;
         };
-        let Type::Named(result_box, result_arguments) = self.unifier.resolve(result) else {
+        let Type::Named(result_box, result_arguments) = unifier.resolve(result) else {
             return None;
         };
         if result_box != expected_box || result_arguments.len() != 1 {
@@ -1128,7 +1131,7 @@ impl TypeChecker {
         expected: &Type,
         span: Span,
     ) -> Result<TypedExpr, Diagnostic> {
-        let Type::Named(_, arguments) = self.unifier.resolve(&call.ty) else {
+        let Type::Named(_, arguments) = self.inference.unifier.resolve(&call.ty) else {
             unreachable!("a boxed call has a box type")
         };
         let argument = arguments
@@ -1165,8 +1168,8 @@ impl TypeChecker {
         let Some(expected) = expected else {
             return Ok(());
         };
-        let resolved = self.unifier.resolve(result);
-        let expected_resolved = self.unifier.resolve(expected);
+        let resolved = self.inference.unifier.resolve(result);
+        let expected_resolved = self.inference.unifier.resolve(expected);
         if resolved.has_vars()
             && (resolved.shares_head_with(&expected_resolved)
                 || self
@@ -1185,7 +1188,7 @@ impl TypeChecker {
             .clone()
             .expect("expansion checks that `try` is inside a function");
         let value = self.infer(value)?;
-        let operand = self.unifier.resolve(&value.ty);
+        let operand = self.inference.unifier.resolve(&value.ty);
         let Some(source) = self.try_source(&operand) else {
             if operand.is_unknown()
                 && let Some(reported) = self.report_unknown_recursive_try(&value, span)
@@ -1198,11 +1201,8 @@ impl TypeChecker {
             ));
         };
         let expected = self.try_return_type(&source);
-        let conversion = if self
-            .unifier
-            .unify(&expected, &target.returns, span)
-            .is_err()
-        {
+        let unifier = &mut self.inference.unifier;
+        let conversion = if unifier.unify(&expected, &target.returns, span).is_err() {
             self.convert_try_error(&source, &target.returns, span)?;
             TryErrorConversion::Converted
         } else {
@@ -1231,7 +1231,7 @@ impl TypeChecker {
                     value: Box::new(value.clone()),
                     conversion: TryErrorConversion::Identity,
                 },
-                ty: self.unifier.fresh(),
+                ty: self.inference.unifier.fresh(),
                 span,
             }));
         }
@@ -1267,7 +1267,7 @@ impl TypeChecker {
         returns: &Type,
         span: Span,
     ) -> Result<(), Diagnostic> {
-        let returns = self.unifier.resolve(returns);
+        let returns = self.inference.unifier.resolve(returns);
         let Some(target) = self.try_source(&returns) else {
             return Err(self.try_target_problem(source, &returns, span));
         };
@@ -1338,7 +1338,8 @@ impl TypeChecker {
         let Some((variant, _, payload)) = candidates.first() else {
             return Err(self.no_conversion(error, source, span));
         };
-        self.unifier
+        self.inference
+            .unifier
             .unify(payload, source, span)
             .map_err(|_| self.no_conversion(error, source, span))?;
         Ok(TryConversion {
@@ -1412,7 +1413,7 @@ impl TypeChecker {
     }
 
     fn try_return_type(&mut self, source: &TrySource) -> Type {
-        let value = self.unifier.fresh();
+        let value = self.inference.unifier.fresh();
         match source.kind {
             TrySourceKind::Result => Type::Named(
                 source.binding,
@@ -1466,7 +1467,7 @@ impl TypeChecker {
             let value = self.wrap_function_value(parameter, value)?;
             return self.iterate_collection(parameter, value, site);
         };
-        match self.unifier.shallow(parameter) {
+        match self.inference.unifier.shallow(parameter) {
             Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
                 let expectation = ExpectedFunction {
                     parameters: &parameters,
@@ -1487,7 +1488,7 @@ impl TypeChecker {
         value: TypedExpr,
         site: &ArgumentSite<'_>,
     ) -> Result<TypedExpr, Diagnostic> {
-        let expected = self.unifier.resolve(parameter);
+        let expected = self.inference.unifier.resolve(parameter);
         if value.is_written_form() || !self.prelude_types().is_pipeline(&expected) {
             return Ok(value);
         }
@@ -1522,31 +1523,32 @@ impl TypeChecker {
         let [item] = arguments.as_slice() else {
             return false;
         };
-        match self.unifier.shallow(item) {
+        match self.inference.unifier.shallow(item) {
             Type::Var(var) => self.passing_facts().allows_only_copy_values(var),
             item => self.is_copy_element(&item, element),
         }
     }
 
     fn is_copy_element(&self, item: &Type, element: &Type) -> bool {
-        let item = self.unifier.resolve(item).without_written_lifetimes();
+        let unifier = &self.inference.unifier;
+        let item = unifier.resolve(item).without_written_lifetimes();
         self.copy_rules().is_copy(&item) && self.element_is(element, &item)
     }
 
     fn element_is(&self, element: &Type, item: &Type) -> bool {
-        match (self.unifier.shallow(element), item) {
-            (Type::Var(var), Type::Primitive(primitive)) => self
-                .unifier
+        let unifier = &self.inference.unifier;
+        match (unifier.shallow(element), item) {
+            (Type::Var(var), Type::Primitive(primitive)) => unifier
                 .literal_kind(var)
                 .is_some_and(|kind| kind.accepts(*primitive)),
-            (element, item) => &self.unifier.resolve(&element).without_written_lifetimes() == item,
+            (element, item) => &unifier.resolve(&element).without_written_lifetimes() == item,
         }
     }
 
     fn collection_item(&self, ty: &Type) -> Option<(Type, Type)> {
-        let resolved = self.unifier.resolve(ty);
+        let resolved = self.inference.unifier.resolve(ty);
         let collection_type = match &resolved {
-            Type::Ref(_, inner) | Type::Mut(_, inner) => self.unifier.resolve(inner),
+            Type::Ref(_, inner) | Type::Mut(_, inner) => self.inference.unifier.resolve(inner),
             _ => resolved.clone(),
         };
         if let Type::Named(binding, arguments) = &collection_type
@@ -1556,24 +1558,24 @@ impl TypeChecker {
                 return None;
             };
             return Some((
-                Type::shared(self.unifier.resolve(element)),
+                Type::shared(self.inference.unifier.resolve(element)),
                 collection_type.clone(),
             ));
         }
         let collection = Collection::of(&collection_type, &self.declarations.types().rust_types)?;
         let item = if collection.is_map() {
-            let key = self.unifier.resolve(collection.key());
-            let entry = self.unifier.resolve(collection.value());
+            let key = self.inference.unifier.resolve(collection.key());
+            let entry = self.inference.unifier.resolve(collection.value());
             self.prelude_types()
                 .pair_of(Type::shared(key), Type::shared(entry))
         } else {
-            Type::shared(self.unifier.resolve(collection.value()))
+            Type::shared(self.inference.unifier.resolve(collection.value()))
         };
         Some((item, collection.ty().clone()))
     }
 
     fn contains_box_object(&self, ty: &Type) -> bool {
-        match self.unifier.resolve(ty) {
+        match self.inference.unifier.resolve(ty) {
             Type::TraitObject(_) => true,
             resolved if self.declarations.types().is_box(&resolved) => {
                 self.declarations.types().boxed_object(&resolved).is_some()
@@ -1606,8 +1608,8 @@ impl TypeChecker {
         };
         let binding = *binding;
         let (Type::Function(_, expected, expected_result), Type::Function(_, found, found_result)) = (
-            self.unifier.resolve(parameter),
-            self.unifier.resolve(&value.ty),
+            self.inference.unifier.resolve(parameter),
+            self.inference.unifier.resolve(&value.ty),
         ) else {
             return Ok(value);
         };
@@ -1667,15 +1669,15 @@ impl TypeChecker {
         callee: &TypedExpr,
         argument_count: usize,
     ) -> Result<FunctionShape, Diagnostic> {
-        match self.unifier.shallow(&callee.ty) {
+        match self.inference.unifier.shallow(&callee.ty) {
             Type::Function(_, parameters, result) => Ok(FunctionShape {
                 parameters,
                 result: *result,
             }),
-            Type::Var(var) if self.unifier.literal_kind(var).is_none() => {
-                let parameters: Vec<Type> =
-                    (0..argument_count).map(|_| self.unifier.fresh()).collect();
-                let result = self.unifier.fresh();
+            Type::Var(var) if self.inference.unifier.literal_kind(var).is_none() => {
+                let unifier = &mut self.inference.unifier;
+                let parameters: Vec<Type> = (0..argument_count).map(|_| unifier.fresh()).collect();
+                let result = unifier.fresh();
                 let shape = Type::Function(
                     crate::types::ClosureKind::Fn,
                     parameters.clone(),
@@ -1699,7 +1701,7 @@ impl TypeChecker {
         parameter: &Type,
         value: &TypedExpr,
     ) -> Result<Borrow, Diagnostic> {
-        if let Type::Ref(_, referent) = self.unifier.shallow(parameter)
+        if let Type::Ref(_, referent) = self.inference.unifier.shallow(parameter)
             && value.kind.is_dereference()
             && callee.is_some_and(|callee| self.template_borrows.is_template(callee))
             && self.passing_facts().passes_as_written(value)
@@ -1728,7 +1730,7 @@ impl TypeChecker {
         };
         if let TypedExprKind::Borrow(kind, _) = &value.kind
             && !self.checking_facts.written_at(call, position)
-            && !self.unifier.shallow(parameter).is_reference()
+            && !self.inference.unifier.shallow(parameter).is_reference()
             && let Type::Ref(_, referent) | Type::Mut(_, referent) = &value.ty
         {
             self.unification()
@@ -1764,7 +1766,7 @@ impl TypeChecker {
         found: &Type,
         diagnostic: Diagnostic,
     ) -> Diagnostic {
-        let Some(assumption) = self.assumed_collections.get(callee, position) else {
+        let Some(assumption) = self.inference.assumed_collections.get(callee, position) else {
             return diagnostic;
         };
         let function = self.bindings.get(callee).name();
@@ -1776,7 +1778,7 @@ impl TypeChecker {
 
     fn signature_with_parameter(&self, callee: BindingId, position: usize, found: &Type) -> String {
         let count = self.checking_facts.written_parameter_count(callee);
-        let shown = self.display().show(&self.unifier.resolve(found));
+        let shown = self.display().show(&self.inference.unifier.resolve(found));
         let parameters: Vec<&str> = (0..count)
             .map(|index| {
                 if index == position {
@@ -1798,7 +1800,7 @@ impl TypeChecker {
         if diagnostic.code() != Some(&DiagnosticCode::MISMATCHED_TYPES) {
             return diagnostic;
         }
-        let Some(default) = self.literal_defaults.get(callee, position) else {
+        let Some(default) = self.inference.literal_defaults.get(callee, position) else {
             return diagnostic;
         };
         let function = self.bindings.get(callee).name();
@@ -1832,7 +1834,7 @@ impl TypeChecker {
     ) -> bool {
         diagnostic.code() == Some(&DiagnosticCode::MISMATCHED_TYPES)
             && !self.checking_facts.written_at(function, position)
-            && !matches!(self.unifier.shallow(found), Type::Function(..))
+            && !matches!(self.inference.unifier.shallow(found), Type::Function(..))
     }
 
     pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {
@@ -1915,7 +1917,7 @@ impl TypeChecker {
             return Err(TypeProblems::wrong_argument_count(0, arguments.len(), span));
         }
         let Some((item, collection_type)) = self.collection_item(&value.ty) else {
-            let resolved = self.unifier.resolve(&value.ty);
+            let resolved = self.inference.unifier.resolve(&value.ty);
             if resolved.is_unknown() && !self.is_literal(&resolved) {
                 return self.infer_iter_slice(value, span);
             }
@@ -1946,7 +1948,7 @@ impl TypeChecker {
         arguments: &[Expr],
         span: Span,
     ) -> Result<TypedExpr, Diagnostic> {
-        let resolved = self.unifier.resolve(&value.ty);
+        let resolved = self.inference.unifier.resolve(&value.ty);
         match Collection::of_referent(&resolved, &self.declarations.types().rust_types)
             .filter(Collection::is_map)
         {
@@ -1966,21 +1968,25 @@ impl TypeChecker {
     }
 
     fn note_unknown_collection(&mut self, target: &TypedExpr, assumption: CollectionAssumption) {
-        let referent = self.unifier.resolve(&target.ty).without_reference();
+        let inference = &mut self.inference;
+        let referent = inference.unifier.resolve(&target.ty).without_reference();
         if matches!(referent, Type::Var(_)) {
-            self.assumed_collections.assume(target, assumption);
+            inference.assumed_collections.assume(target, assumption);
         }
     }
 
     fn infer_iter_slice(&mut self, value: TypedExpr, span: Span) -> Result<TypedExpr, Diagnostic> {
-        let (template, element) = (SyntheticTemplate::ITERATE.text(), self.unifier.fresh());
+        let (template, element) = (
+            SyntheticTemplate::ITERATE.text(),
+            self.inference.unifier.fresh(),
+        );
         let parameter = Type::shared(self.prelude_types().slice_of(element.clone()));
         let result = self.prelude_types().iterator_type(Type::shared(element));
         self.synthetic_call_with_value(template, vec![parameter], result, value, &[], span)
     }
 
     fn map_collection(&self, value: &TypedExpr) -> Result<Collection, Diagnostic> {
-        let resolved = self.unifier.resolve(&value.ty);
+        let resolved = self.inference.unifier.resolve(&value.ty);
         Collection::of_referent(&resolved, &self.declarations.types().rust_types)
             .filter(Collection::is_map)
             .ok_or_else(|| {
@@ -1999,7 +2005,7 @@ impl TypeChecker {
         } else {
             &[HashTrait::PATH, EqualityTrait::PATH]
         };
-        let key = self.unifier.resolve(collection.key());
+        let key = self.inference.unifier.resolve(collection.key());
         if key.is_unknown() {
             return;
         }
@@ -2025,8 +2031,8 @@ impl TypeChecker {
     }
 
     fn check_borrow(&mut self, collection: &Collection, query: &Type, span: Span) {
-        let key = self.unifier.resolve(collection.key());
-        let query = self.unifier.resolve(query).without_reference();
+        let key = self.inference.unifier.resolve(collection.key());
+        let query = self.inference.unifier.resolve(query).without_reference();
         if key.is_unknown() || query.is_unknown() {
             return;
         }
@@ -2151,9 +2157,9 @@ impl TypeChecker {
         let parameters: Vec<Type> = signature
             .parameters
             .iter()
-            .map(|parameter| self.unifier.resolve(parameter))
+            .map(|parameter| self.inference.unifier.resolve(parameter))
             .collect();
-        let result = self.unifier.resolve(&signature.result);
+        let result = self.inference.unifier.resolve(&signature.result);
         let callee = self.rust_template(signature.template, parameters, result.clone(), span);
         TypedExpr {
             kind: TypedExprKind::Call(Box::new(callee), typed_arguments),
@@ -2183,7 +2189,7 @@ impl TypeChecker {
 
     fn names_struct(&self, ty: &Type) -> bool {
         let declared = self.declared_types();
-        matches!(self.unifier.shallow(ty), Type::Named(binding, _) if declared.is_struct(binding))
+        matches!(self.inference.unifier.shallow(ty), Type::Named(binding, _) if declared.is_struct(binding))
     }
 
     fn infer_update(
@@ -2221,7 +2227,7 @@ impl TypeChecker {
         base.field_place().is_some_and(|place| {
             place.reads_field()
                 && !matches!(
-                    self.unifier.shallow(place.root_type),
+                    self.inference.unifier.shallow(place.root_type),
                     Type::Ref(..) | Type::Mut(..)
                 )
         })
@@ -2233,7 +2239,7 @@ impl TypeChecker {
         fields: &[(FieldLabel, Expr)],
         span: Span,
     ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
-        let owner = self.unifier.shallow(&base.ty);
+        let owner = self.inference.unifier.shallow(&base.ty);
         match owner {
             Type::Named(binding, arguments) if self.declared_types().is_struct(binding) => {
                 Ok((binding, arguments))
@@ -2357,7 +2363,7 @@ impl TypeChecker {
 
     fn fresh_arguments(&mut self, binding: BindingId) -> Vec<Type> {
         let count = self.type_arities.get(&binding).copied().unwrap_or_default();
-        (0..count).map(|_| self.unifier.fresh()).collect()
+        (0..count).map(|_| self.inference.unifier.fresh()).collect()
     }
 
     fn infer_field(
@@ -2392,15 +2398,15 @@ impl TypeChecker {
         value: &TypedExpr,
         label: &FieldLabel,
     ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
-        let mut owner = self.unifier.shallow(&value.ty);
+        let mut owner = self.inference.unifier.shallow(&value.ty);
         while let Type::Ref(_, inner) | Type::Mut(_, inner) = owner {
-            owner = self.unifier.shallow(&inner);
+            owner = self.inference.unifier.shallow(&inner);
         }
         match owner {
             Type::Named(binding, arguments) if self.declared_types().is_struct(binding) => {
                 Ok((binding, arguments))
             }
-            Type::Var(var) => match self.unifier.literal_kind(var) {
+            Type::Var(var) => match self.inference.unifier.literal_kind(var) {
                 Some(literal) => Err(FieldOwnerProblems::literal_owner(literal, value.span)),
                 None => self.unique_owner_or_request_trait(&owner, label),
             },

@@ -516,7 +516,7 @@ mod tests {
         let param = lowered.expect("the binders lower").params.remove(0);
         assert_eq!(param.bounds, vec![Bound::plain(display)]);
         assert_eq!(
-            fixture.checker.unifier.generic_bounds(param.id),
+            fixture.checker.inference.unifier.generic_bounds(param.id),
             [Bound::plain(display)]
         );
     }

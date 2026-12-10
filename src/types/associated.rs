@@ -96,7 +96,7 @@ impl TypeChecker {
 
     pub(super) fn share_projections(&mut self) {
         let projections = self.declarations.builder().projections().share();
-        self.unifier.adopt_projections(projections);
+        self.inference.unifier.adopt_projections(projections);
     }
 
     pub(super) fn check_written_projections(&mut self) {
@@ -158,14 +158,15 @@ impl TypeChecker {
     }
 
     fn generic_implements(&self, generic: GenericId, trait_binding: BindingId) -> bool {
-        self.unifier
+        self.inference
+            .unifier
             .generic_bounds(generic)
             .iter()
             .any(|bound| bound.binding == trait_binding)
     }
 
     pub(super) fn recheck_deferred_equalities(&mut self) {
-        for deferred in self.unifier.take_deferred() {
+        for deferred in self.inference.unifier.take_deferred() {
             if let Err(diagnostic) = self.recheck_deferred_equality(&deferred) {
                 self.diagnostics.push(diagnostic);
             }
@@ -173,11 +174,12 @@ impl TypeChecker {
     }
 
     fn recheck_deferred_equality(&mut self, deferred: &DeferredEquality) -> Result<(), Diagnostic> {
-        self.unifier
+        self.inference
+            .unifier
             .unify(&deferred.other, &deferred.projected, deferred.span)
             .map_err(|_| {
-                let other = self.unifier.resolve(&deferred.other);
-                let projected = self.unifier.resolve(&deferred.projected);
+                let other = self.inference.unifier.resolve(&deferred.other);
+                let projected = self.inference.unifier.resolve(&deferred.projected);
                 let unification = self.unification();
                 TypeProblems::mismatch(
                     &unification.describe(&other),

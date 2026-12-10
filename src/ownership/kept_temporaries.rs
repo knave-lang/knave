@@ -85,7 +85,7 @@ impl<'p> KeptTemporaries<'p> {
             TypedExprKind::Recur(arguments) => self.bound_arguments(arguments),
             TypedExprKind::Fn(closure) => self
                 .returned_tail_before_its_statements(closure, |locals| {
-                    ResultScope::ReturnedByClosure(locals)
+                    ResultScope::ReturnedByClosure(closure, locals)
                 }),
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),

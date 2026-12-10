@@ -2,6 +2,7 @@ use super::bound_locals::{BoundLocal, BoundLocals};
 use super::call_result_sources::CallResultSources;
 use super::kept_call::KeptCall;
 use super::kept_temporary_problems::KeptValue;
+use super::owned_parameters::OwnedParameters;
 use super::promoted_constants::PromotedConstants;
 use super::result_scope::ResultScope;
 use super::result_source::ResultSource;
@@ -56,6 +57,7 @@ impl<'p> LentTemporary<'p> {
         let walk = ArgumentWalk {
             lent: self,
             bound: scope.walked_locals(),
+            dropped_parameters: &OwnedParameters::default(),
         };
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
         let kind = self.kind_of_kept(scope, result, value);
@@ -91,11 +93,16 @@ impl<'p> LentTemporary<'p> {
         result: ResultScope<'_, 'p>,
     ) -> Option<LentValue<'p>> {
         let function_locals = result.function_locals()?;
+        let dropped_parameters = result.dropped_parameters();
         let walk = ArgumentWalk {
             lent: self,
             bound: function_locals,
+            dropped_parameters: &dropped_parameters,
         };
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
+        if dropped_parameters.hold(value) {
+            return Some(LentValue::of(value, KeptValue::OwnedParameter));
+        }
         if let Some(place) = self.outliving_moved_place_name(function_locals, result, value) {
             return Some(LentValue::of(value, KeptValue::MovedPlace(place)));
         }
@@ -184,6 +191,7 @@ impl<'e> LentValue<'e> {
 struct ArgumentWalk<'w, 'b, 'p, 'e> {
     lent: &'w LentTemporary<'p>,
     bound: &'w BoundLocals<'b, 'p, 'e>,
+    dropped_parameters: &'w OwnedParameters,
 }
 
 type Follow<'w, 'b, 'p, 'e> =
@@ -204,8 +212,8 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         if value.ty.is_reference() {
             return self.borrowed_through(value);
         }
-        let owns_its_value = !value.is_place() && !self.lent.constants.is_promoted(value);
-        owns_its_value.then_some(value)
+        let temporary = !value.is_place() && !self.lent.constants.is_promoted(value);
+        (temporary || self.dropped_parameters.hold(value)).then_some(value)
     }
 
     fn owned_by_local(&self, value: &'e TypedExpr) -> Option<&'e TypedExpr> {

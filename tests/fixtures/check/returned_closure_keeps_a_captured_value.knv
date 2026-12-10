@@ -1,0 +1,9 @@
+(defn sizer (items) (fn () (len items)))
+
+(defn named-sizer (xs) (sizer xs))
+
+(defn main ()
+  (let (numbers (vec 1 2 3)
+        size-of (fn () (sizer numbers)))
+    (println ((size-of))
+             ((named-sizer numbers)))))

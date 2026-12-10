@@ -1,6 +1,7 @@
 use super::bound_locals::BoundLocals;
 use super::kept_call::KeptCall;
 use super::kept_temporary_problems::KeptUntil;
+use super::owned_parameters::OwnedParameters;
 use crate::core::BindingId;
 use crate::types::{TypedBinder, TypedExpr, TypedLambda};
 
@@ -8,28 +9,30 @@ use crate::types::{TypedBinder, TypedExpr, TypedLambda};
 pub enum ResultScope<'o, 'p> {
     Statement,
     ReturnedByFunction(&'p TypedLambda, &'o BoundLocals<'o, 'p, 'p>),
-    ReturnedByClosure(&'o BoundLocals<'o, 'p, 'p>),
+    ReturnedByClosure(&'p TypedLambda, &'o BoundLocals<'o, 'p, 'p>),
 }
 
 impl<'o, 'p> ResultScope<'o, 'p> {
     pub fn outliving_value_to_walk<'e>(self, call: KeptCall<'e>) -> Option<&'e TypedExpr> {
         match self {
             Self::Statement => Some(call.outliving),
-            Self::ReturnedByFunction(..) | Self::ReturnedByClosure(_) => None,
+            Self::ReturnedByFunction(..) | Self::ReturnedByClosure(..) => None,
         }
     }
 
     pub fn kept_until(self) -> KeptUntil {
         match self {
             Self::Statement => KeptUntil::StatementEnd,
-            Self::ReturnedByFunction(..) | Self::ReturnedByClosure(_) => KeptUntil::FunctionReturn,
+            Self::ReturnedByFunction(..) | Self::ReturnedByClosure(..) => KeptUntil::FunctionReturn,
         }
     }
 
     pub fn function_locals(self) -> Option<&'o BoundLocals<'o, 'p, 'p>> {
         match self {
             Self::Statement => None,
-            Self::ReturnedByFunction(_, locals) | Self::ReturnedByClosure(locals) => Some(locals),
+            Self::ReturnedByFunction(_, locals) | Self::ReturnedByClosure(_, locals) => {
+                Some(locals)
+            }
         }
     }
 
@@ -40,7 +43,14 @@ impl<'o, 'p> ResultScope<'o, 'p> {
                 .params
                 .iter()
                 .any(|parameter| parameter.binding == local && Self::has_inferred_mode(parameter)),
-            Self::ReturnedByClosure(_) => false,
+            Self::ReturnedByClosure(..) => false,
+        }
+    }
+
+    pub fn dropped_parameters(self) -> OwnedParameters {
+        match self {
+            Self::ReturnedByClosure(closure, _) => OwnedParameters::of(closure),
+            Self::Statement | Self::ReturnedByFunction(..) => OwnedParameters::default(),
         }
     }
 

@@ -44,6 +44,7 @@ mod moves;
 mod mutation;
 mod names;
 mod needs_ownership_problems;
+mod owned_parameters;
 mod owned_values;
 mod parameter_adjustments;
 mod parameter_owner;

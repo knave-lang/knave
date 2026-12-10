@@ -108,17 +108,34 @@ impl<'p> ConstantValues<'p> {
         let shape =
             ClauseChoice::new(self.program)
                 .read_selected_template(callee, None, |template| template.operation().shape())?;
-        let operand = |position: usize| self.evaluated(&arguments.get(position)?.value);
+        self.evaluated_shape(shape, arguments, &range)
+    }
+
+    fn evaluated_shape(
+        &self,
+        shape: OperatorShape,
+        arguments: &[TypedArgument],
+        range: &RangeInclusive<i128>,
+    ) -> Option<i128> {
         match shape {
-            OperatorShape::Negation => operand(0)?
+            OperatorShape::Negation => self
+                .evaluated_argument(arguments, 0)?
                 .checked_neg()
                 .filter(|value| range.contains(value)),
             OperatorShape::Arithmetic(Arithmetic {
                 operator,
                 left,
                 right,
-            }) => operator.apply_within(operand(left)?, operand(right)?, &range),
+            }) => operator.apply_within(
+                self.evaluated_argument(arguments, left)?,
+                self.evaluated_argument(arguments, right)?,
+                range,
+            ),
             OperatorShape::LogicalNot => None,
         }
+    }
+
+    fn evaluated_argument(&self, arguments: &[TypedArgument], position: usize) -> Option<i128> {
+        self.evaluated(&arguments.get(position)?.value)
     }
 }

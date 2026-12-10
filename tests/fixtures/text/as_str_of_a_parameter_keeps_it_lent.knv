@@ -1,0 +1,4 @@
+(defn shout (name)
+  (println (as-str name)))
+
+(defn main () (shout (str "ana")))

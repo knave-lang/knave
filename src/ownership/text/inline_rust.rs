@@ -46,10 +46,6 @@ impl<'t> CallTarget<'t> for InlineRust<'t> {
             .then(|| InlineFlows::new(context, call).value(values, &self.queries))
     }
 
-    fn converted(&self, values: &[TextValue]) -> Option<TextValue> {
-        self.template.converted(values)
-    }
-
     fn owned_argument(&self, call: Span) -> Option<SlotOwner> {
         self.template.owned_argument(call)
     }

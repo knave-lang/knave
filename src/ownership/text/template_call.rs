@@ -4,7 +4,6 @@ use super::reaching_text::ReachingText;
 use super::representation::Representation;
 use super::slot_owner::SlotOwner;
 use super::source::Source;
-use super::text_conversion::TextConversion;
 use super::text_value::TextValue;
 use super::transfer::Transfer;
 use crate::source::Span;
@@ -22,12 +21,6 @@ impl<'t> TemplateCall<'t> {
 impl<'t> CallTarget<'t> for TemplateCall<'t> {
     fn scheme(&self) -> &CalleeScheme<'t> {
         &self.scheme
-    }
-
-    fn converted(&self, values: &[TextValue]) -> Option<TextValue> {
-        let (parameters, result) = self.scheme.signature()?;
-        TextConversion::is_conversion(parameters, result)
-            .then(|| TextConversion::converted(&values[0]))
     }
 
     fn owned_argument(&self, call: Span) -> Option<SlotOwner> {

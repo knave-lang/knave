@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/text/short_lived_view_needs_owned_text.knv
 ---
 struct user
@@ -10,4 +10,5 @@ defn make
 defn main
   local line: owned
 needs owned text
+  text/short_lived_view_needs_owned_text.knv:9:28
   text/short_lived_view_needs_owned_text.knv:10:37

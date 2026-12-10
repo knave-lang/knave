@@ -44,22 +44,32 @@ impl<'p, 'b> LentLocals<'p, 'b> {
     }
 
     fn flow(&mut self, expr: &'b TypedExpr) {
-        if !self.program.type_holds_borrow(&expr.ty) {
-            return;
+        if self.program.type_holds_borrow(&expr.ty) {
+            self.flow_from_parts(expr);
         }
+    }
+
+    fn flow_from_parts(&mut self, expr: &'b TypedExpr) {
         match &expr.kind {
             _ if let Some(call) = PassedCall::of(expr) => self.pass(call.arguments),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.flow_from_local(*binding),
             TypedExprKind::Borrow(_, place) => self.lend(place),
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.lend(owner),
-            TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {
-                fields.iter().for_each(|(_, value)| self.flow(value));
-            }
+            TypedExprKind::Struct(structure) => self.flow_from_structure(structure),
             TypedExprKind::Variant(_, values, _) => {
                 values.iter().for_each(|value| self.flow(value))
             }
             TypedExprKind::Try { value, .. } => self.flow(value),
             TypedExprKind::Control(control) => self.flow_from_control(control),
+            _ => {}
+        }
+    }
+
+    fn flow_from_structure(&mut self, structure: &'b TypedStructExpr) {
+        match structure {
+            TypedStructExpr::Field(owner, _) => self.lend(owner),
+            TypedStructExpr::New(_, fields) => {
+                fields.iter().for_each(|(_, value)| self.flow(value));
+            }
             _ => {}
         }
     }

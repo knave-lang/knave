@@ -4,13 +4,14 @@ mod form_capabilities;
 mod labeled_variant;
 mod open_collections;
 mod shared_variables;
+mod try_capabilities;
 
 use super::forms::{
     Application, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
     ExpressionForm, FunctionFrames, IfOperands, InlineRust, LiteralValue, MapIteration, MapLookup,
-    MapUpdate, MapWrite, PairPartRead, Recurrence, Sequence, SliceGet, StringPush, TypeTextRequest,
-    VariableReference, VariantConstruction, VectorPush, VectorWrite, WholePlaceWrite,
-    WriteCollection,
+    MapUpdate, MapWrite, PairPartRead, Propagation, Recurrence, Sequence, SliceGet, StringPush,
+    TypeTextRequest, VariableReference, VariantConstruction, VectorPush, VectorWrite,
+    WholePlaceWrite, WriteCollection,
 };
 use super::function_frame::FunctionFrame;
 use super::result_span::ResultSpan;
@@ -25,7 +26,6 @@ use super::borrowed_items::ArgumentSite;
 use super::checker::TypeChecker;
 use super::collection::{Collection, CollectionKind};
 use super::collection_item::CollectionItem;
-use super::enums::VariantPayload;
 use super::expectation::Expectation;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_expr::FieldReadExpr;
@@ -40,9 +40,9 @@ use super::synthetic_signature::SyntheticSignature;
 use super::synthetic_template::SyntheticTemplate;
 use super::ty::{Bound, Type};
 use super::typed::{
-    Borrow, PendingModeCheck, TryErrorConversion, TypedArgument, TypedArm, TypedBinder,
-    TypedBodyItem, TypedControl, TypedConversion, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedMatch, TypedPattern, TypedPatternKind, TypedStructExpr,
+    Borrow, PendingModeCheck, TypedArgument, TypedArm, TypedBinder, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
+    TypedStructExpr,
 };
 use super::variant_arm_reference::VariantArmReference;
 use super::variant_target::VariantTarget;
@@ -74,36 +74,6 @@ struct BareNamePattern<'a> {
     span: Span,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum TrySourceKind {
-    Result,
-    Option,
-}
-
-struct TrySource {
-    kind: TrySourceKind,
-    binding: BindingId,
-    value: Type,
-    error: Option<Type>,
-}
-
-struct TryConversion {
-    enum_binding: BindingId,
-    variant: usize,
-    payload: Type,
-}
-
-impl TrySourceKind {
-    fn needed(self, name: &str) -> String {
-        match self {
-            TrySourceKind::Result => {
-                format!("`{name}` whose error can hold this value's error")
-            }
-            TrySourceKind::Option => format!("`{name}`"),
-        }
-    }
-}
-
 impl TypeChecker {
     fn infer(&mut self, expr: &Expr) -> Result<TypedExpr, Diagnostic> {
         self.checking.inferred_expressions += 1;
@@ -122,7 +92,7 @@ impl TypeChecker {
     fn infer_nested(&mut self, kind: &ExprKind, span: Span) -> Result<TypedExpr, Diagnostic> {
         match kind {
             ExprKind::Recur(arguments) => Recurrence::new(arguments, span).type_against(self, None),
-            ExprKind::Try(value) => self.infer_try(value, span),
+            ExprKind::Try(value) => Propagation::new(value, span).type_against(self, None),
             ExprKind::Infer(operand) => {
                 TypeTextRequest::new(operand, span).type_against(self, None)
             }
@@ -910,256 +880,6 @@ impl TypeChecker {
             span: param.span,
             annotated: param.annotation.is_some() || written_by_signature,
         })
-    }
-
-    fn infer_try(&mut self, value: &Expr, span: Span) -> Result<TypedExpr, Diagnostic> {
-        let target = self
-            .scope
-            .frame()
-            .expect("expansion checks that `try` is inside a function")
-            .try_target()
-            .clone();
-        let value = self.infer(value)?;
-        let operand = self.unifier.resolve(&value.ty);
-        let Some(source) = self.try_source(&operand) else {
-            if operand.is_unknown()
-                && let Some(reported) = self.report_unknown_recursive_try(&value, span)
-            {
-                return reported;
-            }
-            return Err(TypeProblems::try_needs_value(
-                &self.unification().describe(&operand),
-                span,
-            ));
-        };
-        let expected = self.try_return_type(&source);
-        let conversion = if self
-            .unifier
-            .unify(&expected, &target.returns, span)
-            .is_err()
-        {
-            self.convert_try_error(&source, &target.returns, span)?;
-            TryErrorConversion::Converted
-        } else {
-            TryErrorConversion::Identity
-        };
-        Ok(TypedExpr {
-            kind: TypedExprKind::Try {
-                value: Box::new(value),
-                conversion,
-            },
-            ty: source.value,
-            span,
-        })
-    }
-
-    fn report_unknown_recursive_try(
-        &mut self,
-        value: &TypedExpr,
-        span: Span,
-    ) -> Option<Result<TypedExpr, Diagnostic>> {
-        let called = self.recursive_try_callee(value)?;
-        let group = self.recursive_group.iter().copied().min()?;
-        if !self.reported_unknown_try_groups.insert(group) {
-            return Some(Ok(TypedExpr {
-                kind: TypedExprKind::Try {
-                    value: Box::new(value.clone()),
-                    conversion: TryErrorConversion::Identity,
-                },
-                ty: self.unifier.fresh(),
-                span,
-            }));
-        }
-        let called_name = self.bindings.get(called).name();
-        let names: Vec<String> = self
-            .recursive_group
-            .iter()
-            .map(|binding| self.bindings.get(*binding).name().to_string())
-            .collect();
-        let facts = &self.collected.checking_facts;
-        let hides_prelude = facts.prelude_defines_value(called_name, &self.bindings);
-        Some(Err(TypeProblems::try_needs_unknown_recursive(
-            called_name,
-            &names,
-            hides_prelude,
-            span,
-        )))
-    }
-
-    fn recursive_try_callee(&self, value: &TypedExpr) -> Option<BindingId> {
-        let TypedExprKind::Call(callee, _) = &value.kind else {
-            return None;
-        };
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind else {
-            return None;
-        };
-        self.recursive_group.contains(binding).then_some(*binding)
-    }
-
-    fn convert_try_error(
-        &mut self,
-        source: &TrySource,
-        returns: &Type,
-        span: Span,
-    ) -> Result<(), Diagnostic> {
-        let returns = self.unifier.resolve(returns);
-        let Some(target) = self.try_source(&returns) else {
-            return Err(self.try_target_problem(source, &returns, span));
-        };
-        if source.kind != TrySourceKind::Result || target.kind != TrySourceKind::Result {
-            return Err(self.try_target_problem(source, &returns, span));
-        }
-        let source_error = source
-            .error
-            .clone()
-            .expect("a result source carries an error type");
-        let target_error = target.error.expect("a result target carries an error type");
-        let conversion = self.conversion_variant(&target_error, &source_error, span)?;
-        self.record_conversion(conversion);
-        Ok(())
-    }
-
-    fn try_target_problem(&mut self, source: &TrySource, returns: &Type, span: Span) -> Diagnostic {
-        let source_name = self.bindings.get(source.binding).name();
-        TypeProblems::try_cannot_return(
-            &source.kind.needed(source_name),
-            &self.unification().describe(returns),
-            span,
-        )
-    }
-
-    fn conversion_variant(
-        &mut self,
-        error: &Type,
-        source: &Type,
-        span: Span,
-    ) -> Result<TryConversion, Diagnostic> {
-        let Type::Named(binding, _) = error else {
-            return Err(self.no_conversion(error, source, span));
-        };
-        let Some(definition) = self.declarations.types().enums.get(*binding) else {
-            return Err(self.no_conversion(error, source, span));
-        };
-        if definition.rust.is_some() || !definition.params.is_empty() {
-            return Err(self.no_conversion(error, source, span));
-        }
-        let candidates: Vec<(usize, Rc<str>, Type)> = definition
-            .variants
-            .iter()
-            .enumerate()
-            .filter_map(|(variant, candidate)| {
-                let VariantPayload::Positional(payloads) = &candidate.payload else {
-                    return None;
-                };
-                let [payload] = payloads.as_slice() else {
-                    return None;
-                };
-                (!self.declarations.types().is_box(payload) && Self::could_unify(payload, source))
-                    .then(|| (variant, Rc::clone(&candidate.name), payload.clone()))
-            })
-            .collect();
-        if candidates.len() > 1 {
-            let payloads = candidates.iter().map(|(_, _, payload)| payload);
-            let compared: Vec<&Type> = [source, error].into_iter().chain(payloads).collect();
-            let described = self.unification().describe_all_apart(&compared);
-            let variants: Vec<(String, String)> = (candidates.iter().zip(&described[2..]))
-                .map(|((_, name, _), payload)| (name.to_string(), payload.clone()))
-                .collect();
-            return Err(TypeProblems::try_ambiguous_conversion(
-                &described[0],
-                &described[1],
-                &variants,
-                span,
-            ));
-        }
-        let Some((variant, _, payload)) = candidates.first() else {
-            return Err(self.no_conversion(error, source, span));
-        };
-        self.unifier
-            .unify(payload, source, span)
-            .map_err(|_| self.no_conversion(error, source, span))?;
-        Ok(TryConversion {
-            enum_binding: *binding,
-            variant: *variant,
-            payload: payload.clone(),
-        })
-    }
-
-    fn no_conversion(&mut self, error: &Type, source: &Type, span: Span) -> Diagnostic {
-        let described = self.unification().describe_all_apart(&[source, error]);
-        TypeProblems::try_no_conversion(&described[0], &described[1], span)
-    }
-
-    fn could_unify(left: &Type, right: &Type) -> bool {
-        if !right.has_vars() {
-            return left == right;
-        }
-        match (left, right) {
-            (_, Type::Var(_)) => true,
-            (Type::Named(left, left_parts), Type::Named(right, right_parts)) => {
-                left == right
-                    && left_parts.len() == right_parts.len()
-                    && left_parts
-                        .iter()
-                        .zip(right_parts)
-                        .all(|(left, right)| Self::could_unify(left, right))
-            }
-            _ => false,
-        }
-    }
-
-    fn record_conversion(&mut self, conversion: TryConversion) {
-        let known = self.deferred.conversions.iter().any(|known| {
-            known.enum_binding == conversion.enum_binding && known.error == conversion.payload
-        });
-        if !known {
-            self.deferred.conversions.push(TypedConversion {
-                enum_binding: conversion.enum_binding,
-                variant: conversion.variant,
-                error: conversion.payload,
-            });
-        }
-    }
-
-    fn try_source(&self, operand: &Type) -> Option<TrySource> {
-        let Type::Named(binding, arguments) = operand else {
-            return None;
-        };
-        let definition = self.declarations.types().enums.get(*binding)?;
-        if definition.is_result_shaped() && arguments.len() == 2 {
-            return Some(TrySource {
-                kind: TrySourceKind::Result,
-                binding: *binding,
-                value: arguments[0].clone(),
-                error: Some(arguments[1].clone()),
-            });
-        }
-        if definition.is_option_shaped() && arguments.len() == 1 {
-            return Some(TrySource {
-                kind: TrySourceKind::Option,
-                binding: *binding,
-                value: arguments[0].clone(),
-                error: None,
-            });
-        }
-        None
-    }
-
-    fn try_return_type(&mut self, source: &TrySource) -> Type {
-        let value = self.unifier.fresh();
-        match source.kind {
-            TrySourceKind::Result => Type::Named(
-                source.binding,
-                vec![
-                    value,
-                    source
-                        .error
-                        .clone()
-                        .expect("a result source carries an error type"),
-                ],
-            ),
-            TrySourceKind::Option => Type::Named(source.binding, vec![value]),
-        }
     }
 
     fn infer_arguments(
@@ -2062,26 +1782,11 @@ mod tests {
     use rustc_hash::FxHashSet;
 
     use super::TypeChecker;
-    use crate::core::{BindingArena, BindingInfo, BindingKind, ModuleId, PrimitiveType};
+    use crate::core::{BindingArena, BindingInfo, BindingKind, ModuleId};
     use crate::source::{SourceId, Span};
+    use crate::types::Type;
     use crate::types::definition_outcomes::DefinitionOutcomes;
     use crate::types::forms::{ExpressionForm, VariableReference};
-    use crate::types::{ClosureKind, Type, TypeVar};
-
-    #[test]
-    fn a_function_error_with_an_open_part_does_not_convert() {
-        let payload = Type::Function(
-            ClosureKind::Fn,
-            vec![Type::Primitive(PrimitiveType::I64)],
-            Box::new(Type::Primitive(PrimitiveType::I64)),
-        );
-        let error = Type::Function(
-            ClosureKind::Fn,
-            vec![Type::Primitive(PrimitiveType::I64)],
-            Box::new(Type::Var(TypeVar::new(0))),
-        );
-        assert!(!TypeChecker::could_unify(&payload, &error));
-    }
 
     struct PlaceTypeFixture {
         checker: TypeChecker,

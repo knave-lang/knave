@@ -24,6 +24,7 @@ mod clause_check;
 mod clause_choice;
 mod clause_problems;
 mod closure_facts;
+mod collected_facts;
 mod collection;
 mod collection_item;
 mod component_signatures;

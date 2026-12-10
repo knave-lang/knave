@@ -1239,7 +1239,7 @@ impl TypeChecker {
             .iter()
             .map(|binding| self.bindings.get(*binding).name().to_string())
             .collect();
-        let facts = &self.checking_facts;
+        let facts = &self.collected.checking_facts;
         let hides_prelude = facts.prelude_defines_value(called_name, &self.bindings);
         Some(Err(TypeProblems::try_needs_unknown_recursive(
             called_name,
@@ -1727,7 +1727,7 @@ impl TypeChecker {
             _ => return self.argument_passing().pass_argument(parameter, value),
         };
         if let TypedExprKind::Borrow(kind, _) = &value.kind
-            && !self.checking_facts.written_at(call, position)
+            && !self.collected.checking_facts.written_at(call, position)
             && !self.unifier.shallow(parameter).is_reference()
             && let Type::Ref(_, referent) | Type::Mut(_, referent) = &value.ty
         {
@@ -1780,7 +1780,7 @@ impl TypeChecker {
         position: usize,
         found: &Type,
     ) -> PastedType {
-        let count = self.checking_facts.written_parameter_count(callee);
+        let count = (self.collected.checking_facts).written_parameter_count(callee);
         let parameter = PastedType::of(&self.display(), &self.unifier.resolve(found));
         parameter.signature_with_only_parameter(count, position)
     }
@@ -1827,7 +1827,7 @@ impl TypeChecker {
         diagnostic: &Diagnostic,
     ) -> bool {
         diagnostic.code() == Some(&DiagnosticCode::MISMATCHED_TYPES)
-            && !self.checking_facts.written_at(function, position)
+            && !self.collected.checking_facts.written_at(function, position)
             && !matches!(self.unifier.shallow(found), Type::Function(..))
     }
 
@@ -2265,7 +2265,7 @@ impl TypeChecker {
     }
 
     fn fresh_arguments(&mut self, binding: BindingId) -> Vec<Type> {
-        let count = self.type_arities.get(&binding).copied().unwrap_or_default();
+        let count = self.collected.type_arity(binding);
         (0..count).map(|_| self.unifier.fresh()).collect()
     }
 

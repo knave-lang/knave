@@ -149,23 +149,23 @@ impl NameEntries {
         self.plain_sorted_by_anchor.is_empty() && self.sharing.is_empty()
     }
 
-    pub(super) fn anchored_groups(
-        &self,
-    ) -> impl Iterator<Item = (EntryAnchor, AnchoredEntries<'_>)> {
+    pub(super) fn anchored_groups(&self) -> impl Iterator<Item = (EntryAnchor, NameEntries)> {
         let plain = self
             .plain_sorted_by_anchor
             .chunk_by(|left, right| left.anchor() == right.anchor())
             .map(|group| {
-                (
-                    EntryAnchor::Plain(group[0].anchor()),
-                    AnchoredEntries::plain(group),
-                )
+                let entries = Self {
+                    plain_sorted_by_anchor: group.to_vec(),
+                    sharing: Vec::new(),
+                };
+                (EntryAnchor::Plain(group[0].anchor()), entries)
             });
         let sharing = (!self.sharing.is_empty()).then(|| {
-            (
-                EntryAnchor::Sharing,
-                AnchoredEntries::sharing(&self.sharing),
-            )
+            let entries = Self {
+                plain_sorted_by_anchor: Vec::new(),
+                sharing: self.sharing.clone(),
+            };
+            (EntryAnchor::Sharing, entries)
         });
         plain.chain(sharing)
     }
@@ -195,28 +195,6 @@ impl NameEntries {
         let length =
             self.plain_sorted_by_anchor[start..].partition_point(|entry| entry.anchor() == anchor);
         start..start + length
-    }
-}
-
-#[derive(serde::Serialize)]
-pub(super) struct AnchoredEntries<'e> {
-    plain_sorted_by_anchor: &'e [NameEntry],
-    sharing: &'e [NameEntry],
-}
-
-impl<'e> AnchoredEntries<'e> {
-    fn plain(entries: &'e [NameEntry]) -> Self {
-        Self {
-            plain_sorted_by_anchor: entries,
-            sharing: &[],
-        }
-    }
-
-    fn sharing(entries: &'e [NameEntry]) -> Self {
-        Self {
-            plain_sorted_by_anchor: &[],
-            sharing: entries,
-        }
     }
 }
 
@@ -314,8 +292,7 @@ pub(super) mod tests {
         for (_, group) in fixture.entries.anchored_groups() {
             let bytes = postcard::to_allocvec(&group).expect("the group saves");
             let decoded: NameEntries = postcard::from_bytes(&bytes).expect("the group loads");
-            let held = (group.plain_sorted_by_anchor.iter()).chain(group.sharing);
-            let held: Vec<BindingId> = held.map(|entry| entry.binding()).collect();
+            let held: Vec<BindingId> = group.all().map(|entry| entry.binding()).collect();
             let read: Vec<BindingId> = decoded.all().map(|entry| entry.binding()).collect();
             assert_eq!(read, held);
         }

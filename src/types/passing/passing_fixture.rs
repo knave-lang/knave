@@ -29,6 +29,7 @@ use crate::types::templates::TemplateBorrows;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::unifier::{LiteralKind, Unifier};
+use crate::types::variant_candidates::VariantCandidates;
 use crate::types::written_argument::WrittenArgument;
 
 pub(in crate::types) struct PassingFixture {
@@ -47,8 +48,12 @@ impl PassingFixture {
     pub(in crate::types) const BORROWING_BOTH: &'static str = "{&0} == {&1}";
 
     pub(in crate::types) fn new() -> Self {
+        Self::of_source(Self::SOURCE)
+    }
+
+    pub(in crate::types) fn of_source(source: &str) -> Self {
         Self {
-            declarations: DeclarationsFixture::new(Self::SOURCE),
+            declarations: DeclarationsFixture::new(source),
             field_readers: FxHashMap::default(),
             collected: CollectedFacts::default(),
             unifier: Unifier::default(),
@@ -60,6 +65,15 @@ impl PassingFixture {
     pub(in crate::types) fn argument_passing(&mut self) -> ArgumentPassing<'_> {
         let (tables, unifier, deferred) = self.split();
         ArgumentPassing::new(tables, unifier, deferred)
+    }
+
+    pub(in crate::types) fn variant_candidates(&mut self) -> VariantCandidates<'_> {
+        let (tables, unifier, _) = self.split();
+        VariantCandidates::new(tables, unifier)
+    }
+
+    pub(in crate::types) fn binding(&self, name: &str) -> BindingId {
+        self.declarations.binding(name)
     }
 
     pub(in crate::types) fn rules(&mut self) -> BorrowRules<'_, '_> {

@@ -169,3 +169,104 @@ impl<'a> VariantCandidates<'a> {
         self.tables.unification(self.unifier)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::passing::PassingFixture;
+    use super::super::short_pattern::ShortPattern;
+    use super::super::ty::Type;
+    use crate::core::{BindingId, PatternArguments, VariantInfo};
+
+    struct VariantCandidatesFixture {
+        passing: PassingFixture,
+    }
+
+    impl VariantCandidatesFixture {
+        const SOURCE: &'static str = "
+            (defenum light red green)
+            (defenum paint blue red)
+            (defenum shade dark (red i64))";
+
+        fn new() -> Self {
+            Self {
+                passing: PassingFixture::of_source(Self::SOURCE),
+            }
+        }
+
+        fn case(&self, name: &str) -> BindingId {
+            self.passing.binding(name)
+        }
+
+        fn unique_candidate(&mut self, names: &[&str]) -> Result<BindingId, Vec<String>> {
+            let candidates: Vec<BindingId> = names.iter().map(|name| self.case(name)).collect();
+            self.passing
+                .variant_candidates()
+                .unique_candidate(&candidates, PassingFixture::span())
+                .map_err(|diagnostic| diagnostic.notes().to_vec())
+        }
+
+        fn short_pattern_target(
+            &mut self,
+            name: &str,
+            candidates: &[&str],
+            matched: &str,
+        ) -> (BindingId, VariantInfo) {
+            let candidates: Vec<BindingId> =
+                candidates.iter().map(|name| self.case(name)).collect();
+            let matched = Type::Named(self.case(matched), Vec::new());
+            let written = PatternArguments::default();
+            let short = ShortPattern {
+                name,
+                candidates: &candidates,
+                written: &written,
+                span: PassingFixture::span(),
+            };
+            let target = self
+                .passing
+                .variant_candidates()
+                .short_pattern_target(&short, &matched)
+                .unwrap_or_else(|_| panic!("the matched enum declares the case"));
+            (target.binding, target.info)
+        }
+    }
+
+    #[test]
+    fn a_case_listed_twice_is_one_candidate() {
+        let mut fixture = VariantCandidatesFixture::new();
+        let unique = fixture.unique_candidate(&["light/red", "light/red"]);
+        assert_eq!(unique, Ok(fixture.case("light/red")));
+    }
+
+    #[test]
+    fn an_ambiguous_case_names_each_enum_once() {
+        let mut fixture = VariantCandidatesFixture::new();
+        let notes = fixture.unique_candidate(&["light/red", "paint/red", "light/green"]);
+        assert_eq!(
+            notes,
+            Err(vec!["this case name fits `light` and `paint`".to_string()])
+        );
+    }
+
+    #[test]
+    fn a_case_of_an_enum_with_no_candidate_takes_the_first_candidate() {
+        let mut fixture = VariantCandidatesFixture::new();
+        let (binding, _) =
+            fixture.short_pattern_target("red", &["light/red", "paint/red"], "shade");
+        assert_eq!(binding, fixture.case("light/red"));
+    }
+
+    #[test]
+    fn a_case_of_an_enum_with_no_candidate_takes_the_case_of_the_matched_enum() {
+        let mut fixture = VariantCandidatesFixture::new();
+        let (_, info) = fixture.short_pattern_target("red", &["light/red", "paint/red"], "shade");
+        let shade = fixture.case("shade");
+        assert_eq!(
+            info,
+            VariantInfo {
+                owner: shade,
+                index: 1,
+                arity: 1
+            }
+        );
+    }
+}

@@ -12,7 +12,7 @@ error[L0404]: `(vec int)` does not implement `(holds float)`
    = note: `holds` is implemented for: (with (where (item) (vec item)) item)
    = note: run `knave doc L0404` for an explanation
 
-error[L0404]: `(vec string)` does not implement `(holds int)`
+error[L0404]: `(vec (own str))` does not implement `(holds int)`
   --> check/trait_argument_literal_mismatch.knv:14:11
    |
 14 |   (holds? names 3))
@@ -39,7 +39,7 @@ error[L0404]: `(vec int)` does not implement `(holds (pair int int))`
    = note: `holds` is implemented for: (with (where (item) (vec item)) item)
    = note: run `knave doc L0404` for an explanation
 
-error[L0404]: `(vec (pair u8 string))` does not implement `(holds (pair int bool))`
+error[L0404]: `(vec (pair u8 (own str)))` does not implement `(holds (pair int bool))`
   --> check/trait_argument_literal_mismatch.knv:23:11
    |
 23 |   (holds? rows (pair 3 true)))
@@ -48,7 +48,7 @@ error[L0404]: `(vec (pair u8 string))` does not implement `(holds (pair int bool
    = note: `holds` is implemented for: (with (where (item) (vec item)) item)
    = note: run `knave doc L0404` for an explanation
 
-error[L0404]: `(vec string)` does not implement `(holds int)`
+error[L0404]: `(vec (own str))` does not implement `(holds int)`
   --> check/trait_argument_literal_mismatch.knv:27:11
    |
 27 |   (holds? names 3)

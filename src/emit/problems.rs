@@ -1,12 +1,12 @@
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
-use crate::types::ParameterCopy;
+use crate::types::{ParameterCopy, PastedType};
 
 pub struct EmitProblems;
 
 pub struct UntiedNames {
     pub method: String,
-    pub implementor: String,
+    pub implementor: PastedType,
     pub parameter: String,
 }
 
@@ -103,7 +103,7 @@ impl EmitProblems {
 
     pub fn implementor_borrow_in_tied_result(
         names: &UntiedNames,
-        signature: &str,
+        signature: &PastedType,
         span: Span,
     ) -> Diagnostic {
         Diagnostic::error(

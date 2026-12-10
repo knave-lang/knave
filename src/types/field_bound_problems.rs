@@ -1,4 +1,5 @@
 use super::missing_read::MissingRead;
+use super::pasted_type::PastedType;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
 
@@ -32,8 +33,8 @@ impl FieldBoundProblems {
         ))
     }
 
-    fn missing_known(&self, read: &str) -> Diagnostic {
-        let bound = self.bound(read);
+    fn missing_known(&self, read: &PastedType) -> Diagnostic {
+        let bound = self.bound(read.as_str());
         self.unproven(&bound).with_help(format!(
             "add the trait to the signature's `where`: `({} {bound})`",
             self.generic

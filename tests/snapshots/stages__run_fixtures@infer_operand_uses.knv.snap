@@ -3,6 +3,6 @@ source: tests/stages.rs
 expression: reports.report(path)
 input_file: tests/fixtures/run/infer_operand_uses.knv
 ---
-(option (ref str))
+(option str)
 (some 1)
 u8

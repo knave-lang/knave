@@ -9,7 +9,7 @@ error[L0427]: the structs that reach this `has` bound read `:n` as different typ
 16 |   (str (some? (:n x)) (:m x)))
    |                ^^ this read goes through the `has` bound
    |
-   = note: the structs that reach this function read `:n` as different types: `user` as `(ref (option string))`, `animal` as `(option int)`
+   = note: the structs that reach this function read `:n` as different types: `user` as `(ref (option str))`, `animal` as `(option int)`
    = help: write one function for each struct, or declare the field with one type in every struct
    = note: run `knave doc L0427` for an explanation
 
@@ -19,6 +19,6 @@ error[L0427]: the structs that reach this `has` bound read `:m` as different typ
 16 |   (str (some? (:n x)) (:m x)))
    |                        ^^ this read goes through the `has` bound
    |
-   = note: the structs that reach this function read `:m` as different types: `user` as `(ref string)`, `animal` as `int`
+   = note: the structs that reach this function read `:m` as different types: `user` as `str`, `animal` as `int`
    = help: write one function for each struct, or declare the field with one type in every struct
    = note: run `knave doc L0427` for an explanation

@@ -19,8 +19,13 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
         Self { tables, unifier }
     }
 
-    pub(super) fn describe(&mut self, described: &Type) -> String {
-        self.unification().describe(described)
+    pub(super) fn plain_mismatch(
+        &mut self,
+        expected: &Type,
+        found: &Type,
+        span: Span,
+    ) -> Diagnostic {
+        self.unification().plain_mismatch(expected, found, span)
     }
 
     pub(super) fn pass_types(

@@ -3,7 +3,7 @@ source: tests/stages.rs
 expression: "Fixture::load(path).check_report()"
 input_file: tests/fixtures/check/function_value_taking_reference.knv
 ---
-(type lines (fn ((ref str)) (iterator (ref str))))
-(type size (fn ((ref str)) usize))
-(type line-size (fn ((ref str)) usize))
+(type lines (fn (str) (iterator str)))
+(type size (fn (str) usize))
+(type line-size (fn (str) usize))
 (type main (fn () unit))

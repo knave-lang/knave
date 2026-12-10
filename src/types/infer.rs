@@ -33,6 +33,7 @@ use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_expr::FieldReadExpr;
 use super::inferred_span::InferredSpan;
 use super::passing::ParameterCallRequest;
+use super::pasted_type::PastedType;
 use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
 use super::problems::{MismatchContext, TypeProblems};
@@ -1321,13 +1322,15 @@ impl TypeChecker {
             })
             .collect();
         if candidates.len() > 1 {
-            let variants: Vec<(String, String)> = candidates
-                .iter()
-                .map(|(_, name, payload)| (name.to_string(), self.unification().describe(payload)))
+            let payloads = candidates.iter().map(|(_, _, payload)| payload);
+            let compared: Vec<&Type> = [source, error].into_iter().chain(payloads).collect();
+            let described = self.unification().describe_all_apart(&compared);
+            let variants: Vec<(String, String)> = (candidates.iter().zip(&described[2..]))
+                .map(|((_, name, _), payload)| (name.to_string(), payload.clone()))
                 .collect();
             return Err(TypeProblems::try_ambiguous_conversion(
-                &self.unification().describe(source),
-                &self.unification().describe(error),
+                &described[0],
+                &described[1],
                 &variants,
                 span,
             ));
@@ -1346,11 +1349,8 @@ impl TypeChecker {
     }
 
     fn no_conversion(&mut self, error: &Type, source: &Type, span: Span) -> Diagnostic {
-        TypeProblems::try_no_conversion(
-            &self.unification().describe(source),
-            &self.unification().describe(error),
-            span,
-        )
+        let described = self.unification().describe_all_apart(&[source, error]);
+        TypeProblems::try_no_conversion(&described[0], &described[1], span)
     }
 
     fn could_unify(left: &Type, right: &Type) -> bool {
@@ -1774,19 +1774,15 @@ impl TypeChecker {
         ))
     }
 
-    fn signature_with_parameter(&self, callee: BindingId, position: usize, found: &Type) -> String {
+    fn signature_with_parameter(
+        &self,
+        callee: BindingId,
+        position: usize,
+        found: &Type,
+    ) -> PastedType {
         let count = self.checking_facts.written_parameter_count(callee);
-        let shown = self.display().show(&self.unifier.resolve(found));
-        let parameters: Vec<&str> = (0..count)
-            .map(|index| {
-                if index == position {
-                    shown.as_str()
-                } else {
-                    "_"
-                }
-            })
-            .collect();
-        format!("(fn ({}) _)", parameters.join(" "))
+        let parameter = PastedType::of(&self.display(), &self.unifier.resolve(found));
+        parameter.signature_with_only_parameter(count, position)
     }
 
     fn explain_literal_default(

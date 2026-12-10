@@ -38,7 +38,7 @@ error[L0401]: mismatched types
   --> check/variant_label_errors.knv:14:42
    |
 14 | (defn wrong-type () (shape/labeled :text 1 :size 2.0))
-   |                                          ^ expected `(ref str)`, found an integer
+   |                                          ^ expected `str`, found an integer
    |
    = note: run `knave doc L0401` for an explanation
 
@@ -97,6 +97,6 @@ error[L0401]: mismatched types
   --> check/variant_label_errors.knv:38:33
    |
 38 |   (tagged/entry :key "k" :value "text"))
-   |                                 ^^^^^^ expected `int`, found `(ref str)`
+   |                                 ^^^^^^ expected `int`, found `str`
    |
    = note: run `knave doc L0401` for an explanation

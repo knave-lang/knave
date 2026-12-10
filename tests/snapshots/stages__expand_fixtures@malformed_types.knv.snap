@@ -81,3 +81,30 @@ error[L0228]: malformed `mut` type
    |
    = help: write it as `(mut type)`
    = note: run `knave doc L0228` for an explanation
+
+error[L0228]: malformed `own` type
+  --> expand/malformed_types.knv:40:25
+   |
+40 | (type owned-number (fn ((own i64)) i64))
+   |                         ^^^^^^^^^ this does not fit the shape of the type
+   |
+   = help: write it as `(own str)`
+   = note: run `knave doc L0228` for an explanation
+
+error[L0228]: malformed `own` type
+  --> expand/malformed_types.knv:45:8
+   |
+45 |   (fn ((own str str)) i64))
+   |        ^^^^^^^^^^^^^ this does not fit the shape of the type
+   |
+   = help: write it as `(own str)`
+   = note: run `knave doc L0228` for an explanation
+
+error[L0228]: malformed `own` type
+  --> expand/malformed_types.knv:49:16
+   |
+49 | (type bare-own own)
+   |                ^^^ this does not fit the shape of the type
+   |
+   = help: write it as `(own str)`
+   = note: run `knave doc L0228` for an explanation

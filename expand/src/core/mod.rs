@@ -11,6 +11,8 @@ mod builtin;
 mod clause_comparison;
 mod consulted_traits;
 mod conversion;
+mod deferred_arguments;
+mod deferred_placeholders;
 mod dropped_borrows;
 mod expr;
 mod field_bound_names;
@@ -67,6 +69,8 @@ pub use consulted_traits::{
     BorrowTrait, ConsultedTraits, CopyTrait, EqualityTrait, HashTrait, OrderTrait,
 };
 pub use conversion::Conversion;
+pub use deferred_arguments::DeferredArguments;
+pub use deferred_placeholders::DeferredPlaceholders;
 pub use dropped_borrows::DroppedBorrows;
 pub use expr::{
     Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, FieldLabel, FieldSpelling, KeyedPath,
@@ -78,7 +82,8 @@ pub use implementor_rows::{ImplementorRow, ImplementorRows};
 pub use imported_bindings::ImportedBindings;
 pub use kernel::{
     CollectionForm, ControlForm, DefinitionForm, ExpressionForm, FunctionFieldTraits,
-    KernelConstants, KernelForm, KernelType, LeafForm, ReferenceKind, StructDerives, StructForm,
+    KernelConstants, KernelForm, KernelType, KernelTypeForm, LeafForm, ReferenceKind,
+    StructDerives, StructForm,
 };
 pub use keyword::Keyword;
 pub use lint_facts::{Import, ImportedName, LintFacts, Provenance, WrittenName, WrittenUse};

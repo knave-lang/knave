@@ -7,6 +7,6 @@ error[L0401]: mismatched types
  --> check/field_read_refused_vec_used_as_str.knv:7:29
   |
 7 | (defn shout (x) (upper-case (:items x)))
-  |                             ^^^^^^^^^^ expected `(ref str)`, found `(ref (vec int))`
+  |                             ^^^^^^^^^^ expected `str`, found `(ref (vec int))`
   |
   = note: run `knave doc L0401` for an explanation

@@ -1,4 +1,5 @@
 mod argument_passing;
+mod callee_passing;
 mod parameter_call_labels;
 mod parameter_call_request;
 mod parameter_call_search;
@@ -6,6 +7,7 @@ mod parameter_copy;
 mod parameter_modes;
 mod parameter_names;
 mod parameter_role;
+mod parameter_slot;
 mod parameter_usage;
 mod passed_call;
 mod passed_call_mut;
@@ -20,12 +22,14 @@ mod shared_member_passing;
 mod shared_variable_group;
 
 pub(super) use argument_passing::ArgumentPassing;
+pub(super) use callee_passing::CalleePassing;
 pub(super) use parameter_call_request::ParameterCallRequest;
 pub(super) use parameter_call_search::{CalledParameters, ParameterCall};
 pub use parameter_copy::ParameterCopy;
 pub use parameter_modes::{ParamMode, ParameterModes};
 pub(super) use parameter_names::ParameterNames;
 pub use parameter_role::ParameterRole;
+pub(super) use parameter_slot::ParameterSlot;
 pub(super) use parameter_usage::ParameterUsage;
 pub use passed_call::PassedCall;
 pub use passed_call_mut::PassedCallMut;

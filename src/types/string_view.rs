@@ -1,4 +1,6 @@
+use super::borrowed_items::ArgumentSite;
 use super::checker::TypeChecker;
+use super::passing::CalleePassing;
 use super::ty::Type;
 use super::typed::{TypedArgument, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::BindingId;
@@ -55,7 +57,8 @@ impl TypeChecker {
             ty,
             span,
         };
-        let borrow = self.pass_call_argument(Some(&callee), 0, &parameter, &value)?;
+        let site = ArgumentSite::first_of(&callee);
+        let borrow = CalleePassing::new(self).pass_call_argument(&site, &parameter, &value)?;
         Ok(TypedExpr {
             kind: TypedExprKind::Call(Box::new(callee), vec![TypedArgument { value, borrow }]),
             ty: result,

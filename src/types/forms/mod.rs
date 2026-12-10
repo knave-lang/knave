@@ -43,18 +43,20 @@ pub(super) use association::Association;
 pub(super) use body::Body;
 pub(super) use borrowing::Borrowing;
 pub(super) use capabilities::{
-    AnnotationLowering, ArgumentTyping, AssociationTyping, Bindings, BodyTyping, BoxCoercion,
-    CalleeFunctions, ChildTyping, CollectionAssumptions, CollectionItems,
-    CollectionIterationTyping, CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames,
-    GlobalReferences, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
-    LocalTypes, MacroOrigins, MapIterationTyping, MapKeys, MapLookupTyping, MapWriteTyping,
-    Obligations, OpenUnknowns, OperandTyping, OptionShapes, PairPartTyping, PairParts, PlaceReads,
+    AnnotationLowering, ArgumentPassings, ArgumentTyping, AssociationTyping, Bindings, BodyTyping,
+    BorrowedItemsExplanations, BoxCoercion, CalleeFunctions, CalleeParameterFacts, ChildTyping,
+    CollectionAssumptions, CollectionItems, CollectionIterationTyping, CollectionLookups,
+    DeferredCallChecks, ExpectedChildTyping, FieldMoves, FunctionFrames, GlobalReferences,
+    IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope, LocalTypes,
+    MacroOrigins, MapIterationTyping, MapKeys, MapLookupTyping, MapWriteTyping, Obligations,
+    OpenUnknowns, OperandTyping, OptionShapes, PairPartTyping, PairParts, PastedTypes, PlaceReads,
     PlaceWrites, PlainTypeDisplays, RecurTargets, RecursiveTryWarnings, ReferentCollections,
-    SchemeInstantiation, SliceGetTyping, SliceIterationTyping, SliceShapes, StringPushTyping,
-    StructBases, SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TryConversions, TrySources,
-    TryTargets, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
-    UnknownResolution, Unknowns, VariableTyping, VariantArms, VariantSites, VectorPushTyping,
-    VectorShapes, VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
+    SchemeInstantiation, ShallowResolution, SliceGetTyping, SliceIterationTyping, SliceShapes,
+    StringPushTyping, StructBases, SyntheticCallSteps, SyntheticCalls, TemplateSchemes,
+    TryConversions, TrySources, TryTargets, TypeCoercions, TypeDisplays, TypeFitting,
+    TypeTextRecords, TypeUnification, UnknownResolution, Unknowns, VariableTyping, VariantArms,
+    VariantSites, VectorPushTyping, VectorShapes, VectorWriteTyping, WholePlaceWriteTyping,
+    WriteCollectionTyping,
 };
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;

@@ -24,12 +24,12 @@ impl SavedWords {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct BindingIndex {
+pub(super) struct SavedRows {
     rows: &'static [u8],
     row_size: usize,
 }
 
-impl BindingIndex {
+impl SavedRows {
     pub(super) fn new(rows: &'static [u8], words_per_row: usize) -> Self {
         Self {
             rows,
@@ -41,12 +41,33 @@ impl BindingIndex {
         0..self.rows.len() / self.row_size
     }
 
-    pub(super) fn row(&self, index: usize) -> &'static [u8] {
+    pub(super) fn word(&self, index: usize, field: usize) -> u32 {
+        SavedWords::read(&self.row(index)[field * SavedWords::SIZE..])
+    }
+
+    fn row(&self, index: usize) -> &'static [u8] {
         &self.rows[index * self.row_size..(index + 1) * self.row_size]
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct BindingIndex {
+    table: SavedRows,
+}
+
+impl BindingIndex {
+    pub(super) fn new(rows: &'static [u8], words_per_row: usize) -> Self {
+        Self {
+            table: SavedRows::new(rows, words_per_row),
+        }
+    }
+
+    pub(super) fn all_rows(&self) -> Range<usize> {
+        self.table.all_rows()
     }
 
     pub(super) fn word(&self, index: usize, field: usize) -> u32 {
-        SavedWords::read(&self.row(index)[field * SavedWords::SIZE..])
+        self.table.word(index, field)
     }
 
     pub(super) fn binding(&self, index: usize) -> BindingId {

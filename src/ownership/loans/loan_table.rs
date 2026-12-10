@@ -2,6 +2,7 @@ use super::lending::Lending;
 use super::loan::Loan;
 use super::loan_id::LoanId;
 use super::point_id::PointId;
+use crate::core::BindingId;
 
 #[derive(Default)]
 pub struct LoanTable {
@@ -17,5 +18,16 @@ impl LoanTable {
 
     pub fn loan(&self, loan: LoanId) -> &Loan {
         &self.loans[loan.index()]
+    }
+
+    pub fn ids(&self) -> impl Iterator<Item = LoanId> + use<> {
+        (0..self.loans.len()).map(LoanId::new)
+    }
+
+    pub fn lent_roots(&self) -> impl Iterator<Item = (LoanId, BindingId)> + '_ {
+        self.loans
+            .iter()
+            .enumerate()
+            .map(|(index, loan)| (LoanId::new(index), loan.lending().lent().root()))
     }
 }

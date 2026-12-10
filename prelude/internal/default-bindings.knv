@@ -1,0 +1,92 @@
+(use prelude/macros document)
+(use prelude/internal/definition-forms whole-pairs?)
+
+(use prelude/internal/keyword-arguments key-names-one-of?
+                                        name-of-key
+                                        pair-keys
+                                        unknown-key-error)
+
+(use prelude/internal/syntax definition-noun)
+
+(use code drop empty? fail first keyword-name keyword? list
+          nth prepend rest string symbol-name value-eq)
+
+(export default-bindings find-keyword)
+
+(def find-keyword
+  (fn (keyword keywords)
+    (if (empty? keywords)
+      keywords
+      (if (same-keyword? keyword (first keywords))
+        keywords
+        (find-keyword keyword (rest keywords))))))
+
+(def same-keyword?
+  (fn (left right)
+    (if (keyword? right)
+      (value-eq (keyword-name left) (keyword-name right))
+      false)))
+
+(def default-bindings
+  (fn (pairs owner names)
+    (given-default-bindings pairs owner names
+                            (if (whole-pairs? pairs)
+                              (pair-keys pairs)
+                              (list)))))
+
+(def given-default-bindings
+  (fn (pairs owner names given-keys)
+    (if (empty? pairs)
+      (list)
+      (prepend (default-binding pairs owner names given-keys)
+               (given-default-bindings (drop pairs 2)
+                                       owner names
+                                       given-keys)))))
+
+(def default-binding
+  (fn (pairs owner names given-keys)
+    (local key (first pairs))
+    (check-default-key key owner names given-keys)
+    (check-default-value pairs)
+    (check-single-default key (pair-keys (drop pairs 2)))
+    (list (name-of-key key names) (nth pairs 1))))
+
+(def check-default-key
+  (fn (key owner names given-keys)
+    (if (keyword? key)
+      (if (key-names-one-of? key names)
+        key
+        (unknown-default-error key owner names given-keys))
+      (fail "a default must start with `:`"
+        key
+        (string "write each default as `:"
+                (definition-noun owner)
+                " value`, as in (defaults :admin? false)")))))
+
+(def unknown-default-error
+  (fn (key owner names given-keys)
+    (unknown-key-error key owner names given-keys)))
+
+(def check-default-value
+  (fn (pairs)
+    (if (empty? (rest pairs))
+      (fail "this default has no value"
+        (first pairs)
+        (string "write a value after it, as in "
+                (symbol-name (first pairs))
+                " false"))
+      pairs)))
+
+(def check-single-default
+  (fn (key later-keys)
+    (local repeated (find-keyword key later-keys))
+    (if (empty? repeated)
+      key
+      (fail (string "`" (keyword-name key) "` has two defaults")
+        (first repeated)
+        "keep one"))))
+
+(document (default-bindings pairs owner names)
+  "Returns the bindings of a `(defaults ...)` clause, after checking it.
+
+  Each key must name one of `names`, once, and each needs a value.")

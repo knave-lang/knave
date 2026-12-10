@@ -6,7 +6,7 @@ input_file: tests/fixtures/check/three_level_field_borrow_beside_a_changed_sibli
 (derive leaf clone partial-eq eq hash show)
 (derive mid clone partial-eq eq hash show)
 (derive top clone partial-eq eq hash show)
-(type ->leaf (fn (string int) leaf))
+(type ->leaf (fn (str int) leaf))
 (type ->mid (fn (leaf) mid))
 (type ->top (fn (mid) top))
 (type main (fn () unit))

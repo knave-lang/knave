@@ -1,5 +1,6 @@
 use std::ops::Range;
 
+use super::entry_anchor::EntryAnchor;
 use super::name_entry::NameEntry;
 use super::phase::Phase;
 use super::{Scope, ScopeSet};
@@ -119,7 +120,7 @@ impl NameEntries {
                 .for_each(visit_if_visible);
             return;
         }
-        for anchor in Self::possible_anchors(scopes) {
+        for anchor in EntryAnchor::plain_anchors_of(scopes) {
             self.plain_sorted_by_anchor[self.anchored(anchor)]
                 .iter()
                 .for_each(&mut visit_if_visible);
@@ -148,6 +149,27 @@ impl NameEntries {
         self.plain_sorted_by_anchor.is_empty() && self.sharing.is_empty()
     }
 
+    pub(super) fn anchored_groups(&self) -> impl Iterator<Item = (EntryAnchor, NameEntries)> {
+        let plain = self
+            .plain_sorted_by_anchor
+            .chunk_by(|left, right| left.anchor() == right.anchor())
+            .map(|group| {
+                let entries = Self {
+                    plain_sorted_by_anchor: group.to_vec(),
+                    sharing: Vec::new(),
+                };
+                (EntryAnchor::Plain(group[0].anchor()), entries)
+            });
+        let sharing = (!self.sharing.is_empty()).then(|| {
+            let entries = Self {
+                plain_sorted_by_anchor: Vec::new(),
+                sharing: self.sharing.clone(),
+            };
+            (EntryAnchor::Sharing, entries)
+        });
+        plain.chain(sharing)
+    }
+
     pub(super) fn is_within(&self, scopes: &Range<Scope>) -> bool {
         self.all()
             .all(|entry| entry.scopes().iter().any(|scope| scopes.contains(&scope)))
@@ -174,16 +196,13 @@ impl NameEntries {
             self.plain_sorted_by_anchor[start..].partition_point(|entry| entry.anchor() == anchor);
         start..start + length
     }
-
-    fn possible_anchors(scopes: &ScopeSet) -> impl Iterator<Item = Option<Scope>> + '_ {
-        std::iter::once(None).chain(scopes.plain_iter().map(Some))
-    }
 }
 
 #[cfg(test)]
 pub(super) mod tests {
     use super::NameEntries;
     use crate::core::BindingId;
+    use crate::scope::entry_anchor::EntryAnchor;
     use crate::scope::{Phase, Scope, ScopeKind, ScopeSet, Scopes};
 
     pub(in crate::scope) struct NameEntriesFixture {
@@ -252,6 +271,30 @@ pub(super) mod tests {
                 .filter(|(subset, _)| subset.iter().all(|scope| reference.contains(scope)))
                 .map(|(_, binding)| *binding)
                 .collect()
+        }
+    }
+
+    #[test]
+    fn each_anchored_group_holds_only_entries_of_its_anchor() {
+        let fixture = NameEntriesFixture::bound_under_subsets(NameEntriesFixture::SCOPE_COUNT);
+        for (anchor, group) in fixture.entries.anchored_groups() {
+            let anchors = group
+                .plain_sorted_by_anchor
+                .iter()
+                .map(|entry| entry.anchor());
+            assert!(anchors.map(EntryAnchor::Plain).all(|held| held == anchor));
+        }
+    }
+
+    #[test]
+    fn each_anchored_group_decodes_as_the_entries_it_holds() {
+        let fixture = NameEntriesFixture::bound_under_subsets(NameEntriesFixture::SCOPE_COUNT);
+        for (_, group) in fixture.entries.anchored_groups() {
+            let bytes = postcard::to_allocvec(&group).expect("the group saves");
+            let decoded: NameEntries = postcard::from_bytes(&bytes).expect("the group loads");
+            let held: Vec<BindingId> = group.all().map(|entry| entry.binding()).collect();
+            let read: Vec<BindingId> = decoded.all().map(|entry| entry.binding()).collect();
+            assert_eq!(read, held);
         }
     }
 

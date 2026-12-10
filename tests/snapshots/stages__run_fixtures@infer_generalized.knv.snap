@@ -5,7 +5,7 @@ input_file: tests/fixtures/run/infer_generalized.knv
 ---
 (where (a) (option a))
 (where (a) (fn (a) a))
-(where ((a display)) (fn (a) string))
+(where ((a display)) (fn (a) str))
 (vec char)
 a
 a

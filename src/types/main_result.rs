@@ -1,4 +1,5 @@
 use super::display::TypeDisplay;
+use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
 use rustc_hash::FxHashMap;
 
@@ -70,7 +71,7 @@ impl<'a> MainResult<'a> {
                 .is_some()
     }
 
-    fn shown_open(&self, result: &Type) -> String {
+    fn shown_open(&self, result: &Type) -> PastedType {
         let unknown = Type::Var(TypeVar::new(0));
         let unknowns: FxHashMap<GenericId, Type> = self
             .program
@@ -78,7 +79,7 @@ impl<'a> MainResult<'a> {
             .keys()
             .map(|generic| (*generic, unknown.clone()))
             .collect();
-        self.display().show(&result.substitute(&unknowns))
+        PastedType::of(&self.display(), &result.substitute(&unknowns))
     }
 
     fn display(&self) -> TypeDisplay<'a> {

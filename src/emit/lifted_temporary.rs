@@ -1,6 +1,6 @@
 use super::fragment::{Code, Fragment};
 use super::let_statement::LetStatement;
-use crate::types::TypedExpr;
+use crate::types::{RustLeaf, Type, TypedExpr};
 
 pub struct LiftedTemporary {
     name: String,
@@ -17,6 +17,15 @@ impl LiftedTemporary {
 
     pub fn declared(name: String) -> Self {
         Self { name, value: None }
+    }
+
+    pub fn declared_apart(self) -> (Self, Option<TypedExpr>) {
+        let assignment = self.value.map(|value| Self::assignment(&self.name, value));
+        (Self::declared(self.name), assignment)
+    }
+
+    fn assignment(name: &str, value: TypedExpr) -> TypedExpr {
+        RustLeaf::new(format!("{name} = {{0}}")).called_with(value, Type::unit())
     }
 
     pub fn statement(&self, emit: impl FnOnce(&TypedExpr) -> Code) -> Vec<Fragment> {

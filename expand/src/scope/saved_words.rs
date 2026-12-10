@@ -32,6 +32,12 @@ pub(super) struct SavedWordsBuilder<const WIDTH: usize> {
 }
 
 impl<const WIDTH: usize> SavedWordsBuilder<WIDTH> {
+    const ROW: usize = WIDTH * size_of::<u32>();
+
+    pub(super) fn rows(&self) -> usize {
+        self.bytes.len() / Self::ROW
+    }
+
     pub(super) fn push(&mut self, row: [usize; WIDTH]) {
         for value in row {
             let word = u32::try_from(value).expect("the saved prelude stays under 4 GiB");

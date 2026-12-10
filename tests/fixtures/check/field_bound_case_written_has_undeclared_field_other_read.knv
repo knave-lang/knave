@@ -1,0 +1,10 @@
+(defstruct user
+  :age int)
+
+(type f
+  (where ((a (has :agee int)))
+    (fn ((ref a)) int)))
+
+(defn f (x) (:yaer x))
+
+(defn main () (println (f (->user 1))))

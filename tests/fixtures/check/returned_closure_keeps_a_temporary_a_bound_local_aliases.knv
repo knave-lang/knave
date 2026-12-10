@@ -1,0 +1,5 @@
+(defn sizer (items) (fn () (len items)))
+
+(defn main ()
+  (let (chosen (let (g (sizer (vec 1))) g))
+    (println (chosen))))

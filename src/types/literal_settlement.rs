@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::field_read_selection::FieldReadSelection;
-use super::selection::Selection;
+use super::obligations::Selection;
 use super::traits::TraitTable;
 use super::ty::{Bound, Type, TypeVar};
 use super::unifier::Unifier;
@@ -77,9 +77,9 @@ impl<'c> LiteralSettlement<'c> {
 mod tests {
     use super::*;
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId, PrimitiveType};
-    use crate::types::implementor::Implementor;
-    use crate::types::rust_trait::RustTrait;
-    use crate::types::trait_rows_reach::LoweredRows;
+    use crate::types::obligations::Implementor;
+    use crate::types::traits::LoweredRows;
+    use crate::types::traits::RustTrait;
     use crate::types::ty::Scheme;
     use crate::types::unifier::LiteralKind;
 

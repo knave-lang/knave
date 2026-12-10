@@ -1,4 +1,4 @@
-use super::{StringPushTyping, Unknowns};
+use super::{StringPushTyping, UnknownResolution};
 use crate::core::PrimitiveType;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -17,7 +17,7 @@ impl StringPush {
         Self { span }
     }
 
-    pub(in crate::types) fn targets<C: Unknowns>(context: &C, target: &Type) -> bool {
+    pub(in crate::types) fn targets<C: UnknownResolution>(context: &C, target: &Type) -> bool {
         context.resolve(target).without_reference() == Self::string()
     }
 
@@ -84,9 +84,8 @@ mod tests {
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{SyntheticCalls, TypeDisplays, Unknowns};
+    use crate::types::forms::{SyntheticCallSteps, TypeDisplays, UnknownResolution};
     use crate::types::problems::TypeProblems;
-    use crate::types::synthetic_call::SyntheticCall;
     use crate::types::synthetic_signature::SyntheticSignature;
     use crate::types::synthetic_template::SyntheticTemplate;
     use crate::types::ty::Type;
@@ -118,28 +117,13 @@ mod tests {
         }
     }
 
-    impl Unknowns for StringFixture {
-        fn fresh(&mut self) -> Type {
-            Type::bool()
-        }
-
+    impl UnknownResolution for StringFixture {
         fn resolve(&self, value: &Type) -> Type {
             value.clone()
         }
-
-        fn is_open(&self, _value: &Type) -> bool {
-            false
-        }
     }
 
-    impl SyntheticCalls for StringFixture {
-        fn type_synthetic_call(
-            &mut self,
-            call: SyntheticCall<'_>,
-        ) -> Result<TypedExpr, Diagnostic> {
-            Ok(call.value)
-        }
-
+    impl SyntheticCallSteps for StringFixture {
         fn pass_argument(
             &mut self,
             _parameter: &Type,
@@ -165,10 +149,6 @@ mod tests {
     }
 
     impl TypeDisplays for StringFixture {
-        fn show(&self, _ty: &Type) -> String {
-            "shown".to_string()
-        }
-
         fn describe(&mut self, _ty: &Type) -> String {
             "described".to_string()
         }

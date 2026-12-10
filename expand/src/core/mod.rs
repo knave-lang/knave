@@ -1,13 +1,18 @@
 mod access;
 mod argument_passing;
 mod argument_positions;
+mod arithmetic_operation;
+mod arithmetic_operator;
 mod binder_origin;
 mod binder_renames;
 mod binding;
+mod bound_field;
 mod builtin;
 mod clause_comparison;
 mod consulted_traits;
 mod conversion;
+mod deferred_arguments;
+mod deferred_placeholders;
 mod dropped_borrows;
 mod expr;
 mod field_bound_names;
@@ -23,6 +28,7 @@ mod module;
 mod module_id;
 mod module_path;
 mod named_types;
+mod operator_shape;
 mod pair_position;
 mod passing_allowance;
 mod passing_relaxation;
@@ -41,24 +47,30 @@ mod template;
 mod template_braces;
 mod template_lexer;
 mod template_operation;
+mod text_origin;
 mod types;
 mod unnamed_part_path;
 mod written_types;
 
 pub use access::Access;
 pub use argument_positions::ArgumentPositions;
+pub use arithmetic_operation::ArithmeticOperation;
+pub use arithmetic_operator::ArithmeticOperator;
 pub use binder_origin::BinderOrigin;
 pub use binder_renames::BinderRenames;
 pub use binding::{
     BindingArena, BindingId, BindingInfo, BindingKind, Declaration, ModuleDefinitions, Namespace,
     VariantInfo,
 };
+pub use bound_field::BoundField;
 pub use builtin::{Builtin, BuiltinModule};
 pub use clause_comparison::ClauseComparison;
 pub use consulted_traits::{
     BorrowTrait, ConsultedTraits, CopyTrait, EqualityTrait, HashTrait, OrderTrait,
 };
 pub use conversion::Conversion;
+pub use deferred_arguments::DeferredArguments;
+pub use deferred_placeholders::DeferredPlaceholders;
 pub use dropped_borrows::DroppedBorrows;
 pub use expr::{
     Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, FieldLabel, FieldSpelling, KeyedPath,
@@ -70,7 +82,8 @@ pub use implementor_rows::{ImplementorRow, ImplementorRows};
 pub use imported_bindings::ImportedBindings;
 pub use kernel::{
     CollectionForm, ControlForm, DefinitionForm, ExpressionForm, FunctionFieldTraits,
-    KernelConstants, KernelForm, KernelType, LeafForm, ReferenceKind, StructDerives, StructForm,
+    KernelConstants, KernelForm, KernelType, KernelTypeForm, LeafForm, ReferenceKind,
+    StructDerives, StructForm,
 };
 pub use keyword::Keyword;
 pub use lint_facts::{Import, ImportedName, LintFacts, Provenance, WrittenName, WrittenUse};
@@ -87,6 +100,7 @@ pub use module::{
 pub use module_id::ModuleId;
 pub use module_path::ModulePath;
 pub use named_types::NamedTypes;
+pub use operator_shape::OperatorShape;
 pub use pair_position::PairPosition;
 pub use passing_allowance::PassingAllowance;
 pub use piece::Piece;
@@ -105,6 +119,7 @@ pub use structural::{
 pub use template::{MalformedPlaceholder, ParsedTemplate, PassingAspect, PassingDifference};
 pub use template_braces::TemplateBraces;
 pub use template_operation::{Division, Operand, TemplateOperation};
+pub use text_origin::TextOrigin;
 pub use types::{ClosureKind, TypeBinder, TypeBound, TypeExpr, TypeExprKind};
 pub use unnamed_part_path::UnnamedPartPath;
 pub use written_types::WrittenTypes;

@@ -9,6 +9,12 @@
       (recur (+ step 1) total)
       total)))
 
+(defn old-list-of-one ()
+  (loop ((index 0))
+    (if (< index 3)
+      (recur (+ index 1))
+      index)))
+
 (defn typed-binder-without-value ()
   (loop ((count usize)) count))
 

@@ -1,9 +1,9 @@
 use super::borrow_rules::BorrowRules;
-use super::bound_origins::BoundOrigins;
+use super::bounds::BoundOrigins;
 use super::copy_requirement::CopyRequirement;
-use super::passed_types::PassedTypes;
-use super::passing_facts::PassingFacts;
-use super::passing_tables::PassingTables;
+use super::passing::PassedTypes;
+use super::passing::PassingFacts;
+use super::passing::PassingTables;
 use super::pending::PendingBorrow;
 use super::ty::{Type, TypeVar};
 use super::unifier::Unifier;
@@ -114,7 +114,7 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::passing_fixture::PassingFixture;
+    use crate::types::passing::PassingFixture;
     use crate::types::typed::Borrow;
 
     #[test]

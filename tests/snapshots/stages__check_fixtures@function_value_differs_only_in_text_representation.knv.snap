@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_value_differs_only_in_text_representation.knv
+---
+error[L0507]: mismatched function type
+  --> check/function_value_differs_only_in_text_representation.knv:10:29
+   |
+10 | (defn main () (takes-shared keep))
+   |                             ^^^^ expected `(fn ((ref (own str))) unit)`, found `(fn ((own str)) unit)`
+   |
+   = note: no adjustment makes parameter 1 match
+   = help: change the parameter's ownership in a `type` signature, or pass a function that matches
+   = note: run `knave doc L0507` for an explanation

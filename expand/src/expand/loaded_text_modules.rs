@@ -1,18 +1,19 @@
 use std::rc::Rc;
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::module_load_site::ModuleLoadSite;
 use super::second_module_path::SecondModulePath;
 use super::text_module_load::TextModuleLoad;
 use super::text_module_record::TextModuleRecord;
-use crate::core::{ModuleId, ModulePath};
+use crate::core::{CoreModule, ModuleId, ModulePath, TextOrigin};
 use crate::modules::{ModuleRegistry, RealPath};
 use crate::source::SourceMap;
 
 #[derive(Default)]
 pub(super) struct LoadedTextModules {
     owners: FxHashMap<ModulePath, Rc<str>>,
+    embedded: FxHashSet<ModulePath>,
     first_loads: FxHashMap<RealPath, ModuleLoadSite>,
     loaded_paths: FxHashMap<ModulePath, ModulePath>,
 }
@@ -35,11 +36,18 @@ impl LoadedTextModules {
                 if let Some(file) = load.file {
                     self.first_loads.insert(file, load.site.clone());
                 }
-                self.record_owner(load.site);
+                self.record_module(load.site, load.origin);
             }
-            TextModuleRecord::Separate => self.record_owner(load.site),
+            TextModuleRecord::Separate => self.record_module(load.site, load.origin),
         }
         record
+    }
+
+    fn record_module(&mut self, site: ModuleLoadSite, origin: TextOrigin) {
+        if origin == TextOrigin::Embedded {
+            self.embedded.insert(site.path.clone());
+        }
+        self.record_owner(site);
     }
 
     fn record_owner(&mut self, site: ModuleLoadSite) {
@@ -56,6 +64,13 @@ impl LoadedTextModules {
         modules
             .find(path)
             .or_else(|| modules.find(self.loaded_paths.get(path)?))
+    }
+
+    pub(super) fn empty_module(&self, id: ModuleId, path: &ModulePath) -> CoreModule {
+        if self.embedded.contains(path) {
+            return CoreModule::embedded(id, path.clone());
+        }
+        CoreModule::new(id, path.clone(), self.owner_of(path))
     }
 
     pub(super) fn owner_of(&self, path: &ModulePath) -> Option<Rc<str>> {

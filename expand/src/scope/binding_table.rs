@@ -144,8 +144,8 @@ pub(super) mod tests {
         fn save_names_from(&mut self, first: Scope) {
             let prelude_scopes = first..self.scopes.next_scope();
             let tables = self.table.take_saved(prelude_scopes);
-            let encoded = bincode::serialize(&tables).expect("the tables serialize");
-            let saved = bincode::deserialize(encoded.leak()).expect("the tables load");
+            let encoded = postcard::to_allocvec(&tables).expect("the tables serialize");
+            let saved = postcard::from_bytes(encoded.leak()).expect("the tables load");
             self.table.adopt_saved(saved);
         }
 
@@ -320,6 +320,31 @@ pub(super) mod tests {
                 .prelude
                 .is_saved_decoded("saved", Namespace::Value)
         );
+    }
+
+    #[test]
+    fn a_saved_name_bound_through_a_shared_chain_resolves_through_it() {
+        let mut world = World::new();
+        let chain = world.chain(ScopeSet::SHORTEST_SHARED_PREFIX);
+        let saved = world.define_sharing("saved", &World::prefix(&chain));
+        world.save_names();
+        let resolution = world.resolve_sharing("saved", &World::prefix(&chain));
+        assert_eq!(resolution, Resolution::Bound(saved));
+    }
+
+    #[test]
+    fn a_plain_lookup_beside_a_shared_saved_binding_finds_the_plain_one() {
+        let mut world = World::new();
+        let chain = world.chain(ScopeSet::SHORTEST_SHARED_PREFIX);
+        world.define_sharing("saved", &World::prefix(&chain));
+        let scope = world.scope();
+        let plain = world.define("saved", &[scope], Phase::Runtime);
+        world.save_names();
+        let symbol = World::symbol("saved", &[scope]);
+        let resolution = world
+            .table
+            .resolve(&symbol, Namespace::Value, Phase::Runtime);
+        assert_eq!(resolution, Resolution::Bound(plain));
     }
 
     #[test]

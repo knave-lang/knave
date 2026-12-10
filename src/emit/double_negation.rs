@@ -1,6 +1,6 @@
 use super::fragment::{Code, Fragment, Precedence};
 use super::template_arguments::TemplateArguments;
-use crate::core::{ParsedTemplate, PrimitiveType, RustTemplate};
+use crate::core::{OperatorShape, ParsedTemplate, PrimitiveType, RustTemplate};
 use crate::types::{Type, TypedArgument};
 
 pub struct DoubleNegation<'a> {
@@ -24,7 +24,7 @@ impl<'a> DoubleNegation<'a> {
         };
         let negates_a_bool = argument.value.ty == Type::Primitive(PrimitiveType::Bool)
             && ParsedTemplate::parse(&self.template.template)
-                .is_ok_and(|parsed| parsed.operation().is_logical_not());
+                .is_ok_and(|parsed| parsed.operation().shape() == Some(OperatorShape::LogicalNot));
         let negated = codes
             .written(0)
             .filter(|code| code.precedence == Precedence::Prefix)?;

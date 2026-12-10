@@ -201,7 +201,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn typed_and_owned(&self, defaulting: DefaultingRule) -> Result<CheckedProgram, Diagnostics> {
         let mut typed = self.check_types(self.pinning.pins(), defaulting.clone())?;
         let instantiations = InstantiationReport::of(self.program, &self.graph, &typed);
-        FieldReadSettlement::new(&instantiations).settle(&mut typed)?;
+        FieldReadSettlement::new(&instantiations, self.program).settle(&mut typed)?;
         let inferred_copies = Self::check_ownership(&mut typed)?;
         Ok(CheckedProgram {
             program: typed,
@@ -269,7 +269,6 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 mod tests {
     use super::{CheckRuns, CheckedProgram, ProgramChecker};
     use crate::core::BindingId;
-    use crate::modules::ModuleSources;
     use crate::ownership::EnforcedOwnership;
     use crate::types::{LiteralDefaults, TypedSource};
 
@@ -325,7 +324,7 @@ mod tests {
                 .program()
                 .modules
                 .iter()
-                .filter(|module| ModuleSources::is_embedded_prelude(&module.path))
+                .filter(|module| module.is_embedded())
                 .flat_map(|module| module.definitions())
                 .map(|(binding, _)| binding)
                 .collect()

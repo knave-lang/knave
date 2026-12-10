@@ -3,7 +3,7 @@ use super::use_mark::UseMark;
 use super::{Scope, ScopeSet};
 use crate::core::BindingId;
 
-#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub(super) struct NameEntry {
     scopes: ScopeSet,
     binding: BindingId,

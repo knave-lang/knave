@@ -7,7 +7,7 @@ error[L0401]: mismatched types
  --> check/recur_branch_beside_mismatched_branch.knv:4:31
   |
 4 |   (if (> n 0) (recur (- n 1)) "done"))
-  |               --------------- ^^^^^^ expected `int`, found `(ref str)`
+  |               --------------- ^^^^^^ expected `int`, found `str`
   |               |
   |               the first branch is `int`
   |

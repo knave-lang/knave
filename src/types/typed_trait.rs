@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::trait_method_info::TraitMethodInfo;
+use super::traits::TraitMethodInfo;
 use super::ty::Bound;
 use super::typed_associated_type::TypedAssociatedType;
 use super::typed_trait_method::TypedTraitMethod;

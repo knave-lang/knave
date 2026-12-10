@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/literal_default_generic_signature_spells_owned_text.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_generic_signature_spells_owned_text.knv:7:38
+  |
+7 |   (println (count (map (iter shorts) flip))))
+  |                                      ^^^^ expected `i16`, found `int`
+  |
+  = note: `b` defaulted to `int`, because `flip` is called with `int` and passed as a value with `i16`
+  = help: give `flip` a type parameter with a `type` signature, such as `(type flip (where ((a number signed)) (fn (a) (pair a (own str)))))`, so that each use takes its own type
+  = note: run `knave doc L0401` for an explanation

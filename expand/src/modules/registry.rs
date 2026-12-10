@@ -9,6 +9,7 @@ use super::prelude_index::PreludeIndex;
 use crate::core::{BindingId, ModuleId, ModulePath, Namespace};
 use crate::reader::Symbol;
 use crate::scope::{SavedModulePaths, ScopeSet};
+use crate::spliced_list::SplicedList;
 
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(bound(deserialize = "'de: 'static"))]
@@ -51,7 +52,7 @@ impl ModuleRecord {
 
 #[derive(Default)]
 pub struct ModuleRegistry {
-    records: Vec<ModuleRecord>,
+    records: SplicedList<ModuleRecord>,
     by_path: FxHashMap<ModulePath, ModuleId>,
     prelude: Option<PreludeIndex>,
 }
@@ -71,11 +72,11 @@ impl ModuleRegistry {
         let prelude = PreludeIndex::new(first, paths);
         self.by_path.retain(|path, _| prelude.find(path).is_none());
         self.prelude = Some(prelude);
-        self.records.extend(records);
+        self.records.adopt(records);
     }
 
-    pub fn into_records_after(mut self, id: ModuleId) -> Vec<ModuleRecord> {
-        self.records.split_off(id.index() + 1)
+    pub fn into_records_after(self, id: ModuleId) -> Vec<ModuleRecord> {
+        self.records.into_vec().split_off(id.index() + 1)
     }
 
     pub fn find(&self, path: &ModulePath) -> Option<ModuleId> {
@@ -86,7 +87,7 @@ impl ModuleRegistry {
     }
 
     pub fn finish_loading(&mut self, id: ModuleId) {
-        self.records[id.index()].status.finish_loading();
+        self.records.get_mut(id.index()).status.finish_loading();
     }
 
     pub fn loading_paths(&self) -> Vec<&ModulePath> {
@@ -109,11 +110,11 @@ impl ModuleRegistry {
     }
 
     pub fn get(&self, id: ModuleId) -> &ModuleRecord {
-        &self.records[id.index()]
+        self.records.get(id.index())
     }
 
     pub fn get_mut(&mut self, id: ModuleId) -> &mut ModuleRecord {
-        &mut self.records[id.index()]
+        self.records.get_mut(id.index())
     }
 
     fn adopt(&mut self, record: ModuleRecord) -> ModuleId {
@@ -167,9 +168,10 @@ mod tests {
         }
 
         fn saved_paths() -> SavedModulePaths {
-            let bytes = bincode::serialize(&ModulePathBytes::of(Self::PRELUDE_PATHS.into_iter()))
-                .expect("the prelude's paths save");
-            bincode::deserialize(bytes.leak()).expect("the prelude's paths load")
+            let bytes =
+                postcard::to_allocvec(&ModulePathBytes::of(Self::PRELUDE_PATHS.into_iter()))
+                    .expect("the prelude's paths save");
+            postcard::from_bytes(bytes.leak()).expect("the prelude's paths load")
         }
 
         fn register(&mut self, registry: &mut ModuleRegistry, path: &str) -> ModuleId {

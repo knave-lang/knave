@@ -1,23 +1,29 @@
 (use prelude/macros defmacro defrule document header-shape
                     map-list module template)
 
-(use prelude/internal/macros docstring-before-body?
-                             docstring-before-parameters
-                             note-docstring value-doc-key
-                             whole-pairs?)
+(use prelude/internal/definition-forms docstring-before-body?
+                                       docstring-before-parameters
+                                       whole-pairs?)
+
+(use prelude/internal/macros note-docstring value-doc-key)
+(use prelude/internal/call-reading read-call)
+
+(use prelude/internal/default-bindings default-bindings
+                                       find-keyword)
+
+(use prelude/internal/keyword-arguments joined-names
+                                        key-names-one-of?
+                                        keyword-of?
+                                        names-without-argument
+                                        pair-keys
+                                        unknown-key-error)
 
 (use prelude/internal/syntax call-signature declared-forms
-                             declared-name default-bindings
-                             default-pairs defaults-clause?
-                             definition find-keyword
-                             joined-names key-names-one-of?
-                             keyword-of?
-                             names-without-argument
-                             pair-keys read-call
+                             declared-name default-pairs
+                             defaults-clause? definition
                              signature-defaults
                              signature-name signature-names
-                             type-missing?
-                             unknown-key-error)
+                             type-missing?)
 
 (use code bool-not concat declare-definition drop empty?
           fail field-keyword first keyword-name keyword? len
@@ -182,21 +188,35 @@
     (fail (string "a name in the binding list of `"
                   (form-name form)
                   "` has no value")
-      (nth bindings (number-sub (len bindings) 1))
+      (last-binder bindings)
       (value-help form bindings pair-list?)
       (quote (:code binding-without-value
                     :label "this name has no value")))))
 
 (def value-help
   (fn (form bindings paired?)
-    (local with-value (with-value-help form bindings))
     (if (every-binder? bindings paired?)
-      (string with-value
-              ", or write each name and its value without their own "
-              "parentheses, as `"
-              (elided-call form (unwrapped-pairs bindings))
-              "`")
-      with-value)))
+      (two-fixes-help form bindings paired?)
+      (with-value-help form bindings))))
+
+(def two-fixes-help
+  (fn (form bindings paired?)
+    (local with-value (with-value-help form bindings))
+    (local unwrapped (unwrapped-help form bindings))
+    (if (parenthesized-pair? (last-binder bindings) paired?)
+      (string unwrapped ", or " with-value)
+      (string with-value ", or " unwrapped))))
+
+(def last-binder
+  (fn (bindings)
+    (nth bindings (number-sub (len bindings) 1))))
+
+(def unwrapped-help
+  (fn (form bindings)
+    (string "write each name and its value without their own "
+            "parentheses, as `"
+            (elided-call form (unwrapped-pairs bindings))
+            "`")))
 
 (def with-value-help
   (fn (form bindings)
@@ -751,7 +771,7 @@
 (def pattern-without-value
   (fn (form bindings)
     (fail "a pattern in the binding list of `let-match` has no value"
-      (nth bindings (number-sub (len bindings) 1))
+      (last-binder bindings)
       (value-help form bindings name-pair-list?)
       (quote (:code binding-without-value
                     :label "this pattern has no value")))))

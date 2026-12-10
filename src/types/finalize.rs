@@ -5,7 +5,8 @@ use rustc_hash::FxHashSet;
 use super::admissible::Admissible;
 use super::checker::TypeChecker;
 use super::literal_fit::LiteralFit;
-use super::passed_call_mut::PassedCallMut;
+use super::passing::PassedCallMut;
+use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
 use super::ty::{GenericId, Type, TypeVar};
 use super::type_text_writer::TypeTextWriter;
@@ -238,10 +239,8 @@ impl<'c> Finalizer<'c> {
     fn missing_annotation(&self, site: OpenSite, ty: &Type) -> Diagnostic {
         match site {
             OpenSite::WrittenValue(span) => {
-                let open_type = self
-                    .checker
-                    .display()
-                    .show(&self.checker.unifier.resolve(ty));
+                let open = self.checker.unifier.resolve(ty);
+                let open_type = PastedType::of(&self.checker.display(), &open);
                 TypeProblems::cannot_infer_value(&open_type, span)
             }
             OpenSite::Elsewhere(span) => TypeProblems::cannot_infer(span),

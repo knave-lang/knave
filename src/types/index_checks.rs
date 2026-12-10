@@ -1,11 +1,11 @@
 use super::collection::Collection;
+use super::declarations::TypeDeclarations;
 use super::negative_index_literals::NegativeIndexLiterals;
 use super::rust_types::RustTypeTable;
 use super::synthetic_template::SyntheticTemplate;
 use super::template_signature::TemplateSignature;
 use super::templates::TemplateBorrows;
 use super::ty::Type;
-use super::type_declarations::TypeDeclarations;
 use super::typed::{AssignmentPath, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::RustTemplate;
 use crate::diagnostic::Diagnostics;

@@ -1,5 +1,6 @@
+use super::passing::ParamMode;
 use super::ty::Type;
-use super::typed::{Borrow, TypedArgument, TypedExprKind, TypedLeaf};
+use super::typed::{Borrow, TypedArgument, TypedExprKind, TypedLeaf, TypedStructExpr};
 use crate::core::BindingId;
 
 impl TypedArgument {
@@ -17,6 +18,29 @@ impl TypedArgument {
         matches!(layer, Type::Ref(..)).then_some(levels)
     }
 
+    pub fn lends_field_place_to(&self, mode: Option<ParamMode>) -> bool {
+        mode == Some(ParamMode::Mut) && self.lends_its_place() && self.passes_field_place()
+    }
+
+    pub fn lend_place_mutably(&mut self) {
+        self.borrow = Borrow::Mutable;
+        if let Type::Ref(_, place) = &self.value.ty {
+            self.value.ty = place.as_ref().clone();
+        }
+    }
+
+    fn lends_its_place(&self) -> bool {
+        matches!(self.borrow, Borrow::Passthrough | Borrow::Mutable)
+    }
+
+    fn passes_field_place(&self) -> bool {
+        let reads_field = matches!(
+            self.value.kind,
+            TypedExprKind::Struct(TypedStructExpr::Field(..))
+        );
+        reads_field && self.value.is_place()
+    }
+
     pub fn passes_local(&self, binding: BindingId) -> bool {
         let value = match &self.value.kind {
             TypedExprKind::Deref(copied) => copied,
@@ -28,22 +52,128 @@ impl TypedArgument {
 
 #[cfg(test)]
 mod tests {
-    use crate::core::Literal;
+    use crate::core::{BindingId, FieldLabel, FieldSpelling, Literal, PrimitiveType};
     use crate::source::{SourceId, Span};
-    use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+    use crate::types::{
+        Borrow, ParamMode, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
+        TypedStructExpr,
+    };
 
     struct ArgumentFixture;
 
     impl ArgumentFixture {
         fn collapsed(ty: Type, levels: usize) -> Option<usize> {
-            let value = TypedExpr {
-                kind: TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Bool(true))),
-                ty,
-                span: Span::new(SourceId::new(0), 0..0),
-            };
             let borrow = Borrow::Collapse(levels);
-            TypedArgument { value, borrow }.collapsed_shared_layers()
+            TypedArgument {
+                value: Self::literal(ty),
+                borrow,
+            }
+            .collapsed_shared_layers()
         }
+
+        fn literal(ty: Type) -> TypedExpr {
+            Self::typed(
+                TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Bool(true))),
+                ty,
+            )
+        }
+
+        fn local() -> TypedExpr {
+            let binding = BindingId::from_index(0);
+            Self::typed(
+                TypedExprKind::Leaf(TypedLeaf::Local(binding)),
+                Type::str_ref(),
+            )
+        }
+
+        fn field_of(owner: TypedExpr) -> TypedExpr {
+            let label = FieldLabel {
+                name: "label".into(),
+                span: Self::span(),
+                spelling: FieldSpelling::Keyword,
+            };
+            let read = TypedStructExpr::Field(Box::new(owner), label);
+            Self::typed(
+                TypedExprKind::Struct(read),
+                Type::shared(Type::Primitive(PrimitiveType::String)),
+            )
+        }
+
+        fn typed(kind: TypedExprKind, ty: Type) -> TypedExpr {
+            TypedExpr {
+                kind,
+                ty,
+                span: Self::span(),
+            }
+        }
+
+        fn span() -> Span {
+            Span::new(SourceId::new(0), 0..0)
+        }
+    }
+
+    #[test]
+    fn a_field_of_a_local_passed_through_to_a_mut_parameter_lends_its_place() {
+        let value = ArgumentFixture::field_of(ArgumentFixture::local());
+        let borrow = Borrow::Passthrough;
+        assert!(TypedArgument { value, borrow }.lends_field_place_to(Some(ParamMode::Mut)));
+    }
+
+    #[test]
+    fn a_field_of_a_local_borrowed_mutably_lends_its_place() {
+        let value = ArgumentFixture::field_of(ArgumentFixture::local());
+        let borrow = Borrow::Mutable;
+        assert!(TypedArgument { value, borrow }.lends_field_place_to(Some(ParamMode::Mut)));
+    }
+
+    #[test]
+    fn a_field_of_a_local_passed_through_to_a_ref_parameter_lends_no_place() {
+        let value = ArgumentFixture::field_of(ArgumentFixture::local());
+        let borrow = Borrow::Passthrough;
+        assert!(!TypedArgument { value, borrow }.lends_field_place_to(Some(ParamMode::Ref)));
+    }
+
+    #[test]
+    fn a_field_of_a_local_lent_as_a_shared_borrow_lends_no_place() {
+        let value = ArgumentFixture::field_of(ArgumentFixture::local());
+        let borrow = Borrow::Shared;
+        assert!(!TypedArgument { value, borrow }.lends_field_place_to(Some(ParamMode::Mut)));
+    }
+
+    #[test]
+    fn a_local_passed_through_lends_no_field_place() {
+        let value = ArgumentFixture::local();
+        let borrow = Borrow::Passthrough;
+        assert!(!TypedArgument { value, borrow }.lends_field_place_to(Some(ParamMode::Mut)));
+    }
+
+    #[test]
+    fn a_field_of_a_value_that_is_no_place_lends_no_place() {
+        let value = ArgumentFixture::field_of(ArgumentFixture::literal(Type::str_ref()));
+        let borrow = Borrow::Passthrough;
+        assert!(!TypedArgument { value, borrow }.lends_field_place_to(Some(ParamMode::Mut)));
+    }
+
+    #[test]
+    fn a_field_lent_mutably_takes_its_place_type() {
+        let value = ArgumentFixture::field_of(ArgumentFixture::local());
+        let mut argument = TypedArgument {
+            value,
+            borrow: Borrow::Passthrough,
+        };
+        argument.lend_place_mutably();
+        assert_eq!(argument.borrow, Borrow::Mutable);
+        assert_eq!(argument.value.ty, Type::Primitive(PrimitiveType::String));
+    }
+
+    #[test]
+    fn a_value_lent_mutably_keeps_a_type_that_is_no_shared_reference() {
+        let mut argument = TypedArgument {
+            value: ArgumentFixture::literal(Type::Primitive(PrimitiveType::I64)),
+            borrow: Borrow::Passthrough,
+        };
+        argument.lend_place_mutably();
+        assert_eq!(argument.value.ty, Type::Primitive(PrimitiveType::I64));
     }
 
     #[test]

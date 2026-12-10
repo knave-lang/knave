@@ -315,6 +315,17 @@ mod tests {
             (defn total () (sum (vec 1 2)))
             (defn main () (println 1))";
 
+        const TRAIT_USE_OUTSIDE_MAIN: &str = "
+            (trait headed
+              (head-of (fn ((ref self)) (ref i64)))
+              (doubled-head (fn ((ref self)) i64) (* 2 (deref (head-of self)))))
+            (impl headed (vec i64)
+              (head-of (items) (at items 0)))
+            (defn heads (items) (+ (deref (head-of items)) (doubled-head items)))
+            (defn main () (println 1))";
+
+        const HEADED_TRAIT: &str = "headed";
+
         fn new() -> Self {
             Self::of(Self::ENTRY_CALLING_ITS_OWN_AND_A_PRELUDE_FUNCTION)
         }
@@ -338,8 +349,36 @@ mod tests {
                 .iter()
                 .flat_map(|module| &module.definitions)
                 .map(|definition| definition.binding)
-                .find(|binding| self.program.bindings.get(*binding).name() == name)
+                .find(|binding| self.is_named(*binding, name))
                 .expect("the fixture reaches the definition")
+        }
+
+        fn implementation_methods(&self, trait_name: &str) -> Vec<BindingId> {
+            (self.program.declarations.traits().impls().iter())
+                .filter(|implementation| self.is_named(implementation.trait_binding, trait_name))
+                .flat_map(|implementation| &implementation.methods)
+                .map(|method| method.binding)
+                .collect()
+        }
+
+        fn trait_defaults(&self, trait_name: &str) -> Vec<BindingId> {
+            (self.program.declarations.traits().definitions().iter())
+                .filter(|trait_definition| self.is_named(trait_definition.binding, trait_name))
+                .flat_map(|trait_definition| &trait_definition.methods)
+                .filter_map(|method| method.default)
+                .collect()
+        }
+
+        fn is_named(&self, binding: BindingId, name: &str) -> bool {
+            self.program.bindings.get(binding).name() == name
+        }
+
+        fn assert_reached_from_user_definitions(&self, bindings: &[BindingId]) {
+            let reaches = self.reaches();
+            assert!(!bindings.is_empty());
+            for binding in bindings {
+                assert!(reaches.from_user_definitions.contains(binding));
+            }
         }
     }
 
@@ -379,5 +418,19 @@ mod tests {
         let reaches = fixture.reaches();
         assert!(!reaches.main.reached.contains(&total));
         assert!(reaches.from_user_definitions.contains(&total));
+    }
+
+    #[test]
+    fn every_implementation_method_is_reached_from_every_user_definition() {
+        let fixture = ReachFixture::of(ReachFixture::TRAIT_USE_OUTSIDE_MAIN);
+        let methods = fixture.implementation_methods(ReachFixture::HEADED_TRAIT);
+        fixture.assert_reached_from_user_definitions(&methods);
+    }
+
+    #[test]
+    fn every_trait_default_is_reached_from_every_user_definition() {
+        let fixture = ReachFixture::of(ReachFixture::TRAIT_USE_OUTSIDE_MAIN);
+        let defaults = fixture.trait_defaults(ReachFixture::HEADED_TRAIT);
+        fixture.assert_reached_from_user_definitions(&defaults);
     }
 }

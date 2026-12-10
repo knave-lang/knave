@@ -1,14 +1,15 @@
 use super::{
-    ChildTyping, CollectionLookups, FieldMoves, MapKeys, PreludeShapes, StructBases, TypeFitting,
-    Unknowns,
+    ChildTyping, CollectionLookups, FieldMoves, MapKeys, StructBases, TypeFitting,
+    UnknownResolution, Unknowns, VectorShapes,
 };
 
 pub(in crate::types) trait AssociationTyping:
     ChildTyping
     + TypeFitting
     + Unknowns
+    + UnknownResolution
     + CollectionLookups
-    + PreludeShapes
+    + VectorShapes
     + MapKeys
     + StructBases
     + FieldMoves
@@ -19,8 +20,9 @@ impl<C> AssociationTyping for C where
     C: ChildTyping
         + TypeFitting
         + Unknowns
+        + UnknownResolution
         + CollectionLookups
-        + PreludeShapes
+        + VectorShapes
         + MapKeys
         + StructBases
         + FieldMoves

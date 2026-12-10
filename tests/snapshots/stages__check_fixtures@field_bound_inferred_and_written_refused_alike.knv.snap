@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_bound_inferred_and_written_refused_alike.knv
+---
+error[L0427]: a borrow read from `:name` through a `has` bound leaves this function
+  --> check/field_bound_inferred_and_written_refused_alike.knv:11:20
+   |
+11 | (defn name-of (x) (:name x))
+   |                    ^^^^^ this read goes through the `has` bound
+   |
+   = help: return or store an owned value, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0407]: type annotations needed
+  --> check/field_bound_inferred_and_written_refused_alike.knv:13:21
+   |
+13 | (defn label-of (x) (:name x))
+   |                     ^^^^^ this read of `:name` infers a `has` bound
+   |
+   = note: the bound `(has :name (ref str))` inferred from this read cannot be kept: a borrow read from `:name` through a `has` bound leaves this function
+   = help: return or store an owned value, or write one function for each struct
+   = note: run `knave doc L0407` for an explanation

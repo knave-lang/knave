@@ -183,6 +183,12 @@ impl<'p> EmitPlan<'p> {
         self.trait_uses.get(&module)
     }
 
+    pub fn uses_trait(&self, module: ModuleId, binding: BindingId) -> bool {
+        self.trait_uses
+            .get(&module)
+            .is_some_and(|uses| uses.contains(&binding))
+    }
+
     fn collect_trait_uses(&mut self, bodies: Vec<(ModuleId, BindingId)>) {
         for (module, body) in bodies {
             let Some(definition) = self.definition(body) else {

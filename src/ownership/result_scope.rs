@@ -47,7 +47,7 @@ impl<'o, 'p> ResultScope<'o, 'p> {
         }
     }
 
-    pub fn dropped_parameters(self) -> OwnedParameters {
+    pub fn owned_parameters(self) -> OwnedParameters {
         match self {
             Self::ReturnedByClosure(closure, _) => OwnedParameters::of(closure),
             Self::Statement | Self::ReturnedByFunction(..) => OwnedParameters::default(),

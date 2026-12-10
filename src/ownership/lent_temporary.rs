@@ -57,7 +57,7 @@ impl<'p> LentTemporary<'p> {
         let walk = ArgumentWalk {
             lent: self,
             bound: scope.walked_locals(),
-            dropped_parameters: &OwnedParameters::default(),
+            owned_parameters: &OwnedParameters::default(),
         };
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
         let kind = self.kind_of_kept(scope, result, value);
@@ -93,14 +93,14 @@ impl<'p> LentTemporary<'p> {
         result: ResultScope<'_, 'p>,
     ) -> Option<LentValue<'p>> {
         let function_locals = result.function_locals()?;
-        let dropped_parameters = result.dropped_parameters();
+        let owned_parameters = result.owned_parameters();
         let walk = ArgumentWalk {
             lent: self,
             bound: function_locals,
-            dropped_parameters: &dropped_parameters,
+            owned_parameters: &owned_parameters,
         };
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
-        if dropped_parameters.hold(value) {
+        if owned_parameters.hold(value) {
             return Some(LentValue::of(value, KeptValue::OwnedParameter));
         }
         if let Some(place) = self.outliving_moved_place_name(function_locals, result, value) {
@@ -191,7 +191,7 @@ impl<'e> LentValue<'e> {
 struct ArgumentWalk<'w, 'b, 'p, 'e> {
     lent: &'w LentTemporary<'p>,
     bound: &'w BoundLocals<'b, 'p, 'e>,
-    dropped_parameters: &'w OwnedParameters,
+    owned_parameters: &'w OwnedParameters,
 }
 
 type Follow<'w, 'b, 'p, 'e> =
@@ -213,7 +213,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             return self.borrowed_through(value);
         }
         let temporary = !value.is_place() && !self.lent.constants.is_promoted(value);
-        (temporary || self.dropped_parameters.hold(value)).then_some(value)
+        (temporary || self.owned_parameters.hold(value)).then_some(value)
     }
 
     fn owned_by_local(&self, value: &'e TypedExpr) -> Option<&'e TypedExpr> {
@@ -259,7 +259,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     }
 
     fn borrowed_through(&self, reference: &'e TypedExpr) -> Option<&'e TypedExpr> {
-        if self.borrows_into_dropped_parameter(reference) {
+        if self.borrows_into_owned_parameter(reference) {
             return Some(reference);
         }
         if let Some(found) = self.through_bound(reference, Self::lent_by) {
@@ -274,11 +274,11 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         self.first_temporary(self.lent.sources.of(reference)?)
     }
 
-    fn borrows_into_dropped_parameter(&self, reference: &TypedExpr) -> bool {
+    fn borrows_into_owned_parameter(&self, reference: &TypedExpr) -> bool {
         let TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) = &reference.kind else {
             return false;
         };
-        self.dropped_parameters.hold(owner) && !self.lent.program.type_holds_borrow(&owner.ty)
+        self.owned_parameters.hold(owner) && !self.lent.program.type_holds_borrow(&owner.ty)
     }
 
     fn through_bound(

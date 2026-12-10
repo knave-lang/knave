@@ -9,6 +9,6 @@ error[L0407]: type annotations needed
 7 | (defn has-n (x) (some? (:n x)))
   |                         ^^ this read of `:n` infers a `has` bound
   |
-  = note: the structs that reach this function read `:n` as different types: `user` as `(option int)`, `animal` as `(ref (option string))`
+  = note: the structs that reach this function read `:n` as different types: `user` as `(option int)`, `animal` as `(ref (option str))`
   = help: write one function for each struct, or declare the field with one type in every struct
   = note: run `knave doc L0407` for an explanation

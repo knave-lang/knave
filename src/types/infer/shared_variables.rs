@@ -4,8 +4,8 @@ use crate::diagnostic::Diagnostic;
 use crate::types::checker::TypeChecker;
 use crate::types::expectation::Expectation;
 use crate::types::group_depths::GroupDepths;
-use crate::types::shared_group::SharedGroup;
-use crate::types::trait_arguments::TraitArguments;
+use crate::types::passing::SharedGroup;
+use crate::types::traits::TraitArguments;
 use crate::types::unifier::Unifier;
 use crate::types::{Borrow, Type, TypeVar, TypedArgument, TypedExpr};
 

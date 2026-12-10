@@ -15,7 +15,7 @@ impl BindingTables {
         let mut tables = Self::default();
         for info in infos {
             tables.push_offset();
-            let encoded = bincode::serialize(info).expect("every binding serializes");
+            let encoded = postcard::to_allocvec(info).expect("every binding serializes");
             tables.infos.extend(encoded);
         }
         tables.push_offset();
@@ -64,7 +64,7 @@ impl SavedBindings {
 
     fn decode(&self, index: usize) -> BindingInfo {
         let (start, end) = (self.offset(index), self.offset(index + 1));
-        bincode::deserialize(&self.infos[start..end]).expect("a saved binding decodes")
+        postcard::from_bytes(&self.infos[start..end]).expect("a saved binding decodes")
     }
 
     fn offset(&self, index: usize) -> usize {

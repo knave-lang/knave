@@ -9,9 +9,10 @@ use super::problems::{ChangingFunctionValue, OwnershipProblems};
 use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    CopyRules, FunctionValueWrapper, GenericId, GenericParam, PassedCallMut, StructTable, Type,
-    TypeDisplay, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    CopyRules, FunctionValueWrapper, GenericId, GenericParam, PassedCallMut, PastedType,
+    SpelledApart, StructTable, Type, TypeDisplay, TypedArgument, TypedBlock, TypedBodyItem,
+    TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    TypedStructExpr,
 };
 
 struct WrappedType<'a> {
@@ -394,10 +395,8 @@ impl<'a> FunctionValueModes<'a> {
         expected: &Type,
         parameter: usize,
     ) -> bool {
-        let (expected, found) = {
-            let display = TypeDisplay::new(self.bindings, self.generics);
-            (display.show(expected), display.show(actual))
-        };
+        let (expected, found) = SpelledApart::new(TypeDisplay::new(self.bindings, self.generics))
+            .pair(expected, actual);
         self.diagnostics
             .push(OwnershipProblems::function_value_mismatch(
                 &expected, &found, value.span, parameter,
@@ -428,12 +427,16 @@ impl<'a> FunctionValueModes<'a> {
         let Type::Function(_, actual_parameters, _) = lost.actual else {
             unreachable!("a function value has a function type")
         };
+        let (expected, found) = SpelledApart::new(display).pair(
+            &lost.expected_parameters[lost.position],
+            &actual_parameters[lost.position],
+        );
         let problem = ChangingFunctionValue {
             function: self.bindings.get(lost.function).name(),
             param: self.bindings.get(lost.changed.param).name(),
-            expected: display.show(&lost.expected_parameters[lost.position]),
-            found: display.show(&actual_parameters[lost.position]),
-            by_value: display.show(&by_value),
+            expected,
+            found,
+            by_value: PastedType::of(&display, &by_value),
         };
         let diagnostic = match lost.site {
             ValueSite::Argument => OwnershipProblems::changing_function_argument(

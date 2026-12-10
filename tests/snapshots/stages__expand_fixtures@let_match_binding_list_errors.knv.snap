@@ -81,7 +81,7 @@ error[L0334]: a pattern in the binding list of `let-match` has no value
 27 |   (let-match ((a 1)) (println a)))
    |               ^^^^^ this pattern has no value
    |
-   = help: write its value after it, as `(let-match ((a 1) value) ...)`, or write each name and its value without their own parentheses, as `(let-match (a 1) ...)`
+   = help: write each name and its value without their own parentheses, as `(let-match (a 1) ...)`, or write its value after it, as `(let-match ((a 1) value) ...)`
    = note: run `knave doc L0334` for an explanation
 
 error[L0334]: a pattern in the binding list of `let-match` has no value

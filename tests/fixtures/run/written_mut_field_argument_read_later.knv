@@ -1,0 +1,12 @@
+(struct basket (items (vec int)))
+
+(defn add-count! (items label)
+  (push! items (len label))
+  (len items))
+
+(defn main ()
+  (local b
+    (new basket (items (vec 4 5 6))))
+  (println (add-count! (mut (field b items))
+                       (str (len (field b items)) "-items")))
+  (println (len (field b items))))

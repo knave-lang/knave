@@ -1,0 +1,16 @@
+(defn sizer (items) (fn () (len items)))
+
+(defn mk (xs) (let (ys xs) (sizer ys)))
+
+(defn chained (xs)
+  (let (ys xs
+        zs ys)
+    (sizer zs)))
+
+(defn main ()
+  (let (v (vec 1 2)
+        w (vec 3)
+        g (mk v)
+        h (chained w))
+    (println (g))
+    (println (h))))

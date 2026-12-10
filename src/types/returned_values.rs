@@ -35,6 +35,28 @@ impl<'p> ReturnedValues<'p> {
         values
     }
 
+    pub fn through_locals<'e>(&self, value: &'e TypedExpr) -> Vec<&'e TypedExpr> {
+        let mut values = Vec::new();
+        let mut pending = vec![(value, Lets::default())];
+        while let Some((next, lets)) = pending.pop() {
+            Self::visit_value(next, &lets, &mut |reached, lets| {
+                if let Some(bound) = Self::bound_local(reached, lets) {
+                    pending.push((bound, lets.clone()));
+                } else {
+                    values.push(reached);
+                }
+            });
+        }
+        values
+    }
+
+    fn bound_local<'e>(value: &TypedExpr, lets: &Lets<'e>) -> Option<&'e TypedExpr> {
+        match value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => lets.get(&binding).copied(),
+            _ => None,
+        }
+    }
+
     pub fn chosen_values<'e>(&self, value: &'e TypedExpr) -> Option<Vec<&'e TypedExpr>> {
         let chosen = self.of_value(value);
         let is_its_own_value = matches!(chosen.as_slice(), [only] if std::ptr::eq(*only, value));

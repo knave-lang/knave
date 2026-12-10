@@ -3,7 +3,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 
 use super::given_holders::GivenHolders;
-use super::trait_arguments::TraitArguments;
+use super::traits::TraitArguments;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 use super::unheld_at::UnheldAt;
 use super::unheld_binder::UnheldBinder;

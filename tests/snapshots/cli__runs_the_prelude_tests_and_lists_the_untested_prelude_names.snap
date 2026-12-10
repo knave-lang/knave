@@ -2,8 +2,8 @@
 source: tests/cli.rs
 expression: test.assert_silent_success().stdout()
 ---
-untested in prelude (58 of 261): copy debug def defenum defmacro defn defrule defstruct deftask deftest deftrait deftype derive display duration enum eprint eprintln eq exit export field floating fmt fn-once from-str has hash impl instant integer io-error macro mismatch-help module new number ord partial-eq partial-ord pattern quote run-tests rust-trait rust-type sequence show signed source struct template trait type unit use where with write-form
-running 241 tests
+untested in prelude (58 of 262): copy debug def defenum defmacro defn defrule defstruct deftask deftest deftrait deftype derive display duration enum eprint eprintln eq exit export field floating fmt fn-once from-str has hash impl instant integer io-error macro mismatch-help module new number ord partial-eq partial-ord pattern quote run-tests rust-trait rust-type sequence show signed source struct template trait type unit use where with write-form
+running 242 tests
 test number/inc-adds-one-to-any-number ... ok
 test number/dec-subtracts-one-from-any-number ... ok
 test number/inc-and-dec-are-values ... ok
@@ -76,6 +76,7 @@ test prelude/doc:infer ... ok
 test prelude/doc:fn-mut ... ok
 test prelude/doc:fn-once ... ok
 test prelude/doc:where ... ok
+test prelude/doc:own ... ok
 test prelude/doc:_ ... ok
 test prelude/doc:bool ... ok
 test prelude/doc:string ... ok
@@ -264,4 +265,4 @@ test prelude/vec/doc:last ... ok
 test prelude/vec/doc:reverse ... ok
 test prelude/vec/doc:reverse! ... ok
 test prelude/vec/doc:dedup! ... ok
-241 passed, 0 failed
+242 passed, 0 failed

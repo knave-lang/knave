@@ -9,12 +9,12 @@ use crate::types::coverage::pattern_matrix::PatternMatrix;
 use crate::types::coverage::query::Query;
 use crate::types::coverage::usefulness::Usefulness;
 use crate::types::coverage::witness::Witness;
+use crate::types::declarations::TypeDeclarations;
 use crate::types::enum_table::EnumTable;
 use crate::types::enums::{EnumDefinition, VariantDefinition, VariantPayload};
 use crate::types::payload_lowering::PayloadLowering;
 use crate::types::peeling::ReferencePeeling;
 use crate::types::structs::{StructDefinition, StructTable};
-use crate::types::type_declarations::TypeDeclarations;
 use crate::types::unifier::Unifier;
 use crate::types::variant_payloads::VariantPayloads;
 

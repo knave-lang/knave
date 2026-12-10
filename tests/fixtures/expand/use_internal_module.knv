@@ -1,4 +1,4 @@
-(use prelude/internal/macros whole-pairs?)
+(use prelude/internal/macros map-list)
 (use prelude/internal/syntax definition)
 
 (defn main ())

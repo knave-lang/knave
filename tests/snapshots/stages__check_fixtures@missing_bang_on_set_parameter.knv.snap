@@ -28,5 +28,5 @@ warning[L0804]: `rename` changes an argument, so its name should end with `!`
   = note: run `knave doc L0804` for an explanation
 
 (type clamp (fn ((mut int)) unit))
-(type rename (fn ((mut string)) unit))
+(type rename (fn ((mut str)) unit))
 (type main (fn () unit))

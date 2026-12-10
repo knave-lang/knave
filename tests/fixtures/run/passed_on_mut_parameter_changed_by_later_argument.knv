@@ -1,0 +1,30 @@
+(defn bump! (values)
+  (push! values 1)
+  (len values))
+
+(defn add! (values n) (push! values n))
+
+(type counted
+  (fn ((ref (vec int))) int))
+
+(defn counted (values) (len values))
+
+(defn add-bumped! (values)
+  (add! values (bump! values)))
+
+(defn add-pushed! (values)
+  (add! values (do (push! values 2) 3)))
+
+(defn add-length! (values)
+  (add! values (len values)))
+
+(defn add-counted! (values)
+  (add! values (counted values)))
+
+(defn main ()
+  (local values (vec 7))
+  (add-bumped! values)
+  (add-pushed! values)
+  (add-length! values)
+  (add-counted! values)
+  (println (len values)))

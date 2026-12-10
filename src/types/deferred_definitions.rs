@@ -3,7 +3,6 @@ use rustc_hash::FxHashSet;
 use super::written_bodies::WrittenBodies;
 use crate::core::BindingId;
 use crate::expand::Program;
-use crate::modules::ModuleSources;
 
 pub struct DeferredDefinitions;
 
@@ -14,7 +13,7 @@ impl DeferredDefinitions {
             .modules
             .iter()
             .filter(|module| module.id != program.entry.module)
-            .filter(|module| ModuleSources::is_embedded_prelude(&module.path))
+            .filter(|module| module.is_embedded())
             .flat_map(|module| module.definitions())
             .map(|(binding, _)| binding)
             .filter(|binding| !always_checked.contains(binding))
@@ -57,14 +56,22 @@ mod tests {
         const METHOD_BODIES: usize = 2;
 
         fn new() -> Self {
-            Self::moved_to(ReservedModulePaths::PRELUDE)
+            let mut fixture = Self::written();
+            fixture.source.embed_entry();
+            fixture.source.detach_entry();
+            fixture
         }
 
-        fn moved_to(path: &str) -> Self {
+        fn written() -> Self {
             let mut source = TypedSource::expand(Self::MODULE);
-            source.move_entry_to(ModulePath::new(path));
-            source.detach_entry();
+            source.move_entry_to(ModulePath::new(ReservedModulePaths::PRELUDE));
             Self { source }
+        }
+
+        fn detached_written() -> Self {
+            let mut fixture = Self::written();
+            fixture.source.detach_entry();
+            fixture
         }
 
         fn program(&self) -> &Program {
@@ -111,15 +118,14 @@ mod tests {
     }
 
     #[test]
-    fn a_user_module_under_the_prelude_directory_never_waits() {
-        assert!(!PreludeModuleFixture::moved_to("prelude/extra").defers("helper"));
+    fn a_written_module_at_the_prelude_path_never_waits() {
+        assert!(!PreludeModuleFixture::detached_written().defers("helper"));
     }
 
     #[test]
-    fn an_entry_named_like_the_prelude_never_waits() {
-        let mut source = TypedSource::expand(PreludeModuleFixture::MODULE);
-        source.move_entry_to(ModulePath::new(ReservedModulePaths::PRELUDE));
-        let fixture = PreludeModuleFixture { source };
+    fn an_embedded_entry_never_waits() {
+        let mut fixture = PreludeModuleFixture::written();
+        fixture.source.embed_entry();
         assert!(!fixture.defers("helper"));
     }
 

@@ -24,7 +24,7 @@ impl<'p> LoanFacts<'p> {
             .collect()
     }
 
-    fn functions(&self) -> impl Iterator<Item = (&'p str, &'p TypedLambda)> + '_ {
+    pub fn functions(&self) -> impl Iterator<Item = (&'p str, &'p TypedLambda)> + '_ {
         self.program
             .entry_module()
             .definitions
@@ -46,7 +46,7 @@ impl<'p> LoanFacts<'p> {
     ) -> String {
         let facts = BodyWalk::new(&self.rules).walk(lambda);
         let accesses: String = facts
-            .accesses()
+            .accesses_with_every_live_loan()
             .iter()
             .map(|access| format!("  {}\n", access.written(names)))
             .collect();
@@ -86,7 +86,7 @@ mod tests {
         );
         assert_eq!(
             source.report(),
-            "closure at 5:15\n  5:29 change `v`: no live loan\n"
+            "main\n  5:29 change `v`: no live loan\nclosure at 5:15\n  5:29 change `v`: no live loan\n"
         );
     }
 }

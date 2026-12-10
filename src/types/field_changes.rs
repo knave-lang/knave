@@ -1,5 +1,5 @@
 use super::field_reader::FieldReader;
-use super::passed_call::PassedCall;
+use super::passing::PassedCall;
 use super::ty::Type;
 use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedStructExpr};
 use super::unborrowed::Unborrowed;

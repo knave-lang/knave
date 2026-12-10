@@ -1,7 +1,9 @@
 use std::rc::Rc;
 
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::emptied_modules::{EmptiedModuleSaver, EmptiedModules};
+use super::load_order::LoadOrder;
 use super::saved_index::{BindingIndex, SavedWords};
 use crate::core::{
     BindingArena, BindingId, CoreModule, Expr, Item, ItemKind, ModuleId, References,
@@ -12,6 +14,8 @@ pub struct SavedTables {
     entries: Vec<u8>,
     references: Vec<u8>,
     items: Vec<u8>,
+    emptied_rows: Vec<u8>,
+    emptied_modules: Vec<u8>,
 }
 
 #[derive(Clone, Copy)]
@@ -19,6 +23,7 @@ pub struct SavedDefinitions {
     index: BindingIndex,
     references: &'static [u8],
     items: &'static [u8],
+    emptied: EmptiedModules,
 }
 
 impl Default for SavedDefinitions {
@@ -29,8 +34,12 @@ impl Default for SavedDefinitions {
 
 impl<'de: 'static> serde::Deserialize<'de> for SavedDefinitions {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let (entries, references, items) = serde::Deserialize::deserialize(deserializer)?;
-        Ok(Self::borrowing(entries, references, items))
+        let (entries, references, items, emptied_rows, emptied_modules) =
+            serde::Deserialize::deserialize(deserializer)?;
+        Ok(Self {
+            emptied: EmptiedModules::borrowing(emptied_rows, emptied_modules),
+            ..Self::borrowing(entries, references, items)
+        })
     }
 }
 
@@ -81,6 +90,7 @@ impl SavedDefinitions {
             index: BindingIndex::new(entries, SavedItem::WORDS),
             references,
             items,
+            emptied: EmptiedModules::default(),
         }
     }
 
@@ -98,7 +108,7 @@ impl SavedDefinitions {
 
     fn item(&self, entry: SavedItem) -> Item {
         let encoded = &self.items[entry.item_start as usize..entry.item_end as usize];
-        bincode::deserialize(encoded).expect("a saved prelude item decodes")
+        postcard::from_bytes(encoded).expect("a saved prelude item decodes")
     }
 
     fn references(&self, entry: SavedItem) -> impl Iterator<Item = BindingId> + '_ {
@@ -119,13 +129,15 @@ impl SavedDefinitions {
 #[derive(Default)]
 pub struct PendingDefinitions {
     saved: SavedDefinitions,
+    load_order: LoadOrder,
     restored: FxHashSet<BindingId>,
 }
 
 impl PendingDefinitions {
-    pub fn new(saved: SavedDefinitions) -> Self {
+    pub fn new(saved: SavedDefinitions, load_order: Vec<ModuleId>) -> Self {
         Self {
             saved,
+            load_order: LoadOrder::new(load_order),
             restored: FxHashSet::default(),
         }
     }
@@ -140,15 +152,24 @@ impl PendingDefinitions {
             .filter(|binding| !self.restored.contains(binding))
     }
 
-    pub fn restore(&mut self, modules: &mut [CoreModule], roots: Vec<BindingId>) {
+    pub fn restore(&mut self, modules: &mut Vec<CoreModule>, roots: Vec<BindingId>) {
         let mut found = self.reached_entries(roots);
         found.sort_by_key(|entry| (entry.module, entry.position));
         for entry in found {
             let module = ModuleId::new(entry.module as usize);
-            let holder = modules.iter_mut().find(|candidate| candidate.id == module);
-            let holder = holder.expect("a saved item names a loaded module");
-            holder.items.push(self.saved.item(entry));
+            let emptied = || self.saved.emptied.module(module);
+            let place = self.load_order.join_if_absent(modules, module, emptied);
+            modules[place].items.push(self.saved.item(entry));
         }
+    }
+
+    pub fn restore_reached(&mut self, modules: &mut Vec<CoreModule>, bindings: &BindingArena) {
+        let roots = modules
+            .iter()
+            .flat_map(CoreModule::definitions)
+            .flat_map(|(_, value)| References::of(value, bindings).into_globals())
+            .collect();
+        self.restore(modules, roots);
     }
 
     fn reached_entries(&mut self, roots: Vec<BindingId>) -> Vec<SavedItem> {
@@ -176,6 +197,7 @@ pub struct DefinitionSaver<'a> {
     bindings: &'a BindingArena,
     kept: FxHashSet<BindingId>,
     encoded: Vec<EncodedItem>,
+    emptied: EmptiedModuleSaver,
 }
 
 impl<'a> DefinitionSaver<'a> {
@@ -184,10 +206,33 @@ impl<'a> DefinitionSaver<'a> {
             bindings,
             kept: string_view.into_iter().collect(),
             encoded: Vec::new(),
+            emptied: EmptiedModuleSaver::default(),
         }
     }
 
-    pub fn take_from(&mut self, module: &mut CoreModule) {
+    pub fn take_from_prelude(
+        &mut self,
+        expanded: &mut FxHashMap<ModuleId, CoreModule>,
+    ) -> Vec<ModuleId> {
+        let mut emptied = Vec::new();
+        for module in expanded.values_mut().filter(|module| module.is_embedded()) {
+            self.take_from(module);
+            emptied.extend(module.items.is_empty().then_some(module.id));
+        }
+        emptied
+    }
+
+    pub fn set_aside_emptied_modules(
+        &mut self,
+        expanded: &mut FxHashMap<ModuleId, CoreModule>,
+        emptied: Vec<ModuleId>,
+    ) {
+        for module in emptied.iter().filter_map(|id| expanded.remove(id)) {
+            self.emptied.set_aside(&module);
+        }
+    }
+
+    fn take_from(&mut self, module: &mut CoreModule) {
         let items = std::mem::take(&mut module.items);
         self.kept
             .extend(items.iter().flat_map(|item| item.kind.method_bodies()));
@@ -232,7 +277,7 @@ impl<'a> DefinitionSaver<'a> {
                 references_start: 0,
                 references_end: 0,
             },
-            item: bincode::serialize(item).expect("every prelude item serializes"),
+            item: postcard::to_allocvec(item).expect("every prelude item serializes"),
             references: self.references_of(item),
         });
     }
@@ -263,10 +308,13 @@ impl<'a> DefinitionSaver<'a> {
             entry.references_end = SavedWords::index(references.len());
             entry.write(&mut entries);
         }
+        let (emptied_rows, emptied_modules) = self.emptied.finish();
         SavedTables {
             entries,
             references,
             items,
+            emptied_rows,
+            emptied_modules,
         }
     }
 }
@@ -278,7 +326,7 @@ mod tests {
     use rustc_hash::FxHashSet;
 
     use super::{DefinitionSaver, SavedDefinitions};
-    use crate::core::{BindingId, ItemKind, ModulePath};
+    use crate::core::{BindingId, BindingKind, ItemKind, ModulePath};
     use crate::expand::{Expander, PreludeState, Program};
     use crate::modules::ModuleSources;
     use crate::source::SourceMap;
@@ -342,8 +390,8 @@ mod tests {
                 .find(|module| module.id == entry);
             saver.take_from(module.expect("the entry module is expanded"));
             let tables = saver.finish();
-            let encoded = bincode::serialize(&tables).expect("the tables serialize");
-            bincode::deserialize(encoded.leak()).expect("the tables load")
+            let encoded = postcard::to_allocvec(&tables).expect("the tables serialize");
+            postcard::from_bytes(encoded.leak()).expect("the tables load")
         }
 
         fn saves(saved: &SavedDefinitions, binding: BindingId) -> bool {
@@ -433,6 +481,28 @@ mod tests {
                 .expect("the program holds the definition")
         }
 
+        fn idle_binding(program: &Program) -> BindingId {
+            let mut undecoded = program.pending_definitions.undecoded();
+            let idle = undecoded.find(|binding| !Self::holds_module_of(program, *binding));
+            idle.expect("the prelude holds a module with no item")
+        }
+
+        fn holds_module_of(program: &Program, binding: BindingId) -> bool {
+            let BindingKind::Global(module) = program.bindings.get(binding).kind() else {
+                panic!("a saved definition is a global")
+            };
+            program.modules.iter().any(|held| held.id == module)
+        }
+
+        fn load_ranks(program: &Program) -> Vec<Option<usize>> {
+            let order = &program.pending_definitions.load_order;
+            program
+                .modules
+                .iter()
+                .map(|module| order.rank(module.id))
+                .collect()
+        }
+
         fn binding_of(program: &Program, name: &str) -> BindingId {
             program
                 .pending_definitions
@@ -490,6 +560,31 @@ mod tests {
             found.expect("the program holds the definition")
         };
         assert!(position("fold-items") < position("sum"));
+    }
+
+    #[test]
+    fn an_empty_program_holds_no_idle_prelude_module() {
+        let program = LoadedProgram::expand(LoadedProgram::EMPTY);
+        for module in &program.modules {
+            assert!(!module.items.is_empty() || !ModuleSources::is_prelude(&module.path));
+        }
+    }
+
+    #[test]
+    fn a_restored_item_brings_its_module_back() {
+        let mut program = LoadedProgram::expand(LoadedProgram::EMPTY);
+        let idle = LoadedProgram::idle_binding(&program);
+        program.check_also(idle);
+        assert!(LoadedProgram::holds_module_of(&program, idle));
+    }
+
+    #[test]
+    fn a_returning_module_takes_its_load_order_place() {
+        let mut program = LoadedProgram::expand(LoadedProgram::EMPTY);
+        program.check_also(LoadedProgram::idle_binding(&program));
+        let ranks = LoadedProgram::load_ranks(&program);
+        assert!(ranks.iter().all(Option::is_some));
+        assert!(ranks.is_sorted());
     }
 
     #[test]

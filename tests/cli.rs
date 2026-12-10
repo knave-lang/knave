@@ -4108,7 +4108,7 @@ fn doc_write_gives_each_page_the_type_of_its_own_name() {
     assert!(
         sandbox
             .contents("doc/b.md")
-            .contains("\n\n(type size (fn () (ref str)))\n```")
+            .contains("\n\n(type size (fn () str))\n```")
     );
 }
 
@@ -4276,7 +4276,7 @@ fn doc_write_types_a_module_from_the_whole_program_when_its_own_check_fails() {
     assert!(
         sandbox
             .contents("doc/other.md")
-            .contains("\n(def nobody)\n\n(type nobody (option (ref str)))\n```")
+            .contains("\n(def nobody)\n\n(type nobody (option str))\n```")
     );
 }
 
@@ -4841,7 +4841,7 @@ fn doc_types_leaves_a_page_in_the_program_untyped() {
     );
     assert_eq!(
         sandbox.typed_page(&["--file", "prog.knv", "page"]),
-        "(type page (ref str))\n\n(def page)\n\nNo documentation.\n"
+        "(type page str)\n\n(def page)\n\nNo documentation.\n"
     );
 }
 
@@ -8826,10 +8826,38 @@ fn test_without_a_path_runs_the_project_tests_directory_from_a_subdirectory() {
 }
 
 #[test]
-fn test_without_a_path_in_a_project_without_tests_directory_is_a_usage_error() {
+fn test_without_a_path_in_a_project_without_tests_directory_runs_no_tests() {
     let sandbox = Sandbox::admitted("project_test_no_tests").with_fixture_tree("libraries");
     let test = sandbox.compiler_in("app", &["test"]);
-    insta::assert_snapshot!(test.assert_exit_code(2).stderr());
+    assert_eq!(
+        test.assert_silent_success().stdout(),
+        "running 0 tests\n0 passed, 0 failed\n"
+    );
+}
+
+#[test]
+fn test_without_a_path_in_a_project_whose_tests_is_a_file_runs_no_tests() {
+    let sandbox = Sandbox::admitted("project_test_tests_file")
+        .with_fixture_tree("libraries")
+        .with_file("app/tests", "");
+    let test = sandbox.compiler_in("app", &["test"]);
+    assert_eq!(
+        test.assert_silent_success().stdout(),
+        "running 0 tests\n0 passed, 0 failed\n"
+    );
+}
+
+#[test]
+fn test_of_a_named_missing_tests_directory_in_a_project_is_a_usage_error() {
+    let sandbox = Sandbox::admitted("project_test_named_no_tests").with_fixture_tree("libraries");
+    let test = sandbox.compiler_in("app", &["test", "tests"]);
+    assert!(
+        test.assert_exit_code(2)
+            .stderr()
+            .starts_with("error: cannot read `tests`"),
+        "{}",
+        test.stderr()
+    );
 }
 
 #[test]
@@ -12909,14 +12937,23 @@ fn the_projects_own_task_shadows_a_librarys() {
 fn library_task_names_that_resolve_to_nothing_are_usage_errors() {
     let sandbox = LendingLibraries::both("library_task_unresolved")
         .with_file("hints/project.knv", "(defproject hints)\n")
+        .with_file("keymap/project.knv", "(defproject keymap)\n")
         .with_file(
-            "app/project.knv",
-            "(defproject app (libraries (lint :path \"../lint\") (other :path \"../other\") (hints :path \"../hints\")))\n",
+            "app/tasks/tidy.knv",
+            "(deftask tidy () (println \"tidy\"))\n",
         );
+    let commit = sandbox.git_repository("keymap");
+    let sandbox = sandbox.with_file(
+        "app/project.knv",
+        &format!(
+            "(defproject app (libraries (lint :path \"../lint\") (other :path \"../other\") (hints :path \"../hints\") (keymap :git \"../keymap.git\" :rev \"{commit}\")))\n"
+        ),
+    );
     let errors: Vec<String> = [
         "check",
         "lnt/check",
         "hints/check",
+        "keymap/bind",
         "lint/release",
         "release",
         "wher",
@@ -12932,7 +12969,29 @@ fn library_task_names_that_resolve_to_nothing_are_usage_errors() {
             .stderr()
     })
     .collect();
-    insta::assert_snapshot!(errors.join("---\n"));
+    insta::assert_snapshot!(errors.join("---\n").replace(&commit, "<commit>"));
+}
+
+#[test]
+fn a_task_named_after_a_library_without_exports_names_the_library_in_a_project_without_tasks() {
+    let (sandbox, commit) =
+        Sandbox::admitted("library_task_no_exports_no_tasks").with_git_library(None);
+    let sandbox = sandbox.with_file("quiet/project.knv", "(defproject quiet)\n").with_file(
+        &format!("git-app/{}", Language::project_file_name()),
+        &format!(
+            "(defproject app (libraries (keymap :git \"../keymap.git\" :rev \"{commit}\") (quiet :path \"../quiet\")))\n"
+        ),
+    );
+    let errors: Vec<String> = ["keymap", "keymap/bind", "quiet", "quiet/check", "lint"]
+        .iter()
+        .map(|name| {
+            sandbox
+                .compiler_in("git-app", &["task", name])
+                .assert_exit_code(2)
+                .stderr()
+        })
+        .collect();
+    insta::assert_snapshot!(errors.join("---\n").replace(&commit, "<commit>"));
 }
 
 #[test]

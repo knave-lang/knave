@@ -17,6 +17,7 @@ mod defining_call;
 mod docstring_notes;
 mod documented_terms;
 mod duplicate_definitions;
+mod emptied_modules;
 mod enclosing_index;
 mod evaluated_forms;
 mod expanded_call;
@@ -40,6 +41,7 @@ mod introduced_name;
 mod introduced_names;
 mod introducing_macros;
 mod lint_records;
+mod load_order;
 mod loaded_text_modules;
 mod local_file_diagnosis;
 mod macro_call;
@@ -119,7 +121,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{
-    BindingArena, BindingId, BindingKind, CoreModule, ModuleId, ModulePath, Namespace, References,
+    BindingArena, BindingId, BindingKind, CoreModule, ModuleId, ModulePath, Namespace,
 };
 use crate::diagnostic::{DefinitionErrors, Diagnostics};
 use crate::interpret::{Closure, Interpreter, Value};
@@ -135,7 +137,7 @@ use documented_terms::DocumentedTerms;
 use duplicate_definitions::DuplicateDefinitions;
 use evaluated_forms::EvaluatedForms;
 pub use generated_entry::GeneratedEntry;
-use globals::{GlobalTable, LoweredGlobals};
+use globals::GlobalTable;
 pub use input_terms::InputTerms;
 use lint_records::{CompileTimeRoots, LintHandOff, MacroReferences, MemberTables, UsedImports};
 use loaded_text_modules::LoadedTextModules;
@@ -227,16 +229,6 @@ impl Program {
             .restore(&mut self.modules, vec![binding]);
     }
 
-    fn restore_reached(&mut self) {
-        let roots = self
-            .modules
-            .iter()
-            .flat_map(CoreModule::definitions)
-            .flat_map(|(_, value)| References::of(value, &self.bindings).into_globals())
-            .collect();
-        self.pending_definitions.restore(&mut self.modules, roots);
-    }
-
     fn written_entry_function(&self) -> Option<BindingId> {
         self.entry_module()
             .definitions()
@@ -306,27 +298,25 @@ impl ExpansionTables {
             .order
             .iter()
             .filter_map(|id| self.expanded.get(id))
-            .filter(|module| ModuleSources::is_embedded_prelude(&module.path));
+            .filter(|module| module.is_embedded());
         StringViewSearch::in_modules(modules)
     }
 
     fn save_definitions(&mut self) -> SavedTables {
         let mut saver = DefinitionSaver::new(&self.bindings, self.string_view);
-        let modules = self.expanded.values_mut();
-        for module in modules.filter(|module| ModuleSources::is_embedded_prelude(&module.path)) {
-            saver.take_from(module);
-        }
+        let emptied = saver.take_from_prelude(&mut self.expanded);
+        saver.set_aside_emptied_modules(&mut self.expanded, emptied);
         saver.finish()
     }
 
-    fn take_lowered_globals(&mut self) -> LoweredGlobals {
+    fn save_lowered_globals(&mut self) {
         let definitions = self.expanded.values().flat_map(CoreModule::definitions);
-        self.globals.take_lowered(definitions)
+        self.globals.save_lowered(definitions);
     }
 
-    fn restore_lowered_globals(&mut self, lowered: &LoweredGlobals) {
+    fn restore_lowered_globals(&mut self) {
         let definitions = self.expanded.values().flat_map(CoreModule::definitions);
-        self.globals.restore_lowered(lowered, definitions);
+        self.globals.restore_lowered(definitions);
     }
 }
 
@@ -405,6 +395,11 @@ impl<'s> Expander<'s> {
             .string_view
             .or_else(|| self.tables.find_string_view());
         let mut modules = self.take_modules();
+        let mut pending_definitions = PendingDefinitions::new(
+            self.saved_definitions,
+            std::mem::take(&mut self.tables.order),
+        );
+        pending_definitions.restore_reached(&mut modules, &self.tables.bindings);
         let references = MacroReferences::new(&self.tables.table, &self.tables.bindings);
         let members = MemberTables::new(&self.tables.bindings, &self.tables.trait_methods);
         let read_out = UsedImports::new(self.tables.table.visible_names(), members, &self.modules);
@@ -421,12 +416,11 @@ impl<'s> Expander<'s> {
             compile_time_roots: CompileTimeRoots::new(self.tables.globals.macro_helpers(), named),
             string_view,
             checked_roots: Vec::new(),
-            pending_definitions: PendingDefinitions::new(self.saved_definitions),
+            pending_definitions,
             call_origins: Rc::new(std::mem::take(&mut self.tables.macro_origins.calls)),
             warnings: DefinitionErrors::keep_first_calls(self.problems.take_warnings()),
             expansion: self.expansion,
         };
-        program.restore_reached();
         program.entry.function = program.written_entry_function();
         diagnostics.into_result(program)
     }

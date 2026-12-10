@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_chosen_by_a_branch_borrows_its_captures.knv
+---
+error[L0518]: `base` changes while `show` still borrows it
+ --> check/closure_chosen_by_a_branch_borrows_its_captures.knv:6:9
+  |
+5 |     (if flag (fn () base) (fn () 0)))
+  |                     ---- `show` borrows `base` here
+6 |   (set! base 20)
+  |         ^^^^ `base` changes here
+7 |   (println (show)))
+  |             ---- `show` is used here, after the change
+  |
+  = help: finish using `show` before changing `base`, or copy what you need out of `base` first
+  = note: run `knave doc L0518` for an explanation

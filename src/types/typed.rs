@@ -3,11 +3,12 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::closure_facts::ClosureFacts;
-use super::display::TypeDisplay;
+use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
 use super::field_order::FieldOrder;
 use super::field_place::FieldPlace;
 use super::ownership_facts::OwnershipFacts;
+use super::pasted_type::PastedType;
 use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
 pub use super::try_error_conversion::TryErrorConversion;
@@ -533,18 +534,17 @@ impl TypedProgram {
         format!("{structs}{definitions}")
     }
 
-    pub fn signature(&self, binding: BindingId) -> Option<String> {
-        let definition = self
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .find(|definition| self.answers_to(definition, binding))?;
-        self.signature_line(&self.type_display(), definition)
+    pub fn signature(&self, binding: BindingId, text: TextSpelling) -> Option<String> {
+        let answers = |answering: BindingId| {
+            answering == binding || self.bindings.answering_macro(answering) == Some(binding)
+        };
+        let definition = (self.modules.iter().flat_map(|module| &module.definitions))
+            .find(|definition| answers(definition.binding))?;
+        self.signature_line(&self.type_display().with_text(text), definition)
     }
 
-    fn answers_to(&self, definition: &TypedDefinition, binding: BindingId) -> bool {
-        definition.binding == binding
-            || self.bindings.answering_macro(definition.binding) == Some(binding)
+    pub fn pasted_type(&self, pasted: &Type) -> PastedType {
+        PastedType::of(&self.type_display(), pasted)
     }
 
     fn signature_line(
@@ -560,10 +560,6 @@ impl TypedProgram {
             "(type {name} {})",
             display.scheme(&definition.scheme)
         ))
-    }
-
-    pub fn show_type(&self, shown: &Type) -> String {
-        self.type_display().show(shown)
     }
 
     fn type_display(&self) -> TypeDisplay<'_> {

@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::bounds::ImplBoundSeeds;
 use super::check_round::RoundGrowth;
-use super::impl_bound_seeds::ImplBoundSeeds;
 use super::settled_read::SettledRead;
 use super::typed::CheckWork;
 use crate::source::Span;

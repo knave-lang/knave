@@ -1,19 +1,30 @@
 use rustc_hash::FxHashMap;
 
-use super::bound_origins::BoundOrigins;
+use super::bounds::BoundOrigins;
+use super::declarations::Declarations;
 use super::needed_trait::NeededTrait;
 use super::projection::ProjectionTable;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
-use crate::core::{BindingArena, BindingId};
+use crate::core::{BindingArena, BindingId, PrimitiveType};
 
+#[derive(Clone, Copy)]
 pub struct TypeDisplay<'a> {
     bindings: &'a BindingArena,
     generics: &'a FxHashMap<GenericId, GenericParam>,
     projections: Option<&'a ProjectionTable>,
+    text: TextSpelling,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TextSpelling {
+    OneType,
+    Representation,
 }
 
 impl<'a> TypeDisplay<'a> {
     const UNKNOWN: &'static str = "_";
+    const TEXT: &'static str = "str";
+    const OWNED_TEXT: &'static str = "(own str)";
 
     pub fn new(
         bindings: &'a BindingArena,
@@ -23,7 +34,20 @@ impl<'a> TypeDisplay<'a> {
             bindings,
             generics,
             projections: None,
+            text: TextSpelling::OneType,
         }
+    }
+
+    pub fn with_text(self, text: TextSpelling) -> Self {
+        Self { text, ..self }
+    }
+
+    pub(super) fn of_declarations(
+        bindings: &'a BindingArena,
+        generics: &'a FxHashMap<GenericId, GenericParam>,
+        declarations: &'a Declarations,
+    ) -> Self {
+        Self::new(bindings, generics).with_projections(declarations.traits().table.projections())
     }
 
     pub fn with_projections(self, projections: &'a ProjectionTable) -> Self {
@@ -50,7 +74,7 @@ impl<'a> TypeDisplay<'a> {
                 .generics
                 .get(generic)
                 .map_or_else(|| Self::UNKNOWN.to_string(), |param| param.name.to_string()),
-            Type::Primitive(primitive) => primitive.names().shown().to_string(),
+            Type::Primitive(primitive) => self.primitive(*primitive).to_string(),
             Type::Named(binding, arguments) => self.named(*binding, arguments),
             Type::Function(_, parameters, result) => self.function(parameters, result),
             Type::Ref(lifetime, inner) | Type::Mut(lifetime, inner) => {
@@ -58,6 +82,22 @@ impl<'a> TypeDisplay<'a> {
             }
             Type::TraitObject(binding) => self.bindings.get(*binding).name().to_string(),
         }
+    }
+
+    fn primitive(&self, primitive: PrimitiveType) -> &'static str {
+        match (primitive, self.text) {
+            (PrimitiveType::String, TextSpelling::OneType) => Self::TEXT,
+            (PrimitiveType::String, TextSpelling::Representation) => Self::OWNED_TEXT,
+            (other, _) => other.names().shown(),
+        }
+    }
+
+    fn shows_one_text_type(&self, shown: &Type) -> bool {
+        self.text == TextSpelling::OneType
+            && matches!(
+                shown.innermost_referent(),
+                Type::Primitive(PrimitiveType::Str | PrimitiveType::String)
+            )
     }
 
     fn named(&self, binding: BindingId, arguments: &[Type]) -> String {
@@ -89,6 +129,9 @@ impl<'a> TypeDisplay<'a> {
     }
 
     fn reference(&self, reference: &Type, lifetime: Lifetime, inner: &Type) -> String {
+        if lifetime == Lifetime::Elided && self.shows_one_text_type(reference) {
+            return Self::TEXT.to_string();
+        }
         let mut parts = vec![Self::reference_keyword(reference).to_string()];
         if let Lifetime::Written(binding) = lifetime {
             parts.push(self.bindings.get(binding).name().to_string());
@@ -112,36 +155,6 @@ impl<'a> TypeDisplay<'a> {
             declared.join(" "),
             self.show(&scheme.body)
         )
-    }
-
-    pub fn scheme_with_receiver(&self, scheme: &Scheme, trait_binding: BindingId) -> String {
-        let Type::Function(kind, parameters, result) = &scheme.body else {
-            return self.scheme(scheme);
-        };
-        let mut params = scheme.params.clone();
-        let receiver = params.remove(Self::receiver_position(scheme, trait_binding));
-        let receiver = Type::shared(Type::Generic(receiver.id));
-        let parameters = std::iter::once(receiver)
-            .chain(parameters.iter().cloned())
-            .collect();
-        self.scheme(&Scheme {
-            lifetimes: scheme.lifetimes.clone(),
-            params,
-            body: Type::Function(*kind, parameters, result.clone()),
-        })
-    }
-
-    fn receiver_position(scheme: &Scheme, trait_binding: BindingId) -> usize {
-        scheme
-            .params
-            .iter()
-            .position(|param| {
-                param
-                    .bounds
-                    .iter()
-                    .any(|bound| bound.binding == trait_binding)
-            })
-            .expect("a trait method's scheme binds its trait's `self`")
     }
 
     fn param(&self, param: &GenericParam) -> String {

@@ -16,7 +16,7 @@ use crate::format::ModuleLookup;
 use crate::modules::{EmbeddedModules, PublicPrelude};
 use crate::ownership::EnforcedOwnership;
 use crate::reader::{Form, StringLiteral};
-use crate::types::TypedProgram;
+use crate::types::{TextSpelling, TypedProgram};
 
 pub struct DocumentedModules {
     file: ProgramFile,
@@ -211,7 +211,7 @@ impl DocumentedModules {
         named
             .into_iter()
             .filter_map(|name| {
-                let line = typed.signature(name.binding)?;
+                let line = typed.signature(name.binding, TextSpelling::OneType)?;
                 Some(TypedName {
                     module: name.module,
                     name: name.name,

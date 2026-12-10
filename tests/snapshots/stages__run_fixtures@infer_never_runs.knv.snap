@@ -3,10 +3,10 @@ source: tests/stages.rs
 expression: reports.report(path)
 input_file: tests/fixtures/run/infer_never_runs.knv
 ---
-string
-string
+str
+str
 unit
 unit
 (vec int)
-string
+str
 (some 2)

@@ -52,7 +52,7 @@ impl<R: ImplementorRow + Serialize + DeserializeOwned> ImplementorRows<R> {
     }
 
     fn encoded(&self) -> Vec<u8> {
-        bincode::serialize(self.get()).expect("rows encode")
+        postcard::to_allocvec(self.get()).expect("rows encode")
     }
 }
 
@@ -115,8 +115,8 @@ mod tests {
         }
 
         fn reloaded(rows: &ImplementorRows<NamedRow>) -> ImplementorRows<NamedRow> {
-            let saved = bincode::serialize(rows).expect("the rows encode");
-            bincode::deserialize(saved.leak()).expect("the rows decode")
+            let saved = postcard::to_allocvec(rows).expect("the rows encode");
+            postcard::from_bytes(saved.leak()).expect("the rows decode")
         }
     }
 
@@ -130,8 +130,9 @@ mod tests {
     #[test]
     fn loaded_rows_save_the_same_bytes_again() {
         let rows = ImplementorRows::new(vec![RowsFixture::row(7, false)]);
-        let saved = bincode::serialize(&rows).expect("the rows encode");
-        let resaved = bincode::serialize(&RowsFixture::reloaded(&rows)).expect("the rows encode");
+        let saved = postcard::to_allocvec(&rows).expect("the rows encode");
+        let resaved =
+            postcard::to_allocvec(&RowsFixture::reloaded(&rows)).expect("the rows encode");
         assert_eq!(resaved, saved);
     }
 

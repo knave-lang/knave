@@ -1,0 +1,7 @@
+(defn sizer (items) (fn () (len items)))
+
+(defn main ()
+  (let (pick (if (> 2 1)
+               (let (a (vec 1)) (sizer a))
+               (let (b (vec 2 3)) (sizer b))))
+    (println (pick))))

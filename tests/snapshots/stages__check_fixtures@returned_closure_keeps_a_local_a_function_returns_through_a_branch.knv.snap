@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_keeps_a_local_a_function_returns_through_a_branch.knv
+---
+error[L0520]: the result of `sizer` keeps a borrow of a local value
+ --> check/returned_closure_keeps_a_local_a_function_returns_through_a_branch.knv:5:37
+  |
+1 | (defn sizer (items) (fn () (len items)))
+  |              ----- the returned closure keeps this borrow of `items`
+...
+5 |             (let (a (vec 1)) (sizer a))
+  |                                     ^ this borrows a local value, which is dropped when the function returns
+  |
+  = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `sizer` keeps a borrow of a temporary
+ --> check/returned_closure_keeps_a_local_a_function_returns_through_a_branch.knv:6:20
+  |
+1 | (defn sizer (items) (fn () (len items)))
+  |              ----- the returned closure keeps this borrow of `items`
+...
+6 |             (sizer (vec 2 3))))
+  |                    ^^^^^^^^^ this temporary is dropped when the function returns, while the result still borrows it
+  |
+  = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+  = note: run `knave doc L0520` for an explanation

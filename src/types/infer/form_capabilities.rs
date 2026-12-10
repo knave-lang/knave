@@ -4,17 +4,21 @@ use super::shared_variables::SharedVariables;
 use crate::core::{BindingId, BindingKind, Expr, RustTemplate, TypeExpr, VariantInfo};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::TextSpelling;
 use crate::types::assumed_collections::CollectionAssumption;
 use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
+use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
     AnnotationLowering, ArgumentTyping, Bindings, CalleeFunctions, ChildTyping,
-    CollectionAssumptions, CollectionLookups, ExpectedChildTyping, FieldMoves, GlobalReferences,
-    LiteralUnknowns, LocalScope, LocalTypes, MacroOrigins, MapKeys, Obligations, OperandTyping,
-    PairParts, PlaceReads, PlaceWrites, PreludeShapes, RecurTargets, SchemeInstantiation,
-    StructBases, SyntheticCalls, TemplateSchemes, TypeDisplays, TypeFitting, TypeTextRecords,
-    TypeUnification, Unknowns, VariantArms, VariantSites,
+    CollectionAssumptions, CollectionItems, CollectionLookups, ExpectedChildTyping, FieldMoves,
+    GlobalReferences, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
+    LocalTypes, MacroOrigins, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes,
+    PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections,
+    SchemeInstantiation, SliceShapes, StructBases, SyntheticCallSteps, SyntheticCalls,
+    TemplateSchemes, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
+    UnknownResolution, Unknowns, VariantArms, VariantSites, VectorShapes,
 };
 use crate::types::function_shape::FunctionShape;
 use crate::types::positional_read::{PairPart, PositionalRead};
@@ -85,11 +89,15 @@ impl Unknowns for TypeChecker {
     fn fresh(&mut self) -> Type {
         self.unifier.fresh()
     }
+}
 
+impl UnknownResolution for TypeChecker {
     fn resolve(&self, value: &Type) -> Type {
         self.unifier.resolve(value)
     }
+}
 
+impl OpenUnknowns for TypeChecker {
     fn is_open(&self, value: &Type) -> bool {
         matches!(value, Type::Var(var) if self.unifier.literal_kind(*var).is_none())
     }
@@ -145,17 +153,27 @@ impl LocalTypes for TypeChecker {
     }
 }
 
-impl PreludeShapes for TypeChecker {
+impl VectorShapes for TypeChecker {
     fn nested_vector_of(&self, depth: usize, element: &Type) -> Type {
         self.prelude_types().nested_vector_of(depth, element)
     }
+}
 
-    fn slice_of(&self, element: Type) -> Type {
-        self.prelude_types().slice_of(element)
+impl IteratorShapes for TypeChecker {
+    fn iterator_of(&self, item: Type) -> Type {
+        self.prelude_types().iterator_type(item)
     }
+}
 
+impl OptionShapes for TypeChecker {
     fn option_of(&self, value: Type) -> Type {
         self.prelude_types().option_type(value)
+    }
+}
+
+impl SliceShapes for TypeChecker {
+    fn slice_of(&self, element: Type) -> Type {
+        self.prelude_types().slice_of(element)
     }
 }
 
@@ -163,7 +181,15 @@ impl CollectionLookups for TypeChecker {
     fn collection_of(&self, ty: &Type) -> Option<Collection> {
         Collection::of(ty, &self.declarations.types().rust_types)
     }
+}
 
+impl CollectionItems for TypeChecker {
+    fn resolved_collection_item(&self, ty: &Type) -> Option<CollectionItem> {
+        self.collection_item(ty)
+    }
+}
+
+impl ReferentCollections for TypeChecker {
     fn collection_of_referent(&self, ty: &Type) -> Option<Collection> {
         Collection::of_referent(ty, &self.declarations.types().rust_types)
     }
@@ -173,7 +199,9 @@ impl MapKeys for TypeChecker {
     fn require_map_key(&mut self, map: &Collection, span: Span) {
         self.check_map_key(map, span);
     }
+}
 
+impl KeyBorrows for TypeChecker {
     fn require_key_borrow(&mut self, map: &Collection, query: &Type, span: Span) {
         self.check_borrow(map, query, span);
     }
@@ -194,6 +222,12 @@ impl FieldMoves for TypeChecker {
 impl LiteralUnknowns for TypeChecker {
     fn fresh_literal(&mut self, kind: LiteralKind) -> Type {
         self.unifier.fresh_literal(kind)
+    }
+}
+
+impl LiteralChecks for TypeChecker {
+    fn is_literal(&self, value: &Type) -> bool {
+        TypeChecker::is_literal(self, value)
     }
 }
 
@@ -248,9 +282,8 @@ impl GlobalReferences for TypeChecker {
             .schemes
             .get(&binding)
             .expect("a trait method has a scheme before any call");
-        let replacement = self
-            .display()
-            .scheme_with_receiver(scheme, method.trait_binding());
+        let replacement = (self.display().with_text(TextSpelling::Representation))
+            .scheme(&ReceiverScheme::new(scheme, method.trait_binding()).written());
         Some(TypeProblems::selfless_method_call(
             self.bindings.get(method.trait_binding()).name(),
             name,
@@ -338,7 +371,9 @@ impl SyntheticCalls for TypeChecker {
             call.span,
         )
     }
+}
 
+impl SyntheticCallSteps for TypeChecker {
     fn pass_argument(&mut self, parameter: &Type, value: &TypedExpr) -> Result<Borrow, Diagnostic> {
         self.pass_call_argument(None, UNREAD_POSITION_WITHOUT_CALLEE, parameter, value)
     }
@@ -378,17 +413,63 @@ impl TypeUnification for TypeChecker {
 }
 
 impl TypeDisplays for TypeChecker {
-    fn show(&self, ty: &Type) -> String {
-        self.display().show(ty)
-    }
-
     fn describe(&mut self, ty: &Type) -> String {
         self.unification().describe(ty)
+    }
+}
+
+impl PlainTypeDisplays for TypeChecker {
+    fn show(&self, ty: &Type) -> String {
+        self.display().show(ty)
     }
 }
 
 impl CollectionAssumptions for TypeChecker {
     fn assume_unknown_collection(&mut self, target: &TypedExpr, assumption: CollectionAssumption) {
         self.note_unknown_collection(target, assumption);
+    }
+}
+
+struct ReceiverScheme<'s> {
+    scheme: &'s Scheme,
+    trait_binding: BindingId,
+}
+
+impl<'s> ReceiverScheme<'s> {
+    fn new(scheme: &'s Scheme, trait_binding: BindingId) -> Self {
+        Self {
+            scheme,
+            trait_binding,
+        }
+    }
+
+    fn written(&self) -> Scheme {
+        let Type::Function(kind, parameters, result) = &self.scheme.body else {
+            return self.scheme.clone();
+        };
+        let mut params = self.scheme.params.clone();
+        let receiver = params.remove(self.receiver_position());
+        let receiver = Type::shared(Type::Generic(receiver.id));
+        let parameters = std::iter::once(receiver)
+            .chain(parameters.iter().cloned())
+            .collect();
+        Scheme {
+            lifetimes: self.scheme.lifetimes.clone(),
+            params,
+            body: Type::Function(*kind, parameters, result.clone()),
+        }
+    }
+
+    fn receiver_position(&self) -> usize {
+        self.scheme
+            .params
+            .iter()
+            .position(|param| {
+                param
+                    .bounds
+                    .iter()
+                    .any(|bound| bound.binding == self.trait_binding)
+            })
+            .expect("a trait method's scheme binds its trait's `self`")
     }
 }

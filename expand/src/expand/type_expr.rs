@@ -1,15 +1,18 @@
+mod kernel_application;
+
 use super::Expander;
 use super::field_bound_form::FieldBoundForm;
 use super::namespace_problems::NamespaceProblems;
 use super::numeric_bound::NumericBound;
 use super::problems::ExpandProblems;
 use crate::core::{
-    AssociatedValue, BindingId, BindingKind, ClosureKind, KernelType, Namespace, ReferenceKind,
-    RustTraitImplementor, TypeBinder, TypeBound, TypeExpr, TypeExprKind,
+    AssociatedValue, BindingId, BindingKind, ClosureKind, KernelType, KernelTypeForm, Namespace,
+    ReferenceKind, RustTraitImplementor, TypeBinder, TypeBound, TypeExpr, TypeExprKind,
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, FormKind, Symbol};
 use crate::source::Span;
+use kernel_application::KernelApplication;
 
 impl Expander<'_> {
     const FUNCTION_TYPE_PARTS: usize = 3;
@@ -44,7 +47,9 @@ impl Expander<'_> {
             BindingKind::KernelType(KernelType::Primitive(primitive)) => {
                 Ok(TypeExprKind::Primitive(primitive))
             }
-            BindingKind::KernelType(KernelType::Hole) => Ok(TypeExprKind::Hole),
+            BindingKind::KernelType(KernelType::Form(KernelTypeForm::Hole)) => {
+                Ok(TypeExprKind::Hole)
+            }
             BindingKind::KernelType(constructor) => {
                 Err(ExpandProblems::malformed_type(constructor, span))
             }
@@ -75,24 +80,22 @@ impl Expander<'_> {
         items: &[Form],
     ) -> Result<TypeExprKind, Diagnostic> {
         let (head, binding) = self.type_constructor(form, items)?;
-        match self.kind(binding) {
-            BindingKind::KernelType(KernelType::Function(kind)) => {
-                self.lower_function_type(kind, form, items)
+        let lowered = match self.kind(binding) {
+            BindingKind::KernelType(kernel) => {
+                KernelApplication::new(self).lower(kernel, form, items)
             }
-            BindingKind::KernelType(KernelType::Reference(kind)) => {
-                self.lower_reference_type(kind, form, items)
-            }
-            BindingKind::KernelType(KernelType::Where) => self.lower_where(form, items),
-            BindingKind::KernelType(KernelType::With) => self.lower_with_type(form, items),
             BindingKind::Struct(_) | BindingKind::Enum(_) | BindingKind::RustType(_) => {
-                self.lower_named_application(binding, items)
+                Some(self.lower_named_application(binding, items))
             }
-            _ => Err(NamespaceProblems::wrong_namespace(
+            _ => None,
+        };
+        lowered.unwrap_or_else(|| {
+            Err(NamespaceProblems::wrong_namespace(
                 &head.to_string(),
                 "a type constructor",
                 head.span(),
-            )),
-        }
+            ))
+        })
     }
 
     fn type_constructor<'f>(
@@ -167,7 +170,8 @@ impl Expander<'_> {
     }
 
     fn lower_where(&mut self, form: &Form, items: &[Form]) -> Result<TypeExprKind, Diagnostic> {
-        let malformed = || ExpandProblems::malformed_type(KernelType::Where, form.span());
+        let malformed =
+            || ExpandProblems::malformed_type(KernelType::Form(KernelTypeForm::Where), form.span());
         if items.len() != Self::WHERE_PARTS {
             return Err(malformed());
         }
@@ -198,7 +202,9 @@ impl Expander<'_> {
         entry: &Form,
         items: &[Form],
     ) -> Result<RustTraitImplementor, Diagnostic> {
-        let malformed = || ExpandProblems::malformed_type(KernelType::Where, entry.span());
+        let malformed = || {
+            ExpandProblems::malformed_type(KernelType::Form(KernelTypeForm::Where), entry.span())
+        };
         let parameterized = self.lower_parameters(items, malformed)?;
         let (implemented, values) = parameterized
             .body
@@ -244,7 +250,7 @@ impl Expander<'_> {
     fn lower_with_type(&mut self, form: &Form, items: &[Form]) -> Result<TypeExprKind, Diagnostic> {
         if items.len() != Self::WITH_PARTS {
             return Err(ExpandProblems::malformed_type(
-                KernelType::With,
+                KernelType::Form(KernelTypeForm::With),
                 form.span(),
             ));
         }

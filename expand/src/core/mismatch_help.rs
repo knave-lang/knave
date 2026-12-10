@@ -6,6 +6,7 @@ use super::TypeExpr;
 pub struct MismatchHelp {
     pub expected: TypeExpr,
     pub found: TypeExpr,
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     pub text: Rc<str>,
 }
 

@@ -95,6 +95,13 @@ impl LibrarySource {
     pub fn is_fetched(&self) -> bool {
         matches!(self, Self::Git { .. })
     }
+
+    pub fn pinned_commit(&self) -> Option<&str> {
+        match self {
+            Self::Git { commit, .. } => Some(commit),
+            Self::Path(_) => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]

@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::bound_origins::BoundOrigins;
+use super::bounds::BoundOrigins;
 use crate::core::{BindingId, ClosureKind, PrimitiveType};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -424,7 +424,7 @@ mod tests {
     use super::*;
     use crate::core::{BindingArena, BindingInfo, BindingKind};
     use crate::source::{SourceId, Span};
-    use crate::types::bound_origins::BoundOrigin;
+    use crate::types::bounds::BoundOrigin;
 
     struct Substitution {
         replacements: FxHashMap<TypeVar, Type>,

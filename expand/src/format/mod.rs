@@ -28,6 +28,7 @@ mod markdown_fence;
 mod meaning;
 mod measure;
 mod method_entries;
+mod missing_module_warnings;
 mod nested_lists;
 mod one_line_measure;
 mod one_line_rule;
@@ -44,6 +45,7 @@ mod unit;
 mod unreadable_cause;
 mod unreadable_code;
 mod unreadable_span;
+mod use_form;
 mod written_gap;
 
 pub use docstring_syntax::DocstringSyntax;
@@ -63,6 +65,7 @@ use format_rules::FormatRules;
 use import_order::ImportSorter;
 use layout::LayoutEngine;
 use meaning::MeaningComparison;
+use missing_module_warnings::MissingModuleWarnings;
 use shape_reader::ShapeReader;
 use syntax_tree::SyntaxTree;
 use top_level_printer::TopLevelPrinter;
@@ -71,6 +74,7 @@ use unreadable_span::UnreadableSpan;
 
 pub struct SourceFormatter {
     shape_reader: ShapeReader,
+    missing_modules: MissingModuleWarnings,
     syntax: DocstringSyntax,
 }
 
@@ -98,6 +102,7 @@ impl SourceFormatter {
     pub fn new(syntax: DocstringSyntax) -> Self {
         Self {
             shape_reader: ShapeReader::default(),
+            missing_modules: MissingModuleWarnings::default(),
             syntax,
         }
     }
@@ -118,9 +123,11 @@ impl SourceFormatter {
         let mut layouts = DocstringLayouts::new(rules);
         let formatted = FormattedText::lay_out(source.text(), &mut layouts);
         formatted.verify(&written, source.text(), &mut layouts)?;
+        let mut warnings = self.missing_modules.warnings_for(&written, lookup);
+        warnings.extend(Self::warnings_of(source, formatted.unreadable));
         Ok(FormattedSource {
             text: formatted.text,
-            warnings: Self::warnings_of(source, formatted.unreadable),
+            warnings,
         })
     }
 

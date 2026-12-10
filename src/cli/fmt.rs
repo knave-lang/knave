@@ -340,12 +340,15 @@ impl NearbyProjects {
         if ProgramFile::is_project_file(path) {
             return ModuleLookup::beside_project_file(&directory);
         }
-        match self.project_around(path, &directory, terminal) {
+        let Some(root) = ProjectRoot::around(&directory) else {
+            return ModuleLookup::beside(&directory);
+        };
+        match self.loaded_project(path, root.into_path(), terminal) {
             Some(project) => {
                 let file = project.placement().placed_file(path.to_path_buf());
                 ModuleLookup::within_project(file.module_sources())
             }
-            None => ModuleLookup::beside(&directory),
+            None => ModuleLookup::beside_unloaded_project(&directory),
         }
     }
 
@@ -355,13 +358,12 @@ impl NearbyProjects {
         fs::canonicalize(working_directory.join(&directory)).unwrap_or(directory)
     }
 
-    fn project_around(
+    fn loaded_project(
         &mut self,
         path: &Path,
-        directory: &Path,
+        root: PathBuf,
         terminal: &Terminal,
     ) -> Option<&LocatedProject> {
-        let root = ProjectRoot::around(directory)?.into_path();
         if !self.projects.contains_key(&root) {
             let output = terminal.diagnostic_output();
             let files = Rc::clone(&self.formatted_files);

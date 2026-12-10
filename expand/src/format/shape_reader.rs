@@ -4,7 +4,8 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::shapes::{ShapeCatalog, ShapeStatement};
-use crate::core::{DefinitionForm, KernelForm, ModulePath};
+use super::use_form::UseForm;
+use crate::core::ModulePath;
 use crate::modules::ReservedModulePaths;
 use crate::modules::{EmbeddedModules, LocatedModule, ModuleSource, ModuleSources};
 use crate::reader::{Form, Reader};
@@ -13,6 +14,7 @@ use crate::source::SourceMap;
 pub struct ModuleLookup {
     directories: Vec<ModuleSources>,
     shape_modules: Vec<ModulePath>,
+    warns_of_missing_modules: bool,
 }
 
 #[derive(Default)]
@@ -41,6 +43,14 @@ impl ModuleLookup {
                 .map(|ancestor| ModuleSources::new(ancestor.to_path_buf(), ancestor.to_path_buf()))
                 .collect(),
             shape_modules: Vec::new(),
+            warns_of_missing_modules: true,
+        }
+    }
+
+    pub fn beside_unloaded_project(directory: &Path) -> Self {
+        Self {
+            warns_of_missing_modules: false,
+            ..Self::beside(directory)
         }
     }
 
@@ -48,6 +58,7 @@ impl ModuleLookup {
         Self {
             directories: vec![project_sources],
             shape_modules: Vec::new(),
+            warns_of_missing_modules: true,
         }
     }
 
@@ -57,6 +68,22 @@ impl ModuleLookup {
             .shape_modules
             .push(ModulePath::new(EmbeddedModules::PROJECT_SHAPES));
         lookup
+    }
+
+    pub fn warns_of_missing_modules(&self) -> bool {
+        self.warns_of_missing_modules
+    }
+
+    pub fn missing_module(&self, written: &ModulePath) -> Option<ModulePath> {
+        self.directories
+            .iter()
+            .try_fold(written.clone(), |_, sources| {
+                let resolved = sources.resolve(None, written);
+                match sources.locate(&resolved) {
+                    Some(_) => None,
+                    None => Some(resolved),
+                }
+            })
     }
 
     fn find(&self, owner: Option<&str>, written: &ModulePath) -> Option<LocatedModule> {
@@ -147,16 +174,11 @@ impl ModuleShapes {
     fn of(forms: &[Form]) -> Self {
         Self {
             statements: forms.iter().filter_map(ShapeStatement::of).collect(),
-            uses: forms.iter().filter_map(Self::used_module).collect(),
+            uses: forms
+                .iter()
+                .filter_map(UseForm::of)
+                .map(|use_form| use_form.module)
+                .collect(),
         }
-    }
-
-    fn used_module(form: &Form) -> Option<ModulePath> {
-        let [head, path, ..] = form.as_list()? else {
-            return None;
-        };
-        let use_form = KernelForm::Definition(DefinitionForm::Use).name();
-        (head.as_symbol()?.name() == use_form).then_some(())?;
-        Some(ModulePath::new(path.as_symbol()?.name()))
     }
 }

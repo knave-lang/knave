@@ -1,0 +1,8 @@
+(type how-many
+  (fn ((iterator i64)) int))
+
+(defn how-many (values) (count values))
+
+(defn main ()
+  (local heights (vec 1.5 2.5))
+  (prn (how-many heights)))

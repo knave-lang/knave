@@ -29,17 +29,24 @@ impl RustLeaf {
 
     pub fn called_with(self, argument: TypedExpr, result: Type) -> TypedExpr {
         let span = argument.span;
-        let callee_type = Type::Function(
-            ClosureKind::Fn,
-            vec![argument.ty.clone()],
-            Box::new(result.clone()),
-        );
-        let argument = TypedArgument {
-            value: argument,
-            borrow: Borrow::None,
-        };
+        self.called_with_all(vec![argument], result, span)
+    }
+
+    pub fn called_with_all(self, arguments: Vec<TypedExpr>, result: Type, span: Span) -> TypedExpr {
+        let parameters = arguments
+            .iter()
+            .map(|argument| argument.ty.clone())
+            .collect();
+        let callee_type = Type::Function(ClosureKind::Fn, parameters, Box::new(result.clone()));
+        let arguments = arguments
+            .into_iter()
+            .map(|value| TypedArgument {
+                value,
+                borrow: Borrow::None,
+            })
+            .collect();
         TypedExpr {
-            kind: TypedExprKind::Call(Box::new(self.typed(callee_type, span)), vec![argument]),
+            kind: TypedExprKind::Call(Box::new(self.typed(callee_type, span)), arguments),
             ty: result,
             span,
         }

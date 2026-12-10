@@ -32,7 +32,7 @@ impl<'e> LendingExpression<'e> {
     fn loan_may_lend(loan: &Loan<'e>) -> bool {
         match loan {
             Loan::Temporary(_) => true,
-            Loan::Operand(operand, _) => {
+            Loan::Operand(operand, _) | Loan::Place(operand, _) => {
                 let operand = Self::new(operand);
                 operand.borrowed_temporary().is_some() || operand.may_lend()
             }
@@ -78,7 +78,7 @@ impl<'e> LendingExpression<'e> {
             _ if let Some(PassedCall { arguments, .. }) = PassedCall::of(self.expr) => arguments
                 .iter()
                 .try_for_each(|argument| lend(Self::argument_loan(argument))),
-            TypedExprKind::Borrow(_, value) => lend(Loan::Operand(value, scope)),
+            TypedExprKind::Borrow(_, value) => lend(Loan::Place(value, scope)),
             TypedExprKind::Variant(_, values, _) => values
                 .iter()
                 .try_for_each(|value| lend(Loan::Operand(value, scope))),
@@ -148,6 +148,8 @@ impl<'e> LendingExpression<'e> {
     fn argument_loan(argument: &'e TypedArgument) -> Loan<'e> {
         if Self::lends_temporary(argument) {
             Loan::Temporary(&argument.value)
+        } else if matches!(argument.borrow, Borrow::Shared | Borrow::Mutable) {
+            Loan::Place(&argument.value, TemporaryScope::Statement)
         } else {
             Loan::Operand(&argument.value, TemporaryScope::Statement)
         }
@@ -165,7 +167,7 @@ impl<'e> LendingExpression<'e> {
         if Self::new(owner).borrows_a_borrow() {
             Loan::Through(owner)
         } else {
-            Loan::Operand(owner, TemporaryScope::Statement)
+            Loan::Place(owner, TemporaryScope::Statement)
         }
     }
 

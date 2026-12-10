@@ -34,23 +34,18 @@ use super::pasted_type::PastedType;
 use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
 use super::problems::{MismatchContext, TypeProblems};
-use super::short_pattern::ShortPattern;
 use super::synthetic_signature::SyntheticSignature;
 use super::synthetic_template::SyntheticTemplate;
 use super::ty::{Bound, Type};
 use super::typed::{
     Borrow, PendingModeCheck, TryErrorConversion, TypedArgument, TypedArm, TypedBinder,
     TypedBodyItem, TypedControl, TypedConversion, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedMatch, TypedPattern, TypedPatternKind, TypedStructExpr,
+    TypedMatch, TypedStructExpr,
 };
-use super::variant_arm_reference::VariantArmReference;
-use super::variant_target::VariantTarget;
-use super::{BoxedPayload, PayloadPosition};
-use super::{pattern_fields::PatternFields, pattern_placement::PatternPlacement};
 use crate::core::{
-    Arm, Binder, BindingId, BindingKind, BorrowTrait, Control, EqualityTrait, Expr, ExprKind,
-    FieldLabel, HashTrait, KeyedPath, Lambda, Leaf, Literal, MapOperation, OrderTrait, Pattern,
-    PatternArguments, PatternKind, PrimitiveType, Push, ReferenceKind, StructExpr,
+    Arm, Binder, BindingId, BorrowTrait, Control, EqualityTrait, Expr, ExprKind, FieldLabel,
+    HashTrait, KeyedPath, Lambda, Leaf, Literal, MapOperation, OrderTrait, Pattern, PatternKind,
+    PrimitiveType, Push, StructExpr,
 };
 use crate::diagnostic::{Diagnostic, DiagnosticCode, SimilarName};
 use crate::source::Span;
@@ -61,16 +56,6 @@ struct ExpectedFunction<'a> {
     result: &'a Type,
     context: MismatchContext,
     written: bool,
-}
-
-struct BareNamePattern<'a> {
-    binding: BindingId,
-    name: &'a str,
-    candidates: &'a [BindingId],
-    outer: Option<BindingId>,
-    matched: Type,
-    mode: Option<ReferenceKind>,
-    span: Span,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -253,7 +238,9 @@ impl TypeChecker {
         pattern_type: &Type,
         expected: Option<&Type>,
     ) -> Result<(TypedArm, Type), Diagnostic> {
-        let pattern = self.lower_pattern(&arm.pattern, pattern_type, None)?;
+        let pattern = self
+            .pattern_typing()
+            .lower_pattern(&arm.pattern, pattern_type, None)?;
         let tail = expected.map(Expectation::plain);
         let (body, body_type) = Body::new(&arm.body).type_with(self, tail)?;
         Ok((
@@ -424,306 +411,6 @@ impl TypeChecker {
             None => owners,
         });
         first.get_or_insert_with(|| (name.into(), pattern.span));
-    }
-
-    fn lower_pattern(
-        &mut self,
-        pattern: &Pattern,
-        expected: &Type,
-        inherited: Option<ReferenceKind>,
-    ) -> Result<TypedPattern, Diagnostic> {
-        let (matched, own_mode) = self.reference_peeling().peel(expected);
-        let mode = own_mode.or(inherited);
-        let kind = match &pattern.kind {
-            PatternKind::Wildcard => Ok(TypedPatternKind::Wildcard),
-            PatternKind::Bind(binding) => {
-                Ok(self.bind_pattern(*binding, matched, mode, pattern.span))
-            }
-            PatternKind::BareName {
-                name,
-                binding,
-                candidates,
-                outer,
-            } => self.bare_name_pattern(BareNamePattern {
-                binding: *binding,
-                name,
-                candidates,
-                outer: *outer,
-                matched,
-                mode,
-                span: pattern.span,
-            }),
-            PatternKind::Variant(binding, patterns) => {
-                self.named_variant_pattern(*binding, patterns, matched, mode, pattern.span)
-            }
-            PatternKind::Struct(binding, patterns) => {
-                self.struct_pattern(*binding, patterns, matched, mode, pattern.span)
-            }
-            PatternKind::ShortVariant {
-                name,
-                candidates,
-                arguments,
-            } => {
-                let short = ShortPattern {
-                    name,
-                    candidates,
-                    written: arguments,
-                    span: pattern.span,
-                };
-                self.short_variant_pattern(&short, matched, mode)
-            }
-            PatternKind::Literal(literal) => {
-                self.literal_pattern(literal, &matched, expected, pattern.span)
-            }
-        };
-        kind.map(|kind| TypedPattern {
-            kind,
-            boxed: false,
-            span: pattern.span,
-        })
-    }
-
-    fn bare_name_pattern(
-        &mut self,
-        pattern: BareNamePattern<'_>,
-    ) -> Result<TypedPatternKind, Diagnostic> {
-        match self.nullary_variant(
-            pattern.name,
-            pattern.candidates,
-            &pattern.matched,
-            pattern.span,
-        )? {
-            Some(variant) => {
-                self.scope.locals_mut().mark_variant_arm(
-                    pattern.binding,
-                    VariantArmReference {
-                        outer: pattern.outer,
-                        variant,
-                    },
-                );
-                Ok(TypedPatternKind::Variant(variant, Vec::new()))
-            }
-            None => {
-                Ok(self.bind_pattern(pattern.binding, pattern.matched, pattern.mode, pattern.span))
-            }
-        }
-    }
-
-    fn nullary_variant(
-        &mut self,
-        name: &str,
-        candidates: &[BindingId],
-        matched: &Type,
-        span: Span,
-    ) -> Result<Option<BindingId>, Diagnostic> {
-        if let Type::Named(owner, _) = self.unifier.shallow(matched)
-            && self.declarations.types().enums.get(owner).is_some()
-        {
-            return Ok(self.find_nullary_variant(owner, name, candidates));
-        }
-        if !matches!(self.unifier.shallow(matched), Type::Var(_)) {
-            return Ok(None);
-        }
-        let variants = self.variant_candidates();
-        let owner = variants
-            .variant_info(variants.unique_candidate(candidates, span)?)
-            .owner;
-        let arguments = self.fresh_arguments(owner);
-        let expected = Type::Named(owner, arguments);
-        self.unification()
-            .expect(Expectation::plain(&expected), matched, span)?;
-        Ok(self.find_nullary_variant(owner, name, candidates))
-    }
-
-    fn find_nullary_variant(
-        &self,
-        owner: BindingId,
-        name: &str,
-        candidates: &[BindingId],
-    ) -> Option<BindingId> {
-        let definition = self.declarations.types().enums.get(owner)?;
-        let variant = definition
-            .variants
-            .iter()
-            .find(|variant| variant.name.as_ref() == name)?;
-        if !matches!(variant.payload, super::enums::VariantPayload::None) {
-            return None;
-        }
-        candidates.iter().copied().find(|binding| {
-            matches!(
-                self.bindings.get(*binding).kind(),
-                BindingKind::Variant(_, info) if info.owner == owner
-            )
-        })
-    }
-
-    fn literal_pattern(
-        &mut self,
-        literal: &Literal,
-        matched: &Type,
-        expected: &Type,
-        span: Span,
-    ) -> Result<TypedPatternKind, Diagnostic> {
-        let literal_type = LiteralValue::new(literal, span).literal_type(self);
-        let matched = self.unifier.resolve(matched);
-        if matches!(literal, Literal::String(_)) && Self::is_string_position(&matched) {
-            return Ok(TypedPatternKind::Literal(literal.clone(), matched));
-        }
-        let compared = match literal {
-            Literal::String(_) => expected,
-            _ => &matched,
-        };
-        self.unification()
-            .expect(Expectation::plain(compared), &literal_type, span)?;
-        Ok(TypedPatternKind::Literal(
-            literal.clone(),
-            self.unifier.resolve(&literal_type),
-        ))
-    }
-
-    fn is_string_position(ty: &Type) -> bool {
-        matches!(
-            ty,
-            Type::Primitive(PrimitiveType::String | PrimitiveType::Str)
-        )
-    }
-
-    fn bind_pattern(
-        &mut self,
-        binding: BindingId,
-        matched: Type,
-        mode: Option<ReferenceKind>,
-        span: Span,
-    ) -> TypedPatternKind {
-        let ty = Self::binding_mode_type(matched, mode);
-        self.scope.locals_mut().bind(binding, ty.clone());
-        TypedPatternKind::Bind(TypedBinder::new(binding, ty, span))
-    }
-
-    fn named_variant_pattern(
-        &mut self,
-        binding: BindingId,
-        written: &PatternArguments,
-        matched: Type,
-        mode: Option<ReferenceKind>,
-        span: Span,
-    ) -> Result<TypedPatternKind, Diagnostic> {
-        let info = self.variant_candidates().variant_info(binding);
-        let arguments = self.match_arguments(matched, info.owner, span)?;
-        let target = VariantTarget::new(binding, info, arguments);
-        self.variant_target_pattern(target, PatternPlacement::new(written, span), mode)
-    }
-
-    fn variant_target_pattern(
-        &mut self,
-        target: VariantTarget,
-        placement: PatternPlacement<'_>,
-        mode: Option<ReferenceKind>,
-    ) -> Result<TypedPatternKind, Diagnostic> {
-        let VariantTarget { binding, info, .. } = target;
-        let variant_name = self.variant_candidates().variant_name(binding).to_owned();
-        let shape = self.declarations.types().enums.variant_shape(info);
-        let storage = shape.storage(&target.arguments, &mut self.unifier);
-        let placed = placement.place(&variant_name, &shape.pattern_fields())?;
-        drop(shape);
-        let typed = self.lower_payload_patterns(info.owner, info.index, &placed, &storage, mode)?;
-        Ok(TypedPatternKind::Variant(binding, typed))
-    }
-
-    fn struct_pattern(
-        &mut self,
-        binding: BindingId,
-        written: &PatternArguments,
-        matched: Type,
-        mode: Option<ReferenceKind>,
-        span: Span,
-    ) -> Result<TypedPatternKind, Diagnostic> {
-        let arguments = self.match_arguments(matched, binding, span)?;
-        let fields = self
-            .declarations
-            .types()
-            .structs
-            .get(binding)
-            .map(|definition| definition.instantiated_fields(&arguments))
-            .unwrap_or_default();
-        let names = fields.iter().map(|(name, _)| name.as_ref()).collect();
-        let placement = PatternPlacement::new(written, span);
-        let placed = placement.place(
-            self.bindings.get(binding).name(),
-            &PatternFields::Named(names),
-        )?;
-        let typed = placed
-            .into_iter()
-            .zip(&fields)
-            .map(|(pattern, (_, field_type))| self.lower_pattern(pattern, field_type, mode))
-            .collect::<Result<Vec<_>, Diagnostic>>()?;
-        Ok(TypedPatternKind::Struct(binding, typed))
-    }
-
-    fn short_variant_pattern(
-        &mut self,
-        short: &ShortPattern<'_>,
-        matched: Type,
-        mode: Option<ReferenceKind>,
-    ) -> Result<TypedPatternKind, Diagnostic> {
-        let target = self
-            .variant_candidates()
-            .short_pattern_target(short, &matched)?;
-        let placement = PatternPlacement::new(short.written, short.span);
-        self.variant_target_pattern(target, placement, mode)
-    }
-
-    fn lower_payload_patterns(
-        &mut self,
-        owner: BindingId,
-        variant: usize,
-        patterns: &[&Pattern],
-        storage: &[Type],
-        mode: Option<ReferenceKind>,
-    ) -> Result<Vec<TypedPattern>, Diagnostic> {
-        let mut typed = Vec::with_capacity(patterns.len());
-        for (payload, (pattern, storage)) in patterns.iter().zip(storage).enumerate() {
-            let boxed = BoxedPayload::at(owner, PayloadPosition { variant, payload });
-            let payloads = self.variant_payloads();
-            let inferred = payloads.is_inferred_box(boxed);
-            let payload = payloads.seen_by_pattern(boxed, storage.clone());
-            let mut value = self.lower_pattern(pattern, &payload, mode)?;
-            value.boxed = inferred;
-            typed.push(value);
-        }
-        Ok(typed)
-    }
-
-    fn match_arguments(
-        &mut self,
-        matched: Type,
-        owner: BindingId,
-        span: Span,
-    ) -> Result<Vec<Type>, Diagnostic> {
-        match self.unifier.shallow(&matched) {
-            Type::Named(binding, arguments) if binding == owner => Ok(arguments),
-            Type::Var(_) => {
-                let arguments = self.fresh_arguments(owner);
-                let named = Type::Named(owner, arguments.clone());
-                self.unification()
-                    .expect(Expectation::plain(&named), &matched, span)?;
-                Ok(arguments)
-            }
-            found => {
-                let expected = Type::Named(owner, self.fresh_arguments(owner));
-                self.unification()
-                    .expect(Expectation::plain(&expected), &found, span)?;
-                Ok(Vec::new())
-            }
-        }
-    }
-
-    fn binding_mode_type(matched: Type, mode: Option<ReferenceKind>) -> Type {
-        match mode {
-            Some(ReferenceKind::Shared) => Type::shared(matched),
-            Some(ReferenceKind::Mutable) => Type::mutable(matched),
-            None => matched,
-        }
     }
 
     fn typed(

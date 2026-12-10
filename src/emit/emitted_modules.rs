@@ -75,14 +75,25 @@ mod tests {
             emitted.unwrap_or_else(|_| panic!("the fixture emits")).code
         }
 
-        fn walked(&self) -> Vec<ModuleId> {
+        fn plan(&self) -> EmitPlan<'_> {
             let definitions = DefinitionTable::of(&self.program);
             let reach = &self.program.ownership.reach;
-            let plan = EmitPlan::build(&self.program, reach, definitions)
-                .unwrap_or_else(|_| panic!("the fixture plans"));
+            EmitPlan::build(&self.program, reach, definitions)
+                .unwrap_or_else(|_| panic!("the fixture plans"))
+        }
+
+        fn walked(&self) -> Vec<ModuleId> {
+            let plan = self.plan();
             EmittedModules::of(&self.program, &plan)
                 .walked(&self.program)
                 .collect()
+        }
+
+        fn asked_for_items_while_emitting(&self) -> Vec<ModuleId> {
+            let plan = self.plan();
+            RustEmitter::emit_planned(&self.program, &plan)
+                .unwrap_or_else(|_| panic!("the fixture emits"));
+            plan.modules_asked_for_items()
         }
     }
 
@@ -90,7 +101,7 @@ mod tests {
     fn emit_walks_no_prelude_module_without_a_reached_item() {
         let fixture = EmittedModulesFixture::new();
         let (idle, _) = fixture.idle_prelude_module();
-        assert!(!fixture.walked().contains(&idle));
+        assert!(!fixture.asked_for_items_while_emitting().contains(&idle));
     }
 
     #[test]

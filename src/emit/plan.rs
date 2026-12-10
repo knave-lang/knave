@@ -41,6 +41,8 @@ pub struct EmitPlan<'p> {
     items: FxHashMap<BindingId, ItemInfo>,
     trait_uses: FxHashMap<ModuleId, BTreeSet<BindingId>>,
     templates: JudgedTemplates,
+    #[cfg(test)]
+    item_lookups: std::cell::RefCell<Vec<ModuleId>>,
 }
 
 impl<'p> EmitPlan<'p> {
@@ -69,6 +71,8 @@ impl<'p> EmitPlan<'p> {
             items: FxHashMap::default(),
             trait_uses: FxHashMap::default(),
             templates: JudgedTemplates::default(),
+            #[cfg(test)]
+            item_lookups: Default::default(),
         };
         plan.entry.name_body(plan.choose_main_body_name());
         plan.assign_items()?;
@@ -117,6 +121,8 @@ impl<'p> EmitPlan<'p> {
     }
 
     pub fn items_of(&self, module: ModuleId) -> Vec<BindingId> {
+        #[cfg(test)]
+        self.item_lookups.borrow_mut().push(module);
         let mut bindings: Vec<BindingId> = self
             .items
             .iter()
@@ -125,6 +131,11 @@ impl<'p> EmitPlan<'p> {
             .collect();
         bindings.sort();
         bindings
+    }
+
+    #[cfg(test)]
+    pub(super) fn modules_asked_for_items(&self) -> Vec<ModuleId> {
+        self.item_lookups.borrow().clone()
     }
 
     pub fn item_modules(&self) -> impl Iterator<Item = ModuleId> + '_ {

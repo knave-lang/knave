@@ -185,9 +185,13 @@ impl<'p> EmitPlan<'p> {
 
     fn collect_trait_uses(&mut self, bodies: Vec<(ModuleId, BindingId)>) {
         for (module, body) in bodies {
-            if let Some(definition) = self.definition(body) {
-                let uses = self.trait_uses.entry(module).or_default();
-                TraitUseSearch::new(self.program).collect(&definition.value, uses);
+            let Some(definition) = self.definition(body) else {
+                continue;
+            };
+            let mut found = BTreeSet::new();
+            TraitUseSearch::new(self.program).collect(&definition.value, &mut found);
+            if !found.is_empty() {
+                self.trait_uses.entry(module).or_default().extend(found);
             }
         }
     }
@@ -469,6 +473,18 @@ mod tests {
     fn the_plan_walks_the_entry_module_apart() {
         let fixture = ModuleWalkFixture::printing();
         assert!(!fixture.walked().contains(&fixture.program.entry));
+    }
+
+    #[test]
+    fn a_module_records_trait_uses_only_when_its_bodies_use_a_trait() {
+        let fixture = ModuleWalkFixture::printing();
+        let plan = fixture.plan();
+        let modules = fixture.program.modules.iter();
+        assert!(
+            modules
+                .filter_map(|module| plan.trait_uses(module.id))
+                .all(|uses| !uses.is_empty())
+        );
     }
 
     struct EntryFixture {

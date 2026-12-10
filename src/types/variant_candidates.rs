@@ -90,7 +90,7 @@ impl<'a> VariantCandidates<'a> {
         let enum_name = self.tables.bindings.get(owner).name();
         let index = VariantNames::of(definition).index_of(short.name, enum_name, short.span);
         Some(index.map(|index| {
-            let binding = self.candidate_binding(short.candidates, owner, index);
+            let binding = short.candidates[0];
             let info = VariantInfo {
                 owner,
                 index,
@@ -124,23 +124,6 @@ impl<'a> VariantCandidates<'a> {
                 Err(TypeProblems::ambiguous_variant("", &names, span))
             }
         }
-    }
-
-    fn candidate_binding(
-        &self,
-        candidates: &[BindingId],
-        owner: BindingId,
-        index: usize,
-    ) -> BindingId {
-        *candidates
-            .iter()
-            .find(|binding| {
-                matches!(
-                    self.tables.bindings.get(**binding).kind(),
-                    BindingKind::Variant(_, info) if info.owner == owner && info.index == index
-                )
-            })
-            .unwrap_or(&candidates[0])
     }
 
     pub(super) fn variant_info(&self, binding: BindingId) -> VariantInfo {

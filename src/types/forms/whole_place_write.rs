@@ -80,14 +80,6 @@ mod tests {
         fn fresh(&mut self) -> Type {
             Self::item()
         }
-
-        fn resolve(&self, value: &Type) -> Type {
-            value.clone()
-        }
-
-        fn is_open(&self, _value: &Type) -> bool {
-            false
-        }
     }
 
     impl PlaceWrites for WholeFixture {

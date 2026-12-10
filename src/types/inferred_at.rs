@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::bound_origins::{BoundOrigin, BoundOrigins};
+use super::bounds::{BoundOrigin, BoundOrigins};
 use super::inferred_read::InferredRead;
 use crate::source::Span;
 

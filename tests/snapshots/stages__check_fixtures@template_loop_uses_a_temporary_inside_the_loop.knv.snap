@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/template_loop_uses_a_temporary_inside_the_loop.knv
+---
+(type last-of-three (where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str))))
+(type length-thrice (fn (str) usize))
+(type announced (fn (str) str))
+(type main (fn () unit))

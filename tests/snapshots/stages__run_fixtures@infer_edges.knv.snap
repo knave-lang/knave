@@ -5,6 +5,6 @@ input_file: tests/fixtures/run/infer_edges.knv
 ---
 point
 float (where (a) (pair float (option a)))
-(ref str) (where (a) (pair (ref str) (option a)))
+str (where (a) (pair str (option a)))
 point
-(ref str)
+str

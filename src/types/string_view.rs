@@ -11,7 +11,7 @@ impl TypeChecker {
         result: &Type,
         found: &Type,
     ) -> Result<TypedBlock, Diagnostic> {
-        if !self.checking_function_body {
+        if !self.scope.is_inside_function() {
             return Ok(body);
         }
         let Some(view) = self.string_views().view_for_closure_result(result, found) else {

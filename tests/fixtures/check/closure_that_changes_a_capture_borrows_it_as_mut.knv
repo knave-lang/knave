@@ -1,0 +1,7 @@
+(defn main ()
+  (local count 0)
+  (local bump
+    (fn () (set! count (+ count 1))))
+  (bump)
+  (println count)
+  (bump))

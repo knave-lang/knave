@@ -1,0 +1,18 @@
+(defn main ()
+  (local fallback (str "nobody"))
+  (local checked
+    (update (hash-map "cat" (ok "Ada") "dog" (err 404))
+            "cat"
+            (fn (owner)
+              (println "checking " (try owner))
+              owner)
+            (ok (as-str fallback))))
+  (local repaired
+    (update checked "dog"
+            (fn (owner)
+              (if (err? owner)
+                (recur (ok (as-str fallback)))
+                (do (println "repaired " (try owner)) owner)))
+            (ok (as-str fallback))))
+  (println (unwrap-ok (clone (unwrap (get repaired "cat")))))
+  (println (unwrap-ok (clone (unwrap (get repaired "dog"))))))

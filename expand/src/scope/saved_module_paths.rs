@@ -46,9 +46,9 @@ mod tests {
         const PATHS: [&str; 3] = ["prelude", "prelude/option", "prelude/internal/macros"];
 
         fn saved() -> SavedModulePaths {
-            let bytes = bincode::serialize(&ModulePathBytes::of(Self::PATHS.into_iter()))
+            let bytes = postcard::to_allocvec(&ModulePathBytes::of(Self::PATHS.into_iter()))
                 .expect("the paths save");
-            bincode::deserialize(bytes.leak()).expect("the paths load")
+            postcard::from_bytes(bytes.leak()).expect("the paths load")
         }
     }
 

@@ -3,7 +3,7 @@ source: tests/stages.rs
 expression: reports.report(path)
 input_file: tests/fixtures/check/copy_first_strings.knv
 ---
-error[L0404]: `string` does not implement `copy`
+error[L0404]: `(own str)` does not implement `copy`
  --> check/copy_first_strings.knv:7:16
   |
 2 |   (set! (at names 1) (at names 0)))

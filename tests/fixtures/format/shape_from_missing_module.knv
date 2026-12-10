@@ -1,0 +1,3 @@
+(use shapes/absent dotimes)
+(use shapes/absent repeat)
+(defn main () (dotimes (index 10) (println (str "index " index)) (println "and again")))

@@ -1,7 +1,7 @@
-use super::bound_fit::BoundFit;
+use super::bounds::BoundFit;
 use super::expectation::Expectation;
-use super::passing_facts::PassingFacts;
-use super::passing_tables::PassingTables;
+use super::passing::PassingFacts;
+use super::passing::PassingTables;
 use super::ty::{Type, TypeVar};
 use super::unification::Unification;
 use super::unifier::Unifier;
@@ -19,8 +19,13 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
         Self { tables, unifier }
     }
 
-    pub(super) fn describe(&mut self, described: &Type) -> String {
-        self.unification().describe(described)
+    pub(super) fn plain_mismatch(
+        &mut self,
+        expected: &Type,
+        found: &Type,
+        span: Span,
+    ) -> Diagnostic {
+        self.unification().plain_mismatch(expected, found, span)
     }
 
     pub(super) fn pass_types(
@@ -162,7 +167,7 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::passing_fixture::PassingFixture;
+    use crate::types::passing::PassingFixture;
     use crate::types::ty::{Bound, GenericId};
     use crate::types::typed::Borrow;
 

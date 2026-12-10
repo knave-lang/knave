@@ -1,9 +1,9 @@
 use super::assumed_collections::AssumedCollections;
+use super::bounds::ImpliedBounds;
 use super::copy::InferredCopies;
+use super::declarations::GenericDeclarations;
 use super::generalization::Generalization;
-use super::generic_declarations::GenericDeclarations;
 use super::generic_registry::GenericRegistry;
-use super::implied_bounds::ImpliedBounds;
 use super::instantiation::Instantiation;
 use super::peeling::ReferencePeeling;
 use super::pinnable_variables::PinnableVariables;

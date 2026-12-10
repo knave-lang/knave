@@ -1,4 +1,5 @@
 mod binding_table;
+mod entry_anchor;
 #[cfg(test)]
 mod imported_counts;
 mod imported_names;
@@ -15,9 +16,11 @@ mod qualified_entries;
 mod qualified_names;
 mod resolution;
 mod saved_exports;
+mod saved_group_table;
 mod saved_key;
 mod saved_keys;
 mod saved_module_paths;
+mod saved_name_groups;
 mod saved_names;
 mod saved_namespace;
 mod saved_positions;

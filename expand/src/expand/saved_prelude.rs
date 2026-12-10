@@ -24,28 +24,31 @@ impl SavedPrelude {
     }
 
     pub fn state(saved: &'static [u8]) -> Result<PreludeState, UnreadablePrelude> {
-        let vocabulary = Self::vocabulary(saved)?;
-        let start = bincode::serialized_size(vocabulary).map_err(UnreadablePrelude)?;
-        let start = usize::try_from(start).expect("the saved prelude fits in memory");
-        PreludeState::load(&saved[start..])
+        let (_, state) = Self::split(saved)?;
+        PreludeState::load(state)
     }
 
     pub fn project_vocabulary(saved: &'static [u8]) -> ProjectVocabulary {
         let vocabulary =
             Self::vocabulary(saved).expect("the saved prelude opens with its project vocabulary");
-        bincode::deserialize(vocabulary).expect("the saved project vocabulary decodes")
+        postcard::from_bytes(vocabulary).expect("the saved project vocabulary decodes")
     }
 
     fn write(state: &PreludeState, vocabulary: &ProjectVocabulary) -> Vec<u8> {
-        let encoded = bincode::serialize(vocabulary).expect("the project vocabulary serializes");
+        let encoded = postcard::to_allocvec(vocabulary).expect("the project vocabulary serializes");
         let mut saved =
-            bincode::serialize(&encoded).expect("the project vocabulary's bytes serialize");
+            postcard::to_allocvec(&encoded).expect("the project vocabulary's bytes serialize");
         saved.extend(state.save());
         saved
     }
 
     fn vocabulary(saved: &'static [u8]) -> Result<&'static [u8], UnreadablePrelude> {
-        bincode::deserialize(saved).map_err(UnreadablePrelude)
+        let (vocabulary, _) = Self::split(saved)?;
+        Ok(vocabulary)
+    }
+
+    fn split(saved: &'static [u8]) -> Result<(&'static [u8], &'static [u8]), UnreadablePrelude> {
+        postcard::take_from_bytes(saved).map_err(UnreadablePrelude)
     }
 }
 

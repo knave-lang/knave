@@ -52,7 +52,8 @@ mod tests {
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
-        CollectionLookups, PreludeShapes, TypeDisplays, TypeUnification, Unknowns,
+        CollectionLookups, OpenUnknowns, PlainTypeDisplays, ReferentCollections, TypeUnification,
+        UnknownResolution, Unknowns, VectorShapes,
     };
     use crate::types::ty::{Type, TypeVar};
     use crate::types::unifier::{LiteralKind, UnifyError};
@@ -86,11 +87,15 @@ mod tests {
         fn fresh(&mut self) -> Type {
             CollectionFixtures::element()
         }
+    }
 
+    impl UnknownResolution for CollectionFixture {
         fn resolve(&self, value: &Type) -> Type {
             value.clone()
         }
+    }
 
+    impl OpenUnknowns for CollectionFixture {
         fn is_open(&self, value: &Type) -> bool {
             matches!(value, Type::Var(_)) && self.literal.is_none()
         }
@@ -103,17 +108,9 @@ mod tests {
         }
     }
 
-    impl PreludeShapes for CollectionFixture {
+    impl VectorShapes for CollectionFixture {
         fn nested_vector_of(&self, depth: usize, element: &Type) -> Type {
             CollectionFixtures::nested_vector_of(depth, element)
-        }
-
-        fn slice_of(&self, element: Type) -> Type {
-            CollectionFixtures::slice_of(element)
-        }
-
-        fn option_of(&self, _value: Type) -> Type {
-            unreachable!("this form builds no option")
         }
     }
 
@@ -121,19 +118,17 @@ mod tests {
         fn collection_of(&self, ty: &Type) -> Option<Collection> {
             self.collections.collection_of(ty)
         }
+    }
 
+    impl ReferentCollections for CollectionFixture {
         fn collection_of_referent(&self, ty: &Type) -> Option<Collection> {
             self.collections.collection_of_referent(ty)
         }
     }
 
-    impl TypeDisplays for CollectionFixture {
+    impl PlainTypeDisplays for CollectionFixture {
         fn show(&self, _ty: &Type) -> String {
             "shown".to_string()
-        }
-
-        fn describe(&mut self, _ty: &Type) -> String {
-            "described".to_string()
         }
     }
 

@@ -1,0 +1,15 @@
+(defstruct shelf
+  :rows i64)
+
+(defstruct crate
+  :slots i64)
+
+(trait labeled
+  (label (fn ((own str)) (own str))))
+
+(impl labeled shelf (label (text) text))
+
+(impl labeled crate (label (text) text))
+
+(defn main ()
+  (println (label (str "pear"))))

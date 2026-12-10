@@ -1,18 +1,18 @@
 use std::rc::Rc;
 
-use super::bound_only_problems::{BoundOnlyProblems, NamedUnheld};
+use super::bounds::{BoundOnlyProblems, NamedUnheld};
+use super::declarations::TraitDeclarations;
 use super::given_holders::GivenHolders;
 use super::held_binders::HeldBinders;
-use super::implementor::Implementor;
 use super::lowered_associated_value::LoweredAssociatedValue;
 use super::lowered_impl::LoweredImpl;
+use super::obligations::Implementor;
 use super::result_borrow_source::ResultBorrowSource;
 use super::scheme_lowering::SchemeLowering;
 use super::signature_owner::SignatureOwner;
 use super::signature_scheme::SignatureScheme;
 use super::text_place::TextPlace;
-use super::trait_arguments::TraitArguments;
-use super::trait_declarations::TraitDeclarations;
+use super::traits::TraitArguments;
 use super::ty::Scheme;
 use super::unheld_at::UnheldAt;
 use super::unheld_binder::UnheldBinder;

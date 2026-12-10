@@ -6,13 +6,14 @@ mod short_pattern;
 mod variant_target;
 
 use super::forms::{
-    ArgumentTyping, Association, Body, Borrowing, Conditional, Dereference, ExpressionForm,
-    IfOperands, InlineRust, LiteralValue, MapLookup, MapWrite, PairPartRead, Recurrence, Sequence,
-    SliceGet, StringPush, TypeTextRequest, VariableReference, VariantConstruction, VectorPush,
-    VectorWrite, WholePlaceWrite, WriteCollection,
+    ArgumentTyping, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
+    ExpressionForm, FunctionFrames, IfOperands, InlineRust, LiteralValue, MapIteration, MapLookup,
+    MapUpdate, MapWrite, PairPartRead, Recurrence, Sequence, SliceGet, StringPush, TypeTextRequest,
+    VariableReference, VariantConstruction, VectorPush, VectorWrite, WholePlaceWrite,
+    WriteCollection,
 };
+use super::function_frame::FunctionFrame;
 use super::function_shape::FunctionShape;
-use super::recur_target::RecurTarget;
 use super::result_span::ResultSpan;
 use super::rust_leaf::RustLeaf;
 use super::variant_site::VariantSite;
@@ -25,12 +26,14 @@ use super::assumed_collections::CollectionAssumption;
 use super::borrowed_items::ArgumentSite;
 use super::checker::TypeChecker;
 use super::collection::{Collection, CollectionKind};
+use super::collection_item::CollectionItem;
 use super::enums::VariantPayload;
 use super::expectation::Expectation;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_expr::FieldReadExpr;
 use super::inferred_span::InferredSpan;
-use super::parameter_call_request::ParameterCallRequest;
+use super::passing::ParameterCallRequest;
+use super::pasted_type::PastedType;
 use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
 use super::problems::{MismatchContext, TypeProblems};
@@ -56,11 +59,6 @@ use shared_variables::SharedVariables;
 use short_pattern::ShortPattern;
 use variant_target::VariantTarget;
 
-enum MapIterator {
-    Keys,
-    Vals,
-}
-
 struct ExpectedFunction<'a> {
     parameters: &'a [Type],
     result: &'a Type,
@@ -76,11 +74,6 @@ struct BareNamePattern<'a> {
     matched: Type,
     mode: Option<ReferenceKind>,
     span: Span,
-}
-
-#[derive(Clone)]
-pub(super) struct TryTarget {
-    returns: Type,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -539,7 +532,7 @@ impl TypeChecker {
             pattern.span,
         )? {
             Some(variant) => {
-                self.variant_arm.insert(
+                self.scope.locals_mut().mark_variant_arm(
                     pattern.binding,
                     VariantArmReference {
                         outer: pattern.outer,
@@ -639,7 +632,7 @@ impl TypeChecker {
         span: Span,
     ) -> TypedPatternKind {
         let ty = Self::binding_mode_type(matched, mode);
-        self.locals.insert(binding, ty.clone());
+        self.scope.locals_mut().bind(binding, ty.clone());
         TypedPatternKind::Bind(TypedBinder::new(binding, ty, span))
     }
 
@@ -982,25 +975,19 @@ impl TypeChecker {
             Some(expected) => expected.result.clone(),
             None => self.inference.unifier.fresh(),
         };
-        let target = RecurTarget {
-            parameters: params.iter().map(|param| param.ty.clone()).collect(),
-            result: result.clone(),
-        };
-        let previous = self.recur_target.replace(target);
-        let enclosing_body = std::mem::replace(&mut self.checking_function_body, true);
-        let previous_try = self.try_target.replace(TryTarget {
-            returns: result.clone(),
-        });
+        let frame = FunctionFrame::new(
+            params.iter().map(|param| param.ty.clone()).collect(),
+            result.clone(),
+        );
         let context = expected
             .as_ref()
             .map_or(MismatchContext::Plain, |expected| expected.context.clone());
-        let inferred = InferredSpan::around(self, span, |checker| {
-            let tail = Expectation::new(&result, context.clone());
-            Body::new(&lambda.body).type_with(checker, Some(tail))
+        let inferred = self.within_frame(frame, |checker| {
+            InferredSpan::around(checker, span, |checker| {
+                let tail = Expectation::new(&result, context.clone());
+                Body::new(&lambda.body).type_with(checker, Some(tail))
+            })
         });
-        self.recur_target = previous;
-        self.checking_function_body = enclosing_body;
-        self.try_target = previous_try;
         let (body, found) = inferred?;
         let result_span = ResultSpan::of_block(&body).unwrap_or(span);
         self.unification()
@@ -1034,7 +1021,7 @@ impl TypeChecker {
             (None, Some((expected, _))) => expected.clone(),
             (None, None) => self.inference.unifier.fresh(),
         };
-        self.locals.insert(param.binding, ty.clone());
+        self.scope.locals_mut().bind(param.binding, ty.clone());
         if self.inference.inferred_copies.contains(param.binding) {
             self.require_copy(&ty);
         }
@@ -1182,9 +1169,11 @@ impl TypeChecker {
 
     fn infer_try(&mut self, value: &Expr, span: Span) -> Result<TypedExpr, Diagnostic> {
         let target = self
-            .try_target
-            .clone()
-            .expect("expansion checks that `try` is inside a function");
+            .scope
+            .frame()
+            .expect("expansion checks that `try` is inside a function")
+            .try_target()
+            .clone();
         let value = self.infer(value)?;
         let operand = self.inference.unifier.resolve(&value.ty);
         let Some(source) = self.try_source(&operand) else {
@@ -1322,13 +1311,15 @@ impl TypeChecker {
             })
             .collect();
         if candidates.len() > 1 {
-            let variants: Vec<(String, String)> = candidates
-                .iter()
-                .map(|(_, name, payload)| (name.to_string(), self.unification().describe(payload)))
+            let payloads = candidates.iter().map(|(_, _, payload)| payload);
+            let compared: Vec<&Type> = [source, error].into_iter().chain(payloads).collect();
+            let described = self.unification().describe_all_apart(&compared);
+            let variants: Vec<(String, String)> = (candidates.iter().zip(&described[2..]))
+                .map(|((_, name, _), payload)| (name.to_string(), payload.clone()))
                 .collect();
             return Err(TypeProblems::try_ambiguous_conversion(
-                &self.unification().describe(source),
-                &self.unification().describe(error),
+                &described[0],
+                &described[1],
                 &variants,
                 span,
             ));
@@ -1346,11 +1337,8 @@ impl TypeChecker {
     }
 
     fn no_conversion(&mut self, error: &Type, source: &Type, span: Span) -> Diagnostic {
-        TypeProblems::try_no_conversion(
-            &self.unification().describe(source),
-            &self.unification().describe(error),
-            span,
-        )
+        let described = self.unification().describe_all_apart(&[source, error]);
+        TypeProblems::try_no_conversion(&described[0], &described[1], span)
     }
 
     fn could_unify(left: &Type, right: &Type) -> bool {
@@ -1488,12 +1476,12 @@ impl TypeChecker {
         if value.is_written_form() || !self.prelude_types().is_pipeline(&expected) {
             return Ok(value);
         }
-        let Some((item, collection_type)) = self.collection_item(&value.ty) else {
+        let Some(collection_item) = self.collection_item(&value.ty) else {
             return Ok(value);
         };
-        let (template, item) = self.iteration(&expected, item);
+        let (template, item) = self.iteration(&expected, collection_item.item);
         let result = self.prelude_types().iterator_type(item);
-        let parameters = vec![Type::shared(collection_type)];
+        let parameters = vec![Type::shared(collection_item.collection)];
         let span = value.span;
         let call =
             self.synthetic_call_with_value(template, parameters, result, value, &[], span)?;
@@ -1541,7 +1529,7 @@ impl TypeChecker {
         }
     }
 
-    fn collection_item(&self, ty: &Type) -> Option<(Type, Type)> {
+    fn collection_item(&self, ty: &Type) -> Option<CollectionItem> {
         let resolved = self.inference.unifier.resolve(ty);
         let collection_type = match &resolved {
             Type::Ref(_, inner) | Type::Mut(_, inner) => self.inference.unifier.resolve(inner),
@@ -1553,10 +1541,10 @@ impl TypeChecker {
             let [element] = arguments.as_slice() else {
                 return None;
             };
-            return Some((
-                Type::shared(self.inference.unifier.resolve(element)),
-                collection_type.clone(),
-            ));
+            return Some(CollectionItem {
+                item: Type::shared(self.inference.unifier.resolve(element)),
+                collection: collection_type.clone(),
+            });
         }
         let collection = Collection::of(&collection_type, &self.declarations.types().rust_types)?;
         let item = if collection.is_map() {
@@ -1567,7 +1555,10 @@ impl TypeChecker {
         } else {
             Type::shared(self.inference.unifier.resolve(collection.value()))
         };
-        Some((item, collection.ty().clone()))
+        Some(CollectionItem {
+            item,
+            collection: collection.ty().clone(),
+        })
     }
 
     fn contains_box_object(&self, ty: &Type) -> bool {
@@ -1620,7 +1611,9 @@ impl TypeChecker {
             argument.borrow = Borrow::None;
         }
         for param in &wrapped.params {
-            self.locals.insert(param.binding, param.ty.clone());
+            self.scope
+                .locals_mut()
+                .bind(param.binding, param.ty.clone());
         }
         self.unification().expect(
             Expectation::plain(expected_result.as_ref()),
@@ -1772,19 +1765,15 @@ impl TypeChecker {
         ))
     }
 
-    fn signature_with_parameter(&self, callee: BindingId, position: usize, found: &Type) -> String {
+    fn signature_with_parameter(
+        &self,
+        callee: BindingId,
+        position: usize,
+        found: &Type,
+    ) -> PastedType {
         let count = self.checking_facts.written_parameter_count(callee);
-        let shown = self.display().show(&self.inference.unifier.resolve(found));
-        let parameters: Vec<&str> = (0..count)
-            .map(|index| {
-                if index == position {
-                    shown.as_str()
-                } else {
-                    "_"
-                }
-            })
-            .collect();
-        format!("(fn ({}) _)", parameters.join(" "))
+        let parameter = PastedType::of(&self.display(), &self.inference.unifier.resolve(found));
+        parameter.signature_with_only_parameter(count, position)
     }
 
     fn explain_literal_default(
@@ -1873,7 +1862,7 @@ impl TypeChecker {
     ) -> Result<TypedExpr, Diagnostic> {
         let value = self.infer(value)?;
         match operation {
-            MapOperation::Iter => self.infer_iter(value, arguments, span),
+            MapOperation::Iter => CollectionIteration::new(arguments, span).type_with(self, value),
             MapOperation::Get => self.infer_get(value, arguments, span),
             MapOperation::First => {
                 PairPartRead::new(PositionalRead::first(span), arguments).type_with(self, value)
@@ -1895,47 +1884,14 @@ impl TypeChecker {
         let collection = self.map_collection(&value)?;
         self.check_map_key(&collection, value.span);
         match operation {
-            MapOperation::Update => self.infer_map_update(value, collection, arguments, span),
+            MapOperation::Update => {
+                MapUpdate::new(arguments, span).type_with(self, value, collection)
+            }
             MapOperation::Keys => {
-                self.infer_map_iterator(value, collection, MapIterator::Keys, arguments, span)
+                MapIteration::keys(arguments, span).type_with(self, value, collection)
             }
-            _ => self.infer_map_iterator(value, collection, MapIterator::Vals, arguments, span),
+            _ => MapIteration::values(arguments, span).type_with(self, value, collection),
         }
-    }
-
-    fn infer_iter(
-        &mut self,
-        value: TypedExpr,
-        arguments: &[Expr],
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        if !arguments.is_empty() {
-            return Err(TypeProblems::wrong_argument_count(0, arguments.len(), span));
-        }
-        let Some((item, collection_type)) = self.collection_item(&value.ty) else {
-            let resolved = self.inference.unifier.resolve(&value.ty);
-            if resolved.is_unknown() && !self.is_literal(&resolved) {
-                return self.infer_iter_slice(value, span);
-            }
-            return Err(TypeProblems::iter_needs_collection(
-                &self.unification().describe(&resolved),
-                value.span,
-            ));
-        };
-        if let Some(collection) =
-            Collection::of(&collection_type, &self.declarations.types().rust_types)
-        {
-            if collection.kind() == CollectionKind::Vector {
-                return self.infer_iter_slice(value, span);
-            }
-            if collection.is_map() {
-                self.check_map_key(&collection, value.span);
-            }
-        }
-        let result = self.prelude_types().iterator_type(item);
-        let parameters = vec![Type::shared(collection_type)];
-        let template = SyntheticTemplate::ITERATE.text();
-        self.synthetic_call_with_value(template, parameters, result, value, arguments, span)
     }
 
     fn infer_get(
@@ -1969,14 +1925,6 @@ impl TypeChecker {
         if matches!(referent, Type::Var(_)) {
             inference.assumed_collections.assume(target, assumption);
         }
-    }
-
-    fn infer_iter_slice(&mut self, value: TypedExpr, span: Span) -> Result<TypedExpr, Diagnostic> {
-        let template = SyntheticTemplate::ITERATE.text();
-        let element = self.inference.unifier.fresh();
-        let parameter = Type::shared(self.prelude_types().slice_of(element.clone()));
-        let result = self.prelude_types().iterator_type(Type::shared(element));
-        self.synthetic_call_with_value(template, vec![parameter], result, value, &[], span)
     }
 
     fn map_collection(&self, value: &TypedExpr) -> Result<Collection, Diagnostic> {
@@ -2027,7 +1975,7 @@ impl TypeChecker {
     fn check_borrow(&mut self, collection: &Collection, query: &Type, span: Span) {
         let key = self.inference.unifier.resolve(collection.key());
         let query = self.inference.unifier.resolve(query).without_reference();
-        if key.is_unknown() || query.is_unknown() {
+        if key.is_unknown() || query.is_unknown() || key == query {
             return;
         }
         let binding = self
@@ -2047,53 +1995,6 @@ impl TypeChecker {
         {
             self.report_missing_trait(&bound, &key, span);
         }
-    }
-
-    fn infer_map_iterator(
-        &mut self,
-        value: TypedExpr,
-        collection: Collection,
-        iterator: MapIterator,
-        arguments: &[Expr],
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        if !arguments.is_empty() {
-            return Err(TypeProblems::wrong_argument_count(0, arguments.len(), span));
-        }
-        let (item, template) = match iterator {
-            MapIterator::Keys => (collection.key().clone(), SyntheticTemplate::KEYS.text()),
-            MapIterator::Vals => (collection.value().clone(), SyntheticTemplate::VALUES.text()),
-        };
-        let result = self.prelude_types().iterator_type(Type::shared(item));
-        let parameters = vec![Type::shared(collection.ty().clone())];
-        self.synthetic_call_with_value(template, parameters, result, value, arguments, span)
-    }
-
-    fn infer_map_update(
-        &mut self,
-        value: TypedExpr,
-        collection: Collection,
-        arguments: &[Expr],
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        if arguments.len() != 3 {
-            return Err(TypeProblems::wrong_argument_count(3, arguments.len(), span));
-        }
-        let value_type = collection.value().clone();
-        let function_type = Type::Function(
-            crate::types::ClosureKind::Fn,
-            vec![value_type.clone()],
-            Box::new(value_type.clone()),
-        );
-        let parameters = vec![
-            collection.ty().clone(),
-            collection.key().clone(),
-            function_type,
-            value_type,
-        ];
-        let result = collection.ty().clone();
-        let template = SyntheticTemplate::MAP_UPDATE.text();
-        self.synthetic_call_with_value(template, parameters, result, value, arguments, span)
     }
 
     fn infer_set_at(&mut self, path: &KeyedPath, span: Span) -> Result<TypedExpr, Diagnostic> {

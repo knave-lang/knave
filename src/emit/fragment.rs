@@ -8,6 +8,23 @@ pub enum Fragment {
     Spanned(Span, Vec<Fragment>),
 }
 
+impl Fragment {
+    pub fn braced(contents: Vec<Fragment>) -> Vec<Fragment> {
+        vec![
+            Fragment::Text("{".to_string()),
+            Fragment::Indented(contents),
+            Fragment::Newline,
+            Fragment::Text("}".to_string()),
+        ]
+    }
+
+    pub fn braced_statement(statement: Vec<Fragment>) -> Vec<Fragment> {
+        let mut contents = vec![Fragment::Newline];
+        contents.extend(statement);
+        Self::braced(contents)
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Precedence {
     Atom,

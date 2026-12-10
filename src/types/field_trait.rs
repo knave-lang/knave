@@ -2,9 +2,9 @@ use std::rc::Rc;
 
 use knave_expand::mangle::NameMangler;
 
-use super::implementor::Implementor;
-use super::rust_trait::RustTrait;
-use super::trait_rows_reach::LoweredRows;
+use super::obligations::Implementor;
+use super::traits::LoweredRows;
+use super::traits::RustTrait;
 use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, Keyword};
 
 pub(super) struct FieldTrait {

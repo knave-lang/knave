@@ -6,6 +6,22 @@ pub(super) enum WrittenRefusal {
     Use(UseRefusal),
 }
 
+impl WrittenRefusal {
+    pub(super) fn passed_cause(self) -> Option<PassedCause> {
+        match self {
+            Self::Read(_) => Some(PassedCause::Read),
+            Self::Use(UseRefusal::NameTaken) => Some(PassedCause::NameTaken),
+            Self::Use(_) => None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) enum PassedCause {
+    Read,
+    NameTaken,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ReadRefusal {
     Differing,

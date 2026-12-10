@@ -1,7 +1,7 @@
-use super::written_projection::WrittenProjection;
+use super::projection_check::ProjectionCheck;
 use crate::diagnostic::Diagnostics;
 
 pub(super) struct WrittenTypeRecords<'l> {
-    pub(super) projections: &'l mut Vec<WrittenProjection>,
+    pub(super) projection_check: &'l mut ProjectionCheck,
     pub(super) diagnostics: &'l mut Diagnostics,
 }

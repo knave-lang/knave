@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/max_of_a_filter_frees_its_captures.knv
+---
+(type main (fn () unit))

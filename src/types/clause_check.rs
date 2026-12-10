@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::clause_problems::ClauseProblems;
 use super::display::TypeDisplay;
-use super::selection::Selection;
+use super::obligations::Selection;
 use super::template_clauses::ClauseTarget;
 use super::traits::TraitTable;
 use super::ty::{Bound, GenericId, Scheme, Type};

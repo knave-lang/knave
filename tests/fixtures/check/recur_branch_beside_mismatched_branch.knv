@@ -1,0 +1,6 @@
+(type count-down (fn (i64) i64))
+
+(defn count-down (n)
+  (if (> n 0) (recur (- n 1)) "done"))
+
+(defn main () (println (count-down 3)))

@@ -1,4 +1,5 @@
 use super::checker::TypeChecker;
+use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
 use super::ty::Type;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
@@ -50,7 +51,7 @@ impl TypeChecker {
         function: BindingId,
         position: usize,
         found: &Type,
-    ) -> Option<String> {
+    ) -> Option<PastedType> {
         let Type::Function(kind, mut parameters, result) =
             self.inference.unifier.resolve(&callee.ty)
         else {
@@ -62,10 +63,8 @@ impl TypeChecker {
         }
         let borrowed = self.iterator_of(Type::shared(item.clone()))?;
         self.borrow_owned_items(function, &mut parameters, &item, &borrowed);
-        Some(
-            self.display()
-                .show(&Type::Function(kind, parameters, result)),
-        )
+        let signature = Type::Function(kind, parameters, result);
+        Some(PastedType::of(&self.display(), &signature))
     }
 
     fn borrow_owned_items(

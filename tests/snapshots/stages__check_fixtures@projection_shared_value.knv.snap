@@ -4,5 +4,5 @@ expression: reports.report(path)
 input_file: tests/fixtures/check/projection_shared_value.knv
 ---
 (type show-count (fn (i32) unit))
-(type show-error (fn (parse-int-error) string))
+(type show-error (fn (parse-int-error) str))
 (type main (fn () unit))

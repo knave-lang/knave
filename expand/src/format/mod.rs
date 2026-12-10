@@ -28,6 +28,8 @@ mod markdown_fence;
 mod meaning;
 mod measure;
 mod method_entries;
+mod missed_module;
+mod missing_module_warnings;
 mod nested_lists;
 mod one_line_measure;
 mod one_line_rule;
@@ -44,6 +46,7 @@ mod unit;
 mod unreadable_cause;
 mod unreadable_code;
 mod unreadable_span;
+mod use_form;
 mod written_gap;
 
 pub use docstring_syntax::DocstringSyntax;
@@ -63,6 +66,7 @@ use format_rules::FormatRules;
 use import_order::ImportSorter;
 use layout::LayoutEngine;
 use meaning::MeaningComparison;
+use missing_module_warnings::MissingModuleWarnings;
 use shape_reader::ShapeReader;
 use syntax_tree::SyntaxTree;
 use top_level_printer::TopLevelPrinter;
@@ -71,6 +75,7 @@ use unreadable_span::UnreadableSpan;
 
 pub struct SourceFormatter {
     shape_reader: ShapeReader,
+    missing_modules: MissingModuleWarnings,
     syntax: DocstringSyntax,
 }
 
@@ -84,6 +89,7 @@ pub enum FormatFailure {
 pub struct FormattedSource {
     pub text: String,
     pub warnings: Diagnostics,
+    pub missing_modules: Diagnostics,
 }
 
 struct FormattedText<'s> {
@@ -98,6 +104,7 @@ impl SourceFormatter {
     pub fn new(syntax: DocstringSyntax) -> Self {
         Self {
             shape_reader: ShapeReader::default(),
+            missing_modules: MissingModuleWarnings::default(),
             syntax,
         }
     }
@@ -121,6 +128,7 @@ impl SourceFormatter {
         Ok(FormattedSource {
             text: formatted.text,
             warnings: Self::warnings_of(source, formatted.unreadable),
+            missing_modules: self.missing_modules.warnings_for(&written, lookup),
         })
     }
 
@@ -143,6 +151,7 @@ impl SourceFormatter {
         FormattedSource {
             text: laid_out.lines.join("\n"),
             warnings: Self::warnings_of(page, unreadable),
+            missing_modules: Diagnostics::default(),
         }
     }
 

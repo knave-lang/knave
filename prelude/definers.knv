@@ -1,9 +1,8 @@
 (use prelude/macros defmacro header-shape map-list module
                     template)
 
-(use prelude/internal/macros documented-body? note-docstring
-                             type-doc-key)
-
+(use prelude/internal/definition-forms documented-body?)
+(use prelude/internal/macros note-docstring type-doc-key)
 (use prelude/internal/syntax declared-name type-missing?)
 
 (use code bool-not concat declare-definition

@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/loan_through_an_imported_impl_main_never_calls.knv
+---
+error[L0518]: `v` changes while `first` still borrows it
+ --> check/loan_through_an_imported_impl_main_never_calls.knv:7:10
+  |
+6 |   (local first (head-of v))
+  |                         - `first` borrows `v` here
+7 |   (push! v 1)
+  |          ^ `v` changes here
+8 |   (println (deref first)))
+  |                   ----- `first` is used here, after the change
+  |
+  = help: finish using `first` before changing `v`, or copy what you need out of `v` first
+  = note: run `knave doc L0518` for an explanation

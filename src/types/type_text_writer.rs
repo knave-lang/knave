@@ -3,7 +3,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 
 use super::checker::TypeChecker;
-use super::parameter_names::ParameterNames;
+use super::passing::ParameterNames;
 use super::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
 use super::typed::TypedExpr;
 use crate::core::BindingId;

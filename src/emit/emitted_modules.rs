@@ -53,8 +53,19 @@ mod tests {
     impl EmittedModulesFixture {
         const USES_NO_PRELUDE_TYPE: &str = "(defn main () (println \"hello\"))";
 
+        const SUMS_THROUGH_A_PRELUDE_FUNCTION: &str =
+            "(defn main () (println (sum (map (iter (vec 1 2)) inc))))";
+
         fn new() -> Self {
-            let mut program = TypedSource::expand(Self::USES_NO_PRELUDE_TYPE).typed();
+            Self::of(Self::USES_NO_PRELUDE_TYPE)
+        }
+
+        fn summing() -> Self {
+            Self::of(Self::SUMS_THROUGH_A_PRELUDE_FUNCTION)
+        }
+
+        fn of(source: &str) -> Self {
+            let mut program = TypedSource::expand(source).typed();
             OwnershipChecker::record_regions(&mut program);
             Self { program }
         }
@@ -89,6 +100,15 @@ mod tests {
                 .collect()
         }
 
+        fn modules_holding_items(&self) -> Vec<ModuleId> {
+            let plan = self.plan();
+            (self.program.modules.iter())
+                .map(|module| module.id)
+                .filter(|module| *module != self.program.entry)
+                .filter(|module| !plan.items_of(*module).is_empty())
+                .collect()
+        }
+
         fn asked_for_items_while_emitting(&self) -> Vec<ModuleId> {
             let plan = self.plan();
             RustEmitter::emit_planned(&self.program, &plan)
@@ -110,6 +130,18 @@ mod tests {
         let (_, rust_name) = fixture.idle_prelude_module();
         let emitted = fixture.emitted();
         assert!(!emitted.contains(&format!("mod {rust_name} ")), "{emitted}");
+    }
+
+    #[test]
+    fn emit_walks_each_module_that_holds_a_planned_item() {
+        let fixture = EmittedModulesFixture::summing();
+        let holding = fixture.modules_holding_items();
+        assert!(
+            !holding.is_empty(),
+            "the fixture plans an item outside the entry"
+        );
+        let walked = fixture.walked();
+        assert!(holding.iter().all(|module| walked.contains(module)));
     }
 
     #[test]

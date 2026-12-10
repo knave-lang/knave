@@ -1,0 +1,8 @@
+(enum app-error (items (vec i64)))
+
+(type consumer
+  (fn () (result i64 app-error)))
+
+(defn consumer ()
+  (local failed (err (vec)))
+  (ok (try failed)))

@@ -11,7 +11,6 @@ pub struct EmittedModules {
 impl EmittedModules {
     pub fn of(program: &TypedProgram, plan: &EmitPlan<'_>) -> Self {
         let traits = program.declarations.traits();
-        let item_modules = (plan.reached().iter()).filter_map(|binding| plan.item(*binding));
         let trait_modules = traits
             .definitions()
             .iter()
@@ -20,7 +19,7 @@ impl EmittedModules {
             .impls()
             .iter()
             .map(|implementation| implementation.module);
-        let mut modules: FxHashSet<ModuleId> = (item_modules.map(|item| item.module))
+        let mut modules: FxHashSet<ModuleId> = (plan.item_modules())
             .chain(trait_modules)
             .chain(impl_modules)
             .collect();

@@ -127,6 +127,10 @@ impl<'p> EmitPlan<'p> {
         bindings
     }
 
+    pub fn item_modules(&self) -> impl Iterator<Item = ModuleId> + '_ {
+        self.items.values().map(|item| item.module)
+    }
+
     pub fn path_to(&self, binding: BindingId, from: ModuleId) -> String {
         let info = &self.items[&binding];
         if info.module == from {
@@ -168,12 +172,6 @@ impl<'p> EmitPlan<'p> {
 
     pub fn trait_uses(&self, module: ModuleId) -> Option<&BTreeSet<BindingId>> {
         self.trait_uses.get(&module)
-    }
-
-    pub fn uses_trait(&self, module: ModuleId, binding: BindingId) -> bool {
-        self.trait_uses
-            .get(&module)
-            .is_some_and(|uses| uses.contains(&binding))
     }
 
     fn collect_trait_uses(&mut self) {

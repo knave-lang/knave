@@ -112,7 +112,7 @@ impl Obligations for TypeChecker {
 
 impl VariantSites for TypeChecker {
     fn variant_site(&mut self, binding: BindingId, expected: Option<&Type>) -> VariantSite {
-        TypeChecker::variant_site(self, binding, expected)
+        self.variant_candidates().variant_site(binding, expected)
     }
 
     fn is_result_ok(&self, info: VariantInfo) -> bool {

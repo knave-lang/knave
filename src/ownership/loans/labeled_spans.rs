@@ -24,6 +24,10 @@ impl LabeledSpans {
         )
     }
 
+    pub fn label(&self, span: Span) -> bool {
+        self.0.contains(&span)
+    }
+
     pub fn cover_any(&self, spans: &[Span]) -> bool {
         self.0
             .iter()

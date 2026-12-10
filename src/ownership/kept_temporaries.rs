@@ -192,15 +192,19 @@ impl<'p> KeptTemporaries<'p> {
             .filter(|(parameter, _)| kept.contains(&parameter.binding))
             .filter_map(|(parameter, argument)| {
                 let lent = self.lent(call, parameter, &argument.value)?;
-                let unreported = !self.reported_as_local_borrow(&lent);
+                let unreported = !self.reported_as_local_borrow(call, &lent);
                 unreported.then(|| self.report(call, parameter, lent))
             })
             .collect()
     }
 
-    fn reported_as_local_borrow(&self, lent: &LentValue) -> bool {
+    fn reported_as_local_borrow(&self, call: &OutlivingCall, lent: &LentValue) -> bool {
         matches!(lent.kind, KeptValue::OwnedParameter)
-            && self.local_borrows.cover_any(&[lent.labeled.span])
+            && call
+                .scope
+                .owned_parameters()
+                .binder_of(lent.kept)
+                .is_some_and(|binder| self.local_borrows.label(binder))
     }
 
     fn lent(

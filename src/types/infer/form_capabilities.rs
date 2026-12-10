@@ -11,7 +11,7 @@ use crate::types::collection::Collection;
 use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
-    AnnotationLowering, ArgumentTyping, Bindings, BoxCoercion, ChildTyping, CollectionAssumptions,
+    AnnotationLowering, ArgumentTyping, Bindings, ChildTyping, CollectionAssumptions,
     CollectionItems, CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames,
     GlobalReferences, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
     LocalTypes, MacroOrigins, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes,
@@ -27,7 +27,7 @@ use crate::types::recur_target::RecurTarget;
 use crate::types::synthetic_call::SyntheticCall;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::templates::TemplateName;
-use crate::types::ty::{Bound, Scheme, Type};
+use crate::types::ty::{Scheme, Type};
 use crate::types::typed::{
     AssignmentPath, Borrow, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind,
 };
@@ -354,20 +354,6 @@ impl ArgumentTyping for TypeChecker {
 impl TypeCoercions for TypeChecker {
     fn coerces(&mut self, expected: &Type, found: &Type, span: Span) -> bool {
         self.unification().coerces(expected, found, span)
-    }
-}
-
-impl BoxCoercion for TypeChecker {
-    fn require_boxed_trait(&mut self, trait_binding: BindingId, boxed: &Type, span: Span) {
-        let bound = Bound::plain(trait_binding);
-        let satisfied = self
-            .declarations
-            .traits()
-            .table
-            .satisfies(&bound, boxed, &|_, _| false);
-        if !satisfied {
-            self.report_missing_trait(&bound, boxed, span);
-        }
     }
 }
 

@@ -1,3 +1,4 @@
+mod box_coercion;
 mod callee_functions;
 mod form_capabilities;
 mod labeled_variant;

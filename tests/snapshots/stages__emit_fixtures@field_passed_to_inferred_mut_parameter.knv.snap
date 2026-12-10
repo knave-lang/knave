@@ -21,6 +21,15 @@ fn make_shelf(bag: Bag) -> Shelf {
     Shelf { bag }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Filler {
+    amount: i64,
+}
+
+fn make_filler(amount: i64) -> Filler {
+    Filler { amount }
+}
+
 fn bump(values: &mut Vec<i64>) -> i64 {
     values.push(1);
     crate::rt::length(values.len())
@@ -49,6 +58,10 @@ fn grow_field(b: &mut Bag) {
     grow(&mut b.items)
 }
 
+fn fill_bag(f: Filler, b: &mut Bag) {
+    f.fill_into(&mut b.items)
+}
+
 fn add_nested(s: &mut Shelf) {
     {
         let call_argument_1 = counted(&s.bag.items);
@@ -62,10 +75,21 @@ fn main() {
     add_field(&mut b);
     grow_field(&mut b);
     bump(&mut b.items);
+    fill_bag(make_filler(4), &mut b);
     let mut s = make_shelf(make_bag(vec![3_i64]));
     add_nested(&mut s);
     println!("{}", crate::rt::length(b.items.len()));
     println!("{}", crate::rt::length(s.bag.items.len()))
+}
+
+trait Fills {
+    fn fill_into(&self, _: &mut Vec<i64>);
+}
+
+impl Fills for Filler {
+    fn fill_into(&self, values: &mut Vec<i64>) {
+        values.push(self.amount)
+    }
 }
 
 mod rt {

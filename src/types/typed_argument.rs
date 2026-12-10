@@ -1,3 +1,4 @@
+use super::passing::ParamMode;
 use super::ty::Type;
 use super::typed::{Borrow, TypedArgument, TypedExprKind, TypedLeaf, TypedStructExpr};
 use crate::core::BindingId;
@@ -17,12 +18,19 @@ impl TypedArgument {
         matches!(layer, Type::Ref(..)).then_some(levels)
     }
 
-    pub fn passes_field_place_through(&self) -> bool {
-        self.borrow == Borrow::Passthrough && self.passes_field_place()
+    pub fn lends_field_place_to(&self, mode: Option<ParamMode>) -> bool {
+        mode == Some(ParamMode::Mut) && self.lends_its_place() && self.passes_field_place()
     }
 
-    pub fn changes_field_place(&self) -> bool {
-        self.borrow == Borrow::Mutable && self.passes_field_place()
+    pub fn lend_place_mutably(&mut self) {
+        self.borrow = Borrow::Mutable;
+        if let Type::Ref(_, place) = &self.value.ty {
+            self.value.ty = place.as_ref().clone();
+        }
+    }
+
+    fn lends_its_place(&self) -> bool {
+        matches!(self.borrow, Borrow::Passthrough | Borrow::Mutable)
     }
 
     fn passes_field_place(&self) -> bool {
@@ -47,7 +55,8 @@ mod tests {
     use crate::core::{BindingId, FieldLabel, FieldSpelling, Literal, PrimitiveType};
     use crate::source::{SourceId, Span};
     use crate::types::{
-        Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
+        Borrow, ParamMode, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
+        TypedStructExpr,
     };
 
     struct ArgumentFixture;
@@ -104,45 +113,67 @@ mod tests {
     }
 
     #[test]
-    fn a_field_of_a_local_passed_through_passes_its_place_through() {
+    fn a_field_of_a_local_passed_through_to_a_mut_parameter_lends_its_place() {
         let value = ArgumentFixture::field_of(ArgumentFixture::local());
         let borrow = Borrow::Passthrough;
-        assert!(TypedArgument { value, borrow }.passes_field_place_through());
+        assert!(TypedArgument { value, borrow }.lends_field_place_to(Some(ParamMode::Mut)));
     }
 
     #[test]
-    fn a_field_of_a_local_lent_as_a_borrow_passes_no_place_through() {
-        let value = ArgumentFixture::field_of(ArgumentFixture::local());
-        let borrow = Borrow::Shared;
-        assert!(!TypedArgument { value, borrow }.passes_field_place_through());
-    }
-
-    #[test]
-    fn a_local_passed_through_passes_no_field_place() {
-        let value = ArgumentFixture::local();
-        let borrow = Borrow::Passthrough;
-        assert!(!TypedArgument { value, borrow }.passes_field_place_through());
-    }
-
-    #[test]
-    fn a_field_of_a_value_that_is_no_place_passes_no_place_through() {
-        let value = ArgumentFixture::field_of(ArgumentFixture::literal(Type::str_ref()));
-        let borrow = Borrow::Passthrough;
-        assert!(!TypedArgument { value, borrow }.passes_field_place_through());
-    }
-
-    #[test]
-    fn a_field_of_a_local_passed_mutably_changes_its_place() {
+    fn a_field_of_a_local_borrowed_mutably_lends_its_place() {
         let value = ArgumentFixture::field_of(ArgumentFixture::local());
         let borrow = Borrow::Mutable;
-        assert!(TypedArgument { value, borrow }.changes_field_place());
+        assert!(TypedArgument { value, borrow }.lends_field_place_to(Some(ParamMode::Mut)));
     }
 
     #[test]
-    fn a_field_of_a_local_passed_through_changes_no_place() {
+    fn a_field_of_a_local_passed_through_to_a_ref_parameter_lends_no_place() {
         let value = ArgumentFixture::field_of(ArgumentFixture::local());
         let borrow = Borrow::Passthrough;
-        assert!(!TypedArgument { value, borrow }.changes_field_place());
+        assert!(!TypedArgument { value, borrow }.lends_field_place_to(Some(ParamMode::Ref)));
+    }
+
+    #[test]
+    fn a_field_of_a_local_lent_as_a_shared_borrow_lends_no_place() {
+        let value = ArgumentFixture::field_of(ArgumentFixture::local());
+        let borrow = Borrow::Shared;
+        assert!(!TypedArgument { value, borrow }.lends_field_place_to(Some(ParamMode::Mut)));
+    }
+
+    #[test]
+    fn a_local_passed_through_lends_no_field_place() {
+        let value = ArgumentFixture::local();
+        let borrow = Borrow::Passthrough;
+        assert!(!TypedArgument { value, borrow }.lends_field_place_to(Some(ParamMode::Mut)));
+    }
+
+    #[test]
+    fn a_field_of_a_value_that_is_no_place_lends_no_place() {
+        let value = ArgumentFixture::field_of(ArgumentFixture::literal(Type::str_ref()));
+        let borrow = Borrow::Passthrough;
+        assert!(!TypedArgument { value, borrow }.lends_field_place_to(Some(ParamMode::Mut)));
+    }
+
+    #[test]
+    fn a_field_lent_mutably_takes_its_place_type() {
+        let value = ArgumentFixture::field_of(ArgumentFixture::local());
+        let mut argument = TypedArgument {
+            value,
+            borrow: Borrow::Passthrough,
+        };
+        argument.lend_place_mutably();
+        assert_eq!(argument.borrow, Borrow::Mutable);
+        assert_eq!(argument.value.ty, Type::Primitive(PrimitiveType::String));
+    }
+
+    #[test]
+    fn a_value_lent_mutably_keeps_a_type_that_is_no_shared_reference() {
+        let mut argument = TypedArgument {
+            value: ArgumentFixture::literal(Type::Primitive(PrimitiveType::I64)),
+            borrow: Borrow::Passthrough,
+        };
+        argument.lend_place_mutably();
+        assert_eq!(argument.value.ty, Type::Primitive(PrimitiveType::I64));
     }
 
     #[test]

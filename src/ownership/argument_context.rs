@@ -16,7 +16,9 @@ impl<'a> ArgumentContext<'a> {
 
     pub(super) fn mode(&self) -> ParamMode {
         match self.argument.borrow {
-            Borrow::Passthrough if self.changes_field_place() => ParamMode::Mut,
+            Borrow::Passthrough if self.argument.lends_field_place_to(self.callee_mode) => {
+                ParamMode::Mut
+            }
             Borrow::Shared | Borrow::Passthrough | Borrow::Deref(_) | Borrow::Collapse(_) => {
                 ParamMode::Ref
             }
@@ -24,10 +26,6 @@ impl<'a> ArgumentContext<'a> {
             Borrow::None => self.callee_mode.map_or(ParamMode::Own, Self::passed_mode),
             Borrow::Pending(_) => unreachable!("the type checker decides every pending borrow"),
         }
-    }
-
-    fn changes_field_place(&self) -> bool {
-        self.callee_mode == Some(ParamMode::Mut) && self.argument.passes_field_place_through()
     }
 
     fn passed_mode(callee_mode: ParamMode) -> ParamMode {

@@ -4,6 +4,17 @@
 (defstruct shelf
   :bag bag)
 
+(defstruct filler
+  :amount int)
+
+(deftrait fills
+  (fill-into!
+    (fn ((ref self) (mut (vec int))) unit)))
+
+(impl fills filler
+  (fill-into! (self values)
+    (push! values (:amount self))))
+
 (defn bump! (values)
   (push! values 1)
   (len values))
@@ -22,6 +33,9 @@
 (defn grow-field! (b)
   (grow! (:items b)))
 
+(defn fill-bag! (f b)
+  (fill-into! f (:items b)))
+
 (defn add-nested! (s)
   (add! (:items (:bag s))
         (counted (:items (:bag s)))))
@@ -31,6 +45,7 @@
   (add-field! b)
   (grow-field! b)
   (bump! (:items b))
+  (fill-bag! (->filler 4) b)
   (local s (->shelf (->bag (vec 3))))
   (add-nested! s)
   (println (len (:items b)))

@@ -1642,7 +1642,7 @@ impl<'a> ExpressionEmitter<'a> {
         position: usize,
         argument: &TypedArgument,
     ) -> Code {
-        let value = self.argument(argument, TypeContext::Known, ArgumentRole::of(argument));
+        let value = self.argument(argument, TypeContext::Known, ArgumentRole::Coerced);
         match self
             .local_closures
             .argument_borrow(callee, position, &argument.value)

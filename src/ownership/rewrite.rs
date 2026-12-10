@@ -395,8 +395,8 @@ impl<'a> ModeRewrite<'a> {
             argument.borrow = Borrow::Reborrow;
             return;
         }
-        if matches!(param, Type::Mut(_, _)) && argument.passes_field_place_through() {
-            argument.borrow = Borrow::Mutable;
+        if argument.lends_field_place_to(ParamMode::of_reference(param)) {
+            argument.lend_place_mutably();
             return;
         }
         if Self::already_borrowed(argument) {

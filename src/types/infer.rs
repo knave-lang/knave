@@ -212,8 +212,7 @@ impl TypeChecker {
 
     fn variant_site(&mut self, binding: BindingId, expected: Option<&Type>) -> VariantSite {
         let info = self.variant_info(binding);
-        let unifier = &self.inference.unifier;
-        let type_arguments = match expected.map(|expected| unifier.shallow(expected)) {
+        let type_arguments = match expected.map(|ty| self.inference.unifier.shallow(ty)) {
             Some(Type::Named(expected_owner, arguments)) if expected_owner == info.owner => {
                 arguments
             }
@@ -334,8 +333,7 @@ impl TypeChecker {
         if !literal && !self.copy_rules().is_small_copy(&value) {
             return None;
         }
-        let unifier = &mut self.inference.unifier;
-        unifier.unify(inner.as_ref(), &value, span).ok()?;
+        self.inference.unifier.unify(&inner, &value, span).ok()?;
         if literal && matches!(inner.as_ref(), Type::Var(_)) {
             return Some(value);
         }
@@ -1338,10 +1336,8 @@ impl TypeChecker {
         let Some((variant, _, payload)) = candidates.first() else {
             return Err(self.no_conversion(error, source, span));
         };
-        self.inference
-            .unifier
-            .unify(payload, source, span)
-            .map_err(|_| self.no_conversion(error, source, span))?;
+        let unified = self.inference.unifier.unify(payload, source, span);
+        unified.map_err(|_| self.no_conversion(error, source, span))?;
         Ok(TryConversion {
             enum_binding: *binding,
             variant: *variant,
@@ -1976,10 +1972,8 @@ impl TypeChecker {
     }
 
     fn infer_iter_slice(&mut self, value: TypedExpr, span: Span) -> Result<TypedExpr, Diagnostic> {
-        let (template, element) = (
-            SyntheticTemplate::ITERATE.text(),
-            self.inference.unifier.fresh(),
-        );
+        let template = SyntheticTemplate::ITERATE.text();
+        let element = self.inference.unifier.fresh();
         let parameter = Type::shared(self.prelude_types().slice_of(element.clone()));
         let result = self.prelude_types().iterator_type(Type::shared(element));
         self.synthetic_call_with_value(template, vec![parameter], result, value, &[], span)

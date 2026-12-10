@@ -74,6 +74,7 @@ mod template_call_layouts;
 mod test_program;
 mod trait_use_search;
 mod tree_position;
+mod try_scope;
 mod type_anchor;
 mod type_context;
 mod types;

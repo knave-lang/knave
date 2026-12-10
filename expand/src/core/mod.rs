@@ -1,6 +1,8 @@
 mod access;
 mod argument_passing;
 mod argument_positions;
+mod arithmetic_operation;
+mod arithmetic_operator;
 mod binder_origin;
 mod binder_renames;
 mod binding;
@@ -29,6 +31,7 @@ mod module_id;
 mod module_path;
 mod named_types;
 mod number_literal;
+mod operator_shape;
 mod pair_position;
 mod passing_allowance;
 mod passing_relaxation;
@@ -62,6 +65,8 @@ mod written_types;
 
 pub use access::Access;
 pub use argument_positions::ArgumentPositions;
+pub use arithmetic_operation::ArithmeticOperation;
+pub use arithmetic_operator::ArithmeticOperator;
 pub use binder_origin::BinderOrigin;
 pub use binder_renames::BinderRenames;
 pub use binding::{
@@ -108,6 +113,7 @@ pub use module_id::ModuleId;
 pub use module_path::ModulePath;
 pub use named_types::NamedTypes;
 pub use number_literal::NumberLiteral;
+pub use operator_shape::OperatorShape;
 pub use pair_position::PairPosition;
 pub use passing_allowance::PassingAllowance;
 pub use piece::Piece;

@@ -1,5 +1,6 @@
-use super::expression_operators::{BinaryOperator, UnaryOperator};
+use super::expression_operators::BinaryOperator;
 use super::lexeme::Lexeme;
+use super::operator_shape::OperatorShape;
 use super::piece::Piece;
 use super::promoted_calls::PromotedCalls;
 use super::template_expression::TemplateExpression;
@@ -76,17 +77,8 @@ impl<'t> TemplateOperation<'t> {
                 .is_ok_and(|expression| !expression.any(&Self::may_write))
     }
 
-    pub fn is_logical_not(&self) -> bool {
-        self.negates_an_argument(UnaryOperator::Not)
-    }
-
-    pub fn is_negation(&self) -> bool {
-        self.negates_an_argument(UnaryOperator::Negate)
-    }
-
-    fn negates_an_argument(&self, negation: UnaryOperator) -> bool {
-        matches!(&self.expression, Ok(TemplateExpression::Unary(operator, value))
-            if *operator == negation && matches!(**value, TemplateExpression::Placeholder(_)))
+    pub fn shape(&self) -> Option<OperatorShape> {
+        self.expression.as_ref().ok().and_then(OperatorShape::of)
     }
 
     fn may_write(expression: &TemplateExpression) -> bool {
@@ -114,7 +106,7 @@ impl<'t> TemplateOperation<'t> {
 
 #[cfg(test)]
 mod tests {
-    use crate::core::ParsedTemplate;
+    use crate::core::{ArithmeticOperation, ArithmeticOperator, OperatorShape, ParsedTemplate};
 
     struct OperationFixture;
 
@@ -210,14 +202,29 @@ mod tests {
     }
 
     #[test]
-    fn names_a_negation() {
-        assert!(OperationFixture::parsed("-{0}").operation().is_negation());
-        assert!(
-            !OperationFixture::parsed("{0} - {1}")
-                .operation()
-                .is_negation()
-        );
-        assert!(!OperationFixture::parsed("!{0}").operation().is_negation());
+    fn names_the_shape_of_a_lone_operator() {
+        for (text, shape) in [
+            ("-{0}", Some(OperatorShape::Negation)),
+            ("!{0}", Some(OperatorShape::LogicalNot)),
+            (
+                "{1} - {0}",
+                Some(OperatorShape::Arithmetic(ArithmeticOperation {
+                    operator: ArithmeticOperator::Subtract,
+                    left_argument: 1,
+                    right_argument: 0,
+                })),
+            ),
+            ("{0} < {1}", None),
+            ("{0} + {1} + 1", None),
+            ("{0} + 1", None),
+            ("-({0})", None),
+        ] {
+            assert_eq!(
+                OperationFixture::parsed(text).operation().shape(),
+                shape,
+                "{text}"
+            );
+        }
     }
 
     #[test]

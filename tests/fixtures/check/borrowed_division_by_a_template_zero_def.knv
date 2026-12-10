@@ -1,0 +1,5 @@
+(def z (rust "0" i64))
+
+(defn g () (ref (/ 7 z)))
+
+(defn main () (println (g)))

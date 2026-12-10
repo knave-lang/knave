@@ -165,10 +165,7 @@ impl TypeChecker {
             implied_bounds: ImpliedBounds::default(),
             deferred: DeferredDecisions::default(),
             vector_bases: FxHashSet::default(),
-            records: TypingRecords {
-                template_borrows: Schemes::template_borrows(),
-                ..TypingRecords::default()
-            },
+            records: TypingRecords::new(Schemes::template_borrows()),
             inferred_copies: InferredCopies::default(),
             pinned: FxHashMap::default(),
             literal_defaults: LiteralDefaults::default(),

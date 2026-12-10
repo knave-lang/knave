@@ -204,7 +204,7 @@ impl<'p> KeptTemporaries<'p> {
                 .scope
                 .owned_parameters()
                 .binder_of(lent.kept)
-                .is_some_and(|binder| self.local_borrows.label(binder))
+                .is_some_and(|binder| self.local_borrows.labels(binder))
     }
 
     fn lent(

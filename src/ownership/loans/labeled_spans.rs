@@ -24,7 +24,7 @@ impl LabeledSpans {
         )
     }
 
-    pub fn label(&self, span: Span) -> bool {
+    pub fn labels(&self, span: Span) -> bool {
         self.0.contains(&span)
     }
 

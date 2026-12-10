@@ -4,7 +4,7 @@ use super::deferred_decisions::DeferredDecisions;
 use super::enums::VariantPayload;
 use super::passing::PassingTables;
 use super::problems::TypeProblems;
-use super::try_source::{TrySource, TrySourceKind};
+use super::try_source::TrySource;
 use super::ty::Type;
 use super::typed::TypedConversion;
 use super::unification::Unification;
@@ -41,19 +41,19 @@ impl<'a> TryConversion<'a> {
         let Some(target) = TrySource::of(&returns, self.tables.declarations.types()) else {
             return Err(self.target_problem(source, &returns, span));
         };
-        if source.kind != TrySourceKind::Result || target.kind != TrySourceKind::Result {
+        let (Some(source_error), Some(target_error)) =
+            (source.result_error(), target.result_error())
+        else {
             return Err(self.target_problem(source, &returns, span));
-        }
-        let conversion =
-            self.conversion_variant(&target.result_error(), &source.result_error(), span)?;
+        };
+        let conversion = self.conversion_variant(target_error, source_error, span)?;
         self.record(conversion);
         Ok(())
     }
 
     fn target_problem(&mut self, source: &TrySource, returns: &Type, span: Span) -> Diagnostic {
-        let source_name = self.tables.bindings.get(source.binding).name();
         TypeProblems::try_cannot_return(
-            &source.kind.needed(source_name),
+            &source.needed(self.tables.bindings),
             &self.unification().describe(returns),
             span,
         )

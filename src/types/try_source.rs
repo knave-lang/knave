@@ -1,18 +1,16 @@
 use super::declarations::TypeDeclarations;
 use super::ty::Type;
-use crate::core::BindingId;
+use crate::core::{BindingArena, BindingId};
 
-#[derive(Clone, Copy, PartialEq)]
-pub(super) enum TrySourceKind {
-    Result,
+enum TrySourceKind {
+    Result { error: Type },
     Option,
 }
 
 pub(super) struct TrySource {
-    pub(super) kind: TrySourceKind,
-    pub(super) binding: BindingId,
-    pub(super) value: Type,
-    pub(super) error: Option<Type>,
+    kind: TrySourceKind,
+    binding: BindingId,
+    value: Type,
 }
 
 impl TrySource {
@@ -22,45 +20,57 @@ impl TrySource {
         };
         let definition = types.enums.get(*binding)?;
         if definition.is_result_shaped() && arguments.len() == 2 {
-            return Some(Self {
-                kind: TrySourceKind::Result,
-                binding: *binding,
-                value: arguments[0].clone(),
-                error: Some(arguments[1].clone()),
-            });
+            return Some(Self::result(
+                *binding,
+                arguments[0].clone(),
+                arguments[1].clone(),
+            ));
         }
         if definition.is_option_shaped() && arguments.len() == 1 {
             return Some(Self {
                 kind: TrySourceKind::Option,
                 binding: *binding,
                 value: arguments[0].clone(),
-                error: None,
             });
         }
         None
     }
 
+    pub(super) fn result(binding: BindingId, value: Type, error: Type) -> Self {
+        Self {
+            kind: TrySourceKind::Result { error },
+            binding,
+            value,
+        }
+    }
+
     pub(super) fn returned_with(&self, value: Type) -> Type {
-        match self.kind {
-            TrySourceKind::Result => Type::Named(self.binding, vec![value, self.result_error()]),
+        match &self.kind {
+            TrySourceKind::Result { error } => {
+                Type::Named(self.binding, vec![value, error.clone()])
+            }
             TrySourceKind::Option => Type::Named(self.binding, vec![value]),
         }
     }
 
-    pub(super) fn result_error(&self) -> Type {
-        self.error
-            .clone()
-            .expect("a result source carries an error type")
+    pub(super) fn result_error(&self) -> Option<&Type> {
+        match &self.kind {
+            TrySourceKind::Result { error } => Some(error),
+            TrySourceKind::Option => None,
+        }
     }
-}
 
-impl TrySourceKind {
-    pub(super) fn needed(self, name: &str) -> String {
-        match self {
-            TrySourceKind::Result => {
+    pub(super) fn needed(&self, bindings: &BindingArena) -> String {
+        let name = bindings.get(self.binding).name();
+        match self.kind {
+            TrySourceKind::Result { .. } => {
                 format!("`{name}` whose error can hold this value's error")
             }
             TrySourceKind::Option => format!("`{name}`"),
         }
+    }
+
+    pub(super) fn into_value(self) -> Type {
+        self.value
     }
 }

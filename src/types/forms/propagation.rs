@@ -97,7 +97,7 @@ where
             return self.type_without_source(context, value, &operand);
         };
         let conversion = self.conversion(context, &source, &target)?;
-        Ok(self.typed(value, conversion, source.value))
+        Ok(self.typed(value, conversion, source.into_value()))
     }
 }
 
@@ -112,7 +112,7 @@ mod tests {
         ChildTyping, ExpressionForm, RecursiveTryWarnings, TryConversions, TrySources, TryTargets,
         TypeDisplays, TypeUnification, UnknownResolution, Unknowns,
     };
-    use crate::types::try_source::{TrySource, TrySourceKind};
+    use crate::types::try_source::TrySource;
     use crate::types::try_target::TryTarget;
     use crate::types::ty::{Type, TypeVar};
     use crate::types::typed::{TryErrorConversion, TypedExpr, TypedExprKind};
@@ -227,12 +227,11 @@ mod tests {
             let Type::Named(binding, arguments) = operand else {
                 return None;
             };
-            Some(TrySource {
-                kind: TrySourceKind::Result,
-                binding: *binding,
-                value: arguments[0].clone(),
-                error: Some(arguments[1].clone()),
-            })
+            Some(TrySource::result(
+                *binding,
+                arguments[0].clone(),
+                arguments[1].clone(),
+            ))
         }
     }
 

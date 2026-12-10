@@ -15,7 +15,7 @@ impl TemplateReading {
         }
     }
 
-    pub(super) fn parses(template: &ParsedTemplate) -> bool {
+    fn parses(template: &ParsedTemplate) -> bool {
         template.operation().expression().is_ok()
     }
 

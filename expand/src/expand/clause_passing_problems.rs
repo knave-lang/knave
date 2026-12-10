@@ -30,16 +30,6 @@ impl ClausePassingProblems {
                 "the template passes its arguments differently".to_string(),
                 format!("differ only in an expression of {}", Self::PLAIN_EXPRESSION),
             ),
-            PassingDifference::ImpureClauseOfUnreadTemplate => (
-                "this clause may write an argument, so it must be compared with the template"
-                    .to_string(),
-                "the compiler cannot compare this template, which is outside the Rust it reads"
-                    .to_string(),
-                format!(
-                    "write the clause as a plain expression of {}",
-                    Self::PLAIN_EXPRESSION
-                ),
-            ),
         };
         Diagnostic::error(
             DiagnosticCode::CLAUSE_PASSES_ARGUMENTS_UNLIKE_TEMPLATE,

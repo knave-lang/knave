@@ -37,17 +37,9 @@ impl<'t> ClauseComparison<'t> {
 
     fn relaxed(&self) -> Result<DroppedBorrows, PassingDifference> {
         if !self.reading.is_pure(self.clause) {
-            return Err(self.impurity());
+            return Err(PassingDifference::ImpureClause);
         }
         self.compared_under(self.allowance)
-    }
-
-    fn impurity(&self) -> PassingDifference {
-        if !TemplateReading::parses(self.template) && TemplateReading::parses(self.clause) {
-            PassingDifference::ImpureClauseOfUnreadTemplate
-        } else {
-            PassingDifference::ImpureClause
-        }
     }
 
     fn relaxes(&self, difference: PassingDifference) -> bool {
@@ -212,7 +204,7 @@ mod tests {
             (
                 "{{ let x = {0}; x + 1 }}",
                 "{{ {0}.max(1) }}",
-                Some(PassingDifference::ImpureClauseOfUnreadTemplate),
+                Some(PassingDifference::ImpureClause),
             ),
         ] {
             assert_eq!(

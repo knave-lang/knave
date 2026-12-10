@@ -121,7 +121,6 @@ pub enum PassingDifference {
     Argument(usize, PassingAspect),
     CallOnlyInClause,
     ImpureClause,
-    ImpureClauseOfUnreadTemplate,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

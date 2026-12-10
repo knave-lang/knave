@@ -111,6 +111,16 @@
     (where ((s eq)) (fn (s s) bool))
     ((vec i64) "std::mem::drop(({0}, {1})) == ()")))
 
+(def max-beside-a-let
+  (rust "{{ let x = {0}; x + 1 }}"
+    (where ((n integer)) (fn (n) n))
+    (u8 "{{ {0}.max(1) }}")))
+
+(def at-least-one-beside-a-match
+  (rust "{{ match 0 {{ _ => {0} >= 1 }} }}"
+    (where ((n integer)) (fn (n) bool))
+    (u8 "{{ crate::rt::ge({0}) }}")))
+
 (defn main ()
   (let (b 41)
     (set! b (+ b 0))

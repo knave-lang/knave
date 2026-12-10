@@ -401,3 +401,151 @@ impl LiteralUnknowns for PatternTyping<'_> {
         self.unifier.fresh_literal(kind)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::locals::Locals;
+    use super::super::passing::PassingFixture;
+    use super::super::ty::Type;
+    use super::super::typed::{TypedPattern, TypedPatternKind};
+    use crate::core::{BindingId, Literal, Pattern, PatternKind, ReferenceKind};
+    use crate::diagnostic::Diagnostic;
+    use crate::reader::{Number, NumberValue};
+
+    struct PatternTypingFixture {
+        passing: PassingFixture,
+        locals: Locals,
+    }
+
+    impl PatternTypingFixture {
+        const SOURCE: &'static str = "
+            (defenum light red green)
+            (defn main () 0)";
+
+        fn new() -> Self {
+            Self {
+                passing: PassingFixture::of_source(Self::SOURCE),
+                locals: Locals::default(),
+            }
+        }
+
+        fn lower(&mut self, kind: PatternKind, expected: &Type) -> TypedPattern {
+            self.try_lower(kind, expected)
+                .unwrap_or_else(|_| panic!("the pattern fits its position"))
+        }
+
+        fn try_lower(
+            &mut self,
+            kind: PatternKind,
+            expected: &Type,
+        ) -> Result<TypedPattern, Diagnostic> {
+            self.lower_inheriting(kind, expected, None)
+        }
+
+        fn lower_inheriting(
+            &mut self,
+            kind: PatternKind,
+            expected: &Type,
+            inherited: Option<ReferenceKind>,
+        ) -> Result<TypedPattern, Diagnostic> {
+            let pattern = Pattern::new(kind, PassingFixture::span());
+            self.passing
+                .pattern_typing(&mut self.locals)
+                .lower_pattern(&pattern, expected, inherited)
+        }
+
+        fn binder_type_under_shared(&mut self, expected: &Type) -> Type {
+            let binder = self.binder();
+            let shared = Some(ReferenceKind::Shared);
+            self.lower_inheriting(PatternKind::Bind(binder), expected, shared)
+                .unwrap_or_else(|_| panic!("a binder fits any position"));
+            self.locals.type_of(binder)
+        }
+
+        fn literal_type(&mut self, kind: PatternKind, expected: &Type) -> Type {
+            let TypedPatternKind::Literal(_, literal_type) = self.lower(kind, expected).kind else {
+                panic!("a literal pattern lowers to a literal")
+            };
+            literal_type
+        }
+
+        fn open_type(&mut self) -> Type {
+            self.passing.unifier().fresh()
+        }
+
+        fn resolved(&mut self, ty: &Type) -> Type {
+            self.passing.unifier().resolve(ty)
+        }
+
+        fn light(&self) -> Type {
+            Type::Named(self.passing.binding("light"), Vec::new())
+        }
+
+        fn bare_name(&self, name: &str) -> PatternKind {
+            PatternKind::BareName {
+                name: name.into(),
+                binding: self.binder(),
+                candidates: vec![self.passing.binding(&format!("light/{name}"))],
+                outer: None,
+            }
+        }
+
+        fn binder(&self) -> BindingId {
+            self.passing.binding("main")
+        }
+
+        fn number() -> PatternKind {
+            PatternKind::Literal(Literal::Number(Number::new("7", NumberValue::Integer(7))))
+        }
+
+        fn text() -> PatternKind {
+            PatternKind::Literal(Literal::String("red".into()))
+        }
+    }
+
+    #[test]
+    fn a_number_pattern_takes_the_type_of_its_position() {
+        let mut fixture = PatternTypingFixture::new();
+        let literal_type =
+            fixture.literal_type(PatternTypingFixture::number(), &PassingFixture::int());
+        assert_eq!(literal_type, PassingFixture::int());
+    }
+
+    #[test]
+    fn a_number_pattern_does_not_fit_a_string_position() {
+        let mut fixture = PatternTypingFixture::new();
+        let lowered = fixture.try_lower(PatternTypingFixture::number(), &PassingFixture::string());
+        assert!(lowered.is_err());
+    }
+
+    #[test]
+    fn a_text_pattern_under_a_borrowed_str_matches_the_str() {
+        let mut fixture = PatternTypingFixture::new();
+        let literal_type = fixture.literal_type(PatternTypingFixture::text(), &Type::str_ref());
+        assert_eq!(literal_type, PassingFixture::str());
+    }
+
+    #[test]
+    fn a_text_pattern_under_a_borrowed_open_value_makes_the_value_str() {
+        let mut fixture = PatternTypingFixture::new();
+        let open = fixture.open_type();
+        fixture.lower(PatternTypingFixture::text(), &Type::shared(open.clone()));
+        assert_eq!(fixture.resolved(&open), PassingFixture::str());
+    }
+
+    #[test]
+    fn a_binder_under_its_own_mut_reference_keeps_mut_over_an_inherited_shared() {
+        let mut fixture = PatternTypingFixture::new();
+        let mutable = Type::mutable(PassingFixture::int());
+        assert_eq!(fixture.binder_type_under_shared(&mutable), mutable);
+    }
+
+    #[test]
+    fn a_case_name_on_an_open_value_makes_the_value_its_enum() {
+        let mut fixture = PatternTypingFixture::new();
+        let open = fixture.open_type();
+        let red = fixture.bare_name("red");
+        fixture.lower(red, &open);
+        assert_eq!(fixture.resolved(&open), fixture.light());
+    }
+}

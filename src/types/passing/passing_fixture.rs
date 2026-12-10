@@ -18,6 +18,8 @@ use crate::types::copy_requirement::CopyRequirement;
 use crate::types::declarations::DeclarationsFixture;
 use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::group_depths::GroupDepths;
+use crate::types::locals::Locals;
+use crate::types::pattern_typing::PatternTyping;
 use crate::types::pending::PendingBorrow;
 use crate::types::place_types::PlaceTypes;
 use crate::types::reference_depth::ReferenceDepth;
@@ -71,6 +73,14 @@ impl PassingFixture {
     pub(in crate::types) fn variant_candidates(&mut self) -> VariantCandidates<'_> {
         let (tables, unifier, _) = self.split();
         VariantCandidates::new(tables, unifier)
+    }
+
+    pub(in crate::types) fn pattern_typing<'f>(
+        &'f mut self,
+        locals: &'f mut Locals,
+    ) -> PatternTyping<'f> {
+        let (tables, unifier, _) = self.split();
+        PatternTyping::new(tables, unifier, locals)
     }
 
     pub(in crate::types) fn binding(&self, name: &str) -> BindingId {

@@ -1,16 +1,19 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::missed_module::MissedModule;
 use super::shapes::{ShapeCatalog, ShapeStatement};
-use crate::core::{DefinitionForm, KernelForm, ModulePath};
+use super::use_form::UseForm;
+use crate::core::ModulePath;
 use crate::modules::ReservedModulePaths;
 use crate::modules::{EmbeddedModules, LocatedModule, ModuleSource, ModuleSources};
 use crate::reader::{Form, Reader};
 use crate::source::SourceMap;
 
 pub struct ModuleLookup {
+    searched_root: PathBuf,
     directories: Vec<ModuleSources>,
     shape_modules: Vec<ModulePath>,
 }
@@ -36,6 +39,7 @@ struct CatalogWalk<'r> {
 impl ModuleLookup {
     pub fn beside(directory: &Path) -> Self {
         Self {
+            searched_root: directory.to_path_buf(),
             directories: directory
                 .ancestors()
                 .map(|ancestor| ModuleSources::new(ancestor.to_path_buf(), ancestor.to_path_buf()))
@@ -44,8 +48,9 @@ impl ModuleLookup {
         }
     }
 
-    pub fn within_project(project_sources: ModuleSources) -> Self {
+    pub fn within_project(source_root: &Path, project_sources: ModuleSources) -> Self {
         Self {
+            searched_root: source_root.to_path_buf(),
             directories: vec![project_sources],
             shape_modules: Vec::new(),
         }
@@ -59,11 +64,25 @@ impl ModuleLookup {
         lookup
     }
 
+    pub fn missed_module(&self, written: &ModulePath) -> Option<MissedModule> {
+        match self.locate(None, written) {
+            Some(_) => None,
+            None => Some(MissedModule {
+                module: written.clone(),
+                searched_root: self.searched_root.clone(),
+            }),
+        }
+    }
+
     fn find(&self, owner: Option<&str>, written: &ModulePath) -> Option<LocatedModule> {
-        self.directories.iter().find_map(|sources| {
-            let located = sources.locate(&sources.resolve(owner, written))?;
-            matches!(located.source, ModuleSource::Text { .. }).then_some(located)
-        })
+        self.locate(owner, written)
+            .filter(|located| matches!(located.source, ModuleSource::Text { .. }))
+    }
+
+    fn locate(&self, owner: Option<&str>, written: &ModulePath) -> Option<LocatedModule> {
+        self.directories
+            .iter()
+            .find_map(|sources| sources.locate(&sources.resolve(owner, written)))
     }
 }
 
@@ -147,16 +166,11 @@ impl ModuleShapes {
     fn of(forms: &[Form]) -> Self {
         Self {
             statements: forms.iter().filter_map(ShapeStatement::of).collect(),
-            uses: forms.iter().filter_map(Self::used_module).collect(),
+            uses: forms
+                .iter()
+                .filter_map(UseForm::of)
+                .map(|use_form| use_form.module)
+                .collect(),
         }
-    }
-
-    fn used_module(form: &Form) -> Option<ModulePath> {
-        let [head, path, ..] = form.as_list()? else {
-            return None;
-        };
-        let use_form = KernelForm::Definition(DefinitionForm::Use).name();
-        (head.as_symbol()?.name() == use_form).then_some(())?;
-        Some(ModulePath::new(path.as_symbol()?.name()))
     }
 }

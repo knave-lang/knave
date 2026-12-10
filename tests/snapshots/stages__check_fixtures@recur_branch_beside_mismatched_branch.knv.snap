@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/recur_branch_beside_mismatched_branch.knv
+---
+error[L0401]: mismatched types
+ --> check/recur_branch_beside_mismatched_branch.knv:4:31
+  |
+4 |   (if (> n 0) (recur (- n 1)) "done"))
+  |               --------------- ^^^^^^ expected `int`, found `(ref str)`
+  |               |
+  |               the first branch is `int`
+  |
+  = note: both branches of `if` must have the same type
+  = note: run `knave doc L0401` for an explanation

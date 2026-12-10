@@ -13,6 +13,7 @@ pub enum BoundLocal<'e> {
     Value(&'e TypedExpr),
     LoopBinder(&'e TypedBinder, &'e TypedExpr),
     Within(&'e TypedExpr),
+    PartOf(&'e TypedExpr),
     Unresolved,
 }
 
@@ -121,12 +122,16 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
                 for (position, part) in parts.iter().enumerate() {
                     let selected = self.parts.variant_part(built, *variant, position);
                     self.part(part, selected);
+                    if selected.is_some_and(|value| std::ptr::eq(value, built)) {
+                        self.take_part_of_whole(part);
+                    }
                 }
             }
             TypedPatternKind::Struct(structure, parts) => {
                 let selected = self.parts.whole_struct(scrutinee, *structure);
                 for part in parts {
                     self.part(part, selected);
+                    self.take_part_of_whole(part);
                 }
             }
             TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => {}
@@ -140,6 +145,15 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
                 for binder in pattern.binders() {
                     self.locals.insert(binder.binding, BoundLocal::Unresolved);
                 }
+            }
+        }
+    }
+
+    fn take_part_of_whole(&mut self, pattern: &'e TypedPattern) {
+        for binder in pattern.binders() {
+            if let Some(BoundLocal::Within(whole)) = self.locals.get(&binder.binding).copied() {
+                self.locals
+                    .insert(binder.binding, BoundLocal::PartOf(whole));
             }
         }
     }

@@ -299,7 +299,9 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
                 Some(None)
             }
             BoundLocal::LoopBinder(_, start) => Some(same_mode(self, start)),
-            BoundLocal::Within(scrutinee) => Some(self.held_in(scrutinee)),
+            BoundLocal::Within(scrutinee) | BoundLocal::PartOf(scrutinee) => {
+                Some(self.held_in(scrutinee))
+            }
             BoundLocal::Unresolved => Some(None),
         }
     }

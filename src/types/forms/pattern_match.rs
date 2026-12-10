@@ -328,3 +328,600 @@ impl MatchedEnumGuess {
         self.first.get_or_insert_with(|| (name, pattern.span));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use super::PatternMatch;
+    use crate::core::BindingKind;
+    use crate::core::{
+        Arm, BindingId, Block, BodyItem, Expr, Literal, Pattern, PatternKind, PrimitiveType,
+        TypeExpr,
+    };
+    use crate::diagnostic::Diagnostic;
+    use crate::source::Span;
+    use crate::types::expectation::Expectation;
+    use crate::types::forms::form_fixtures::FormFixtures;
+    use crate::types::forms::{
+        AnnotationLowering, Bindings, ChildTyping, ExpectedChildTyping, ExpressionForm,
+        LiteralChecks, LocalScope, MatchJudging, PatternLowering, ReferencePeelings,
+        ShallowResolution, SmallCopies, TypeArguments, TypeFitting, TypeUnification,
+        UnknownResolution, VariantOwners,
+    };
+    use crate::types::problems::TypeProblems;
+    use crate::types::ty::Type;
+    use crate::types::typed::{
+        TypedArm, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedPattern,
+        TypedPatternKind,
+    };
+    use crate::types::unifier::{LiteralKind, Unifier, UnifyError};
+
+    const SHAPE: BindingId = BindingId::from_index(10);
+    const COLOR: BindingId = BindingId::from_index(11);
+    const CIRCLE: BindingId = BindingId::from_index(20);
+    const SQUARE: BindingId = BindingId::from_index(21);
+    const RED: BindingId = BindingId::from_index(22);
+    const MATCH_AT: usize = 90;
+    const PATTERN_OFFSET: usize = 50;
+    const ARM_OFFSET: usize = 70;
+
+    struct Fit {
+        expected: Type,
+        found: Type,
+        span: Span,
+    }
+
+    #[derive(Default)]
+    struct MatchFixture {
+        unifier: Unifier,
+        child_types: Vec<Type>,
+        lowered: Vec<Type>,
+        tails: Vec<Type>,
+        fits: Vec<Fit>,
+        coverage_spans: Vec<Span>,
+        exhaustive_without_guards: bool,
+    }
+
+    impl MatchFixture {
+        fn type_match(
+            &mut self,
+            scrutinee: Type,
+            arms: Vec<(PatternKind, Type)>,
+        ) -> Result<TypedExpr, Diagnostic> {
+            self.type_match_with_hint(scrutinee, arms, None)
+        }
+
+        fn type_match_with_hint(
+            &mut self,
+            scrutinee: Type,
+            arms: Vec<(PatternKind, Type)>,
+            hint: Option<&Type>,
+        ) -> Result<TypedExpr, Diagnostic> {
+            self.child_types = vec![scrutinee];
+            let arms: Vec<Arm> = arms
+                .into_iter()
+                .map(|(pattern, body_type)| {
+                    self.child_types.push(body_type);
+                    Self::arm(pattern, self.child_types.len() - 1)
+                })
+                .collect();
+            let value = FormFixtures::leaf_at(Literal::Bool(true), 0);
+            PatternMatch::new(&value, &arms, FormFixtures::span_at(MATCH_AT))
+                .type_against(self, hint.map(Expectation::plain))
+        }
+
+        fn arm(pattern: PatternKind, at: usize) -> Arm {
+            let body = FormFixtures::leaf_at(Literal::Bool(true), at);
+            Arm {
+                pattern: Pattern {
+                    kind: pattern,
+                    span: Self::pattern_span(at),
+                },
+                body: Block {
+                    items: vec![BodyItem::Expr(body)],
+                },
+                span: FormFixtures::span_at(ARM_OFFSET + at),
+            }
+        }
+
+        fn pattern_span(at: usize) -> Span {
+            FormFixtures::span_at(PATTERN_OFFSET + at)
+        }
+
+        fn short(name: &str, candidates: Vec<BindingId>) -> PatternKind {
+            PatternKind::ShortVariant {
+                name: Rc::from(name),
+                candidates,
+                arguments: crate::core::PatternArguments { parts: Vec::new() },
+            }
+        }
+
+        fn bare(candidates: Vec<BindingId>) -> PatternKind {
+            PatternKind::BareName {
+                name: Rc::from("Circle"),
+                binding: CIRCLE,
+                candidates,
+                outer: None,
+            }
+        }
+
+        fn variant(binding: BindingId) -> PatternKind {
+            PatternKind::Variant(binding, crate::core::PatternArguments { parts: Vec::new() })
+        }
+
+        fn integer() -> Type {
+            Type::Primitive(PrimitiveType::I64)
+        }
+
+        fn text() -> Type {
+            Type::Primitive(PrimitiveType::String)
+        }
+
+        fn typed_match(typed: &TypedExpr) -> &TypedMatch {
+            let TypedExprKind::Control(TypedControl::Match(typed_match)) = &typed.kind else {
+                panic!("a pattern match types a match")
+            };
+            typed_match
+        }
+
+        fn result_of(arm: &TypedArm) -> &TypedExpr {
+            let Some(TypedBodyItem::Expr(value)) = arm.body.items.last() else {
+                panic!("each fixture arm ends with an expression")
+            };
+            value
+        }
+
+        fn is_copied_out(arm: &TypedArm) -> bool {
+            matches!(Self::result_of(arm).kind, TypedExprKind::Deref(_))
+        }
+
+        fn typed_child(&self, child: &Expr) -> TypedExpr {
+            let ty = self.child_types[child.span().range().start].clone();
+            TypedExpr {
+                span: child.span(),
+                ..FormFixtures::typed_leaf(Literal::Bool(true), ty)
+            }
+        }
+    }
+
+    #[test]
+    fn each_arm_lowers_its_pattern_against_the_matched_type() {
+        let mut fixture = MatchFixture::default();
+        let arms = vec![(PatternKind::Wildcard, Type::bool()); 2];
+        let typed = fixture.type_match(Type::bool(), arms).unwrap();
+        assert_eq!(fixture.lowered, vec![Type::bool(), Type::bool()]);
+        assert_eq!(typed.ty, Type::bool());
+    }
+
+    #[test]
+    fn a_match_without_arms_is_unit() {
+        let typed = MatchFixture::default()
+            .type_match(Type::bool(), Vec::new())
+            .unwrap();
+        assert_eq!(typed.ty, Type::unit());
+    }
+
+    #[test]
+    fn a_string_literal_arm_matches_a_string_as_str() {
+        let mut fixture = MatchFixture::default();
+        let text = PatternKind::Literal(Literal::String(Rc::from("x")));
+        let arms = vec![(PatternKind::Wildcard, Type::bool()), (text, Type::bool())];
+        fixture.type_match(MatchFixture::text(), arms).unwrap();
+        assert_eq!(fixture.lowered, vec![Type::str_ref(), Type::str_ref()]);
+    }
+
+    #[test]
+    fn a_string_literal_arm_matches_a_borrowed_string_as_str() {
+        let mut fixture = MatchFixture::default();
+        let text = PatternKind::Literal(Literal::String(Rc::from("x")));
+        let borrowed = Type::shared(MatchFixture::text());
+        fixture
+            .type_match(borrowed, vec![(text, Type::bool())])
+            .unwrap();
+        assert_eq!(fixture.lowered, vec![Type::str_ref()]);
+    }
+
+    #[test]
+    fn a_string_without_a_string_literal_arm_keeps_its_type() {
+        let mut fixture = MatchFixture::default();
+        let arms = vec![(PatternKind::Wildcard, Type::bool())];
+        fixture.type_match(MatchFixture::text(), arms).unwrap();
+        assert_eq!(fixture.lowered, vec![MatchFixture::text()]);
+    }
+
+    #[test]
+    fn a_string_literal_arm_keeps_a_type_that_is_no_string() {
+        let mut fixture = MatchFixture::default();
+        let text = PatternKind::Literal(Literal::String(Rc::from("x")));
+        fixture
+            .type_match(Type::bool(), vec![(text, Type::bool())])
+            .unwrap();
+        assert_eq!(fixture.lowered, vec![Type::bool()]);
+    }
+
+    #[test]
+    fn the_hint_is_each_arms_plain_tail_expectation() {
+        let mut fixture = MatchFixture::default();
+        let arms = vec![(PatternKind::Wildcard, Type::bool()); 2];
+        fixture
+            .type_match_with_hint(Type::bool(), arms, Some(&Type::bool()))
+            .unwrap();
+        assert_eq!(fixture.tails, vec![Type::bool(), Type::bool()]);
+    }
+
+    #[test]
+    fn coverage_is_reported_at_the_match() {
+        let mut fixture = MatchFixture::default();
+        fixture.type_match(Type::bool(), Vec::new()).unwrap();
+        assert_eq!(
+            fixture.coverage_spans,
+            vec![FormFixtures::span_at(MATCH_AT)]
+        );
+    }
+
+    #[test]
+    fn coverage_decides_unguarded_exhaustiveness() {
+        for exhaustive_without_guards in [true, false] {
+            let mut fixture = MatchFixture {
+                exhaustive_without_guards,
+                ..MatchFixture::default()
+            };
+            let typed = fixture.type_match(Type::bool(), Vec::new()).unwrap();
+            let judged = MatchFixture::typed_match(&typed).unguarded_exhaustive;
+            assert_eq!(judged, exhaustive_without_guards);
+        }
+    }
+
+    #[test]
+    fn a_later_arm_fits_the_first_arms_result_at_its_own_result() {
+        let mut fixture = MatchFixture::default();
+        let arms = vec![(PatternKind::Wildcard, Type::bool()); 2];
+        fixture.type_match(Type::bool(), arms).unwrap();
+        let [fit] = fixture.fits.as_slice() else {
+            panic!("only the second arm fits")
+        };
+        assert_eq!((&fit.expected, &fit.found), (&Type::bool(), &Type::bool()));
+        assert_eq!(fit.span, FormFixtures::span_at(2));
+    }
+
+    #[test]
+    fn a_small_value_copies_out_of_earlier_borrowed_arms() {
+        let mut fixture = MatchFixture::default();
+        let integer = MatchFixture::integer();
+        let arms = vec![
+            (PatternKind::Wildcard, Type::shared(integer.clone())),
+            (PatternKind::Wildcard, Type::shared(integer.clone())),
+            (PatternKind::Wildcard, integer.clone()),
+        ];
+        let typed = fixture.type_match(Type::bool(), arms).unwrap();
+        let arms = &MatchFixture::typed_match(&typed).arms;
+        assert_eq!(typed.ty, integer);
+        assert!(arms.iter().take(2).all(MatchFixture::is_copied_out));
+        assert_eq!(MatchFixture::result_of(&arms[0]).ty, integer);
+        assert!(!MatchFixture::is_copied_out(&arms[2]));
+    }
+
+    #[test]
+    fn a_borrowed_later_arm_copies_out_its_small_value() {
+        let mut fixture = MatchFixture::default();
+        let integer = MatchFixture::integer();
+        let arms = vec![
+            (PatternKind::Wildcard, integer.clone()),
+            (PatternKind::Wildcard, Type::shared(integer.clone())),
+        ];
+        let typed = fixture.type_match(Type::bool(), arms).unwrap();
+        let arms = &MatchFixture::typed_match(&typed).arms;
+        assert_eq!(typed.ty, integer);
+        assert!(!MatchFixture::is_copied_out(&arms[0]));
+        assert!(MatchFixture::is_copied_out(&arms[1]));
+        assert!(fixture.fits.is_empty());
+    }
+
+    #[test]
+    fn a_large_value_does_not_copy_out_of_a_borrowed_arm() {
+        let mut fixture = MatchFixture::default();
+        let borrowed = Type::shared(MatchFixture::text());
+        let arms = vec![
+            (PatternKind::Wildcard, borrowed.clone()),
+            (PatternKind::Wildcard, MatchFixture::text()),
+        ];
+        let typed = fixture.type_match(Type::bool(), arms).unwrap();
+        assert_eq!(typed.ty, borrowed);
+        assert_eq!(fixture.fits.len(), 1);
+    }
+
+    #[test]
+    fn a_value_of_another_type_does_not_copy_out_of_a_borrowed_arm() {
+        let mut fixture = MatchFixture::default();
+        let borrowed = Type::shared(MatchFixture::integer());
+        let arms = vec![
+            (PatternKind::Wildcard, borrowed.clone()),
+            (PatternKind::Wildcard, Type::bool()),
+        ];
+        let typed = fixture.type_match(Type::bool(), arms).unwrap();
+        assert_eq!(typed.ty, borrowed);
+        assert_eq!(fixture.fits.len(), 1);
+    }
+
+    #[test]
+    fn a_literal_copies_out_of_a_borrowed_small_value() {
+        let mut fixture = MatchFixture::default();
+        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let arms = vec![
+            (PatternKind::Wildcard, Type::shared(MatchFixture::integer())),
+            (PatternKind::Wildcard, literal),
+        ];
+        let typed = fixture.type_match(Type::bool(), arms).unwrap();
+        assert_eq!(typed.ty, MatchFixture::integer());
+    }
+
+    #[test]
+    fn a_literal_copies_out_of_a_borrowed_unknown_as_the_literal() {
+        let mut fixture = MatchFixture::default();
+        let unknown = fixture.unifier.fresh();
+        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let arms = vec![
+            (PatternKind::Wildcard, Type::shared(unknown)),
+            (PatternKind::Wildcard, literal),
+        ];
+        let typed = fixture.type_match(Type::bool(), arms).unwrap();
+        assert!(fixture.is_literal(&typed.ty));
+        assert!(MatchFixture::is_copied_out(
+            &MatchFixture::typed_match(&typed).arms[0]
+        ));
+    }
+
+    #[test]
+    fn a_literal_does_not_copy_out_of_a_borrowed_large_value() {
+        let mut fixture = MatchFixture::default();
+        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let borrowed = Type::shared(MatchFixture::text());
+        let arms = vec![
+            (PatternKind::Wildcard, borrowed.clone()),
+            (PatternKind::Wildcard, literal),
+        ];
+        let typed = fixture.type_match(Type::bool(), arms).unwrap();
+        assert_eq!(typed.ty, borrowed);
+    }
+
+    #[test]
+    fn an_unknown_matched_type_takes_the_enum_of_a_variant_arm() {
+        let mut fixture = MatchFixture::default();
+        let unknown = fixture.unifier.fresh();
+        let arms = vec![(MatchFixture::variant(CIRCLE), Type::bool())];
+        fixture.type_match(unknown.clone(), arms).unwrap();
+        assert_eq!(fixture.resolve(&unknown), Type::Named(SHAPE, Vec::new()));
+        assert_eq!(fixture.fits[0].span, FormFixtures::span_at(0));
+    }
+
+    #[test]
+    fn a_borrowed_unknown_takes_the_enum_of_a_variant_arm() {
+        let mut fixture = MatchFixture::default();
+        let unknown = fixture.unifier.fresh();
+        let arms = vec![(MatchFixture::variant(CIRCLE), Type::bool())];
+        fixture
+            .type_match(Type::shared(unknown.clone()), arms)
+            .unwrap();
+        assert_eq!(fixture.resolve(&unknown), Type::Named(SHAPE, Vec::new()));
+    }
+
+    #[test]
+    fn a_short_variant_arm_names_the_enum_of_its_candidate() {
+        let mut fixture = MatchFixture::default();
+        let unknown = fixture.unifier.fresh();
+        let arms = vec![(MatchFixture::short("Red", vec![RED]), Type::bool())];
+        fixture.type_match(unknown.clone(), arms).unwrap();
+        assert_eq!(fixture.resolve(&unknown), Type::Named(COLOR, Vec::new()));
+    }
+
+    #[test]
+    fn a_bare_name_arm_names_the_enum_of_its_candidate() {
+        let mut fixture = MatchFixture::default();
+        let unknown = fixture.unifier.fresh();
+        let arms = vec![(MatchFixture::bare(vec![CIRCLE]), Type::bool())];
+        fixture.type_match(unknown.clone(), arms).unwrap();
+        assert_eq!(fixture.resolve(&unknown), Type::Named(SHAPE, Vec::new()));
+    }
+
+    #[test]
+    fn candidates_of_one_enum_name_it_once() {
+        let mut fixture = MatchFixture::default();
+        let unknown = fixture.unifier.fresh();
+        let arms = vec![(
+            MatchFixture::short("Dot", vec![CIRCLE, SQUARE]),
+            Type::bool(),
+        )];
+        fixture.type_match(unknown.clone(), arms).unwrap();
+        assert_eq!(fixture.resolve(&unknown), Type::Named(SHAPE, Vec::new()));
+    }
+
+    #[test]
+    fn the_enum_is_the_one_that_every_variant_arm_fits() {
+        let mut fixture = MatchFixture::default();
+        let unknown = fixture.unifier.fresh();
+        let arms = vec![
+            (MatchFixture::short("Red", vec![RED]), Type::bool()),
+            (MatchFixture::short("Dot", vec![CIRCLE, RED]), Type::bool()),
+        ];
+        fixture.type_match(unknown.clone(), arms).unwrap();
+        assert_eq!(fixture.resolve(&unknown), Type::Named(COLOR, Vec::new()));
+    }
+
+    #[test]
+    fn variant_arms_of_no_common_enum_leave_the_matched_type_unknown() {
+        let mut fixture = MatchFixture::default();
+        let unknown = fixture.unifier.fresh();
+        let arms = vec![
+            (MatchFixture::variant(CIRCLE), Type::bool()),
+            (MatchFixture::short("Red", vec![RED]), Type::bool()),
+        ];
+        fixture.type_match(unknown.clone(), arms).unwrap();
+        assert_eq!(fixture.resolve(&unknown), unknown);
+    }
+
+    #[test]
+    fn arms_without_variants_leave_the_matched_type_unknown() {
+        let mut fixture = MatchFixture::default();
+        let unknown = fixture.unifier.fresh();
+        let arms = vec![(PatternKind::Wildcard, Type::bool())];
+        fixture.type_match(unknown.clone(), arms).unwrap();
+        assert_eq!(fixture.resolve(&unknown), unknown);
+    }
+
+    #[test]
+    fn a_known_matched_type_takes_no_enum_from_its_arms() {
+        let mut fixture = MatchFixture::default();
+        let arms = vec![(MatchFixture::variant(CIRCLE), Type::bool())];
+        fixture.type_match(Type::bool(), arms).unwrap();
+        assert!(fixture.fits.is_empty());
+    }
+
+    #[test]
+    fn variant_arms_that_fit_two_enums_are_ambiguous_at_the_first() {
+        let mut fixture = MatchFixture::default();
+        let unknown = fixture.unifier.fresh();
+        let dot = || MatchFixture::short("Dot", vec![CIRCLE, RED]);
+        let arms = vec![(dot(), Type::bool()), (dot(), Type::bool())];
+        let Err(found) = fixture.type_match(unknown, arms) else {
+            panic!("the arms fit two enums")
+        };
+        let names = ["Shape".to_string(), "Color".to_string()];
+        let expected =
+            TypeProblems::ambiguous_variant("Dot", &names, MatchFixture::pattern_span(1));
+        assert_eq!(format!("{found:?}"), format!("{expected:?}"));
+    }
+
+    impl ChildTyping for MatchFixture {
+        fn type_child(&mut self, child: &Expr) -> Result<TypedExpr, Diagnostic> {
+            Ok(self.typed_child(child))
+        }
+    }
+
+    impl ExpectedChildTyping for MatchFixture {
+        fn type_child_against(
+            &mut self,
+            child: &Expr,
+            expectation: Expectation,
+        ) -> Result<TypedExpr, Diagnostic> {
+            self.tails.push(expectation.expected.clone());
+            Ok(self.typed_child(child))
+        }
+    }
+
+    impl AnnotationLowering for MatchFixture {
+        fn lower_annotation(&mut self, _annotation: &TypeExpr) -> Result<Type, Diagnostic> {
+            panic!("the fixture's arms write no annotation")
+        }
+    }
+
+    impl LocalScope for MatchFixture {
+        fn bind_local(&mut self, _binding: BindingId, _ty: Type) {
+            panic!("the fixture's arms bind no local")
+        }
+    }
+
+    impl PatternLowering for MatchFixture {
+        fn lower_pattern(
+            &mut self,
+            pattern: &Pattern,
+            matched: &Type,
+        ) -> Result<TypedPattern, Diagnostic> {
+            self.lowered.push(matched.clone());
+            Ok(TypedPattern {
+                kind: TypedPatternKind::Wildcard,
+                boxed: false,
+                span: pattern.span,
+            })
+        }
+    }
+
+    impl MatchJudging for MatchFixture {
+        fn report_coverage(&mut self, _matched: &Type, _arms: &[TypedArm], span: Span) -> bool {
+            self.coverage_spans.push(span);
+            self.exhaustive_without_guards
+        }
+    }
+
+    impl TypeFitting for MatchFixture {
+        fn fit(
+            &mut self,
+            expectation: Expectation,
+            found: &Type,
+            span: Span,
+        ) -> Result<(), Diagnostic> {
+            self.fits.push(Fit {
+                expected: expectation.expected.clone(),
+                found: found.clone(),
+                span,
+            });
+            let _ = self.unifier.unify(expectation.expected, found, span);
+            Ok(())
+        }
+    }
+
+    impl UnknownResolution for MatchFixture {
+        fn resolve(&self, value: &Type) -> Type {
+            self.unifier.resolve(value)
+        }
+    }
+
+    impl ShallowResolution for MatchFixture {
+        fn shallow(&self, value: &Type) -> Type {
+            self.unifier.shallow(value)
+        }
+    }
+
+    impl TypeUnification for MatchFixture {
+        fn unify(&mut self, left: &Type, right: &Type, span: Span) -> Result<(), UnifyError> {
+            self.unifier.unify(left, right, span)
+        }
+    }
+
+    impl LiteralChecks for MatchFixture {
+        fn is_literal(&self, value: &Type) -> bool {
+            matches!(value, Type::Var(var) if self.unifier.literal_kind(*var).is_some())
+        }
+    }
+
+    impl SmallCopies for MatchFixture {
+        fn is_small_copy(&self, value: &Type) -> bool {
+            matches!(value, Type::Primitive(primitive) if *primitive != PrimitiveType::String)
+        }
+    }
+
+    impl ReferencePeelings for MatchFixture {
+        fn peel_references(&self, value: &Type) -> Type {
+            match value {
+                Type::Ref(_, inner) => self.peel_references(inner),
+                _ => value.clone(),
+            }
+        }
+    }
+
+    impl TypeArguments for MatchFixture {
+        fn fresh_arguments(&mut self, _owner: BindingId) -> Vec<Type> {
+            Vec::new()
+        }
+    }
+
+    impl VariantOwners for MatchFixture {
+        fn variant_owner(&mut self, variant: BindingId) -> BindingId {
+            if variant == RED { COLOR } else { SHAPE }
+        }
+
+        fn variant_name(&mut self, _variant: BindingId) -> Rc<str> {
+            Rc::from("Circle")
+        }
+    }
+
+    impl Bindings for MatchFixture {
+        fn binding_name(&self, binding: BindingId) -> String {
+            if binding == SHAPE { "Shape" } else { "Color" }.to_string()
+        }
+
+        fn binding_kind(&self, _binding: BindingId) -> BindingKind {
+            panic!("the form reads only binding names")
+        }
+    }
+}

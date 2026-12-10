@@ -10,6 +10,7 @@ mod collection_fixtures;
 mod collection_iteration;
 mod conditional;
 mod dereference;
+mod expected_function;
 mod expression_form;
 #[cfg(test)]
 mod form_fixtures;
@@ -65,6 +66,7 @@ pub(super) use capabilities::{
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;
 pub(super) use dereference::Dereference;
+pub(super) use expected_function::ExpectedFunction;
 pub(super) use expression_form::ExpressionForm;
 pub(super) use function_value_wrapping::FunctionValueWrapping;
 pub(super) use if_operands::IfOperands;

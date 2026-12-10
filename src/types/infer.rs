@@ -11,10 +11,11 @@ mod try_capabilities;
 
 use super::forms::{
     Application, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
-    ExpressionForm, FunctionFrames, FunctionValueWrapping, IfOperands, InlineRust, LiteralValue,
-    MapIteration, MapKeyRules, MapLookup, MapUpdate, MapWrite, PairPartRead, Propagation,
-    Recurrence, Sequence, SliceGet, StringPush, TypeTextRequest, VariableReference,
-    VariantConstruction, VectorPush, VectorWrite, WholePlaceWrite, WriteCollection,
+    ExpectedFunction, ExpressionForm, FunctionFrames, FunctionValueWrapping, IfOperands,
+    InlineRust, LiteralValue, MapIteration, MapKeyRules, MapLookup, MapUpdate, MapWrite,
+    PairPartRead, Propagation, Recurrence, Sequence, SliceGet, StringPush, TypeTextRequest,
+    VariableReference, VariantConstruction, VectorPush, VectorWrite, WholePlaceWrite,
+    WriteCollection,
 };
 use super::function_frame::FunctionFrame;
 use super::result_span::ResultSpan;
@@ -49,13 +50,6 @@ use crate::core::{
 use crate::diagnostic::{Diagnostic, SimilarName};
 use crate::source::Span;
 use shared_variables::SharedVariables;
-
-struct ExpectedFunction<'a> {
-    parameters: &'a [Type],
-    result: &'a Type,
-    context: MismatchContext,
-    written: bool,
-}
 
 impl TypeChecker {
     fn infer(&mut self, expr: &Expr) -> Result<TypedExpr, Diagnostic> {

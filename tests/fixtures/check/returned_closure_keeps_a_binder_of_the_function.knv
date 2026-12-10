@@ -26,10 +26,8 @@
 (defn moved-greeter ((moved string))
   (loop (name moved) (greeter name)))
 
-(defn borrowed-greeter (maybe)
-  (match maybe
-    ((some name) (greeter name))
-    (none (greeter "nobody"))))
+(defn borrowed-greeter (borrowed)
+  (match borrowed (name (greeter name))))
 
 (defn written-greeter ((borrowed (ref string)))
   (loop (name borrowed) (greeter name)))
@@ -40,8 +38,7 @@
     (none (do))))
 
 (defn main ()
-  (let (o (some (str "a"))
-        b (str "b"))
-    ((borrowed-greeter o))
+  (let (b (str "b"))
+    ((borrowed-greeter b))
     ((written-greeter b))
     (called-greeter)))

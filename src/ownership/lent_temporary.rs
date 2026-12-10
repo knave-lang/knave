@@ -117,9 +117,16 @@ impl<'p> LentTemporary<'p> {
 
     fn first_moved_local(bound: &BoundLocals, place: &TypedExpr) -> Option<BindingId> {
         let moved = Self::moved_local(place)?;
-        match bound.owner(place) {
+        match Self::moved_from(bound, place) {
             Some(earlier) => Self::first_moved_local(bound, earlier).or(Some(moved)),
             None => Some(moved),
+        }
+    }
+
+    fn moved_from<'e>(bound: &BoundLocals<'_, '_, 'e>, place: &TypedExpr) -> Option<&'e TypedExpr> {
+        match bound.of(place) {
+            Some(BoundLocal::LoopBinder(_, start) | BoundLocal::Within(start)) => Some(start),
+            _ => bound.owner(place),
         }
     }
 

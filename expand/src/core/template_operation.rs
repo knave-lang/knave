@@ -41,7 +41,11 @@ impl<'t> TemplateOperation<'t> {
             .collect();
         Self {
             expression: TemplateExpression::parse(&lexemes),
-            text: TemplateText::new(written, quotes_an_argument),
+            text: if quotes_an_argument {
+                TemplateText::new(written).quoting()
+            } else {
+                TemplateText::new(written)
+            },
             quotes_an_argument,
         }
     }

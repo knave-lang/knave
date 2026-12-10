@@ -54,6 +54,7 @@ mod template_paths;
 mod template_reading;
 mod template_text;
 mod template_tokens;
+mod text_calls;
 mod text_origin;
 mod types;
 mod unnamed_part_path;

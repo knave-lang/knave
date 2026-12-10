@@ -1,4 +1,5 @@
 use super::lexeme::Lexeme;
+use super::text_calls::TextCalls;
 
 pub(super) struct TemplateText<'t> {
     lexemes: Vec<Lexeme<'t>>,
@@ -7,7 +8,6 @@ pub(super) struct TemplateText<'t> {
 
 impl<'t> TemplateText<'t> {
     const OPERATORS: &'static str = "+-*/%!<>=&|^";
-    const CAST: &'static str = "as";
     const CALL: char = '(';
     const MEMBER: char = '.';
     const MACRO: char = '!';
@@ -19,40 +19,25 @@ impl<'t> TemplateText<'t> {
         "async", "break", "continue", "else", "for", "if", "let", "loop", "match", "move", "mut",
         "ref", "return", "static", "unsafe", "while", "yield",
     ];
-    const GENERICS_START: char = '<';
-    const GENERICS_END: char = '>';
     const PATH_SEPARATOR: char = ':';
     const OPENING_BRACKETS: &'static str = "([{";
     const CLOSING_BRACKETS: &'static str = ")]}";
-    const PROMOTABLE_FUNCTIONS: [&'static str; 6] = [
-        "align_of",
-        "max_value",
-        "min_value",
-        "null",
-        "null_mut",
-        "size_of",
-    ];
-    const LITERAL_MACROS: [&'static str; 9] = [
-        "cfg",
-        "column",
-        "concat",
-        "env",
-        "file",
-        "line",
-        "module_path",
-        "option_env",
-        "stringify",
-    ];
-
-    pub(super) fn new(lexemes: Vec<Lexeme<'t>>, quotes_an_argument: bool) -> Self {
+    pub(super) fn new(lexemes: Vec<Lexeme<'t>>) -> Self {
         Self {
             lexemes: Self::without_literal_macro_arguments(lexemes),
-            quotes_an_argument,
+            quotes_an_argument: false,
+        }
+    }
+
+    pub(super) fn quoting(self) -> Self {
+        Self {
+            quotes_an_argument: true,
+            ..self
         }
     }
 
     pub(super) fn calls(&self) -> bool {
-        self.calls_function() || self.calls_macro()
+        TextCalls::new(&self.lexemes).any()
     }
 
     pub(super) fn is_operand(&self, argument: usize) -> bool {
@@ -94,7 +79,7 @@ impl<'t> TemplateText<'t> {
 
     fn is_pure_symbol(&self, position: usize, symbol: char) -> bool {
         match symbol {
-            Self::MACRO => !self.calls_macro_at(position),
+            Self::MACRO => !TextCalls::new(&self.lexemes).calls_macro_at(position),
             Self::ASSIGNMENT => self.compares_at(position),
             Self::MEMBER => !self.calls_method_at(position),
             other => Self::PURE_SYMBOLS.contains(other),
@@ -124,13 +109,6 @@ impl<'t> TemplateText<'t> {
                     ..
                 ]
         )
-    }
-
-    fn calls_macro_at(&self, position: usize) -> bool {
-        let after_a_word = position
-            .checked_sub(1)
-            .is_some_and(|before| matches!(self.lexemes[before], Lexeme::Word(_)));
-        after_a_word && self.lexemes.get(position + 1) != Some(&Lexeme::Symbol(Self::ASSIGNMENT))
     }
 
     fn compares_at(&self, position: usize) -> bool {
@@ -164,7 +142,7 @@ impl<'t> TemplateText<'t> {
         matches!(
             lexemes,
             [Lexeme::Word(name), Lexeme::Symbol(Self::MACRO), Lexeme::Symbol(open), ..]
-                if Self::LITERAL_MACROS.contains(name) && Self::OPENING_BRACKETS.contains(*open)
+                if TextCalls::is_literal_macro(name) && Self::OPENING_BRACKETS.contains(*open)
         )
     }
 
@@ -185,68 +163,7 @@ impl<'t> TemplateText<'t> {
             _ => 0,
         }
     }
-
-    fn calls_function(&self) -> bool {
-        self.positions_of(Self::CALL)
-            .filter_map(|open| self.callee(open))
-            .any(Self::names_function)
-    }
-
-    fn calls_macro(&self) -> bool {
-        self.positions_of(Self::MACRO).any(|position| {
-            self.calls_macro_at(position)
-                && !matches!(self.lexemes[position - 1],
-                    Lexeme::Word(name) if Self::LITERAL_MACROS.contains(&name))
-        })
-    }
-
-    fn positions_of(&self, symbol: char) -> impl Iterator<Item = usize> + '_ {
-        (0..self.lexemes.len())
-            .filter(move |&position| self.lexemes[position] == Lexeme::Symbol(symbol))
-    }
-
-    fn callee(&self, open: usize) -> Option<&'t str> {
-        let before = open.checked_sub(1)?;
-        match self.lexemes[before] {
-            Lexeme::Word(name) if name != Self::CAST => Some(name),
-            Lexeme::Symbol(Self::GENERICS_END) => self.turbofish_callee(before),
-            _ => None,
-        }
-    }
-
-    fn turbofish_callee(&self, end: usize) -> Option<&'t str> {
-        let start = self.generics_start(end)?;
-        match self.lexemes.get(start.checked_sub(3)?..start)? {
-            [
-                Lexeme::Word(name),
-                Lexeme::Symbol(Self::PATH_SEPARATOR),
-                Lexeme::Symbol(Self::PATH_SEPARATOR),
-            ] => Some(name),
-            _ => None,
-        }
-    }
-
-    fn generics_start(&self, end: usize) -> Option<usize> {
-        let mut depth = 0;
-        (0..=end).rev().find(|&position| {
-            depth += self.nesting(position);
-            depth == 0
-        })
-    }
-
-    fn nesting(&self, position: usize) -> i32 {
-        match self.lexemes[position] {
-            Lexeme::Symbol(Self::GENERICS_END) => 1,
-            Lexeme::Symbol(Self::GENERICS_START) => -1,
-            _ => 0,
-        }
-    }
-
-    fn names_function(name: &str) -> bool {
-        !name.starts_with(char::is_uppercase) && !Self::PROMOTABLE_FUNCTIONS.contains(&name)
-    }
 }
-
 #[cfg(test)]
 mod tests {
     use crate::core::ParsedTemplate;

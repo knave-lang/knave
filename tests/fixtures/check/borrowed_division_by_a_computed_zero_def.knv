@@ -19,6 +19,8 @@
 
 (def lowest (- earliest))
 
+(def narrowed (the i32 (convert 3)))
+
 (defn leftover ()
   (ref (/ 7 nothing-left)))
 
@@ -38,6 +40,9 @@
 
 (defn by-lowest () (ref (/ 7 lowest)))
 
+(defn by-narrowed ()
+  (ref (/ 7 narrowed)))
+
 (defn main ()
   (println (leftover))
   (println (counted))
@@ -45,4 +50,5 @@
   (println (flipped-earliest))
   (println (by-flipped))
   (println (by-largest))
-  (println (by-lowest)))
+  (println (by-lowest))
+  (println (by-narrowed)))

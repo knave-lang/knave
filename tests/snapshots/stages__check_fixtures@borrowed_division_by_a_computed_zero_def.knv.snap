@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/borrowed_division_by_a_computed_zero_def.knv
 ---
 error[L0510]: cannot return a borrow of a temporary value
-  --> check/borrowed_division_by_a_computed_zero_def.knv:23:3
+  --> check/borrowed_division_by_a_computed_zero_def.knv:25:3
    |
-23 |   (ref (/ 7 nothing-left)))
+25 |   (ref (/ 7 nothing-left)))
    |   ^^^^^------------------^
    |   |    |
    |   |    this temporary value is dropped when the function returns
@@ -16,9 +16,9 @@ error[L0510]: cannot return a borrow of a temporary value
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a temporary value
-  --> check/borrowed_division_by_a_computed_zero_def.knv:26:3
+  --> check/borrowed_division_by_a_computed_zero_def.knv:28:3
    |
-26 |   (ref (rem 7 none-counted)))
+28 |   (ref (rem 7 none-counted)))
    |   ^^^^^--------------------^
    |   |    |
    |   |    this temporary value is dropped when the function returns
@@ -28,9 +28,9 @@ error[L0510]: cannot return a borrow of a temporary value
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a temporary value
-  --> check/borrowed_division_by_a_computed_zero_def.knv:29:3
+  --> check/borrowed_division_by_a_computed_zero_def.knv:31:3
    |
-29 |   (ref (/ 7 past-the-end)))
+31 |   (ref (/ 7 past-the-end)))
    |   ^^^^^------------------^
    |   |    |
    |   |    this temporary value is dropped when the function returns
@@ -40,9 +40,9 @@ error[L0510]: cannot return a borrow of a temporary value
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a temporary value
-  --> check/borrowed_division_by_a_computed_zero_def.knv:32:3
+  --> check/borrowed_division_by_a_computed_zero_def.knv:34:3
    |
-32 |   (ref (/ earliest minus-one)))
+34 |   (ref (/ earliest minus-one)))
    |   ^^^^^----------------------^
    |   |    |
    |   |    this temporary value is dropped when the function returns
@@ -52,9 +52,9 @@ error[L0510]: cannot return a borrow of a temporary value
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a temporary value
-  --> check/borrowed_division_by_a_computed_zero_def.knv:35:3
+  --> check/borrowed_division_by_a_computed_zero_def.knv:37:3
    |
-35 |   (ref (/ 7 all-flipped)))
+37 |   (ref (/ 7 all-flipped)))
    |   ^^^^^-----------------^
    |   |    |
    |   |    this temporary value is dropped when the function returns
@@ -64,9 +64,9 @@ error[L0510]: cannot return a borrow of a temporary value
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a temporary value
-  --> check/borrowed_division_by_a_computed_zero_def.knv:37:21
+  --> check/borrowed_division_by_a_computed_zero_def.knv:39:21
    |
-37 | (defn by-largest () (ref (/ 7 largest)))
+39 | (defn by-largest () (ref (/ 7 largest)))
    |                     ^^^^^-------------^
    |                     |    |
    |                     |    this temporary value is dropped when the function returns
@@ -76,13 +76,25 @@ error[L0510]: cannot return a borrow of a temporary value
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a temporary value
-  --> check/borrowed_division_by_a_computed_zero_def.knv:39:20
+  --> check/borrowed_division_by_a_computed_zero_def.knv:41:20
    |
-39 | (defn by-lowest () (ref (/ 7 lowest)))
+41 | (defn by-lowest () (ref (/ 7 lowest)))
    |                    ^^^^^------------^
    |                    |    |
    |                    |    this temporary value is dropped when the function returns
    |                    this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/borrowed_division_by_a_computed_zero_def.knv:44:3
+   |
+44 |   (ref (/ 7 narrowed)))
+   |   ^^^^^--------------^
+   |   |    |
+   |   |    this temporary value is dropped when the function returns
+   |   this borrows a temporary value
    |
    = help: return an owned value, or borrow from a parameter or a top-level `def`
    = note: run `knave doc L0510` for an explanation

@@ -160,9 +160,8 @@ impl<'a> VariantCandidates<'a> {
             .unwrap_or_default()
     }
 
-    pub(super) fn fresh_arguments(&mut self, owner: BindingId) -> Vec<Type> {
-        let count = self.tables.collected.type_arity(owner);
-        (0..count).map(|_| self.unifier.fresh()).collect()
+    fn fresh_arguments(&mut self, owner: BindingId) -> Vec<Type> {
+        self.tables.collected.fresh_arguments(owner, self.unifier)
     }
 
     fn unification(&mut self) -> Unification<'_> {

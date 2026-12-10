@@ -3,6 +3,8 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::checking_facts::CheckingFacts;
+use super::ty::Type;
+use super::unifier::Unifier;
 use crate::core::{BindingId, TypeExpr};
 use crate::expand::MacroCallLookup;
 use crate::source::Span;
@@ -19,8 +21,9 @@ pub(super) struct CollectedFacts {
 }
 
 impl CollectedFacts {
-    pub(super) fn type_arity(&self, binding: BindingId) -> usize {
-        self.type_arities.get(&binding).copied().unwrap_or_default()
+    pub(super) fn fresh_arguments(&self, owner: BindingId, unifier: &mut Unifier) -> Vec<Type> {
+        let arity = self.type_arities.get(&owner).copied().unwrap_or_default();
+        (0..arity).map(|_| unifier.fresh()).collect()
     }
 
     pub(super) fn macro_name(&self, span: Span) -> Option<Rc<str>> {
@@ -51,6 +54,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::expand::{MacroCallLookup, MacroOrigin};
     use crate::source::{SourceId, Span};
+    use crate::types::unifier::Unifier;
 
     const PAIR: BindingId = BindingId::from_index(0);
     const PAIR_ARITY: usize = 2;
@@ -119,14 +123,16 @@ mod tests {
     }
 
     #[test]
-    fn a_recorded_type_has_its_arity() {
+    fn a_recorded_type_takes_a_fresh_argument_per_parameter() {
         let mut facts = CollectedFacts::default();
         facts.type_arities.insert(PAIR, PAIR_ARITY);
-        assert_eq!(facts.type_arity(PAIR), PAIR_ARITY);
+        let arguments = facts.fresh_arguments(PAIR, &mut Unifier::default());
+        assert_eq!(arguments.len(), PAIR_ARITY);
     }
 
     #[test]
     fn an_unrecorded_type_takes_no_arguments() {
-        assert_eq!(CollectedFacts::default().type_arity(PAIR), 0);
+        let arguments = CollectedFacts::default().fresh_arguments(PAIR, &mut Unifier::default());
+        assert!(arguments.is_empty());
     }
 }

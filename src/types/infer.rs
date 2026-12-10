@@ -2128,7 +2128,7 @@ impl TypeChecker {
     }
 
     fn fresh_arguments(&mut self, binding: BindingId) -> Vec<Type> {
-        self.variant_candidates().fresh_arguments(binding)
+        self.collected.fresh_arguments(binding, &mut self.unifier)
     }
 
     fn infer_field(

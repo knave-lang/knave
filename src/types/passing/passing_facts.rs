@@ -62,7 +62,7 @@ impl<'a> PassingFacts<'a> {
         let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = callee.kind else {
             return None;
         };
-        let label = self.tables.single_field_readers.get(&binding)?;
+        let label = self.tables.collected.single_field_readers.get(&binding)?;
         let [argument] = arguments.as_slice() else {
             return None;
         };

@@ -6,6 +6,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::TextSpelling;
 use crate::types::assumed_collections::CollectionAssumption;
+use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
 use crate::types::collection_item::CollectionItem;
@@ -22,6 +23,7 @@ use crate::types::forms::{
 };
 use crate::types::function_frame::FunctionFrame;
 use crate::types::function_shape::FunctionShape;
+use crate::types::passing::CalleePassing;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
 use crate::types::recur_target::RecurTarget;
@@ -343,9 +345,8 @@ impl ArgumentTyping for TypeChecker {
         parameters: &[Type],
         value: &TypedExpr,
     ) -> Result<Borrow, Diagnostic> {
-        self.pass_call_argument(
-            Some(callee),
-            FIRST_POSITION,
+        CalleePassing::new(self).pass_call_argument(
+            &ArgumentSite::first_of(callee),
             &parameters[FIRST_POSITION],
             value,
         )
@@ -392,7 +393,8 @@ impl SyntheticCalls for TypeChecker {
 
 impl SyntheticCallSteps for TypeChecker {
     fn pass_argument(&mut self, parameter: &Type, value: &TypedExpr) -> Result<Borrow, Diagnostic> {
-        self.pass_call_argument(None, UNREAD_POSITION_WITHOUT_CALLEE, parameter, value)
+        let site = ArgumentSite::without_callee(UNREAD_POSITION_WITHOUT_CALLEE);
+        CalleePassing::new(self).pass_call_argument(&site, parameter, value)
     }
 
     fn finish_call(

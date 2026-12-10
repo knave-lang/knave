@@ -11,6 +11,24 @@ pub(super) struct ArgumentSite<'a> {
     pub position: usize,
 }
 
+impl<'a> ArgumentSite<'a> {
+    const FIRST_POSITION: usize = 0;
+
+    pub(super) fn first_of(callee: &'a TypedExpr) -> Self {
+        Self {
+            callee: Some(callee),
+            position: Self::FIRST_POSITION,
+        }
+    }
+
+    pub(super) fn without_callee(position: usize) -> Self {
+        Self {
+            callee: None,
+            position,
+        }
+    }
+}
+
 impl TypeChecker {
     pub(super) fn explain_borrowed_items(
         &self,

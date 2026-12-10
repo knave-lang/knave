@@ -1,10 +1,11 @@
 use rustc_hash::FxHashMap;
 
 use crate::diagnostic::Diagnostic;
+use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
 use crate::types::expectation::Expectation;
 use crate::types::group_depths::GroupDepths;
-use crate::types::passing::SharedGroup;
+use crate::types::passing::{CalleePassing, SharedGroup};
 use crate::types::traits::TraitArguments;
 use crate::types::unifier::Unifier;
 use crate::types::{Borrow, Type, TypeVar, TypedArgument, TypedExpr};
@@ -223,7 +224,11 @@ impl TypeChecker {
                 self.pass_template_borrow(shared, place, argument)
             }
             None => {
-                let borrow = self.pass_call_argument(callee, position, shared, &argument.value)?;
+                let borrow = CalleePassing::new(self).pass_call_argument(
+                    &ArgumentSite { callee, position },
+                    shared,
+                    &argument.value,
+                )?;
                 argument.borrow = (self.shared_member_passing(callee))
                     .dereference_where_rust_borrows(position, borrow, argument);
                 Ok(())

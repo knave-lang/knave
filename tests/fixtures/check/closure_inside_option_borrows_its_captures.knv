@@ -1,0 +1,7 @@
+(defn main ()
+  (local base 10)
+  (local held (some (fn () base)))
+  (set! base 20)
+  (match held
+    ((some show) (println (show)))
+    (none (println "none"))))

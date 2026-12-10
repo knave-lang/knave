@@ -13,13 +13,14 @@ use crate::types::expectation::Expectation;
 use crate::types::forms::{
     AnnotationLowering, ArgumentTyping, Bindings, CalleeFunctions, ChildTyping,
     CollectionAssumptions, CollectionItems, CollectionLookups, ExpectedChildTyping, FieldMoves,
-    GlobalReferences, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
-    LocalTypes, MacroOrigins, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes,
-    PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections,
-    SchemeInstantiation, SliceShapes, StructBases, SyntheticCallSteps, SyntheticCalls,
-    TemplateSchemes, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
+    FunctionFrames, GlobalReferences, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns,
+    LocalScope, LocalTypes, MacroOrigins, MapKeys, Obligations, OpenUnknowns, OperandTyping,
+    OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
+    ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCallSteps,
+    SyntheticCalls, TemplateSchemes, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
     UnknownResolution, Unknowns, VariantArms, VariantSites, VectorShapes,
 };
+use crate::types::function_frame::FunctionFrame;
 use crate::types::function_shape::FunctionShape;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
@@ -67,7 +68,7 @@ impl TypeFitting for TypeChecker {
 
 impl MacroOrigins for TypeChecker {
     fn macro_name(&self, span: Span) -> Option<Rc<str>> {
-        TypeChecker::macro_name(self, span)
+        self.collected.macro_name(span)
     }
 }
 
@@ -143,13 +144,13 @@ impl AnnotationLowering for TypeChecker {
 
 impl LocalScope for TypeChecker {
     fn bind_local(&mut self, binding: BindingId, ty: Type) {
-        self.locals.insert(binding, ty);
+        self.scope.locals_mut().bind(binding, ty);
     }
 }
 
 impl LocalTypes for TypeChecker {
     fn local_type(&self, binding: BindingId) -> Type {
-        self.locals[&binding].clone()
+        self.scope.locals().type_of(binding)
     }
 }
 
@@ -262,7 +263,7 @@ impl Bindings for TypeChecker {
 
 impl VariantArms for TypeChecker {
     fn variant_arm(&self, binding: BindingId) -> Option<VariantArmReference> {
-        self.variant_arm.get(&binding).copied()
+        self.scope.locals().variant_arm(binding)
     }
 }
 
@@ -277,7 +278,11 @@ impl GlobalReferences for TypeChecker {
         name: &str,
         span: Span,
     ) -> Option<Diagnostic> {
-        let method = self.checking_facts.selfless_methods.get(binding)?;
+        let method = self
+            .collected
+            .checking_facts
+            .selfless_methods
+            .get(binding)?;
         let scheme = self
             .schemes
             .get(&binding)
@@ -300,9 +305,20 @@ impl GlobalReferences for TypeChecker {
 
 impl RecurTargets for TypeChecker {
     fn recur_target(&self) -> RecurTarget {
-        self.recur_target
-            .clone()
+        self.scope
+            .frame()
             .expect("expansion checks that `recur` is inside a function")
+            .recur_target()
+            .clone()
+    }
+}
+
+impl FunctionFrames for TypeChecker {
+    fn within_frame<T>(&mut self, frame: FunctionFrame, body: impl FnOnce(&mut Self) -> T) -> T {
+        let enclosing = self.scope.enter_frame(frame);
+        let result = body(self);
+        self.scope.restore_frame(enclosing);
+        result
     }
 }
 

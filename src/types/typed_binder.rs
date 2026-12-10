@@ -1,5 +1,5 @@
 use super::ty::Type;
-use super::typed::TypedBinder;
+use super::typed::{TypedBinder, TypedExpr};
 use crate::core::{BindingId, PrimitiveType, ReferenceKind, TypeExpr, TypeExprKind};
 use crate::source::Span;
 
@@ -44,5 +44,13 @@ impl TypedBinder {
 
     pub fn with_type(&self, ty: Type) -> Self {
         Self { ty, ..self.clone() }
+    }
+
+    pub fn with_written_type(&self, value: &TypedExpr) -> Self {
+        let written = value.needs_written_type() && !self.ty.holds_function();
+        Self {
+            annotated: self.annotated || written,
+            ..self.clone()
+        }
     }
 }

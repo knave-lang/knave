@@ -7,13 +7,13 @@ mod variant_target;
 
 use super::forms::{
     ArgumentTyping, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
-    ExpressionForm, IfOperands, InlineRust, LiteralValue, MapIteration, MapLookup, MapUpdate,
-    MapWrite, PairPartRead, Recurrence, Sequence, SliceGet, StringPush, TypeTextRequest,
+    ExpressionForm, FunctionFrames, IfOperands, InlineRust, LiteralValue, MapIteration, MapLookup,
+    MapUpdate, MapWrite, PairPartRead, Recurrence, Sequence, SliceGet, StringPush, TypeTextRequest,
     VariableReference, VariantConstruction, VectorPush, VectorWrite, WholePlaceWrite,
     WriteCollection,
 };
+use super::function_frame::FunctionFrame;
 use super::function_shape::FunctionShape;
-use super::recur_target::RecurTarget;
 use super::result_span::ResultSpan;
 use super::rust_leaf::RustLeaf;
 use super::variant_site::VariantSite;
@@ -74,11 +74,6 @@ struct BareNamePattern<'a> {
     matched: Type,
     mode: Option<ReferenceKind>,
     span: Span,
-}
-
-#[derive(Clone)]
-pub(super) struct TryTarget {
-    returns: Type,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -537,7 +532,7 @@ impl TypeChecker {
             pattern.span,
         )? {
             Some(variant) => {
-                self.variant_arm.insert(
+                self.scope.locals_mut().mark_variant_arm(
                     pattern.binding,
                     VariantArmReference {
                         outer: pattern.outer,
@@ -637,7 +632,7 @@ impl TypeChecker {
         span: Span,
     ) -> TypedPatternKind {
         let ty = Self::binding_mode_type(matched, mode);
-        self.locals.insert(binding, ty.clone());
+        self.scope.locals_mut().bind(binding, ty.clone());
         TypedPatternKind::Bind(TypedBinder::new(binding, ty, span))
     }
 
@@ -980,25 +975,19 @@ impl TypeChecker {
             Some(expected) => expected.result.clone(),
             None => self.unifier.fresh(),
         };
-        let target = RecurTarget {
-            parameters: params.iter().map(|param| param.ty.clone()).collect(),
-            result: result.clone(),
-        };
-        let previous = self.recur_target.replace(target);
-        let enclosing_body = std::mem::replace(&mut self.checking_function_body, true);
-        let previous_try = self.try_target.replace(TryTarget {
-            returns: result.clone(),
-        });
+        let frame = FunctionFrame::new(
+            params.iter().map(|param| param.ty.clone()).collect(),
+            result.clone(),
+        );
         let context = expected
             .as_ref()
             .map_or(MismatchContext::Plain, |expected| expected.context.clone());
-        let inferred = InferredSpan::around(self, span, |checker| {
-            let tail = Expectation::new(&result, context.clone());
-            Body::new(&lambda.body).type_with(checker, Some(tail))
+        let inferred = self.within_frame(frame, |checker| {
+            InferredSpan::around(checker, span, |checker| {
+                let tail = Expectation::new(&result, context.clone());
+                Body::new(&lambda.body).type_with(checker, Some(tail))
+            })
         });
-        self.recur_target = previous;
-        self.checking_function_body = enclosing_body;
-        self.try_target = previous_try;
         let (body, found) = inferred?;
         let result_span = ResultSpan::of_block(&body).unwrap_or(span);
         self.unification()
@@ -1032,7 +1021,7 @@ impl TypeChecker {
             (None, Some((expected, _))) => expected.clone(),
             (None, None) => self.unifier.fresh(),
         };
-        self.locals.insert(param.binding, ty.clone());
+        self.scope.locals_mut().bind(param.binding, ty.clone());
         if self.inferred_copies.contains(param.binding) {
             self.require_copy(&ty);
         }
@@ -1179,9 +1168,11 @@ impl TypeChecker {
 
     fn infer_try(&mut self, value: &Expr, span: Span) -> Result<TypedExpr, Diagnostic> {
         let target = self
-            .try_target
-            .clone()
-            .expect("expansion checks that `try` is inside a function");
+            .scope
+            .frame()
+            .expect("expansion checks that `try` is inside a function")
+            .try_target()
+            .clone();
         let value = self.infer(value)?;
         let operand = self.unifier.resolve(&value.ty);
         let Some(source) = self.try_source(&operand) else {
@@ -1239,7 +1230,7 @@ impl TypeChecker {
             .iter()
             .map(|binding| self.bindings.get(*binding).name().to_string())
             .collect();
-        let facts = &self.checking_facts;
+        let facts = &self.collected.checking_facts;
         let hides_prelude = facts.prelude_defines_value(called_name, &self.bindings);
         Some(Err(TypeProblems::try_needs_unknown_recursive(
             called_name,
@@ -1622,7 +1613,9 @@ impl TypeChecker {
             argument.borrow = Borrow::None;
         }
         for param in &wrapped.params {
-            self.locals.insert(param.binding, param.ty.clone());
+            self.scope
+                .locals_mut()
+                .bind(param.binding, param.ty.clone());
         }
         self.unification().expect(
             Expectation::plain(expected_result.as_ref()),
@@ -1727,7 +1720,7 @@ impl TypeChecker {
             _ => return self.argument_passing().pass_argument(parameter, value),
         };
         if let TypedExprKind::Borrow(kind, _) = &value.kind
-            && !self.checking_facts.written_at(call, position)
+            && !self.collected.checking_facts.written_at(call, position)
             && !self.unifier.shallow(parameter).is_reference()
             && let Type::Ref(_, referent) | Type::Mut(_, referent) = &value.ty
         {
@@ -1780,7 +1773,7 @@ impl TypeChecker {
         position: usize,
         found: &Type,
     ) -> PastedType {
-        let count = self.checking_facts.written_parameter_count(callee);
+        let count = (self.collected.checking_facts).written_parameter_count(callee);
         let parameter = PastedType::of(&self.display(), &self.unifier.resolve(found));
         parameter.signature_with_only_parameter(count, position)
     }
@@ -1827,7 +1820,7 @@ impl TypeChecker {
         diagnostic: &Diagnostic,
     ) -> bool {
         diagnostic.code() == Some(&DiagnosticCode::MISMATCHED_TYPES)
-            && !self.checking_facts.written_at(function, position)
+            && !self.collected.checking_facts.written_at(function, position)
             && !matches!(self.unifier.shallow(found), Type::Function(..))
     }
 
@@ -2265,7 +2258,7 @@ impl TypeChecker {
     }
 
     fn fresh_arguments(&mut self, binding: BindingId) -> Vec<Type> {
-        let count = self.type_arities.get(&binding).copied().unwrap_or_default();
+        let count = self.collected.type_arity(binding);
         (0..count).map(|_| self.unifier.fresh()).collect()
     }
 

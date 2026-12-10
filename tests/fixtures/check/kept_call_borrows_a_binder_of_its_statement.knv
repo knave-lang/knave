@@ -1,0 +1,24 @@
+(defstruct bag
+  :items (vec int))
+
+(defn sizer (xs) (fn () (len xs)))
+
+(defn main ()
+  (let (w (vec 0)
+        g (match (some (vec 1))
+            ((some xs) (sizer xs))
+            (none (sizer w)))
+        h (loop (ys (vec 2)) (sizer ys))
+        v (vec 3)
+        k (loop (zs v) (sizer zs))
+        m (some (vec 4))
+        n (match m
+            ((some ns) (sizer ns))
+            (none (sizer w)))
+        b (->bag (vec 5))
+        o (match b ((bag ws) (sizer ws))))
+    (println (g))
+    (println (h))
+    (println (k))
+    (println (n))
+    (println (o))))

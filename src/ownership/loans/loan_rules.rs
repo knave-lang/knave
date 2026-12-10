@@ -58,17 +58,13 @@ impl<'p> LoanRules<'p> {
     }
 
     pub fn holds_a_borrow(&self, ty: &Type) -> bool {
-        Self::is_closure(ty)
+        self.can_keep_a_closure(ty)
             || self
                 .borrowing
                 .answer(ty, |ty| BorrowingTypes::of(self.program).keeps_borrow(ty))
     }
 
     pub fn can_keep_a_closure(&self, ty: &Type) -> bool {
-        Self::is_closure(ty) || self.pipelines.holds_an_iterator(ty)
-    }
-
-    fn is_closure(ty: &Type) -> bool {
-        matches!(ty, Type::Function(..))
+        self.pipelines.may_hold_a_closure(ty)
     }
 }

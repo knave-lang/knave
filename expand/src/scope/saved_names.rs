@@ -4,7 +4,9 @@ use std::rc::Rc;
 
 use super::name_entries::NameEntries;
 use super::name_key::NameKey;
+use super::saved_group_table::SavedGroupTable;
 use super::saved_keys::{SavedKeys, SavedKeysBuilder};
+use super::saved_name_groups::SavedNameGroups;
 use super::saved_namespace::SavedNamespace;
 use super::saved_words::{SavedWords, SavedWordsBuilder};
 use super::{Scope, ScopeSet, Scopes};
@@ -14,7 +16,8 @@ use crate::core::Namespace;
 pub struct NameTables {
     prelude_scopes: Range<Scope>,
     keys: SavedKeysBuilder,
-    ranges: SavedWordsBuilder<{ SavedNames::RANGE_WIDTH }>,
+    group_ranges: SavedWordsBuilder<{ SavedNames::RANGE_WIDTH }>,
+    groups: SavedWordsBuilder<{ SavedGroupTable::ROW_WIDTH }>,
     entries: Vec<u8>,
 }
 
@@ -32,7 +35,8 @@ impl NameTables {
         let mut tables = Self {
             prelude_scopes,
             keys: SavedKeysBuilder::for_count(entries.len()),
-            ranges: SavedWordsBuilder::default(),
+            group_ranges: SavedWordsBuilder::default(),
+            groups: SavedWordsBuilder::default(),
             entries: Vec::new(),
         };
         let mut sorted = entries;
@@ -47,32 +51,43 @@ impl NameTables {
 
     fn add(&mut self, key: NameKey<'_>, entries: &NameEntries) {
         self.keys.add(key);
-        let entries_start = self.entries.len();
-        self.entries
-            .extend(postcard::to_allocvec(entries).expect("every name entry serializes"));
-        self.ranges.push([entries_start, self.entries.len()]);
+        let groups_start = self.groups.rows();
+        for (anchor, group) in entries.anchored_groups() {
+            let entries_start = self.entries.len();
+            self.entries
+                .extend(postcard::to_allocvec(&group).expect("every name entry serializes"));
+            let row = [anchor.word() as usize, entries_start, self.entries.len()];
+            self.groups.push(row);
+        }
+        self.group_ranges.push([groups_start, self.groups.rows()]);
     }
 }
 
-type SavedParts = (Range<Scope>, SavedKeys, &'static [u8], &'static [u8]);
+type SavedParts = (
+    Range<Scope>,
+    SavedKeys,
+    &'static [u8],
+    &'static [u8],
+    &'static [u8],
+);
 
 pub struct SavedNames {
     prelude_scopes: Range<Scope>,
     keys: SavedKeys,
-    ranges: SavedWords<{ Self::RANGE_WIDTH }>,
-    entries: &'static [u8],
-    decoded: Vec<OnceCell<Box<NameEntries>>>,
+    group_ranges: SavedWords<{ Self::RANGE_WIDTH }>,
+    groups: SavedGroupTable,
+    decoded: Vec<OnceCell<Box<SavedNameGroups>>>,
 }
 
 impl<'de: 'static> serde::Deserialize<'de> for SavedNames {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let (prelude_scopes, keys, ranges, entries): SavedParts =
+        let (prelude_scopes, keys, group_ranges, groups, entries): SavedParts =
             serde::Deserialize::deserialize(deserializer)?;
         Ok(Self {
             prelude_scopes,
             keys,
-            ranges: SavedWords::new(ranges),
-            entries,
+            group_ranges: SavedWords::new(group_ranges),
+            groups: SavedGroupTable::new(groups, entries),
             decoded: (0..keys.count()).map(|_| OnceCell::new()).collect(),
         })
     }
@@ -84,8 +99,8 @@ impl Default for SavedNames {
         Self {
             prelude_scopes: nothing..nothing,
             keys: SavedKeys::default(),
-            ranges: SavedWords::new(&[]),
-            entries: &[],
+            group_ranges: SavedWords::new(&[]),
+            groups: SavedGroupTable::new(&[], &[]),
             decoded: Vec::new(),
         }
     }
@@ -94,50 +109,54 @@ impl Default for SavedNames {
 impl SavedNames {
     const RANGE_WIDTH: usize = 2;
 
-    pub(super) fn entries_seen_from(
-        &self,
+    pub(super) fn visit_entries_seen_from<'t>(
+        &'t self,
         scopes: &ScopeSet,
         key: NameKey<'_>,
-    ) -> Option<&NameEntries> {
-        if scopes.may_hold_scope_in(&self.prelude_scopes) {
-            self.entries(key)
-        } else {
-            None
+        visit: &mut impl FnMut(&'t NameEntries),
+    ) {
+        if !scopes.may_hold_scope_in(&self.prelude_scopes) {
+            return;
+        }
+        if let Some(position) = self.keys.position(key) {
+            self.decoded(position).visit_seen_from(scopes, visit);
         }
     }
 
-    pub(super) fn entries(&self, key: NameKey<'_>) -> Option<&NameEntries> {
-        let position = self.keys.position(key)?;
-        Some(self.decoded(position))
-    }
-
     pub(super) fn all(&self) -> impl Iterator<Item = (Rc<str>, Namespace, &NameEntries)> {
-        (0..self.decoded.len()).map(|position| {
+        (0..self.decoded.len()).flat_map(|position| {
             let (name, namespace) = self.keys.key(position);
-            (Rc::from(name), namespace, self.decoded(position))
+            let name: Rc<str> = Rc::from(name);
+            (self.decoded(position).all()).map(move |group| (Rc::clone(&name), namespace, group))
         })
     }
 
     pub(super) fn all_of(&self, namespace: Namespace) -> impl Iterator<Item = &NameEntries> {
         (0..self.decoded.len())
             .filter(move |position| self.keys.key(*position).1 == namespace)
-            .map(|position| self.decoded(position))
+            .flat_map(|position| self.decoded(position).all())
     }
 
     #[cfg(test)]
     pub(super) fn is_decoded(&self, name: &str, namespace: Namespace) -> bool {
+        self.decoded_groups(name, namespace) > 0
+    }
+
+    #[cfg(test)]
+    pub(super) fn decoded_groups(&self, name: &str, namespace: Namespace) -> usize {
         let position = self.keys.position(NameKey::new(name, namespace));
-        position.is_some_and(|position| self.decoded[position].get().is_some())
+        let groups = position.and_then(|position| self.decoded[position].get());
+        groups.map_or(0, |groups| groups.decoded_count())
     }
 
-    fn decoded(&self, position: usize) -> &NameEntries {
-        self.decoded[position].get_or_init(|| Box::new(self.decode(position)))
-    }
-
-    fn decode(&self, position: usize) -> NameEntries {
-        let [start, end] = self.ranges.row(position);
-        postcard::from_bytes(&self.entries[start as usize..end as usize])
-            .expect("a saved name entry decodes")
+    fn decoded(&self, position: usize) -> &SavedNameGroups {
+        self.decoded[position].get_or_init(|| {
+            let [start, end] = self.group_ranges.row(position);
+            Box::new(SavedNameGroups::new(
+                self.groups,
+                start as usize..end as usize,
+            ))
+        })
     }
 }
 
@@ -147,70 +166,137 @@ mod tests {
     use std::rc::Rc;
 
     use super::{NameTables, SavedNames};
-    use crate::core::Namespace;
+    use crate::core::{BindingId, Namespace};
     use crate::scope::name_entries::NameEntries;
     use crate::scope::name_key::NameKey;
-    use crate::scope::{Scope, Scopes};
+    use crate::scope::{Phase, Scope, ScopeKind, ScopeSet, Scopes};
 
-    struct SavedNamesFixture;
+    struct SavedNamesFixture {
+        first: Scope,
+        second: Scope,
+        prelude_scopes: Range<Scope>,
+    }
 
     impl SavedNamesFixture {
-        fn no_scopes() -> Range<Scope> {
-            let nothing = Scopes::default().next_scope();
-            nothing..nothing
+        fn new() -> Self {
+            let mut scopes = Scopes::default();
+            let start = scopes.next_scope();
+            let (first, second) = (
+                scopes.fresh(ScopeKind::Local),
+                scopes.fresh(ScopeKind::Local),
+            );
+            Self {
+                first,
+                second,
+                prelude_scopes: start..scopes.next_scope(),
+            }
         }
 
-        fn saved(keys: &[(&str, Namespace)]) -> SavedNames {
-            let entries: Vec<(Rc<str>, Namespace, NameEntries)> = keys
+        fn saved(&self, keys: &[(&str, Namespace)]) -> SavedNames {
+            let entries = keys
                 .iter()
-                .map(|(name, namespace)| (Rc::from(*name), *namespace, NameEntries::default()))
+                .enumerate()
+                .map(|(index, (name, namespace))| {
+                    let bound = self.bound(&[(vec![self.first], index)]);
+                    (Rc::from(*name), *namespace, bound)
+                })
                 .collect();
-            let bytes = postcard::to_allocvec(&NameTables::of(entries, Self::no_scopes()))
-                .expect("the tables serialize");
+            Self::save(NameTables::of(entries, self.prelude_scopes.clone()))
+        }
+
+        fn saved_under_every_anchor(&self, name: &str) -> SavedNames {
+            let bound = self.bound(&[
+                (vec![self.first], 0),
+                (vec![self.first, self.second], 1),
+                (vec![self.second], 2),
+            ]);
+            let entries = vec![(Rc::from(name), Namespace::Value, bound)];
+            Self::save(NameTables::of(entries, self.prelude_scopes.clone()))
+        }
+
+        fn bound(&self, scope_sets: &[(Vec<Scope>, usize)]) -> NameEntries {
+            let mut entries = NameEntries::default();
+            for (scopes, index) in scope_sets {
+                let binding = BindingId::from_index(*index as u32);
+                (entries.bind(&ScopeSet::of(scopes), binding, Phase::Runtime))
+                    .expect("each scope set is bound once");
+            }
+            entries
+        }
+
+        fn save(tables: NameTables) -> SavedNames {
+            let bytes = postcard::to_allocvec(&tables).expect("the tables serialize");
             postcard::from_bytes(bytes.leak()).expect("the tables load")
+        }
+
+        fn seen(saved: &SavedNames, name: &str, scopes: &[Scope]) -> Vec<BindingId> {
+            let mut seen = Vec::new();
+            let scopes = ScopeSet::of(scopes);
+            let key = NameKey::new(name, Namespace::Value);
+            saved.visit_entries_seen_from(&scopes, key, &mut |entries| {
+                let visible = entries.visible(&scopes, Phase::Runtime);
+                seen.extend(visible.iter().map(|entry| entry.binding()));
+            });
+            seen
         }
     }
 
     #[test]
     fn one_name_in_two_namespaces_keeps_two_rows() {
-        let saved =
-            SavedNamesFixture::saved(&[("str", Namespace::Value), ("str", Namespace::Type)]);
-        assert!(
-            saved
-                .entries(NameKey::new("str", Namespace::Value))
-                .is_some()
-        );
-        assert!(
-            saved
-                .entries(NameKey::new("str", Namespace::Type))
-                .is_some()
-        );
+        let fixture = SavedNamesFixture::new();
+        let saved = fixture.saved(&[("str", Namespace::Value), ("str", Namespace::Type)]);
+        assert_eq!(saved.all_of(Namespace::Value).count(), 1);
+        assert_eq!(saved.all_of(Namespace::Type).count(), 1);
         assert_eq!(saved.all().count(), 2);
     }
 
     #[test]
     fn an_empty_table_finds_nothing() {
-        assert!(
-            SavedNames::default()
-                .entries(NameKey::new("map", Namespace::Value))
-                .is_none()
-        );
+        let fixture = SavedNamesFixture::new();
+        let seen = SavedNamesFixture::seen(&SavedNames::default(), "map", &[fixture.first]);
+        assert!(seen.is_empty());
     }
 
     #[test]
     fn a_lookup_decodes_only_its_name() {
-        let saved =
-            SavedNamesFixture::saved(&[("map", Namespace::Value), ("filter", Namespace::Value)]);
-        saved.entries(NameKey::new("map", Namespace::Value));
+        let fixture = SavedNamesFixture::new();
+        let saved = fixture.saved(&[("map", Namespace::Value), ("filter", Namespace::Value)]);
+        SavedNamesFixture::seen(&saved, "map", &[fixture.first]);
         assert!(saved.is_decoded("map", Namespace::Value));
         assert!(!saved.is_decoded("filter", Namespace::Value));
     }
 
     #[test]
     fn a_listing_by_namespace_skips_the_other_namespace() {
-        let saved =
-            SavedNamesFixture::saved(&[("map", Namespace::Value), ("vec", Namespace::Type)]);
+        let fixture = SavedNamesFixture::new();
+        let saved = fixture.saved(&[("map", Namespace::Value), ("vec", Namespace::Type)]);
         assert_eq!(saved.all_of(Namespace::Type).count(), 1);
         assert!(!saved.is_decoded("map", Namespace::Value));
+    }
+
+    #[test]
+    fn a_lookup_decodes_only_the_groups_its_scopes_anchor() {
+        let fixture = SavedNamesFixture::new();
+        let saved = fixture.saved_under_every_anchor("map");
+        let seen = SavedNamesFixture::seen(&saved, "map", &[fixture.first]);
+        assert_eq!(seen, [BindingId::from_index(0)]);
+        assert_eq!(saved.decoded_groups("map", Namespace::Value), 1);
+    }
+
+    #[test]
+    fn a_lookup_sees_each_anchor_of_its_scopes() {
+        let fixture = SavedNamesFixture::new();
+        let saved = fixture.saved_under_every_anchor("map");
+        let seen = SavedNamesFixture::seen(&saved, "map", &[fixture.first, fixture.second]);
+        assert_eq!(seen, [0, 1, 2].map(BindingId::from_index));
+    }
+
+    #[test]
+    fn a_lookup_past_the_last_anchor_decodes_nothing() {
+        let fixture = SavedNamesFixture::new();
+        let saved = fixture.saved(&[("map", Namespace::Value)]);
+        let seen = SavedNamesFixture::seen(&saved, "map", &[fixture.second]);
+        assert!(seen.is_empty());
+        assert_eq!(saved.decoded_groups("map", Namespace::Value), 0);
     }
 }

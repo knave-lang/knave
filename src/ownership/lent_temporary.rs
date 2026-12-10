@@ -60,6 +60,7 @@ impl<'p> LentTemporary<'p> {
             lent: self,
             bound: scope.walked_locals(),
             owned_parameters: &OwnedParameters::default(),
+            argument_locals: &scope.argument_locals,
         };
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
         let kind = self.kind_of_kept(scope, result, value);
@@ -100,6 +101,7 @@ impl<'p> LentTemporary<'p> {
             lent: self,
             bound: function_locals,
             owned_parameters: &owned_parameters,
+            argument_locals: &scope.argument_locals,
         };
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
         if owned_parameters.hold(value) && !self.copied_into_local(function_locals, value) {
@@ -128,9 +130,16 @@ impl<'p> LentTemporary<'p> {
 
     fn first_moved_local(bound: &BoundLocals, place: &TypedExpr) -> Option<BindingId> {
         let moved = Self::moved_local(place)?;
-        match bound.owner(place) {
+        match Self::moved_from(bound, place) {
             Some(earlier) => Self::first_moved_local(bound, earlier).or(Some(moved)),
             None => Some(moved),
+        }
+    }
+
+    fn moved_from<'e>(bound: &BoundLocals<'_, '_, 'e>, place: &TypedExpr) -> Option<&'e TypedExpr> {
+        match bound.of(place) {
+            Some(BoundLocal::LoopBinder(_, start) | BoundLocal::Whole(start)) => Some(start),
+            _ => bound.owner(place),
         }
     }
 
@@ -198,6 +207,7 @@ struct ArgumentWalk<'w, 'b, 'p, 'e> {
     lent: &'w LentTemporary<'p>,
     bound: &'w BoundLocals<'b, 'p, 'e>,
     owned_parameters: &'w OwnedParameters,
+    argument_locals: &'w BoundLocals<'b, 'p, 'e>,
 }
 
 type Follow<'w, 'b, 'p, 'e> =
@@ -209,7 +219,10 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             TypedExprKind::Borrow(_, value) => value,
             _ => argument,
         };
-        if let Some(owned) = self.owned_by_local(value) {
+        if let Some(owned) = self
+            .owned_by_local(value)
+            .or_else(|| self.owning_binder(value))
+        {
             return Some(owned);
         }
         if let Some(found) = self.through_bound(value, Self::lent_by) {
@@ -228,14 +241,30 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             .filter(|initializer| self.holds_own_value(initializer))
     }
 
+    fn owning_binder(&self, binder: &'e TypedExpr) -> Option<&'e TypedExpr> {
+        let taken = self.bound.taken_by_binder(binder)?;
+        let owns = self.argument_locals.taken_by_binder(binder).is_none()
+            && self.type_owns_its_value(&binder.ty)
+            && self.holds_own_value(taken);
+        owns.then_some(binder)
+    }
+
+    fn type_owns_its_value(&self, ty: &Type) -> bool {
+        !Self::may_be_a_borrow(ty) && self.type_holds_no_borrow(ty)
+    }
+
     fn holds_own_value(&self, initializer: &TypedExpr) -> bool {
-        if initializer.ty.is_reference() || matches!(initializer.ty, Type::Generic(_)) {
+        if Self::may_be_a_borrow(&initializer.ty) {
             return false;
         }
         match initializer.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => !self.is_borrowed_parameter(binding),
             _ => true,
         }
+    }
+
+    fn may_be_a_borrow(ty: &Type) -> bool {
+        ty.is_reference() || matches!(ty, Type::Generic(_))
     }
 
     fn is_borrowed_parameter(&self, binding: BindingId) -> bool {
@@ -294,16 +323,18 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     ) -> Option<Option<&'e TypedExpr>> {
         match self.bound.of(value)? {
             BoundLocal::Value(bound) => Some(same_mode(self, bound)),
-            BoundLocal::LoopBinder(binder, _) if self.binder_owns_its_value(&binder.ty) => {
+            BoundLocal::LoopBinder(binder, _) if self.type_holds_no_borrow(&binder.ty) => {
                 Some(None)
             }
             BoundLocal::LoopBinder(_, start) => Some(same_mode(self, start)),
-            BoundLocal::Within(scrutinee) => Some(self.held_in(scrutinee)),
+            BoundLocal::Whole(scrutinee) | BoundLocal::PartOf(scrutinee) => {
+                Some(self.held_in(scrutinee))
+            }
             BoundLocal::Unresolved => Some(None),
         }
     }
 
-    fn binder_owns_its_value(&self, ty: &Type) -> bool {
+    fn type_holds_no_borrow(&self, ty: &Type) -> bool {
         !self.lent.program.type_holds_borrow(ty)
     }
 

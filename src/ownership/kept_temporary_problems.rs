@@ -44,6 +44,11 @@ pub struct KeptTemporary<'n> {
     pub kept_kind: KeptValue,
 }
 
+pub struct DeferredTemporary<'n> {
+    pub argument: Span,
+    pub callee: Option<&'n str>,
+}
+
 struct KeptWording {
     dropped: &'static str,
     help: &'static str,
@@ -88,6 +93,26 @@ impl KeptTemporaryProblems {
             Self::kept_borrow_label(*kept_borrow, parameter),
         ))
         .with_help(value_wording.help.into_owned())
+    }
+
+    pub fn deferred_temporary(deferred: &DeferredTemporary<'_>) -> Diagnostic {
+        let (result_owner, runner) = match deferred.callee {
+            Some(name) => (format!("`{name}`"), format!("`{name}`")),
+            None => ("this template".to_string(), "the template".to_string()),
+        };
+        Diagnostic::error(
+            DiagnosticCode::DEFERRED_TEMPORARY_ARGUMENT,
+            format!("the result of {result_owner} borrows a temporary that does not live long enough"),
+            Label::new(
+                deferred.argument,
+                format!(
+                    "{runner} runs this argument inside a closure or a loop, which drops its temporary before the result is used"
+                ),
+            ),
+        )
+        .with_help(
+            "bind the value with `let` before the call and pass its name, so it lives as long as the result; the value is then built once, before the call",
+        )
     }
 
     fn value_wording(kept: &KeptValue, wording: &KeptWording) -> KeptValueWording {

@@ -38,4 +38,4 @@ warning[L0804]: `touch-counter` changes an argument, so its name should end with
 (type takes-number (fn (int) int))
 (type pass-borrowed (fn ((ref int)) int))
 (type both (where ((t number display)) (fn (t) t)))
-(type describe (where ((a display)) (fn ((ref a)) string)))
+(type describe (where ((a display)) (fn ((ref a)) str)))

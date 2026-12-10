@@ -7,7 +7,7 @@ error[L0401]: mismatched types
  --> check/string_where_str.knv:7:10
   |
 7 |   (shout name))
-  |          ^^^^ expected `str`, found `string`
+  |          ^^^^ expected `str`, found `(own str)`
   |
   = help: borrow it as a `str` with `(as-str name)`
   = note: run `knave doc L0401` for an explanation
@@ -16,6 +16,6 @@ error[L0401]: mismatched types
  --> check/string_where_str.knv:9:27
   |
 9 | (defn from-call () (shout (str "y")))
-  |                           ^^^^^^^^^ expected `str`, found `string`
+  |                           ^^^^^^^^^ expected `str`, found `(own str)`
   |
   = note: run `knave doc L0401` for an explanation

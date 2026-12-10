@@ -7,7 +7,7 @@ error[L0401]: mismatched types
  --> check/type_errors.knv:1:34
   |
 1 | (defn branches (flag) (if flag 1 "one"))
-  |                                - ^^^^^ expected an integer, found `(ref str)`
+  |                                - ^^^^^ expected an integer, found `str`
   |                                |
   |                                the first branch is an integer
   |

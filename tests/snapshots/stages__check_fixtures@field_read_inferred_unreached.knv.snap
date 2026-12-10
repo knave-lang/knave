@@ -5,7 +5,7 @@ input_file: tests/fixtures/check/field_read_inferred_unreached.knv
 ---
 (derive user clone copy partial-eq eq hash show)
 (derive animal clone copy partial-eq eq hash show)
-(type ->user (fn ((ref str)) user))
-(type ->animal (fn ((ref str)) animal))
-(type hello (where ((a (has :name b)) (b display)) (fn ((ref a)) string)))
+(type ->user (fn (str) user))
+(type ->animal (fn (str) animal))
+(type hello (where ((a (has :name b)) (b display)) (fn ((ref a)) str)))
 (type main (fn () unit))

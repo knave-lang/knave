@@ -1,7 +1,8 @@
 use super::declarations::DeclaredTypes;
 use super::display::TypeDisplay;
 use super::expectation::Expectation;
-use super::problems::TypeProblems;
+use super::problems::{MismatchContext, TypeProblems};
+use super::spelled_apart::SpelledApart;
 use super::ty::Type;
 use super::unifier::{LiteralKind, Unifier, UnifyError};
 use super::view_coercion::ViewCoercion;
@@ -64,13 +65,36 @@ impl<'a> Unification<'a> {
     }
 
     pub(super) fn describe(&self, described: &Type) -> String {
+        self.describe_in(self.display, described)
+    }
+
+    pub(super) fn plain_mismatch(&self, expected: &Type, found: &Type, span: Span) -> Diagnostic {
+        let (expected, found) = self.describe_apart(expected, found);
+        TypeProblems::mismatch(&expected, &found, span, MismatchContext::Plain)
+    }
+
+    fn describe_apart(&self, expected: &Type, found: &Type) -> (String, String) {
+        SpelledApart::new(self.display).described_pair(expected, found, |display, shown| {
+            self.describe_in(display, shown)
+        })
+    }
+
+    pub(super) fn describe_all_apart(&self, compared: &[&Type]) -> Vec<String> {
+        let describe = |display, shown: &Type| self.describe_in(display, shown);
+        let display = SpelledApart::new(self.display).spelling(compared, describe);
+        (compared.iter())
+            .map(|shown| describe(display, shown))
+            .collect()
+    }
+
+    fn describe_in(&self, display: TypeDisplay<'_>, described: &Type) -> String {
         match described {
             Type::Var(var) => match self.unifier.literal_kind(*var) {
                 Some(LiteralKind::Integer) => "an integer".to_string(),
                 Some(LiteralKind::Float) => "a float".to_string(),
                 None => "`_`".to_string(),
             },
-            other => format!("`{}`", self.display.show(other)),
+            other => format!("`{}`", display.show(other)),
         }
     }
 
@@ -93,9 +117,10 @@ impl<'a> Unification<'a> {
                 span,
             ),
             _ => {
+                let (expected_described, found_described) = self.describe_apart(&expected, &found);
                 let diagnostic = TypeProblems::mismatch(
-                    &self.describe(&expected),
-                    &self.describe(&found),
+                    &expected_described,
+                    &found_described,
                     span,
                     expectation.context,
                 );

@@ -3,7 +3,7 @@ source: tests/stages.rs
 expression: reports.report(path)
 input_file: tests/fixtures/check/copy_corner_strings.knv
 ---
-error[L0404]: `string` does not implement `copy`
+error[L0404]: `(own str)` does not implement `copy`
  --> check/copy_corner_strings.knv:9:17
   |
 3 |         (at (at grid 0) 0)))

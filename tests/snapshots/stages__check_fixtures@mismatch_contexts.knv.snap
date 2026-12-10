@@ -10,7 +10,7 @@ error[L0401]: mismatched types
   | ------------------------- expected because of this signature
 4 |
 5 | (defn answer () "forty-two")
-  |                 ^^^^^^^^^^^ expected `int`, found `(ref str)`
+  |                 ^^^^^^^^^^^ expected `int`, found `str`
   |
   = note: run `knave doc L0401` for an explanation
 
@@ -18,7 +18,7 @@ error[L0401]: mismatched types
  --> check/mismatch_contexts.knv:8:22
   |
 8 |   (local (total i64) "text")
-  |                 ---  ^^^^^^ expected `int`, found `(ref str)`
+  |                 ---  ^^^^^^ expected `int`, found `str`
   |                 |
   |                 expected because of this annotation
   |
@@ -28,7 +28,7 @@ error[L0401]: mismatched types
   --> check/mismatch_contexts.knv:12:23
    |
 12 |   (new counter (count "many")))
-   |                       ^^^^^^ expected `int`, found `(ref str)`
+   |                       ^^^^^^ expected `int`, found `str`
    |
    = note: run `knave doc L0401` for an explanation
 
@@ -59,7 +59,7 @@ error[L0401]: mismatched types
   --> check/mismatch_contexts.knv:22:24
    |
 22 |   (local (box counter) "text")
-   |               -------  ^^^^^^ expected `counter`, found `(ref str)`
+   |               -------  ^^^^^^ expected `counter`, found `str`
    |               |
    |               expected because of this annotation
    |

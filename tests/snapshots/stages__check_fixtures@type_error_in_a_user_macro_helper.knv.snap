@@ -7,7 +7,7 @@ error[L0401]: mismatched types
  --> check/type_error_in_a_user_macro_helper.knv:2:18
   |
 2 |   (fn (word) (if "loud" word word)))
-  |                  ^^^^^^ expected `bool`, found `(ref str)`
+  |                  ^^^^^^ expected `bool`, found `str`
   |
   = note: the test of `if` must be a `bool`
   = note: run `knave doc L0401` for an explanation

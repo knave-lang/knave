@@ -1,6 +1,6 @@
 use std::ops::RangeInclusive;
 
-use crate::core::{Arithmetic, BindingId, Literal, OperatorShape, PrimitiveType};
+use crate::core::{ArithmeticOperation, BindingId, Literal, OperatorShape, PrimitiveType};
 use crate::reader::NumberValue;
 use crate::types::{
     ClauseChoice, ProgramDefinitions, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
@@ -46,23 +46,9 @@ impl<'p> ConstantValues<'p> {
         }
     }
 
-    fn integer_range(&self, ty: &Type) -> Option<RangeInclusive<i128>> {
+    pub fn integer_range(&self, ty: &Type) -> Option<RangeInclusive<i128>> {
         let (minimum, maximum) = self.primitive(ty)?.integer_range()?;
         Some(minimum..=maximum)
-    }
-
-    fn negated<'e>(&self, operand: &'e TypedExpr) -> Option<&'e TypedExpr> {
-        let TypedExprKind::Call(callee, arguments) = &operand.kind else {
-            return None;
-        };
-        let negates =
-            ClauseChoice::new(self.program).read_selected_template(callee, false, |template| {
-                template.operation().shape() == Some(OperatorShape::Negation)
-            });
-        arguments
-            .first()
-            .filter(|_| negates)
-            .map(|argument| &argument.value)
     }
 
     fn literal_integer(operand: &TypedExpr) -> Option<i128> {
@@ -78,11 +64,29 @@ impl<'p> ConstantValues<'p> {
     }
 
     fn written_integer(&self, operand: &TypedExpr) -> Option<i128> {
-        Self::literal_integer(operand).or_else(|| {
-            self.negated(operand)
-                .and_then(Self::literal_integer)
-                .and_then(i128::checked_neg)
-        })
+        match &operand.kind {
+            TypedExprKind::Call(callee, arguments) => {
+                self.written_negation(operand, callee, arguments)
+            }
+            _ => Self::literal_integer(operand),
+        }
+    }
+
+    fn written_negation(
+        &self,
+        call: &TypedExpr,
+        callee: &TypedExpr,
+        arguments: &[TypedArgument],
+    ) -> Option<i128> {
+        let shape = self.shape(callee)?;
+        let negates_a_literal = shape == OperatorShape::Negation
+            && arguments
+                .first()
+                .and_then(|argument| Self::literal_integer(&argument.value))
+                .is_some();
+        negates_a_literal
+            .then(|| self.evaluated_shape(call, shape, arguments))
+            .flatten()
     }
 
     fn definition_integer(&self, binding: BindingId) -> Option<i128> {
@@ -104,32 +108,34 @@ impl<'p> ConstantValues<'p> {
         callee: &TypedExpr,
         arguments: &[TypedArgument],
     ) -> Option<i128> {
-        let range = self.integer_range(&call.ty)?;
-        let shape =
-            ClauseChoice::new(self.program)
-                .read_selected_template(callee, None, |template| template.operation().shape())?;
-        self.evaluated_shape(shape, arguments, &range)
+        self.evaluated_shape(call, self.shape(callee)?, arguments)
+    }
+
+    fn shape(&self, callee: &TypedExpr) -> Option<OperatorShape> {
+        ClauseChoice::new(self.program)
+            .read_selected_template(callee, None, |template| template.operation().shape())
     }
 
     fn evaluated_shape(
         &self,
+        call: &TypedExpr,
         shape: OperatorShape,
         arguments: &[TypedArgument],
-        range: &RangeInclusive<i128>,
     ) -> Option<i128> {
+        let range = self.integer_range(&call.ty)?;
         match shape {
             OperatorShape::Negation => self
                 .evaluated_argument(arguments, 0)?
                 .checked_neg()
                 .filter(|value| range.contains(value)),
-            OperatorShape::Arithmetic(Arithmetic {
+            OperatorShape::Arithmetic(ArithmeticOperation {
                 operator,
-                left,
-                right,
+                left_argument,
+                right_argument,
             }) => operator.apply_within(
-                self.evaluated_argument(arguments, left)?,
-                self.evaluated_argument(arguments, right)?,
-                range,
+                self.evaluated_argument(arguments, left_argument)?,
+                self.evaluated_argument(arguments, right_argument)?,
+                &range,
             ),
             OperatorShape::LogicalNot => None,
         }

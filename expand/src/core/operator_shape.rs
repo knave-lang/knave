@@ -1,11 +1,12 @@
-use super::arithmetic::{Arithmetic, ArithmeticOperator};
+use super::arithmetic_operation::ArithmeticOperation;
+use super::arithmetic_operator::ArithmeticOperator;
 use super::lexeme::Lexeme;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OperatorShape {
     LogicalNot,
     Negation,
-    Arithmetic(Arithmetic),
+    Arithmetic(ArithmeticOperation),
 }
 
 impl OperatorShape {
@@ -21,10 +22,10 @@ impl OperatorShape {
                 Lexeme::Symbol(symbol),
                 Lexeme::Argument(right),
             ] => ArithmeticOperator::of(*symbol).map(|operator| {
-                Self::Arithmetic(Arithmetic {
+                Self::Arithmetic(ArithmeticOperation {
                     operator,
-                    left: *left,
-                    right: *right,
+                    left_argument: *left,
+                    right_argument: *right,
                 })
             }),
             _ => None,

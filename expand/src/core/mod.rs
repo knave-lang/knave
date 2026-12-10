@@ -1,7 +1,8 @@
 mod access;
 mod argument_passing;
 mod argument_positions;
-mod arithmetic;
+mod arithmetic_operation;
+mod arithmetic_operator;
 mod binder_origin;
 mod binder_renames;
 mod binding;
@@ -51,7 +52,8 @@ mod written_types;
 
 pub use access::Access;
 pub use argument_positions::ArgumentPositions;
-pub use arithmetic::{Arithmetic, ArithmeticOperator};
+pub use arithmetic_operation::ArithmeticOperation;
+pub use arithmetic_operator::ArithmeticOperator;
 pub use binder_origin::BinderOrigin;
 pub use binder_renames::BinderRenames;
 pub use binding::{

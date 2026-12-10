@@ -9,13 +9,6 @@ pub enum ArithmeticOperator {
     Remainder,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Arithmetic {
-    pub operator: ArithmeticOperator,
-    pub left: usize,
-    pub right: usize,
-}
-
 impl ArithmeticOperator {
     pub fn of(symbol: char) -> Option<Self> {
         match symbol {
@@ -39,7 +32,7 @@ impl ArithmeticOperator {
             .filter(|value| quotient_fits && range.contains(value))
     }
 
-    fn divides(self) -> bool {
+    pub fn divides(self) -> bool {
         matches!(self, Self::Divide | Self::Remainder)
     }
 

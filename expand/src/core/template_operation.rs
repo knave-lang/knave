@@ -1,4 +1,5 @@
 use super::PrimitiveType;
+use super::arithmetic_operator::ArithmeticOperator;
 use super::lexeme::Lexeme;
 use super::operator_shape::OperatorShape;
 use super::piece::Piece;
@@ -23,7 +24,6 @@ pub struct TemplateOperation<'t> {
 
 impl<'t> TemplateOperation<'t> {
     const OPERATORS: &'static str = "+-*/%!<>=&|^";
-    const DIVISIONS: &'static str = "/%";
     const CAST: &'static str = "as";
     const CALL: char = '(';
     const MEMBER: char = '.';
@@ -287,7 +287,8 @@ impl<'t> TemplateOperation<'t> {
     }
 
     fn divides(lexeme: &Lexeme) -> bool {
-        matches!(lexeme, Lexeme::Symbol(symbol) if Self::DIVISIONS.contains(*symbol))
+        matches!(lexeme, Lexeme::Symbol(symbol)
+            if ArithmeticOperator::of(*symbol).is_some_and(ArithmeticOperator::divides))
     }
 
     fn division_at(&self, position: usize) -> Option<Division> {
@@ -335,7 +336,7 @@ impl<'t> TemplateOperation<'t> {
 mod tests {
     use super::{Division, Operand};
     use crate::core::ParsedTemplate;
-    use crate::core::{Arithmetic, ArithmeticOperator, OperatorShape};
+    use crate::core::{ArithmeticOperation, ArithmeticOperator, OperatorShape};
 
     struct OperationFixture;
 
@@ -456,10 +457,10 @@ mod tests {
             ("!{0}", Some(OperatorShape::LogicalNot)),
             (
                 "{1} - {0}",
-                Some(OperatorShape::Arithmetic(Arithmetic {
+                Some(OperatorShape::Arithmetic(ArithmeticOperation {
                     operator: ArithmeticOperator::Subtract,
-                    left: 1,
-                    right: 0,
+                    left_argument: 1,
+                    right_argument: 0,
                 })),
             ),
             ("{0} < {1}", None),

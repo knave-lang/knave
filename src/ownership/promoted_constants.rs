@@ -167,8 +167,8 @@ impl<'p> PromotedConstants<'p> {
     }
 
     fn is_type_minimum(&self, ty: &Type, value: i128) -> bool {
-        self.primitive(ty)
-            .and_then(PrimitiveType::integer_range)
-            .is_some_and(|(minimum, _)| minimum < Self::ZERO && value == minimum)
+        self.values
+            .integer_range(ty)
+            .is_some_and(|range| *range.start() < Self::ZERO && value == *range.start())
     }
 }

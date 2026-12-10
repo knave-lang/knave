@@ -1,0 +1,12 @@
+(type first-even-twice
+  (fn ((vec i64)) (option i64)))
+
+(defn first-even-twice (numbers)
+  (local twice (fn (n) (* n 2)))
+  (local found
+    (try (find (copied numbers)
+           (fn (n) (= (rem n 2) 0)))))
+  (some (twice found)))
+
+(defn main ()
+  (println (unwrap (first-even-twice (vec 1 2 3)))))

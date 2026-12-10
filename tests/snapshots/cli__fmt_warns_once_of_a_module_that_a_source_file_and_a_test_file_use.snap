@@ -1,0 +1,15 @@
+---
+source: tests/cli.rs
+expression: sandbox.masked(&fmt.assert_exit_code(0).transcript())
+---
+exit code: Some(0)
+--- stdout
+--- stderr
+warning[L0263]: cannot find module `shapes/loops`, so `fmt` lays out its macros as calls
+ --> src/main.knv:1:6
+  |
+1 | (use shapes/loops dotimes)
+  |      ^^^^^^^^^^^^ no module with this path
+  |
+  = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+  = note: run `knave doc L0263` for an explanation

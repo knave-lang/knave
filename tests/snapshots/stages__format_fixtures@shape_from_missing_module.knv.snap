@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/format/shape_from_missing_module.knv
+---
+(use shapes/absent dotimes)
+(use shapes/absent repeat)
+(defn main () (dotimes (index 10) (println (str "index " index)) (println "and again")))
+
+---
+(use shapes/absent dotimes)
+(use shapes/absent repeat)
+
+(defn main ()
+  (dotimes (index 10)
+           (println (str "index " index))
+           (println "and again")))
+
+---
+warning[L0263]: cannot find module `shapes/absent`, so `fmt` lays out its macros as calls
+ --> format/shape_from_missing_module.knv:1:6
+  |
+1 | (use shapes/absent dotimes)
+  |      ^^^^^^^^^^^^^ no module with this path
+  |
+  = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+  = note: run `knave doc L0263` for an explanation

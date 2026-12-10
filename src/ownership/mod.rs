@@ -270,7 +270,8 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
-        KeptTemporaries::new(program, &definitions)
+        let labeled = LabeledSpans::of(&diagnostics);
+        KeptTemporaries::new(program, &definitions, &labeled)
             .check()
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));

@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_reference_to_a_closure_parameter_reported_once.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/returned_closure_reference_to_a_closure_parameter_reported_once.knv:4:24
+  |
+4 |   (let (keeper (fn (n) (keep n)))
+  |                     -  ^^^^^^^^ this borrows a local value
+  |                     |
+  |                     this parameter owns its value, which is dropped when the function returns
+  |
+  = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+  = note: run `knave doc L0510` for an explanation

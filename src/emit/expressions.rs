@@ -175,10 +175,7 @@ impl LiftedStatements for ExpressionEmitter<'_> {
     fn local_binding(&mut self, binder: &TypedBinder) -> String {
         let source_name = self.program.bindings.get(binder.binding).name();
         let name = self.locals.bind(binder.binding, source_name);
-        let annotation = LetAnnotation::new(self.program)
-            .is_emitted(binder)
-            .then(|| format!(": {}", self.types().show(&binder.ty, TypePosition::Value)))
-            .unwrap_or_default();
+        let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
         let mutability = Self::mutability(self.mutable_locals.contains(&binder.binding));
         format!("{mutability}{name}{annotation}")
     }

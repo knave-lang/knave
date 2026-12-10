@@ -85,6 +85,12 @@
       (fn (n (mut i64)) bool))
     (i64 "{{ *{1} += 1; match {0} {{ ref mut r => *r += 1 }}; true }}")))
 
+(def write-another-argument-from-a-match
+  (rust "{{ *{1} += 1; match {0} {{ ref mut r => *r += 1 }}; true }}"
+    (where ((n integer))
+      (fn (n (mut i64)) bool))
+    (i64 "{{ *{1} += 1; crate::rt::is_even({0}) }}")))
+
 (defn main ()
   (let (b 41)
     (set! b (+ b 0))

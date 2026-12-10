@@ -97,11 +97,18 @@ impl<'t> ClauseComparison<'t> {
     }
 
     fn difference(&self, argument: usize, aspect: PassingAspect) -> PassingDifference {
-        let unreadable = self.clause.operation().expression().is_err();
         match aspect {
-            PassingAspect::Operand if unreadable => PassingDifference::ImpureClause,
+            PassingAspect::Operand if self.reads_either_tree_as_unsupported() => {
+                PassingDifference::ImpureClause
+            }
             _ => PassingDifference::Argument(argument, aspect),
         }
+    }
+
+    fn reads_either_tree_as_unsupported(&self) -> bool {
+        [self.template, self.clause]
+            .iter()
+            .any(|side| side.operation().expression().is_err())
     }
 
     fn compared<'p>(

@@ -16,6 +16,12 @@ impl ModuleItems {
         Self { modules, bindings }
     }
 
+    pub fn held(&self) -> impl Iterator<Item = (ModuleId, BindingId)> + '_ {
+        (self.modules.iter())
+            .zip(&self.bindings)
+            .map(|(module, binding)| (ModuleId::new(*module), *binding))
+    }
+
     pub fn in_module(&self, module: ModuleId) -> &[BindingId] {
         let start = self.modules.partition_point(|held| *held < module.index());
         let end = self.modules.partition_point(|held| *held <= module.index());

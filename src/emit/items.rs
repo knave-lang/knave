@@ -20,7 +20,7 @@ use super::module_tree::ModuleTree;
 use super::mutable_locals::MutableLocals;
 use super::opaque_borrows::OpaqueBorrows;
 use super::open_literals::OpenLiterals;
-use super::plan::{EmitPlan, ItemInfo, ItemKind};
+use super::plan::{EmitPlan, EmittedModule, ItemInfo, ItemKind};
 use super::reused_locals::ReusedLocals;
 use super::runtime::RuntimeModule;
 use super::signature_borrows::SignatureBorrows;
@@ -98,7 +98,7 @@ impl<'a> ItemEmitter<'a> {
 
     pub fn crate_fragments(&mut self) -> Vec<Fragment> {
         let (mut entry_items, entry_function) = self.entry_items();
-        let modules = self.module_fragments();
+        let modules = self.module_fragments(self.plan.emitted_modules());
         let runtime = RuntimeModule::of(&Self::text_of(&entry_items, &modules));
         let start_up_call = runtime.as_ref().and_then(RuntimeModule::start_up_call);
         if let (Some(call), Some(main)) = (start_up_call, entry_function) {
@@ -125,14 +125,13 @@ impl<'a> ItemEmitter<'a> {
         (items, entry_function.map(|index| leading_uses + index))
     }
 
-    fn module_fragments(&mut self) -> Vec<Fragment> {
+    fn module_fragments(&mut self, modules: impl Iterator<Item = EmittedModule>) -> Vec<Fragment> {
         let mut tree = ModuleTree::default();
-        for module in &self.program.modules {
-            if module.id != self.program.entry {
-                let items = self.module_items(module.id);
-                if !items.is_empty() {
-                    tree.insert(&self.plan.module_segments(module.id), items);
-                }
+        for (module, segments) in modules {
+            let declared = self.declared_items(module);
+            let (items, _) = self.with_use_lines(module, declared);
+            if !items.is_empty() {
+                tree.insert(&segments, items);
             }
         }
         tree.top_modules()
@@ -160,11 +159,6 @@ impl<'a> ItemEmitter<'a> {
         main_body
             .expect("the entry item holds the main function")
             .splice(0..0, [Fragment::Newline, Fragment::Text(call.to_string())]);
-    }
-
-    fn module_items(&mut self, module: ModuleId) -> Vec<Vec<Fragment>> {
-        let items = self.declared_items(module);
-        self.with_use_lines(module, items).0
     }
 
     fn declared_items(&mut self, module: ModuleId) -> Vec<Vec<Fragment>> {
@@ -1577,5 +1571,50 @@ impl<'a> ItemEmitter<'a> {
         lines.push(Fragment::Newline);
         lines.push(Fragment::Text("}".to_string()));
         lines
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ItemEmitter;
+    use crate::emit::emitted_types::EmittedTypes;
+    use crate::emit::plan::EmitPlan;
+    use crate::emit::unsized_parameters::UnsizedParameters;
+    use crate::ownership::OwnershipChecker;
+    use crate::types::{DefinitionTable, TypedProgram, TypedSource};
+
+    struct ModuleFragmentsFixture {
+        program: TypedProgram,
+    }
+
+    impl ModuleFragmentsFixture {
+        const SUMS_THROUGH_A_PRELUDE_FUNCTION: &str =
+            "(defn main () (println (sum (map (iter (vec 1 2)) inc))))";
+
+        fn new() -> Self {
+            let mut program = TypedSource::expand(Self::SUMS_THROUGH_A_PRELUDE_FUNCTION).typed();
+            OwnershipChecker::record_regions(&mut program);
+            Self { program }
+        }
+
+        fn walked_and_planned(&self) -> (usize, usize) {
+            let definitions = DefinitionTable::of(&self.program);
+            let reach = &self.program.ownership.reach;
+            let plan = EmitPlan::build(&self.program, reach, definitions)
+                .unwrap_or_else(|_| panic!("the fixture plans"));
+            let unsized_parameters = UnsizedParameters::of(&self.program, &plan);
+            let types = EmittedTypes::new(self.program.declarations.types(), &unsized_parameters);
+            let mut emitter = ItemEmitter::new(&self.program, &plan, types);
+            let mut walked = 0;
+            emitter.module_fragments(plan.emitted_modules().inspect(|_| walked += 1));
+            (walked, plan.emitted_modules().count())
+        }
+    }
+
+    #[test]
+    fn module_fragments_walks_exactly_the_modules_it_is_given() {
+        let (walked, planned) = ModuleFragmentsFixture::new().walked_and_planned();
+        assert!(planned > 0, "the fixture plans a module outside the entry");
+        assert_eq!(walked, planned);
     }
 }

@@ -13,6 +13,7 @@ mod dereference;
 mod expression_form;
 #[cfg(test)]
 mod form_fixtures;
+mod function_value_wrapping;
 mod if_operands;
 mod inline_rust;
 #[cfg(test)]
@@ -63,6 +64,7 @@ pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;
 pub(super) use dereference::Dereference;
 pub(super) use expression_form::ExpressionForm;
+pub(super) use function_value_wrapping::FunctionValueWrapping;
 pub(super) use if_operands::IfOperands;
 pub(super) use inline_rust::InlineRust;
 pub(super) use literal_value::LiteralValue;

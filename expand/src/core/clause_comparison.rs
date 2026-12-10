@@ -3,11 +3,13 @@ use super::dropped_borrows::DroppedBorrows;
 use super::passing_allowance::PassingAllowance;
 use super::passing_relaxation::PassingRelaxation;
 use super::template::{ParsedTemplate, PassingAspect, PassingDifference};
+use super::template_reading::TemplateReading;
 
 pub struct ClauseComparison<'t> {
     template: &'t ParsedTemplate,
     clause: &'t ParsedTemplate,
     allowance: &'t PassingAllowance,
+    reading: TemplateReading,
 }
 
 impl<'t> ClauseComparison<'t> {
@@ -20,13 +22,11 @@ impl<'t> ClauseComparison<'t> {
             template,
             clause,
             allowance,
+            reading: TemplateReading::of(template, clause),
         }
     }
 
     pub fn dropped_borrows(&self) -> Result<DroppedBorrows, PassingDifference> {
-        if self.reads_one_tree_only() {
-            return self.relaxed();
-        }
         match self.compared_under(&self.allowance.exact()) {
             Ok(dropped) if !self.skips_the_template_call() => Ok(dropped),
             Ok(_) => self.relaxed(),
@@ -36,14 +36,14 @@ impl<'t> ClauseComparison<'t> {
     }
 
     fn relaxed(&self) -> Result<DroppedBorrows, PassingDifference> {
-        if !self.clause.operation().is_pure() {
+        if !self.reading.is_pure(self.clause) {
             return Err(self.impurity());
         }
         self.compared_under(self.allowance)
     }
 
     fn impurity(&self) -> PassingDifference {
-        if self.template.operation().expression().is_err() {
+        if !TemplateReading::parses(self.template) && TemplateReading::parses(self.clause) {
             PassingDifference::ImpureClauseOfUnreadTemplate
         } else {
             PassingDifference::ImpureClause
@@ -56,9 +56,7 @@ impl<'t> ClauseComparison<'t> {
     }
 
     fn skips_the_template_call(&self) -> bool {
-        self.reads_both_trees()
-            && self.template.operation().calls()
-            && !self.clause.operation().calls()
+        self.reading.calls(self.template) && !self.reading.calls(self.clause)
     }
 
     fn compared_under(
@@ -110,34 +108,18 @@ impl<'t> ClauseComparison<'t> {
         Ok(!allowance.passes_shared_reference(argument))
     }
 
-    fn reads_both_trees(&self) -> bool {
-        self.template.operation().expression().is_ok()
-            && self.clause.operation().expression().is_ok()
-    }
-
-    fn reads_one_tree_only(&self) -> bool {
-        self.template.operation().expression().is_ok()
-            != self.clause.operation().expression().is_ok()
-    }
-
     fn compared<'p>(
         &self,
         template: &'p ParsedTemplate,
         argument: usize,
         relaxation: PassingRelaxation,
     ) -> ArgumentPassing<'p> {
-        let passing = if self.reads_both_trees() {
-            ArgumentPassing::of(template, argument)
-        } else {
-            ArgumentPassing::of_text(template, argument)
-        };
-        passing.relaxed(relaxation)
+        ArgumentPassing::of(template, argument, self.reading).relaxed(relaxation)
     }
 
     fn call_difference(&self) -> Option<PassingDifference> {
-        let calls_only_in_clause = self.reads_both_trees()
-            && self.clause.operation().calls()
-            && !self.template.operation().calls();
+        let calls_only_in_clause =
+            self.reading.calls(self.clause) && !self.reading.calls(self.template);
         calls_only_in_clause.then_some(PassingDifference::CallOnlyInClause)
     }
 }
@@ -193,29 +175,44 @@ mod tests {
     }
 
     #[test]
-    fn compares_a_clause_with_a_template_read_on_one_side_only_as_relaxed() {
+    fn reads_both_sides_as_text_when_either_is_unread() {
         for (template, clause, difference) in [
             (
                 "{{ match 0 {{ _ => {1}.is_empty() }} }}",
                 "{{ {1}.is_empty() }}",
-                Some(PassingDifference::ImpureClauseOfUnreadTemplate),
+                None,
             ),
             (
                 "{{ {1}.is_empty() }}",
                 "{{ match 0 {{ _ => {1}.is_empty() }} }}",
-                Some(PassingDifference::ImpureClause),
+                None,
             ),
             (
                 "{{ *{1} += 1; match {0} {{ ref mut r => *r += 1 }}; true }}",
                 "{{ *{1} += 1; crate::rt::is_even({0}) }}",
-                Some(PassingDifference::ImpureClauseOfUnreadTemplate),
+                Some(PassingDifference::CallOnlyInClause),
             ),
             ("{{ let x = {0}; x + 1 }}", "{0} + 1", None),
             ("if true {{ {0} * 2 }} else {{ 0 }}", "{0} * 2", None),
             (
+                "{{ let x = {0}; x + 1 }}",
+                "std::convert::identity({0})",
+                Some(PassingDifference::CallOnlyInClause),
+            ),
+            (
+                "if {0} == {1} {{ true }} else {{ false }}",
+                "std::mem::drop(({0}, {1})) == ()",
+                Some(PassingDifference::Argument(1, PassingAspect::Operand)),
+            ),
+            (
                 "{0} + 0",
                 "{{ let r = &mut {0}; *r += 1; *r }}",
                 Some(PassingDifference::ImpureClause),
+            ),
+            (
+                "{{ let x = {0}; x + 1 }}",
+                "{{ {0}.max(1) }}",
+                Some(PassingDifference::ImpureClauseOfUnreadTemplate),
             ),
         ] {
             assert_eq!(

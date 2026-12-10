@@ -4,10 +4,12 @@ use super::piece::Piece;
 use super::promoted_calls::PromotedCalls;
 use super::template_expression::TemplateExpression;
 use super::template_lexer::TemplateLexer;
+use super::template_text::TemplateText;
 use super::template_tokens::Unsupported;
 
 pub struct TemplateOperation<'t> {
     expression: Result<TemplateExpression<'t>, Unsupported>,
+    text: TemplateText<'t>,
     quotes_an_argument: bool,
 }
 
@@ -15,27 +17,41 @@ impl<'t> TemplateOperation<'t> {
     pub fn of(pieces: &'t [Piece]) -> Self {
         let mut lexer = TemplateLexer::default();
         let mut quotes_an_argument = false;
-        let lexemes: Vec<Lexeme<'t>> = pieces
+        let read: Vec<(Lexeme<'t>, bool)> = pieces
             .iter()
             .flat_map(|piece| match piece {
-                Piece::Literal(literal) => lexer.lex(literal),
+                Piece::Literal(literal) => Self::written(lexer.lex(literal)),
                 Piece::Placeholder { index, .. } if lexer.in_code() => {
-                    vec![Lexeme::Argument(*index)]
+                    Self::written(vec![Lexeme::Argument(*index)])
                 }
                 Piece::Placeholder { .. } => {
                     quotes_an_argument = true;
                     Vec::new()
                 }
                 Piece::TypePlaceholder { name } | Piece::BinderPlaceholder { name } => {
-                    vec![Lexeme::Word(name)]
+                    vec![(Lexeme::Word(name), false)]
                 }
                 Piece::FormatPlaceholder { .. } => Vec::new(),
             })
             .collect();
+        let lexemes: Vec<Lexeme<'t>> = read.iter().map(|(lexeme, _)| *lexeme).collect();
+        let written = read
+            .into_iter()
+            .filter_map(|(lexeme, written)| written.then_some(lexeme))
+            .collect();
         Self {
             expression: TemplateExpression::parse(&lexemes),
+            text: TemplateText::new(written, quotes_an_argument),
             quotes_an_argument,
         }
+    }
+
+    fn written(lexemes: Vec<Lexeme<'t>>) -> Vec<(Lexeme<'t>, bool)> {
+        lexemes.into_iter().map(|lexeme| (lexeme, true)).collect()
+    }
+
+    pub(super) fn text(&self) -> &TemplateText<'t> {
+        &self.text
     }
 
     pub fn expression(&self) -> Result<&TemplateExpression<'t>, Unsupported> {

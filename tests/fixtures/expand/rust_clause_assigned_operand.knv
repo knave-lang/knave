@@ -101,6 +101,16 @@
     (where ((s show)) (fn (s) bool))
     (string "{{ match 0 {{ _ => {0}.is_empty() }} }}")))
 
+(def identity-beside-a-let
+  (rust "{{ let x = {0}; x + 1 }}"
+    (where ((n integer)) (fn (n) n))
+    (u8 "std::convert::identity({0})")))
+
+(def dropped-beside-an-if
+  (rust "if {0} == {1} {{ true }} else {{ false }}"
+    (where ((s eq)) (fn (s s) bool))
+    ((vec i64) "std::mem::drop(({0}, {1})) == ()")))
+
 (defn main ()
   (let (b 41)
     (set! b (+ b 0))

@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::rc::Rc;
 
 use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashMap;
@@ -9,8 +8,7 @@ use super::entry_point::EntryPoint;
 use super::item_visibilities::ItemVisibilities;
 use super::module_items::ModuleItems;
 use super::problems::EmitProblems;
-use super::template::Template;
-use super::template::judged_templates::JudgedTemplates;
+use super::template::plan_templates::PlanTemplates;
 use super::trait_use_search::TraitUseSearch;
 use super::visibility::Visibility;
 use crate::core::{BindingId, ModuleId};
@@ -42,7 +40,7 @@ pub struct EmitPlan<'p> {
     items: FxHashMap<BindingId, ItemInfo>,
     module_items: ModuleItems,
     trait_uses: FxHashMap<ModuleId, BTreeSet<BindingId>>,
-    templates: JudgedTemplates,
+    templates: PlanTemplates,
 }
 
 impl<'p> EmitPlan<'p> {
@@ -71,7 +69,7 @@ impl<'p> EmitPlan<'p> {
             items: FxHashMap::default(),
             module_items: ModuleItems::default(),
             trait_uses: FxHashMap::default(),
-            templates: JudgedTemplates::default(),
+            templates: PlanTemplates::default(),
         };
         plan.entry.name_body(plan.choose_main_body_name());
         plan.assign_items()?;
@@ -96,8 +94,8 @@ impl<'p> EmitPlan<'p> {
         &self.entry
     }
 
-    pub fn template(&self, text: &Rc<str>) -> Template {
-        self.templates.template(text)
+    pub fn templates(&self) -> &PlanTemplates {
+        &self.templates
     }
 
     fn choose_main_body_name(&self) -> Option<String> {

@@ -1,0 +1,184 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/borrowed_template_result_in_statement.knv
+---
+fn announced(text: &str) -> String {
+    println!("{}", text);
+    text.to_string()
+}
+
+fn printed_longer() {
+    let owner;
+    let owner_2;
+    println!("{}", {
+        let template_argument_0 = {
+            owner = announced("aa");
+            &owner
+        }
+        .as_str();
+        let template_argument_1 = {
+            owner_2 = announced("b");
+            &owner_2
+        }
+        .as_str();
+        if template_argument_1.len() > template_argument_0.len() {
+            template_argument_1
+        } else {
+            template_argument_0
+        }
+    })
+}
+
+fn length_of_longer() {
+    let owner;
+    let owner_2;
+    let size: i64 = crate::rt::length(
+        ({
+            let template_argument_0 = {
+                owner = announced("ccc");
+                &owner
+            }
+            .as_str();
+            let template_argument_1 = {
+                owner_2 = announced("dd");
+                &owner_2
+            }
+            .as_str();
+            if template_argument_1.len() > template_argument_0.len() {
+                template_argument_1
+            } else {
+                template_argument_0
+            }
+        })
+        .len(),
+    );
+    println!("{}", size)
+}
+
+fn twice(mut action: impl FnMut()) {
+    action();
+    action()
+}
+
+fn longer_twice() {
+    twice(|| {
+        let owner;
+        println!("{}", {
+            let template_argument_0 = {
+                owner = announced("g");
+                &owner
+            }
+            .as_str();
+            let template_argument_1 = "hh";
+            if template_argument_1.len() > template_argument_0.len() {
+                template_argument_1
+            } else {
+                template_argument_0
+            }
+        })
+    })
+}
+
+fn longer_in_a_closure() {
+    let shown = || {
+        let owner;
+        println!("{}", {
+            let template_argument_0 = {
+                owner = announced("i");
+                &owner
+            }
+            .as_str();
+            let template_argument_1 = "jj";
+            if template_argument_1.len() > template_argument_0.len() {
+                template_argument_1
+            } else {
+                template_argument_0
+            }
+        })
+    };
+    shown()
+}
+
+fn longer_in_an_arm(flag: i64) {
+    match flag {
+        1 => {
+            let owner;
+            println!("{}", {
+                let template_argument_0 = {
+                    owner = announced("k");
+                    &owner
+                }
+                .as_str();
+                let template_argument_1 = "ll";
+                if template_argument_1.len() > template_argument_0.len() {
+                    template_argument_1
+                } else {
+                    template_argument_0
+                }
+            })
+        }
+        _ => println!("none"),
+    }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    printed_longer();
+    length_of_longer();
+    longer_twice();
+    longer_in_a_closure();
+    longer_in_an_arm(1);
+    let owner;
+    let owner_2;
+    println!("{}", {
+        let template_argument_0 = {
+            owner = announced("e");
+            &owner
+        }
+        .as_str();
+        let template_argument_1 = {
+            owner_2 = announced("ff");
+            &owner_2
+        }
+        .as_str();
+        if template_argument_1.len() > template_argument_0.len() {
+            template_argument_1
+        } else {
+            template_argument_0
+        }
+    })
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

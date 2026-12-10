@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/template_loop_keeps_a_temporary.knv
+---
+error[L0521]: the result of `last-of-three` borrows a temporary that does not live long enough
+  --> check/template_loop_keeps_a_temporary.knv:20:27
+   |
+20 |                           (first-letter (as-str (announced "x"))))))
+   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `last-of-three` runs this argument inside a closure or a loop, which drops its temporary before the result is used
+   |
+   = help: bind the value with `let` before the call and pass its name, so it lives as long as the result; the value is then built once, before the call
+   = note: run `knave doc L0521` for an explanation

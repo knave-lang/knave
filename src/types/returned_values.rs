@@ -24,11 +24,11 @@ impl<'p> ReturnedValues<'p> {
     }
 
     pub fn function_values<'e>(&self, lambda: &'e TypedLambda) -> Vec<&'e TypedExpr> {
-        let mut closures = Vec::new();
+        let mut values = Vec::new();
         Self::visit_block(&lambda.body, Lets::default(), &mut |value, lets| {
-            self.collect_closures(value, lets, &mut closures);
+            self.collect_function_values(value, lets, &mut values);
         });
-        closures
+        values
     }
 
     pub fn visit_values<'e>(&self, lambda: &'e TypedLambda, mut visit: impl FnMut(&'e TypedExpr)) {
@@ -123,26 +123,26 @@ impl<'p> ReturnedValues<'p> {
         bound
     }
 
-    fn collect_closures<'e>(
+    fn collect_function_values<'e>(
         &self,
         value: &'e TypedExpr,
         lets: &Lets<'e>,
-        closures: &mut Vec<&'e TypedExpr>,
+        values: &mut Vec<&'e TypedExpr>,
     ) {
         match &value.kind {
             TypedExprKind::Fn(_) => {
-                closures.push(value);
-                self.collect_captured(value, lets, closures);
+                values.push(value);
+                self.collect_captured(value, lets, values);
             }
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) if lets.contains_key(binding) => {
-                self.collect_closures(lets[binding], lets, closures);
+                self.collect_function_values(lets[binding], lets, values);
             }
             TypedExprKind::Leaf(TypedLeaf::Local(_)) if matches!(value.ty, Type::Function(..)) => {
-                closures.push(value);
+                values.push(value);
             }
             _ if self.may_hold_closure(&value.ty) => {
                 for child in value.children() {
-                    self.collect_closures(child, lets, closures);
+                    self.collect_function_values(child, lets, values);
                 }
             }
             _ => {}
@@ -153,14 +153,14 @@ impl<'p> ReturnedValues<'p> {
         &self,
         closure: &'e TypedExpr,
         lets: &Lets<'e>,
-        closures: &mut Vec<&'e TypedExpr>,
+        values: &mut Vec<&'e TypedExpr>,
     ) {
         for child in closure.children() {
             match &child.kind {
                 TypedExprKind::Leaf(TypedLeaf::Local(binding)) if lets.contains_key(binding) => {
-                    self.collect_closures(lets[binding], lets, closures);
+                    self.collect_function_values(lets[binding], lets, values);
                 }
-                _ => self.collect_captured(child, lets, closures),
+                _ => self.collect_captured(child, lets, values),
             }
         }
     }

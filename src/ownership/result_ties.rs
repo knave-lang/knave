@@ -38,16 +38,16 @@ impl<'p> ResultTies<'p> {
         let Some((_, lambda)) = self.called_function(callee) else {
             return Vec::new();
         };
-        let closures = ReturnedValues::new(self.program).function_values(lambda);
+        let returned = ReturnedValues::new(self.program).function_values(lambda);
         lambda
             .params
             .iter()
             .enumerate()
             .filter(|(_, parameter)| matches!(parameter.ty, Type::Function(..)))
             .filter(|(_, parameter)| {
-                closures
+                returned
                     .iter()
-                    .any(|closure| closure.mentions_local(parameter.binding))
+                    .any(|value| value.mentions_local(parameter.binding))
             })
             .map(|(position, _)| position)
             .collect()

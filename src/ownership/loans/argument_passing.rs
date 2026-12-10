@@ -169,6 +169,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
+    use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::lender::Lender;
     use crate::ownership::loans::loan_names::LoanNames;
@@ -231,7 +232,7 @@ mod tests {
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
             let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
-            let held = Holdings::of_value(self.source.binder("v").binding);
+            let held = Holdings::from(HeldValue::of(self.source.binder("v").binding));
             let passed = passing.pass(PassedArgument::new(&argument, held), &mut lender);
             passed.all().values().next().is_some()
         }
@@ -244,7 +245,7 @@ mod tests {
             let mut loans = LoanTable::default();
             let passed = {
                 let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
-                let held = Holdings::of_value(Self::binding_of(&argument));
+                let held = Holdings::from(HeldValue::of(Self::binding_of(&argument)));
                 passing.pass(PassedArgument::new(&argument, held), &mut lender)
             };
             let names = LoanNames::new(&self.source.program().bindings, &self.sources);

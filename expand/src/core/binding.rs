@@ -107,6 +107,7 @@ impl BindingKind {
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct BindingInfo {
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     name: Rc<str>,
     kind: BindingKind,
     span: Option<Span>,
@@ -304,7 +305,7 @@ mod tests {
     use super::{
         BinderOrigin, BindingArena, BindingId, BindingInfo, BindingKind, ModuleDefinitions,
     };
-    use crate::core::{Builtin, KernelForm, KernelType, ModuleId};
+    use crate::core::{Builtin, KernelForm, KernelType, KernelTypeForm, ModuleId};
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -495,7 +496,7 @@ mod tests {
     fn a_kernel_form_type_or_boolean_is_importable() {
         for kind in [
             BindingKind::KernelForm(KernelForm::Macro),
-            BindingKind::KernelType(KernelType::Hole),
+            BindingKind::KernelType(KernelType::Form(KernelTypeForm::Hole)),
             BindingKind::Boolean(true),
         ] {
             assert!(kind.is_importable(), "{kind:?}");

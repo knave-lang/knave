@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::failure_kind::FailureKind;
+use super::pasted_type::PastedType;
 use super::settlement_failure::SettlementFailure;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
@@ -9,7 +10,7 @@ use crate::source::Span;
 pub(super) struct SettlementVerdicts {
     refused: Vec<(Vec<Span>, Diagnostic)>,
     waiting: Diagnostics,
-    agreed: FxHashMap<Span, String>,
+    agreed: FxHashMap<Span, PastedType>,
 }
 
 impl SettlementVerdicts {
@@ -21,7 +22,7 @@ impl SettlementVerdicts {
         self.waiting.push(refusal);
     }
 
-    pub(super) fn agree(&mut self, read: Span, shown: String) {
+    pub(super) fn agree(&mut self, read: Span, shown: PastedType) {
         self.agreed.insert(read, shown);
     }
 
@@ -29,8 +30,8 @@ impl SettlementVerdicts {
         (self.refused.iter()).any(|(refused, _)| refused.iter().any(|read| reads.contains(read)))
     }
 
-    pub(super) fn agreed_read(&self, reads: &[Span]) -> Option<&str> {
-        (reads.iter()).find_map(|read| self.agreed.get(read).map(String::as_str))
+    pub(super) fn agreed_read(&self, reads: &[Span]) -> Option<&PastedType> {
+        (reads.iter()).find_map(|read| self.agreed.get(read))
     }
 
     pub(super) fn failure_kind(&self) -> Option<FailureKind> {

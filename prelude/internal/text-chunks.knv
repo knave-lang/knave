@@ -1,0 +1,29 @@
+(use code concat drop empty? first list nth rest string)
+
+(export joined-chunks text-chunk-pieces)
+
+(def text-chunk-pieces 64)
+
+(def joined-chunks
+  (fn (chunks text)
+    (if (empty? chunks)
+      text
+      (joined-texts (concat chunks (list text))))))
+
+(def joined-texts
+  (fn (texts)
+    (if (empty? texts)
+      ""
+      (if (empty? (rest texts))
+        (first texts)
+        (recur (joined-pairs-onto (list) texts))))))
+
+(def joined-pairs-onto
+  (fn (joined texts)
+    (if (empty? texts)
+      joined
+      (if (empty? (rest texts))
+        (concat joined texts)
+        (recur (concat joined
+                       (list (string (first texts) (nth texts 1))))
+               (drop texts 2))))))

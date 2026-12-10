@@ -6,7 +6,7 @@ use super::declarations::CollectedEnum;
 use super::declarations::CollectedRustTrait;
 use super::declarations::CollectedStruct;
 use super::declarations::DeclaredGenerics;
-use super::trait_fixture::TraitFixture;
+use super::traits::TraitFixture;
 use super::ty::{Bound, GenericId, Type};
 use super::written_type_variables::WrittenTypeVariables;
 use crate::core::{

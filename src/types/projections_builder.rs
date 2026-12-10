@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
-use super::implementor::Implementor;
 use super::lowered_associated_value::LoweredAssociatedValue;
+use super::obligations::Implementor;
 use super::projection::{AssociatedType, ProjectionTable};
 use super::traits::TraitTable;
 use crate::core::BindingId;

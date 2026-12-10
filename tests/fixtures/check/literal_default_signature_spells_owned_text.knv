@@ -1,0 +1,9 @@
+(defn tag (b label)
+  (println (the (own str) label))
+  (+ (neg b) 1))
+
+(defn main ()
+  (local shorts (the (vec i16) (vec 3 7)))
+  (println (tag 5 (str "pear")))
+  (println (sum (map (iter shorts)
+                  (fn (short) (tag short (str "fig")))))))

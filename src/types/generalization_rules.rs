@@ -3,7 +3,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 
 use super::literal_parameters::LiteralParameters;
-use super::trait_inclusions::TraitInclusions;
+use super::traits::TraitInclusions;
 use super::ty::{Bound, TypeVar};
 
 pub(super) struct GeneralizationRules {

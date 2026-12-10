@@ -1,4 +1,6 @@
-use crate::core::{BindingId, BindingKind, Builtin, KernelForm, KernelType, ModuleId, VariantInfo};
+use crate::core::{
+    BindingId, BindingKind, Builtin, KernelForm, KernelType, KernelTypeForm, ModuleId, VariantInfo,
+};
 use crate::lint::expanded_source::ExpandedSource;
 
 struct ImportKindTable;
@@ -26,7 +28,7 @@ impl ImportKindTable {
         };
         vec![
             BindingKind::KernelForm(KernelForm::Macro),
-            BindingKind::KernelType(KernelType::Hole),
+            BindingKind::KernelType(KernelType::Form(KernelTypeForm::Hole)),
             BindingKind::Boolean(true),
             BindingKind::CodeBuiltin(Builtin::MakeSymbol),
             BindingKind::Macro(module),

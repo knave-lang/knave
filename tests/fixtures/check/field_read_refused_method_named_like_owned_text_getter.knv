@@ -1,0 +1,19 @@
+(defstruct user
+  :tags (vec string))
+
+(defstruct animal
+  :tags (vec string))
+
+(deftrait tagged
+  (tags (fn ((ref self)) int)))
+
+(impl tagged user (tags (self) 1))
+
+(impl tagged animal (tags (self) 2))
+
+(defn count-tags (x)
+  (+ (len (:tags x)) (tags x)))
+
+(defn main ()
+  (println (count-tags (->user (vec))))
+  (println (count-tags (->animal (vec)))))

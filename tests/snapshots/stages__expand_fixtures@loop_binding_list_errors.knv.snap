@@ -33,18 +33,27 @@ error[L0336]: each name and its value go straight into the binding list of `loop
 error[L0334]: a name in the binding list of `loop` has no value
   --> expand/loop_binding_list_errors.knv:13:10
    |
-13 |   (loop ((count usize)) count))
+13 |   (loop ((index 0))
+   |          ^^^^^^^^^ this name has no value
+   |
+   = help: write each name and its value without their own parentheses, as `(loop (index 0) ...)`, or write its value after it, as `(loop ((index 0) value) ...)`
+   = note: run `knave doc L0334` for an explanation
+
+error[L0334]: a name in the binding list of `loop` has no value
+  --> expand/loop_binding_list_errors.knv:19:10
+   |
+19 |   (loop ((count usize)) count))
    |          ^^^^^^^^^^^^^ this name has no value
    |
    = help: write its value after it, as `(loop ((count usize) value) ...)`, or write each name and its value without their own parentheses, as `(loop (count usize) ...)`
    = note: run `knave doc L0334` for an explanation
 
 error[L0203]: `index` is defined more than once
-  --> expand/loop_binding_list_errors.knv:17:10
+  --> expand/loop_binding_list_errors.knv:23:10
    |
-16 |   (loop (index 0
+22 |   (loop (index 0
    |          ----- first defined here
-17 |          index 1)
+23 |          index 1)
    |          ^^^^^ defined again here
    |
    = note: run `knave doc L0203` for an explanation

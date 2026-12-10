@@ -4,10 +4,8 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::admissible_types::AdmissibleTypes;
-use super::argument_passing::ArgumentPassing;
 use super::assumed_collections::AssumedCollections;
-use super::bound_origin_problems::BoundOriginProblems;
-use super::bound_origins::BoundOrigins;
+use super::bounds::{BoundOriginProblems, BoundOrigins, ImplBounds, ImpliedBounds};
 use super::callee_borrows::CalleeBorrows;
 use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program::CheckedProgram;
@@ -17,7 +15,6 @@ use super::component_signatures::ComponentSignatures;
 use super::copy::InferredCopies;
 use super::copy_requirement::CopyRequirement;
 use super::coverage::{ConstructorCatalog, MatchCoverage, WitnessText};
-use super::declarations::CollectedRustTrait;
 use super::declarations::Declarations;
 use super::declarations::DeclaredGenerics;
 use super::declarations::DeclaredTraits;
@@ -28,9 +25,6 @@ use super::declarations::TypeDeclarationCollector;
 use super::deferred_decisions::DeferredDecisions;
 use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
-use super::derivable_traits::DerivableTraits;
-use super::derive_blockers::DeriveBlockers;
-use super::derive_rules::DeriveRules;
 use super::display::TypeDisplay;
 use super::enum_item::EnumItem;
 use super::explanation_sources::ExplanationSources;
@@ -42,13 +36,11 @@ use super::generalization_rules::GeneralizationRules;
 use super::generic_registry::GenericRegistry;
 use super::graph::{Definition, DefinitionGraph};
 use super::impl_absorption::ImplAbsorption;
-use super::impl_bounds::ImplBounds;
 use super::impl_item::ImplItem;
 use super::impl_position::ImplPosition;
 use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
 use super::implementation_verdict::ImplementationVerdict;
-use super::implied_bounds::ImpliedBounds;
 use super::index_checks::IndexChecks;
 use super::instantiation::Instantiation;
 use super::literal_parameters::LiteralParameters;
@@ -56,53 +48,60 @@ use super::literal_settlement::LiteralSettlement;
 use super::mentioned_generics::MentionedGenerics;
 use super::method_receivers::MethodReceivers;
 use super::missing_read::MissingRead;
-use super::missing_trait::MissingTrait;
-use super::missing_trait_explanation::MissingTraitExplanation;
-use super::obligation_pass::ObligationPass;
-use super::obligation_solver::ObligationSolver;
+use super::obligations::MissingTrait;
+use super::obligations::MissingTraitExplanation;
+use super::obligations::ObligationPass;
+use super::obligations::ObligationSolver;
+use super::obligations::SolverEvent;
+use super::obligations::SolverSources;
+use super::obligations::SolverState;
 use super::opaque_positions::OpaquePositions;
 use super::open_annotations::OpenAnnotations;
 use super::open_read_settlement::OpenReadSettlement;
 use super::open_round_end::OpenRoundEnd;
 use super::ownership_facts::OwnershipFacts;
-use super::parameter_call_search::CalledParameters;
-use super::passing_facts::PassingFacts;
-use super::passing_tables::PassingTables;
+use super::passing::ArgumentPassing;
+use super::passing::CalledParameters;
+use super::passing::PassingFacts;
+use super::passing::PassingTables;
+use super::passing::SharedCall;
+use super::passing::SharedGroup;
+use super::passing::SharedMemberPassing;
+use super::passing::SharedVariableGroup;
 use super::peeling::ReferencePeeling;
 use super::pinnable_variables::PinnableVariables;
 use super::pinning::LiteralDefaults;
 use super::place_types::PlaceTypes;
 use super::prelude_types::PreludeTypes;
 use super::problems::{MismatchContext, TypeProblems};
+use super::projection_check::ProjectionCheck;
+use super::projection_facts::ProjectionFacts;
 use super::reached_traits::{ReachedDeclaration, ReachedTraits};
 use super::reopened_positions::ReopenedPositions;
 use super::round_facts::RoundFacts;
 use super::round_failure::RoundFailure;
-use super::shared_call::SharedCall;
-use super::shared_group::SharedGroup;
-use super::shared_member_passing::SharedMemberPassing;
-use super::shared_variable_group::SharedVariableGroup;
 use super::signature_names::SignatureNames;
-use super::solver_event::SolverEvent;
-use super::solver_sources::SolverSources;
-use super::solver_state::SolverState;
 use super::string_views::StringViews;
 use super::struct_field_traits::StructFieldTraits;
-use super::supertrait_check::SupertraitCheck;
 use super::template_clauses::{ClauseTarget, TemplateClauses};
+use super::traits::DerivableTraits;
+use super::traits::DeriveBlockers;
+use super::traits::DeriveRules;
+use super::traits::SupertraitCheck;
+use super::traits::UserTrait;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::typed_module_builder::TypedModuleBuilder;
 use super::unification::Unification;
 use super::unifier::{LiteralKind, Unifier};
-use super::user_trait::UserTrait;
 use super::variable_linking::VariableLinking;
 use super::variant_arm_reference::VariantArmReference;
 use super::variant_payloads::VariantPayloads;
 use super::wrapper::FunctionValueWrapper;
-use super::{
-    LoweredRows, RustTrait, TemplateBorrows, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
-};
+use super::written_type_facts::WrittenTypeFacts;
+use super::written_type_lowering::WrittenTypeLowering;
+use super::written_type_records::WrittenTypeRecords;
+use super::{TemplateBorrows, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{
     BindingArena, BindingId, BodyItem, CopyTrait, CoreModule, DefinitionForm, Expr, ExprKind, Item,
     ItemKind, KernelForm, Leaf, ModuleId, RustTemplate, StructDerives, StructExpr, TypeExpr,
@@ -132,8 +131,7 @@ pub struct TypeChecker {
     pub(super) type_texts: super::type_text::TypeTexts,
     pub(super) holds_infer_forms: bool,
     pub(super) type_arities: FxHashMap<BindingId, usize>,
-    pub(super) written_projections: Vec<super::written_projection::WrittenProjection>,
-    pub(super) checked_projections: usize,
+    projection_check: ProjectionCheck,
     signatures: FxHashMap<BindingId, (TypeExpr, Span)>,
     pub(super) checking_facts: CheckingFacts,
     monomorphic: Vec<Type>,
@@ -187,8 +185,7 @@ impl TypeChecker {
             type_texts: super::type_text::TypeTexts::default(),
             holds_infer_forms: false,
             type_arities: FxHashMap::default(),
-            written_projections: Vec::new(),
-            checked_projections: 0,
+            projection_check: ProjectionCheck::default(),
             signatures: FxHashMap::default(),
             checking_facts: CheckingFacts::default(),
             monomorphic: Vec::new(),
@@ -244,7 +241,7 @@ impl TypeChecker {
             }
         }
         self.share_projections();
-        self.check_written_projections();
+        self.report_written_projections();
         self.declarations.builder().types().plan_boxes();
         self.collect_trait_impls(modules);
         self.record_structural_traits(modules);
@@ -757,31 +754,23 @@ impl TypeChecker {
         ImplBounds::new(&mut self.declarations, &self.implied_bounds, generics)
     }
 
-    fn written_type_parts(
-        &mut self,
-    ) -> (
-        super::written_type_lowering::WrittenTypeLowering<'_>,
-        super::written_type_facts::WrittenTypeFacts<'_>,
-    ) {
-        let facts = super::written_type_facts::WrittenTypeFacts {
+    fn written_type_parts(&mut self) -> (WrittenTypeLowering<'_>, WrittenTypeFacts<'_>) {
+        let facts = WrittenTypeFacts {
             bindings: &self.bindings,
             declarations: &self.declarations,
             checking_facts: &self.checking_facts,
             type_arities: &self.type_arities,
         };
         let generics = GenericDeclarations::new(&mut self.generics, &mut self.unifier);
-        let records = super::written_type_records::WrittenTypeRecords {
-            projections: &mut self.written_projections,
+        let records = WrittenTypeRecords {
+            projection_check: &mut self.projection_check,
             diagnostics: &mut self.diagnostics,
         };
-        let lowering =
-            super::written_type_lowering::WrittenTypeLowering::new(facts, generics, records);
+        let lowering = WrittenTypeLowering::new(facts, generics, records);
         (lowering, facts)
     }
 
-    pub(super) fn written_types(
-        &mut self,
-    ) -> super::written_type_lowering::WrittenTypeLowering<'_> {
+    pub(super) fn written_types(&mut self) -> WrittenTypeLowering<'_> {
         self.written_type_parts().0
     }
 
@@ -796,6 +785,24 @@ impl TypeChecker {
 
     pub(super) fn written_schemes(&mut self) -> DefinitionSignatures<'_> {
         DefinitionSignatures::new(self.written_type_parts())
+    }
+
+    fn report_written_projections(&mut self) {
+        let (check, facts) = self.projection_parts();
+        let problems = check.check_written_projections(&facts);
+        self.diagnostics.extend(problems);
+    }
+
+    fn projection_parts(&mut self) -> (&mut ProjectionCheck, ProjectionFacts<'_>) {
+        let generics = self.generics.params();
+        let display = TypeDisplay::of_declarations(&self.bindings, generics, &self.declarations);
+        let facts = ProjectionFacts {
+            bindings: &self.bindings,
+            projections: self.declarations.traits().table.projections(),
+            unifier: &self.unifier,
+            display,
+        };
+        (&mut self.projection_check, facts)
     }
 
     pub(super) fn instantiation(&mut self) -> Instantiation<'_> {
@@ -1318,55 +1325,12 @@ impl TypeChecker {
         self.diagnostics.extend(check.missing(&self.display()));
     }
 
-    fn acyclic_requirements(
-        &mut self,
-        declaration: &crate::core::RustTraitDeclaration,
-    ) -> Result<Vec<Bound>, Diagnostic> {
-        let mut supertraits = Vec::new();
-        for required in &declaration.relations.requires {
-            let bound = self
-                .written_types()
-                .lower_type_bound(&required.bound, &FxHashMap::default())?;
-            if self.leads_back(&bound, declaration.binding) {
-                self.diagnostics.push(TypeProblems::requirement_cycle(
-                    self.bindings.get(declaration.binding).name(),
-                    self.bindings.get(bound.binding).name(),
-                    required.span,
-                ));
-            } else {
-                supertraits.push(bound);
-            }
-        }
-        Ok(supertraits)
-    }
-
-    fn leads_back(&self, required: &Bound, declared: BindingId) -> bool {
-        self.declarations
-            .traits()
-            .table
-            .brings(required, &|brought| brought.binding == declared)
-    }
-
-    fn collect_rust_trait(
-        &mut self,
-        declaration: &crate::core::RustTraitDeclaration,
-        reached: &ReachedTraits,
-    ) -> Result<(), Diagnostic> {
-        let rust_trait = if reached.reaches(declaration.binding) {
-            let implementors = self.lower_rust_trait_implementors(declaration)?;
-            let supertraits = self.acyclic_requirements(declaration)?;
-            RustTrait::lowered(declaration, LoweredRows::new(implementors, supertraits))
-        } else {
-            RustTrait::unreached(declaration)
-        };
-        let collected = CollectedRustTrait::new(declaration, rust_trait);
-        let traits = self.declarations.builder().traits();
-        traits.enter_rust_trait(collected, &mut self.synthetic_bindings);
-        Ok(())
-    }
-
     fn report_unproven_bound(&mut self, generic: GenericId, bound: Bound, span: Span) {
-        if self.has_written_projection_on(generic, bound.binding) {
+        let projections = self.declarations.traits().table.projections();
+        if self
+            .projection_check
+            .has_written_projection_on(generic, bound.binding, projections)
+        {
             return;
         }
         let generic_name = self.display().show(&Type::Generic(generic));
@@ -1471,7 +1435,7 @@ impl TypeChecker {
             return CheckRound::Grown(RoundGrowth::SharedFields(shared), self.checking);
         }
         self.discharge_obligations(ObligationPass::Final);
-        self.check_written_projections();
+        self.report_written_projections();
         let open = (self.open_annotations).end_round(&self.unifier, &self.diagnostics);
         self.label_parameter_calls(&program.modules);
         self.check_opaque_positions(&program.modules, &definitions);

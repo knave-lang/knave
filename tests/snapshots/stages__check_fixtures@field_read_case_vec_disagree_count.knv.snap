@@ -9,6 +9,6 @@ error[L0407]: type annotations needed
 7 | (defn size (x) (count (:xs x)))
   |                        ^^^ this read of `:xs` infers a `has` bound
   |
-  = note: the structs that reach this function read `:xs` as different types: `user` as `(ref (vec int))`, `animal` as `(ref (vec string))`
+  = note: the structs that reach this function read `:xs` as different types: `user` as `(ref (vec int))`, `animal` as `(ref (vec str))`
   = help: write one function for each struct, or declare the field with one type in every struct
   = note: run `knave doc L0407` for an explanation

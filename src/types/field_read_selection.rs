@@ -1,5 +1,5 @@
 use super::inferred_at::InferredAt;
-use super::selection::Selection;
+use super::obligations::Selection;
 use super::traits::TraitTable;
 use super::ty::{Bound, Type};
 use super::unborrowed::Unborrowed;

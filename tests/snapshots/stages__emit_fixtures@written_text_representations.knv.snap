@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/written_text_representations.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Badge {
+    label: String,
+}
+
+fn make(label: String) -> Badge {
+    Badge { label }
+}
+
+fn shout(text: &str) -> String {
+    text.to_uppercase()
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let gold = make("gold".to_string());
+    println!("{}", shout(&gold.label))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

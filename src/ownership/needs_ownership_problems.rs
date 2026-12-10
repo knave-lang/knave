@@ -5,12 +5,13 @@ use super::field_read_use::FieldReadUse;
 use super::problems::OwnershipProblems;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
+use crate::types::PastedType;
 
 pub struct MacroFieldRead<'n> {
     pub macro_name: Rc<str>,
     pub field: Rc<str>,
     pub field_span: Span,
-    pub field_type: String,
+    pub field_type: PastedType,
     pub used: FieldReadUse<'n>,
 }
 

@@ -6,7 +6,7 @@ input_file: tests/fixtures/expand/use_internal_module.knv
 error[L0255]: `prelude/internal/macros` is internal to the prelude
  --> expand/use_internal_module.knv:1:6
   |
-1 | (use prelude/internal/macros whole-pairs?)
+1 | (use prelude/internal/macros map-list)
   |      ^^^^^^^^^^^^^^^^^^^^^^^ only the prelude imports this module
   |
   = note: it holds helpers of the prelude's own forms

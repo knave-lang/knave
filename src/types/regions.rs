@@ -1,7 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::parameter_role::ParameterRole;
 use super::parameterized::Parameterized;
+use super::passing::ParameterRole;
 use super::stored_flows::StoredFlows;
 use crate::core::BindingId;
 
@@ -19,11 +19,7 @@ impl Regions {
         lambda: &impl Parameterized,
         parameters: FxHashSet<BindingId>,
     ) {
-        #[cfg(debug_assertions)]
-        self.analysed
-            .entry(role)
-            .or_default()
-            .extend(lambda.parameter_bindings());
+        self.mark_analysed(role, lambda);
         self.parameters.entry(role).or_default().extend(parameters);
     }
 
@@ -46,6 +42,17 @@ impl Regions {
     }
 
     #[cfg(debug_assertions)]
+    fn mark_analysed(&mut self, role: ParameterRole, lambda: &impl Parameterized) {
+        self.analysed
+            .entry(role)
+            .or_default()
+            .extend(lambda.parameter_bindings());
+    }
+
+    #[cfg(not(debug_assertions))]
+    fn mark_analysed(&mut self, _role: ParameterRole, _lambda: &impl Parameterized) {}
+
+    #[cfg(debug_assertions)]
     fn assert_analysed(&self, role: ParameterRole, lambda: &impl Parameterized) {
         let analysed = self.analysed.get(&role);
         assert!(
@@ -58,4 +65,43 @@ impl Regions {
 
     #[cfg(not(debug_assertions))]
     fn assert_analysed(&self, _role: ParameterRole, _lambda: &impl Parameterized) {}
+}
+
+#[cfg(all(test, debug_assertions))]
+mod tests {
+    use rustc_hash::FxHashSet;
+
+    use super::{ParameterRole, Parameterized, Regions};
+    use crate::core::BindingId;
+
+    struct Parameters(Vec<BindingId>);
+
+    impl Parameterized for Parameters {
+        fn parameter_bindings(&self) -> impl Iterator<Item = BindingId> + Clone + '_ {
+            self.0.iter().copied()
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "the emitter reads a region the ownership stage did not record")]
+    fn reading_a_role_the_ownership_stage_did_not_record_panics() {
+        let lambda = Parameters(vec![BindingId::from_index(1)]);
+        let _ = Regions::default().of(ParameterRole::HeldByResult, &lambda);
+    }
+
+    #[test]
+    fn reading_a_recorded_role_returns_its_parameters() {
+        let held = BindingId::from_index(1);
+        let lambda = Parameters(vec![held, BindingId::from_index(2)]);
+        let mut regions = Regions::default();
+        regions.record(
+            ParameterRole::HeldByResult,
+            &lambda,
+            FxHashSet::from_iter([held]),
+        );
+        assert_eq!(
+            regions.of(ParameterRole::HeldByResult, &lambda),
+            FxHashSet::from_iter([held])
+        );
+    }
 }

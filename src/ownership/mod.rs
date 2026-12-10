@@ -14,6 +14,7 @@ mod checks;
 mod constant_values;
 mod copied_reads;
 mod deferred_closure_locals;
+mod deferred_temporaries;
 mod definitions;
 mod dropped_value;
 mod escaping_lambdas;
@@ -23,6 +24,7 @@ mod function_values;
 mod functions;
 mod gate;
 mod held;
+mod kept_call;
 mod kept_temporaries;
 mod kept_temporary_problems;
 mod kinds;
@@ -61,6 +63,7 @@ mod reference_param_at_value;
 mod refusals;
 mod regions;
 mod repeats;
+mod result_scope;
 mod result_source;
 mod result_ties;
 mod returned;
@@ -98,6 +101,7 @@ use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
 use checks::OwnershipNeeds;
 use copied_reads::CopiedMutReads;
+use deferred_temporaries::DeferredTemporaries;
 use escaping_lambdas::EscapingLambdas;
 use functions::{FunctionTable, ParamMode};
 use kept_temporaries::KeptTemporaries;
@@ -269,6 +273,10 @@ impl OwnershipChecker {
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
         KeptTemporaries::new(program, &definitions)
+            .check()
+            .into_iter()
+            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        DeferredTemporaries::new(program)
             .check()
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));

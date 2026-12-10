@@ -26,7 +26,9 @@ pub const RUST_TRAIT_INCLUDES_MARKER: &str = "includes";
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RustTraitAssociatedType {
     pub binding: BindingId,
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     pub parameter: Rc<str>,
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     pub rust_name: Rc<str>,
 }
 
@@ -75,10 +77,12 @@ pub struct RequiredTrait {
 #[serde(bound(deserialize = "'de: 'static"))]
 pub struct RustTraitDeclaration {
     pub binding: BindingId,
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     pub path: Rc<str>,
     pub resolved_path: RustTraitPath,
     pub self_variable: BindingId,
     pub methods: Vec<TraitMethod>,
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode_optional")]
     pub help: Option<Rc<str>>,
     pub relations: TraitRelations,
     pub structural: Option<StructuralClause>,
@@ -88,6 +92,7 @@ pub struct RustTraitDeclaration {
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct EnumDefiner {
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     pub name: Rc<str>,
     pub flat_fields: bool,
 }
@@ -109,7 +114,7 @@ pub enum ItemKind {
     RustTrait(RustTraitDeclaration),
     Trait(
         BindingId,
-        Rc<str>,
+        #[serde(deserialize_with = "crate::shared_text::SharedText::decode")] Rc<str>,
         BindingId,
         Vec<TypeBound>,
         Vec<TraitAssociatedType>,
@@ -138,12 +143,14 @@ pub struct RustTypeDeclaration {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct TraitAssociatedType {
     pub binding: BindingId,
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     pub name: Rc<str>,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct ImplAssociatedType {
     pub trait_type: BindingId,
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     pub name: Rc<str>,
     pub value: TypeExpr,
 }
@@ -159,12 +166,14 @@ pub struct TraitMethod {
 pub struct ImplMethod {
     pub binding: BindingId,
     pub trait_method: BindingId,
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     pub name: Rc<str>,
     pub lambda: Rc<Lambda>,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct EnumRust {
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     pub path: Rc<str>,
     pub template: Rc<ParsedTemplate>,
     pub template_clause: bool,
@@ -174,6 +183,7 @@ pub struct EnumRust {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct VariantDeclaration {
     pub binding: BindingId,
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     pub name: Rc<str>,
     pub payload: VariantPayload,
     pub span: Span,
@@ -193,6 +203,7 @@ pub struct CoreModule {
     pub path: ModulePath,
     pub items: Vec<Item>,
     exports: ModuleExports,
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode_optional")]
     pub library: Option<Rc<str>>,
     pub origin: TextOrigin,
     #[serde(skip)]
@@ -208,6 +219,7 @@ pub struct ModuleExports {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 struct WrittenExport {
     position: usize,
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     name: Rc<str>,
 }
 

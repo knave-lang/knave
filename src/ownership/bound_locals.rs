@@ -24,9 +24,9 @@ pub struct BoundLocals<'b, 'p, 'e> {
 }
 
 impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
-    pub fn in_argument(argument: &'e TypedExpr, parts: &'b BuiltParts<'p>) -> Self {
-        let mut bound = Self::new(parts, ChangedLocals::in_value(argument));
-        bound.collect(argument);
+    pub fn in_value(value: &'e TypedExpr, parts: &'b BuiltParts<'p>) -> Self {
+        let mut bound = Self::new(parts, ChangedLocals::in_value(value));
+        bound.collect(value);
         bound
     }
 
@@ -52,6 +52,10 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.locals.get(&binding).copied(),
             _ => None,
         }
+    }
+
+    pub fn binds(&self, binding: BindingId) -> bool {
+        self.locals.contains_key(&binding)
     }
 
     pub fn owner(&self, value: &TypedExpr) -> Option<&'e TypedExpr> {

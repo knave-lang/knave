@@ -4,6 +4,7 @@ use crate::rust_prelude::RustPrelude;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct RustTraitPath {
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     named: Rc<str>,
 }
 

@@ -75,7 +75,7 @@
   `box` is also the type `(box a)`, Rust's `Box<A>`.
 
   (infer (box \"pear\"))
-  => \"(box (ref str))\"")
+  => \"(box str)\"")
 
 (document (option a)
   "Types a value that may be absent, Rust's `Option<A>`.

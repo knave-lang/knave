@@ -682,8 +682,6 @@ impl TypeChecker {
             declarations: &self.declarations,
             bindings: &self.bindings,
             generics: self.generics.params(),
-            single_field_readers: &self.collected.single_field_readers,
-            copy_trait: self.collected.copy_trait,
             collected: &self.collected,
             enclosing: self.inferring.innermost(),
         };
@@ -699,8 +697,6 @@ impl TypeChecker {
             declarations: &self.declarations,
             bindings: &self.bindings,
             generics: self.generics.params(),
-            single_field_readers: &self.collected.single_field_readers,
-            copy_trait: self.collected.copy_trait,
             collected: &self.collected,
             enclosing: self.inferring.innermost(),
         }

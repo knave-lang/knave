@@ -89,12 +89,6 @@ struct TrySource {
     error: Option<Type>,
 }
 
-struct TryConversion {
-    enum_binding: BindingId,
-    variant: usize,
-    payload: Type,
-}
-
 impl TrySourceKind {
     fn needed(self, name: &str) -> String {
         match self {
@@ -1287,7 +1281,7 @@ impl TypeChecker {
         error: &Type,
         source: &Type,
         span: Span,
-    ) -> Result<TryConversion, Diagnostic> {
+    ) -> Result<TypedConversion, Diagnostic> {
         let Type::Named(binding, _) = error else {
             return Err(self.no_conversion(error, source, span));
         };
@@ -1332,10 +1326,10 @@ impl TypeChecker {
         self.unifier
             .unify(payload, source, span)
             .map_err(|_| self.no_conversion(error, source, span))?;
-        Ok(TryConversion {
+        Ok(TypedConversion {
             enum_binding: *binding,
             variant: *variant,
-            payload: payload.clone(),
+            error: payload.clone(),
         })
     }
 
@@ -1362,16 +1356,12 @@ impl TypeChecker {
         }
     }
 
-    fn record_conversion(&mut self, conversion: TryConversion) {
+    fn record_conversion(&mut self, conversion: TypedConversion) {
         let known = self.deferred.conversions.iter().any(|known| {
-            known.enum_binding == conversion.enum_binding && known.error == conversion.payload
+            known.enum_binding == conversion.enum_binding && known.error == conversion.error
         });
         if !known {
-            self.deferred.conversions.push(TypedConversion {
-                enum_binding: conversion.enum_binding,
-                variant: conversion.variant,
-                error: conversion.payload,
-            });
+            self.deferred.conversions.push(conversion);
         }
     }
 

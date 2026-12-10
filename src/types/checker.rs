@@ -678,7 +678,7 @@ impl TypeChecker {
         TryConversion::new(tables, unifier, deferred)
     }
 
-    pub(super) fn report_unknown_recursive_try(
+    pub(super) fn recursive_try_warning_report(
         &mut self,
         value: &TypedExpr,
         span: Span,

@@ -38,6 +38,6 @@ impl RecursiveTryWarnings for TypeChecker {
         value: &TypedExpr,
         span: Span,
     ) -> Option<Result<(), Diagnostic>> {
-        TypeChecker::report_unknown_recursive_try(self, value, span)
+        self.recursive_try_warning_report(value, span)
     }
 }

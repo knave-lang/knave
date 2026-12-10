@@ -51,10 +51,10 @@ pub(super) use capabilities::{
     Obligations, OpenUnknowns, OperandTyping, OptionShapes, PairPartTyping, PairParts, PlaceReads,
     PlaceWrites, PlainTypeDisplays, RecurTargets, RecursiveTryWarnings, ReferentCollections,
     SchemeInstantiation, SliceGetTyping, SliceIterationTyping, SliceShapes, StringPushTyping,
-    StructBases, SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TryConversions, TryTargets,
-    TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution,
-    Unknowns, VariableTyping, VariantArms, VariantSites, VectorPushTyping, VectorShapes,
-    VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
+    StructBases, SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TryConversions, TrySources,
+    TryTargets, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
+    UnknownResolution, Unknowns, VariableTyping, VariantArms, VariantSites, VectorPushTyping,
+    VectorShapes, VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
 };
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;

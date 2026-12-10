@@ -1,7 +1,7 @@
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::checker::TypeChecker;
-use crate::types::forms::{RecursiveTryWarnings, TryConversions, TryTargets};
+use crate::types::forms::{RecursiveTryWarnings, TryConversions, TrySources, TryTargets};
 use crate::types::try_source::TrySource;
 use crate::types::try_target::TryTarget;
 use crate::types::ty::Type;
@@ -17,11 +17,13 @@ impl TryTargets for TypeChecker {
     }
 }
 
-impl TryConversions for TypeChecker {
+impl TrySources for TypeChecker {
     fn try_source(&self, operand: &Type) -> Option<TrySource> {
         TrySource::of(operand, self.declarations.types())
     }
+}
 
+impl TryConversions for TypeChecker {
     fn convert_try_error(
         &mut self,
         source: &TrySource,

@@ -1,6 +1,6 @@
 use super::{
-    ChildTyping, ExpressionForm, RecursiveTryWarnings, TryConversions, TryTargets, TypeDisplays,
-    TypeUnification, UnknownResolution, Unknowns,
+    ChildTyping, ExpressionForm, RecursiveTryWarnings, TryConversions, TrySources, TryTargets,
+    TypeDisplays, TypeUnification, UnknownResolution, Unknowns,
 };
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
@@ -81,6 +81,7 @@ where
         + Unknowns
         + TypeUnification
         + TypeDisplays
+        + TrySources
         + TryConversions
         + RecursiveTryWarnings,
 {
@@ -108,7 +109,7 @@ mod tests {
     use crate::source::Span;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
-        ChildTyping, ExpressionForm, RecursiveTryWarnings, TryConversions, TryTargets,
+        ChildTyping, ExpressionForm, RecursiveTryWarnings, TryConversions, TrySources, TryTargets,
         TypeDisplays, TypeUnification, UnknownResolution, Unknowns,
     };
     use crate::types::try_source::{TrySource, TrySourceKind};
@@ -221,7 +222,7 @@ mod tests {
         }
     }
 
-    impl TryConversions for PropagationFixture {
+    impl TrySources for PropagationFixture {
         fn try_source(&self, operand: &Type) -> Option<TrySource> {
             let Type::Named(binding, arguments) = operand else {
                 return None;
@@ -233,7 +234,9 @@ mod tests {
                 error: Some(arguments[1].clone()),
             })
         }
+    }
 
+    impl TryConversions for PropagationFixture {
         fn convert_try_error(
             &mut self,
             _source: &TrySource,

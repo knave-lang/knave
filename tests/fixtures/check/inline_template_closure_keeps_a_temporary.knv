@@ -1,0 +1,17 @@
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(def present (some "s"))
+
+(defn main ()
+  (local t
+    ((rust "{0}.unwrap_or_else(|| {1})"
+       (where ('a)
+         (fn ((option (ref 'a str)) (ref 'a str))
+           (ref 'a str))))
+     present
+     (as-str (announced "fallback"))))
+  (println t))

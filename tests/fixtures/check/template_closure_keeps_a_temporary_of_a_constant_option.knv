@@ -1,0 +1,24 @@
+(def or-else
+  (rust "{0}.unwrap_or_else(|| {1})"
+    (where ('a)
+      (fn ((option (ref 'a str)) (ref 'a str))
+        (ref 'a str)))))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(type first-letter
+  (fn ((ref str)) (ref str)))
+
+(defn first-letter (text) (subs text 0 1))
+
+(def present (some "s"))
+
+(defn main ()
+  (local t
+    (or-else present
+             (first-letter (as-str (announced "fallback")))))
+  (println t))

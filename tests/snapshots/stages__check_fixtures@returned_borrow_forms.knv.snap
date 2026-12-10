@@ -15,7 +15,7 @@ error[L0510]: cannot return a borrow of a local value
 23 |     (make (as-str make))
    |           ^^^^^^^^^^^^^ this borrows a local value
    |
-   = help: the field `make` of `car` borrows its data, so give it the owned type `string`
+   = help: the field `make` of `car` borrows its data, so give it the owned type `(own str)`
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
@@ -43,7 +43,7 @@ error[L0510]: cannot return a borrow of a local value
 32 |   (badge/titled (as-str title) year))
    |                 ^^^^^^^^^^^^^^ this borrows a local value
    |
-   = help: the `titled` payload of `badge` borrows its data, so give it the owned type `string`
+   = help: the `titled` payload of `badge` borrows its data, so give it the owned type `(own str)`
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
@@ -68,5 +68,5 @@ error[L0510]: cannot return a borrow of a local value
 40 |   (plaque/engraved (as-str make) year))
    |                    ^^^^^^^^^^^^^ this borrows a local value
    |
-   = help: the field `text` of `plaque/engraved` borrows its data, so give it the owned type `string`
+   = help: the field `text` of `plaque/engraved` borrows its data, so give it the owned type `(own str)`
    = note: run `knave doc L0510` for an explanation

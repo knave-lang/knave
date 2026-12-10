@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/mixed_text_slot_keeps_its_refusal.knv
+---
+error[L0401]: mismatched types
+ --> check/mixed_text_slot_keeps_its_refusal.knv:4:18
+  |
+4 |     (push! names (str "b"))
+  |                  ^^^^^^^^^ expected `str`, found `(own str)`
+  |
+  = note: run `knave doc L0401` for an explanation

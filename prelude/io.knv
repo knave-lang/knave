@@ -147,7 +147,7 @@
   It implements `display`, `debug` and `show`.
 
   (infer read-line)
-  => \"(fn () (result (option string) io-error))\"")
+  => \"(fn () (result (option str) io-error))\"")
 
 (document stdin
   "Holds the program's standard input.
@@ -155,13 +155,13 @@
   `stdin` is also its type, Rust's `std::io::Stdin`.
 
   (infer (line-seq stdin))
-  => \"(iterator (result string io-error))\"")
+  => \"(iterator (result str io-error))\"")
 
 (document source
   "Marks what [slurp] reads: a path as a `str` or a [string], or [stdin].
 
   (infer slurp)
-  => \"(where ((a source)) (fn ((ref a)) (result string io-error)))\"")
+  => \"(where ((a source)) (fn ((ref a)) (result str io-error)))\"")
 
 (document (slurp source)
   "Reads all of a file or of standard input into a [string].

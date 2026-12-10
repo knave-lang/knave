@@ -29,7 +29,7 @@ error[L0510]: cannot return a borrow of a local value
 17 |   (view/counted :text (ref text) :count 1))
    |                       ^^^^^^^^^^ this borrows a local value
    |
-   = help: the field `text` of `view/counted` borrows its data, so give it the owned type `string`
+   = help: the field `text` of `view/counted` borrows its data, so give it the owned type `(own str)`
    = note: run `knave doc L0510` for an explanation
 
 error[L0511]: cannot store a capturing closure in the `timed` payload

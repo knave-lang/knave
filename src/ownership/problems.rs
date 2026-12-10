@@ -6,14 +6,14 @@ use super::moved_value_problems::MovedValueProblems;
 use crate::core::ReferenceKind;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label, Suggestion};
 use crate::source::Span;
-use crate::types::{ClosureKind, ParameterCopy};
+use crate::types::{ClosureKind, ParameterCopy, PastedType};
 
 pub struct ChangingFunctionValue<'a> {
     pub function: &'a str,
     pub param: &'a str,
     pub expected: String,
     pub found: String,
-    pub by_value: String,
+    pub by_value: PastedType,
 }
 
 pub struct ChangeSite {
@@ -49,20 +49,20 @@ pub enum BorrowedStorage {
     Field {
         field: String,
         owner: String,
-        owned: String,
+        owned: PastedType,
         declared: Span,
     },
     Payload {
         variant: String,
         owner: String,
-        owned: String,
+        owned: PastedType,
         declared: Span,
     },
     NamedPayload {
         field: String,
         variant: String,
         owner: String,
-        owned: String,
+        owned: PastedType,
         declared: Span,
     },
 }

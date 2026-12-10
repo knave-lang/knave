@@ -1,21 +1,28 @@
 use std::borrow::Cow;
 
+use rustc_hash::FxHashSet;
+
 use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
+use super::callee_definitions::CalleeDefinitions;
 use super::emitted_value::EmittedValue;
 use super::lift_placement::LiftPlacement;
 use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
+use super::plan::EmitPlan;
 use super::short_form::ShortForm;
+use super::template::call_layout::TemplateCallLayout;
+use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
-    TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
+    PassedCall, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedProgram,
 };
 
 pub struct LentTemporaries<'p, 'n> {
     program: &'p TypedProgram,
-    short_form: ShortForm<'p>,
+    plan: &'p EmitPlan<'p>,
     names: &'n mut dyn FnMut(&str) -> String,
 }
 
@@ -24,20 +31,25 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
 
     pub fn new(
         program: &'p TypedProgram,
-        short_form: ShortForm<'p>,
+        plan: &'p EmitPlan<'p>,
         names: &'n mut dyn FnMut(&str) -> String,
     ) -> Self {
         Self {
             program,
-            short_form,
+            plan,
             names,
         }
     }
 
     pub fn lift<'v, T: EmittedValue>(mut self, value: &'v T) -> LiftedValue<'v, T> {
-        let (mut temporaries, kept_value) = self.kept_block(value.expression());
+        let (mut temporaries, kept_value) = self.kept_block(value);
         let expression = kept_value.as_ref().unwrap_or(value.expression());
-        let lifts = TemporarySearch::new(self.program, self.short_form).lifts(expression);
+        let search = TemporarySearch::new(self.program, self.plan);
+        let lifts = if value.outlives_its_statement() {
+            search.bound_lifts(expression)
+        } else {
+            search.statement_lifts(expression)
+        };
         if lifts.is_empty() && kept_value.is_none() {
             return LiftedValue::new(Vec::new(), Cow::Borrowed(value));
         }
@@ -50,8 +62,16 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         LiftedValue::new(temporaries, Cow::Owned(value.with_expression(rewritten)))
     }
 
-    fn kept_block(&mut self, value: &TypedExpr) -> (Vec<LiftedTemporary>, Option<TypedExpr>) {
-        match self.keep_block_owners(value) {
+    fn kept_block<T: EmittedValue>(
+        &mut self,
+        value: &T,
+    ) -> (Vec<LiftedTemporary>, Option<TypedExpr>) {
+        let kept = value
+            .outlives_its_statement()
+            .then(|| self.keep_block_owners(value.expression()))
+            .flatten();
+        let value = value.expression();
+        match kept {
             Some(kept) => {
                 let (declarations, block) = kept.into_parts(value);
                 (declarations, Some(block))
@@ -86,7 +106,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         let TypedBodyItem::Let(_, value) = item else {
             return None;
         };
-        Some(LentTemporaries::new(self.program, self.short_form, &mut *self.names).lift(value))
+        Some(LentTemporaries::new(self.program, self.plan, &mut *self.names).lift(value))
     }
 }
 
@@ -128,28 +148,82 @@ impl KeptBlock {
 struct TemporarySearch<'p, 'e> {
     program: &'p TypedProgram,
     short_form: ShortForm<'p>,
+    template_call_layouts: TemplateCallLayouts<'p>,
     path: Vec<&'e TypedExpr>,
     root: Option<usize>,
+    lifted: FxHashSet<*const TypedExpr>,
     lifts: Vec<Box<dyn LiftPlacement>>,
 }
 
 impl<'p, 'e> TemporarySearch<'p, 'e> {
-    fn new(program: &'p TypedProgram, short_form: ShortForm<'p>) -> Self {
+    fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
         Self {
             program,
-            short_form,
+            short_form: ShortForm::new(CalleeDefinitions::new(plan)),
+            template_call_layouts: TemplateCallLayouts::new(plan),
             path: Vec::new(),
             root: Some(0),
+            lifted: FxHashSet::default(),
             lifts: Vec::new(),
         }
     }
 
-    fn lifts(mut self, value: &'e TypedExpr) -> Vec<Box<dyn LiftPlacement>> {
+    fn bound_lifts(mut self, value: &'e TypedExpr) -> Vec<Box<dyn LiftPlacement>> {
+        self.path.push(value);
         if LendingExpression::new(value).may_lend() {
-            self.path.push(value);
             self.visit(value, TemporaryScope::Binding);
         }
+        self.binding_blocks(value);
         self.lifts
+    }
+
+    fn statement_lifts(mut self, value: &'e TypedExpr) -> Vec<Box<dyn LiftPlacement>> {
+        self.path.push(value);
+        self.binding_blocks(value);
+        self.lifts
+    }
+
+    fn binding_blocks(&mut self, expr: &'e TypedExpr) {
+        if self.is_lifted(expr) || Self::emits_its_own_statements(expr) {
+            return;
+        }
+        let layout = self.template_call_layouts.layout_of(expr);
+        if layout.binds_arguments() {
+            self.visit(expr, TemporaryScope::Binding);
+        }
+        match PassedCall::of(expr) {
+            Some(PassedCall { callee, arguments }) => {
+                let values = arguments.iter().map(|argument| &argument.value);
+                self.child_binding_blocks(std::iter::once(callee).chain(values), &layout);
+            }
+            None => self.child_binding_blocks(expr.children(), &layout),
+        }
+    }
+
+    fn child_binding_blocks(
+        &mut self,
+        children: impl IntoIterator<Item = &'e TypedExpr>,
+        layout: &TemplateCallLayout,
+    ) {
+        for (position, child) in children.into_iter().enumerate() {
+            if !layout.defers_child(position) {
+                self.path.push(child);
+                self.binding_blocks(child);
+                self.path.pop();
+            }
+        }
+    }
+
+    fn emits_its_own_statements(expr: &TypedExpr) -> bool {
+        matches!(
+            expr.kind,
+            TypedExprKind::Fn(_)
+                | TypedExprKind::Control(TypedControl::Block(_) | TypedControl::Match(_))
+        )
+    }
+
+    fn is_lifted(&self, expr: &TypedExpr) -> bool {
+        self.lifted.contains(&std::ptr::from_ref(expr))
     }
 
     fn visit(&mut self, expr: &'e TypedExpr, scope: TemporaryScope) {
@@ -209,8 +283,11 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn lift(&mut self, in_place: AssignedInPlace) {
-        let placement = self.placement(in_place);
         let temporary = self.path[self.path.len() - 1];
+        if !self.lifted.insert(std::ptr::from_ref(temporary)) {
+            return;
+        }
+        let placement = self.placement(in_place);
         let inner_scope = placement.inner_scope();
         let inner_root = (inner_scope == TemporaryScope::Binding).then_some(self.path.len() - 1);
         let outer_root = std::mem::replace(&mut self.root, inner_root);
@@ -237,6 +314,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
 mod tests {
     use super::LentTemporaries;
     use crate::emit::assigned_in_place::AssignedInPlace;
+    use crate::emit::expression_statement::ExpressionStatement;
     use crate::emit::test_program::TestProgram;
     use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -493,6 +571,30 @@ mod tests {
             (defn block-local-after-statement (name)
               (local t (first-letter (do (announced \"a\") (local text (as-str (str name \"-u\"))) text)))
               (len t))
+            (def longer
+              (rust \"if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}\"
+                (where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))))
+            (defn template-under-owned-value ()
+              (local n (len (longer (as-str (announced \"a\")) \"b\")))
+              n)
+            (defn borrowed-template-result ()
+              (local t (longer (as-str (announced \"g\")) \"h\"))
+              (len t))
+            (defn template-in-closure ()
+              (local f (fn () (len (longer (as-str (announced \"c\")) \"d\"))))
+              (f))
+            (defn template-in-block ()
+              (local n (do (len (longer (as-str (announced \"e\")) \"f\"))))
+              n)
+            (defn template-in-arm (flag)
+              (local n (match flag (_ (len (longer (as-str (announced \"i\")) \"j\")))))
+              n)
+            (def length-thrice
+              (rust \"{{ let mut total = 0; for _ in 0..3 {{ total += {0}.len(); }} total }}\"
+                (fn ((ref str)) usize)))
+            (defn template-in-a-loop-argument ()
+              (local n (length-thrice (longer (as-str (announced \"k\")) \"l\")))
+              n)
             (defn main ())";
 
         fn new() -> Self {
@@ -504,8 +606,7 @@ mod tests {
         fn lifted(&self, function: &str) -> Vec<String> {
             let mut names = |base: &str| base.to_string();
             let plan = self.program.plan();
-            let short_form = TestProgram::short_form(&plan);
-            let lifted = LentTemporaries::new(self.program.program(), short_form, &mut names)
+            let lifted = LentTemporaries::new(self.program.program(), &plan, &mut names)
                 .lift(self.last_let_value(function));
             let mut assigned = Vec::new();
             Self::collect_owned(lifted.value(), &mut assigned);
@@ -521,6 +622,16 @@ mod tests {
                     }
                 })
                 .collect()
+        }
+
+        fn lifted_statement(&self, function: &str) -> usize {
+            let mut names = |base: &str| base.to_string();
+            let plan = self.program.plan();
+            let statement = ExpressionStatement::leading(self.last_let_value(function));
+            LentTemporaries::new(self.program.program(), &plan, &mut names)
+                .lift(&statement)
+                .temporaries()
+                .len()
         }
 
         fn collect_owned<'e>(expr: &'e TypedExpr, owned: &mut Vec<&'e TypedExpr>) {
@@ -539,8 +650,7 @@ mod tests {
         fn rewritten(&self, function: &str) -> String {
             let mut names = |base: &str| base.to_string();
             let plan = self.program.plan();
-            let short_form = TestProgram::short_form(&plan);
-            let lifted = LentTemporaries::new(self.program.program(), short_form, &mut names)
+            let lifted = LentTemporaries::new(self.program.program(), &plan, &mut names)
                 .lift(self.last_let_value(function));
             Self::named_leaves(lifted.value()).join(" ")
         }
@@ -964,6 +1074,59 @@ mod tests {
         assert_eq!(
             LiftFixture::new().lifted("block-local-after-statement"),
             ["in place (str name \"-u\")"]
+        );
+    }
+
+    #[test]
+    fn lifts_a_temporary_that_a_binding_template_under_an_owned_value_borrows() {
+        assert_eq!(
+            LiftFixture::new().lifted("template-under-owned-value"),
+            ["in place (announced \"a\")",]
+        );
+    }
+
+    #[test]
+    fn lifts_a_temporary_of_a_borrowed_template_result_once() {
+        assert_eq!(
+            LiftFixture::new().lifted("borrowed-template-result"),
+            ["in place (announced \"g\")",]
+        );
+    }
+
+    #[test]
+    fn keeps_a_temporary_of_a_statement_whose_value_ends_with_it() {
+        assert_eq!(LiftFixture::new().lifted_statement("as-str-argument"), 0);
+    }
+
+    #[test]
+    fn lifts_a_temporary_of_a_binding_template_in_a_statement() {
+        assert_eq!(
+            LiftFixture::new().lifted_statement("template-under-owned-value"),
+            1
+        );
+    }
+
+    #[test]
+    fn leaves_a_binding_template_in_a_closure_to_the_closure() {
+        assert!(LiftFixture::new().lifted("template-in-closure").is_empty());
+    }
+
+    #[test]
+    fn leaves_a_binding_template_in_a_block_to_the_block() {
+        assert!(LiftFixture::new().lifted("template-in-block").is_empty());
+    }
+
+    #[test]
+    fn leaves_a_binding_template_in_a_match_arm_to_the_arm() {
+        assert!(LiftFixture::new().lifted("template-in-arm").is_empty());
+    }
+
+    #[test]
+    fn leaves_a_binding_template_that_another_template_runs_in_a_loop() {
+        assert!(
+            LiftFixture::new()
+                .lifted("template-in-a-loop-argument")
+                .is_empty()
         );
     }
 }

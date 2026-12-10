@@ -37,7 +37,7 @@ impl HeldBound {
             return None;
         }
         match verdicts.agreed_read(&reads) {
-            Some(read) => Some(self.with(MissingRead::Known(read.to_string()))),
+            Some(read) => Some(self.with(MissingRead::Known(read.clone()))),
             None => (!reported.has_errors() && !Self::waits(verdicts))
                 .then(|| self.with(MissingRead::Open(self.open_read.clone()))),
         }

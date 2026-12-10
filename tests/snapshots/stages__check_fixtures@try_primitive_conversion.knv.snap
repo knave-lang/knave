@@ -4,5 +4,5 @@ expression: "Fixture::load(path).check_report()"
 input_file: tests/fixtures/check/try_primitive_conversion.knv
 ---
 (derive message-error clone partial-eq eq hash show)
-(type source (fn () (result int string)))
+(type source (fn () (result int str)))
 (type consumer (fn () (result int message-error)))

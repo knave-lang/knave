@@ -9,5 +9,5 @@ error[L0404]: `int` does not implement `sequence`
 11 |   (println (apply-n (->animal 2) (fn (v) (len v)))))
    |                                               ^ this needs `sequence`
    |
-   = note: `sequence` is implemented for: str, string, (where ((item sequence)) (ref item)), (where (item) (vec item)), (where (item) (slice item)), (where (key value) (sorted-map key value)), (where (key value) (hash-map key value))
+   = note: `sequence` is implemented for: str, (own str), (where ((item sequence)) (ref item)), (where (item) (vec item)), (where (item) (slice item)), (where (key value) (sorted-map key value)), (where (key value) (hash-map key value))
    = note: run `knave doc L0404` for an explanation

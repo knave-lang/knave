@@ -7,6 +7,6 @@ error[L0401]: mismatched types
   --> check/field_read_case_string_eq_literal.knv:10:41
    |
 10 |   (println (named? (->user (str "ana")) "ana"))
-   |                                         ^^^^^ expected `string`, found `str`
+   |                                         ^^^^^ expected `(own str)`, found `str`
    |
    = note: run `knave doc L0401` for an explanation

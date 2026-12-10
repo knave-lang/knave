@@ -7,7 +7,7 @@ error[L0423]: `named` cannot derive `octal`
   --> check/structural_trait_errors.knv:31:15
    |
 31 | (derive named octal)
-   |               ^^^^^ field `label` is `string`, which is not `octal`
+   |               ^^^^^ field `label` is `str`, which is not `octal`
    |
    = help: change the type of field `label`, or leave this trait out of the `derive`
    = note: run `knave doc L0423` for an explanation

@@ -7,9 +7,9 @@ error[L0401]: mismatched types
  --> check/field_read_refused_owned_use_in_if.knv:8:26
   |
 8 |   (if (> 1 0) (:title x) (str "none")))
-  |               ---------- ^^^^^^^^^^^^ expected `(ref string)`, found `string`
+  |               ---------- ^^^^^^^^^^^^ expected `(ref (own str))`, found `(own str)`
   |               |
-  |               the first branch is `(ref string)`
+  |               the first branch is `(ref (own str))`
   |
   = note: both branches of `if` must have the same type
   = note: run `knave doc L0401` for an explanation

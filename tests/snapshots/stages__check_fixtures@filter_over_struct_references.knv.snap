@@ -4,6 +4,6 @@ expression: reports.report(path)
 input_file: tests/fixtures/check/filter_over_struct_references.knv
 ---
 (derive person clone partial-eq eq hash show)
-(type ->person (fn (string u32) person))
+(type ->person (fn (str u32) person))
 (type adults (fn ((ref (slice person))) (vec (ref person))))
 (type main (fn () unit))

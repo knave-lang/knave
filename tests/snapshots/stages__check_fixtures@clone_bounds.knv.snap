@@ -4,4 +4,4 @@ expression: "Fixture::load(path).check_report()"
 input_file: tests/fixtures/check/clone_bounds.knv
 ---
 (type duplicate (where ((a clone)) (fn ((ref a)) a)))
-(type duplicate-text (fn (string) string))
+(type duplicate-text (fn (str) str))

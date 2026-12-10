@@ -47,6 +47,10 @@ impl<'e> LendingExpression<'e> {
         });
     }
 
+    pub fn argument_lends_a_temporary(argument: &'e TypedArgument) -> bool {
+        Self::loan_may_lend(&Self::argument_loan(argument))
+    }
+
     pub fn borrowed_temporary(self) -> Option<&'e TypedExpr> {
         match &self.expr.kind {
             TypedExprKind::Borrow(_, value) if Self::is_temporary(value) => Some(value),

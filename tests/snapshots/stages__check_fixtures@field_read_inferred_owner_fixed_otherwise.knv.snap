@@ -7,7 +7,7 @@ error[L0401]: mismatched types
   --> check/field_read_inferred_owner_fixed_otherwise.knv:12:27
    |
 12 |   (let (n (:n x)) (+ n (g x))))
-   |            --             ^ this `a` reads `:n` as `(ref string)`
+   |            --             ^ this `a` reads `:n` as `(ref (own str))`
    |            |
    |            this read of `:n` infers a `has` bound
    |

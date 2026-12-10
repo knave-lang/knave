@@ -1,0 +1,3 @@
+(defn main ()
+  (prn (infer "pear"))
+  (prn (infer (str "a" "b"))))

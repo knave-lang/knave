@@ -9,6 +9,6 @@ error[L0427]: the structs that reach this `has` bound read `:age` as different t
 11 | (defn age-of (x) (:age x))
    |                   ^^^^ this read goes through the `has` bound
    |
-   = note: the structs that reach this function read `:age` as different types: `cat` as `int`, `dog` as `(ref string)`
+   = note: the structs that reach this function read `:age` as different types: `cat` as `int`, `dog` as `str`
    = help: write one function for each struct, or declare the field with one type in every struct
    = note: run `knave doc L0427` for an explanation

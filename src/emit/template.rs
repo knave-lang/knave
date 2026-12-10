@@ -11,7 +11,10 @@ use super::substitution::Substitution;
 use super::template_arguments::TemplateArguments;
 use crate::core::{Access, ParsedTemplate, Piece, PieceLiterals};
 
+pub(super) mod call_layout;
 pub(super) mod judged_templates;
+pub(super) mod known_call_layouts;
+pub(super) mod plan_templates;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum TemplateError {

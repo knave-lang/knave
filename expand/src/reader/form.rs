@@ -38,7 +38,7 @@ impl From<&FormKind> for FormShape {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub enum FormKind {
     Symbol(Symbol),
-    String(Rc<str>),
+    String(#[serde(deserialize_with = "crate::shared_text::SharedText::decode")] Rc<str>),
     Number(Number),
     List(Vec<Form>),
 }
@@ -205,6 +205,7 @@ impl fmt::Display for ListDisplay<'_> {
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct Symbol {
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     name: Rc<str>,
     scopes: ScopeSet,
 }
@@ -246,6 +247,7 @@ pub enum NumberValue {
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Number {
+    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     text: Rc<str>,
     value: NumberValue,
 }

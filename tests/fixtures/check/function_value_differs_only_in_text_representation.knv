@@ -1,0 +1,10 @@
+(type takes-shared
+  (fn ((fn ((ref (own str))) unit)) unit))
+
+(defn takes-shared (f) (do))
+
+(type keep (fn ((own str)) unit))
+
+(defn keep (s) (println s))
+
+(defn main () (takes-shared keep))

@@ -9,8 +9,8 @@ input_file: tests/fixtures/run/collapsed_unsized_value.knv
 1
 none
 none
-(vec (ref str))
-(vec (ref str))
+(vec str)
+(vec str)
 2
 0
 0

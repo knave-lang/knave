@@ -9,7 +9,7 @@ use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::pending::PendingBorrow;
 use crate::types::pending_borrow_decision::PendingBorrowDecision;
 use crate::types::place_types::PlaceTypes;
-use crate::types::problems::{MismatchContext, TypeProblems};
+use crate::types::problems::TypeProblems;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::Borrow;
 use crate::types::typed::TypedExpr;
@@ -50,13 +50,8 @@ impl<'a> ArgumentPassing<'a> {
         match (&parameter, &argument) {
             (Type::Ref(_, inner), found) if !found.is_reference() => {
                 if let Some(help) = self.facts().string_as_str_help(inner, found, value) {
-                    return Err(TypeProblems::mismatch(
-                        &self.rules().describe(inner),
-                        &self.rules().describe(found),
-                        value.span,
-                        MismatchContext::Plain,
-                    )
-                    .with_help(help));
+                    let mismatch = self.rules().plain_mismatch(inner, found, value.span);
+                    return Err(mismatch.with_help(help));
                 }
                 self.rules()
                     .fit(inner, found, value.span)

@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::rc::Rc;
 
 use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashMap;
@@ -7,9 +6,9 @@ use rustc_hash::FxHashMap;
 use super::constant_definitions::ConstantDefinitions;
 use super::entry_point::EntryPoint;
 use super::item_visibilities::ItemVisibilities;
+use super::module_items::ModuleItems;
 use super::problems::EmitProblems;
-use super::template::Template;
-use super::template::judged_templates::JudgedTemplates;
+use super::template::plan_templates::PlanTemplates;
 use super::trait_use_search::TraitUseSearch;
 use super::visibility::Visibility;
 use crate::core::{BindingId, ModuleId};
@@ -39,8 +38,9 @@ pub struct EmitPlan<'p> {
     reach: &'p ProgramReach,
     visibilities: ItemVisibilities,
     items: FxHashMap<BindingId, ItemInfo>,
+    module_items: ModuleItems,
     trait_uses: FxHashMap<ModuleId, BTreeSet<BindingId>>,
-    templates: JudgedTemplates,
+    templates: PlanTemplates,
 }
 
 impl<'p> EmitPlan<'p> {
@@ -67,11 +67,17 @@ impl<'p> EmitPlan<'p> {
                 reach.used_from_other_modules.clone(),
             ),
             items: FxHashMap::default(),
+            module_items: ModuleItems::default(),
             trait_uses: FxHashMap::default(),
-            templates: JudgedTemplates::default(),
+            templates: PlanTemplates::default(),
         };
         plan.entry.name_body(plan.choose_main_body_name());
         plan.assign_items()?;
+        plan.module_items = ModuleItems::of(
+            plan.items
+                .iter()
+                .map(|(binding, info)| (*binding, info.module)),
+        );
         plan.collect_trait_uses();
         Ok(plan)
     }
@@ -88,8 +94,8 @@ impl<'p> EmitPlan<'p> {
         &self.entry
     }
 
-    pub fn template(&self, text: &Rc<str>) -> Template {
-        self.templates.template(text)
+    pub fn templates(&self) -> &PlanTemplates {
+        &self.templates
     }
 
     fn choose_main_body_name(&self) -> Option<String> {
@@ -116,15 +122,8 @@ impl<'p> EmitPlan<'p> {
         self.definitions.definition(binding)
     }
 
-    pub fn items_of(&self, module: ModuleId) -> Vec<BindingId> {
-        let mut bindings: Vec<BindingId> = self
-            .items
-            .iter()
-            .filter(|(_, info)| info.module == module)
-            .map(|(binding, _)| *binding)
-            .collect();
-        bindings.sort();
-        bindings
+    pub fn items_of(&self, module: ModuleId) -> &[BindingId] {
+        self.module_items.in_module(module)
     }
 
     pub fn path_to(&self, binding: BindingId, from: ModuleId) -> String {
@@ -194,7 +193,7 @@ impl<'p> EmitPlan<'p> {
     }
 
     fn collect_module_trait_uses(&self, module: ModuleId, uses: &mut BTreeSet<BindingId>) {
-        for binding in self.items_of(module) {
+        for &binding in self.items_of(module) {
             if let Some(definition) = self.definition(binding) {
                 TraitUseSearch::new(self.program).collect(&definition.value, uses);
             }

@@ -308,6 +308,10 @@ impl RustTemplate {
     pub fn has_written_type(&self) -> bool {
         !matches!(self.type_expr.kind(), TypeExprKind::Hole)
     }
+
+    pub fn texts(&self) -> impl Iterator<Item = &Rc<str>> {
+        std::iter::once(&self.template).chain(self.clauses.iter().map(|clause| &clause.template))
+    }
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]

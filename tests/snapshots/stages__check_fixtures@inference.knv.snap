@@ -8,7 +8,7 @@ input_file: tests/fixtures/check/inference.knv
 (type some-function (where ((a number)) (fn (a) a)))
 (type square (where ((a number)) (fn (a) a)))
 (type admin? bool)
-(type greeting (fn () string))
+(type greeting (fn () str))
 (type ->point (fn (float float) point))
 (type origin point)
 (type distance-squared (fn (point point) float))

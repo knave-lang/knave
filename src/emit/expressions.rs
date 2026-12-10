@@ -10,6 +10,7 @@ use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
 use super::emitted_value::EmittedValue;
+use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
 use super::fragment::{Code, Fragment, Precedence};
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
@@ -27,7 +28,6 @@ use super::preceded_code::PrecededCode;
 use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::reused_locals::ReusedLocals;
-use super::short_form::ShortForm;
 use super::stored_functions::StoredFunctions;
 use super::template::{Template, TemplateError};
 use super::template_arguments::TemplateArguments;
@@ -358,7 +358,7 @@ impl<'a> ExpressionEmitter<'a> {
                 continue;
             }
             fragments.push(Fragment::Newline);
-            fragments.extend(self.statement(item, false).fragments);
+            fragments.extend(self.statement(item, ExpressionStatement::leading).fragments);
         }
         fragments
     }
@@ -374,7 +374,7 @@ impl<'a> ExpressionEmitter<'a> {
             return contents;
         }
         let mut fragments = vec![Fragment::Newline];
-        fragments.extend(self.statement(item, true).fragments);
+        fragments.extend(self.statement(item, ExpressionStatement::tail).fragments);
         fragments
     }
 
@@ -758,7 +758,9 @@ impl<'a> ExpressionEmitter<'a> {
             [TypedBodyItem::Expr(only)] if Self::is_empty_block(only) => {
                 vec![Fragment::Text("{}".to_string())]
             }
-            [TypedBodyItem::Expr(only)] => self.expr(only).fragments,
+            [only @ TypedBodyItem::Expr(_)] => {
+                self.statement(only, ExpressionStatement::body).fragments
+            }
             _ => self.block(body).fragments,
         }
     }
@@ -1388,16 +1390,15 @@ impl<'a> ExpressionEmitter<'a> {
         inner
     }
 
-    fn statement(&mut self, item: &TypedBodyItem, is_tail: bool) -> Code {
+    fn statement(&mut self, item: &TypedBodyItem, place: StatementPlace) -> Code {
         match item {
             TypedBodyItem::Let(binder, value) => self.let_statement(binder, value),
-            TypedBodyItem::Expr(expr) if is_tail => self.expr(expr),
             TypedBodyItem::Expr(expr) => {
-                let code = self.expr(expr);
-                let ends_with_block =
-                    code.precedence == Precedence::Block && Type::unit() == expr.ty;
-                let terminator = if ends_with_block { "" } else { ";" };
-                Code::joined(vec![code, Code::atom(terminator)], Precedence::Block)
+                let statement = place(expr);
+                let code = self.preceded(&statement, |emitter, statement| {
+                    statement.terminated(emitter.expr(statement.expression()))
+                });
+                statement.enclosed(code)
             }
         }
     }
@@ -1415,8 +1416,7 @@ impl<'a> ExpressionEmitter<'a> {
         emit: impl FnOnce(&mut Self, &T) -> Code,
     ) -> PrecededCode {
         let mut names = |base: &str| self.locals.temporary(base);
-        let short_form = ShortForm::new(CalleeDefinitions::new(self.plan));
-        let lifted = LentTemporaries::new(self.program, short_form, &mut names).lift(value);
+        let lifted = LentTemporaries::new(self.program, self.plan, &mut names).lift(value);
         let statements = lifted.statements(self);
         PrecededCode::new(statements, emit(self, lifted.value()))
     }
@@ -1849,6 +1849,7 @@ impl<'a> ExpressionEmitter<'a> {
         let formats = PrintFormats::new(self.types.rust_types(), arguments);
         let resolved = self
             .plan
+            .templates()
             .template(&template.template)
             .with_literals(&formats);
         let parsed = self.with_fresh_template_binders(resolved);
@@ -2347,11 +2348,10 @@ impl<'a> ExpressionEmitter<'a> {
                 Code::block(fragments)
             };
         }
-        if annotated {
-            return self.block(&lambda.body);
-        }
         match lambda.body.items.as_slice() {
-            [TypedBodyItem::Expr(only)] => self.expr(only),
+            [only @ TypedBodyItem::Expr(_)] if !annotated => {
+                self.statement(only, ExpressionStatement::body)
+            }
             _ => self.block(&lambda.body),
         }
     }

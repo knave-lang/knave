@@ -7,6 +7,7 @@ use super::field_reader::FieldReader;
 use super::field_readers::FieldReaders;
 use super::graph::DefinitionGraph;
 use super::inferred_bound_problems::InferredBoundProblems;
+use super::pasted_type::PastedType;
 use super::pinned_owners::PinnedOwners;
 use super::pinning::InstantiationReport;
 use super::reaching_reads::ReachingReads;
@@ -185,7 +186,7 @@ impl ReadTally {
         self.settle_pinned();
         let agreed = std::mem::take(&mut self.agreed);
         for (span, read) in &agreed {
-            self.verdicts.agree(*span, display.show(read));
+            self.verdicts.agree(*span, PastedType::of(display, read));
         }
         (self.settled).extend(
             agreed

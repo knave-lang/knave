@@ -11,5 +11,5 @@ int
 int
 bool
 int
-(ref str)
+str
 int

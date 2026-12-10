@@ -9,5 +9,5 @@ error[L0404]: `int` does not implement `shout`
 13 | (defn yell (x) (loud (:n x)))
    |                      ^^^^^^ this needs `shout`
    |
-   = note: `shout` is implemented for: string
+   = note: `shout` is implemented for: (own str)
    = note: run `knave doc L0404` for an explanation

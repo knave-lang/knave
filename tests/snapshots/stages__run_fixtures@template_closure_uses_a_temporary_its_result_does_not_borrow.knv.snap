@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_closure_uses_a_temporary_its_result_does_not_borrow.knv
+---
+xy
+(some "ab")

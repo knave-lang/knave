@@ -18,7 +18,7 @@ use crate::expand::{ExpansionSession, Program};
 use crate::language::Language;
 use crate::reader::Form;
 use crate::source::SourceId;
-use crate::types::TypedProgram;
+use crate::types::{TextSpelling, TypedProgram};
 
 pub struct DocCommand {
     environment: DocEnvironment,
@@ -240,7 +240,7 @@ struct TypedPage {
 
 impl TypedPage {
     fn type_line(&self, typed: &TypedProgram) -> Option<String> {
-        typed.signature(self.signed?)
+        typed.signature(self.signed?, TextSpelling::OneType)
     }
 }
 

@@ -2,7 +2,7 @@ use std::borrow::Borrow;
 
 use super::program_run::ProgramRun;
 use crate::core::BindingId;
-use crate::types::TypedProgram;
+use crate::types::{TextSpelling, TypedProgram};
 
 pub struct TrialFace<Typed: Borrow<TypedProgram> = TypedProgram> {
     typed: Typed,
@@ -14,7 +14,11 @@ impl<Typed: Borrow<TypedProgram>> TrialFace<Typed> {
     pub fn new(typed: Typed, definitions: &[BindingId]) -> Self {
         let signatures = definitions
             .iter()
-            .map(|binding| typed.borrow().signature(*binding))
+            .map(|binding| {
+                typed
+                    .borrow()
+                    .signature(*binding, TextSpelling::Representation)
+            })
             .collect();
         Self {
             typed,

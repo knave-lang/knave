@@ -9,7 +9,7 @@ error[L0427]: the read of `:title` in this `has` bound names a type variable
 12 |   (local t (:title x))
    |             ^^^^^^ this read goes through the `has` bound
    |
-   = note: the structs that reach this function read `:title` as `(ref string)`
+   = note: the structs that reach this function read `:title` as `str`
    = help: write the read with no type variable
    = note: run `knave doc L0427` for an explanation
 

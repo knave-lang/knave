@@ -5,6 +5,6 @@ input_file: tests/fixtures/check/nested_field_borrow_beside_a_changed_sibling.kn
 ---
 (derive inner clone partial-eq eq hash show)
 (derive outer clone partial-eq eq hash show)
-(type ->inner (fn (string int) inner))
+(type ->inner (fn (str int) inner))
 (type ->outer (fn (inner inner) outer))
 (type main (fn () unit))

@@ -12,7 +12,7 @@ error[L0404]: `io-error` does not implement `clone`
 16 |   (and (first-copy items) (first-two-equal items)))
    |                    ^^^^^ this needs `clone`
    |
-   = note: `clone` is implemented for: bool, char, string, i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float, infallible, parse-bool-error, parse-char-error, parse-float-error, parse-int-error, duration, instant, (where (a) (ref a)), (where ((a clone)) (vec a)), (where ((a clone)) (option a)), (where ((a clone) (b clone)) (result a b)), (where ((a clone)) (box a)), (where ((a clone) (b clone)) (pair a b))
+   = note: `clone` is implemented for: bool, char, (own str), i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float, infallible, parse-bool-error, parse-char-error, parse-float-error, parse-int-error, duration, instant, (where (a) (ref a)), (where ((a clone)) (vec a)), (where ((a clone)) (option a)), (where ((a clone) (b clone)) (result a b)), (where ((a clone)) (box a)), (where ((a clone) (b clone)) (pair a b))
    = note: run `knave doc L0404` for an explanation
 
 error[L0404]: `io-error` does not implement `partial-eq`
@@ -24,7 +24,7 @@ error[L0404]: `io-error` does not implement `partial-eq`
 16 |   (and (first-copy items) (first-two-equal items)))
    |                    ^^^^^ this needs `partial-eq`
    |
-   = note: `partial-eq` is implemented for: bool, char, str, string, (ref str), i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float, infallible, parse-bool-error, parse-char-error, parse-float-error, parse-int-error, duration, instant, (with string str), (with str string), (with string (ref str)), (with (ref str) string), (with (where ((a (partial-eq b)) b) (ref a)) (ref b)), (where ((a partial-eq)) (vec a)), (where ((a partial-eq)) (option a)), (where ((a partial-eq) (b partial-eq)) (result a b)), (where ((a partial-eq)) (box a)), (where ((a partial-eq) (b partial-eq)) (pair a b))
+   = note: `partial-eq` is implemented for: bool, char, str, (own str), (ref str), i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float, infallible, parse-bool-error, parse-char-error, parse-float-error, parse-int-error, duration, instant, (with (own str) str), (with str (own str)), (with (own str) (ref str)), (with (ref str) (own str)), (with (where ((a (partial-eq b)) b) (ref a)) (ref b)), (where ((a partial-eq)) (vec a)), (where ((a partial-eq)) (option a)), (where ((a partial-eq) (b partial-eq)) (result a b)), (where ((a partial-eq)) (box a)), (where ((a partial-eq) (b partial-eq)) (pair a b))
    = note: run `knave doc L0404` for an explanation
 
 error[L0404]: `io-error` does not implement `clone`
@@ -36,7 +36,7 @@ error[L0404]: `io-error` does not implement `clone`
 16 |   (and (first-copy items) (first-two-equal items)))
    |                                            ^^^^^ this needs `clone`
    |
-   = note: `clone` is implemented for: bool, char, string, i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float, infallible, parse-bool-error, parse-char-error, parse-float-error, parse-int-error, duration, instant, (where (a) (ref a)), (where ((a clone)) (vec a)), (where ((a clone)) (option a)), (where ((a clone) (b clone)) (result a b)), (where ((a clone)) (box a)), (where ((a clone) (b clone)) (pair a b))
+   = note: `clone` is implemented for: bool, char, (own str), i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float, infallible, parse-bool-error, parse-char-error, parse-float-error, parse-int-error, duration, instant, (where (a) (ref a)), (where ((a clone)) (vec a)), (where ((a clone)) (option a)), (where ((a clone) (b clone)) (result a b)), (where ((a clone)) (box a)), (where ((a clone) (b clone)) (pair a b))
    = note: run `knave doc L0404` for an explanation
 
 error[L0404]: `io-error` does not implement `partial-eq`
@@ -48,5 +48,5 @@ error[L0404]: `io-error` does not implement `partial-eq`
 16 |   (and (first-copy items) (first-two-equal items)))
    |                                            ^^^^^ this needs `partial-eq`
    |
-   = note: `partial-eq` is implemented for: bool, char, str, string, (ref str), i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float, infallible, parse-bool-error, parse-char-error, parse-float-error, parse-int-error, duration, instant, (with string str), (with str string), (with string (ref str)), (with (ref str) string), (with (where ((a (partial-eq b)) b) (ref a)) (ref b)), (where ((a partial-eq)) (vec a)), (where ((a partial-eq)) (option a)), (where ((a partial-eq) (b partial-eq)) (result a b)), (where ((a partial-eq)) (box a)), (where ((a partial-eq) (b partial-eq)) (pair a b))
+   = note: `partial-eq` is implemented for: bool, char, str, (own str), (ref str), i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float, infallible, parse-bool-error, parse-char-error, parse-float-error, parse-int-error, duration, instant, (with (own str) str), (with str (own str)), (with (own str) (ref str)), (with (ref str) (own str)), (with (where ((a (partial-eq b)) b) (ref a)) (ref b)), (where ((a partial-eq)) (vec a)), (where ((a partial-eq)) (option a)), (where ((a partial-eq) (b partial-eq)) (result a b)), (where ((a partial-eq)) (box a)), (where ((a partial-eq) (b partial-eq)) (pair a b))
    = note: run `knave doc L0404` for an explanation

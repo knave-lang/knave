@@ -4,6 +4,6 @@ expression: reports.report(path)
 input_file: tests/fixtures/check/update_cloned_field.knv
 ---
 (derive item clone partial-eq eq hash show)
-(type ->item (fn (string) item))
-(type take-name (fn (string) string))
+(type ->item (fn (str) item))
+(type take-name (fn (str) str))
 (type main (fn () unit))

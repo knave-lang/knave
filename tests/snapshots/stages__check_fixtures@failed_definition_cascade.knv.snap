@@ -9,7 +9,7 @@ error[L0401]: mismatched types
 5 |     (pair (vec) 1)
   |     -------------- the first branch is `(pair (vec _) _)`
 6 |     (pair (vec) "x")))
-  |     ^^^^^^^^^^^^^^^^ expected `(pair (vec _) _)`, found `(pair (vec _) (ref str))`
+  |     ^^^^^^^^^^^^^^^^ expected `(pair (vec _) _)`, found `(pair (vec _) str)`
   |
   = note: both branches of `if` must have the same type
   = note: run `knave doc L0401` for an explanation

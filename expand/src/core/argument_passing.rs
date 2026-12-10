@@ -15,13 +15,24 @@ pub(super) struct ArgumentPassing<'t> {
 
 impl<'t> ArgumentPassing<'t> {
     pub(super) fn of(template: &'t ParsedTemplate, argument: usize) -> Self {
+        let operation = template.operation();
+        Self::read(template, argument, operation.expression().ok())
+    }
+
+    pub(super) fn of_text(template: &'t ParsedTemplate, argument: usize) -> Self {
+        Self::read(template, argument, None)
+    }
+
+    fn read(
+        template: &'t ParsedTemplate,
+        argument: usize,
+        expression: Option<&TemplateExpression>,
+    ) -> Self {
         let accesses: Vec<Access> = template
             .pieces()
             .iter()
             .filter_map(|piece| piece.access_for(argument))
             .collect();
-        let operation = template.operation();
-        let expression = operation.expression().ok();
         let receives_by_value = !accesses.contains(&Access::Borrowed)
             && expression.is_some_and(|expression| Self::receives_in(expression, argument));
         Self {

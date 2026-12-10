@@ -5,6 +5,8 @@ use crate::source::Span;
 pub(super) struct ClausePassingProblems;
 
 impl ClausePassingProblems {
+    const PLAIN_EXPRESSION_HELP: &'static str = "differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`";
+    const PLAIN_CLAUSE_HELP: &'static str = "write the clause as a plain expression of names, literals, path calls and operators besides `=`, `&` and `|`";
     const SAME_PASSING_HELP: &'static str = "write each placeholder as the template writes it, with the same borrow, receiver, index or call";
 
     pub(super) fn arguments_unlike_template(
@@ -26,7 +28,14 @@ impl ClausePassingProblems {
             PassingDifference::ImpureClause => (
                 "this clause differs from the template but is not a plain expression".to_string(),
                 "the template passes its arguments differently".to_string(),
-                "differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`",
+                Self::PLAIN_EXPRESSION_HELP,
+            ),
+            PassingDifference::ImpureClauseOfUnreadTemplate => (
+                "this clause may write an argument, so it must be compared with the template"
+                    .to_string(),
+                "the compiler cannot compare this template, which is outside the Rust it reads"
+                    .to_string(),
+                Self::PLAIN_CLAUSE_HELP,
             ),
         };
         Diagnostic::error(

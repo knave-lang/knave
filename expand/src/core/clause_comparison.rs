@@ -25,7 +25,7 @@ impl<'t> ClauseComparison<'t> {
 
     pub fn dropped_borrows(&self) -> Result<DroppedBorrows, PassingDifference> {
         if self.reads_one_tree_only() {
-            return Err(PassingDifference::ImpureClause);
+            return self.relaxed();
         }
         match self.compared_under(&self.allowance.exact()) {
             Ok(dropped) if !self.skips_the_template_call() => Ok(dropped),
@@ -37,9 +37,17 @@ impl<'t> ClauseComparison<'t> {
 
     fn relaxed(&self) -> Result<DroppedBorrows, PassingDifference> {
         if !self.clause.operation().is_pure() {
-            return Err(PassingDifference::ImpureClause);
+            return Err(self.impurity());
         }
         self.compared_under(self.allowance)
+    }
+
+    fn impurity(&self) -> PassingDifference {
+        if self.template.operation().expression().is_err() {
+            PassingDifference::ImpureClauseOfUnreadTemplate
+        } else {
+            PassingDifference::ImpureClause
+        }
     }
 
     fn relaxes(&self, difference: PassingDifference) -> bool {
@@ -48,7 +56,9 @@ impl<'t> ClauseComparison<'t> {
     }
 
     fn skips_the_template_call(&self) -> bool {
-        self.template.operation().calls() && !self.clause.operation().calls()
+        self.reads_both_trees()
+            && self.template.operation().calls()
+            && !self.clause.operation().calls()
     }
 
     fn compared_under(
@@ -80,14 +90,15 @@ impl<'t> ClauseComparison<'t> {
         allowance: &PassingAllowance,
     ) -> Result<bool, PassingDifference> {
         let relaxation = allowance.relaxation(argument);
-        let in_clause = Self::compared(self.clause, argument, relaxation);
-        let in_template = Self::compared(self.template, argument, relaxation);
+        let in_clause = self.compared(self.clause, argument, relaxation);
+        let in_template = self.compared(self.template, argument, relaxation);
         let Some(aspect) = in_template.differing_aspect(&in_clause) else {
             return Ok(false);
         };
         let unborrowed = self.template.without_written_borrow(argument);
-        let remaining =
-            Self::compared(&unborrowed, argument, relaxation).differing_aspect(&in_clause);
+        let remaining = self
+            .compared(&unborrowed, argument, relaxation)
+            .differing_aspect(&in_clause);
         if let Some(remaining) = remaining {
             let reported = if in_template.differs_as_operand(&in_clause) {
                 remaining
@@ -99,22 +110,34 @@ impl<'t> ClauseComparison<'t> {
         Ok(!allowance.passes_shared_reference(argument))
     }
 
+    fn reads_both_trees(&self) -> bool {
+        self.template.operation().expression().is_ok()
+            && self.clause.operation().expression().is_ok()
+    }
+
     fn reads_one_tree_only(&self) -> bool {
         self.template.operation().expression().is_ok()
             != self.clause.operation().expression().is_ok()
     }
 
     fn compared<'p>(
+        &self,
         template: &'p ParsedTemplate,
         argument: usize,
         relaxation: PassingRelaxation,
     ) -> ArgumentPassing<'p> {
-        ArgumentPassing::of(template, argument).relaxed(relaxation)
+        let passing = if self.reads_both_trees() {
+            ArgumentPassing::of(template, argument)
+        } else {
+            ArgumentPassing::of_text(template, argument)
+        };
+        passing.relaxed(relaxation)
     }
 
     fn call_difference(&self) -> Option<PassingDifference> {
-        let calls_only_in_clause =
-            self.clause.operation().calls() && !self.template.operation().calls();
+        let calls_only_in_clause = self.reads_both_trees()
+            && self.clause.operation().calls()
+            && !self.template.operation().calls();
         calls_only_in_clause.then_some(PassingDifference::CallOnlyInClause)
     }
 }
@@ -170,24 +193,34 @@ mod tests {
     }
 
     #[test]
-    fn refuses_a_clause_read_as_a_tree_on_one_side_only() {
-        for (template, clause) in [
+    fn compares_a_clause_with_a_template_read_on_one_side_only_as_relaxed() {
+        for (template, clause, difference) in [
             (
                 "{{ match 0 {{ _ => {1}.is_empty() }} }}",
                 "{{ {1}.is_empty() }}",
+                Some(PassingDifference::ImpureClauseOfUnreadTemplate),
             ),
             (
                 "{{ {1}.is_empty() }}",
                 "{{ match 0 {{ _ => {1}.is_empty() }} }}",
+                Some(PassingDifference::ImpureClause),
             ),
             (
                 "{{ *{1} += 1; match {0} {{ ref mut r => *r += 1 }}; true }}",
                 "{{ *{1} += 1; crate::rt::is_even({0}) }}",
+                Some(PassingDifference::ImpureClauseOfUnreadTemplate),
+            ),
+            ("{{ let x = {0}; x + 1 }}", "{0} + 1", None),
+            ("if true {{ {0} * 2 }} else {{ 0 }}", "{0} * 2", None),
+            (
+                "{0} + 0",
+                "{{ let r = &mut {0}; *r += 1; *r }}",
+                Some(PassingDifference::ImpureClause),
             ),
         ] {
             assert_eq!(
                 ComparisonFixture::difference(template, clause),
-                Some(PassingDifference::ImpureClause),
+                difference,
                 "{template} against {clause}"
             );
         }

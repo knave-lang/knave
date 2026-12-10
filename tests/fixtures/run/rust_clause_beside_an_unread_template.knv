@@ -1,0 +1,15 @@
+(def bump
+  (rust "{{ let x = {0}; x + 1 }}"
+    (where ((n integer)) (fn (n) n))
+    (u8 "{0} + 1")))
+
+(def twice
+  (rust "if true {{ {0} * 2 }} else {{ 0 }}"
+    (where ((n integer)) (fn (n) n))
+    (u8 "{0} * 2")))
+
+(defn main ()
+  (println (bump (the u8 3)))
+  (println (twice (the u8 3)))
+  (println (bump 3))
+  (println (twice 3)))

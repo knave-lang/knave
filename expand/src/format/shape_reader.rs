@@ -1,8 +1,9 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::missed_module::MissedModule;
 use super::shapes::{ShapeCatalog, ShapeStatement};
 use super::use_form::UseForm;
 use crate::core::ModulePath;
@@ -12,9 +13,9 @@ use crate::reader::{Form, Reader};
 use crate::source::SourceMap;
 
 pub struct ModuleLookup {
+    searched_root: PathBuf,
     directories: Vec<ModuleSources>,
     shape_modules: Vec<ModulePath>,
-    warns_of_missing_modules: bool,
 }
 
 #[derive(Default)]
@@ -38,27 +39,20 @@ struct CatalogWalk<'r> {
 impl ModuleLookup {
     pub fn beside(directory: &Path) -> Self {
         Self {
+            searched_root: directory.to_path_buf(),
             directories: directory
                 .ancestors()
                 .map(|ancestor| ModuleSources::new(ancestor.to_path_buf(), ancestor.to_path_buf()))
                 .collect(),
             shape_modules: Vec::new(),
-            warns_of_missing_modules: true,
         }
     }
 
-    pub fn beside_unloaded_project(directory: &Path) -> Self {
+    pub fn within_project(source_root: &Path, project_sources: ModuleSources) -> Self {
         Self {
-            warns_of_missing_modules: false,
-            ..Self::beside(directory)
-        }
-    }
-
-    pub fn within_project(project_sources: ModuleSources) -> Self {
-        Self {
+            searched_root: source_root.to_path_buf(),
             directories: vec![project_sources],
             shape_modules: Vec::new(),
-            warns_of_missing_modules: true,
         }
     }
 
@@ -70,27 +64,25 @@ impl ModuleLookup {
         lookup
     }
 
-    pub fn warns_of_missing_modules(&self) -> bool {
-        self.warns_of_missing_modules
-    }
-
-    pub fn missing_module(&self, written: &ModulePath) -> Option<ModulePath> {
-        self.directories
-            .iter()
-            .try_fold(written.clone(), |_, sources| {
-                let resolved = sources.resolve(None, written);
-                match sources.locate(&resolved) {
-                    Some(_) => None,
-                    None => Some(resolved),
-                }
-            })
+    pub fn missed_module(&self, written: &ModulePath) -> Option<MissedModule> {
+        match self.locate(None, written) {
+            Some(_) => None,
+            None => Some(MissedModule {
+                module: written.clone(),
+                searched_root: self.searched_root.clone(),
+            }),
+        }
     }
 
     fn find(&self, owner: Option<&str>, written: &ModulePath) -> Option<LocatedModule> {
-        self.directories.iter().find_map(|sources| {
-            let located = sources.locate(&sources.resolve(owner, written))?;
-            matches!(located.source, ModuleSource::Text { .. }).then_some(located)
-        })
+        self.locate(owner, written)
+            .filter(|located| matches!(located.source, ModuleSource::Text { .. }))
+    }
+
+    fn locate(&self, owner: Option<&str>, written: &ModulePath) -> Option<LocatedModule> {
+        self.directories
+            .iter()
+            .find_map(|sources| sources.locate(&sources.resolve(owner, written)))
     }
 }
 

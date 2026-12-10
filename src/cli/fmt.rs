@@ -1,4 +1,5 @@
 mod compared_roots;
+mod file_lookup;
 mod formatted_files;
 mod project_load_warning;
 
@@ -25,6 +26,7 @@ use crate::format::{FormatFailure, ModuleLookup, SourceFormatter};
 use crate::language::Language;
 use crate::modules::ModuleSources;
 use compared_roots::ComparedRoots;
+use file_lookup::FileLookup;
 use formatted_files::FormattedFiles;
 use project_load_warning::ProjectLoadWarning;
 
@@ -201,16 +203,16 @@ impl FmtCommand {
         terminal: &mut Terminal,
         path: &Path,
         text: String,
-        lookup: &ModuleLookup,
+        lookup: &FileLookup,
     ) -> Result<String, ExitStatus> {
         let source = terminal.sources().add(path.display(), text);
         let formatted = self
             .formatter
-            .format(terminal.source_file(source), lookup)
+            .format(terminal.source_file(source), lookup.modules())
             .map_err(|failure| Self::report_failure(terminal, path, failure))?;
         terminal
             .source_report()
-            .print(&formatted.warnings)
+            .print(&lookup.warnings_of(&formatted))
             .passed()?;
         Ok(formatted.text)
     }
@@ -335,20 +337,23 @@ impl NearbyProjects {
         }
     }
 
-    fn lookup_for(&mut self, path: &Path, terminal: &Terminal) -> ModuleLookup {
+    fn lookup_for(&mut self, path: &Path, terminal: &Terminal) -> FileLookup {
         let directory = Self::absolute_directory_of(path);
         if ProgramFile::is_project_file(path) {
-            return ModuleLookup::beside_project_file(&directory);
+            return FileLookup::searching(ModuleLookup::beside_project_file(&directory));
         }
         let Some(root) = ProjectRoot::around(&directory) else {
-            return ModuleLookup::beside(&directory);
+            return FileLookup::searching(ModuleLookup::beside(&directory));
         };
         match self.loaded_project(path, root.into_path(), terminal) {
             Some(project) => {
                 let file = project.placement().placed_file(path.to_path_buf());
-                ModuleLookup::within_project(file.module_sources())
+                FileLookup::searching(ModuleLookup::within_project(
+                    file.root(),
+                    file.module_sources(),
+                ))
             }
-            None => ModuleLookup::beside_unloaded_project(&directory),
+            None => FileLookup::after_failed_project_load(ModuleLookup::beside(&directory)),
         }
     }
 

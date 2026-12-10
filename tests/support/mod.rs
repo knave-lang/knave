@@ -34,7 +34,7 @@ use knave::core::{BindingArena, CorePrinter, ExprKind, Item, ItemKind, Leaf, Lit
 use knave::diagnostic::{DiagnosticRenderer, Diagnostics};
 use knave::emit::{EmittedCrate, RustEmitter};
 use knave::expand::{Expander, PreludeState, Program};
-use knave::format::FormatFailure;
+use knave::format::{FormatFailure, FormattedSource};
 use knave::language::Language;
 use knave::modules::ModuleSources;
 use knave::ownership::{
@@ -137,21 +137,26 @@ impl Fixture {
         let input = self.sources.file(self.entry);
         let lookup = ShapeLookup::beside(&self.path);
         match EmbeddedPrelude::source_formatter().format(input, &lookup) {
-            Ok(formatted) if formatted.warnings.is_empty() => {
-                format!("{}\n---\n{}", input.text(), formatted.text)
-            }
-            Ok(formatted) => format!(
-                "{}\n---\n{}\n---\n{}",
-                input.text(),
-                formatted.text,
-                self.render(&formatted.warnings)
-            ),
+            Ok(formatted) => self.formatted_report(input.text(), formatted),
             Err(FormatFailure::Unreadable(diagnostics)) => self.render(&diagnostics),
             Err(failure) => panic!(
                 "formatting {} fails its check: {failure:?}",
                 self.path.display()
             ),
         }
+    }
+
+    fn formatted_report(&self, input: &str, formatted: FormattedSource) -> String {
+        let mut warnings = formatted.missing_modules;
+        warnings.extend(formatted.warnings);
+        if warnings.is_empty() {
+            return format!("{input}\n---\n{}", formatted.text);
+        }
+        format!(
+            "{input}\n---\n{}\n---\n{}",
+            formatted.text,
+            self.render(&warnings)
+        )
     }
 
     pub fn expand_report(mut self) -> String {

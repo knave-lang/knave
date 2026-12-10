@@ -89,7 +89,7 @@ help: a function with a similar name exists
 
 **Point unreadable docstring code at its first line.** Docstring code that does not read is the warning `L0109`, which `knave fmt` and `knave doc --write` report with the primary label on the first line of the code and a help that names the fence's language. When the code that does not read follows a result and closes more lists than it opens, the help says to indent the result's later lines deeper than the code instead. The formatter and the doc writer leave that code as written, and the warning does not change the exit status.
 
-**Point a missing shape module at its `use`.** A `use` of a formatted file whose module `knave fmt` cannot find is the warning `L0263`, with its primary label on the module path and a help that says where `fmt` searches. `fmt` reports it once per run for each module, and not for a file whose project does not load, whose own warning names the cause. The warning does not change the exit status.
+**Point a missing shape module at its `use`.** A `use` of a formatted file whose module `knave fmt` cannot find is the warning `L0263`, with its primary label on the module path and a help that says where `fmt` searches. `fmt` reports it once per run for each module and search root, and not for a file whose project does not load, whose own warning names the cause. The warning does not change the exit status.
 
 **Point a partly labeled call at the argument outside a pair.** `L0338` puts its primary label on the first argument that no `:field value` pair holds, with "this argument has no label" on a value and "this label has no value" on a keyword.
 

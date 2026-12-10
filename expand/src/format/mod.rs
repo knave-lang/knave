@@ -28,6 +28,7 @@ mod markdown_fence;
 mod meaning;
 mod measure;
 mod method_entries;
+mod missed_module;
 mod missing_module_warnings;
 mod nested_lists;
 mod one_line_measure;
@@ -88,6 +89,7 @@ pub enum FormatFailure {
 pub struct FormattedSource {
     pub text: String,
     pub warnings: Diagnostics,
+    pub missing_modules: Diagnostics,
 }
 
 struct FormattedText<'s> {
@@ -123,11 +125,10 @@ impl SourceFormatter {
         let mut layouts = DocstringLayouts::new(rules);
         let formatted = FormattedText::lay_out(source.text(), &mut layouts);
         formatted.verify(&written, source.text(), &mut layouts)?;
-        let mut warnings = self.missing_modules.warnings_for(&written, lookup);
-        warnings.extend(Self::warnings_of(source, formatted.unreadable));
         Ok(FormattedSource {
             text: formatted.text,
-            warnings,
+            warnings: Self::warnings_of(source, formatted.unreadable),
+            missing_modules: self.missing_modules.warnings_for(&written, lookup),
         })
     }
 
@@ -150,6 +151,7 @@ impl SourceFormatter {
         FormattedSource {
             text: laid_out.lines.join("\n"),
             warnings: Self::warnings_of(page, unreadable),
+            missing_modules: Diagnostics::default(),
         }
     }
 

@@ -67,7 +67,7 @@ impl TypeFitting for TypeChecker {
 
 impl MacroOrigins for TypeChecker {
     fn macro_name(&self, span: Span) -> Option<Rc<str>> {
-        TypeChecker::macro_name(self, span)
+        self.collected.macro_name(span)
     }
 }
 

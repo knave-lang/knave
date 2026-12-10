@@ -108,7 +108,6 @@ use crate::core::{
     TypeExprKind,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::expand::MacroCallLookup;
 use crate::source::Span;
 
 pub struct TypeChecker {
@@ -143,7 +142,6 @@ pub struct TypeChecker {
     pub(super) try_target: Option<super::infer::TryTarget>,
     pub(super) changed_structs: FxHashSet<BindingId>,
     pub(super) inferred_copies: InferredCopies,
-    call_origins: Rc<dyn MacroCallLookup>,
     macro_field_reads: FxHashMap<Span, Rc<str>>,
     pub(super) structural_uses: super::structural_uses::StructuralUses,
     pub(super) reported_path_clashes: FxHashSet<super::structural_uses::StructuralUse>,
@@ -191,7 +189,6 @@ impl TypeChecker {
             try_target: None,
             changed_structs: FxHashSet::default(),
             inferred_copies: InferredCopies::default(),
-            call_origins: <dyn MacroCallLookup>::empty(),
             macro_field_reads: FxHashMap::default(),
             structural_uses: super::structural_uses::StructuralUses::default(),
             reported_path_clashes: FxHashSet::default(),
@@ -411,7 +408,7 @@ impl TypeChecker {
                 }
                 let struct_name = self.bindings.get(*binding).name().to_string();
                 let trait_name = self.bindings.get(*trait_binding).name().to_string();
-                let definer = self.macro_name(span);
+                let definer = self.collected.macro_name(span);
                 self.diagnostics.push(TypeProblems::trait_claim_on_struct(
                     definer
                         .as_deref()
@@ -718,16 +715,12 @@ impl TypeChecker {
     }
 
     pub(super) fn record_macro_field_read(&mut self, label: &crate::core::FieldLabel, span: Span) {
-        if self.call_origins.introducing_macro(label.span).is_some() {
+        if self.collected.macro_name(label.span).is_some() {
             return;
         }
-        if let Some(name) = self.macro_name(span) {
+        if let Some(name) = self.collected.macro_name(span) {
             self.macro_field_reads.insert(span, name);
         }
-    }
-
-    pub(super) fn macro_name(&self, span: Span) -> Option<Rc<str>> {
-        Some(self.call_origins.introducing_macro(span)?.name)
     }
 
     fn variable_linking(&mut self) -> VariableLinking<'_> {
@@ -1394,7 +1387,7 @@ impl TypeChecker {
             checker.default_literal_parameters = default_literal_parameters;
             checker.vector_bases = facts.vector_bases().clone();
             checker.open_annotations = OpenAnnotations::new(Rc::clone(facts.settled_reads()));
-            checker.call_origins = Rc::clone(&program.call_origins);
+            checker.collected.call_origins = Rc::clone(&program.call_origins);
             checker
         };
         let mut facts = RoundFacts::default();

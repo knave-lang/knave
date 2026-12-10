@@ -12,15 +12,18 @@
 
 (def year 2019)
 
-(defn by-chain () (ref (/ 7 also-three)))
+(defn by-chain ()
+  (ref (/ 7 also-three)))
 
 (defn by-sum () (ref (/ 7 sum)))
 
 (defn by-negation () (ref (/ 7 below)))
 
-(defn by-remainder () (ref (rem 7 leftover)))
+(defn by-remainder ()
+  (ref (rem 7 leftover)))
 
-(defn flipped-year () (ref (/ year minus-one)))
+(defn flipped-year ()
+  (ref (/ year minus-one)))
 
 (defn main ()
   (println (by-chain))

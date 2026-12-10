@@ -10,19 +10,25 @@
 
 (def earliest (- -9223372036854775807 1))
 
-(def flip-bits (rust "!{0}" (fn (i64) i64)))
+(def flip-bits
+  (rust "!{0}" (fn (i64) i64)))
 
 (def all-flipped (flip-bits -1))
 
-(defn leftover () (ref (/ 7 nothing-left)))
+(defn leftover ()
+  (ref (/ 7 nothing-left)))
 
-(defn counted () (ref (rem 7 none-counted)))
+(defn counted ()
+  (ref (rem 7 none-counted)))
 
-(defn overflowed () (ref (/ 7 past-the-end)))
+(defn overflowed ()
+  (ref (/ 7 past-the-end)))
 
-(defn flipped-earliest () (ref (/ earliest minus-one)))
+(defn flipped-earliest ()
+  (ref (/ earliest minus-one)))
 
-(defn by-flipped () (ref (/ 7 all-flipped)))
+(defn by-flipped ()
+  (ref (/ 7 all-flipped)))
 
 (defn main ()
   (println (leftover))

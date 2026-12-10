@@ -78,6 +78,7 @@ use super::problems::{MismatchContext, TypeProblems};
 use super::projection_check::ProjectionCheck;
 use super::projection_facts::ProjectionFacts;
 use super::reached_traits::{ReachedDeclaration, ReachedTraits};
+use super::recursive_try_warning::RecursiveTryWarning;
 use super::reopened_positions::ReopenedPositions;
 use super::round_facts::RoundFacts;
 use super::round_failure::RoundFailure;
@@ -90,6 +91,7 @@ use super::traits::DeriveBlockers;
 use super::traits::DeriveRules;
 use super::traits::SupertraitCheck;
 use super::traits::UserTrait;
+use super::try_conversion::TryConversion;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::typed_module_builder::TypedModuleBuilder;
@@ -681,6 +683,21 @@ impl TypeChecker {
             enclosing: self.inferring.innermost(),
         };
         (tables, &mut self.unifier, &mut self.deferred)
+    }
+
+    pub(super) fn try_conversion(&mut self) -> TryConversion<'_> {
+        let (tables, unifier, deferred) = self.passing_borrows();
+        TryConversion::new(tables, unifier, deferred)
+    }
+
+    pub(super) fn report_unknown_recursive_try(
+        &mut self,
+        value: &TypedExpr,
+        span: Span,
+    ) -> Option<Result<(), Diagnostic>> {
+        let facts = &self.collected.checking_facts;
+        let warning = RecursiveTryWarning::new(&self.recursive_group, &self.bindings, facts);
+        warning.report(value, span, &mut self.reported_unknown_try_groups)
     }
 
     pub(super) fn passing_facts(&self) -> PassingFacts<'_> {

@@ -1,0 +1,177 @@
+use std::rc::Rc;
+
+use super::deferred_decisions::DeferredDecisions;
+use super::enums::VariantPayload;
+use super::passing::PassingTables;
+use super::problems::TypeProblems;
+use super::try_source::{TrySource, TrySourceKind};
+use super::ty::Type;
+use super::typed::TypedConversion;
+use super::unification::Unification;
+use super::unifier::Unifier;
+use crate::diagnostic::Diagnostic;
+use crate::source::Span;
+
+pub(super) struct TryConversion<'a> {
+    tables: PassingTables<'a>,
+    unifier: &'a mut Unifier,
+    deferred: &'a mut DeferredDecisions,
+}
+
+impl<'a> TryConversion<'a> {
+    pub(super) fn new(
+        tables: PassingTables<'a>,
+        unifier: &'a mut Unifier,
+        deferred: &'a mut DeferredDecisions,
+    ) -> Self {
+        Self {
+            tables,
+            unifier,
+            deferred,
+        }
+    }
+
+    pub(super) fn convert(
+        &mut self,
+        source: &TrySource,
+        returns: &Type,
+        span: Span,
+    ) -> Result<(), Diagnostic> {
+        let returns = self.unifier.resolve(returns);
+        let Some(target) = TrySource::of(&returns, self.tables.declarations.types()) else {
+            return Err(self.target_problem(source, &returns, span));
+        };
+        if source.kind != TrySourceKind::Result || target.kind != TrySourceKind::Result {
+            return Err(self.target_problem(source, &returns, span));
+        }
+        let conversion =
+            self.conversion_variant(&target.result_error(), &source.result_error(), span)?;
+        self.record(conversion);
+        Ok(())
+    }
+
+    fn target_problem(&mut self, source: &TrySource, returns: &Type, span: Span) -> Diagnostic {
+        let source_name = self.tables.bindings.get(source.binding).name();
+        TypeProblems::try_cannot_return(
+            &source.kind.needed(source_name),
+            &self.unification().describe(returns),
+            span,
+        )
+    }
+
+    fn conversion_variant(
+        &mut self,
+        error: &Type,
+        source: &Type,
+        span: Span,
+    ) -> Result<TypedConversion, Diagnostic> {
+        let Type::Named(binding, _) = error else {
+            return Err(self.no_conversion(error, source, span));
+        };
+        let types = self.tables.declarations.types();
+        let Some(definition) = types.enums.get(*binding) else {
+            return Err(self.no_conversion(error, source, span));
+        };
+        if definition.rust.is_some() || !definition.params.is_empty() {
+            return Err(self.no_conversion(error, source, span));
+        }
+        let candidates: Vec<(usize, Rc<str>, Type)> = definition
+            .variants
+            .iter()
+            .enumerate()
+            .filter_map(|(variant, candidate)| {
+                let VariantPayload::Positional(payloads) = &candidate.payload else {
+                    return None;
+                };
+                let [payload] = payloads.as_slice() else {
+                    return None;
+                };
+                (!types.is_box(payload) && Self::could_unify(payload, source))
+                    .then(|| (variant, Rc::clone(&candidate.name), payload.clone()))
+            })
+            .collect();
+        if candidates.len() > 1 {
+            let payloads = candidates.iter().map(|(_, _, payload)| payload);
+            let compared: Vec<&Type> = [source, error].into_iter().chain(payloads).collect();
+            let described = self.unification().describe_all_apart(&compared);
+            let variants: Vec<(String, String)> = (candidates.iter().zip(&described[2..]))
+                .map(|((_, name, _), payload)| (name.to_string(), payload.clone()))
+                .collect();
+            return Err(TypeProblems::try_ambiguous_conversion(
+                &described[0],
+                &described[1],
+                &variants,
+                span,
+            ));
+        }
+        let Some((variant, _, payload)) = candidates.first() else {
+            return Err(self.no_conversion(error, source, span));
+        };
+        self.unifier
+            .unify(payload, source, span)
+            .map_err(|_| self.no_conversion(error, source, span))?;
+        Ok(TypedConversion {
+            enum_binding: *binding,
+            variant: *variant,
+            error: payload.clone(),
+        })
+    }
+
+    fn no_conversion(&mut self, error: &Type, source: &Type, span: Span) -> Diagnostic {
+        let described = self.unification().describe_all_apart(&[source, error]);
+        TypeProblems::try_no_conversion(&described[0], &described[1], span)
+    }
+
+    fn could_unify(left: &Type, right: &Type) -> bool {
+        if !right.has_vars() {
+            return left == right;
+        }
+        match (left, right) {
+            (_, Type::Var(_)) => true,
+            (Type::Named(left, left_parts), Type::Named(right, right_parts)) => {
+                left == right
+                    && left_parts.len() == right_parts.len()
+                    && left_parts
+                        .iter()
+                        .zip(right_parts)
+                        .all(|(left, right)| Self::could_unify(left, right))
+            }
+            _ => false,
+        }
+    }
+
+    fn record(&mut self, conversion: TypedConversion) {
+        let known = self.deferred.conversions.iter().any(|known| {
+            known.enum_binding == conversion.enum_binding && known.error == conversion.error
+        });
+        if !known {
+            self.deferred.conversions.push(conversion);
+        }
+    }
+
+    fn unification(&mut self) -> Unification<'_> {
+        self.tables.unification(self.unifier)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::TryConversion;
+    use crate::core::PrimitiveType;
+    use crate::types::{ClosureKind, Type, TypeVar};
+
+    #[test]
+    fn a_function_error_with_an_open_part_does_not_convert() {
+        let payload = Type::Function(
+            ClosureKind::Fn,
+            vec![Type::Primitive(PrimitiveType::I64)],
+            Box::new(Type::Primitive(PrimitiveType::I64)),
+        );
+        let error = Type::Function(
+            ClosureKind::Fn,
+            vec![Type::Primitive(PrimitiveType::I64)],
+            Box::new(Type::Var(TypeVar::new(0))),
+        );
+        assert!(!TryConversion::could_unify(&payload, &error));
+    }
+}

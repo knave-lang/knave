@@ -1,4 +1,5 @@
 use super::rust_fallback::RustFallback;
+use super::types::{RustTypes, TypePosition};
 use crate::types::{Type, TypedBinder, TypedProgram};
 
 pub(super) struct LetAnnotation<'a> {
@@ -8,6 +9,14 @@ pub(super) struct LetAnnotation<'a> {
 impl<'a> LetAnnotation<'a> {
     pub(super) fn new(program: &'a TypedProgram) -> Self {
         Self { program }
+    }
+
+    pub(super) fn written(&self, binder: &TypedBinder, types: &RustTypes) -> String {
+        if self.is_emitted(binder) {
+            format!(": {}", types.show(&binder.ty, TypePosition::Value))
+        } else {
+            String::new()
+        }
     }
 
     pub(super) fn is_emitted(&self, binder: &TypedBinder) -> bool {

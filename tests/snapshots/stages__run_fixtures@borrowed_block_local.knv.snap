@@ -1,0 +1,38 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_block_local.knv
+---
+made
+ann-page
+made
+bo-page
+made
+cy-page
+made
+dee-page
+made
+eve-page
+made
+made
+gus-page-page
+gus-page
+made
+changed-hal
+made
+ida-page
+made
+none
+made
+jo-page
+made
+kim-page
+made
+lu-page
+made
+8
+made
+inner
+outer
+ned-page
+7

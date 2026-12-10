@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_keeps_a_field_of_a_closure_parameter.knv
+---
+error[L0520]: the result of `sizer` keeps a borrow of a closure's own parameter
+ --> check/returned_closure_keeps_a_field_of_a_closure_parameter.knv:7:33
+  |
+4 | (defn sizer (items) (fn () (len items)))
+  |              ----- the returned closure keeps this borrow of `items`
+...
+7 |   (let (bag-size (fn (b) (sizer (:items b))))
+  |                                 ^^^^^^^^^^ this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it
+  |
+  = help: capture the value instead of passing it to the closure, so it outlives the closure's result
+  = note: run `knave doc L0520` for an explanation

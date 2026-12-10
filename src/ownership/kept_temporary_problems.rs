@@ -140,7 +140,7 @@ impl KeptTemporaryProblems {
             },
             KeptValue::OwnedParameter => KeptValueWording {
                 noun: "a closure's own parameter",
-                dropped: "this parameter owns its value, which is dropped when the closure returns, while the result still borrows it",
+                dropped: "this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it",
                 help: Cow::Borrowed(
                     "capture the value instead of passing it to the closure, so it outlives the closure's result",
                 ),

@@ -10,7 +10,7 @@ error[L0520]: the result of `sizer` keeps a borrow of a closure's own parameter
   |              ----- the returned closure keeps this borrow of `items`
 ...
 4 |   (let (mk (fn (xs) (let (ys xs) (sizer ys)))
-  |                              ^^ this parameter owns its value, which is dropped when the closure returns, while the result still borrows it
+  |                              ^^ this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it
   |
   = help: capture the value instead of passing it to the closure, so it outlives the closure's result
   = note: run `knave doc L0520` for an explanation

@@ -10,7 +10,7 @@ use crate::core::BindingId;
 use crate::types::owners::BuiltParts;
 use crate::types::{
     PositionTie, ReturnedValues, Type, TypedBinder, TypedBlock, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram,
+    TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub struct LentTemporary<'p> {
@@ -259,6 +259,9 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     }
 
     fn borrowed_through(&self, reference: &'e TypedExpr) -> Option<&'e TypedExpr> {
+        if self.borrows_into_dropped_parameter(reference) {
+            return Some(reference);
+        }
         if let Some(found) = self.through_bound(reference, Self::lent_by) {
             return found;
         }
@@ -269,6 +272,13 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             return chosen.into_iter().find_map(|value| self.lent_by(value));
         }
         self.first_temporary(self.lent.sources.of(reference)?)
+    }
+
+    fn borrows_into_dropped_parameter(&self, reference: &TypedExpr) -> bool {
+        let TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) = &reference.kind else {
+            return false;
+        };
+        self.dropped_parameters.hold(owner) && !self.lent.program.type_holds_borrow(&owner.ty)
     }
 
     fn through_bound(

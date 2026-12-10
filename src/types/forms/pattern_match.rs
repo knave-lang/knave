@@ -334,10 +334,9 @@ mod tests {
     use std::rc::Rc;
 
     use super::PatternMatch;
-    use crate::core::BindingKind;
     use crate::core::{
-        Arm, BindingId, Block, BodyItem, Expr, Literal, Pattern, PatternKind, PrimitiveType,
-        TypeExpr,
+        Arm, BindingId, BindingKind, Block, BodyItem, Expr, Literal, Pattern, PatternArguments,
+        PatternKind, PrimitiveType, TypeExpr,
     };
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
@@ -433,7 +432,7 @@ mod tests {
             PatternKind::ShortVariant {
                 name: Rc::from(name),
                 candidates,
-                arguments: crate::core::PatternArguments { parts: Vec::new() },
+                arguments: PatternArguments { parts: Vec::new() },
             }
         }
 
@@ -447,7 +446,7 @@ mod tests {
         }
 
         fn variant(binding: BindingId) -> PatternKind {
-            PatternKind::Variant(binding, crate::core::PatternArguments { parts: Vec::new() })
+            PatternKind::Variant(binding, PatternArguments { parts: Vec::new() })
         }
 
         fn integer() -> Type {
@@ -654,6 +653,9 @@ mod tests {
         ];
         let typed = fixture.type_match(Type::bool(), arms).unwrap();
         assert_eq!(typed.ty, MatchFixture::integer());
+        assert!(MatchFixture::is_copied_out(
+            &MatchFixture::typed_match(&typed).arms[0]
+        ));
     }
 
     #[test]

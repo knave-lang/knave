@@ -1,0 +1,7 @@
+(defn next-age (age)
+  (local (one u16) 1)
+  (+ age one))
+
+(defn main ()
+  (local (ages (vec u16)) (vec 34 12))
+  (println (next-age (iter ages))))

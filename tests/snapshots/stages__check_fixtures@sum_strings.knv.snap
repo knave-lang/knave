@@ -3,7 +3,7 @@ source: tests/stages.rs
 expression: reports.report(path)
 input_file: tests/fixtures/check/sum_strings.knv
 ---
-error[L0404]: `string` does not implement `number`
+error[L0404]: `(own str)` does not implement `number`
  --> check/sum_strings.knv:4:17
   |
 4 |   (println (sum names)))

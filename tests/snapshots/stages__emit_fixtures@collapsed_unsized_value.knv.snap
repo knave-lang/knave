@@ -42,8 +42,8 @@ fn main() {
             None => "none",
         }
     );
-    println!("{}", "(vec (ref str))");
-    println!("{}", "(vec (ref str))");
+    println!("{}", "(vec str)");
+    println!("{}", "(vec str)");
     println!("{}", second_of(*view, 2_i64));
     let mut words = vec![word];
     words.push(word);

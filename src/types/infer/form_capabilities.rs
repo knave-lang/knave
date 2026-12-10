@@ -4,6 +4,7 @@ use super::shared_variables::SharedVariables;
 use crate::core::{BindingId, BindingKind, Expr, RustTemplate, TypeExpr, VariantInfo};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::TextSpelling;
 use crate::types::assumed_collections::CollectionAssumption;
 use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
@@ -281,9 +282,8 @@ impl GlobalReferences for TypeChecker {
             .schemes
             .get(&binding)
             .expect("a trait method has a scheme before any call");
-        let replacement = self
-            .display()
-            .scheme_with_receiver(scheme, method.trait_binding());
+        let replacement = (self.display().with_text(TextSpelling::Representation))
+            .scheme(&ReceiverScheme::new(scheme, method.trait_binding()).written());
         Some(TypeProblems::selfless_method_call(
             self.bindings.get(method.trait_binding()).name(),
             name,
@@ -427,5 +427,49 @@ impl PlainTypeDisplays for TypeChecker {
 impl CollectionAssumptions for TypeChecker {
     fn assume_unknown_collection(&mut self, target: &TypedExpr, assumption: CollectionAssumption) {
         self.note_unknown_collection(target, assumption);
+    }
+}
+
+struct ReceiverScheme<'s> {
+    scheme: &'s Scheme,
+    trait_binding: BindingId,
+}
+
+impl<'s> ReceiverScheme<'s> {
+    fn new(scheme: &'s Scheme, trait_binding: BindingId) -> Self {
+        Self {
+            scheme,
+            trait_binding,
+        }
+    }
+
+    fn written(&self) -> Scheme {
+        let Type::Function(kind, parameters, result) = &self.scheme.body else {
+            return self.scheme.clone();
+        };
+        let mut params = self.scheme.params.clone();
+        let receiver = params.remove(self.receiver_position());
+        let receiver = Type::shared(Type::Generic(receiver.id));
+        let parameters = std::iter::once(receiver)
+            .chain(parameters.iter().cloned())
+            .collect();
+        Scheme {
+            lifetimes: self.scheme.lifetimes.clone(),
+            params,
+            body: Type::Function(*kind, parameters, result.clone()),
+        }
+    }
+
+    fn receiver_position(&self) -> usize {
+        self.scheme
+            .params
+            .iter()
+            .position(|param| {
+                param
+                    .bounds
+                    .iter()
+                    .any(|bound| bound.binding == self.trait_binding)
+            })
+            .expect("a trait method's scheme binds its trait's `self`")
     }
 }

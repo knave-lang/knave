@@ -1,0 +1,16 @@
+(def find-length
+  (rust "{0}.iter().find(|item| item.len() == {1}.len())"
+    (where ('a)
+      (fn ((ref 'a (vec string)) (ref str))
+        (option (ref 'a string))))))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(defn main ()
+  (local items (vec (str "ab") (str "c")))
+  (prn (find-length (ref items)
+                    (as-str (announced "xy")))))

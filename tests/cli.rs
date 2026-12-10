@@ -4086,7 +4086,7 @@ fn doc_write_gives_each_page_the_type_of_its_own_name() {
     assert!(
         sandbox
             .contents("doc/b.md")
-            .contains("\n\n(type size (fn () (ref str)))\n```")
+            .contains("\n\n(type size (fn () str))\n```")
     );
 }
 
@@ -4254,7 +4254,7 @@ fn doc_write_types_a_module_from_the_whole_program_when_its_own_check_fails() {
     assert!(
         sandbox
             .contents("doc/other.md")
-            .contains("\n(def nobody)\n\n(type nobody (option (ref str)))\n```")
+            .contains("\n(def nobody)\n\n(type nobody (option str))\n```")
     );
 }
 
@@ -4819,7 +4819,7 @@ fn doc_types_leaves_a_page_in_the_program_untyped() {
     );
     assert_eq!(
         sandbox.typed_page(&["--file", "prog.knv", "page"]),
-        "(type page (ref str))\n\n(def page)\n\nNo documentation.\n"
+        "(type page str)\n\n(def page)\n\nNo documentation.\n"
     );
 }
 

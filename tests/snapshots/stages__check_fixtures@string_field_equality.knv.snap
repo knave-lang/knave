@@ -4,6 +4,6 @@ expression: reports.report(path)
 input_file: tests/fixtures/check/string_field_equality.knv
 ---
 (derive person clone partial-eq eq hash show)
-(type ->person (fn (string u32) person))
+(type ->person (fn (str u32) person))
 (type ana? (fn ((ref person)) bool))
 (type main (fn () unit))

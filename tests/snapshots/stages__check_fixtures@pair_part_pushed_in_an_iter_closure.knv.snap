@@ -7,6 +7,6 @@ error[L0401]: mismatched types
  --> check/pair_part_pushed_in_an_iter_closure.knv:4:22
   |
 4 |       (fn (e) (push! (second e) "x")))
-  |                      ^^^^^^^^^^ expected `(mut string)`, found `(ref string)`
+  |                      ^^^^^^^^^^ expected `(mut str)`, found `str`
   |
   = note: run `knave doc L0401` for an explanation

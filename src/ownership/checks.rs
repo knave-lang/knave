@@ -139,7 +139,7 @@ impl<'a> OwnershipNeeds<'a> {
             macro_name: Rc::clone(macro_name),
             field: Rc::clone(&label.name),
             field_span: label.span,
-            field_type: self.program.show_type(value.ty.referent()),
+            field_type: self.program.pasted_type(value.ty.referent()),
             used: self.field_read_use(site),
         })
     }

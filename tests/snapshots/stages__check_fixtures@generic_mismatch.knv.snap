@@ -7,7 +7,7 @@ error[L0401]: mismatched types
  --> check/generic_mismatch.knv:3:20
   |
 3 | (defn same (value) "text")
-  |                    ^^^^^^ expected `t`, found `(ref str)`
+  |                    ^^^^^^ expected `t`, found `str`
   |
   = note: `t` is a type parameter, so this code must work for every type `t` stands for
   = note: run `knave doc L0401` for an explanation

@@ -1114,7 +1114,7 @@ impl TypeChecker {
         let vars = self.component_vars(members);
         self.variable_linking().link(&vars, span);
         self.settle_entry_success(members, span);
-        let literal_parameters = if self.inference.default_literal_parameters {
+        let literal_parameters = if self.inference.defaults_literal_parameters() {
             LiteralParameters::Default
         } else {
             LiteralParameters::KeepOpen

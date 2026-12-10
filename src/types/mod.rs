@@ -8,6 +8,7 @@ mod body_scope;
 mod borrow_rules;
 mod borrowed_index;
 mod borrowed_items;
+mod borrowed_items_sources;
 mod borrowing_types;
 mod bounded_owner_problems;
 mod bounds;

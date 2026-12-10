@@ -68,7 +68,7 @@ impl TypeFitting for TypeChecker {
 
 impl MacroOrigins for TypeChecker {
     fn macro_name(&self, span: Span) -> Option<Rc<str>> {
-        TypeChecker::macro_name(self, span)
+        self.collected.macro_name(span)
     }
 }
 
@@ -278,7 +278,11 @@ impl GlobalReferences for TypeChecker {
         name: &str,
         span: Span,
     ) -> Option<Diagnostic> {
-        let method = self.checking_facts.selfless_methods.get(binding)?;
+        let method = self
+            .collected
+            .checking_facts
+            .selfless_methods
+            .get(binding)?;
         let scheme = self
             .schemes
             .get(&binding)

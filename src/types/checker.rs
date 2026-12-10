@@ -10,8 +10,8 @@ use super::bounds::{BoundOriginProblems, BoundOrigins, ImplBounds, ImpliedBounds
 use super::callee_borrows::CalleeBorrows;
 use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program::CheckedProgram;
-use super::checking_facts::CheckingFacts;
 use super::clause_check::ClauseCheck;
+use super::collected_facts::CollectedFacts;
 use super::component_signatures::ComponentSignatures;
 use super::copy::InferredCopies;
 use super::copy_requirement::CopyRequirement;
@@ -108,13 +108,13 @@ use crate::core::{
     TypeExprKind,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::expand::MacroCallLookup;
 use crate::source::Span;
 
 pub struct TypeChecker {
     pub(super) bindings: BindingArena,
     pub(super) unifier: Unifier,
     pub(super) declarations: Declarations,
+    pub(super) collected: CollectedFacts,
     pub(super) generics: GenericRegistry,
     pub(super) schemes: FxHashMap<BindingId, Scheme>,
     pub(super) component: FxHashMap<BindingId, Type>,
@@ -129,32 +129,24 @@ pub struct TypeChecker {
     pub(super) closure_types: Vec<super::typed::ClosureType>,
     pub(super) type_texts: super::type_text::TypeTexts,
     pub(super) holds_infer_forms: bool,
-    pub(super) type_arities: FxHashMap<BindingId, usize>,
     projection_check: ProjectionCheck,
-    signatures: FxHashMap<BindingId, (TypeExpr, Span)>,
-    pub(super) checking_facts: CheckingFacts,
     monomorphic: Vec<Type>,
     pub(super) implied_bounds: ImpliedBounds,
-    pub(super) single_field_readers: FxHashMap<BindingId, Rc<str>>,
     pub(super) deferred: DeferredDecisions,
     pub(super) vector_bases: FxHashSet<Span>,
     pub(super) template_borrows: TemplateBorrows,
     template_clauses: TemplateClauses,
     pub(super) changed_structs: FxHashSet<BindingId>,
     pub(super) inferred_copies: InferredCopies,
-    call_origins: Rc<dyn MacroCallLookup>,
     macro_field_reads: FxHashMap<Span, Rc<str>>,
-    copy_trait: Option<BindingId>,
     pub(super) structural_uses: super::structural_uses::StructuralUses,
     pub(super) reported_path_clashes: FxHashSet<super::structural_uses::StructuralUse>,
-    pub(super) synthetic_bindings: FxHashSet<BindingId>,
     pub(super) pinned: FxHashMap<BindingId, Type>,
     pub(super) literal_defaults: LiteralDefaults,
     pub(super) assumed_collections: AssumedCollections,
     default_literal_parameters: bool,
     pub(super) recursive_group: Vec<BindingId>,
     pub(super) reported_unknown_try_groups: FxHashSet<BindingId>,
-    pub(super) string_view: Option<BindingId>,
     pub(super) checking: super::typed::CheckWork,
     pub(super) inferring: super::inferred_span::InferredSpan,
 }
@@ -165,6 +157,7 @@ impl TypeChecker {
             bindings,
             unifier: Unifier::default(),
             declarations: Declarations::default(),
+            collected: CollectedFacts::default(),
             generics: GenericRegistry::default(),
             schemes: FxHashMap::default(),
             component: FxHashMap::default(),
@@ -179,32 +172,24 @@ impl TypeChecker {
             closure_types: Vec::new(),
             type_texts: super::type_text::TypeTexts::default(),
             holds_infer_forms: false,
-            type_arities: FxHashMap::default(),
             projection_check: ProjectionCheck::default(),
-            signatures: FxHashMap::default(),
-            checking_facts: CheckingFacts::default(),
             monomorphic: Vec::new(),
             implied_bounds: ImpliedBounds::default(),
-            single_field_readers: FxHashMap::default(),
             deferred: DeferredDecisions::default(),
             vector_bases: FxHashSet::default(),
             template_borrows: Schemes::template_borrows(),
             template_clauses: TemplateClauses::default(),
             changed_structs: FxHashSet::default(),
             inferred_copies: InferredCopies::default(),
-            call_origins: <dyn MacroCallLookup>::empty(),
             macro_field_reads: FxHashMap::default(),
-            copy_trait: None,
             structural_uses: super::structural_uses::StructuralUses::default(),
             reported_path_clashes: FxHashSet::default(),
-            synthetic_bindings: FxHashSet::default(),
             pinned: FxHashMap::default(),
             literal_defaults: LiteralDefaults::default(),
             assumed_collections: AssumedCollections::default(),
             default_literal_parameters: false,
             recursive_group: Vec::new(),
             reported_unknown_try_groups: FxHashSet::default(),
-            string_view: None,
             checking: super::typed::CheckWork::default(),
             inferring: super::inferred_span::InferredSpan::default(),
         }
@@ -243,7 +228,7 @@ impl TypeChecker {
         (self.declarations.builder().traits()).enter_field_traits(fields, &mut self.bindings);
         self.report_supertraits();
         self.check_trait_claims(modules, reached);
-        self.copy_trait = self
+        self.collected.copy_trait = self
             .declarations
             .traits()
             .table
@@ -270,6 +255,7 @@ impl TypeChecker {
             return;
         };
         let signature = self
+            .collected
             .signatures
             .get(&binding)
             .map(|(signature, _)| signature);
@@ -284,7 +270,8 @@ impl TypeChecker {
                     })
             })
             .collect();
-        self.checking_facts
+        self.collected
+            .checking_facts
             .written_parameters
             .insert(binding, written);
     }
@@ -315,7 +302,8 @@ impl TypeChecker {
 
     fn collect_value_item(&mut self, item: &Item) -> Result<(), Diagnostic> {
         if let ItemKind::Signature(binding, signature) = &item.kind {
-            self.signatures
+            self.collected
+                .signatures
                 .insert(*binding, (signature.clone(), item.span));
             return Ok(());
         }
@@ -375,7 +363,8 @@ impl TypeChecker {
             if (declaration.implementors.get().iter())
                 .any(|entry| Self::entry_uses_with(&entry.implementor))
             {
-                self.checking_facts
+                self.collected
+                    .checking_facts
                     .trait_arguments
                     .insert(declaration.binding);
             }
@@ -411,7 +400,7 @@ impl TypeChecker {
                 }
                 let struct_name = self.bindings.get(*binding).name().to_string();
                 let trait_name = self.bindings.get(*trait_binding).name().to_string();
-                let definer = self.macro_name(span);
+                let definer = self.collected.macro_name(span);
                 self.diagnostics.push(TypeProblems::trait_claim_on_struct(
                     definer
                         .as_deref()
@@ -449,7 +438,8 @@ impl TypeChecker {
             return;
         };
         if *owner_binding == parameter.binding {
-            self.single_field_readers
+            self.collected
+                .single_field_readers
                 .insert(binding, label.name.clone());
         }
     }
@@ -458,7 +448,7 @@ impl TypeChecker {
         for item in modules.iter().flat_map(|module| &module.items) {
             if let Some((binding, params)) = item.kind.declared_type() {
                 let arity = params.iter().filter(|binder| !binder.lifetime).count();
-                self.type_arities.insert(binding, arity);
+                self.collected.type_arities.insert(binding, arity);
             }
         }
     }
@@ -619,7 +609,11 @@ impl TypeChecker {
     }
 
     pub(super) fn string_views(&self) -> StringViews<'_> {
-        StringViews::new(&self.unifier, self.place_types(), self.string_view)
+        StringViews::new(
+            &self.unifier,
+            self.place_types(),
+            self.collected.string_view,
+        )
     }
 
     pub(super) fn shared_variable_group<'g>(
@@ -663,7 +657,7 @@ impl TypeChecker {
     }
 
     pub(super) fn require_copy(&mut self, value: &Type) {
-        CopyRequirement::new(self.copy_trait, &mut self.unifier)
+        CopyRequirement::new(self.collected.copy_trait, &mut self.unifier)
             .require(value, BoundOrigins::none());
     }
 
@@ -682,8 +676,8 @@ impl TypeChecker {
             declarations: &self.declarations,
             bindings: &self.bindings,
             generics: self.generics.params(),
-            single_field_readers: &self.single_field_readers,
-            copy_trait: self.copy_trait,
+            single_field_readers: &self.collected.single_field_readers,
+            copy_trait: self.collected.copy_trait,
             enclosing: self.inferring.innermost(),
         };
         (tables, &mut self.unifier, &mut self.deferred)
@@ -698,8 +692,8 @@ impl TypeChecker {
             declarations: &self.declarations,
             bindings: &self.bindings,
             generics: self.generics.params(),
-            single_field_readers: &self.single_field_readers,
-            copy_trait: self.copy_trait,
+            single_field_readers: &self.collected.single_field_readers,
+            copy_trait: self.collected.copy_trait,
             enclosing: self.inferring.innermost(),
         }
     }
@@ -713,16 +707,12 @@ impl TypeChecker {
     }
 
     pub(super) fn record_macro_field_read(&mut self, label: &crate::core::FieldLabel, span: Span) {
-        if self.call_origins.introducing_macro(label.span).is_some() {
+        if self.collected.macro_name(label.span).is_some() {
             return;
         }
-        if let Some(name) = self.macro_name(span) {
+        if let Some(name) = self.collected.macro_name(span) {
             self.macro_field_reads.insert(span, name);
         }
-    }
-
-    pub(super) fn macro_name(&self, span: Span) -> Option<Rc<str>> {
-        Some(self.call_origins.introducing_macro(span)?.name)
     }
 
     fn variable_linking(&mut self) -> VariableLinking<'_> {
@@ -750,8 +740,8 @@ impl TypeChecker {
         let facts = WrittenTypeFacts {
             bindings: &self.bindings,
             declarations: &self.declarations,
-            checking_facts: &self.checking_facts,
-            type_arities: &self.type_arities,
+            checking_facts: &self.collected.checking_facts,
+            type_arities: &self.collected.type_arities,
         };
         let generics = GenericDeclarations::new(&mut self.generics, &mut self.unifier);
         let records = WrittenTypeRecords {
@@ -954,7 +944,10 @@ impl TypeChecker {
             self.generic_declarations().failed_scheme()
         });
         self.collect_clauses(member.binding, template, &scheme);
-        let author = self.checking_facts.template_author(member.binding);
+        let author = self
+            .collected
+            .checking_facts
+            .template_author(member.binding);
         let name = super::TemplateName::Declared(member.binding, &template.template, author);
         let rust_types = &self.declarations.types().rust_types;
         self.template_borrows.register(name, &scheme, rust_types);
@@ -1015,7 +1008,7 @@ impl TypeChecker {
     }
 
     fn prepare_member(&mut self, member: &Definition, signatures: &mut ComponentSignatures) {
-        if let Some((signature, _)) = self.signatures.get(&member.binding).cloned() {
+        if let Some((signature, _)) = self.collected.signatures.get(&member.binding).cloned() {
             let lowered = (self.written_schemes()).lower_signature(&signature, member.binding);
             match lowered.map(|lowered| lowered.reported_into(&mut self.diagnostics)) {
                 Ok(scheme) => {
@@ -1072,7 +1065,7 @@ impl TypeChecker {
     fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {
         self.scope.locals_mut().clear();
         let expected = self.component[&member.binding].clone();
-        let context = match self.signatures.get(&member.binding) {
+        let context = match self.collected.signatures.get(&member.binding) {
             Some((_, signature)) => MismatchContext::Signature {
                 signature: *signature,
             },
@@ -1189,7 +1182,8 @@ impl TypeChecker {
     }
 
     fn generalizes(&self, binding: &BindingId, value: &TypedExpr) -> bool {
-        !self.signatures.contains_key(binding) && matches!(value.kind, TypedExprKind::Fn(_))
+        !self.collected.signatures.contains_key(binding)
+            && matches!(value.kind, TypedExprKind::Fn(_))
     }
 
     fn add_free_vars(&self, binding: &BindingId, vars: &mut Vec<TypeVar>) {
@@ -1243,15 +1237,16 @@ impl TypeChecker {
 
     fn collect_user_trait(&mut self, declaration: UserTrait<'_>) -> Result<(), Diagnostic> {
         if declaration.takes_argument() {
-            self.checking_facts
+            self.collected
+                .checking_facts
                 .trait_arguments
                 .insert(declaration.binding);
         }
         let collected = self.trait_collector().collect_user_trait(declaration)?;
         self.declarations.builder().traits().enter_trait(
             collected,
-            &mut self.checking_facts,
-            &mut self.synthetic_bindings,
+            &mut self.collected.checking_facts,
+            &mut self.collected.synthetic_bindings,
         );
         Ok(())
     }
@@ -1298,7 +1293,7 @@ impl TypeChecker {
                 self.declarations
                     .builder()
                     .traits()
-                    .enter_impl(collected, &mut self.synthetic_bindings);
+                    .enter_impl(collected, &mut self.collected.synthetic_bindings);
             }
         }
     }
@@ -1374,7 +1369,7 @@ impl TypeChecker {
     ) -> Result<super::typed::TypedProgram, Diagnostics> {
         let configured = |facts: &RoundFacts| {
             let mut checker = Self::new::<Schemes>(program.bindings.clone());
-            checker.string_view = program.string_view;
+            checker.collected.string_view = program.string_view;
             checker.checking = facts.checking();
             checker.changed_structs = changed_structs.clone();
             checker.inferred_copies = inferred_copies.clone();
@@ -1383,7 +1378,7 @@ impl TypeChecker {
             checker.default_literal_parameters = default_literal_parameters;
             checker.vector_bases = facts.vector_bases().clone();
             checker.open_annotations = OpenAnnotations::new(Rc::clone(facts.settled_reads()));
-            checker.call_origins = Rc::clone(&program.call_origins);
+            checker.collected.call_origins = Rc::clone(&program.call_origins);
             checker
         };
         let mut facts = RoundFacts::default();
@@ -1405,7 +1400,8 @@ impl TypeChecker {
         facts: &RoundFacts,
     ) -> CheckRound {
         self.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
-        self.checking_facts
+        self.collected
+            .checking_facts
             .record_prelude(&program.modules, &program.pending_definitions);
         self.collect_declarations(&program.modules, graph, facts);
         self.impl_bounds().seed(facts.seeds());
@@ -1470,7 +1466,7 @@ impl TypeChecker {
             structural_uses: self.structural_uses,
             associated_generics: generics.associated_types,
             conversions: self.deferred.conversions,
-            synthetic_bindings: self.synthetic_bindings,
+            synthetic_bindings: self.collected.synthetic_bindings,
             generics: generics.params,
             implied_bounds: self.implied_bounds.into_bounds(),
             template_borrows: self.template_borrows,

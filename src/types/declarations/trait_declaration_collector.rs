@@ -144,8 +144,13 @@ mod tests {
         assert_eq!(info.trait_binding, shown);
         assert_eq!(info.receiver, Some(ReceiverKind::Shared));
         assert!(traits.table.get(shown).is_some());
-        assert!(checker.synthetic_bindings.contains(&methods[0].binding));
-        assert!(checker.synthetic_bindings.contains(&default));
+        assert!(
+            checker
+                .collected
+                .synthetic_bindings
+                .contains(&methods[0].binding)
+        );
+        assert!(checker.collected.synthetic_bindings.contains(&default));
     }
 
     #[test]
@@ -176,6 +181,7 @@ mod tests {
         let checker = &fixture.types.checker;
         assert!(
             checker
+                .collected
                 .checking_facts
                 .selfless_methods
                 .get(methods[0].binding)
@@ -211,7 +217,12 @@ mod tests {
         fixture.enter_trait(collected);
         let definition = &fixture.types.checker.declarations.traits().definitions[0];
         assert!(definition.methods[0].returns_self);
-        let selfless = &fixture.types.checker.checking_facts.selfless_methods;
+        let selfless = &fixture
+            .types
+            .checker
+            .collected
+            .checking_facts
+            .selfless_methods;
         assert!(selfless.get(methods[0].binding).is_none());
     }
 }

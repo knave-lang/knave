@@ -63,6 +63,7 @@ impl ArithmeticOperator {
 #[cfg(test)]
 mod tests {
     use super::ArithmeticOperator;
+    use crate::core::expression_operators::BinaryOperator;
     use std::ops::RangeInclusive;
 
     struct ArithmeticFixture;
@@ -103,5 +104,22 @@ mod tests {
     #[test]
     fn reads_no_operator_from_another_symbol() {
         assert_eq!(ArithmeticOperator::of('<'), None);
+    }
+
+    #[test]
+    fn reads_each_arithmetic_binary_operator() {
+        for (operator, arithmetic) in [
+            (BinaryOperator::Add, Some(ArithmeticOperator::Add)),
+            (BinaryOperator::Subtract, Some(ArithmeticOperator::Subtract)),
+            (BinaryOperator::Multiply, Some(ArithmeticOperator::Multiply)),
+            (BinaryOperator::Divide, Some(ArithmeticOperator::Divide)),
+            (
+                BinaryOperator::Remainder,
+                Some(ArithmeticOperator::Remainder),
+            ),
+            (BinaryOperator::Less, None),
+        ] {
+            assert_eq!(ArithmeticOperator::of_binary(operator), arithmetic);
+        }
     }
 }

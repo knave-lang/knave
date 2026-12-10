@@ -1949,14 +1949,14 @@ fn fmt_with_a_git_library_at_an_unreachable_host_finishes_at_once() {
 }
 
 #[test]
-fn fmt_in_a_project_skips_a_module_that_the_compiler_cannot_reach() {
+fn fmt_in_a_project_warns_of_a_module_that_the_compiler_cannot_reach() {
     let sandbox = Sandbox::admitted("fmt_project_parent_shapes")
         .with_file(&Language::project_file_name(), PROJECT)
         .with_file("shapes/loops.knv", LOOP_SHAPE)
         .with_file("scripts/loops.knv", LOOP_CALL);
-    sandbox
-        .compiler(&["fmt", "scripts/loops.knv"])
-        .assert_silent_success();
+    let fmt = sandbox.compiler(&["fmt", "scripts/loops.knv"]);
+    fmt.assert_exit_code(0);
+    assert!(fmt.stderr().contains("warning[L0263]"), "{}", fmt.stderr());
     assert_eq!(sandbox.contents("scripts/loops.knv"), LOOP_CALL_AS_CALL);
 }
 
@@ -1994,6 +1994,38 @@ fn fmt_in_a_project_whose_libraries_cannot_load_warns_and_lays_out_by_the_direct
     let fmt = sandbox.compiler(&["fmt", "src/main.knv", "src/other.knv"]);
     insta::assert_snapshot!(sandbox.masked(&fmt.assert_exit_code(0).transcript()));
     assert_eq!(sandbox.contents("src/main.knv"), LOOP_CALL_SHAPED);
+}
+
+#[test]
+fn fmt_warns_once_of_a_module_that_two_files_use_and_lays_out_its_macros_as_calls() {
+    let sandbox = Sandbox::admitted("fmt_missing_shape_module")
+        .with_file("main.knv", LOOP_CALL)
+        .with_file("other.knv", LOOP_CALL);
+    let fmt = sandbox.compiler(&["fmt", "main.knv", "other.knv"]);
+    insta::assert_snapshot!(sandbox.masked(&fmt.assert_exit_code(0).transcript()));
+    assert_eq!(
+        (sandbox.contents("main.knv"), sandbox.contents("other.knv")),
+        (LOOP_CALL_AS_CALL.to_string(), LOOP_CALL_AS_CALL.to_string())
+    );
+}
+
+#[test]
+fn fmt_warns_of_a_missing_module_once_for_each_directory_that_searches_for_it() {
+    let sandbox = Sandbox::admitted("fmt_missing_shape_module_two_directories")
+        .with_file("first/main.knv", LOOP_CALL)
+        .with_file("second/main.knv", LOOP_CALL);
+    let fmt = sandbox.compiler(&["fmt", "first/main.knv", "second/main.knv"]);
+    insta::assert_snapshot!(sandbox.masked(&fmt.assert_exit_code(0).transcript()));
+}
+
+#[test]
+fn fmt_warns_once_of_a_module_that_a_source_file_and_a_test_file_use() {
+    let sandbox = Sandbox::admitted("fmt_missing_shape_module_source_and_test")
+        .with_file(&Language::project_file_name(), PROJECT)
+        .with_file("src/main.knv", LOOP_CALL)
+        .with_file("tests/loops.knv", LOOP_CALL);
+    let fmt = sandbox.compiler(&["fmt", "src/main.knv", "tests/loops.knv"]);
+    insta::assert_snapshot!(sandbox.masked(&fmt.assert_exit_code(0).transcript()));
 }
 
 #[test]

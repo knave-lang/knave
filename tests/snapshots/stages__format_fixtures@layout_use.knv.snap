@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/format/layout_use.knv
 ---
 (use warehouse/model item entry valued value-cents category dollars widen)
@@ -25,3 +25,40 @@ input_file: tests/fixtures/format/layout_use.knv
 
 (use deeply/nested/module/path with-a-name ; why this name
                                another-name)
+
+---
+warning[L0263]: cannot find module `warehouse/model`, so `fmt` lays out its macros as calls
+ --> format/layout_use.knv:1:6
+  |
+1 | (use warehouse/model item entry valued value-cents category dollars widen)
+  |      ^^^^^^^^^^^^^^^ no module with this path
+  |
+  = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+  = note: run `knave doc L0263` for an explanation
+
+warning[L0263]: cannot find module `short`, so `fmt` lays out its macros as calls
+ --> format/layout_use.knv:2:6
+  |
+2 | (use short a b)
+  |      ^^^^^ no module with this path
+  |
+  = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+  = note: run `knave doc L0263` for an explanation
+
+warning[L0263]: cannot find module `another/module`, so `fmt` lays out its macros as calls
+ --> format/layout_use.knv:3:6
+  |
+3 | (use another/module first-name second-name third-name fourth-name fifth-name)
+  |      ^^^^^^^^^^^^^^ no module with this path
+  |
+  = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+  = note: run `knave doc L0263` for an explanation
+
+warning[L0263]: cannot find module `deeply/nested/module/path`, so `fmt` lays out its macros as calls
+ --> format/layout_use.knv:5:6
+  |
+5 | (use deeply/nested/module/path with-a-name ; why this name
+  |      ^^^^^^^^^^^^^^^^^^^^^^^^^ no module with this path
+  |
+  = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+  = note: run `knave doc L0263` for an explanation

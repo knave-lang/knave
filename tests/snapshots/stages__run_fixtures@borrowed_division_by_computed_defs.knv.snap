@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_division_by_computed_defs.knv
+---
+2
+2
+-2
+1
+-2019

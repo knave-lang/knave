@@ -77,7 +77,7 @@ impl DocumentedModules {
     pub fn pages(&self, terminal: &mut Terminal) -> Result<Vec<WrittenPage>, ExitStatus> {
         let texts = self.expanded_pages(terminal)?;
         let mut formatter = EmbeddedPrelude::source_formatter();
-        let lookup = ModuleLookup::within_project(self.file.module_sources());
+        let lookup = ModuleLookup::within_project(self.file.root(), self.file.module_sources());
         self.written
             .iter()
             .zip(texts)

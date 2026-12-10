@@ -89,15 +89,7 @@ impl<'p> PromotedConstants<'p> {
     }
 
     fn primitive(&self, ty: &Type) -> Option<PrimitiveType> {
-        match ty {
-            Type::Primitive(primitive) => Some(*primitive),
-            Type::Generic(generic) => self
-                .program
-                .literal_generics
-                .get(generic)
-                .map(|literal| literal.default_type()),
-            _ => None,
-        }
+        self.values.primitive(ty)
     }
 
     fn divides_by_constants(
@@ -156,38 +148,27 @@ impl<'p> PromotedConstants<'p> {
         divisor: &TypedExpr,
         arguments: &[TypedArgument],
     ) -> bool {
-        let cannot_divide_by_zero =
-            self.is_constant_operand(divisor) && !self.values.has_value(divisor, Self::ZERO);
-        let cannot_overflow = !self.values.has_value(divisor, Self::MINUS_ONE)
-            || self.is_constant_dividend(dividend, arguments);
+        let divisor = self.values.integer(divisor);
+        let cannot_divide_by_zero = divisor.is_some_and(|value| value != Self::ZERO);
+        let cannot_overflow =
+            divisor != Some(Self::MINUS_ONE) || self.is_constant_dividend(dividend, arguments);
         cannot_divide_by_zero && cannot_overflow
     }
 
     fn is_constant_dividend(&self, dividend: Option<Operand>, arguments: &[TypedArgument]) -> bool {
         match dividend {
             Some(Operand::Argument(position)) => arguments.get(position).is_some_and(|argument| {
-                self.is_constant_operand(&argument.value) && !self.is_type_minimum(&argument.value)
+                self.values
+                    .integer(&argument.value)
+                    .is_some_and(|value| !self.is_type_minimum(&argument.value.ty, value))
             }),
             Some(Operand::Constant(_)) | None => true,
         }
     }
 
-    fn is_constant_operand(&self, operand: &TypedExpr) -> bool {
-        match &operand.kind {
-            TypedExprKind::Leaf(TypedLeaf::Literal(_) | TypedLeaf::Global(_)) => true,
-            _ => self.values.negated(operand).is_some_and(Self::is_literal),
-        }
-    }
-
-    fn is_type_minimum(&self, operand: &TypedExpr) -> bool {
-        self.primitive(&operand.ty)
-            .and_then(PrimitiveType::integer_range)
-            .is_some_and(|(minimum, _)| {
-                minimum < Self::ZERO && self.values.has_value(operand, minimum)
-            })
-    }
-
-    fn is_literal(operand: &TypedExpr) -> bool {
-        matches!(operand.kind, TypedExprKind::Leaf(TypedLeaf::Literal(_)))
+    fn is_type_minimum(&self, ty: &Type, value: i128) -> bool {
+        self.values
+            .integer_range(ty)
+            .is_some_and(|range| *range.start() < Self::ZERO && value == *range.start())
     }
 }

@@ -36,12 +36,13 @@ pub(super) use borrowing::Borrowing;
 pub(super) use capabilities::{
     AnnotationLowering, ArgumentTyping, AssociationTyping, Bindings, BodyTyping, CalleeFunctions,
     ChildTyping, CollectionAssumptions, CollectionLookups, ExpectedChildTyping, FieldMoves,
-    GlobalReferences, LiteralUnknowns, LocalScope, LocalTypes, MacroOrigins, MapKeys,
-    MapLookupTyping, MapWriteTyping, Obligations, OperandTyping, PairPartTyping, PairParts,
-    PlaceReads, PlaceWrites, PreludeShapes, RecurTargets, SchemeInstantiation, SliceGetTyping,
-    StringPushTyping, StructBases, SyntheticCalls, TemplateSchemes, TypeDisplays, TypeFitting,
-    TypeTextRecords, TypeUnification, Unknowns, VariableTyping, VariantArms, VariantSites,
-    VectorPushTyping, VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
+    FunctionFrames, GlobalReferences, LiteralUnknowns, LocalScope, LocalTypes, MacroOrigins,
+    MapKeys, MapLookupTyping, MapWriteTyping, Obligations, OperandTyping, PairPartTyping,
+    PairParts, PlaceReads, PlaceWrites, PreludeShapes, RecurTargets, SchemeInstantiation,
+    SliceGetTyping, StringPushTyping, StructBases, SyntheticCalls, TemplateSchemes, TypeDisplays,
+    TypeFitting, TypeTextRecords, TypeUnification, Unknowns, VariableTyping, VariantArms,
+    VariantSites, VectorPushTyping, VectorWriteTyping, WholePlaceWriteTyping,
+    WriteCollectionTyping,
 };
 pub(super) use conditional::Conditional;
 pub(super) use dereference::Dereference;

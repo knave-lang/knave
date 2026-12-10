@@ -6,6 +6,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::admissible_types::AdmissibleTypes;
 use super::argument_passing::ArgumentPassing;
 use super::assumed_collections::AssumedCollections;
+use super::body_scope::BodyScope;
 use super::bound_origin_problems::BoundOriginProblems;
 use super::bound_origins::BoundOrigins;
 use super::callee_borrows::CalleeBorrows;
@@ -96,7 +97,6 @@ use super::unification::Unification;
 use super::unifier::{LiteralKind, Unifier};
 use super::user_trait::UserTrait;
 use super::variable_linking::VariableLinking;
-use super::variant_arm_reference::VariantArmReference;
 use super::variant_payloads::VariantPayloads;
 use super::wrapper::FunctionValueWrapper;
 use super::{
@@ -118,8 +118,7 @@ pub struct TypeChecker {
     pub(super) generics: GenericRegistry,
     pub(super) schemes: FxHashMap<BindingId, Scheme>,
     pub(super) component: FxHashMap<BindingId, Type>,
-    pub(super) locals: FxHashMap<BindingId, Type>,
-    pub(super) variant_arm: FxHashMap<BindingId, VariantArmReference>,
+    pub(super) scope: BodyScope,
     pub(super) unchecked: FxHashSet<BindingId>,
     entry_function: Option<BindingId>,
     pub(super) outcomes: DefinitionOutcomes,
@@ -142,9 +141,6 @@ pub struct TypeChecker {
     pub(super) vector_bases: FxHashSet<Span>,
     pub(super) template_borrows: TemplateBorrows,
     template_clauses: TemplateClauses,
-    pub(super) recur_target: Option<super::recur_target::RecurTarget>,
-    pub(super) checking_function_body: bool,
-    pub(super) try_target: Option<super::try_target::TryTarget>,
     pub(super) changed_structs: FxHashSet<BindingId>,
     pub(super) inferred_copies: InferredCopies,
     call_origins: Rc<dyn MacroCallLookup>,
@@ -173,8 +169,7 @@ impl TypeChecker {
             generics: GenericRegistry::default(),
             schemes: FxHashMap::default(),
             component: FxHashMap::default(),
-            locals: FxHashMap::default(),
-            variant_arm: FxHashMap::default(),
+            scope: BodyScope::default(),
             unchecked: FxHashSet::default(),
             entry_function: None,
             outcomes: DefinitionOutcomes::default(),
@@ -197,9 +192,6 @@ impl TypeChecker {
             vector_bases: FxHashSet::default(),
             template_borrows: Schemes::template_borrows(),
             template_clauses: TemplateClauses::default(),
-            recur_target: None,
-            checking_function_body: false,
-            try_target: None,
             changed_structs: FxHashSet::default(),
             inferred_copies: InferredCopies::default(),
             call_origins: <dyn MacroCallLookup>::empty(),
@@ -1076,8 +1068,7 @@ impl TypeChecker {
     }
 
     fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {
-        self.locals.clear();
-        self.variant_arm.clear();
+        self.scope.locals_mut().clear();
         let expected = self.component[&member.binding].clone();
         let context = match self.signatures.get(&member.binding) {
             Some((_, signature)) => MismatchContext::Signature {

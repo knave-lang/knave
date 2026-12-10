@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/map_update_try_function_returns_its_borrowed_argument.knv
+---
+checking Ada
+repaired nobody
+Ada
+nobody

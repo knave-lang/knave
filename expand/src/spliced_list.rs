@@ -1,7 +1,7 @@
 pub(crate) struct SplicedList<T> {
     own: Vec<T>,
-    adopted: Option<Vec<T>>,
-    first_adopted: usize,
+    adopted: Vec<T>,
+    first_adopted: Option<usize>,
 }
 
 enum Place {
@@ -13,17 +13,20 @@ impl<T> Default for SplicedList<T> {
     fn default() -> Self {
         Self {
             own: Vec::new(),
-            adopted: None,
-            first_adopted: 0,
+            adopted: Vec::new(),
+            first_adopted: None,
         }
     }
 }
 
 impl<T> SplicedList<T> {
     pub(crate) fn adopt(&mut self, block: Vec<T>) {
-        assert!(self.adopted.is_none(), "a spliced list adopts one block");
-        self.first_adopted = self.own.len();
-        self.adopted = Some(block);
+        assert!(
+            self.first_adopted.is_none(),
+            "a spliced list adopts one block"
+        );
+        self.first_adopted = Some(self.own.len());
+        self.adopted = block;
     }
 
     pub(crate) fn push(&mut self, item: T) {
@@ -31,48 +34,47 @@ impl<T> SplicedList<T> {
     }
 
     pub(crate) fn len(&self) -> usize {
-        self.own.len() + self.adopted().len()
+        self.own.len() + self.adopted.len()
     }
 
     pub(crate) fn get(&self, index: usize) -> &T {
         match self.place(index) {
             Place::Own(position) => &self.own[position],
-            Place::Adopted(position) => &self.adopted()[position],
+            Place::Adopted(position) => &self.adopted[position],
         }
     }
 
     pub(crate) fn get_mut(&mut self, index: usize) -> &mut T {
         match self.place(index) {
             Place::Own(position) => &mut self.own[position],
-            Place::Adopted(position) => {
-                &mut self.adopted.as_deref_mut().unwrap_or_default()[position]
-            }
+            Place::Adopted(position) => &mut self.adopted[position],
         }
     }
 
     pub(crate) fn iter(&self) -> impl Iterator<Item = &T> {
-        let (before, after) = self.own.split_at(self.first_adopted);
-        before.iter().chain(self.adopted()).chain(after)
+        let (before, after) = self.own.split_at(self.first_adopted());
+        before.iter().chain(&self.adopted).chain(after)
     }
 
     pub(crate) fn into_vec(mut self) -> Vec<T> {
-        let after = self.own.split_off(self.first_adopted);
-        self.own.extend(self.adopted.unwrap_or_default());
+        let after = self.own.split_off(self.first_adopted());
+        self.own.extend(self.adopted);
         self.own.extend(after);
         self.own
     }
 
-    fn adopted(&self) -> &[T] {
-        self.adopted.as_deref().unwrap_or_default()
+    fn first_adopted(&self) -> usize {
+        self.first_adopted.unwrap_or(self.own.len())
     }
 
     fn place(&self, index: usize) -> Place {
-        let Some(past_first) = index.checked_sub(self.first_adopted) else {
+        let first_adopted = self.first_adopted();
+        let Some(past_first) = index.checked_sub(first_adopted) else {
             return Place::Own(index);
         };
-        match past_first.checked_sub(self.adopted().len()) {
+        match past_first.checked_sub(self.adopted.len()) {
             None => Place::Adopted(past_first),
-            Some(past_adopted) => Place::Own(self.first_adopted + past_adopted),
+            Some(past_adopted) => Place::Own(first_adopted + past_adopted),
         }
     }
 }

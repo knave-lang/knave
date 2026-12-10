@@ -9,8 +9,8 @@ use super::result_source::ResultSource;
 use crate::core::BindingId;
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    PositionTie, ReturnedValues, Type, TypedBinder, TypedBlock, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram, TypedStructExpr,
+    CopyRules, PositionTie, ReturnedValues, Type, TypedBinder, TypedBlock, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub struct LentTemporary<'p> {
@@ -18,6 +18,7 @@ pub struct LentTemporary<'p> {
     sources: CallResultSources<'p>,
     parts: BuiltParts<'p>,
     constants: PromotedConstants<'p>,
+    copy: CopyRules<'p>,
 }
 
 impl<'p> LentTemporary<'p> {
@@ -31,6 +32,7 @@ impl<'p> LentTemporary<'p> {
             sources,
             parts,
             constants: PromotedConstants::new(program),
+            copy: CopyRules::new(&program.declarations, &program.generics),
         }
     }
 
@@ -100,13 +102,17 @@ impl<'p> LentTemporary<'p> {
             owned_parameters: &owned_parameters,
         };
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
-        if owned_parameters.hold(value) {
+        if owned_parameters.hold(value) && !self.copied_into_local(function_locals, value) {
             return Some(LentValue::of(value, KeptValue::OwnedParameter));
         }
         if let Some(place) = self.outliving_moved_place_name(function_locals, result, value) {
             return Some(LentValue::of(value, KeptValue::MovedPlace(place)));
         }
         Some(scope.dropped_in_function(value, function_locals))
+    }
+
+    fn copied_into_local(&self, bound: &BoundLocals, value: &TypedExpr) -> bool {
+        bound.owns(value) && self.copy.is_copy(&value.ty)
     }
 
     fn outliving_moved_place_name(

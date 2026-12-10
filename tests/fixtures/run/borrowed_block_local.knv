@@ -1,0 +1,158 @@
+(defstruct page
+  :title string)
+
+(defstruct shelf
+  :page (ref page))
+
+(type make-page (fn ((ref str)) page))
+
+(defn make-page (name)
+  (println "made")
+  (->page :title (str name "-page")))
+
+(defn label-of ((p (ref (ref page))))
+  (as-str (:title p)))
+
+(type title-of
+  (fn ((ref page)) (ref str)))
+
+(defn title-of (p) (as-str (:title p)))
+
+(type pick (fn ((ref int)) (ref int)))
+
+(defn pick (n) n)
+
+(type checked
+  (fn ((ref str))
+    (result (ref str) io-error)))
+
+(defn checked (text) (ok text))
+
+(defn borrow-of-a-borrow (name)
+  (local shown
+    (do
+      (local page (make-page name))
+      (label-of (ref (ref page)))))
+  (println shown))
+
+(defn written-borrow (name)
+  (local shown
+    (do
+      (local page (make-page name))
+      (title-of (ref page))))
+  (println shown))
+
+(defn lent-argument (name)
+  (local shown
+    (do
+      (local page (make-page name))
+      (title-of page)))
+  (println shown))
+
+(defn field-view (name)
+  (local shown
+    (do
+      (local page (make-page name))
+      (as-str (:title page))))
+  (println shown))
+
+(defn through-a-local (name)
+  (local shown
+    (do
+      (local page (make-page name))
+      (local title (title-of (ref page)))
+      title))
+  (println shown))
+
+(defn shadowing (name)
+  (local page (make-page name))
+  (local shown
+    (do
+      (local page
+        (make-page (as-str (:title page))))
+      (title-of (ref page))))
+  (println shown)
+  (println (:title page)))
+
+(defn changed (name)
+  (local shown
+    (do
+      (local page (make-page name))
+      (set! (:title page) (str "changed-" name))
+      (title-of (ref page))))
+  (println shown))
+
+(defn in-a-branch (flag name)
+  (local shown
+    (do
+      (local page (make-page name))
+      (if flag (title-of (ref page)) "none")))
+  (println shown))
+
+(defn in-a-match (name)
+  (local shown
+    (do
+      (local page (make-page name))
+      (match (ref page)
+        (found (title-of found)))))
+  (println shown))
+
+(defn in-a-variant (name)
+  (local found
+    (do
+      (local page (make-page name))
+      (some (ref page))))
+  (println (:title (unwrap found))))
+
+(defn in-a-struct (name)
+  (local held
+    (do
+      (local page (make-page name))
+      (->shelf :page (ref page))))
+  (println (:title (:page held))))
+
+(type tried
+  (fn ((ref str)) (result int io-error)))
+
+(defn tried (name)
+  (local shown
+    (do
+      (local page (make-page name))
+      (try (checked (title-of (ref page))))))
+  (ok (len shown)))
+
+(defn nested (name)
+  (local shown
+    (do
+      (local title
+        (do
+          (local page (make-page name))
+          (println "inner")
+          (title-of (ref page))))
+      (println "outer")
+      title))
+  (println shown))
+
+(defn number ()
+  (local shown
+    (do (local count 7) (pick (ref count))))
+  (println shown))
+
+(defn main ()
+  (borrow-of-a-borrow "ann")
+  (written-borrow "bo")
+  (lent-argument "cy")
+  (field-view "dee")
+  (through-a-local "eve")
+  (shadowing "gus")
+  (changed "hal")
+  (in-a-branch true "ida")
+  (in-a-branch false "ida")
+  (in-a-match "jo")
+  (in-a-variant "kim")
+  (in-a-struct "lu")
+  (match (tried "max")
+    ((ok size) (println size))
+    ((err _) (println "failed")))
+  (nested "ned")
+  (number))

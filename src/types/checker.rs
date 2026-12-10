@@ -144,7 +144,7 @@ pub struct TypeChecker {
     template_clauses: TemplateClauses,
     pub(super) recur_target: Option<super::recur_target::RecurTarget>,
     pub(super) checking_function_body: bool,
-    pub(super) try_target: Option<super::infer::TryTarget>,
+    pub(super) try_target: Option<super::try_target::TryTarget>,
     pub(super) changed_structs: FxHashSet<BindingId>,
     pub(super) inferred_copies: InferredCopies,
     call_origins: Rc<dyn MacroCallLookup>,

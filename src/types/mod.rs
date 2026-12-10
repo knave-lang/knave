@@ -304,6 +304,7 @@ mod trait_reach;
 mod trait_rows_reach;
 mod traits;
 mod try_error_conversion;
+mod try_target;
 mod ty;
 mod type_declaration_collector;
 mod type_declarations;

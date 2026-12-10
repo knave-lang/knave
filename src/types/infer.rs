@@ -15,6 +15,7 @@ use super::function_shape::FunctionShape;
 use super::recur_target::RecurTarget;
 use super::result_span::ResultSpan;
 use super::rust_leaf::RustLeaf;
+use super::try_target::TryTarget;
 use super::variant_site::VariantSite;
 use std::rc::Rc;
 
@@ -76,11 +77,6 @@ struct BareNamePattern<'a> {
     matched: Type,
     mode: Option<ReferenceKind>,
     span: Span,
-}
-
-#[derive(Clone)]
-pub(super) struct TryTarget {
-    returns: Type,
 }
 
 #[derive(Clone, Copy, PartialEq)]

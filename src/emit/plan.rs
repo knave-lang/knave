@@ -1,17 +1,18 @@
 use std::collections::BTreeSet;
 
 use knave_expand::mangle::NameMangler;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::constant_definitions::ConstantDefinitions;
 use super::entry_point::EntryPoint;
 use super::item_visibilities::ItemVisibilities;
+use super::module_declarations::ModuleDeclarations;
 use super::module_items::ModuleItems;
 use super::problems::EmitProblems;
 use super::template::plan_templates::PlanTemplates;
 use super::trait_use_search::TraitUseSearch;
 use super::visibility::Visibility;
-use crate::core::{BindingId, ModuleId};
+use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind, TypedProgram};
 
@@ -31,6 +32,8 @@ pub struct ItemInfo {
     pub visibility: Visibility,
 }
 
+pub type EmittedModule = (ModuleId, Vec<String>);
+
 pub struct EmitPlan<'p> {
     program: &'p TypedProgram,
     entry: EntryPoint,
@@ -39,10 +42,9 @@ pub struct EmitPlan<'p> {
     visibilities: ItemVisibilities,
     items: FxHashMap<BindingId, ItemInfo>,
     module_items: ModuleItems,
+    emitted_modules: FxHashSet<ModuleId>,
     trait_uses: FxHashMap<ModuleId, BTreeSet<BindingId>>,
     templates: PlanTemplates,
-    #[cfg(test)]
-    item_lookups: std::cell::RefCell<Vec<ModuleId>>,
 }
 
 impl<'p> EmitPlan<'p> {
@@ -70,10 +72,9 @@ impl<'p> EmitPlan<'p> {
             ),
             items: FxHashMap::default(),
             module_items: ModuleItems::default(),
+            emitted_modules: FxHashSet::default(),
             trait_uses: FxHashMap::default(),
             templates: PlanTemplates::default(),
-            #[cfg(test)]
-            item_lookups: Default::default(),
         };
         plan.entry.name_body(plan.choose_main_body_name());
         plan.assign_items()?;
@@ -82,7 +83,10 @@ impl<'p> EmitPlan<'p> {
                 .iter()
                 .map(|(binding, info)| (*binding, info.module)),
         );
-        plan.collect_trait_uses();
+        let declarations = ModuleDeclarations::new(program, &plan.module_items);
+        plan.emitted_modules = declarations.walked_modules();
+        let bodies = declarations.bodies();
+        plan.collect_trait_uses(bodies);
         Ok(plan)
     }
 
@@ -127,18 +131,13 @@ impl<'p> EmitPlan<'p> {
     }
 
     pub fn items_of(&self, module: ModuleId) -> &[BindingId] {
-        #[cfg(test)]
-        self.item_lookups.borrow_mut().push(module);
         self.module_items.in_module(module)
     }
 
-    #[cfg(test)]
-    pub(super) fn modules_asked_for_items(&self) -> Vec<ModuleId> {
-        self.item_lookups.borrow().clone()
-    }
-
-    pub fn item_modules(&self) -> impl Iterator<Item = ModuleId> + '_ {
-        self.items.values().map(|item| item.module)
+    pub fn emitted_modules(&self) -> impl Iterator<Item = EmittedModule> + '_ {
+        (self.program.modules.iter())
+            .filter(|module| self.emitted_modules.contains(&module.id))
+            .map(|module| (module.id, Self::segments_of(&module.path)))
     }
 
     pub fn path_to(&self, binding: BindingId, from: ModuleId) -> String {
@@ -184,8 +183,8 @@ impl<'p> EmitPlan<'p> {
         self.trait_uses.get(&module)
     }
 
-    fn collect_trait_uses(&mut self) {
-        for (module, body) in self.bodies_by_module() {
+    fn collect_trait_uses(&mut self, bodies: Vec<(ModuleId, BindingId)>) {
+        for (module, body) in bodies {
             if let Some(definition) = self.definition(body) {
                 let uses = self.trait_uses.entry(module).or_default();
                 TraitUseSearch::new(self.program).collect(&definition.value, uses);
@@ -193,21 +192,7 @@ impl<'p> EmitPlan<'p> {
         }
     }
 
-    fn bodies_by_module(&self) -> Vec<(ModuleId, BindingId)> {
-        let traits = &self.program.declarations.traits();
-        let items = (self.items.iter()).map(|(binding, info)| (info.module, *binding));
-        let impl_methods = traits.impls().iter().flat_map(|implementation| {
-            (implementation.methods.iter()).map(|method| (implementation.module, method.binding))
-        });
-        let defaults = traits.definitions().iter().flat_map(|trait_definition| {
-            (trait_definition.methods.iter())
-                .filter_map(|method| method.default)
-                .map(|default| (trait_definition.module, default))
-        });
-        items.chain(impl_methods).chain(defaults).collect()
-    }
-
-    pub fn module_segments(&self, module: ModuleId) -> Vec<String> {
+    fn module_segments(&self, module: ModuleId) -> Vec<String> {
         if module == self.program.entry {
             return Vec::new();
         }
@@ -218,6 +203,10 @@ impl<'p> EmitPlan<'p> {
             .find(|candidate| candidate.id == module)
             .expect("module exists")
             .path;
+        Self::segments_of(path)
+    }
+
+    fn segments_of(path: &ModulePath) -> Vec<String> {
         path.as_str()
             .split(Self::MODULE_SEPARATOR)
             .map(NameMangler::value)
@@ -379,10 +368,108 @@ impl<'p> EmitPlan<'p> {
 
 #[cfg(test)]
 mod tests {
+    use knave_expand::mangle::NameMangler;
+
+    use super::EmitPlan;
+    use crate::core::ModuleId;
     use crate::emit::RustEmitter;
     use crate::ownership::OwnershipChecker;
     use crate::source::{SourceId, Span};
-    use crate::types::TypedSource;
+    use crate::types::{DefinitionTable, TypedProgram, TypedSource};
+
+    struct ModuleWalkFixture {
+        program: TypedProgram,
+    }
+
+    impl ModuleWalkFixture {
+        const USES_NO_PRELUDE_TYPE: &str = "(defn main () (println \"hello\"))";
+        const SUMS_THROUGH_A_PRELUDE_FUNCTION: &str =
+            "(defn main () (println (sum (map (iter (vec 1 2)) inc))))";
+
+        fn printing() -> Self {
+            Self::of(Self::USES_NO_PRELUDE_TYPE)
+        }
+
+        fn summing() -> Self {
+            Self::of(Self::SUMS_THROUGH_A_PRELUDE_FUNCTION)
+        }
+
+        fn of(source: &str) -> Self {
+            let mut program = TypedSource::expand(source).typed();
+            OwnershipChecker::record_regions(&mut program);
+            Self { program }
+        }
+
+        fn idle_prelude_module(&self) -> (ModuleId, String) {
+            let held = (self.program.modules.iter())
+                .filter(|module| module.path.as_str().starts_with("prelude"))
+                .find(|module| !module.enums.is_empty() || !module.structs.is_empty());
+            let module = held.expect("the program holds a prelude module with an unreached type");
+            let mut segments = module.path.as_str().rsplit('/');
+            let rust_name = NameMangler::value(segments.next().expect("a path has a segment"));
+            (module.id, rust_name)
+        }
+
+        fn plan(&self) -> EmitPlan<'_> {
+            let definitions = DefinitionTable::of(&self.program);
+            let reach = &self.program.ownership.reach;
+            EmitPlan::build(&self.program, reach, definitions)
+                .unwrap_or_else(|_| panic!("the fixture plans"))
+        }
+
+        fn walked(&self) -> Vec<ModuleId> {
+            let plan = self.plan();
+            plan.emitted_modules().map(|(module, _)| module).collect()
+        }
+
+        fn modules_holding_items(&self) -> Vec<ModuleId> {
+            let plan = self.plan();
+            (self.program.modules.iter())
+                .map(|module| module.id)
+                .filter(|module| *module != self.program.entry)
+                .filter(|module| !plan.items_of(*module).is_empty())
+                .collect()
+        }
+
+        fn emitted(&self) -> String {
+            let entry = Span::new(SourceId::new(0), 0..0);
+            let emitted = RustEmitter::emit(&self.program, entry);
+            emitted.unwrap_or_else(|_| panic!("the fixture emits")).code
+        }
+    }
+
+    #[test]
+    fn the_plan_walks_no_prelude_module_without_a_reached_item() {
+        let fixture = ModuleWalkFixture::printing();
+        let (idle, _) = fixture.idle_prelude_module();
+        assert!(!fixture.walked().contains(&idle));
+    }
+
+    #[test]
+    fn a_prelude_module_without_a_reached_item_emits_no_module() {
+        let fixture = ModuleWalkFixture::printing();
+        let (_, rust_name) = fixture.idle_prelude_module();
+        let emitted = fixture.emitted();
+        assert!(!emitted.contains(&format!("mod {rust_name} ")), "{emitted}");
+    }
+
+    #[test]
+    fn the_plan_walks_each_module_that_holds_a_planned_item() {
+        let fixture = ModuleWalkFixture::summing();
+        let holding = fixture.modules_holding_items();
+        assert!(
+            !holding.is_empty(),
+            "the fixture plans an item outside the entry"
+        );
+        let walked = fixture.walked();
+        assert!(holding.iter().all(|module| walked.contains(module)));
+    }
+
+    #[test]
+    fn the_plan_walks_the_entry_module_apart() {
+        let fixture = ModuleWalkFixture::printing();
+        assert!(!fixture.walked().contains(&fixture.program.entry));
+    }
 
     struct EntryFixture {
         source: TypedSource,

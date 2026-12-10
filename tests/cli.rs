@@ -2019,6 +2019,16 @@ fn fmt_warns_of_a_missing_module_once_for_each_directory_that_searches_for_it() 
 }
 
 #[test]
+fn fmt_warns_once_of_a_module_that_a_source_file_and_a_test_file_use() {
+    let sandbox = Sandbox::admitted("fmt_missing_shape_module_source_and_test")
+        .with_file(&Language::project_file_name(), PROJECT)
+        .with_file("src/main.knv", LOOP_CALL)
+        .with_file("tests/loops.knv", LOOP_CALL);
+    let fmt = sandbox.compiler(&["fmt", "src/main.knv", "tests/loops.knv"]);
+    insta::assert_snapshot!(sandbox.masked(&fmt.assert_exit_code(0).transcript()));
+}
+
+#[test]
 fn fmt_prints_an_unknown_project_key_as_a_warning() {
     let sandbox = Sandbox::admitted("fmt_unknown_project_key_warning")
         .with_file(&Language::project_file_name(), PROJECT_WITH_UNKNOWN_KEY)

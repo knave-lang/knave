@@ -349,7 +349,7 @@ impl NearbyProjects {
             Some(project) => {
                 let file = project.placement().placed_file(path.to_path_buf());
                 FileLookup::searching(ModuleLookup::within_project(
-                    file.root(),
+                    &project.source_root(),
                     file.module_sources(),
                 ))
             }

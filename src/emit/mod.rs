@@ -44,6 +44,7 @@ mod macro_call;
 mod map_update_block;
 mod memo;
 mod method_elisions;
+mod module_declarations;
 mod module_items;
 mod module_tree;
 mod mutable_locals;

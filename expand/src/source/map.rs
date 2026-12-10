@@ -3,10 +3,11 @@ use std::cell::{OnceCell, RefCell};
 use std::ops::Range;
 
 use super::{EmbeddedSources, LineStarts, SourceFile, SourceId, Span, TextPosition};
+use crate::spliced_list::SplicedList;
 
 #[derive(Default)]
 pub struct SourceMap {
-    files: Vec<OnceCell<SourceFile>>,
+    files: SplicedList<OnceCell<SourceFile>>,
     line_starts: RefCell<FxHashMap<SourceId, LineStarts>>,
     embedded: Option<EmbeddedRange>,
 }
@@ -29,8 +30,8 @@ impl SourceMap {
             "a source map holds at most one embedded range"
         );
         let first = self.next_id();
-        let end = first.index() + sources.count();
-        self.files.resize_with(end, OnceCell::new);
+        let cells = (0..sources.count()).map(|_| OnceCell::new()).collect();
+        self.files.adopt(cells);
         self.embedded = Some(EmbeddedRange { first, sources });
     }
 
@@ -52,7 +53,9 @@ impl SourceMap {
     }
 
     pub fn file(&self, id: SourceId) -> &SourceFile {
-        self.files[id.index()].get_or_init(|| self.embedded_file(id))
+        self.files
+            .get(id.index())
+            .get_or_init(|| self.embedded_file(id))
     }
 
     pub fn start_position(&self, span: Span) -> TextPosition {
@@ -218,10 +221,16 @@ mod tests {
         let mut sources = SourceMap::default();
         let entry = sources.add("geometry.knv", "(area 2 3)");
         sources.add_embedded(Box::new(TwoEmbeddedFiles));
-        assert!(sources.files[1..].iter().all(|slot| slot.get().is_none()));
+        assert!(
+            sources
+                .files
+                .iter()
+                .skip(1)
+                .all(|slot| slot.get().is_none())
+        );
         let second = SourceId::new(entry.index() + 2);
         assert_eq!(sources.file(second).name(), "embedded-1.knv");
-        assert!(sources.files[1].get().is_none());
+        assert!(sources.files.get(1).get().is_none());
     }
 
     #[test]

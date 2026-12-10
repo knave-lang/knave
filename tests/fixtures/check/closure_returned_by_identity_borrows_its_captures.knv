@@ -1,0 +1,8 @@
+(defn same (f) f)
+
+(defn main ()
+  (local base 10)
+  (local show (fn () base))
+  (local g (same show))
+  (set! base 20)
+  (println (g)))

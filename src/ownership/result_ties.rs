@@ -38,7 +38,7 @@ impl<'p> ResultTies<'p> {
         let Some((_, lambda)) = self.called_function(callee) else {
             return Vec::new();
         };
-        let closures = ReturnedValues::new(self.program).closures(lambda);
+        let closures = ReturnedValues::new(self.program).function_values(lambda);
         lambda
             .params
             .iter()

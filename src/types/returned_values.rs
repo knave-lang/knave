@@ -18,6 +18,12 @@ impl<'p> ReturnedValues<'p> {
     }
 
     pub fn closures<'e>(&self, lambda: &'e TypedLambda) -> Vec<&'e TypedExpr> {
+        let mut values = self.function_values(lambda);
+        values.retain(|value| matches!(value.kind, TypedExprKind::Fn(_)));
+        values
+    }
+
+    pub fn function_values<'e>(&self, lambda: &'e TypedLambda) -> Vec<&'e TypedExpr> {
         let mut closures = Vec::new();
         Self::visit_block(&lambda.body, Lets::default(), &mut |value, lets| {
             self.collect_closures(value, lets, &mut closures);
@@ -131,6 +137,9 @@ impl<'p> ReturnedValues<'p> {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) if lets.contains_key(binding) => {
                 self.collect_closures(lets[binding], lets, closures);
             }
+            TypedExprKind::Leaf(TypedLeaf::Local(_)) if matches!(value.ty, Type::Function(..)) => {
+                closures.push(value);
+            }
             _ if self.may_hold_closure(&value.ty) => {
                 for child in value.children() {
                     self.collect_closures(child, lets, closures);
@@ -157,17 +166,7 @@ impl<'p> ReturnedValues<'p> {
     }
 
     fn may_hold_closure(&self, ty: &Type) -> bool {
-        match ty {
-            Type::Function(..) => true,
-            Type::Ref(_, inner) | Type::Mut(_, inner) => self.may_hold_closure(inner),
-            Type::Named(_, arguments) => {
-                Pipelines::new(self.program.declarations.types().rust_types()).is_pipeline(ty)
-                    || arguments
-                        .iter()
-                        .any(|argument| self.may_hold_closure(argument))
-            }
-            Type::Var(_) | Type::Generic(_) | Type::Primitive(_) | Type::TraitObject(_) => false,
-        }
+        Pipelines::new(self.program.declarations.types().rust_types()).may_hold_a_closure(ty)
     }
 }
 

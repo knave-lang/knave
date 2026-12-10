@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_returned_by_identity_borrows_its_captures.knv
+---
+error[L0518]: `base` changes while `g` still borrows it
+ --> check/closure_returned_by_identity_borrows_its_captures.knv:7:9
+  |
+5 |   (local show (fn () base))
+  |                      ---- `g` borrows `base` here
+6 |   (local g (same show))
+7 |   (set! base 20)
+  |         ^^^^ `base` changes here
+8 |   (println (g)))
+  |             - `g` is used here, after the change
+  |
+  = help: finish using `g` before changing `base`, or copy what you need out of `base` first
+  = note: run `knave doc L0518` for an explanation

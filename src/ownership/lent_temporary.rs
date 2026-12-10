@@ -231,19 +231,12 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         let taken = self.bound.taken_by_binder(binder)?;
         let owns = self.argument.taken_by_binder(binder).is_none()
             && self.type_owns_its_value(&binder.ty)
-            && self.takes_own_value(taken);
+            && self.holds_own_value(taken);
         owns.then_some(binder)
     }
 
     fn type_owns_its_value(&self, ty: &Type) -> bool {
         !matches!(ty, Type::Generic(_)) && self.binder_owns_its_value(ty)
-    }
-
-    fn takes_own_value(&self, taken: &TypedExpr) -> bool {
-        match self.bound.of(taken) {
-            Some(BoundLocal::Value(initializer)) => self.takes_own_value(initializer),
-            _ => self.holds_own_value(taken),
-        }
     }
 
     fn holds_own_value(&self, initializer: &TypedExpr) -> bool {

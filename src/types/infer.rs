@@ -1,6 +1,7 @@
 mod box_coercion;
 mod callee_functions;
 mod form_capabilities;
+mod function_value_capabilities;
 mod labeled_variant;
 mod open_collections;
 mod passing_capabilities;
@@ -9,10 +10,10 @@ mod try_capabilities;
 
 use super::forms::{
     Application, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
-    ExpressionForm, FunctionFrames, IfOperands, InlineRust, LiteralValue, MapIteration, MapLookup,
-    MapUpdate, MapWrite, PairPartRead, Propagation, Recurrence, Sequence, SliceGet, StringPush,
-    TypeTextRequest, VariableReference, VariantConstruction, VectorPush, VectorWrite,
-    WholePlaceWrite, WriteCollection,
+    ExpressionForm, FunctionFrames, FunctionValueWrapping, IfOperands, InlineRust, LiteralValue,
+    MapIteration, MapLookup, MapUpdate, MapWrite, PairPartRead, Propagation, Recurrence, Sequence,
+    SliceGet, StringPush, TypeTextRequest, VariableReference, VariantConstruction, VectorPush,
+    VectorWrite, WholePlaceWrite, WriteCollection,
 };
 use super::function_frame::FunctionFrame;
 use super::result_span::ResultSpan;
@@ -30,7 +31,7 @@ use super::expectation::Expectation;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_expr::FieldReadExpr;
 use super::inferred_span::InferredSpan;
-use super::passing::{CalleePassing, ParameterSlot};
+use super::passing::CalleePassing;
 use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
 use super::problems::{MismatchContext, TypeProblems};
@@ -39,7 +40,7 @@ use super::synthetic_template::SyntheticTemplate;
 use super::ty::{Bound, Type};
 use super::typed::{
     Borrow, TypedArgument, TypedArm, TypedBinder, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
+    TypedExprKind, TypedLambda, TypedMatch, TypedStructExpr,
 };
 use crate::core::{
     Arm, Binder, BindingId, BorrowTrait, Control, EqualityTrait, Expr, ExprKind, FieldLabel,
@@ -597,12 +598,12 @@ impl TypeChecker {
         let span = argument.span();
         let ExprKind::Fn(lambda) = argument.kind() else {
             let expected = parameter.clone().without_reference();
-            let value = if self.contains_box_object(&expected) {
+            let value = if FunctionValueWrapping::new(self).contains_box_object(&expected) {
                 self.infer_expecting(argument, &expected, &MismatchContext::Plain)?
             } else {
                 self.infer(argument)?
             };
-            let value = self.wrap_function_value(parameter, value)?;
+            let value = FunctionValueWrapping::new(self).wrap_function_value(parameter, value)?;
             return self.iterate_collection(parameter, value, site);
         };
         match self.unifier.shallow(parameter) {
@@ -712,100 +713,6 @@ impl TypeChecker {
             item,
             collection: collection.ty().clone(),
         })
-    }
-
-    fn contains_box_object(&self, ty: &Type) -> bool {
-        match self.unifier.resolve(ty) {
-            Type::TraitObject(_) => true,
-            resolved if self.declarations.types().is_box(&resolved) => {
-                self.declarations.types().boxed_object(&resolved).is_some()
-            }
-            Type::Named(_, arguments) => arguments
-                .iter()
-                .any(|argument| self.contains_box_object(argument)),
-            Type::Ref(_, inner) | Type::Mut(_, inner) => self.contains_box_object(&inner),
-            Type::Function(_, parameters, result) => {
-                self.function_contains_box_object(&parameters, &result)
-            }
-            Type::Var(_) | Type::Generic(_) | Type::Primitive(_) => false,
-        }
-    }
-
-    fn function_contains_box_object(&self, parameters: &[Type], result: &Type) -> bool {
-        parameters
-            .iter()
-            .any(|parameter| self.contains_box_object(parameter))
-            || self.contains_box_object(result)
-    }
-
-    fn wrap_function_value(
-        &mut self,
-        parameter: &Type,
-        value: TypedExpr,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &value.kind else {
-            return Ok(value);
-        };
-        let binding = *binding;
-        let (Type::Function(_, expected, expected_result), Type::Function(_, found, found_result)) = (
-            self.unifier.resolve(parameter),
-            self.unifier.resolve(&value.ty),
-        ) else {
-            return Ok(value);
-        };
-        if expected.len() != found.len() || !Self::needs_wrapper(&expected, &found) {
-            return Ok(value);
-        }
-        self.give_items_to_parameters(binding, &expected, &found, value.span)?;
-        let mut wrapped = self
-            .function_value_wrapper()
-            .prepare(&expected, value, binding);
-        for argument in &mut wrapped.arguments {
-            argument.borrow = Borrow::None;
-        }
-        for param in &wrapped.params {
-            self.scope
-                .locals_mut()
-                .bind(param.binding, param.ty.clone());
-        }
-        self.unification().expect(
-            Expectation::plain(expected_result.as_ref()),
-            found_result.as_ref(),
-            wrapped.span(),
-        )?;
-        Ok(wrapped.finish(&expected_result, &found_result))
-    }
-
-    fn give_items_to_parameters(
-        &mut self,
-        function: BindingId,
-        expected: &[Type],
-        found: &[Type],
-        span: Span,
-    ) -> Result<(), Diagnostic> {
-        if self.outcomes.follows_reported_error(function) {
-            return Ok(());
-        }
-        for (position, (expected, found)) in expected.iter().zip(found).enumerate() {
-            if !found.is_reference() {
-                let (item, _) = self.reference_peeling().peel(expected);
-                let fitted = self
-                    .unification()
-                    .expect(Expectation::plain(&item), found, span);
-                fitted.map_err(|diagnostic| {
-                    CalleePassing::new(self)
-                        .explain_literal_default(ParameterSlot { function, position }, diagnostic)
-                })?;
-            }
-        }
-        Ok(())
-    }
-
-    fn needs_wrapper(expected: &[Type], found: &[Type]) -> bool {
-        expected
-            .iter()
-            .zip(found)
-            .any(|(expected, found)| expected.is_reference() && !found.is_reference())
     }
 
     pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {

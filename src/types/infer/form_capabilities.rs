@@ -11,24 +11,23 @@ use crate::types::collection::Collection;
 use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
-    AnnotationLowering, ArgumentTyping, Bindings, CalleeFunctions, ChildTyping,
-    CollectionAssumptions, CollectionItems, CollectionLookups, ExpectedChildTyping, FieldMoves,
-    FunctionFrames, GlobalReferences, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns,
-    LocalScope, LocalTypes, MacroOrigins, MapKeys, Obligations, OpenUnknowns, OperandTyping,
-    OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
-    ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCallSteps,
-    SyntheticCalls, TemplateSchemes, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
+    AnnotationLowering, ArgumentTyping, Bindings, BoxCoercion, ChildTyping, CollectionAssumptions,
+    CollectionItems, CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames,
+    GlobalReferences, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
+    LocalTypes, MacroOrigins, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes,
+    PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections,
+    SchemeInstantiation, SliceShapes, StructBases, SyntheticCallSteps, SyntheticCalls,
+    TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
     UnknownResolution, Unknowns, VariantArms, VariantSites, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
-use crate::types::function_shape::FunctionShape;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
 use crate::types::recur_target::RecurTarget;
 use crate::types::synthetic_call::SyntheticCall;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::templates::TemplateName;
-use crate::types::ty::{Scheme, Type};
+use crate::types::ty::{Bound, Scheme, Type};
 use crate::types::typed::{
     AssignmentPath, Borrow, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind,
 };
@@ -351,13 +350,23 @@ impl ArgumentTyping for TypeChecker {
     }
 }
 
-impl CalleeFunctions for TypeChecker {
-    fn expect_function(
-        &mut self,
-        callee: &TypedExpr,
-        argument_count: usize,
-    ) -> Result<FunctionShape, Diagnostic> {
-        self.function_shape(callee, argument_count)
+impl TypeCoercions for TypeChecker {
+    fn coerces(&mut self, expected: &Type, found: &Type, span: Span) -> bool {
+        self.unification().coerces(expected, found, span)
+    }
+}
+
+impl BoxCoercion for TypeChecker {
+    fn require_boxed_trait(&mut self, trait_binding: BindingId, boxed: &Type, span: Span) {
+        let bound = Bound::plain(trait_binding);
+        let satisfied = self
+            .declarations
+            .traits()
+            .table
+            .satisfies(&bound, boxed, &|_, _| false);
+        if !satisfied {
+            self.report_missing_trait(&bound, boxed, span);
+        }
     }
 }
 

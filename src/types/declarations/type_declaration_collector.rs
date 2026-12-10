@@ -2,12 +2,13 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::DeclaredRow;
 use super::collected_enum::CollectedEnum;
 use super::collected_struct::CollectedStruct;
 use super::declared_types::DeclaredTypes;
 use super::type_declarations::TypeDeclarations;
 use crate::core::{
-    BindingArena, BindingId, FieldLabel, MismatchHelp, PrintFormat, RustTypeDeclaration,
+    BindingArena, BindingId, FieldLabel, Item, ItemKind, PrintFormat, RustTypeDeclaration,
     TypeBinder, TypeExpr, TypeExprKind, VariantPayload as CoreVariantPayload,
 };
 use crate::diagnostic::Diagnostic;
@@ -20,6 +21,7 @@ use crate::types::mismatch_helps::MismatchHelpRow;
 use crate::types::passing::ParameterUsage;
 use crate::types::payload_lowering::PayloadLowering;
 use crate::types::problems::TypeProblems;
+use crate::types::text_views::TextViewRow;
 use crate::types::ty::{GenericId, GenericParam, Type};
 use crate::types::written_type_lowering::WrittenTypeLowering;
 use crate::types::{RustType, StructDefinition};
@@ -52,17 +54,20 @@ impl<'c> TypeDeclarationCollector<'c> {
         }
     }
 
-    pub(in crate::types) fn collect_mismatch_help(
-        &mut self,
-        help: &MismatchHelp,
-        span: Span,
-    ) -> Result<MismatchHelpRow, Diagnostic> {
-        Ok(MismatchHelpRow {
-            span,
-            expected: self.lowering.lower_without_generics(&help.expected)?,
-            found: self.lowering.lower_without_generics(&help.found)?,
-            text: help.text.clone(),
-        })
+    pub(in crate::types) fn collect_row(&mut self, item: &Item) -> Result<DeclaredRow, Diagnostic> {
+        match &item.kind {
+            ItemKind::MismatchHelp(help) => Ok(DeclaredRow::MismatchHelp(MismatchHelpRow {
+                span: item.span,
+                expected: self.lowering.lower_without_generics(&help.expected)?,
+                found: self.lowering.lower_without_generics(&help.found)?,
+                text: help.text.clone(),
+            })),
+            ItemKind::TextView(view) => Ok(DeclaredRow::TextView(TextViewRow {
+                lent: self.lowering.lower_without_generics(&view.lent)?,
+                template: view.template.clone(),
+            })),
+            _ => unreachable!("only a row item declares a row"),
+        }
     }
 
     pub(in crate::types) fn collect_struct(

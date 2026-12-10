@@ -158,7 +158,6 @@ pub struct TypeChecker {
     default_literal_parameters: bool,
     pub(super) recursive_group: Vec<BindingId>,
     pub(super) reported_unknown_try_groups: FxHashSet<BindingId>,
-    pub(super) string_view: Option<BindingId>,
     pub(super) checking: super::typed::CheckWork,
     pub(super) inferring: super::inferred_span::InferredSpan,
 }
@@ -212,7 +211,6 @@ impl TypeChecker {
             default_literal_parameters: false,
             recursive_group: Vec::new(),
             reported_unknown_try_groups: FxHashSet::default(),
-            string_view: None,
             checking: super::typed::CheckWork::default(),
             inferring: super::inferred_span::InferredSpan::default(),
         }
@@ -311,11 +309,9 @@ impl TypeChecker {
             ItemKind::Def(..) | ItemKind::Signature(..) | ItemKind::Derive(..) => {
                 self.collect_value_item(item)
             }
-            ItemKind::MismatchHelp(help) => {
-                let row = self
-                    .type_collector()
-                    .collect_mismatch_help(help, item.span)?;
-                self.declarations.builder().types().add_mismatch_help(row)
+            ItemKind::MismatchHelp(..) | ItemKind::TextView(..) => {
+                let row = self.type_collector().collect_row(item)?;
+                self.declarations.builder().types().add_row(row)
             }
             _ => self.collect_type_item(module, item),
         }
@@ -627,7 +623,7 @@ impl TypeChecker {
     }
 
     pub(super) fn string_views(&self) -> StringViews<'_> {
-        StringViews::new(&self.unifier, self.place_types(), self.string_view)
+        StringViews::new(&self.unifier, self.place_types())
     }
 
     pub(super) fn shared_variable_group<'g>(
@@ -1383,7 +1379,6 @@ impl TypeChecker {
     ) -> Result<super::typed::TypedProgram, Diagnostics> {
         let configured = |facts: &RoundFacts| {
             let mut checker = Self::new::<Schemes>(program.bindings.clone());
-            checker.string_view = program.string_view;
             checker.checking = facts.checking();
             checker.changed_structs = changed_structs.clone();
             checker.inferred_copies = inferred_copies.clone();

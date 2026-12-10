@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/text_view_written.knv
+---
+(text-view (ref string) (ref str) "{0}.as_str()")

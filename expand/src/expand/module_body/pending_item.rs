@@ -1,4 +1,4 @@
-use crate::core::{BindingId, CoreModule, Provenance, WrittenUse};
+use crate::core::{BindingId, CoreModule, DefinitionForm, Provenance, WrittenUse};
 use crate::diagnostic::Diagnostic;
 use crate::expand::Expander;
 use crate::reader::Form;
@@ -13,7 +13,7 @@ pub(in crate::expand) enum PendingItem {
     },
     Signature(Form),
     Derive(Form),
-    MismatchHelp(Form),
+    Row(DefinitionForm, Form),
     TypeDefinition(PendingTypeDefinition),
     Impl(Scope, Form),
     Export(Form),

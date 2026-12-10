@@ -1,3 +1,4 @@
+use super::DeclaredRow;
 use super::collected_enum::CollectedEnum;
 use super::collected_struct::CollectedStruct;
 use super::type_declarations::TypeDeclarations;
@@ -5,7 +6,6 @@ use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::RustType;
 use crate::types::boxes::BoxPlanner;
-use crate::types::mismatch_helps::MismatchHelpRow;
 
 pub(in crate::types) struct TypeDeclarationsBuilder<'a> {
     types: &'a mut TypeDeclarations,
@@ -43,11 +43,14 @@ impl<'a> TypeDeclarationsBuilder<'a> {
         self.types.rust_types.add(binding, rust_type);
     }
 
-    pub(in crate::types) fn add_mismatch_help(
-        self,
-        row: MismatchHelpRow,
-    ) -> Result<(), Diagnostic> {
-        self.types.mismatch_helps.add(row)
+    pub(in crate::types) fn add_row(self, row: DeclaredRow) -> Result<(), Diagnostic> {
+        match row {
+            DeclaredRow::MismatchHelp(row) => self.types.mismatch_helps.add(row),
+            DeclaredRow::TextView(row) => {
+                self.types.text_views.add(row);
+                Ok(())
+            }
+        }
     }
 
     pub(in crate::types) fn plan_boxes(self) {

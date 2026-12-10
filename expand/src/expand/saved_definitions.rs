@@ -201,10 +201,10 @@ pub struct DefinitionSaver<'a> {
 }
 
 impl<'a> DefinitionSaver<'a> {
-    pub fn new(bindings: &'a BindingArena, string_view: Option<BindingId>) -> Self {
+    pub fn new(bindings: &'a BindingArena) -> Self {
         Self {
             bindings,
-            kept: string_view.into_iter().collect(),
+            kept: FxHashSet::default(),
             encoded: Vec::new(),
             emptied: EmptiedModuleSaver::default(),
         }
@@ -382,7 +382,7 @@ mod tests {
 
         fn save_definitions(&mut self) -> SavedDefinitions {
             let entry = self.program.entry.module;
-            let mut saver = DefinitionSaver::new(&self.program.bindings, None);
+            let mut saver = DefinitionSaver::new(&self.program.bindings);
             let module = self
                 .program
                 .modules
@@ -654,18 +654,6 @@ mod tests {
         let prelude_end = LoadedProgram::state().tables().scopes.next_scope();
         let mut program = LoadedProgram::expand(LoadedProgram::MACRO_INTRODUCING_A_NAME);
         assert!(program.scopes.fresh() > prelude_end);
-    }
-
-    #[test]
-    fn the_string_view_stays_decoded() {
-        let program = LoadedProgram::expand(LoadedProgram::EMPTY);
-        let view = program.string_view.expect("the prelude views strings");
-        assert!(
-            !program
-                .pending_definitions
-                .undecoded()
-                .any(|bound| bound == view)
-        );
     }
 
     #[test]

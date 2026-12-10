@@ -1,7 +1,7 @@
 use super::checker::TypeChecker;
+use super::forms::{ExpressionForm, InlineRust, TextViewing};
 use super::ty::Type;
-use super::typed::{TypedArgument, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::BindingId;
+use super::typed::{TypedArgument, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind};
 use crate::diagnostic::Diagnostic;
 
 impl TypeChecker {
@@ -14,11 +14,11 @@ impl TypeChecker {
         if !self.checking_function_body {
             return Ok(body);
         }
-        let Some(view) = self.string_views().view_for_closure_result(result, found) else {
+        if !self.string_views().closure_result_needs_view(result, found) {
             return Ok(body);
-        };
+        }
         if let Some(TypedBodyItem::Expr(last)) = body.items.last_mut() {
-            *last = self.call_string_view(view, last.clone())?;
+            *last = self.viewed_text(last.clone())?;
         }
         Ok(body)
     }
@@ -32,34 +32,41 @@ impl TypeChecker {
         else {
             return Ok(());
         };
-        for position in viewed.positions {
+        for position in viewed {
             let argument = &mut arguments[position];
-            argument.value = self.call_string_view(viewed.view, argument.value.clone())?;
+            argument.value = self.viewed_text(argument.value.clone())?;
         }
         Ok(())
     }
+}
 
-    fn call_string_view(
-        &mut self,
-        view: BindingId,
-        value: TypedExpr,
-    ) -> Result<TypedExpr, Diagnostic> {
+impl TextViewing for TypeChecker {
+    fn viewed_text(&mut self, value: TypedExpr) -> Result<TypedExpr, Diagnostic> {
+        let lent = LentText::of(self.unifier.resolve(&value.ty));
+        let rows = &self.declarations.types().text_views;
+        let template = (rows.template_viewing(&lent).cloned())
+            .expect("the prelude views every lent text a checker views");
         let span = value.span;
-        let ty = self.global_type(view);
-        let Type::Function(_, parameters, result) = &ty else {
-            unreachable!("the string view is a function")
+        let view = InlineRust::new(&template, span).type_against(self, None)?;
+        let Type::Function(_, parameters, result) = view.ty.clone() else {
+            unreachable!("a text view's scheme is a function")
         };
-        let (parameter, result) = (parameters[0].clone(), result.as_ref().clone());
-        let callee = TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Global(view)),
-            ty,
-            span,
-        };
-        let borrow = self.pass_call_argument(Some(&callee), 0, &parameter, &value)?;
+        let borrow = self.pass_call_argument(Some(&view), 0, &parameters[0], &value)?;
         Ok(TypedExpr {
-            kind: TypedExprKind::Call(Box::new(callee), vec![TypedArgument { value, borrow }]),
-            ty: result,
+            kind: TypedExprKind::Call(Box::new(view), vec![TypedArgument { value, borrow }]),
+            ty: *result,
             span,
         })
+    }
+}
+
+struct LentText;
+
+impl LentText {
+    fn of(value: Type) -> Type {
+        match value {
+            Type::Ref(..) => value,
+            owned => Type::shared(owned),
+        }
     }
 }

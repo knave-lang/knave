@@ -8,9 +8,9 @@ mod variant_target;
 use super::forms::{
     ArgumentTyping, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
     ExpressionForm, IfOperands, InlineRust, LiteralValue, MapIteration, MapLookup, MapUpdate,
-    MapWrite, PairPartRead, Recurrence, Sequence, SliceGet, StringPush, TypeTextRequest,
-    VariableReference, VariantConstruction, VectorPush, VectorWrite, WholePlaceWrite,
-    WriteCollection,
+    MapWrite, MatchedText, PairPartRead, Recurrence, Sequence, SliceGet, StringPush,
+    TypeTextRequest, VariableReference, VariantConstruction, VectorPush, VectorWrite,
+    WholePlaceWrite, WriteCollection,
 };
 use super::function_shape::FunctionShape;
 use super::recur_target::RecurTarget;
@@ -246,7 +246,8 @@ impl TypeChecker {
     ) -> Result<TypedExpr, Diagnostic> {
         let value = self.infer(value)?;
         self.bind_match_enum(&value.ty, arms, value.span)?;
-        let pattern_type = self.pattern_type(&value.ty, arms);
+        let value = MatchedText::new(arms).viewed(self, value)?;
+        let pattern_type = value.ty.clone();
         let mut typed_arms = Vec::new();
         let mut result: Option<Type> = None;
         for arm in arms {
@@ -376,25 +377,6 @@ impl TypeChecker {
                 Ok(Some(owner))
             }
             _ => Ok(None),
-        }
-    }
-
-    fn pattern_type(&self, scrutinee: &Type, arms: &[Arm]) -> Type {
-        let strings = arms
-            .iter()
-            .any(|arm| matches!(arm.pattern.kind, PatternKind::Literal(Literal::String(_))));
-        if strings && Self::is_string_value(scrutinee) {
-            Type::str_ref()
-        } else {
-            scrutinee.clone()
-        }
-    }
-
-    fn is_string_value(ty: &Type) -> bool {
-        match ty {
-            Type::Primitive(PrimitiveType::String) => true,
-            Type::Ref(_, inner) => matches!(inner.as_ref(), Type::Primitive(PrimitiveType::String)),
-            _ => false,
         }
     }
 

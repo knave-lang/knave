@@ -24,7 +24,6 @@ impl DeferredDefinitions {
     fn always_checked(program: &Program, written: &WrittenBodies) -> FxHashSet<BindingId> {
         written
             .iter()
-            .chain(program.string_view)
             .chain(program.checked_roots.iter().copied())
             .collect()
     }
@@ -159,15 +158,5 @@ mod tests {
         let helper = fixture.definition("helper");
         fixture.source.check_also(helper);
         assert!(!fixture.defers("helper"));
-    }
-
-    #[test]
-    fn the_string_view_never_waits() {
-        let source = TypedSource::expand("(defn main ())");
-        let program = source.program();
-        let view = program.string_view.expect("the prelude views strings");
-        assert!(
-            !DeferredDefinitions::of(program, &WrittenBodies::of(&program.modules)).contains(&view)
-        );
     }
 }

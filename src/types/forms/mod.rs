@@ -22,6 +22,7 @@ mod map_iteration;
 mod map_lookup;
 mod map_update;
 mod map_write;
+mod matched_text;
 mod pair_part_read;
 mod recurrence;
 mod sequence;
@@ -48,9 +49,10 @@ pub(super) use capabilities::{
     OperandTyping, OptionShapes, PairPartTyping, PairParts, PlaceReads, PlaceWrites,
     PlainTypeDisplays, RecurTargets, ReferentCollections, SchemeInstantiation, SliceGetTyping,
     SliceIterationTyping, SliceShapes, StringPushTyping, StructBases, SyntheticCallSteps,
-    SyntheticCalls, TemplateSchemes, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
-    UnknownResolution, Unknowns, VariableTyping, VariantArms, VariantSites, VectorPushTyping,
-    VectorShapes, VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
+    SyntheticCalls, TemplateSchemes, TextViewing, TypeDisplays, TypeFitting, TypeTextRecords,
+    TypeUnification, UnknownResolution, Unknowns, VariableTyping, VariantArms, VariantSites,
+    VectorPushTyping, VectorShapes, VectorWriteTyping, WholePlaceWriteTyping,
+    WriteCollectionTyping,
 };
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;
@@ -63,6 +65,7 @@ pub(super) use map_iteration::MapIteration;
 pub(super) use map_lookup::MapLookup;
 pub(super) use map_update::MapUpdate;
 pub(super) use map_write::MapWrite;
+pub(super) use matched_text::MatchedText;
 pub(super) use pair_part_read::PairPartRead;
 pub(super) use recurrence::Recurrence;
 pub(super) use sequence::Sequence;

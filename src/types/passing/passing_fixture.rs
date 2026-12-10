@@ -160,14 +160,10 @@ impl PassingFixture {
         Self::expression(kind, Type::mutable(ty))
     }
 
-    pub(in crate::types) fn string_views(&mut self, view: Option<BindingId>) -> StringViews<'_> {
+    pub(in crate::types) fn string_views(&mut self) -> StringViews<'_> {
         let (tables, unifier, _) = self.split();
         let unifier = &*unifier;
-        StringViews::new(
-            unifier,
-            PlaceTypes::new(unifier, tables.declared_types()),
-            view,
-        )
+        StringViews::new(unifier, PlaceTypes::new(unifier, tables.declared_types()))
     }
 
     pub(in crate::types) fn argument(&self, value: TypedExpr) -> TypedArgument {
@@ -175,10 +171,6 @@ impl PassingFixture {
             value,
             borrow: Borrow::None,
         }
-    }
-
-    pub(in crate::types) fn view_binding(&self) -> BindingId {
-        self.declarations.binding("main")
     }
 
     pub(in crate::types) fn shared_group(&mut self, members: &[usize]) -> SharedGroup {

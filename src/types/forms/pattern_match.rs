@@ -349,7 +349,7 @@ mod tests {
         UnknownResolution, VariantOwners,
     };
     use crate::types::problems::TypeProblems;
-    use crate::types::ty::Type;
+    use crate::types::ty::{GenericId, Type};
     use crate::types::typed::{
         TypedArm, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedPattern,
         TypedPatternKind,
@@ -679,6 +679,19 @@ mod tests {
         let mut fixture = MatchFixture::default();
         let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
         let borrowed = Type::shared(MatchFixture::text());
+        let arms = vec![
+            (PatternKind::Wildcard, borrowed.clone()),
+            (PatternKind::Wildcard, literal),
+        ];
+        let typed = fixture.type_match(Type::bool(), arms).unwrap();
+        assert_eq!(typed.ty, borrowed);
+    }
+
+    #[test]
+    fn a_literal_does_not_copy_out_of_a_borrowed_generic_that_is_no_small_copy() {
+        let mut fixture = MatchFixture::default();
+        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let borrowed = Type::shared(Type::Generic(GenericId::new(0)));
         let arms = vec![
             (PatternKind::Wildcard, borrowed.clone()),
             (PatternKind::Wildcard, literal),

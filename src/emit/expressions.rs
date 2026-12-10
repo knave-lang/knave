@@ -16,7 +16,7 @@ use super::fragment::{Code, Fragment, Precedence};
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
-use super::lifted_statements::LiftedStatements;
+use super::lifted_statement_writer::LiftedStatementWriter;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
@@ -168,7 +168,7 @@ pub struct ExpressionEmitter<'a> {
     emission: EmissionWork,
 }
 
-impl LiftedStatements for ExpressionEmitter<'_> {
+impl LiftedStatementWriter for ExpressionEmitter<'_> {
     fn lifted_value(&mut self, value: &TypedExpr) -> Code {
         self.expr(value)
     }

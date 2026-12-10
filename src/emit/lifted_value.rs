@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use super::emitted_value::EmittedValue;
 use super::fragment::Fragment;
-use super::lifted_statements::LiftedStatements;
+use super::lifted_statement_writer::LiftedStatementWriter;
 use super::lifted_temporary::LiftedTemporary;
 
 pub struct LiftedValue<'v, T: EmittedValue> {
@@ -19,7 +19,7 @@ impl<'v, T: EmittedValue> LiftedValue<'v, T> {
         &self.value
     }
 
-    pub fn statements(&self, emitter: &mut impl LiftedStatements) -> Vec<Fragment> {
+    pub fn statements(&self, emitter: &mut impl LiftedStatementWriter) -> Vec<Fragment> {
         self.temporaries
             .iter()
             .flat_map(|temporary| temporary.statement(emitter))

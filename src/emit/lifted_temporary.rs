@@ -1,6 +1,6 @@
 use super::fragment::Fragment;
 use super::let_statement::LetStatement;
-use super::lifted_statements::LiftedStatements;
+use super::lifted_statement_writer::LiftedStatementWriter;
 use crate::types::{RustLeaf, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct LiftedTemporary {
@@ -58,7 +58,7 @@ impl LiftedTemporary {
         RustLeaf::new(format!("{name} = {{0}}")).called_with(value, Type::unit())
     }
 
-    pub fn statement(&self, emitter: &mut impl LiftedStatements) -> Vec<Fragment> {
+    pub fn statement(&self, emitter: &mut impl LiftedStatementWriter) -> Vec<Fragment> {
         let binding = match &self.declaration {
             Declaration::Temporary(name) => name.clone(),
             Declaration::Local(binder) => emitter.local_binding(binder),

@@ -80,7 +80,7 @@ mod tests {
     use super::AssignedInPlace;
     use crate::emit::fragment::Code;
     use crate::emit::lift_placement::LiftPlacement;
-    use crate::emit::lifted_statements::LiftedStatements;
+    use crate::emit::lifted_statement_writer::LiftedStatementWriter;
     use crate::emit::test_program::TestProgram;
     use crate::emit::tree_position::TreePosition;
     use crate::types::{TypedBinder, TypedExpr, TypedExprKind, TypedLeaf};
@@ -132,7 +132,7 @@ mod tests {
         }
     }
 
-    impl LiftedStatements for AssignedFixture {
+    impl LiftedStatementWriter for AssignedFixture {
         fn lifted_value(&mut self, value: &TypedExpr) -> Code {
             Code::atom(self.program.text(value))
         }

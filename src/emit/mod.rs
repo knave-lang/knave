@@ -35,7 +35,7 @@ mod lent_temporaries;
 mod let_annotation;
 mod let_statement;
 mod lift_placement;
-mod lifted_statements;
+mod lifted_statement_writer;
 mod lifted_temporary;
 mod lifted_value;
 mod literal;

@@ -1694,7 +1694,7 @@ impl TypeChecker {
     ) -> Result<Borrow, Diagnostic> {
         if let Type::Ref(_, referent) = self.unifier.shallow(parameter)
             && value.kind.is_dereference()
-            && callee.is_some_and(|callee| self.template_borrows.is_template(callee))
+            && callee.is_some_and(|callee| self.records.template_borrows.is_template(callee))
             && self.passing_facts().passes_as_written(value)
         {
             return self

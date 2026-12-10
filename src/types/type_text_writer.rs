@@ -30,7 +30,10 @@ impl TypeTextWriter {
     pub fn write(&self, checker: &mut TypeChecker, operand: &TypedExpr) -> Rc<str> {
         let scheme = self.generalize(checker, &operand.ty, operand.span);
         let text: Rc<str> = checker.display().scheme(&scheme).into();
-        checker.type_texts.record(self.definition, Rc::clone(&text));
+        checker
+            .records
+            .type_texts
+            .record(self.definition, Rc::clone(&text));
         text
     }
 

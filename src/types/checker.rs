@@ -84,7 +84,7 @@ use super::round_failure::RoundFailure;
 use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
 use super::struct_field_traits::StructFieldTraits;
-use super::template_clauses::{ClauseTarget, TemplateClauses};
+use super::template_clauses::ClauseTarget;
 use super::traits::DerivableTraits;
 use super::traits::DeriveBlockers;
 use super::traits::DeriveRules;
@@ -93,6 +93,7 @@ use super::traits::UserTrait;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::typed_module_builder::TypedModuleBuilder;
+use super::typing_records::TypingRecords;
 use super::unification::Unification;
 use super::unifier::{LiteralKind, Unifier};
 use super::variable_linking::VariableLinking;
@@ -101,7 +102,7 @@ use super::wrapper::FunctionValueWrapper;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
-use super::{TemplateBorrows, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
+use super::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{
     BindingArena, BindingId, BodyItem, CopyTrait, CoreModule, DefinitionForm, Expr, ExprKind, Item,
     ItemKind, KernelForm, Leaf, ModuleId, RustTemplate, StructDerives, StructExpr, TypeExpr,
@@ -125,22 +126,13 @@ pub struct TypeChecker {
     pub(super) diagnostics: Diagnostics,
     pub(super) warnings: Diagnostics,
     pub(super) open_annotations: super::open_annotations::OpenAnnotations,
-    pub(super) unnameable_types: Diagnostics,
-    pub(super) closure_types: Vec<super::typed::ClosureType>,
-    pub(super) type_texts: super::type_text::TypeTexts,
-    pub(super) holds_infer_forms: bool,
     projection_check: ProjectionCheck,
     monomorphic: Vec<Type>,
     pub(super) implied_bounds: ImpliedBounds,
     pub(super) deferred: DeferredDecisions,
     pub(super) vector_bases: FxHashSet<Span>,
-    pub(super) template_borrows: TemplateBorrows,
-    template_clauses: TemplateClauses,
-    pub(super) changed_structs: FxHashSet<BindingId>,
+    pub(super) records: TypingRecords,
     pub(super) inferred_copies: InferredCopies,
-    macro_field_reads: FxHashMap<Span, Rc<str>>,
-    pub(super) structural_uses: super::structural_uses::StructuralUses,
-    pub(super) reported_path_clashes: FxHashSet<super::structural_uses::StructuralUse>,
     pub(super) pinned: FxHashMap<BindingId, Type>,
     pub(super) literal_defaults: LiteralDefaults,
     pub(super) assumed_collections: AssumedCollections,
@@ -168,22 +160,13 @@ impl TypeChecker {
             diagnostics: Diagnostics::default(),
             warnings: Diagnostics::default(),
             open_annotations: super::open_annotations::OpenAnnotations::default(),
-            unnameable_types: Diagnostics::default(),
-            closure_types: Vec::new(),
-            type_texts: super::type_text::TypeTexts::default(),
-            holds_infer_forms: false,
             projection_check: ProjectionCheck::default(),
             monomorphic: Vec::new(),
             implied_bounds: ImpliedBounds::default(),
             deferred: DeferredDecisions::default(),
             vector_bases: FxHashSet::default(),
-            template_borrows: Schemes::template_borrows(),
-            template_clauses: TemplateClauses::default(),
-            changed_structs: FxHashSet::default(),
+            records: TypingRecords::new(Schemes::template_borrows()),
             inferred_copies: InferredCopies::default(),
-            macro_field_reads: FxHashMap::default(),
-            structural_uses: super::structural_uses::StructuralUses::default(),
-            reported_path_clashes: FxHashSet::default(),
             pinned: FxHashMap::default(),
             literal_defaults: LiteralDefaults::default(),
             assumed_collections: AssumedCollections::default(),
@@ -496,7 +479,7 @@ impl TypeChecker {
         absorption: &mut ImplAbsorption,
     ) {
         self.impl_bounds().absorb(impls, definitions, absorption);
-        let uses = self.structural_uses.impl_uses();
+        let uses = self.records.structural_uses.impl_uses();
         absorption.settle(uses, &self.unifier, self.declarations.traits().impls());
     }
 
@@ -539,7 +522,7 @@ impl TypeChecker {
 
     pub(super) fn derive_rules(&self) -> DeriveRules<'_> {
         let blockers = DeriveBlockers::new(&self.declarations, self.variant_payloads());
-        DeriveRules::new(&self.declarations, blockers, &self.changed_structs)
+        DeriveRules::new(&self.declarations, blockers, &self.records.changed_structs)
     }
 
     fn check_opaque_positions(
@@ -553,7 +536,7 @@ impl TypeChecker {
             .iter()
             .map(|unnameable| unnameable.diagnostic(&display))
             .collect();
-        self.unnameable_types.extend(diagnostics);
+        self.records.unnameable_types.extend(diagnostics);
     }
 
     fn opaque_positions<'c>(
@@ -564,9 +547,9 @@ impl TypeChecker {
         let checked = CheckedProgram {
             modules,
             definitions,
-            closures: &self.closure_types,
+            closures: &self.records.closure_types,
         };
-        let receivers = MethodReceivers::new(&self.template_borrows);
+        let receivers = MethodReceivers::new(&self.records.template_borrows);
         OpaquePositions::new(self.declarations.types(), receivers, checked)
     }
 
@@ -593,7 +576,7 @@ impl TypeChecker {
     }
 
     pub(super) fn index_checks(&self) -> IndexChecks<'_> {
-        IndexChecks::new(&self.template_borrows, self.declarations.types())
+        IndexChecks::new(&self.records.template_borrows, self.declarations.types())
     }
 
     pub(super) fn prelude_types(&self) -> PreludeTypes<'_> {
@@ -621,7 +604,7 @@ impl TypeChecker {
         group: &'g SharedGroup,
         callee: Option<&'g TypedExpr>,
     ) -> SharedVariableGroup<'g> {
-        let callee = CalleeBorrows::new(callee, &self.template_borrows);
+        let callee = CalleeBorrows::new(callee, &self.records.template_borrows);
         let call = SharedCall { group, callee };
         SharedVariableGroup::new(call, self.passing_tables(), &self.unifier)
     }
@@ -630,7 +613,7 @@ impl TypeChecker {
         &'c self,
         callee: Option<&'c TypedExpr>,
     ) -> SharedMemberPassing<'c> {
-        let callee = CalleeBorrows::new(callee, &self.template_borrows);
+        let callee = CalleeBorrows::new(callee, &self.records.template_borrows);
         SharedMemberPassing::new(self.place_types(), &self.unifier, callee)
     }
 
@@ -711,7 +694,7 @@ impl TypeChecker {
             return;
         }
         if let Some(name) = self.collected.macro_name(span) {
-            self.macro_field_reads.insert(span, name);
+            self.records.macro_field_reads.insert(span, name);
         }
     }
 
@@ -950,7 +933,9 @@ impl TypeChecker {
             .template_author(member.binding);
         let name = super::TemplateName::Declared(member.binding, &template.template, author);
         let rust_types = &self.declarations.types().rust_types;
-        self.template_borrows.register(name, &scheme, rust_types);
+        self.records
+            .template_borrows
+            .register(name, &scheme, rust_types);
         self.schemes.insert(member.binding, scheme);
         true
     }
@@ -969,7 +954,7 @@ impl TypeChecker {
                 for problem in self.clause_check().problems(scheme, template, &clauses) {
                     self.diagnostics.push(problem);
                 }
-                self.template_clauses.add(binding, clauses);
+                self.records.template_clauses.add(binding, clauses);
             }
             Err(diagnostic) => self.diagnostics.push(diagnostic),
         }
@@ -1371,7 +1356,7 @@ impl TypeChecker {
             let mut checker = Self::new::<Schemes>(program.bindings.clone());
             checker.collected.string_view = program.string_view;
             checker.checking = facts.checking();
-            checker.changed_structs = changed_structs.clone();
+            checker.records.changed_structs = changed_structs.clone();
             checker.inferred_copies = inferred_copies.clone();
             checker.pinned = pinned.clone();
             checker.literal_defaults = literal_defaults.clone();
@@ -1446,7 +1431,7 @@ impl TypeChecker {
     ) -> CheckRound {
         let reported = self.diagnostics.distinct();
         let failure = RoundFailure::fails(&reported, &open).then(|| {
-            let mut trailing = std::mem::take(&mut self.unnameable_types);
+            let mut trailing = std::mem::take(&mut self.records.unnameable_types);
             trailing.extend(std::mem::take(&mut self.warnings));
             RoundFailure::new(reported, open, trailing)
         });
@@ -1461,22 +1446,22 @@ impl TypeChecker {
             entry: program.entry.module,
             entry_function: program.entry.function,
             bindings: self.bindings,
-            macro_field_reads: self.macro_field_reads,
+            macro_field_reads: self.records.macro_field_reads,
             declarations: self.declarations,
-            structural_uses: self.structural_uses,
+            structural_uses: self.records.structural_uses,
             associated_generics: generics.associated_types,
             conversions: self.deferred.conversions,
             synthetic_bindings: self.collected.synthetic_bindings,
             generics: generics.params,
             implied_bounds: self.implied_bounds.into_bounds(),
-            template_borrows: self.template_borrows,
-            template_clauses: self.template_clauses,
+            template_borrows: self.records.template_borrows,
+            template_clauses: self.records.template_clauses,
             pending_mode_checks: self.deferred.mode_checks,
             ownership: OwnershipFacts::default(),
             literal_generics: generics.literals,
-            unnameable_types: self.unnameable_types,
-            closure_types: self.closure_types,
-            type_texts: self.type_texts,
+            unnameable_types: self.records.unnameable_types,
+            closure_types: self.records.closure_types,
+            type_texts: self.records.type_texts,
             warnings: self.warnings,
             checking: self.checking,
         });

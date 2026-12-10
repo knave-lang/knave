@@ -212,7 +212,7 @@ impl TemplateSchemes for TypeChecker {
 
 impl SchemeInstantiation for TypeChecker {
     fn instantiate(&mut self, scheme: &Scheme) -> Type {
-        self.instantiation().instantiate(scheme)
+        self.inference.instantiation().instantiate(scheme)
     }
 }
 

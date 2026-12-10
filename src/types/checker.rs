@@ -32,7 +32,6 @@ use super::explanation_sources::ExplanationSources;
 use super::field_bound_problems::FieldBoundProblems;
 use super::field_read_selection::FieldReadSelection;
 use super::field_readers::FieldReaders;
-use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
 use super::generic_declarations::GenericDeclarations;
 use super::graph::{Definition, DefinitionGraph};
@@ -45,7 +44,6 @@ use super::implementation_collector::ImplementationCollector;
 use super::implementation_verdict::ImplementationVerdict;
 use super::index_checks::IndexChecks;
 use super::inference_state::InferenceState;
-use super::instantiation::Instantiation;
 use super::literal_parameters::LiteralParameters;
 use super::literal_settlement::LiteralSettlement;
 use super::mentioned_generics::MentionedGenerics;
@@ -63,8 +61,6 @@ use super::ownership_facts::OwnershipFacts;
 use super::parameter_call_search::CalledParameters;
 use super::passing_facts::PassingFacts;
 use super::passing_tables::PassingTables;
-use super::peeling::ReferencePeeling;
-use super::pinnable_variables::PinnableVariables;
 use super::pinning::LiteralDefaults;
 use super::place_types::PlaceTypes;
 use super::prelude_types::PreludeTypes;
@@ -91,7 +87,7 @@ use super::type_declaration_collector::TypeDeclarationCollector;
 use super::type_variables::TypeVariables;
 use super::typed_module_builder::TypedModuleBuilder;
 use super::unification::Unification;
-use super::unifier::{LiteralKind, Unifier};
+use super::unifier::Unifier;
 use super::user_trait::UserTrait;
 use super::variable_linking::VariableLinking;
 use super::variant_arm_reference::VariantArmReference;
@@ -592,10 +588,6 @@ impl TypeChecker {
         OpaquePositions::new(self.declarations.types(), receivers, checked)
     }
 
-    pub(super) fn reference_peeling(&self) -> ReferencePeeling<'_> {
-        ReferencePeeling::new(&self.inference.unifier)
-    }
-
     fn missing_trait_explanation(&self) -> MissingTraitExplanation<'_> {
         MissingTraitExplanation::new(ExplanationSources {
             declarations: &self.declarations,
@@ -670,7 +662,7 @@ impl TypeChecker {
 
     pub(super) fn match_coverage(&self) -> MatchCoverage<'_> {
         let catalog = ConstructorCatalog::new(
-            self.reference_peeling(),
+            self.inference.reference_peeling(),
             self.declarations.types(),
             self.variant_payloads(),
         );
@@ -748,30 +740,10 @@ impl TypeChecker {
         )
     }
 
-    fn pinnable_variables(&self) -> PinnableVariables<'_> {
-        PinnableVariables::new(&self.inference.unifier)
-    }
-
-    fn generalization(&mut self, span: Span) -> Generalization<'_> {
-        Generalization::new(
-            &mut self.inference.unifier,
-            &mut self.inference.generics,
-            span,
-        )
-    }
-
-    pub(super) fn generic_declarations(&mut self) -> GenericDeclarations<'_> {
-        GenericDeclarations::new(&mut self.inference.generics, &mut self.inference.unifier)
-    }
-
     fn impl_bounds(&mut self) -> ImplBounds<'_> {
-        let generics =
-            GenericDeclarations::new(&mut self.inference.generics, &mut self.inference.unifier);
-        ImplBounds::new(
-            &mut self.declarations,
-            &self.inference.implied_bounds,
-            generics,
-        )
+        let inference = &mut self.inference;
+        let generics = GenericDeclarations::new(&mut inference.generics, &mut inference.unifier);
+        ImplBounds::new(&mut self.declarations, &inference.implied_bounds, generics)
     }
 
     fn written_type_parts(
@@ -786,8 +758,7 @@ impl TypeChecker {
             checking_facts: &self.checking_facts,
             type_arities: &self.type_arities,
         };
-        let generics =
-            GenericDeclarations::new(&mut self.inference.generics, &mut self.inference.unifier);
+        let generics = self.inference.generic_declarations();
         let records = super::written_type_records::WrittenTypeRecords {
             projections: &mut self.written_projections,
             diagnostics: &mut self.diagnostics,
@@ -814,14 +785,6 @@ impl TypeChecker {
 
     pub(super) fn written_schemes(&mut self) -> DefinitionSignatures<'_> {
         DefinitionSignatures::new(self.written_type_parts())
-    }
-
-    pub(super) fn instantiation(&mut self) -> Instantiation<'_> {
-        Instantiation::new(
-            &self.inference.generics,
-            &self.inference.implied_bounds,
-            &mut self.inference.unifier,
-        )
     }
 
     fn discharge_obligations(&mut self, pass: ObligationPass) {
@@ -870,10 +833,6 @@ impl TypeChecker {
         ObligationSolver::new(state, sources, pass)
     }
 
-    pub(super) fn defaults_literal_parameters(&self) -> bool {
-        self.inference.default_literal_parameters
-    }
-
     fn check_component(&mut self, members: &[&Definition]) -> Vec<(BindingId, TypedDefinition)> {
         let inferred: Vec<&Definition> = members
             .iter()
@@ -892,7 +851,7 @@ impl TypeChecker {
                 Err(diagnostic) => {
                     self.diagnostics.push(diagnostic);
                     self.outcomes.fail([member.binding]);
-                    let failed = self.generic_declarations().failed_scheme();
+                    let failed = self.inference.generic_declarations().failed_scheme();
                     self.schemes.insert(member.binding, failed);
                 }
             }
@@ -980,7 +939,7 @@ impl TypeChecker {
         let lowered = lowered.map(|lowered| lowered.reported_into(&mut self.diagnostics));
         let scheme = lowered.unwrap_or_else(|diagnostic| {
             self.diagnostics.push(diagnostic);
-            self.generic_declarations().failed_scheme()
+            self.inference.generic_declarations().failed_scheme()
         });
         self.collect_clauses(member.binding, template, &scheme);
         let author = self.checking_facts.template_author(member.binding);
@@ -1166,10 +1125,12 @@ impl TypeChecker {
         } else {
             LiteralParameters::KeepOpen
         };
-        let pinnable = self.pinnable_variables().of(members);
+        let pinnable = self.inference.pinnable_variables().of(members);
         let inclusions = Rc::clone(self.declarations.traits().table.inclusions());
         let rules = GeneralizationRules::new(pinnable, literal_parameters, inclusions);
-        self.generalization(span).generalize(vars, start, &rules);
+        self.inference
+            .generalization(span)
+            .generalize(vars, start, &rules);
         self.discharge_obligations(ObligationPass::Deferring);
     }
 
@@ -1258,10 +1219,6 @@ impl TypeChecker {
             .into_iter()
             .filter_map(|id| self.inference.generics.param(id).cloned())
             .collect()
-    }
-
-    pub(super) fn default_literal(&mut self, var: TypeVar, literal: LiteralKind, span: Span) {
-        self.generalization(span).default_literal(var, literal);
     }
 
     pub(super) fn self_plain_bounds(&self, var: TypeVar) -> Vec<Bound> {

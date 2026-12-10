@@ -35,6 +35,7 @@ impl TypeChecker {
             return Ok(());
         };
         let receiver = self
+            .inference
             .generic_declarations()
             .declare(Self::RECEIVER, Vec::new());
         let scope = FxHashMap::from_iter([(declaration.self_variable, receiver.id)]);

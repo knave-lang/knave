@@ -365,7 +365,7 @@ impl TypeChecker {
         arms: &[Arm],
         span: Span,
     ) -> Result<Option<BindingId>, Diagnostic> {
-        let (matched, _) = self.reference_peeling().peel(scrutinee);
+        let (matched, _) = self.inference.reference_peeling().peel(scrutinee);
         match self.inference.unifier.shallow(&matched) {
             Type::Named(owner, _) if self.declarations.types().enums.get(owner).is_some() => {
                 Ok(Some(owner))
@@ -479,7 +479,7 @@ impl TypeChecker {
         expected: &Type,
         inherited: Option<ReferenceKind>,
     ) -> Result<TypedPattern, Diagnostic> {
-        let (matched, own_mode) = self.reference_peeling().peel(expected);
+        let (matched, own_mode) = self.inference.reference_peeling().peel(expected);
         let mode = own_mode.or(inherited);
         let kind = match &pattern.kind {
             PatternKind::Wildcard => Ok(TypedPatternKind::Wildcard),
@@ -877,7 +877,7 @@ impl TypeChecker {
             return current.clone();
         }
         match self.schemes.get(&binding).cloned() {
-            Some(scheme) => self.instantiation().instantiate(&scheme),
+            Some(scheme) => self.inference.instantiation().instantiate(&scheme),
             None => {
                 assert!(
                     !self.outcomes.is_unreached(binding),
@@ -1646,7 +1646,7 @@ impl TypeChecker {
         }
         for (position, (expected, found)) in expected.iter().zip(found).enumerate() {
             if !found.is_reference() {
-                let (item, _) = self.reference_peeling().peel(expected);
+                let (item, _) = self.inference.reference_peeling().peel(expected);
                 self.unification()
                     .expect(Expectation::plain(&item), found, span)
                     .map_err(|diagnostic| {

@@ -177,7 +177,7 @@ impl TypeChecker {
         const ONE_KEY: usize = 1;
         depth == ONE_KEY
             && !self.vector_bases.contains(&value.span)
-            && !self.defaults_literal_parameters()
+            && !self.inference.defaults_literal_parameters()
             && Unknowns::is_open(self, &self.inference.unifier.resolve(&value.ty))
     }
 

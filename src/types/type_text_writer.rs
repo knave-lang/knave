@@ -61,7 +61,7 @@ impl TypeTextWriter {
         let mut open_vars = Vec::new();
         for var in Self::vars_with_their_bounds(checker, operand) {
             match checker.inference.unifier.literal_kind(var) {
-                Some(literal) => checker.default_literal(var, literal, span),
+                Some(literal) => checker.inference.default_literal(var, literal, span),
                 None => open_vars.push(var),
             }
         }
@@ -123,6 +123,7 @@ impl OpenVariable {
 
     fn generalize(self, checker: &mut TypeChecker, name: &str) -> GenericParam {
         checker
+            .inference
             .generic_declarations()
             .generalize(self.var, name, self.bounds)
     }

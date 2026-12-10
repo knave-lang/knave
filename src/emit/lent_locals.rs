@@ -55,11 +55,17 @@ impl<'p, 'b> LentLocals<'p, 'b> {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.flow_from_local(*binding),
             TypedExprKind::Borrow(_, place) => self.lend(place),
             TypedExprKind::Struct(structure) => self.flow_from_structure(structure),
+            TypedExprKind::Control(control) => self.flow_from_control(control),
+            kind => self.flow_from_payload(kind),
+        }
+    }
+
+    fn flow_from_payload(&mut self, kind: &'b TypedExprKind) {
+        match kind {
             TypedExprKind::Variant(_, values, _) => {
                 values.iter().for_each(|value| self.flow(value))
             }
             TypedExprKind::Try { value, .. } => self.flow(value),
-            TypedExprKind::Control(control) => self.flow_from_control(control),
             _ => {}
         }
     }

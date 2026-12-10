@@ -17,6 +17,8 @@
 
 (def largest (rust "i64::MAX" i64))
 
+(def lowest (- earliest))
+
 (defn leftover ()
   (ref (/ 7 nothing-left)))
 
@@ -34,10 +36,13 @@
 
 (defn by-largest () (ref (/ 7 largest)))
 
+(defn by-lowest () (ref (/ 7 lowest)))
+
 (defn main ()
   (println (leftover))
   (println (counted))
   (println (overflowed))
   (println (flipped-earliest))
   (println (by-flipped))
-  (println (by-largest)))
+  (println (by-largest))
+  (println (by-lowest)))

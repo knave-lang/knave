@@ -68,3 +68,95 @@ impl ModuleDeclaration<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ModuleDeclarations;
+    use crate::emit::module_items::ModuleItems;
+    use crate::types::{TypedProgram, TypedSource};
+
+    struct ModuleDeclarationsFixture {
+        program: TypedProgram,
+        items: ModuleItems,
+    }
+
+    impl ModuleDeclarationsFixture {
+        const LABELS_A_CAR: &str = "
+            (defstruct car :size u16)
+            (trait labeled
+              (size-of (fn ((ref self)) u16))
+              (label (fn ((ref self)) (ref str)) \"car\"))
+            (impl labeled car
+              (size-of (c) (:size c)))
+            (defn main () (println (label (->car :size 3))))";
+
+        fn new() -> Self {
+            let mut source = TypedSource::expand(Self::LABELS_A_CAR);
+            source.detach_entry();
+            let program = source.typed();
+            Self {
+                program,
+                items: ModuleItems::default(),
+            }
+        }
+
+        fn declarations(&self) -> ModuleDeclarations<'_> {
+            ModuleDeclarations::new(&self.program, &self.items)
+        }
+    }
+
+    #[test]
+    fn each_impl_method_is_a_body_of_the_impl_module() {
+        let fixture = ModuleDeclarationsFixture::new();
+        let bodies = fixture.declarations().bodies();
+        let impls = fixture.program.declarations.traits().impls();
+        assert!(
+            impls
+                .iter()
+                .any(|implementation| !implementation.methods.is_empty())
+        );
+        for implementation in impls {
+            for method in &implementation.methods {
+                assert!(bodies.contains(&(implementation.module, method.binding)));
+            }
+        }
+    }
+
+    #[test]
+    fn each_trait_default_is_a_body_of_the_trait_module() {
+        let fixture = ModuleDeclarationsFixture::new();
+        let bodies = fixture.declarations().bodies();
+        let definitions = fixture.program.declarations.traits().definitions();
+        let defaults: Vec<_> = (definitions.iter())
+            .flat_map(|definition| {
+                (definition.methods.iter())
+                    .filter_map(|method| method.default)
+                    .map(|default| (definition.module, default))
+            })
+            .collect();
+        assert!(
+            !defaults.is_empty(),
+            "the prelude gives a trait a default method"
+        );
+        assert!(defaults.iter().all(|body| bodies.contains(body)));
+    }
+
+    #[test]
+    fn each_impl_module_but_the_entry_is_walked() {
+        let fixture = ModuleDeclarationsFixture::new();
+        let walked = fixture.declarations().walked_modules();
+        let impls = fixture.program.declarations.traits().impls();
+        let outside_entry = (impls.iter())
+            .map(|implementation| implementation.module)
+            .filter(|module| *module != fixture.program.entry);
+        let mut checked = 0;
+        for module in outside_entry {
+            assert!(walked.contains(&module));
+            checked += 1;
+        }
+        assert!(
+            checked > 0,
+            "the prelude implements a trait outside the entry"
+        );
+    }
+}

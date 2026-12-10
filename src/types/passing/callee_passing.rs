@@ -1,4 +1,4 @@
-use super::{CalleeParameter, ParameterCallRequest};
+use super::{ParameterCallRequest, ParameterSlot};
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
 use crate::types::assumed_collection_problems::AssumedCollectionProblems;
 use crate::types::borrowed_items::ArgumentSite;
@@ -66,23 +66,23 @@ where
             Some(TypedExprKind::Leaf(TypedLeaf::Global(binding))) => *binding,
             _ => return self.context.pass_to_parameter(parameter, value),
         };
-        let call = CalleeParameter {
+        let slot = ParameterSlot {
             function,
             position: site.position,
         };
         if let TypedExprKind::Borrow(kind, _) = &value.kind
-            && !self.context.written_at(call.function, call.position)
+            && !self.context.written_at(slot.function, slot.position)
             && !self.context.shallow(parameter).is_reference()
             && let Type::Ref(_, referent) | Type::Mut(_, referent) = &value.ty
         {
             self.context
                 .fit(Expectation::plain(parameter), referent, value.span)
                 .map_err(|diagnostic| {
-                    self.explain_assumed_collection(call, &value.ty, diagnostic)
+                    self.explain_assumed_collection(slot, &value.ty, diagnostic)
                 })?;
             self.context.check_mode_later(PendingModeCheck {
-                callee: call.function,
-                position: call.position,
+                callee: slot.function,
+                position: slot.position,
                 kind: *kind,
                 span: value.span,
             });
@@ -90,51 +90,51 @@ where
         }
         self.context
             .pass_to_parameter(parameter, value)
-            .map_err(|diagnostic| self.explain_literal_default(call, diagnostic))
+            .map_err(|diagnostic| self.explain_literal_default(slot, diagnostic))
             .inspect_err(|diagnostic| {
-                self.request_parameter_call_label(call, &value.ty, diagnostic)
+                self.request_parameter_call_label(slot, &value.ty, diagnostic)
             })
             .map_err(|diagnostic| {
                 (self.context).explain_borrowed_items(site, &value.ty, diagnostic)
             })
-            .map_err(|diagnostic| self.explain_assumed_collection(call, &value.ty, diagnostic))
+            .map_err(|diagnostic| self.explain_assumed_collection(slot, &value.ty, diagnostic))
     }
 
     fn explain_assumed_collection(
         &self,
-        call: CalleeParameter,
+        slot: ParameterSlot,
         found: &Type,
         diagnostic: Diagnostic,
     ) -> Diagnostic {
-        let Some(assumption) = (self.context).assumed_collection(call.function, call.position)
+        let Some(assumption) = (self.context).assumed_collection(slot.function, slot.position)
         else {
             return diagnostic;
         };
-        let function = self.context.binding_name(call.function);
-        let signature = self.signature_with_parameter(call, found);
+        let function = self.context.binding_name(slot.function);
+        let signature = self.signature_with_parameter(slot, found);
         diagnostic.with_help(AssumedCollectionProblems::help(
             assumption, &function, &signature,
         ))
     }
 
-    fn signature_with_parameter(&self, call: CalleeParameter, found: &Type) -> PastedType {
-        let count = self.context.written_parameter_count(call.function);
+    fn signature_with_parameter(&self, slot: ParameterSlot, found: &Type) -> PastedType {
+        let count = self.context.written_parameter_count(slot.function);
         let parameter = self.context.pasted(&self.context.resolve(found));
-        parameter.signature_with_only_parameter(count, call.position)
+        parameter.signature_with_only_parameter(count, slot.position)
     }
 
     pub(in crate::types) fn explain_literal_default(
         &self,
-        call: CalleeParameter,
+        slot: ParameterSlot,
         diagnostic: Diagnostic,
     ) -> Diagnostic {
         if diagnostic.code() != Some(&DiagnosticCode::MISMATCHED_TYPES) {
             return diagnostic;
         }
-        let Some(default) = self.context.literal_default(call.function, call.position) else {
+        let Some(default) = self.context.literal_default(slot.function, slot.position) else {
             return diagnostic;
         };
-        let function = self.context.binding_name(call.function);
+        let function = self.context.binding_name(slot.function);
         diagnostic
             .with_note(TypeProblems::literal_default_note(default, &function))
             .with_help(TypeProblems::literal_default_help(default, &function))
@@ -142,15 +142,15 @@ where
 
     fn request_parameter_call_label(
         &mut self,
-        call: CalleeParameter,
+        slot: ParameterSlot,
         found: &Type,
         diagnostic: &Diagnostic,
     ) {
-        if self.function_type_comes_from_call(call, found, diagnostic) {
+        if self.function_type_comes_from_call(slot, found, diagnostic) {
             self.context
                 .label_parameter_call_later(ParameterCallRequest {
-                    callee: call.function,
-                    position: call.position,
+                    callee: slot.function,
+                    position: slot.position,
                     argument: diagnostic.primary().span(),
                 });
         }
@@ -158,12 +158,12 @@ where
 
     fn function_type_comes_from_call(
         &self,
-        call: CalleeParameter,
+        slot: ParameterSlot,
         found: &Type,
         diagnostic: &Diagnostic,
     ) -> bool {
         diagnostic.code() == Some(&DiagnosticCode::MISMATCHED_TYPES)
-            && !self.context.written_at(call.function, call.position)
+            && !self.context.written_at(slot.function, slot.position)
             && !matches!(self.context.shallow(found), Type::Function(..))
     }
 }

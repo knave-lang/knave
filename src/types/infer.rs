@@ -30,7 +30,7 @@ use super::expectation::Expectation;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_expr::FieldReadExpr;
 use super::inferred_span::InferredSpan;
-use super::passing::{CalleeParameter, CalleePassing};
+use super::passing::{CalleePassing, ParameterSlot};
 use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
 use super::problems::{MismatchContext, TypeProblems};
@@ -1388,7 +1388,7 @@ impl TypeChecker {
                     .expect(Expectation::plain(&item), found, span);
                 fitted.map_err(|diagnostic| {
                     CalleePassing::new(self)
-                        .explain_literal_default(CalleeParameter { function, position }, diagnostic)
+                        .explain_literal_default(ParameterSlot { function, position }, diagnostic)
                 })?;
             }
         }

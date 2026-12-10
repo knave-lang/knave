@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_keeps_a_captured_value.knv
+---
+(type sizer (fn ((ref (slice int))) (fn () int)))
+(type named-sizer (fn ((ref (slice int))) (fn () int)))
+(type main (fn () unit))

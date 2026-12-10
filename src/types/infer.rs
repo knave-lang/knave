@@ -3,8 +3,6 @@ mod form_capabilities;
 mod labeled_variant;
 mod open_collections;
 mod shared_variables;
-mod short_pattern;
-mod variant_target;
 
 use super::forms::{
     Application, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
@@ -16,7 +14,6 @@ use super::forms::{
 use super::function_frame::FunctionFrame;
 use super::result_span::ResultSpan;
 use super::rust_leaf::RustLeaf;
-use super::variant_site::VariantSite;
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
@@ -37,6 +34,7 @@ use super::pasted_type::PastedType;
 use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
 use super::problems::{MismatchContext, TypeProblems};
+use super::short_pattern::ShortPattern;
 use super::synthetic_signature::SyntheticSignature;
 use super::synthetic_template::SyntheticTemplate;
 use super::ty::{Bound, Type};
@@ -46,18 +44,17 @@ use super::typed::{
     TypedMatch, TypedPattern, TypedPatternKind, TypedStructExpr,
 };
 use super::variant_arm_reference::VariantArmReference;
-use super::{BoxedPayload, PayloadPosition, variant_names::VariantNames};
+use super::variant_target::VariantTarget;
+use super::{BoxedPayload, PayloadPosition};
 use super::{pattern_fields::PatternFields, pattern_placement::PatternPlacement};
 use crate::core::{
     Arm, Binder, BindingId, BindingKind, BorrowTrait, Control, EqualityTrait, Expr, ExprKind,
     FieldLabel, HashTrait, KeyedPath, Lambda, Leaf, Literal, MapOperation, OrderTrait, Pattern,
-    PatternArguments, PatternKind, PrimitiveType, Push, ReferenceKind, StructExpr, VariantInfo,
+    PatternArguments, PatternKind, PrimitiveType, Push, ReferenceKind, StructExpr,
 };
 use crate::diagnostic::{Diagnostic, DiagnosticCode, SimilarName};
 use crate::source::Span;
 use shared_variables::SharedVariables;
-use short_pattern::ShortPattern;
-use variant_target::VariantTarget;
 
 struct ExpectedFunction<'a> {
     parameters: &'a [Type],
@@ -202,26 +199,6 @@ impl TypeChecker {
                 Self::typed(self.infer_update(base, fields, span), span)
             }
             StructExpr::Field(value, label) => self.infer_field(value, label, span),
-        }
-    }
-
-    fn variant_site(&mut self, binding: BindingId, expected: Option<&Type>) -> VariantSite {
-        let info = self.variant_info(binding);
-        let type_arguments = match expected.map(|expected| self.unifier.shallow(expected)) {
-            Some(Type::Named(expected_owner, arguments)) if expected_owner == info.owner => {
-                arguments
-            }
-            _ => self.fresh_arguments(info.owner),
-        };
-        let shape = self.declarations.types().enums.variant_shape(info);
-        let stored = shape.storage(&type_arguments, &mut self.unifier);
-        let payload = self
-            .variant_payloads()
-            .seen_by_patterns(info.owner, info.index, stored);
-        VariantSite {
-            info,
-            type_arguments,
-            payload,
         }
     }
 
@@ -395,7 +372,7 @@ impl TypeChecker {
         }
     }
 
-    fn unknown_match_enum(&self, arms: &[Arm]) -> Result<Option<BindingId>, Diagnostic> {
+    fn unknown_match_enum(&mut self, arms: &[Arm]) -> Result<Option<BindingId>, Diagnostic> {
         let mut fitting: Option<Vec<BindingId>> = None;
         let mut first: Option<(Rc<str>, Span)> = None;
         for arm in arms {
@@ -421,13 +398,14 @@ impl TypeChecker {
     }
 
     fn collect_arm_candidates(
-        &self,
+        &mut self,
         pattern: &Pattern,
         fitting: &mut Option<Vec<BindingId>>,
         first: &mut Option<(Rc<str>, Span)>,
     ) {
+        let variants = self.variant_candidates();
         let (name, candidates): (&str, Vec<BindingId>) = match &pattern.kind {
-            PatternKind::Variant(binding, _) => (self.variant_name(*binding), vec![*binding]),
+            PatternKind::Variant(binding, _) => (variants.variant_name(*binding), vec![*binding]),
             PatternKind::ShortVariant {
                 name, candidates, ..
             }
@@ -438,7 +416,7 @@ impl TypeChecker {
         };
         let owners: Vec<BindingId> = candidates
             .iter()
-            .map(|binding| self.variant_info(*binding).owner)
+            .map(|binding| variants.variant_info(*binding).owner)
             .collect();
         *fitting = Some(match fitting.take() {
             Some(current) => current
@@ -448,22 +426,6 @@ impl TypeChecker {
             None => owners,
         });
         first.get_or_insert_with(|| (name.into(), pattern.span));
-    }
-
-    fn variant_info(&self, binding: BindingId) -> VariantInfo {
-        match self.bindings.get(binding).kind() {
-            BindingKind::Variant(_, info) => info,
-            _ => unreachable!("a variant pattern names a variant binding"),
-        }
-    }
-
-    fn variant_name(&self, binding: BindingId) -> &str {
-        self.bindings
-            .get(binding)
-            .name()
-            .rsplit('/')
-            .next()
-            .unwrap_or_default()
     }
 
     fn lower_pattern(
@@ -564,8 +526,10 @@ impl TypeChecker {
         if !matches!(self.unifier.shallow(matched), Type::Var(_)) {
             return Ok(None);
         }
-        let candidate = self.unique_candidate(candidates, span)?;
-        let owner = self.variant_info(candidate).owner;
+        let variants = self.variant_candidates();
+        let owner = variants
+            .variant_info(variants.unique_candidate(candidates, span)?)
+            .owner;
         let arguments = self.fresh_arguments(owner);
         let expected = Type::Named(owner, arguments);
         self.unification()
@@ -646,7 +610,7 @@ impl TypeChecker {
         mode: Option<ReferenceKind>,
         span: Span,
     ) -> Result<TypedPatternKind, Diagnostic> {
-        let info = self.variant_info(binding);
+        let info = self.variant_candidates().variant_info(binding);
         let arguments = self.match_arguments(matched, info.owner, span)?;
         let target = VariantTarget::new(binding, info, arguments);
         self.variant_target_pattern(target, PatternPlacement::new(written, span), mode)
@@ -659,9 +623,10 @@ impl TypeChecker {
         mode: Option<ReferenceKind>,
     ) -> Result<TypedPatternKind, Diagnostic> {
         let VariantTarget { binding, info, .. } = target;
+        let variant_name = self.variant_candidates().variant_name(binding).to_owned();
         let shape = self.declarations.types().enums.variant_shape(info);
         let storage = shape.storage(&target.arguments, &mut self.unifier);
-        let placed = placement.place(self.variant_name(binding), &shape.pattern_fields())?;
+        let placed = placement.place(&variant_name, &shape.pattern_fields())?;
         drop(shape);
         let typed = self.lower_payload_patterns(info.owner, info.index, &placed, &storage, mode)?;
         Ok(TypedPatternKind::Variant(binding, typed))
@@ -703,7 +668,9 @@ impl TypeChecker {
         matched: Type,
         mode: Option<ReferenceKind>,
     ) -> Result<TypedPatternKind, Diagnostic> {
-        let target = self.short_pattern_target(short, &matched)?;
+        let target = self
+            .variant_candidates()
+            .short_pattern_target(short, &matched)?;
         let placement = PatternPlacement::new(short.written, short.span);
         self.variant_target_pattern(target, placement, mode)
     }
@@ -727,103 +694,6 @@ impl TypeChecker {
             typed.push(value);
         }
         Ok(typed)
-    }
-
-    fn short_pattern_target(
-        &mut self,
-        short: &ShortPattern<'_>,
-        matched: &Type,
-    ) -> Result<VariantTarget, Diagnostic> {
-        if let Type::Named(owner, arguments) = self.unifier.shallow(matched) {
-            let named = short
-                .candidates
-                .iter()
-                .find(|candidate| self.variant_info(**candidate).owner == owner);
-            if let Some(&binding) = named {
-                return Ok(VariantTarget::new(
-                    binding,
-                    self.variant_info(binding),
-                    arguments,
-                ));
-            }
-            if let Some(target) = self.declared_short_target(short, owner, arguments) {
-                return target;
-            }
-        }
-        let binding = if matches!(self.unifier.shallow(matched), Type::Var(_)) {
-            self.unique_candidate(short.candidates, short.span)?
-        } else {
-            self.candidates_by_owner(short.candidates)[0]
-        };
-        let info = self.variant_info(binding);
-        let arguments = self.fresh_arguments(info.owner);
-        let expected = Type::Named(info.owner, arguments.clone());
-        self.unification()
-            .expect(Expectation::plain(&expected), matched, short.span)?;
-        Ok(VariantTarget::new(binding, info, arguments))
-    }
-
-    fn declared_short_target(
-        &self,
-        short: &ShortPattern<'_>,
-        owner: BindingId,
-        arguments: Vec<Type>,
-    ) -> Option<Result<VariantTarget, Diagnostic>> {
-        let definition = self.declarations.types().enums.get(owner)?;
-        let enum_name = self.bindings.get(owner).name();
-        let index = VariantNames::of(definition).index_of(short.name, enum_name, short.span);
-        Some(index.map(|index| {
-            let binding = self.candidate_binding(short.candidates, owner, index);
-            let info = VariantInfo {
-                owner,
-                index,
-                arity: definition.variants[index].arity(),
-            };
-            VariantTarget::new(binding, info, arguments)
-        }))
-    }
-
-    fn candidates_by_owner(&self, candidates: &[BindingId]) -> Vec<BindingId> {
-        let mut by_owner = candidates.to_vec();
-        by_owner.sort_by_key(|candidate| self.variant_info(*candidate).owner);
-        by_owner.dedup_by_key(|candidate| self.variant_info(*candidate).owner);
-        by_owner
-    }
-
-    fn unique_candidate(
-        &self,
-        candidates: &[BindingId],
-        span: Span,
-    ) -> Result<BindingId, Diagnostic> {
-        let by_owner = self.candidates_by_owner(candidates);
-        match by_owner.as_slice() {
-            [candidate] => Ok(*candidate),
-            _ => {
-                let names: Vec<String> = by_owner
-                    .iter()
-                    .map(|candidate| self.variant_info(*candidate).owner)
-                    .map(|owner| self.bindings.get(owner).name().to_string())
-                    .collect();
-                Err(TypeProblems::ambiguous_variant("", &names, span))
-            }
-        }
-    }
-
-    fn candidate_binding(
-        &self,
-        candidates: &[BindingId],
-        owner: BindingId,
-        index: usize,
-    ) -> BindingId {
-        *candidates
-            .iter()
-            .find(|binding| {
-                matches!(
-                    self.bindings.get(**binding).kind(),
-                    BindingKind::Variant(_, info) if info.owner == owner && info.index == index
-                )
-            })
-            .unwrap_or(&candidates[0])
     }
 
     fn match_arguments(
@@ -1539,7 +1409,7 @@ impl TypeChecker {
     ) -> Result<Borrow, Diagnostic> {
         if let Type::Ref(_, referent) = self.unifier.shallow(parameter)
             && value.kind.is_dereference()
-            && callee.is_some_and(|callee| self.template_borrows.is_template(callee))
+            && callee.is_some_and(|callee| self.records.template_borrows.is_template(callee))
             && self.passing_facts().passes_as_written(value)
         {
             return self
@@ -2103,8 +1973,7 @@ impl TypeChecker {
     }
 
     fn fresh_arguments(&mut self, binding: BindingId) -> Vec<Type> {
-        let count = self.collected.type_arity(binding);
-        (0..count).map(|_| self.unifier.fresh()).collect()
+        self.collected.fresh_arguments(binding, &mut self.unifier)
     }
 
     fn infer_field(

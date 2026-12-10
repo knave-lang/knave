@@ -111,7 +111,7 @@ impl Obligations for TypeChecker {
 
 impl VariantSites for TypeChecker {
     fn variant_site(&mut self, binding: BindingId, expected: Option<&Type>) -> VariantSite {
-        TypeChecker::variant_site(self, binding, expected)
+        self.variant_candidates().variant_site(binding, expected)
     }
 
     fn is_result_ok(&self, info: VariantInfo) -> bool {
@@ -131,7 +131,7 @@ impl OperandTyping for TypeChecker {
 
 impl TypeTextRecords for TypeChecker {
     fn note_type_text(&mut self) {
-        self.holds_infer_forms = true;
+        self.records.holds_infer_forms = true;
     }
 }
 
@@ -239,7 +239,8 @@ impl TemplateSchemes for TypeChecker {
 
     fn register_inline(&mut self, text: &Rc<str>, scheme: &Scheme) {
         let rust_types = &self.declarations.types().rust_types;
-        self.template_borrows
+        self.records
+            .template_borrows
             .register(TemplateName::Inline(text), scheme, rust_types);
     }
 }

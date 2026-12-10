@@ -1,0 +1,7 @@
+(defn both ((x (ref int)) items)
+  (fn () (pair x (len items))))
+
+(defn main ()
+  (let (keeper (fn ((n int) (xs (vec int)))
+                 (both n xs)))
+    (println (first ((keeper 4 (vec 1 2)))))))

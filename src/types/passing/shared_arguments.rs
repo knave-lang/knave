@@ -1,0 +1,187 @@
+use super::SharedGroup;
+use crate::diagnostic::Diagnostic;
+use crate::types::borrowed_items::ArgumentSite;
+use crate::types::expectation::Expectation;
+use crate::types::forms::{
+    BorrowedStringViews, CalleePassings, PlaceReads, SharedPassingRules, TypeFitting,
+    UnknownResolution,
+};
+use crate::types::group_depths::GroupDepths;
+use crate::types::ty::Type;
+use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
+
+pub(in crate::types) struct SharedArguments<'c, 'e, C> {
+    context: &'c mut C,
+    callee: Option<&'e TypedExpr>,
+}
+
+impl<'c, 'e, C> SharedArguments<'c, 'e, C>
+where
+    C: SharedPassingRules
+        + CalleePassings
+        + BorrowedStringViews
+        + TypeFitting
+        + PlaceReads
+        + UnknownResolution,
+{
+    pub(in crate::types) fn new(context: &'c mut C, callee: Option<&'e TypedExpr>) -> Self {
+        Self { context, callee }
+    }
+
+    pub(in crate::types) fn pass(
+        &mut self,
+        groups: &[SharedGroup],
+        arguments: &mut [TypedArgument],
+    ) -> Result<(), Diagnostic> {
+        for group in groups {
+            if self
+                .context
+                .shared_variable_group(group, self.callee)
+                .passes_as_written(arguments)
+            {
+                self.pass_each(group, arguments)?;
+                continue;
+            }
+            if group.is_linked() && self.try_as_written(group, arguments)? {
+                continue;
+            }
+            self.pass_group(group, arguments)?;
+        }
+        Ok(())
+    }
+
+    fn try_as_written(
+        &mut self,
+        group: &SharedGroup,
+        arguments: &mut [TypedArgument],
+    ) -> Result<bool, Diagnostic> {
+        let Some(assignment) = self
+            .context
+            .shared_variable_group(group, self.callee)
+            .written_assignment(arguments)
+        else {
+            return Ok(false);
+        };
+        for member in group.members() {
+            let span = arguments[member.positions[0]].value.span;
+            let found = assignment[&member.var].clone();
+            self.context
+                .fit(Expectation::plain(&Type::Var(member.var)), &found, span)?;
+            for position in &member.positions {
+                arguments[*position].borrow = Borrow::None;
+            }
+        }
+        Ok(true)
+    }
+
+    fn pass_group(
+        &mut self,
+        group: &SharedGroup,
+        arguments: &mut [TypedArgument],
+    ) -> Result<(), Diagnostic> {
+        let rules = self.context.shared_variable_group(group, self.callee);
+        let depths = rules.depths(arguments);
+        if rules.leaves_referent_to_each(&depths) {
+            return self.pass_each(group, arguments);
+        }
+        let referent = self.unify_referents(&depths, arguments)?;
+        let target = (self.context.shared_variable_group(group, self.callee))
+            .target_depth(&referent, &depths);
+        let span = arguments[depths.first().position].value.span;
+        let chosen = target.wrap(referent);
+        for member in group.members() {
+            self.context
+                .fit(Expectation::plain(&Type::Var(member.var)), &chosen, span)?;
+        }
+        let passing = self.context.shared_member_passing(self.callee);
+        for argument in depths.arguments() {
+            let at = argument.position;
+            let borrow = target.borrow_from(argument.depth);
+            arguments[at].borrow =
+                passing.dereference_where_rust_borrows(at, borrow, &arguments[at]);
+        }
+        Ok(())
+    }
+
+    fn pass_each(
+        &mut self,
+        group: &SharedGroup,
+        arguments: &mut [TypedArgument],
+    ) -> Result<(), Diagnostic> {
+        let root = group.root();
+        let span = arguments[group.positions().next().expect("a group has a position")]
+            .value
+            .span;
+        for member in group.members() {
+            self.context.fit(
+                Expectation::plain(&Type::Var(root)),
+                &Type::Var(member.var),
+                span,
+            )?;
+        }
+        (self.context).view_borrowed_strings_beside_views(group.positions(), arguments)?;
+        let shared = Type::Var(root);
+        let order =
+            (self.context.shared_member_passing(self.callee)).order(group, &shared, arguments);
+        for position in order {
+            self.pass_member(position, &shared, &mut arguments[position])?;
+        }
+        Ok(())
+    }
+
+    fn pass_member(
+        &mut self,
+        position: usize,
+        shared: &Type,
+        argument: &mut TypedArgument,
+    ) -> Result<(), Diagnostic> {
+        let passing = self.context.shared_member_passing(self.callee);
+        match passing.template_place(position, shared, &argument.value) {
+            Some(place) => {
+                let place = place.clone();
+                self.pass_template_borrow(shared, place, argument)
+            }
+            None => {
+                let borrow = self.context.pass_call_argument(
+                    &ArgumentSite::of(self.callee, position),
+                    shared,
+                    &argument.value,
+                )?;
+                argument.borrow = (self.context.shared_member_passing(self.callee))
+                    .dereference_where_rust_borrows(position, borrow, argument);
+                Ok(())
+            }
+        }
+    }
+
+    fn pass_template_borrow(
+        &mut self,
+        shared: &Type,
+        place: TypedExpr,
+        argument: &mut TypedArgument,
+    ) -> Result<(), Diagnostic> {
+        let written = self.context.read_type(&place);
+        self.context
+            .fit(Expectation::plain(shared), &written, place.span)?;
+        *argument = TypedArgument {
+            value: place,
+            borrow: Borrow::Shared,
+        };
+        Ok(())
+    }
+
+    fn unify_referents(
+        &mut self,
+        depths: &GroupDepths,
+        arguments: &[TypedArgument],
+    ) -> Result<Type, Diagnostic> {
+        let referent = depths.first().resolved.innermost_referent().clone();
+        for argument in depths.arguments().iter().skip(1) {
+            let span = arguments[argument.position].value.span;
+            let found = argument.resolved.innermost_referent();
+            self.context
+                .fit(Expectation::plain(&referent), found, span)?;
+        }
+        Ok(self.context.resolve(&referent))
+    }
+}

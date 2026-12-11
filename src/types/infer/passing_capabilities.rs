@@ -4,14 +4,16 @@ use crate::types::assumed_collections::CollectionAssumption;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
 use crate::types::forms::{
-    ArgumentPassings, BorrowedItemsExplanations, CalleeParameterFacts, DeferredCallChecks,
-    PastedTypes, ShallowResolution,
+    ArgumentPassings, BorrowedItemsExplanations, BorrowedStringViews, CalleeParameterFacts,
+    CalleePassings, DeferredCallChecks, PastedTypes, ShallowResolution, SharedPassingRules,
 };
-use crate::types::passing::ParameterCallRequest;
+use crate::types::passing::{
+    CalleePassing, ParameterCallRequest, SharedGroup, SharedMemberPassing, SharedVariableGroup,
+};
 use crate::types::pasted_type::PastedType;
 use crate::types::pinning::LiteralDefault;
 use crate::types::ty::Type;
-use crate::types::typed::{Borrow, PendingModeCheck, TypedExpr};
+use crate::types::typed::{Borrow, PendingModeCheck, TypedArgument, TypedExpr};
 
 impl ArgumentPassings for TypeChecker {
     fn is_template_callee(&self, callee: &TypedExpr) -> bool {
@@ -93,5 +95,43 @@ impl PastedTypes for TypeChecker {
 impl ShallowResolution for TypeChecker {
     fn shallow(&self, value: &Type) -> Type {
         self.unifier.shallow(value)
+    }
+}
+
+impl CalleePassings for TypeChecker {
+    fn pass_call_argument(
+        &mut self,
+        site: &ArgumentSite<'_>,
+        parameter: &Type,
+        value: &TypedExpr,
+    ) -> Result<Borrow, Diagnostic> {
+        CalleePassing::new(self).pass_call_argument(site, parameter, value)
+    }
+}
+
+impl SharedPassingRules for TypeChecker {
+    fn shared_variable_group<'g>(
+        &'g self,
+        group: &'g SharedGroup,
+        callee: Option<&'g TypedExpr>,
+    ) -> SharedVariableGroup<'g> {
+        TypeChecker::shared_variable_group(self, group, callee)
+    }
+
+    fn shared_member_passing<'g>(
+        &'g self,
+        callee: Option<&'g TypedExpr>,
+    ) -> SharedMemberPassing<'g> {
+        TypeChecker::shared_member_passing(self, callee)
+    }
+}
+
+impl BorrowedStringViews for TypeChecker {
+    fn view_borrowed_strings_beside_views(
+        &mut self,
+        positions: impl Iterator<Item = usize> + Clone,
+        arguments: &mut [TypedArgument],
+    ) -> Result<(), Diagnostic> {
+        TypeChecker::view_borrowed_strings_beside_views(self, positions, arguments)
     }
 }

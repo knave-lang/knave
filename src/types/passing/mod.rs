@@ -16,6 +16,7 @@ mod passing_facts;
 #[cfg(test)]
 mod passing_fixture;
 mod passing_tables;
+mod shared_arguments;
 mod shared_call;
 mod shared_group;
 mod shared_member_passing;
@@ -38,6 +39,7 @@ pub(super) use passing_facts::PassingFacts;
 #[cfg(test)]
 pub(super) use passing_fixture::PassingFixture;
 pub(super) use passing_tables::PassingTables;
+pub(super) use shared_arguments::SharedArguments;
 pub(super) use shared_call::SharedCall;
 pub(super) use shared_group::SharedGroup;
 pub(super) use shared_member_passing::SharedMemberPassing;

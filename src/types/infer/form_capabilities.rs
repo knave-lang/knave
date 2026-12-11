@@ -22,7 +22,7 @@ use crate::types::forms::{
     UnknownResolution, Unknowns, VariantArms, VariantSites, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
-use crate::types::passing::CalleePassing;
+use crate::types::passing::{CalleePassing, SharedArguments};
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
 use crate::types::recur_target::RecurTarget;
@@ -333,7 +333,7 @@ impl ArgumentTyping for TypeChecker {
         let shared =
             SharedVariables::of(parameters, &self.unifier, &self.declarations.traits().table);
         let mut typed_arguments = self.infer_arguments(callee, parameters, arguments, &shared)?;
-        self.pass_shared_arguments(callee, &shared, &mut typed_arguments)?;
+        SharedArguments::new(self, callee).pass(shared.groups(), &mut typed_arguments)?;
         Ok(typed_arguments)
     }
 

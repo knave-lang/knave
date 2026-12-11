@@ -133,6 +133,18 @@ mod tests {
     }
 
     #[test]
+    fn finds_a_call_in_each_branch_and_binding() {
+        for text in [
+            "if {0} {{ 1 }} else {{ f({0}) }}",
+            "if {0} {{ f({0}) }} else {{ 1 }}",
+            "{{ let x = f({0}); x }}",
+            "match {0} {{ _ => f({0}) }}",
+        ] {
+            assert!(OperationFixture::calls(text), "{text}");
+        }
+    }
+
+    #[test]
     fn finds_no_call_in_a_value_that_rust_promotes() {
         for text in [
             "({0}, 1)",

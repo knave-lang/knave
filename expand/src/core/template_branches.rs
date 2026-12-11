@@ -94,17 +94,20 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
         let scrutinee = self.parser.expression()?;
         self.parser.tokens().expect(Self::BLOCK.0)?;
         let mut arms = Vec::new();
-        while !self.parser.tokens().eat(Self::BLOCK.1) {
-            arms.extend(self.guard()?);
-            let body = self.parser.expression()?;
-            let ends_itself = BranchStarts::ends_itself(&body);
-            arms.push(body);
-            if !self.parser.tokens().eat(Self::SEPARATOR) && !ends_itself {
-                self.parser.tokens().expect(Self::BLOCK.1)?;
-                break;
-            }
-        }
+        while !self.parser.tokens().eat(Self::BLOCK.1) && self.arm(&mut arms)? {}
         Ok(TemplateExpression::Match(Box::new(scrutinee), arms))
+    }
+
+    fn arm(&mut self, arms: &mut Vec<TemplateExpression<'t>>) -> Result<bool, Unsupported> {
+        arms.extend(self.guard()?);
+        let body = self.parser.expression()?;
+        let ends_itself = BranchStarts::ends_itself(&body);
+        arms.push(body);
+        if self.parser.tokens().eat(Self::SEPARATOR) || ends_itself {
+            return Ok(true);
+        }
+        self.parser.tokens().expect(Self::BLOCK.1)?;
+        Ok(false)
     }
 
     fn guard(&mut self) -> Result<Option<TemplateExpression<'t>>, Unsupported> {

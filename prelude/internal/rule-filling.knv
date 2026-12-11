@@ -1,0 +1,95 @@
+(use prelude/internal/macros map-list)
+
+(use prelude/internal/rule-entries entry-kind?
+                                   followed-by-ellipsis?
+                                   lookup map-count)
+
+(use prelude/internal/rule-matching template-variables)
+(use prelude/internal/rule-repetition repetition-count)
+
+(use code concat drop empty? fail first list list? nth
+          prepend rest symbol?)
+
+(export fill-template)
+
+(def fill-template
+  (fn (template bindings)
+    (if (symbol? template)
+      (fill-symbol template bindings)
+      (if (list? template) (fill-list template bindings) template))))
+
+(def fill-symbol
+  (fn (template bindings)
+    (local entry (lookup template bindings))
+    (if (entry-kind? entry (quote one))
+      (nth entry 2)
+      (if (repeated-entry? entry)
+        (fail "this pattern variable needs `...` after it"
+          template "write `...` after it"
+          (quote (:once-per definition)))
+        template))))
+
+(def fill-list
+  (fn (templates bindings)
+    (if (empty? templates)
+      (list)
+      (if (followed-by-ellipsis? templates)
+        (concat (fill-repeated (first templates) bindings)
+                (fill-list (drop templates 2) bindings))
+        (prepend (fill-template (first templates) bindings)
+                 (fill-list (rest templates) bindings))))))
+
+(def fill-repeated
+  (fn (template bindings)
+    (local entries
+      (repeated-entries (template-variables template) bindings))
+    (if (empty? entries)
+      (fail "nothing before this `...` repeats"
+        template
+        "remove this `...`, or repeat a variable that the pattern repeats"
+        (quote (:once-per definition)))
+      (if (lone-slice? template (first entries))
+        (nth (first entries) 2)
+        (do
+          (local fill-iteration
+            (fn (index)
+              (fill-template template
+                             (iteration-bindings entries bindings index))))
+          (map-count (repetition-count template entries fill-iteration)
+                     fill-iteration))))))
+
+(def lone-slice?
+  (fn (template leader)
+    (if (symbol? template)
+      (entry-kind? leader (quote forms))
+      false)))
+
+(def repeated-entries
+  (fn (candidates bindings)
+    (if (empty? candidates)
+      (list)
+      (prepend-repeated (lookup (first candidates) bindings)
+                        (repeated-entries (rest candidates) bindings)))))
+
+(def prepend-repeated
+  (fn (entry entries)
+    (if (repeated-entry? entry) (prepend entry entries) entries)))
+
+(def repeated-entry?
+  (fn (entry)
+    (if (entry-kind? entry (quote many))
+      true
+      (entry-kind? entry (quote forms)))))
+
+(def iteration-bindings
+  (fn (entries bindings index)
+    (concat (map-list entries
+              (fn (entry) (iteration-entry entry index)))
+            bindings)))
+
+(def iteration-entry
+  (fn (entry index)
+    (local item (nth (nth entry 2) index))
+    (if (entry-kind? entry (quote forms))
+      (list (quote one) (nth entry 1) item)
+      item)))

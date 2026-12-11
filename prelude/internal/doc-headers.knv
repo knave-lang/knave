@@ -1,0 +1,142 @@
+(use prelude/internal/macros head-of map-list)
+
+(use prelude/internal/shape-markers header-shape?
+                                    header-shapes)
+
+(use code definition-call definition-symbol empty?
+          expand-call first len list? nth number-lt
+          number-sub rest same-binding? symbol symbol? take)
+
+(export calls-header written-header)
+
+(def written-header
+  (fn (term)
+    (calls-header term
+                  (definition-symbol term "doc")
+                  (definition-call term))))
+
+(def calls-header
+  (fn (term context written-calls)
+    (local calls (scoped-form context written-calls))
+    (if (empty? calls)
+      term
+      (call-header term
+                   (first calls)
+                   (fn () (expand-call (first calls)))
+                   header-expansion-limit))))
+
+(def header-expansion-limit 32)
+
+(def scoped-form
+  (fn (context form)
+    (if (symbol? form)
+      (symbol context form)
+      (if (list? form)
+        (map-list form
+          (fn (item) (scoped-form context item)))
+        form))))
+
+(def call-header
+  (fn (term call expand expansions-left)
+    (local shapes (header-shapes (first call)))
+    (if (empty? shapes)
+      (expansion-header term expand expansions-left)
+      (shaped-header (first shapes) call))))
+
+(def shaped-header
+  (fn (shape call)
+    (if (number-lt (len call) (len shape))
+      call
+      (take call (len shape)))))
+
+(def expansion-header
+  (fn (term expand expansions-left)
+    (if (number-lt 0 expansions-left)
+      (expanded-header term
+                       (expand)
+                       (number-sub expansions-left 1))
+      term)))
+
+(def expanded-header
+  (fn (term expansions expansions-left)
+    (if (empty? expansions)
+      term
+      (macro-call-header term
+                         (first expansions)
+                         (expand-call (first expansions))
+                         expansions-left))))
+
+(def macro-call-header
+  (fn (term call expansions expansions-left)
+    (if (empty? expansions)
+      (if (grouped-definitions? call)
+        (grouped-header term (rest call) expansions-left)
+        term)
+      (call-header term call (fn () expansions) expansions-left))))
+
+(def grouped-definitions?
+  (fn (form)
+    (if (header-shape? form)
+      (same-binding? (first form) (quote do))
+      false)))
+
+(def grouped-header
+  (fn (term forms expansions-left)
+    (defining-form-header term forms expansions-left names-term-first?
+      (fn ()
+        (defining-form-header term forms expansions-left names-term-after-head?
+          (fn () term))))))
+
+(def defining-form-header
+  (fn (term forms expansions-left matches? otherwise)
+    (if (empty? forms)
+      (otherwise)
+      (form-header term (first forms) expansions-left matches?
+        (fn ()
+          (defining-form-header term
+                                (rest forms)
+                                expansions-left matches?
+                                otherwise))))))
+
+(def form-header
+  (fn (term form expansions-left matches? otherwise)
+    (if (grouped-definitions? form)
+      (defining-form-header term
+                            (rest form)
+                            expansions-left matches?
+                            otherwise)
+      (matching-header term
+                       (call-header term form
+                                    (fn () (expand-call form))
+                                    expansions-left)
+                       matches? otherwise))))
+
+(def matching-header
+  (fn (term header matches? otherwise)
+    (if (matches? term header) header (otherwise))))
+
+(def names-term-first?
+  (fn (term header)
+    (if (header-shape? header)
+      (if (number-lt 1 (len header))
+        (names-term? (head-of (nth header 1)) term)
+        false)
+      false)))
+
+(def names-term-after-head?
+  (fn (term header)
+    (if (header-shape? header)
+      (names-term-in? term (rest header))
+      false)))
+
+(def names-term-in?
+  (fn (term items)
+    (if (empty? items)
+      false
+      (if (names-term? (first items) term)
+        true
+        (names-term-in? term (rest items))))))
+
+(def names-term?
+  (fn (name term)
+    (if (symbol? name) (same-binding? term name) false)))

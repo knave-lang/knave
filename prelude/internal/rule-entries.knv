@@ -1,0 +1,82 @@
+(use prelude/internal/macros map-list)
+
+(use code concat empty? first len list list? nth number-add
+          number-lt rest same-binding? symbol? value-eq)
+
+(export binding-value concat-all ellipsis? entry-kind?
+        followed-by-ellipsis? headed-by? literal-pattern?
+        lookup map-count)
+
+(def map-count
+  (fn (count function)
+    (map-from (list) 0 count function)))
+
+(def map-from
+  (fn (mapped index count function)
+    (if (number-lt index count)
+      (recur (concat mapped (list (function index)))
+             (number-add index 1)
+             count function)
+      mapped)))
+
+(def concat-all
+  (fn (lists) (concat-onto (list) lists)))
+
+(def concat-onto
+  (fn (joined lists)
+    (if (empty? lists)
+      joined
+      (recur (concat joined (first lists))
+             (rest lists)))))
+
+(def headed-by?
+  (fn (form name)
+    (if (list? form)
+      (if (empty? form)
+        false
+        (if (symbol? (first form))
+          (same-binding? (first form) name)
+          false))
+      false)))
+
+(def ellipsis?
+  (fn (form)
+    (if (symbol? form)
+      (same-binding? form (quote ...))
+      false)))
+
+(def literal-pattern?
+  (fn (pattern)
+    (if (headed-by? pattern (quote quote))
+      (value-eq (len pattern) 2)
+      false)))
+
+(def followed-by-ellipsis?
+  (fn (forms)
+    (if (number-lt 1 (len forms))
+      (ellipsis? (nth forms 1))
+      false)))
+
+(def entry-kind?
+  (fn (entry kind)
+    (if (list? entry)
+      (value-eq (first entry) kind)
+      false)))
+
+(def lookup
+  (fn (variable bindings)
+    (if (empty? bindings)
+      false
+      (if (value-eq (nth (first bindings) 1) variable)
+        (first bindings)
+        (recur variable (rest bindings))))))
+
+(def entry-value
+  (fn (entry)
+    (if (entry-kind? entry (quote many))
+      (map-list (nth entry 2) entry-value)
+      (nth entry 2))))
+
+(def binding-value
+  (fn (bindings variable)
+    (entry-value (lookup variable bindings))))

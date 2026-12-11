@@ -314,7 +314,7 @@ mod tests {
         const PRINTER_NAME: &str = "print-value";
         const PRINTER: &str = "(fn (value) (println \"marker\" (pr-str value)))";
         const VALUE_TEXT: &str = "pr-str";
-        const MACROS_MODULE: &str = "prelude/macros";
+        const MODULE_PAGES_MODULE: &str = "prelude/internal/module-pages";
         const MANY_ENTRIES: usize = 1500;
 
         fn new(program: &str) -> Self {
@@ -323,14 +323,14 @@ mod tests {
             Self { sources, entry }
         }
 
-        fn evaluated_in_macros_module(&mut self, text: &str) -> Value {
+        fn evaluated_in_module_pages(&mut self, text: &str) -> Value {
             let source = self.sources.add(Self::ENTRY, text);
             let mut session = self.session();
             let module = session
                 .expander
                 .modules
-                .find(&ModulePath::new(Self::MACROS_MODULE))
-                .expect("the prelude loads its macros module");
+                .find(&ModulePath::new(Self::MODULE_PAGES_MODULE))
+                .expect("the prelude loads its module pages");
             let mut form = session
                 .read_one(source)
                 .unwrap_or_else(|_| panic!("the form reads"));
@@ -601,7 +601,7 @@ mod tests {
     fn distinct_entries_walks_more_entries_than_the_interpreter_nests() {
         let repeats = vec!["\"entry\""; SessionFixture::MANY_ENTRIES].join(" ");
         let call = format!("(distinct-entries (quote ({repeats})))");
-        let kept = SessionFixture::new("").evaluated_in_macros_module(&call);
+        let kept = SessionFixture::new("").evaluated_in_module_pages(&call);
         let kept = kept
             .to_form()
             .expect("within the limit")

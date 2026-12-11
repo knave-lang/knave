@@ -1,11 +1,11 @@
 use rustc_hash::FxHashMap;
 
-use crate::types::passing::SharedGroup;
+use super::SharedGroup;
 use crate::types::traits::TraitArguments;
 use crate::types::unifier::Unifier;
-use crate::types::{Type, TypeVar};
+use crate::types::{TraitTable, Type, TypeVar};
 
-pub(super) struct SharedVariables {
+pub(in crate::types) struct SharedVariables {
     groups: Vec<SharedGroup>,
 }
 
@@ -35,10 +35,10 @@ impl VariableLinks {
 }
 
 impl SharedVariables {
-    pub(super) fn of(
+    pub(in crate::types) fn of(
         parameters: &[Type],
         unifier: &Unifier,
-        traits: &crate::types::TraitTable,
+        traits: &TraitTable,
     ) -> Self {
         let whole: Vec<Option<TypeVar>> = parameters
             .iter()
@@ -61,11 +61,7 @@ impl SharedVariables {
         Self { groups }
     }
 
-    fn links(
-        whole: &[Option<TypeVar>],
-        unifier: &Unifier,
-        traits: &crate::types::TraitTable,
-    ) -> VariableLinks {
+    fn links(whole: &[Option<TypeVar>], unifier: &Unifier, traits: &TraitTable) -> VariableLinks {
         let mut links = VariableLinks::default();
         let arguments = TraitArguments::of(traits);
         for var in whole.iter().flatten() {
@@ -94,11 +90,11 @@ impl SharedVariables {
         }
     }
 
-    pub(super) fn contains(&self, position: usize) -> bool {
+    pub(in crate::types) fn contains(&self, position: usize) -> bool {
         self.groups.iter().any(|group| group.contains(position))
     }
 
-    pub(super) fn groups(&self) -> &[SharedGroup] {
+    pub(in crate::types) fn groups(&self) -> &[SharedGroup] {
         &self.groups
     }
 }

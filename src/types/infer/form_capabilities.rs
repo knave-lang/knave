@@ -1,42 +1,34 @@
 use std::rc::Rc;
 
-use super::shared_variables::SharedVariables;
 use crate::core::{BindingId, BindingKind, Expr, RustTemplate, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::TextSpelling;
 use crate::types::assumed_collections::CollectionAssumption;
-use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
 use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
-    AnnotationLowering, ArgumentTyping, Bindings, ChildTyping, CollectionAssumptions,
-    CollectionItems, CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames,
-    GlobalReferences, IteratedArgument, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns,
-    LocalScope, LocalTypes, MacroOrigins, MapKeyRules, MapKeys, Obligations, OpenUnknowns,
-    OperandTyping, OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays,
-    RecurTargets, ReferentCollections, SchemeInstantiation, SliceShapes, StructBases,
-    SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting,
-    TypeTextRecords, TypeUnification, UnknownResolution, Unknowns, VariantArms, VectorShapes,
+    AnnotationLowering, Bindings, ChildTyping, CollectionAssumptions, CollectionItems,
+    CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames, GlobalReferences,
+    IteratedArgument, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
+    LocalTypes, MacroOrigins, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
+    OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
+    ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCalls,
+    TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
+    UnknownResolution, Unknowns, VariantArms, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
-use crate::types::passing::{CalleePassing, SharedArguments};
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
 use crate::types::recur_target::RecurTarget;
 use crate::types::synthetic_call::SyntheticCall;
-use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::templates::TemplateName;
 use crate::types::ty::{Scheme, Type};
-use crate::types::typed::{
-    AssignmentPath, Borrow, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind,
-};
+use crate::types::typed::{AssignmentPath, TypedAssignment, TypedExpr, TypedExprKind};
 use crate::types::unifier::{LiteralKind, UnifyError};
 use crate::types::variant_arm_reference::VariantArmReference;
-
-const UNREAD_POSITION_WITHOUT_CALLEE: usize = 0;
 
 impl ChildTyping for TypeChecker {
     fn type_child(&mut self, child: &Expr) -> Result<TypedExpr, Diagnostic> {
@@ -312,34 +304,6 @@ impl FunctionFrames for TypeChecker {
     }
 }
 
-impl ArgumentTyping for TypeChecker {
-    fn type_arguments(
-        &mut self,
-        callee: Option<&TypedExpr>,
-        parameters: &[Type],
-        arguments: &[Expr],
-    ) -> Result<Vec<TypedArgument>, Diagnostic> {
-        let shared =
-            SharedVariables::of(parameters, &self.unifier, &self.declarations.traits().table);
-        let mut typed_arguments = self.infer_arguments(callee, parameters, arguments, &shared)?;
-        SharedArguments::new(self, callee).pass(shared.groups(), &mut typed_arguments)?;
-        Ok(typed_arguments)
-    }
-
-    fn pass_first_argument(
-        &mut self,
-        callee: &TypedExpr,
-        parameters: &[Type],
-        value: &TypedExpr,
-    ) -> Result<Borrow, Diagnostic> {
-        CalleePassing::new(self).pass_call_argument(
-            &ArgumentSite::first_of(callee),
-            &parameters[ArgumentSite::FIRST_POSITION],
-            value,
-        )
-    }
-}
-
 impl TypeCoercions for TypeChecker {
     fn coerces(&mut self, expected: &Type, found: &Type, span: Span) -> bool {
         self.unification().coerces(expected, found, span)
@@ -353,40 +317,6 @@ impl PairParts for TypeChecker {
 
     fn read_part(&self, part: PairPart, pair: TypedExpr) -> TypedExpr {
         part.read(pair, |part| self.passing_facts().holds_copy_value(part))
-    }
-}
-
-impl SyntheticCalls for TypeChecker {
-    fn type_synthetic_call(&mut self, call: SyntheticCall<'_>) -> Result<TypedExpr, Diagnostic> {
-        let SyntheticSignature {
-            template,
-            parameters,
-            result,
-        } = call.signature;
-        self.synthetic_call_with_value(
-            template,
-            parameters,
-            result,
-            call.value,
-            call.arguments,
-            call.span,
-        )
-    }
-}
-
-impl SyntheticCallSteps for TypeChecker {
-    fn pass_argument(&mut self, parameter: &Type, value: &TypedExpr) -> Result<Borrow, Diagnostic> {
-        let site = ArgumentSite::without_callee(UNREAD_POSITION_WITHOUT_CALLEE);
-        CalleePassing::new(self).pass_call_argument(&site, parameter, value)
-    }
-
-    fn finish_call(
-        &mut self,
-        signature: SyntheticSignature<'_>,
-        arguments: Vec<TypedArgument>,
-        span: Span,
-    ) -> TypedExpr {
-        self.finish_synthetic_call(signature, arguments, span)
     }
 }
 

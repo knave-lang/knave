@@ -3,6 +3,7 @@ mod callee_functions;
 mod form_capabilities;
 mod function_value_capabilities;
 mod labeled_variant;
+mod map_key_capabilities;
 mod open_collections;
 mod passing_capabilities;
 mod shared_variables;
@@ -11,9 +12,9 @@ mod try_capabilities;
 use super::forms::{
     Application, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
     ExpressionForm, FunctionFrames, FunctionValueWrapping, IfOperands, InlineRust, LiteralValue,
-    MapIteration, MapLookup, MapUpdate, MapWrite, PairPartRead, Propagation, Recurrence, Sequence,
-    SliceGet, StringPush, TypeTextRequest, VariableReference, VariantConstruction, VectorPush,
-    VectorWrite, WholePlaceWrite, WriteCollection,
+    MapIteration, MapKeyRules, MapLookup, MapUpdate, MapWrite, PairPartRead, Propagation,
+    Recurrence, Sequence, SliceGet, StringPush, TypeTextRequest, VariableReference,
+    VariantConstruction, VectorPush, VectorWrite, WholePlaceWrite, WriteCollection,
 };
 use super::function_frame::FunctionFrame;
 use super::result_span::ResultSpan;
@@ -22,10 +23,9 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::assumed_collections::CollectionAssumption;
 use super::borrowed_items::ArgumentSite;
 use super::checker::TypeChecker;
-use super::collection::{Collection, CollectionKind};
+use super::collection::Collection;
 use super::collection_item::CollectionItem;
 use super::expectation::Expectation;
 use super::field_owner_problems::FieldOwnerProblems;
@@ -37,15 +37,14 @@ use super::positional_read::PositionalRead;
 use super::problems::{MismatchContext, TypeProblems};
 use super::synthetic_signature::SyntheticSignature;
 use super::synthetic_template::SyntheticTemplate;
-use super::ty::{Bound, Type};
+use super::ty::Type;
 use super::typed::{
     Borrow, TypedArgument, TypedArm, TypedBinder, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLambda, TypedMatch, TypedStructExpr,
 };
 use crate::core::{
-    Arm, Binder, BindingId, BorrowTrait, Control, EqualityTrait, Expr, ExprKind, FieldLabel,
-    HashTrait, KeyedPath, Lambda, Leaf, Literal, MapOperation, OrderTrait, Pattern, PatternKind,
-    PrimitiveType, Push, StructExpr,
+    Arm, Binder, BindingId, Control, Expr, ExprKind, FieldLabel, KeyedPath, Lambda, Leaf, Literal,
+    MapOperation, Pattern, PatternKind, PrimitiveType, Push, StructExpr,
 };
 use crate::diagnostic::{Diagnostic, SimilarName};
 use crate::source::Span;
@@ -774,8 +773,9 @@ impl TypeChecker {
         arguments: &[Expr],
         span: Span,
     ) -> Result<TypedExpr, Diagnostic> {
-        let collection = self.map_collection(&value)?;
-        self.check_map_key(&collection, value.span);
+        let mut rules = MapKeyRules::new(self);
+        let collection = rules.map_collection(&value)?;
+        rules.check_map_key(&collection, value.span);
         match operation {
             MapOperation::Update => {
                 MapUpdate::new(arguments, span).type_with(self, value, collection)
@@ -810,83 +810,6 @@ impl TypeChecker {
             return StringPush::new(span).type_with(self, value, item);
         }
         VectorPush::new(item, span).type_with(self, value)
-    }
-
-    fn note_unknown_collection(&mut self, target: &TypedExpr, assumption: CollectionAssumption) {
-        let referent = self.unifier.resolve(&target.ty).without_reference();
-        if matches!(referent, Type::Var(_)) {
-            self.assumed_collections.assume(target, assumption);
-        }
-    }
-
-    fn map_collection(&self, value: &TypedExpr) -> Result<Collection, Diagnostic> {
-        let resolved = self.unifier.resolve(&value.ty);
-        Collection::of_referent(&resolved, &self.declarations.types().rust_types)
-            .filter(Collection::is_map)
-            .ok_or_else(|| {
-                TypeProblems::mismatch(
-                    "a map",
-                    &self.display().show(&resolved),
-                    value.span,
-                    MismatchContext::Plain,
-                )
-            })
-    }
-
-    fn check_map_key(&mut self, collection: &Collection, span: Span) {
-        let paths: &[&str] = if collection.kind() == CollectionKind::SortedMap {
-            &[OrderTrait::PATH]
-        } else {
-            &[HashTrait::PATH, EqualityTrait::PATH]
-        };
-        let key = self.unifier.resolve(collection.key());
-        if key.is_unknown() {
-            return;
-        }
-        for path in paths {
-            let binding = self
-                .declarations
-                .traits()
-                .table
-                .with_paths(&[path])
-                .first()
-                .copied()
-                .expect("the prelude defines the map key traits");
-            let bound = Bound::plain(binding);
-            if !self
-                .declarations
-                .traits()
-                .table
-                .satisfies(&bound, &key, &|_, _| false)
-            {
-                self.report_missing_trait(&bound, &key, span);
-            }
-        }
-    }
-
-    fn check_borrow(&mut self, collection: &Collection, query: &Type, span: Span) {
-        let key = self.unifier.resolve(collection.key());
-        let query = self.unifier.resolve(query).without_reference();
-        if key.is_unknown() || query.is_unknown() || key == query {
-            return;
-        }
-        let binding = self
-            .declarations
-            .traits()
-            .table
-            .with_paths(&[BorrowTrait::PATH])
-            .first()
-            .copied()
-            .expect("the prelude defines borrow");
-        let bound = Bound::with_argument(binding, query);
-        if !self
-            .declarations
-            .traits()
-            .table
-            .satisfies(&bound, &key, &|_, _| false)
-        {
-            self.report_missing_trait(&bound, &key, span);
-        }
     }
 
     fn infer_set_at(&mut self, path: &KeyedPath, span: Span) -> Result<TypedExpr, Diagnostic> {

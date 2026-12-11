@@ -1,0 +1,7 @@
+(defstruct stock
+  :counts (hash-map string int))
+
+(defn main ()
+  (local counts (hash-map))
+  (prn (get counts "cat"))
+  (prn (->stock counts)))

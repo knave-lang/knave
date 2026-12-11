@@ -21,6 +21,7 @@ mod iteration_fixture;
 mod literal_value;
 mod local_binding;
 mod map_iteration;
+mod map_key_rules;
 mod map_lookup;
 mod map_update;
 mod map_write;
@@ -44,21 +45,22 @@ pub(super) use association::Association;
 pub(super) use body::Body;
 pub(super) use borrowing::Borrowing;
 pub(super) use capabilities::{
-    AnnotationLowering, ArgumentPassings, ArgumentTyping, AssociationTyping, Bindings, BodyTyping,
-    BorrowedItemsExplanations, BorrowedStringViews, BoxCoercion, BoxedTypes, CalleeFunctions,
-    CalleeParameterFacts, CalleePassings, ChildTyping, CollectionAssumptions, CollectionItems,
-    CollectionIterationTyping, CollectionLookups, DeferredCallChecks, ExpectedChildTyping,
-    FieldMoves, FunctionFrames, FunctionValueWrappers, GlobalReferences, IteratorShapes,
-    KeyBorrows, LiteralChecks, LiteralDefaultNotes, LiteralUnknowns, LocalScope, LocalTypes,
-    MacroOrigins, MapIterationTyping, MapKeys, MapLookupTyping, MapWriteTyping, Obligations,
-    OpenUnknowns, OperandTyping, OptionShapes, PairPartTyping, PairParts, PastedTypes, PlaceReads,
-    PlaceWrites, PlainTypeDisplays, RecurTargets, RecursiveTryWarnings, ReferenceLayers,
-    ReferentCollections, ReportedErrors, SchemeInstantiation, ShallowResolution,
-    SharedPassingRules, SliceGetTyping, SliceIterationTyping, SliceShapes, StringPushTyping,
-    StructBases, SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TryConversions, TrySources,
-    TryTargets, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
-    UnknownResolution, Unknowns, VariableTyping, VariantArms, VariantSites, VectorPushTyping,
-    VectorShapes, VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
+    AnnotationLowering, ArgumentPassings, ArgumentTyping, AssociationTyping,
+    AssumedCollectionRecords, Bindings, BodyTyping, BorrowedItemsExplanations, BorrowedStringViews,
+    BoxCoercion, BoxedTypes, CalleeFunctions, CalleeParameterFacts, CalleePassings, ChildTyping,
+    CollectionAssumptions, CollectionItems, CollectionIterationTyping, CollectionLookups,
+    DeferredCallChecks, ExpectedChildTyping, FieldMoves, FunctionFrames, FunctionValueWrappers,
+    GlobalReferences, IteratorShapes, KeyBorrows, LiteralChecks, LiteralDefaultNotes,
+    LiteralUnknowns, LocalScope, LocalTypes, MacroOrigins, MapIterationTyping, MapKeys,
+    MapLookupTyping, MapWriteTyping, MissingTraitReports, Obligations, OpenUnknowns, OperandTyping,
+    OptionShapes, PairPartTyping, PairParts, PastedTypes, PlaceReads, PlaceWrites,
+    PlainTypeDisplays, RecurTargets, RecursiveTryWarnings, ReferenceLayers, ReferentCollections,
+    ReportedErrors, SchemeInstantiation, ShallowResolution, SharedPassingRules, SliceGetTyping,
+    SliceIterationTyping, SliceShapes, StringPushTyping, StructBases, SyntheticCallSteps,
+    SyntheticCalls, TemplateSchemes, TraitSatisfaction, TryConversions, TrySources, TryTargets,
+    TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution,
+    Unknowns, VariableTyping, VariantArms, VariantSites, VectorPushTyping, VectorShapes,
+    VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
 };
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;
@@ -69,6 +71,7 @@ pub(super) use if_operands::IfOperands;
 pub(super) use inline_rust::InlineRust;
 pub(super) use literal_value::LiteralValue;
 pub(super) use map_iteration::MapIteration;
+pub(super) use map_key_rules::MapKeyRules;
 pub(super) use map_lookup::MapLookup;
 pub(super) use map_update::MapUpdate;
 pub(super) use map_write::MapWrite;

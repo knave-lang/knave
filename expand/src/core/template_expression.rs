@@ -215,6 +215,18 @@ mod tests {
                 "Block([Let(Reference { mutable: true",
             ),
             ("&raw const {0}", "Reference { mutable: false"),
+            (
+                "match {0} {{ 0 => {{ 1 }} _ => 2 }}",
+                "Match(Placeholder(0), [Block([Literal(Number(\"1\"))]), Literal(",
+            ),
+            (
+                "{{ if {0} {{}} {1} }}",
+                "Block([If(Placeholder(0), Block([]), None), Placeholder(1)])",
+            ),
+            (
+                "{{ {{ {0} }} {1} }}",
+                "Block([Block([Placeholder(0)]), Placeholder(1)])",
+            ),
         ] {
             let shape = ExpressionFixture::shape(text);
             assert!(shape.starts_with(root), "{text}: {shape}");
@@ -233,6 +245,8 @@ mod tests {
             "{{ let x: i64 = {0}; x }}",
             "if {0} {{ 1 }} else 2",
             "&raw {0}",
+            "match {0} {{ -x => 1 }}",
+            "match {0} {{ 0 => 1 _ => 2 }}",
             "{0}?",
             "return {0}",
             "{0}.{1} + 1",

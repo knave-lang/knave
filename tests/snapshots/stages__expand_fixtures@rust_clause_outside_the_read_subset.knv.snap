@@ -28,12 +28,12 @@ error[L0247]: a `rust` clause must pass its arguments as its template does
   = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
-  --> expand/rust_clause_outside_the_read_subset.knv:14:9
+  --> expand/rust_clause_outside_the_read_subset.knv:15:9
    |
 12 |   (rust "match {0} {{ Some(x) => x, None => 0 }}"
    |         ----------------------------------------- the compiler cannot read this template, which is outside the Rust it reads
-13 |     (where ((n integer)) (fn ((option n)) n))
-14 |     (u8 "{0}.unwrap_or(0)")))
+...
+15 |     (u8 "{0}.unwrap_or(0)")))
    |         ^^^^^^^^^^^^^^^^^^ this clause must be compared with the template
    |
    = help: write the template and its clauses with literals, paths, operators, casts, calls, method calls, macros, closures, blocks, `let`, `if`, `match`, groups, tuples, arrays, fields, indexes and assignments

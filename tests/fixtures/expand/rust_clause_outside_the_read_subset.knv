@@ -10,8 +10,11 @@
 
 (def constructed
   (rust "match {0} {{ Some(x) => x, None => 0 }}"
-    (where ((n integer)) (fn ((option n)) n))
+    (where ((n integer))
+      (fn ((option n)) n))
     (u8 "{0}.unwrap_or(0)")))
 
 (defn main ()
-  (println (looped 1) (tested 2) (constructed (some 3))))
+  (println (looped 1)
+           (tested 2)
+           (constructed (some 3))))

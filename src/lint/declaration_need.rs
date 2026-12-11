@@ -17,7 +17,8 @@ impl DeclarationNeed {
     }
 
     pub fn is_broken_in(&self, program: &Program) -> bool {
-        self.program_defines_its_marker_function(program) && self.declarations_are_removed(program)
+        self.program_defines_its_marker_function(program)
+            && self.all_declarations_are_removed(program)
     }
 
     fn program_defines_its_marker_function(&self, program: &Program) -> bool {
@@ -27,7 +28,7 @@ impl DeclarationNeed {
             .any(|(binding, _)| program.bindings.get(binding).name() == self.marker_function)
     }
 
-    fn declarations_are_removed(&self, program: &Program) -> bool {
+    fn all_declarations_are_removed(&self, program: &Program) -> bool {
         let names: Vec<String> = self
             .declarations
             .iter()

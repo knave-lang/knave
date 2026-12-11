@@ -37,7 +37,34 @@ pub(super) struct TemplateBranches<'p, R> {
 #[derive(Default)]
 struct MatchArms<'t> {
     expressions: Vec<TemplateExpression<'t>>,
-    bind_mutably: bool,
+    binding: Binding,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum Binding {
+    #[default]
+    Plain,
+    MutableReference,
+}
+
+impl Binding {
+    fn or(self, other: Self) -> Self {
+        if self == Self::MutableReference {
+            self
+        } else {
+            other
+        }
+    }
+
+    fn bound<'t>(self, value: TemplateExpression<'t>) -> TemplateExpression<'t> {
+        match self {
+            Self::Plain => value,
+            Self::MutableReference => TemplateExpression::Reference {
+                mutable: true,
+                value: Box::new(value),
+            },
+        }
+    }
 }
 
 impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
@@ -69,13 +96,10 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
         if !self.parser.tokens().eat(Self::LET) {
             return self.parser.expression();
         }
-        let binds_mutably = self.pattern()?;
+        let binding = self.pattern()?;
         self.parser.tokens().expect(Self::ASSIGNMENT)?;
         let value = self.parser.expression()?;
-        Ok(TemplateExpression::Let(Box::new(Self::bound(
-            value,
-            binds_mutably,
-        ))))
+        Ok(TemplateExpression::Let(Box::new(binding.bound(value))))
     }
 
     fn if_expression(&mut self) -> Parsed<'t> {
@@ -106,23 +130,13 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
         let mut arms = MatchArms::default();
         while !self.parser.tokens().eat(Self::BLOCK.1) && self.arm(&mut arms)? {}
         Ok(TemplateExpression::Match(
-            Box::new(Self::bound(scrutinee, arms.bind_mutably)),
+            Box::new(arms.binding.bound(scrutinee)),
             arms.expressions,
         ))
     }
 
-    fn bound(value: TemplateExpression<'t>, binds_mutably: bool) -> TemplateExpression<'t> {
-        if !binds_mutably {
-            return value;
-        }
-        TemplateExpression::Reference {
-            mutable: true,
-            value: Box::new(value),
-        }
-    }
-
     fn arm(&mut self, arms: &mut MatchArms<'t>) -> Result<bool, Unsupported> {
-        arms.bind_mutably |= self.pattern()?;
+        arms.binding = arms.binding.or(self.pattern()?);
         arms.expressions.extend(self.guard()?);
         let body = self.parser.expression()?;
         let ends_itself = BranchStarts::ends_itself(&body);
@@ -146,10 +160,18 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
         Ok(guard)
     }
 
-    fn pattern(&mut self) -> Result<bool, Unsupported> {
+    fn binding(&mut self) -> Binding {
         let tokens = self.parser.tokens();
-        let by_reference = tokens.eat(Self::BINDING_REFERENCE);
-        let binds_mutably = tokens.eat(Self::MUTABLE) && by_reference;
+        if tokens.eat(Self::BINDING_REFERENCE) && tokens.eat(Self::MUTABLE) {
+            return Binding::MutableReference;
+        }
+        tokens.eat(Self::MUTABLE);
+        Binding::Plain
+    }
+
+    fn pattern(&mut self) -> Result<Binding, Unsupported> {
+        let binding = self.binding();
+        let tokens = self.parser.tokens();
         let negated = tokens.eat(Self::NEGATION);
         match tokens.peek(0) {
             Some(Lexeme::Number(_)) => {}
@@ -157,6 +179,6 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
             _ => return Err(Unsupported),
         }
         tokens.advance(1);
-        Ok(binds_mutably)
+        Ok(binding)
     }
 }

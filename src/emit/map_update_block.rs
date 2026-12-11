@@ -1,16 +1,22 @@
 use super::fragment::{Code, Fragment};
+use super::try_scope::TryScope;
+use super::types::RustTypes;
 use super::update_argument::UpdateArgument;
-use crate::types::TypedLambda;
+use crate::types::{Type, TypedLambda};
 
 pub(super) enum UpdateFunction<'l> {
-    Inlined(&'l TypedLambda),
+    Inlined(&'l TypedLambda, Option<TryScope>),
     Called(UpdateArgument),
 }
 
-impl UpdateFunction<'_> {
+impl<'l> UpdateFunction<'l> {
+    pub(super) fn inlined(lambda: &'l TypedLambda, ty: &Type, types: &RustTypes) -> Self {
+        Self::Inlined(lambda, TryScope::of(lambda, ty, types))
+    }
+
     fn argument(&self) -> Option<&UpdateArgument> {
         match self {
-            Self::Inlined(_) => None,
+            Self::Inlined(..) => None,
             Self::Called(called) => Some(called),
         }
     }

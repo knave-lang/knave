@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/try_error_payload_differs_in_one_part.knv
+---
+(derive app-error clone copy partial-eq eq hash show)
+(type consumer (fn () (result int app-error)))

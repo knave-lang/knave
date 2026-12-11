@@ -19,7 +19,8 @@ impl TypeChecker {
     pub(super) fn record_projections(&mut self, modules: &[CoreModule]) {
         for declaration in Self::rust_traits(modules) {
             for associated in &declaration.associated {
-                self.type_arities
+                self.collected
+                    .type_arities
                     .insert(associated.binding, Self::PROJECTION_ARITY);
                 self.declarations.builder().projections().declare(
                     associated.binding,
@@ -57,7 +58,7 @@ impl TypeChecker {
         };
         let collected = CollectedRustTrait::new(declaration, rust_trait);
         let traits = self.declarations.builder().traits();
-        traits.enter_rust_trait(collected, &mut self.synthetic_bindings);
+        traits.enter_rust_trait(collected, &mut self.collected.synthetic_bindings);
         Ok(())
     }
 

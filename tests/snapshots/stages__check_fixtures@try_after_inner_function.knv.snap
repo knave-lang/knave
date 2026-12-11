@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/try_after_inner_function.knv
+---
+(type first-even-twice (fn ((vec int)) (option int)))
+(type main (fn () unit))

@@ -1,5 +1,7 @@
 (def flag true)
 
+(def step 2)
+
 (defn base-year () 2019)
 
 (defn titles-match ()
@@ -14,6 +16,9 @@
 
 (defn negated-flip ()
   (ref (/ (+ 3 4) (- 1))))
+
+(defn negated-step ()
+  (ref (/ 7 (- step))))
 
 (defn bumped (year) (ref (+ year 1)))
 
@@ -78,6 +83,7 @@
   (prn (by-sum))
   (prn (flipped-sum))
   (prn (negated-flip))
+  (prn (negated-step))
   (prn (bumped 2019))
   (prn (picked))
   (prn (chosen))

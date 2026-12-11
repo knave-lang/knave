@@ -1,5 +1,7 @@
+use super::borrowed_items::ArgumentSite;
 use super::checker::TypeChecker;
 use super::forms::{ExpressionForm, InlineRust, TextViewing};
+use super::passing::CalleePassing;
 use super::ty::Type;
 use super::typed::{TypedArgument, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind};
 use crate::diagnostic::Diagnostic;
@@ -11,7 +13,7 @@ impl TypeChecker {
         result: &Type,
         found: &Type,
     ) -> Result<TypedBlock, Diagnostic> {
-        if !self.checking_function_body {
+        if !self.scope.is_inside_function() {
             return Ok(body);
         }
         if !self.string_views().closure_result_needs_view(result, found) {
@@ -51,7 +53,8 @@ impl TextViewing for TypeChecker {
         let Type::Function(_, parameters, result) = view.ty.clone() else {
             unreachable!("a text view's scheme is a function")
         };
-        let borrow = self.pass_call_argument(Some(&view), 0, &parameters[0], &value)?;
+        let site = ArgumentSite::first_of(&view);
+        let borrow = CalleePassing::new(self).pass_call_argument(&site, &parameters[0], &value)?;
         Ok(TypedExpr {
             kind: TypedExprKind::Call(Box::new(view), vec![TypedArgument { value, borrow }]),
             ty: *result,

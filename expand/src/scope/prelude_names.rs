@@ -42,9 +42,7 @@ impl PreludeNames {
         visit: &mut impl FnMut(&'t NameEntries),
     ) {
         self.imported.visit_entries_seen_from(scopes, key, visit);
-        if let Some(saved) = self.saved.entries_seen_from(scopes, key) {
-            visit(saved);
-        }
+        self.saved.visit_entries_seen_from(scopes, key, visit);
     }
 
     pub(super) fn qualified_ending_in(

@@ -68,14 +68,14 @@ impl TraitFixture {
         let checker = &mut self.types.checker;
         checker.declarations.open_builder().traits().enter_trait(
             collected,
-            &mut checker.checking_facts,
-            &mut checker.synthetic_bindings,
+            &mut checker.collected.checking_facts,
+            &mut checker.collected.synthetic_bindings,
         );
     }
 
     pub(in crate::types) fn enter_rust_trait(&mut self, collected: CollectedRustTrait<'_>) {
         let checker = &mut self.types.checker;
         let traits = checker.declarations.open_builder().traits();
-        traits.enter_rust_trait(collected, &mut checker.synthetic_bindings);
+        traits.enter_rust_trait(collected, &mut checker.collected.synthetic_bindings);
     }
 }

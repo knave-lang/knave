@@ -64,7 +64,12 @@ mod tests {
         let info = info.expect("the method is entered");
         assert_eq!(info.trait_binding, declaration.binding);
         assert_eq!(info.receiver, Some(ReceiverKind::Mutable));
-        assert!(checker.synthetic_bindings.contains(&method_binding));
+        assert!(
+            checker
+                .collected
+                .synthetic_bindings
+                .contains(&method_binding)
+        );
         assert!(
             checker
                 .declarations

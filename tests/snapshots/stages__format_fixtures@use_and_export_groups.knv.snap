@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/format/use_and_export_groups.knv
 ---
 (use alpha one)
@@ -32,3 +32,58 @@ input_file: tests/fixtures/format/use_and_export_groups.knv
 
 ; the next import
 (use zeta six)
+
+---
+warning[L0263]: cannot find module `alpha`, so `fmt` lays out its macros as calls
+ --> format/use_and_export_groups.knv:1:6
+  |
+1 | (use alpha one)
+  |      ^^^^^ no module with this path
+  |
+  = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+  = note: run `knave doc L0263` for an explanation
+
+warning[L0263]: cannot find module `beta`, so `fmt` lays out its macros as calls
+ --> format/use_and_export_groups.knv:2:6
+  |
+2 | (use beta two)
+  |      ^^^^ no module with this path
+  |
+  = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+  = note: run `knave doc L0263` for an explanation
+
+warning[L0263]: cannot find module `gamma`, so `fmt` lays out its macros as calls
+ --> format/use_and_export_groups.knv:3:6
+  |
+3 | (use gamma first-of-many second-of-many third-of-many fourth-of-many)
+  |      ^^^^^ no module with this path
+  |
+  = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+  = note: run `knave doc L0263` for an explanation
+
+warning[L0263]: cannot find module `delta`, so `fmt` lays out its macros as calls
+ --> format/use_and_export_groups.knv:4:6
+  |
+4 | (use delta four)
+  |      ^^^^^ no module with this path
+  |
+  = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+  = note: run `knave doc L0263` for an explanation
+
+warning[L0263]: cannot find module `epsilon`, so `fmt` lays out its macros as calls
+ --> format/use_and_export_groups.knv:8:6
+  |
+8 | (use epsilon five)
+  |      ^^^^^^^ no module with this path
+  |
+  = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+  = note: run `knave doc L0263` for an explanation
+
+warning[L0263]: cannot find module `zeta`, so `fmt` lays out its macros as calls
+  --> format/use_and_export_groups.knv:10:6
+   |
+10 | (use zeta six)
+   |      ^^^^ no module with this path
+   |
+   = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+   = note: run `knave doc L0263` for an explanation

@@ -16,7 +16,7 @@ impl TypeChecker {
         span: Span,
     ) -> Result<TypedExpr, Diagnostic> {
         let variant_name = self.bindings.get(binding).name().to_string();
-        let site = self.variant_site(binding, expected);
+        let site = self.variant_candidates().variant_site(binding, expected);
         let labels = self
             .declarations
             .types()

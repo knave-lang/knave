@@ -16,6 +16,7 @@ use super::fragment::{Code, Fragment, Precedence};
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
+use super::lifted_statement_writer::LiftedStatementWriter;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
@@ -30,6 +31,7 @@ use super::reused_locals::ReusedLocals;
 use super::stored_functions::StoredFunctions;
 use super::template::{Template, TemplateError};
 use super::template_arguments::TemplateArguments;
+use super::try_scope::TryScope;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::update_argument::UpdateArgument;
 use super::{EmissionWork, type_context::TypeContext};
@@ -164,6 +166,20 @@ pub struct ExpressionEmitter<'a> {
     tail_loop: Option<TailLoop>,
     loop_exit: LoopExit,
     emission: EmissionWork,
+}
+
+impl LiftedStatementWriter for ExpressionEmitter<'_> {
+    fn lifted_value(&mut self, value: &TypedExpr) -> Code {
+        self.expr(value)
+    }
+
+    fn local_binding(&mut self, binder: &TypedBinder) -> String {
+        let source_name = self.program.bindings.get(binder.binding).name();
+        let name = self.locals.bind(binder.binding, source_name);
+        let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
+        let mutability = Self::mutability(self.mutable_locals.contains(&binder.binding));
+        format!("{mutability}{name}{annotation}")
+    }
 }
 
 impl<'a> ExpressionEmitter<'a> {
@@ -1355,20 +1371,10 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &Self::with_written_type(binder, value);
+        let binder = &binder.with_written_type(value);
         let value = value.let_block_value().unwrap_or(value);
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
-        let name = self.locals.bind(
-            binder.binding,
-            self.program.bindings.get(binder.binding).name(),
-        );
-        let annotation = if LetAnnotation::new(self.program).is_emitted(binder) {
-            format!(": {}", self.types().show(&binder.ty, TypePosition::Value))
-        } else {
-            String::new()
-        };
-        let mutability = Self::mutability(self.mutable_locals.contains(&binder.binding));
-        Code::block(value.bind(&format!("{mutability}{name}{annotation}")))
+        Code::block(value.bind(&self.local_binding(binder)))
     }
 
     fn preceded<T: EmittedValue>(
@@ -1378,16 +1384,8 @@ impl<'a> ExpressionEmitter<'a> {
     ) -> PrecededCode {
         let mut names = |base: &str| self.locals.temporary(base);
         let lifted = LentTemporaries::new(self.program, self.plan, &mut names).lift(value);
-        let statements = lifted.statements(|temporary| self.expr(temporary));
+        let statements = lifted.statements(self);
         PrecededCode::new(statements, emit(self, lifted.value()))
-    }
-
-    fn with_written_type(binder: &TypedBinder, value: &TypedExpr) -> TypedBinder {
-        let written = value.needs_written_type() && !binder.ty.holds_function();
-        TypedBinder {
-            annotated: binder.annotated || written,
-            ..binder.clone()
-        }
     }
 
     fn let_value(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
@@ -2026,9 +2024,12 @@ impl<'a> ExpressionEmitter<'a> {
         let map_name = self.map_update_base(&arguments[0].value);
         let map = self.expr(&arguments[0].value);
         let key = self.update_argument(&arguments[1].value, "key");
-        let function = match TypedLambda::inlinable_literal(&arguments[2].value) {
-            Some(lambda) => UpdateFunction::Inlined(lambda),
-            None => UpdateFunction::Called(self.update_argument(&arguments[2].value, "function")),
+        let literal = &arguments[2].value;
+        let function = match &literal.kind {
+            TypedExprKind::Fn(lambda) => {
+                UpdateFunction::inlined(lambda, &literal.ty, &self.types())
+            }
+            _ => UpdateFunction::Called(self.update_argument(literal, "function")),
         };
         let default = self.update_argument(&arguments[3].value, "default");
         let applied = self.applied_update(&function);
@@ -2062,11 +2063,11 @@ impl<'a> ExpressionEmitter<'a> {
                     updated,
                 }
             }
-            UpdateFunction::Inlined(lambda) => {
+            UpdateFunction::Inlined(lambda, scope) => {
                 let inlined = self.inlined_lambda(
                     lambda,
                     |emitter, param| emitter.bind_parameter(param, TypePosition::Value),
-                    |emitter| emitter.closure_body(lambda, false),
+                    |emitter| emitter.closure_body(lambda, scope.is_some()),
                 );
                 let removed_binding = inlined
                     .parameters
@@ -2075,7 +2076,7 @@ impl<'a> ExpressionEmitter<'a> {
                     .expect("a map update's function takes one parameter");
                 AppliedUpdate {
                     removed_binding,
-                    updated: inlined.body.into_code(),
+                    updated: inlined.body.into_scoped(scope.as_ref()),
                 }
             }
         }
@@ -2266,7 +2267,7 @@ impl<'a> ExpressionEmitter<'a> {
         ty: &Type,
         bind: impl Fn(&mut Self, &TypedBinder) -> String,
     ) -> Code {
-        let annotated = lambda.body.contains_try();
+        let scope = TryScope::of(lambda, ty, &self.types());
         let previous = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
         self.locals.enter();
         let inferred = lambda
@@ -2287,17 +2288,14 @@ impl<'a> ExpressionEmitter<'a> {
                 }
             })
             .collect();
-        let body = self.closure_body(lambda, annotated);
+        let body = self.closure_body(lambda, scope.is_some());
         self.locals.leave();
         self.tail_loop = previous;
         let capture = if lambda.facts.returned { "move " } else { "" };
-        let head = match (annotated, ty) {
-            (true, Type::Function(_, _, result)) => {
-                let result = self.types().show(result, TypePosition::Value);
-                Code::atom(format!("{capture}|{}| -> {result} ", params.join(", ")))
-            }
-            _ => Code::atom(format!("{capture}|{}| ", params.join(", "))),
-        };
+        let result = scope
+            .map(|scope| scope.result_annotation())
+            .unwrap_or_default();
+        let head = Code::atom(format!("{capture}|{}| {result}", params.join(", ")));
         Code::joined(vec![head, body], Precedence::Operator)
     }
 
@@ -2310,9 +2308,7 @@ impl<'a> ExpressionEmitter<'a> {
         if self.tail_loop.is_some() {
             let fragments = self.loop_expression(&lambda.body, LoopExit::Return);
             return if annotated {
-                let mut inner = vec![Fragment::Newline];
-                inner.extend(fragments);
-                Code::block(Fragment::braced(inner))
+                Code::block(Fragment::braced_statement(fragments))
             } else {
                 Code::block(fragments)
             };

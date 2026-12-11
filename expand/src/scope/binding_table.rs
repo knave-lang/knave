@@ -323,6 +323,31 @@ pub(super) mod tests {
     }
 
     #[test]
+    fn a_saved_name_bound_through_a_shared_chain_resolves_through_it() {
+        let mut world = World::new();
+        let chain = world.chain(ScopeSet::SHORTEST_SHARED_PREFIX);
+        let saved = world.define_sharing("saved", &World::prefix(&chain));
+        world.save_names();
+        let resolution = world.resolve_sharing("saved", &World::prefix(&chain));
+        assert_eq!(resolution, Resolution::Bound(saved));
+    }
+
+    #[test]
+    fn a_plain_lookup_beside_a_shared_saved_binding_finds_the_plain_one() {
+        let mut world = World::new();
+        let chain = world.chain(ScopeSet::SHORTEST_SHARED_PREFIX);
+        world.define_sharing("saved", &World::prefix(&chain));
+        let scope = world.scope();
+        let plain = world.define("saved", &[scope], Phase::Runtime);
+        world.save_names();
+        let symbol = World::symbol("saved", &[scope]);
+        let resolution = world
+            .table
+            .resolve(&symbol, Namespace::Value, Phase::Runtime);
+        assert_eq!(resolution, Resolution::Bound(plain));
+    }
+
+    #[test]
     #[should_panic(expected = "every saved name is bound under a prelude scope")]
     fn a_saved_name_outside_the_prelude_scopes_stops_the_build() {
         let mut world = World::new();

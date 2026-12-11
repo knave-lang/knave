@@ -6,21 +6,23 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::TextSpelling;
 use crate::types::assumed_collections::CollectionAssumption;
+use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
 use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
-    AnnotationLowering, ArgumentTyping, Bindings, CalleeFunctions, ChildTyping,
-    CollectionAssumptions, CollectionItems, CollectionLookups, ExpectedChildTyping, FieldMoves,
+    AnnotationLowering, ArgumentTyping, Bindings, ChildTyping, CollectionAssumptions,
+    CollectionItems, CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames,
     GlobalReferences, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
     LocalTypes, MacroOrigins, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes,
     PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections,
     SchemeInstantiation, SliceShapes, StructBases, SyntheticCallSteps, SyntheticCalls,
-    TemplateSchemes, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
+    TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
     UnknownResolution, Unknowns, VariantArms, VariantSites, VectorShapes,
 };
-use crate::types::function_shape::FunctionShape;
+use crate::types::function_frame::FunctionFrame;
+use crate::types::passing::{CalleePassing, SharedArguments};
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
 use crate::types::recur_target::RecurTarget;
@@ -36,7 +38,6 @@ use crate::types::variant_arm_reference::VariantArmReference;
 use crate::types::variant_site::VariantSite;
 
 const UNREAD_POSITION_WITHOUT_CALLEE: usize = 0;
-const FIRST_POSITION: usize = 0;
 
 impl ChildTyping for TypeChecker {
     fn type_child(&mut self, child: &Expr) -> Result<TypedExpr, Diagnostic> {
@@ -67,7 +68,7 @@ impl TypeFitting for TypeChecker {
 
 impl MacroOrigins for TypeChecker {
     fn macro_name(&self, span: Span) -> Option<Rc<str>> {
-        TypeChecker::macro_name(self, span)
+        self.collected.macro_name(span)
     }
 }
 
@@ -111,7 +112,7 @@ impl Obligations for TypeChecker {
 
 impl VariantSites for TypeChecker {
     fn variant_site(&mut self, binding: BindingId, expected: Option<&Type>) -> VariantSite {
-        TypeChecker::variant_site(self, binding, expected)
+        self.variant_candidates().variant_site(binding, expected)
     }
 
     fn is_result_ok(&self, info: VariantInfo) -> bool {
@@ -131,7 +132,7 @@ impl OperandTyping for TypeChecker {
 
 impl TypeTextRecords for TypeChecker {
     fn note_type_text(&mut self) {
-        self.holds_infer_forms = true;
+        self.records.holds_infer_forms = true;
     }
 }
 
@@ -143,13 +144,13 @@ impl AnnotationLowering for TypeChecker {
 
 impl LocalScope for TypeChecker {
     fn bind_local(&mut self, binding: BindingId, ty: Type) {
-        self.locals.insert(binding, ty);
+        self.scope.locals_mut().bind(binding, ty);
     }
 }
 
 impl LocalTypes for TypeChecker {
     fn local_type(&self, binding: BindingId) -> Type {
-        self.locals[&binding].clone()
+        self.scope.locals().type_of(binding)
     }
 }
 
@@ -239,7 +240,8 @@ impl TemplateSchemes for TypeChecker {
 
     fn register_inline(&mut self, text: &Rc<str>, scheme: &Scheme) {
         let rust_types = &self.declarations.types().rust_types;
-        self.template_borrows
+        self.records
+            .template_borrows
             .register(TemplateName::Inline(text), scheme, rust_types);
     }
 }
@@ -262,7 +264,7 @@ impl Bindings for TypeChecker {
 
 impl VariantArms for TypeChecker {
     fn variant_arm(&self, binding: BindingId) -> Option<VariantArmReference> {
-        self.variant_arm.get(&binding).copied()
+        self.scope.locals().variant_arm(binding)
     }
 }
 
@@ -277,7 +279,11 @@ impl GlobalReferences for TypeChecker {
         name: &str,
         span: Span,
     ) -> Option<Diagnostic> {
-        let method = self.checking_facts.selfless_methods.get(binding)?;
+        let method = self
+            .collected
+            .checking_facts
+            .selfless_methods
+            .get(binding)?;
         let scheme = self
             .schemes
             .get(&binding)
@@ -300,9 +306,20 @@ impl GlobalReferences for TypeChecker {
 
 impl RecurTargets for TypeChecker {
     fn recur_target(&self) -> RecurTarget {
-        self.recur_target
-            .clone()
+        self.scope
+            .frame()
             .expect("expansion checks that `recur` is inside a function")
+            .recur_target()
+            .clone()
+    }
+}
+
+impl FunctionFrames for TypeChecker {
+    fn within_frame<T>(&mut self, frame: FunctionFrame, body: impl FnOnce(&mut Self) -> T) -> T {
+        let enclosing = self.scope.enter_frame(frame);
+        let result = body(self);
+        self.scope.restore_frame(enclosing);
+        result
     }
 }
 
@@ -316,7 +333,7 @@ impl ArgumentTyping for TypeChecker {
         let shared =
             SharedVariables::of(parameters, &self.unifier, &self.declarations.traits().table);
         let mut typed_arguments = self.infer_arguments(callee, parameters, arguments, &shared)?;
-        self.pass_shared_arguments(callee, &shared, &mut typed_arguments)?;
+        SharedArguments::new(self, callee).pass(shared.groups(), &mut typed_arguments)?;
         Ok(typed_arguments)
     }
 
@@ -326,22 +343,17 @@ impl ArgumentTyping for TypeChecker {
         parameters: &[Type],
         value: &TypedExpr,
     ) -> Result<Borrow, Diagnostic> {
-        self.pass_call_argument(
-            Some(callee),
-            FIRST_POSITION,
-            &parameters[FIRST_POSITION],
+        CalleePassing::new(self).pass_call_argument(
+            &ArgumentSite::first_of(callee),
+            &parameters[ArgumentSite::FIRST_POSITION],
             value,
         )
     }
 }
 
-impl CalleeFunctions for TypeChecker {
-    fn expect_function(
-        &mut self,
-        callee: &TypedExpr,
-        argument_count: usize,
-    ) -> Result<FunctionShape, Diagnostic> {
-        self.function_shape(callee, argument_count)
+impl TypeCoercions for TypeChecker {
+    fn coerces(&mut self, expected: &Type, found: &Type, span: Span) -> bool {
+        self.unification().coerces(expected, found, span)
     }
 }
 
@@ -375,7 +387,8 @@ impl SyntheticCalls for TypeChecker {
 
 impl SyntheticCallSteps for TypeChecker {
     fn pass_argument(&mut self, parameter: &Type, value: &TypedExpr) -> Result<Borrow, Diagnostic> {
-        self.pass_call_argument(None, UNREAD_POSITION_WITHOUT_CALLEE, parameter, value)
+        let site = ArgumentSite::without_callee(UNREAD_POSITION_WITHOUT_CALLEE);
+        CalleePassing::new(self).pass_call_argument(&site, parameter, value)
     }
 
     fn finish_call(

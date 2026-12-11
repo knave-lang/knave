@@ -36,10 +36,7 @@ impl TextRewrite {
             return;
         }
         for (position, view) in &views {
-            let parameter = &mut lambda.params[*position];
-            parameter.ty = view.clone();
-            ViewedSignature::new(*position, view).rewrite(&mut definition.value.ty);
-            ViewedSignature::new(*position, view).rewrite(&mut definition.scheme.body);
+            lambda.params[*position].ty = view.clone();
         }
         let reads = (views.iter())
             .map(|(position, view)| (lambda.params[*position].binding, view.clone()))
@@ -60,23 +57,6 @@ impl TextRewrite {
         };
         (**inner == Type::Primitive(PrimitiveType::String))
             .then(|| Type::Ref(*lifetime, Box::new(Type::Primitive(PrimitiveType::Str))))
-    }
-}
-
-struct ViewedSignature<'v> {
-    position: usize,
-    view: &'v Type,
-}
-
-impl<'v> ViewedSignature<'v> {
-    fn new(position: usize, view: &'v Type) -> Self {
-        Self { position, view }
-    }
-
-    fn rewrite(&self, signature: &mut Type) {
-        if let Type::Function(_, parameters, _) = signature {
-            parameters[self.position] = self.view.clone();
-        }
     }
 }
 

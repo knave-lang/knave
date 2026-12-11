@@ -98,6 +98,7 @@ use super::traits::UserTrait;
 use super::try_conversion::TryConversion;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
 use super::type_variables::TypeVariables;
+use super::typed::{CheckWork, TypedModule, TypedProgram};
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unification::Unification;
@@ -145,7 +146,7 @@ pub struct TypeChecker {
     pub(super) default_literal_parameters: bool,
     pub(super) recursive_group: Vec<BindingId>,
     reported_unknown_try_groups: FxHashSet<BindingId>,
-    pub(super) checking: super::typed::CheckWork,
+    pub(super) checking: CheckWork,
     pub(super) inferring: super::inferred_span::InferredSpan,
 }
 
@@ -179,7 +180,7 @@ impl TypeChecker {
             default_literal_parameters: false,
             recursive_group: Vec::new(),
             reported_unknown_try_groups: FxHashSet::default(),
-            checking: super::typed::CheckWork::default(),
+            checking: CheckWork::default(),
             inferring: super::inferred_span::InferredSpan::default(),
         }
     }
@@ -1291,7 +1292,7 @@ impl TypeChecker {
         pinned: &FxHashMap<BindingId, Type>,
         literal_defaults: LiteralDefaults,
         default_literal_parameters: bool,
-    ) -> Result<super::typed::TypedProgram, Diagnostics> {
+    ) -> Result<TypedProgram, Diagnostics> {
         let configured = |facts: &RoundFacts| {
             let mut checker = Self::new::<Schemes>(program.bindings.clone());
             checker.collected.string_view = program.string_view;
@@ -1365,7 +1366,7 @@ impl TypeChecker {
 
     fn into_program(
         mut self,
-        modules: Vec<super::typed::TypedModule>,
+        modules: Vec<TypedModule>,
         program: &crate::expand::Program,
         open: OpenRoundEnd,
     ) -> CheckRound {
@@ -1381,7 +1382,7 @@ impl TypeChecker {
             return CheckRound::Failed(failure.alone());
         }
         let generics = DeclaredGenerics::from(self.generics);
-        let typed = Box::new(super::typed::TypedProgram {
+        let typed = Box::new(TypedProgram {
             modules,
             entry: program.entry.module,
             entry_function: program.entry.function,

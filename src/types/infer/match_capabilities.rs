@@ -5,7 +5,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::checker::TypeChecker;
 use crate::types::forms::{
-    MatchJudging, PatternLowering, ReferencePeelings, SmallCopies, TypeArguments, VariantOwners,
+    MatchJudging, PatternLowering, SmallCopies, TypeArguments, VariantOwners,
 };
 use crate::types::ty::Type;
 use crate::types::typed::{TypedArm, TypedPattern};
@@ -31,13 +31,6 @@ impl MatchJudging for TypeChecker {
 impl SmallCopies for TypeChecker {
     fn is_small_copy(&self, value: &Type) -> bool {
         self.copy_rules().is_small_copy(value)
-    }
-}
-
-impl ReferencePeelings for TypeChecker {
-    fn peel_references(&self, value: &Type) -> Type {
-        let (peeled, _) = self.reference_peeling().peel(value);
-        peeled
     }
 }
 

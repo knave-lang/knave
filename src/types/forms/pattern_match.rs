@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::{
     Bindings, Body, BodyTyping, ChildTyping, ExpressionForm, LiteralChecks, MatchJudging,
-    PatternLowering, ReferencePeelings, ShallowResolution, SmallCopies, TypeArguments, TypeFitting,
+    PatternLowering, ReferenceLayers, ShallowResolution, SmallCopies, TypeArguments, TypeFitting,
     TypeUnification, UnknownResolution, VariantOwners,
 };
 use crate::core::{Arm, BindingId, Expr, Literal, Pattern, PatternKind, PrimitiveType};
@@ -56,10 +56,10 @@ impl<'e> PatternMatch<'e> {
         span: Span,
     ) -> Result<(), Diagnostic>
     where
-        C: ReferencePeelings + ShallowResolution + TypeArguments + TypeFitting,
+        C: ReferenceLayers + ShallowResolution + TypeArguments + TypeFitting,
         C: VariantOwners + Bindings,
     {
-        let matched = context.peel_references(scrutinee);
+        let matched = context.referent(scrutinee);
         let Type::Var(_) = context.shallow(&matched) else {
             return Ok(());
         };
@@ -104,7 +104,7 @@ where
         + TypeUnification
         + LiteralChecks
         + SmallCopies
-        + ReferencePeelings
+        + ReferenceLayers
         + ShallowResolution
         + TypeArguments
         + VariantOwners
@@ -344,7 +344,7 @@ mod tests {
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
         AnnotationLowering, Bindings, ChildTyping, ExpectedChildTyping, ExpressionForm,
-        LiteralChecks, LocalScope, MatchJudging, PatternLowering, ReferencePeelings,
+        LiteralChecks, LocalScope, MatchJudging, PatternLowering, ReferenceLayers,
         ShallowResolution, SmallCopies, TypeArguments, TypeFitting, TypeUnification,
         UnknownResolution, VariantOwners,
     };
@@ -905,10 +905,10 @@ mod tests {
         }
     }
 
-    impl ReferencePeelings for MatchFixture {
-        fn peel_references(&self, value: &Type) -> Type {
+    impl ReferenceLayers for MatchFixture {
+        fn referent(&self, value: &Type) -> Type {
             match value {
-                Type::Ref(_, inner) => self.peel_references(inner),
+                Type::Ref(_, inner) => self.referent(inner),
                 _ => value.clone(),
             }
         }

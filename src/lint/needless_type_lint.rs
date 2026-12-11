@@ -62,6 +62,19 @@ impl ProgramRemoval<'_> {
     }
 }
 
+struct SearchRound<'k> {
+    removals: Vec<ProgramRemoval<'k>>,
+    unrefused: Vec<DeclarationKey>,
+}
+
+impl SearchRound<'_> {
+    fn removes_a_refused_key(&self) -> bool {
+        self.removals
+            .iter()
+            .any(|removal| removal.removes_any_but(&self.unrefused))
+    }
+}
+
 impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
     pub fn new(run: &'r mut Run) -> Self {
         Self { run }
@@ -78,19 +91,11 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
         let keyed = self.keyed(programs);
         let mut tried = Self::tried_keys(&keyed);
         loop {
-            let removals = self.removals(programs, &keyed, &tried);
-            let kept: Vec<DeclarationKey> = tried
-                .iter()
-                .filter(|key| !removals.iter().any(|removal| removal.refuses(key)))
-                .cloned()
-                .collect();
-            if !removals
-                .iter()
-                .any(|removal| removal.removes_any_but(&kept))
-            {
-                return Self::warned_once(programs, removals, &kept);
+            let round = self.round(programs, &keyed, &tried);
+            if !round.removes_a_refused_key() {
+                return Self::warned_once(programs, round);
             }
-            tried = kept;
+            tried = round.unrefused;
         }
     }
 
@@ -124,12 +129,12 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
         tried
     }
 
-    fn removals<'k>(
+    fn round<'k>(
         &mut self,
         programs: &mut [LintedProgram<'_>],
         keyed: &'k [KeyedCandidates],
         tried: &[DeclarationKey],
-    ) -> Vec<ProgramRemoval<'k>> {
+    ) -> SearchRound<'k> {
         let mut unrefused = tried.to_vec();
         let mut removals = Vec::new();
         for (position, (linted, keyed)) in programs.iter_mut().zip(keyed).enumerate() {
@@ -139,14 +144,17 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
             unrefused.retain(|key| !program_removal.refuses(key));
             removals.push(program_removal);
         }
-        removals
+        SearchRound {
+            removals,
+            unrefused,
+        }
     }
 
-    fn warned_once(
-        programs: &[LintedProgram<'_>],
-        removals: Vec<ProgramRemoval<'_>>,
-        removable: &[DeclarationKey],
-    ) -> Diagnostics {
+    fn warned_once(programs: &[LintedProgram<'_>], round: SearchRound<'_>) -> Diagnostics {
+        let SearchRound {
+            removals,
+            unrefused,
+        } = round;
         let mut warned: FxHashSet<DeclarationKey> = FxHashSet::default();
         let mut warnings = Diagnostics::default();
         for (linted, program_removal) in programs.iter().zip(removals) {
@@ -155,7 +163,7 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
                 .keys
                 .iter()
                 .zip(&keyed.candidates)
-                .filter(|(key, _)| removable.contains(key) && warned.insert((*key).clone()))
+                .filter(|(key, _)| unrefused.contains(key) && warned.insert((*key).clone()))
                 .map(|(_, declaration)| declaration.function)
                 .collect();
             let by_value = program_removal.removal.kept.unwrap_or_default();

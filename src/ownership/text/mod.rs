@@ -75,9 +75,11 @@ mod written_bindings;
 
 use call_results::CallResults;
 use escaping_parameters::EscapingParameters;
+use flow_graph::FlowGraph;
 use refusal_sites::RefusalSites;
 use representation::Representation;
 use slot_classes::SlotClasses;
+use slot_listing::SlotListing;
 use text_decision_table::TextDecisionTable;
 use text_facts::TextFacts;
 use text_program::TextProgram;
@@ -104,29 +106,47 @@ impl<'p> TextDecisions<'p> {
     }
 
     pub fn viewed_parameters(&self) -> FxHashSet<BindingId> {
-        let (graph, listing) = TextWalk::of(&self.program);
-        let classes = SlotClasses::of(&graph);
-        let calls = CallResults::of(&graph, &classes);
-        let facts = TextFacts::spread(&classes, &calls);
-        let table = TextDecisionTable::decide(&graph, &classes, &facts);
-        let refused = TextRefusals::new(&classes, &facts, &table).refused_parameters(&graph);
-        let escaping = EscapingParameters::new(&graph).found();
-        (listing.sections().iter())
-            .flat_map(|section| &section.slots)
-            .filter(|listed| table.of_slot(&listed.slot) == Representation::View)
-            .filter_map(|listed| listed.slot.parameter())
-            .filter(|parameter| !refused.contains(parameter) && !escaping.contains(parameter))
-            .collect()
+        self.solved(|solved| {
+            let refusals = TextRefusals::new(solved.classes, solved.facts, solved.table);
+            let refused = refusals.refused_parameters(solved.graph);
+            let escaping = EscapingParameters::new(solved.graph).found();
+            (solved.listing.sections().iter())
+                .flat_map(|section| &section.slots)
+                .filter(|listed| solved.table.of_slot(&listed.slot) == Representation::View)
+                .filter_map(|listed| listed.slot.parameter())
+                .filter(|parameter| !refused.contains(parameter) && !escaping.contains(parameter))
+                .collect()
+        })
     }
 
     pub fn report(&self, sources: &SourceMap) -> String {
+        self.solved(|solved| {
+            let found = TextRefusals::new(solved.classes, solved.facts, solved.table).found();
+            let refusals = RefusalSites::new(solved.classes, solved.facts).placed(found);
+            TextReport::new(&self.program, solved.table, &refusals).written(solved.listing, sources)
+        })
+    }
+
+    fn solved<R>(&self, read: impl FnOnce(&SolvedText<'_, '_>) -> R) -> R {
         let (graph, listing) = TextWalk::of(&self.program);
         let classes = SlotClasses::of(&graph);
         let calls = CallResults::of(&graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(&graph, &classes, &facts);
-        let found = TextRefusals::new(&classes, &facts, &table).found();
-        let refusals = RefusalSites::new(&classes, &facts).placed(found);
-        TextReport::new(&self.program, &table, &refusals).written(&listing, sources)
+        read(&SolvedText {
+            graph: &graph,
+            listing: &listing,
+            classes: &classes,
+            facts: &facts,
+            table: &table,
+        })
     }
+}
+
+struct SolvedText<'s, 'g> {
+    graph: &'s FlowGraph,
+    listing: &'s SlotListing,
+    classes: &'s SlotClasses<'g>,
+    facts: &'s TextFacts<'s, 'g>,
+    table: &'s TextDecisionTable<'g>,
 }

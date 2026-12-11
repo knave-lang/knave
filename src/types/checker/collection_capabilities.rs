@@ -9,7 +9,7 @@ use crate::source::Span;
 use crate::types::RustType;
 use crate::types::collection_capabilities::{
     CollectedRecords, CollectionReports, DeclarationEntries, DeclarationLowerings,
-    DeclarationPasses,
+    DeclarationPasses, ImplementationJudgments,
 };
 use crate::types::declarations::{
     CollectedEnum, CollectedImpl, CollectedStruct, CollectedTrait, TraitDeclarationCollector,
@@ -127,12 +127,14 @@ impl DeclarationLowerings for TypeChecker {
         TypeChecker::written_schemes(self)
     }
 
-    fn implementation_check(&self) -> ImplementationCheck<'_> {
-        TypeChecker::implementation_check(self)
-    }
-
     fn implementation_collector(&self) -> ImplementationCollector<'_> {
         TypeChecker::implementation_collector(self)
+    }
+}
+
+impl ImplementationJudgments for TypeChecker {
+    fn implementation_check(&self) -> ImplementationCheck<'_> {
+        TypeChecker::implementation_check(self)
     }
 }
 

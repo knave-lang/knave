@@ -1,6 +1,6 @@
 use super::collection_capabilities::{
     CollectedRecords, CollectionReports, DeclarationEntries, DeclarationLowerings,
-    DeclarationPasses,
+    DeclarationPasses, ImplementationJudgments,
 };
 use super::enum_item::EnumItem;
 use super::graph::DefinitionGraph;
@@ -22,7 +22,8 @@ where
         + CollectionReports
         + DeclarationEntries
         + DeclarationLowerings
-        + DeclarationPasses,
+        + DeclarationPasses
+        + ImplementationJudgments,
 {
     pub(super) fn new(context: &'c mut C) -> Self {
         Self { context }

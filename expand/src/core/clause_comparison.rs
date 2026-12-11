@@ -207,7 +207,22 @@ mod tests {
             (
                 "{0} + 0",
                 "{{ let r = &mut {0}; *r += 1; *r }}",
-                Some(PassingDifference::ImpureClause),
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ let r = &mut {0}; *r += 1; 1 }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ let p = &raw mut {0}; unsafe {{ *p += 1 }}; 1 }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let r = &mut {0}; *r += 1; 1 }}",
+                "{{ let r = &mut ({0}); *r += 1; 1 }}",
+                None,
             ),
             (
                 "{{ let x = {0}; x + 1 }}",

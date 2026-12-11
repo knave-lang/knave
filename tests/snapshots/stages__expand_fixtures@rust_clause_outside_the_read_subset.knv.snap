@@ -12,7 +12,7 @@ error[L0247]: a `rust` clause must pass its arguments as its template does
 4 |     (u8 "{0}")))
   |         ^^^^^ this clause must be compared with the template
   |
-  = help: write the template and its clauses with literals, paths, operators, casts, calls, method calls, macros, closures, blocks, `let`, `if`, `match`, groups, tuples, arrays, fields, indexes and assignments
+  = help: write the template and its clauses with literals, paths, operators, casts, calls, method calls, macros, closures, blocks, `unsafe` blocks, `let`, `if`, `match`, `&raw const` and `&raw mut` borrows, groups, tuples, arrays, fields, indexes and assignments
   = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
@@ -24,7 +24,7 @@ error[L0247]: a `rust` clause must pass its arguments as its template does
 9 |     (u8 "if let 0 = {0} {{ 0 }} else {{ {0} }}")))
   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the compiler cannot read this clause, which is outside the Rust it reads
   |
-  = help: write the template and its clauses with literals, paths, operators, casts, calls, method calls, macros, closures, blocks, `let`, `if`, `match`, groups, tuples, arrays, fields, indexes and assignments
+  = help: write the template and its clauses with literals, paths, operators, casts, calls, method calls, macros, closures, blocks, `unsafe` blocks, `let`, `if`, `match`, `&raw const` and `&raw mut` borrows, groups, tuples, arrays, fields, indexes and assignments
   = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
@@ -36,5 +36,5 @@ error[L0247]: a `rust` clause must pass its arguments as its template does
 15 |     (u8 "{0}.unwrap_or(0)")))
    |         ^^^^^^^^^^^^^^^^^^ this clause must be compared with the template
    |
-   = help: write the template and its clauses with literals, paths, operators, casts, calls, method calls, macros, closures, blocks, `let`, `if`, `match`, groups, tuples, arrays, fields, indexes and assignments
+   = help: write the template and its clauses with literals, paths, operators, casts, calls, method calls, macros, closures, blocks, `unsafe` blocks, `let`, `if`, `match`, `&raw const` and `&raw mut` borrows, groups, tuples, arrays, fields, indexes and assignments
    = note: run `knave doc L0247` for an explanation

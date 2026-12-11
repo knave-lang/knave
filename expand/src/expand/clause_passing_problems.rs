@@ -7,7 +7,7 @@ pub(super) struct ClausePassingProblems;
 impl ClausePassingProblems {
     const PLAIN_EXPRESSION: &'static str =
         "names, literals, path calls and operators besides `=`, `&` and `|`";
-    const READ_RUST: &'static str = "literals, paths, operators, casts, calls, method calls, macros, closures, blocks, `let`, `if`, `match`, groups, tuples, arrays, fields, indexes and assignments";
+    const READ_RUST: &'static str = "literals, paths, operators, casts, calls, method calls, macros, closures, blocks, `unsafe` blocks, `let`, `if`, `match`, `&raw const` and `&raw mut` borrows, groups, tuples, arrays, fields, indexes and assignments";
     const UNREAD: &'static str = "which is outside the Rust it reads";
     const SAME_PASSING_HELP: &'static str = "write each placeholder as the template writes it, with the same borrow, receiver, index or call";
 

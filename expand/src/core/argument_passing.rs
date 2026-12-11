@@ -7,6 +7,7 @@ use super::template_expression::TemplateExpression;
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct ArgumentPassing<'t> {
     accesses: Vec<Access>,
+    borrows_mutably: bool,
     receives: bool,
     indexes: bool,
     dereferences: bool,
@@ -26,8 +27,11 @@ impl<'t> ArgumentPassing<'t> {
         let receives_by_value = !accesses.contains(&Access::Borrowed)
             && expression.is_ok_and(|expression| Self::receives_in(expression, argument));
         let operand = expression.is_ok_and(|expression| Self::is_operand_in(expression, argument));
+        let borrows_mutably =
+            expression.is_ok_and(|expression| Self::borrows_mutably_in(expression, argument));
         Self {
             accesses,
+            borrows_mutably,
             receives: template.receives(argument) || receives_by_value,
             indexes: template.indexes(argument),
             dereferences: template.dereferences(argument),
@@ -40,6 +44,13 @@ impl<'t> ArgumentPassing<'t> {
         expression.any(&|node| {
             matches!(node, TemplateExpression::MethodCall(receiver, _)
                 if receiver.placeholder() == Some(argument))
+        })
+    }
+
+    fn borrows_mutably_in(expression: &TemplateExpression, argument: usize) -> bool {
+        expression.any(&|node| {
+            matches!(node, TemplateExpression::Reference { mutable: true, value }
+                if Self::indexed_placeholder(value) == Some(argument))
         })
     }
 
@@ -94,7 +105,10 @@ impl<'t> ArgumentPassing<'t> {
                 PassingAspect::Use,
                 self.accesses.is_empty() != clause.accesses.is_empty(),
             ),
-            (PassingAspect::Borrow, self.accesses != clause.accesses),
+            (
+                PassingAspect::Borrow,
+                self.accesses != clause.accesses || self.borrows_mutably != clause.borrows_mutably,
+            ),
             (PassingAspect::Receiver, self.receives != clause.receives),
             (PassingAspect::Index, self.indexes != clause.indexes),
             (

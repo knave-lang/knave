@@ -121,6 +121,11 @@
     (where ((n integer)) (fn (n) bool))
     (u8 "{{ crate::rt::ge({0}) }}")))
 
+(def peek-through-a-mutable-borrow
+  (rust "{{ let _ = {0}; 1 }}"
+    (where ((n integer)) (fn (n) n))
+    (u8 "{{ let r = &mut {0}; *r += 1; 1 }}")))
+
 (defn main ()
   (let (b 41)
     (set! b (+ b 0))

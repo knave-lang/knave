@@ -72,3 +72,57 @@ impl ParameterSharing for TypeChecker {
         SharedVariables::of(parameters, &self.unifier, &self.declarations.traits().table)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::types::{TypedBinder, TypedExpr, TypedExprKind, TypedProgram, TypedSource};
+
+    struct ClosureArgumentSource {
+        program: TypedProgram,
+    }
+
+    impl ClosureArgumentSource {
+        const PASSED_CLOSURE: &str = "(type apply (fn ((fn ((ref i64)) i64) (ref i64)) i64))
+(defn apply (f n) (f n))
+
+(defn main ()
+  (local n 4)
+  (println (apply (fn (m) (+ m 1)) (ref n))))";
+
+        fn new() -> Self {
+            Self {
+                program: TypedSource::expand(Self::PASSED_CLOSURE).typed(),
+            }
+        }
+
+        fn parameter(&self, name: &str) -> &TypedBinder {
+            self.program
+                .entry_module()
+                .definitions
+                .iter()
+                .flat_map(|definition| Self::closures_within(&definition.value))
+                .flat_map(|closure| &closure.params)
+                .find(|parameter| self.program.bindings.get(parameter.binding).name() == name)
+                .unwrap_or_else(|| panic!("a closure takes the parameter `{name}`"))
+        }
+
+        fn closures_within(value: &TypedExpr) -> Vec<&crate::types::TypedLambda> {
+            let nested = value.children().into_iter().flat_map(Self::closures_within);
+            match &value.kind {
+                TypedExprKind::Fn(lambda) => {
+                    std::iter::once(lambda.as_ref()).chain(nested).collect()
+                }
+                _ => nested.collect(),
+            }
+        }
+    }
+
+    #[test]
+    fn a_closure_argument_parameter_is_written_by_the_callee_signature() {
+        let source = ClosureArgumentSource::new();
+
+        let parameter = source.parameter("m");
+
+        assert!(parameter.annotated);
+    }
+}

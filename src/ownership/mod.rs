@@ -128,6 +128,7 @@ pub use reach_search::ReachSearch;
 use regions::RegionRecord;
 pub use tail_calls::TailCalls;
 pub use text::TextDecisions;
+use text::TextRewrite;
 pub use update_order::StructUpdateOrder;
 
 pub struct OwnershipChecker;
@@ -208,6 +209,7 @@ impl OwnershipChecker {
         diagnostics.extend(AliasedChanges::new(program, rewrite.function_params()).check());
         diagnostics.extend(ReturnedClosureUses::new(program, &copy).check());
         slices.rewrite_declarations(program);
+        TextRewrite::of(program).apply(program);
         FunctionValueModes::apply(program, rewrite.function_params(), &copied_reads)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));

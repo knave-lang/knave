@@ -49,7 +49,7 @@ fn is_first_ref_named(refs: &[&String], p: &Page) -> bool {
     p.file == *refs[0]
 }
 
-fn is_named(p: &Page, target: &String) -> bool {
+fn is_named(p: &Page, target: &str) -> bool {
     p.file == *target
 }
 

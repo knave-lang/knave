@@ -58,6 +58,7 @@ mod text_program;
 mod text_read;
 mod text_refusals;
 mod text_report;
+mod text_rewrite;
 mod text_traits;
 mod text_types;
 mod text_value;
@@ -73,14 +74,19 @@ mod written_bindings;
 
 use call_results::CallResults;
 use refusal_sites::RefusalSites;
+use representation::Representation;
 use slot_classes::SlotClasses;
 use text_decision_table::TextDecisionTable;
 use text_facts::TextFacts;
 use text_program::TextProgram;
 use text_refusals::TextRefusals;
 use text_report::TextReport;
+pub use text_rewrite::TextRewrite;
 use text_walk::TextWalk;
 
+use rustc_hash::FxHashSet;
+
+use crate::core::BindingId;
 use crate::source::SourceMap;
 use crate::types::TypedProgram;
 
@@ -93,6 +99,21 @@ impl<'p> TextDecisions<'p> {
         Self {
             program: TextProgram::of(program),
         }
+    }
+
+    pub fn viewed_parameters(&self) -> FxHashSet<BindingId> {
+        let (graph, listing) = TextWalk::of(&self.program);
+        let classes = SlotClasses::of(&graph);
+        let calls = CallResults::of(&graph, &classes);
+        let facts = TextFacts::spread(&classes, &calls);
+        let table = TextDecisionTable::decide(&graph, &classes, &facts);
+        let refused = TextRefusals::new(&classes, &facts, &table).refused_parameters(&graph);
+        (listing.sections().iter())
+            .flat_map(|section| &section.slots)
+            .filter(|listed| table.of_slot(&listed.slot) == Representation::View)
+            .filter_map(|listed| listed.slot.parameter())
+            .filter(|parameter| !refused.contains(parameter))
+            .collect()
     }
 
     pub fn report(&self, sources: &SourceMap) -> String {

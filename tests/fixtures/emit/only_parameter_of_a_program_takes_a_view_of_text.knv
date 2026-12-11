@@ -1,0 +1,7 @@
+(type plum? (fn ((ref string)) bool))
+
+(defn plum? (name) (= name "plum"))
+
+(defn main ()
+  (local fruit (str "plum"))
+  (println (plum? (ref fruit))))

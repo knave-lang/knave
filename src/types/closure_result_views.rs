@@ -1,22 +1,33 @@
 use super::borrowed_items::ArgumentSite;
-use super::checker::TypeChecker;
-use super::passing::CalleePassing;
+use super::forms::{CalleePassings, FunctionFrames, GlobalReferences, StringViewRules};
 use super::ty::Type;
 use super::typed::{TypedArgument, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 
-impl TypeChecker {
+pub(super) struct ClosureResultViews<'c, C> {
+    context: &'c mut C,
+}
+
+impl<'c, C> ClosureResultViews<'c, C>
+where
+    C: FunctionFrames + StringViewRules + GlobalReferences + CalleePassings,
+{
+    pub(super) fn new(context: &'c mut C) -> Self {
+        Self { context }
+    }
+
     pub(super) fn view_closure_result(
         &mut self,
         mut body: TypedBlock,
         result: &Type,
         found: &Type,
     ) -> Result<TypedBlock, Diagnostic> {
-        if !self.scope.is_inside_function() {
+        if !self.context.is_inside_function() {
             return Ok(body);
         }
-        let Some(view) = self.string_views().view_for_closure_result(result, found) else {
+        let Some(view) = (self.context.string_views()).view_for_closure_result(result, found)
+        else {
             return Ok(body);
         };
         if let Some(TypedBodyItem::Expr(last)) = body.items.last_mut() {
@@ -30,7 +41,8 @@ impl TypeChecker {
         positions: impl Iterator<Item = usize> + Clone,
         arguments: &mut [TypedArgument],
     ) -> Result<(), Diagnostic> {
-        let Some(viewed) = (self.string_views()).strings_to_view_beside_views(positions, arguments)
+        let Some(viewed) =
+            (self.context.string_views()).strings_to_view_beside_views(positions, arguments)
         else {
             return Ok(());
         };
@@ -47,7 +59,7 @@ impl TypeChecker {
         value: TypedExpr,
     ) -> Result<TypedExpr, Diagnostic> {
         let span = value.span;
-        let ty = self.global_type(view);
+        let ty = self.context.global_type(view);
         let Type::Function(_, parameters, result) = &ty else {
             unreachable!("the string view is a function")
         };
@@ -58,7 +70,7 @@ impl TypeChecker {
             span,
         };
         let site = ArgumentSite::first_of(&callee);
-        let borrow = CalleePassing::new(self).pass_call_argument(&site, &parameter, &value)?;
+        let borrow = (self.context).pass_call_argument(&site, &parameter, &value)?;
         Ok(TypedExpr {
             kind: TypedExprKind::Call(Box::new(callee), vec![TypedArgument { value, borrow }]),
             ty: result,

@@ -69,7 +69,7 @@ mod tests {
 
     #[test]
     fn a_closure_returning_a_borrowed_string_as_a_view_is_viewed() {
-        let mut fixture = PassingFixture::new();
+        let fixture = PassingFixture::new();
         let result = Type::shared(PassingFixture::str());
         let found = Type::shared(PassingFixture::string());
         assert!(
@@ -81,7 +81,7 @@ mod tests {
 
     #[test]
     fn a_closure_returning_a_view_is_not_viewed_again() {
-        let mut fixture = PassingFixture::new();
+        let fixture = PassingFixture::new();
         let result = Type::shared(PassingFixture::str());
         assert!(
             !fixture
@@ -92,7 +92,7 @@ mod tests {
 
     #[test]
     fn a_closure_returning_a_value_is_not_viewed() {
-        let mut fixture = PassingFixture::new();
+        let fixture = PassingFixture::new();
         let (result, found) = (PassingFixture::str(), PassingFixture::string());
         assert!(
             !fixture
@@ -103,7 +103,7 @@ mod tests {
 
     #[test]
     fn a_written_string_borrow_beside_a_view_is_viewed() {
-        let mut fixture = PassingFixture::new();
+        let fixture = PassingFixture::new();
         let arguments = [
             fixture.argument(fixture.written_borrow(PassingFixture::string())),
             fixture.argument(fixture.local(Type::shared(PassingFixture::str()))),
@@ -116,7 +116,7 @@ mod tests {
 
     #[test]
     fn string_borrows_with_no_view_beside_them_are_not_viewed() {
-        let mut fixture = PassingFixture::new();
+        let fixture = PassingFixture::new();
         let arguments = [
             fixture.argument(fixture.written_borrow(PassingFixture::string())),
             fixture.argument(fixture.written_borrow(PassingFixture::string())),
@@ -129,7 +129,7 @@ mod tests {
 
     #[test]
     fn only_shared_borrows_of_strings_beside_a_view_are_viewed() {
-        let mut fixture = PassingFixture::new();
+        let fixture = PassingFixture::new();
         let arguments = [
             fixture.argument(fixture.local(Type::shared(PassingFixture::str()))),
             fixture.argument(fixture.written_mut_borrow(PassingFixture::string())),

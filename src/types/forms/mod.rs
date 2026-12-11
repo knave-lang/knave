@@ -1,4 +1,5 @@
 mod application;
+mod argument_list;
 mod association;
 mod body;
 #[cfg(test)]
@@ -50,26 +51,27 @@ pub(super) use association::Association;
 pub(super) use body::Body;
 pub(super) use borrowing::Borrowing;
 pub(super) use capabilities::{
-    AnnotationLowering, ArgumentPassings, ArgumentTyping, AssociationTyping,
+    AnnotationLowering, ArgumentListTyping, ArgumentPassings, ArgumentTyping, AssociationTyping,
     AssumedCollectionRecords, Bindings, BodyTyping, BorrowedItemsExplanations, BorrowedStringViews,
     BoxCoercion, BoxedTypes, CalleeFunctions, CalleeParameterFacts, CalleePassings, ChildTyping,
-    CollectionAssumptions, CollectionItemLookups, CollectionItems, CollectionIterationTyping,
-    CollectionLookups, CopyOnlyUnknowns, CopyTypes, DeferredCallChecks, ExpectedChildTyping,
-    FieldMoves, FunctionFrames, FunctionValueWrappers, GlobalReferences, IteratedArgumentTyping,
-    IteratorShapes, KeyBorrows, LiteralChecks, LiteralDefaultNotes, LiteralKinds,
-    LiteralParameterDefaults, LiteralUnknowns, LocalScope, LocalTypes, MacroOrigins,
-    MapIterationTyping, MapKeys, MapLookupTyping, MapWriteTyping, MatchJudging,
-    MissingTraitReports, Obligations, OpenSetAtSelection, OpenSetAtTyping, OpenUnknowns,
-    OpenWrites, OperandTyping, OptionShapes, PairPartTyping, PairParts, PairShapes, PastedTypes,
-    PatternLowering, PipelineShapes, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
-    RecursiveTryWarnings, ReferenceLayers, ReferentCollections, ReportedErrors,
-    SchemeInstantiation, ShallowResolution, SharedPassingRules, SliceGetTyping,
-    SliceIterationTyping, SliceShapes, SliceTypes, SmallCopies, StringPushTyping, StructBases,
-    SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TextViewing, TraitSatisfaction,
-    TryConversions, TrySources, TryTargets, TypeArguments, TypeCoercions, TypeDisplays,
-    TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution, Unknowns, VariableTyping,
-    VariantArms, VariantOwners, VariantSites, VectorBases, VectorPushTyping, VectorShapes,
-    VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
+    ClosureArguments, CollectionAssumptions, CollectionItemLookups, CollectionItems,
+    CollectionIterationTyping, CollectionLookups, CopyOnlyUnknowns, CopyTypes, DeferredCallChecks,
+    ExpectedChildTyping, FieldMoves, FunctionFrames, FunctionValueWrappers, FunctionValues,
+    GlobalReferences, GuidedChildTyping, IteratedArgumentTyping, IteratedArguments, IteratorShapes,
+    KeyBorrows, LiteralChecks, LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults,
+    LiteralUnknowns, LocalScope, LocalTypes, MacroOrigins, MapIterationTyping, MapKeys,
+    MapLookupTyping, MapWriteTyping, MatchJudging, MissingTraitReports, Obligations,
+    OpenSetAtSelection, OpenSetAtTyping, OpenUnknowns, OpenWrites, OperandTyping, OptionShapes,
+    PairPartTyping, PairParts, PairShapes, ParameterSharing, PastedTypes, PatternLowering,
+    PipelineShapes, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, RecursiveTryWarnings,
+    ReferenceLayers, ReferentCollections, ReportedErrors, SchemeInstantiation, ShallowResolution,
+    SharedPassingRules, SliceGetTyping, SliceIterationTyping, SliceShapes, SliceTypes, SmallCopies,
+    StringPushTyping, StringViewRules, StructBases, SyntheticCallSteps, SyntheticCalls,
+    TemplateSchemes, TextViewing, TraitSatisfaction, TryConversions, TrySources, TryTargets,
+    TypeArguments, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
+    UnknownResolution, Unknowns, VariableTyping, VariantArms, VariantOwners, VariantSites,
+    VectorBases, VectorPushTyping, VectorShapes, VectorWriteTyping, WholePlaceWriteTyping,
+    WriteCollectionTyping,
 };
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;

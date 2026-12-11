@@ -1,0 +1,45 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/emit/read_only_text_parameters_take_a_view_unless_cloned.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Card {
+    title: String,
+}
+
+fn make_card(title: String) -> Card {
+    Card { title }
+}
+
+fn is_titled(c: &Card, title: &str) -> bool {
+    c.title == *title
+}
+
+fn duplicate(text: &String) -> String {
+    text.clone()
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let c = make_card("plum".to_string());
+    println!("{}", is_titled(&c, &"plum".to_string()));
+    println!("{}", duplicate(&"fig".to_string()))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

@@ -1,0 +1,10 @@
+(defstruct stock
+  :counts (hash-map string int))
+
+(defn count-names (shelf)
+  (count (collect (keys (:counts shelf)))))
+
+(defn main ()
+  (local shelf
+    (->stock (hash-map (str "cat") 1 (str "dog") 2)))
+  (println (count-names shelf)))

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/keys_of_a_borrowed_map_field.knv
+---
+2

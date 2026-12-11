@@ -15,11 +15,11 @@ use crate::types::forms::{
     AnnotationLowering, ArgumentTyping, Bindings, ChildTyping, CollectionAssumptions,
     CollectionItems, CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames,
     GlobalReferences, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
-    LocalTypes, MacroOrigins, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes,
-    PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections,
-    SchemeInstantiation, SliceShapes, StructBases, SyntheticCallSteps, SyntheticCalls,
-    TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
-    UnknownResolution, Unknowns, VariantArms, VariantSites, VectorShapes,
+    LocalTypes, MacroOrigins, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
+    OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
+    ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCallSteps,
+    SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
+    TypeUnification, UnknownResolution, Unknowns, VariantArms, VariantSites, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
 use crate::types::passing::{CalleePassing, SharedArguments};
@@ -198,13 +198,13 @@ impl ReferentCollections for TypeChecker {
 
 impl MapKeys for TypeChecker {
     fn require_map_key(&mut self, map: &Collection, span: Span) {
-        self.check_map_key(map, span);
+        MapKeyRules::new(self).check_map_key(map, span);
     }
 }
 
 impl KeyBorrows for TypeChecker {
     fn require_key_borrow(&mut self, map: &Collection, query: &Type, span: Span) {
-        self.check_borrow(map, query, span);
+        MapKeyRules::new(self).check_borrow(map, query, span);
     }
 }
 
@@ -439,7 +439,7 @@ impl PlainTypeDisplays for TypeChecker {
 
 impl CollectionAssumptions for TypeChecker {
     fn assume_unknown_collection(&mut self, target: &TypedExpr, assumption: CollectionAssumption) {
-        self.note_unknown_collection(target, assumption);
+        MapKeyRules::new(self).note_unknown_collection(target, assumption);
     }
 }
 

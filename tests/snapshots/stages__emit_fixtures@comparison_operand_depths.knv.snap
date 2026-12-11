@@ -71,7 +71,7 @@ fn main() {
     let mut refs = vec![&file];
     refs.push(&file);
     println!("{}", is_first_ref_named(&refs, &page));
-    println!("{}", is_named(&page, &"a".to_string()))
+    println!("{}", is_named(&page, &file))
 }
 
 mod rt {

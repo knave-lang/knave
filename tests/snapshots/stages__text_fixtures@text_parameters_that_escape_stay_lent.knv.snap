@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/text/text_parameters_that_escape_stay_lent.knv
+---
+struct host
+  name: owned
+defn echo
+  s: a view, written lent
+  result: a view, written lent
+defn tag
+  s: a view, written lent
+  result[0]: a view, written lent
+defn named?
+  n: a view, written lent
+defn apply-to
+  f[0]: a view, written lent
+  x: lent
+defn main
+  local fruit: owned
+method greets?
+  name: a view, written lent

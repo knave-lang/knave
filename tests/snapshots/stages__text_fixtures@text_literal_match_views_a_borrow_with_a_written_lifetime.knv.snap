@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/text/text_literal_match_views_a_borrow_with_a_written_lifetime.knv
+---
+defn pick
+  s: lent

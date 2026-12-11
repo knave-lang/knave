@@ -19,6 +19,18 @@ struct ArgumentList<'a> {
     arguments: &'a [Expr],
 }
 
+struct PassedArgument<'a> {
+    parameter: &'a Type,
+    argument: &'a Expr,
+    site: ArgumentSite<'a>,
+}
+
+struct TypedSyntheticCall<'a> {
+    signature: SyntheticSignature<'a>,
+    arguments: Vec<TypedArgument>,
+    span: Span,
+}
+
 impl<C: ArgumentListTyping> ArgumentTyping for C {
     fn type_arguments(
         &mut self,
@@ -61,8 +73,12 @@ impl<C: ArgumentListTyping> SyntheticCallSteps for C {
         arguments: Vec<TypedArgument>,
         span: Span,
     ) -> TypedExpr {
-        let signature = ArgumentList::resolved_signature(self, signature);
-        ArgumentList::finish_synthetic_call(signature, arguments, span)
+        let call = TypedSyntheticCall {
+            signature,
+            arguments,
+            span,
+        };
+        ArgumentList::finish_synthetic_call(self, call)
     }
 }
 
@@ -96,12 +112,16 @@ impl<'a> ArgumentList<'a> {
         for (position, (parameter, argument)) in
             self.parameters.iter().zip(self.arguments).enumerate()
         {
-            let site = ArgumentSite::of(self.callee, position);
-            let value = self.infer_argument(context, argument, &site)?;
+            let passed = PassedArgument {
+                parameter,
+                argument,
+                site: ArgumentSite::of(self.callee, position),
+            };
+            let value = Self::infer_argument(context, &passed)?;
             let borrow = if shared.contains(position) {
                 Borrow::None
             } else {
-                context.pass_call_argument(&site, parameter, &value)?
+                context.pass_call_argument(&passed.site, parameter, &value)?
             };
             typed_arguments.push(TypedArgument { value, borrow });
         }
@@ -125,29 +145,32 @@ impl<'a> ArgumentList<'a> {
             &value,
         )?;
         typed_arguments.push(TypedArgument { value, borrow });
-        let list = ArgumentList::new(None, &signature.parameters, arguments);
         for (position, argument) in arguments.iter().enumerate() {
             let index = position + 1;
-            let site = ArgumentSite::without_callee(index);
-            let value = list.infer_argument(context, argument, &site)?;
-            let borrow = context.pass_call_argument(&site, &signature.parameters[index], &value)?;
+            let parameter = &signature.parameters[index];
+            let passed = PassedArgument {
+                parameter,
+                argument,
+                site: ArgumentSite::without_callee(index),
+            };
+            let value = Self::infer_argument(context, &passed)?;
+            let borrow = context.pass_call_argument(&passed.site, parameter, &value)?;
             typed_arguments.push(TypedArgument { value, borrow });
         }
-        let signature = Self::resolved_signature(context, signature);
-        Ok(Self::finish_synthetic_call(
+        let call = TypedSyntheticCall {
             signature,
-            typed_arguments,
+            arguments: typed_arguments,
             span,
-        ))
+        };
+        Ok(Self::finish_synthetic_call(context, call))
     }
 
     fn infer_argument<C: ArgumentListTyping>(
-        &self,
         context: &mut C,
-        argument: &Expr,
-        site: &ArgumentSite<'_>,
+        passed: &PassedArgument<'_>,
     ) -> Result<TypedExpr, Diagnostic> {
-        let parameter = &self.parameters[site.position];
+        let parameter = passed.parameter;
+        let argument = passed.argument;
         let ExprKind::Fn(lambda) = argument.kind() else {
             let expected = parameter.clone().without_reference();
             let value = if context.contains_box_object(&expected) {
@@ -156,7 +179,7 @@ impl<'a> ArgumentList<'a> {
                 context.type_child(argument)?
             };
             let value = context.wrap_function_value(parameter, value)?;
-            return context.iterate_argument(parameter, site, value);
+            return context.iterate_argument(parameter, &passed.site, value);
         };
         match context.shallow(parameter) {
             Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
@@ -167,6 +190,20 @@ impl<'a> ArgumentList<'a> {
                 context.type_closure_argument(lambda, argument.span(), &shape)
             }
             _ => context.type_child(argument),
+        }
+    }
+
+    fn finish_synthetic_call<C: UnknownResolution>(
+        context: &C,
+        call: TypedSyntheticCall<'_>,
+    ) -> TypedExpr {
+        let signature = Self::resolved_signature(context, call.signature);
+        let result = signature.result.clone();
+        let callee = Self::rust_template(signature, call.span);
+        TypedExpr {
+            kind: TypedExprKind::Call(Box::new(callee), call.arguments),
+            ty: result,
+            span: call.span,
         }
     }
 
@@ -185,20 +222,6 @@ impl<'a> ArgumentList<'a> {
         }
     }
 
-    fn finish_synthetic_call(
-        signature: SyntheticSignature<'_>,
-        typed_arguments: Vec<TypedArgument>,
-        span: Span,
-    ) -> TypedExpr {
-        let result = signature.result.clone();
-        let callee = Self::rust_template(signature, span);
-        TypedExpr {
-            kind: TypedExprKind::Call(Box::new(callee), typed_arguments),
-            ty: result,
-            span,
-        }
-    }
-
     fn rust_template(signature: SyntheticSignature<'_>, span: Span) -> TypedExpr {
         let ty = Type::Function(
             ClosureKind::Fn,
@@ -211,7 +234,7 @@ impl<'a> ArgumentList<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::core::{Expr, Lambda, Literal};
+    use crate::core::{ClosureKind, Expr, Lambda, Literal};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
     use crate::types::TraitTable;
@@ -451,11 +474,7 @@ mod tests {
         let TypedExprKind::Call(template, _) = &typed.kind else {
             panic!("a synthetic call types as a call");
         };
-        let resolved = Type::Function(
-            crate::types::ClosureKind::Fn,
-            vec![Type::bool()],
-            Box::new(Type::bool()),
-        );
+        let resolved = Type::Function(ClosureKind::Fn, vec![Type::bool()], Box::new(Type::bool()));
         assert_eq!((&template.ty, &typed.ty), (&resolved, &Type::bool()));
     }
 }

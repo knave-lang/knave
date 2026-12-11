@@ -1,20 +1,12 @@
 (use prelude/macros template)
-
-(use prelude/internal/definition-forms docstring-before-body?
-                                       holds-folder?)
+(use prelude/internal/definition-forms docstring-before-body?)
 
 (use code add-module-note definition-symbol empty? fail
           first form-location module-notes nth rest string
           string-lines string-trim-start symbol symbol-name)
 
 (export note-body note-function note-location note-name
-        note-summary test-definition test-move-help)
-
-(def test-move-help
-  (fn (folders)
-    (if (holds-folder? folders (quote tasks))
-      "move the code this test tests into a module under the source root, and test that module from a file under `tests/`"
-      "move this test into a file under `tests/`, and test the module through the functions it exports")))
+        note-summary test-definition)
 
 (def test-definition
   (fn (form)

@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_tail_fits_a_projection_once.knv
+---
+error[L0401]: mismatched types
+  --> check/closure_tail_fits_a_projection_once.knv:11:23
+   |
+11 |   (apply-parse (fn () reason) true))
+   |                       ^^^^^^ expected `parse-int-error`, found `parse-bool-error`
+   |
+   = note: run `knave doc L0401` for an explanation

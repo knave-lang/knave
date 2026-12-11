@@ -61,6 +61,7 @@ use super::obligations::SolverSources;
 use super::obligations::SolverState;
 use super::opaque_positions::OpaquePositions;
 use super::open_annotations::OpenAnnotations;
+use super::open_collections::OpenCollections;
 use super::open_read_settlement::OpenReadSettlement;
 use super::open_round_end::OpenRoundEnd;
 use super::ownership_facts::OwnershipFacts;
@@ -143,7 +144,7 @@ pub struct TypeChecker {
     pub(super) pinned: FxHashMap<BindingId, Type>,
     pub(super) literal_defaults: LiteralDefaults,
     pub(super) assumed_collections: AssumedCollections,
-    default_literal_parameters: bool,
+    pub(super) default_literal_parameters: bool,
     pub(super) recursive_group: Vec<BindingId>,
     reported_unknown_try_groups: FxHashSet<BindingId>,
     pub(super) checking: super::typed::CheckWork,
@@ -694,6 +695,11 @@ impl TypeChecker {
         )
     }
 
+    pub(super) fn open_collections(&mut self) -> OpenCollections<'_> {
+        let (tables, unifier, deferred, _) = self.passing_borrows();
+        OpenCollections::new(tables, unifier, deferred)
+    }
+
     pub(super) fn try_conversion(&mut self) -> TryConversion<'_> {
         let (tables, unifier, deferred, _) = self.passing_borrows();
         TryConversion::new(tables, unifier, deferred)
@@ -872,10 +878,6 @@ impl TypeChecker {
         ObligationSolver::new(state, sources, pass)
     }
 
-    pub(super) fn defaults_literal_parameters(&self) -> bool {
-        self.default_literal_parameters
-    }
-
     fn check_component(&mut self, members: &[&Definition]) -> Vec<(BindingId, TypedDefinition)> {
         let inferred: Vec<&Definition> = members
             .iter()
@@ -901,7 +903,8 @@ impl TypeChecker {
                 }
             }
         }
-        self.close_open_set_ats();
+        let failed_writes = self.open_collections().close();
+        self.diagnostics.extend(failed_writes);
         let decided = self.decide_pending_borrows();
         self.reopened_positions().close();
         for (binding, value) in &mut typed {
@@ -1463,14 +1466,14 @@ impl TypeChecker {
         let open = (self.open_annotations).end_round(&self.unifier, &self.diagnostics);
         self.label_parameter_calls(&program.modules);
         self.check_opaque_positions(&program.modules, &definitions);
-        let open_collections = self.open_collections();
+        let unsettled = self.open_collections().unsettled();
         let typed_modules = program
             .modules
             .iter()
             .map(|module| TypedModuleBuilder::build(module, &mut definitions))
             .collect();
         match self.into_program(typed_modules, program, open) {
-            CheckRound::Checked(typed) => open_collections.round(Ok(*typed), program, graph),
+            CheckRound::Checked(typed) => unsettled.round(Ok(*typed), program, graph),
             failed => failed,
         }
     }

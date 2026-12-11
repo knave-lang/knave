@@ -168,6 +168,8 @@ mod positional_read;
 mod prelude_types;
 mod problems;
 mod program_definitions;
+mod program_end_checks;
+mod program_end_sources;
 mod program_reach;
 mod projection;
 mod projection_check;

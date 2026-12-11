@@ -11,7 +11,6 @@ use super::borrowed_items_sources::BorrowedItemsSources;
 use super::bounds::{BoundOriginProblems, BoundOrigins, ImplBounds, ImpliedBounds};
 use super::callee_borrows::CalleeBorrows;
 use super::check_round::{CheckRound, RoundGrowth};
-use super::checked_program::CheckedProgram;
 use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
 use super::component_signatures::ComponentSignatures;
@@ -51,7 +50,6 @@ use super::literal_parameters::LiteralParameters;
 use super::literal_settlement::LiteralSettlement;
 use super::locals::Locals;
 use super::mentioned_generics::MentionedGenerics;
-use super::method_receivers::MethodReceivers;
 use super::missing_read::MissingRead;
 use super::obligations::MissingTrait;
 use super::obligations::MissingTraitExplanation;
@@ -60,14 +58,12 @@ use super::obligations::ObligationSolver;
 use super::obligations::SolverEvent;
 use super::obligations::SolverSources;
 use super::obligations::SolverState;
-use super::opaque_positions::OpaquePositions;
 use super::open_annotations::OpenAnnotations;
 use super::open_collections::OpenCollections;
 use super::open_read_settlement::OpenReadSettlement;
 use super::open_round_end::OpenRoundEnd;
 use super::ownership_facts::OwnershipFacts;
 use super::passing::ArgumentPassing;
-use super::passing::CalledParameters;
 use super::passing::PassingFacts;
 use super::passing::PassingTables;
 use super::passing::SharedCall;
@@ -81,6 +77,8 @@ use super::pinning::LiteralDefaults;
 use super::place_types::PlaceTypes;
 use super::prelude_types::PreludeTypes;
 use super::problems::{MismatchContext, TypeProblems};
+use super::program_end_checks::ProgramEndChecks;
+use super::program_end_sources::ProgramEndSources;
 use super::projection_check::ProjectionCheck;
 use super::projection_facts::ProjectionFacts;
 use super::reached_traits::{ReachedDeclaration, ReachedTraits};
@@ -438,34 +436,6 @@ impl TypeChecker {
         DeriveRules::new(&self.declarations, blockers, &self.records.changed_structs)
     }
 
-    fn check_opaque_positions(
-        &mut self,
-        modules: &[CoreModule],
-        definitions: &FxHashMap<BindingId, TypedDefinition>,
-    ) {
-        let unnameable = self.opaque_positions(modules, definitions).unnameable();
-        let display = self.display();
-        let diagnostics: Diagnostics = unnameable
-            .iter()
-            .map(|unnameable| unnameable.diagnostic(&display))
-            .collect();
-        self.records.unnameable_types.extend(diagnostics);
-    }
-
-    fn opaque_positions<'c>(
-        &'c self,
-        modules: &'c [CoreModule],
-        definitions: &'c FxHashMap<BindingId, TypedDefinition>,
-    ) -> OpaquePositions<'c> {
-        let checked = CheckedProgram {
-            modules,
-            definitions,
-            closures: &self.records.closure_types,
-        };
-        let receivers = MethodReceivers::new(&self.records.template_borrows);
-        OpaquePositions::new(self.declarations.types(), receivers, checked)
-    }
-
     pub(super) fn reference_peeling(&self) -> ReferencePeeling<'_> {
         ReferencePeeling::new(&self.unifier)
     }
@@ -547,13 +517,6 @@ impl TypeChecker {
     pub(super) fn unification(&mut self) -> Unification<'_> {
         let (tables, unifier, _, _) = self.passing_borrows();
         tables.unification(unifier)
-    }
-
-    pub(super) fn called_parameters<'m>(
-        &'m self,
-        modules: &'m [CoreModule],
-    ) -> CalledParameters<'m> {
-        CalledParameters::new(modules, &self.bindings)
     }
 
     pub(super) fn match_coverage(&self) -> MatchCoverage<'_> {
@@ -723,6 +686,19 @@ impl TypeChecker {
         let (check, facts) = self.projection_parts();
         let problems = check.check_written_projections(&facts);
         self.diagnostics.extend(problems);
+    }
+
+    fn program_end_checks(&mut self) -> ProgramEndChecks<'_> {
+        let generics = self.generics.params();
+        let display = TypeDisplay::of_declarations(&self.bindings, generics, &self.declarations);
+        ProgramEndChecks::new(ProgramEndSources {
+            declarations: &self.declarations,
+            bindings: &self.bindings,
+            display,
+            records: &mut self.records,
+            diagnostics: &mut self.diagnostics,
+            label_requests: &mut self.deferred.label_requests,
+        })
     }
 
     fn projection_parts(&mut self) -> (&mut ProjectionCheck, ProjectionFacts<'_>) {
@@ -1373,8 +1349,8 @@ impl TypeChecker {
         self.discharge_obligations(ObligationPass::Final);
         self.report_written_projections();
         let open = (self.open_annotations).end_round(&self.unifier, &self.diagnostics);
-        self.label_parameter_calls(&program.modules);
-        self.check_opaque_positions(&program.modules, &definitions);
+        self.program_end_checks()
+            .check(&program.modules, &definitions);
         let unsettled = self.open_collections().unsettled();
         let typed_modules = program
             .modules

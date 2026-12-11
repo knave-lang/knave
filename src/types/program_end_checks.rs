@@ -1,0 +1,70 @@
+use rustc_hash::FxHashMap;
+
+use super::checked_program::CheckedProgram;
+use super::method_receivers::MethodReceivers;
+use super::opaque_positions::OpaquePositions;
+use super::passing::{CalledParameters, ParameterCallLabels};
+use super::program_end_sources::ProgramEndSources;
+use super::typed::TypedDefinition;
+use crate::core::{BindingId, CoreModule};
+use crate::diagnostic::Diagnostics;
+
+pub(super) struct ProgramEndChecks<'a> {
+    sources: ProgramEndSources<'a>,
+}
+
+impl<'a> ProgramEndChecks<'a> {
+    pub(super) fn new(sources: ProgramEndSources<'a>) -> Self {
+        Self { sources }
+    }
+
+    pub(super) fn check(
+        mut self,
+        modules: &[CoreModule],
+        definitions: &FxHashMap<BindingId, TypedDefinition>,
+    ) {
+        self.label_parameter_calls(modules);
+        self.check_opaque_positions(modules, definitions);
+    }
+
+    fn label_parameter_calls(&mut self, modules: &[CoreModule]) {
+        if self.sources.label_requests.is_empty() {
+            return;
+        }
+        let requests = std::mem::take(self.sources.label_requests);
+        let diagnostics = std::mem::take(self.sources.diagnostics);
+        let calls = CalledParameters::new(modules, self.sources.bindings);
+        let labels = ParameterCallLabels::new(calls);
+        let labeled = diagnostics.map(|diagnostic| labels.label(&requests, diagnostic));
+        *self.sources.diagnostics = labeled;
+    }
+
+    fn check_opaque_positions(
+        &mut self,
+        modules: &[CoreModule],
+        definitions: &FxHashMap<BindingId, TypedDefinition>,
+    ) {
+        let unnameable = self.opaque_positions(modules, definitions).unnameable();
+        let display = &self.sources.display;
+        let diagnostics: Diagnostics = unnameable
+            .iter()
+            .map(|unnameable| unnameable.diagnostic(display))
+            .collect();
+        self.sources.records.unnameable_types.extend(diagnostics);
+    }
+
+    fn opaque_positions<'c>(
+        &'c self,
+        modules: &'c [CoreModule],
+        definitions: &'c FxHashMap<BindingId, TypedDefinition>,
+    ) -> OpaquePositions<'c> {
+        let records = &*self.sources.records;
+        let checked = CheckedProgram {
+            modules,
+            definitions,
+            closures: &records.closure_types,
+        };
+        let receivers = MethodReceivers::new(&records.template_borrows);
+        OpaquePositions::new(self.sources.declarations.types(), receivers, checked)
+    }
+}

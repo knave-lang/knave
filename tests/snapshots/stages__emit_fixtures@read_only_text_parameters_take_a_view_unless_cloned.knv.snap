@@ -20,11 +20,16 @@ fn duplicate(text: &String) -> String {
     text.clone()
 }
 
+fn copy_length(text: &String) -> i64 {
+    crate::rt::length(text.clone().len())
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     let c = make_card("plum".to_string());
     println!("{}", is_titled(&c, &"plum".to_string()));
-    println!("{}", duplicate(&"fig".to_string()))
+    println!("{}", duplicate(&"fig".to_string()));
+    println!("{}", copy_length(&"fig".to_string()))
 }
 
 mod rt {
@@ -42,4 +47,20 @@ mod rt {
 
     #[cfg(not(unix))]
     pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
 }

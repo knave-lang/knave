@@ -5,7 +5,7 @@ mod function_value_capabilities;
 mod iteration_capabilities;
 mod map_key_capabilities;
 mod match_capabilities;
-mod open_collections;
+mod open_write_capabilities;
 mod passing_capabilities;
 mod shared_variables;
 mod try_capabilities;
@@ -15,9 +15,9 @@ use super::forms::{
     Application, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
     ExpressionForm, FunctionFrames, FunctionValueWrapping, IfOperands, InlineRust,
     IteratedArgument, LabeledVariantConstruction, LiteralValue, MapIteration, MapKeyRules,
-    MapLookup, MapUpdate, MapWrite, PairPartRead, PatternMatch, Propagation, Recurrence, Sequence,
-    SliceGet, StringPush, TypeTextRequest, VariableReference, VariantConstruction, VectorPush,
-    VectorWrite, WholePlaceWrite, WriteCollection,
+    MapLookup, MapUpdate, MapWrite, OpenSetAt, PairPartRead, PatternMatch, Propagation, Recurrence,
+    Sequence, SliceGet, StringPush, TypeTextRequest, VariableReference, VariantConstruction,
+    VectorPush, VectorWrite, WholePlaceWrite, WriteCollection,
 };
 use super::function_frame::FunctionFrame;
 use super::result_span::ResultSpan;
@@ -28,6 +28,7 @@ use rustc_hash::FxHashMap;
 
 use super::borrowed_items::ArgumentSite;
 use super::checker::TypeChecker;
+use super::closure_result_views::ClosureResultViews;
 use super::collection::Collection;
 use super::expectation::Expectation;
 use super::field_owner_problems::FieldOwnerProblems;
@@ -298,7 +299,7 @@ impl TypeChecker {
         let result_span = ResultSpan::of_block(&body).unwrap_or(span);
         self.unification()
             .expect(Expectation::new(&result, context), &found, result_span)?;
-        let body = self.view_closure_result(body, &result, &found)?;
+        let body = ClosureResultViews::new(self).view_closure_result(body, &result, &found)?;
         let parameter_types = params.iter().map(|param| param.ty.clone()).collect();
         let function = Type::Function(
             crate::types::ClosureKind::Fn,
@@ -500,8 +501,8 @@ impl TypeChecker {
         if path.names_the_whole_place() {
             return WholePlaceWrite::new(path, span).type_with(self, value);
         }
-        if self.is_open_collection(&value, path.keys.len()) {
-            return self.infer_open_set_at(value, &path.keys, &path.item, span);
+        if OpenSetAt::targets(self, path, &value) {
+            return OpenSetAt::new(path, span).type_with(self, value);
         }
         let collection = WriteCollection::new(&value, path.keys.len()).resolve(self)?;
         if collection.is_map() {

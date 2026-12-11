@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/set_at_open_collection_settles_wrong.knv
+---
+error[L0401]: mismatched types
+  --> check/set_at_open_collection_settles_wrong.knv:14:13
+   |
+14 |   (set! (at counts "first") 0)
+   |             ^^^^^^ expected `int`, found `str`
+   |
+   = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/set_at_open_collection_settles_wrong.knv:18:13
+   |
+18 |   (set! (at tallies 0) 0)
+   |             ^^^^^^^ expected a vector, found (hash-map str int)
+   |
+   = note: run `knave doc L0401` for an explanation

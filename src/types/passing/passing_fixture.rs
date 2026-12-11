@@ -188,12 +188,11 @@ impl PassingFixture {
         Self::expression(kind, Type::mutable(ty))
     }
 
-    pub(in crate::types) fn string_views(&mut self, view: Option<BindingId>) -> StringViews<'_> {
-        let (tables, unifier, _) = self.split();
-        let unifier = &*unifier;
+    pub(in crate::types) fn string_views(&self, view: Option<BindingId>) -> StringViews<'_> {
+        let tables = Self::tables_of(&self.declarations, &self.collected);
         StringViews::new(
-            unifier,
-            PlaceTypes::new(unifier, tables.declared_types()),
+            &self.unifier,
+            PlaceTypes::new(&self.unifier, tables.declared_types()),
             view,
         )
     }

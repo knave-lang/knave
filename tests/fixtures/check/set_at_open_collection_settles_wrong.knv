@@ -1,0 +1,21 @@
+(type count!
+  (fn ((mut (vec i64))) unit))
+
+(defn count! (counts)
+  (println (len counts)))
+
+(type tally!
+  (fn ((mut (hash-map str i64))) unit))
+
+(defn tally! (tallies)
+  (println (len tallies)))
+
+(defn reset-by-name! (counts)
+  (set! (at counts "first") 0)
+  (count! counts))
+
+(defn reset-first! (tallies)
+  (set! (at tallies 0) 0)
+  (tally! tallies))
+
+(defn main () (println "reset"))

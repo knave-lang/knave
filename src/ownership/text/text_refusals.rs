@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::flow::Flow;
+use super::flow_graph::FlowGraph;
 use super::need::Need;
 use super::node_id::NodeId;
 use super::reaching_text::ReachingText;
@@ -11,6 +12,7 @@ use super::source::Source;
 use super::text_decision_table::TextDecisionTable;
 use super::text_facts::TextFacts;
 use super::transfer::Transfer;
+use crate::core::BindingId;
 
 pub struct TextRefusals<'r, 'g> {
     classes: &'r SlotClasses<'g>,
@@ -44,6 +46,15 @@ impl<'r, 'g> TextRefusals<'r, 'g> {
             .into_iter()
             .map(|(_, refusal)| refusal)
             .filter(|refusal| !self.repeats_a_report(refusal.flow, &reported))
+            .collect()
+    }
+
+    pub fn refused_parameters(&self, graph: &FlowGraph) -> FxHashSet<BindingId> {
+        (self.found().iter())
+            .filter_map(|refusal| match refusal.flow.source {
+                Source::Slot(node) => graph.slot(node).parameter(),
+                Source::Text(_) => None,
+            })
             .collect()
     }
 
@@ -149,7 +160,7 @@ impl<'r, 'g> TextRefusals<'r, 'g> {
     fn need_refuses(&self, flow: &Flow, (target, arriving): (NodeId, ReachingText)) -> bool {
         match self.classes.need(target) {
             Some(Need::Owned) => arriving.holds(ReachingText::STATIC),
-            Some(Need::View | Need::Lent) | None => false,
+            Some(Need::View | Need::Lent | Need::Lendable) | None => false,
             Some(Need::OwnedOrMixed) => {
                 let carries_text = arriving != ReachingText::NOTHING
                     || matches!(flow.source, Source::Slot(node) if self.classes.is_read_only_parameter(node));

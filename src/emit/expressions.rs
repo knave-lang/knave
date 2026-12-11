@@ -566,15 +566,7 @@ impl<'a> ExpressionEmitter<'a> {
         if let Some(arm) = self.sole_sure_arm(&matched.arms) {
             return self.sure_arm(&matched.value, arm);
         }
-        let uses_strings = Self::uses_string_literals(&matched.arms);
-        let string_value = Self::is_string_value(&matched.value.ty);
-        let value = self.expr(&matched.value);
-        let value = if uses_strings && string_value {
-            self.string_view(value)
-        } else {
-            value
-        };
-        let value = value.into_head();
+        let value = self.expr(&matched.value).into_head();
         let mut fragments = vec![Fragment::Text("match ".to_string())];
         fragments.extend(value.fragments);
         fragments.push(Fragment::Text(" {".to_string()));
@@ -660,32 +652,6 @@ impl<'a> ExpressionEmitter<'a> {
             }
         }
         (fragments, prologue)
-    }
-
-    fn uses_string_literals(arms: &[TypedArm]) -> bool {
-        arms.iter().any(|arm| {
-            matches!(
-                arm.pattern.kind,
-                TypedPatternKind::Literal(Literal::String(_), _)
-            )
-        })
-    }
-
-    fn is_string_value(ty: &Type) -> bool {
-        match ty {
-            Type::Primitive(PrimitiveType::String) => true,
-            Type::Ref(_, inner) => matches!(inner.as_ref(), Type::Primitive(PrimitiveType::String)),
-            _ => false,
-        }
-    }
-
-    fn string_view(&self, value: Code) -> Code {
-        let value = if value.is_atomic() {
-            value
-        } else {
-            value.parenthesized()
-        };
-        Code::joined_outside_delimiters(vec![value, Code::atom(".as_str()")], Precedence::Atom)
     }
 
     fn arm_body(&mut self, body: &TypedBlock, prologue: Vec<Prologue>) -> Vec<Fragment> {

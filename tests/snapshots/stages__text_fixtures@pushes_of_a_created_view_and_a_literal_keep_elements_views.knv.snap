@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/text/pushes_of_a_created_view_and_a_literal_keep_elements_views.knv
+---
+defn main
+  local names[0]: a view

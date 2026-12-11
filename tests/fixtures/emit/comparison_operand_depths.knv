@@ -57,4 +57,4 @@
   (local refs (vec (ref file)))
   (push! refs (ref file))
   (println (first-ref-named? (ref refs) page))
-  (println (named? page (str "a"))))
+  (println (named? page file)))

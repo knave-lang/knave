@@ -14,6 +14,7 @@ mod closure_slots;
 mod compound_queries;
 mod construction_flows;
 mod enum_payloads;
+mod escaping_parameters;
 mod flow;
 #[cfg(test)]
 mod flow_fixture;
@@ -50,7 +51,6 @@ mod slot_reads;
 mod source;
 mod stored_parameters;
 mod template_call;
-mod text_conversion;
 mod text_decision_table;
 mod text_facts;
 mod text_names;
@@ -59,6 +59,7 @@ mod text_program;
 mod text_read;
 mod text_refusals;
 mod text_report;
+mod text_rewrite;
 mod text_traits;
 mod text_types;
 mod text_value;
@@ -73,15 +74,23 @@ mod walk_context;
 mod written_bindings;
 
 use call_results::CallResults;
+use escaping_parameters::EscapingParameters;
+use flow_graph::FlowGraph;
 use refusal_sites::RefusalSites;
+use representation::Representation;
 use slot_classes::SlotClasses;
+use slot_listing::SlotListing;
 use text_decision_table::TextDecisionTable;
 use text_facts::TextFacts;
 use text_program::TextProgram;
 use text_refusals::TextRefusals;
 use text_report::TextReport;
+pub use text_rewrite::TextRewrite;
 use text_walk::TextWalk;
 
+use rustc_hash::FxHashSet;
+
+use crate::core::BindingId;
 use crate::source::SourceMap;
 use crate::types::TypedProgram;
 
@@ -96,14 +105,48 @@ impl<'p> TextDecisions<'p> {
         }
     }
 
+    pub fn viewed_parameters(&self) -> FxHashSet<BindingId> {
+        self.solved(|solved| {
+            let refusals = TextRefusals::new(solved.classes, solved.facts, solved.table);
+            let refused = refusals.refused_parameters(solved.graph);
+            let escaping = EscapingParameters::new(solved.graph).found();
+            (solved.listing.sections().iter())
+                .flat_map(|section| &section.slots)
+                .filter(|listed| solved.table.of_slot(&listed.slot) == Representation::View)
+                .filter_map(|listed| listed.slot.parameter())
+                .filter(|parameter| !refused.contains(parameter) && !escaping.contains(parameter))
+                .collect()
+        })
+    }
+
     pub fn report(&self, sources: &SourceMap) -> String {
+        self.solved(|solved| {
+            let found = TextRefusals::new(solved.classes, solved.facts, solved.table).found();
+            let refusals = RefusalSites::new(solved.classes, solved.facts).placed(found);
+            TextReport::new(&self.program, solved.table, &refusals).written(solved.listing, sources)
+        })
+    }
+
+    fn solved<R>(&self, read: impl FnOnce(&SolvedText<'_, '_>) -> R) -> R {
         let (graph, listing) = TextWalk::of(&self.program);
         let classes = SlotClasses::of(&graph);
         let calls = CallResults::of(&graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(&graph, &classes, &facts);
-        let found = TextRefusals::new(&classes, &facts, &table).found();
-        let refusals = RefusalSites::new(&classes, &facts).placed(found);
-        TextReport::new(&self.program, &table, &refusals).written(&listing, sources)
+        read(&SolvedText {
+            graph: &graph,
+            listing: &listing,
+            classes: &classes,
+            facts: &facts,
+            table: &table,
+        })
     }
+}
+
+struct SolvedText<'s, 'g> {
+    graph: &'s FlowGraph,
+    listing: &'s SlotListing,
+    classes: &'s SlotClasses<'g>,
+    facts: &'s TextFacts<'s, 'g>,
+    table: &'s TextDecisionTable<'g>,
 }

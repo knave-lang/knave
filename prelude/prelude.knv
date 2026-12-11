@@ -97,11 +97,12 @@
         set-at! show signed sleep slice slurp some some?
         sort! sort-by! sorted-map source split sqrt
         starts-with? stdin str str string struct subs sum
-        take take-while template the then-ok then-some trait
-        trim true try try-> type u128 u16 u32 u64 u8 unit
-        unless unwrap unwrap-err unwrap-ok unwrap-or update
-        upper-case use usize vals vec when where whitespace?
-        windows with with-macro-steps zero? zip)
+        take take-while template text-view the then-ok
+        then-some trait trim true try try-> type u128 u16
+        u32 u64 u8 unit unless unwrap unwrap-err unwrap-ok
+        unwrap-or update upper-case use usize vals vec when
+        where whitespace? windows with with-macro-steps
+        zero? zip)
 
 (def def
   (macro (form) (kernel-definition form)))
@@ -412,6 +413,19 @@
 
   ```
   (mismatch-help u8 int \"narrow it with `(convert {value})`\")
+  ```")
+
+(document (text-view lent view "template")
+  "States how the compiler views lent text.
+
+  Where a program needs a view of a value whose type is `lent`, the compiler
+  writes the template, with `{0}` standing for the value, and the result has
+  the type `view`.
+
+  ```
+  (text-view (ref (own str))
+             (ref str)
+             \"{0}.as_str()\")
   ```")
 
 (document (rust-trait name "Path" type ...)

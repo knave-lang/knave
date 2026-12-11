@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/text/reads_of_a_field_given_a_view_of_created_text_are_views.knv
+---
+struct user
+  name: owned, written a view
+defn main
+  local read: a view
+  local beside: a view
+needs owned text
+  text/reads_of_a_field_given_a_view_of_created_text_are_views.knv:7:27

@@ -2,10 +2,10 @@ use std::rc::Rc;
 
 use super::{
     Bindings, Body, BodyTyping, ChildTyping, ExpressionForm, LiteralChecks, MatchJudging,
-    PatternLowering, ReferenceLayers, ShallowResolution, SmallCopies, TypeArguments, TypeFitting,
-    TypeUnification, UnknownResolution, VariantOwners,
+    MatchedText, PatternLowering, ReferenceLayers, ShallowResolution, SmallCopies, TextViewing,
+    TypeArguments, TypeFitting, TypeUnification, UnknownResolution, VariantOwners,
 };
-use crate::core::{Arm, BindingId, Expr, Literal, Pattern, PatternKind, PrimitiveType};
+use crate::core::{Arm, BindingId, Expr, Pattern, PatternKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
@@ -43,7 +43,8 @@ where
         + ShallowResolution
         + TypeArguments
         + VariantOwners
-        + Bindings,
+        + Bindings
+        + TextViewing,
 {
     fn type_against(
         &self,
@@ -52,8 +53,9 @@ where
     ) -> Result<TypedExpr, Diagnostic> {
         let value = context.type_child(self.value)?;
         self.bind_matched_enum(context, &value.ty, value.span)?;
+        let value = MatchedText::new(self.arms).viewed(context, value)?;
         let expectations = ArmExpectations {
-            pattern: self.pattern_type(&value.ty),
+            pattern: value.ty.clone(),
             body: hint.map(|hint| hint.expected),
         };
         let (arms, ty) = self.type_arms(context, &expectations)?.into_parts();
@@ -112,28 +114,6 @@ impl PatternMatch<'_> {
         };
         let expected = Type::Named(owner, context.fresh_arguments(owner));
         context.fit(Expectation::plain(&expected), &matched, span)
-    }
-
-    fn pattern_type(&self, scrutinee: &Type) -> Type {
-        if self.has_string_arm() && Self::is_string_value(scrutinee) {
-            Type::str_ref()
-        } else {
-            scrutinee.clone()
-        }
-    }
-
-    fn has_string_arm(&self) -> bool {
-        self.arms
-            .iter()
-            .any(|arm| matches!(arm.pattern.kind, PatternKind::Literal(Literal::String(_))))
-    }
-
-    fn is_string_value(ty: &Type) -> bool {
-        match ty {
-            Type::Primitive(PrimitiveType::String) => true,
-            Type::Ref(_, inner) => matches!(inner.as_ref(), Type::Primitive(PrimitiveType::String)),
-            _ => false,
-        }
     }
 }
 
@@ -347,7 +327,7 @@ mod tests {
     use crate::types::forms::{
         AnnotationLowering, Bindings, ChildTyping, ExpectedChildTyping, ExpressionForm,
         LiteralChecks, LocalScope, MatchJudging, PatternLowering, ReferenceLayers,
-        ShallowResolution, SmallCopies, TypeArguments, TypeFitting, TypeUnification,
+        ShallowResolution, SmallCopies, TextViewing, TypeArguments, TypeFitting, TypeUnification,
         UnknownResolution, VariantOwners,
     };
     use crate::types::problems::TypeProblems;
@@ -929,6 +909,15 @@ mod tests {
 
         fn variant_name(&mut self, _variant: BindingId) -> Rc<str> {
             Rc::from("Circle")
+        }
+    }
+
+    impl TextViewing for MatchFixture {
+        fn viewed_text(&mut self, value: TypedExpr) -> Result<TypedExpr, Diagnostic> {
+            Ok(TypedExpr {
+                ty: Type::str_ref(),
+                ..value
+            })
         }
     }
 

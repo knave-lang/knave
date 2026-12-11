@@ -60,7 +60,10 @@ mod tests {
             .nesting(path, NodeId(5))
             .nesting(TypePath::default().child(0), NodeId(6));
         let part = ValueParts::of(&value).part(1, Written::span());
-        assert_eq!(part.place(), Some(NodeId(5)));
+        assert!(matches!(
+            part.sources(),
+            [(Source::Slot(NodeId(5)), Transfer::Move, _)]
+        ));
         assert_eq!(part.nested(), &[(TypePath::default().child(0), NodeId(4))]);
     }
 

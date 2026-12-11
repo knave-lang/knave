@@ -102,7 +102,8 @@ impl<'c, 'w, 'p> ArgumentFlows<'c, 'w, 'p> {
         let variable = Slot::from(SlotOwner::Variable(self.call.span, generic));
         let traits = self.context.program().traits();
         if !value.sources().is_empty() && target.scheme().needs_owned_text(generic, traits) {
-            self.context.require(variable.clone(), Need::OwnedOrMixed);
+            let node = self.context.node(variable.clone());
+            self.context.require(node, Need::OwnedOrMixed);
         }
         match access {
             Access::Mutable => {
@@ -147,7 +148,16 @@ impl<'c, 'w, 'p> ArgumentFlows<'c, 'w, 'p> {
             Representation::Mutable if target.changes_in_place() => {
                 PlaceWrites::new(self.context, self.call).in_place(value)
             }
+            Representation::Lent => self.lend_places(value),
             _ => {}
+        }
+    }
+
+    fn lend_places(&mut self, value: &TextValue) {
+        for (source, _, _) in value.sources() {
+            if let Source::Slot(place) = source {
+                self.context.require(*place, Need::Lendable);
+            }
         }
     }
 
@@ -155,7 +165,8 @@ impl<'c, 'w, 'p> ArgumentFlows<'c, 'w, 'p> {
         if let Some(owner) = target.owned_argument(self.call.span) {
             let argument = Slot::from(owner);
             self.pour(&argument, value);
-            self.context.require(argument, Need::Owned);
+            let node = self.context.node(argument);
+            self.context.require(node, Need::Owned);
         }
     }
 

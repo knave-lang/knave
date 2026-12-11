@@ -28,6 +28,7 @@ mod map_key_rules;
 mod map_lookup;
 mod map_update;
 mod map_write;
+mod matched_text;
 mod open_set_at;
 mod pair_part_read;
 mod pattern_match;
@@ -66,10 +67,10 @@ pub(super) use capabilities::{
     ReferenceLayers, ReferentCollections, ReportedErrors, SchemeInstantiation, ShallowResolution,
     SharedPassingRules, SliceGetTyping, SliceIterationTyping, SliceShapes, SliceTypes, SmallCopies,
     StringPushTyping, StringViewRules, StructBases, SyntheticCallSteps, SyntheticCalls,
-    TemplateSchemes, TraitSatisfaction, TryConversions, TrySources, TryTargets, TypeArguments,
-    TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution,
-    Unknowns, VariableTyping, VariantArms, VariantOwners, VariantSites, VectorBases,
-    VectorPushTyping, VectorShapes, VectorWriteTyping, WholePlaceWriteTyping,
+    TemplateSchemes, TextViewing, TraitSatisfaction, TryConversions, TrySources, TryTargets,
+    TypeArguments, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
+    UnknownResolution, Unknowns, VariableTyping, VariantArms, VariantOwners, VariantSites,
+    VectorBases, VectorPushTyping, VectorShapes, VectorWriteTyping, WholePlaceWriteTyping,
     WriteCollectionTyping,
 };
 pub(super) use collection_iteration::CollectionIteration;
@@ -87,6 +88,7 @@ pub(super) use map_key_rules::MapKeyRules;
 pub(super) use map_lookup::MapLookup;
 pub(super) use map_update::MapUpdate;
 pub(super) use map_write::MapWrite;
+pub(super) use matched_text::MatchedText;
 pub(super) use open_set_at::OpenSetAt;
 pub(super) use pair_part_read::PairPartRead;
 pub(super) use pattern_match::PatternMatch;

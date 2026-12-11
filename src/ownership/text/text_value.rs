@@ -47,18 +47,11 @@ impl TextValue {
     pub fn nested(&self) -> &[(TypePath, NodeId)] {
         &self.nested
     }
-
-    pub fn place(&self) -> Option<NodeId> {
-        match self.sources.as_slice() {
-            [(Source::Slot(node), Transfer::Move, _)] => Some(*node),
-            _ => None,
-        }
-    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{NodeId, Source, TextValue, Transfer};
+    use super::{Source, TextValue};
     use crate::ownership::text::reaching_text::ReachingText;
     use crate::source::Span;
 
@@ -71,23 +64,9 @@ mod tests {
     }
 
     #[test]
-    fn a_moved_slot_is_a_place() {
-        let value = TextValue::from(Source::Slot(NodeId(3)), Written::span());
-        assert_eq!(value.place(), Some(NodeId(3)));
-    }
-
-    #[test]
-    fn a_referred_slot_is_no_place() {
-        let value =
-            TextValue::from(Source::Slot(NodeId(3)), Written::span()).transferred(Transfer::Refer);
-        assert_eq!(value.place(), None);
-    }
-
-    #[test]
     fn merged_values_keep_every_source() {
         let text = TextValue::from(Source::Text(ReachingText::STATIC), Written::span());
         let merged = text.clone().merged(text);
         assert_eq!(merged.sources().len(), 2);
-        assert_eq!(merged.place(), None);
     }
 }

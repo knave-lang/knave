@@ -1218,3 +1218,7 @@
   (pr-str (->label :text (str \"pear\")))
   => \"\\\"pear\\\"\"
   ```")
+
+(text-view (ref (own str))
+           (ref str)
+           "{0}.as_str()")

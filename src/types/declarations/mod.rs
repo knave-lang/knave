@@ -9,6 +9,7 @@ mod declarations_builder;
 #[cfg(test)]
 mod declarations_fixture;
 mod declared_generics;
+mod declared_row;
 mod declared_traits;
 mod declared_types;
 mod declared_variant;
@@ -32,6 +33,7 @@ pub use declarations::Declarations;
 #[cfg(test)]
 pub(super) use declarations_fixture::DeclarationsFixture;
 pub(super) use declared_generics::DeclaredGenerics;
+pub(super) use declared_row::DeclaredRow;
 pub(super) use declared_traits::DeclaredTraits;
 pub(super) use declared_types::DeclaredTypes;
 pub(super) use declared_variant::DeclaredVariant;

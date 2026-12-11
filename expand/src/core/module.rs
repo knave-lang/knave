@@ -3,7 +3,7 @@ use std::rc::Rc;
 use super::{
     BindingArena, BindingId, Expr, FieldLabel, ImplementorRow, ImplementorRows, Lambda, LintFacts,
     MismatchHelp, ModuleId, ModulePath, ParsedTemplate, PrimitiveType, PrintFormat,
-    StructuralClause, TextOrigin, TypeBinder, TypeBound, TypeExpr, TypeExprKind,
+    StructuralClause, TextOrigin, TextView, TypeBinder, TypeBound, TypeExpr, TypeExprKind,
 };
 use crate::rust_trait_path::RustTraitPath;
 use crate::source::Span;
@@ -128,6 +128,7 @@ pub enum ItemKind {
     ),
     RustType(RustTypeDeclaration),
     MismatchHelp(MismatchHelp),
+    TextView(TextView),
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -224,6 +225,14 @@ struct WrittenExport {
 }
 
 impl ItemKind {
+    pub fn printed_row(&self, type_expr: impl FnMut(&TypeExpr) -> String) -> Option<String> {
+        match self {
+            Self::MismatchHelp(help) => Some(help.printed(type_expr)),
+            Self::TextView(view) => Some(view.printed(type_expr)),
+            _ => None,
+        }
+    }
+
     pub fn declared_type(&self) -> Option<(BindingId, &[TypeBinder])> {
         match self {
             Self::Struct(binding, binders, _) | Self::Enum(binding, binders, ..) => {

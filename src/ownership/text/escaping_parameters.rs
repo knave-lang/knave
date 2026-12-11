@@ -1,0 +1,80 @@
+use rustc_hash::{FxHashMap, FxHashSet};
+
+use super::flow_graph::FlowGraph;
+use super::node_id::NodeId;
+use super::slot_owner::SlotOwner;
+use super::source::Source;
+use crate::core::BindingId;
+
+pub struct EscapingParameters<'g> {
+    graph: &'g FlowGraph,
+    members: FxHashMap<NodeId, Vec<NodeId>>,
+    targets: FxHashMap<NodeId, Vec<NodeId>>,
+}
+
+impl<'g> EscapingParameters<'g> {
+    pub fn new(graph: &'g FlowGraph) -> Self {
+        let mut targets: FxHashMap<NodeId, Vec<NodeId>> = FxHashMap::default();
+        for flow in graph.flows() {
+            if let Source::Slot(node) = flow.source {
+                let partition = graph.partition();
+                (targets.entry(partition.class(node)).or_default())
+                    .push(partition.class(flow.target));
+            }
+        }
+        Self {
+            graph,
+            members: graph.partition().classes(),
+            targets,
+        }
+    }
+
+    pub fn found(&self) -> FxHashSet<BindingId> {
+        (self.members.keys())
+            .filter(|class| self.escapes(**class))
+            .flat_map(|class| self.parameters(*class))
+            .collect()
+    }
+
+    fn escapes(&self, class: NodeId) -> bool {
+        self.shares_a_slot(class)
+            || self
+                .reached(class)
+                .any(|reached| self.holds_a_place(reached))
+    }
+
+    fn reached(&self, class: NodeId) -> impl Iterator<Item = NodeId> {
+        let mut seen = FxHashSet::default();
+        let mut waiting = vec![class];
+        while let Some(next) = waiting.pop() {
+            let onward = self.targets.get(&next).into_iter().flatten();
+            waiting.extend(onward.filter(|target| seen.insert(**target)));
+        }
+        seen.into_iter()
+    }
+
+    fn shares_a_slot(&self, class: NodeId) -> bool {
+        self.members[&class]
+            .iter()
+            .any(|member| self.graph.slot(*member).parameter().is_none())
+    }
+
+    fn holds_a_place(&self, class: NodeId) -> bool {
+        self.members[&class].iter().any(|member| {
+            !matches!(
+                self.graph.slot(*member).owner(),
+                SlotOwner::Variable(..)
+                    | SlotOwner::Query(_)
+                    | SlotOwner::Argument(_)
+                    | SlotOwner::CallResult(_)
+                    | SlotOwner::Written(_)
+            )
+        })
+    }
+
+    fn parameters(&self, class: NodeId) -> impl Iterator<Item = BindingId> + '_ {
+        self.members[&class]
+            .iter()
+            .filter_map(|member| self.graph.slot(*member).parameter())
+    }
+}

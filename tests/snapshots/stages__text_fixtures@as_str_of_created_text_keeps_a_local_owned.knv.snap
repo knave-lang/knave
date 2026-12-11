@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/text/as_str_of_created_text_keeps_a_local_owned.knv
+---
+defn main
+  local name: owned
+  local view: a view

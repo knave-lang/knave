@@ -1,0 +1,8 @@
+(defstruct user
+  :name string)
+
+(defn kind (u)
+  (match (:name u) ("ana" 1) (_ 2)))
+
+(defn main ()
+  (println (kind (->user :name (str "ana")))))

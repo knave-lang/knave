@@ -1,8 +1,6 @@
-use super::borrowed_items::ArgumentSite;
-use super::forms::{CalleePassings, FunctionFrames, GlobalReferences, StringViewRules};
+use super::forms::{FunctionFrames, StringViewRules, TextViewing};
 use super::ty::Type;
-use super::typed::{TypedArgument, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::BindingId;
+use super::typed::{TypedArgument, TypedBlock, TypedBodyItem};
 use crate::diagnostic::Diagnostic;
 
 pub(super) struct ClosureResultViews<'c, C> {
@@ -11,7 +9,7 @@ pub(super) struct ClosureResultViews<'c, C> {
 
 impl<'c, C> ClosureResultViews<'c, C>
 where
-    C: FunctionFrames + StringViewRules + GlobalReferences + CalleePassings,
+    C: FunctionFrames + StringViewRules + TextViewing,
 {
     pub(super) fn new(context: &'c mut C) -> Self {
         Self { context }
@@ -26,12 +24,11 @@ where
         if !self.context.is_inside_function() {
             return Ok(body);
         }
-        let Some(view) = (self.context.string_views()).view_for_closure_result(result, found)
-        else {
+        if !(self.context.string_views()).closure_result_needs_view(result, found) {
             return Ok(body);
-        };
+        }
         if let Some(TypedBodyItem::Expr(last)) = body.items.last_mut() {
-            *last = self.call_string_view(view, last.clone())?;
+            *last = self.context.viewed_text(last.clone())?;
         }
         Ok(body)
     }
@@ -46,72 +43,46 @@ where
         else {
             return Ok(());
         };
-        for position in viewed.positions {
+        for position in viewed {
             let argument = &mut arguments[position];
-            argument.value = self.call_string_view(viewed.view, argument.value.clone())?;
+            argument.value = self.context.viewed_text(argument.value.clone())?;
         }
         Ok(())
-    }
-
-    fn call_string_view(
-        &mut self,
-        view: BindingId,
-        value: TypedExpr,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let span = value.span;
-        let ty = self.context.global_type(view);
-        let Type::Function(_, parameters, result) = &ty else {
-            unreachable!("the string view is a function")
-        };
-        let (parameter, result) = (parameters[0].clone(), result.as_ref().clone());
-        let callee = TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Global(view)),
-            ty,
-            span,
-        };
-        let site = ArgumentSite::first_of(&callee);
-        let borrow = (self.context).pass_call_argument(&site, &parameter, &value)?;
-        Ok(TypedExpr {
-            kind: TypedExprKind::Call(Box::new(callee), vec![TypedArgument { value, borrow }]),
-            ty: result,
-            span,
-        })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::ClosureResultViews;
-    use crate::core::BindingId;
     use crate::diagnostic::Diagnostic;
-    use crate::source::Span;
-    use crate::types::ClosureKind;
-    use crate::types::borrowed_items::ArgumentSite;
-    use crate::types::forms::{CalleePassings, FunctionFrames, GlobalReferences, StringViewRules};
+    use crate::types::forms::{FunctionFrames, StringViewRules, TextViewing};
     use crate::types::function_frame::FunctionFrame;
     use crate::types::passing::PassingFixture;
     use crate::types::string_views::StringViews;
     use crate::types::ty::Type;
-    use crate::types::typed::{Borrow, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind};
+    use crate::types::typed::{TypedBlock, TypedBodyItem, TypedExpr};
 
     struct ViewFixture {
         passing: PassingFixture,
-        view: BindingId,
-        passed: Borrow,
+        inside_function: bool,
     }
 
     impl ViewFixture {
-        fn passing_as(passed: Borrow) -> Self {
-            let passing = PassingFixture::new();
-            let view = passing.view_binding();
+        fn inside_a_function() -> Self {
             Self {
-                passing,
-                view,
-                passed,
+                passing: PassingFixture::new(),
+                inside_function: true,
             }
         }
 
-        fn view_tail_borrowing_a_string(&mut self) -> TypedExpr {
+        fn outside_every_function() -> Self {
+            Self {
+                passing: PassingFixture::new(),
+                inside_function: false,
+            }
+        }
+
+        fn tail_borrowing_a_string(&mut self) -> TypedExpr {
             let tail = self.passing.local(Type::shared(PassingFixture::string()));
             let body = TypedBlock {
                 items: vec![TypedBodyItem::Expr(tail)],
@@ -136,54 +107,34 @@ mod tests {
         }
 
         fn is_inside_function(&self) -> bool {
-            true
+            self.inside_function
         }
     }
 
     impl StringViewRules for ViewFixture {
         fn string_views(&self) -> StringViews<'_> {
-            self.passing.string_views(Some(self.view))
+            self.passing.string_views()
         }
     }
 
-    impl GlobalReferences for ViewFixture {
-        fn is_unchecked(&self, _binding: BindingId) -> bool {
-            false
-        }
-
-        fn selfless_method_problem(
-            &self,
-            _binding: BindingId,
-            _name: &str,
-            _span: Span,
-        ) -> Option<Diagnostic> {
-            None
-        }
-
-        fn global_type(&mut self, _binding: BindingId) -> Type {
-            let parameters = vec![Type::shared(PassingFixture::string())];
-            let result = Type::shared(PassingFixture::str());
-            Type::Function(ClosureKind::Fn, parameters, Box::new(result))
-        }
-    }
-
-    impl CalleePassings for ViewFixture {
-        fn pass_call_argument(
-            &mut self,
-            _site: &ArgumentSite<'_>,
-            _parameter: &Type,
-            _value: &TypedExpr,
-        ) -> Result<Borrow, Diagnostic> {
-            Ok(self.passed)
+    impl TextViewing for ViewFixture {
+        fn viewed_text(&mut self, value: TypedExpr) -> Result<TypedExpr, Diagnostic> {
+            Ok(TypedExpr {
+                ty: Type::shared(PassingFixture::str()),
+                ..value
+            })
         }
     }
 
     #[test]
-    fn a_viewed_tail_passes_its_string_as_the_view_takes_it() {
-        let viewed = ViewFixture::passing_as(Borrow::Shared).view_tail_borrowing_a_string();
-        let TypedExprKind::Call(_, arguments) = viewed.kind else {
-            panic!("the tail calls the view");
-        };
-        assert_eq!(arguments[0].borrow, Borrow::Shared);
+    fn a_tail_borrowing_a_string_inside_a_function_is_viewed() {
+        let viewed = ViewFixture::inside_a_function().tail_borrowing_a_string();
+        assert_eq!(viewed.ty, Type::shared(PassingFixture::str()));
+    }
+
+    #[test]
+    fn a_tail_outside_every_function_is_left_alone() {
+        let viewed = ViewFixture::outside_every_function().tail_borrowing_a_string();
+        assert_eq!(viewed.ty, Type::shared(PassingFixture::string()));
     }
 }

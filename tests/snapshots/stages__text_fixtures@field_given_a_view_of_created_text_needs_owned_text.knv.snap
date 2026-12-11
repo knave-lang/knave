@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/text/field_given_a_view_of_created_text_needs_owned_text.knv
+---
+struct user
+  name: owned, written a view
+defn make
+  name: owned, written a view
+needs owned text
+  text/field_given_a_view_of_created_text_needs_owned_text.knv:9:28

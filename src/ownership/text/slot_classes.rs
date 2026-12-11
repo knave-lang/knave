@@ -96,11 +96,20 @@ impl<'g> SlotClasses<'g> {
             Some(Need::Owned) => ClassRole::NeedsOwned,
             Some(Need::View) => ClassRole::KeepsView,
             Some(Need::Lent) => ClassRole::KeepsLent,
+            Some(Need::Lendable) => Self::lendable_role(&members),
             _ if members.iter().any(|slot| self.is_stored(slot)) => ClassRole::Stored,
             _ if members.iter().any(|slot| slot.parameter().is_some()) => {
                 ClassRole::Parameter { tied }
             }
             _ => Self::unpinned_role(&members),
+        }
+    }
+
+    fn lendable_role(members: &[&Slot]) -> ClassRole {
+        if members.iter().any(|slot| slot.parameter().is_some()) {
+            ClassRole::KeepsLent
+        } else {
+            ClassRole::Lendable
         }
     }
 

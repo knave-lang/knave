@@ -1,0 +1,37 @@
+(type echo
+  (fn ((ref string)) (ref string)))
+
+(defn echo (s) s)
+
+(type tag
+  (fn ((ref string))
+    (pair (ref string) int)))
+
+(defn tag (s) (pair s 1))
+
+(type named? (fn ((ref string)) bool))
+
+(defn named? (n) (= n "plum"))
+
+(type apply-to
+  (fn ((fn ((ref string)) bool) (ref string))
+    bool))
+
+(defn apply-to (f x) (f x))
+
+(trait greeter
+  (greets?
+    (fn ((ref self) (ref string)) bool)))
+
+(struct host (name string))
+
+(impl greeter host
+  (greets? (h name) (= (:name h) name)))
+
+(defn main ()
+  (let (fruit (str "plum"))
+    (println (echo (ref fruit)))
+    (println (first (tag (ref fruit))))
+    (println (apply-to named? (ref fruit)))
+    (println (greets? (new host (:name (str "fig")))
+                      (ref fruit)))))

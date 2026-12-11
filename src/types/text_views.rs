@@ -19,9 +19,10 @@ impl TextViews {
     }
 
     pub(super) fn template_viewing(&self, lent: &Type) -> Option<&Rc<RustTemplate>> {
+        let lent = lent.without_written_lifetimes();
         self.rows
             .iter()
-            .find(|row| row.lent == *lent)
+            .find(|row| row.lent == lent)
             .map(|row| &row.template)
     }
 }

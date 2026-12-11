@@ -106,6 +106,7 @@ mod tests {
     use crate::types::field_order::FieldOrder;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{Bindings, ExpectedChildTyping, ExpressionForm, VariantSites};
+    use crate::types::problems::TypeProblems;
     use crate::types::ty::Type;
     use crate::types::typed::{TypedExpr, TypedExprKind};
     use crate::types::variant_site::VariantSite;
@@ -121,6 +122,8 @@ mod tests {
         const VARIANT: BindingId = BindingId::from_index(2);
         const FIRST: &str = "first";
         const SECOND: &str = "second";
+        const NAME: &str = "Shape";
+        const ARITY: usize = 2;
 
         fn new() -> Self {
             Self {
@@ -176,7 +179,7 @@ mod tests {
 
     impl Bindings for LabeledVariantFixture {
         fn binding_name(&self, _binding: BindingId) -> String {
-            "Shape".to_string()
+            Self::NAME.to_string()
         }
 
         fn binding_kind(&self, _binding: BindingId) -> BindingKind {
@@ -205,7 +208,7 @@ mod tests {
                 info: VariantInfo {
                     owner: Self::OWNER,
                     index: 0,
-                    arity: 2,
+                    arity: Self::ARITY,
                 },
                 type_arguments: vec![Self::type_argument()],
                 payload: vec![Self::first_type(), Self::second_type()],
@@ -229,8 +232,25 @@ mod tests {
     fn a_label_on_a_positional_payload_is_refused() {
         let mut fixture = LabeledVariantFixture::new();
         fixture.labels = None;
-        let construction = fixture.construct(&[LabeledVariantFixture::FIRST]);
-        assert!(construction.is_err());
+        let code = fixture
+            .construct(&[LabeledVariantFixture::FIRST])
+            .err()
+            .and_then(|diagnostic| diagnostic.code().cloned());
+        let (label, _) = LabeledVariantFixture::field(LabeledVariantFixture::FIRST);
+        let refusal = TypeProblems::label_on_positional_payload(
+            LabeledVariantFixture::NAME,
+            &label,
+            LabeledVariantFixture::ARITY,
+        );
+        assert_eq!(code.as_ref(), refusal.code());
+    }
+
+    #[test]
+    fn a_label_on_a_positional_payload_types_no_field() {
+        let mut fixture = LabeledVariantFixture::new();
+        fixture.labels = None;
+        let _ = fixture.construct(&[LabeledVariantFixture::FIRST]);
+        assert!(fixture.field_expected.is_empty());
     }
 
     #[test]
@@ -268,8 +288,17 @@ mod tests {
 
     #[test]
     fn a_missing_field_is_refused() {
-        let construction = LabeledVariantFixture::new().construct(&[LabeledVariantFixture::FIRST]);
-        assert!(construction.is_err());
+        let code = LabeledVariantFixture::new()
+            .construct(&[LabeledVariantFixture::FIRST])
+            .err()
+            .and_then(|diagnostic| diagnostic.code().cloned());
+        let missing = [Rc::from(LabeledVariantFixture::SECOND)];
+        let refusal = TypeProblems::missing_fields(
+            LabeledVariantFixture::NAME,
+            &missing,
+            FormFixtures::span(),
+        );
+        assert_eq!(code.as_ref(), refusal.code());
     }
 
     #[test]

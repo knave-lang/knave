@@ -3,6 +3,7 @@ mod callee_functions;
 mod closure_capabilities;
 mod form_capabilities;
 mod function_value_capabilities;
+mod iteration_capabilities;
 mod labeled_variant;
 mod map_key_capabilities;
 mod open_collections;
@@ -13,9 +14,10 @@ mod try_capabilities;
 use super::forms::{
     Application, Association, Body, Borrowing, ClosureLiteral, CollectionIteration, Conditional,
     Dereference, ExpectedFunction, ExpressionForm, FunctionValueWrapping, IfOperands, InlineRust,
-    LiteralValue, MapIteration, MapKeyRules, MapLookup, MapUpdate, MapWrite, PairPartRead,
-    Propagation, Recurrence, Sequence, SliceGet, StringPush, TypeTextRequest, VariableReference,
-    VariantConstruction, VectorPush, VectorWrite, WholePlaceWrite, WriteCollection,
+    IteratedArgument, LiteralValue, MapIteration, MapKeyRules, MapLookup, MapUpdate, MapWrite,
+    PairPartRead, Propagation, Recurrence, Sequence, SliceGet, StringPush, TypeTextRequest,
+    VariableReference, VariantConstruction, VectorPush, VectorWrite, WholePlaceWrite,
+    WriteCollection,
 };
 use super::result_span::ResultSpan;
 use super::rust_leaf::RustLeaf;
@@ -26,7 +28,6 @@ use rustc_hash::FxHashMap;
 use super::borrowed_items::ArgumentSite;
 use super::checker::TypeChecker;
 use super::collection::Collection;
-use super::collection_item::CollectionItem;
 use super::expectation::Expectation;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_expr::FieldReadExpr;
@@ -36,7 +37,6 @@ use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
 use super::problems::{MismatchContext, TypeProblems};
 use super::synthetic_signature::SyntheticSignature;
-use super::synthetic_template::SyntheticTemplate;
 use super::ty::Type;
 use super::typed::{
     Borrow, TypedArgument, TypedArm, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
@@ -511,7 +511,7 @@ impl TypeChecker {
                 self.infer(argument)?
             };
             let value = FunctionValueWrapping::new(self).wrap_function_value(parameter, value)?;
-            return self.iterate_collection(parameter, value, site);
+            return IteratedArgument::new(parameter, site).iterate_collection(self, value);
         };
         match self.unifier.shallow(parameter) {
             Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
@@ -525,100 +525,6 @@ impl TypeChecker {
             }
             _ => self.infer(argument),
         }
-    }
-
-    fn iterate_collection(
-        &mut self,
-        parameter: &Type,
-        value: TypedExpr,
-        site: &ArgumentSite<'_>,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let expected = self.unifier.resolve(parameter);
-        if value.is_written_form() || !self.prelude_types().is_pipeline(&expected) {
-            return Ok(value);
-        }
-        let Some(collection_item) = self.collection_item(&value.ty) else {
-            return Ok(value);
-        };
-        let (template, item) = self.iteration(&expected, collection_item.item);
-        let result = self.prelude_types().iterator_type(item);
-        let parameters = vec![Type::shared(collection_item.collection)];
-        let span = value.span;
-        let call =
-            self.synthetic_call_with_value(template, parameters, result, value, &[], span)?;
-        self.unification()
-            .expect(Expectation::plain(&expected), &call.ty, span)
-            .map_err(|diagnostic| self.borrowing_help().explain(site, &call.ty, diagnostic))?;
-        Ok(call)
-    }
-
-    fn iteration(&self, expected: &Type, item: Type) -> (&'static str, Type) {
-        match item {
-            Type::Ref(_, element) if self.expects_copied_items(expected, &element) => {
-                (SyntheticTemplate::ITERATE_COPIED.text(), *element)
-            }
-            item => (SyntheticTemplate::ITERATE.text(), item),
-        }
-    }
-
-    fn expects_copied_items(&self, expected: &Type, element: &Type) -> bool {
-        let Type::Named(_, arguments) = expected else {
-            return false;
-        };
-        let [item] = arguments.as_slice() else {
-            return false;
-        };
-        match self.unifier.shallow(item) {
-            Type::Var(var) => self.passing_facts().allows_only_copy_values(var),
-            item => self.is_copy_element(&item, element),
-        }
-    }
-
-    fn is_copy_element(&self, item: &Type, element: &Type) -> bool {
-        let item = self.unifier.resolve(item).without_written_lifetimes();
-        self.copy_rules().is_copy(&item) && self.element_is(element, &item)
-    }
-
-    fn element_is(&self, element: &Type, item: &Type) -> bool {
-        match (self.unifier.shallow(element), item) {
-            (Type::Var(var), Type::Primitive(primitive)) => self
-                .unifier
-                .literal_kind(var)
-                .is_some_and(|kind| kind.accepts(*primitive)),
-            (element, item) => &self.unifier.resolve(&element).without_written_lifetimes() == item,
-        }
-    }
-
-    fn collection_item(&self, ty: &Type) -> Option<CollectionItem> {
-        let resolved = self.unifier.resolve(ty);
-        let collection_type = match &resolved {
-            Type::Ref(_, inner) | Type::Mut(_, inner) => self.unifier.resolve(inner),
-            _ => resolved.clone(),
-        };
-        if let Type::Named(binding, arguments) = &collection_type
-            && self.declarations.types().rust_types.is_slice(*binding)
-        {
-            let [element] = arguments.as_slice() else {
-                return None;
-            };
-            return Some(CollectionItem {
-                item: Type::shared(self.unifier.resolve(element)),
-                collection: collection_type.clone(),
-            });
-        }
-        let collection = Collection::of(&collection_type, &self.declarations.types().rust_types)?;
-        let item = if collection.is_map() {
-            let key = self.unifier.resolve(collection.key());
-            let entry = self.unifier.resolve(collection.value());
-            self.prelude_types()
-                .pair_of(Type::shared(key), Type::shared(entry))
-        } else {
-            Type::shared(self.unifier.resolve(collection.value()))
-        };
-        Some(CollectionItem {
-            item,
-            collection: collection.ty().clone(),
-        })
     }
 
     pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {

@@ -14,12 +14,12 @@ use crate::types::expectation::Expectation;
 use crate::types::forms::{
     AnnotationLowering, ArgumentTyping, Bindings, ChildTyping, CollectionAssumptions,
     CollectionItems, CollectionLookups, ExpectedChildTyping, FieldMoves, GlobalReferences,
-    IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope, LocalTypes,
-    MacroOrigins, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes,
-    PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections,
-    SchemeInstantiation, SliceShapes, StructBases, SyntheticCallSteps, SyntheticCalls,
-    TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
-    UnknownResolution, Unknowns, VariantArms, VariantSites, VectorShapes,
+    IteratedArgument, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
+    LocalTypes, MacroOrigins, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
+    OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
+    ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCallSteps,
+    SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
+    TypeUnification, UnknownResolution, Unknowns, VariantArms, VariantSites, VectorShapes,
 };
 use crate::types::passing::{CalleePassing, SharedArguments};
 use crate::types::positional_read::{PairPart, PositionalRead};
@@ -185,7 +185,7 @@ impl CollectionLookups for TypeChecker {
 
 impl CollectionItems for TypeChecker {
     fn resolved_collection_item(&self, ty: &Type) -> Option<CollectionItem> {
-        self.collection_item(ty)
+        IteratedArgument::collection_item(self, ty)
     }
 }
 

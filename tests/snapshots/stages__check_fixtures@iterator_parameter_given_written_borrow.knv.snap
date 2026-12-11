@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/iterator_parameter_given_written_borrow.knv
+---
+error[L0401]: mismatched types
+ --> check/iterator_parameter_given_written_borrow.knv:8:18
+  |
+8 |   (prn (how-many (ref years))))
+  |                  ^^^^^^^^^^^ expected `(iterator int)`, found `(ref (vec _))`
+  |
+  = note: run `knave doc L0401` for an explanation

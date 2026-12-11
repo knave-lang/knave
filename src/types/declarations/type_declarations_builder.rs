@@ -46,10 +46,7 @@ impl<'a> TypeDeclarationsBuilder<'a> {
     pub(in crate::types) fn add_row(self, row: DeclaredRow) -> Result<(), Diagnostic> {
         match row {
             DeclaredRow::MismatchHelp(row) => self.types.mismatch_helps.add(row),
-            DeclaredRow::TextView(row) => {
-                self.types.text_views.add(row);
-                Ok(())
-            }
+            DeclaredRow::TextView(row) => self.types.text_views.add(row),
         }
     }
 

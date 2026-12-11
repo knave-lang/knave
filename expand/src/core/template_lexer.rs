@@ -216,7 +216,10 @@ impl TemplateLexer {
     fn number_length(rest: &str) -> usize {
         let whole = Self::alphanumeric_length(rest);
         match rest[whole..].strip_prefix(Self::DECIMAL_POINT) {
-            Some(fraction) if !fraction.starts_with(Self::starts_word) => {
+            Some(fraction)
+                if !fraction.starts_with(Self::starts_word)
+                    && !fraction.starts_with(Self::DECIMAL_POINT) =>
+            {
                 whole + Self::DECIMAL_POINT.len_utf8() + Self::alphanumeric_length(fraction)
             }
             _ => whole,
@@ -263,6 +266,21 @@ mod tests {
         assert_eq!(
             LexerFixture::lexed("a /* x /* \" */ y */ b"),
             [Lexeme::Word("a"), Lexeme::Word("b")]
+        );
+    }
+
+    #[test]
+    fn ends_a_number_before_a_range() {
+        assert_eq!(
+            LexerFixture::lexed("1..2. + 3.5"),
+            [
+                Lexeme::Number("1"),
+                Lexeme::Symbol('.'),
+                Lexeme::Symbol('.'),
+                Lexeme::Number("2."),
+                Lexeme::Symbol('+'),
+                Lexeme::Number("3.5"),
+            ]
         );
     }
 

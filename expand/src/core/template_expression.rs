@@ -162,6 +162,10 @@ mod tests {
             ("({0}, 1).1", "Field(Tuple("),
             ("[{0}, 1][0]", "Index(Array("),
             ("{0}..10", "Binary(Range, "),
+            (
+                "0..{0}.len()",
+                "Binary(Range, Literal(Number(\"0\")), MethodCall(",
+            ),
         ] {
             assert!(ExpressionFixture::shape(text).starts_with(root), "{text}");
         }

@@ -9,5 +9,5 @@ error[L0503]: this value is borrowed, but the call needs to own it
 13 |   (set! (:label holder) (read-field source :name)))
    |                                            ^^^^^ `read-field` passes this field as a borrow
    |
-   = help: `read-field` passes `:name` as a `(ref string)`; take a borrow and clone it, as in `(fn ((name (ref string))) (set! (:label holder) (clone name)))`
+   = help: `read-field` passes `:name` as a `(ref (own str))`; take a borrow and clone it, as in `(fn ((name (ref (own str)))) (set! (:label holder) (clone name)))`
    = note: run `knave doc L0503` for an explanation

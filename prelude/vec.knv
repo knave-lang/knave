@@ -1,7 +1,7 @@
 (use prelude/macros defmacro defrule document module)
 
-(use prelude/internal/macros joined-chunks
-                             text-chunk-pieces)
+(use prelude/internal/text-chunks joined-chunks
+                                  text-chunk-pieces)
 
 (use prelude/types iterator option slice vec)
 (use prelude/number < > ord partial-eq)

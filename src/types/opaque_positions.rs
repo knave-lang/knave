@@ -1,11 +1,11 @@
 use rustc_hash::FxHashSet;
 
 use super::checked_program::CheckedProgram;
+use super::declarations::TypeDeclarations;
 use super::display::TypeDisplay;
 use super::method_receivers::MethodReceivers;
 use super::problems::TypeProblems;
 use super::ty::Type;
-use super::type_declarations::TypeDeclarations;
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLambda};
 use crate::core::{BindingId, Item, ItemKind, TraitMethod, TypeExpr, TypeExprKind};
 use crate::diagnostic::Diagnostic;

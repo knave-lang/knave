@@ -1,0 +1,39 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_keeps_a_local_copy_and_a_closure_parameter.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/returned_closure_keeps_a_local_copy_and_a_closure_parameter.knv:6:29
+  |
+6 |                  (let (m n) (both m xs))))
+  |                        -    ^^^^^^^^^^^ this borrows a local value
+  |                        |
+  |                        this local is dropped when the function returns
+  |
+  = help: return an owned value with `(clone ...)`, or borrow from a parameter
+  = note: run `knave doc L0510` for an explanation
+
+error[L0520]: the result of `both` keeps a borrow of a local value
+ --> check/returned_closure_keeps_a_local_copy_and_a_closure_parameter.knv:6:35
+  |
+1 | (defn both ((x (ref int)) items)
+  |             ------------- the returned closure keeps this borrow of `x`
+...
+6 |                  (let (m n) (both m xs))))
+  |                                   ^ this borrows a local value, which is dropped when the function returns
+  |
+  = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `both` keeps a borrow of a closure's own parameter
+ --> check/returned_closure_keeps_a_local_copy_and_a_closure_parameter.knv:6:37
+  |
+1 | (defn both ((x (ref int)) items)
+  |                           ----- the returned closure keeps this borrow of `items`
+...
+6 |                  (let (m n) (both m xs))))
+  |                                     ^^ this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it
+  |
+  = help: capture the value instead of passing it to the closure, so it outlives the closure's result
+  = note: run `knave doc L0520` for an explanation

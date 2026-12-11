@@ -7,9 +7,9 @@ error[L0401]: mismatched types
  --> check/macro_if_mismatch.knv:5:11
   |
 4 |     ((< n 0) "negative")
-  |              ---------- the first branch is `(ref str)`
+  |              ---------- the first branch is `str`
 5 |     (else 0)))
-  |           ^ expected `(ref str)`, found an integer
+  |           ^ expected `str`, found an integer
   |
   = note: both branches of `cond` must have the same type
   = note: run `knave doc L0401` for an explanation
@@ -18,7 +18,7 @@ error[L0401]: mismatched types
   --> check/macro_if_mismatch.knv:10:34
    |
 10 | (defn pick (flag) (choose flag 1 "one"))
-   |                                - ^^^^^ expected an integer, found `(ref str)`
+   |                                - ^^^^^ expected an integer, found `str`
    |                                |
    |                                the first branch is an integer
    |

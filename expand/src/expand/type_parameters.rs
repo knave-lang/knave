@@ -1,7 +1,7 @@
 use super::Expander;
 use super::problems::ExpandProblems;
 use super::shape::Shape;
-use crate::core::{BindingKind, KernelType, Namespace, TypeBinder};
+use crate::core::{BindingKind, KernelType, KernelTypeForm, Namespace, TypeBinder};
 use crate::diagnostic::Diagnostic;
 use crate::reader::Form;
 use crate::scope::ScopeKind;
@@ -96,6 +96,9 @@ impl Expander<'_> {
     pub(super) fn is_where(&self, head: &Form) -> bool {
         head.as_symbol()
             .and_then(|symbol| self.bindings().resolve(symbol, Namespace::Type))
-            .is_some_and(|binding| self.kind(binding) == BindingKind::KernelType(KernelType::Where))
+            .is_some_and(|binding| {
+                self.kind(binding)
+                    == BindingKind::KernelType(KernelType::Form(KernelTypeForm::Where))
+            })
     }
 }

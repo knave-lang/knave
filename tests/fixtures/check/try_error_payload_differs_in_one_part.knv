@@ -1,0 +1,10 @@
+(enum app-error
+  (flags (result bool i64))
+  (numbers (result i64 i64)))
+
+(type consumer
+  (fn () (result i64 app-error)))
+
+(defn consumer ()
+  (local failed (err (ok true)))
+  (ok (try failed)))

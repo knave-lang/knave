@@ -1,0 +1,122 @@
+(use prelude/macros document map-list template)
+(use prelude/internal/definition-forms whole-pairs?)
+
+(use prelude/internal/syntax definition-code definition-name
+                             definition-noun
+                             definition-spelling)
+
+(use code closest-name drop empty? fail field-keyword first
+          keyword-field keyword-name keyword? list prepend
+          rest string symbol-name value-eq)
+
+(export has-argument? joined-names key-names-one-of?
+        keyword-of? keyword-pairs? name-of-key
+        names-without-argument pair-keys unknown-key-error)
+
+(def unknown-key-error
+  (fn (key owner names given-keys)
+    (local noun (definition-noun owner))
+    (local name (definition-name owner))
+    (local spelling (definition-spelling owner))
+    (local code (definition-code owner))
+    (local closest
+      (closest-name (keyword-field key)
+                    (names-without-argument names given-keys)))
+    (local message
+      (string "`" name "` has no " noun " `"
+              (symbol-name (spelling (keyword-field key)))
+              "`"))
+    (fail message
+      key
+      (if (empty? closest)
+        (if (empty? names)
+          (string "`" name "` has no " noun "s")
+          (string "the " noun "s of `" name "` are "
+                  (joined-names (map-list names spelling) "")))
+        (string "a " noun " with a similar name exists"))
+      (if (empty? closest)
+        (template (:code (unquote code)))
+        (template (:code (unquote code)
+                         :suggest (unquote (field-keyword (first
+                                                            closest)))))))))
+
+(def joined-names
+  (fn (names quote-mark)
+    (if (empty? names)
+      ""
+      (joined-nonempty-names names quote-mark))))
+
+(def joined-nonempty-names
+  (fn (names quote-mark)
+    (local quoted
+      (string quote-mark (symbol-name (first names)) quote-mark))
+    (if (empty? (rest names))
+      quoted
+      (string quoted ", "
+              (joined-nonempty-names (rest names) quote-mark)))))
+
+(def keyword-of?
+  (fn (key name)
+    (if (keyword? key)
+      (value-eq (keyword-name key) (symbol-name name))
+      false)))
+
+(def key-names-one-of?
+  (fn (key names)
+    (if (empty? names)
+      false
+      (if (keyword-of? key (first names))
+        true
+        (key-names-one-of? key (rest names))))))
+
+(def name-of-key
+  (fn (key names)
+    (if (keyword-of? key (first names))
+      (first names)
+      (name-of-key key (rest names)))))
+
+(def pair-keys
+  (fn (arguments)
+    (if (empty? arguments)
+      (list)
+      (prepend (first arguments)
+               (pair-keys (drop arguments 2))))))
+
+(def has-argument?
+  (fn (name keys)
+    (if (empty? keys)
+      false
+      (if (keyword-of? (first keys) name)
+        true
+        (has-argument? name (rest keys))))))
+
+(def keyword-pairs?
+  (fn (arguments)
+    (if (whole-pairs? arguments)
+      (every-keyword? (pair-keys arguments))
+      false)))
+
+(def every-keyword?
+  (fn (forms)
+    (if (empty? forms)
+      true
+      (if (keyword? (first forms))
+        (every-keyword? (rest forms))
+        false))))
+
+(def names-without-argument
+  (fn (names keys)
+    (if (empty? names)
+      (list)
+      (if (has-argument? (first names) keys)
+        (names-without-argument (rest names) keys)
+        (prepend (first names)
+                 (names-without-argument (rest names) keys))))))
+
+(document (has-argument? name keys)
+  "Returns whether a call's keys hold the keyword of a name.")
+
+(document (pair-keys arguments)
+  "Returns the keys of a list of key and value pairs.
+
+  It takes the first form and every other form after it.")

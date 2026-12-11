@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/literal_default_signature_spells_owned_text.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_signature_spells_owned_text.knv:9:36
+  |
+9 |                   (fn (short) (tag short (str "fig")))))))
+  |                                    ^^^^^ expected `int`, found `i16`
+  |
+  = note: `b` defaulted to `int`, because `tag` is called with `int` and with `i16`
+  = help: give `tag` one parameter type with a `type` signature, such as `(type tag (fn (int (own str)) int))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

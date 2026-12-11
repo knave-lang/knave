@@ -1,0 +1,28 @@
+(deftrait named
+  (name (fn ((ref self)) string)))
+
+(defstruct user
+  :name str)
+
+(defstruct animal
+  :name str)
+
+(impl named user
+  (name (self) (str "user")))
+
+(impl named animal
+  (name (self) (str "animal")))
+
+(type hello
+  (where ((a (has :name (ref str))))
+    (fn ((ref a)) string)))
+
+(defn hello (x)
+  (str "hello " (:name x)))
+
+(defn greet (y) (hello y))
+
+(defn main ()
+  (println (greet (->user "ana")))
+  (println (greet (->animal "bo")))
+  (println (name (->animal "rex"))))

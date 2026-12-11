@@ -86,7 +86,7 @@ impl OriginsFixture {
 
     fn load<Saved: serde::Deserialize<'static>>(origins: MacroOrigins) -> Saved {
         let tables = OriginTables::of_own_layers(origins);
-        let encoded = bincode::serialize(&tables).expect("the tables serialize");
-        bincode::deserialize(encoded.leak()).expect("the tables load")
+        let encoded = postcard::to_allocvec(&tables).expect("the tables serialize");
+        postcard::from_bytes(encoded.leak()).expect("the tables load")
     }
 }

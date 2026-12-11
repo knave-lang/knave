@@ -42,6 +42,25 @@ impl<'r> ReachingStructs<'r> {
         self.visited.into_iter().map(|(_, caller)| caller).collect()
     }
 
+    pub(super) fn passing_callers(
+        mut self,
+        binding: BindingId,
+        generic: GenericId,
+    ) -> FxHashSet<(BindingId, GenericId)> {
+        self.walk_passed(binding, generic);
+        self.visited
+    }
+
+    fn walk_passed(&mut self, binding: BindingId, generic: GenericId) {
+        for (enclosing, passed) in self.report.passed_types_of(binding, generic) {
+            if let Some(Type::Generic(caller)) = passed.as_ref().map(Unborrowed::of)
+                && self.visited.insert((enclosing, *caller))
+            {
+                self.walk_passed(enclosing, *caller);
+            }
+        }
+    }
+
     fn walk(&mut self, binding: BindingId, generic: GenericId) {
         for (enclosing, used) in self.report.sited_uses_of(binding, generic) {
             match used.as_ref().map(Unborrowed::of) {

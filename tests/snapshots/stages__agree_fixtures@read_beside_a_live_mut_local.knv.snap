@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/agree/read_beside_a_live_mut_local.knv
+---
+Checker: rejected: L0518 in `main`
+CheckerWithoutOwnership: rejected: E0502 in `main`
+CompiledDebug: rejected: L0518 in `main`

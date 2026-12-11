@@ -1,0 +1,8 @@
+(defstruct bag
+  :items (vec int))
+
+(defn sizer (items) (fn () (len items)))
+
+(defn main ()
+  (let (bag-size (fn (b) (sizer (:items b))))
+    (println ((bag-size (->bag :items (vec 4 5)))))))

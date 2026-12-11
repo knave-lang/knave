@@ -1,0 +1,25 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_bound_inherited_refusal_other_cause.knv
+---
+error[L0427]: the read of `:title` in this `has` bound names a type variable
+  --> check/field_bound_inherited_refusal_other_cause.knv:12:13
+   |
+12 |   (local t (:title x))
+   |             ^^^^^^ this read goes through the `has` bound
+   |
+   = note: the structs that reach this function read `:title` as `str`
+   = help: write the read with no type variable
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function moves a value that it reads `:title` from through a `has` bound
+  --> check/field_bound_inherited_refusal_other_cause.knv:21:1
+   |
+21 | / (defn shelve (y)
+22 | |   (local z y)
+23 | |   (title-len (ref z)))
+   | |______________________^ this read goes through the `has` bound
+   |
+   = help: take the value as `(ref a)`, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation

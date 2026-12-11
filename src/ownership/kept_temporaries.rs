@@ -1,6 +1,12 @@
+use rustc_hash::FxHashSet;
+
+use super::bound_locals::BoundLocals;
 use super::call_result_sources::CallResultSources;
-use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems, KeptUntil};
+use super::kept_call::KeptCall;
+use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems, KeptValue};
 use super::lent_temporary::{LentTemporary, LentValue};
+use super::loans::LabeledSpans;
+use super::result_scope::ResultScope;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
 use crate::types::owners::BuiltParts;
@@ -15,16 +21,28 @@ pub struct KeptTemporaries<'p> {
     definitions: &'p DefinitionTable<'p>,
     regions: &'p Regions,
     temporaries: LentTemporary<'p>,
+    local_borrows: &'p LabeledSpans,
+    reported_kept_values: FxHashSet<*const TypedExpr>,
     problems: Vec<Diagnostic>,
 }
 
-struct OutlivingCall<'p> {
+struct KeptReport<'p> {
+    kept: &'p TypedExpr,
+    diagnostic: Diagnostic,
+}
+
+struct OutlivingCall<'o, 'p> {
     called: CalledFunction<'p, 'p>,
-    kept_until: KeptUntil,
+    scope: ResultScope<'o, 'p>,
+    outliving: &'p TypedExpr,
 }
 
 impl<'p> KeptTemporaries<'p> {
-    pub fn new(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
+    pub fn new(
+        program: &'p TypedProgram,
+        definitions: &'p DefinitionTable<'p>,
+        local_borrows: &'p LabeledSpans,
+    ) -> Self {
         Self {
             program,
             definitions,
@@ -34,6 +52,8 @@ impl<'p> KeptTemporaries<'p> {
                 CallResultSources::new(program),
                 BuiltParts::new(program, definitions),
             ),
+            local_borrows,
+            reported_kept_values: FxHashSet::default(),
             problems: Vec::new(),
         }
     }
@@ -46,9 +66,19 @@ impl<'p> KeptTemporaries<'p> {
             .filter(|module| !ModuleSources::is_prelude(&module.path))
             .flat_map(|module| &module.definitions);
         for definition in user_definitions {
-            self.walk(&definition.value);
+            self.definition(&definition.value);
         }
         self.problems
+    }
+
+    fn definition(&mut self, value: &'p TypedExpr) {
+        match &value.kind {
+            TypedExprKind::Fn(function) => self
+                .returned_tail_before_its_statements(function, |locals| {
+                    ResultScope::ReturnedByFunction(function, locals)
+                }),
+            _ => self.walk(value),
+        }
     }
 
     fn walk(&mut self, expr: &'p TypedExpr) {
@@ -60,7 +90,10 @@ impl<'p> KeptTemporaries<'p> {
                 self.block(&body.body);
             }
             TypedExprKind::Recur(arguments) => self.bound_arguments(arguments),
-            TypedExprKind::Fn(lambda) => self.lambda(lambda),
+            TypedExprKind::Fn(closure) => self
+                .returned_tail_before_its_statements(closure, |locals| {
+                    ResultScope::ReturnedByClosure(closure, locals)
+                }),
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
             _ => expr
@@ -70,11 +103,26 @@ impl<'p> KeptTemporaries<'p> {
         }
     }
 
-    fn lambda(&mut self, lambda: &'p TypedLambda) {
+    fn returned_tail_before_its_statements(
+        &mut self,
+        lambda: &'p TypedLambda,
+        scope_of: impl for<'o> FnOnce(&'o BoundLocals<'o, 'p, 'p>) -> ResultScope<'o, 'p>,
+    ) {
+        let problems = self.returned_tail(lambda, scope_of);
+        self.report_once(problems);
         self.block(&lambda.body);
-        if let Some(tail) = lambda.body.tail() {
-            self.outliving(tail, KeptUntil::FunctionReturn);
-        }
+    }
+
+    fn returned_tail(
+        &self,
+        lambda: &'p TypedLambda,
+        scope_of: impl for<'o> FnOnce(&'o BoundLocals<'o, 'p, 'p>) -> ResultScope<'o, 'p>,
+    ) -> Vec<KeptReport<'p>> {
+        let Some(tail) = lambda.body.tail() else {
+            return Vec::new();
+        };
+        let locals = self.temporaries.function_locals(&lambda.body);
+        self.outliving(tail, scope_of(&locals))
     }
 
     fn matched(&mut self, matched: &'p TypedMatch) {
@@ -86,7 +134,8 @@ impl<'p> KeptTemporaries<'p> {
 
     fn bound_arguments(&mut self, arguments: &'p [TypedArgument]) {
         for argument in arguments {
-            self.outliving(&argument.value, KeptUntil::StatementEnd);
+            let problems = self.outliving(&argument.value, ResultScope::Statement);
+            self.report_once(problems);
             self.walk(&argument.value);
         }
     }
@@ -95,7 +144,8 @@ impl<'p> KeptTemporaries<'p> {
         for item in &block.items {
             match item {
                 TypedBodyItem::Let(_, value) => {
-                    self.outliving(value, KeptUntil::StatementEnd);
+                    let problems = self.outliving(value, ResultScope::Statement);
+                    self.report_once(problems);
                     self.walk(value);
                 }
                 TypedBodyItem::Expr(expr) => self.walk(expr),
@@ -103,41 +153,98 @@ impl<'p> KeptTemporaries<'p> {
         }
     }
 
-    fn outliving(&mut self, value: &'p TypedExpr, kept_until: KeptUntil) {
-        for outliving in ReturnedValues::new(self.program).of_value(value) {
-            if let Some(called) = self.definitions.called_function(outliving) {
-                self.kept_call(OutlivingCall { called, kept_until });
+    fn report_once(&mut self, reports: Vec<KeptReport<'p>>) {
+        for report in reports {
+            let reported_from_an_outer_value = !self
+                .reported_kept_values
+                .insert(std::ptr::from_ref(report.kept));
+            if !reported_from_an_outer_value {
+                self.problems.push(report.diagnostic);
             }
         }
     }
 
-    fn kept_call(&mut self, call: OutlivingCall<'p>) {
+    fn outliving(&self, value: &'p TypedExpr, scope: ResultScope<'_, 'p>) -> Vec<KeptReport<'p>> {
+        ReturnedValues::new(self.program)
+            .through_locals(value)
+            .into_iter()
+            .filter_map(|returned| self.definitions.called_function(returned))
+            .flat_map(|called| {
+                self.kept_call(&OutlivingCall {
+                    called,
+                    scope,
+                    outliving: value,
+                })
+            })
+            .collect()
+    }
+
+    fn kept_call(&self, call: &OutlivingCall<'_, 'p>) -> Vec<KeptReport<'p>> {
         let lambda = call.called.lambda;
         if !lambda.returns_closure() {
-            return;
+            return Vec::new();
         }
         let kept = ResultRegions::of(self.regions, lambda).kept();
-        for (parameter, argument) in lambda.params.iter().zip(call.called.arguments) {
-            if !kept.contains(&parameter.binding) {
-                continue;
-            }
-            if let Some(lent) = self.temporaries.lent_in(parameter, &argument.value) {
-                self.report(&call, parameter, lent);
-            }
-        }
+        lambda
+            .params
+            .iter()
+            .zip(call.called.arguments)
+            .filter(|(parameter, _)| kept.contains(&parameter.binding))
+            .filter_map(|(parameter, argument)| {
+                let lent = self.lent(call, parameter, &argument.value)?;
+                let unreported = !self.reported_as_local_borrow(call, &lent);
+                unreported.then(|| self.report(call, parameter, lent))
+            })
+            .collect()
     }
 
-    fn report(&mut self, call: &OutlivingCall, parameter: &TypedBinder, lent: LentValue) {
+    fn reported_as_local_borrow(&self, call: &OutlivingCall, lent: &LentValue) -> bool {
+        matches!(lent.kind, KeptValue::OwnedParameter)
+            && call
+                .scope
+                .owned_parameters()
+                .binder_of(lent.kept)
+                .is_some_and(|binder| self.local_borrows.labels(binder))
+    }
+
+    fn lent(
+        &self,
+        call: &OutlivingCall<'_, 'p>,
+        parameter: &TypedBinder,
+        argument: &'p TypedExpr,
+    ) -> Option<LentValue<'p>> {
+        let kept_call = KeptCall {
+            argument,
+            outliving: call.outliving,
+        };
+        let scope = self.temporaries.argument_scope(kept_call, call.scope);
+        self.temporaries
+            .lent_in(parameter, &scope, call.scope)
+            .or_else(|| {
+                self.temporaries
+                    .lent_from_function(parameter, &scope, call.scope)
+            })
+    }
+
+    fn report(
+        &self,
+        call: &OutlivingCall,
+        parameter: &TypedBinder,
+        lent: LentValue<'p>,
+    ) -> KeptReport<'p> {
         let bindings = &self.program.bindings;
-        self.problems
-            .push(KeptTemporaryProblems::kept_temporary(&KeptTemporary {
-                argument: lent.value.span,
-                callee: bindings.get(call.called.function).name(),
-                parameter: bindings.get(parameter.binding).name(),
-                parameter_span: parameter.span,
-                kept_borrow: KeptBorrow::of(&parameter.ty),
-                kept_until: call.kept_until,
-                kept_value: lent.kind,
-            }));
+        let diagnostic = KeptTemporaryProblems::kept_temporary(&KeptTemporary {
+            argument: lent.labeled.span,
+            callee: bindings.get(call.called.function).name(),
+            parameter: bindings.get(parameter.binding).name(),
+            parameter_span: parameter.span,
+            kept_borrow: KeptBorrow::of(&parameter.ty),
+            kept_until: call.scope.kept_until(),
+            kept_kind: lent.kind,
+        });
+        KeptReport {
+            kept: lent.kept,
+            diagnostic,
+        }
     }
 }

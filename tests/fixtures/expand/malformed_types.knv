@@ -36,3 +36,16 @@
 (type empty-mut (fn ((mut)) i64))
 
 (def empty-mut (fn (x) 1))
+
+(type owned-number (fn ((own i64)) i64))
+
+(def owned-number (fn (x) x))
+
+(type two-texts
+  (fn ((own str str)) i64))
+
+(def two-texts (fn (x) 1))
+
+(type bare-own own)
+
+(def bare-own 1)

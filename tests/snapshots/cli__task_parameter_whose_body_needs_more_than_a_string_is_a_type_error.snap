@@ -2,7 +2,7 @@
 source: tests/cli.rs
 expression: task.assert_exit_code(1).stderr()
 ---
-error[L0404]: `string` does not implement `number`
+error[L0404]: `(own str)` does not implement `number`
  --> tasks/inferred.knv:9:16
   |
 9 | (deftask area (side) (println (square side)))

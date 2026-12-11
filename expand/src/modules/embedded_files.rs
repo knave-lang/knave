@@ -9,11 +9,19 @@ impl EmbeddedModules {
     pub const DOCUMENTATION: &str = "prelude/documentation";
     pub const DOCSTRINGS: &str = "prelude/internal/docstrings";
     pub const LINT: &str = "prelude/lint";
-    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 44] = [
+    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 49] = [
         ("prelude", include_str!("../../prelude/prelude.knv")),
         (
             "prelude/internal/macros",
             include_str!("../../prelude/internal/macros.knv"),
+        ),
+        (
+            "prelude/internal/definition-forms",
+            include_str!("../../prelude/internal/definition-forms.knv"),
+        ),
+        (
+            "prelude/internal/text-chunks",
+            include_str!("../../prelude/internal/text-chunks.knv"),
         ),
         (
             "prelude/internal/rule-entries",
@@ -80,6 +88,18 @@ impl EmbeddedModules {
         (
             "prelude/internal/syntax",
             include_str!("../../prelude/internal/syntax.knv"),
+        ),
+        (
+            "prelude/internal/keyword-arguments",
+            include_str!("../../prelude/internal/keyword-arguments.knv"),
+        ),
+        (
+            "prelude/internal/default-bindings",
+            include_str!("../../prelude/internal/default-bindings.knv"),
+        ),
+        (
+            "prelude/internal/call-reading",
+            include_str!("../../prelude/internal/call-reading.knv"),
         ),
         ("prelude/syntax", include_str!("../../prelude/syntax.knv")),
         ("prelude/number", include_str!("../../prelude/number.knv")),

@@ -1,6 +1,6 @@
 ---
 source: tests/cli.rs
-expression: "errors.join(\"---\\n\")"
+expression: "errors.join(\"---\\n\").replace(&commit, \"<commit>\")"
 ---
 error: libraries `lint` and `other` export a task named `check`
 help: run `knave task lint/check` or `knave task other/check`
@@ -10,6 +10,9 @@ help: did you mean `lint`?
 ---
 error: library `hints` exports no tasks
 help: run `knave task` to list the tasks
+---
+error: library `keymap` exports no tasks at its pinned revision `<commit>`
+help: pin a `:rev` of `keymap` whose `exported-tasks` section names a task
 ---
 error: library `lint` exports no task named `release`
 help: run `knave task` to list the tasks

@@ -1,0 +1,40 @@
+use std::rc::Rc;
+
+use knave_expand::rust_trait_path::RustTraitPath;
+use rustc_hash::FxHashMap;
+
+use crate::core::{BindingId, RustTraitDeclaration};
+use crate::types::field_traits::FieldTraits;
+
+#[derive(Default)]
+pub struct RustTraitPaths {
+    recorded: FxHashMap<BindingId, RecordedPath>,
+    pub(in crate::types) field_traits: FieldTraits,
+}
+
+pub(in crate::types) struct RecordedPath {
+    pub(in crate::types) written: Rc<str>,
+    pub(in crate::types) resolved: RustTraitPath,
+}
+
+impl RustTraitPaths {
+    pub fn field_traits(&self) -> &FieldTraits {
+        &self.field_traits
+    }
+
+    pub fn written(&self, binding: BindingId) -> Option<&Rc<str>> {
+        Some(&self.recorded.get(&binding)?.written)
+    }
+
+    pub(in crate::types) fn recorded(&self, binding: BindingId) -> Option<&RecordedPath> {
+        self.recorded.get(&binding)
+    }
+
+    pub(in crate::types) fn record(&mut self, declaration: &RustTraitDeclaration) {
+        let recorded = RecordedPath {
+            written: Rc::clone(&declaration.path),
+            resolved: declaration.resolved_path.clone(),
+        };
+        self.recorded.insert(declaration.binding, recorded);
+    }
+}

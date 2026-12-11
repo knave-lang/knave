@@ -1,0 +1,13 @@
+(defn main ()
+  (local fallback (str "nobody"))
+  (local kept
+    (update (hash-map "cat" "Ada")
+            "cat"
+            (fn (owner) owner)
+            (as-str fallback)))
+  (local filled
+    (update kept "dog"
+            (fn (owner) (println "filling " owner) owner)
+            (as-str fallback)))
+  (println (unwrap (get filled "cat")))
+  (println (unwrap (get filled "dog"))))

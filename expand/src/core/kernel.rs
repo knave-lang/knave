@@ -262,11 +262,47 @@ impl KernelForm {
 pub enum KernelType {
     Function(ClosureKind),
     Reference(ReferenceKind),
+    Form(KernelTypeForm),
+    Primitive(PrimitiveType),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum KernelTypeForm {
     Where,
     With,
     Has,
     Hole,
-    Primitive(PrimitiveType),
+    Owned,
+}
+
+impl KernelTypeForm {
+    const ALL: [KernelTypeForm; 5] = [
+        KernelTypeForm::Where,
+        KernelTypeForm::With,
+        KernelTypeForm::Has,
+        KernelTypeForm::Hole,
+        KernelTypeForm::Owned,
+    ];
+
+    fn name(self) -> &'static str {
+        match self {
+            KernelTypeForm::Where => "where",
+            KernelTypeForm::With => "with",
+            KernelTypeForm::Has => "has",
+            KernelTypeForm::Hole => "_",
+            KernelTypeForm::Owned => "own",
+        }
+    }
+
+    fn shape(self) -> &'static str {
+        match self {
+            KernelTypeForm::Where => "(where (variable (variable trait ...) ...) type)",
+            KernelTypeForm::With => "(with type type)",
+            KernelTypeForm::Has => "(has :field type)",
+            KernelTypeForm::Hole => "_",
+            KernelTypeForm::Owned => "(own str)",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -282,6 +318,13 @@ impl ReferenceKind {
             ReferenceKind::Mutable => "mut",
         }
     }
+
+    fn shape(self) -> &'static str {
+        match self {
+            ReferenceKind::Shared => "(ref type)",
+            ReferenceKind::Mutable => "(mut type)",
+        }
+    }
 }
 
 impl KernelType {
@@ -292,24 +335,18 @@ impl KernelType {
             KernelType::Function(ClosureKind::FnOnce),
             KernelType::Reference(ReferenceKind::Shared),
             KernelType::Reference(ReferenceKind::Mutable),
-            KernelType::Where,
-            KernelType::With,
-            KernelType::Has,
-            KernelType::Hole,
         ]
         .into_iter()
+        .chain(KernelTypeForm::ALL.map(KernelType::Form))
         .chain(PrimitiveType::all().map(KernelType::Primitive))
     }
 
     pub fn shape(self) -> &'static str {
         match self {
             KernelType::Function(kind) => kind.shape(),
-            KernelType::Reference(ReferenceKind::Shared) => "(ref type)",
-            KernelType::Reference(ReferenceKind::Mutable) => "(mut type)",
-            KernelType::Where => "(where (variable (variable trait ...) ...) type)",
-            KernelType::With => "(with type type)",
-            KernelType::Has => "(has :field type)",
-            KernelType::Hole | KernelType::Primitive(_) => self.name(),
+            KernelType::Reference(kind) => kind.shape(),
+            KernelType::Form(form) => form.shape(),
+            KernelType::Primitive(_) => self.name(),
         }
     }
 
@@ -317,10 +354,7 @@ impl KernelType {
         match self {
             KernelType::Function(kind) => kind.name(),
             KernelType::Reference(kind) => kind.keyword(),
-            KernelType::Where => "where",
-            KernelType::With => "with",
-            KernelType::Has => "has",
-            KernelType::Hole => "_",
+            KernelType::Form(form) => form.name(),
             KernelType::Primitive(primitive) => primitive.names().shown(),
         }
     }
@@ -390,7 +424,7 @@ impl StructDerives {
 
 #[cfg(test)]
 mod tests {
-    use super::KernelType;
+    use super::{KernelType, KernelTypeForm};
     use crate::core::PrimitiveType;
 
     #[test]
@@ -401,6 +435,9 @@ mod tests {
 
     #[test]
     fn a_field_bound_shows_its_field_and_type() {
-        assert_eq!(KernelType::Has.shape(), "(has :field type)");
+        assert_eq!(
+            KernelType::Form(KernelTypeForm::Has).shape(),
+            "(has :field type)"
+        );
     }
 }

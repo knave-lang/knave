@@ -1,5 +1,6 @@
 mod aliased_changes;
 mod aliases;
+mod argument_context;
 mod assigned_place;
 mod borrowing_lambdas;
 mod bound_closure_kinds;
@@ -14,6 +15,7 @@ mod checks;
 mod constant_values;
 mod copied_reads;
 mod deferred_closure_locals;
+mod deferred_temporaries;
 mod definitions;
 mod escaping_lambdas;
 mod field_read_use;
@@ -22,6 +24,7 @@ mod function_values;
 mod functions;
 mod gate;
 mod held;
+mod kept_call;
 mod kept_temporaries;
 mod kept_temporary_problems;
 mod kinds;
@@ -41,6 +44,7 @@ mod moves;
 mod mutation;
 mod names;
 mod needs_ownership_problems;
+mod owned_parameters;
 mod owned_values;
 mod parameter_adjustments;
 mod parameter_owner;
@@ -57,6 +61,7 @@ mod reference_param_at_value;
 mod refusals;
 mod regions;
 mod repeats;
+mod result_scope;
 mod result_source;
 mod result_ties;
 mod returned;
@@ -85,7 +90,7 @@ mod worklist;
 use rustc_hash::FxHashMap;
 
 use crate::core::{BindingArena, BindingId};
-use crate::diagnostic::Diagnostics;
+use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::types::{
     CopyRules, DefinitionTable, InferredCopies, ParameterModes, PendingModeCheck, Pipelines,
     TypedExprKind, TypedProgram,
@@ -94,6 +99,7 @@ use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
 use checks::OwnershipNeeds;
 use copied_reads::CopiedMutReads;
+use deferred_temporaries::DeferredTemporaries;
 use escaping_lambdas::EscapingLambdas;
 use functions::{FunctionTable, ParamMode};
 use kept_temporaries::KeptTemporaries;
@@ -113,6 +119,7 @@ use stored_definitions::StoredDefinitions;
 use uncoerced_parameters::UncoercedMethodParameters;
 use values::FunctionValueModes;
 
+pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
@@ -263,7 +270,12 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
-        KeptTemporaries::new(program, &definitions)
+        let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
+        KeptTemporaries::new(program, &definitions, &local_borrows)
+            .check()
+            .into_iter()
+            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        DeferredTemporaries::new(program)
             .check()
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));

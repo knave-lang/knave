@@ -1,12 +1,15 @@
 use std::collections::BTreeMap;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::display::TypeDisplay;
 use super::graph::DefinitionGraph;
+use super::instantiation_target::InstantiationTarget;
+use super::pasted_type::PastedType;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
-use crate::core::{BindingId, ItemKind, PrimitiveType};
+use super::written_signatures::WrittenSignatures;
+use crate::core::{BindingId, PrimitiveType};
 use crate::expand::Program;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -36,12 +39,6 @@ struct FunctionUses {
     written: bool,
 }
 
-struct Target {
-    params: Vec<GenericId>,
-    literal: Vec<(GenericId, PrimitiveType)>,
-    body: Type,
-}
-
 pub type SitedUse = (BindingId, Option<Type>);
 
 pub struct InstantiationReport {
@@ -51,9 +48,9 @@ pub struct InstantiationReport {
 
 impl InstantiationReport {
     pub fn of(program: &Program, graph: &DefinitionGraph, typed: &TypedProgram) -> Self {
-        let written = Self::written_signatures(program);
+        let written = WrittenSignatures::of(program);
         let groups = Self::recursive_groups(graph);
-        let targets = Self::targets(typed);
+        let targets = InstantiationTarget::all_of(typed);
         let mut entries = Self::entries(&targets, &written);
         Self::collect_uses(typed, &targets, &groups, &mut entries);
         let substitutions = Self::group_substitutions(graph, &mut entries);
@@ -68,10 +65,7 @@ impl InstantiationReport {
     }
 
     pub fn sited_uses_of(&self, binding: BindingId, generic: GenericId) -> Vec<SitedUse> {
-        let Some(entry) = self.entries.get(&binding) else {
-            return Vec::new();
-        };
-        let Some(index) = entry.params.iter().position(|param| *param == generic) else {
+        let Some((entry, index)) = self.param_of(binding, generic) else {
             return Vec::new();
         };
         let used = entry.uses.iter().map(|used| used.types[index].clone());
@@ -79,22 +73,27 @@ impl InstantiationReport {
         sites.zip(used).collect()
     }
 
+    pub fn passed_types_of(&self, binding: BindingId, generic: GenericId) -> Vec<SitedUse> {
+        let Some((entry, index)) = self.param_of(binding, generic) else {
+            return Vec::new();
+        };
+        let passed = |site: &UseSite| {
+            let types = Self::use_types(&entry.body, &entry.params, &site.actual, site.kind);
+            (site.enclosing, types.types[index].clone())
+        };
+        entry.sites.iter().map(passed).collect()
+    }
+
+    fn param_of(&self, binding: BindingId, generic: GenericId) -> Option<(&FunctionUses, usize)> {
+        let entry = self.entries.get(&binding)?;
+        let index = entry.params.iter().position(|param| *param == generic)?;
+        Some((entry, index))
+    }
+
     pub fn is_used(&self, binding: BindingId) -> bool {
         self.entries
             .get(&binding)
             .is_some_and(|entry| !entry.sites.is_empty())
-    }
-
-    fn written_signatures(program: &Program) -> FxHashSet<BindingId> {
-        program
-            .modules
-            .iter()
-            .flat_map(|module| &module.items)
-            .filter_map(|item| match &item.kind {
-                ItemKind::Signature(binding, _) => Some(*binding),
-                _ => None,
-            })
-            .collect()
     }
 
     fn recursive_groups(graph: &DefinitionGraph) -> FxHashMap<BindingId, usize> {
@@ -107,44 +106,9 @@ impl InstantiationReport {
         groups
     }
 
-    fn targets(typed: &TypedProgram) -> FxHashMap<BindingId, Target> {
-        typed
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .filter(|definition| {
-                matches!(definition.value.kind, TypedExprKind::Fn(_))
-                    && !definition.scheme.params.is_empty()
-            })
-            .map(|definition| {
-                let target = Target {
-                    params: definition
-                        .scheme
-                        .params
-                        .iter()
-                        .map(|param| param.id)
-                        .collect(),
-                    literal: definition
-                        .scheme
-                        .params
-                        .iter()
-                        .filter_map(|param| {
-                            typed
-                                .literal_generics
-                                .get(&param.id)
-                                .map(|literal| (param.id, literal.default_type()))
-                        })
-                        .collect(),
-                    body: definition.scheme.body.clone(),
-                };
-                (definition.binding, target)
-            })
-            .collect()
-    }
-
     fn entries(
-        targets: &FxHashMap<BindingId, Target>,
-        written: &FxHashSet<BindingId>,
+        targets: &FxHashMap<BindingId, InstantiationTarget>,
+        written: &WrittenSignatures,
     ) -> BTreeMap<BindingId, FunctionUses> {
         targets
             .iter()
@@ -155,7 +119,7 @@ impl InstantiationReport {
                     body: target.body.clone(),
                     sites: Vec::new(),
                     uses: Vec::new(),
-                    written: written.contains(binding),
+                    written: written.contains(*binding),
                 };
                 (*binding, entry)
             })
@@ -164,7 +128,7 @@ impl InstantiationReport {
 
     fn collect_uses(
         typed: &TypedProgram,
-        targets: &FxHashMap<BindingId, Target>,
+        targets: &FxHashMap<BindingId, InstantiationTarget>,
         groups: &FxHashMap<BindingId, usize>,
         entries: &mut BTreeMap<BindingId, FunctionUses>,
     ) {
@@ -181,7 +145,7 @@ impl InstantiationReport {
     fn collect_expr(
         expr: &TypedExpr,
         enclosing: BindingId,
-        targets: &FxHashMap<BindingId, Target>,
+        targets: &FxHashMap<BindingId, InstantiationTarget>,
         groups: &FxHashMap<BindingId, usize>,
         entries: &mut BTreeMap<BindingId, FunctionUses>,
     ) {
@@ -207,7 +171,7 @@ impl InstantiationReport {
         callee: &TypedExpr,
         arguments: &[super::typed::TypedArgument],
         enclosing: BindingId,
-        targets: &FxHashMap<BindingId, Target>,
+        targets: &FxHashMap<BindingId, InstantiationTarget>,
         groups: &FxHashMap<BindingId, usize>,
         entries: &mut BTreeMap<BindingId, FunctionUses>,
     ) {
@@ -230,7 +194,7 @@ impl InstantiationReport {
     fn record(
         target_binding: BindingId,
         site: UseSite,
-        targets: &FxHashMap<BindingId, Target>,
+        targets: &FxHashMap<BindingId, InstantiationTarget>,
         groups: &FxHashMap<BindingId, usize>,
         entries: &mut BTreeMap<BindingId, FunctionUses>,
     ) {
@@ -460,10 +424,10 @@ pub struct LiteralDefaults {
 pub struct LiteralDefault {
     pub parameter: String,
     pub default: String,
-    pub calls: Vec<String>,
-    pub values: Vec<String>,
-    pub signature: String,
-    pub generic_signature: String,
+    pub calls: Vec<PastedType>,
+    pub values: Vec<PastedType>,
+    pub signature: PastedType,
+    pub generic_signature: PastedType,
 }
 
 impl LiteralDefaults {
@@ -550,7 +514,7 @@ impl LiteralDefaults {
         entry: &FunctionUses,
         generic_index: usize,
         display: &TypeDisplay<'_>,
-    ) -> Vec<String> {
+    ) -> Vec<PastedType> {
         let values = entry.uses.iter().filter(|used| used.kind == UseKind::Value);
         let calls = entry.uses.iter().filter(|used| used.kind == UseKind::Call);
         Self::distinct_types(values.chain(calls), generic_index, display)
@@ -561,7 +525,7 @@ impl LiteralDefaults {
         generic_index: usize,
         kind: UseKind,
         display: &TypeDisplay<'_>,
-    ) -> Vec<String> {
+    ) -> Vec<PastedType> {
         let uses = entry.uses.iter().filter(|used| used.kind == kind);
         Self::distinct_types(uses, generic_index, display)
     }
@@ -570,13 +534,13 @@ impl LiteralDefaults {
         uses: impl Iterator<Item = &'b UseTypes>,
         generic_index: usize,
         display: &TypeDisplay<'_>,
-    ) -> Vec<String> {
+    ) -> Vec<PastedType> {
         let mut types = Vec::new();
         for used in uses {
             let Some(Some(ty)) = used.types.get(generic_index) else {
                 continue;
             };
-            let shown = display.show(ty);
+            let shown = PastedType::of(display, ty);
             if !types.contains(&shown) {
                 types.push(shown);
             }
@@ -593,19 +557,15 @@ struct LiteralSignature<'a> {
 }
 
 impl LiteralSignature<'_> {
-    fn concrete(&self, parameters: &[Type], result: &Type) -> String {
-        let parameters: Vec<String> = parameters
+    fn concrete(&self, parameters: &[Type], result: &Type) -> PastedType {
+        let parameters: Vec<PastedType> = parameters
             .iter()
             .map(|parameter| self.shown_type(parameter))
             .collect();
-        format!(
-            "(fn ({}) {})",
-            parameters.join(" "),
-            self.shown_type(result)
-        )
+        PastedType::function(&parameters, &self.shown_type(result))
     }
 
-    fn generic(&self) -> String {
+    fn generic(&self) -> PastedType {
         let scheme = Scheme {
             params: self
                 .definition
@@ -616,7 +576,7 @@ impl LiteralSignature<'_> {
                 .collect(),
             ..self.definition.scheme.clone()
         };
-        self.display.scheme(&scheme)
+        PastedType::of_scheme(self.display, &scheme)
     }
 
     fn with_literal_bound(&self, param: &GenericParam) -> GenericParam {
@@ -641,20 +601,22 @@ impl LiteralSignature<'_> {
         traits.implemented_exactly_by(&accepted).map(Bound::plain)
     }
 
-    fn shown_type(&self, shown: &Type) -> String {
+    fn shown_type(&self, shown: &Type) -> PastedType {
         let Type::Generic(generic) = shown else {
-            return self.display.show(shown);
+            return PastedType::of(self.display, shown);
         };
         let Some(literal) = self.typed.literal_generics.get(generic) else {
-            return self.display.show(shown);
+            return PastedType::of(self.display, shown);
         };
         let Some(generic_index) = LiteralDefaults::generic_index(self.definition, *generic) else {
-            return self.display.show(shown);
+            return PastedType::of(self.display, shown);
         };
         LiteralDefaults::distinct_use_types(self.entry, generic_index, self.display)
             .first()
             .cloned()
-            .unwrap_or_else(|| literal.default_type().names().shown().to_string())
+            .unwrap_or_else(|| {
+                PastedType::of(self.display, &Type::Primitive(literal.default_type()))
+            })
     }
 }
 

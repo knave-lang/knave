@@ -1,9 +1,9 @@
 use rustc_hash::FxHashMap;
 
-use super::implementor::Implementor;
 use super::lowered_associated_value::LoweredAssociatedValue;
 use super::lowered_binders::LoweredBinders;
 use super::lowered_impl::LoweredImpl;
+use super::obligations::Implementor;
 use super::problems::TypeProblems;
 use super::result_borrow_source::ResultBorrowSource;
 use super::ty::{GenericId, Scheme, Type};

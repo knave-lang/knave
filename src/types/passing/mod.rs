@@ -1,0 +1,48 @@
+mod argument_passing;
+mod callee_passing;
+mod parameter_call_labels;
+mod parameter_call_request;
+mod parameter_call_search;
+mod parameter_copy;
+mod parameter_modes;
+mod parameter_names;
+mod parameter_role;
+mod parameter_slot;
+mod parameter_usage;
+mod passed_call;
+mod passed_call_mut;
+mod passed_types;
+mod passing_facts;
+#[cfg(test)]
+mod passing_fixture;
+mod passing_tables;
+mod shared_arguments;
+mod shared_call;
+mod shared_group;
+mod shared_member_passing;
+mod shared_variable_group;
+mod shared_variables;
+
+pub(super) use argument_passing::ArgumentPassing;
+pub(super) use callee_passing::CalleePassing;
+pub(super) use parameter_call_request::ParameterCallRequest;
+pub(super) use parameter_call_search::{CalledParameters, ParameterCall};
+pub use parameter_copy::ParameterCopy;
+pub use parameter_modes::{ParamMode, ParameterModes};
+pub(super) use parameter_names::ParameterNames;
+pub use parameter_role::ParameterRole;
+pub(super) use parameter_slot::ParameterSlot;
+pub(super) use parameter_usage::ParameterUsage;
+pub use passed_call::PassedCall;
+pub use passed_call_mut::PassedCallMut;
+pub(super) use passed_types::PassedTypes;
+pub(super) use passing_facts::PassingFacts;
+#[cfg(test)]
+pub(super) use passing_fixture::PassingFixture;
+pub(super) use passing_tables::PassingTables;
+pub(super) use shared_arguments::SharedArguments;
+pub(super) use shared_call::SharedCall;
+pub(super) use shared_group::SharedGroup;
+pub(super) use shared_member_passing::SharedMemberPassing;
+pub(super) use shared_variable_group::SharedVariableGroup;
+pub(super) use shared_variables::SharedVariables;

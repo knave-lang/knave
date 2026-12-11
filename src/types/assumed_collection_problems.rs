@@ -1,10 +1,15 @@
 use super::assumed_collections::CollectionAssumption;
+use super::pasted_type::PastedType;
 use crate::core::MapOperation;
 
 pub struct AssumedCollectionProblems;
 
 impl AssumedCollectionProblems {
-    pub fn help(assumption: CollectionAssumption, function: &str, signature: &str) -> String {
+    pub fn help(
+        assumption: CollectionAssumption,
+        function: &str,
+        signature: &PastedType,
+    ) -> String {
         format!(
             "{}, so write a `type` signature for `{function}`, such as `(type {function} {signature})`",
             Self::reading(assumption),

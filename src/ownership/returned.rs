@@ -9,7 +9,8 @@ use super::slots::DeclaredSlots;
 use crate::core::{BindingId, FieldLabel, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    RustType, Type, TypeDisplay, TypedDefinition, TypedExprKind, TypedLambda, TypedProgram,
+    PastedType, RustType, Type, TypeDisplay, TypedDefinition, TypedExprKind, TypedLambda,
+    TypedProgram,
 };
 
 pub struct ReturnedBorrows<'p> {
@@ -127,10 +128,10 @@ impl<'p> ReturnedBorrows<'p> {
         })
     }
 
-    fn owned(&self, declared: &Type) -> Option<String> {
+    fn owned(&self, declared: &Type) -> Option<PastedType> {
         let owned = self.owned_type(declared)?;
         let declares_borrow = declared.holds_reference() && !owned.holds_reference();
-        declares_borrow.then(|| self.display().show(&owned))
+        declares_borrow.then(|| PastedType::of(&self.display(), &owned))
     }
 
     fn owned_type(&self, ty: &Type) -> Option<Type> {

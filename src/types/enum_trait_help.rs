@@ -3,7 +3,7 @@ use std::rc::Rc;
 use super::EnumDefinition;
 use super::explanation_sources::ExplanationSources;
 use super::problems::TypeProblems;
-use super::trait_help::TraitHelp;
+use super::traits::TraitHelp;
 use super::ty::Bound;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
@@ -101,8 +101,8 @@ impl TraitHelp for EnumTraitHelp<'_, '_> {
 mod tests {
     use super::EnumTraitHelp;
     use crate::diagnostic::Diagnostic;
-    use crate::types::trait_help::TraitHelp;
-    use crate::types::trait_help_fixture::TraitHelpFixture;
+    use crate::types::traits::TraitHelp;
+    use crate::types::traits::TraitHelpFixture;
 
     const SOURCE: &str = "
         (enum rank low high)

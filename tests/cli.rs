@@ -1949,14 +1949,14 @@ fn fmt_with_a_git_library_at_an_unreachable_host_finishes_at_once() {
 }
 
 #[test]
-fn fmt_in_a_project_skips_a_module_that_the_compiler_cannot_reach() {
+fn fmt_in_a_project_warns_of_a_module_that_the_compiler_cannot_reach() {
     let sandbox = Sandbox::admitted("fmt_project_parent_shapes")
         .with_file(&Language::project_file_name(), PROJECT)
         .with_file("shapes/loops.knv", LOOP_SHAPE)
         .with_file("scripts/loops.knv", LOOP_CALL);
-    sandbox
-        .compiler(&["fmt", "scripts/loops.knv"])
-        .assert_silent_success();
+    let fmt = sandbox.compiler(&["fmt", "scripts/loops.knv"]);
+    fmt.assert_exit_code(0);
+    assert!(fmt.stderr().contains("warning[L0263]"), "{}", fmt.stderr());
     assert_eq!(sandbox.contents("scripts/loops.knv"), LOOP_CALL_AS_CALL);
 }
 
@@ -1994,6 +1994,38 @@ fn fmt_in_a_project_whose_libraries_cannot_load_warns_and_lays_out_by_the_direct
     let fmt = sandbox.compiler(&["fmt", "src/main.knv", "src/other.knv"]);
     insta::assert_snapshot!(sandbox.masked(&fmt.assert_exit_code(0).transcript()));
     assert_eq!(sandbox.contents("src/main.knv"), LOOP_CALL_SHAPED);
+}
+
+#[test]
+fn fmt_warns_once_of_a_module_that_two_files_use_and_lays_out_its_macros_as_calls() {
+    let sandbox = Sandbox::admitted("fmt_missing_shape_module")
+        .with_file("main.knv", LOOP_CALL)
+        .with_file("other.knv", LOOP_CALL);
+    let fmt = sandbox.compiler(&["fmt", "main.knv", "other.knv"]);
+    insta::assert_snapshot!(sandbox.masked(&fmt.assert_exit_code(0).transcript()));
+    assert_eq!(
+        (sandbox.contents("main.knv"), sandbox.contents("other.knv")),
+        (LOOP_CALL_AS_CALL.to_string(), LOOP_CALL_AS_CALL.to_string())
+    );
+}
+
+#[test]
+fn fmt_warns_of_a_missing_module_once_for_each_directory_that_searches_for_it() {
+    let sandbox = Sandbox::admitted("fmt_missing_shape_module_two_directories")
+        .with_file("first/main.knv", LOOP_CALL)
+        .with_file("second/main.knv", LOOP_CALL);
+    let fmt = sandbox.compiler(&["fmt", "first/main.knv", "second/main.knv"]);
+    insta::assert_snapshot!(sandbox.masked(&fmt.assert_exit_code(0).transcript()));
+}
+
+#[test]
+fn fmt_warns_once_of_a_module_that_a_source_file_and_a_test_file_use() {
+    let sandbox = Sandbox::admitted("fmt_missing_shape_module_source_and_test")
+        .with_file(&Language::project_file_name(), PROJECT)
+        .with_file("src/main.knv", LOOP_CALL)
+        .with_file("tests/loops.knv", LOOP_CALL);
+    let fmt = sandbox.compiler(&["fmt", "src/main.knv", "tests/loops.knv"]);
+    insta::assert_snapshot!(sandbox.masked(&fmt.assert_exit_code(0).transcript()));
 }
 
 #[test]
@@ -2409,6 +2441,14 @@ fn lint_keeps_a_declaration_that_a_test_program_needs() {
         WholeProject::unused_in(&lint),
         ["tasks/hello.knv", "tests/moves-test.knv"]
     );
+}
+
+#[test]
+fn lint_warns_a_test_program_caller_of_a_declaration_the_entry_refuses() {
+    let sandbox = NeedlessTypeProject::refused_by_the_entry("lint_refused_by_the_entry");
+    let stderr = sandbox.compiler(&["lint"]).assert_exit_code(0).stderr();
+    assert!(stderr.contains("`triple` does not need"), "{stderr}");
+    assert!(!stderr.contains("`scale`"), "{stderr}");
 }
 
 #[test]
@@ -2841,6 +2881,26 @@ impl NeedlessTypeProject {
         Sandbox::admitted(name)
             .with_file(&Language::project_file_name(), project_file)
             .with_file("src/main.knv", Self::TWICE)
+    }
+
+    fn refused_by_the_entry(name: &str) -> Sandbox {
+        Self::at_level(name, "warn")
+            .with_file(
+                "src/scaling.knv",
+                "(export scale)\n\n(type scale (fn (u16) u16))\n\n(defn scale (n) (* n 3))\n",
+            )
+            .with_file(
+                "src/tripling.knv",
+                "(use scaling scale)\n\n(export triple)\n\n(type triple (fn (u16) u16))\n\n(defn triple (n) (scale n))\n",
+            )
+            .with_file(
+                "src/main.knv",
+                "(use scaling scale)\n\n(defn main () (println (scale 2)))\n",
+            )
+            .with_file(
+                "tests/tripling-test.knv",
+                "(use tripling triple)\n\n(deftest triples\n  (assert (> (triple 2) 5)))\n",
+            )
     }
 }
 
@@ -4086,7 +4146,7 @@ fn doc_write_gives_each_page_the_type_of_its_own_name() {
     assert!(
         sandbox
             .contents("doc/b.md")
-            .contains("\n\n(type size (fn () (ref str)))\n```")
+            .contains("\n\n(type size (fn () str))\n```")
     );
 }
 
@@ -4254,7 +4314,7 @@ fn doc_write_types_a_module_from_the_whole_program_when_its_own_check_fails() {
     assert!(
         sandbox
             .contents("doc/other.md")
-            .contains("\n(def nobody)\n\n(type nobody (option (ref str)))\n```")
+            .contains("\n(def nobody)\n\n(type nobody (option str))\n```")
     );
 }
 
@@ -4819,7 +4879,7 @@ fn doc_types_leaves_a_page_in_the_program_untyped() {
     );
     assert_eq!(
         sandbox.typed_page(&["--file", "prog.knv", "page"]),
-        "(type page (ref str))\n\n(def page)\n\nNo documentation.\n"
+        "(type page str)\n\n(def page)\n\nNo documentation.\n"
     );
 }
 
@@ -8804,10 +8864,38 @@ fn test_without_a_path_runs_the_project_tests_directory_from_a_subdirectory() {
 }
 
 #[test]
-fn test_without_a_path_in_a_project_without_tests_directory_is_a_usage_error() {
+fn test_without_a_path_in_a_project_without_tests_directory_runs_no_tests() {
     let sandbox = Sandbox::admitted("project_test_no_tests").with_fixture_tree("libraries");
     let test = sandbox.compiler_in("app", &["test"]);
-    insta::assert_snapshot!(test.assert_exit_code(2).stderr());
+    assert_eq!(
+        test.assert_silent_success().stdout(),
+        "running 0 tests\n0 passed, 0 failed\n"
+    );
+}
+
+#[test]
+fn test_without_a_path_in_a_project_whose_tests_is_a_file_runs_no_tests() {
+    let sandbox = Sandbox::admitted("project_test_tests_file")
+        .with_fixture_tree("libraries")
+        .with_file("app/tests", "");
+    let test = sandbox.compiler_in("app", &["test"]);
+    assert_eq!(
+        test.assert_silent_success().stdout(),
+        "running 0 tests\n0 passed, 0 failed\n"
+    );
+}
+
+#[test]
+fn test_of_a_named_missing_tests_directory_in_a_project_is_a_usage_error() {
+    let sandbox = Sandbox::admitted("project_test_named_no_tests").with_fixture_tree("libraries");
+    let test = sandbox.compiler_in("app", &["test", "tests"]);
+    assert!(
+        test.assert_exit_code(2)
+            .stderr()
+            .starts_with("error: cannot read `tests`"),
+        "{}",
+        test.stderr()
+    );
 }
 
 #[test]
@@ -12887,14 +12975,23 @@ fn the_projects_own_task_shadows_a_librarys() {
 fn library_task_names_that_resolve_to_nothing_are_usage_errors() {
     let sandbox = LendingLibraries::both("library_task_unresolved")
         .with_file("hints/project.knv", "(defproject hints)\n")
+        .with_file("keymap/project.knv", "(defproject keymap)\n")
         .with_file(
-            "app/project.knv",
-            "(defproject app (libraries (lint :path \"../lint\") (other :path \"../other\") (hints :path \"../hints\")))\n",
+            "app/tasks/tidy.knv",
+            "(deftask tidy () (println \"tidy\"))\n",
         );
+    let commit = sandbox.git_repository("keymap");
+    let sandbox = sandbox.with_file(
+        "app/project.knv",
+        &format!(
+            "(defproject app (libraries (lint :path \"../lint\") (other :path \"../other\") (hints :path \"../hints\") (keymap :git \"../keymap.git\" :rev \"{commit}\")))\n"
+        ),
+    );
     let errors: Vec<String> = [
         "check",
         "lnt/check",
         "hints/check",
+        "keymap/bind",
         "lint/release",
         "release",
         "wher",
@@ -12910,7 +13007,29 @@ fn library_task_names_that_resolve_to_nothing_are_usage_errors() {
             .stderr()
     })
     .collect();
-    insta::assert_snapshot!(errors.join("---\n"));
+    insta::assert_snapshot!(errors.join("---\n").replace(&commit, "<commit>"));
+}
+
+#[test]
+fn a_task_named_after_a_library_without_exports_names_the_library_in_a_project_without_tasks() {
+    let (sandbox, commit) =
+        Sandbox::admitted("library_task_no_exports_no_tasks").with_git_library(None);
+    let sandbox = sandbox.with_file("quiet/project.knv", "(defproject quiet)\n").with_file(
+        &format!("git-app/{}", Language::project_file_name()),
+        &format!(
+            "(defproject app (libraries (keymap :git \"../keymap.git\" :rev \"{commit}\") (quiet :path \"../quiet\")))\n"
+        ),
+    );
+    let errors: Vec<String> = ["keymap", "keymap/bind", "quiet", "quiet/check", "lint"]
+        .iter()
+        .map(|name| {
+            sandbox
+                .compiler_in("git-app", &["task", name])
+                .assert_exit_code(2)
+                .stderr()
+        })
+        .collect();
+    insta::assert_snapshot!(errors.join("---\n").replace(&commit, "<commit>"));
 }
 
 #[test]

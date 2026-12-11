@@ -3,12 +3,12 @@ source: tests/stages.rs
 expression: reports.report(path)
 input_file: tests/fixtures/check/split_owned_separator.knv
 ---
-error[L0404]: `string` does not implement `pattern`
+error[L0404]: `(own str)` does not implement `pattern`
  --> check/split_owned_separator.knv:3:32
   |
 3 |   (println (count (split "a,b" separator))))
   |                                ^^^^^^^^^ this needs `pattern`
   |
-  = note: `pattern` is implemented for: (ref str), (ref (ref str)), (ref string), char, (fn (char) bool)
+  = note: `pattern` is implemented for: (ref str), (ref (ref str)), (ref (own str)), char, (fn (char) bool)
   = help: to split on an owned `string`, borrow it with `as-str`
   = note: run `knave doc L0404` for an explanation

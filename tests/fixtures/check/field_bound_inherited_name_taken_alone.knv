@@ -1,0 +1,18 @@
+(defstruct pt
+  :clone int)
+
+(defstruct bag
+  :clone int
+  :items (vec int))
+
+(type clone-of
+  (where ((a (has :clone int)))
+    (fn ((ref a)) int)))
+
+(defn clone-of (x) (:clone x))
+
+(defn wrap (y) (clone-of y))
+
+(defn main ()
+  (println (wrap (->pt 3)))
+  (println (clone-of (->bag 4 (vec 1)))))

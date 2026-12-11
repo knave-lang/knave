@@ -1,0 +1,34 @@
+use super::function_frame::FunctionFrame;
+use super::locals::Locals;
+
+#[derive(Default)]
+pub(super) struct BodyScope {
+    locals: Locals,
+    frame: Option<FunctionFrame>,
+}
+
+impl BodyScope {
+    pub(super) fn locals(&self) -> &Locals {
+        &self.locals
+    }
+
+    pub(super) fn locals_mut(&mut self) -> &mut Locals {
+        &mut self.locals
+    }
+
+    pub(super) fn frame(&self) -> Option<&FunctionFrame> {
+        self.frame.as_ref()
+    }
+
+    pub(super) fn is_inside_function(&self) -> bool {
+        self.frame.is_some()
+    }
+
+    pub(super) fn enter_frame(&mut self, frame: FunctionFrame) -> Option<FunctionFrame> {
+        self.frame.replace(frame)
+    }
+
+    pub(super) fn restore_frame(&mut self, enclosing: Option<FunctionFrame>) {
+        self.frame = enclosing;
+    }
+}

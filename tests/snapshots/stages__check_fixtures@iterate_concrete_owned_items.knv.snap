@@ -7,6 +7,6 @@ error[L0401]: mismatched types
  --> check/iterate_concrete_owned_items.knv:9:23
   |
 9 |   (println (shout-all models)))
-  |                       ^^^^^^ expected `(iterator string)`, found `(iterator (ref string))`
+  |                       ^^^^^^ expected `(iterator (own str))`, found `(iterator (ref (own str)))`
   |
   = note: run `knave doc L0401` for an explanation

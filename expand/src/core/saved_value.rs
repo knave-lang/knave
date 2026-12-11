@@ -18,7 +18,7 @@ impl<T: DeserializeOwned> SavedValue<T> {
 
     pub fn decoded(&self) -> &T {
         self.decoded
-            .get_or_init(|| bincode::deserialize(self.encoded).expect("a saved value decodes"))
+            .get_or_init(|| postcard::from_bytes(self.encoded).expect("a saved value decodes"))
     }
 
     #[cfg(test)]
@@ -40,7 +40,7 @@ mod tests {
 
     impl SavedFixture {
         fn saved(words: &[&str]) -> SavedValue<Vec<String>> {
-            let encoded = bincode::serialize(words).expect("the words encode");
+            let encoded = postcard::to_allocvec(words).expect("the words encode");
             SavedValue::borrowing(encoded.leak())
         }
     }

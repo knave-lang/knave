@@ -1,0 +1,20 @@
+(def last-of-three
+  (rust "{{ let mut last = {0}; for _ in 0..3 {{ last = {1}; }} last }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def length-thrice
+  (rust "{{ let mut total = 0; for _ in 0..3 {{ total += {0}.len(); }} total }}"
+    (fn ((ref str)) usize)))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(defn main ()
+  (local fallback (announced "x"))
+  (println (last-of-three "none" (as-str fallback)))
+  (println (length-thrice (as-str (announced "yy")))))

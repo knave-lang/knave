@@ -1,9 +1,9 @@
 use super::borrow_rules::BorrowRules;
-use super::bound_origins::BoundOrigins;
+use super::bounds::BoundOrigins;
 use super::copy_requirement::CopyRequirement;
-use super::passed_types::PassedTypes;
-use super::passing_facts::PassingFacts;
-use super::passing_tables::PassingTables;
+use super::passing::PassedTypes;
+use super::passing::PassingFacts;
+use super::passing::PassingTables;
 use super::pending::PendingBorrow;
 use super::ty::{Type, TypeVar};
 use super::unifier::Unifier;
@@ -93,7 +93,7 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
     }
 
     fn copy_through_borrow(&mut self, parameter: &Type, argument: &Type, copied: Span) -> Borrow {
-        CopyRequirement::new(self.tables.copy_trait, self.unifier)
+        CopyRequirement::new(self.tables.collected.copy_trait, self.unifier)
             .require(parameter, BoundOrigins::borrow_copied(copied));
         Borrow::Deref(argument.reference_depth())
     }
@@ -114,7 +114,7 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::passing_fixture::PassingFixture;
+    use crate::types::passing::PassingFixture;
     use crate::types::typed::Borrow;
 
     #[test]

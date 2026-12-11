@@ -15,6 +15,20 @@ impl<'a> Pipelines<'a> {
         matches!(ty, Type::Named(binding, _) if self.rust_types.is_iterator(*binding))
     }
 
+    pub fn may_hold_a_closure(&self, ty: &Type) -> bool {
+        match ty {
+            Type::Function(..) => true,
+            Type::Ref(_, inner) | Type::Mut(_, inner) => self.may_hold_a_closure(inner),
+            Type::Named(_, arguments) => {
+                self.is_pipeline(ty)
+                    || arguments
+                        .iter()
+                        .any(|argument| self.may_hold_a_closure(argument))
+            }
+            Type::Var(_) | Type::Generic(_) | Type::Primitive(_) | Type::TraitObject(_) => false,
+        }
+    }
+
     pub fn holds_an_iterator(&self, ty: &Type) -> bool {
         match ty {
             Type::Named(binding, arguments) => {

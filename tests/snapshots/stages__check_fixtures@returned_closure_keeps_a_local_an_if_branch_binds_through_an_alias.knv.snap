@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_keeps_a_local_an_if_branch_binds_through_an_alias.knv
+---
+error[L0520]: the result of `sizer` keeps a borrow of a local of the block that returns it
+ --> check/returned_closure_keeps_a_local_an_if_branch_binds_through_an_alias.knv:7:26
+  |
+1 | (defn sizer (items) (fn () (len items)))
+  |              ----- the returned closure keeps this borrow of `items`
+...
+7 |                  (let (v (vec 1 2)
+  |                          ^^^^^^^^^ this value is dropped at the end of its block, while the result still borrows it
+  |
+  = help: bind the value with `let` before the statement that binds the result, moving into that `let` any `if` or `match` that chooses the value, and make the call after it
+  = note: run `knave doc L0520` for an explanation

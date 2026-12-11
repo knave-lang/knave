@@ -1,0 +1,64 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/kept_call_borrows_a_binder_of_its_statement.knv
+---
+error[L0520]: the result of `sizer` keeps a borrow of a local of the block that returns it
+ --> check/kept_call_borrows_a_binder_of_its_statement.knv:9:31
+  |
+4 | (defn sizer (xs) (fn () (len xs)))
+  |              -- the returned closure keeps this borrow of `xs`
+...
+9 |             ((some xs) (sizer xs))
+  |                               ^^ this value is dropped at the end of its block, while the result still borrows it
+  |
+  = help: bind the value with `let` before the statement that binds the result, moving into that `let` any `if` or `match` that chooses the value, and make the call after it
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `sizer` keeps a borrow of a local of the block that returns it
+  --> check/kept_call_borrows_a_binder_of_its_statement.knv:11:37
+   |
+ 4 | (defn sizer (xs) (fn () (len xs)))
+   |              -- the returned closure keeps this borrow of `xs`
+...
+11 |         h (loop (ys (vec 2)) (sizer ys))
+   |                                     ^^ this value is dropped at the end of its block, while the result still borrows it
+   |
+   = help: bind the value with `let` before the statement that binds the result, moving into that `let` any `if` or `match` that chooses the value, and make the call after it
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `sizer` keeps a borrow of a local that a value moves into
+  --> check/kept_call_borrows_a_binder_of_its_statement.knv:13:31
+   |
+ 4 | (defn sizer (xs) (fn () (len xs)))
+   |              -- the returned closure keeps this borrow of `xs`
+...
+13 |         k (loop (zs v) (sizer zs))
+   |                               ^^ this value moves into a local that is dropped at the end of its block, while the result still borrows it
+   |
+   = help: pass `v` to the call itself instead of a local that takes it, so the result borrows `v`
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `sizer` keeps a borrow of a local of the block that returns it
+  --> check/kept_call_borrows_a_binder_of_its_statement.knv:16:31
+   |
+ 4 | (defn sizer (xs) (fn () (len xs)))
+   |              -- the returned closure keeps this borrow of `xs`
+...
+16 |             ((some ns) (sizer ns))
+   |                               ^^ this value is dropped at the end of its block, while the result still borrows it
+   |
+   = help: bind the value with `let` before the statement that binds the result, moving into that `let` any `if` or `match` that chooses the value, and make the call after it
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `sizer` keeps a borrow of a local of the block that returns it
+  --> check/kept_call_borrows_a_binder_of_its_statement.knv:19:37
+   |
+ 4 | (defn sizer (xs) (fn () (len xs)))
+   |              -- the returned closure keeps this borrow of `xs`
+...
+19 |         o (match b ((bag ws) (sizer ws))))
+   |                                     ^^ this value is dropped at the end of its block, while the result still borrows it
+   |
+   = help: bind the value with `let` before the statement that binds the result, moving into that `let` any `if` or `match` that chooses the value, and make the call after it
+   = note: run `knave doc L0520` for an explanation

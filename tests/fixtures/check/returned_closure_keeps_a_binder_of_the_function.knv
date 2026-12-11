@@ -1,0 +1,44 @@
+(defn greeter (name)
+  (fn () (println (str "hi " name))))
+
+(defn loop-greeter ()
+  (loop (name (str "zz")) (greeter name)))
+
+(defn match-greeter ()
+  (match (some (str "x"))
+    ((some name) (greeter name))
+    (none (greeter "nobody"))))
+
+(defn owned-greeter ((maybe (option string)))
+  (match maybe
+    ((some name) (greeter name))
+    (none (greeter "nobody"))))
+
+(defn aliased-greeter ((maybe (option string)))
+  (let (kept maybe)
+    (match kept
+      ((some name) (greeter name))
+      (none (greeter "nobody")))))
+
+(defn bound-greeter ()
+  (match (str "b") (name (greeter name))))
+
+(defn moved-greeter ((moved string))
+  (loop (name moved) (greeter name)))
+
+(defn borrowed-greeter (borrowed)
+  (match borrowed (name (greeter name))))
+
+(defn written-greeter ((borrowed (ref string)))
+  (loop (name borrowed) (greeter name)))
+
+(defn called-greeter ()
+  (match (some (str "cy"))
+    ((some name) ((greeter name)))
+    (none (do))))
+
+(defn main ()
+  (let (b (str "b"))
+    ((borrowed-greeter b))
+    ((written-greeter b))
+    (called-greeter)))

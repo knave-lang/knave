@@ -1,4 +1,4 @@
-use super::shared_group::SharedGroup;
+use super::passing::SharedGroup;
 use super::templates::TemplateBorrows;
 use super::typed::TypedExpr;
 
@@ -25,7 +25,7 @@ impl<'a> CalleeBorrows<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::passing_fixture::PassingFixture;
+    use crate::types::passing::PassingFixture;
 
     #[test]
     fn a_template_borrows_a_marked_position() {

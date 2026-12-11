@@ -1,0 +1,5 @@
+(defn keep ((x (ref int))) (fn () x))
+
+(defn main ()
+  (let (keeper (fn (n) (keep n)))
+    (println ((keeper 4)))))

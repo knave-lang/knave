@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct UseMark {
     used: Cell<bool>,
 }

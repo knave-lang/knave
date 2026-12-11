@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/loans/closure_holds_the_places_it_reads.knv
+---
+main
+  7:31 borrow `c.make`: no live loan
+  8:9 change `c.make`: `c.make` lent at 7:31, held by `describe`
+closure at 7:19
+  7:31 borrow `c.make`: no live loan

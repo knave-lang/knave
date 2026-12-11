@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::impl_bound_seeds::ImplBoundSeeds;
+use super::bounds::ImplBoundSeeds;
 use super::round_failure::RoundFailure;
 use super::settled_read::SettledRead;
 use super::typed::{CheckWork, TypedProgram};

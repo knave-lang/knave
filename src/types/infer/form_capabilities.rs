@@ -1,38 +1,34 @@
 use std::rc::Rc;
 
-use super::shared_variables::SharedVariables;
-use crate::core::{BindingId, BindingKind, Expr, RustTemplate, TypeExpr, VariantInfo};
+use crate::core::{BindingId, BindingKind, Expr, RustTemplate, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::TextSpelling;
 use crate::types::assumed_collections::CollectionAssumption;
 use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
+use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
-    AnnotationLowering, ArgumentTyping, Bindings, CalleeFunctions, ChildTyping,
-    CollectionAssumptions, CollectionLookups, ExpectedChildTyping, FieldMoves, GlobalReferences,
-    LiteralUnknowns, LocalScope, LocalTypes, MacroOrigins, MapKeys, Obligations, OperandTyping,
-    PairParts, PlaceReads, PlaceWrites, PreludeShapes, RecurTargets, SchemeInstantiation,
-    StructBases, SyntheticCalls, TemplateSchemes, TypeDisplays, TypeFitting, TypeTextRecords,
-    TypeUnification, Unknowns, VariantArms, VariantSites,
+    AnnotationLowering, Bindings, ChildTyping, CollectionAssumptions, CollectionItems,
+    CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames, GlobalReferences,
+    IteratedArgument, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
+    LocalTypes, MacroOrigins, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
+    OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
+    ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCalls,
+    TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
+    UnknownResolution, Unknowns, VariantArms, VectorShapes,
 };
-use crate::types::function_shape::FunctionShape;
+use crate::types::function_frame::FunctionFrame;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
 use crate::types::recur_target::RecurTarget;
 use crate::types::synthetic_call::SyntheticCall;
-use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::templates::TemplateName;
 use crate::types::ty::{Scheme, Type};
-use crate::types::typed::{
-    AssignmentPath, Borrow, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind,
-};
+use crate::types::typed::{AssignmentPath, TypedAssignment, TypedExpr, TypedExprKind};
 use crate::types::unifier::{LiteralKind, UnifyError};
 use crate::types::variant_arm_reference::VariantArmReference;
-use crate::types::variant_site::VariantSite;
-
-const UNREAD_POSITION_WITHOUT_CALLEE: usize = 0;
-const FIRST_POSITION: usize = 0;
 
 impl ChildTyping for TypeChecker {
     fn type_child(&mut self, child: &Expr) -> Result<TypedExpr, Diagnostic> {
@@ -63,7 +59,7 @@ impl TypeFitting for TypeChecker {
 
 impl MacroOrigins for TypeChecker {
     fn macro_name(&self, span: Span) -> Option<Rc<str>> {
-        TypeChecker::macro_name(self, span)
+        self.collected.macro_name(span)
     }
 }
 
@@ -85,11 +81,15 @@ impl Unknowns for TypeChecker {
     fn fresh(&mut self) -> Type {
         self.unifier.fresh()
     }
+}
 
+impl UnknownResolution for TypeChecker {
     fn resolve(&self, value: &Type) -> Type {
         self.unifier.resolve(value)
     }
+}
 
+impl OpenUnknowns for TypeChecker {
     fn is_open(&self, value: &Type) -> bool {
         matches!(value, Type::Var(var) if self.unifier.literal_kind(*var).is_none())
     }
@@ -101,20 +101,6 @@ impl Obligations for TypeChecker {
     }
 }
 
-impl VariantSites for TypeChecker {
-    fn variant_site(&mut self, binding: BindingId, expected: Option<&Type>) -> VariantSite {
-        TypeChecker::variant_site(self, binding, expected)
-    }
-
-    fn is_result_ok(&self, info: VariantInfo) -> bool {
-        self.declarations
-            .types()
-            .enums
-            .variant_shape(info)
-            .is_result_ok()
-    }
-}
-
 impl OperandTyping for TypeChecker {
     fn type_operand(&mut self, operand: &Expr) -> Result<TypedExpr, Diagnostic> {
         self.infer(operand)
@@ -123,7 +109,7 @@ impl OperandTyping for TypeChecker {
 
 impl TypeTextRecords for TypeChecker {
     fn note_type_text(&mut self) {
-        self.holds_infer_forms = true;
+        self.records.holds_infer_forms = true;
     }
 }
 
@@ -135,27 +121,37 @@ impl AnnotationLowering for TypeChecker {
 
 impl LocalScope for TypeChecker {
     fn bind_local(&mut self, binding: BindingId, ty: Type) {
-        self.locals.insert(binding, ty);
+        self.scope.locals_mut().bind(binding, ty);
     }
 }
 
 impl LocalTypes for TypeChecker {
     fn local_type(&self, binding: BindingId) -> Type {
-        self.locals[&binding].clone()
+        self.scope.locals().type_of(binding)
     }
 }
 
-impl PreludeShapes for TypeChecker {
+impl VectorShapes for TypeChecker {
     fn nested_vector_of(&self, depth: usize, element: &Type) -> Type {
         self.prelude_types().nested_vector_of(depth, element)
     }
+}
 
-    fn slice_of(&self, element: Type) -> Type {
-        self.prelude_types().slice_of(element)
+impl IteratorShapes for TypeChecker {
+    fn iterator_of(&self, item: Type) -> Type {
+        self.prelude_types().iterator_type(item)
     }
+}
 
+impl OptionShapes for TypeChecker {
     fn option_of(&self, value: Type) -> Type {
         self.prelude_types().option_type(value)
+    }
+}
+
+impl SliceShapes for TypeChecker {
+    fn slice_of(&self, element: Type) -> Type {
+        self.prelude_types().slice_of(element)
     }
 }
 
@@ -163,7 +159,15 @@ impl CollectionLookups for TypeChecker {
     fn collection_of(&self, ty: &Type) -> Option<Collection> {
         Collection::of(ty, &self.declarations.types().rust_types)
     }
+}
 
+impl CollectionItems for TypeChecker {
+    fn resolved_collection_item(&self, ty: &Type) -> Option<CollectionItem> {
+        IteratedArgument::collection_item(self, ty)
+    }
+}
+
+impl ReferentCollections for TypeChecker {
     fn collection_of_referent(&self, ty: &Type) -> Option<Collection> {
         Collection::of_referent(ty, &self.declarations.types().rust_types)
     }
@@ -171,11 +175,13 @@ impl CollectionLookups for TypeChecker {
 
 impl MapKeys for TypeChecker {
     fn require_map_key(&mut self, map: &Collection, span: Span) {
-        self.check_map_key(map, span);
+        MapKeyRules::new(self).check_map_key(map, span);
     }
+}
 
+impl KeyBorrows for TypeChecker {
     fn require_key_borrow(&mut self, map: &Collection, query: &Type, span: Span) {
-        self.check_borrow(map, query, span);
+        MapKeyRules::new(self).check_borrow(map, query, span);
     }
 }
 
@@ -197,6 +203,12 @@ impl LiteralUnknowns for TypeChecker {
     }
 }
 
+impl LiteralChecks for TypeChecker {
+    fn is_literal(&self, value: &Type) -> bool {
+        matches!(value, Type::Var(var) if self.unifier.literal_kind(*var).is_some())
+    }
+}
+
 impl TemplateSchemes for TypeChecker {
     fn lower_template(&mut self, template: &RustTemplate) -> Result<Scheme, Diagnostic> {
         let lowered = self.written_schemes().lower_inline_template(template)?;
@@ -205,7 +217,8 @@ impl TemplateSchemes for TypeChecker {
 
     fn register_inline(&mut self, text: &Rc<str>, scheme: &Scheme) {
         let rust_types = &self.declarations.types().rust_types;
-        self.template_borrows
+        self.records
+            .template_borrows
             .register(TemplateName::Inline(text), scheme, rust_types);
     }
 }
@@ -228,7 +241,7 @@ impl Bindings for TypeChecker {
 
 impl VariantArms for TypeChecker {
     fn variant_arm(&self, binding: BindingId) -> Option<VariantArmReference> {
-        self.variant_arm.get(&binding).copied()
+        self.scope.locals().variant_arm(binding)
     }
 }
 
@@ -243,14 +256,17 @@ impl GlobalReferences for TypeChecker {
         name: &str,
         span: Span,
     ) -> Option<Diagnostic> {
-        let method = self.checking_facts.selfless_methods.get(binding)?;
+        let method = self
+            .collected
+            .checking_facts
+            .selfless_methods
+            .get(binding)?;
         let scheme = self
             .schemes
             .get(&binding)
             .expect("a trait method has a scheme before any call");
-        let replacement = self
-            .display()
-            .scheme_with_receiver(scheme, method.trait_binding());
+        let replacement = (self.display().with_text(TextSpelling::Representation))
+            .scheme(&ReceiverScheme::new(scheme, method.trait_binding()).written());
         Some(TypeProblems::selfless_method_call(
             self.bindings.get(method.trait_binding()).name(),
             name,
@@ -267,48 +283,30 @@ impl GlobalReferences for TypeChecker {
 
 impl RecurTargets for TypeChecker {
     fn recur_target(&self) -> RecurTarget {
-        self.recur_target
-            .clone()
+        self.scope
+            .frame()
             .expect("expansion checks that `recur` is inside a function")
+            .recur_target()
+            .clone()
     }
 }
 
-impl ArgumentTyping for TypeChecker {
-    fn type_arguments(
-        &mut self,
-        callee: Option<&TypedExpr>,
-        parameters: &[Type],
-        arguments: &[Expr],
-    ) -> Result<Vec<TypedArgument>, Diagnostic> {
-        let shared =
-            SharedVariables::of(parameters, &self.unifier, &self.declarations.traits().table);
-        let mut typed_arguments = self.infer_arguments(callee, parameters, arguments, &shared)?;
-        self.pass_shared_arguments(callee, &shared, &mut typed_arguments)?;
-        Ok(typed_arguments)
+impl FunctionFrames for TypeChecker {
+    fn within_frame<T>(&mut self, frame: FunctionFrame, body: impl FnOnce(&mut Self) -> T) -> T {
+        let enclosing = self.scope.enter_frame(frame);
+        let result = body(self);
+        self.scope.restore_frame(enclosing);
+        result
     }
 
-    fn pass_first_argument(
-        &mut self,
-        callee: &TypedExpr,
-        parameters: &[Type],
-        value: &TypedExpr,
-    ) -> Result<Borrow, Diagnostic> {
-        self.pass_call_argument(
-            Some(callee),
-            FIRST_POSITION,
-            &parameters[FIRST_POSITION],
-            value,
-        )
+    fn is_inside_function(&self) -> bool {
+        self.scope.is_inside_function()
     }
 }
 
-impl CalleeFunctions for TypeChecker {
-    fn expect_function(
-        &mut self,
-        callee: &TypedExpr,
-        argument_count: usize,
-    ) -> Result<FunctionShape, Diagnostic> {
-        self.function_shape(callee, argument_count)
+impl TypeCoercions for TypeChecker {
+    fn coerces(&mut self, expected: &Type, found: &Type, span: Span) -> bool {
+        self.unification().coerces(expected, found, span)
     }
 }
 
@@ -319,37 +317,6 @@ impl PairParts for TypeChecker {
 
     fn read_part(&self, part: PairPart, pair: TypedExpr) -> TypedExpr {
         part.read(pair, |part| self.passing_facts().holds_copy_value(part))
-    }
-}
-
-impl SyntheticCalls for TypeChecker {
-    fn type_synthetic_call(&mut self, call: SyntheticCall<'_>) -> Result<TypedExpr, Diagnostic> {
-        let SyntheticSignature {
-            template,
-            parameters,
-            result,
-        } = call.signature;
-        self.synthetic_call_with_value(
-            template,
-            parameters,
-            result,
-            call.value,
-            call.arguments,
-            call.span,
-        )
-    }
-
-    fn pass_argument(&mut self, parameter: &Type, value: &TypedExpr) -> Result<Borrow, Diagnostic> {
-        self.pass_call_argument(None, UNREAD_POSITION_WITHOUT_CALLEE, parameter, value)
-    }
-
-    fn finish_call(
-        &mut self,
-        signature: SyntheticSignature<'_>,
-        arguments: Vec<TypedArgument>,
-        span: Span,
-    ) -> TypedExpr {
-        self.finish_synthetic_call(signature, arguments, span)
     }
 }
 
@@ -378,17 +345,63 @@ impl TypeUnification for TypeChecker {
 }
 
 impl TypeDisplays for TypeChecker {
-    fn show(&self, ty: &Type) -> String {
-        self.display().show(ty)
-    }
-
     fn describe(&mut self, ty: &Type) -> String {
         self.unification().describe(ty)
     }
 }
 
+impl PlainTypeDisplays for TypeChecker {
+    fn show(&self, ty: &Type) -> String {
+        self.display().show(ty)
+    }
+}
+
 impl CollectionAssumptions for TypeChecker {
     fn assume_unknown_collection(&mut self, target: &TypedExpr, assumption: CollectionAssumption) {
-        self.note_unknown_collection(target, assumption);
+        MapKeyRules::new(self).note_unknown_collection(target, assumption);
+    }
+}
+
+struct ReceiverScheme<'s> {
+    scheme: &'s Scheme,
+    trait_binding: BindingId,
+}
+
+impl<'s> ReceiverScheme<'s> {
+    fn new(scheme: &'s Scheme, trait_binding: BindingId) -> Self {
+        Self {
+            scheme,
+            trait_binding,
+        }
+    }
+
+    fn written(&self) -> Scheme {
+        let Type::Function(kind, parameters, result) = &self.scheme.body else {
+            return self.scheme.clone();
+        };
+        let mut params = self.scheme.params.clone();
+        let receiver = params.remove(self.receiver_position());
+        let receiver = Type::shared(Type::Generic(receiver.id));
+        let parameters = std::iter::once(receiver)
+            .chain(parameters.iter().cloned())
+            .collect();
+        Scheme {
+            lifetimes: self.scheme.lifetimes.clone(),
+            params,
+            body: Type::Function(*kind, parameters, result.clone()),
+        }
+    }
+
+    fn receiver_position(&self) -> usize {
+        self.scheme
+            .params
+            .iter()
+            .position(|param| {
+                param
+                    .bounds
+                    .iter()
+                    .any(|bound| bound.binding == self.trait_binding)
+            })
+            .expect("a trait method's scheme binds its trait's `self`")
     }
 }

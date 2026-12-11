@@ -1,0 +1,7 @@
+(defn main ()
+  (local n 1)
+  (local name (str "Leaf"))
+  (local take
+    (fn () (do (println n) name)))
+  (set! n 2)
+  (println (take)))

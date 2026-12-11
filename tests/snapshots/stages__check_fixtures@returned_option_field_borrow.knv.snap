@@ -14,5 +14,5 @@ error[L0510]: cannot return a borrow of a local value
 6 |   (->car :model (some (as-str model))))
   |                       ^^^^^^^^^^^^^^ this borrows a local value
   |
-  = help: the field `model` of `car` borrows its data, so give it the owned type `(option string)`
+  = help: the field `model` of `car` borrows its data, so give it the owned type `(option (own str))`
   = note: run `knave doc L0510` for an explanation

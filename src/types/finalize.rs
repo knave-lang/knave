@@ -5,7 +5,8 @@ use rustc_hash::FxHashSet;
 use super::admissible::Admissible;
 use super::checker::TypeChecker;
 use super::literal_fit::LiteralFit;
-use super::passed_call_mut::PassedCallMut;
+use super::passing::PassedCallMut;
+use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
 use super::ty::{GenericId, Type, TypeVar};
 use super::type_text_writer::TypeTextWriter;
@@ -91,12 +92,13 @@ impl<'c> Finalizer<'c> {
             OpenSite::Elsewhere(definition.span),
         );
         self.record_closure_types(definition.binding);
-        if self.checker.holds_infer_forms {
+        if self.checker.records.holds_infer_forms {
             self.checker.checking.type_text_walks += 1;
             let writer = TypeTextWriter::new(definition.binding, &definition.scheme);
             self.write_type_texts(&mut definition.value, &writer);
             let operands = std::mem::take(&mut self.type_text_operands);
             self.checker
+                .records
                 .type_texts
                 .keep_operands(definition.binding, operands);
         }
@@ -128,7 +130,7 @@ impl<'c> Finalizer<'c> {
             .closures_in_definition
             .drain(..)
             .map(|ty| ClosureType { definition, ty });
-        self.checker.closure_types.extend(closures);
+        self.checker.records.closure_types.extend(closures);
     }
 
     fn expr(&mut self, expr: &mut TypedExpr) {
@@ -238,10 +240,8 @@ impl<'c> Finalizer<'c> {
     fn missing_annotation(&self, site: OpenSite, ty: &Type) -> Diagnostic {
         match site {
             OpenSite::WrittenValue(span) => {
-                let open_type = self
-                    .checker
-                    .display()
-                    .show(&self.checker.unifier.resolve(ty));
+                let open = self.checker.unifier.resolve(ty);
+                let open_type = PastedType::of(&self.checker.display(), &open);
                 TypeProblems::cannot_infer_value(&open_type, span)
             }
             OpenSite::Elsewhere(span) => TypeProblems::cannot_infer(span),

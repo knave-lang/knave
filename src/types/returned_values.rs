@@ -18,11 +18,17 @@ impl<'p> ReturnedValues<'p> {
     }
 
     pub fn closures<'e>(&self, lambda: &'e TypedLambda) -> Vec<&'e TypedExpr> {
-        let mut closures = Vec::new();
+        let mut values = self.function_values(lambda);
+        values.retain(|value| matches!(value.kind, TypedExprKind::Fn(_)));
+        values
+    }
+
+    pub fn function_values<'e>(&self, lambda: &'e TypedLambda) -> Vec<&'e TypedExpr> {
+        let mut values = Vec::new();
         Self::visit_block(&lambda.body, Lets::default(), &mut |value, lets| {
-            self.collect_closures(value, lets, &mut closures);
+            self.collect_function_values(value, lets, &mut values);
         });
-        closures
+        values
     }
 
     pub fn visit_values<'e>(&self, lambda: &'e TypedLambda, mut visit: impl FnMut(&'e TypedExpr)) {
@@ -33,6 +39,28 @@ impl<'p> ReturnedValues<'p> {
         let mut values = Vec::new();
         Self::visit_value(value, &Lets::default(), &mut |value, _| values.push(value));
         values
+    }
+
+    pub fn through_locals<'e>(&self, value: &'e TypedExpr) -> Vec<&'e TypedExpr> {
+        let mut values = Vec::new();
+        let mut pending = vec![(value, Lets::default())];
+        while let Some((next, lets)) = pending.pop() {
+            Self::visit_value(next, &lets, &mut |reached, lets| {
+                if let Some(bound) = Self::bound_local(reached, lets) {
+                    pending.push((bound, lets.clone()));
+                } else {
+                    values.push(reached);
+                }
+            });
+        }
+        values
+    }
+
+    fn bound_local<'e>(value: &TypedExpr, lets: &Lets<'e>) -> Option<&'e TypedExpr> {
+        match value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => lets.get(&binding).copied(),
+            _ => None,
+        }
     }
 
     pub fn chosen_values<'e>(&self, value: &'e TypedExpr) -> Option<Vec<&'e TypedExpr>> {
@@ -95,23 +123,26 @@ impl<'p> ReturnedValues<'p> {
         bound
     }
 
-    fn collect_closures<'e>(
+    fn collect_function_values<'e>(
         &self,
         value: &'e TypedExpr,
         lets: &Lets<'e>,
-        closures: &mut Vec<&'e TypedExpr>,
+        values: &mut Vec<&'e TypedExpr>,
     ) {
         match &value.kind {
             TypedExprKind::Fn(_) => {
-                closures.push(value);
-                self.collect_captured(value, lets, closures);
+                values.push(value);
+                self.collect_captured(value, lets, values);
             }
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) if lets.contains_key(binding) => {
-                self.collect_closures(lets[binding], lets, closures);
+                self.collect_function_values(lets[binding], lets, values);
+            }
+            TypedExprKind::Leaf(TypedLeaf::Local(_)) if matches!(value.ty, Type::Function(..)) => {
+                values.push(value);
             }
             _ if self.may_hold_closure(&value.ty) => {
                 for child in value.children() {
-                    self.collect_closures(child, lets, closures);
+                    self.collect_function_values(child, lets, values);
                 }
             }
             _ => {}
@@ -122,30 +153,20 @@ impl<'p> ReturnedValues<'p> {
         &self,
         closure: &'e TypedExpr,
         lets: &Lets<'e>,
-        closures: &mut Vec<&'e TypedExpr>,
+        values: &mut Vec<&'e TypedExpr>,
     ) {
         for child in closure.children() {
             match &child.kind {
                 TypedExprKind::Leaf(TypedLeaf::Local(binding)) if lets.contains_key(binding) => {
-                    self.collect_closures(lets[binding], lets, closures);
+                    self.collect_function_values(lets[binding], lets, values);
                 }
-                _ => self.collect_captured(child, lets, closures),
+                _ => self.collect_captured(child, lets, values),
             }
         }
     }
 
     fn may_hold_closure(&self, ty: &Type) -> bool {
-        match ty {
-            Type::Function(..) => true,
-            Type::Ref(_, inner) | Type::Mut(_, inner) => self.may_hold_closure(inner),
-            Type::Named(_, arguments) => {
-                Pipelines::new(self.program.declarations.types().rust_types()).is_pipeline(ty)
-                    || arguments
-                        .iter()
-                        .any(|argument| self.may_hold_closure(argument))
-            }
-            Type::Var(_) | Type::Generic(_) | Type::Primitive(_) | Type::TraitObject(_) => false,
-        }
+        Pipelines::new(self.program.declarations.types().rust_types()).may_hold_a_closure(ty)
     }
 }
 

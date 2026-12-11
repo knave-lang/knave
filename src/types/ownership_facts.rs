@@ -1,6 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::parameter_modes::ParameterModes;
+use super::passing::ParameterModes;
 use super::program_reach::ProgramReach;
 use super::regions::Regions;
 use crate::core::BindingId;

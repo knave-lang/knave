@@ -78,8 +78,10 @@ where
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
     use super::VariantConstruction;
-    use crate::core::{BindingId, Expr, Literal, PrimitiveType, VariantInfo};
+    use crate::core::{BindingId, Expr, FieldLabel, Literal, PrimitiveType, VariantInfo};
     use crate::diagnostic::Diagnostic;
     use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
@@ -176,6 +178,14 @@ mod tests {
 
         fn is_result_ok(&self, _info: VariantInfo) -> bool {
             self.result_ok
+        }
+
+        fn field_labels(
+            &self,
+            _info: VariantInfo,
+            _given: &[(FieldLabel, Expr)],
+        ) -> Option<Vec<Rc<str>>> {
+            None
         }
     }
 

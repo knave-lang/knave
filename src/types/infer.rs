@@ -8,6 +8,7 @@ mod open_collections;
 mod passing_capabilities;
 mod shared_variables;
 mod try_capabilities;
+mod variant_site_capabilities;
 
 use super::forms::{
     Application, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,

@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::shared_variables::SharedVariables;
-use crate::core::{BindingId, BindingKind, Expr, FieldLabel, RustTemplate, TypeExpr, VariantInfo};
+use crate::core::{BindingId, BindingKind, Expr, RustTemplate, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::TextSpelling;
@@ -19,8 +19,7 @@ use crate::types::forms::{
     OperandTyping, OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays,
     RecurTargets, ReferentCollections, SchemeInstantiation, SliceShapes, StructBases,
     SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting,
-    TypeTextRecords, TypeUnification, UnknownResolution, Unknowns, VariantArms, VariantSites,
-    VectorShapes,
+    TypeTextRecords, TypeUnification, UnknownResolution, Unknowns, VariantArms, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
 use crate::types::passing::{CalleePassing, SharedArguments};
@@ -36,7 +35,6 @@ use crate::types::typed::{
 };
 use crate::types::unifier::{LiteralKind, UnifyError};
 use crate::types::variant_arm_reference::VariantArmReference;
-use crate::types::variant_site::VariantSite;
 
 const UNREAD_POSITION_WITHOUT_CALLEE: usize = 0;
 
@@ -108,32 +106,6 @@ impl OpenUnknowns for TypeChecker {
 impl Obligations for TypeChecker {
     fn require_copy(&mut self, value: &Type) {
         TypeChecker::require_copy(self, value);
-    }
-}
-
-impl VariantSites for TypeChecker {
-    fn variant_site(&mut self, binding: BindingId, expected: Option<&Type>) -> VariantSite {
-        self.variant_candidates().variant_site(binding, expected)
-    }
-
-    fn is_result_ok(&self, info: VariantInfo) -> bool {
-        self.declarations
-            .types()
-            .enums
-            .variant_shape(info)
-            .is_result_ok()
-    }
-
-    fn field_labels(
-        &self,
-        info: VariantInfo,
-        given: &[(FieldLabel, Expr)],
-    ) -> Option<Vec<Rc<str>>> {
-        self.declarations
-            .types()
-            .enums
-            .variant_shape(info)
-            .field_labels(given)
     }
 }
 

@@ -1,0 +1,8 @@
+(type pick
+  (where ('a) (fn ((ref 'a string)) int)))
+
+(defn pick (s)
+  (match s ("plum" 1) (_ 2)))
+
+(defn main ()
+  (println (pick (ref (str "plum")))))

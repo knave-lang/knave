@@ -1,0 +1,173 @@
+use std::rc::Rc;
+
+use rustc_hash::FxHashSet;
+
+use super::TypeChecker;
+use crate::core::{BindingId, CopyTrait, CoreModule, RustTraitDeclaration, TypeExpr};
+use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::source::Span;
+use crate::types::RustType;
+use crate::types::collection_capabilities::{
+    CollectedRecords, CollectionReports, DeclarationEntries, DeclarationLowerings,
+    DeclarationPasses, ImplementationJudgments,
+};
+use crate::types::declarations::{
+    CollectedEnum, CollectedImpl, CollectedStruct, CollectedTrait, TraitDeclarationCollector,
+    TypeDeclarationCollector,
+};
+use crate::types::definition_facts::DefinitionFacts;
+use crate::types::definition_signatures::DefinitionSignatures;
+use crate::types::implementation_check::ImplementationCheck;
+use crate::types::implementation_collector::ImplementationCollector;
+use crate::types::mismatch_helps::MismatchHelpRow;
+use crate::types::reached_traits::ReachedTraits;
+use crate::types::trait_claim_check::TraitClaimCheck;
+use crate::types::written_bodies::WrittenBodies;
+
+impl CollectedRecords for TypeChecker {
+    fn definition_facts(&mut self) -> DefinitionFacts<'_> {
+        TypeChecker::definition_facts(self)
+    }
+
+    fn record_signature(&mut self, binding: BindingId, signature: (TypeExpr, Span)) {
+        self.collected.signatures.insert(binding, signature);
+    }
+
+    fn note_trait_argument(&mut self, trait_binding: BindingId) {
+        (self.collected.checking_facts.trait_arguments).insert(trait_binding);
+    }
+
+    fn record_copy_trait(&mut self) {
+        let table = &self.declarations.traits().table;
+        self.collected.copy_trait = table.with_paths(&[CopyTrait::PATH]).first().copied();
+    }
+}
+
+impl CollectionReports for TypeChecker {
+    fn report(&mut self, diagnostic: Diagnostic) {
+        self.diagnostics.push(diagnostic);
+    }
+
+    fn report_all(&mut self, diagnostics: Diagnostics) {
+        self.diagnostics.extend(diagnostics);
+    }
+
+    fn fail_definitions(&mut self, bindings: impl IntoIterator<Item = BindingId>) {
+        self.outcomes.fail(bindings);
+    }
+}
+
+impl DeclarationEntries for TypeChecker {
+    fn enter_struct(&mut self, binding: BindingId, collected: CollectedStruct) {
+        let types = self.declarations.builder().types();
+        types.enter_struct(binding, collected, &mut self.diagnostics);
+    }
+
+    fn enter_enum(&mut self, binding: BindingId, collected: CollectedEnum) {
+        let types = self.declarations.builder().types();
+        types.enter_enum(binding, collected, &mut self.diagnostics);
+    }
+
+    fn add_rust_type(&mut self, binding: BindingId, rust_type: RustType) {
+        let types = self.declarations.builder().types();
+        types.add_rust_type(binding, rust_type);
+    }
+
+    fn add_mismatch_help(&mut self, row: MismatchHelpRow) -> Result<(), Diagnostic> {
+        self.declarations.builder().types().add_mismatch_help(row)
+    }
+
+    fn plan_boxes(&mut self) {
+        self.declarations.builder().types().plan_boxes();
+    }
+
+    fn enter_trait(&mut self, collected: CollectedTrait) {
+        self.declarations.builder().traits().enter_trait(
+            collected,
+            &mut self.collected.checking_facts,
+            &mut self.collected.synthetic_bindings,
+        );
+    }
+
+    fn enter_impl(&mut self, collected: CollectedImpl) {
+        let traits = self.declarations.builder().traits();
+        traits.enter_impl(collected, &mut self.collected.synthetic_bindings);
+    }
+
+    fn enter_field_traits(
+        &mut self,
+        field_bounds: &FxHashSet<Rc<str>>,
+        shared_fields: &FxHashSet<Rc<str>>,
+    ) {
+        let fields = self
+            .struct_field_traits()
+            .traits(field_bounds, shared_fields);
+        (self.declarations.builder().traits()).enter_field_traits(fields, &mut self.bindings);
+    }
+
+    fn record_written_bodies(&mut self, written: WrittenBodies) {
+        self.declarations.builder().record_written_bodies(written);
+    }
+
+    fn freeze_declarations(&mut self) {
+        self.declarations.freeze();
+    }
+}
+
+impl DeclarationLowerings for TypeChecker {
+    fn type_collector(&mut self) -> TypeDeclarationCollector<'_> {
+        TypeChecker::type_collector(self)
+    }
+
+    fn trait_collector(&mut self) -> TraitDeclarationCollector<'_> {
+        TypeChecker::trait_collector(self)
+    }
+
+    fn written_schemes(&mut self) -> DefinitionSignatures<'_> {
+        TypeChecker::written_schemes(self)
+    }
+
+    fn implementation_collector(&self) -> ImplementationCollector<'_> {
+        TypeChecker::implementation_collector(self)
+    }
+}
+
+impl ImplementationJudgments for TypeChecker {
+    fn implementation_check(&self) -> ImplementationCheck<'_> {
+        TypeChecker::implementation_check(self)
+    }
+}
+
+impl DeclarationPasses for TypeChecker {
+    fn record_projections(&mut self, modules: &[CoreModule]) {
+        TypeChecker::record_projections(self, modules);
+    }
+
+    fn collect_rust_trait(
+        &mut self,
+        declaration: &RustTraitDeclaration,
+        reached: &ReachedTraits,
+    ) -> Result<(), Diagnostic> {
+        TypeChecker::collect_rust_trait(self, declaration, reached)
+    }
+
+    fn share_projections(&mut self) {
+        TypeChecker::share_projections(self);
+    }
+
+    fn report_written_projections(&mut self) {
+        TypeChecker::report_written_projections(self);
+    }
+
+    fn record_structural_traits(&mut self, modules: &[CoreModule]) {
+        TypeChecker::record_structural_traits(self, modules);
+    }
+
+    fn register_derived_traits(&mut self, modules: &[CoreModule]) {
+        TypeChecker::register_derived_traits(self, modules);
+    }
+
+    fn trait_claim_check(&self) -> TraitClaimCheck<'_> {
+        TypeChecker::trait_claim_check(self)
+    }
+}

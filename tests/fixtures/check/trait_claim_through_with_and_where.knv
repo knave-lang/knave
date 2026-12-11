@@ -1,0 +1,10 @@
+(defstruct point
+  :x f64
+  :y f64)
+
+(rust-trait point-sum "std::ops::Add" (with point point))
+
+(rust-trait point-safe "std::panic::UnwindSafe"
+  (where () point))
+
+(defn main () (do))

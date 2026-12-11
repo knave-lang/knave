@@ -4,6 +4,7 @@ use crate::core::{BindingId, Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::checker::TypeChecker;
+use crate::types::labeled_fields::LabeledFields;
 use crate::types::problems::{MismatchContext, TypeProblems};
 use crate::types::{FieldOrder, Type, TypedExpr, TypedExprKind};
 
@@ -34,15 +35,16 @@ impl TypeChecker {
             .into_iter()
             .zip(site.payload.iter().cloned())
             .collect();
+        let labeled = LabeledFields::new(&variant_name, &declared, fields);
         let mut typed = Vec::new();
         let mut order = Vec::new();
         for (given, (_, value)) in fields.iter().enumerate() {
-            let position = Self::field_position(&variant_name, &declared, fields, given)?;
+            let position = labeled.declared_position(given)?;
             let field_type = &declared[position].1;
             typed.push(self.infer_against(value, field_type, MismatchContext::Plain)?);
             order.push(position);
         }
-        Self::require_every_field(&variant_name, &declared, fields, span)?;
+        labeled.require_every_field(span)?;
         Ok(TypedExpr {
             kind: TypedExprKind::Variant(binding, typed, FieldOrder::of(order)),
             ty: Type::Named(site.info.owner, site.type_arguments),

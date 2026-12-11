@@ -41,6 +41,7 @@ mod declarations;
 mod deferred_decisions;
 mod deferred_definitions;
 mod definition_entry;
+mod definition_facts;
 mod definition_kind;
 mod definition_outcomes;
 mod definition_signatures;

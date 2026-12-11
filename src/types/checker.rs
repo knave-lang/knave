@@ -26,6 +26,7 @@ use super::declarations::GenericDeclarations;
 use super::declarations::TraitDeclarationCollector;
 use super::declarations::TypeDeclarationCollector;
 use super::deferred_decisions::DeferredDecisions;
+use super::definition_facts::DefinitionFacts;
 use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
 use super::display::TypeDisplay;
@@ -112,9 +113,8 @@ use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{
-    BindingArena, BindingId, BodyItem, CopyTrait, CoreModule, DefinitionForm, Expr, ExprKind, Item,
-    ItemKind, KernelForm, Leaf, ModuleId, RustTemplate, StructDerives, StructExpr, TypeExpr,
-    TypeExprKind,
+    BindingArena, BindingId, CopyTrait, CoreModule, DefinitionForm, Expr, ExprKind, Item, ItemKind,
+    KernelForm, Leaf, ModuleId, RustTemplate, StructDerives, TypeExpr, TypeExprKind,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
@@ -192,10 +192,11 @@ impl TypeChecker {
         graph: &DefinitionGraph,
         facts: &RoundFacts,
     ) {
-        self.record_type_arities(modules);
+        self.definition_facts().record_type_arities(modules);
         self.record_projections(modules);
         let reached = graph.reach().traits();
-        self.record_trait_arguments(modules, reached);
+        self.definition_facts()
+            .record_trait_arguments(modules, reached);
         for module in modules {
             for item in &module.items {
                 let collected = if let ItemKind::RustTrait(declaration) = &item.kind {
@@ -226,54 +227,11 @@ impl TypeChecker {
             .with_paths(&[CopyTrait::PATH])
             .first()
             .copied();
-        self.record_definition_facts(graph.definitions());
+        self.definition_facts()
+            .record_definition_facts(graph.definitions());
         let written = graph.reach().written_bodies().clone();
         self.declarations.builder().record_written_bodies(written);
         self.declarations.freeze();
-    }
-
-    fn record_definition_facts(&mut self, definitions: &[Definition]) {
-        for definition in definitions {
-            self.record_single_field_reader(definition.binding, definition.value);
-            self.record_written_parameters(definition.binding, definition.value);
-            self.assumed_collections
-                .record_parameters(definition.binding, definition.value);
-        }
-    }
-
-    fn record_written_parameters(&mut self, binding: BindingId, value: &Expr) {
-        let ExprKind::Fn(lambda) = value.kind() else {
-            return;
-        };
-        let signature = self
-            .collected
-            .signatures
-            .get(&binding)
-            .map(|(signature, _)| signature);
-        let written = lambda
-            .params
-            .iter()
-            .enumerate()
-            .map(|(position, param)| {
-                param.annotation.is_some()
-                    || signature.is_some_and(|signature| {
-                        Self::signature_parameter_is_written(signature, position)
-                    })
-            })
-            .collect();
-        self.collected
-            .checking_facts
-            .written_parameters
-            .insert(binding, written);
-    }
-
-    fn signature_parameter_is_written(signature: &TypeExpr, position: usize) -> bool {
-        match signature.kind() {
-            TypeExprKind::Function(_, parameters, _) => parameters
-                .get(position)
-                .is_none_or(|parameter| !matches!(parameter.kind(), TypeExprKind::Hole)),
-            _ => true,
-        }
     }
 
     fn collect_item(&mut self, module: ModuleId, item: &Item) -> Result<(), Diagnostic> {
@@ -349,27 +307,6 @@ impl TypeChecker {
         Ok(())
     }
 
-    fn record_trait_arguments(&mut self, modules: &[CoreModule], reached: &ReachedTraits) {
-        for ReachedDeclaration { declaration, .. } in reached.declarations(modules) {
-            if (declaration.implementors.get().iter())
-                .any(|entry| Self::entry_uses_with(&entry.implementor))
-            {
-                self.collected
-                    .checking_facts
-                    .trait_arguments
-                    .insert(declaration.binding);
-            }
-        }
-    }
-
-    fn entry_uses_with(entry: &TypeExpr) -> bool {
-        match entry.kind() {
-            TypeExprKind::With(..) => true,
-            TypeExprKind::Where(_, inner) => Self::entry_uses_with(inner),
-            _ => false,
-        }
-    }
-
     fn check_trait_claims(&mut self, modules: &[CoreModule], reached: &ReachedTraits) {
         for ReachedDeclaration { span, declaration } in reached.declarations(modules) {
             let trait_binding = &declaration.binding;
@@ -409,38 +346,6 @@ impl TypeChecker {
             TypeExprKind::With(body, _) => body,
             TypeExprKind::Where(_, inner) => Self::implemented_type(inner),
             _ => implementor,
-        }
-    }
-
-    fn record_single_field_reader(&mut self, binding: BindingId, value: &Expr) {
-        let ExprKind::Fn(lambda) = value.kind() else {
-            return;
-        };
-        let [parameter] = lambda.params.as_slice() else {
-            return;
-        };
-        let [BodyItem::Expr(body)] = lambda.body.items.as_slice() else {
-            return;
-        };
-        let ExprKind::Struct(StructExpr::Field(owner, label)) = body.kind() else {
-            return;
-        };
-        let ExprKind::Leaf(Leaf::Var(owner_binding)) = owner.kind() else {
-            return;
-        };
-        if *owner_binding == parameter.binding {
-            self.collected
-                .single_field_readers
-                .insert(binding, label.name.clone());
-        }
-    }
-
-    fn record_type_arities(&mut self, modules: &[CoreModule]) {
-        for item in modules.iter().flat_map(|module| &module.items) {
-            if let Some((binding, params)) = item.kind.declared_type() {
-                let arity = params.iter().filter(|binder| !binder.lifetime).count();
-                self.collected.type_arities.insert(binding, arity);
-            }
         }
     }
 
@@ -623,6 +528,10 @@ impl TypeChecker {
     ) -> SharedMemberPassing<'c> {
         let callee = CalleeBorrows::new(callee, &self.records.template_borrows);
         SharedMemberPassing::new(self.place_types(), &self.unifier, callee)
+    }
+
+    fn definition_facts(&mut self) -> DefinitionFacts<'_> {
+        DefinitionFacts::new(&mut self.collected, &mut self.assumed_collections)
     }
 
     pub(super) fn variant_candidates(&mut self) -> VariantCandidates<'_> {

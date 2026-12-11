@@ -3,10 +3,7 @@
 (use prelude/internal/macros doctests-key)
 (use prelude/internal/assertions assertion-expansion)
 (use prelude/internal/doc-test-collection library-examples-expansion)
-
-(use prelude/internal/test-definition test-definition
-                                      test-move-help)
-
+(use prelude/internal/test-definition test-definition)
 (use prelude/internal/test-runs runner-expansion)
 
 (use prelude/internal/test-shapes check-doctest-shape
@@ -36,6 +33,12 @@
     (if (holds-folder? folders (quote source))
       (test-outside-tests form (test-move-help folders))
       form)))
+
+(def test-move-help
+  (fn (folders)
+    (if (holds-folder? folders (quote tasks))
+      "move the code this test tests into a module under the source root, and test that module from a file under `tests/`"
+      "move this test into a file under `tests/`, and test the module through the functions it exports")))
 
 (def test-outside-tests
   (fn (form help)

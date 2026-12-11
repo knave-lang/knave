@@ -28,6 +28,7 @@ use rustc_hash::FxHashMap;
 
 use super::borrowed_items::ArgumentSite;
 use super::checker::TypeChecker;
+use super::closure_result_views::ClosureResultViews;
 use super::collection::Collection;
 use super::expectation::Expectation;
 use super::field_owner_problems::FieldOwnerProblems;
@@ -298,7 +299,7 @@ impl TypeChecker {
         let result_span = ResultSpan::of_block(&body).unwrap_or(span);
         self.unification()
             .expect(Expectation::new(&result, context), &found, result_span)?;
-        let body = self.view_closure_result(body, &result, &found)?;
+        let body = ClosureResultViews::new(self).view_closure_result(body, &result, &found)?;
         let parameter_types = params.iter().map(|param| param.ty.clone()).collect();
         let function = Type::Function(
             crate::types::ClosureKind::Fn,

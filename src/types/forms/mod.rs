@@ -63,12 +63,12 @@ pub(super) use capabilities::{
     PatternLowering, PipelineShapes, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
     RecursiveTryWarnings, ReferenceLayers, ReferentCollections, ReportedErrors,
     SchemeInstantiation, ShallowResolution, SharedPassingRules, SliceGetTyping,
-    SliceIterationTyping, SliceShapes, SliceTypes, SmallCopies, StringPushTyping, StructBases,
-    SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TraitSatisfaction, TryConversions,
-    TrySources, TryTargets, TypeArguments, TypeCoercions, TypeDisplays, TypeFitting,
-    TypeTextRecords, TypeUnification, UnknownResolution, Unknowns, VariableTyping, VariantArms,
-    VariantOwners, VariantSites, VectorBases, VectorPushTyping, VectorShapes, VectorWriteTyping,
-    WholePlaceWriteTyping, WriteCollectionTyping,
+    SliceIterationTyping, SliceShapes, SliceTypes, SmallCopies, StringPushTyping, StringViewRules,
+    StructBases, SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TraitSatisfaction,
+    TryConversions, TrySources, TryTargets, TypeArguments, TypeCoercions, TypeDisplays,
+    TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution, Unknowns, VariableTyping,
+    VariantArms, VariantOwners, VariantSites, VectorBases, VectorPushTyping, VectorShapes,
+    VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
 };
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;

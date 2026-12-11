@@ -306,6 +306,10 @@ impl FunctionFrames for TypeChecker {
         self.scope.restore_frame(enclosing);
         result
     }
+
+    fn is_inside_function(&self) -> bool {
+        self.scope.is_inside_function()
+    }
 }
 
 impl ArgumentTyping for TypeChecker {

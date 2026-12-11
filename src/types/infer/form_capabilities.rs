@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::shared_variables::SharedVariables;
-use crate::core::{BindingId, BindingKind, Expr, RustTemplate, TypeExpr, VariantInfo};
+use crate::core::{BindingId, BindingKind, Expr, FieldLabel, RustTemplate, TypeExpr, VariantInfo};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::TextSpelling;
@@ -121,6 +121,18 @@ impl VariantSites for TypeChecker {
             .enums
             .variant_shape(info)
             .is_result_ok()
+    }
+
+    fn field_labels(
+        &self,
+        info: VariantInfo,
+        given: &[(FieldLabel, Expr)],
+    ) -> Option<Vec<Rc<str>>> {
+        self.declarations
+            .types()
+            .enums
+            .variant_shape(info)
+            .field_labels(given)
     }
 }
 

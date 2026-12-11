@@ -2,7 +2,6 @@ mod box_coercion;
 mod callee_functions;
 mod form_capabilities;
 mod function_value_capabilities;
-mod labeled_variant;
 mod map_key_capabilities;
 mod open_collections;
 mod passing_capabilities;
@@ -11,10 +10,11 @@ mod try_capabilities;
 
 use super::forms::{
     Application, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
-    ExpressionForm, FunctionFrames, FunctionValueWrapping, IfOperands, InlineRust, LiteralValue,
-    MapIteration, MapKeyRules, MapLookup, MapUpdate, MapWrite, PairPartRead, Propagation,
-    Recurrence, Sequence, SliceGet, StringPush, TypeTextRequest, VariableReference,
-    VariantConstruction, VectorPush, VectorWrite, WholePlaceWrite, WriteCollection,
+    ExpressionForm, FunctionFrames, FunctionValueWrapping, IfOperands, InlineRust,
+    LabeledVariantConstruction, LiteralValue, MapIteration, MapKeyRules, MapLookup, MapUpdate,
+    MapWrite, PairPartRead, Propagation, Recurrence, Sequence, SliceGet, StringPush,
+    TypeTextRequest, VariableReference, VariantConstruction, VectorPush, VectorWrite,
+    WholePlaceWrite, WriteCollection,
 };
 use super::function_frame::FunctionFrame;
 use super::result_span::ResultSpan;
@@ -95,7 +95,7 @@ impl TypeChecker {
                 VariantConstruction::new(*binding, arguments, span).type_against(self, None)
             }
             ExprKind::LabeledVariant(binding, fields) => {
-                self.infer_labeled_variant(*binding, fields, None, span)
+                LabeledVariantConstruction::new(*binding, fields, span).type_against(self, None)
             }
             _ => self.infer_collection_form(kind, span),
         }
@@ -458,7 +458,8 @@ impl TypeChecker {
                     .type_against(checker, Some(Expectation::plain(expected)))
             }
             (ExprKind::LabeledVariant(binding, fields), _) => {
-                checker.infer_labeled_variant(*binding, fields, Some(expected), expr.span())
+                LabeledVariantConstruction::new(*binding, fields, expr.span())
+                    .type_against(checker, Some(Expectation::plain(expected)))
             }
             _ => checker.infer(expr),
         })

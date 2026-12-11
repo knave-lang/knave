@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::SharedGroup;
 use crate::types::traits::TraitArguments;
 use crate::types::unifier::Unifier;
-use crate::types::{Type, TypeVar};
+use crate::types::{TraitTable, Type, TypeVar};
 
 pub(in crate::types) struct SharedVariables {
     groups: Vec<SharedGroup>,
@@ -38,7 +38,7 @@ impl SharedVariables {
     pub(in crate::types) fn of(
         parameters: &[Type],
         unifier: &Unifier,
-        traits: &crate::types::TraitTable,
+        traits: &TraitTable,
     ) -> Self {
         let whole: Vec<Option<TypeVar>> = parameters
             .iter()
@@ -61,11 +61,7 @@ impl SharedVariables {
         Self { groups }
     }
 
-    fn links(
-        whole: &[Option<TypeVar>],
-        unifier: &Unifier,
-        traits: &crate::types::TraitTable,
-    ) -> VariableLinks {
+    fn links(whole: &[Option<TypeVar>], unifier: &Unifier, traits: &TraitTable) -> VariableLinks {
         let mut links = VariableLinks::default();
         let arguments = TraitArguments::of(traits);
         for var in whole.iter().flatten() {

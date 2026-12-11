@@ -75,7 +75,9 @@ impl ParameterSharing for TypeChecker {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::{TypedBinder, TypedExpr, TypedExprKind, TypedProgram, TypedSource};
+    use crate::types::{
+        TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedProgram, TypedSource,
+    };
 
     struct ClosureArgumentSource {
         program: TypedProgram,
@@ -106,7 +108,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("a closure takes the parameter `{name}`"))
         }
 
-        fn closures_within(value: &TypedExpr) -> Vec<&crate::types::TypedLambda> {
+        fn closures_within(value: &TypedExpr) -> Vec<&TypedLambda> {
             let nested = value.children().into_iter().flat_map(Self::closures_within);
             match &value.kind {
                 TypedExprKind::Fn(lambda) => {

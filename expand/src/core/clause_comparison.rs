@@ -190,7 +190,7 @@ mod tests {
             (
                 "{{ *{1} += 1; match {0} {{ ref mut r => *r += 1 }}; true }}",
                 "{{ *{1} += 1; crate::rt::is_even({0}) }}",
-                Some(PassingDifference::CallOnlyInClause),
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
             ),
             ("{{ let x = {0}; x + 1 }}", "{0} + 1", None),
             ("if true {{ {0} * 2 }} else {{ 0 }}", "{0} * 2", None),
@@ -218,6 +218,77 @@ mod tests {
                 "{{ let _ = {0}; 1 }}",
                 "{{ let p = &raw mut {0}; unsafe {{ *p += 1 }}; 1 }}",
                 Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ {0}.0 += 1; 1 }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ {0}.0 = 1; 1 }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ {0}.0.1 = 1; 1 }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ ({0}).0 += 1; 1 }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ ({0})[0] += 1; 1 }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ ({0}) += 1; 1 }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ {0} = 1; 1 }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ *{0} = 1; 1 }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ let r = &mut {0}.0; *r += 1; 1 }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ let r = &mut ({0}).0; *r += 1; 1 }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ let r = &raw mut {0}.0; unsafe {{ *r += 1 }}; 1 }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ let ref mut r = {0}; *r += 1; 1 }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ match {0} {{ ref mut r => {{ *r += 1; 1 }} }} }}",
+                Some(PassingDifference::Argument(0, PassingAspect::Borrow)),
+            ),
+            ("{{ {0}.0 += 1; 1 }}", "{{ ({0}).0 += 1; 1 }}", None),
+            (
+                "{{ let _ = {0}; 1 }}",
+                "{{ let mut y = {0}; y += 1; 1 }}",
+                None,
             ),
             (
                 "{{ let r = &mut {0}; *r += 1; 1 }}",

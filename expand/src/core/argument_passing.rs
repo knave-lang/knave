@@ -1,4 +1,5 @@
 use super::access::Access;
+use super::expression_operators::UnaryOperator;
 use super::passing_difference::PassingAspect;
 use super::passing_relaxation::PassingRelaxation;
 use super::template::ParsedTemplate;
@@ -7,7 +8,7 @@ use super::template_expression::TemplateExpression;
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct ArgumentPassing<'t> {
     accesses: Vec<Access>,
-    borrows_mutably: bool,
+    writes: bool,
     receives: bool,
     indexes: bool,
     dereferences: bool,
@@ -27,11 +28,10 @@ impl<'t> ArgumentPassing<'t> {
         let receives_by_value = !accesses.contains(&Access::Borrowed)
             && expression.is_ok_and(|expression| Self::receives_in(expression, argument));
         let operand = expression.is_ok_and(|expression| Self::is_operand_in(expression, argument));
-        let borrows_mutably =
-            expression.is_ok_and(|expression| Self::borrows_mutably_in(expression, argument));
+        let writes = expression.is_ok_and(|expression| Self::writes_in(expression, argument));
         Self {
             accesses,
-            borrows_mutably,
+            writes,
             receives: template.receives(argument) || receives_by_value,
             indexes: template.indexes(argument),
             dereferences: template.dereferences(argument),
@@ -47,11 +47,28 @@ impl<'t> ArgumentPassing<'t> {
         })
     }
 
-    fn borrows_mutably_in(expression: &TemplateExpression, argument: usize) -> bool {
-        expression.any(&|node| {
-            matches!(node, TemplateExpression::Reference { mutable: true, value }
-                if Self::indexed_placeholder(value) == Some(argument))
+    fn writes_in(expression: &TemplateExpression, argument: usize) -> bool {
+        expression.any(&|node| match node {
+            TemplateExpression::Reference {
+                mutable: true,
+                value: place,
+            }
+            | TemplateExpression::Assignment(_, place, _) => {
+                Self::place_root(place) == Some(argument)
+            }
+            _ => false,
         })
+    }
+
+    fn place_root(place: &TemplateExpression) -> Option<usize> {
+        match place.unwrapped() {
+            TemplateExpression::Index(inner, _)
+            | TemplateExpression::Field(inner)
+            | TemplateExpression::Unary(UnaryOperator::Dereference, inner) => {
+                Self::place_root(inner)
+            }
+            other => other.placeholder(),
+        }
     }
 
     fn is_operand_in(expression: &TemplateExpression, argument: usize) -> bool {
@@ -107,7 +124,7 @@ impl<'t> ArgumentPassing<'t> {
             ),
             (
                 PassingAspect::Borrow,
-                self.accesses != clause.accesses || self.borrows_mutably != clause.borrows_mutably,
+                self.accesses != clause.accesses || self.writes != clause.writes,
             ),
             (PassingAspect::Receiver, self.receives != clause.receives),
             (PassingAspect::Index, self.indexes != clause.indexes),

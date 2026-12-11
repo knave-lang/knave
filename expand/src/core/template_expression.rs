@@ -204,8 +204,17 @@ mod tests {
             ),
             (
                 "match {0} {{ -1 => 1, 'c' => 2, \"t\" => 3, ref mut r if *r > 0 => 4, _ => {{ 5 }} }}",
-                "Match(Placeholder(0), [Literal(Number(\"1\")), ",
+                "Match(Reference { mutable: true, value: Placeholder(0) }, [Literal(Number(\"1\")), ",
             ),
+            (
+                "match {0} {{ ref r => *r, mut r => r }}",
+                "Match(Placeholder(0), ",
+            ),
+            (
+                "{{ let ref mut r = {0}; *r += 1; }}",
+                "Block([Let(Reference { mutable: true, value: Placeholder(0) }), ",
+            ),
+            ("{{ let mut r = {0}; r }}", "Block([Let(Placeholder(0)), "),
             (
                 "match &{0} {{ v => std::mem::size_of_val(v) }}",
                 "Match(Reference { mutable: false",

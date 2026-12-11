@@ -1,0 +1,52 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/expand/rust_clause_writes_through_an_argument.knv
+---
+error[L0247]: a `rust` clause must pass its arguments as its template does
+ --> expand/rust_clause_writes_through_an_argument.knv:4:19
+  |
+2 |   (rust "{{ let _ = {0}; 1 }}"
+  |         ---------------------- unlike the template's `{0}` here
+3 |     (where ((a clone)) (fn (a) i64))
+4 |     ((pair u8 u8) "{{ {0}.0 += 1; 1 }}")))
+  |                   ^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
+  |
+  = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+  = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+ --> expand/rust_clause_writes_through_an_argument.knv:9:19
+  |
+7 |   (rust "{{ let _ = {0}; 1 }}"
+  |         ---------------------- unlike the template's `{0}` here
+8 |     (where ((a clone)) (fn (a) i64))
+9 |     ((pair u8 u8) "{{ let r = &mut {0}.0; *r += 1; 1 }}")))
+  |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
+  |
+  = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+  = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+  --> expand/rust_clause_writes_through_an_argument.knv:14:29
+   |
+12 |   (rust "{{ let _ = {0}; 1 }}"
+   |         ---------------------- unlike the template's `{0}` here
+13 |     (where ((a clone)) (fn (a) i64))
+14 |     ((pair (pair u8 u8) u8) "{{ {0}.0.1 = 1; 1 }}")))
+   |                             ^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
+   |
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+   = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+  --> expand/rust_clause_writes_through_an_argument.knv:19:9
+   |
+17 |   (rust "{{ let _ = {0}; 1 }}"
+   |         ---------------------- unlike the template's `{0}` here
+18 |     (where ((n integer)) (fn (n) i64))
+19 |     (u8 "{{ let ref mut r = {0}; *r += 1; 1 }}")))
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
+   |
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+   = note: run `knave doc L0247` for an explanation

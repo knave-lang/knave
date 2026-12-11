@@ -14,9 +14,23 @@ pub struct TextRewrite {
 
 impl TextRewrite {
     pub fn of(program: &TypedProgram) -> Self {
-        Self {
-            viewed: TextDecisions::of(program).viewed_parameters(),
-        }
+        let viewed = if Self::lends_text_to_a_function(program) {
+            TextDecisions::of(program).viewed_parameters()
+        } else {
+            FxHashSet::default()
+        };
+        Self { viewed }
+    }
+
+    fn lends_text_to_a_function(program: &TypedProgram) -> bool {
+        (program.modules.iter())
+            .flat_map(|module| &module.definitions)
+            .filter_map(|definition| match &definition.value.kind {
+                TypedExprKind::Fn(lambda) => Some(lambda),
+                _ => None,
+            })
+            .flat_map(|lambda| &lambda.params)
+            .any(|parameter| Self::view_of(&parameter.ty).is_some())
     }
 
     pub fn apply(&self, program: &mut TypedProgram) {

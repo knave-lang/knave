@@ -1016,9 +1016,8 @@ impl TypeChecker {
         let declared = self.instantiated_fields(binding, arguments);
         let labeled = LabeledFields::new(&struct_name, &declared, fields);
         let mut typed_fields: Vec<(FieldLabel, TypedExpr)> = Vec::new();
-        for (given, (label, value)) in fields.iter().enumerate() {
-            let position = labeled.declared_position(given)?;
-            let field_type = &declared[position].1;
+        for (written_position, (label, value)) in fields.iter().enumerate() {
+            let (_, field_type) = labeled.declared_field(written_position)?;
             let typed = self.infer_expecting(value, field_type, &MismatchContext::Plain)?;
             self.unification()
                 .expect(Expectation::plain(field_type), &typed.ty, typed.span)?;

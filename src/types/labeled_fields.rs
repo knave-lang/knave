@@ -25,9 +25,17 @@ impl<'f> LabeledFields<'f> {
         }
     }
 
-    pub(super) fn declared_position(&self, given: usize) -> Result<usize, Diagnostic> {
-        let label = &self.given[given].0;
-        if let Some((first, _)) = self.given[..given]
+    pub(super) fn declared_field(
+        &self,
+        written_position: usize,
+    ) -> Result<(usize, &'f Type), Diagnostic> {
+        let position = self.declared_position(written_position)?;
+        Ok((position, &self.declared[position].1))
+    }
+
+    fn declared_position(&self, written_position: usize) -> Result<usize, Diagnostic> {
+        let label = &self.given[written_position].0;
+        if let Some((first, _)) = self.given[..written_position]
             .iter()
             .find(|(earlier, _)| earlier.name == label.name)
         {

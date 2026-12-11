@@ -56,13 +56,11 @@ impl<'e> LabeledVariantConstruction<'e> {
         &self,
         context: &mut C,
         labeled: &LabeledFields,
-        declared: &[(Rc<str>, Type)],
     ) -> Result<(Vec<TypedExpr>, FieldOrder), Diagnostic> {
         let mut typed = Vec::new();
         let mut order = Vec::new();
-        for (given, (_, value)) in self.fields.iter().enumerate() {
-            let position = labeled.declared_position(given)?;
-            let field_type = &declared[position].1;
+        for (written_position, (_, value)) in self.fields.iter().enumerate() {
+            let (position, field_type) = labeled.declared_field(written_position)?;
             typed.push(context.type_child_against(value, Expectation::plain(field_type))?);
             order.push(position);
         }
@@ -84,7 +82,7 @@ where
         let site = context.variant_site(self.binding, expected);
         let declared = self.declared_fields(context, &variant_name, &site)?;
         let labeled = LabeledFields::new(&variant_name, &declared, self.fields);
-        let (typed, order) = self.type_fields(context, &labeled, &declared)?;
+        let (typed, order) = self.type_fields(context, &labeled)?;
         labeled.require_every_field(self.span)?;
         Ok(TypedExpr {
             kind: TypedExprKind::Variant(self.binding, typed, order),

@@ -9,7 +9,7 @@ impl EmbeddedModules {
     pub const DOCUMENTATION: &str = "prelude/documentation";
     pub const DOCSTRINGS: &str = "prelude/internal/docstrings";
     pub const LINT: &str = "prelude/lint";
-    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 34] = [
+    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 42] = [
         ("prelude", include_str!("../../prelude/prelude.knv")),
         (
             "prelude/internal/macros",
@@ -73,6 +73,38 @@ impl EmbeddedModules {
         (
             Self::DOCSTRINGS,
             include_str!("../../prelude/internal/docstrings.knv"),
+        ),
+        (
+            "prelude/internal/test-shapes",
+            include_str!("../../prelude/internal/test-shapes.knv"),
+        ),
+        (
+            "prelude/internal/test-definition",
+            include_str!("../../prelude/internal/test-definition.knv"),
+        ),
+        (
+            "prelude/internal/assertions",
+            include_str!("../../prelude/internal/assertions.knv"),
+        ),
+        (
+            "prelude/internal/example-lines",
+            include_str!("../../prelude/internal/example-lines.knv"),
+        ),
+        (
+            "prelude/internal/example-reading",
+            include_str!("../../prelude/internal/example-reading.knv"),
+        ),
+        (
+            "prelude/internal/example-blocks",
+            include_str!("../../prelude/internal/example-blocks.knv"),
+        ),
+        (
+            "prelude/internal/doc-test-collection",
+            include_str!("../../prelude/internal/doc-test-collection.knv"),
+        ),
+        (
+            "prelude/internal/test-runs",
+            include_str!("../../prelude/internal/test-runs.knv"),
         ),
         (Self::TEST, include_str!("../../prelude/test.knv")),
         (Self::TASK, include_str!("../../prelude/task.knv")),

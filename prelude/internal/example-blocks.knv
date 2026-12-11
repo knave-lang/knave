@@ -1,0 +1,100 @@
+(use prelude/internal/docstrings arrow-line?)
+
+(use prelude/internal/example-lines form-ends-its-line?
+                                    line-indent line-offset
+                                    line-text lines-after)
+
+(use prelude/internal/example-reading check-example
+                                      finished-block
+                                      read-example
+                                      run-example
+                                      unreadable-example)
+
+(use code concat empty? first list list? nth number-add
+          read-form rest same-binding? symbol?)
+
+(export block-steps)
+
+(def block-steps
+  (fn (context text lines)
+    (local steps (block-forms context text lines (list)))
+    (if (holds-example? steps) steps (list))))
+
+(def holds-example?
+  (fn (steps)
+    (if (empty? steps)
+      false
+      (if (example-step? (first steps))
+        true
+        (recur (rest steps))))))
+
+(def example-step?
+  (fn (step)
+    (if (list? step)
+      (if (empty? step)
+        false
+        (if (symbol? (first step))
+          (example-head? (first step))
+          false))
+      false)))
+
+(def example-head?
+  (fn (head)
+    (if (same-binding? head (quote check-example))
+      true
+      (if (same-binding? head (quote run-example))
+        true
+        (same-binding? head (quote unreadable-example))))))
+
+(def block-forms
+  (fn (context text lines steps)
+    (local state (block-state context text lines steps))
+    (if (empty? (state-lines state))
+      (state-steps state)
+      (recur context text (state-lines state) (state-steps state)))))
+
+(def state-lines
+  (fn (state) (first state)))
+
+(def state-steps
+  (fn (state) (nth state 1)))
+
+(def rejected-block
+  (fn () (finished-block (list))))
+
+(def block-state
+  (fn (context text lines steps)
+    (code-form-state context text lines steps
+                     (read-line-form context text (first lines)))))
+
+(def read-line-form
+  (fn (context text line)
+    (read-form context text
+               (number-add (line-offset line) (line-indent line)))))
+
+(def code-form-state
+  (fn (context text lines steps read)
+    (if (empty? read)
+      (rejected-block)
+      (after-code context text
+                  (lines-after lines (nth read 1))
+                  steps
+                  (first read)))))
+
+(def after-code
+  (fn (context text lines steps code)
+    (if (form-ends-its-line? lines)
+      (next-step context text (rest lines) steps code)
+      (rejected-block))))
+
+(def next-step
+  (fn (context text lines steps code)
+    (if (arrow-first? lines)
+      (read-example context text lines steps code)
+      (list lines (concat steps (list code))))))
+
+(def arrow-first?
+  (fn (lines)
+    (if (empty? lines)
+      false
+      (arrow-line? (line-text (first lines))))))

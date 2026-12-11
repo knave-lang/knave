@@ -87,6 +87,7 @@ use super::round_facts::RoundFacts;
 use super::round_failure::RoundFailure;
 use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
+use super::struct_field_traits::StructFieldTraits;
 use super::template_clauses::ClauseTarget;
 use super::trait_claim_check::TraitClaimCheck;
 use super::traits::DerivableTraits;
@@ -999,6 +1000,10 @@ impl TypeChecker {
 
     fn implementation_collector(&self) -> ImplementationCollector<'_> {
         ImplementationCollector::new(self.declared_traits())
+    }
+
+    fn struct_field_traits(&self) -> StructFieldTraits<'_> {
+        StructFieldTraits::new(&self.declarations, self.generics.params())
     }
 
     fn trait_claim_check(&self) -> TraitClaimCheck<'_> {

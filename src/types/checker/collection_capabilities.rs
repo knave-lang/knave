@@ -21,7 +21,6 @@ use crate::types::implementation_check::ImplementationCheck;
 use crate::types::implementation_collector::ImplementationCollector;
 use crate::types::mismatch_helps::MismatchHelpRow;
 use crate::types::reached_traits::ReachedTraits;
-use crate::types::struct_field_traits::StructFieldTraits;
 use crate::types::trait_claim_check::TraitClaimCheck;
 use crate::types::written_bodies::WrittenBodies;
 
@@ -100,7 +99,8 @@ impl DeclarationEntries for TypeChecker {
         field_bounds: &FxHashSet<Rc<str>>,
         shared_fields: &FxHashSet<Rc<str>>,
     ) {
-        let fields = StructFieldTraits::new(&self.declarations, self.generics.params())
+        let fields = self
+            .struct_field_traits()
             .traits(field_bounds, shared_fields);
         (self.declarations.builder().traits()).enter_field_traits(fields, &mut self.bindings);
     }

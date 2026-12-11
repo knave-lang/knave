@@ -26,7 +26,51 @@ impl<'e> PatternMatch<'e> {
     pub(in crate::types) fn new(value: &'e Expr, arms: &'e [Arm], span: Span) -> Self {
         Self { value, arms, span }
     }
+}
 
+impl<C> ExpressionForm<C> for PatternMatch<'_>
+where
+    C: ChildTyping
+        + BodyTyping
+        + PatternLowering
+        + MatchJudging
+        + TypeFitting
+        + UnknownResolution
+        + TypeUnification
+        + LiteralChecks
+        + SmallCopies
+        + ReferenceLayers
+        + ShallowResolution
+        + TypeArguments
+        + VariantOwners
+        + Bindings,
+{
+    fn type_against(
+        &self,
+        context: &mut C,
+        hint: Option<Expectation>,
+    ) -> Result<TypedExpr, Diagnostic> {
+        let value = context.type_child(self.value)?;
+        self.bind_matched_enum(context, &value.ty, value.span)?;
+        let expectations = ArmExpectations {
+            pattern: self.pattern_type(&value.ty),
+            body: hint.map(|hint| hint.expected),
+        };
+        let (arms, ty) = self.type_arms(context, &expectations)?.into_parts();
+        let unguarded_exhaustive = context.report_coverage(&value.ty, &arms, self.span);
+        Ok(TypedExpr {
+            kind: TypedExprKind::Control(TypedControl::Match(TypedMatch {
+                value: Box::new(value),
+                arms,
+                unguarded_exhaustive,
+            })),
+            ty,
+            span: self.span,
+        })
+    }
+}
+
+impl PatternMatch<'_> {
     fn type_arms<C>(
         &self,
         context: &mut C,
@@ -90,48 +134,6 @@ impl<'e> PatternMatch<'e> {
             Type::Ref(_, inner) => matches!(inner.as_ref(), Type::Primitive(PrimitiveType::String)),
             _ => false,
         }
-    }
-}
-
-impl<C> ExpressionForm<C> for PatternMatch<'_>
-where
-    C: ChildTyping
-        + BodyTyping
-        + PatternLowering
-        + MatchJudging
-        + TypeFitting
-        + UnknownResolution
-        + TypeUnification
-        + LiteralChecks
-        + SmallCopies
-        + ReferenceLayers
-        + ShallowResolution
-        + TypeArguments
-        + VariantOwners
-        + Bindings,
-{
-    fn type_against(
-        &self,
-        context: &mut C,
-        hint: Option<Expectation>,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let value = context.type_child(self.value)?;
-        self.bind_matched_enum(context, &value.ty, value.span)?;
-        let expectations = ArmExpectations {
-            pattern: self.pattern_type(&value.ty),
-            body: hint.map(|hint| hint.expected),
-        };
-        let (arms, ty) = self.type_arms(context, &expectations)?.into_parts();
-        let unguarded_exhaustive = context.report_coverage(&value.ty, &arms, self.span);
-        Ok(TypedExpr {
-            kind: TypedExprKind::Control(TypedControl::Match(TypedMatch {
-                value: Box::new(value),
-                arms,
-                unguarded_exhaustive,
-            })),
-            ty,
-            span: self.span,
-        })
     }
 }
 

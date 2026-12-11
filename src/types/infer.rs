@@ -4,6 +4,7 @@ mod form_capabilities;
 mod function_value_capabilities;
 mod iteration_capabilities;
 mod map_key_capabilities;
+mod match_capabilities;
 mod open_collections;
 mod passing_capabilities;
 mod shared_variables;
@@ -14,9 +15,9 @@ use super::forms::{
     Application, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
     ExpressionForm, FunctionFrames, FunctionValueWrapping, IfOperands, InlineRust,
     IteratedArgument, LabeledVariantConstruction, LiteralValue, MapIteration, MapKeyRules,
-    MapLookup, MapUpdate, MapWrite, PairPartRead, Propagation, Recurrence, Sequence, SliceGet,
-    StringPush, TypeTextRequest, VariableReference, VariantConstruction, VectorPush, VectorWrite,
-    WholePlaceWrite, WriteCollection,
+    MapLookup, MapUpdate, MapWrite, PairPartRead, PatternMatch, Propagation, Recurrence, Sequence,
+    SliceGet, StringPush, TypeTextRequest, VariableReference, VariantConstruction, VectorPush,
+    VectorWrite, WholePlaceWrite, WriteCollection,
 };
 use super::function_frame::FunctionFrame;
 use super::result_span::ResultSpan;
@@ -40,12 +41,11 @@ use super::problems::{MismatchContext, TypeProblems};
 use super::synthetic_signature::SyntheticSignature;
 use super::ty::Type;
 use super::typed::{
-    Borrow, TypedArgument, TypedArm, TypedBinder, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedMatch, TypedStructExpr,
+    Borrow, TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr,
 };
 use crate::core::{
-    Arm, Binder, BindingId, Control, Expr, ExprKind, FieldLabel, KeyedPath, Lambda, Leaf, Literal,
-    MapOperation, Pattern, PatternKind, PrimitiveType, Push, StructExpr,
+    Binder, BindingId, Control, Expr, ExprKind, FieldLabel, KeyedPath, Lambda, Leaf, MapOperation,
+    Push, StructExpr,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -137,7 +137,9 @@ impl TypeChecker {
                 };
                 Conditional::new(operands, span).type_against(self, None)
             }
-            Control::Match(value, arms) => self.infer_match(value, arms, span),
+            Control::Match(value, arms) => {
+                PatternMatch::new(value, arms, span).type_against(self, None)
+            }
         }
     }
 
@@ -155,234 +157,6 @@ impl TypeChecker {
             }
             StructExpr::Field(value, label) => self.infer_field(value, label, span),
         }
-    }
-
-    fn infer_match(
-        &mut self,
-        value: &Expr,
-        arms: &[Arm],
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        self.infer_match_expecting(value, arms, None, span)
-    }
-
-    fn infer_match_expecting(
-        &mut self,
-        value: &Expr,
-        arms: &[Arm],
-        expected: Option<&Type>,
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let value = self.infer(value)?;
-        self.bind_match_enum(&value.ty, arms, value.span)?;
-        let pattern_type = self.pattern_type(&value.ty, arms);
-        let mut typed_arms = Vec::new();
-        let mut result: Option<Type> = None;
-        for arm in arms {
-            let (mut typed_arm, body_type) = self.infer_arm(arm, &pattern_type, expected)?;
-            let span = ResultSpan::of_block(&typed_arm.body).unwrap_or(typed_arm.span);
-            self.record_arm_result(
-                &mut result,
-                &mut typed_arms,
-                &mut typed_arm,
-                &body_type,
-                span,
-            )?;
-            typed_arms.push(typed_arm);
-        }
-        let verdict = self.match_coverage().judge(&value.ty, &typed_arms);
-        verdict.report(span, &mut self.diagnostics, &mut self.warnings);
-        let unguarded_exhaustive = verdict.is_exhaustive_without_guards();
-        Ok(TypedExpr {
-            kind: TypedExprKind::Control(TypedControl::Match(TypedMatch {
-                value: Box::new(value),
-                arms: typed_arms,
-                unguarded_exhaustive,
-            })),
-            ty: result.unwrap_or_else(Type::unit),
-            span,
-        })
-    }
-
-    fn infer_arm(
-        &mut self,
-        arm: &Arm,
-        pattern_type: &Type,
-        expected: Option<&Type>,
-    ) -> Result<(TypedArm, Type), Diagnostic> {
-        let pattern = self
-            .pattern_typing()
-            .lower_pattern(&arm.pattern, pattern_type, None)?;
-        let tail = expected.map(Expectation::plain);
-        let (body, body_type) = Body::new(&arm.body).type_with(self, tail)?;
-        Ok((
-            TypedArm {
-                pattern,
-                body,
-                span: arm.span,
-            },
-            body_type,
-        ))
-    }
-
-    fn record_arm_result(
-        &mut self,
-        result: &mut Option<Type>,
-        earlier: &mut [TypedArm],
-        arm: &mut TypedArm,
-        body_type: &Type,
-        span: Span,
-    ) -> Result<(), Diagnostic> {
-        let Some(first) = result.clone() else {
-            *result = Some(body_type.clone());
-            return Ok(());
-        };
-        if let Some(target) = self.copy_target(&first, body_type, span) {
-            for earlier_arm in earlier.iter_mut() {
-                self.copy_arm_out(earlier_arm, &target);
-            }
-            *result = Some(target);
-            return Ok(());
-        }
-        if let Some(target) = self.copy_target(body_type, &first, span) {
-            self.copy_arm_out(arm, &target);
-            *result = Some(target);
-            return Ok(());
-        }
-        self.unification()
-            .expect(Expectation::plain(&first), body_type, span)
-    }
-
-    fn copy_target(&mut self, reference: &Type, value: &Type, span: Span) -> Option<Type> {
-        let Type::Ref(_, inner) = self.unifier.resolve(reference) else {
-            return None;
-        };
-        let value = self.unifier.resolve(value);
-        let literal = self.is_literal(&value);
-        if !literal && !self.copy_rules().is_small_copy(&value) {
-            return None;
-        }
-        self.unifier.unify(inner.as_ref(), &value, span).ok()?;
-        if literal && matches!(inner.as_ref(), Type::Var(_)) {
-            return Some(value);
-        }
-        let target = self.unifier.resolve(&value);
-        self.copy_rules().is_small_copy(&target).then_some(target)
-    }
-
-    fn is_literal(&self, value: &Type) -> bool {
-        matches!(value, Type::Var(var) if self.unifier.literal_kind(*var).is_some())
-    }
-
-    fn copy_arm_out(&self, arm: &mut TypedArm, expected: &Type) {
-        let Some(TypedBodyItem::Expr(value)) = arm.body.items.last_mut() else {
-            return;
-        };
-        let span = value.span;
-        *value = TypedExpr {
-            kind: TypedExprKind::Deref(Box::new(value.clone())),
-            ty: expected.clone(),
-            span,
-        };
-    }
-
-    fn bind_match_enum(
-        &mut self,
-        scrutinee: &Type,
-        arms: &[Arm],
-        span: Span,
-    ) -> Result<Option<BindingId>, Diagnostic> {
-        let (matched, _) = self.reference_peeling().peel(scrutinee);
-        match self.unifier.shallow(&matched) {
-            Type::Named(owner, _) if self.declarations.types().enums.get(owner).is_some() => {
-                Ok(Some(owner))
-            }
-            Type::Var(_) => {
-                let Some(owner) = self.unknown_match_enum(arms)? else {
-                    return Ok(None);
-                };
-                let expected = Type::Named(owner, self.fresh_arguments(owner));
-                self.unification()
-                    .expect(Expectation::plain(&expected), &matched, span)?;
-                Ok(Some(owner))
-            }
-            _ => Ok(None),
-        }
-    }
-
-    fn pattern_type(&self, scrutinee: &Type, arms: &[Arm]) -> Type {
-        let strings = arms
-            .iter()
-            .any(|arm| matches!(arm.pattern.kind, PatternKind::Literal(Literal::String(_))));
-        if strings && Self::is_string_value(scrutinee) {
-            Type::str_ref()
-        } else {
-            scrutinee.clone()
-        }
-    }
-
-    fn is_string_value(ty: &Type) -> bool {
-        match ty {
-            Type::Primitive(PrimitiveType::String) => true,
-            Type::Ref(_, inner) => matches!(inner.as_ref(), Type::Primitive(PrimitiveType::String)),
-            _ => false,
-        }
-    }
-
-    fn unknown_match_enum(&mut self, arms: &[Arm]) -> Result<Option<BindingId>, Diagnostic> {
-        let mut fitting: Option<Vec<BindingId>> = None;
-        let mut first: Option<(Rc<str>, Span)> = None;
-        for arm in arms {
-            self.collect_arm_candidates(&arm.pattern, &mut fitting, &mut first);
-        }
-        let Some(mut fitting) = fitting else {
-            return Ok(None);
-        };
-        fitting.sort();
-        fitting.dedup();
-        match fitting.as_slice() {
-            [] => Ok(None),
-            [owner] => Ok(Some(*owner)),
-            _ => {
-                let (name, span) = first.expect("a fitting enum comes from a variant pattern");
-                let names: Vec<String> = fitting
-                    .iter()
-                    .map(|owner| self.bindings.get(*owner).name().to_string())
-                    .collect();
-                Err(TypeProblems::ambiguous_variant(&name, &names, span))
-            }
-        }
-    }
-
-    fn collect_arm_candidates(
-        &mut self,
-        pattern: &Pattern,
-        fitting: &mut Option<Vec<BindingId>>,
-        first: &mut Option<(Rc<str>, Span)>,
-    ) {
-        let variants = self.variant_candidates();
-        let (name, candidates): (&str, Vec<BindingId>) = match &pattern.kind {
-            PatternKind::Variant(binding, _) => (variants.variant_name(*binding), vec![*binding]),
-            PatternKind::ShortVariant {
-                name, candidates, ..
-            }
-            | PatternKind::BareName {
-                name, candidates, ..
-            } => (name, candidates.clone()),
-            _ => return,
-        };
-        let owners: Vec<BindingId> = candidates
-            .iter()
-            .map(|binding| variants.variant_info(*binding).owner)
-            .collect();
-        *fitting = Some(match fitting.take() {
-            Some(current) => current
-                .into_iter()
-                .filter(|owner| owners.contains(owner))
-                .collect(),
-            None => owners,
-        });
-        first.get_or_insert_with(|| (name.into(), pattern.span));
     }
 
     fn typed(
@@ -451,7 +225,8 @@ impl TypeChecker {
                     .type_against(checker, Some(Expectation::plain(expected)))
             }
             (ExprKind::Control(Control::Match(value, arms)), _) => {
-                checker.infer_match_expecting(value, arms, Some(expected), expr.span())
+                PatternMatch::new(value, arms, expr.span())
+                    .type_against(checker, Some(Expectation::plain(expected)))
             }
             (ExprKind::Variant(binding, arguments), _) => {
                 VariantConstruction::new(*binding, arguments, expr.span())

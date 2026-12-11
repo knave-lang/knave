@@ -2444,6 +2444,14 @@ fn lint_keeps_a_declaration_that_a_test_program_needs() {
 }
 
 #[test]
+fn lint_warns_a_test_program_caller_of_a_declaration_the_entry_refuses() {
+    let sandbox = NeedlessTypeProject::refused_by_the_entry("lint_refused_by_the_entry");
+    let stderr = sandbox.compiler(&["lint"]).assert_exit_code(0).stderr();
+    assert!(stderr.contains("`triple` does not need"), "{stderr}");
+    assert!(!stderr.contains("`scale`"), "{stderr}");
+}
+
+#[test]
 fn lint_resolves_source_modules_from_a_test_file() {
     let sandbox = WholeProject::lint_gaps("lint_gaps_test_file");
     let lint = sandbox
@@ -2873,6 +2881,26 @@ impl NeedlessTypeProject {
         Sandbox::admitted(name)
             .with_file(&Language::project_file_name(), project_file)
             .with_file("src/main.knv", Self::TWICE)
+    }
+
+    fn refused_by_the_entry(name: &str) -> Sandbox {
+        Self::at_level(name, "warn")
+            .with_file(
+                "src/scaling.knv",
+                "(export scale)\n\n(type scale (fn (u16) u16))\n\n(defn scale (n) (* n 3))\n",
+            )
+            .with_file(
+                "src/tripling.knv",
+                "(use scaling scale)\n\n(export triple)\n\n(type triple (fn (u16) u16))\n\n(defn triple (n) (scale n))\n",
+            )
+            .with_file(
+                "src/main.knv",
+                "(use scaling scale)\n\n(defn main () (println (scale 2)))\n",
+            )
+            .with_file(
+                "tests/tripling-test.knv",
+                "(use tripling triple)\n\n(deftest triples\n  (assert (> (triple 2) 5)))\n",
+            )
     }
 }
 

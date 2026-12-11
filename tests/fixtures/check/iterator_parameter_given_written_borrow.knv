@@ -1,0 +1,8 @@
+(type how-many
+  (fn ((iterator i64)) int))
+
+(defn how-many (values) (count values))
+
+(defn main ()
+  (local years (vec 2017 2018))
+  (prn (how-many (ref years))))

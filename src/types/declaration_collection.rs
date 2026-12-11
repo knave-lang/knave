@@ -56,7 +56,8 @@ where
             .definition_facts()
             .record_definition_facts(graph.definitions());
         self.context
-            .freeze_declarations(graph.reach().written_bodies().clone());
+            .record_written_bodies(graph.reach().written_bodies().clone());
+        self.context.freeze_declarations();
     }
 
     fn collect_items(&mut self, modules: &[CoreModule], reached: &ReachedTraits) {

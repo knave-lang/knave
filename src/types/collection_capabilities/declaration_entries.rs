@@ -22,5 +22,6 @@ pub(in crate::types) trait DeclarationEntries {
         field_bounds: &FxHashSet<Rc<str>>,
         shared_fields: &FxHashSet<Rc<str>>,
     );
-    fn freeze_declarations(&mut self, written: WrittenBodies);
+    fn record_written_bodies(&mut self, written: WrittenBodies);
+    fn freeze_declarations(&mut self);
 }

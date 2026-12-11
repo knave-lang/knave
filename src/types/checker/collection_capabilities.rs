@@ -105,8 +105,11 @@ impl DeclarationEntries for TypeChecker {
         (self.declarations.builder().traits()).enter_field_traits(fields, &mut self.bindings);
     }
 
-    fn freeze_declarations(&mut self, written: WrittenBodies) {
+    fn record_written_bodies(&mut self, written: WrittenBodies) {
         self.declarations.builder().record_written_bodies(written);
+    }
+
+    fn freeze_declarations(&mut self) {
         self.declarations.freeze();
     }
 }

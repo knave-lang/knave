@@ -325,7 +325,7 @@ impl MatchedEnumGuess {
                 .collect(),
             None => owners,
         });
-        self.first.get_or_insert_with(|| (name, pattern.span));
+        self.first.get_or_insert((name, pattern.span));
     }
 }
 

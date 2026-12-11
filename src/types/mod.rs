@@ -20,6 +20,8 @@ mod changed_root;
 mod check_order;
 mod check_round;
 mod checked_program;
+mod checked_program_assembly;
+mod checked_program_owners;
 mod checker;
 mod checking_facts;
 mod clause_check;

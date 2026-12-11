@@ -62,6 +62,19 @@ impl ProgramRemoval<'_> {
     }
 }
 
+struct SearchRound<'k> {
+    removals: Vec<ProgramRemoval<'k>>,
+    unrefused: Vec<DeclarationKey>,
+}
+
+impl SearchRound<'_> {
+    fn removes_a_refused_key(&self) -> bool {
+        self.removals
+            .iter()
+            .any(|removal| removal.removes_any_but(&self.unrefused))
+    }
+}
+
 impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
     pub fn new(run: &'r mut Run) -> Self {
         Self { run }
@@ -78,19 +91,11 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
         let keyed = self.keyed(programs);
         let mut tried = Self::tried_keys(&keyed);
         loop {
-            let removals = self.removals(programs, &keyed, &tried);
-            let kept: Vec<DeclarationKey> = tried
-                .iter()
-                .filter(|key| !removals.iter().any(|removal| removal.refuses(key)))
-                .cloned()
-                .collect();
-            if !removals
-                .iter()
-                .any(|removal| removal.removes_any_but(&kept))
-            {
-                return Self::warned_once(programs, removals, &kept);
+            let round = self.round(programs, &keyed, &tried);
+            if !round.removes_a_refused_key() {
+                return Self::warned_once(programs, round);
             }
-            tried = kept;
+            tried = round.unrefused;
         }
     }
 
@@ -124,29 +129,32 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
         tried
     }
 
-    fn removals<'k>(
+    fn round<'k>(
         &mut self,
         programs: &mut [LintedProgram<'_>],
         keyed: &'k [KeyedCandidates],
         tried: &[DeclarationKey],
-    ) -> Vec<ProgramRemoval<'k>> {
-        programs
-            .iter_mut()
-            .zip(keyed)
-            .enumerate()
-            .map(|(position, (linted, keyed))| {
-                let tried_here = keyed.tried_among(tried);
-                let removal = self.removal(ProgramPosition::nth(position), linted, tried_here);
-                ProgramRemoval { keyed, removal }
-            })
-            .collect()
+    ) -> SearchRound<'k> {
+        let mut unrefused = tried.to_vec();
+        let mut removals = Vec::new();
+        for (position, (linted, keyed)) in programs.iter_mut().zip(keyed).enumerate() {
+            let tried_here = keyed.tried_among(&unrefused);
+            let removal = self.removal(ProgramPosition::nth(position), linted, tried_here);
+            let program_removal = ProgramRemoval { keyed, removal };
+            unrefused.retain(|key| !program_removal.refuses(key));
+            removals.push(program_removal);
+        }
+        SearchRound {
+            removals,
+            unrefused,
+        }
     }
 
-    fn warned_once(
-        programs: &[LintedProgram<'_>],
-        removals: Vec<ProgramRemoval<'_>>,
-        removable: &[DeclarationKey],
-    ) -> Diagnostics {
+    fn warned_once(programs: &[LintedProgram<'_>], round: SearchRound<'_>) -> Diagnostics {
+        let SearchRound {
+            removals,
+            unrefused,
+        } = round;
         let mut warned: FxHashSet<DeclarationKey> = FxHashSet::default();
         let mut warnings = Diagnostics::default();
         for (linted, program_removal) in programs.iter().zip(removals) {
@@ -155,7 +163,7 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
                 .keys
                 .iter()
                 .zip(&keyed.candidates)
-                .filter(|(key, _)| removable.contains(key) && warned.insert((*key).clone()))
+                .filter(|(key, _)| unrefused.contains(key) && warned.insert((*key).clone()))
                 .map(|(_, declaration)| declaration.function)
                 .collect();
             let by_value = program_removal.removal.kept.unwrap_or_default();
@@ -230,6 +238,7 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
 
 #[cfg(test)]
 mod tests {
+    use crate::lint::declaration_need::DeclarationNeed;
     use crate::lint::needless_type_fixture::{Emission, NeedlessTypeFixture, ScriptedRun};
     use crate::project::LintLevel;
 
@@ -288,6 +297,48 @@ mod tests {
         assert_eq!((titles.len(), checks), (1, 1));
     }
 
+    macro_rules! scaled_library {
+        () => {
+            "(type scale (fn (int) int))
+
+(defn scale (n) (* n 3))
+
+(type triple (fn (int) int))
+
+(defn triple (n) (scale n))
+"
+        };
+    }
+
+    const SCALED_ENTRY: &str = concat!(
+        scaled_library!(),
+        "
+(defn serve () (triple 2))
+
+(defn main () (println (serve)))
+"
+    );
+
+    const SCALED_TESTS: &str = concat!(
+        scaled_library!(),
+        "
+(defn test-triple () (triple 2))
+
+(defn main () (println (test-triple)))
+"
+    );
+
+    #[test]
+    fn a_declaration_needed_only_while_a_refused_partner_is_removed_warns() {
+        let run = ScriptedRun::emitting(Emission::Unchanged)
+            .failing_without(DeclarationNeed::of(&["scale"], "serve"))
+            .failing_without(DeclarationNeed::of(&["scale", "triple"], "test-triple"));
+        let (titles, checks) = NeedlessTypeFixture::expand(SCALED_ENTRY)
+            .warning_titles_in_two_programs(SCALED_TESTS, run);
+        assert_eq!(titles, ["`triple` does not need its `type` declaration"]);
+        assert_eq!(checks, 4);
+    }
+
     #[test]
     fn a_declaration_that_writes_a_lifetime_runs_no_trial() {
         let (titles, checks) = NeedlessTypeFixture::expand(FIRST_WORD).warning_titles_at(
@@ -299,9 +350,28 @@ mod tests {
 
     #[test]
     fn a_declaration_that_two_programs_hold_warns_once() {
-        let titles = NeedlessTypeFixture::expand(TWICE)
+        let (titles, checks) = NeedlessTypeFixture::expand(TWICE)
             .warning_titles_in_two_programs(TWICE, ScriptedRun::emitting(Emission::Unchanged));
         assert_eq!(titles, ["`twice` does not need its `type` declaration"]);
+        assert_eq!(checks, 2);
+    }
+
+    #[test]
+    fn a_declaration_that_the_first_program_refuses_gets_no_trial_in_the_second() {
+        let first_program_trial = 1;
+        let run = ScriptedRun::emitting(Emission::Unchanged).failing_check(first_program_trial);
+        let (titles, checks) =
+            NeedlessTypeFixture::expand(TWICE).warning_titles_in_two_programs(TWICE, run);
+        assert_eq!((titles.len(), checks), (0, 1));
+    }
+
+    #[test]
+    fn a_declaration_that_the_first_program_accepts_is_tried_in_the_second() {
+        let second_program_trial = 2;
+        let run = ScriptedRun::emitting(Emission::Unchanged).failing_check(second_program_trial);
+        let (titles, checks) =
+            NeedlessTypeFixture::expand(TWICE).warning_titles_in_two_programs(TWICE, run);
+        assert_eq!((titles.len(), checks), (0, 2));
     }
 
     #[test]

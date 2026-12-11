@@ -14,6 +14,7 @@ mod closure_slots;
 mod compound_queries;
 mod construction_flows;
 mod enum_payloads;
+mod escaping_parameters;
 mod flow;
 #[cfg(test)]
 mod flow_fixture;
@@ -73,6 +74,7 @@ mod walk_context;
 mod written_bindings;
 
 use call_results::CallResults;
+use escaping_parameters::EscapingParameters;
 use refusal_sites::RefusalSites;
 use representation::Representation;
 use slot_classes::SlotClasses;
@@ -108,11 +110,12 @@ impl<'p> TextDecisions<'p> {
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(&graph, &classes, &facts);
         let refused = TextRefusals::new(&classes, &facts, &table).refused_parameters(&graph);
+        let escaping = EscapingParameters::new(&graph).found();
         (listing.sections().iter())
             .flat_map(|section| &section.slots)
             .filter(|listed| table.of_slot(&listed.slot) == Representation::View)
             .filter_map(|listed| listed.slot.parameter())
-            .filter(|parameter| !refused.contains(parameter))
+            .filter(|parameter| !refused.contains(parameter) && !escaping.contains(parameter))
             .collect()
     }
 

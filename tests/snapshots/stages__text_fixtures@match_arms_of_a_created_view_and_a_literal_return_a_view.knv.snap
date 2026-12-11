@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/text/match_arms_of_a_created_view_and_a_literal_return_a_view.knv
+---
+defn describe
+  result: a view

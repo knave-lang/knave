@@ -11,6 +11,8 @@ use super::borrowed_items_sources::BorrowedItemsSources;
 use super::bounds::{BoundOriginProblems, BoundOrigins, ImplBounds, ImpliedBounds};
 use super::callee_borrows::CalleeBorrows;
 use super::check_round::{CheckRound, RoundGrowth};
+use super::checked_program_assembly::CheckedProgramAssembly;
+use super::checked_program_owners::CheckedProgramOwners;
 use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
 use super::component_signatures::ComponentSignatures;
@@ -18,7 +20,6 @@ use super::copy::InferredCopies;
 use super::copy_requirement::CopyRequirement;
 use super::coverage::{ConstructorCatalog, MatchCoverage, WitnessText};
 use super::declarations::Declarations;
-use super::declarations::DeclaredGenerics;
 use super::declarations::DeclaredTraits;
 use super::declarations::DeclaredTypes;
 use super::declarations::GenericDeclarations;
@@ -33,7 +34,6 @@ use super::enum_item::EnumItem;
 use super::explanation_sources::ExplanationSources;
 use super::field_bound_problems::FieldBoundProblems;
 use super::field_read_selection::FieldReadSelection;
-use super::field_readers::FieldReaders;
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
 use super::generic_registry::GenericRegistry;
@@ -61,8 +61,6 @@ use super::obligations::SolverState;
 use super::open_annotations::OpenAnnotations;
 use super::open_collections::OpenCollections;
 use super::open_read_settlement::OpenReadSettlement;
-use super::open_round_end::OpenRoundEnd;
-use super::ownership_facts::OwnershipFacts;
 use super::passing::ArgumentPassing;
 use super::passing::PassingFacts;
 use super::passing::PassingTables;
@@ -85,7 +83,6 @@ use super::reached_traits::{ReachedDeclaration, ReachedTraits};
 use super::recursive_try_warning::RecursiveTryWarning;
 use super::reopened_positions::ReopenedPositions;
 use super::round_facts::RoundFacts;
-use super::round_failure::RoundFailure;
 use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
 use super::struct_field_traits::StructFieldTraits;
@@ -98,7 +95,7 @@ use super::traits::UserTrait;
 use super::try_conversion::TryConversion;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
 use super::type_variables::TypeVariables;
-use super::typed::{CheckWork, TypedModule, TypedProgram};
+use super::typed::{CheckWork, TypedProgram};
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unification::Unification;
@@ -1358,57 +1355,25 @@ impl TypeChecker {
             .iter()
             .map(|module| TypedModuleBuilder::build(module, &mut definitions))
             .collect();
-        match self.into_program(typed_modules, program, open) {
+        let assembly = self.into_program_assembly();
+        match assembly.assemble(typed_modules, program, open) {
             CheckRound::Checked(typed) => unsettled.round(Ok(*typed), program, graph),
             failed => failed,
         }
     }
 
-    fn into_program(
-        mut self,
-        modules: Vec<TypedModule>,
-        program: &crate::expand::Program,
-        open: OpenRoundEnd,
-    ) -> CheckRound {
-        let reported = self.diagnostics.distinct();
-        let failure = RoundFailure::fails(&reported, &open).then(|| {
-            let mut trailing = std::mem::take(&mut self.records.unnameable_types);
-            trailing.extend(std::mem::take(&mut self.warnings));
-            RoundFailure::new(reported, open, trailing)
-        });
-        if !FieldReaders::may_exist(&self.declarations)
-            && let Some(failure) = failure
-        {
-            return CheckRound::Failed(failure.alone());
-        }
-        let generics = DeclaredGenerics::from(self.generics);
-        let typed = Box::new(TypedProgram {
-            modules,
-            entry: program.entry.module,
-            entry_function: program.entry.function,
+    fn into_program_assembly(self) -> CheckedProgramAssembly {
+        CheckedProgramAssembly::new(CheckedProgramOwners {
             bindings: self.bindings,
-            macro_field_reads: self.records.macro_field_reads,
             declarations: self.declarations,
-            structural_uses: self.records.structural_uses,
-            associated_generics: generics.associated_types,
-            conversions: self.deferred.conversions,
-            synthetic_bindings: self.collected.synthetic_bindings,
-            generics: generics.params,
-            implied_bounds: self.implied_bounds.into_bounds(),
-            template_borrows: self.records.template_borrows,
-            template_clauses: self.records.template_clauses,
-            pending_mode_checks: self.deferred.mode_checks,
-            ownership: OwnershipFacts::default(),
-            literal_generics: generics.literals,
-            unnameable_types: self.records.unnameable_types,
-            closure_types: self.records.closure_types,
-            type_texts: self.records.type_texts,
+            collected: self.collected,
+            generics: self.generics,
+            implied_bounds: self.implied_bounds,
+            deferred: self.deferred,
+            records: self.records,
+            diagnostics: self.diagnostics,
             warnings: self.warnings,
             checking: self.checking,
-        });
-        match failure {
-            Some(failure) => CheckRound::FailedWithProgram(failure, typed),
-            None => CheckRound::Checked(typed),
-        }
+        })
     }
 }

@@ -19,6 +19,7 @@ mod inline_rust;
 mod iterated_argument;
 #[cfg(test)]
 mod iteration_fixture;
+mod labeled_variant_construction;
 mod literal_value;
 mod local_binding;
 mod map_iteration;
@@ -74,6 +75,7 @@ pub(super) use function_value_wrapping::FunctionValueWrapping;
 pub(super) use if_operands::IfOperands;
 pub(super) use inline_rust::InlineRust;
 pub(super) use iterated_argument::IteratedArgument;
+pub(super) use labeled_variant_construction::LabeledVariantConstruction;
 pub(super) use literal_value::LiteralValue;
 pub(super) use map_iteration::MapIteration;
 pub(super) use map_key_rules::MapKeyRules;

@@ -112,6 +112,7 @@ mod inline_schemes;
 mod inline_templates;
 mod instantiation;
 mod instantiation_target;
+mod labeled_fields;
 mod lifetime_problems;
 mod literal_fit;
 mod literal_parameters;

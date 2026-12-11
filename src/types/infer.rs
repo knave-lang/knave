@@ -3,21 +3,21 @@ mod callee_functions;
 mod form_capabilities;
 mod function_value_capabilities;
 mod iteration_capabilities;
-mod labeled_variant;
 mod map_key_capabilities;
 mod match_capabilities;
 mod open_collections;
 mod passing_capabilities;
 mod shared_variables;
 mod try_capabilities;
+mod variant_site_capabilities;
 
 use super::forms::{
     Application, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
     ExpressionForm, FunctionFrames, FunctionValueWrapping, IfOperands, InlineRust,
-    IteratedArgument, LiteralValue, MapIteration, MapKeyRules, MapLookup, MapUpdate, MapWrite,
-    PairPartRead, PatternMatch, Propagation, Recurrence, Sequence, SliceGet, StringPush,
-    TypeTextRequest, VariableReference, VariantConstruction, VectorPush, VectorWrite,
-    WholePlaceWrite, WriteCollection,
+    IteratedArgument, LabeledVariantConstruction, LiteralValue, MapIteration, MapKeyRules,
+    MapLookup, MapUpdate, MapWrite, PairPartRead, PatternMatch, Propagation, Recurrence, Sequence,
+    SliceGet, StringPush, TypeTextRequest, VariableReference, VariantConstruction, VectorPush,
+    VectorWrite, WholePlaceWrite, WriteCollection,
 };
 use super::function_frame::FunctionFrame;
 use super::result_span::ResultSpan;
@@ -33,6 +33,7 @@ use super::expectation::Expectation;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_expr::FieldReadExpr;
 use super::inferred_span::InferredSpan;
+use super::labeled_fields::LabeledFields;
 use super::passing::CalleePassing;
 use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
@@ -46,7 +47,7 @@ use crate::core::{
     Binder, BindingId, Control, Expr, ExprKind, FieldLabel, KeyedPath, Lambda, Leaf, MapOperation,
     Push, StructExpr,
 };
-use crate::diagnostic::{Diagnostic, SimilarName};
+use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use shared_variables::SharedVariables;
 
@@ -94,7 +95,7 @@ impl TypeChecker {
                 VariantConstruction::new(*binding, arguments, span).type_against(self, None)
             }
             ExprKind::LabeledVariant(binding, fields) => {
-                self.infer_labeled_variant(*binding, fields, None, span)
+                LabeledVariantConstruction::new(*binding, fields, span).type_against(self, None)
             }
             _ => self.infer_collection_form(kind, span),
         }
@@ -232,7 +233,8 @@ impl TypeChecker {
                     .type_against(checker, Some(Expectation::plain(expected)))
             }
             (ExprKind::LabeledVariant(binding, fields), _) => {
-                checker.infer_labeled_variant(*binding, fields, Some(expected), expr.span())
+                LabeledVariantConstruction::new(*binding, fields, expr.span())
+                    .type_against(checker, Some(Expectation::plain(expected)))
             }
             _ => checker.infer(expr),
         })
@@ -419,7 +421,7 @@ impl TypeChecker {
         let arguments = self.fresh_arguments(binding);
         let typed_fields = self.check_fields(binding, &arguments, fields)?;
         let declared = self.instantiated_fields(binding, &arguments);
-        Self::require_every_field(&struct_name, &declared, fields, span)?;
+        LabeledFields::new(&struct_name, &declared, fields).require_every_field(span)?;
         Ok((
             TypedExprKind::Struct(TypedStructExpr::New(binding, typed_fields)),
             Type::Named(binding, arguments),
@@ -693,55 +695,16 @@ impl TypeChecker {
     ) -> Result<Vec<(FieldLabel, TypedExpr)>, Diagnostic> {
         let struct_name = self.bindings.get(binding).name().to_string();
         let declared = self.instantiated_fields(binding, arguments);
+        let labeled = LabeledFields::new(&struct_name, &declared, fields);
         let mut typed_fields: Vec<(FieldLabel, TypedExpr)> = Vec::new();
-        for (given, (label, value)) in fields.iter().enumerate() {
-            let position = Self::field_position(&struct_name, &declared, fields, given)?;
-            let field_type = &declared[position].1;
+        for (written_position, (label, value)) in fields.iter().enumerate() {
+            let (_, field_type) = labeled.declared_field(written_position)?;
             let typed = self.infer_expecting(value, field_type, &MismatchContext::Plain)?;
             self.unification()
                 .expect(Expectation::plain(field_type), &typed.ty, typed.span)?;
             typed_fields.push((label.clone(), typed));
         }
         Ok(typed_fields)
-    }
-
-    fn field_position(
-        owner: &str,
-        declared: &[(Rc<str>, Type)],
-        fields: &[(FieldLabel, Expr)],
-        given: usize,
-    ) -> Result<usize, Diagnostic> {
-        let label = &fields[given].0;
-        if let Some((first, _)) = fields[..given]
-            .iter()
-            .find(|(earlier, _)| earlier.name == label.name)
-        {
-            return Err(TypeProblems::repeated_field(owner, label, first.span));
-        }
-        declared
-            .iter()
-            .position(|(name, _)| *name == label.name)
-            .ok_or_else(|| {
-                let names: Vec<Rc<str>> = declared.iter().map(|(name, _)| name.clone()).collect();
-                TypeProblems::unknown_field(owner, label, SimilarName::closest(&label.name, &names))
-            })
-    }
-
-    fn require_every_field(
-        owner: &str,
-        declared: &[(Rc<str>, Type)],
-        fields: &[(FieldLabel, Expr)],
-        span: Span,
-    ) -> Result<(), Diagnostic> {
-        let missing: Vec<Rc<str>> = declared
-            .iter()
-            .map(|(name, _)| name.clone())
-            .filter(|name| !fields.iter().any(|(label, _)| label.name == *name))
-            .collect();
-        if missing.is_empty() {
-            return Ok(());
-        }
-        Err(TypeProblems::missing_fields(owner, &missing, span))
     }
 
     fn instantiated_fields(&self, binding: BindingId, arguments: &[Type]) -> Vec<(Rc<str>, Type)> {

@@ -1,15 +1,14 @@
 use super::argument_passing::ArgumentPassing;
 use super::dropped_borrows::DroppedBorrows;
 use super::passing_allowance::PassingAllowance;
+use super::passing_difference::{PassingAspect, PassingDifference};
 use super::passing_relaxation::PassingRelaxation;
-use super::template::{ParsedTemplate, PassingAspect, PassingDifference};
-use super::template_reading::TemplateReading;
+use super::template::ParsedTemplate;
 
 pub struct ClauseComparison<'t> {
     template: &'t ParsedTemplate,
     clause: &'t ParsedTemplate,
     allowance: &'t PassingAllowance,
-    reading: TemplateReading,
 }
 
 impl<'t> ClauseComparison<'t> {
@@ -22,11 +21,16 @@ impl<'t> ClauseComparison<'t> {
             template,
             clause,
             allowance,
-            reading: TemplateReading::of(template, clause),
         }
     }
 
     pub fn dropped_borrows(&self) -> Result<DroppedBorrows, PassingDifference> {
+        if Self::is_unread(self.template) {
+            return Err(PassingDifference::UnreadTemplate);
+        }
+        if Self::is_unread(self.clause) {
+            return Err(PassingDifference::UnreadClause);
+        }
         match self.compared_under(&self.allowance.exact()) {
             Ok(dropped) if !self.skips_the_template_call() => Ok(dropped),
             Ok(_) => self.relaxed(),
@@ -35,8 +39,12 @@ impl<'t> ClauseComparison<'t> {
         }
     }
 
+    fn is_unread(template: &ParsedTemplate) -> bool {
+        template.operation().expression().is_err()
+    }
+
     fn relaxed(&self) -> Result<DroppedBorrows, PassingDifference> {
-        if !self.reading.is_pure(self.clause) {
+        if !self.clause.operation().is_pure() {
             return Err(PassingDifference::ImpureClause);
         }
         self.compared_under(self.allowance)
@@ -48,7 +56,7 @@ impl<'t> ClauseComparison<'t> {
     }
 
     fn skips_the_template_call(&self) -> bool {
-        self.reading.calls(self.template) && !self.reading.calls(self.clause)
+        self.template.operation().calls() && !self.clause.operation().calls()
     }
 
     fn compared_under(
@@ -106,12 +114,12 @@ impl<'t> ClauseComparison<'t> {
         argument: usize,
         relaxation: PassingRelaxation,
     ) -> ArgumentPassing<'p> {
-        ArgumentPassing::of(template, argument, self.reading).relaxed(relaxation)
+        ArgumentPassing::of(template, argument).relaxed(relaxation)
     }
 
     fn call_difference(&self) -> Option<PassingDifference> {
         let calls_only_in_clause =
-            self.reading.calls(self.clause) && !self.reading.calls(self.template);
+            self.clause.operation().calls() && !self.template.operation().calls();
         calls_only_in_clause.then_some(PassingDifference::CallOnlyInClause)
     }
 }
@@ -167,7 +175,7 @@ mod tests {
     }
 
     #[test]
-    fn reads_both_sides_as_text_when_either_is_unread() {
+    fn compares_block_templates_through_the_parser() {
         for (template, clause, difference) in [
             (
                 "{{ match 0 {{ _ => {1}.is_empty() }} }}",
@@ -204,12 +212,39 @@ mod tests {
             (
                 "{{ let x = {0}; x + 1 }}",
                 "{{ {0}.max(1) }}",
-                Some(PassingDifference::ImpureClause),
+                Some(PassingDifference::Argument(0, PassingAspect::Receiver)),
             ),
         ] {
             assert_eq!(
                 ComparisonFixture::difference(template, clause),
                 difference,
+                "{template} against {clause}"
+            );
+        }
+    }
+
+    #[test]
+    fn refuses_a_side_outside_the_parsed_subset() {
+        for (template, clause, difference) in [
+            (
+                "{{ for _ in 0..3 {{}} {0} }}",
+                "{0}",
+                PassingDifference::UnreadTemplate,
+            ),
+            (
+                "{0}",
+                "{{ for _ in 0..3 {{}} {0} }}",
+                PassingDifference::UnreadClause,
+            ),
+            (
+                "{{ for _ in 0..3 {{}} {0} }}",
+                "{{ for _ in 0..3 {{}} {0} }}",
+                PassingDifference::UnreadTemplate,
+            ),
+        ] {
+            assert_eq!(
+                ComparisonFixture::difference(template, clause),
+                Some(difference),
                 "{template} against {clause}"
             );
         }

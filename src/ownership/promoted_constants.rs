@@ -133,6 +133,7 @@ impl<'p> PromotedConstants<'p> {
             node,
             TemplateExpression::MethodCall(..)
                 | TemplateExpression::Block(_)
+                | TemplateExpression::Match(..)
                 | TemplateExpression::Closure(_)
                 | TemplateExpression::Assignment(..)
         )

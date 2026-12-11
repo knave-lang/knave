@@ -1,8 +1,8 @@
 use super::access::Access;
+use super::passing_difference::PassingAspect;
 use super::passing_relaxation::PassingRelaxation;
-use super::template::{ParsedTemplate, PassingAspect};
+use super::template::ParsedTemplate;
 use super::template_expression::TemplateExpression;
-use super::template_reading::TemplateReading;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct ArgumentPassing<'t> {
@@ -15,24 +15,17 @@ pub(super) struct ArgumentPassing<'t> {
 }
 
 impl<'t> ArgumentPassing<'t> {
-    pub(super) fn of(
-        template: &'t ParsedTemplate,
-        argument: usize,
-        reading: TemplateReading,
-    ) -> Self {
+    pub(super) fn of(template: &'t ParsedTemplate, argument: usize) -> Self {
         let accesses: Vec<Access> = template
             .pieces()
             .iter()
             .filter_map(|piece| piece.access_for(argument))
             .collect();
         let operation = template.operation();
-        let (receives_by_value, operand) = match (reading, operation.expression()) {
-            (TemplateReading::Tree, Ok(expression)) => (
-                !accesses.contains(&Access::Borrowed) && Self::receives_in(expression, argument),
-                Self::is_operand_in(expression, argument),
-            ),
-            _ => (false, operation.text().is_operand(argument)),
-        };
+        let expression = operation.expression();
+        let receives_by_value = !accesses.contains(&Access::Borrowed)
+            && expression.is_ok_and(|expression| Self::receives_in(expression, argument));
+        let operand = expression.is_ok_and(|expression| Self::is_operand_in(expression, argument));
         Self {
             accesses,
             receives: template.receives(argument) || receives_by_value,
@@ -52,8 +45,8 @@ impl<'t> ArgumentPassing<'t> {
 
     fn is_operand_in(expression: &TemplateExpression, argument: usize) -> bool {
         expression.any(&|node| match node {
-            TemplateExpression::Reference { value, .. } => {
-                Self::indexed_placeholder(value) == Some(argument)
+            TemplateExpression::Reference { mutable, value } => {
+                !mutable && Self::indexed_placeholder(value) == Some(argument)
             }
             _ => node
                 .operator_operands()
@@ -120,19 +113,18 @@ impl<'t> ArgumentPassing<'t> {
 mod tests {
     use super::ArgumentPassing;
     use crate::core::ParsedTemplate;
-    use crate::core::template_reading::TemplateReading;
 
     struct PassingFixture;
 
     impl PassingFixture {
         fn operand(text: &str, argument: usize) -> bool {
             let template = ParsedTemplate::parse(text).expect("a valid template");
-            ArgumentPassing::of(&template, argument, TemplateReading::Tree).operand
+            ArgumentPassing::of(&template, argument).operand
         }
 
         fn receives(text: &str, argument: usize) -> bool {
             let template = ParsedTemplate::parse(text).expect("a valid template");
-            ArgumentPassing::of(&template, argument, TemplateReading::Tree).receives
+            ArgumentPassing::of(&template, argument).receives
         }
     }
 

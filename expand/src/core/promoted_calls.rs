@@ -1,3 +1,4 @@
+use super::primitive::PrimitiveType;
 use super::template_expression::TemplateExpression;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,9 +34,6 @@ impl PromotedCalls {
         ("Err", PromotedValue::Other),
         ("Result::Err", PromotedValue::Other),
         ("std::result::Result::Err", PromotedValue::Other),
-    ];
-    const INTEGERS: [&'static str; 12] = [
-        "i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize",
     ];
     const BOUNDS: [&'static str; 2] = ["max_value", "min_value"];
     const MACRO_CRATES: [&'static str; 2] = ["std", "core"];
@@ -77,11 +75,15 @@ impl PromotedCalls {
 
     fn bound(segments: &[&str]) -> Option<PromotedValue> {
         match segments {
-            [integer, name] if Self::INTEGERS.contains(integer) && Self::BOUNDS.contains(name) => {
+            [integer, name] if Self::is_integer(integer) && Self::BOUNDS.contains(name) => {
                 Some(PromotedValue::Builtin)
             }
             _ => None,
         }
+    }
+
+    fn is_integer(name: &str) -> bool {
+        PrimitiveType::named_in_rust(name).is_some_and(PrimitiveType::is_integer)
     }
 
     fn literal_macro(path: &[&str]) -> Option<PromotedValue> {
@@ -144,12 +146,31 @@ mod tests {
             "Wrapper({0})",
             "crate::Some({0})",
             "String::max_value()",
+            "f64::max_value()",
+            "bool::min_value()",
+            "i64::max()",
             "crate::line!()",
             "vec![{0}]",
             "{0}.len()",
             "({0})({1})",
         ] {
             assert_eq!(CallFixture::value(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn promotes_the_bounds_of_every_integer_type() {
+        for integer in [
+            "i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize",
+        ] {
+            for bound in ["max_value", "min_value"] {
+                let text = format!("{integer}::{bound}()");
+                assert_eq!(
+                    CallFixture::value(&text),
+                    Some(PromotedValue::Builtin),
+                    "{text}"
+                );
+            }
         }
     }
 }

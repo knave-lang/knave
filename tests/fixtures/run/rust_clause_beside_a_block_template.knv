@@ -8,8 +8,15 @@
     (where ((n integer)) (fn (n) n))
     (u8 "{0} * 2")))
 
+(def zero?
+  (rust "match {0} {{ 0 => true, _ => false }}"
+    (where ((n integer)) (fn (n) bool))
+    (u8 "{0} == 0")))
+
 (defn main ()
   (println (bump (the u8 3)))
   (println (twice (the u8 3)))
+  (println (zero? (the u8 0)))
   (println (bump 3))
-  (println (twice 3)))
+  (println (twice 3))
+  (println (zero? 3)))

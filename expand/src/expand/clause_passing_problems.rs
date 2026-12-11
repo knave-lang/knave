@@ -7,6 +7,8 @@ pub(super) struct ClausePassingProblems;
 impl ClausePassingProblems {
     const PLAIN_EXPRESSION: &'static str =
         "names, literals, path calls and operators besides `=`, `&` and `|`";
+    const READ_RUST: &'static str = "literals, paths, operators, casts, calls, method calls, macros, closures, blocks, `let`, `if`, `match`, groups, tuples, arrays, fields, indexes and assignments";
+    const UNREAD: &'static str = "which is outside the Rust it reads";
     const SAME_PASSING_HELP: &'static str = "write each placeholder as the template writes it, with the same borrow, receiver, index or call";
 
     pub(super) fn arguments_unlike_template(
@@ -30,6 +32,16 @@ impl ClausePassingProblems {
                 "the template passes its arguments differently".to_string(),
                 format!("differ only in an expression of {}", Self::PLAIN_EXPRESSION),
             ),
+            PassingDifference::UnreadTemplate => (
+                "this clause must be compared with the template".to_string(),
+                format!("the compiler cannot read this template, {}", Self::UNREAD),
+                Self::read_rust_help(),
+            ),
+            PassingDifference::UnreadClause => (
+                format!("the compiler cannot read this clause, {}", Self::UNREAD),
+                "this template must be compared with the clause".to_string(),
+                Self::read_rust_help(),
+            ),
         };
         Diagnostic::error(
             DiagnosticCode::CLAUSE_PASSES_ARGUMENTS_UNLIKE_TEMPLATE,
@@ -38,6 +50,13 @@ impl ClausePassingProblems {
         )
         .with_label(Label::new(template, template_label))
         .with_help(help)
+    }
+
+    fn read_rust_help() -> String {
+        format!(
+            "write the template and its clauses with {}",
+            Self::READ_RUST
+        )
     }
 
     fn passing_aspect_label(argument: usize, aspect: PassingAspect) -> String {

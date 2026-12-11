@@ -1,6 +1,7 @@
 use super::expression_operators::{BinaryOperator, OperatorToken, UnaryOperator};
 use super::expression_tree::{TemplateExpression, TemplateLiteral};
 use super::lexeme::Lexeme;
+use super::template_branches::{BranchReader, BranchStarts, TemplateBranches};
 use super::template_paths::{NamedValue, TemplatePaths};
 use super::template_tokens::{TemplateTokens, Unsupported};
 
@@ -13,6 +14,9 @@ pub(super) struct TemplateParser<'l, 't> {
 impl<'t> TemplateParser<'_, 't> {
     const CAST: Lexeme<'static> = Lexeme::Word("as");
     const MUTABLE: Lexeme<'static> = Lexeme::Word("mut");
+    const RAW: Lexeme<'static> = Lexeme::Word("raw");
+    const CONSTANT: Lexeme<'static> = Lexeme::Word("const");
+    const UNSAFE: Lexeme<'static> = Lexeme::Word("unsafe");
     const REFERENCE: Lexeme<'static> = Lexeme::Symbol('&');
     const MEMBER: Lexeme<'static> = Lexeme::Symbol('.');
     const SEPARATOR: Lexeme<'static> = Lexeme::Symbol(',');
@@ -32,20 +36,6 @@ impl<'t> TemplateParser<'_, 't> {
             None => Ok(expression),
             Some(_) => Err(Unsupported),
         }
-    }
-
-    fn expression(&mut self) -> Parsed<'t> {
-        let place = self.binary(0)?;
-        let Some((OperatorToken::Assignment(operator), length)) = self.tokens.operator() else {
-            return Ok(place);
-        };
-        self.tokens.advance(length);
-        let value = self.expression()?;
-        Ok(TemplateExpression::Assignment(
-            operator,
-            Box::new(place),
-            Box::new(value),
-        ))
     }
 
     fn binary(&mut self, minimum: u8) -> Parsed<'t> {
@@ -82,6 +72,12 @@ impl<'t> TemplateParser<'_, 't> {
     }
 
     fn reference(&mut self) -> Parsed<'t> {
+        if self.tokens.peek(0) == Some(Self::RAW)
+            && [Some(Self::CONSTANT), Some(Self::MUTABLE)].contains(&self.tokens.peek(1))
+        {
+            self.tokens.advance(1);
+            self.tokens.eat(Self::CONSTANT);
+        }
         let mutable = self.tokens.eat(Self::MUTABLE);
         let value = Box::new(self.unary()?);
         Ok(TemplateExpression::Reference { mutable, value })
@@ -142,6 +138,14 @@ impl<'t> TemplateParser<'_, 't> {
 
     fn primary(&mut self) -> Parsed<'t> {
         let lexeme = self.tokens.peek(0).ok_or(Unsupported)?;
+        if BranchStarts::starts(lexeme) {
+            return TemplateBranches::new(self).branch();
+        }
+        if lexeme == Self::UNSAFE {
+            self.tokens.advance(1);
+            self.tokens.expect(Self::BLOCK.0)?;
+            return self.block();
+        }
         if matches!(lexeme, Lexeme::Word(_) | Self::QUALIFIED_TYPE) {
             return self.named();
         }
@@ -216,6 +220,26 @@ impl<'t> TemplateParser<'_, 't> {
         }
         Ok(items)
     }
+}
+
+impl<'l, 't> BranchReader<'l, 't> for TemplateParser<'l, 't> {
+    fn tokens(&mut self) -> &mut TemplateTokens<'l, 't> {
+        &mut self.tokens
+    }
+
+    fn expression(&mut self) -> Parsed<'t> {
+        let place = self.binary(0)?;
+        let Some((OperatorToken::Assignment(operator), length)) = self.tokens.operator() else {
+            return Ok(place);
+        };
+        self.tokens.advance(length);
+        let value = self.expression()?;
+        Ok(TemplateExpression::Assignment(
+            operator,
+            Box::new(place),
+            Box::new(value),
+        ))
+    }
 
     fn block(&mut self) -> Parsed<'t> {
         let mut statements = Vec::new();
@@ -223,8 +247,10 @@ impl<'t> TemplateParser<'_, 't> {
             if self.tokens.eat(Self::STATEMENT_END) {
                 continue;
             }
-            statements.push(self.expression()?);
-            if !self.tokens.eat(Self::STATEMENT_END) {
+            let statement = TemplateBranches::new(self).statement()?;
+            let ends_itself = BranchStarts::ends_itself(&statement);
+            statements.push(statement);
+            if !self.tokens.eat(Self::STATEMENT_END) && !ends_itself {
                 self.tokens.expect(Self::BLOCK.1)?;
                 break;
             }

@@ -45,7 +45,8 @@ impl<'t> TemplateExpression<'t> {
             | Self::Cast(value, _)
             | Self::Field(value)
             | Self::Closure(value)
-            | Self::Group(value) => vec![value],
+            | Self::Group(value)
+            | Self::Let(value) => vec![value],
             Self::Binary(_, left, right)
             | Self::Index(left, right)
             | Self::Assignment(_, left, right) => vec![left, right],
@@ -53,6 +54,14 @@ impl<'t> TemplateExpression<'t> {
                 std::iter::once(head.as_ref()).chain(rest).collect()
             }
             Self::Block(items) | Self::Tuple(items) | Self::Array(items) => items.iter().collect(),
+            Self::If(condition, then, otherwise) => [condition, then]
+                .into_iter()
+                .chain(otherwise)
+                .map(AsRef::as_ref)
+                .collect(),
+            Self::Match(scrutinee, arms) => {
+                std::iter::once(scrutinee.as_ref()).chain(arms).collect()
+            }
         }
     }
 }
@@ -159,11 +168,71 @@ mod tests {
     }
 
     #[test]
+    fn reads_let_if_match_and_unsafe_blocks() {
+        for (text, root) in [
+            (
+                "{{ let x = {0}; x + 1 }}",
+                "Block([Let(Placeholder(0)), Binary(Add, ",
+            ),
+            (
+                "{{ let _ = {0}; \"named\" }}",
+                "Block([Let(Placeholder(0)), Literal(Text)])",
+            ),
+            (
+                "{{ let mut r = &mut {0}; *r += 1; }}",
+                "Block([Let(Reference { mutable: true",
+            ),
+            (
+                "if {0} == {1} {{ true }} else {{ false }}",
+                "If(Binary(Equal, ",
+            ),
+            (
+                "if {0} {{ 1 }} else if {1} {{ 2 }} else {{ 3 }}",
+                "If(Placeholder(0), Block([Literal(Number(\"1\"))]), Some(If(",
+            ),
+            (
+                "if {0} {{ {1} = 1 }}",
+                "If(Placeholder(0), Block([Assignment(None, ",
+            ),
+            (
+                "match {0} {{ 0 => true, _ => false }}",
+                "Match(Placeholder(0), [Path([\"true\"]), Path([\"false\"])])",
+            ),
+            (
+                "match {0} {{ -1 => 1, 'c' => 2, \"t\" => 3, ref mut r if *r > 0 => 4, _ => {{ 5 }} }}",
+                "Match(Placeholder(0), [Literal(Number(\"1\")), ",
+            ),
+            (
+                "match &{0} {{ v => std::mem::size_of_val(v) }}",
+                "Match(Reference { mutable: false",
+            ),
+            (
+                "{{ match {0} {{ _ => {{}} }} {1} }}",
+                "Block([Match(Placeholder(0), [Block([])]), Placeholder(1)])",
+            ),
+            (
+                "{{ let p = &raw mut {0}; unsafe {{ *p += 1 }}; true }}",
+                "Block([Let(Reference { mutable: true",
+            ),
+            ("&raw const {0}", "Reference { mutable: false"),
+        ] {
+            let shape = ExpressionFixture::shape(text);
+            assert!(shape.starts_with(root), "{text}: {shape}");
+        }
+    }
+
+    #[test]
     fn refuses_syntax_outside_the_subset() {
         for text in [
-            "if {0} {{ 1 }} else {{ 2 }}",
-            "match {0} {{ _ => 1 }}",
-            "{{ let r = &mut {0}; *r }}",
+            "{{ for _ in 0..3 {{}} {0} }}",
+            "{{ while {0} {{}} }}",
+            "if let Some(x) = {0} {{ x }} else {{ 0 }}",
+            "match {0} {{ Some(x) => x, None => 0 }}",
+            "match {0} {{ 1 | 2 => true, _ => false }}",
+            "{{ let (a, b) = {0}; a }}",
+            "{{ let x: i64 = {0}; x }}",
+            "if {0} {{ 1 }} else 2",
+            "&raw {0}",
             "{0}?",
             "return {0}",
             "{0}.{1} + 1",

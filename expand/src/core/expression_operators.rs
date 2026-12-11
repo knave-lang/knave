@@ -126,7 +126,12 @@ impl OperatorToken {
         ("=", Self::Assignment(None)),
     ];
 
+    const ARM_ARROW: &'static str = "=>";
+
     pub fn read(lexemes: &[Lexeme]) -> Option<(Self, usize)> {
+        if Self::spells(lexemes, Self::ARM_ARROW) {
+            return None;
+        }
         Self::SPELLINGS
             .iter()
             .find(|(spelling, _)| Self::spells(lexemes, spelling))

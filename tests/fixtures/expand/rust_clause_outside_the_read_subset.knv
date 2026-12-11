@@ -1,0 +1,17 @@
+(def looped
+  (rust "{{ let mut last = 0; for _ in 0..3 {{ last = {0}; }} last }}"
+    (where ((n integer)) (fn (n) n))
+    (u8 "{0}")))
+
+(def tested
+  (rust "{0} + 0"
+    (where ((n integer)) (fn (n) n))
+    (u8 "if let 0 = {0} {{ 0 }} else {{ {0} }}")))
+
+(def constructed
+  (rust "match {0} {{ Some(x) => x, None => 0 }}"
+    (where ((n integer)) (fn ((option n)) n))
+    (u8 "{0}.unwrap_or(0)")))
+
+(defn main ()
+  (println (looped 1) (tested 2) (constructed (some 3))))

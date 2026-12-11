@@ -27,4 +27,7 @@ pub enum TemplateExpression<'t> {
     Tuple(Vec<Self>),
     Array(Vec<Self>),
     Assignment(Option<BinaryOperator>, Box<Self>, Box<Self>),
+    Let(Box<Self>),
+    If(Box<Self>, Box<Self>, Option<Box<Self>>),
+    Match(Box<Self>, Vec<Self>),
 }

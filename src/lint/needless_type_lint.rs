@@ -290,31 +290,36 @@ mod tests {
         assert_eq!((titles.len(), checks), (1, 1));
     }
 
-    const SCALED_ENTRY: &str = "(type scale (fn (int) int))
+    macro_rules! scaled_library {
+        () => {
+            "(type scale (fn (int) int))
 
 (defn scale (n) (* n 3))
 
 (type triple (fn (int) int))
 
 (defn triple (n) (scale n))
+"
+        };
+    }
 
+    const SCALED_ENTRY: &str = concat!(
+        scaled_library!(),
+        "
 (defn serve () (triple 2))
 
 (defn main () (println (serve)))
-";
+"
+    );
 
-    const SCALED_TESTS: &str = "(type scale (fn (int) int))
-
-(defn scale (n) (* n 3))
-
-(type triple (fn (int) int))
-
-(defn triple (n) (scale n))
-
+    const SCALED_TESTS: &str = concat!(
+        scaled_library!(),
+        "
 (defn test-triple () (triple 2))
 
 (defn main () (println (test-triple)))
-";
+"
+    );
 
     #[test]
     fn a_declaration_needed_only_while_a_refused_partner_is_removed_warns() {

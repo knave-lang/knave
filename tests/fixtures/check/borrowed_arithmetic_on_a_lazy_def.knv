@@ -1,0 +1,5 @@
+(def base (do 2019))
+
+(defn next-year () (ref (+ base 1)))
+
+(defn main () (println (next-year)))

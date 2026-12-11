@@ -1,0 +1,30 @@
+(def bump-a-field
+  (rust "{{ let _ = {0}; 1 }}"
+    (where ((a clone)) (fn (a) i64))
+    ((pair u8 u8) "{{ {0}.0 += 1; 1 }}")))
+
+(def borrow-a-field
+  (rust "{{ let _ = {0}; 1 }}"
+    (where ((a clone)) (fn (a) i64))
+    ((pair u8 u8) "{{ let r = &mut {0}.0; *r += 1; 1 }}")))
+
+(def set-a-nested-field
+  (rust "{{ let _ = {0}; 1 }}"
+    (where ((a clone)) (fn (a) i64))
+    ((pair (pair u8 u8) u8) "{{ {0}.0.1 = 1; 1 }}")))
+
+(def bind-by-ref-mut
+  (rust "{{ let _ = {0}; 1 }}"
+    (where ((n integer)) (fn (n) i64))
+    (u8 "{{ let ref mut r = {0}; *r += 1; 1 }}")))
+
+(def bump-the-same-field
+  (rust "{{ {0}.0 += 1; 1 }}"
+    (where ((a clone)) (fn (a) i64))
+    ((pair u8 u8) "{{ ({0}).0 += 1; 1 }}")))
+
+(defn main ()
+  (local x (pair (the u8 5) (the u8 6)))
+  (set! x (pair (the u8 5) (the u8 6)))
+  (println (bump-a-field x))
+  (println (first x)))

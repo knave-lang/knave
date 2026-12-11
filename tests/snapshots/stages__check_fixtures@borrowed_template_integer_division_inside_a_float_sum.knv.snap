@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrowed_template_integer_division_inside_a_float_sum.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/borrowed_template_integer_division_inside_a_float_sum.knv:3:17
+  |
+3 | (defn summed () (ref total))
+  |                 ^^^^^-----^
+  |                 |    |
+  |                 |    this `def` is a `rust` template, so this use builds a temporary value that is dropped when the function returns
+  |                 this borrows a temporary value
+  |
+  = help: return an owned value, or borrow from a parameter
+  = note: run `knave doc L0510` for an explanation

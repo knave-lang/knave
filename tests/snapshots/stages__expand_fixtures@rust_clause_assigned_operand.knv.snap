@@ -7,132 +7,132 @@ error[L0247]: a `rust` clause must pass its arguments as its template does
  --> expand/rust_clause_assigned_operand.knv:4:10
   |
 2 |   (rust "std::mem::drop({0})"
-  |         --------------------- the template passes its arguments differently
+  |         --------------------- unlike the template's `{0}` here
 3 |     (where ((n integer)) (fn (n) unit))
 4 |     (i64 "{0} += 1")))
-  |          ^^^^^^^^^^ this clause differs from the template but is not a plain expression
+  |          ^^^^^^^^^^ this clause borrows `{0}` differently
   |
-  = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+  = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
   = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
  --> expand/rust_clause_assigned_operand.knv:9:10
   |
 7 |   (rust "std::mem::drop({0})"
-  |         --------------------- the template passes its arguments differently
+  |         --------------------- unlike the template's `{0}` here
 8 |     (where ((n integer)) (fn (n) unit))
 9 |     (i64 "({0}) += 1")))
-  |          ^^^^^^^^^^^^ this clause differs from the template but is not a plain expression
+  |          ^^^^^^^^^^^^ this clause borrows `{0}` differently
   |
-  = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+  = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
   = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
   --> expand/rust_clause_assigned_operand.knv:14:10
    |
 12 |   (rust "std::mem::drop({0})"
-   |         --------------------- the template passes its arguments differently
+   |         --------------------- unlike the template's `{0}` here
 13 |     (where ((n integer)) (fn (n) unit))
 14 |     (i64 "({0}) = 7")))
-   |          ^^^^^^^^^^^ this clause differs from the template but is not a plain expression
+   |          ^^^^^^^^^^^ this clause borrows `{0}` differently
    |
-   = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
    = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
   --> expand/rust_clause_assigned_operand.knv:19:10
    |
 17 |   (rust "std::mem::drop({0})"
-   |         --------------------- the template passes its arguments differently
+   |         --------------------- unlike the template's `{0}` here
 18 |     (where ((n integer)) (fn (n) unit))
 19 |     (i64 "{{ let r = &mut {0}; *r += 1; }}")))
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause differs from the template but is not a plain expression
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
    |
-   = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
    = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
   --> expand/rust_clause_assigned_operand.knv:24:14
    |
 22 |   (rust "std::mem::drop({0})"
-   |         --------------------- the template passes its arguments differently
+   |         --------------------- unlike the template's `{0}` here
 23 |     (where ((n integer)) (fn (n) unit))
 24 |     (integer "({0}) += 1")))
-   |              ^^^^^^^^^^^^ this clause differs from the template but is not a plain expression
+   |              ^^^^^^^^^^^^ this clause borrows `{0}` differently
    |
-   = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
    = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
   --> expand/rust_clause_assigned_operand.knv:29:10
    |
 27 |   (rust "std::mem::drop({0})"
-   |         --------------------- the template passes its arguments differently
+   |         --------------------- unlike the template's `{0}` here
 28 |     (where ((n integer)) (fn (n) unit))
 29 |     (i64 "({0}) /* \" */ += 1 /* \" */")))
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause differs from the template but is not a plain expression
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
    |
-   = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
    = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
   --> expand/rust_clause_assigned_operand.knv:34:10
    |
 32 |   (rust "std::mem::drop({0})"
-   |         --------------------- the template passes its arguments differently
+   |         --------------------- unlike the template's `{0}` here
 33 |     (where ((n integer)) (fn (n) unit))
 34 |     (i64 "{{ '\"'; let r = &mut {0}; '\"'; *r += 1; }}")))
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause differs from the template but is not a plain expression
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
    |
-   = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
    = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
   --> expand/rust_clause_assigned_operand.knv:39:10
    |
 37 |   (rust "crate::rt::is_even({0})"
-   |         ------------------------- the template passes its arguments differently
+   |         ------------------------- unlike the template's `{0}` here
 38 |     (where ((n integer)) (fn (n) bool))
 39 |     (i64 "{{ ({0}) /* \" */ += 1 /* \" */; true }}")))
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause differs from the template but is not a plain expression
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
    |
-   = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
    = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
   --> expand/rust_clause_assigned_operand.knv:44:10
    |
 42 |   (rust "{0} + 0"
-   |         --------- the template passes its arguments differently
+   |         --------- unlike the template's `{0}` here
 43 |     (where ((n integer)) (fn (n) n))
 44 |     (i64 "{{ let r = &mut {0}; *r += 1; *r }}")))
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause differs from the template but is not a plain expression
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
    |
-   = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
    = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
   --> expand/rust_clause_assigned_operand.knv:49:9
    |
 47 |   (rust "{0} * 1"
-   |         --------- the template passes its arguments differently
+   |         --------- unlike the template's `{0}` here
 48 |     (where ((n integer)) (fn (n) n))
 49 |     (u8 "{{ ({0}) += 1; 0 }}")))
-   |         ^^^^^^^^^^^^^^^^^^^^^ this clause differs from the template but is not a plain expression
+   |         ^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
    |
-   = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
    = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
   --> expand/rust_clause_assigned_operand.knv:55:7
    |
 52 |   (rust "std::mem::drop({0})"
-   |         --------------------- the template passes its arguments differently
+   |         --------------------- unlike the template's `{0}` here
 ...
 55 |       "match {0} {{ ref mut r if r#\"a\"b\"# == \"\" => *r += 1, _ => () }}")))
-   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause differs from the template but is not a plain expression
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
    |
-   = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
    = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
@@ -175,12 +175,12 @@ error[L0247]: a `rust` clause must pass its arguments as its template does
   --> expand/rust_clause_assigned_operand.knv:75:10
    |
 73 |   (rust "crate::rt::is_even({0})"
-   |         ------------------------- the template passes its arguments differently
+   |         ------------------------- unlike the template's `{0}` here
 74 |     (where ((n integer)) (fn (n) bool))
 75 |     (i64 "{{ let p = &raw mut {0}; unsafe {{ *p += 1 }}; true }}")))
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause differs from the template but is not a plain expression
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
    |
-   = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
    = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
@@ -199,34 +199,118 @@ error[L0247]: a `rust` clause must pass its arguments as its template does
   --> expand/rust_clause_assigned_operand.knv:86:10
    |
 83 |   (rust "{{ *{1} += 1; crate::rt::is_even({0}) }}"
-   |         ------------------------------------------ the template passes its arguments differently
+   |         ------------------------------------------ unlike the template's `{0}` here
 ...
 86 |     (i64 "{{ *{1} += 1; match {0} {{ ref mut r => *r += 1 }}; true }}")))
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause differs from the template but is not a plain expression
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
    |
-   = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+   = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+  --> expand/rust_clause_assigned_operand.knv:92:10
+   |
+89 |   (rust "{{ *{1} += 1; match {0} {{ ref mut r => *r += 1 }}; true }}"
+   |         ------------------------------------------------------------- unlike the template's `{0}` here
+...
+92 |     (i64 "{{ *{1} += 1; crate::rt::is_even({0}) }}")))
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
+   |
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
    = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
    --> expand/rust_clause_assigned_operand.knv:107:9
     |
-105 |   (rust "crate::rt::is_even({0})"
-    |         ------------------------- the template passes its arguments differently
-106 |     (where ((n integer)) (fn (n) bool))
-107 |     (u8 "() == {0}.make_ascii_uppercase()")))
-    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause differs from the template but is not a plain expression
+105 |   (rust "{{ let x = {0}; x + 1 }}"
+    |         -------------------------- the template calls no function
+106 |     (where ((n integer)) (fn (n) n))
+107 |     (u8 "std::convert::identity({0})")))
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause calls a function
+    |
+    = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+    = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+   --> expand/rust_clause_assigned_operand.knv:112:16
+    |
+110 |   (rust "if {0} == {1} {{ true }} else {{ false }}"
+    |         ------------------------------------------- unlike the template's `{0}` here
+111 |     (where ((s eq)) (fn (s s) bool))
+112 |     ((vec i64) "std::mem::drop(({0}, {1})) == ()")))
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause differs in whether `{0}` is an operator's operand
+    |
+    = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+    = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+   --> expand/rust_clause_assigned_operand.knv:117:9
+    |
+115 |   (rust "{{ let x = {0}; x + 1 }}"
+    |         -------------------------- unlike the template's `{0}` here
+116 |     (where ((n integer)) (fn (n) n))
+117 |     (u8 "{{ {0}.max(1) }}")))
+    |         ^^^^^^^^^^^^^^^^^^ this clause differs in whether `{0}` receives a method call
+    |
+    = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+    = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+   --> expand/rust_clause_assigned_operand.knv:122:9
+    |
+120 |   (rust "{{ match 0 {{ _ => {0} >= 1 }} }}"
+    |         ----------------------------------- the template passes its arguments differently
+121 |     (where ((n integer)) (fn (n) bool))
+122 |     (u8 "{{ crate::rt::ge({0}) }}")))
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause differs from the template but is not a plain expression
     |
     = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
     = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
-   --> expand/rust_clause_assigned_operand.knv:113:9
+   --> expand/rust_clause_assigned_operand.knv:127:9
     |
-110 |   (rust "std::mem::drop(({0}, {1}))"
-    |         ---------------------------- the template passes its arguments differently
+125 |   (rust "{{ let _ = {0}; 1 }}"
+    |         ---------------------- unlike the template's `{0}` here
+126 |     (where ((n integer)) (fn (n) n))
+127 |     (u8 "{{ let r = &mut {0}; *r += 1; 1 }}")))
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
+    |
+    = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+    = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+   --> expand/rust_clause_assigned_operand.knv:148:9
+    |
+146 |   (rust "crate::rt::is_even({0})"
+    |         ------------------------- unlike the template's `{0}` here
+147 |     (where ((n integer)) (fn (n) bool))
+148 |     (u8 "() == {0}.make_ascii_uppercase()")))
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause differs in whether `{0}` receives a method call
+    |
+    = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+    = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+   --> expand/rust_clause_assigned_operand.knv:154:9
+    |
+151 |   (rust "std::mem::drop(({0}, {1}))"
+    |         ---------------------------- unlike the template's `{0}` here
 ...
-113 |     (u8 "[{0}.{1}()][0]")))
-    |         ^^^^^^^^^^^^^^^^ this clause differs from the template but is not a plain expression
+154 |     (u8 "[{0}.{1}()][0]")))
+    |         ^^^^^^^^^^^^^^^^ this clause differs in whether `{0}` receives a method call
     |
-    = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+    = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+    = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+   --> expand/rust_clause_assigned_operand.knv:159:9
+    |
+157 |   (rust "{0} * 1"
+    |         --------- unlike the template's `{0}` here
+158 |     (where ((n integer)) (fn (n) n))
+159 |     (u8 "{{ {0} += 1; 0 }}")))
+    |         ^^^^^^^^^^^^^^^^^^^ this clause borrows `{0}` differently
+    |
+    = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
     = note: run `knave doc L0247` for an explanation

@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrowed_template_short_circuit.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/borrowed_template_short_circuit.knv:4:16
+  |
+4 | (defn ready () (ref (both true false)))
+  |                ^^^^^-----------------^
+  |                |    |
+  |                |    this temporary value is dropped when the function returns
+  |                this borrows a temporary value
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation

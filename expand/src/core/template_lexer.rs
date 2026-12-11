@@ -86,7 +86,7 @@ impl TemplateLexer {
             return (lexeme, length);
         }
         if let Some(length) = Self::character_length(rest) {
-            return (Some(Lexeme::Text), length);
+            return (Some(Lexeme::Character), length);
         }
         let first = rest.chars().next().unwrap_or_default();
         match first {
@@ -216,7 +216,10 @@ impl TemplateLexer {
     fn number_length(rest: &str) -> usize {
         let whole = Self::alphanumeric_length(rest);
         match rest[whole..].strip_prefix(Self::DECIMAL_POINT) {
-            Some(fraction) if !fraction.starts_with(Self::starts_word) => {
+            Some(fraction)
+                if !fraction.starts_with(Self::starts_word)
+                    && !fraction.starts_with(Self::DECIMAL_POINT) =>
+            {
                 whole + Self::DECIMAL_POINT.len_utf8() + Self::alphanumeric_length(fraction)
             }
             _ => whole,
@@ -229,7 +232,7 @@ impl TemplateLexer {
     }
 
     fn starts_word(character: char) -> bool {
-        character.is_alphabetic()
+        character.is_alphabetic() || character == Self::UNDERSCORE
     }
 
     fn continues_word(character: char) -> bool {
@@ -267,10 +270,25 @@ mod tests {
     }
 
     #[test]
+    fn ends_a_number_before_a_range() {
+        assert_eq!(
+            LexerFixture::lexed("1..2. + 3.5"),
+            [
+                Lexeme::Number("1"),
+                Lexeme::Symbol('.'),
+                Lexeme::Symbol('.'),
+                Lexeme::Number("2."),
+                Lexeme::Symbol('+'),
+                Lexeme::Number("3.5"),
+            ]
+        );
+    }
+
+    #[test]
     fn reads_a_char_literal_that_holds_a_quote_as_one_lexeme() {
         assert_eq!(
             LexerFixture::lexed("'\"' + x"),
-            [Lexeme::Text, Lexeme::Symbol('+'), Lexeme::Word("x")]
+            [Lexeme::Character, Lexeme::Symbol('+'), Lexeme::Word("x")]
         );
     }
 
@@ -278,7 +296,7 @@ mod tests {
     fn reads_a_byte_literal_that_holds_a_quote_as_one_lexeme() {
         assert_eq!(
             LexerFixture::lexed("b'\"' x"),
-            [Lexeme::Text, Lexeme::Word("x")]
+            [Lexeme::Character, Lexeme::Word("x")]
         );
     }
 
@@ -287,7 +305,7 @@ mod tests {
         for text in ["'\\'' x", "'\\\\' x", "'\\u{22}' x"] {
             assert_eq!(
                 LexerFixture::lexed(text),
-                [Lexeme::Text, Lexeme::Word("x")],
+                [Lexeme::Character, Lexeme::Word("x")],
                 "{text}"
             );
         }

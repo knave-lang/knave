@@ -14,3 +14,24 @@
     (str "str::len({0})")))
 
 (defn count-letters () (measure-borrowed "Leaf"))
+
+(def size2
+  (rust "crate::rt::is_even({0}.len() as i64)"
+    (where ((s show)) (fn (s) bool))
+    (string "{0}.len() % 2 == 0")))
+
+(defn even-size () (size2 "abcd"))
+
+(def mirrored-size2
+  (rust "crate::rt::is_even({0}.len() as i64)"
+    (where ((s show)) (fn (s) bool))
+    (string "0 == {0}.len() % 2")))
+
+(def compared-not-assigned
+  (rust "crate::rt::is_even({0})"
+    (where ((n integer)) (fn (n) bool))
+    (i64 "{0} % 2 <= 0")))
+
+(defn mirrored-even-size () (mirrored-size2 "abcd"))
+
+(defn small-even () (compared-not-assigned 4))

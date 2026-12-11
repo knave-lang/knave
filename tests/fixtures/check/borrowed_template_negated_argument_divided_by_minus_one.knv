@@ -1,0 +1,8 @@
+(def base 3)
+
+(def restored
+  (rust "-{0} / -1" (fn (i64) i64)))
+
+(defn same () (ref (restored base)))
+
+(defn main () (println (same)))

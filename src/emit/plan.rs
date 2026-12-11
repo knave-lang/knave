@@ -3,7 +3,6 @@ use std::collections::BTreeSet;
 use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::constant_definitions::ConstantDefinitions;
 use super::entry_point::EntryPoint;
 use super::item_visibilities::ItemVisibilities;
 use super::module_declarations::ModuleDeclarations;
@@ -14,7 +13,10 @@ use super::trait_use_search::TraitUseSearch;
 use super::visibility::Visibility;
 use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::types::{DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind, TypedProgram};
+use crate::types::{
+    ConstantDefinitions, DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind,
+    TypedProgram,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ItemKind {

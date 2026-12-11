@@ -1,0 +1,52 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrowed_template_division_by_a_written_zero.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/borrowed_template_division_by_a_written_zero.knv:13:14
+   |
+13 | (defn hex () (ref (by-hex 7)))
+   |              ^^^^^----------^
+   |              |    |
+   |              |    this temporary value is dropped when the function returns
+   |              this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/borrowed_template_division_by_a_written_zero.knv:15:17
+   |
+15 | (defn binary () (ref (by-binary 7)))
+   |                 ^^^^^-------------^
+   |                 |    |
+   |                 |    this temporary value is dropped when the function returns
+   |                 this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/borrowed_template_division_by_a_written_zero.knv:18:3
+   |
+18 |   (ref (by-difference 7)))
+   |   ^^^^^-----------------^
+   |   |    |
+   |   |    this temporary value is dropped when the function returns
+   |   this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/borrowed_template_division_by_a_written_zero.knv:21:3
+   |
+21 |   (ref (shifted-by-difference 7)))
+   |   ^^^^^-------------------------^
+   |   |    |
+   |   |    this temporary value is dropped when the function returns
+   |   this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

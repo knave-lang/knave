@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/expand/rust_clause_outside_the_read_subset.knv
+---
+error[L0247]: a `rust` clause must pass its arguments as its template does
+ --> expand/rust_clause_outside_the_read_subset.knv:4:9
+  |
+2 |   (rust "{{ let mut last = 0; for _ in 0..3 {{ last = {0}; }} last }}"
+  |         -------------------------------------------------------------- the compiler cannot read this template, which is outside the Rust it reads
+3 |     (where ((n integer)) (fn (n) n))
+4 |     (u8 "{0}")))
+  |         ^^^^^ this clause must be compared with the template
+  |
+  = help: write the template and its clauses with literals, paths, operators, casts, calls, method calls, macros, closures, blocks, `unsafe` blocks, `let`, `if`, `match`, `&raw const` and `&raw mut` borrows, groups, tuples, arrays, fields, indexes and assignments
+  = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+ --> expand/rust_clause_outside_the_read_subset.knv:9:9
+  |
+7 |   (rust "{0} + 0"
+  |         --------- this template must be compared with the clause
+8 |     (where ((n integer)) (fn (n) n))
+9 |     (u8 "if let 0 = {0} {{ 0 }} else {{ {0} }}")))
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the compiler cannot read this clause, which is outside the Rust it reads
+  |
+  = help: write the template and its clauses with literals, paths, operators, casts, calls, method calls, macros, closures, blocks, `unsafe` blocks, `let`, `if`, `match`, `&raw const` and `&raw mut` borrows, groups, tuples, arrays, fields, indexes and assignments
+  = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+  --> expand/rust_clause_outside_the_read_subset.knv:15:9
+   |
+12 |   (rust "match {0} {{ Some(x) => x, None => 0 }}"
+   |         ----------------------------------------- the compiler cannot read this template, which is outside the Rust it reads
+...
+15 |     (u8 "{0}.unwrap_or(0)")))
+   |         ^^^^^^^^^^^^^^^^^^ this clause must be compared with the template
+   |
+   = help: write the template and its clauses with literals, paths, operators, casts, calls, method calls, macros, closures, blocks, `unsafe` blocks, `let`, `if`, `match`, `&raw const` and `&raw mut` borrows, groups, tuples, arrays, fields, indexes and assignments
+   = note: run `knave doc L0247` for an explanation

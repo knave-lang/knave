@@ -4,5 +4,6 @@ pub enum Lexeme<'t> {
     Number(&'t str),
     Word(&'t str),
     Text,
+    Character,
     Symbol(char),
 }

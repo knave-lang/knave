@@ -1,0 +1,6 @@
+(def unset
+  (rust "option_env!(\"KNAVE_GARAGE\") == None" bool))
+
+(defn missing () (ref unset))
+
+(defn main () (println (missing)))

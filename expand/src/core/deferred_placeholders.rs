@@ -69,7 +69,7 @@ impl DeferredPlaceholders {
             Lexeme::Argument(index) if self.is_deferred() => self.deferred.push(index),
             Lexeme::Word(word) => self.read_word(word),
             Lexeme::Symbol(symbol) => self.read_symbol(symbol),
-            Lexeme::Argument(_) | Lexeme::Number(_) | Lexeme::Text => {}
+            Lexeme::Argument(_) | Lexeme::Number(_) | Lexeme::Text | Lexeme::Character => {}
         }
         self.after_expression_start = Self::starts_expression(lexeme);
     }
@@ -78,7 +78,7 @@ impl DeferredPlaceholders {
         match lexeme {
             Lexeme::Symbol(symbol) => Self::EXPRESSION_STARTS.contains(symbol),
             Lexeme::Word(word) => Self::EXPRESSION_START_WORDS.contains(&word),
-            Lexeme::Argument(_) | Lexeme::Number(_) | Lexeme::Text => false,
+            Lexeme::Argument(_) | Lexeme::Number(_) | Lexeme::Text | Lexeme::Character => false,
         }
     }
 

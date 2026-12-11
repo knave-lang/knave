@@ -5,6 +5,10 @@ use crate::source::Span;
 pub(super) struct ClausePassingProblems;
 
 impl ClausePassingProblems {
+    const PLAIN_EXPRESSION: &'static str =
+        "names, literals, path calls and operators besides `=`, `&` and `|`";
+    const READ_RUST: &'static str = "literals, paths, operators, casts, calls, method calls, macros, closures, blocks, `unsafe` blocks, `let`, `if`, `match`, `&raw const` and `&raw mut` borrows, groups, tuples, arrays, fields, indexes and assignments";
+    const UNREAD: &'static str = "which is outside the Rust it reads";
     const SAME_PASSING_HELP: &'static str = "write each placeholder as the template writes it, with the same borrow, receiver, index or call";
 
     pub(super) fn arguments_unlike_template(
@@ -16,17 +20,27 @@ impl ClausePassingProblems {
             PassingDifference::Argument(argument, aspect) => (
                 Self::passing_aspect_label(argument, aspect),
                 format!("unlike the template's `{{{argument}}}` here"),
-                Self::SAME_PASSING_HELP,
+                Self::SAME_PASSING_HELP.to_string(),
             ),
             PassingDifference::CallOnlyInClause => (
                 "this clause calls a function".to_string(),
                 "the template calls no function".to_string(),
-                Self::SAME_PASSING_HELP,
+                Self::SAME_PASSING_HELP.to_string(),
             ),
             PassingDifference::ImpureClause => (
                 "this clause differs from the template but is not a plain expression".to_string(),
                 "the template passes its arguments differently".to_string(),
-                "differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`",
+                format!("differ only in an expression of {}", Self::PLAIN_EXPRESSION),
+            ),
+            PassingDifference::UnreadTemplate => (
+                "this clause must be compared with the template".to_string(),
+                format!("the compiler cannot read this template, {}", Self::UNREAD),
+                Self::read_rust_help(),
+            ),
+            PassingDifference::UnreadClause => (
+                format!("the compiler cannot read this clause, {}", Self::UNREAD),
+                "this template must be compared with the clause".to_string(),
+                Self::read_rust_help(),
             ),
         };
         Diagnostic::error(
@@ -36,6 +50,13 @@ impl ClausePassingProblems {
         )
         .with_label(Label::new(template, template_label))
         .with_help(help)
+    }
+
+    fn read_rust_help() -> String {
+        format!(
+            "write the template and its clauses with {}",
+            Self::READ_RUST
+        )
     }
 
     fn passing_aspect_label(argument: usize, aspect: PassingAspect) -> String {

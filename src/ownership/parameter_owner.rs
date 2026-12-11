@@ -1,4 +1,4 @@
-use super::problems::DroppedValue;
+use super::dropped_value::DroppedValue;
 use crate::source::Span;
 
 #[derive(Clone, Copy)]

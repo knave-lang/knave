@@ -116,24 +116,6 @@ impl PlaceholderMarks {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PassingDifference {
-    Argument(usize, PassingAspect),
-    CallOnlyInClause,
-    ImpureClause,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PassingAspect {
-    Use,
-    Borrow,
-    Receiver,
-    Index,
-    Dereference,
-    Call,
-    Operand,
-}
-
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct ParsedTemplate {
     pieces: Vec<Piece>,

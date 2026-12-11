@@ -1,0 +1,16 @@
+(def chosen (rust "if true {{ 1 }} else {{ 2 }}" i64))
+
+(def matched (rust "match 1 {{ 0 => 0, _ => 1 }}" i64))
+
+(def bound (rust "{{ let x = 1; x }}" i64))
+
+(defn borrow-chosen () (ref chosen))
+
+(defn borrow-matched () (ref matched))
+
+(defn borrow-bound () (ref bound))
+
+(defn main ()
+  (println (borrow-chosen))
+  (println (borrow-matched))
+  (println (borrow-bound)))

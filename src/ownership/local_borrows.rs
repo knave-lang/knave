@@ -1,6 +1,6 @@
+use super::dropped_value::DroppedValue;
 use super::owned_values::OwnedValues;
 use super::parameter_owner::ParameterOwner;
-use super::problems::DroppedValue;
 use super::promoted_constants::PromotedConstants;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
@@ -228,9 +228,7 @@ impl<'e> LocalBorrows<'e> {
     }
 
     fn temporary(borrowed: &TypedExpr, constants: PromotedConstants) -> Option<DroppedValue> {
-        constants
-            .is_temporary(borrowed)
-            .then_some(DroppedValue::Temporary(borrowed.span))
+        constants.dropped_temporary(borrowed)
     }
 
     fn lent_reference(&self, binding: BindingId) -> Option<DroppedValue> {

@@ -1,5 +1,5 @@
+use super::dropped_value::DroppedValue;
 use super::parameter_owner::ParameterOwner;
-use super::problems::DroppedValue;
 use crate::core::BindingId;
 use crate::types::{
     TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,

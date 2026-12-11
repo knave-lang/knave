@@ -1,6 +1,7 @@
 use super::arithmetic_operation::ArithmeticOperation;
 use super::arithmetic_operator::ArithmeticOperator;
-use super::lexeme::Lexeme;
+use super::expression_operators::{BinaryOperator, UnaryOperator};
+use super::expression_tree::TemplateExpression;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OperatorShape {
@@ -10,25 +11,37 @@ pub enum OperatorShape {
 }
 
 impl OperatorShape {
-    pub const NEGATION: char = '-';
-    const LOGICAL_NOT: char = '!';
-
-    pub(super) fn of(lexemes: &[Lexeme]) -> Option<Self> {
-        match lexemes {
-            [Lexeme::Symbol(Self::LOGICAL_NOT), Lexeme::Argument(_)] => Some(Self::LogicalNot),
-            [Lexeme::Symbol(Self::NEGATION), Lexeme::Argument(_)] => Some(Self::Negation),
-            [
-                Lexeme::Argument(left),
-                Lexeme::Symbol(symbol),
-                Lexeme::Argument(right),
-            ] => ArithmeticOperator::of(*symbol).map(|operator| {
-                Self::Arithmetic(ArithmeticOperation {
-                    operator,
-                    left_argument: *left,
-                    right_argument: *right,
-                })
-            }),
+    pub(super) fn of(expression: &TemplateExpression) -> Option<Self> {
+        match expression {
+            TemplateExpression::Unary(UnaryOperator::Not, value) => {
+                Self::placeholder(value).map(|_| Self::LogicalNot)
+            }
+            TemplateExpression::Unary(UnaryOperator::Negate, value) => {
+                Self::placeholder(value).map(|_| Self::Negation)
+            }
+            TemplateExpression::Binary(operator, left, right) => Self::arithmetic(
+                *operator,
+                Self::placeholder(left)?,
+                Self::placeholder(right)?,
+            ),
             _ => None,
         }
+    }
+
+    fn placeholder(expression: &TemplateExpression) -> Option<usize> {
+        match expression {
+            TemplateExpression::Placeholder(index) => Some(*index),
+            _ => None,
+        }
+    }
+
+    fn arithmetic(operator: BinaryOperator, left: usize, right: usize) -> Option<Self> {
+        ArithmeticOperator::of_binary(operator).map(|operator| {
+            Self::Arithmetic(ArithmeticOperation {
+                operator,
+                left_argument: left,
+                right_argument: right,
+            })
+        })
     }
 }

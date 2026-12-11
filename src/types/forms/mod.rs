@@ -29,6 +29,7 @@ mod map_key_rules;
 mod map_lookup;
 mod map_update;
 mod map_write;
+mod open_set_at;
 mod pair_part_read;
 mod pattern_match;
 mod propagation;
@@ -57,18 +58,19 @@ pub(super) use capabilities::{
     CollectionIterationTyping, CollectionLookups, CopyDemands, CopyOnlyUnknowns, CopyTypes,
     DeferredCallChecks, ExpectedChildTyping, FieldMoves, FunctionFrames, FunctionValueWrappers,
     GlobalReferences, IteratedArgumentTyping, IteratorShapes, KeyBorrows, LiteralChecks,
-    LiteralDefaultNotes, LiteralKinds, LiteralUnknowns, LocalScope, LocalTypes, MacroOrigins,
-    MapIterationTyping, MapKeys, MapLookupTyping, MapWriteTyping, MatchJudging,
-    MissingTraitReports, Obligations, OpenUnknowns, OperandTyping, OptionShapes, PairPartTyping,
-    PairParts, PairShapes, PastedTypes, PatternLowering, PipelineShapes, PlaceReads, PlaceWrites,
-    PlainTypeDisplays, RecurTargets, RecursiveTryWarnings, ReferenceLayers, ReferentCollections,
-    ReportedErrors, SchemeInstantiation, ShallowResolution, SharedPassingRules, SliceGetTyping,
+    LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults, LiteralUnknowns, LocalScope,
+    LocalTypes, MacroOrigins, MapIterationTyping, MapKeys, MapLookupTyping, MapWriteTyping,
+    MatchJudging, MissingTraitReports, Obligations, OpenSetAtSelection, OpenSetAtTyping,
+    OpenUnknowns, OpenWrites, OperandTyping, OptionShapes, PairPartTyping, PairParts, PairShapes,
+    PastedTypes, PatternLowering, PipelineShapes, PlaceReads, PlaceWrites, PlainTypeDisplays,
+    RecurTargets, RecursiveTryWarnings, ReferenceLayers, ReferentCollections, ReportedErrors,
+    SchemeInstantiation, ShallowResolution, SharedPassingRules, SliceGetTyping,
     SliceIterationTyping, SliceShapes, SliceTypes, SmallCopies, StringPushTyping, StructBases,
     SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TraitSatisfaction, TryConversions,
     TrySources, TryTargets, TypeArguments, TypeCoercions, TypeDisplays, TypeFitting,
     TypeTextRecords, TypeUnification, UnknownChecks, UnknownResolution, Unknowns, VariableTyping,
-    VariantArms, VariantOwners, VariantSites, VectorPushTyping, VectorShapes, VectorWriteTyping,
-    WholePlaceWriteTyping, WriteCollectionTyping,
+    VariantArms, VariantOwners, VariantSites, VectorBases, VectorPushTyping, VectorShapes,
+    VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
 };
 pub(super) use closure_literal::ClosureLiteral;
 pub(super) use collection_iteration::CollectionIteration;
@@ -87,6 +89,7 @@ pub(super) use map_key_rules::MapKeyRules;
 pub(super) use map_lookup::MapLookup;
 pub(super) use map_update::MapUpdate;
 pub(super) use map_write::MapWrite;
+pub(super) use open_set_at::OpenSetAt;
 pub(super) use pair_part_read::PairPartRead;
 pub(super) use pattern_match::PatternMatch;
 pub(super) use propagation::Propagation;

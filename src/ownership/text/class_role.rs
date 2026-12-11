@@ -31,21 +31,42 @@ impl ClassRole {
         reaching: ReachingText,
         reaching_at: impl Fn(NodeId) -> ReachingText,
     ) -> Representation {
-        match self {
-            Self::NeedsOwned => Representation::Owned,
-            Self::KeepsView => Representation::View,
-            Self::KeepsLent => Representation::Lent,
-            Self::Lendable if reaching.holds(ReachingText::OWNED) => Representation::Owned,
-            Self::Lendable => Representation::Lent,
-            Self::Stored => Representation::of_stored(reaching),
-            Self::Parameter { tied } => tied.map_or(Representation::View, |variable| {
-                Representation::of_tied_parameter(reaching_at(variable))
-            }),
-            Self::Local => Representation::of_local(reaching),
-            Self::ParameterElement | Self::Held | Self::Passing => {
-                Representation::of_held(reaching)
-            }
+        if let Some(pinned) = self.pinned() {
+            return pinned;
         }
+        match self {
+            Self::Lendable => Self::lendable(reaching),
+            Self::Stored => Representation::of_stored(reaching),
+            Self::Parameter { tied } => Self::parameter(tied, reaching_at),
+            Self::Local => Representation::of_local(reaching),
+            _ => Representation::of_held(reaching),
+        }
+    }
+
+    fn pinned(self) -> Option<Representation> {
+        match self {
+            Self::NeedsOwned => Some(Representation::Owned),
+            Self::KeepsView => Some(Representation::View),
+            Self::KeepsLent => Some(Representation::Lent),
+            _ => None,
+        }
+    }
+
+    fn lendable(reaching: ReachingText) -> Representation {
+        if reaching.holds(ReachingText::OWNED) {
+            Representation::Owned
+        } else {
+            Representation::Lent
+        }
+    }
+
+    fn parameter(
+        tied: Option<NodeId>,
+        reaching_at: impl Fn(NodeId) -> ReachingText,
+    ) -> Representation {
+        tied.map_or(Representation::View, |variable| {
+            Representation::of_tied_parameter(reaching_at(variable))
+        })
     }
 
     pub fn hands_on_its_decision(self) -> bool {

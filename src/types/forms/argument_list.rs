@@ -1,7 +1,7 @@
 use super::{
     ArgumentListTyping, ArgumentTyping, SyntheticCallSteps, SyntheticCalls, UnknownResolution,
 };
-use crate::core::{Expr, ExprKind};
+use crate::core::{ClosureKind, Expr, ExprKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::borrowed_items::ArgumentSite;
@@ -108,35 +108,6 @@ impl<'a> ArgumentList<'a> {
         Ok(typed_arguments)
     }
 
-    fn infer_argument<C: ArgumentListTyping>(
-        &self,
-        context: &mut C,
-        argument: &Expr,
-        site: &ArgumentSite<'_>,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let parameter = &self.parameters[site.position];
-        let ExprKind::Fn(lambda) = argument.kind() else {
-            let expected = parameter.clone().without_reference();
-            let value = if context.contains_box_object(&expected) {
-                context.type_child_guided_by(argument, &expected)?
-            } else {
-                context.type_child(argument)?
-            };
-            let value = context.wrap_function_value(parameter, value)?;
-            return context.iterate_argument(parameter, site, value);
-        };
-        match context.shallow(parameter) {
-            Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
-                let shape = FunctionShape {
-                    parameters,
-                    result: *result,
-                };
-                context.type_closure_argument(lambda, argument.span(), &shape)
-            }
-            _ => context.type_child(argument),
-        }
-    }
-
     fn synthetic_call_with_value<C: ArgumentListTyping>(
         context: &mut C,
         call: SyntheticCall<'_>,
@@ -170,6 +141,35 @@ impl<'a> ArgumentList<'a> {
         ))
     }
 
+    fn infer_argument<C: ArgumentListTyping>(
+        &self,
+        context: &mut C,
+        argument: &Expr,
+        site: &ArgumentSite<'_>,
+    ) -> Result<TypedExpr, Diagnostic> {
+        let parameter = &self.parameters[site.position];
+        let ExprKind::Fn(lambda) = argument.kind() else {
+            let expected = parameter.clone().without_reference();
+            let value = if context.contains_box_object(&expected) {
+                context.type_child_guided_by(argument, &expected)?
+            } else {
+                context.type_child(argument)?
+            };
+            let value = context.wrap_function_value(parameter, value)?;
+            return context.iterate_argument(parameter, site, value);
+        };
+        match context.shallow(parameter) {
+            Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
+                let shape = FunctionShape {
+                    parameters,
+                    result: *result,
+                };
+                context.type_closure_argument(lambda, argument.span(), &shape)
+            }
+            _ => context.type_child(argument),
+        }
+    }
+
     fn resolved_signature<'s, C: UnknownResolution>(
         context: &C,
         signature: SyntheticSignature<'s>,
@@ -201,7 +201,7 @@ impl<'a> ArgumentList<'a> {
 
     fn rust_template(signature: SyntheticSignature<'_>, span: Span) -> TypedExpr {
         let ty = Type::Function(
-            crate::types::ClosureKind::Fn,
+            ClosureKind::Fn,
             signature.parameters,
             Box::new(signature.result),
         );

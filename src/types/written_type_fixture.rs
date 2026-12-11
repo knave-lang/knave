@@ -46,7 +46,7 @@ impl WrittenTypeFixture {
 
     pub(super) fn declared_struct(&mut self, name: &str, arity: usize) -> BindingId {
         let binding = self.binding(name, BindingKind::Struct(ModuleId::new(0)));
-        self.checker.type_arities.insert(binding, arity);
+        self.checker.collected.type_arities.insert(binding, arity);
         binding
     }
 
@@ -141,7 +141,7 @@ impl WrittenTypeFixture {
         let rust_trait = rust_trait(&declaration);
         let collected = CollectedRustTrait::new(&declaration, rust_trait);
         let traits = self.checker.declarations.open_builder().traits();
-        traits.enter_rust_trait(collected, &mut self.checker.synthetic_bindings);
+        traits.enter_rust_trait(collected, &mut self.checker.collected.synthetic_bindings);
         binding
     }
 

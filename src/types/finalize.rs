@@ -92,12 +92,13 @@ impl<'c> Finalizer<'c> {
             OpenSite::Elsewhere(definition.span),
         );
         self.record_closure_types(definition.binding);
-        if self.checker.holds_infer_forms {
+        if self.checker.records.holds_infer_forms {
             self.checker.checking.type_text_walks += 1;
             let writer = TypeTextWriter::new(definition.binding, &definition.scheme);
             self.write_type_texts(&mut definition.value, &writer);
             let operands = std::mem::take(&mut self.type_text_operands);
             self.checker
+                .records
                 .type_texts
                 .keep_operands(definition.binding, operands);
         }
@@ -129,7 +130,7 @@ impl<'c> Finalizer<'c> {
             .closures_in_definition
             .drain(..)
             .map(|ty| ClosureType { definition, ty });
-        self.checker.closure_types.extend(closures);
+        self.checker.records.closure_types.extend(closures);
     }
 
     fn expr(&mut self, expr: &mut TypedExpr) {

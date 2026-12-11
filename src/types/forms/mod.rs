@@ -1,3 +1,4 @@
+mod application;
 mod association;
 mod body;
 #[cfg(test)]
@@ -12,17 +13,21 @@ mod dereference;
 mod expression_form;
 #[cfg(test)]
 mod form_fixtures;
+mod function_value_wrapping;
 mod if_operands;
 mod inline_rust;
+mod iterated_argument;
 #[cfg(test)]
 mod iteration_fixture;
 mod literal_value;
 mod local_binding;
 mod map_iteration;
+mod map_key_rules;
 mod map_lookup;
 mod map_update;
 mod map_write;
 mod pair_part_read;
+mod propagation;
 mod recurrence;
 mod sequence;
 mod slice_get;
@@ -36,34 +41,46 @@ mod vector_write;
 mod whole_place_write;
 mod write_collection;
 
+pub(super) use application::Application;
 pub(super) use association::Association;
 pub(super) use body::Body;
 pub(super) use borrowing::Borrowing;
 pub(super) use capabilities::{
-    AnnotationLowering, ArgumentTyping, AssociationTyping, Bindings, BodyTyping, CalleeFunctions,
-    ChildTyping, CollectionAssumptions, CollectionItems, CollectionIterationTyping,
-    CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames, GlobalReferences,
-    IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope, LocalTypes,
-    MacroOrigins, MapIterationTyping, MapKeys, MapLookupTyping, MapWriteTyping, Obligations,
-    OpenUnknowns, OperandTyping, OptionShapes, PairPartTyping, PairParts, PlaceReads, PlaceWrites,
-    PlainTypeDisplays, RecurTargets, ReferentCollections, SchemeInstantiation, SliceGetTyping,
-    SliceIterationTyping, SliceShapes, StringPushTyping, StructBases, SyntheticCallSteps,
-    SyntheticCalls, TemplateSchemes, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
-    UnknownResolution, Unknowns, VariableTyping, VariantArms, VariantSites, VectorPushTyping,
-    VectorShapes, VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
+    AnnotationLowering, ArgumentPassings, ArgumentTyping, AssociationTyping,
+    AssumedCollectionRecords, Bindings, BodyTyping, BorrowedItemsExplanations, BorrowedStringViews,
+    BoxCoercion, BoxedTypes, CalleeFunctions, CalleeParameterFacts, CalleePassings, ChildTyping,
+    CollectionAssumptions, CollectionItemLookups, CollectionItems, CollectionIterationTyping,
+    CollectionLookups, CopyOnlyUnknowns, CopyTypes, DeferredCallChecks, ExpectedChildTyping,
+    FieldMoves, FunctionFrames, FunctionValueWrappers, GlobalReferences, IteratedArgumentTyping,
+    IteratorShapes, KeyBorrows, LiteralChecks, LiteralDefaultNotes, LiteralKinds, LiteralUnknowns,
+    LocalScope, LocalTypes, MacroOrigins, MapIterationTyping, MapKeys, MapLookupTyping,
+    MapWriteTyping, MissingTraitReports, Obligations, OpenUnknowns, OperandTyping, OptionShapes,
+    PairPartTyping, PairParts, PairShapes, PastedTypes, PipelineShapes, PlaceReads, PlaceWrites,
+    PlainTypeDisplays, RecurTargets, RecursiveTryWarnings, ReferenceLayers, ReferentCollections,
+    ReportedErrors, SchemeInstantiation, ShallowResolution, SharedPassingRules, SliceGetTyping,
+    SliceIterationTyping, SliceShapes, SliceTypes, StringPushTyping, StructBases,
+    SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TraitSatisfaction, TryConversions,
+    TrySources, TryTargets, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
+    TypeUnification, UnknownResolution, Unknowns, VariableTyping, VariantArms, VariantSites,
+    VectorPushTyping, VectorShapes, VectorWriteTyping, WholePlaceWriteTyping,
+    WriteCollectionTyping,
 };
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;
 pub(super) use dereference::Dereference;
 pub(super) use expression_form::ExpressionForm;
+pub(super) use function_value_wrapping::FunctionValueWrapping;
 pub(super) use if_operands::IfOperands;
 pub(super) use inline_rust::InlineRust;
+pub(super) use iterated_argument::IteratedArgument;
 pub(super) use literal_value::LiteralValue;
 pub(super) use map_iteration::MapIteration;
+pub(super) use map_key_rules::MapKeyRules;
 pub(super) use map_lookup::MapLookup;
 pub(super) use map_update::MapUpdate;
 pub(super) use map_write::MapWrite;
 pub(super) use pair_part_read::PairPartRead;
+pub(super) use propagation::Propagation;
 pub(super) use recurrence::Recurrence;
 pub(super) use sequence::Sequence;
 pub(super) use slice_get::SliceGet;

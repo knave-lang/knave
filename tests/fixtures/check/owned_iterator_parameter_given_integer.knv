@@ -1,0 +1,11 @@
+(defstruct user
+  :name string
+  :age u16)
+
+(defn adult-ages (users)
+  (map (filter users (fn (u) (> (:age u) 17)))
+       :age))
+
+(defn main ()
+  (for-each (adult-ages 5)
+    (fn (age) (println age))))

@@ -25,6 +25,7 @@ pub enum KeptValue {
     ArgumentLocal,
     LeftBlockLocal,
     FunctionLocal,
+    OwnedParameter,
     MovedPlace(String),
 }
 
@@ -136,6 +137,13 @@ impl KeptTemporaryProblems {
                 noun: "a local value",
                 dropped: "this borrows a local value, which is dropped when the function returns",
                 help: Cow::Borrowed(wording.help),
+            },
+            KeptValue::OwnedParameter => KeptValueWording {
+                noun: "a closure's own parameter",
+                dropped: "this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it",
+                help: Cow::Borrowed(
+                    "capture the value instead of passing it to the closure, so it outlives the closure's result",
+                ),
             },
             KeptValue::MovedPlace(place) => KeptValueWording {
                 noun: "a local that a value moves into",

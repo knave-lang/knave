@@ -1,0 +1,14 @@
+(defn greeter (name)
+  (fn () (println (str "hi " name))))
+
+(defn untyped-greeter (untyped)
+  (loop (name untyped) (greeter name)))
+
+(defn part-greeter (untyped)
+  (match (some untyped)
+    ((some name) (greeter name))
+    (none (greeter "nobody"))))
+
+(defn main ()
+  ((untyped-greeter (str "c")))
+  ((part-greeter (str "d"))))

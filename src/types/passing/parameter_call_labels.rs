@@ -16,15 +16,17 @@ impl TypeChecker {
         }
         let requests = std::mem::take(&mut self.deferred.label_requests);
         let diagnostics = std::mem::take(&mut self.diagnostics);
-        let labels = ParameterCallLabels {
-            calls: self.called_parameters(modules),
-        };
+        let labels = ParameterCallLabels::new(self.called_parameters(modules));
         let labeled = diagnostics.map(|diagnostic| labels.label(&requests, diagnostic));
         self.diagnostics = labeled;
     }
 }
 
-impl ParameterCallLabels<'_> {
+impl<'m> ParameterCallLabels<'m> {
+    fn new(calls: CalledParameters<'m>) -> Self {
+        Self { calls }
+    }
+
     fn label(&self, requests: &[ParameterCallRequest], diagnostic: Diagnostic) -> Diagnostic {
         let Some(request) = requests
             .iter()

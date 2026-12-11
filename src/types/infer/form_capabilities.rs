@@ -227,7 +227,7 @@ impl LiteralUnknowns for TypeChecker {
 
 impl LiteralChecks for TypeChecker {
     fn is_literal(&self, value: &Type) -> bool {
-        TypeChecker::is_literal(self, value)
+        matches!(value, Type::Var(var) if self.unifier.literal_kind(*var).is_some())
     }
 }
 

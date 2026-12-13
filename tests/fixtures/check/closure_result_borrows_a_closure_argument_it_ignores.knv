@@ -1,0 +1,8 @@
+(defn ignore (f) (fn () 1))
+
+(defn main ()
+  (local base 10)
+  (local show (fn () base))
+  (local ignored (ignore show))
+  (set! base 20)
+  (println (ignored)))

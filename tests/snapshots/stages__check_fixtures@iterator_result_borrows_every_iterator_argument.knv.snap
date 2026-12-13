@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/iterator_result_borrows_every_iterator_argument.knv
+---
+error[L0518]: `base` changes while `kept` still borrows it
+  --> check/iterator_result_borrows_every_iterator_argument.knv:10:9
+   |
+ 9 |                 (fn (n) (> n base)))))
+   |                              ---- `kept` borrows `base` here
+10 |   (set! base 20)
+   |         ^^^^ `base` changes here
+11 |   (println (count kept)))
+   |                   ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `base`, or copy what you need out of `base` first
+   = note: run `knave doc L0518` for an explanation

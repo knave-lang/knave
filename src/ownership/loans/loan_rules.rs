@@ -34,8 +34,9 @@ impl<'p> LoanRules<'p> {
         self.ties.of(callee)
     }
 
-    pub fn captured_function_parameters(&self, callee: &TypedExpr) -> Vec<usize> {
-        self.ties.captured_function_parameters(callee)
+    pub fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
+        self.ties
+            .opaque_result_captures(callee, |ty| self.can_keep_a_closure(ty))
     }
 
     pub fn reads_through_a_stored_reference(&self, read: &TypedExpr) -> bool {

@@ -5,8 +5,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, ParameterRole, Regions, ResultRegions, ReturnedValues, TemplateTies, Type,
-    TypeLifetimes, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
+    DefinitionTable, ParameterRole, Regions, ResultRegions, TemplateTies, Type, TypeLifetimes,
+    TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -34,20 +34,25 @@ impl<'p> ResultTies<'p> {
         }
     }
 
-    pub fn captured_function_parameters(&self, callee: &TypedExpr) -> Vec<usize> {
-        let Some((_, lambda)) = self.called_function(callee) else {
+    pub fn opaque_result_captures(
+        &self,
+        callee: &TypedExpr,
+        can_keep_a_closure: impl Fn(&Type) -> bool,
+    ) -> Vec<usize> {
+        let Some(definition) = self.definitions.called_definition(callee) else {
             return Vec::new();
         };
-        let returned = ReturnedValues::new(self.program).function_values(lambda);
-        lambda
-            .params
+        let Type::Function(_, parameters, result) = &definition.value.ty else {
+            return Vec::new();
+        };
+        if !can_keep_a_closure(result) {
+            return Vec::new();
+        }
+        parameters
             .iter()
             .enumerate()
-            .filter(|(_, parameter)| matches!(parameter.ty, Type::Function(..)))
             .filter(|(_, parameter)| {
-                returned
-                    .iter()
-                    .any(|value| value.mentions_local(parameter.binding))
+                can_keep_a_closure(parameter) || matches!(parameter, Type::Generic(_))
             })
             .map(|(position, _)| position)
             .collect()

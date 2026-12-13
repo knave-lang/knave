@@ -22,7 +22,7 @@ impl<'c> CallSite<'c> {
         let result_keeps_closures =
             Self::result_of(callee).is_some_and(|result| rules.can_keep_a_closure(result));
         let captured_closures = if result_keeps_closures {
-            rules.captured_function_parameters(callee)
+            rules.opaque_result_captures(callee)
         } else {
             Vec::new()
         };

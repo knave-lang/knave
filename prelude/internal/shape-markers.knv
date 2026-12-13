@@ -1,0 +1,67 @@
+(use code definition-symbol empty? first keyword-name
+          keyword? list? module-notes rest same-binding?
+          symbol-name symbol? take value-eq)
+
+(export body-list-markers-clash? header-shape? header-shapes
+        holds-marker? known-shape-marker? shape-marker-names
+        sole-marker?)
+
+(def header-shape?
+  (fn (shape)
+    (if (list? shape)
+      (if (empty? shape)
+        false
+        (symbol? (first shape)))
+      false)))
+
+(def holds-marker?
+  (fn (markers name)
+    (if (empty? markers)
+      false
+      (if (marker-named? (first markers) name)
+        true
+        (holds-marker? (rest markers) name)))))
+
+(def marker-named?
+  (fn (form name)
+    (if (keyword? form)
+      (value-eq (keyword-name form) name)
+      false)))
+
+(def shape-marker-names
+  (quote (docstring docstring-only one-per-line arms
+                    bindings methods)))
+
+(def body-list-markers-clash?
+  (fn (marker seen)
+    (if (marker-named? marker "arms")
+      (holds-marker? seen "methods")
+      (if (marker-named? marker "methods")
+        (holds-marker? seen "arms")
+        false))))
+
+(def sole-marker?
+  (fn (more seen)
+    (if (empty? more) (empty? seen) false)))
+
+(def known-shape-marker?
+  (fn (marker names)
+    (if (empty? names)
+      false
+      (if (marker-named? marker (symbol-name (first names)))
+        true
+        (known-shape-marker? marker (rest names))))))
+
+(def header-shapes
+  (fn (definer)
+    (shapes-of definer
+               (module-notes (definition-symbol definer "doc")
+                             (quote header-shapes)))))
+
+(def shapes-of
+  (fn (definer shapes)
+    (if (empty? shapes)
+      shapes
+      (if (same-binding? definer (first (first shapes)))
+        (take shapes 1)
+        (recur definer (rest shapes))))))

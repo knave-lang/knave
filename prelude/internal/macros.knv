@@ -1,12 +1,13 @@
 (use code add-module-note concat distinct-leading-lines
-          empty? first list list? module-notes nth rest
-          string symbol take)
+          empty? first list list? module-notes nth
+          number-add number-lt rest string symbol take)
 
-(export add-docstring-note docstring-notes-of docstrings-key
-        doctests-key documented-terms-key head-of map-list
-        module-docstring-notes module-docstrings-key
-        note-docstring noted-term term-docstrings-key
-        type-doc-key value-doc-key value-docstring-note)
+(export add-docstring-note concat-all docstring-notes-of
+        docstrings-key doctests-key documented-terms-key
+        head-of map-count map-list module-docstring-notes
+        module-docstrings-key note-docstring noted-term
+        term-docstrings-key type-doc-key value-doc-key
+        value-docstring-note)
 
 (def map-list
   (fn (items function)
@@ -20,6 +21,28 @@
                      (list (function (first items))))
              function
              (rest items)))))
+
+(def map-count
+  (fn (count function)
+    (map-from (list) 0 count function)))
+
+(def map-from
+  (fn (mapped index count function)
+    (if (number-lt index count)
+      (recur (concat mapped (list (function index)))
+             (number-add index 1)
+             count function)
+      mapped)))
+
+(def concat-all
+  (fn (lists) (concat-onto (list) lists)))
+
+(def concat-onto
+  (fn (joined lists)
+    (if (empty? lists)
+      joined
+      (recur (concat joined (first lists))
+             (rest lists)))))
 
 (def docstrings-key (quote docstrings))
 

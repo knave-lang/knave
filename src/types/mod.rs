@@ -231,6 +231,7 @@ mod struct_field_traits;
 mod struct_trait_help;
 mod structs;
 mod structural;
+mod structural_use_records;
 mod structural_uses;
 mod synthetic_call;
 mod synthetic_signature;

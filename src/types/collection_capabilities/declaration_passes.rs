@@ -12,7 +12,6 @@ pub(in crate::types) trait DeclarationPasses {
     ) -> Result<(), Diagnostic>;
     fn share_projections(&mut self);
     fn report_written_projections(&mut self);
-    fn record_structural_traits(&mut self, modules: &[CoreModule]);
     fn register_derived_traits(&mut self, modules: &[CoreModule]);
     fn trait_claim_check(&self) -> TraitClaimCheck<'_>;
 }

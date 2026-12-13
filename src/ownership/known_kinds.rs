@@ -50,31 +50,55 @@ mod tests {
     struct KindsFixture;
 
     impl KindsFixture {
-        fn known(parameters: &[(u32, ClosureKind)]) -> KnownKinds {
-            KnownKinds::new(
-                parameters
-                    .iter()
-                    .map(|(binding, kind)| (BindingId::from_index(*binding), *kind))
-                    .collect(),
-                FxHashMap::default(),
-                FxHashMap::default(),
-            )
+        const BINDING: u32 = 1;
+
+        fn kinds(kinds: &[ClosureKind]) -> FxHashMap<BindingId, ClosureKind> {
+            kinds
+                .iter()
+                .map(|kind| (BindingId::from_index(Self::BINDING), *kind))
+                .collect()
+        }
+
+        fn parameters(kinds: &[ClosureKind]) -> KnownKinds {
+            KnownKinds::new(Self::kinds(kinds), Self::kinds(&[]), Self::kinds(&[]))
+        }
+
+        fn bindings(kinds: &[ClosureKind]) -> KnownKinds {
+            KnownKinds::new(Self::kinds(&[]), Self::kinds(kinds), Self::kinds(&[]))
+        }
+
+        fn results(kinds: &[ClosureKind]) -> KnownKinds {
+            KnownKinds::new(Self::kinds(&[]), Self::kinds(&[]), Self::kinds(kinds))
         }
     }
 
     #[test]
     fn an_absent_kind_agrees_with_fn() {
-        let empty = KindsFixture::known(&[]);
-        let filled = KindsFixture::known(&[(1, ClosureKind::Fn)]);
+        let empty = KindsFixture::parameters(&[]);
+        let filled = KindsFixture::parameters(&[ClosureKind::Fn]);
         assert!(empty.agrees_with(&filled));
         assert!(filled.agrees_with(&empty));
     }
 
     #[test]
-    fn an_absent_kind_disagrees_with_fn_mut() {
-        let empty = KindsFixture::known(&[]);
-        let filled = KindsFixture::known(&[(1, ClosureKind::FnMut)]);
+    fn an_absent_parameter_kind_disagrees_with_fn_mut() {
+        let empty = KindsFixture::parameters(&[]);
+        let filled = KindsFixture::parameters(&[ClosureKind::FnMut]);
         assert!(!empty.agrees_with(&filled));
         assert!(!filled.agrees_with(&empty));
+    }
+
+    #[test]
+    fn an_absent_binding_kind_disagrees_with_fn_mut() {
+        let empty = KindsFixture::bindings(&[]);
+        let filled = KindsFixture::bindings(&[ClosureKind::FnMut]);
+        assert!(!empty.agrees_with(&filled));
+    }
+
+    #[test]
+    fn an_absent_result_kind_disagrees_with_fn_once() {
+        let empty = KindsFixture::results(&[]);
+        let filled = KindsFixture::results(&[ClosureKind::FnOnce]);
+        assert!(!empty.agrees_with(&filled));
     }
 }

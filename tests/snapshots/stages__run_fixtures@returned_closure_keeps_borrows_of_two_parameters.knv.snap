@@ -8,3 +8,5 @@ input_file: tests/fixtures/run/returned_closure_keeps_borrows_of_two_parameters.
 2
 1
 2
+1
+2

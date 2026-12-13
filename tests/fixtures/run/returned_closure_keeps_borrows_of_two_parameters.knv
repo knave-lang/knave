@@ -17,6 +17,13 @@
     (set! it (iter items))
     (fn () (count it))))
 
+(defn doubled (xs)
+  (map (iter xs) (fn (x) (* x 2))))
+
+(defn doubled-after-push! (names other)
+  (push! names "x")
+  (doubled other))
+
 (defn main ()
   (let (m (some (vec 1 2))
         nothing (the (option (vec int)) none)
@@ -26,4 +33,7 @@
     (println ((pick nothing z)))
     (println ((pick-counting! m z calls)))
     (println ((walker! z (vec 4 5 6) calls)))
-    (println calls)))
+    (println calls)
+    (let (names (vec "a"))
+      (println (count (doubled-after-push! names z)))
+      (println (len names)))))

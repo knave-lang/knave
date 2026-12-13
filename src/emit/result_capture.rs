@@ -60,15 +60,19 @@ impl<'a> ResultCapture<'a> {
         let lending = self.lending_borrowed_parameters();
         let named = match self.plan {
             CapturePlan::Precise => lending,
-            CapturePlan::Whole => Self::elided_lenders_of_one_lifetime(lending),
+            CapturePlan::Whole => self.kept_elided_lenders_of_one_lifetime(lending),
             _ => Vec::new(),
         };
         named.into_iter().map(|param| param.binding).collect()
     }
 
-    fn elided_lenders_of_one_lifetime(lending: Vec<&TypedBinder>) -> Vec<&TypedBinder> {
+    fn kept_elided_lenders_of_one_lifetime<'p>(
+        &self,
+        lending: Vec<&'p TypedBinder>,
+    ) -> Vec<&'p TypedBinder> {
         let elided: Vec<&TypedBinder> = lending
             .into_iter()
+            .filter(|param| self.unlent.is_kept_by_result(param))
             .filter(|param| !TypeLifetimes::of(&param.ty).names_written())
             .collect();
         if elided.len() > 1 { elided } else { Vec::new() }

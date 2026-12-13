@@ -1,23 +1,49 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::blocked_derive::BlockedDerive;
 use super::derive_candidate::DeriveCandidate;
 use super::derive_catalog::DeriveCatalog;
 use super::derive_listings::DeriveListings;
+use super::derive_pass_sources::DerivePassSources;
+use super::derive_rules::DeriveRules;
 use super::derive_source::DeriveSource;
 use super::derive_target::DeriveTarget;
-use crate::core::{BindingId, CoreModule, ItemKind};
+use crate::core::{BindingArena, BindingId, CoreModule, ItemKind};
+use crate::diagnostic::Diagnostics;
 use crate::source::Span;
-use crate::types::checker::TypeChecker;
+use crate::types::declarations::{Declarations, DeclaredTraits, GenericDeclarations};
 use crate::types::definition_kind::DefinitionKind;
+use crate::types::display::TypeDisplay;
+use crate::types::generic_registry::GenericRegistry;
 use crate::types::obligations::Implementor;
 use crate::types::passing::ParameterNames;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::{Bound, GenericParam, Scheme, Type};
+use crate::types::unifier::Unifier;
 use crate::types::written_derive::WrittenDerive;
 
-impl TypeChecker {
-    pub(in crate::types) fn register_derived_traits(&mut self, modules: &[CoreModule]) {
+pub(in crate::types) struct DerivePass<'a> {
+    declarations: &'a mut Declarations,
+    bindings: &'a BindingArena,
+    generics: &'a mut GenericRegistry,
+    unifier: &'a mut Unifier,
+    changed_structs: &'a FxHashSet<BindingId>,
+    diagnostics: &'a mut Diagnostics,
+}
+
+impl<'a> DerivePass<'a> {
+    pub(in crate::types) fn new(sources: DerivePassSources<'a>) -> Self {
+        Self {
+            declarations: sources.declarations,
+            bindings: sources.bindings,
+            generics: sources.generics,
+            unifier: sources.unifier,
+            changed_structs: sources.changed_structs,
+            diagnostics: sources.diagnostics,
+        }
+    }
+
+    pub(in crate::types) fn register(mut self, modules: &[CoreModule]) {
         let targets = DeriveTarget::all(modules);
         let catalog = DeriveCatalog::of(modules, &self.declarations.traits().structural);
         let written = self.written_derives(modules, &catalog);
@@ -82,7 +108,7 @@ impl TypeChecker {
         if catalog.accepts(trait_binding) {
             return true;
         }
-        let names = catalog.names(&self.bindings);
+        let names = catalog.names(self.bindings);
         let trait_name = self.bindings.get(trait_binding).name().to_string();
         self.diagnostics
             .push(TypeProblems::not_derivable(&trait_name, &names, span));
@@ -217,5 +243,21 @@ impl TypeChecker {
             },
             argument: None,
         }
+    }
+
+    fn derive_rules(&self) -> DeriveRules<'_> {
+        DeriveRules::of(self.declarations, self.changed_structs)
+    }
+
+    fn declared_traits(&self) -> DeclaredTraits<'_> {
+        DeclaredTraits::new(self.declarations.traits())
+    }
+
+    fn display(&self) -> TypeDisplay<'_> {
+        TypeDisplay::of_declarations(self.bindings, self.generics.params(), self.declarations)
+    }
+
+    fn generic_declarations(&mut self) -> GenericDeclarations<'_> {
+        GenericDeclarations::new(self.generics, self.unifier)
     }
 }

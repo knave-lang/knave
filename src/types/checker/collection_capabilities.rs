@@ -164,7 +164,7 @@ impl DeclarationPasses for TypeChecker {
     }
 
     fn register_derived_traits(&mut self, modules: &[CoreModule]) {
-        TypeChecker::register_derived_traits(self, modules);
+        self.derive_pass().register(modules);
     }
 
     fn trait_claim_check(&self) -> TraitClaimCheck<'_> {

@@ -87,8 +87,7 @@ use super::string_views::StringViews;
 use super::struct_field_traits::StructFieldTraits;
 use super::template_clauses::ClauseTarget;
 use super::trait_claim_check::TraitClaimCheck;
-use super::traits::DerivableTraits;
-use super::traits::DeriveRules;
+use super::traits::{DerivableTraits, DerivePass, DerivePassSources, DeriveRules};
 use super::try_conversion::TryConversion;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
 use super::type_variables::TypeVariables;
@@ -516,6 +515,17 @@ impl TypeChecker {
         let (check, facts) = self.projection_parts();
         let problems = check.check_written_projections(&facts);
         self.diagnostics.extend(problems);
+    }
+
+    fn derive_pass(&mut self) -> DerivePass<'_> {
+        DerivePass::new(DerivePassSources {
+            declarations: &mut self.declarations,
+            bindings: &self.bindings,
+            generics: &mut self.generics,
+            unifier: &mut self.unifier,
+            changed_structs: &self.records.changed_structs,
+            diagnostics: &mut self.diagnostics,
+        })
     }
 
     fn program_end_checks(&mut self) -> ProgramEndChecks<'_> {

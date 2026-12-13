@@ -32,6 +32,7 @@ mod map_update;
 mod map_write;
 mod open_set_at;
 mod pair_part_read;
+mod passed_argument;
 mod pattern_match;
 mod propagation;
 mod recurrence;

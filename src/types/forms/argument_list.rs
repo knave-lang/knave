@@ -1,11 +1,11 @@
+use super::passed_argument::PassedArgument;
 use super::{
     ArgumentListTyping, ArgumentTyping, SyntheticCallSteps, SyntheticCalls, UnknownResolution,
 };
-use crate::core::{ClosureKind, Expr, ExprKind};
+use crate::core::{ClosureKind, Expr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::borrowed_items::ArgumentSite;
-use crate::types::function_shape::FunctionShape;
 use crate::types::passing::{SharedArguments, SharedVariables};
 use crate::types::rust_leaf::RustLeaf;
 use crate::types::synthetic_call::SyntheticCall;
@@ -17,12 +17,6 @@ struct ArgumentList<'a> {
     callee: Option<&'a TypedExpr>,
     parameters: &'a [Type],
     arguments: &'a [Expr],
-}
-
-struct PassedArgument<'a> {
-    parameter: &'a Type,
-    argument: &'a Expr,
-    site: ArgumentSite<'a>,
 }
 
 struct TypedSyntheticCall<'a> {
@@ -112,16 +106,13 @@ impl<'a> ArgumentList<'a> {
         for (position, (parameter, argument)) in
             self.parameters.iter().zip(self.arguments).enumerate()
         {
-            let passed = PassedArgument {
-                parameter,
-                argument,
-                site: ArgumentSite::of(self.callee, position),
-            };
-            let value = Self::infer_argument(context, &passed)?;
+            let passed =
+                PassedArgument::new(parameter, argument, ArgumentSite::of(self.callee, position));
+            let value = passed.infer(context)?;
             let borrow = if shared.contains(position) {
                 Borrow::None
             } else {
-                context.pass_call_argument(&passed.site, parameter, &value)?
+                passed.pass(context, &value)?
             };
             typed_arguments.push(TypedArgument { value, borrow });
         }
@@ -148,13 +139,10 @@ impl<'a> ArgumentList<'a> {
         for (position, argument) in arguments.iter().enumerate() {
             let index = position + 1;
             let parameter = &signature.parameters[index];
-            let passed = PassedArgument {
-                parameter,
-                argument,
-                site: ArgumentSite::without_callee(index),
-            };
-            let value = Self::infer_argument(context, &passed)?;
-            let borrow = context.pass_call_argument(&passed.site, parameter, &value)?;
+            let passed =
+                PassedArgument::new(parameter, argument, ArgumentSite::without_callee(index));
+            let value = passed.infer(context)?;
+            let borrow = passed.pass(context, &value)?;
             typed_arguments.push(TypedArgument { value, borrow });
         }
         let call = TypedSyntheticCall {
@@ -163,34 +151,6 @@ impl<'a> ArgumentList<'a> {
             span,
         };
         Ok(Self::finish_synthetic_call(context, call))
-    }
-
-    fn infer_argument<C: ArgumentListTyping>(
-        context: &mut C,
-        passed: &PassedArgument<'_>,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let parameter = passed.parameter;
-        let argument = passed.argument;
-        let ExprKind::Fn(lambda) = argument.kind() else {
-            let expected = parameter.clone().without_reference();
-            let value = if context.contains_box_object(&expected) {
-                context.type_child_guided_by(argument, &expected)?
-            } else {
-                context.type_child(argument)?
-            };
-            let value = context.wrap_function_value(parameter, value)?;
-            return context.iterate_argument(parameter, &passed.site, value);
-        };
-        match context.shallow(parameter) {
-            Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
-                let shape = FunctionShape {
-                    parameters,
-                    result: *result,
-                };
-                context.type_closure_argument(lambda, argument.span(), &shape)
-            }
-            _ => context.type_child(argument),
-        }
     }
 
     fn finish_synthetic_call<C: UnknownResolution>(

@@ -1,3 +1,4 @@
+mod blocked_derive;
 mod derivable_trait;
 mod derivable_traits;
 mod derive_blockers;

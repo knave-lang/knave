@@ -1,7 +1,6 @@
-use std::rc::Rc;
-
 use rustc_hash::FxHashMap;
 
+use super::blocked_derive::BlockedDerive;
 use super::derive_candidate::DeriveCandidate;
 use super::derive_catalog::DeriveCatalog;
 use super::derive_listings::DeriveListings;
@@ -148,44 +147,42 @@ impl TypeChecker {
             if blocked.is_empty() {
                 break;
             }
-            for (candidate, field, ty) in blocked {
+            for derive in blocked {
+                let candidate = derive.candidate;
                 let derives = self.declarations.builder().derives();
                 derives.remove_implementor(candidate.trait_binding, candidate.binding);
                 candidates.retain(|kept| {
                     (kept.binding, kept.trait_binding)
                         != (candidate.binding, candidate.trait_binding)
                 });
-                self.report_blocked_derive(candidate, field, ty);
+                self.report_blocked_derive(derive);
             }
         }
     }
 
-    fn report_blocked_derive(&mut self, candidate: DeriveCandidate, field: Rc<str>, ty: Type) {
-        match candidate.source {
-            DeriveSource::Listed(span) => self.report_listed_block(candidate, &field, &ty, span),
+    fn report_blocked_derive(&mut self, derive: BlockedDerive) {
+        match derive.candidate.source {
+            DeriveSource::Listed(span) => self.report_listed_block(&derive, span),
             DeriveSource::Inferred => {
                 let derives = self.declarations.builder().derives();
-                derives.record_block(candidate, field, ty);
+                derives.record_block(derive.candidate, derive.field, derive.ty);
             }
         }
     }
 
-    fn report_listed_block(
-        &mut self,
-        candidate: DeriveCandidate,
-        field: &Rc<str>,
-        ty: &Type,
-        span: Span,
-    ) {
+    fn report_listed_block(&mut self, derive: &BlockedDerive, span: Span) {
         let display = self.display();
+        let candidate = derive.candidate;
         let name = self.bindings.get(candidate.binding).name();
         let trait_name = self.bindings.get(candidate.trait_binding).name();
+        let field = &derive.field;
+        let shown = display.show(&derive.ty);
         let diagnostic = match candidate.kind {
             DefinitionKind::Struct => {
-                TypeProblems::blocked_derive(name, trait_name, field, &display.show(ty), span)
+                TypeProblems::blocked_derive(name, trait_name, field, &shown, span)
             }
             DefinitionKind::Enum => {
-                TypeProblems::blocked_enum_derive(name, trait_name, field, &display.show(ty), span)
+                TypeProblems::blocked_enum_derive(name, trait_name, field, &shown, span)
             }
         };
         self.diagnostics.push(diagnostic);

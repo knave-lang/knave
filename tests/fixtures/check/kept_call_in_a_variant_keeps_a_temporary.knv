@@ -1,0 +1,7 @@
+(defn sizer (items) (fn () (len items)))
+
+(defn main ()
+  (let (size (some (sizer (vec 1 2 3))))
+    (match size
+      ((some f) (println (f)))
+      (none (println 0)))))

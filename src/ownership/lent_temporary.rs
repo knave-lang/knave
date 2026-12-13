@@ -85,6 +85,10 @@ impl<'p> LentTemporary<'p> {
         }
     }
 
+    pub fn built_parts<'e>(&self, value: &'e TypedExpr) -> Vec<&'e TypedExpr> {
+        self.parts.parts(value)
+    }
+
     pub fn function_locals<'e>(&self, body: &'e TypedBlock) -> BoundLocals<'_, 'p, 'e> {
         BoundLocals::in_body(body, &self.parts)
     }

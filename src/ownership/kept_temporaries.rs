@@ -166,7 +166,7 @@ impl<'p> KeptTemporaries<'p> {
 
     fn outliving(&self, value: &'p TypedExpr, scope: ResultScope<'_, 'p>) -> Vec<KeptReport<'p>> {
         ReturnedValues::new(self.program)
-            .through_locals(value)
+            .through_locals_and_parts(value, |reached| self.temporaries.built_parts(reached))
             .into_iter()
             .filter_map(|returned| self.definitions.called_function(returned))
             .flat_map(|called| {

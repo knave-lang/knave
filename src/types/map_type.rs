@@ -1,4 +1,4 @@
-use super::collection::CollectionKind;
+use super::collection_kind::CollectionKind;
 use super::rust_types::RustTypeTable;
 use super::ty::Type;
 

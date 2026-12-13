@@ -1,15 +1,8 @@
+use super::collection_kind::CollectionKind;
 use super::map_type::MapType;
 use super::rust_types::RustTypeTable;
 use super::ty::Type;
 use crate::core::{BindingId, Conversion};
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum CollectionKind {
-    Vector,
-    Slice,
-    SortedMap,
-    HashMap,
-}
 
 pub struct Collection {
     kind: CollectionKind,

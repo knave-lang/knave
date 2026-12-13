@@ -39,23 +39,33 @@ impl<'p> ResultTies<'p> {
         callee: &TypedExpr,
         can_keep_a_closure: impl Fn(&Type) -> bool,
     ) -> Vec<usize> {
-        let Some(definition) = self.definitions.called_definition(callee) else {
+        let Some(parameters) = self.parameters_beside_an_opaque_result(callee, &can_keep_a_closure)
+        else {
             return Vec::new();
         };
-        let Type::Function(_, parameters, result) = &definition.value.ty else {
-            return Vec::new();
-        };
-        if !can_keep_a_closure(result) {
-            return Vec::new();
-        }
+        let captures_every_lifetime = parameters.iter().any(&can_keep_a_closure);
         parameters
             .iter()
             .enumerate()
             .filter(|(_, parameter)| {
-                can_keep_a_closure(parameter) || matches!(parameter, Type::Generic(_))
+                can_keep_a_closure(parameter)
+                    || matches!(parameter, Type::Generic(_))
+                    || (captures_every_lifetime && parameter.is_reference())
             })
             .map(|(position, _)| position)
             .collect()
+    }
+
+    fn parameters_beside_an_opaque_result(
+        &self,
+        callee: &TypedExpr,
+        can_keep_a_closure: &impl Fn(&Type) -> bool,
+    ) -> Option<&'p [Type]> {
+        let definition = self.definitions.called_definition(callee)?;
+        let Type::Function(_, parameters, result) = &definition.value.ty else {
+            return None;
+        };
+        can_keep_a_closure(result).then_some(parameters.as_slice())
     }
 
     fn called_function(

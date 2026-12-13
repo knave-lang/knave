@@ -46,7 +46,7 @@ impl WrittenTypeFixture {
 
     pub(super) fn declared_struct(&mut self, name: &str, arity: usize) -> BindingId {
         let binding = self.binding(name, BindingKind::Struct(ModuleId::new(0)));
-        self.checker.collected.type_arities.insert(binding, arity);
+        (self.checker.collected.type_arities).record_projection(binding, arity);
         binding
     }
 

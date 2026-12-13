@@ -50,6 +50,7 @@ use super::literal_parameters::LiteralParameters;
 use super::literal_settlement::LiteralSettlement;
 use super::literal_state::LiteralState;
 use super::locals::Locals;
+use super::macro_origins::MacroOrigins;
 use super::mentioned_generics::MentionedGenerics;
 use super::missing_read::MissingRead;
 use super::obligations::MissingTrait;
@@ -435,10 +436,8 @@ impl TypeChecker {
     }
 
     pub(super) fn record_macro_field_read(&mut self, label: &crate::core::FieldLabel, span: Span) {
-        if self.collected.macro_name(label.span).is_some() {
-            return;
-        }
-        if let Some(name) = self.collected.macro_name(span) {
+        let origins = &self.collected.call_origins;
+        if let (None, Some(name)) = (origins.macro_name(label.span), origins.macro_name(span)) {
             self.records.macro_field_reads.insert(span, name);
         }
     }
@@ -1076,7 +1075,7 @@ impl TypeChecker {
             );
             checker.vector_bases = facts.vector_bases().clone();
             checker.open_annotations = OpenAnnotations::new(Rc::clone(facts.settled_reads()));
-            checker.collected.call_origins = Rc::clone(&program.call_origins);
+            checker.collected.call_origins = MacroOrigins::new(Rc::clone(&program.call_origins));
             checker
         };
         let mut facts = RoundFacts::default();

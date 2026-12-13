@@ -97,8 +97,8 @@ fn retitle(p: &mut Page, target: &String) -> bool {
     p.file == *target
 }
 
-fn is_owned_match(p: &Page, target: &String) -> bool {
-    p.file == *target
+fn is_owned_match(p: &Page, target: &str) -> bool {
+    p.file == target
 }
 
 fn is_borrowed_match(p: &Page) -> bool {

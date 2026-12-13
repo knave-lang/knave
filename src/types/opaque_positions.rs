@@ -123,7 +123,8 @@ impl<'c> OpaquePositions<'c> {
             | ItemKind::RustTrait(..)
             | ItemKind::Impl(..)
             | ItemKind::RustType(..)
-            | ItemKind::MismatchHelp(..) => Vec::new(),
+            | ItemKind::MismatchHelp(..)
+            | ItemKind::TextView(..) => Vec::new(),
         }
     }
 

@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/kept_call_in_a_struct_keeps_a_temporary.knv
+---
+error[L0520]: the result of `sizer` keeps a borrow of a temporary
+ --> check/kept_call_in_a_struct_keeps_a_temporary.knv:8:26
+  |
+3 | (defn sizer (items) (fn () (len items)))
+  |              ----- the returned closure keeps this borrow of `items`
+...
+8 |             (size (sizer (vec 1 2 3)))))
+  |                          ^^^^^^^^^^^ this temporary is dropped at the end of the statement
+  |
+  = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result
+  = note: run `knave doc L0520` for an explanation

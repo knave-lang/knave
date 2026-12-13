@@ -306,16 +306,6 @@ mod tests {
     }
 
     #[test]
-    fn the_string_view_is_typed_though_nothing_reaches_it() {
-        let source = TypedSource::expand(PreludeFixture::EMPTY_PROGRAM);
-        let view = source
-            .program()
-            .string_view
-            .expect("the prelude views strings");
-        assert!(PreludeFixture::typed_bindings(&source.typed()).contains(&view));
-    }
-
-    #[test]
     #[should_panic(expected = "the definition graph missed a reference")]
     fn a_reference_the_walk_missed_stops_the_checker() {
         let source = TypedSource::expand(PreludeFixture::SUMMING);

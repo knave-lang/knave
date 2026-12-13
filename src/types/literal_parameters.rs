@@ -1,5 +1,6 @@
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub(super) enum LiteralParameters {
     Default,
+    #[default]
     KeepOpen,
 }

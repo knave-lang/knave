@@ -1,3 +1,5 @@
+use std::collections::hash_map::Entry;
+
 use rustc_hash::FxHashMap;
 
 use super::flow::Flow;
@@ -18,13 +20,14 @@ pub struct FlowGraph {
 
 impl FlowGraph {
     pub fn node(&mut self, slot: Slot) -> NodeId {
-        if let Some(id) = self.ids.get(&slot) {
-            return *id;
+        match self.ids.entry(slot) {
+            Entry::Occupied(known) => *known.get(),
+            Entry::Vacant(unknown) => {
+                let id = self.partition.add();
+                self.slots.push(unknown.key().clone());
+                *unknown.insert(id)
+            }
         }
-        let id = self.partition.add();
-        self.slots.push(slot.clone());
-        self.ids.insert(slot, id);
-        id
     }
 
     pub fn receive(&mut self, slot: &Slot, value: &TextValue, origin: FlowOrigin) {

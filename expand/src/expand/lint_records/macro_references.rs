@@ -272,7 +272,7 @@ mod tests {
         let fixture = MacroReferencesFixture::expand(
             "(use prelude/test run-tests)\n(defn main () (println 1))",
         );
-        assert!(fixture.names_in("start-run", "prelude/test"));
+        assert!(fixture.names_in("start-run", "prelude/internal/test-runs"));
     }
 
     #[test]

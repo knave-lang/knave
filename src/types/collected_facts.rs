@@ -3,6 +3,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::checking_facts::CheckingFacts;
+use super::literal_state::LiteralState;
 use super::ty::Type;
 use super::unifier::Unifier;
 use crate::core::{BindingId, TypeExpr};
@@ -14,10 +15,10 @@ pub(super) struct CollectedFacts {
     pub(super) signatures: FxHashMap<BindingId, (TypeExpr, Span)>,
     pub(super) single_field_readers: FxHashMap<BindingId, Rc<str>>,
     pub(super) copy_trait: Option<BindingId>,
-    pub(super) string_view: Option<BindingId>,
     pub(super) synthetic_bindings: FxHashSet<BindingId>,
     pub(super) checking_facts: CheckingFacts,
     pub(super) call_origins: Rc<dyn MacroCallLookup>,
+    pub(super) literals: LiteralState,
 }
 
 impl CollectedFacts {
@@ -38,10 +39,10 @@ impl Default for CollectedFacts {
             signatures: FxHashMap::default(),
             single_field_readers: FxHashMap::default(),
             copy_trait: None,
-            string_view: None,
             synthetic_bindings: FxHashSet::default(),
             checking_facts: CheckingFacts::default(),
             call_origins: <dyn MacroCallLookup>::empty(),
+            literals: LiteralState::default(),
         }
     }
 }

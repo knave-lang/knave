@@ -1,12 +1,12 @@
 use super::{
-    AssumedCollectionRecords, MissingTraitReports, PlainTypeDisplays, ReferentCollections,
-    TraitSatisfaction, UnknownResolution,
+    MissingTraitReports, PlainTypeDisplays, ReferentCollections, TraitSatisfaction,
+    UnknownResolution,
 };
 use crate::core::{BorrowTrait, EqualityTrait, HashTrait, OrderTrait};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::assumed_collections::CollectionAssumption;
-use crate::types::collection::{Collection, CollectionKind};
+use crate::types::collection::Collection;
+use crate::types::collection_kind::CollectionKind;
 use crate::types::problems::{MismatchContext, TypeProblems};
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::TypedExpr;
@@ -21,8 +21,7 @@ where
         + ReferentCollections
         + PlainTypeDisplays
         + TraitSatisfaction
-        + MissingTraitReports
-        + AssumedCollectionRecords,
+        + MissingTraitReports,
 {
     pub(in crate::types) fn new(context: &'c mut C) -> Self {
         Self { context }
@@ -86,17 +85,6 @@ where
         let bound = Bound::with_argument(binding, query);
         if !self.context.satisfies(&bound, &key) {
             self.context.report_missing_trait(&bound, &key, span);
-        }
-    }
-
-    pub(in crate::types) fn note_unknown_collection(
-        &mut self,
-        target: &TypedExpr,
-        assumption: CollectionAssumption,
-    ) {
-        let referent = self.context.resolve(&target.ty).without_reference();
-        if matches!(referent, Type::Var(_)) {
-            self.context.record_assumption(target, assumption);
         }
     }
 }

@@ -141,17 +141,8 @@ impl ChangedValues {
     }
 
     fn structure(&mut self, structure: &TypedStructExpr, enclosing: BindingId) {
-        match structure {
-            TypedStructExpr::Field(value, _) => self.expr(value, enclosing),
-            TypedStructExpr::New(_, fields) => fields
-                .iter()
-                .for_each(|(_, value)| self.expr(value, enclosing)),
-            TypedStructExpr::Update(_, base, fields) => {
-                self.expr(base, enclosing);
-                fields
-                    .iter()
-                    .for_each(|(_, value)| self.expr(value, enclosing));
-            }
+        for child in structure.children() {
+            self.expr(child, enclosing);
         }
     }
 

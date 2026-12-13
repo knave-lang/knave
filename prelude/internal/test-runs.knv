@@ -9,9 +9,9 @@
                                       note-name
                                       note-summary)
 
-(use prelude/internal/test-shapes check-run-tests-shape
-                                  runner-marker
-                                  untested-option)
+(use prelude/internal/run-tests-options check-run-tests-shape
+                                        runner-marker
+                                        untested-option)
 
 (use code concat empty? first len list list? module-exports
           module-notes prepend project-modules rest

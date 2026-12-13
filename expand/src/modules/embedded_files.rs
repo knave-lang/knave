@@ -9,7 +9,7 @@ impl EmbeddedModules {
     pub const DOCUMENTATION: &str = "prelude/documentation";
     pub const DOCSTRINGS: &str = "prelude/internal/docstrings";
     pub const LINT: &str = "prelude/lint";
-    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 64] = [
+    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 65] = [
         ("prelude", include_str!("../../prelude/prelude.knv")),
         (
             "prelude/internal/macros",
@@ -165,6 +165,10 @@ impl EmbeddedModules {
         (
             "prelude/internal/test-shapes",
             include_str!("../../prelude/internal/test-shapes.knv"),
+        ),
+        (
+            "prelude/internal/run-tests-options",
+            include_str!("../../prelude/internal/run-tests-options.knv"),
         ),
         (
             "prelude/internal/test-definition",

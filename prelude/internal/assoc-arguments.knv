@@ -1,0 +1,50 @@
+(use prelude/internal/definer-parts plain-symbol?)
+
+(use code concat empty? fail field-keyword first len list
+          list? nth number-sub rest string value-eq)
+
+(export unpaired-key-error)
+
+(def unpaired-key-error
+  (fn (value arguments)
+    (local message
+      "a collection update takes keys and values in pairs")
+    (local unpaired-key
+      (nth arguments (number-sub (len arguments) 1)))
+    (if (every-field-group? arguments)
+      (fail message
+        unpaired-key
+        (string "to update a field, write "
+                (concat (list (quote assoc) value)
+                        (keyword-arguments arguments))))
+      (fail message unpaired-key))))
+
+(def every-field-group?
+  (fn (arguments)
+    (if (empty? arguments)
+      true
+      (if (field-group? (first arguments))
+        (every-field-group? (rest arguments))
+        false))))
+
+(def field-group?
+  (fn (form)
+    (if (list? form)
+      (if (value-eq (len form) 2)
+        (plain-symbol? (first form))
+        false)
+      false)))
+
+(def keyword-arguments
+  (fn (arguments)
+    (if (empty? arguments)
+      (list)
+      (concat (keyword-pair (first arguments))
+              (keyword-arguments (rest arguments))))))
+
+(def keyword-pair
+  (fn (argument)
+    (if (field-group? argument)
+      (list (field-keyword (first argument))
+            (nth argument 1))
+      (list argument))))

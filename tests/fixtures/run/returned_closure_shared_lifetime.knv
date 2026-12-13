@@ -1,0 +1,8 @@
+(defn longer-maker (first second)
+  (fn ()
+    (if (> (len first) (len second))
+      first second)))
+
+(defn main ()
+  (local pick (longer-maker "Nissan" "Mitsubishi"))
+  (println (pick)))

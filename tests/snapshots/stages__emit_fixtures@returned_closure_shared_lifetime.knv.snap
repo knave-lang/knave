@@ -1,0 +1,53 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/returned_closure_shared_lifetime.knv
+---
+fn longer_maker<'a>(first: &'a str, second: &'a str) -> impl Fn() -> &'a str {
+    move || {
+        if crate::rt::length(first.len()) > crate::rt::length(second.len()) {
+            first
+        } else {
+            second
+        }
+    }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let pick = longer_maker("Nissan", "Mitsubishi");
+    println!("{}", pick())
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

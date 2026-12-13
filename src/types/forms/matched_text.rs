@@ -18,7 +18,7 @@ impl<'a> MatchedText<'a> {
         context: &mut C,
         value: TypedExpr,
     ) -> Result<TypedExpr, Diagnostic> {
-        if self.has_text_literal() && Self::is_owned_text(&value.ty) {
+        if self.has_text_literal() && Self::is_viewable_text(&value.ty) {
             context.viewed_text(value)
         } else {
             Ok(value)
@@ -31,11 +31,12 @@ impl<'a> MatchedText<'a> {
             .any(|arm| matches!(arm.pattern.kind, PatternKind::Literal(Literal::String(_))))
     }
 
-    fn is_owned_text(ty: &Type) -> bool {
-        let owned = |text: &Type| matches!(text, Type::Primitive(PrimitiveType::String));
+    fn is_viewable_text(ty: &Type) -> bool {
+        let is_string =
+            |candidate: &Type| matches!(candidate, Type::Primitive(PrimitiveType::String));
         match ty {
-            Type::Ref(_, referent) => owned(referent),
-            other => owned(other),
+            Type::Ref(_, referent) => is_string(referent),
+            other => is_string(other),
         }
     }
 }

@@ -1,0 +1,10 @@
+(defn shower (n) (fn () (println n)))
+
+(defn count-from ((n int)) (shower n))
+
+(defn first-from ((n (pair int int)))
+  (shower (first n)))
+
+(defn main ()
+  ((count-from 3))
+  ((first-from (pair 1 2))))

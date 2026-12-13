@@ -1345,14 +1345,7 @@ impl<'a> ClosureKinds<'a> {
         nested: Option<ClosureKind>,
         uses: &mut ParameterUses,
     ) {
-        let values: Vec<&TypedExpr> = match structure {
-            TypedStructExpr::New(_, fields) => fields.iter().map(|(_, value)| value).collect(),
-            TypedStructExpr::Update(_, base, fields) => std::iter::once(base.as_ref())
-                .chain(fields.iter().map(|(_, value)| value))
-                .collect(),
-            TypedStructExpr::Field(value, _) => vec![value],
-        };
-        for value in values {
+        for value in structure.children() {
             self.require_expression(value, params, nested, uses);
         }
     }

@@ -57,20 +57,9 @@ impl<'o, 'p> ResultScope<'o, 'p> {
         }
     }
 
-    pub fn kept_owned_parameter(self, name: &str) -> KeptValue {
+    pub fn kept_owned_parameter(self, parameter_use: WrittenParameterUse) -> KeptValue {
         match self {
-            Self::ReturnedByFunction(..) => {
-                KeptValue::WrittenOwnedParameter(WrittenParameterUse::Itself(name.to_string()))
-            }
-            Self::Statement | Self::ReturnedByClosure(..) => KeptValue::OwnedParameter,
-        }
-    }
-
-    pub fn kept_local_of_owned_parameter(self, name: &str) -> KeptValue {
-        match self {
-            Self::ReturnedByFunction(..) => KeptValue::WrittenOwnedParameter(
-                WrittenParameterUse::MovedIntoLocal(name.to_string()),
-            ),
+            Self::ReturnedByFunction(..) => KeptValue::WrittenOwnedParameter(parameter_use),
             Self::Statement | Self::ReturnedByClosure(..) => KeptValue::OwnedParameter,
         }
     }

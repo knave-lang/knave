@@ -1,20 +1,19 @@
 use std::rc::Rc;
 
+use super::clause_choice::ClauseChoice;
+use super::definition_lookup::DefinitionLookup;
+use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use crate::core::{BindingId, RustTemplate};
-use crate::types::{
-    ClauseChoice, DefinitionTable, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram,
-};
 
-pub struct ConstantDefinitions<'p, 'd> {
+pub struct ConstantDefinitions<'p, 'd, D: DefinitionLookup<'p>> {
     program: &'p TypedProgram,
-    definitions: &'d DefinitionTable<'p>,
+    definitions: &'d D,
 }
 
-impl<'p, 'd> ConstantDefinitions<'p, 'd> {
+impl<'p, 'd, D: DefinitionLookup<'p>> ConstantDefinitions<'p, 'd, D> {
     const MACRO_CALLS: [&'static str; 3] = ["!(", "![", "!{"];
 
-    pub fn new(program: &'p TypedProgram, definitions: &'d DefinitionTable<'p>) -> Self {
+    pub fn new(program: &'p TypedProgram, definitions: &'d D) -> Self {
         Self {
             program,
             definitions,

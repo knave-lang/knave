@@ -1,0 +1,8 @@
+(def same
+  (rust "({0}) == ({1})"
+    (fn ((ref str) (ref str)) bool)))
+
+(defn matched ()
+  (ref (same "Leaf" "Ariya")))
+
+(defn main () (println (matched)))

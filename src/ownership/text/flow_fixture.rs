@@ -1,3 +1,5 @@
+use rustc_hash::FxHashSet;
+
 use super::call_results::CallResults;
 use super::class_scope::ClassScope;
 use super::flow_graph::FlowGraph;
@@ -18,6 +20,7 @@ use super::text_facts::TextFacts;
 use super::text_refusals::TextRefusals;
 use super::text_value::TextValue;
 use super::transfer::Transfer;
+use super::viewed_parameters::ViewedParameters;
 use crate::core::BindingId;
 use crate::source::{SourceId, Span};
 use crate::types::GenericId;
@@ -103,6 +106,12 @@ impl FlowFixture {
         ReachedClasses::new(&self.graph)
             .deciding(&lent)
             .contains(&class)
+    }
+
+    pub fn viewed_in_each_scope(&self) -> (FxHashSet<BindingId>, FxHashSet<BindingId>) {
+        let lent = [Self::PARAMETER_BINDING].into_iter().collect();
+        let viewed = ViewedParameters::new(&self.graph, &lent);
+        (viewed.decided_within(ClassScope::Whole), viewed.decided())
     }
 
     pub fn refused_at(&self) -> Vec<usize> {

@@ -1,8 +1,8 @@
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::types::checker::TypeChecker;
-use crate::types::closure_result_views::ClosureResultViews;
 use crate::types::forms::{ClosureResultViewing, CopyDemands};
+use crate::types::string_view_calls::StringViewCalls;
 use crate::types::ty::Type;
 use crate::types::typed::TypedBlock;
 
@@ -19,6 +19,6 @@ impl ClosureResultViewing for TypeChecker {
         result: &Type,
         found: &Type,
     ) -> Result<TypedBlock, Diagnostic> {
-        ClosureResultViews::new(self).view_closure_result(body, result, found)
+        StringViewCalls::new(self).view_closure_result(body, result, found)
     }
 }

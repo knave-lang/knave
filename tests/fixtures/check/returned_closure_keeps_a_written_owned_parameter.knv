@@ -24,6 +24,12 @@
 (defn badge-greeter ((held badge))
   (greeter (:label held)))
 
+(defn labeler (shown)
+  (fn () (println (:label shown))))
+
+(defn badge-labeler ((held badge))
+  (labeler held))
+
 (defn maybe-greeter ((maybe (option string)))
   (match maybe
     ((some name) (greeter name))
@@ -41,6 +47,10 @@
 
 (defn bump-from ((n int)) (bumped! n))
 
+(defn shower (n) (fn () (println n)))
+
+(defn count-from ((n int)) (shower n))
+
 (defn borrowed-greeter ((lent (ref string)))
   (greeter lent))
 
@@ -53,6 +63,9 @@
     ((loop-let-greeter (str "dot")))
     ((badge-greeter (new badge (:label (str "ed")))))
     ((maybe-greeter (some (str "fay"))))
+    ((badge-labeler (new badge (:label (str "hy")))))
     ((kept-pair (pair 3 4)))
     ((bump-from 5))
+    ((count-from 6))
+    ((shower "gil"))
     ((borrowed-greeter ana))))

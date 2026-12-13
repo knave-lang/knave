@@ -42,6 +42,7 @@ impl<'p> LentTemporary<'p> {
         result: ResultScope,
     ) -> ArgumentScope<'_, 'p, 'e> {
         ArgumentScope {
+            callee: call.callee,
             argument: call.argument,
             argument_locals: BoundLocals::in_value(call.argument, self.parts),
             outliving_locals: result
@@ -106,6 +107,7 @@ impl<'p> LentTemporary<'p> {
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
         let search = OwnedParameterSearch {
             lent: self,
+            callee: scope.callee,
             bound: function_locals,
             owned_parameters: &owned_parameters,
             result,
@@ -162,6 +164,7 @@ impl<'p> LentTemporary<'p> {
 
 struct OwnedParameterSearch<'w, 'b, 'p, 'e, 'o> {
     lent: &'w LentTemporary<'p>,
+    callee: BindingId,
     bound: &'w BoundLocals<'b, 'p, 'e>,
     owned_parameters: &'w OwnedParameters,
     result: ResultScope<'o, 'p>,
@@ -169,18 +172,22 @@ struct OwnedParameterSearch<'w, 'b, 'p, 'e, 'o> {
 
 impl OwnedParameterSearch<'_, '_, '_, '_, '_> {
     fn copies(&self, parameter: &TypedBinder, value: &TypedExpr) -> bool {
-        self.passes_by_copy(parameter, &value.ty) && self.matched_parameter(value).is_some()
+        self.passes_by_copy(parameter) && self.matched_parameter(value).is_some()
     }
 
-    fn passes_by_copy(&self, parameter: &TypedBinder, argument: &Type) -> bool {
+    fn passes_by_copy(&self, parameter: &TypedBinder) -> bool {
         let only_read = self.modes().mode(parameter.binding) == Some(ParamMode::Ref);
-        only_read && !parameter.annotated && self.pins_to_copy(&parameter.ty, argument)
+        only_read && !parameter.annotated && self.pins_to_copy(&parameter.ty)
     }
 
-    fn pins_to_copy(&self, parameter: &Type, argument: &Type) -> bool {
-        matches!(parameter.referent(), Type::Generic(_))
-            && !argument.is_reference()
-            && self.lent.copy.is_small_copy(argument)
+    fn pins_to_copy(&self, parameter: &Type) -> bool {
+        let Type::Generic(generic) = parameter.referent() else {
+            return false;
+        };
+        let instantiations = &self.lent.program.ownership.single_instantiations;
+        instantiations
+            .type_of(self.callee, *generic)
+            .is_some_and(|pinned| !pinned.is_reference() && self.lent.copy.is_small_copy(pinned))
     }
 
     fn kept_value(&self, callee_parameter: &TypedBinder, value: &TypedExpr) -> Option<KeptValue> {
@@ -239,6 +246,7 @@ impl OwnedParameterSearch<'_, '_, '_, '_, '_> {
 }
 
 pub struct ArgumentScope<'b, 'p, 'e> {
+    callee: BindingId,
     argument: &'e TypedExpr,
     argument_locals: BoundLocals<'b, 'p, 'e>,
     outliving_locals: Option<BoundLocals<'b, 'p, 'e>>,

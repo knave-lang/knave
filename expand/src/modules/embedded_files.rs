@@ -9,7 +9,7 @@ impl EmbeddedModules {
     pub const DOCUMENTATION: &str = "prelude/documentation";
     pub const DOCSTRINGS: &str = "prelude/internal/docstrings";
     pub const LINT: &str = "prelude/lint";
-    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 34] = [
+    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 56] = [
         ("prelude", include_str!("../../prelude/prelude.knv")),
         (
             "prelude/internal/macros",
@@ -22,6 +22,66 @@ impl EmbeddedModules {
         (
             "prelude/internal/text-chunks",
             include_str!("../../prelude/internal/text-chunks.knv"),
+        ),
+        (
+            "prelude/internal/rule-entries",
+            include_str!("../../prelude/internal/rule-entries.knv"),
+        ),
+        (
+            "prelude/internal/rule-matching",
+            include_str!("../../prelude/internal/rule-matching.knv"),
+        ),
+        (
+            "prelude/internal/rule-repetition",
+            include_str!("../../prelude/internal/rule-repetition.knv"),
+        ),
+        (
+            "prelude/internal/rule-filling",
+            include_str!("../../prelude/internal/rule-filling.knv"),
+        ),
+        (
+            "prelude/internal/rule-expansion",
+            include_str!("../../prelude/internal/rule-expansion.knv"),
+        ),
+        (
+            "prelude/internal/shape-markers",
+            include_str!("../../prelude/internal/shape-markers.knv"),
+        ),
+        (
+            "prelude/internal/shape-marker-problems",
+            include_str!("../../prelude/internal/shape-marker-problems.knv"),
+        ),
+        (
+            "prelude/internal/doc-statements",
+            include_str!("../../prelude/internal/doc-statements.knv"),
+        ),
+        (
+            "prelude/internal/doc-parts",
+            include_str!("../../prelude/internal/doc-parts.knv"),
+        ),
+        (
+            "prelude/internal/doc-listings",
+            include_str!("../../prelude/internal/doc-listings.knv"),
+        ),
+        (
+            "prelude/internal/doc-pages",
+            include_str!("../../prelude/internal/doc-pages.knv"),
+        ),
+        (
+            "prelude/internal/term-notes",
+            include_str!("../../prelude/internal/term-notes.knv"),
+        ),
+        (
+            "prelude/internal/doc-headers",
+            include_str!("../../prelude/internal/doc-headers.knv"),
+        ),
+        (
+            "prelude/internal/docstring-lines",
+            include_str!("../../prelude/internal/docstring-lines.knv"),
+        ),
+        (
+            "prelude/internal/docstring-regions",
+            include_str!("../../prelude/internal/docstring-regions.knv"),
         ),
         ("prelude/macros", include_str!("../../prelude/macros.knv")),
         ("prelude/logic", include_str!("../../prelude/logic.knv")),
@@ -46,6 +106,22 @@ impl EmbeddedModules {
         ("prelude/text", include_str!("../../prelude/text.knv")),
         ("prelude/struct", include_str!("../../prelude/struct.knv")),
         (
+            "prelude/internal/definer-parts",
+            include_str!("../../prelude/internal/definer-parts.knv"),
+        ),
+        (
+            "prelude/internal/enum-definition",
+            include_str!("../../prelude/internal/enum-definition.knv"),
+        ),
+        (
+            "prelude/internal/trait-definition",
+            include_str!("../../prelude/internal/trait-definition.knv"),
+        ),
+        (
+            "prelude/internal/type-definition",
+            include_str!("../../prelude/internal/type-definition.knv"),
+        ),
+        (
             "prelude/definers",
             include_str!("../../prelude/definers.knv"),
         ),
@@ -55,6 +131,18 @@ impl EmbeddedModules {
         ),
         ("prelude/types", include_str!("../../prelude/types.knv")),
         ("prelude/pair", include_str!("../../prelude/pair.knv")),
+        (
+            "prelude/internal/update-base",
+            include_str!("../../prelude/internal/update-base.knv"),
+        ),
+        (
+            "prelude/internal/assoc-arguments",
+            include_str!("../../prelude/internal/assoc-arguments.knv"),
+        ),
+        (
+            "prelude/internal/update-forms",
+            include_str!("../../prelude/internal/update-forms.knv"),
+        ),
         ("prelude/assoc", include_str!("../../prelude/assoc.knv")),
         ("prelude/place", include_str!("../../prelude/place.knv")),
         ("prelude/vec", include_str!("../../prelude/vec.knv")),

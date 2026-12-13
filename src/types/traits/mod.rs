@@ -1,14 +1,16 @@
+mod blocked_derive;
 mod derivable_trait;
 mod derivable_traits;
 mod derive_blockers;
 mod derive_candidate;
 mod derive_catalog;
 mod derive_listings;
+mod derive_pass;
+mod derive_pass_sources;
 mod derive_rules;
 mod derive_source;
 mod derive_target;
 mod derived_trait;
-mod derives;
 mod derives_builder;
 mod rust_trait;
 mod rust_trait_paths;
@@ -32,9 +34,12 @@ mod traits;
 mod user_trait;
 
 pub(super) use derivable_traits::DerivableTraits;
+#[cfg(test)]
 pub(super) use derive_blockers::DeriveBlockers;
 #[cfg(test)]
 pub(super) use derive_catalog::DeriveCatalog;
+pub(super) use derive_pass::DerivePass;
+pub(super) use derive_pass_sources::DerivePassSources;
 pub(super) use derive_rules::DeriveRules;
 pub(super) use derives_builder::DerivesBuilder;
 pub use rust_trait::RustTrait;

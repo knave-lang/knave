@@ -12,6 +12,7 @@ use super::fragment::{Code, Fragment};
 use super::fresh_lifetimes::FreshLifetimes;
 use super::generic_callees::GenericCallees;
 use super::item_lifetimes::ItemLifetimes;
+use super::lender_lifetimes::LenderLifetimes;
 use super::literal_generics::LiteralGenerics;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
@@ -21,6 +22,7 @@ use super::mutable_locals::MutableLocals;
 use super::opaque_borrows::OpaqueBorrows;
 use super::open_literals::OpenLiterals;
 use super::plan::{EmitPlan, EmittedModule, ItemInfo, ItemKind};
+use super::result_capture::ResultCapture;
 use super::reused_locals::ReusedLocals;
 use super::runtime::RuntimeModule;
 use super::signature_borrows::SignatureBorrows;
@@ -32,10 +34,10 @@ use crate::core::{BindingId, ModuleId};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Bound, GenericId, GenericParam, Lifetime, ParameterRole, ReceiverKind, ResultRegions, Scheme,
-    StoredFlows, Type, TypedAssociatedType, TypedBinder, TypedConversion, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda, TypedProgram, TypedTraitMethod,
-    VariantDefinition,
+    Bound, GenericId, GenericParam, Lifetime, ParameterRole, Pipelines, ReceiverKind,
+    ResultRegions, Scheme, StoredFlows, Type, TypedAssociatedType, TypedBinder, TypedConversion,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda, TypedProgram,
+    TypedTraitMethod, VariantDefinition,
 };
 
 struct ImplementedTrait<'l> {
@@ -64,16 +66,7 @@ pub struct ItemEmitter<'a> {
     emission: EmissionWork,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum CapturePlan {
-    Whole,
-    Precise,
-    Uncapturable(BindingId),
-}
-
 impl<'a> ItemEmitter<'a> {
-    const OPAQUE_TYPE: &'static str = "impl ";
-
     const RUNTIME_MODULE: &'static str = "rt";
     const MAIN_HEADER: &'static str = "fn main() {";
     const SIZED_SELF: &'static str = " where Self: Sized";
@@ -934,14 +927,13 @@ impl<'a> ItemEmitter<'a> {
         let sharing = result_regions.sharing();
         let store_targets = result_regions.store_only_targets();
         let higher_ranked = regions.of(ParameterRole::HigherRanked, lambda.as_ref());
-        let capture_plan = self.capture_plan(lambda, &types, &definition.value.ty, &scope);
-        let named_lending: Vec<BindingId> = match capture_plan {
-            CapturePlan::Precise => self.lending_borrowed_parameters(lambda),
-            _ => Vec::new(),
-        };
+        let result_capture =
+            ResultCapture::parameters_beside_opaque_result(&types, &definition.value.ty, &scope)
+                .map(|parameters| self.result_capture(lambda, parameters, &result_regions));
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
         ));
+        let lender_lifetimes = LenderLifetimes::new(Rc::clone(&opaque_lifetimes), inferred.clone());
         let params: Vec<String> = lambda
             .params
             .iter()
@@ -962,12 +954,12 @@ impl<'a> ItemEmitter<'a> {
                     &higher_ranked,
                     &param.binding,
                 );
-                let scope = if named_lending.contains(&param.binding)
-                    && !sharing.contains(&param.binding)
-                {
-                    scope.with_elided(Some(opaque_lifetimes.issue()))
-                } else {
-                    scope
+                let lender_lifetime = (result_capture.as_ref())
+                    .filter(|_| !sharing.contains(&param.binding))
+                    .and_then(|capture| capture.lender_lifetime(param.binding, &lender_lifetimes));
+                let scope = match lender_lifetime {
+                    Some(lifetime) => scope.with_elided(Some(lifetime)),
+                    None => scope,
                 };
                 emitter.bind_parameter_in(param, TypePosition::Signature, &scope)
             })
@@ -992,8 +984,14 @@ impl<'a> ItemEmitter<'a> {
             ),
         );
         let where_clause = types.where_clause(&definition.scheme.params);
-        let capture =
-            self.result_capture(capture_plan, lambda, &lifetimes, &definition.scheme.params);
+        let capture = (result_capture.as_ref())
+            .map_or(Ok(String::new()), |capture| {
+                capture.clause(&lifetimes, &definition.scheme.params)
+            })
+            .unwrap_or_else(|problem| {
+                self.problems.push(problem);
+                String::new()
+            });
         let header = format!(
             "{}fn {}{generics}({}){result}{capture}{where_clause} {{",
             info.visibility.keyword(),
@@ -1234,73 +1232,22 @@ impl<'a> ItemEmitter<'a> {
             .collect()
     }
 
-    fn unlent<'l>(&'l self, lambda: &'l TypedLambda) -> UnlentParameters<'l> {
-        UnlentParameters::of(self.program, lambda)
-    }
-
-    fn capture_plan(
+    fn result_capture<'l>(
         &self,
-        lambda: &TypedLambda,
-        types: &RustTypes,
-        function: &Type,
-        scope: &LifetimeScope,
-    ) -> CapturePlan {
-        let Type::Function(_, _, result) = function else {
-            return CapturePlan::Whole;
-        };
-        let opaque = |ty: &Type| {
-            types
-                .show_in(ty, TypePosition::Signature, scope)
-                .contains(Self::OPAQUE_TYPE)
-        };
-        if RustTypes::is_unit(result) || !opaque(result) {
-            return CapturePlan::Whole;
-        }
-        let unlent = self.unlent(lambda);
-        if unlent.is_empty() {
-            return CapturePlan::Whole;
-        }
-        if !lambda.params.iter().any(|param| opaque(&param.ty)) {
-            return CapturePlan::Precise;
-        }
-        unlent
-            .uncapturable()
-            .map_or(CapturePlan::Whole, CapturePlan::Uncapturable)
-    }
-
-    fn lending_borrowed_parameters(&self, lambda: &TypedLambda) -> Vec<BindingId> {
-        let unlent = self.unlent(lambda);
-        lambda
-            .params
-            .iter()
-            .filter(|param| unlent.lends_borrow_of(param))
-            .map(|param| param.binding)
-            .collect()
-    }
-
-    fn result_capture(
-        &mut self,
-        plan: CapturePlan,
-        lambda: &TypedLambda,
-        lifetimes: &[String],
-        generics: &[GenericParam],
-    ) -> String {
-        match plan {
-            CapturePlan::Whole => String::new(),
-            CapturePlan::Uncapturable(unlent) => {
-                let problem = self.unlent(lambda).uncapturable_problem(unlent);
-                self.problems.push(problem);
-                String::new()
-            }
-            CapturePlan::Precise => {
-                let captured: Vec<String> = lifetimes
-                    .iter()
-                    .cloned()
-                    .chain(generics.iter().map(RustTypes::generic_name))
-                    .collect();
-                format!(" + use<{}>", captured.join(", "))
-            }
-        }
+        lambda: &'l TypedLambda,
+        parameters_beside_opaque_result: &[Type],
+        regions: &ResultRegions<TypedLambda>,
+    ) -> ResultCapture<'l>
+    where
+        'a: 'l,
+    {
+        let unlent = UnlentParameters::of(self.program, lambda);
+        let plan = ResultCapture::plan(
+            &unlent,
+            &Pipelines::new(self.program.declarations.types().rust_types()),
+            parameters_beside_opaque_result,
+        );
+        ResultCapture::of(unlent, &regions.kept(), plan)
     }
 
     fn result_position(&self, parameters: &[Type], inferred: Option<&str>) -> TypePosition {

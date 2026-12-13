@@ -1,0 +1,17 @@
+(defstruct card
+  :title string)
+
+(defn titled? ((c (ref card)) (title (ref string)))
+  (= (:title c) title))
+
+(defn duplicate ((text (ref string)))
+  (clone text))
+
+(defn copy-length ((text (ref string)))
+  (len (clone text)))
+
+(defn main ()
+  (let (c (->card (str "plum")))
+    (println (titled? c (str "plum")))
+    (println (duplicate (str "fig")))
+    (println (copy-length (str "fig")))))

@@ -1,0 +1,9 @@
+use super::declarations::TraitDeclarations;
+use super::structural_uses::{ImplBoundUse, StructuralUse};
+
+pub(in crate::types) trait StructuralUseRecords {
+    fn trait_declarations(&self) -> &TraitDeclarations;
+    fn record_impl_use(&mut self, used: ImplBoundUse);
+    fn record_recursive_group_use(&mut self, used: StructuralUse);
+    fn mark_path_clash_reported(&mut self, clash: StructuralUse) -> bool;
+}

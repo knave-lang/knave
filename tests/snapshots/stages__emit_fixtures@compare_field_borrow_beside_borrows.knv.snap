@@ -8,7 +8,7 @@ struct Car {
     model: String,
 }
 
-fn is_same_model(leaf: &Car, model: &String) -> bool {
+fn is_same_model(leaf: &Car, model: &str) -> bool {
     leaf.model == *model
 }
 

@@ -12,6 +12,7 @@ mod compile_time_check;
 mod context;
 mod conversion_problems;
 mod copy_implementors;
+mod declared_rows;
 mod declared_trait;
 mod defining_call;
 mod docstring_notes;
@@ -100,13 +101,13 @@ mod set_aside_problems;
 mod shape;
 mod sourced_items;
 mod spliced_forms;
-mod string_view;
 mod structural_path_claim;
 mod structural_path_claims;
 mod structural_traits;
 mod taken_module_problems;
 mod text_module_load;
 mod text_module_record;
+mod text_view;
 mod top_level_check;
 mod top_level_form;
 mod trait_methods;
@@ -165,7 +166,6 @@ use saved_values::SavedValues;
 pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
-use string_view::StringViewSearch;
 use structural_path_claims::StructuralPathClaims;
 use structural_traits::StructuralTraits;
 pub use taken_module_problems::TakenModuleProblems;
@@ -178,7 +178,6 @@ pub struct Program {
     pub scopes: ScopeSupply,
     pub call_origins: Rc<dyn MacroCallLookup>,
     pub compile_time_roots: CompileTimeRoots,
-    pub string_view: Option<BindingId>,
     pub checked_roots: Vec<BindingId>,
     pub pending_definitions: PendingDefinitions,
     pub warnings: Diagnostics,
@@ -283,7 +282,6 @@ struct ExpansionTables {
     module_notes: ModuleNotes,
     expanded: FxHashMap<ModuleId, CoreModule>,
     order: Vec<ModuleId>,
-    string_view: Option<BindingId>,
 }
 
 impl ExpansionTables {
@@ -293,17 +291,8 @@ impl ExpansionTables {
             .forget(|binding| matches!(bindings.get(binding).kind(), BindingKind::Local));
     }
 
-    fn find_string_view(&self) -> Option<BindingId> {
-        let modules = self
-            .order
-            .iter()
-            .filter_map(|id| self.expanded.get(id))
-            .filter(|module| module.is_embedded());
-        StringViewSearch::in_modules(modules)
-    }
-
     fn save_definitions(&mut self) -> SavedTables {
-        let mut saver = DefinitionSaver::new(&self.bindings, self.string_view);
+        let mut saver = DefinitionSaver::new(&self.bindings);
         let emptied = saver.take_from_prelude(&mut self.expanded);
         saver.set_aside_emptied_modules(&mut self.expanded, emptied);
         saver.finish()
@@ -390,10 +379,6 @@ impl<'s> Expander<'s> {
 
     fn into_program(mut self, entry: ModuleId) -> Result<Program, Diagnostics> {
         let diagnostics = self.take_diagnostics();
-        let string_view = self
-            .tables
-            .string_view
-            .or_else(|| self.tables.find_string_view());
         let mut modules = self.take_modules();
         let mut pending_definitions = PendingDefinitions::new(
             self.saved_definitions,
@@ -414,7 +399,6 @@ impl<'s> Expander<'s> {
             bindings: self.tables.bindings,
             scopes: self.tables.scopes.into_supply(),
             compile_time_roots: CompileTimeRoots::new(self.tables.globals.macro_helpers(), named),
-            string_view,
             checked_roots: Vec::new(),
             pending_definitions,
             call_origins: Rc::new(std::mem::take(&mut self.tables.macro_origins.calls)),

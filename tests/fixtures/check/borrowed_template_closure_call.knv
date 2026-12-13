@@ -1,0 +1,6 @@
+(def bump
+  (rust "(|x: i64| x + 1)({0})" (fn (i64) i64)))
+
+(defn bumped () (ref (bump 2019)))
+
+(defn main () (println (bumped)))

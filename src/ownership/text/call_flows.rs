@@ -77,9 +77,6 @@ impl<'c, 'w, 'p> CallFlows<'c, 'w, 'p> {
         let Some((declared_parameters, declared_result)) = target.scheme().signature() else {
             return TextValue::default();
         };
-        if let Some(converted) = target.converted(self.values) {
-            return converted;
-        }
         let arguments = declared_parameters.iter().zip(parameters).zip(self.values);
         for (index, ((declared, instantiated), _)) in arguments.enumerate() {
             ArgumentFlows::new(self.context, self.call, self.values).flow(

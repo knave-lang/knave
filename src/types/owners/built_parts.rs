@@ -1,7 +1,7 @@
 use crate::core::BindingId;
 use crate::types::{
     DefinitionTable, EnumCases, FieldOrder, GenericParam, Type, TypedArgument, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram,
+    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub struct BuiltParts<'p> {
@@ -16,6 +16,17 @@ impl<'p> BuiltParts<'p> {
             program,
             definitions,
             cases: EnumCases::new(program),
+        }
+    }
+
+    pub fn parts<'e>(&self, value: &'e TypedExpr) -> Vec<&'e TypedExpr> {
+        match &value.kind {
+            TypedExprKind::Variant(..)
+            | TypedExprKind::Struct(TypedStructExpr::New(..) | TypedStructExpr::Update(..)) => {
+                value.children()
+            }
+            TypedExprKind::Call(callee, arguments) => Self::built_arguments(callee, arguments),
+            _ => Vec::new(),
         }
     }
 
@@ -68,6 +79,31 @@ impl<'p> BuiltParts<'p> {
         }
     }
 
+    fn built_arguments<'e>(
+        callee: &TypedExpr,
+        arguments: &'e [TypedArgument],
+    ) -> Vec<&'e TypedExpr> {
+        let Some((parameters, type_arguments)) = Self::instantiated_type(callee) else {
+            return Vec::new();
+        };
+        arguments
+            .iter()
+            .zip(parameters)
+            .filter(|(_, parameter)| type_arguments.contains(parameter))
+            .map(|(argument, _)| &argument.value)
+            .collect()
+    }
+
+    fn instantiated_type(callee: &TypedExpr) -> Option<(&[Type], &[Type])> {
+        let Type::Function(_, parameters, result) = &callee.ty else {
+            return None;
+        };
+        let Type::Named(_, type_arguments) = result.as_ref() else {
+            return None;
+        };
+        Some((parameters, type_arguments))
+    }
+
     fn placed_payload<'e>(
         payloads: &'e [TypedExpr],
         order: &FieldOrder,
@@ -85,6 +121,12 @@ impl<'p> BuiltParts<'p> {
         variant: BindingId,
         position: usize,
     ) -> Option<usize> {
+        let (parameters, type_arguments) = self.built_type(callee)?;
+        let built = type_arguments.get(self.cases.type_parameter_of(variant, position)?)?;
+        Self::only_parameter_of(parameters, built)
+    }
+
+    fn built_type(&self, callee: &TypedExpr) -> Option<(&'p [Type], &'p [Type])> {
         let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
             return None;
         };
@@ -96,8 +138,7 @@ impl<'p> BuiltParts<'p> {
         let Type::Named(_, type_arguments) = result.as_ref() else {
             return None;
         };
-        let built = type_arguments.get(self.cases.type_parameter_of(variant, position)?)?;
-        Self::only_parameter_of(parameters, built)
+        Some((parameters, type_arguments))
     }
 
     fn only_parameter_of(parameters: &[Type], built: &Type) -> Option<usize> {

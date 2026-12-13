@@ -8,5 +8,5 @@ defn label
   result: a view
 defn main
   local made: owned
-  local x: mixed, written a view
+  local x: a view
   local b: a view

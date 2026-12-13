@@ -1,0 +1,16 @@
+(type apply-parse
+  (where ((target display from-str))
+    (fn ((fn () (parse-error target)) target)
+      string)))
+
+(defn apply-parse (make value) (str value))
+
+(type run (fn (parse-int-error) string))
+
+(defn run (reason)
+  (apply-parse (fn () reason) true))
+
+(defn main ()
+  (local (answer (result i64 parse-int-error))
+    (parse "oops"))
+  (println (run (unwrap-err answer))))

@@ -1,0 +1,11 @@
+(struct (holder f) (count int) (size f))
+
+(defn sizer (items) (fn () (len items)))
+
+(defn main ()
+  (let (h (new _
+            (new holder
+              (count 1)
+              (size (sizer (vec 1 2 3))))
+            (count 2)))
+    (println (field h count))))

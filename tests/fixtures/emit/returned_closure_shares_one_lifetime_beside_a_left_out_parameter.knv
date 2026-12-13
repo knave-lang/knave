@@ -1,0 +1,24 @@
+(defn sizer (xs) (fn () (len xs)))
+
+(defn doubled (xs)
+  (map (iter xs) (fn (x) (* x 2))))
+
+(defn pick-counting! (m z calls)
+  (set! calls (+ calls 1))
+  (match m
+    ((some xs) (sizer xs))
+    (none (sizer z))))
+
+(defn doubled-after-push! (names other steps)
+  (push! names "x")
+  (set! steps (+ steps 1))
+  (doubled other))
+
+(defn main ()
+  (let (m (some (vec 1 2))
+        z (vec 0)
+        names (vec "a")
+        calls 0)
+    (println ((pick-counting! m z calls)))
+    (println (count (doubled-after-push! names z calls)))
+    (println calls)))

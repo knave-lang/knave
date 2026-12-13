@@ -7,6 +7,18 @@
 3. When the working commands pass and the CRAP forecast passes, run `gh pr ready`.
 4. Run `gh pr checks --watch --interval 60`.
 
+## Branch history
+
+**NEVER force-push `main` or another person's branch.**
+
+**To bring `main` into a branch, follow these steps:**
+
+1. Run `git fetch origin`.
+2. Run `git merge --no-commit origin/main`. If git reports `Already up to date` or a fast-forward, stop: the branch has no merge to commit.
+3. Fix every break that the merge causes, each conflict included. If you cannot fix a break, run `git merge --abort` and report the break to the project owner.
+4. Run the working commands.
+5. Commit the merge. The merge commit MUST build on its own.
+
 ## Issues
 
 **If a pull request fixes a GitHub issue, end its description with `Closes #<number>` for each fixed issue.** The merge closes each issue that a `Closes` line names.
@@ -63,7 +75,7 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 
 **If the `source-format` flake check fails, lay out each file it names with `cargo run --quiet -- fmt <file>`.** The check names each file by its Nix store path. Run the command on the same path in the repository.
 
-**If the `commit builds` job fails, rewrite the commit that its error names:** a later fix commit leaves that commit broken.
+**If the `commit builds` job fails, rewrite the commit that its error names:** a later fix commit leaves that commit broken. Push the rewrite to the pull request's own branch with `git push --force-with-lease`.
 
 **If the same failure survives three fixes, stop and show the failing output to the project owner.**
 
@@ -208,7 +220,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **Make no other GitHub call until `gh run watch` exits:** the watch spends the budget of one call a minute.
 
-**If `gh workflow run` fails with an HTTP 404 or 422 naming the workflow, merge `origin/main`, push, and dispatch again.**
+**If `gh workflow run` fails with an HTTP 404 or 422 naming the workflow, bring `main` into the branch.** Follow Branch history, then push and dispatch again.
 
 **If `gh workflow run` prints no run URL, find the run's ID with `gh run list --workflow crap-forecast.yml --branch <branch> --limit 1 --json databaseId --jq '.[0].databaseId'`.** If the command prints nothing, rerun it after 60 seconds, at most six times. If the sixth run prints nothing, report the branch to the project owner.
 
@@ -253,7 +265,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **A run fails when its filter selects no test, or when its glob keeps no fixture of a stage the filter selects.** `output.txt` says which. With a glob, `output.txt` says how many fixtures the glob kept in each stage. Fix the filter or the glob, and dispatch again.
 
-**If `gh workflow run` fails with an HTTP 404 or 422 naming the workflow, merge `origin/main`, push, and dispatch again.**
+**If `gh workflow run` fails with an HTTP 404 or 422 naming the workflow, bring `main` into the branch.** Follow Branch history, then push and dispatch again.
 
 **To find a run by its inputs, run `gh run list --workflow heavy-tests.yml --branch <branch> --limit 20 --json databaseId,displayTitle --jq '[.[] | select(.displayTitle == "<title>")][0].databaseId'`.** Write the run's title in place of `<title>`.
 
@@ -295,7 +307,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 [{"name": "a hidden definition is a candidate", "file": "src/lint/definition_reach.rs", "old": "!item.hidden && ", "new": "", "tests": [["--test", "stages", "lint_fixtures"], ["--lib", "lint::"]]}]
 ```
 
-**Dispatch the workflow on the pull request's head branch, NEVER on `main`.** `main`'s jobs restore the build cache of a run on `main`. The `plan` job refuses any other branch. If the head branch was cut before the workflow reached `main`, rebase the branch onto `main` first.
+**Dispatch the workflow on the pull request's head branch, NEVER on `main`.** `main`'s jobs restore the build cache of a run on `main`. The `plan` job refuses any other branch. If the head branch was cut before the workflow reached `main`, bring `main` into the branch first. Branch history says how.
 
 **To run a manifest, follow these steps:**
 

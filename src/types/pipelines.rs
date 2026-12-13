@@ -29,6 +29,20 @@ impl<'a> Pipelines<'a> {
         }
     }
 
+    pub fn has_an_impl_parameter(&self, parameters: &[Type]) -> bool {
+        parameters
+            .iter()
+            .any(|parameter| self.emits_an_impl_parameter(parameter))
+    }
+
+    fn emits_an_impl_parameter(&self, parameter: &Type) -> bool {
+        match parameter {
+            Type::Function(..) => true,
+            Type::Named(binding, _) => self.rust_types.is_opaque(*binding),
+            _ => false,
+        }
+    }
+
     pub fn holds_an_iterator(&self, ty: &Type) -> bool {
         match ty {
             Type::Named(binding, arguments) => {

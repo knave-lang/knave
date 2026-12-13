@@ -23,7 +23,7 @@ impl<'p> ReturnedValues<'p> {
         values
     }
 
-    pub fn function_values<'e>(&self, lambda: &'e TypedLambda) -> Vec<&'e TypedExpr> {
+    fn function_values<'e>(&self, lambda: &'e TypedLambda) -> Vec<&'e TypedExpr> {
         let mut values = Vec::new();
         Self::visit_block(&lambda.body, Lets::default(), &mut |value, lets| {
             self.collect_function_values(value, lets, &mut values);

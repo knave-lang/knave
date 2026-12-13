@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_result_without_a_closure_argument_leaves_a_borrowed_argument_free.knv
+---
+1

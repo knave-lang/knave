@@ -31,24 +31,17 @@ impl ClassRole {
         reaching: ReachingText,
         reaching_at: impl Fn(NodeId) -> ReachingText,
     ) -> Representation {
-        if let Some(pinned) = self.pinned() {
-            return pinned;
-        }
         match self {
+            Self::NeedsOwned => Representation::Owned,
+            Self::KeepsView => Representation::View,
+            Self::KeepsLent => Representation::Lent,
             Self::Lendable => Self::lendable(reaching),
             Self::Stored => Representation::of_stored(reaching),
             Self::Parameter { tied } => Self::parameter(tied, reaching_at),
             Self::Local => Representation::of_local(reaching),
-            _ => Representation::of_held(reaching),
-        }
-    }
-
-    fn pinned(self) -> Option<Representation> {
-        match self {
-            Self::NeedsOwned => Some(Representation::Owned),
-            Self::KeepsView => Some(Representation::View),
-            Self::KeepsLent => Some(Representation::Lent),
-            _ => None,
+            Self::ParameterElement | Self::Held | Self::Passing => {
+                Representation::of_held(reaching)
+            }
         }
     }
 

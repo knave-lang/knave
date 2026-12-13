@@ -35,12 +35,26 @@ impl ClassRole {
             Self::NeedsOwned => Representation::Owned,
             Self::KeepsView => Representation::View,
             Self::KeepsLent => Representation::Lent,
+            Self::Parameter { tied } => Self::parameter(tied, reaching_at),
+            Self::Lendable
+            | Self::Stored
+            | Self::Local
+            | Self::ParameterElement
+            | Self::Held
+            | Self::Passing => self.of_reaching(reaching),
+        }
+    }
+
+    fn of_reaching(self, reaching: ReachingText) -> Representation {
+        match self {
             Self::Lendable => Self::lendable(reaching),
             Self::Stored => Representation::of_stored(reaching),
-            Self::Parameter { tied } => Self::parameter(tied, reaching_at),
             Self::Local => Representation::of_local(reaching),
             Self::ParameterElement | Self::Held | Self::Passing => {
                 Representation::of_held(reaching)
+            }
+            Self::NeedsOwned | Self::KeepsView | Self::KeepsLent | Self::Parameter { .. } => {
+                unreachable!("`decide` settles a role that reaching text does not decide")
             }
         }
     }

@@ -1,15 +1,19 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::display::TypeDisplay;
 use super::pasted_type::PastedType;
 use super::pinning::{FunctionUses, InstantiationReport, UseKind, UseTypes};
+use super::result_literal_default::ResultLiteralDefault;
+use super::result_literal_default_problems::ResultLiteralDefaultProblems;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 use super::typed::{TypedDefinition, TypedExprKind, TypedLambda, TypedProgram};
 use crate::core::{BindingId, PrimitiveType};
+use crate::diagnostic::{Diagnostic, DiagnosticCode};
 
 #[derive(Clone, Default)]
 pub struct LiteralDefaults {
     entries: FxHashMap<(BindingId, usize), LiteralDefault>,
+    results: Vec<ResultLiteralDefault>,
 }
 
 #[derive(Clone)]
@@ -44,11 +48,30 @@ impl LiteralDefaults {
         self.entries.get(&(binding, position))
     }
 
+    pub fn explain_results_used_in(
+        &self,
+        enclosing: BindingId,
+        diagnostic: Diagnostic,
+    ) -> Diagnostic {
+        if diagnostic.code() != Some(&DiagnosticCode::MISMATCHED_TYPES) {
+            return diagnostic;
+        }
+        self.results
+            .iter()
+            .filter(|default| default.users_of_other_types.contains(&enclosing))
+            .fold(diagnostic, |diagnostic, default| {
+                diagnostic
+                    .with_note(ResultLiteralDefaultProblems::note(default))
+                    .with_help(ResultLiteralDefaultProblems::help(default))
+            })
+    }
+
     fn collect(&mut self, signature: &LiteralSignature<'_>) {
         let binding = signature.definition.binding;
         for (position, default) in signature.parameter_defaults() {
             self.entries.insert((binding, position), default);
         }
+        self.results.extend(signature.result_default());
     }
 }
 
@@ -73,6 +96,7 @@ impl<'a> ProgramUses<'a> {
             parameters,
             result,
             entry,
+            report: self.report,
             typed: self.typed,
             display: self.display,
         })
@@ -85,6 +109,7 @@ struct LiteralSignature<'a> {
     parameters: &'a [Type],
     result: &'a Type,
     entry: &'a FunctionUses,
+    report: &'a InstantiationReport,
     typed: &'a TypedProgram,
     display: &'a TypeDisplay<'a>,
 }
@@ -110,6 +135,36 @@ impl LiteralSignature<'_> {
         })
     }
 
+    fn result_default(&self) -> Option<ResultLiteralDefault> {
+        let generic_index = self.disagreeing_literal(self.result)?;
+        let generic = self.definition.scheme.params[generic_index].id;
+        if self
+            .parameters
+            .iter()
+            .any(|parameter| parameter.mentions(generic))
+        {
+            return None;
+        }
+        let function = self.typed.bindings.get(self.definition.binding).name();
+        Some(ResultLiteralDefault {
+            function: function.to_string(),
+            default: self.default_name(generic_index),
+            uses: self.distinct_use_types(generic_index),
+            signature: self.concrete(),
+            users_of_other_types: self.users_of_other_types(generic_index),
+        })
+    }
+
+    fn users_of_other_types(&self, generic_index: usize) -> FxHashSet<BindingId> {
+        let default = Type::Primitive(self.default_type(generic_index));
+        let generic = self.definition.scheme.params[generic_index].id;
+        let uses = self.report.sited_uses_of(self.definition.binding, generic);
+        uses.into_iter()
+            .filter(|(_, used)| used.as_ref().is_some_and(|used| *used != default))
+            .map(|(enclosing, _)| enclosing)
+            .collect()
+    }
+
     fn disagreeing_literal(&self, shown: &Type) -> Option<usize> {
         let Type::Generic(generic) = shown else {
             return None;
@@ -120,9 +175,13 @@ impl LiteralSignature<'_> {
     }
 
     fn default_name(&self, generic_index: usize) -> String {
+        let default = self.default_type(generic_index);
+        default.names().shown().to_string()
+    }
+
+    fn default_type(&self, generic_index: usize) -> PrimitiveType {
         let generic = self.definition.scheme.params[generic_index].id;
-        let literal = &self.typed.literal_generics[&generic];
-        literal.default_type().names().shown().to_string()
+        self.typed.literal_generics[&generic].default_type()
     }
 
     fn generic_index(&self, generic: GenericId) -> Option<usize> {
@@ -231,5 +290,76 @@ impl LiteralSignature<'_> {
             .unwrap_or_else(|| {
                 PastedType::of(self.display, &Type::Primitive(literal.default_type()))
             })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rustc_hash::{FxHashMap, FxHashSet};
+
+    use super::LiteralDefaults;
+    use crate::core::{BindingArena, BindingId, PrimitiveType};
+    use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+    use crate::source::{SourceId, Span};
+    use crate::types::display::TypeDisplay;
+    use crate::types::pasted_type::PastedType;
+    use crate::types::result_literal_default::ResultLiteralDefault;
+    use crate::types::{GenericId, GenericParam, Type};
+
+    struct ResultDefaultFixture {
+        defaults: LiteralDefaults,
+        narrow_user: BindingId,
+        wide_user: BindingId,
+    }
+
+    impl ResultDefaultFixture {
+        fn new() -> Self {
+            let narrow_user = BindingId::from_index(1);
+            let bindings = BindingArena::default();
+            let generics: FxHashMap<GenericId, GenericParam> = FxHashMap::default();
+            let display = TypeDisplay::new(&bindings, &generics);
+            let int = PastedType::of(&display, &Type::Primitive(PrimitiveType::I64));
+            let narrow = PastedType::of(&display, &Type::Primitive(PrimitiveType::I32));
+            let mut defaults = LiteralDefaults::default();
+            defaults.results.push(ResultLiteralDefault {
+                function: "zero".to_string(),
+                default: "int".to_string(),
+                uses: vec![int.clone(), narrow],
+                signature: PastedType::function(&[], &int),
+                users_of_other_types: FxHashSet::from_iter([narrow_user]),
+            });
+            Self {
+                defaults,
+                narrow_user,
+                wide_user: BindingId::from_index(2),
+            }
+        }
+
+        fn explained(&self, enclosing: BindingId, code: DiagnosticCode) -> Diagnostic {
+            let span = Span::new(SourceId::new(0), 0..1);
+            let diagnostic = Diagnostic::error(code, "fake", Label::new(span, "here"));
+            self.defaults.explain_results_used_in(enclosing, diagnostic)
+        }
+    }
+
+    #[test]
+    fn a_mismatch_in_a_user_of_another_type_gets_the_help() {
+        let fixture = ResultDefaultFixture::new();
+        let explained = fixture.explained(fixture.narrow_user, DiagnosticCode::MISMATCHED_TYPES);
+        assert_eq!(explained.helps().len(), 1);
+    }
+
+    #[test]
+    fn a_mismatch_in_a_user_of_the_default_type_gets_no_help() {
+        let fixture = ResultDefaultFixture::new();
+        let explained = fixture.explained(fixture.wide_user, DiagnosticCode::MISMATCHED_TYPES);
+        assert!(explained.helps().is_empty());
+    }
+
+    #[test]
+    fn another_error_in_a_user_of_another_type_gets_no_help() {
+        let fixture = ResultDefaultFixture::new();
+        let explained = fixture.explained(fixture.narrow_user, DiagnosticCode::INFINITE_TYPE);
+        assert!(explained.helps().is_empty());
     }
 }

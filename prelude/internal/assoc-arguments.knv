@@ -1,6 +1,7 @@
-(use code bool-not concat empty? fail field-keyword first
-          keyword? len list list? nth number-sub rest string
-          symbol? value-eq)
+(use prelude/internal/definer-parts plain-symbol?)
+
+(use code concat empty? fail field-keyword first len list
+          list? nth number-sub rest string value-eq)
 
 (export unpaired-key-error)
 
@@ -30,14 +31,8 @@
   (fn (form)
     (if (list? form)
       (if (value-eq (len form) 2)
-        (field-name? (first form))
+        (plain-symbol? (first form))
         false)
-      false)))
-
-(def field-name?
-  (fn (form)
-    (if (symbol? form)
-      (bool-not (keyword? form))
       false)))
 
 (def keyword-arguments

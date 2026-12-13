@@ -1,9 +1,8 @@
 (use prelude/internal/doc-listings dir-listing?
                                    listing-text)
 
-(use prelude/internal/module-pages malformed-term
-                                   module-part term-part
-                                   undocumented)
+(use prelude/internal/doc-pages malformed-term module-part
+                                term-part undocumented)
 
 (use code empty? fail first len list? nth rest string
           string? symbol? value-eq)

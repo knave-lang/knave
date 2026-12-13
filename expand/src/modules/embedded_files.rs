@@ -64,8 +64,8 @@ impl EmbeddedModules {
             include_str!("../../prelude/internal/doc-listings.knv"),
         ),
         (
-            "prelude/internal/module-pages",
-            include_str!("../../prelude/internal/module-pages.knv"),
+            "prelude/internal/doc-pages",
+            include_str!("../../prelude/internal/doc-pages.knv"),
         ),
         (
             "prelude/internal/term-notes",

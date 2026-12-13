@@ -1,4 +1,9 @@
-(use prelude/internal/docstring-lines blank? unindent)
+(use prelude/internal/docstring-lines blank? join-lines
+                                      shared-indentation
+                                      string-open-after?
+                                      unindent
+                                      without-leading-blanks
+                                      without-trailing-newlines)
 
 (use prelude/internal/docstrings arrow-line? closes-fence?
                                  fence-holds-code?
@@ -6,11 +11,25 @@
 
 (use prelude/internal/macros map-list)
 
-(use code bool-not concat empty? first list nth rest
-          string-contains? string-drop string-strip-prefix
-          value-eq)
+(use code bool-not concat empty? first list nth prepend rest
+          string-lines string-trim-start value-eq)
 
-(export docstring-regions unindented-regions)
+(export clean-docstring)
+
+(def clean-docstring
+  (fn (text)
+    (local lines (string-lines text))
+    (local margin (shared-indentation (rest lines)))
+    (local continuation
+      (unindented-regions margin
+                          (docstring-regions (rest lines)
+                                             (list)
+                                             (list)
+                                             (list))
+                          (list)))
+    (local first-line (string-trim-start (first lines)))
+    (without-trailing-newlines
+      (join-lines (without-leading-blanks (prepend first-line continuation))))))
 
 (def docstring-regions
   (fn (lines fence current found)
@@ -109,28 +128,3 @@
                      (list (if in-string
                              (first lines)
                              (unindent margin (first lines)))))))))
-
-(def string-open-after?
-  (fn (in-string line)
-    (if (string-contains? line string-quote)
-      (string-open-after-text? in-string line)
-      in-string)))
-
-(def string-open-after-text?
-  (fn (in-string text)
-    (if (value-eq text "")
-      in-string
-      (if (starts-with-escape? text)
-        (recur in-string (string-drop text 2))
-        (recur (if (value-eq (string-strip-prefix text string-quote) text)
-                 in-string
-                 (bool-not in-string))
-               (string-drop text 1))))))
-
-(def starts-with-escape?
-  (fn (text)
-    (bool-not (value-eq (string-strip-prefix text string-escape) text))))
-
-(def string-quote "\"")
-
-(def string-escape "\\")

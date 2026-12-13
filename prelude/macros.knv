@@ -17,7 +17,7 @@
                              note-docstring value-doc-key
                              value-docstring-note)
 
-(use prelude/internal/module-pages module-note)
+(use prelude/internal/doc-pages module-note)
 
 (use prelude/internal/rule-expansion build-template
                                      macro-definition

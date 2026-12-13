@@ -1,12 +1,13 @@
 (use prelude/internal/macros map-list)
 
-(use code concat drop empty? first list nth number-lt
-          number-sub prepend rest string string-drop
-          string-length string-strip-suffix
+(use code bool-not concat drop empty? first list nth
+          number-lt number-sub prepend rest string
+          string-contains? string-drop string-length
+          string-strip-prefix string-strip-suffix
           string-trim-start value-eq)
 
 (export blank? join-lines join-with shared-indentation
-        unindent without-leading-blanks
+        string-open-after? unindent without-leading-blanks
         without-trailing-newlines)
 
 (def shared-indentation
@@ -89,3 +90,28 @@
   (fn (text)
     (local stripped (string-strip-suffix text "\n"))
     (if (value-eq stripped text) text (recur stripped))))
+
+(def string-open-after?
+  (fn (in-string line)
+    (if (string-contains? line string-quote)
+      (string-open-after-text? in-string line)
+      in-string)))
+
+(def string-open-after-text?
+  (fn (in-string text)
+    (if (value-eq text "")
+      in-string
+      (if (starts-with-escape? text)
+        (recur in-string (string-drop text 2))
+        (recur (if (value-eq (string-strip-prefix text string-quote) text)
+                 in-string
+                 (bool-not in-string))
+               (string-drop text 1))))))
+
+(def starts-with-escape?
+  (fn (text)
+    (bool-not (value-eq (string-strip-prefix text string-escape) text))))
+
+(def string-quote "\"")
+
+(def string-escape "\\")

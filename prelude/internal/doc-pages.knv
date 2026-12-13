@@ -1,10 +1,5 @@
-(use prelude/internal/docstring-lines join-lines
-                                      shared-indentation
-                                      without-leading-blanks
-                                      without-trailing-newlines)
-
-(use prelude/internal/docstring-regions docstring-regions
-                                        unindented-regions)
+(use prelude/internal/docstring-lines join-lines)
+(use prelude/internal/docstring-regions clean-docstring)
 
 (use prelude/internal/macros map-count map-list
                              module-docstrings-key)
@@ -14,8 +9,8 @@
 
 (use code distinct-leading-lines empty? fail first len list
           module-exports module-notes module-symbol nth
-          number-sub prepend rest string string-lines
-          string-trim-start take value-eq)
+          number-sub prepend string string-lines take
+          value-eq)
 
 (export distinct-entries listing-entry malformed-term
         module-note module-part term-part undocumented
@@ -130,18 +125,3 @@
             (if (empty? docstrings)
               "No documentation."
               (clean-docstring (first docstrings))))))
-
-(def clean-docstring
-  (fn (text)
-    (local lines (string-lines text))
-    (local margin (shared-indentation (rest lines)))
-    (local continuation
-      (unindented-regions margin
-                          (docstring-regions (rest lines)
-                                             (list)
-                                             (list)
-                                             (list))
-                          (list)))
-    (local first-line (string-trim-start (first lines)))
-    (without-trailing-newlines
-      (join-lines (without-leading-blanks (prepend first-line continuation))))))

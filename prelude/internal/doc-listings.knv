@@ -4,9 +4,9 @@
                              noted-term type-doc-key
                              value-doc-key)
 
-(use prelude/internal/module-pages distinct-entries
-                                   listing-entry
-                                   without-repeated-headers)
+(use prelude/internal/doc-pages distinct-entries
+                                listing-entry
+                                without-repeated-headers)
 
 (use prelude/internal/term-notes docstring-notes)
 

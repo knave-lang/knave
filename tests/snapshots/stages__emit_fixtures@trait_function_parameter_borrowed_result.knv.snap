@@ -1,0 +1,54 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/trait_function_parameter_borrowed_result.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Depot {
+    size: u16,
+}
+
+fn make_depot(size: u16) -> Depot {
+    Depot { size }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let model = "Leaf".to_string();
+    let lot = make_depot(2024);
+    println!("{}", lot.pick_make(|| model.as_str()));
+    println!("{}", lot.longer_make(|make: &str| make, "Nissan"))
+}
+
+trait Showroom {
+    fn pick_make<'a>(&self, _: impl Fn() -> &'a str) -> &'a str;
+    fn longer_make<'a>(&self, _: impl Fn(&'a str) -> &'a str, _: &'a str) -> &'a str;
+}
+
+impl Showroom for Depot {
+    fn pick_make<'a>(&self, make: impl FnOnce() -> &'a str) -> &'a str {
+        println!("{}", self.size);
+        make()
+    }
+    fn longer_make<'a>(&self, choose: impl FnOnce(&'a str) -> &'a str, first: &'a str) -> &'a str {
+        println!("{}", self.size);
+        choose(first)
+    }
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

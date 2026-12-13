@@ -1,0 +1,28 @@
+(defstruct depot
+  :size u16)
+
+(trait showroom
+  (pick-make
+    (fn ((ref self) (fn () (ref str)))
+      (ref str)))
+
+  (longer-make
+    (fn ((ref self)
+         (fn ((ref str)) (ref str))
+         (ref str))
+      (ref str))))
+
+(impl showroom depot
+  (pick-make (lot make)
+    (println (:size lot))
+    (make))
+
+  (longer-make (lot choose first)
+    (println (:size lot))
+    (choose first)))
+
+(defn main ()
+  (local model (str "Leaf"))
+  (local lot (->depot 2024))
+  (println (pick-make lot (fn () (as-str model))))
+  (println (longer-make lot (fn (make) make) "Nissan")))

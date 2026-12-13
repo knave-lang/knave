@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_function_parameter_borrowed_result.knv
+---
+2024
+Leaf
+2024
+Nissan

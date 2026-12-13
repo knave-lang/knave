@@ -453,6 +453,15 @@ mod tests {
             (defn count-doors () 4)
             (defn main () (println ((:maker (relay count-doors)))))";
 
+        const TWO_RELAYS_BEFORE_STORE: &str = "
+            (defstruct spare
+              :maker (fn () i64))
+            (defn outer (given) (relay given))
+            (defn relay (handed) (wrap handed))
+            (defn wrap (kept) (->spare :maker kept))
+            (defn count-doors () 4)
+            (defn main () (println ((:maker (outer count-doors)))))";
+
         fn stores_parameter(source: &str, parameter: &str) -> bool {
             let mut program = TypedSource::expand(source).typed();
             StoredClosures::check(&mut program);
@@ -469,6 +478,14 @@ mod tests {
         assert!(StoredFixture::stores_parameter(
             StoredFixture::RELAY_BEFORE_STORE,
             "handed"
+        ));
+    }
+
+    #[test]
+    fn a_caller_two_calls_before_its_storing_callee_stores_its_parameter() {
+        assert!(StoredFixture::stores_parameter(
+            StoredFixture::TWO_RELAYS_BEFORE_STORE,
+            "given"
         ));
     }
 }

@@ -46,8 +46,8 @@ impl EmbeddedModules {
         ("prelude/text", include_str!("../../prelude/text.knv")),
         ("prelude/struct", include_str!("../../prelude/struct.knv")),
         (
-            "prelude/internal/definer-clauses",
-            include_str!("../../prelude/internal/definer-clauses.knv"),
+            "prelude/internal/definer-parts",
+            include_str!("../../prelude/internal/definer-parts.knv"),
         ),
         (
             "prelude/internal/enum-definition",

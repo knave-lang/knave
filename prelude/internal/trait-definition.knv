@@ -1,11 +1,11 @@
 (use prelude/macros template)
 
-(use prelude/internal/definer-clauses after-rust-clause
-                                      check-no-late-rust
-                                      check-one-string
-                                      head-name headed-by?
-                                      named-list?
-                                      starts-with-rust-clause?)
+(use prelude/internal/definer-parts after-rust-clause
+                                    check-no-late-rust
+                                    check-one-string
+                                    head-name headed-by?
+                                    named-list?
+                                    starts-with-rust-clause?)
 
 (use code bool-not concat declare-definition
           declare-type-definition empty? fail first len list

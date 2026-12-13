@@ -1,7 +1,7 @@
 (use prelude/macros defmacro header-shape module)
 
-(use prelude/internal/definer-clauses after-docstring
-                                      check-head head-name)
+(use prelude/internal/definer-parts after-docstring
+                                    check-head head-name)
 
 (use prelude/internal/enum-definition enum-definition)
 (use prelude/internal/trait-definition trait-definition)

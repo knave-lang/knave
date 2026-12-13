@@ -1,9 +1,9 @@
 (use prelude/macros template)
 
-(use prelude/internal/definer-clauses after-rust-clause
-                                      check-no-late-rust
-                                      check-one-string
-                                      starts-with-rust-clause?)
+(use prelude/internal/definer-parts after-rust-clause
+                                    check-no-late-rust
+                                    check-one-string
+                                    starts-with-rust-clause?)
 
 (use code concat empty? fail first list nth rest)
 

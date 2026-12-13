@@ -1,12 +1,12 @@
 (use prelude/macros map-list template)
 
-(use prelude/internal/definer-clauses after-rust-clause
-                                      bare-word?
-                                      check-no-late-rust
-                                      head-name headed-by?
-                                      named-list?
-                                      plain-symbol?
-                                      rust-clause-of)
+(use prelude/internal/definer-parts after-rust-clause
+                                    bare-word?
+                                    check-no-late-rust
+                                    head-name headed-by?
+                                    named-list?
+                                    plain-symbol?
+                                    rust-clause-of)
 
 (use prelude/internal/syntax declared-name type-missing?)
 

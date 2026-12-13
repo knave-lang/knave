@@ -234,211 +234,11 @@ impl<'a> ArgumentList<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::core::{ClosureKind, Expr, Lambda, Literal};
-    use crate::diagnostic::Diagnostic;
-    use crate::source::Span;
-    use crate::types::TraitTable;
-    use crate::types::borrowed_items::ArgumentSite;
-    use crate::types::expectation::Expectation;
-    use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{
-        ArgumentTyping, BorrowedStringViews, CalleePassings, ChildTyping, ClosureArguments,
-        FunctionValues, GuidedChildTyping, IteratedArguments, ParameterSharing, PlaceReads,
-        ShallowResolution, SharedPassingRules, SyntheticCalls, TypeFitting, UnknownResolution,
-    };
-    use crate::types::function_shape::FunctionShape;
-    use crate::types::passing::{
-        SharedGroup, SharedMemberPassing, SharedVariableGroup, SharedVariables,
-    };
-    use crate::types::synthetic_call::SyntheticCall;
-    use crate::types::synthetic_signature::SyntheticSignature;
-    use crate::types::ty::{Type, TypeVar};
-    use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
-    use crate::types::unifier::Unifier;
-
-    #[derive(Default)]
-    struct ArgumentListFixture {
-        unifier: Unifier,
-        traits: TraitTable,
-        holds_box_objects: bool,
-        guiding_types: Vec<Type>,
-        passed_positions: Vec<usize>,
-    }
-
-    impl ArgumentListFixture {
-        const TEMPLATE: &str = "template({0})";
-
-        fn holding_box_objects() -> Self {
-            Self {
-                holds_box_objects: true,
-                ..Self::default()
-            }
-        }
-
-        fn argument() -> Expr {
-            FormFixtures::leaf(Literal::Bool(true))
-        }
-
-        fn typed_argument() -> TypedExpr {
-            FormFixtures::typed_leaf(Literal::Bool(true), Type::bool())
-        }
-
-        fn unknown() -> Type {
-            Type::Var(TypeVar::new(0))
-        }
-
-        fn synthetic_call<'a>(parameters: Vec<Type>, arguments: &'a [Expr]) -> SyntheticCall<'a> {
-            SyntheticCall {
-                signature: SyntheticSignature {
-                    template: Self::TEMPLATE,
-                    parameters,
-                    result: Self::unknown(),
-                },
-                value: Self::typed_argument(),
-                arguments,
-                span: FormFixtures::span(),
-            }
-        }
-    }
-
-    impl ChildTyping for ArgumentListFixture {
-        fn type_child(&mut self, _child: &Expr) -> Result<TypedExpr, Diagnostic> {
-            Ok(Self::typed_argument())
-        }
-    }
-
-    impl GuidedChildTyping for ArgumentListFixture {
-        fn type_child_guided_by(
-            &mut self,
-            _child: &Expr,
-            expected: &Type,
-        ) -> Result<TypedExpr, Diagnostic> {
-            self.guiding_types.push(expected.clone());
-            Ok(Self::typed_argument())
-        }
-    }
-
-    impl ClosureArguments for ArgumentListFixture {
-        fn type_closure_argument(
-            &mut self,
-            _lambda: &Lambda,
-            _span: Span,
-            _parameter: &FunctionShape,
-        ) -> Result<TypedExpr, Diagnostic> {
-            unreachable!("the fixture passes no closure")
-        }
-    }
-
-    impl FunctionValues for ArgumentListFixture {
-        fn contains_box_object(&mut self, _ty: &Type) -> bool {
-            self.holds_box_objects
-        }
-
-        fn wrap_function_value(
-            &mut self,
-            _parameter: &Type,
-            value: TypedExpr,
-        ) -> Result<TypedExpr, Diagnostic> {
-            Ok(value)
-        }
-    }
-
-    impl IteratedArguments for ArgumentListFixture {
-        fn iterate_argument(
-            &mut self,
-            _parameter: &Type,
-            _site: &ArgumentSite<'_>,
-            value: TypedExpr,
-        ) -> Result<TypedExpr, Diagnostic> {
-            Ok(value)
-        }
-    }
-
-    impl CalleePassings for ArgumentListFixture {
-        fn pass_call_argument(
-            &mut self,
-            site: &ArgumentSite<'_>,
-            _parameter: &Type,
-            _value: &TypedExpr,
-        ) -> Result<Borrow, Diagnostic> {
-            self.passed_positions.push(site.position);
-            Ok(Borrow::None)
-        }
-    }
-
-    impl ParameterSharing for ArgumentListFixture {
-        fn shared_variables(&self, parameters: &[Type]) -> SharedVariables {
-            SharedVariables::of(parameters, &self.unifier, &self.traits)
-        }
-    }
-
-    impl SharedPassingRules for ArgumentListFixture {
-        fn shared_variable_group<'g>(
-            &'g self,
-            _group: &'g SharedGroup,
-            _callee: Option<&'g TypedExpr>,
-        ) -> SharedVariableGroup<'g> {
-            unreachable!("the fixture shares no type variable")
-        }
-
-        fn shared_member_passing<'g>(
-            &'g self,
-            _callee: Option<&'g TypedExpr>,
-        ) -> SharedMemberPassing<'g> {
-            unreachable!("the fixture shares no type variable")
-        }
-    }
-
-    impl BorrowedStringViews for ArgumentListFixture {
-        fn view_borrowed_strings_beside_views(
-            &mut self,
-            _positions: impl Iterator<Item = usize> + Clone,
-            _arguments: &mut [TypedArgument],
-        ) -> Result<(), Diagnostic> {
-            unreachable!("the fixture shares no type variable")
-        }
-    }
-
-    impl TypeFitting for ArgumentListFixture {
-        fn fit(
-            &mut self,
-            _expectation: Expectation,
-            _found: &Type,
-            _span: Span,
-        ) -> Result<(), Diagnostic> {
-            unreachable!("the fixture shares no type variable")
-        }
-    }
-
-    impl PlaceReads for ArgumentListFixture {
-        fn read_type(&self, _value: &TypedExpr) -> Type {
-            unreachable!("the fixture shares no type variable")
-        }
-
-        fn changed_type(&self, _value: &TypedExpr) -> Type {
-            unreachable!("the fixture shares no type variable")
-        }
-
-        fn field_place(&self, _value: &TypedExpr) -> Option<String> {
-            unreachable!("the fixture shares no type variable")
-        }
-    }
-
-    impl ShallowResolution for ArgumentListFixture {
-        fn shallow(&self, value: &Type) -> Type {
-            value.clone()
-        }
-    }
-
-    impl UnknownResolution for ArgumentListFixture {
-        fn resolve(&self, value: &Type) -> Type {
-            if *value == Self::unknown() {
-                Type::bool()
-            } else {
-                value.clone()
-            }
-        }
-    }
+    use crate::core::ClosureKind;
+    use crate::types::forms::argument_list_fixture::ArgumentListFixture;
+    use crate::types::forms::{ArgumentTyping, SyntheticCalls};
+    use crate::types::ty::Type;
+    use crate::types::typed::TypedExprKind;
 
     #[test]
     fn an_argument_holding_a_box_object_is_guided_by_the_parameter_referent() {
@@ -449,7 +249,7 @@ mod tests {
             .type_arguments(None, &parameters, &[ArgumentListFixture::argument()])
             .expect("the argument types");
 
-        assert_eq!(fixture.guiding_types, vec![Type::bool()]);
+        assert_eq!(fixture.guiding_types(), [Type::bool()]);
     }
 
     #[test]
@@ -461,7 +261,7 @@ mod tests {
 
         fixture.type_synthetic_call(call).expect("the call types");
 
-        assert_eq!(fixture.passed_positions, vec![0, 1]);
+        assert_eq!(fixture.passed_positions(), [0, 1]);
     }
 
     #[test]

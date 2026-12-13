@@ -1,5 +1,7 @@
 mod application;
 mod argument_list;
+#[cfg(test)]
+mod argument_list_fixture;
 mod association;
 mod body;
 #[cfg(test)]

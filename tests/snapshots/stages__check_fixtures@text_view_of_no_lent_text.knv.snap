@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/text_view_of_no_lent_text.knv
+---
+error[L0471]: a `text-view` row views only lent text
+ --> check/text_view_of_no_lent_text.knv:1:12
+  |
+1 | (text-view (ref int) int "*{0}")
+  |            ^^^^^^^^^ this type is no `(ref string)`
+  |
+  = help: remove this row: the compiler views only a `(ref string)`
+  = note: run `knave doc L0471` for an explanation

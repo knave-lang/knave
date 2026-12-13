@@ -1,0 +1,5 @@
+(text-view (ref (own str))
+           (ref str)
+           "{0}.as_ref()")
+
+(defn main () (println 1))

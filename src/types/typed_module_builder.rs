@@ -30,7 +30,8 @@ impl TypedModuleBuilder {
                 | ItemKind::Trait(..)
                 | ItemKind::Impl(..)
                 | ItemKind::Derive(..)
-                | ItemKind::MismatchHelp(..) => {}
+                | ItemKind::MismatchHelp(..)
+                | ItemKind::TextView(..) => {}
             }
         }
         typed

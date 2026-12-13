@@ -1,17 +1,10 @@
 (defn shower (n) (fn () (println n)))
 
-(defn keeper ((n (ref (pair int int))))
-  (fn () (println (first n))))
-
 (defn count-from ((n int)) (shower n))
 
 (defn first-from ((n (pair int int)))
   (shower (first n)))
 
-(defn kept-pair ((n (pair int int)))
-  (keeper n))
-
 (defn main ()
   ((count-from 3))
-  ((first-from (pair 1 2)))
-  ((kept-pair (pair 3 4))))
+  ((first-from (pair 1 2))))

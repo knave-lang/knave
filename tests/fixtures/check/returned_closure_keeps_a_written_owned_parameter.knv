@@ -29,6 +29,12 @@
     ((some name) (greeter name))
     (none (greeter "nobody"))))
 
+(defn keeper ((n (ref (pair int int))))
+  (fn () (println (first n))))
+
+(defn kept-pair ((n (pair int int)))
+  (keeper n))
+
 (defn borrowed-greeter ((lent (ref string)))
   (greeter lent))
 
@@ -41,4 +47,5 @@
     ((loop-let-greeter (str "dot")))
     ((badge-greeter (new badge (:label (str "ed")))))
     ((maybe-greeter (some (str "fay"))))
+    ((kept-pair (pair 3 4)))
     ((borrowed-greeter ana))))

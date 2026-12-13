@@ -5,8 +5,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, ParameterRole, Regions, ResultRegions, TemplateTies, Type, TypeLifetimes,
-    TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
+    DefinitionTable, ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies, Type,
+    TypeLifetimes, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -43,7 +43,8 @@ impl<'p> ResultTies<'p> {
         else {
             return Vec::new();
         };
-        let captures_every_lifetime = parameters.iter().any(&can_keep_a_closure);
+        let pipelines = Pipelines::new(self.program.declarations.types().rust_types());
+        let captures_every_lifetime = pipelines.has_an_impl_parameter(parameters);
         parameters
             .iter()
             .enumerate()

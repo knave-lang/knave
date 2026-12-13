@@ -324,6 +324,8 @@ mod tests {
             (defn heads (items) (+ (deref (head-of items)) (doubled-head items)))
             (defn main () (println 1))";
 
+        const EMPTY_MAIN: &str = "(defn main ())";
+
         const HEADED_TRAIT: &str = "headed";
 
         fn new() -> Self {
@@ -418,6 +420,14 @@ mod tests {
         let reaches = fixture.reaches();
         assert!(!reaches.main.reached.contains(&total));
         assert!(reaches.from_user_definitions.contains(&total));
+    }
+
+    #[test]
+    fn an_empty_main_reaches_main_alone_from_every_user_definition() {
+        let fixture = ReachFixture::of(ReachFixture::EMPTY_MAIN);
+        let main = fixture.definition("main");
+        let reached = fixture.reaches().from_user_definitions;
+        assert_eq!(reached.into_iter().collect::<Vec<_>>(), vec![main]);
     }
 
     #[test]

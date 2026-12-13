@@ -32,6 +32,16 @@ impl CheckedProgram {
             .expect("the function is defined")
     }
 
+    pub fn binding(&self, function: &str) -> BindingId {
+        self.program
+            .modules
+            .iter()
+            .flat_map(|module| &module.definitions)
+            .map(|definition| definition.binding)
+            .find(|binding| self.name(*binding) == function)
+            .expect("the function is defined")
+    }
+
     pub fn parameter_names(
         &self,
         lambda: &TypedLambda,

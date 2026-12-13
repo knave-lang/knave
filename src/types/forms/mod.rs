@@ -70,9 +70,9 @@ pub(super) use capabilities::{
     SliceIterationTyping, SliceShapes, SliceTypes, SmallCopies, StringPushTyping, StringViewRules,
     StructBases, SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TraitSatisfaction,
     TryConversions, TrySources, TryTargets, TypeArguments, TypeCoercions, TypeDisplays,
-    TypeFitting, TypeTextRecords, TypeUnification, UnknownChecks, UnknownResolution, Unknowns,
-    VariableTyping, VariantArms, VariantOwners, VariantSites, VectorBases, VectorPushTyping,
-    VectorShapes, VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
+    TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution, Unknowns, VariableTyping,
+    VariantArms, VariantOwners, VariantSites, VectorBases, VectorPushTyping, VectorShapes,
+    VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
 };
 pub(super) use closure_literal::ClosureLiteral;
 pub(super) use collection_iteration::CollectionIteration;

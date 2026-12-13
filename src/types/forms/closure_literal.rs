@@ -2,7 +2,8 @@ use std::rc::Rc;
 
 use super::{
     AnnotationLowering, Body, BodyTyping, ClosureResultViewing, CopyDemands, ExpectedFunction,
-    ExpressionForm, FunctionFrames, LocalScope, Obligations, TypeFitting, UnknownChecks, Unknowns,
+    ExpressionForm, FunctionFrames, LocalScope, Obligations, ShallowResolution, TypeFitting,
+    Unknowns,
 };
 use crate::core::{Binder, Lambda};
 use crate::diagnostic::Diagnostic;
@@ -45,7 +46,7 @@ where
         + Obligations
         + Unknowns
         + CopyDemands
-        + UnknownChecks
+        + ShallowResolution
         + AsMut<InferredSpan>,
 {
     fn type_against(
@@ -63,7 +64,12 @@ where
 impl ClosureLiteral<'_> {
     fn bind_parameters<C>(&self, context: &mut C) -> Result<Vec<TypedBinder>, Diagnostic>
     where
-        C: AnnotationLowering + LocalScope + Obligations + Unknowns + CopyDemands + UnknownChecks,
+        C: AnnotationLowering
+            + LocalScope
+            + Obligations
+            + Unknowns
+            + CopyDemands
+            + ShallowResolution,
     {
         let mut params = Vec::new();
         for (position, param) in self.lambda.params.iter().enumerate() {
@@ -144,7 +150,7 @@ struct ParameterBinding<'c, C> {
 
 impl<'c, C> ParameterBinding<'c, C>
 where
-    C: AnnotationLowering + LocalScope + Obligations + Unknowns + CopyDemands + UnknownChecks,
+    C: AnnotationLowering + LocalScope + Obligations + Unknowns + CopyDemands + ShallowResolution,
 {
     fn new(context: &'c mut C) -> Self {
         Self { context }
@@ -164,8 +170,9 @@ where
         if self.context.demands_copy(param.binding) {
             self.context.require_copy(&ty);
         }
-        let written_by_signature = expected
-            .is_some_and(|(expected, written)| written && !self.context.is_unsolved(expected));
+        let written_by_signature = expected.is_some_and(|(expected, written)| {
+            written && !matches!(self.context.shallow(expected), Type::Var(_))
+        });
         let signature = written_by_signature.then_some(&ty);
         Ok(TypedBinder {
             binding: param.binding,
@@ -193,8 +200,8 @@ mod tests {
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
         AnnotationLowering, ChildTyping, ClosureResultViewing, CopyDemands, ExpectedChildTyping,
-        ExpectedFunction, ExpressionForm, FunctionFrames, LocalScope, Obligations, TypeFitting,
-        UnknownChecks, Unknowns,
+        ExpectedFunction, ExpressionForm, FunctionFrames, LocalScope, Obligations,
+        ShallowResolution, TypeFitting, Unknowns,
     };
     use crate::types::function_frame::FunctionFrame;
     use crate::types::inferred_span::InferredSpan;
@@ -222,6 +229,7 @@ mod tests {
         frames: Vec<RecurTarget>,
         tail: Option<(Type, Option<Span>)>,
         views: Vec<(Type, Type)>,
+        solved: Option<(Type, Type)>,
         inferring: InferredSpan,
     }
 
@@ -423,9 +431,12 @@ mod tests {
         }
     }
 
-    impl UnknownChecks for ClosureFixture {
-        fn is_unsolved(&self, value: &Type) -> bool {
-            matches!(value, Type::Var(_))
+    impl ShallowResolution for ClosureFixture {
+        fn shallow(&self, value: &Type) -> Type {
+            match &self.solved {
+                Some((unknown, solution)) if unknown == value => solution.clone(),
+                _ => value.clone(),
+            }
         }
     }
 
@@ -531,6 +542,20 @@ mod tests {
         let expected = ClosureFixture::expecting(&parameters, &result, true);
         let typed = fixture.type_closure(ClosureFixture::unannotated(), Some(expected));
         assert!(!ClosureFixture::binder(&typed).annotated);
+    }
+
+    #[test]
+    fn a_parameter_of_a_solved_signature_type_counts_as_annotated() {
+        let unknown = ClosureFixture::unknown(0);
+        let mut fixture = ClosureFixture {
+            solved: Some((unknown.clone(), ClosureFixture::text())),
+            ..ClosureFixture::default()
+        };
+        let parameters = [unknown];
+        let result = ClosureFixture::text();
+        let expected = ClosureFixture::expecting(&parameters, &result, true);
+        let typed = fixture.type_closure(ClosureFixture::unannotated(), Some(expected));
+        assert!(ClosureFixture::binder(&typed).annotated);
     }
 
     #[test]

@@ -1,4 +1,5 @@
 mod collection_capabilities;
+mod structural_use_records;
 
 use std::ops::ControlFlow;
 use std::rc::Rc;
@@ -85,9 +86,10 @@ use super::round_facts::RoundFacts;
 use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
 use super::struct_field_traits::StructFieldTraits;
+use super::structural::StructuralTraitPass;
 use super::template_clauses::ClauseTarget;
 use super::trait_claim_check::TraitClaimCheck;
-use super::traits::{DerivableTraits, DerivePass, DerivePassSources, DeriveRules};
+use super::traits::{DerivePass, DerivePassSources, DeriveRules};
 use super::try_conversion::TryConversion;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
 use super::type_variables::TypeVariables;
@@ -255,10 +257,6 @@ impl TypeChecker {
 
     pub(super) fn declared_traits(&self) -> DeclaredTraits<'_> {
         DeclaredTraits::new(self.declarations.traits())
-    }
-
-    pub(super) fn derivability(&self) -> DerivableTraits<'_> {
-        DerivableTraits::new(self.declarations.traits())
     }
 
     pub(super) fn derive_rules(&self) -> DeriveRules<'_> {
@@ -577,7 +575,9 @@ impl TypeChecker {
                     bound,
                     implementor,
                     span,
-                } => self.record_structural_use(&bound, &implementor, span),
+                } => {
+                    StructuralTraitPass::new(self).record_structural_use(&bound, &implementor, span)
+                }
                 SolverEvent::UnprovenBound {
                     generic,
                     bound,

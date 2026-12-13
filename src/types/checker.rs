@@ -553,16 +553,12 @@ impl TypeChecker {
                     implementor,
                     span,
                     shown_argument,
-                } => {
-                    let missing = MissingTrait {
-                        bound: &bound,
-                        implementor: &implementor,
-                        span,
-                        shown_argument,
-                    };
-                    let diagnostic = self.missing_trait_explanation().explain(missing);
-                    self.diagnostics.push(diagnostic);
-                }
+                } => self.report_missing(MissingTrait {
+                    bound: &bound,
+                    implementor: &implementor,
+                    span,
+                    shown_argument,
+                }),
                 SolverEvent::StructuralUse {
                     bound,
                     implementor,
@@ -1038,12 +1034,16 @@ impl TypeChecker {
     }
 
     pub(super) fn report_missing_trait(&mut self, bound: &Bound, implementor: &Type, span: Span) {
-        let missing = MissingTrait {
+        let shown_argument = self.literal_settlement().shown_argument(bound);
+        self.report_missing(MissingTrait {
             bound,
             implementor,
             span,
-            shown_argument: self.literal_settlement().shown_argument(bound),
-        };
+            shown_argument,
+        });
+    }
+
+    fn report_missing(&mut self, missing: MissingTrait<'_>) {
         let diagnostic = self.missing_trait_explanation().explain(missing);
         self.diagnostics.push(diagnostic);
     }

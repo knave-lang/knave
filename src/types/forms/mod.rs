@@ -1,5 +1,7 @@
 mod application;
 mod argument_list;
+#[cfg(test)]
+mod argument_list_fixture;
 mod association;
 mod body;
 #[cfg(test)]
@@ -33,6 +35,7 @@ mod map_write;
 mod matched_text;
 mod open_set_at;
 mod pair_part_read;
+mod passed_argument;
 mod pattern_match;
 mod propagation;
 mod recurrence;
@@ -40,6 +43,7 @@ mod sequence;
 mod slice_get;
 mod slice_iteration;
 mod string_push;
+mod synthetic_call;
 mod type_text_request;
 mod variable_reference;
 mod variant_construction;

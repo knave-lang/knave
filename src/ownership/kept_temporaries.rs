@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use super::bound_locals::BoundLocals;
 use super::call_result_sources::CallResultSources;
 use super::kept_call::KeptCall;
-use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems, KeptValue};
+use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems};
 use super::lent_temporary::{LentTemporary, LentValue};
 use super::loans::LabeledSpans;
 use super::program_tables::ProgramTables;
@@ -188,19 +188,18 @@ impl<'p> KeptTemporaries<'p> {
             .filter(|(parameter, _)| kept.contains(&parameter.binding))
             .filter_map(|(parameter, argument)| {
                 let lent = self.lent(call, parameter, &argument.value)?;
-                let unreported = !self.reported_as_local_borrow(call, &lent);
+                let unreported = !self.reported_as_local_borrow(call, &argument.value);
                 unreported.then(|| self.report(call, parameter, lent))
             })
             .collect()
     }
 
-    fn reported_as_local_borrow(&self, call: &OutlivingCall, lent: &LentValue) -> bool {
-        matches!(lent.kind, KeptValue::OwnedParameter)
-            && call
-                .scope
-                .owned_parameters()
-                .binder_of(lent.kept)
-                .is_some_and(|binder| self.local_borrows.labels(binder))
+    fn reported_as_local_borrow(&self, call: &OutlivingCall, argument: &TypedExpr) -> bool {
+        call.scope
+            .owned_values()
+            .zip(argument.place_root())
+            .and_then(|(owned, root)| owned.of(root))
+            .is_some_and(|dropped| self.local_borrows.labels(dropped.span()))
     }
 
     fn lent(

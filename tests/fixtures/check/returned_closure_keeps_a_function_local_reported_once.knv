@@ -1,0 +1,7 @@
+(defn first-of (items)
+  (fn () (at items 0)))
+
+(defn firster ()
+  (let (ys (vec 1 2 3)) (first-of ys)))
+
+(defn main () (println ((firster))))

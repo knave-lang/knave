@@ -1,8 +1,8 @@
 (use prelude/internal/macros map-list)
-(use prelude/internal/rule-entries binding-value headed-by?)
+(use prelude/internal/rule-entries binding-value)
 (use prelude/internal/rule-filling fill-template)
 
-(use prelude/internal/rule-matching match-list
+(use prelude/internal/rule-matching headed-by? match-list
                                     pattern-variables)
 
 (use code concat empty? fail first list list? nth prepend

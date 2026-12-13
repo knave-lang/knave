@@ -1,4 +1,5 @@
-(use prelude/internal/rule-entries entry-kind? map-count)
+(use prelude/internal/macros map-count)
+(use prelude/internal/rule-entries entry-kind?)
 
 (use code empty? fail first len list list? nth number-lt
           rest string value-eq)

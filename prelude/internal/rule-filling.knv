@@ -1,10 +1,9 @@
-(use prelude/internal/macros map-list)
+(use prelude/internal/macros map-count map-list)
+(use prelude/internal/rule-entries entry-kind? lookup)
 
-(use prelude/internal/rule-entries entry-kind?
-                                   followed-by-ellipsis?
-                                   lookup map-count)
+(use prelude/internal/rule-matching followed-by-ellipsis?
+                                    template-variables)
 
-(use prelude/internal/rule-matching template-variables)
 (use prelude/internal/rule-repetition repetition-count)
 
 (use code concat drop empty? fail first list list? nth

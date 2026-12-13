@@ -1,14 +1,12 @@
-(use prelude/internal/macros map-list)
-
-(use prelude/internal/rule-entries concat-all ellipsis?
-                                   followed-by-ellipsis?
-                                   literal-pattern? lookup)
+(use prelude/internal/macros concat-all map-list)
+(use prelude/internal/rule-entries lookup)
 
 (use code bool-not concat drop empty? first len list list?
           nth number-lt number-sub rest same-binding?
           symbol? take value-eq)
 
-(export match-list pattern-variables template-variables)
+(export followed-by-ellipsis? headed-by? match-list
+        pattern-variables template-variables)
 
 (def pattern-variables
   (fn (pattern)
@@ -113,3 +111,31 @@
                pattern
                (rest inputs))
         false))))
+
+(def headed-by?
+  (fn (form name)
+    (if (list? form)
+      (if (empty? form)
+        false
+        (if (symbol? (first form))
+          (same-binding? (first form) name)
+          false))
+      false)))
+
+(def ellipsis?
+  (fn (form)
+    (if (symbol? form)
+      (same-binding? form (quote ...))
+      false)))
+
+(def literal-pattern?
+  (fn (pattern)
+    (if (headed-by? pattern (quote quote))
+      (value-eq (len pattern) 2)
+      false)))
+
+(def followed-by-ellipsis?
+  (fn (forms)
+    (if (number-lt 1 (len forms))
+      (ellipsis? (nth forms 1))
+      false)))

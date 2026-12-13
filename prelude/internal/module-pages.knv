@@ -6,8 +6,8 @@
 (use prelude/internal/docstring-regions docstring-regions
                                         unindented-regions)
 
-(use prelude/internal/macros map-list module-docstrings-key)
-(use prelude/internal/rule-entries map-count)
+(use prelude/internal/macros map-count map-list
+                             module-docstrings-key)
 
 (use prelude/internal/term-notes note-docstrings note-header
                                  term-note)

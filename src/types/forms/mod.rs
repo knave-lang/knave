@@ -10,7 +10,7 @@ mod borrowing;
 mod capabilities;
 mod closure_literal;
 #[cfg(test)]
-mod collection_fixtures;
+pub(in crate::types) mod collection_fixtures;
 mod collection_iteration;
 mod conditional;
 mod dereference;

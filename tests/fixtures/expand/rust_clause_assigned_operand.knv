@@ -85,6 +85,47 @@
       (fn (n (mut i64)) bool))
     (i64 "{{ *{1} += 1; match {0} {{ ref mut r => *r += 1 }}; true }}")))
 
+(def write-another-argument-from-a-match
+  (rust "{{ *{1} += 1; match {0} {{ ref mut r => *r += 1 }}; true }}"
+    (where ((n integer))
+      (fn (n (mut i64)) bool))
+    (i64 "{{ *{1} += 1; crate::rt::is_even({0}) }}")))
+
+(def empty-in-a-match
+  (rust "{{ match 0 {{ _ => {0}.is_empty() }} }}"
+    (where ((s show)) (fn (s) bool))
+    (string "{{ {0}.is_empty() }}")))
+
+(def empty-in-a-block
+  (rust "{{ {0}.is_empty() }}"
+    (where ((s show)) (fn (s) bool))
+    (string "{{ match 0 {{ _ => {0}.is_empty() }} }}")))
+
+(def identity-beside-a-let
+  (rust "{{ let x = {0}; x + 1 }}"
+    (where ((n integer)) (fn (n) n))
+    (u8 "std::convert::identity({0})")))
+
+(def dropped-beside-an-if
+  (rust "if {0} == {1} {{ true }} else {{ false }}"
+    (where ((s eq)) (fn (s s) bool))
+    ((vec i64) "std::mem::drop(({0}, {1})) == ()")))
+
+(def max-beside-a-let
+  (rust "{{ let x = {0}; x + 1 }}"
+    (where ((n integer)) (fn (n) n))
+    (u8 "{{ {0}.max(1) }}")))
+
+(def at-least-one-beside-a-match
+  (rust "{{ match 0 {{ _ => {0} >= 1 }} }}"
+    (where ((n integer)) (fn (n) bool))
+    (u8 "{{ crate::rt::ge({0}) }}")))
+
+(def peek-through-a-mutable-borrow
+  (rust "{{ let _ = {0}; 1 }}"
+    (where ((n integer)) (fn (n) n))
+    (u8 "{{ let r = &mut {0}; *r += 1; 1 }}")))
+
 (defn main ()
   (let (b 41)
     (set! b (+ b 0))
@@ -111,3 +152,8 @@
     (where ((n number) (t number))
       (fn (n t) unit))
     (u8 "[{0}.{1}()][0]")))
+
+(def bump-byte
+  (rust "{0} * 1"
+    (where ((n integer)) (fn (n) n))
+    (u8 "{{ {0} += 1; 0 }}")))

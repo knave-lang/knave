@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use super::dropped_value::DroppedValue;
 use super::functions::ParamMode;
 use super::moved_place::MovedPlace;
 use super::moved_value_problems::MovedValueProblems;
@@ -25,24 +26,6 @@ pub struct ChangeSite {
 pub enum FunctionStorage {
     Field(Rc<str>),
     Payload(Rc<str>),
-}
-
-pub enum DroppedValue {
-    Local(Span),
-    Temporary(Span),
-    FunctionParameter(Span),
-    ClosureParameter(Span),
-}
-
-impl DroppedValue {
-    pub fn span(&self) -> Span {
-        match self {
-            Self::Local(span)
-            | Self::Temporary(span)
-            | Self::FunctionParameter(span)
-            | Self::ClosureParameter(span) => *span,
-        }
-    }
 }
 
 pub enum BorrowedStorage {
@@ -325,6 +308,7 @@ impl OwnershipProblems {
             DroppedValue::Temporary(_) => {
                 "return an owned value, or borrow from a parameter or a top-level `def`"
             }
+            DroppedValue::InlinedTemplate(_) => "return an owned value, or borrow from a parameter",
             DroppedValue::FunctionParameter(_) => {
                 "return an owned value with `(clone ...)`, or give this parameter a borrowed type"
             }
@@ -429,7 +413,7 @@ impl OwnershipProblems {
 
     fn lent_dropped_label(dropped: &DroppedValue) -> Label {
         match dropped {
-            DroppedValue::Temporary(built) => Label::new(
+            DroppedValue::Temporary(built) | DroppedValue::InlinedTemplate(built) => Label::new(
                 *built,
                 "this temporary value is dropped at the end of the statement",
             ),
@@ -441,7 +425,7 @@ impl OwnershipProblems {
 
     fn dropped_noun(dropped: &DroppedValue) -> &'static str {
         match dropped {
-            DroppedValue::Temporary(_) => "a temporary value",
+            DroppedValue::Temporary(_) | DroppedValue::InlinedTemplate(_) => "a temporary value",
             DroppedValue::Local(_)
             | DroppedValue::FunctionParameter(_)
             | DroppedValue::ClosureParameter(_) => "a local value",
@@ -469,6 +453,10 @@ impl OwnershipProblems {
             DroppedValue::Temporary(built) => Label::new(
                 *built,
                 "this temporary value is dropped when the function returns",
+            ),
+            DroppedValue::InlinedTemplate(built) => Label::new(
+                *built,
+                "this `def` is a `rust` template, so this use builds a temporary value that is dropped when the function returns",
             ),
             DroppedValue::FunctionParameter(defined) | DroppedValue::ClosureParameter(defined) => {
                 Label::new(

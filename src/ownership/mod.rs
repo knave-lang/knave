@@ -55,6 +55,7 @@ mod pending_diagnostic;
 mod place_arguments;
 mod place_text;
 mod problems;
+mod program_tables;
 mod promoted_constants;
 mod promoted_definitions;
 mod promoted_divisions;
@@ -95,6 +96,7 @@ use rustc_hash::FxHashMap;
 
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{DiagnosticCode, Diagnostics};
+use crate::types::owners::BuiltParts;
 use crate::types::{
     CopyRules, DefinitionTable, InferredCopies, ParameterModes, PendingModeCheck, Pipelines,
     TypedExprKind, TypedProgram,
@@ -113,6 +115,7 @@ use moves::{MoveChecker, MoveReport};
 use names::ChangingFunctionNames;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
+use program_tables::ProgramTables;
 use returned::ReturnedBorrows;
 use returned_closure_uses::ReturnedClosureUses;
 use returned_lambdas::ReturnedLambdas;
@@ -275,7 +278,13 @@ impl OwnershipChecker {
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
-        KeptTemporaries::new(program, &definitions, &local_borrows)
+        let parts = BuiltParts::new(program, &definitions);
+        let tables = ProgramTables {
+            program,
+            definitions: &definitions,
+            parts: &parts,
+        };
+        KeptTemporaries::new(tables, &local_borrows)
             .check()
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));

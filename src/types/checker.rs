@@ -1,3 +1,5 @@
+mod collection_capabilities;
+
 use std::ops::ControlFlow;
 use std::rc::Rc;
 
@@ -19,6 +21,7 @@ use super::component_signatures::ComponentSignatures;
 use super::copy::InferredCopies;
 use super::copy_requirement::CopyRequirement;
 use super::coverage::{ConstructorCatalog, MatchCoverage, WitnessText};
+use super::declaration_collection::DeclarationCollection;
 use super::declarations::Declarations;
 use super::declarations::DeclaredTraits;
 use super::declarations::DeclaredTypes;
@@ -30,7 +33,6 @@ use super::definition_facts::DefinitionFacts;
 use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
 use super::display::TypeDisplay;
-use super::enum_item::EnumItem;
 use super::explanation_sources::ExplanationSources;
 use super::field_bound_problems::FieldBoundProblems;
 use super::field_read_selection::FieldReadSelection;
@@ -39,11 +41,9 @@ use super::generalization_rules::GeneralizationRules;
 use super::generic_registry::GenericRegistry;
 use super::graph::{Definition, DefinitionGraph};
 use super::impl_absorption::ImplAbsorption;
-use super::impl_item::ImplItem;
 use super::impl_position::ImplPosition;
 use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
-use super::implementation_verdict::ImplementationVerdict;
 use super::index_checks::IndexChecks;
 use super::instantiation::Instantiation;
 use super::literal_parameters::LiteralParameters;
@@ -79,7 +79,6 @@ use super::program_end_checks::ProgramEndChecks;
 use super::program_end_sources::ProgramEndSources;
 use super::projection_check::ProjectionCheck;
 use super::projection_facts::ProjectionFacts;
-use super::reached_traits::{ReachedDeclaration, ReachedTraits};
 use super::recursive_try_warning::RecursiveTryWarning;
 use super::reopened_positions::ReopenedPositions;
 use super::round_facts::RoundFacts;
@@ -87,11 +86,10 @@ use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
 use super::struct_field_traits::StructFieldTraits;
 use super::template_clauses::ClauseTarget;
+use super::trait_claim_check::TraitClaimCheck;
 use super::traits::DerivableTraits;
 use super::traits::DeriveBlockers;
 use super::traits::DeriveRules;
-use super::traits::SupertraitCheck;
-use super::traits::UserTrait;
 use super::try_conversion::TryConversion;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
 use super::type_variables::TypeVariables;
@@ -109,8 +107,7 @@ use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{
-    BindingArena, BindingId, CopyTrait, CoreModule, DefinitionForm, Expr, ExprKind, Item, ItemKind,
-    KernelForm, Leaf, ModuleId, RustTemplate, StructDerives, TypeExpr, TypeExprKind,
+    BindingArena, BindingId, Expr, ExprKind, Leaf, RustTemplate, TypeExpr, TypeExprKind,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
@@ -179,169 +176,6 @@ impl TypeChecker {
             reported_unknown_try_groups: FxHashSet::default(),
             checking: CheckWork::default(),
             inferring: super::inferred_span::InferredSpan::default(),
-        }
-    }
-
-    fn collect_declarations(
-        &mut self,
-        modules: &[CoreModule],
-        graph: &DefinitionGraph,
-        facts: &RoundFacts,
-    ) {
-        self.definition_facts().record_type_arities(modules);
-        self.record_projections(modules);
-        let reached = graph.reach().traits();
-        self.definition_facts()
-            .record_trait_arguments(modules, reached);
-        for module in modules {
-            for item in &module.items {
-                let collected = if let ItemKind::RustTrait(declaration) = &item.kind {
-                    self.collect_rust_trait(declaration, reached)
-                } else {
-                    self.collect_item(module.id, item)
-                };
-                if let Err(diagnostic) = collected {
-                    self.diagnostics.push(diagnostic);
-                }
-            }
-        }
-        self.share_projections();
-        self.report_written_projections();
-        self.declarations.builder().types().plan_boxes();
-        self.collect_trait_impls(modules);
-        self.record_structural_traits(modules);
-        self.register_derived_traits(modules);
-        let fields = StructFieldTraits::new(&self.declarations, self.generics.params())
-            .traits(graph.reach().field_bounds(), facts.shared_fields());
-        (self.declarations.builder().traits()).enter_field_traits(fields, &mut self.bindings);
-        self.report_supertraits();
-        self.check_trait_claims(modules, reached);
-        self.collected.copy_trait = self
-            .declarations
-            .traits()
-            .table
-            .with_paths(&[CopyTrait::PATH])
-            .first()
-            .copied();
-        self.definition_facts()
-            .record_definition_facts(graph.definitions());
-        let written = graph.reach().written_bodies().clone();
-        self.declarations.builder().record_written_bodies(written);
-        self.declarations.freeze();
-    }
-
-    fn collect_item(&mut self, module: ModuleId, item: &Item) -> Result<(), Diagnostic> {
-        match &item.kind {
-            ItemKind::Def(..) | ItemKind::Signature(..) | ItemKind::Derive(..) => {
-                self.collect_value_item(item)
-            }
-            ItemKind::MismatchHelp(help) => {
-                let row = self
-                    .type_collector()
-                    .collect_mismatch_help(help, item.span)?;
-                self.declarations.builder().types().add_mismatch_help(row)
-            }
-            _ => self.collect_type_item(module, item),
-        }
-    }
-
-    fn collect_value_item(&mut self, item: &Item) -> Result<(), Diagnostic> {
-        if let ItemKind::Signature(binding, signature) = &item.kind {
-            self.collected
-                .signatures
-                .insert(*binding, (signature.clone(), item.span));
-            return Ok(());
-        }
-        Ok(())
-    }
-
-    fn collect_type_item(&mut self, module: ModuleId, item: &Item) -> Result<(), Diagnostic> {
-        let kind = &item.kind;
-        if let ItemKind::Struct(binding, params, fields) = kind {
-            let collected = self.type_collector().collect_struct(params, fields)?;
-            let types = self.declarations.builder().types();
-            types.enter_struct(*binding, collected, &mut self.diagnostics);
-            return Ok(());
-        }
-        if let ItemKind::Enum(binding, binders, variants, rust, definer) = kind {
-            let collected = self.type_collector().collect_enum(EnumItem {
-                binding: *binding,
-                binders,
-                variants,
-                rust,
-                definer,
-            })?;
-            let types = self.declarations.builder().types();
-            types.enter_enum(*binding, collected, &mut self.diagnostics);
-            return Ok(());
-        }
-        if let ItemKind::RustType(declaration) = kind {
-            let rust_type = self.type_collector().collect_rust_type(declaration)?;
-            let types = self.declarations.builder().types();
-            types.add_rust_type(declaration.binding, rust_type);
-            return Ok(());
-        }
-        if let ItemKind::Trait(
-            binding,
-            rust_name,
-            self_variable,
-            supertraits,
-            associated,
-            methods,
-        ) = kind
-        {
-            return self.collect_user_trait(UserTrait {
-                module,
-                binding: *binding,
-                rust_name,
-                self_variable: *self_variable,
-                supertraits,
-                associated,
-                methods,
-            });
-        }
-        Ok(())
-    }
-
-    fn check_trait_claims(&mut self, modules: &[CoreModule], reached: &ReachedTraits) {
-        for ReachedDeclaration { span, declaration } in reached.declarations(modules) {
-            let trait_binding = &declaration.binding;
-            let path = &declaration.path;
-            for implementor in declaration.implementors.get() {
-                let implementor = Self::implemented_type(&implementor.implementor);
-                let TypeExprKind::Named(binding, _) = implementor.kind() else {
-                    continue;
-                };
-                let Some(definition) = self.declarations.types().structs.get(*binding) else {
-                    continue;
-                };
-                if definition
-                    .derives
-                    .iter()
-                    .any(|derived| *derived == StructDerives::derive_name(path))
-                {
-                    continue;
-                }
-                let struct_name = self.bindings.get(*binding).name().to_string();
-                let trait_name = self.bindings.get(*trait_binding).name().to_string();
-                let definer = self.collected.macro_name(span);
-                self.diagnostics.push(TypeProblems::trait_claim_on_struct(
-                    definer
-                        .as_deref()
-                        .unwrap_or(KernelForm::Definition(DefinitionForm::RustTrait).name()),
-                    &struct_name,
-                    &trait_name,
-                    implementor.span(),
-                ));
-            }
-        }
-    }
-
-    fn implemented_type(implementor: &TypeExpr) -> &TypeExpr {
-        match implementor.kind() {
-            TypeExprKind::With(body, _) => body,
-            TypeExprKind::Where(_, inner) => Self::implemented_type(inner),
-            _ => implementor,
         }
     }
 
@@ -1158,69 +992,6 @@ impl TypeChecker {
         TypeVariables::new(&self.unifier).free_in(value)
     }
 
-    fn collect_user_trait(&mut self, declaration: UserTrait<'_>) -> Result<(), Diagnostic> {
-        if declaration.takes_argument() {
-            self.collected
-                .checking_facts
-                .trait_arguments
-                .insert(declaration.binding);
-        }
-        let collected = self.trait_collector().collect_user_trait(declaration)?;
-        self.declarations.builder().traits().enter_trait(
-            collected,
-            &mut self.collected.checking_facts,
-            &mut self.collected.synthetic_bindings,
-        );
-        Ok(())
-    }
-
-    fn collect_trait_impls(&mut self, modules: &[CoreModule]) {
-        for module in modules {
-            for item in &module.items {
-                let ItemKind::Impl(trait_binding, implementor, associated, methods) = &item.kind
-                else {
-                    continue;
-                };
-                self.collect_trait_impl(ImplItem {
-                    module: module.id,
-                    trait_binding: *trait_binding,
-                    implementor,
-                    associated,
-                    methods,
-                });
-            }
-        }
-    }
-
-    fn collect_trait_impl(&mut self, item: ImplItem<'_>) {
-        let lowered = match self
-            .written_schemes()
-            .lower_impl_implementor(item.implementor, item.associated)
-        {
-            Ok(lowered) => lowered,
-            Err(diagnostic) => {
-                self.diagnostics.push(diagnostic);
-                self.outcomes
-                    .fail(item.methods.iter().map(|method| method.binding));
-                return;
-            }
-        };
-        let verdict = self
-            .implementation_check()
-            .verdict(item, lowered.implementor());
-        match verdict {
-            ImplementationVerdict::Rejected(rejection) => self.diagnostics.push(rejection),
-            ImplementationVerdict::Accepted(problems) => {
-                self.diagnostics.extend(problems);
-                let collected = self.implementation_collector().collect(item, lowered);
-                self.declarations
-                    .builder()
-                    .traits()
-                    .enter_impl(collected, &mut self.collected.synthetic_bindings);
-            }
-        }
-    }
-
     fn implementation_check(&self) -> ImplementationCheck<'_> {
         ImplementationCheck::new(&self.bindings, &self.declarations, self.display())
     }
@@ -1229,9 +1000,12 @@ impl TypeChecker {
         ImplementationCollector::new(self.declared_traits())
     }
 
-    fn report_supertraits(&mut self) {
-        let check = SupertraitCheck::new(&self.declarations, &self.bindings, &self.unifier);
-        self.diagnostics.extend(check.missing(&self.display()));
+    fn struct_field_traits(&self) -> StructFieldTraits<'_> {
+        StructFieldTraits::new(&self.declarations, self.generics.params())
+    }
+
+    fn trait_claim_check(&self) -> TraitClaimCheck<'_> {
+        TraitClaimCheck::new(self.passing_tables(), &self.unifier)
     }
 
     fn report_unproven_bound(&mut self, generic: GenericId, bound: Bound, span: Span) {
@@ -1326,7 +1100,7 @@ impl TypeChecker {
         self.collected
             .checking_facts
             .record_prelude(&program.modules, &program.pending_definitions);
-        self.collect_declarations(&program.modules, graph, facts);
+        DeclarationCollection::new(&mut self).collect(&program.modules, graph, facts);
         self.impl_bounds().seed(facts.seeds());
         let mut round = ImplAbsorption::new(self.declarations.traits().impls());
         let mut definitions = self.check_definitions(program.entry.function, graph, &mut round);

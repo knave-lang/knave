@@ -90,11 +90,22 @@ impl<'a> RustcDiagnosticMapper<'a> {
             return (self.fallback, "in the generated program".to_string());
         };
         let label = primary["label"].as_str().unwrap_or("here").to_string();
-        let range = Self::byte_range(primary);
+        let range = Self::span_in_the_crate(primary).and_then(Self::byte_range);
         let span = range
             .and_then(|range| self.emitted.span_map.source_of(range))
             .unwrap_or(self.fallback);
         (span, label)
+    }
+
+    fn span_in_the_crate(primary: &Value) -> Option<&Value> {
+        let expansion_chain: Vec<&Value> = std::iter::successors(Some(primary), |span| {
+            Some(&span["expansion"]["span"]).filter(|call_site| call_site.is_object())
+        })
+        .collect();
+        let crate_file = &expansion_chain.last()?["file_name"];
+        expansion_chain
+            .into_iter()
+            .find(|span| &span["file_name"] == crate_file)
     }
 
     fn byte_range(span: &Value) -> Option<Range<usize>> {

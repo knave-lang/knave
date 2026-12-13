@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/rustc_borrow_error_in_a_returned_vec.knv
+---
+error[E0515]: cannot return value referencing local data `someone.name`
+  --> run/rustc_borrow_error_in_a_returned_vec.knv:13:3
+   |
+13 |   (vec (->holder (name-text (ref someone)))))
+   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ returns a value referencing data owned by the current function
+   |
+   = note: reported by rustc while compiling the generated Rust

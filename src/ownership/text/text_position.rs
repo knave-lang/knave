@@ -92,15 +92,23 @@ impl<B, F: FnMut(&PartTrail<'_>, Representation) -> ControlFlow<B>> TypeText<F> 
             Type::Ref(_, inner) => self.visit(inner, Access::Referenced, trail),
             Type::Mut(_, inner) => self.visit(inner, Access::Mutable, trail),
             Type::Named(_, arguments) => self.visit_parts(arguments, trail),
-            Type::Function(..) if self.functions == FunctionParts::Skipped => {
-                ControlFlow::Continue(())
-            }
             Type::Function(_, parameters, result) => {
-                self.visit_parts(parameters, trail)?;
-                self.visit(result, Access::Direct, &trail.then(TypePath::RESULT))
+                self.visit_function((parameters, result), trail)
             }
             Type::Var(_) | Type::Generic(_) | Type::TraitObject(_) => ControlFlow::Continue(()),
         }
+    }
+
+    fn visit_function(
+        &mut self,
+        (parameters, result): (&[Type], &Type),
+        trail: &PartTrail<'_>,
+    ) -> ControlFlow<B> {
+        if self.functions == FunctionParts::Skipped {
+            return ControlFlow::Continue(());
+        }
+        self.visit_parts(parameters, trail)?;
+        self.visit(result, Access::Direct, &trail.then(TypePath::RESULT))
     }
 
     fn visit_parts(&mut self, parts: &[Type], trail: &PartTrail<'_>) -> ControlFlow<B> {

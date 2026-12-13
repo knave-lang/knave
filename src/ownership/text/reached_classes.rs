@@ -64,13 +64,13 @@ impl<'g> ReachedClasses<'g> {
         while let Some(class) = pending.pop() {
             if deciding.insert(class) {
                 pending.extend(self.predecessors.get(&class).into_iter().flatten());
-                pending.extend(self.tied_variables(class));
+                pending.extend(self.variables_a_parameter_class_feeds(class));
             }
         }
         deciding
     }
 
-    fn tied_variables(&self, class: NodeId) -> Vec<NodeId> {
+    fn variables_a_parameter_class_feeds(&self, class: NodeId) -> Vec<NodeId> {
         if !self.holds(class, |member| {
             self.graph.slot(member).parameter().is_some()
         }) {

@@ -927,13 +927,9 @@ impl<'a> ItemEmitter<'a> {
         let sharing = result_regions.sharing();
         let store_targets = result_regions.store_only_targets();
         let higher_ranked = regions.of(ParameterRole::HigherRanked, lambda.as_ref());
-        let unlent = UnlentParameters::of(self.program, lambda);
-        let capture_plan = ResultCapture::plan(
-            &unlent,
-            &Pipelines::new(self.program.declarations.types().rust_types()),
-            ResultCapture::parameters_beside_opaque_result(&types, &definition.value.ty, &scope),
-        );
-        let result_capture = ResultCapture::of(unlent, &result_regions, capture_plan);
+        let result_capture =
+            ResultCapture::parameters_beside_opaque_result(&types, &definition.value.ty, &scope)
+                .map(|parameters| self.result_capture(lambda, parameters, &result_regions));
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
         ));
@@ -958,7 +954,10 @@ impl<'a> ItemEmitter<'a> {
                     &higher_ranked,
                     &param.binding,
                 );
-                let scope = match result_capture.lender_lifetime(param.binding, &lender_lifetimes) {
+                let lender_lifetime = (result_capture.as_ref())
+                    .filter(|_| !sharing.contains(&param.binding))
+                    .and_then(|capture| capture.lender_lifetime(param.binding, &lender_lifetimes));
+                let scope = match lender_lifetime {
                     Some(lifetime) => scope.with_elided(Some(lifetime)),
                     None => scope,
                 };
@@ -985,8 +984,10 @@ impl<'a> ItemEmitter<'a> {
             ),
         );
         let where_clause = types.where_clause(&definition.scheme.params);
-        let capture = result_capture
-            .clause(&lifetimes, &definition.scheme.params)
+        let capture = (result_capture.as_ref())
+            .map_or(Ok(String::new()), |capture| {
+                capture.clause(&lifetimes, &definition.scheme.params)
+            })
             .unwrap_or_else(|problem| {
                 self.problems.push(problem);
                 String::new()
@@ -1229,6 +1230,24 @@ impl<'a> ItemEmitter<'a> {
             .into_iter()
             .filter_map(|position| parameters.get(position).cloned())
             .collect()
+    }
+
+    fn result_capture<'l>(
+        &self,
+        lambda: &'l TypedLambda,
+        parameters_beside_opaque_result: &[Type],
+        regions: &ResultRegions<TypedLambda>,
+    ) -> ResultCapture<'l>
+    where
+        'a: 'l,
+    {
+        let unlent = UnlentParameters::of(self.program, lambda);
+        let plan = ResultCapture::plan(
+            &unlent,
+            &Pipelines::new(self.program.declarations.types().rust_types()),
+            parameters_beside_opaque_result,
+        );
+        ResultCapture::of(unlent, &regions.kept(), plan)
     }
 
     fn result_position(&self, parameters: &[Type], inferred: Option<&str>) -> TypePosition {

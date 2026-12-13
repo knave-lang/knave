@@ -5,13 +5,10 @@ use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unlent_parameters::UnlentParameters;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
-use crate::types::{
-    GenericParam, Pipelines, ResultRegions, Type, TypeLifetimes, TypedBinder, TypedLambda,
-};
+use crate::types::{GenericParam, Pipelines, Type, TypeLifetimes, TypedBinder};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum CapturePlan {
-    Plain,
     Whole,
     Precise,
     Uncapturable(BindingId),
@@ -22,7 +19,6 @@ pub(super) struct ResultCapture<'a> {
     plan: CapturePlan,
     lenders_of_one_lifetime: Vec<BindingId>,
     lenders_of_own_lifetimes: Vec<BindingId>,
-    sharing_function_lifetime: FxHashSet<BindingId>,
 }
 
 impl<'a> ResultCapture<'a> {
@@ -30,12 +26,14 @@ impl<'a> ResultCapture<'a> {
 
     pub(super) fn of(
         unlent: UnlentParameters<'a>,
-        regions: &ResultRegions<TypedLambda>,
+        kept: &FxHashSet<BindingId>,
         plan: CapturePlan,
     ) -> Self {
-        let kept = regions.kept();
-        let lending = Self::lending_borrowed_parameters(&unlent);
-        let one_lifetime = Self::kept_elided_lenders(&lending, &kept);
+        let lending = match plan {
+            CapturePlan::Uncapturable(_) => Vec::new(),
+            _ => Self::lending_borrowed_parameters(&unlent),
+        };
+        let one_lifetime = Self::kept_elided_lenders(&lending, kept);
         let own_lifetimes = match plan {
             CapturePlan::Precise => lending
                 .into_iter()
@@ -47,20 +45,9 @@ impl<'a> ResultCapture<'a> {
         Self {
             unlent,
             plan,
-            lenders_of_one_lifetime: Self::when_opaque(plan, one_lifetime),
+            lenders_of_one_lifetime: one_lifetime,
             lenders_of_own_lifetimes: own_lifetimes,
-            sharing_function_lifetime: regions.sharing(),
         }
-    }
-
-    pub(super) fn plan(
-        unlent: &UnlentParameters,
-        pipelines: &Pipelines,
-        parameters_beside_opaque_result: Option<&[Type]>,
-    ) -> CapturePlan {
-        parameters_beside_opaque_result.map_or(CapturePlan::Plain, |parameters| {
-            Self::plan_beside(unlent, pipelines, parameters)
-        })
     }
 
     pub(super) fn parameters_beside_opaque_result<'t>(
@@ -76,7 +63,7 @@ impl<'a> ResultCapture<'a> {
         opaque.then_some(parameters.as_slice())
     }
 
-    fn plan_beside(
+    pub(super) fn plan(
         unlent: &UnlentParameters,
         pipelines: &Pipelines,
         parameters: &[Type],
@@ -90,13 +77,6 @@ impl<'a> ResultCapture<'a> {
         unlent
             .uncapturable()
             .map_or(CapturePlan::Whole, CapturePlan::Uncapturable)
-    }
-
-    fn when_opaque(plan: CapturePlan, lenders: Vec<BindingId>) -> Vec<BindingId> {
-        match plan {
-            CapturePlan::Whole | CapturePlan::Precise => lenders,
-            _ => Vec::new(),
-        }
     }
 
     fn kept_elided_lenders(
@@ -121,9 +101,6 @@ impl<'a> ResultCapture<'a> {
         param: BindingId,
         lifetimes: &LenderLifetimes,
     ) -> Option<String> {
-        if self.sharing_function_lifetime.contains(&param) {
-            return None;
-        }
         if self.lenders_of_one_lifetime.contains(&param) {
             return Some(lifetimes.shared());
         }
@@ -136,7 +113,7 @@ impl<'a> ResultCapture<'a> {
         generics: &[GenericParam],
     ) -> Result<String, Diagnostic> {
         match self.plan {
-            CapturePlan::Plain | CapturePlan::Whole => Ok(String::new()),
+            CapturePlan::Whole => Ok(String::new()),
             CapturePlan::Uncapturable(unlent) => Err(self.unlent.uncapturable_problem(unlent)),
             CapturePlan::Precise => {
                 let captured: Vec<String> = lifetimes

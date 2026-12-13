@@ -21,17 +21,12 @@ impl<'c> CallSite<'c> {
     ) -> Self {
         let result_keeps_closures =
             Self::result_of(callee).is_some_and(|result| rules.can_keep_a_closure(result));
-        let kept_arguments = if result_keeps_closures {
-            rules.opaque_result_captures(callee)
-        } else {
-            Vec::new()
-        };
         Self {
             callee,
             arguments,
             ties: rules.ties(callee),
             result_keeps_closures,
-            kept_arguments,
+            kept_arguments: rules.opaque_result_captures(callee),
         }
     }
 

@@ -7,7 +7,6 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::admissible_types::AdmissibleTypes;
-use super::assumed_collections::AssumedCollections;
 use super::body_scope::BodyScope;
 use super::borrowed_items::BorrowedItemsHelp;
 use super::borrowed_items_sources::BorrowedItemsSources;
@@ -50,6 +49,7 @@ use super::instantiation::Instantiation;
 use super::literal_defaults::LiteralDefaults;
 use super::literal_parameters::LiteralParameters;
 use super::literal_settlement::LiteralSettlement;
+use super::literal_state::LiteralState;
 use super::locals::Locals;
 use super::mentioned_generics::MentionedGenerics;
 use super::missing_read::MissingRead;
@@ -134,11 +134,7 @@ pub struct TypeChecker {
     pub(super) deferred: DeferredDecisions,
     pub(super) vector_bases: FxHashSet<Span>,
     pub(super) records: TypingRecords,
-    pub(super) inferred_copies: InferredCopies,
     pub(super) pinned: FxHashMap<BindingId, Type>,
-    pub(super) literal_defaults: LiteralDefaults,
-    pub(super) assumed_collections: AssumedCollections,
-    pub(super) default_literal_parameters: bool,
     pub(super) recursive_group: Vec<BindingId>,
     reported_unknown_try_groups: FxHashSet<BindingId>,
     pub(super) checking: CheckWork,
@@ -168,11 +164,7 @@ impl TypeChecker {
             deferred: DeferredDecisions::default(),
             vector_bases: FxHashSet::default(),
             records: TypingRecords::new(Schemes::template_borrows()),
-            inferred_copies: InferredCopies::default(),
             pinned: FxHashMap::default(),
-            literal_defaults: LiteralDefaults::default(),
-            assumed_collections: AssumedCollections::default(),
-            default_literal_parameters: false,
             recursive_group: Vec::new(),
             reported_unknown_try_groups: FxHashSet::default(),
             checking: CheckWork::default(),
@@ -325,7 +317,7 @@ impl TypeChecker {
     }
 
     fn definition_facts(&mut self) -> DefinitionFacts<'_> {
-        DefinitionFacts::new(&mut self.collected, &mut self.assumed_collections)
+        DefinitionFacts::new(&mut self.collected)
     }
 
     pub(super) fn variant_candidates(&mut self) -> VariantCandidates<'_> {
@@ -616,9 +608,8 @@ impl TypeChecker {
             match self.infer_member(member) {
                 Ok(value) => typed.push((member.binding, value)),
                 Err(diagnostic) => {
-                    let diagnostic = self
-                        .literal_defaults
-                        .explain_results_used_in(member.binding, diagnostic);
+                    let defaults = self.collected.literals.literal_defaults();
+                    let diagnostic = defaults.explain_results_used_in(member.binding, diagnostic);
                     if let Some(reported) = signatures.unrepeated(member.binding, diagnostic) {
                         self.diagnostics.push(reported);
                     }
@@ -874,14 +865,13 @@ impl TypeChecker {
         let vars = self.component_vars(members);
         self.variable_linking().link(&vars, span);
         self.settle_entry_success(members, span);
-        let literal_parameters = if self.default_literal_parameters {
-            LiteralParameters::Default
-        } else {
-            LiteralParameters::KeepOpen
-        };
         let pinnable = self.pinnable_variables().of(members);
         let inclusions = Rc::clone(self.declarations.traits().table.inclusions());
-        let rules = GeneralizationRules::new(pinnable, literal_parameters, inclusions);
+        let rules = GeneralizationRules::new(
+            pinnable,
+            self.collected.literals.literal_parameters(),
+            inclusions,
+        );
         self.generalization(span).generalize(vars, start, &rules);
         self.discharge_obligations(ObligationPass::Deferring);
     }
@@ -1065,14 +1055,21 @@ impl TypeChecker {
         literal_defaults: LiteralDefaults,
         default_literal_parameters: bool,
     ) -> Result<TypedProgram, Diagnostics> {
+        let literal_parameters = if default_literal_parameters {
+            LiteralParameters::Default
+        } else {
+            LiteralParameters::KeepOpen
+        };
         let configured = |facts: &RoundFacts| {
             let mut checker = Self::new::<Schemes>(program.bindings.clone());
             checker.checking = facts.checking();
             checker.records.changed_structs = changed_structs.clone();
-            checker.inferred_copies = inferred_copies.clone();
             checker.pinned = pinned.clone();
-            checker.literal_defaults = literal_defaults.clone();
-            checker.default_literal_parameters = default_literal_parameters;
+            checker.collected.literals = LiteralState::new(
+                literal_defaults.clone(),
+                inferred_copies.clone(),
+                literal_parameters,
+            );
             checker.vector_bases = facts.vector_bases().clone();
             checker.open_annotations = OpenAnnotations::new(Rc::clone(facts.settled_reads()));
             checker.collected.call_origins = Rc::clone(&program.call_origins);

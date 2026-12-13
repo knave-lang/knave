@@ -357,7 +357,7 @@ impl PlainTypeDisplays for TypeChecker {
 
 impl CollectionAssumptions for TypeChecker {
     fn assume_unknown_collection(&mut self, target: &TypedExpr, assumption: CollectionAssumption) {
-        MapKeyRules::new(self).note_unknown_collection(target, assumption);
+        (self.collected.literals).assume_unknown_collection(target, assumption, &self.unifier);
     }
 }
 

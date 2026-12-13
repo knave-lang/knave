@@ -42,6 +42,7 @@ mod representation;
 mod return_targets;
 mod scheme_position;
 mod scheme_positions;
+mod settled_classes;
 mod short_lived_text;
 mod slot;
 mod slot_classes;

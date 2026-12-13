@@ -13,7 +13,7 @@ use crate::core::BindingId;
 
 pub struct SlotClasses<'g> {
     graph: &'g FlowGraph,
-    members: FxHashMap<NodeId, Vec<NodeId>>,
+    members: &'g FxHashMap<NodeId, Vec<NodeId>>,
     stored: FxHashSet<BindingId>,
     variables: FxHashSet<NodeId>,
 }
@@ -21,8 +21,8 @@ pub struct SlotClasses<'g> {
 impl<'g> SlotClasses<'g> {
     pub fn of(graph: &'g FlowGraph) -> Self {
         let members = graph.partition().classes();
-        let stored = StoredParameters::new(graph, &members).find();
-        let variables = Self::variable_classes(graph, &members);
+        let stored = StoredParameters::new(graph, members).find();
+        let variables = Self::variable_classes(graph, members);
         Self {
             graph,
             members,

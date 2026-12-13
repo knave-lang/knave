@@ -39,12 +39,12 @@ impl<'g> TextDecisionTable<'g> {
         let by_slot = graph
             .partition()
             .classes()
-            .into_iter()
+            .iter()
             .flat_map(|(class, members)| {
-                let decided = by_class[&class];
+                let decided = by_class[class];
                 members
-                    .into_iter()
-                    .map(move |member| (graph.slot(member), decided))
+                    .iter()
+                    .map(move |member| (graph.slot(*member), decided))
             })
             .collect();
         Self { by_class, by_slot }

@@ -66,9 +66,9 @@ impl CallResults {
         graph
             .partition()
             .classes()
-            .into_iter()
-            .filter(|(class, _)| seen.contains(class))
-            .flat_map(|(_, members)| members)
+            .iter()
+            .filter(|(class, _)| seen.contains(*class))
+            .flat_map(|(_, members)| members.iter().copied())
             .filter(|node| classes.is_read_only_parameter(*node))
             .filter_map(|node| graph.slot(node).parameter())
             .collect()

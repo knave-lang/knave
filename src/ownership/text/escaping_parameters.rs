@@ -8,7 +8,7 @@ use crate::core::BindingId;
 
 pub struct EscapingParameters<'g> {
     graph: &'g FlowGraph,
-    members: FxHashMap<NodeId, Vec<NodeId>>,
+    members: &'g FxHashMap<NodeId, Vec<NodeId>>,
     targets: FxHashMap<NodeId, Vec<NodeId>>,
 }
 

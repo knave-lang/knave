@@ -97,3 +97,73 @@ impl RegionRecord<'_> {
             .record(ParameterRole::HigherRanked, lambda, flows.higher_ranked);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::checked_program::CheckedProgram;
+    use crate::ownership::ReachSearch;
+    use crate::types::{DefinitionTable, ParameterRole};
+
+    struct SumFixture {
+        checked: CheckedProgram,
+    }
+
+    impl SumFixture {
+        const CALLED: &str = "(defn main () (println (sum (vec 1 2))))";
+
+        const PASSED_AS_VALUE: &str = "
+            (defn apply (f items) (f items))
+            (defn main () (println (apply sum (vec 1 2))))";
+
+        const SUM: &str = "sum";
+
+        fn of(source: &str) -> Self {
+            Self {
+                checked: CheckedProgram::of(source),
+            }
+        }
+
+        fn region_analysis_reaches_sum(&self) -> bool {
+            let program = self.checked.program();
+            let definitions = DefinitionTable::of(program);
+            ReachSearch::of_main_and_user_definitions(program, &definitions)
+                .from_user_definitions
+                .contains(&self.checked.binding(Self::SUM))
+        }
+
+        fn sum_regions(&self) -> Vec<Vec<&str>> {
+            let sum = self.checked.lambda(Self::SUM);
+            let regions = &self.checked.program().ownership.regions;
+            Self::every_role()
+                .map(|role| self.checked.parameter_names(sum, &regions.of(role, sum)))
+                .collect()
+        }
+
+        fn every_role() -> impl Iterator<Item = ParameterRole> {
+            std::iter::successors(Some(ParameterRole::FlowsToResult), |role| {
+                Self::role_after(*role)
+            })
+        }
+
+        fn role_after(role: ParameterRole) -> Option<ParameterRole> {
+            match role {
+                ParameterRole::FlowsToResult => Some(ParameterRole::FlowsThroughSharedArguments),
+                ParameterRole::FlowsThroughSharedArguments => Some(ParameterRole::HeldByResult),
+                ParameterRole::HeldByResult => Some(ParameterRole::LeftOutOfResult),
+                ParameterRole::LeftOutOfResult => Some(ParameterRole::HigherRanked),
+                ParameterRole::HigherRanked => Some(ParameterRole::Reassigned),
+                ParameterRole::Reassigned => Some(ParameterRole::StoredValue),
+                ParameterRole::StoredValue => Some(ParameterRole::StoredTarget),
+                ParameterRole::StoredTarget => None,
+            }
+        }
+    }
+
+    #[test]
+    fn the_regions_of_sum_do_not_depend_on_whether_sum_is_called_or_passed_as_a_value() {
+        let called = SumFixture::of(SumFixture::CALLED);
+        let passed = SumFixture::of(SumFixture::PASSED_AS_VALUE);
+        assert!(called.region_analysis_reaches_sum() && passed.region_analysis_reaches_sum());
+        assert_eq!(called.sum_regions(), passed.sum_regions());
+    }
+}

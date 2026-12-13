@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/structural_trait_signature_arity.knv
+---
+error[L0415]: `vec` takes 1 type argument but 2 were given
+ --> check/structural_trait_signature_arity.knv:6:7
+  |
+6 |       (vec u32 u32)))
+  |       ^^^^^^^^^^^^^ expected 1 type argument
+  |
+  = note: run `knave doc L0415` for an explanation

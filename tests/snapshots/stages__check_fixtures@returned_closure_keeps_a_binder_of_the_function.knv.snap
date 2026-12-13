@@ -27,28 +27,28 @@ error[L0520]: the result of `greeter` keeps a borrow of a local value
   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
   = note: run `knave doc L0520` for an explanation
 
-error[L0520]: the result of `greeter` keeps a borrow of a local value
+error[L0520]: the result of `greeter` keeps a borrow of a parameter with a written owned type
   --> check/returned_closure_keeps_a_binder_of_the_function.knv:14:27
    |
  1 | (defn greeter (name)
    |                ---- the returned closure keeps this borrow of `name`
 ...
 14 |     ((some name) (greeter name))
-   |                           ^^^^ this borrows a local value, which is dropped when the function returns
+   |                           ^^^^ this value belongs to `maybe`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
    |
-   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+   = help: wrap the written type of `maybe` in `ref`, so the function borrows the value and the caller keeps it alive
    = note: run `knave doc L0520` for an explanation
 
-error[L0520]: the result of `greeter` keeps a borrow of a local value
+error[L0520]: the result of `greeter` keeps a borrow of a parameter with a written owned type
   --> check/returned_closure_keeps_a_binder_of_the_function.knv:20:29
    |
  1 | (defn greeter (name)
    |                ---- the returned closure keeps this borrow of `name`
 ...
 20 |       ((some name) (greeter name))
-   |                             ^^^^ this borrows a local value, which is dropped when the function returns
+   |                             ^^^^ this value belongs to `maybe`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
    |
-   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+   = help: wrap the written type of `maybe` in `ref`, so the function borrows the value and the caller keeps it alive
    = note: run `knave doc L0520` for an explanation
 
 error[L0520]: the result of `greeter` keeps a borrow of a local value
@@ -63,14 +63,14 @@ error[L0520]: the result of `greeter` keeps a borrow of a local value
    = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
    = note: run `knave doc L0520` for an explanation
 
-error[L0520]: the result of `greeter` keeps a borrow of a local value
+error[L0520]: the result of `greeter` keeps a borrow of a local that an owned parameter moves into
   --> check/returned_closure_keeps_a_binder_of_the_function.knv:27:31
    |
  1 | (defn greeter (name)
    |                ---- the returned closure keeps this borrow of `name`
 ...
 27 |   (loop (name moved) (greeter name)))
-   |                               ^^^^ this borrows a local value, which is dropped when the function returns
+   |                               ^^^^ this value moves out of `moved`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
    |
-   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+   = help: wrap the written type of `moved` in `ref` and pass `moved` to the call itself instead of a local that takes it, so the caller keeps the value alive
    = note: run `knave doc L0520` for an explanation

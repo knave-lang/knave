@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/text_view_malformed.knv
+---
+error[L0210]: malformed `text-view`
+ --> expand/text_view_malformed.knv:1:1
+  |
+1 | (text-view (ref (own str)) "{0}.as_str()")
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this does not fit the shape of `text-view`
+  |
+  = help: write it as `(text-view lent view "template")`
+  = note: run `knave doc L0210` for an explanation

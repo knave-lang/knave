@@ -26,6 +26,7 @@ impl<'c, 'w, 'p> ParameterPins<'c, 'w, 'p> {
     }
 
     fn pin(&mut self, owner: SlotOwner) {
-        self.context.require(Slot::from(owner), Need::View);
+        let node = self.context.node(Slot::from(owner));
+        self.context.require(node, Need::View);
     }
 }

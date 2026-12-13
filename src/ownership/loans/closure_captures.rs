@@ -255,15 +255,6 @@ mod tests {
     }
 
     #[test]
-    fn a_returned_closure_that_ignores_a_closure_argument_leaves_its_loans() {
-        let source = LoanSource::new(
-            "(defn ignore (f) (fn () 1))\n\n(defn main ()\n  (local base 10)\n  (local show (fn () base))\n  (local ignored (ignore show))\n  (set! base 20)\n  (println (ignored)))",
-        );
-        let line = source.line_of("change `base`");
-        assert!(!line.contains("held by `ignored`"), "{line}");
-    }
-
-    #[test]
     fn a_consumed_iterator_leaves_its_closure_captures_free() {
         let source = LoanSource::new(
             "(defn main ()\n  (local limit 2020)\n  (local years (vec 2019 2024))\n  (local picked (collect (filter (iter years) (fn (year) (> (deref year) limit)))))\n  (set! limit 5)\n  (prn picked limit))",

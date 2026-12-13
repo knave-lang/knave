@@ -8,7 +8,7 @@ use crate::types::typed::TypedBlock;
 
 impl CopyDemands for TypeChecker {
     fn demands_copy(&self, binding: BindingId) -> bool {
-        self.inferred_copies.contains(binding)
+        self.collected.literals.copies_parameter(binding)
     }
 }
 

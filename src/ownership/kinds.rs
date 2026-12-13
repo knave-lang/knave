@@ -273,15 +273,13 @@ impl<'a> ClosureKinds<'a> {
             && let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &callee.kind
             && let Some(parameters) = self.function_parameters.get(function)
         {
-            for (position, argument) in arguments.iter().enumerate() {
+            for (argument, target) in arguments.iter().zip(parameters) {
                 let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &argument.value.kind else {
                     continue;
                 };
-                let Some(target) = parameters.get(position) else {
-                    continue;
-                };
-                if params.contains(binding) {
-                    self.pass_edges.entry(*binding).or_default().insert(*target);
+                let passed = self.origin(*binding);
+                if params.contains(&passed) {
+                    self.pass_edges.entry(passed).or_default().insert(*target);
                 }
             }
         }

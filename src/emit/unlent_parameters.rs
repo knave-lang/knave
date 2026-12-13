@@ -25,6 +25,10 @@ impl<'a> UnlentParameters<'a> {
         }
     }
 
+    pub fn parameters(&self) -> &'a [TypedBinder] {
+        &self.lambda.params
+    }
+
     pub fn is_empty(&self) -> bool {
         self.unlent.is_empty()
     }

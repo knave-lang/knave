@@ -8,6 +8,7 @@ use super::impl_item::ImplItem;
 use super::implementation_verdict::ImplementationVerdict;
 use super::reached_traits::ReachedTraits;
 use super::round_facts::RoundFacts;
+use super::structural::StructuralTraitPass;
 use super::traits::UserTrait;
 use crate::core::{CoreModule, Item, ItemKind, ModuleId};
 use crate::diagnostic::Diagnostic;
@@ -46,7 +47,7 @@ where
         self.context.report_written_projections();
         self.context.plan_boxes();
         self.collect_trait_impls(modules);
-        self.context.record_structural_traits(modules);
+        StructuralTraitPass::new(self.context).record_structural_traits(modules);
         self.context.register_derived_traits(modules);
         self.context
             .enter_field_traits(graph.reach().field_bounds(), facts.shared_fields());

@@ -12,8 +12,8 @@ use crate::types::collection_capabilities::{
     DeclarationPasses, ImplementationJudgments,
 };
 use crate::types::declarations::{
-    CollectedEnum, CollectedImpl, CollectedStruct, CollectedTrait, TraitDeclarationCollector,
-    TypeDeclarationCollector,
+    CollectedEnum, CollectedImpl, CollectedStruct, CollectedTrait, GenericDeclarations,
+    TraitDeclarationCollector, TypeDeclarationCollector,
 };
 use crate::types::definition_facts::DefinitionFacts;
 use crate::types::definition_signatures::DefinitionSignatures;
@@ -22,7 +22,9 @@ use crate::types::implementation_collector::ImplementationCollector;
 use crate::types::mismatch_helps::MismatchHelpRow;
 use crate::types::reached_traits::ReachedTraits;
 use crate::types::trait_claim_check::TraitClaimCheck;
+use crate::types::traits::StructuralTrait;
 use crate::types::written_bodies::WrittenBodies;
+use crate::types::written_type_lowering::WrittenTypeLowering;
 
 impl CollectedRecords for TypeChecker {
     fn definition_facts(&mut self) -> DefinitionFacts<'_> {
@@ -94,6 +96,13 @@ impl DeclarationEntries for TypeChecker {
         traits.enter_impl(collected, &mut self.collected.synthetic_bindings);
     }
 
+    fn add_structural_trait(&mut self, structural: StructuralTrait) {
+        self.declarations
+            .builder()
+            .traits()
+            .add_structural(structural);
+    }
+
     fn enter_field_traits(
         &mut self,
         field_bounds: &FxHashSet<Rc<str>>,
@@ -130,6 +139,14 @@ impl DeclarationLowerings for TypeChecker {
     fn implementation_collector(&self) -> ImplementationCollector<'_> {
         TypeChecker::implementation_collector(self)
     }
+
+    fn generic_declarations(&mut self) -> GenericDeclarations<'_> {
+        TypeChecker::generic_declarations(self)
+    }
+
+    fn written_types(&mut self) -> WrittenTypeLowering<'_> {
+        TypeChecker::written_types(self)
+    }
 }
 
 impl ImplementationJudgments for TypeChecker {
@@ -157,10 +174,6 @@ impl DeclarationPasses for TypeChecker {
 
     fn report_written_projections(&mut self) {
         TypeChecker::report_written_projections(self);
-    }
-
-    fn record_structural_traits(&mut self, modules: &[CoreModule]) {
-        TypeChecker::record_structural_traits(self, modules);
     }
 
     fn register_derived_traits(&mut self, modules: &[CoreModule]) {

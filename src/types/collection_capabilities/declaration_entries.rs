@@ -7,6 +7,7 @@ use crate::diagnostic::Diagnostic;
 use crate::types::RustType;
 use crate::types::declarations::{CollectedEnum, CollectedImpl, CollectedStruct, CollectedTrait};
 use crate::types::mismatch_helps::MismatchHelpRow;
+use crate::types::traits::StructuralTrait;
 use crate::types::written_bodies::WrittenBodies;
 
 pub(in crate::types) trait DeclarationEntries {
@@ -17,6 +18,7 @@ pub(in crate::types) trait DeclarationEntries {
     fn plan_boxes(&mut self);
     fn enter_trait(&mut self, collected: CollectedTrait);
     fn enter_impl(&mut self, collected: CollectedImpl);
+    fn add_structural_trait(&mut self, structural: StructuralTrait);
     fn enter_field_traits(
         &mut self,
         field_bounds: &FxHashSet<Rc<str>>,

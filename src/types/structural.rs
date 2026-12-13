@@ -2,26 +2,42 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::checker::TypeChecker;
+use super::collection_capabilities::{CollectionReports, DeclarationEntries, DeclarationLowerings};
+use super::declarations::TraitDeclarations;
+use super::forms::Bindings;
 use super::problems::TypeProblems;
+use super::structural_use_records::StructuralUseRecords;
 use super::structural_uses::{ImplBoundUse, StructuralUse};
-use super::traits::StructuralTrait;
+use super::traits::{DerivableTraits, StructuralTrait};
 use super::ty::{Bound, Type};
 use super::typed_trait_impl::TypedTraitImpl;
 use crate::core::{BindingId, CoreModule, ItemKind, RustTraitDeclaration};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
-impl TypeChecker {
+pub(super) struct StructuralTraitPass<'c, C> {
+    context: &'c mut C,
+}
+
+impl<'c, C> StructuralTraitPass<'c, C> {
     const RECEIVER: &'static str = "self";
 
+    pub(super) fn new(context: &'c mut C) -> Self {
+        Self { context }
+    }
+}
+
+impl<C> StructuralTraitPass<'_, C>
+where
+    C: CollectionReports + DeclarationEntries + DeclarationLowerings,
+{
     pub(super) fn record_structural_traits(&mut self, modules: &[CoreModule]) {
         for item in modules.iter().flat_map(|module| &module.items) {
             let ItemKind::RustTrait(declaration) = &item.kind else {
                 continue;
             };
             if let Err(diagnostic) = self.record_structural_trait(declaration) {
-                self.diagnostics.push(diagnostic);
+                self.context.report(diagnostic);
             }
         }
     }
@@ -35,11 +51,14 @@ impl TypeChecker {
             return Ok(());
         };
         let receiver = self
+            .context
             .generic_declarations()
             .declare(Self::RECEIVER, Vec::new());
         let scope = FxHashMap::from_iter([(declaration.self_variable, receiver.id)]);
-        let Type::Function(_, parameters, result) =
-            self.written_types().lower_type(&method.signature, &scope)?
+        let Type::Function(_, parameters, result) = self
+            .context
+            .written_types()
+            .lower_type(&method.signature, &scope)?
         else {
             return Ok(());
         };
@@ -50,45 +69,36 @@ impl TypeChecker {
             result: *result,
             clause: clause.clone(),
         };
-        self.declarations
-            .builder()
-            .traits()
-            .add_structural(structural);
+        self.context.add_structural_trait(structural);
         Ok(())
     }
+}
 
+impl<C> StructuralTraitPass<'_, C>
+where
+    C: Bindings + CollectionReports + StructuralUseRecords,
+{
     pub(super) fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span) {
-        let definitions = self.recursive_group.clone();
         if self.has_generic_program_impl(bound.binding) {
-            self.records.structural_uses.record_impl_use(ImplBoundUse {
+            self.context.record_impl_use(ImplBoundUse {
                 bound: bound.clone(),
                 implementor: implementor.clone(),
             });
         }
-        self.record_use_in(&definitions, bound.binding, implementor, span);
+        self.record_use(bound.binding, implementor, span);
     }
 
     fn has_generic_program_impl(&self, trait_binding: BindingId) -> bool {
-        self.declarations
-            .traits()
-            .impls
-            .iter()
-            .any(|implementation| {
-                implementation.trait_binding == trait_binding && !implementation.params.is_empty()
-            })
+        self.traits().impls.iter().any(|implementation| {
+            implementation.trait_binding == trait_binding && !implementation.params.is_empty()
+        })
     }
 
-    fn record_use_in(
-        &mut self,
-        definitions: &[BindingId],
-        trait_binding: BindingId,
-        implementor: &Type,
-        span: Span,
-    ) {
+    fn record_use(&mut self, trait_binding: BindingId, implementor: &Type, span: Span) {
         let Type::Named(head, _) = implementor else {
             return;
         };
-        if !self.derivability().is_structural(trait_binding) {
+        if !DerivableTraits::new(self.traits()).is_structural(trait_binding) {
             return;
         }
         self.report_path_clash(trait_binding, *head, span);
@@ -96,7 +106,7 @@ impl TypeChecker {
             trait_binding,
             head: *head,
         };
-        self.records.structural_uses.record(definitions, used);
+        self.context.record_recursive_group_use(used);
     }
 
     fn report_path_clash(&mut self, trait_binding: BindingId, head: BindingId, span: Span) {
@@ -109,12 +119,12 @@ impl TypeChecker {
             trait_binding,
             head,
         };
-        if !self.records.reported_path_clashes.insert(clash) {
+        if !self.context.mark_path_clash_reported(clash) {
             return;
         }
-        let written_trait = self.bindings.get(written_binding).name().to_string();
-        let trait_name = self.bindings.get(trait_binding).name().to_string();
-        let implementor = self.bindings.get(head).name().to_string();
+        let written_trait = self.context.binding_name(written_binding);
+        let trait_name = self.context.binding_name(trait_binding);
+        let implementor = self.context.binding_name(head);
         let diagnostic = TypeProblems::inferred_impl_clash(
             &implementor,
             &trait_name,
@@ -123,7 +133,7 @@ impl TypeChecker {
             span,
             written_span,
         );
-        self.diagnostics.push(diagnostic);
+        self.context.report(diagnostic);
     }
 
     fn written_impl_of_path(
@@ -131,9 +141,9 @@ impl TypeChecker {
         trait_binding: BindingId,
         head: BindingId,
     ) -> Option<(&TypedTraitImpl, &Rc<str>)> {
-        let paths = &self.declarations.traits().rust_paths;
+        let paths = &self.traits().rust_paths;
         let path = paths.recorded(trait_binding)?;
-        let written = self.declarations.traits().impls.iter().find(|implementation| {
+        let written = self.traits().impls.iter().find(|implementation| {
             implementation.trait_binding != trait_binding
                 && matches!(implementation.implementor, Type::Named(binding, _) if binding == head)
                 && paths
@@ -141,6 +151,10 @@ impl TypeChecker {
                     .is_some_and(|other| other.resolved == path.resolved)
         })?;
         Some((written, &path.written))
+    }
+
+    fn traits(&self) -> &TraitDeclarations {
+        self.context.trait_declarations()
     }
 }
 

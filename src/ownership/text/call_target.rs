@@ -19,10 +19,6 @@ pub trait CallTarget<'t> {
         None
     }
 
-    fn converted(&self, _values: &[TextValue]) -> Option<TextValue> {
-        None
-    }
-
     fn parameter(&self, _index: usize) -> Option<Slot> {
         None
     }

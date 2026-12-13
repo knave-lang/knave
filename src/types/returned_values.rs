@@ -23,7 +23,7 @@ impl<'p> ReturnedValues<'p> {
         values
     }
 
-    pub fn function_values<'e>(&self, lambda: &'e TypedLambda) -> Vec<&'e TypedExpr> {
+    fn function_values<'e>(&self, lambda: &'e TypedLambda) -> Vec<&'e TypedExpr> {
         let mut values = Vec::new();
         Self::visit_block(&lambda.body, Lets::default(), &mut |value, lets| {
             self.collect_function_values(value, lets, &mut values);
@@ -41,7 +41,11 @@ impl<'p> ReturnedValues<'p> {
         values
     }
 
-    pub fn through_locals<'e>(&self, value: &'e TypedExpr) -> Vec<&'e TypedExpr> {
+    pub fn through_locals_and_parts<'e>(
+        &self,
+        value: &'e TypedExpr,
+        parts_of: impl Fn(&'e TypedExpr) -> Vec<&'e TypedExpr>,
+    ) -> Vec<&'e TypedExpr> {
         let mut values = Vec::new();
         let mut pending = vec![(value, Lets::default())];
         while let Some((next, lets)) = pending.pop() {
@@ -50,6 +54,11 @@ impl<'p> ReturnedValues<'p> {
                     pending.push((bound, lets.clone()));
                 } else {
                     values.push(reached);
+                    pending.extend(
+                        parts_of(reached)
+                            .into_iter()
+                            .map(|part| (part, lets.clone())),
+                    );
                 }
             });
         }

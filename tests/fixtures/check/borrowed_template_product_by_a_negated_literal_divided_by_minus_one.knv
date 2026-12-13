@@ -1,0 +1,6 @@
+(def unflipped
+  (rust "{0} * -1 / -1" (fn (i64) i64)))
+
+(defn same () (ref (unflipped 3)))
+
+(defn main () (println (same)))

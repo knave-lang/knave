@@ -134,6 +134,10 @@ impl PrimitiveType {
         Self::ROWS.iter().map(|row| row.primitive)
     }
 
+    pub fn named_in_rust(name: &str) -> Option<PrimitiveType> {
+        Self::all().find(|primitive| primitive.names().rust() == name)
+    }
+
     pub fn names(self) -> PrimitiveNames {
         self.row().names
     }

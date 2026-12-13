@@ -32,10 +32,10 @@ use crate::core::{BindingId, ModuleId};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Bound, GenericId, GenericParam, Lifetime, ParameterRole, ReceiverKind, ResultRegions, Scheme,
-    StoredFlows, Type, TypedAssociatedType, TypedBinder, TypedConversion, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda, TypedProgram, TypedTraitMethod,
-    VariantDefinition,
+    Bound, GenericId, GenericParam, Lifetime, ParameterRole, Pipelines, ReceiverKind,
+    ResultRegions, Scheme, StoredFlows, Type, TypedAssociatedType, TypedBinder, TypedConversion,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda, TypedProgram,
+    TypedTraitMethod, VariantDefinition,
 };
 
 struct ImplementedTrait<'l> {
@@ -1245,22 +1245,19 @@ impl<'a> ItemEmitter<'a> {
         function: &Type,
         scope: &LifetimeScope,
     ) -> CapturePlan {
-        let Type::Function(_, _, result) = function else {
+        let Type::Function(_, parameters, result) = function else {
             return CapturePlan::Whole;
         };
-        let opaque = |ty: &Type| {
-            types
-                .show_in(ty, TypePosition::Signature, scope)
-                .contains(Self::OPAQUE_TYPE)
-        };
-        if RustTypes::is_unit(result) || !opaque(result) {
+        let shown_result = types.show_in(result, TypePosition::Signature, scope);
+        if RustTypes::is_unit(result) || !shown_result.contains(Self::OPAQUE_TYPE) {
             return CapturePlan::Whole;
         }
         let unlent = self.unlent(lambda);
         if unlent.is_empty() {
             return CapturePlan::Whole;
         }
-        if !lambda.params.iter().any(|param| opaque(&param.ty)) {
+        let pipelines = Pipelines::new(self.program.declarations.types().rust_types());
+        if !pipelines.has_an_impl_parameter(parameters) {
             return CapturePlan::Precise;
         }
         unlent

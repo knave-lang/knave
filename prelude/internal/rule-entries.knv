@@ -1,0 +1,28 @@
+(use prelude/internal/macros map-list)
+(use code empty? first list? nth rest value-eq)
+
+(export binding-value entry-kind? lookup)
+
+(def entry-kind?
+  (fn (entry kind)
+    (if (list? entry)
+      (value-eq (first entry) kind)
+      false)))
+
+(def lookup
+  (fn (variable bindings)
+    (if (empty? bindings)
+      false
+      (if (value-eq (nth (first bindings) 1) variable)
+        (first bindings)
+        (recur variable (rest bindings))))))
+
+(def entry-value
+  (fn (entry)
+    (if (entry-kind? entry (quote many))
+      (map-list (nth entry 2) entry-value)
+      (nth entry 2))))
+
+(def binding-value
+  (fn (bindings variable)
+    (entry-value (lookup variable bindings))))

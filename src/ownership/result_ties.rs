@@ -5,7 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, ParameterRole, Regions, ResultRegions, ReturnedValues, TemplateTies, Type,
+    DefinitionTable, ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies, Type,
     TypeLifetimes, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
 };
 
@@ -34,23 +34,39 @@ impl<'p> ResultTies<'p> {
         }
     }
 
-    pub fn captured_function_parameters(&self, callee: &TypedExpr) -> Vec<usize> {
-        let Some((_, lambda)) = self.called_function(callee) else {
+    pub fn opaque_result_captures(
+        &self,
+        callee: &TypedExpr,
+        can_keep_a_closure: impl Fn(&Type) -> bool,
+    ) -> Vec<usize> {
+        let Some(parameters) = self.parameters_beside_an_opaque_result(callee, &can_keep_a_closure)
+        else {
             return Vec::new();
         };
-        let returned = ReturnedValues::new(self.program).function_values(lambda);
-        lambda
-            .params
+        let pipelines = Pipelines::new(self.program.declarations.types().rust_types());
+        let captures_every_lifetime = pipelines.has_an_impl_parameter(parameters);
+        parameters
             .iter()
             .enumerate()
-            .filter(|(_, parameter)| matches!(parameter.ty, Type::Function(..)))
             .filter(|(_, parameter)| {
-                returned
-                    .iter()
-                    .any(|value| value.mentions_local(parameter.binding))
+                can_keep_a_closure(parameter)
+                    || matches!(parameter, Type::Generic(_))
+                    || (captures_every_lifetime && parameter.is_reference())
             })
             .map(|(position, _)| position)
             .collect()
+    }
+
+    fn parameters_beside_an_opaque_result(
+        &self,
+        callee: &TypedExpr,
+        can_keep_a_closure: &impl Fn(&Type) -> bool,
+    ) -> Option<&'p [Type]> {
+        let definition = self.definitions.called_definition(callee)?;
+        let Type::Function(_, parameters, result) = &definition.value.ty else {
+            return None;
+        };
+        can_keep_a_closure(result).then_some(parameters.as_slice())
     }
 
     fn called_function(

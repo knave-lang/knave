@@ -3,6 +3,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::passing::ParameterModes;
 use super::program_reach::ProgramReach;
 use super::regions::Regions;
+use super::single_instantiations::SingleInstantiations;
 use crate::core::BindingId;
 
 #[derive(Default)]
@@ -14,4 +15,5 @@ pub struct OwnershipFacts {
     pub mutable_function_bindings: FxHashSet<BindingId>,
     pub reach: ProgramReach,
     pub regions: Regions,
+    pub single_instantiations: SingleInstantiations,
 }

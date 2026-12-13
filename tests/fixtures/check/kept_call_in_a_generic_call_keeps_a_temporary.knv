@@ -1,0 +1,7 @@
+(defn sizer (items) (fn () (len items)))
+
+(defn wrap (x) (vec x))
+
+(defn main ()
+  (let (sizes (wrap (sizer (vec 1 2 3))))
+    (println (len sizes))))

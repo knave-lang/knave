@@ -1,7 +1,6 @@
-use super::SliceIterationTyping;
+use super::{SliceIterationTyping, SyntheticCall};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::synthetic_call::SyntheticCall;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
 use crate::types::ty::Type;

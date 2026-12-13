@@ -1,14 +1,23 @@
 use super::passed_argument::PassedArgument;
-use super::{ArgumentListTyping, SyntheticCallSteps, SyntheticCalls, UnknownResolution};
-use crate::core::ClosureKind;
+use super::{ArgumentListTyping, SyntheticCallSteps, UnknownResolution};
+use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::borrowed_items::ArgumentSite;
-use crate::types::rust_leaf::RustLeaf;
-use crate::types::synthetic_call::SyntheticCall;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
+
+pub(in crate::types) struct SyntheticCall<'a> {
+    pub(in crate::types) signature: SyntheticSignature<'a>,
+    pub(in crate::types) value: TypedExpr,
+    pub(in crate::types) arguments: &'a [Expr],
+    pub(in crate::types) span: Span,
+}
+
+pub(in crate::types) trait SyntheticCalls {
+    fn type_synthetic_call(&mut self, call: SyntheticCall<'_>) -> Result<TypedExpr, Diagnostic>;
+}
 
 struct TypedSyntheticCall<'a> {
     signature: SyntheticSignature<'a>,
@@ -18,7 +27,7 @@ struct TypedSyntheticCall<'a> {
 
 impl<C: ArgumentListTyping> SyntheticCalls for C {
     fn type_synthetic_call(&mut self, call: SyntheticCall<'_>) -> Result<TypedExpr, Diagnostic> {
-        call.synthetic_call_with_value(self)
+        call.type_with(self)
     }
 }
 
@@ -39,17 +48,14 @@ impl<C: ArgumentListTyping> SyntheticCallSteps for C {
             arguments,
             span,
         };
-        SyntheticCall::finish_synthetic_call(self, call)
+        call.finish(self)
     }
 }
 
 impl SyntheticCall<'_> {
     const UNREAD_POSITION_WITHOUT_CALLEE: usize = 0;
 
-    fn synthetic_call_with_value<C: ArgumentListTyping>(
-        self,
-        context: &mut C,
-    ) -> Result<TypedExpr, Diagnostic> {
+    fn type_with<C: ArgumentListTyping>(self, context: &mut C) -> Result<TypedExpr, Diagnostic> {
         let SyntheticCall {
             signature,
             value,
@@ -77,45 +83,20 @@ impl SyntheticCall<'_> {
             arguments: typed_arguments,
             span,
         };
-        Ok(Self::finish_synthetic_call(context, call))
+        Ok(call.finish(context))
     }
+}
 
-    fn finish_synthetic_call<C: UnknownResolution>(
-        context: &C,
-        call: TypedSyntheticCall<'_>,
-    ) -> TypedExpr {
-        let signature = Self::resolved_signature(context, call.signature);
+impl TypedSyntheticCall<'_> {
+    fn finish<C: UnknownResolution>(self, context: &C) -> TypedExpr {
+        let signature = self.signature.resolve(context);
         let result = signature.result.clone();
-        let callee = Self::rust_template(signature, call.span);
+        let callee = signature.build_callee(self.span);
         TypedExpr {
-            kind: TypedExprKind::Call(Box::new(callee), call.arguments),
+            kind: TypedExprKind::Call(Box::new(callee), self.arguments),
             ty: result,
-            span: call.span,
+            span: self.span,
         }
-    }
-
-    fn resolved_signature<'s, C: UnknownResolution>(
-        context: &C,
-        signature: SyntheticSignature<'s>,
-    ) -> SyntheticSignature<'s> {
-        SyntheticSignature {
-            template: signature.template,
-            parameters: signature
-                .parameters
-                .iter()
-                .map(|parameter| context.resolve(parameter))
-                .collect(),
-            result: context.resolve(&signature.result),
-        }
-    }
-
-    fn rust_template(signature: SyntheticSignature<'_>, span: Span) -> TypedExpr {
-        let ty = Type::Function(
-            ClosureKind::Fn,
-            signature.parameters,
-            Box::new(signature.result),
-        );
-        RustLeaf::new(signature.template).typed(ty, span)
     }
 }
 

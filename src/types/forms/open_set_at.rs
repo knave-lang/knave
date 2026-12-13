@@ -1,9 +1,8 @@
-use super::{OpenSetAtSelection, OpenSetAtTyping};
+use super::{OpenSetAtSelection, OpenSetAtTyping, SyntheticCall};
 use crate::core::KeyedPath;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::open_write::OpenWrite;
-use crate::types::synthetic_call::SyntheticCall;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
 use crate::types::ty::Type;
@@ -75,11 +74,10 @@ mod tests {
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
-        LiteralParameterDefaults, OpenUnknowns, OpenWrites, PlaceWrites, UnknownResolution,
-        Unknowns, VectorBases,
+        LiteralParameterDefaults, OpenUnknowns, OpenWrites, PlaceWrites, SyntheticCall,
+        UnknownResolution, Unknowns, VectorBases,
     };
     use crate::types::open_write::OpenWrite;
-    use crate::types::synthetic_call::SyntheticCall;
     use crate::types::synthetic_template::SyntheticTemplate;
     use crate::types::ty::Type;
     use crate::types::typed::{AssignmentPath, TypedExpr};

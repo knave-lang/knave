@@ -122,18 +122,6 @@ impl<'p> LentTemporary<'p> {
         Some(scope.dropped_in_function(value, function_locals))
     }
 
-    fn moves_through_loop_binder(bound: &BoundLocals, place: &TypedExpr) -> bool {
-        if let Some(BoundLocal::LoopBinder(..)) = bound.of(place) {
-            return true;
-        }
-        Self::moved_from(bound, place)
-            .is_some_and(|earlier| Self::moves_through_loop_binder(bound, earlier))
-    }
-
-    fn name_of(&self, binding: BindingId) -> &str {
-        self.program.bindings.get(binding).name()
-    }
-
     fn copied_into_local(&self, bound: &BoundLocals, value: &TypedExpr) -> bool {
         bound.owns(value) && self.copy.is_copy(&value.ty)
     }
@@ -206,7 +194,7 @@ impl OwnedParameterSearch<'_, '_, '_, '_, '_> {
         let parameter = LentTemporary::first_moved_local(self.bound, value)
             .filter(|local| self.owned_parameters.binds(*local))?;
         let name = self.name_of(parameter);
-        if LentTemporary::moves_through_loop_binder(self.bound, value) {
+        if self.moves_through_loop_binder(value) {
             return Some(self.kept(WrittenParameterUse::MovedIntoLocal(name)));
         }
         Some(self.kept(WrittenParameterUse::Itself(name)))
@@ -237,8 +225,16 @@ impl OwnedParameterSearch<'_, '_, '_, '_, '_> {
         held.then(|| matched.place_root()).flatten()
     }
 
+    fn moves_through_loop_binder(&self, place: &TypedExpr) -> bool {
+        if let Some(BoundLocal::LoopBinder(..)) = self.bound.of(place) {
+            return true;
+        }
+        LentTemporary::moved_from(self.bound, place)
+            .is_some_and(|earlier| self.moves_through_loop_binder(earlier))
+    }
+
     fn name_of(&self, binding: BindingId) -> String {
-        self.lent.name_of(binding).to_string()
+        self.lent.program.bindings.get(binding).name().to_string()
     }
 }
 

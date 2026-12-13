@@ -64,9 +64,7 @@ impl WrittenParameterUse {
             },
         }
     }
-}
 
-impl WrittenParameterUse {
     fn dropped_with(parameter: &str) -> Cow<'static, str> {
         Cow::Owned(format!(
             "this value belongs to `{parameter}`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it"

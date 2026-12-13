@@ -6,11 +6,13 @@ mod body;
 mod body_fixture;
 mod borrowing;
 mod capabilities;
+mod closure_literal;
 #[cfg(test)]
 mod collection_fixtures;
 mod collection_iteration;
 mod conditional;
 mod dereference;
+mod expected_function;
 mod expression_form;
 #[cfg(test)]
 mod form_fixtures;
@@ -54,28 +56,30 @@ pub(super) use capabilities::{
     AnnotationLowering, ArgumentListTyping, ArgumentPassings, ArgumentTyping, AssociationTyping,
     AssumedCollectionRecords, Bindings, BodyTyping, BorrowedItemsExplanations, BorrowedStringViews,
     BoxCoercion, BoxedTypes, CalleeFunctions, CalleeParameterFacts, CalleePassings, ChildTyping,
-    ClosureArguments, CollectionAssumptions, CollectionItemLookups, CollectionItems,
-    CollectionIterationTyping, CollectionLookups, CopyOnlyUnknowns, CopyTypes, DeferredCallChecks,
-    ExpectedChildTyping, FieldMoves, FunctionFrames, FunctionValueWrappers, FunctionValues,
-    GlobalReferences, GuidedChildTyping, IteratedArgumentTyping, IteratedArguments, IteratorShapes,
-    KeyBorrows, LiteralChecks, LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults,
-    LiteralUnknowns, LocalScope, LocalTypes, MacroOrigins, MapIterationTyping, MapKeys,
-    MapLookupTyping, MapWriteTyping, MatchJudging, MissingTraitReports, Obligations,
-    OpenSetAtSelection, OpenSetAtTyping, OpenUnknowns, OpenWrites, OperandTyping, OptionShapes,
-    PairPartTyping, PairParts, PairShapes, ParameterSharing, PastedTypes, PatternLowering,
-    PipelineShapes, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, RecursiveTryWarnings,
-    ReferenceLayers, ReferentCollections, ReportedErrors, SchemeInstantiation, ShallowResolution,
-    SharedPassingRules, SliceGetTyping, SliceIterationTyping, SliceShapes, SliceTypes, SmallCopies,
-    StringPushTyping, StringViewRules, StructBases, SyntheticCallSteps, SyntheticCalls,
-    TemplateSchemes, TextViewing, TraitSatisfaction, TryConversions, TrySources, TryTargets,
-    TypeArguments, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
-    UnknownResolution, Unknowns, VariableTyping, VariantArms, VariantOwners, VariantSites,
-    VectorBases, VectorPushTyping, VectorShapes, VectorWriteTyping, WholePlaceWriteTyping,
-    WriteCollectionTyping,
+    ClosureArguments, ClosureResultViewing, CollectionAssumptions, CollectionItemLookups,
+    CollectionItems, CollectionIterationTyping, CollectionLookups, CopyDemands, CopyOnlyUnknowns,
+    CopyTypes, DeferredCallChecks, ExpectedChildTyping, FieldMoves, FunctionFrames,
+    FunctionValueWrappers, FunctionValues, GlobalReferences, GuidedChildTyping,
+    IteratedArgumentTyping, IteratedArguments, IteratorShapes, KeyBorrows, LiteralChecks,
+    LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults, LiteralUnknowns, LocalScope,
+    LocalTypes, MacroOrigins, MapIterationTyping, MapKeys, MapLookupTyping, MapWriteTyping,
+    MatchJudging, MissingTraitReports, Obligations, OpenSetAtSelection, OpenSetAtTyping,
+    OpenUnknowns, OpenWrites, OperandTyping, OptionShapes, PairPartTyping, PairParts, PairShapes,
+    ParameterSharing, PastedTypes, PatternLowering, PipelineShapes, PlaceReads, PlaceWrites,
+    PlainTypeDisplays, RecurTargets, RecursiveTryWarnings, ReferenceLayers, ReferentCollections,
+    ReportedErrors, SchemeInstantiation, ShallowResolution, SharedPassingRules, SliceGetTyping,
+    SliceIterationTyping, SliceShapes, SliceTypes, SmallCopies, StringPushTyping, StringViewRules,
+    StructBases, SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TextViewing,
+    TraitSatisfaction, TryConversions, TrySources, TryTargets, TypeArguments, TypeCoercions,
+    TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution, Unknowns,
+    VariableTyping, VariantArms, VariantOwners, VariantSites, VectorBases, VectorPushTyping,
+    VectorShapes, VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
 };
+pub(super) use closure_literal::ClosureLiteral;
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;
 pub(super) use dereference::Dereference;
+pub(super) use expected_function::ExpectedFunction;
 pub(super) use expression_form::ExpressionForm;
 pub(super) use function_value_wrapping::FunctionValueWrapping;
 pub(super) use if_operands::IfOperands;

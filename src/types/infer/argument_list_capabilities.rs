@@ -1,12 +1,11 @@
-use super::ExpectedFunction;
 use crate::core::{Expr, Lambda};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
 use crate::types::forms::{
-    ClosureArguments, FunctionValueWrapping, FunctionValues, GuidedChildTyping, IteratedArgument,
-    IteratedArguments, ParameterSharing,
+    ClosureArguments, ClosureLiteral, ExpectedFunction, ExpressionForm, FunctionValueWrapping,
+    FunctionValues, GuidedChildTyping, IteratedArgument, IteratedArguments, ParameterSharing,
 };
 use crate::types::function_shape::FunctionShape;
 use crate::types::passing::SharedVariables;
@@ -37,8 +36,7 @@ impl ClosureArguments for TypeChecker {
             context: MismatchContext::Plain,
             written: true,
         };
-        let (kind, ty) = self.infer_lambda(lambda, span, Some(expectation))?;
-        Ok(TypedExpr { kind, ty, span })
+        ClosureLiteral::new(lambda, span, Some(expectation)).type_against(self, None)
     }
 }
 

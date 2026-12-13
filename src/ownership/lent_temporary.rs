@@ -104,13 +104,68 @@ impl<'p> LentTemporary<'p> {
             argument_locals: &scope.argument_locals,
         };
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
-        if owned_parameters.hold(value) && !self.copied_into_local(function_locals, value) {
-            return Some(LentValue::of(value, KeptValue::OwnedParameter));
+        let owning = OwningParameter {
+            bound: function_locals,
+            owned_parameters: &owned_parameters,
+            result,
+        };
+        if self.copies_owned_parameter(&owning, parameter, value) {
+            return None;
+        }
+        if let Some(kind) = self.kept_owned_parameter(&owning, value) {
+            return Some(LentValue::of(value, kind));
         }
         if let Some(place) = self.outliving_moved_place_name(function_locals, result, value) {
             return Some(LentValue::of(value, KeptValue::MovedPlace(place)));
         }
         Some(scope.dropped_in_function(value, function_locals))
+    }
+
+    fn copies_owned_parameter(
+        &self,
+        owning: &OwningParameter,
+        parameter: &TypedBinder,
+        value: &TypedExpr,
+    ) -> bool {
+        let copied = !parameter.annotated && self.is_copied_value(&value.ty);
+        copied && Self::matched_owned_parameter(owning, value).is_some()
+    }
+
+    fn is_copied_value(&self, ty: &Type) -> bool {
+        !ty.is_reference() && self.copy.is_small_copy(ty)
+    }
+
+    fn kept_owned_parameter(
+        &self,
+        owning: &OwningParameter,
+        value: &TypedExpr,
+    ) -> Option<KeptValue> {
+        if self.copied_into_local(owning.bound, value) {
+            return None;
+        }
+        if let Some(parameter) = Self::matched_owned_parameter(owning, value) {
+            return Some(owning.result.kept_owned_parameter(self.name_of(parameter)));
+        }
+        let parameter = Self::first_moved_local(owning.bound, value)
+            .filter(|local| owning.owned_parameters.binds(*local))?;
+        Some(
+            owning
+                .result
+                .kept_local_of_owned_parameter(self.name_of(parameter)),
+        )
+    }
+
+    fn matched_owned_parameter(owning: &OwningParameter, value: &TypedExpr) -> Option<BindingId> {
+        let matched = match owning.bound.of(value) {
+            Some(BoundLocal::Whole(scrutinee) | BoundLocal::PartOf(scrutinee)) => scrutinee,
+            _ => value,
+        };
+        let held = owning.owned_parameters.hold(matched);
+        held.then(|| matched.place_root()).flatten()
+    }
+
+    fn name_of(&self, binding: BindingId) -> &str {
+        self.program.bindings.get(binding).name()
     }
 
     fn copied_into_local(&self, bound: &BoundLocals, value: &TypedExpr) -> bool {
@@ -149,6 +204,12 @@ impl<'p> LentTemporary<'p> {
             _ => None,
         }
     }
+}
+
+struct OwningParameter<'w, 'b, 'p, 'e, 'o> {
+    bound: &'w BoundLocals<'b, 'p, 'e>,
+    owned_parameters: &'w OwnedParameters,
+    result: ResultScope<'o, 'p>,
 }
 
 pub struct ArgumentScope<'b, 'p, 'e> {

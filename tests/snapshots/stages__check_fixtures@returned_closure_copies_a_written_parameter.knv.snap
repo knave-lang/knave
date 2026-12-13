@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_copies_a_written_parameter.knv
+---
+error[L0520]: the result of `keeper` keeps a borrow of a parameter with a written owned type
+  --> check/returned_closure_copies_a_written_parameter.knv:12:11
+   |
+ 3 | (defn keeper ((n (ref (pair int int))))
+   |               ------------------------ the returned closure keeps this borrow of `n`
+...
+12 |   (keeper n))
+   |           ^ this value belongs to `n`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
+   |
+   = help: wrap the written type of `n` in `ref`, so the function borrows the value and the caller keeps it alive
+   = note: run `knave doc L0520` for an explanation

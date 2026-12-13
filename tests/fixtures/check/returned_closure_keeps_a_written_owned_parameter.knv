@@ -1,0 +1,34 @@
+(defstruct badge
+  :label string)
+
+(defn greeter (name)
+  (fn () (println (str "hi " name))))
+
+(defn owned-greeter ((moved string))
+  (greeter moved))
+
+(defn let-greeter ((moved string))
+  (let (name moved) (greeter name)))
+
+(defn loop-greeter ((moved string))
+  (loop (name moved) (greeter name)))
+
+(defn badge-greeter ((held badge))
+  (greeter (:label held)))
+
+(defn maybe-greeter ((maybe (option string)))
+  (match maybe
+    ((some name) (greeter name))
+    (none (greeter "nobody"))))
+
+(defn borrowed-greeter ((lent (ref string)))
+  (greeter lent))
+
+(defn main ()
+  (let (ana (str "ana"))
+    ((owned-greeter (str "bo")))
+    ((let-greeter (str "cy")))
+    ((loop-greeter (str "di")))
+    ((badge-greeter (new badge (:label (str "ed")))))
+    ((maybe-greeter (some (str "fay"))))
+    ((borrowed-greeter ana))))

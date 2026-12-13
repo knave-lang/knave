@@ -1,6 +1,6 @@
 use super::bound_locals::BoundLocals;
 use super::kept_call::KeptCall;
-use super::kept_temporary_problems::KeptUntil;
+use super::kept_temporary_problems::{KeptUntil, KeptValue, WrittenParameterUse};
 use super::owned_parameters::OwnedParameters;
 use super::owned_values::OwnedValues;
 use super::parameter_owner::ParameterOwner;
@@ -52,7 +52,26 @@ impl<'o, 'p> ResultScope<'o, 'p> {
     pub fn owned_parameters(self) -> OwnedParameters {
         match self {
             Self::ReturnedByClosure(closure, _) => OwnedParameters::of(closure),
-            Self::Statement | Self::ReturnedByFunction(..) => OwnedParameters::default(),
+            Self::ReturnedByFunction(function, _) => OwnedParameters::written(function),
+            Self::Statement => OwnedParameters::default(),
+        }
+    }
+
+    pub fn kept_owned_parameter(self, name: &str) -> KeptValue {
+        match self {
+            Self::ReturnedByFunction(..) => {
+                KeptValue::WrittenOwnedParameter(WrittenParameterUse::Itself(name.to_string()))
+            }
+            Self::Statement | Self::ReturnedByClosure(..) => KeptValue::OwnedParameter,
+        }
+    }
+
+    pub fn kept_local_of_owned_parameter(self, name: &str) -> KeptValue {
+        match self {
+            Self::ReturnedByFunction(..) => KeptValue::WrittenOwnedParameter(
+                WrittenParameterUse::MovedIntoLocal(name.to_string()),
+            ),
+            Self::Statement | Self::ReturnedByClosure(..) => KeptValue::OwnedParameter,
         }
     }
 

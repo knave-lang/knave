@@ -26,7 +26,38 @@ pub enum KeptValue {
     LeftBlockLocal,
     FunctionLocal,
     OwnedParameter,
+    WrittenOwnedParameter(WrittenParameterUse),
     MovedPlace(String),
+}
+
+pub enum WrittenParameterUse {
+    Itself(String),
+    MovedIntoLocal(String),
+}
+
+impl WrittenParameterUse {
+    fn wording(&self) -> KeptValueWording {
+        match self {
+            Self::Itself(parameter) => KeptValueWording {
+                noun: "a parameter with a written owned type",
+                dropped: Cow::Owned(format!(
+                    "this value belongs to `{parameter}`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it"
+                )),
+                help: Cow::Owned(format!(
+                    "wrap the written type of `{parameter}` in `ref`, so the function borrows the value and the caller keeps it alive"
+                )),
+            },
+            Self::MovedIntoLocal(parameter) => KeptValueWording {
+                noun: "a local that an owned parameter moves into",
+                dropped: Cow::Owned(format!(
+                    "this value moves out of `{parameter}`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it"
+                )),
+                help: Cow::Owned(format!(
+                    "wrap the written type of `{parameter}` in `ref` and pass `{parameter}` to the call itself instead of a local that takes it, so the caller keeps the value alive"
+                )),
+            },
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -58,7 +89,7 @@ struct KeptWording {
 
 struct KeptValueWording {
     noun: &'static str,
-    dropped: &'static str,
+    dropped: Cow<'static, str>,
     help: Cow<'static, str>,
 }
 
@@ -87,7 +118,7 @@ impl KeptTemporaryProblems {
                 "the result of `{callee}` keeps a borrow of {}",
                 value_wording.noun
             ),
-            Label::new(*argument, value_wording.dropped),
+            Label::new(*argument, value_wording.dropped.into_owned()),
         )
         .with_label(Label::new(
             *parameter_span,
@@ -120,34 +151,41 @@ impl KeptTemporaryProblems {
         match kept {
             KeptValue::Temporary => KeptValueWording {
                 noun: "a temporary",
-                dropped: wording.dropped,
+                dropped: Cow::Borrowed(wording.dropped),
                 help: Cow::Borrowed(wording.help),
             },
             KeptValue::ArgumentLocal => KeptValueWording {
                 noun: "a local of its argument",
-                dropped: Self::DROPPED_AT_BLOCK_END,
+                dropped: Cow::Borrowed(Self::DROPPED_AT_BLOCK_END),
                 help: Cow::Borrowed(wording.help),
             },
             KeptValue::LeftBlockLocal => KeptValueWording {
                 noun: "a local of the block that returns it",
-                dropped: Self::DROPPED_AT_BLOCK_END,
+                dropped: Cow::Borrowed(Self::DROPPED_AT_BLOCK_END),
                 help: Cow::Borrowed(wording.left_block_help),
             },
             KeptValue::FunctionLocal => KeptValueWording {
                 noun: "a local value",
-                dropped: "this borrows a local value, which is dropped when the function returns",
+                dropped: Cow::Borrowed(
+                    "this borrows a local value, which is dropped when the function returns",
+                ),
                 help: Cow::Borrowed(wording.help),
             },
             KeptValue::OwnedParameter => KeptValueWording {
                 noun: "a closure's own parameter",
-                dropped: "this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it",
+                dropped: Cow::Borrowed(
+                    "this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it",
+                ),
                 help: Cow::Borrowed(
                     "capture the value instead of passing it to the closure, so it outlives the closure's result",
                 ),
             },
+            KeptValue::WrittenOwnedParameter(parameter_use) => parameter_use.wording(),
             KeptValue::MovedPlace(place) => KeptValueWording {
                 noun: "a local that a value moves into",
-                dropped: "this value moves into a local that is dropped at the end of its block, while the result still borrows it",
+                dropped: Cow::Borrowed(
+                    "this value moves into a local that is dropped at the end of its block, while the result still borrows it",
+                ),
                 help: Cow::Owned(format!(
                     "pass `{place}` to the call itself instead of a local that takes it, so the result borrows `{place}`"
                 )),

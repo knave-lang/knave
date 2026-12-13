@@ -2,11 +2,11 @@ use rustc_hash::FxHashSet;
 
 use super::call_results::CallResults;
 use super::class_scope::ClassScope;
+use super::deciding_classes::DecidingClasses;
 use super::flow_graph::FlowGraph;
 use super::flow_origin::FlowOrigin;
 use super::need::Need;
 use super::node_id::NodeId;
-use super::reached_classes::ReachedClasses;
 use super::reaching_text::ReachingText;
 use super::refusal::RefusalCause;
 use super::refusal_sites::RefusalSites;
@@ -103,9 +103,7 @@ impl FlowFixture {
         let node = self.node(owner);
         let class = self.graph.partition().class(node);
         let lent = [Self::PARAMETER_BINDING].into_iter().collect();
-        ReachedClasses::new(&self.graph)
-            .deciding(&lent)
-            .contains(&class)
+        DecidingClasses::new(&self.graph).of(&lent).contains(&class)
     }
 
     pub fn viewed_in_each_scope(&self) -> (FxHashSet<BindingId>, FxHashSet<BindingId>) {

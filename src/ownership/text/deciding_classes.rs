@@ -5,13 +5,13 @@ use super::node_id::NodeId;
 use super::source::Source;
 use crate::core::BindingId;
 
-pub struct ReachedClasses<'g> {
+pub struct DecidingClasses<'g> {
     graph: &'g FlowGraph,
     successors: FxHashMap<NodeId, Vec<NodeId>>,
     predecessors: FxHashMap<NodeId, Vec<NodeId>>,
 }
 
-impl<'g> ReachedClasses<'g> {
+impl<'g> DecidingClasses<'g> {
     pub fn new(graph: &'g FlowGraph) -> Self {
         let partition = graph.partition();
         let mut successors: FxHashMap<NodeId, Vec<NodeId>> = FxHashMap::default();
@@ -30,7 +30,7 @@ impl<'g> ReachedClasses<'g> {
         }
     }
 
-    pub fn deciding(&self, parameters: &FxHashSet<BindingId>) -> FxHashSet<NodeId> {
+    pub fn of(&self, parameters: &FxHashSet<BindingId>) -> FxHashSet<NodeId> {
         let reached = self.reached_from(self.classes_holding(parameters));
         self.with_what_decides(reached)
     }

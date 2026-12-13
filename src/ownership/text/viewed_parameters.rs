@@ -2,9 +2,9 @@ use rustc_hash::FxHashSet;
 
 use super::call_results::CallResults;
 use super::class_scope::ClassScope;
+use super::deciding_classes::DecidingClasses;
 use super::escaping_parameters::EscapingParameters;
 use super::flow_graph::FlowGraph;
-use super::reached_classes::ReachedClasses;
 use super::representation::Representation;
 use super::slot::Slot;
 use super::slot_classes::SlotClasses;
@@ -25,7 +25,7 @@ impl<'v> ViewedParameters<'v> {
     }
 
     pub fn decided(&self) -> FxHashSet<BindingId> {
-        let deciding = ReachedClasses::new(self.graph).deciding(self.lent);
+        let deciding = DecidingClasses::new(self.graph).of(self.lent);
         self.decided_within(ClassScope::Within(deciding))
     }
 

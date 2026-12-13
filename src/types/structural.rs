@@ -203,6 +203,19 @@ mod tests {
     }
 
     #[test]
+    fn a_structural_trait_records_its_method_parameters_without_the_receiver() {
+        let typed = UsesFixture::new().source.typed();
+        let octal = typed
+            .declarations
+            .traits()
+            .structural()
+            .iter()
+            .find(|structural| typed.bindings.get(structural.binding).name() == "octal")
+            .expect("octal is structural");
+        assert_eq!(octal.parameters.len(), 1);
+    }
+
+    #[test]
     fn only_a_structural_trait_records_its_uses() {
         assert_eq!(UsesFixture::new().recorded_traits(), vec!["octal"]);
     }

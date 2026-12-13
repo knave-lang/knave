@@ -1,6 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::class_role::ClassRole;
+use super::class_scope::ClassScope;
 use super::flow::Flow;
 use super::flow_graph::FlowGraph;
 use super::need::Need;
@@ -13,34 +14,39 @@ use crate::core::BindingId;
 
 pub struct SlotClasses<'g> {
     graph: &'g FlowGraph,
-    members: FxHashMap<NodeId, Vec<NodeId>>,
+    members: &'g FxHashMap<NodeId, Vec<NodeId>>,
     stored: FxHashSet<BindingId>,
     variables: FxHashSet<NodeId>,
+    scope: ClassScope,
+    flows: Vec<&'g Flow>,
 }
 
 impl<'g> SlotClasses<'g> {
-    pub fn of(graph: &'g FlowGraph) -> Self {
+    pub fn new(graph: &'g FlowGraph, scope: ClassScope) -> Self {
         let members = graph.partition().classes();
-        let stored = StoredParameters::new(graph, &members).find();
-        let variables = Self::variable_classes(graph, &members);
+        let flows = (graph.flows().iter())
+            .filter(|flow| scope.holds(graph.partition().class(flow.target)))
+            .collect();
         Self {
             graph,
             members,
-            stored,
-            variables,
+            stored: StoredParameters::new(graph, members).find(),
+            variables: Self::variable_classes(graph, members),
+            scope,
+            flows,
         }
     }
 
     pub fn roles(&self) -> Vec<(NodeId, ClassRole)> {
         let tied = self.tied_variables();
-        self.members
-            .keys()
+        (self.members.keys())
+            .filter(|class| self.scope.holds(**class))
             .map(|class| (*class, self.role(*class, tied.get(class).copied())))
             .collect()
     }
 
-    pub fn flows(&self) -> &'g [Flow] {
-        self.graph.flows()
+    pub fn flows(&self) -> &[&'g Flow] {
+        &self.flows
     }
 
     pub fn class(&self, node: NodeId) -> NodeId {

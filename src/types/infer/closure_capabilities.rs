@@ -1,19 +1,10 @@
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::types::checker::TypeChecker;
-use crate::types::forms::{ClosureResultViews, CopyDemands, FunctionFrames, UnknownChecks};
-use crate::types::function_frame::FunctionFrame;
+use crate::types::closure_result_views::ClosureResultViews;
+use crate::types::forms::{ClosureResultViewing, CopyDemands, UnknownChecks};
 use crate::types::ty::Type;
 use crate::types::typed::TypedBlock;
-
-impl FunctionFrames for TypeChecker {
-    fn within_frame<T>(&mut self, frame: FunctionFrame, body: impl FnOnce(&mut Self) -> T) -> T {
-        let enclosing = self.scope.enter_frame(frame);
-        let result = body(self);
-        self.scope.restore_frame(enclosing);
-        result
-    }
-}
 
 impl CopyDemands for TypeChecker {
     fn demands_copy(&self, binding: BindingId) -> bool {
@@ -21,14 +12,14 @@ impl CopyDemands for TypeChecker {
     }
 }
 
-impl ClosureResultViews for TypeChecker {
+impl ClosureResultViewing for TypeChecker {
     fn view_closure_result(
         &mut self,
         body: TypedBlock,
         result: &Type,
         found: &Type,
     ) -> Result<TypedBlock, Diagnostic> {
-        TypeChecker::view_closure_result(self, body, result, found)
+        ClosureResultViews::new(self).view_closure_result(body, result, found)
     }
 }
 

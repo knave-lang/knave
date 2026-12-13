@@ -21,9 +21,11 @@ mod shared_call;
 mod shared_group;
 mod shared_member_passing;
 mod shared_variable_group;
+mod shared_variables;
 
 pub(super) use argument_passing::ArgumentPassing;
 pub(super) use callee_passing::CalleePassing;
+pub(super) use parameter_call_labels::ParameterCallLabels;
 pub(super) use parameter_call_request::ParameterCallRequest;
 pub(super) use parameter_call_search::{CalledParameters, ParameterCall};
 pub use parameter_copy::ParameterCopy;
@@ -44,3 +46,4 @@ pub(super) use shared_call::SharedCall;
 pub(super) use shared_group::SharedGroup;
 pub(super) use shared_member_passing::SharedMemberPassing;
 pub(super) use shared_variable_group::SharedVariableGroup;
+pub(super) use shared_variables::SharedVariables;

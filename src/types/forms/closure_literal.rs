@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::{
-    AnnotationLowering, Body, BodyTyping, ClosureResultViews, CopyDemands, ExpectedFunction,
+    AnnotationLowering, Body, BodyTyping, ClosureResultViewing, CopyDemands, ExpectedFunction,
     ExpressionForm, FunctionFrames, LocalScope, Obligations, TypeFitting, UnknownChecks, Unknowns,
 };
 use crate::core::{Binder, Lambda};
@@ -41,7 +41,7 @@ where
     C: BodyTyping
         + TypeFitting
         + FunctionFrames
-        + ClosureResultViews
+        + ClosureResultViewing
         + Obligations
         + Unknowns
         + CopyDemands
@@ -97,7 +97,7 @@ impl ClosureLiteral<'_> {
         result: &Type,
     ) -> Result<TypedBlock, Diagnostic>
     where
-        C: BodyTyping + TypeFitting + FunctionFrames + ClosureResultViews + AsMut<InferredSpan>,
+        C: BodyTyping + TypeFitting + FunctionFrames + ClosureResultViewing + AsMut<InferredSpan>,
     {
         let frame = FunctionFrame::new(Self::parameter_types(params), result.clone());
         let inferred = context.within_frame(frame, |context| {
@@ -192,7 +192,7 @@ mod tests {
     use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
-        AnnotationLowering, ChildTyping, ClosureResultViews, CopyDemands, ExpectedChildTyping,
+        AnnotationLowering, ChildTyping, ClosureResultViewing, CopyDemands, ExpectedChildTyping,
         ExpectedFunction, ExpressionForm, FunctionFrames, LocalScope, Obligations, TypeFitting,
         UnknownChecks, Unknowns,
     };
@@ -383,9 +383,13 @@ mod tests {
             self.frames.push(frame.recur_target().clone());
             body(self)
         }
+
+        fn is_inside_function(&self) -> bool {
+            !self.frames.is_empty()
+        }
     }
 
-    impl ClosureResultViews for ClosureFixture {
+    impl ClosureResultViewing for ClosureFixture {
         fn view_closure_result(
             &mut self,
             mut body: TypedBlock,

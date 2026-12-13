@@ -3,15 +3,18 @@ use crate::diagnostic::Diagnostic;
 use crate::types::assumed_collections::CollectionAssumption;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
+use crate::types::closure_result_views::ClosureResultViews;
 use crate::types::forms::{
     ArgumentPassings, BorrowedItemsExplanations, BorrowedStringViews, CalleeParameterFacts,
     CalleePassings, DeferredCallChecks, PastedTypes, ShallowResolution, SharedPassingRules,
+    StringViewRules,
 };
 use crate::types::passing::{
     CalleePassing, ParameterCallRequest, SharedGroup, SharedMemberPassing, SharedVariableGroup,
 };
 use crate::types::pasted_type::PastedType;
 use crate::types::pinning::LiteralDefault;
+use crate::types::string_views::StringViews;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, PendingModeCheck, TypedArgument, TypedExpr};
 
@@ -132,6 +135,12 @@ impl BorrowedStringViews for TypeChecker {
         positions: impl Iterator<Item = usize> + Clone,
         arguments: &mut [TypedArgument],
     ) -> Result<(), Diagnostic> {
-        TypeChecker::view_borrowed_strings_beside_views(self, positions, arguments)
+        ClosureResultViews::new(self).view_borrowed_strings_beside_views(positions, arguments)
+    }
+}
+
+impl StringViewRules for TypeChecker {
+    fn string_views(&self) -> StringViews<'_> {
+        TypeChecker::string_views(self)
     }
 }

@@ -86,7 +86,7 @@ mod tests {
 
     #[test]
     fn a_closure_returning_a_borrowed_string_as_a_view_is_viewed() {
-        let mut fixture = PassingFixture::new();
+        let fixture = PassingFixture::new();
         let view = fixture.view_binding();
         let result = Type::shared(PassingFixture::str());
         let found = Type::shared(PassingFixture::string());
@@ -96,7 +96,7 @@ mod tests {
 
     #[test]
     fn a_closure_returning_a_view_is_not_viewed_again() {
-        let mut fixture = PassingFixture::new();
+        let fixture = PassingFixture::new();
         let view = fixture.view_binding();
         let result = Type::shared(PassingFixture::str());
         let viewed = (fixture.string_views(Some(view))).view_for_closure_result(&result, &result);
@@ -105,7 +105,7 @@ mod tests {
 
     #[test]
     fn a_closure_returning_a_value_is_not_viewed() {
-        let mut fixture = PassingFixture::new();
+        let fixture = PassingFixture::new();
         let view = fixture.view_binding();
         let (result, found) = (PassingFixture::str(), PassingFixture::string());
         let viewed = (fixture.string_views(Some(view))).view_for_closure_result(&result, &found);
@@ -114,7 +114,7 @@ mod tests {
 
     #[test]
     fn without_a_view_function_nothing_is_viewed() {
-        let mut fixture = PassingFixture::new();
+        let fixture = PassingFixture::new();
         let result = Type::shared(PassingFixture::str());
         let found = Type::shared(PassingFixture::string());
         let viewed = (fixture.string_views(None)).view_for_closure_result(&result, &found);
@@ -123,7 +123,7 @@ mod tests {
 
     #[test]
     fn a_written_string_borrow_beside_a_view_is_viewed() {
-        let mut fixture = PassingFixture::new();
+        let fixture = PassingFixture::new();
         let view = fixture.view_binding();
         let arguments = [
             fixture.argument(fixture.written_borrow(PassingFixture::string())),
@@ -137,7 +137,7 @@ mod tests {
 
     #[test]
     fn string_borrows_with_no_view_beside_them_are_not_viewed() {
-        let mut fixture = PassingFixture::new();
+        let fixture = PassingFixture::new();
         let view = fixture.view_binding();
         let arguments = [
             fixture.argument(fixture.written_borrow(PassingFixture::string())),
@@ -150,7 +150,7 @@ mod tests {
 
     #[test]
     fn only_shared_borrows_of_strings_beside_a_view_are_viewed() {
-        let mut fixture = PassingFixture::new();
+        let fixture = PassingFixture::new();
         let view = fixture.view_binding();
         let arguments = [
             fixture.argument(fixture.local(Type::shared(PassingFixture::str()))),

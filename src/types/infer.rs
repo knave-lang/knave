@@ -1,3 +1,4 @@
+mod argument_list_capabilities;
 mod box_coercion;
 mod callee_functions;
 mod closure_capabilities;
@@ -8,24 +9,21 @@ mod map_key_capabilities;
 mod match_capabilities;
 mod open_write_capabilities;
 mod passing_capabilities;
-mod shared_variables;
 mod try_capabilities;
 mod variant_site_capabilities;
 
 use super::forms::{
     Application, Association, Borrowing, ClosureLiteral, CollectionIteration, Conditional,
-    Dereference, ExpectedFunction, ExpressionForm, FunctionValueWrapping, IfOperands, InlineRust,
-    IteratedArgument, LabeledVariantConstruction, LiteralValue, MapIteration, MapKeyRules,
-    MapLookup, MapUpdate, MapWrite, OpenSetAt, PairPartRead, PatternMatch, Propagation, Recurrence,
-    Sequence, SliceGet, StringPush, TypeTextRequest, VariableReference, VariantConstruction,
-    VectorPush, VectorWrite, WholePlaceWrite, WriteCollection,
+    Dereference, ExpectedFunction, ExpressionForm, IfOperands, InlineRust,
+    LabeledVariantConstruction, LiteralValue, MapIteration, MapKeyRules, MapLookup, MapUpdate,
+    MapWrite, OpenSetAt, PairPartRead, PatternMatch, Propagation, Recurrence, Sequence, SliceGet,
+    StringPush, TypeTextRequest, VariableReference, VariantConstruction, VectorPush, VectorWrite,
+    WholePlaceWrite, WriteCollection,
 };
-use super::rust_leaf::RustLeaf;
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::borrowed_items::ArgumentSite;
 use super::checker::TypeChecker;
 use super::collection::Collection;
 use super::expectation::Expectation;
@@ -33,19 +31,16 @@ use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_expr::FieldReadExpr;
 use super::inferred_span::InferredSpan;
 use super::labeled_fields::LabeledFields;
-use super::passing::CalleePassing;
 use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
 use super::problems::{MismatchContext, TypeProblems};
-use super::synthetic_signature::SyntheticSignature;
 use super::ty::Type;
-use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedStructExpr};
+use super::typed::{Borrow, TypedExpr, TypedExprKind, TypedStructExpr};
 use crate::core::{
     BindingId, Control, Expr, ExprKind, FieldLabel, KeyedPath, Leaf, MapOperation, Push, StructExpr,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use shared_variables::SharedVariables;
 
 impl TypeChecker {
     fn infer(&mut self, expr: &Expr) -> Result<TypedExpr, Diagnostic> {
@@ -248,58 +243,6 @@ impl TypeChecker {
         }
     }
 
-    fn infer_arguments(
-        &mut self,
-        callee: Option<&TypedExpr>,
-        parameters: &[Type],
-        arguments: &[Expr],
-        shared: &SharedVariables,
-    ) -> Result<Vec<TypedArgument>, Diagnostic> {
-        let mut typed_arguments = Vec::new();
-        for (position, (parameter, argument)) in parameters.iter().zip(arguments).enumerate() {
-            let site = ArgumentSite::of(callee, position);
-            let value = self.infer_argument(parameter, argument, &site)?;
-            let borrow = if shared.contains(position) {
-                Borrow::None
-            } else {
-                CalleePassing::new(self).pass_call_argument(&site, parameter, &value)?
-            };
-            typed_arguments.push(TypedArgument { value, borrow });
-        }
-        Ok(typed_arguments)
-    }
-
-    fn infer_argument(
-        &mut self,
-        parameter: &Type,
-        argument: &Expr,
-        site: &ArgumentSite<'_>,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let span = argument.span();
-        let ExprKind::Fn(lambda) = argument.kind() else {
-            let expected = parameter.clone().without_reference();
-            let value = if FunctionValueWrapping::new(self).contains_box_object(&expected) {
-                self.infer_expecting(argument, &expected, &MismatchContext::Plain)?
-            } else {
-                self.infer(argument)?
-            };
-            let value = FunctionValueWrapping::new(self).wrap_function_value(parameter, value)?;
-            return IteratedArgument::new(parameter, site).iterate_collection(self, value);
-        };
-        match self.unifier.shallow(parameter) {
-            Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
-                let expectation = ExpectedFunction {
-                    parameters: &parameters,
-                    result: &result,
-                    context: MismatchContext::Plain,
-                    written: true,
-                };
-                ClosureLiteral::new(lambda, span, Some(expectation)).type_against(self, None)
-            }
-            _ => self.infer(argument),
-        }
-    }
-
     pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {
         let pending = std::mem::take(&mut self.deferred.borrows);
         let mut decided = FxHashMap::default();
@@ -411,69 +354,6 @@ impl TypeChecker {
             return MapWrite::new(path, span).type_with(self, value, collection);
         }
         VectorWrite::new(path, span).type_with(self, value, collection)
-    }
-
-    fn synthetic_call_with_value(
-        &mut self,
-        template: &str,
-        parameters: Vec<Type>,
-        result: Type,
-        value: TypedExpr,
-        arguments: &[Expr],
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let mut typed_arguments = Vec::with_capacity(parameters.len());
-        let borrow = CalleePassing::new(self).pass_call_argument(
-            &ArgumentSite::without_callee(ArgumentSite::FIRST_POSITION),
-            &parameters[ArgumentSite::FIRST_POSITION],
-            &value,
-        )?;
-        typed_arguments.push(TypedArgument { value, borrow });
-        for (position, argument) in arguments.iter().enumerate() {
-            let index = position + 1;
-            let parameter = &parameters[index];
-            let site = ArgumentSite::without_callee(index);
-            let value = self.infer_argument(parameter, argument, &site)?;
-            let borrow = CalleePassing::new(self).pass_call_argument(&site, parameter, &value)?;
-            typed_arguments.push(TypedArgument { value, borrow });
-        }
-        let signature = SyntheticSignature {
-            template,
-            parameters,
-            result,
-        };
-        Ok(self.finish_synthetic_call(signature, typed_arguments, span))
-    }
-
-    fn finish_synthetic_call(
-        &mut self,
-        signature: SyntheticSignature<'_>,
-        typed_arguments: Vec<TypedArgument>,
-        span: Span,
-    ) -> TypedExpr {
-        let parameters: Vec<Type> = signature
-            .parameters
-            .iter()
-            .map(|parameter| self.unifier.resolve(parameter))
-            .collect();
-        let result = self.unifier.resolve(&signature.result);
-        let callee = self.rust_template(signature.template, parameters, result.clone(), span);
-        TypedExpr {
-            kind: TypedExprKind::Call(Box::new(callee), typed_arguments),
-            ty: result,
-            span,
-        }
-    }
-
-    fn rust_template(
-        &self,
-        template: &str,
-        parameters: Vec<Type>,
-        result: Type,
-        span: Span,
-    ) -> TypedExpr {
-        let ty = Type::Function(crate::types::ClosureKind::Fn, parameters, Box::new(result));
-        RustLeaf::new(template).typed(ty, span)
     }
 
     fn point_struct_base_to_fields(&self, error: Diagnostic, base: &Type) -> Diagnostic {

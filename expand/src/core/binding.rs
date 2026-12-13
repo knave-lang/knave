@@ -222,6 +222,10 @@ impl BindingArena {
     fn count(&self) -> usize {
         self.saved.count() + self.infos.len()
     }
+
+    pub fn written_count(&self) -> usize {
+        self.count()
+    }
 }
 
 #[derive(Clone, Default)]

@@ -3,6 +3,7 @@ use std::mem;
 
 use rustc_hash::FxHashMap;
 
+use super::dirty_census::DirtyCensus;
 use super::by_value_signature::ByValueSignature;
 use super::by_value_signatures::ByValueSignatures;
 use super::declaration_edits::DeclarationEdits;
@@ -22,6 +23,7 @@ pub struct NeedlessTypeTrial<'r, Run: ProgramRun> {
     run: &'r mut Run,
     program: TrialProgram<'r>,
     declared: TrialFace<&'r TypedProgram>,
+    census: Option<DirtyCensus>,
 }
 
 impl<'r, Run: ProgramRun> NeedlessTypeTrial<'r, Run> {
@@ -32,6 +34,7 @@ impl<'r, Run: ProgramRun> NeedlessTypeTrial<'r, Run> {
             run,
             program,
             declared,
+            census: None,
         }
     }
 
@@ -39,6 +42,25 @@ impl<'r, Run: ProgramRun> NeedlessTypeTrial<'r, Run> {
         self.program
             .checked_with(modules, &mut *self.run)
             .map(|typed| TrialFace::new(typed, &self.program.definitions))
+    }
+
+    fn record_dirty(&mut self, stripped: &mut TrialFace, removed: &[BindingId], by_value: bool) {
+        if self.census.is_none() {
+            let rust = self.declared.rust(&*self.run).clone();
+            let threshold = self.program.program.bindings.written_count();
+            self.census = Some(DirtyCensus::new(self.declared.typed(), rust, threshold));
+            let written = self.program.written.clone();
+            if let Ok(mut control) = self.face_of(written) {
+                let rust = control.rust(&*self.run).clone();
+                let census = self.census.as_mut().expect("census built above");
+                eprintln!("CONTROL {}", census.line(control.typed(), rust, &[], false));
+            }
+        }
+        eprintln!("STAGE\temit");
+        let rust = stripped.rust(&*self.run).clone();
+        eprintln!("STAGE\tcensus");
+        let census = self.census.as_mut().expect("census built above");
+        eprintln!("{}", census.line(stripped.typed(), rust, removed, by_value));
     }
 
     fn rewrites_for(&self, inferred: &TypedProgram, removed: &[BindingId]) -> ByValueRewrites {
@@ -75,12 +97,32 @@ impl<Run: ProgramRun> RemovalTrial for NeedlessTypeTrial<'_, Run> {
     type Kept = ByValueRewrites;
 
     fn verdict(&mut self, removed: &[BindingId]) -> TrialVerdict<ByValueRewrites> {
+        let verdict = self.census_verdict(removed);
+        if let (TrialVerdict::Kept(_), Some(census)) = (&verdict, self.census.as_mut()) {
+            census.accept_observed();
+            eprintln!("KEPT\tremoved={}", removed.len());
+        }
+        verdict
+    }
+}
+
+impl<Run: ProgramRun> NeedlessTypeTrial<'_, Run> {
+    fn census_verdict(&mut self, removed: &[BindingId]) -> TrialVerdict<ByValueRewrites> {
         let modules = DeclarationEdits::new(&self.program.written).without(removed);
         let mut stripped = match self.face_of(modules) {
             Ok(stripped) => stripped,
-            Err(errors) => return TrialVerdict::Rejected(self.program.holding(&errors, removed)),
+            Err(errors) => {
+                let millis = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|time| time.as_millis())
+                    .unwrap_or_default();
+                eprintln!("FAIL\tms={millis}\tremoved={}\terrors={}", removed.len(), errors.into_iter().count());
+                return TrialVerdict::Rejected(self.program.holding(&errors, removed));
+            }
         };
         let rewrites = self.rewrites_for(stripped.typed(), removed);
+        self.record_dirty(&mut stripped, removed, !rewrites.is_empty());
+        eprintln!("STAGE\tcompare");
         if !rewrites.is_empty() {
             return self.by_value_verdict(&mut stripped, rewrites, removed);
         }

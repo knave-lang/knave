@@ -22,6 +22,7 @@ mod module_table;
 mod needless_type_lint;
 mod needless_type_search;
 mod needless_type_trial;
+mod dirty_census;
 mod needless_type_warnings;
 mod pattern_forms;
 mod problems;

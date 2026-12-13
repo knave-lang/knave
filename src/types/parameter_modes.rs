@@ -29,6 +29,10 @@ impl ParameterModes {
         Self { modes }
     }
 
+    pub fn mode(&self, param: BindingId) -> Option<ParamMode> {
+        self.modes.get(&param).copied()
+    }
+
     pub fn borrows(&self, param: BindingId) -> bool {
         matches!(
             self.modes.get(&param),

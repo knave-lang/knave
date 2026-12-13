@@ -16,6 +16,7 @@ impl<'t, Trial: RemovalTrial> NeedlessTypeSearch<'t, Trial> {
     }
 
     pub fn jointly_removable(mut self, declared: &[BindingId]) -> Removal<Trial::Kept> {
+        eprintln!("SEARCH\tdeclared={}", declared.len());
         let blamed = self.settle_blaming(declared.to_vec());
         for function in blamed {
             self.settle_alone(function);
@@ -24,6 +25,7 @@ impl<'t, Trial: RemovalTrial> NeedlessTypeSearch<'t, Trial> {
     }
 
     fn settle_alone(&mut self, function: BindingId) {
+        eprintln!("PHASE\talone\taccepted={}", self.removal.removable.len());
         if let TrialVerdict::Kept(kept) = self.verdict_without(&[function]) {
             self.accept(&[function], kept);
         }
@@ -32,6 +34,7 @@ impl<'t, Trial: RemovalTrial> NeedlessTypeSearch<'t, Trial> {
     fn settle_blaming(&mut self, mut group: Vec<BindingId>) -> Vec<BindingId> {
         let mut blamed = Vec::new();
         while !group.is_empty() {
+            eprintln!("PHASE\tgroup\tsize={}\taccepted={}", group.len(), self.removal.removable.len());
             match self.verdict_without(&group) {
                 TrialVerdict::Kept(kept) => {
                     self.accept(&group, kept);

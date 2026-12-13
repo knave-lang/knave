@@ -9,7 +9,7 @@ use super::ty::{GenericId, GenericParam, Type};
 use crate::core::BindingId;
 use crate::source::Span;
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum VariantPayload {
     None,
     Positional(Vec<Type>),

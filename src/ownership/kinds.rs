@@ -274,11 +274,9 @@ impl<'a> ClosureKinds<'a> {
             && let Some(parameters) = self.function_parameters.get(function)
         {
             for (argument, target) in arguments.iter().zip(parameters) {
-                let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &argument.value.kind else {
-                    continue;
-                };
-                let passed = self.origin(*binding);
-                if params.contains(&passed) {
+                if let Some(passed) = self.local_origin(argument)
+                    && params.contains(&passed)
+                {
                     self.pass_edges.entry(passed).or_default().insert(*target);
                 }
             }
@@ -1123,7 +1121,8 @@ impl<'a> ClosureKinds<'a> {
         uses: &mut ParameterUses,
     ) {
         for (position, argument) in arguments.iter().enumerate() {
-            match self.passed_parameter(argument, params) {
+            let passed = self.local_origin(argument);
+            match passed.filter(|passed| params.contains(passed)) {
                 Some(passed) => {
                     uses.record_pass(passed, self.pass_kind(callee, position, passed));
                 }
@@ -1135,16 +1134,11 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn passed_parameter(
-        &self,
-        argument: &TypedArgument,
-        params: &[BindingId],
-    ) -> Option<BindingId> {
-        let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &argument.value.kind else {
-            return None;
-        };
-        let passed = self.origin(*binding);
-        params.contains(&passed).then_some(passed)
+    fn local_origin(&self, argument: &TypedArgument) -> Option<BindingId> {
+        match &argument.value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(self.origin(*binding)),
+            _ => None,
+        }
     }
 
     fn repeated_callback<'e>(

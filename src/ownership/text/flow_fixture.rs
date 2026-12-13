@@ -37,7 +37,8 @@ impl Default for FlowFixture {
 }
 
 impl FlowFixture {
-    pub const PARAMETER: SlotOwner = SlotOwner::Parameter(BindingId::from_index(1));
+    pub const PARAMETER_BINDING: BindingId = BindingId::from_index(1);
+    pub const PARAMETER: SlotOwner = SlotOwner::Parameter(Self::PARAMETER_BINDING);
     pub const OTHER_PARAMETER: SlotOwner = SlotOwner::Parameter(BindingId::from_index(2));
     pub const LOCAL: SlotOwner = SlotOwner::Local(BindingId::from_index(3));
     pub const OTHER_LOCAL: SlotOwner = SlotOwner::Local(BindingId::from_index(4));
@@ -98,10 +99,7 @@ impl FlowFixture {
     pub fn decides_the_parameter(&mut self, owner: &SlotOwner) -> bool {
         let node = self.node(owner);
         let class = self.graph.partition().class(node);
-        let SlotOwner::Parameter(parameter) = Self::PARAMETER else {
-            unreachable!("the fixture's parameter is a parameter")
-        };
-        let lent = [parameter].into_iter().collect();
+        let lent = [Self::PARAMETER_BINDING].into_iter().collect();
         ReachedClasses::new(&self.graph)
             .deciding(&lent)
             .contains(&class)

@@ -5,7 +5,8 @@ use super::{
 use crate::core::{BorrowTrait, EqualityTrait, HashTrait, OrderTrait};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::collection::{Collection, CollectionKind};
+use crate::types::collection::Collection;
+use crate::types::collection_kind::CollectionKind;
 use crate::types::problems::{MismatchContext, TypeProblems};
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::TypedExpr;

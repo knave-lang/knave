@@ -40,6 +40,7 @@ mod sequence;
 mod slice_get;
 mod slice_iteration;
 mod string_push;
+mod synthetic_call;
 mod type_text_request;
 mod variable_reference;
 mod variant_construction;

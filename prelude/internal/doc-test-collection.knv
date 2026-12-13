@@ -1,0 +1,142 @@
+(use prelude/macros template)
+(use prelude/internal/example-blocks block-steps)
+(use prelude/internal/example-lines doc-lines paragraphs)
+
+(use prelude/internal/macros doctests-key
+                             module-docstring-notes
+                             module-docstrings-key)
+
+(use prelude/internal/test-definition note-function)
+(use prelude/internal/test-shapes check-library-examples-shape)
+
+(use code concat empty? first form-location len list
+          module-notes module-symbol nth number-add
+          number-sub program-modules project-modules rest
+          string-lines string-trim-start symbol symbol-name
+          value-eq)
+
+(export library-examples-expansion program-doc-tests)
+
+(def library-examples-expansion
+  (fn (form)
+    (check-library-examples-shape form)
+    (local examples
+      (program-doc-tests (library-modules (project-modules))))
+    (template (do
+                (splice (library-example-definitions examples 0 (list)))))))
+
+(def library-modules
+  (fn (own)
+    (mapped-concat (fn (module)
+                     (if (loaded-module? own module)
+                       (list)
+                       (list module)))
+                   (program-modules))))
+
+(def library-example-definitions
+  (fn (notes index found)
+    (if (empty? notes)
+      found
+      (recur (rest notes)
+             (number-add index 1)
+             (concat found
+                     (list (library-example-definition (first notes)
+                                                       index)))))))
+
+(def library-example-definition
+  (fn (module-note index)
+    (template (def (unquote (symbol (quote check-library-examples)
+                                    "library-example-"
+                                    index))
+                (unquote (note-function (rest module-note)))))))
+
+(def program-doc-tests
+  (fn (modules)
+    (concat (mapped-concat own-doc-tests modules)
+            (mapped-concat asked-doc-tests modules))))
+
+(def own-doc-tests
+  (fn (module) (module-doc-tests module module)))
+
+(def asked-doc-tests
+  (fn (module)
+    (mapped-concat asked-module-doc-tests
+                   (module-notes module doctests-key))))
+
+(def asked-module-doc-tests
+  (fn (asked)
+    (if (loaded-module? (program-modules) (nth asked 1))
+      (list)
+      (module-doc-tests (module-symbol (nth asked 1))
+                        (first asked)))))
+
+(def loaded-module?
+  (fn (modules path)
+    (if (empty? modules)
+      false
+      (if (value-eq (symbol-name (first modules))
+                    (symbol-name path))
+        true
+        (recur (rest modules) path)))))
+
+(def module-doc-tests
+  (fn (target context)
+    (concat (mapped-concat (fn (note) (term-doc-test target context note))
+                           (module-docstring-notes target))
+            (mapped-concat (fn (text) (doc-test target context target text))
+                           (counted-module-docstring target)))))
+
+(def counted-module-docstring
+  (fn (target)
+    (local docstrings
+      (module-notes target module-docstrings-key))
+    (if (empty? docstrings)
+      docstrings
+      (list (first docstrings)))))
+
+(def term-doc-test
+  (fn (target context note)
+    (doc-test target context
+              (noted-doc-name note)
+              (last-item note))))
+
+(def noted-doc-name
+  (fn (note) (nth note 1)))
+
+(def last-item
+  (fn (items)
+    (nth items (number-sub (len items) 1))))
+
+(def mapped-concat
+  (fn (function items)
+    (mapped-concat-onto function items (list))))
+
+(def mapped-concat-onto
+  (fn (function items found)
+    (if (empty? items)
+      found
+      (recur function
+             (rest items)
+             (concat found (function (first items)))))))
+
+(def doc-test
+  (fn (target context term text)
+    (local steps (docstring-steps context text))
+    (if (empty? steps)
+      (list)
+      (list (list target
+                  (template (fn () (splice steps) (do)))
+                  (symbol context "doc:" (symbol-name term))
+                  (string-trim-start (first (string-lines text)))
+                  (form-location text)
+                  steps)))))
+
+(def docstring-steps
+  (fn (context text)
+    (mapped-concat (fn (block) (block-steps context text block))
+                   (paragraphs (doc-lines (string-lines text)
+                                          0
+                                          (list)
+                                          (list))
+                               (list)
+                               (list)))))

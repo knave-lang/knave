@@ -1,14 +1,20 @@
 use super::passed_argument::PassedArgument;
 use super::{ArgumentListTyping, SyntheticCallSteps, SyntheticCalls, UnknownResolution};
-use crate::core::ClosureKind;
+use crate::core::{ClosureKind, Expr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::rust_leaf::RustLeaf;
-use crate::types::synthetic_call::SyntheticCall;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
+
+pub(in crate::types) struct SyntheticCall<'a> {
+    pub(in crate::types) signature: SyntheticSignature<'a>,
+    pub(in crate::types) value: TypedExpr,
+    pub(in crate::types) arguments: &'a [Expr],
+    pub(in crate::types) span: Span,
+}
 
 struct TypedSyntheticCall<'a> {
     signature: SyntheticSignature<'a>,

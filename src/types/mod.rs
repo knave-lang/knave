@@ -232,7 +232,6 @@ mod struct_trait_help;
 mod structs;
 mod structural;
 mod structural_uses;
-mod synthetic_call;
 mod synthetic_signature;
 mod synthetic_template;
 mod template_author;

@@ -10,11 +10,11 @@ use crate::source::Span;
 use crate::types::TraitTable;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
+use crate::types::forms::SyntheticCall;
 use crate::types::function_shape::FunctionShape;
 use crate::types::passing::{
     SharedGroup, SharedMemberPassing, SharedVariableGroup, SharedVariables,
 };
-use crate::types::synthetic_call::SyntheticCall;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr};

@@ -6,79 +6,55 @@ use super::type_path::TypePath;
 use crate::core::PrimitiveType;
 use crate::types::{GenericId, Type};
 
-#[derive(Clone)]
-struct Place {
-    path: TypePath,
-    access: Access,
-}
-
-impl Place {
-    fn behind(&self, access: Access) -> Self {
-        Self {
-            access,
-            ..self.clone()
-        }
-    }
-
-    fn child(&self, part: usize) -> Self {
-        self.at(self.path.child(part))
-    }
-
-    fn result(&self) -> Self {
-        self.at(self.path.result())
-    }
-
-    fn at(&self, path: TypePath) -> Self {
-        Self {
-            path,
-            access: Access::Direct,
-        }
-    }
-}
-
 pub struct SchemePositions {
     found: Vec<SchemePosition>,
+    path: TypePath,
 }
 
 impl SchemePositions {
     pub fn of(declared: &Type, instantiated: &Type) -> Vec<SchemePosition> {
-        let mut positions = Self { found: Vec::new() };
-        let top = Place {
+        let mut positions = Self {
+            found: Vec::new(),
             path: TypePath::default(),
-            access: Access::Direct,
         };
-        positions.visit(declared, instantiated, top);
+        positions.visit(declared, instantiated, Access::Direct);
         positions.found
     }
 
-    fn visit(&mut self, declared: &Type, instantiated: &Type, place: Place) {
+    fn visit(&mut self, declared: &Type, instantiated: &Type, access: Access) {
         match (declared, instantiated) {
-            (Type::Generic(generic), _) => self.visit_generic(*generic, instantiated, place),
+            (Type::Generic(generic), _) => self.visit_generic(*generic, instantiated, access),
             (Type::Ref(_, inner) | Type::Mut(_, inner), _) => self.visit(
                 inner,
                 Self::referent(instantiated),
-                place.behind(Self::access_behind(declared)),
+                Self::access_behind(declared),
             ),
-            (_, Type::Ref(_, inner) | Type::Mut(_, inner)) => self.visit(declared, inner, place),
-            (Type::Primitive(primitive), _) => self.visit_written(*primitive, place),
+            (_, Type::Ref(_, inner) | Type::Mut(_, inner)) => self.visit(declared, inner, access),
+            (Type::Primitive(primitive), _) => self.visit_written(*primitive, access),
             (Type::Named(_, declared_parts), Type::Named(_, parts)) => {
-                self.visit_parts((declared_parts, parts), &place)
+                self.visit_parts(declared_parts, parts)
             }
             (
                 Type::Function(_, declared_parameters, declared_result),
                 Type::Function(_, parameters, result),
             ) => {
-                self.visit_parts((declared_parameters, parameters), &place);
-                self.visit(declared_result, result, place.result());
+                self.visit_parts(declared_parameters, parameters);
+                self.visit_part(TypePath::RESULT, (declared_result, result));
             }
             _ => {}
         }
     }
 
-    fn visit_parts(&mut self, (declared, instantiated): (&[Type], &[Type]), place: &Place) {
-        for (part, (declared, instantiated)) in declared.iter().zip(instantiated).enumerate() {
-            self.visit(declared, instantiated, place.child(part));
+    fn visit_parts(&mut self, declared: &[Type], instantiated: &[Type]) {
+        for (part, pair) in declared.iter().zip(instantiated).enumerate() {
+            self.visit_part(part, pair);
         }
+    }
+
+    fn visit_part(&mut self, part: usize, (declared, instantiated): (&Type, &Type)) {
+        self.path.enter(part);
+        self.visit(declared, instantiated, Access::Direct);
+        self.path.leave();
     }
 
     fn access_behind(reference: &Type) -> Access {
@@ -95,21 +71,21 @@ impl SchemePositions {
         }
     }
 
-    fn visit_generic(&mut self, generic: GenericId, instantiated: &Type, place: Place) {
+    fn visit_generic(&mut self, generic: GenericId, instantiated: &Type, access: Access) {
         for position in TextPositions::of(instantiated) {
             self.found.push(SchemePosition::Generic {
                 generic,
-                outer: place.path.clone(),
+                outer: self.path.clone(),
                 inner: position.path,
-                access: place.access,
+                access,
             });
         }
     }
 
-    fn visit_written(&mut self, primitive: PrimitiveType, place: Place) {
-        if let Some(written) = Representation::written(primitive, place.access) {
+    fn visit_written(&mut self, primitive: PrimitiveType, access: Access) {
+        if let Some(written) = Representation::written(primitive, access) {
             self.found.push(SchemePosition::Written {
-                path: place.path,
+                path: self.path.clone(),
                 written,
             });
         }

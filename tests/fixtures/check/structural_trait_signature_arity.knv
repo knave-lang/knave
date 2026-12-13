@@ -1,0 +1,10 @@
+(rust-type octal-out "std::fmt::Formatter<'_>")
+
+(rust-trait octal "std::fmt::Octal"
+  (method fmt
+    (fn ((ref self) (mut octal-out))
+      (vec u32 u32)))
+  (structural :struct "" :field "" :case "" :part "" :bare "")
+  u32)
+
+(defn main () (println 1))

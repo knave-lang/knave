@@ -1,18 +1,8 @@
-(use code bool-not concat drop empty? fail field-keyword
-          first keyword? len list list? nth number-sub rest
-          string symbol? value-eq)
+(use code bool-not concat empty? fail field-keyword first
+          keyword? len list list? nth number-sub rest string
+          symbol? value-eq)
 
-(export collection-updates unpaired-key-error)
-
-(def collection-updates
-  (fn (value pairs)
-    (if (empty? pairs)
-      value
-      (collection-updates (list (quote assoc-at)
-                                value
-                                (first pairs)
-                                (nth pairs 1))
-                          (drop pairs 2)))))
+(export unpaired-key-error)
 
 (def unpaired-key-error
   (fn (value arguments)

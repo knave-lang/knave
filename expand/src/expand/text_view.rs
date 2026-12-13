@@ -29,7 +29,7 @@ impl<'e, 'x, 'f> TextViewForm<'e, 'x, 'f> {
         let lent = self.expander.lower_type(lent)?;
         let view = self.expander.lower_type(view)?;
         let scheme = TypeExpr::new(
-            TypeExprKind::Function(ClosureKind::Fn, vec![lent.clone()], Box::new(view.clone())),
+            TypeExprKind::Function(ClosureKind::Fn, vec![lent], Box::new(view)),
             self.form.span(),
         );
         let template = Rc::new(RustTemplate {
@@ -38,11 +38,7 @@ impl<'e, 'x, 'f> TextViewForm<'e, 'x, 'f> {
             clauses: Vec::new(),
         });
         core.items.push(Item {
-            kind: ItemKind::TextView(TextView {
-                lent,
-                view,
-                template,
-            }),
+            kind: ItemKind::TextView(TextView { template }),
             span: self.form.span(),
             hidden: false,
         });

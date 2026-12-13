@@ -1,6 +1,6 @@
 # RFC 0088: Prelude regions stay in the ownership stage
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-09
 
 ## Problem
@@ -111,7 +111,7 @@ Revisit this design if CI's callgrind profile of a corpus entry shows prelude de
 
 ## Decision
 
-<Recorded after the project owner decides.>
+The project owner decided on 2026-12-10 to take option A. Regions stay computed in the ownership stage on each run, and the build-time goal of roadmap item 589 is retired.
 
 ## Rejected options and why
 

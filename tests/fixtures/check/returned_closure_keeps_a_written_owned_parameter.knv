@@ -10,8 +10,16 @@
 (defn let-greeter ((moved string))
   (let (name moved) (greeter name)))
 
+(defn nested-greeter ((moved string))
+  (let (outer moved)
+    (let (name outer) (greeter name))))
+
 (defn loop-greeter ((moved string))
   (loop (name moved) (greeter name)))
+
+(defn loop-let-greeter ((moved string))
+  (loop (outer moved)
+    (let (name outer) (greeter name))))
 
 (defn badge-greeter ((held badge))
   (greeter (:label held)))
@@ -28,7 +36,9 @@
   (let (ana (str "ana"))
     ((owned-greeter (str "bo")))
     ((let-greeter (str "cy")))
+    ((nested-greeter (str "cal")))
     ((loop-greeter (str "di")))
+    ((loop-let-greeter (str "dot")))
     ((badge-greeter (new badge (:label (str "ed")))))
     ((maybe-greeter (some (str "fay"))))
     ((borrowed-greeter ana))))

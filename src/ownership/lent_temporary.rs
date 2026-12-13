@@ -148,11 +148,19 @@ impl<'p> LentTemporary<'p> {
         }
         let parameter = Self::first_moved_local(owning.bound, value)
             .filter(|local| owning.owned_parameters.binds(*local))?;
-        Some(
-            owning
-                .result
-                .kept_local_of_owned_parameter(self.name_of(parameter)),
-        )
+        let name = self.name_of(parameter);
+        if Self::moves_through_loop_binder(owning.bound, value) {
+            return Some(owning.result.kept_local_of_owned_parameter(name));
+        }
+        Some(owning.result.kept_owned_parameter(name))
+    }
+
+    fn moves_through_loop_binder(bound: &BoundLocals, place: &TypedExpr) -> bool {
+        if let Some(BoundLocal::LoopBinder(..)) = bound.of(place) {
+            return true;
+        }
+        Self::moved_from(bound, place)
+            .is_some_and(|earlier| Self::moves_through_loop_binder(bound, earlier))
     }
 
     fn matched_owned_parameter(owning: &OwningParameter, value: &TypedExpr) -> Option<BindingId> {

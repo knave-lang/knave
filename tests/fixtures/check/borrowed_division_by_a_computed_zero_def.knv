@@ -15,6 +15,11 @@
 
 (def all-flipped (flip-bits -1))
 
+(def spaced-flip-bits
+  (rust "! {0}" (fn (i64) i64)))
+
+(def none-flipped (spaced-flip-bits -1))
+
 (def largest (rust "i64::MAX" i64))
 
 (def lowest (- earliest))
@@ -36,6 +41,9 @@
 (defn by-flipped ()
   (ref (/ 7 all-flipped)))
 
+(defn by-spaced-flipped ()
+  (ref (/ 7 none-flipped)))
+
 (defn by-largest () (ref (/ 7 largest)))
 
 (defn by-lowest () (ref (/ 7 lowest)))
@@ -49,6 +57,7 @@
   (println (overflowed))
   (println (flipped-earliest))
   (println (by-flipped))
+  (println (by-spaced-flipped))
   (println (by-largest))
   (println (by-lowest))
   (println (by-narrowed)))

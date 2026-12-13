@@ -304,11 +304,7 @@ impl TypeChecker {
     }
 
     pub(super) fn string_views(&self) -> StringViews<'_> {
-        StringViews::new(
-            &self.unifier,
-            self.place_types(),
-            self.collected.string_view,
-        )
+        StringViews::new(&self.unifier, self.place_types())
     }
 
     pub(super) fn shared_variable_group<'g>(
@@ -1065,7 +1061,6 @@ impl TypeChecker {
     ) -> Result<TypedProgram, Diagnostics> {
         let configured = |facts: &RoundFacts| {
             let mut checker = Self::new::<Schemes>(program.bindings.clone());
-            checker.collected.string_view = program.string_view;
             checker.checking = facts.checking();
             checker.records.changed_structs = changed_structs.clone();
             checker.inferred_copies = inferred_copies.clone();

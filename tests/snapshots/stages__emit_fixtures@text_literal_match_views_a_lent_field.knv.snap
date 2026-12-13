@@ -1,0 +1,43 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/text_literal_match_views_a_lent_field.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct User {
+    name: String,
+}
+
+fn kind(u: &User) -> i64 {
+    match u.name.as_str() {
+        "ana" => 1,
+        _ => 2,
+    }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!(
+        "{}",
+        kind(&User {
+            name: "ana".to_string()
+        })
+    )
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

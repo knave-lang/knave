@@ -83,12 +83,9 @@ where
                 self.collect_value_item(item);
                 Ok(())
             }
-            ItemKind::MismatchHelp(help) => {
-                let row = self
-                    .context
-                    .type_collector()
-                    .collect_mismatch_help(help, item.span)?;
-                self.context.add_mismatch_help(row)
+            ItemKind::MismatchHelp(..) | ItemKind::TextView(..) => {
+                let row = self.context.type_collector().collect_row(item)?;
+                self.context.add_row(row)
             }
             _ => self.collect_type_item(module, item),
         }

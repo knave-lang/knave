@@ -17,6 +17,7 @@ mod copied_reads;
 mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definitions;
+mod dropped_value;
 mod escaping_lambdas;
 mod field_read_use;
 mod function_value;
@@ -44,6 +45,7 @@ mod moves;
 mod mutation;
 mod names;
 mod needs_ownership_problems;
+mod operand_types;
 mod owned_parameters;
 mod owned_values;
 mod parameter_adjustments;
@@ -54,6 +56,8 @@ mod place_arguments;
 mod place_text;
 mod problems;
 mod promoted_constants;
+mod promoted_definitions;
+mod promoted_divisions;
 mod reach_search;
 mod read_usage;
 mod recurrence;
@@ -128,6 +132,7 @@ pub use reach_search::ReachSearch;
 use regions::RegionRecord;
 pub use tail_calls::TailCalls;
 pub use text::TextDecisions;
+use text::TextRewrite;
 pub use update_order::StructUpdateOrder;
 
 pub struct OwnershipChecker;
@@ -208,6 +213,7 @@ impl OwnershipChecker {
         diagnostics.extend(AliasedChanges::new(program, rewrite.function_params()).check());
         diagnostics.extend(ReturnedClosureUses::new(program, &copy).check());
         slices.rewrite_declarations(program);
+        TextRewrite::of(program).apply(program);
         FunctionValueModes::apply(program, rewrite.function_params(), &copied_reads)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));

@@ -79,10 +79,14 @@ impl ClosureLiteral<'_> {
         Ok(params)
     }
 
-    fn expected_parameter(&self, position: usize) -> Option<(&Type, bool)> {
+    fn expected_parameter(&self, position: usize) -> Option<ExpectedParameter<'_>> {
         let expected = self.expected.as_ref()?;
         let parameter = expected.parameters.get(position)?;
-        Some((parameter, expected.written))
+        Some(if expected.written {
+            ExpectedParameter::Written(parameter)
+        } else {
+            ExpectedParameter::Inferred(parameter)
+        })
     }
 
     fn expected_result<C: Unknowns>(&self, context: &mut C) -> Type {
@@ -144,6 +148,19 @@ impl ClosureLiteral<'_> {
     }
 }
 
+enum ExpectedParameter<'e> {
+    Written(&'e Type),
+    Inferred(&'e Type),
+}
+
+impl ExpectedParameter<'_> {
+    fn ty(&self) -> &Type {
+        match self {
+            Self::Written(ty) | Self::Inferred(ty) => ty,
+        }
+    }
+}
+
 struct ParameterBinding<'c, C> {
     context: &'c mut C,
 }
@@ -159,20 +176,22 @@ where
     fn bind(
         &mut self,
         param: &Binder,
-        expected: Option<(&Type, bool)>,
+        expected: Option<ExpectedParameter>,
     ) -> Result<TypedBinder, Diagnostic> {
-        let ty = match (&param.annotation, expected) {
+        let ty = match (&param.annotation, &expected) {
             (Some(annotation), _) => self.context.lower_annotation(annotation)?,
-            (None, Some((expected, _))) => expected.clone(),
+            (None, Some(expected)) => expected.ty().clone(),
             (None, None) => self.context.fresh(),
         };
         self.context.bind_local(param.binding, ty.clone());
         if self.context.demands_copy(param.binding) {
             self.context.require_copy(&ty);
         }
-        let written_by_signature = expected.is_some_and(|(expected, written)| {
-            written && !matches!(self.context.shallow(expected), Type::Var(_))
-        });
+        let written_by_signature = matches!(
+            expected,
+            Some(ExpectedParameter::Written(expected))
+                if !matches!(self.context.shallow(expected), Type::Var(_))
+        );
         let signature = written_by_signature.then_some(&ty);
         Ok(TypedBinder {
             binding: param.binding,

@@ -10,45 +10,31 @@ use crate::core::BindingId;
 pub struct StoredParameters<'g> {
     graph: &'g FlowGraph,
     classes: &'g FxHashMap<NodeId, Vec<NodeId>>,
-    moves: FxHashMap<NodeId, Vec<NodeId>>,
+    movers: FxHashMap<NodeId, Vec<NodeId>>,
 }
 
 impl<'g> StoredParameters<'g> {
     pub fn new(graph: &'g FlowGraph, classes: &'g FxHashMap<NodeId, Vec<NodeId>>) -> Self {
-        let mut moves: FxHashMap<NodeId, Vec<NodeId>> = FxHashMap::default();
+        let mut movers: FxHashMap<NodeId, Vec<NodeId>> = FxHashMap::default();
         for flow in graph.flows() {
             if let (Source::Slot(source), Transfer::Move) = (flow.source, flow.transfer) {
-                moves
-                    .entry(graph.partition().class(source))
+                movers
+                    .entry(graph.partition().class(flow.target))
                     .or_default()
-                    .push(graph.partition().class(flow.target));
+                    .push(graph.partition().class(source));
             }
         }
         Self {
             graph,
             classes,
-            moves,
+            movers,
         }
     }
 
     pub fn find(&self) -> FxHashSet<BindingId> {
-        let mut stored = FxHashSet::default();
-        loop {
-            let found = self.newly_stored(&stored);
-            if found.is_empty() {
-                return stored;
-            }
-            stored.extend(found);
-        }
-    }
-
-    fn newly_stored(&self, stored: &FxHashSet<BindingId>) -> Vec<BindingId> {
+        let storing = self.classes_reaching_storage();
         self.parameters()
-            .filter(|(binding, class)| {
-                !self.keeps_its_pin(*class)
-                    && !stored.contains(binding)
-                    && self.reaches_storage(*class, stored)
-            })
+            .filter(|(_, class)| storing.contains(class) && !self.keeps_its_pin(*class))
             .map(|(binding, _)| binding)
             .collect()
     }
@@ -62,25 +48,24 @@ impl<'g> StoredParameters<'g> {
         })
     }
 
-    fn reaches_storage(&self, start: NodeId, stored: &FxHashSet<BindingId>) -> bool {
-        let mut seen = FxHashSet::default();
-        let mut pending = vec![start];
+    fn classes_reaching_storage(&self) -> FxHashSet<NodeId> {
+        let mut reaching = FxHashSet::default();
+        let mut pending: Vec<NodeId> = (self.classes.keys().copied())
+            .filter(|class| self.stores(*class))
+            .collect();
         while let Some(class) = pending.pop() {
-            if self.stores(class, stored) {
-                return true;
-            }
-            if seen.insert(class) {
-                pending.extend(self.moves.get(&class).into_iter().flatten());
+            if reaching.insert(class) {
+                pending.extend(self.movers.get(&class).into_iter().flatten());
             }
         }
-        false
+        reaching
     }
 
-    fn stores(&self, class: NodeId, stored: &FxHashSet<BindingId>) -> bool {
+    fn stores(&self, class: NodeId) -> bool {
         match self.graph.partition().need(class) {
             _ if self.keeps_its_pin(class) => false,
             Some(Need::Owned) => true,
-            _ => self.holds_stored_place(class, stored),
+            _ => self.holds_stored_place(class),
         }
     }
 
@@ -91,13 +76,7 @@ impl<'g> StoredParameters<'g> {
         )
     }
 
-    fn holds_stored_place(&self, class: NodeId, stored: &FxHashSet<BindingId>) -> bool {
-        self.classes[&class].iter().any(|member| {
-            let slot = self.graph.slot(*member);
-            slot.is_stored_place()
-                || slot
-                    .parameter()
-                    .is_some_and(|binding| stored.contains(&binding))
-        })
+    fn holds_stored_place(&self, class: NodeId) -> bool {
+        (self.classes[&class].iter()).any(|member| self.graph.slot(*member).is_stored_place())
     }
 }

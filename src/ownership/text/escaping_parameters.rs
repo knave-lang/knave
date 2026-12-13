@@ -8,7 +8,7 @@ use crate::core::BindingId;
 
 pub struct EscapingParameters<'g> {
     graph: &'g FlowGraph,
-    members: FxHashMap<NodeId, Vec<NodeId>>,
+    members: &'g FxHashMap<NodeId, Vec<NodeId>>,
     targets: FxHashMap<NodeId, Vec<NodeId>>,
 }
 
@@ -29,8 +29,12 @@ impl<'g> EscapingParameters<'g> {
         }
     }
 
-    pub fn found(&self) -> FxHashSet<BindingId> {
+    pub fn found(&self, among: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
         (self.members.keys())
+            .filter(|class| {
+                self.parameters(**class)
+                    .any(|binding| among.contains(&binding))
+            })
             .filter(|class| self.escapes(**class))
             .flat_map(|class| self.parameters(*class))
             .collect()

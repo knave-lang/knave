@@ -1,0 +1,7 @@
+(def negated-double
+  (rust "2 * {0} / -1" (fn (i64) i64)))
+
+(defn flipped ()
+  (ref (negated-double 3)))
+
+(defn main () (println (flipped)))

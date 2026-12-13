@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrowed_template_integer_division_cast_to_a_float.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/borrowed_template_integer_division_cast_to_a_float.knv:4:17
+  |
+4 | (defn halved () (ref (ratio 7)))
+  |                 ^^^^^---------^
+  |                 |    |
+  |                 |    this temporary value is dropped when the function returns
+  |                 this borrows a temporary value
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation

@@ -1,0 +1,23 @@
+(def own-size (rust "crate::rt::size_of::<i64>()" usize))
+
+(def wrapped
+  (rust "Wrapper({0})" (fn (i64) i64)))
+
+(def promoted-size
+  (rust "core::mem::size_of::<i64>()" usize))
+
+(def promoted-bound (rust "i64::max_value()" i64))
+
+(defn own () (ref own-size))
+
+(defn made () (ref (wrapped 1)))
+
+(defn promoted () (ref promoted-size))
+
+(defn bounded () (ref promoted-bound))
+
+(defn main ()
+  (println (own))
+  (println (made))
+  (println (promoted))
+  (println (bounded)))

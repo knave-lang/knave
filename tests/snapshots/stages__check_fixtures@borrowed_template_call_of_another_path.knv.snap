@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrowed_template_call_of_another_path.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/borrowed_template_call_of_another_path.knv:11:14
+   |
+11 | (defn own () (ref own-size))
+   |              ^^^^^--------^
+   |              |    |
+   |              |    this `def` is a `rust` template, so this use builds a temporary value that is dropped when the function returns
+   |              this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/borrowed_template_call_of_another_path.knv:13:15
+   |
+13 | (defn made () (ref (wrapped 1)))
+   |               ^^^^^-----------^
+   |               |    |
+   |               |    this temporary value is dropped when the function returns
+   |               this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

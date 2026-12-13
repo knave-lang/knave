@@ -35,12 +35,8 @@ impl TypeArities {
 #[cfg(test)]
 mod tests {
     use super::TypeArities;
-    use crate::core::BindingId;
     use crate::types::TypedSource;
     use crate::types::unifier::Unifier;
-
-    const PAIR: BindingId = BindingId::from_index(0);
-    const PAIR_ARITY: usize = 2;
 
     struct RecordedFixture {
         source: TypedSource,
@@ -55,16 +51,21 @@ mod tests {
             Self { source, arities }
         }
 
+        const PAIRING: &str = "(defstruct (pairing left right)\n  :left left\n  :right right)\n";
+
         fn arity(&self, name: &str) -> usize {
             self.arities.arity(self.source.binding_named(name))
+        }
+
+        fn fresh_arguments(&self, name: &str) -> usize {
+            let owner = self.source.binding_named(name);
+            (self.arities.fresh_arguments(owner, &mut Unifier::default())).len()
         }
     }
 
     #[test]
     fn a_declared_type_takes_one_argument_per_type_parameter() {
-        let fixture = RecordedFixture::record(
-            "(defstruct (pairing left right)\n  :left left\n  :right right)\n",
-        );
+        let fixture = RecordedFixture::record(RecordedFixture::PAIRING);
         assert_eq!(fixture.arity("pairing"), 2);
     }
 
@@ -77,15 +78,13 @@ mod tests {
 
     #[test]
     fn a_recorded_type_takes_a_fresh_argument_per_parameter() {
-        let mut arities = TypeArities::default();
-        arities.record_projection(PAIR, PAIR_ARITY);
-        let arguments = arities.fresh_arguments(PAIR, &mut Unifier::default());
-        assert_eq!(arguments.len(), PAIR_ARITY);
+        let fixture = RecordedFixture::record(RecordedFixture::PAIRING);
+        assert_eq!(fixture.fresh_arguments("pairing"), 2);
     }
 
     #[test]
     fn an_unrecorded_type_takes_no_arguments() {
-        let arguments = TypeArities::default().fresh_arguments(PAIR, &mut Unifier::default());
-        assert!(arguments.is_empty());
+        let fixture = RecordedFixture::record(RecordedFixture::PAIRING);
+        assert_eq!(fixture.fresh_arguments("left"), 0);
     }
 }

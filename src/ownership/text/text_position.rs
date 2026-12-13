@@ -245,4 +245,20 @@ mod tests {
         assert!(TextPositions::holds_text(&mutable));
         assert!(!TextPositions::holds_text(&Type::unit()));
     }
+
+    #[test]
+    fn a_generic_part_beside_text_holds_no_position() {
+        let pair = Type::Named(
+            crate::core::BindingId::from_index(0),
+            vec![
+                Type::Generic(crate::types::GenericId::new(0)),
+                Type::str_ref(),
+            ],
+        );
+        let paths: Vec<TypePath> = TextPositions::of(&pair)
+            .into_iter()
+            .map(|position| position.path)
+            .collect();
+        assert_eq!(paths, vec![TypePath::default().child(1)]);
+    }
 }

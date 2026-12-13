@@ -240,4 +240,11 @@ mod tests {
             }]
         ));
     }
+
+    #[test]
+    fn a_declared_part_that_its_instantiation_does_not_match_holds_no_position() {
+        let declared = Types::vec_of(Types::text());
+        let positions = SchemePositions::of(&declared, &Type::Generic(GenericId::new(0)));
+        assert!(positions.is_empty());
+    }
 }

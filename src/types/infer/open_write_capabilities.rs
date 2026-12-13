@@ -18,6 +18,6 @@ impl VectorBases for TypeChecker {
 
 impl LiteralParameterDefaults for TypeChecker {
     fn defaults_literal_parameters(&self) -> bool {
-        self.literal_parameters == LiteralParameters::Default
+        self.collected.literals.literal_parameters() == LiteralParameters::Default
     }
 }

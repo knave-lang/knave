@@ -40,8 +40,8 @@ impl<'g> TextDecisionTable<'g> {
             .partition()
             .classes()
             .iter()
-            .flat_map(|(class, members)| {
-                let decided = by_class[class];
+            .filter_map(|(class, members)| Some((by_class.get(class).copied()?, members)))
+            .flat_map(|(decided, members)| {
                 members
                     .iter()
                     .map(move |member| (graph.slot(*member), decided))

@@ -47,6 +47,7 @@ impl<'r, 'g> RefusalSites<'r, 'g> {
         self.classes
             .flows()
             .iter()
+            .copied()
             .filter(move |flow| {
                 !flow.origin.is_generated() && self.classes.class(flow.target) == class
             })

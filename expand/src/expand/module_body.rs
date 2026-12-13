@@ -7,9 +7,9 @@ use pending_item::TypeDefinitionKind;
 
 use super::budget_arena::BudgetId;
 use super::context::DefinitionContext;
+use super::declared_rows::RowForm;
 use super::declared_trait::DeclaredTrait;
 use super::includes_clause::{IncludedTrait, IncludesClause, IncludesEntry};
-use super::mismatch_help::MismatchHelpForm;
 use super::problems::ExpandProblems;
 use super::shape::Shape;
 use super::sourced_items::SourcedItems;
@@ -250,7 +250,6 @@ impl Expander<'_> {
         match definition {
             DefinitionForm::Def => self.register_def(module, &form, context),
             DefinitionForm::Type => Ok(Some(PendingItem::Signature(form))),
-            DefinitionForm::MismatchHelp => Ok(Some(PendingItem::MismatchHelp(form))),
             DefinitionForm::Struct => self.register_struct(module, form, context),
             DefinitionForm::RustTrait => self.register_rust_trait(module, form, context),
             DefinitionForm::RustType => self.register_rust_type(module, form, context),
@@ -273,7 +272,7 @@ impl Expander<'_> {
             DefinitionForm::Use | DefinitionForm::Export => {
                 self.register_module_definition(definition, form, context)
             }
-            _ => unreachable!("the caller matches another definition form"),
+            row => Ok(Some(PendingItem::Row(row, form))),
         }
     }
 
@@ -561,7 +560,7 @@ impl Expander<'_> {
                 span,
             } => self.lower_def(binding, annotation, span, core),
             PendingItem::Signature(form) => self.lower_signature(module, &form, core),
-            PendingItem::MismatchHelp(form) => MismatchHelpForm::new(self, &form).lower(core),
+            PendingItem::Row(definition, form) => RowForm::new(self, definition, &form).lower(core),
             PendingItem::TypeDefinition(definition) => definition.lower(self, core),
             PendingItem::Use(written) => {
                 core.lint_facts.record_use(written);

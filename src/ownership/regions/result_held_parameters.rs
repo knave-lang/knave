@@ -300,13 +300,12 @@ impl<'l> FunctionScope<'l> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::checked_program::CheckedProgram;
     use super::ResultHeldParameters;
-    use crate::core::BindingId;
-    use crate::ownership::OwnershipChecker;
-    use crate::types::{DefinitionTable, TypedExprKind, TypedLambda, TypedProgram, TypedSource};
+    use crate::types::DefinitionTable;
 
     struct HeldFixture {
-        program: TypedProgram,
+        checked: CheckedProgram,
     }
 
     impl HeldFixture {
@@ -379,9 +378,9 @@ mod tests {
         }
 
         fn of_source(source: &str) -> Self {
-            let mut program = TypedSource::expand(source).typed();
-            OwnershipChecker::check(&mut program).expect("the fixture checks");
-            Self { program }
+            Self {
+                checked: CheckedProgram::of(source),
+            }
         }
 
         fn doubling_chain() -> String {
@@ -400,32 +399,11 @@ mod tests {
         }
 
         fn held_names(&self, function: &str) -> Vec<&str> {
-            let lambda = self.lambda(function);
-            let definitions = DefinitionTable::of(&self.program);
-            let held = ResultHeldParameters::new(&self.program, &definitions).of(lambda);
-            lambda
-                .params
-                .iter()
-                .filter(|param| held.contains(&param.binding))
-                .map(|param| self.name(param.binding))
-                .collect()
-        }
-
-        fn lambda(&self, function: &str) -> &TypedLambda {
-            self.program
-                .modules
-                .iter()
-                .flat_map(|module| &module.definitions)
-                .filter(|definition| self.name(definition.binding) == function)
-                .find_map(|definition| match &definition.value.kind {
-                    TypedExprKind::Fn(lambda) => Some(lambda.as_ref()),
-                    _ => None,
-                })
-                .expect("the function is defined")
-        }
-
-        fn name(&self, binding: BindingId) -> &str {
-            self.program.bindings.get(binding).name()
+            let lambda = self.checked.lambda(function);
+            let program = self.checked.program();
+            let definitions = DefinitionTable::of(program);
+            let held = ResultHeldParameters::new(program, &definitions).of(lambda);
+            self.checked.parameter_names(lambda, &held)
         }
     }
 

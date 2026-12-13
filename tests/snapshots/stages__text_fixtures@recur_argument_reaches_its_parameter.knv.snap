@@ -1,9 +1,11 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/text/recur_argument_reaches_its_parameter.knv
 ---
 struct user
-  name: mixed, written a view
+  name: owned, written a view
 defn named
-  label: mixed, written a view
+  label: owned, written a view
+needs owned text
+  text/recur_argument_reaches_its_parameter.knv:8:20

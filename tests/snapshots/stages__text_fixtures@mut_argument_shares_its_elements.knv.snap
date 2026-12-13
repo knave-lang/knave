@@ -1,9 +1,11 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/text/mut_argument_shares_its_elements.knv
 ---
 defn grow!
-  names[0]: mixed, written a view
+  names[0]: owned, written a view
 defn main
-  local names[0]: mixed, written a view
+  local names[0]: owned, written a view
+needs owned text
+  text/mut_argument_shares_its_elements.knv:2:24

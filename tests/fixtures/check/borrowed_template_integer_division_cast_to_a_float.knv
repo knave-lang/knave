@@ -1,0 +1,6 @@
+(def ratio
+  (rust "(({0} + 1) / (1 - 1)) as f64" (fn (i64) f64)))
+
+(defn halved () (ref (ratio 7)))
+
+(defn main () (println (halved)))

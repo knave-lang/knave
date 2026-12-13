@@ -17,8 +17,8 @@ impl SyntheticSignature<'_> {
             template: self.template,
             parameters: self
                 .parameters
-                .iter()
-                .map(|parameter| context.resolve(parameter))
+                .into_iter()
+                .map(|parameter| context.resolve(&parameter))
                 .collect(),
             result: context.resolve(&self.result),
         }

@@ -1,0 +1,7 @@
+(defstruct user
+  :name str
+  :admin? bool
+  (defaults :admin? 3))
+
+(defn main ()
+  (println (:name (->user :name "ana" :admin? true))))

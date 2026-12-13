@@ -16,10 +16,12 @@
                              signature-defaults
                              signature-name type-missing?)
 
+(use prelude/internal/code pinned-at)
+
 (use code concat declare-macro-definition
           declare-type-definition drop empty? fail first
           keyword? list list? nth prepend rest string symbol
-          symbol-name symbol?)
+          symbol-name symbol? value-eq)
 
 (module
   "Defines structs and their keyword constructors.")
@@ -67,6 +69,63 @@
         form
         (string "write each field as `:name type`, as in "
                 "(defstruct point :x float :y float)")))))
+
+(def default-of
+  (fn (name defaults)
+    (if (empty? defaults)
+      defaults
+      (if (value-eq (symbol-name name)
+                    (symbol-name (first (first defaults))))
+        (first defaults)
+        (default-of name (rest defaults))))))
+
+(def default-check-initializer
+  (fn (name defaults)
+    (local default (default-of name defaults))
+    (if (empty? default) (list name name) default)))
+
+(def default-check-initializers
+  (fn (names defaults)
+    (if (empty? names)
+      (list)
+      (prepend (default-check-initializer (first names) defaults)
+               (default-check-initializers (rest names) defaults)))))
+
+(def undefaulted-names
+  (fn (names defaults)
+    (if (empty? names)
+      (list)
+      (if (empty? (default-of (first names) defaults))
+        (prepend (first names)
+                 (undefaulted-names (rest names) defaults))
+        (undefaulted-names (rest names) defaults)))))
+
+(def default-check
+  (fn (name field-names defaults)
+    (if (empty? defaults)
+      (quote (do))
+      (default-check-definition name field-names defaults))))
+
+(def default-check-definition
+  (fn (name field-names defaults)
+    (local checker
+      (symbol (quote check) "check-defaults-" name))
+    (template (def (unquote checker)
+                (fn (unquote (undefaulted-names field-names defaults))
+                  (new (unquote name)
+                    (splice (default-check-initializers field-names
+                                                        defaults))))))))
+
+(def pinned-deeply
+  (fn (form)
+    (if (list? form)
+      (pinned-at form (map-list form pinned-deeply))
+      (pinned-at form form))))
+
+(def pinned-default
+  (fn (default)
+    (list (first default)
+          (pinned-deeply (nth default 1)))))
 
 (def defaults-without-key
   (fn (defaults keys)
@@ -148,13 +207,15 @@
     (local fields (field-groups (declared-forms body)))
     (local field-names (map-list fields first))
     (local defaults
-      (default-bindings (default-pairs body)
-                        (field-definition name)
-                        field-names))
+      (map-list (default-bindings (default-pairs body)
+                                  (field-definition name)
+                                  field-names)
+                pinned-default))
     (local hidden (symbol (quote make) "make-" name))
     (local signature (call-signature name field-names defaults))
     (template (do
                 (struct (unquote head) (splice fields))
+                (unquote (default-check name field-names defaults))
                 (defn (unquote hidden) (unquote field-names)
                   (new (unquote name)
                     (splice (map-list fields field-initializer))))

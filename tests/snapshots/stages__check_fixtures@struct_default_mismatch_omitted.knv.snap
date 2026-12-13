@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/struct_default_mismatch_omitted.knv
+---
+error[L0401]: mismatched types
+ --> check/struct_default_mismatch_omitted.knv:4:21
+  |
+4 |   (defaults :admin? 3))
+  |                     ^ expected `bool`, found an integer
+  |
+  = note: run `knave doc L0401` for an explanation

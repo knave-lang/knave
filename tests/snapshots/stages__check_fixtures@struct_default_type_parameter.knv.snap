@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/struct_default_type_parameter.knv
+---
+(derive holder clone partial-eq eq hash show)
+(type ->holder (where (a) (fn (a (vec a) int) (holder a))))
+(type main (fn () unit))

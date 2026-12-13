@@ -1,0 +1,8 @@
+(defstruct (holder a)
+  :item a
+  :items (vec a)
+  :count int
+  (defaults :item 0 :items (vec)))
+
+(defn main ()
+  (println (:count (->holder :count 1))))

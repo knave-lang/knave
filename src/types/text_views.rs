@@ -21,7 +21,8 @@ pub(super) struct TextViewRow {
 }
 
 impl TextViews {
-    pub(super) fn add(&mut self, row: TextViewRow) -> Result<(), Diagnostic> {
+    pub(super) fn add(&mut self, mut row: TextViewRow) -> Result<(), Diagnostic> {
+        row.lent = row.lent.without_written_lifetimes();
         if !Self::is_lent_text(&row.lent) {
             return Err(TextViewProblems::no_lent_text(row.lent_span));
         }
@@ -42,5 +43,67 @@ impl TextViews {
             .iter()
             .find(|row| row.lent == lent)
             .map(|row| &row.template)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use super::{TextViewRow, TextViews};
+    use crate::core::{BindingId, PrimitiveType, RustTemplate, TypeExpr, TypeExprKind};
+    use crate::source::{SourceId, Span};
+    use crate::types::ty::{Lifetime, Type};
+
+    struct TextViewFixture;
+
+    impl TextViewFixture {
+        fn lent_text_with_a_written_lifetime() -> Type {
+            let lifetime = Lifetime::written(BindingId::from_index(0));
+            Type::Ref(lifetime, Box::new(Self::text()))
+        }
+
+        fn lent_text() -> Type {
+            Type::shared(Self::text())
+        }
+
+        fn text() -> Type {
+            Type::Primitive(PrimitiveType::String)
+        }
+
+        fn row(lent: Type) -> TextViewRow {
+            let span = Span::new(SourceId::new(0), 0..0);
+            TextViewRow {
+                lent,
+                template: Rc::new(RustTemplate {
+                    template: Rc::from("{0}.as_str()"),
+                    type_expr: TypeExpr::new(TypeExprKind::Hole, span),
+                    clauses: Vec::new(),
+                }),
+                span,
+                lent_span: span,
+            }
+        }
+    }
+
+    #[test]
+    fn a_row_with_a_written_lifetime_views_lent_text() {
+        let mut views = TextViews::default();
+        let row = TextViewFixture::row(TextViewFixture::lent_text_with_a_written_lifetime());
+        views.add(row).expect("the row views lent text");
+        assert!(
+            views
+                .template_viewing(&TextViewFixture::lent_text())
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn a_row_with_a_written_lifetime_repeats_a_row_without_one() {
+        let mut views = TextViews::default();
+        let first = TextViewFixture::row(TextViewFixture::lent_text());
+        views.add(first).expect("the first row views lent text");
+        let second = TextViewFixture::row(TextViewFixture::lent_text_with_a_written_lifetime());
+        assert!(views.add(second).is_err());
     }
 }

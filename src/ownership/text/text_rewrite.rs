@@ -3,7 +3,8 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::TextDecisions;
-use crate::core::{BindingId, PrimitiveType};
+use super::lent_text_parameters::LentTextParameters;
+use crate::core::BindingId;
 use crate::types::{
     Type, TypedBinder, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
@@ -14,23 +15,13 @@ pub struct TextRewrite {
 
 impl TextRewrite {
     pub fn of(program: &TypedProgram) -> Self {
-        let viewed = if Self::lends_text_to_a_function(program) {
-            TextDecisions::of(program).viewed_parameters()
-        } else {
+        let lent = LentTextParameters::of(program);
+        let viewed = if lent.is_empty() {
             FxHashSet::default()
+        } else {
+            TextDecisions::of(program).viewed_parameters(&lent)
         };
         Self { viewed }
-    }
-
-    fn lends_text_to_a_function(program: &TypedProgram) -> bool {
-        (program.modules.iter())
-            .flat_map(|module| &module.definitions)
-            .filter_map(|definition| match &definition.value.kind {
-                TypedExprKind::Fn(lambda) => Some(lambda),
-                _ => None,
-            })
-            .flat_map(|lambda| &lambda.params)
-            .any(|parameter| Self::view_of(&parameter.ty).is_some())
     }
 
     pub fn apply(&self, program: &mut TypedProgram) {
@@ -61,16 +52,10 @@ impl TextRewrite {
     fn parameter_views(&self, parameters: &[TypedBinder]) -> Vec<(usize, Type)> {
         (parameters.iter().enumerate())
             .filter(|(_, parameter)| self.viewed.contains(&parameter.binding))
-            .filter_map(|(position, parameter)| Some((position, Self::view_of(&parameter.ty)?)))
+            .filter_map(|(position, parameter)| {
+                Some((position, LentTextParameters::view_of(&parameter.ty)?))
+            })
             .collect()
-    }
-
-    fn view_of(lent: &Type) -> Option<Type> {
-        let Type::Ref(lifetime, inner) = lent else {
-            return None;
-        };
-        (**inner == Type::Primitive(PrimitiveType::String))
-            .then(|| Type::Ref(*lifetime, Box::new(Type::Primitive(PrimitiveType::Str))))
     }
 }
 

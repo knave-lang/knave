@@ -35,6 +35,12 @@
 (defn kept-pair ((n (pair int int)))
   (keeper n))
 
+(defn bumped! (n)
+  (set! n (+ n 1))
+  (match n (v (fn () (println v)))))
+
+(defn bump-from ((n int)) (bumped! n))
+
 (defn borrowed-greeter ((lent (ref string)))
   (greeter lent))
 
@@ -48,4 +54,5 @@
     ((badge-greeter (new badge (:label (str "ed")))))
     ((maybe-greeter (some (str "fay"))))
     ((kept-pair (pair 3 4)))
+    ((bump-from 5))
     ((borrowed-greeter ana))))

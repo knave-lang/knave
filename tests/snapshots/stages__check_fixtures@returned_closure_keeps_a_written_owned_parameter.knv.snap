@@ -98,3 +98,15 @@ error[L0520]: the result of `keeper` keeps a borrow of a parameter with a writte
    |
    = help: wrap the written type of `n` in `ref`, so the function borrows the value and the caller keeps it alive
    = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `bumped!` keeps a borrow of a parameter with a written owned type
+  --> check/returned_closure_keeps_a_written_owned_parameter.knv:42:36
+   |
+38 | (defn bumped! (n)
+   |                - the returned closure keeps this borrow of `n`
+...
+42 | (defn bump-from ((n int)) (bumped! n))
+   |                                    ^ this value belongs to `n`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
+   |
+   = help: leave out the written type of `n`, so the function borrows the value to change it and the caller keeps it alive
+   = note: run `knave doc L0520` for an explanation

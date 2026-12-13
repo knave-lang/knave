@@ -32,6 +32,7 @@ pub enum KeptValue {
 
 pub enum WrittenParameterUse {
     Itself(String),
+    Changed(String),
     MovedIntoLocal(String),
 }
 
@@ -40,11 +41,16 @@ impl WrittenParameterUse {
         match self {
             Self::Itself(parameter) => KeptValueWording {
                 noun: "a parameter with a written owned type",
-                dropped: Cow::Owned(format!(
-                    "this value belongs to `{parameter}`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it"
-                )),
+                dropped: Self::dropped_with(parameter),
                 help: Cow::Owned(format!(
                     "wrap the written type of `{parameter}` in `ref`, so the function borrows the value and the caller keeps it alive"
+                )),
+            },
+            Self::Changed(parameter) => KeptValueWording {
+                noun: "a parameter with a written owned type",
+                dropped: Self::dropped_with(parameter),
+                help: Cow::Owned(format!(
+                    "leave out the written type of `{parameter}`, so the function borrows the value to change it and the caller keeps it alive"
                 )),
             },
             Self::MovedIntoLocal(parameter) => KeptValueWording {
@@ -57,6 +63,14 @@ impl WrittenParameterUse {
                 )),
             },
         }
+    }
+}
+
+impl WrittenParameterUse {
+    fn dropped_with(parameter: &str) -> Cow<'static, str> {
+        Cow::Owned(format!(
+            "this value belongs to `{parameter}`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it"
+        ))
     }
 }
 

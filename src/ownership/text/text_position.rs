@@ -1,3 +1,6 @@
+use std::convert::Infallible;
+use std::ops::ControlFlow;
+
 use super::access::Access;
 use super::representation::Representation;
 use super::type_path::TypePath;
@@ -22,11 +25,7 @@ enum FunctionParts {
     Skipped,
 }
 
-pub struct TextPositions {
-    found: Vec<TextPosition>,
-    functions: FunctionParts,
-    path: TypePath,
-}
+pub struct TextPositions;
 
 impl TextPositions {
     pub fn of(ty: &Type) -> Vec<TextPosition> {
@@ -41,75 +40,115 @@ impl TextPositions {
             .collect()
     }
 
-    fn visited(ty: &Type, functions: FunctionParts) -> Vec<TextPosition> {
-        if !Self::holds_text(ty) {
-            return Vec::new();
-        }
-        let mut positions = Self {
-            found: Vec::new(),
-            functions,
-            path: TypePath::default(),
-        };
-        positions.visit(ty, Access::Direct);
-        positions.found
-    }
-
     pub fn holds_text(ty: &Type) -> bool {
-        match ty {
-            Type::Primitive(primitive) => Self::is_text(*primitive),
-            Type::Ref(_, inner) | Type::Mut(_, inner) => Self::holds_text(inner),
-            Type::Named(_, parts) => parts.iter().any(Self::holds_text),
-            Type::Function(_, parameters, result) => {
-                parameters.iter().any(Self::holds_text) || Self::holds_text(result)
-            }
-            Type::Var(_) | Type::Generic(_) | Type::TraitObject(_) => false,
-        }
+        TypeText::new(FunctionParts::Visited, |_: &PartTrail<'_>, _| {
+            ControlFlow::Break(())
+        })
+        .walk(ty)
+        .is_break()
     }
 
     pub fn holds_top_text(ty: &Type) -> bool {
-        match ty {
-            Type::Primitive(primitive) => Self::is_text(*primitive),
-            Type::Ref(_, inner) | Type::Mut(_, inner) => Self::holds_top_text(inner),
-            _ => false,
-        }
+        TypeText::new(FunctionParts::Visited, |trail: &PartTrail<'_>, _| {
+            ControlFlow::Break(trail.is_top())
+        })
+        .walk(ty)
+        .break_value()
+        .unwrap_or(false)
     }
 
-    fn is_text(primitive: PrimitiveType) -> bool {
-        Representation::written(primitive, Access::Direct).is_some()
+    fn visited(ty: &Type, functions: FunctionParts) -> Vec<TextPosition> {
+        let mut positions = Vec::new();
+        let ControlFlow::Continue(()) =
+            TypeText::new(functions, |trail: &PartTrail<'_>, written| {
+                positions.push(TextPosition {
+                    path: trail.path(),
+                    written,
+                });
+                ControlFlow::<Infallible>::Continue(())
+            })
+            .walk(ty);
+        positions
+    }
+}
+
+struct TypeText<F> {
+    functions: FunctionParts,
+    found: F,
+}
+
+impl<B, F: FnMut(&PartTrail<'_>, Representation) -> ControlFlow<B>> TypeText<F> {
+    fn new(functions: FunctionParts, found: F) -> Self {
+        Self { functions, found }
     }
 
-    fn visit(&mut self, ty: &Type, access: Access) {
+    fn walk(mut self, ty: &Type) -> ControlFlow<B> {
+        self.visit(ty, Access::Direct, &PartTrail::TOP)
+    }
+
+    fn visit(&mut self, ty: &Type, access: Access, trail: &PartTrail<'_>) -> ControlFlow<B> {
         match ty {
-            Type::Primitive(primitive) => self.visit_primitive(*primitive, access),
-            Type::Ref(_, inner) => self.visit(inner, Access::Referenced),
-            Type::Mut(_, inner) => self.visit(inner, Access::Mutable),
-            Type::Named(_, arguments) => self.visit_parts(arguments),
-            Type::Function(..) if self.functions == FunctionParts::Skipped => {}
-            Type::Function(_, parameters, result) => {
-                self.visit_parts(parameters);
-                self.visit_part(TypePath::RESULT, result);
+            Type::Primitive(primitive) => self.visit_primitive(*primitive, access, trail),
+            Type::Ref(_, inner) => self.visit(inner, Access::Referenced, trail),
+            Type::Mut(_, inner) => self.visit(inner, Access::Mutable, trail),
+            Type::Named(_, arguments) => self.visit_parts(arguments, trail),
+            Type::Function(..) if self.functions == FunctionParts::Skipped => {
+                ControlFlow::Continue(())
             }
-            Type::Var(_) | Type::Generic(_) | Type::TraitObject(_) => {}
+            Type::Function(_, parameters, result) => {
+                self.visit_parts(parameters, trail)?;
+                self.visit(result, Access::Direct, &trail.then(TypePath::RESULT))
+            }
+            Type::Var(_) | Type::Generic(_) | Type::TraitObject(_) => ControlFlow::Continue(()),
         }
     }
 
-    fn visit_parts(&mut self, parts: &[Type]) {
+    fn visit_parts(&mut self, parts: &[Type], trail: &PartTrail<'_>) -> ControlFlow<B> {
         for (part, ty) in parts.iter().enumerate() {
-            self.visit_part(part, ty);
+            self.visit(ty, Access::Direct, &trail.then(part))?;
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn visit_primitive(
+        &mut self,
+        primitive: PrimitiveType,
+        access: Access,
+        trail: &PartTrail<'_>,
+    ) -> ControlFlow<B> {
+        match Representation::written(primitive, access) {
+            Some(written) => (self.found)(trail, written),
+            None => ControlFlow::Continue(()),
+        }
+    }
+}
+
+struct PartTrail<'t> {
+    last: Option<(usize, &'t PartTrail<'t>)>,
+}
+
+impl<'t> PartTrail<'t> {
+    const TOP: PartTrail<'static> = PartTrail { last: None };
+
+    fn then(&'t self, part: usize) -> Self {
+        Self {
+            last: Some((part, self)),
         }
     }
 
-    fn visit_part(&mut self, part: usize, ty: &Type) {
-        self.path.enter(part);
-        self.visit(ty, Access::Direct);
-        self.path.leave();
+    fn is_top(&self) -> bool {
+        self.last.is_none()
     }
 
-    fn visit_primitive(&mut self, primitive: PrimitiveType, access: Access) {
-        if let Some(written) = Representation::written(primitive, access) {
-            let path = self.path.clone();
-            self.found.push(TextPosition { path, written });
+    fn path(&self) -> TypePath {
+        let mut parts = Vec::new();
+        let mut trail = self;
+        while let Some((part, outer)) = trail.last {
+            parts.push(part);
+            trail = outer;
         }
+        parts.reverse();
+        TypePath::from(parts)
     }
 }
 
@@ -260,5 +299,17 @@ mod tests {
             .map(|position| position.path)
             .collect();
         assert_eq!(paths, vec![TypePath::default().child(1)]);
+    }
+
+    #[test]
+    fn a_nested_text_position_runs_outer_parts_first() {
+        let inner = Type::Named(
+            crate::core::BindingId::from_index(0),
+            vec![Type::unit(), Type::str_ref()],
+        );
+        let outer = Type::Named(crate::core::BindingId::from_index(1), vec![inner]);
+        let positions = TextPositions::of(&outer);
+        assert_eq!(positions[0].path, TypePath::default().child(0).child(1));
+        assert!(!TextPositions::holds_top_text(&outer));
     }
 }

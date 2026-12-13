@@ -41,6 +41,12 @@ impl TypePath {
     }
 }
 
+impl From<Vec<usize>> for TypePath {
+    fn from(parts: Vec<usize>) -> Self {
+        Self(parts)
+    }
+}
+
 impl fmt::Display for TypePath {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0.iter().try_for_each(|part| match *part {

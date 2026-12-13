@@ -56,7 +56,7 @@ impl CalleeParameterFacts for TypeChecker {
     }
 
     fn literal_default(&self, function: BindingId, position: usize) -> Option<&LiteralDefault> {
-        self.literal_defaults.get(function, position)
+        self.collected.literals.literal_default(function, position)
     }
 
     fn assumed_collection(
@@ -64,7 +64,9 @@ impl CalleeParameterFacts for TypeChecker {
         function: BindingId,
         position: usize,
     ) -> Option<CollectionAssumption> {
-        self.assumed_collections.get(function, position)
+        self.collected
+            .literals
+            .assumed_collection(function, position)
     }
 }
 

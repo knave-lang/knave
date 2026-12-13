@@ -21,16 +21,11 @@ impl<'p> BuiltParts<'p> {
 
     pub fn parts<'e>(&self, value: &'e TypedExpr) -> Vec<&'e TypedExpr> {
         match &value.kind {
-            TypedExprKind::Variant(_, payloads, _) => payloads.iter().collect(),
-            TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {
-                fields.iter().map(|(_, field)| field).collect()
+            TypedExprKind::Variant(..)
+            | TypedExprKind::Struct(TypedStructExpr::New(..) | TypedStructExpr::Update(..)) => {
+                value.children()
             }
-            TypedExprKind::Struct(TypedStructExpr::Update(_, base, fields)) => {
-                std::iter::once(base.as_ref())
-                    .chain(fields.iter().map(|(_, field)| field))
-                    .collect()
-            }
-            TypedExprKind::Call(callee, arguments) => self.built_arguments(callee, arguments),
+            TypedExprKind::Call(callee, arguments) => Self::built_arguments(callee, arguments),
             _ => Vec::new(),
         }
     }
@@ -85,19 +80,28 @@ impl<'p> BuiltParts<'p> {
     }
 
     fn built_arguments<'e>(
-        &self,
         callee: &TypedExpr,
         arguments: &'e [TypedArgument],
     ) -> Vec<&'e TypedExpr> {
-        let Some((parameters, type_arguments)) = self.built_type(callee) else {
+        let Some((parameters, type_arguments)) = Self::instantiated_type(callee) else {
             return Vec::new();
         };
-        type_arguments
+        arguments
             .iter()
-            .filter_map(|built| Self::only_parameter_of(parameters, built))
-            .filter_map(|argument| arguments.get(argument))
-            .map(|argument| &argument.value)
+            .zip(parameters)
+            .filter(|(_, parameter)| type_arguments.contains(parameter))
+            .map(|(argument, _)| &argument.value)
             .collect()
+    }
+
+    fn instantiated_type(callee: &TypedExpr) -> Option<(&[Type], &[Type])> {
+        let Type::Function(_, parameters, result) = &callee.ty else {
+            return None;
+        };
+        let Type::Named(_, type_arguments) = result.as_ref() else {
+            return None;
+        };
+        Some((parameters, type_arguments))
     }
 
     fn placed_payload<'e>(

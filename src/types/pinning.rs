@@ -22,7 +22,7 @@ pub(super) struct UseTypes {
     pub(super) kind: UseKind,
 }
 
-pub(super) struct UseSite {
+struct UseSite {
     enclosing: BindingId,
     actual: Type,
     kind: UseKind,
@@ -32,7 +32,7 @@ pub(super) struct FunctionUses {
     params: Vec<GenericId>,
     literal: Vec<(GenericId, PrimitiveType)>,
     body: Type,
-    pub(super) sites: Vec<UseSite>,
+    sites: Vec<UseSite>,
     pub(super) uses: Vec<UseTypes>,
     pub(super) written: bool,
 }
@@ -47,7 +47,7 @@ pub struct InstantiationReport {
 impl InstantiationReport {
     pub fn of(program: &Program, graph: &DefinitionGraph, typed: &TypedProgram) -> Self {
         let written = WrittenSignatures::of(program);
-        let groups = Self::recursive_groups(graph);
+        let groups = graph.component_indexes();
         let targets = InstantiationTarget::all_of(typed);
         let mut entries = Self::entries(&targets, &written);
         Self::collect_uses(typed, &targets, &groups, &mut entries);
@@ -56,6 +56,12 @@ impl InstantiationReport {
             entries,
             substitutions,
         }
+    }
+
+    pub fn has_no_uses(&self, binding: BindingId) -> bool {
+        self.entries
+            .get(&binding)
+            .is_none_or(|entry| entry.sites.is_empty())
     }
 
     pub(super) fn uses_of(&self, binding: BindingId) -> Option<&FunctionUses> {
@@ -90,16 +96,6 @@ impl InstantiationReport {
         let entry = self.entries.get(&binding)?;
         let index = entry.params.iter().position(|param| *param == generic)?;
         Some((entry, index))
-    }
-
-    fn recursive_groups(graph: &DefinitionGraph) -> FxHashMap<BindingId, usize> {
-        let mut groups = FxHashMap::default();
-        for (index, component) in graph.components().iter().enumerate() {
-            for binding in component {
-                groups.insert(*binding, index);
-            }
-        }
-        groups
     }
 
     fn entries(

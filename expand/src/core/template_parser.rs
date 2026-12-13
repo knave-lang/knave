@@ -39,7 +39,11 @@ impl<'t> TemplateParser<'_, 't> {
     }
 
     fn binary(&mut self, minimum: u8) -> Parsed<'t> {
-        let mut left = self.unary()?;
+        let left = self.unary()?;
+        self.operations_after(left, minimum)
+    }
+
+    fn operations_after(&mut self, mut left: TemplateExpression<'t>, minimum: u8) -> Parsed<'t> {
         loop {
             if self.tokens.peek(0) == Some(Self::CAST) && BinaryOperator::CAST_PRECEDENCE >= minimum
             {
@@ -58,6 +62,19 @@ impl<'t> TemplateParser<'_, 't> {
             let right = self.binary(operator.precedence() + 1)?;
             left = TemplateExpression::Binary(operator, Box::new(left), Box::new(right));
         }
+    }
+
+    fn assignment_after(&mut self, place: TemplateExpression<'t>) -> Parsed<'t> {
+        let Some((OperatorToken::Assignment(operator), length)) = self.tokens.operator() else {
+            return Ok(place);
+        };
+        self.tokens.advance(length);
+        let value = self.expression()?;
+        Ok(TemplateExpression::Assignment(
+            operator,
+            Box::new(place),
+            Box::new(value),
+        ))
     }
 
     fn unary(&mut self) -> Parsed<'t> {
@@ -100,6 +117,12 @@ impl<'t> TemplateParser<'_, 't> {
             return Ok(value);
         };
         suffixed.and_then(|next| self.suffixes(next))
+    }
+
+    fn at_block_like(&self) -> bool {
+        self.tokens.peek(0).is_some_and(|lexeme| {
+            BranchStarts::starts(lexeme) || lexeme == Self::UNSAFE || lexeme == Self::BLOCK.0
+        })
     }
 
     fn at_member(&self) -> bool {
@@ -229,16 +252,20 @@ impl<'l, 't> BranchReader<'l, 't> for TemplateParser<'l, 't> {
 
     fn expression(&mut self) -> Parsed<'t> {
         let place = self.binary(0)?;
-        let Some((OperatorToken::Assignment(operator), length)) = self.tokens.operator() else {
-            return Ok(place);
-        };
-        self.tokens.advance(length);
-        let value = self.expression()?;
-        Ok(TemplateExpression::Assignment(
-            operator,
-            Box::new(place),
-            Box::new(value),
-        ))
+        self.assignment_after(place)
+    }
+
+    fn statement_expression(&mut self) -> Parsed<'t> {
+        if !self.at_block_like() {
+            return self.expression();
+        }
+        let block_like = self.primary()?;
+        if !self.at_member() {
+            return Ok(block_like);
+        }
+        let suffixed = self.suffixes(block_like)?;
+        let operation = self.operations_after(suffixed, 0)?;
+        self.assignment_after(operation)
     }
 
     fn block(&mut self) -> Parsed<'t> {

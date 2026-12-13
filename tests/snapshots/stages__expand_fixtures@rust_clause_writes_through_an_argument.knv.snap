@@ -50,3 +50,15 @@ error[L0247]: a `rust` clause must pass its arguments as its template does
    |
    = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
    = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+  --> expand/rust_clause_writes_through_an_argument.knv:30:10
+   |
+27 |   (rust "{{ if true {{}} *{1} + 1; {0} == 0 }}"
+   |         --------------------------------------- unlike the template's `{1}` here
+...
+30 |     (i64 "{{ if true {{}} *{1} += 1; {0} == 0 }}")))
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause borrows `{1}` differently
+   |
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+   = note: run `knave doc L0247` for an explanation

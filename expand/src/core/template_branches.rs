@@ -7,6 +7,7 @@ type Parsed<'t> = Result<TemplateExpression<'t>, Unsupported>;
 pub(super) trait BranchReader<'l, 't: 'l> {
     fn tokens(&mut self) -> &mut TemplateTokens<'l, 't>;
     fn expression(&mut self) -> Parsed<'t>;
+    fn statement_expression(&mut self) -> Parsed<'t>;
     fn block(&mut self) -> Parsed<'t>;
 }
 
@@ -94,7 +95,7 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
 
     pub(super) fn statement(mut self) -> Parsed<'t> {
         if !self.parser.tokens().eat(Self::LET) {
-            return self.parser.expression();
+            return self.parser.statement_expression();
         }
         let binding = self.pattern()?;
         self.parser.tokens().expect(Self::ASSIGNMENT)?;
@@ -138,7 +139,7 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
     fn arm(&mut self, arms: &mut MatchArms<'t>) -> Result<bool, Unsupported> {
         arms.binding = arms.binding.or(self.pattern()?);
         arms.expressions.extend(self.guard()?);
-        let body = self.parser.expression()?;
+        let body = self.parser.statement_expression()?;
         let ends_itself = BranchStarts::ends_itself(&body);
         arms.expressions.push(body);
         if self.parser.tokens().eat(Self::SEPARATOR) || ends_itself {

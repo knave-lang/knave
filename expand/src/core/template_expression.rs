@@ -68,8 +68,8 @@ impl<'t> TemplateExpression<'t> {
 
 #[cfg(test)]
 mod tests {
-    use super::{TemplateExpression, TemplateLiteral};
-    use crate::core::expression_operators::{BinaryOperator, UnaryOperator};
+    use super::TemplateExpression;
+    use crate::core::expression_operators::UnaryOperator;
     use crate::core::{ParsedTemplate, Unsupported};
 
     struct ExpressionFixture;
@@ -92,18 +92,7 @@ mod tests {
     fn binds_a_product_tighter_than_a_sum() {
         assert_eq!(
             ExpressionFixture::shape("{0} + {1} * 2"),
-            format!(
-                "{:?}",
-                TemplateExpression::Binary(
-                    BinaryOperator::Add,
-                    Box::new(TemplateExpression::Placeholder(0)),
-                    Box::new(TemplateExpression::Binary(
-                        BinaryOperator::Multiply,
-                        Box::new(TemplateExpression::Placeholder(1)),
-                        Box::new(TemplateExpression::Literal(TemplateLiteral::Number("2"))),
-                    )),
-                )
-            )
+            "Binary(Add, Placeholder(0), Binary(Multiply, Placeholder(1), Literal(Number(\"2\"))))"
         );
     }
 
@@ -243,6 +232,19 @@ mod tests {
         ] {
             let shape = ExpressionFixture::shape(text);
             assert!(shape.starts_with(root), "{text}: {shape}");
+        }
+    }
+
+    #[test]
+    fn ends_a_block_like_statement_before_an_operator() {
+        for (text, part) in [
+            ("{{ if {0} {{}} *{1} += 1 }}", "), Assignment("),
+            ("{{ {{}} &{1}; {0} }}", "[Block([]), Reference {"),
+            ("{{ unsafe {{}} -{1}; {0} }}", "[Block([]), Unary("),
+            ("match {0} {{ 0 => {{}} -1 => 1 }}", "[Block([]), Literal("),
+            ("{{ {{ {0} }}.len() + 1 }}", "[Binary(Add, MethodCall("),
+        ] {
+            assert!(ExpressionFixture::shape(text).contains(part), "{text}");
         }
     }
 

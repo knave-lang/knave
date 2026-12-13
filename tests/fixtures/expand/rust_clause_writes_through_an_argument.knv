@@ -23,6 +23,12 @@
     (where ((a clone)) (fn (a) i64))
     ((pair u8 u8) "{{ ({0}).0 += 1; 1 }}")))
 
+(def touch-after-a-branch
+  (rust "{{ if true {{}} *{1} + 1; {0} == 0 }}"
+    (where ((n integer))
+      (fn (n (mut i64)) bool))
+    (i64 "{{ if true {{}} *{1} += 1; {0} == 0 }}")))
+
 (defn main ()
   (local x (pair (the u8 5) (the u8 6)))
   (set! x (pair (the u8 5) (the u8 6)))

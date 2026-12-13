@@ -1,13 +1,11 @@
-use rustc_hash::FxHashSet;
-
 use super::pasted_type::PastedType;
-use crate::core::BindingId;
+use crate::source::Span;
 
 #[derive(Clone)]
 pub struct ResultLiteralDefault {
     pub function: String,
     pub default: String,
-    pub uses: Vec<PastedType>,
+    pub use_types: Vec<PastedType>,
     pub signature: PastedType,
-    pub users_of_other_types: FxHashSet<BindingId>,
+    pub mismatch_spans: Vec<Span>,
 }

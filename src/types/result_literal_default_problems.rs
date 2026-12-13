@@ -22,7 +22,7 @@ impl ResultLiteralDefaultProblems {
 
     fn listed_uses(default: &ResultLiteralDefault) -> String {
         default
-            .uses
+            .use_types
             .iter()
             .map(|ty| format!("`{ty}`"))
             .collect::<Vec<_>>()

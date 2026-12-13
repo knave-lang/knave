@@ -1,5 +1,6 @@
 use crate::core::{BindingId, PrimitiveType};
 use crate::types::collection::Collection;
+use crate::types::map_type::MapType;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::rust_types::{RustType, RustTypeTable};
 use crate::types::ty::Type;
@@ -13,12 +14,14 @@ impl CollectionFixtures {
     const VECTOR: BindingId = BindingId::from_index(2);
     const SLICE: BindingId = BindingId::from_index(3);
     const PAIR: BindingId = BindingId::from_index(4);
+    const SORTED_MAP: BindingId = BindingId::from_index(5);
 
     pub(in crate::types) fn new() -> Self {
         let mut rust_types = RustTypeTable::default();
         rust_types.add(Self::MAP, RustType::hash_map());
         rust_types.add(Self::VECTOR, RustType::vector());
         rust_types.add(Self::PAIR, RustType::pair());
+        rust_types.add(Self::SORTED_MAP, RustType::sorted_map());
         Self { rust_types }
     }
 
@@ -28,6 +31,18 @@ impl CollectionFixtures {
 
     pub(in crate::types) fn collection_of_referent(&self, ty: &Type) -> Option<Collection> {
         Collection::of_referent(ty, &self.rust_types)
+    }
+
+    pub(in crate::types) fn map_type_of<'t>(&self, ty: &'t Type) -> Option<MapType<'t>> {
+        MapType::of(ty, &self.rust_types)
+    }
+
+    pub(in crate::types) fn map_missing_its_value() -> Type {
+        Type::Named(Self::MAP, vec![Self::key()])
+    }
+
+    pub(in crate::types) fn sorted_map() -> Type {
+        Type::Named(Self::SORTED_MAP, vec![Self::key(), Type::bool()])
     }
 
     pub(in crate::types) fn pair_of(first: Type, second: Type) -> Type {

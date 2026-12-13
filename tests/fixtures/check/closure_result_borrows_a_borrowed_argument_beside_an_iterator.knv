@@ -1,0 +1,11 @@
+(defn make (v it)
+  (local n (count it))
+  (fn () n))
+
+(defn main ()
+  (local items (vec 1 2))
+  (local others (vec 5))
+  (local k
+    (make (ref items) (iter others)))
+  (set! items (vec 3))
+  (println (k)))

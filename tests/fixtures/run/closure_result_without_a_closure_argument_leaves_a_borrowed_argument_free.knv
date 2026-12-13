@@ -1,0 +1,7 @@
+(defn make (v) (fn () 1))
+
+(defn main ()
+  (local items (vec 1 2))
+  (local k (make (ref items)))
+  (set! items (vec 3))
+  (println (k)))

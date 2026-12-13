@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_result_borrows_every_closure_argument.knv
+---
+error[L0518]: `base` changes while `g` still borrows it
+ --> check/closure_result_borrows_every_closure_argument.knv:8:9
+  |
+7 |     (first-of (fn () other) (fn () base)))
+  |                                    ---- `g` borrows `base` here
+8 |   (set! base 20)
+  |         ^^^^ `base` changes here
+9 |   (println (g)))
+  |             - `g` is used here, after the change
+  |
+  = help: finish using `g` before changing `base`, or copy what you need out of `base` first
+  = note: run `knave doc L0518` for an explanation

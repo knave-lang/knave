@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/method_shared_and_fresh_lifetimes.knv
+---
+Nissan 2024

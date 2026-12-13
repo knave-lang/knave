@@ -1,0 +1,25 @@
+(defstruct car
+  :make (ref str)
+  :year u16)
+
+(defstruct depot
+  :size u16)
+
+(trait garage
+  (build
+    (fn ((fn ((ref str) u16) car)
+         (fn () (ref str))
+         (ref self))
+      car)))
+
+(impl garage depot
+  (build (constructor label lot)
+    (constructor "Nissan"
+                 (if (> (len (label)) 2) (:size lot) 0))))
+
+(defn main ()
+  (local name (str "lot"))
+  (local lot (->depot 2024))
+  (local built
+    (build ->car (fn () (as-str name)) lot))
+  (println (:make built) " " (:year built)))

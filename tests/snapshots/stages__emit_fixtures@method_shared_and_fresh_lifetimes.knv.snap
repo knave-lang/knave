@@ -1,0 +1,89 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/method_shared_and_fresh_lifetimes.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Car<'a> {
+    make: &'a str,
+    year: u16,
+}
+
+fn make_car(make: &str, year: u16) -> Car<'_> {
+    Car { make, year }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Depot {
+    size: u16,
+}
+
+fn make_depot(size: u16) -> Depot {
+    Depot { size }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let name = "lot".to_string();
+    let lot = make_depot(2024);
+    let built = Garage::build(make_car, || name.as_str(), &lot);
+    println!("{} {}", built.make, built.year)
+}
+
+trait Garage {
+    fn build<'a, 'b>(
+        _: impl Fn(&'a str, u16) -> Car<'a>,
+        _: impl Fn() -> &'b str,
+        _: &Self,
+    ) -> Car<'a>;
+}
+
+impl Garage for Depot {
+    fn build<'a, 'b>(
+        constructor: impl FnOnce(&'a str, u16) -> Car<'a>,
+        label: impl FnOnce() -> &'b str,
+        lot: &Depot,
+    ) -> Car<'a> {
+        constructor(
+            "Nissan",
+            if crate::rt::length(label().len()) > 2 {
+                lot.size
+            } else {
+                0
+            },
+        )
+    }
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

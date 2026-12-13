@@ -4,7 +4,7 @@ use super::problems::EmitProblems;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    CopyRules, ParameterCopy, ParameterRole, ResultRegions, TypedBinder, TypedLambda, TypedProgram,
+    CopyRules, ParameterCopy, ParameterRole, TypedBinder, TypedLambda, TypedProgram,
 };
 
 pub struct UnlentParameters<'a> {
@@ -31,12 +31,6 @@ impl<'a> UnlentParameters<'a> {
 
     pub fn is_empty(&self) -> bool {
         self.unlent.is_empty()
-    }
-
-    pub fn is_kept_by_result(&self, param: &TypedBinder) -> bool {
-        ResultRegions::of(&self.program.ownership.regions, self.lambda)
-            .kept()
-            .contains(&param.binding)
     }
 
     pub fn lends_borrow_of(&self, param: &TypedBinder) -> bool {

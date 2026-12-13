@@ -1,11 +1,16 @@
+use rustc_hash::FxHashSet;
+
+use super::lender_lifetimes::LenderLifetimes;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unlent_parameters::UnlentParameters;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
-use crate::types::{GenericParam, Pipelines, Type, TypeLifetimes, TypedBinder};
+use crate::types::{
+    GenericParam, Pipelines, ResultRegions, Type, TypeLifetimes, TypedBinder, TypedLambda,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum CapturePlan {
+pub(super) enum CapturePlan {
     Plain,
     Whole,
     Precise,
@@ -15,6 +20,9 @@ enum CapturePlan {
 pub(super) struct ResultCapture<'a> {
     unlent: UnlentParameters<'a>,
     plan: CapturePlan,
+    lenders_of_one_lifetime: Vec<BindingId>,
+    lenders_of_own_lifetimes: Vec<BindingId>,
+    sharing_function_lifetime: FxHashSet<BindingId>,
 }
 
 impl<'a> ResultCapture<'a> {
@@ -22,13 +30,37 @@ impl<'a> ResultCapture<'a> {
 
     pub(super) fn of(
         unlent: UnlentParameters<'a>,
+        regions: &ResultRegions<TypedLambda>,
+        plan: CapturePlan,
+    ) -> Self {
+        let kept = regions.kept();
+        let lending = Self::lending_borrowed_parameters(&unlent);
+        let one_lifetime = Self::kept_elided_lenders(&lending, &kept);
+        let own_lifetimes = match plan {
+            CapturePlan::Precise => lending
+                .into_iter()
+                .map(|param| param.binding)
+                .filter(|binding| !one_lifetime.contains(binding))
+                .collect(),
+            _ => Vec::new(),
+        };
+        Self {
+            unlent,
+            plan,
+            lenders_of_one_lifetime: Self::when_opaque(plan, one_lifetime),
+            lenders_of_own_lifetimes: own_lifetimes,
+            sharing_function_lifetime: regions.sharing(),
+        }
+    }
+
+    pub(super) fn plan(
+        unlent: &UnlentParameters,
         pipelines: &Pipelines,
         parameters_beside_opaque_result: Option<&[Type]>,
-    ) -> Self {
-        let plan = parameters_beside_opaque_result.map_or(CapturePlan::Plain, |parameters| {
-            Self::plan(&unlent, pipelines, parameters)
-        });
-        Self { unlent, plan }
+    ) -> CapturePlan {
+        parameters_beside_opaque_result.map_or(CapturePlan::Plain, |parameters| {
+            Self::plan_beside(unlent, pipelines, parameters)
+        })
     }
 
     pub(super) fn parameters_beside_opaque_result<'t>(
@@ -44,7 +76,11 @@ impl<'a> ResultCapture<'a> {
         opaque.then_some(parameters.as_slice())
     }
 
-    fn plan(unlent: &UnlentParameters, pipelines: &Pipelines, parameters: &[Type]) -> CapturePlan {
+    fn plan_beside(
+        unlent: &UnlentParameters,
+        pipelines: &Pipelines,
+        parameters: &[Type],
+    ) -> CapturePlan {
         if unlent.is_empty() {
             return CapturePlan::Whole;
         }
@@ -56,26 +92,42 @@ impl<'a> ResultCapture<'a> {
             .map_or(CapturePlan::Whole, CapturePlan::Uncapturable)
     }
 
-    pub(super) fn named_lenders(&self) -> Vec<BindingId> {
-        let lending = self.lending_borrowed_parameters();
-        let named = match self.plan {
-            CapturePlan::Precise => lending,
-            CapturePlan::Whole => self.kept_elided_lenders_of_one_lifetime(lending),
+    fn when_opaque(plan: CapturePlan, lenders: Vec<BindingId>) -> Vec<BindingId> {
+        match plan {
+            CapturePlan::Whole | CapturePlan::Precise => lenders,
             _ => Vec::new(),
-        };
-        named.into_iter().map(|param| param.binding).collect()
+        }
     }
 
-    fn kept_elided_lenders_of_one_lifetime<'p>(
-        &self,
-        lending: Vec<&'p TypedBinder>,
-    ) -> Vec<&'p TypedBinder> {
-        let elided: Vec<&TypedBinder> = lending
-            .into_iter()
-            .filter(|param| self.unlent.is_kept_by_result(param))
+    fn kept_elided_lenders(
+        lending: &[&TypedBinder],
+        kept: &FxHashSet<BindingId>,
+    ) -> Vec<BindingId> {
+        let kept_lenders: Vec<BindingId> = lending
+            .iter()
+            .filter(|param| kept.contains(&param.binding))
             .filter(|param| !TypeLifetimes::of(&param.ty).names_written())
+            .map(|param| param.binding)
             .collect();
-        if elided.len() > 1 { elided } else { Vec::new() }
+        if kept_lenders.len() > 1 {
+            kept_lenders
+        } else {
+            Vec::new()
+        }
+    }
+
+    pub(super) fn lender_lifetime(
+        &self,
+        param: BindingId,
+        lifetimes: &LenderLifetimes,
+    ) -> Option<String> {
+        if self.sharing_function_lifetime.contains(&param) {
+            return None;
+        }
+        if self.lenders_of_one_lifetime.contains(&param) {
+            return Some(lifetimes.shared());
+        }
+        (self.lenders_of_own_lifetimes.contains(&param)).then(|| lifetimes.own())
     }
 
     pub(super) fn clause(
@@ -97,11 +149,11 @@ impl<'a> ResultCapture<'a> {
         }
     }
 
-    fn lending_borrowed_parameters(&self) -> Vec<&'a TypedBinder> {
-        self.unlent
+    fn lending_borrowed_parameters<'p>(unlent: &UnlentParameters<'p>) -> Vec<&'p TypedBinder> {
+        unlent
             .parameters()
             .iter()
-            .filter(|param| self.unlent.lends_borrow_of(param))
+            .filter(|param| unlent.lends_borrow_of(param))
             .collect()
     }
 }

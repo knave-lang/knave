@@ -1,4 +1,3 @@
-use std::cell::OnceCell;
 use std::hash::Hash;
 use std::rc::Rc;
 
@@ -13,6 +12,7 @@ use super::fragment::{Code, Fragment};
 use super::fresh_lifetimes::FreshLifetimes;
 use super::generic_callees::GenericCallees;
 use super::item_lifetimes::ItemLifetimes;
+use super::lender_lifetimes::LenderLifetimes;
 use super::literal_generics::LiteralGenerics;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
@@ -927,16 +927,17 @@ impl<'a> ItemEmitter<'a> {
         let sharing = result_regions.sharing();
         let store_targets = result_regions.store_only_targets();
         let higher_ranked = regions.of(ParameterRole::HigherRanked, lambda.as_ref());
-        let result_capture = ResultCapture::of(
-            UnlentParameters::of(self.program, lambda),
+        let unlent = UnlentParameters::of(self.program, lambda);
+        let capture_plan = ResultCapture::plan(
+            &unlent,
             &Pipelines::new(self.program.declarations.types().rust_types()),
             ResultCapture::parameters_beside_opaque_result(&types, &definition.value.ty, &scope),
         );
-        let named_lending = result_capture.named_lenders();
-        let lending_lifetime = OnceCell::new();
+        let result_capture = ResultCapture::of(unlent, &result_regions, capture_plan);
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
         ));
+        let lender_lifetimes = LenderLifetimes::new(Rc::clone(&opaque_lifetimes), inferred.clone());
         let params: Vec<String> = lambda
             .params
             .iter()
@@ -957,13 +958,9 @@ impl<'a> ItemEmitter<'a> {
                     &higher_ranked,
                     &param.binding,
                 );
-                let scope = if named_lending.contains(&param.binding)
-                    && !sharing.contains(&param.binding)
-                {
-                    let lifetime = lending_lifetime.get_or_init(|| opaque_lifetimes.issue());
-                    scope.with_elided(Some(lifetime.clone()))
-                } else {
-                    scope
+                let scope = match result_capture.lender_lifetime(param.binding, &lender_lifetimes) {
+                    Some(lifetime) => scope.with_elided(Some(lifetime)),
+                    None => scope,
                 };
                 emitter.bind_parameter_in(param, TypePosition::Signature, &scope)
             })

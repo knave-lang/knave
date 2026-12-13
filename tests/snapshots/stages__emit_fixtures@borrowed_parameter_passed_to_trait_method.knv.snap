@@ -1,0 +1,99 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/borrowed_parameter_passed_to_trait_method.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Car<'a> {
+    make: &'a str,
+    year: u16,
+}
+
+fn badge_of<'a>(c: &'a Car<'a>) -> &'a str {
+    Badged::badge(2024, c)
+}
+
+fn pick_of<'a>(fallback: &'a str, c: &'a Car<'a>) -> &'a str {
+    Badged::pick(fallback, c)
+}
+
+fn longer_of<'a>(c: &'a Car<'a>, first: &'a str, second: &'a str) -> &'a str {
+    c.longer(first, second)
+}
+
+fn make_of<'a>(c: &'a Car<'a>) -> &'a str {
+    c.make()
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let leaf = Car {
+        make: "Nissan",
+        year: 2024,
+    };
+    let fallback = "classic".to_string();
+    let first = "Nissan".to_string();
+    println!("{}", badge_of(&leaf));
+    println!("{}", pick_of(fallback.as_str(), &leaf));
+    println!("{}", longer_of(&leaf, first.as_str(), "Mitsubishi"));
+    println!("{}", make_of(&leaf))
+}
+
+trait Badged {
+    fn badge(_: i64, _: &Self) -> &str;
+    fn pick<'a>(_: &'a str, _: &'a Self) -> &'a str;
+    fn longer<'a>(&self, _: &'a str, _: &'a str) -> &'a str;
+    fn make(&self) -> &str;
+}
+
+impl<'a> Badged for Car<'a> {
+    fn badge(year: i64, c: &Self) -> &str {
+        if year > 2020 { c.make } else { "classic" }
+    }
+    fn pick<'b>(fallback: &'b str, c: &'b Self) -> &'b str {
+        if c.year > 2020 { c.make } else { fallback }
+    }
+    fn longer<'b>(&self, first: &'b str, second: &'b str) -> &'b str {
+        if crate::rt::length(first.len()) > crate::rt::length(second.len()) {
+            first
+        } else {
+            second
+        }
+    }
+    fn make(&self) -> &str {
+        self.make
+    }
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

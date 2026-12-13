@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_parameter_passed_to_trait_method.knv
+---
+Nissan
+Nissan
+Mitsubishi
+Nissan

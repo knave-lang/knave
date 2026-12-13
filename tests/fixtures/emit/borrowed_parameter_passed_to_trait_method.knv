@@ -1,0 +1,51 @@
+(defstruct car
+  :make str
+  :year u16)
+
+(trait badged
+  (badge
+    (fn (i64 (ref self)) (ref str)))
+
+  (pick
+    (fn ((ref str) (ref self)) (ref str)))
+
+  (longer
+    (fn ((ref self) (ref str) (ref str))
+      (ref str)))
+
+  (make (fn ((ref self)) (ref str))))
+
+(impl badged car
+  (badge (year c)
+    (if (> year 2020) (:make c) "classic"))
+
+  (pick (fallback c)
+    (if (> (:year c) 2020)
+      (:make c)
+      fallback))
+
+  (longer (c first second)
+    (if (> (len first) (len second))
+      first second))
+
+  (make (self) (:make self)))
+
+(defn badge-of ((c (ref car)))
+  (badge 2024 c))
+
+(defn pick-of (fallback (c (ref car)))
+  (pick fallback c))
+
+(defn longer-of ((c (ref car)) first second)
+  (longer c first second))
+
+(defn make-of ((c (ref car))) (make c))
+
+(defn main ()
+  (local leaf (->car :make "Nissan" :year 2024))
+  (local fallback (str "classic"))
+  (local first (str "Nissan"))
+  (println (badge-of (ref leaf)))
+  (println (pick-of (as-str fallback) (ref leaf)))
+  (println (longer-of (ref leaf) (as-str first) "Mitsubishi"))
+  (println (make-of (ref leaf))))

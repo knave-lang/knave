@@ -188,12 +188,11 @@ impl PassingFixture {
         Self::expression(kind, Type::mutable(ty))
     }
 
-    pub(in crate::types) fn string_views(&self, view: Option<BindingId>) -> StringViews<'_> {
+    pub(in crate::types) fn string_views(&self) -> StringViews<'_> {
         let tables = Self::tables_of(&self.declarations, &self.collected);
         StringViews::new(
             &self.unifier,
             PlaceTypes::new(&self.unifier, tables.declared_types()),
-            view,
         )
     }
 
@@ -202,10 +201,6 @@ impl PassingFixture {
             value,
             borrow: Borrow::None,
         }
-    }
-
-    pub(in crate::types) fn view_binding(&self) -> BindingId {
-        self.declarations.binding("main")
     }
 
     pub(in crate::types) fn shared_group(&mut self, members: &[usize]) -> SharedGroup {

@@ -1,0 +1,4 @@
+(defn main ()
+  (let (name (str "ana" 1)
+        view (as-str name))
+    (println view)))

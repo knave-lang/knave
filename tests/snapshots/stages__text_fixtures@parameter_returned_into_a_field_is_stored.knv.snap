@@ -10,4 +10,4 @@ defn take-name
   result: owned
 defn main
   local made: owned
-  local r: lent, written a view
+  local r: a view

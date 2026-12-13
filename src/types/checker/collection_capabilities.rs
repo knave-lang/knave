@@ -12,14 +12,13 @@ use crate::types::collection_capabilities::{
     DeclarationPasses, ImplementationJudgments,
 };
 use crate::types::declarations::{
-    CollectedEnum, CollectedImpl, CollectedStruct, CollectedTrait, TraitDeclarationCollector,
-    TypeDeclarationCollector,
+    CollectedEnum, CollectedImpl, CollectedStruct, CollectedTrait, DeclaredRow,
+    TraitDeclarationCollector, TypeDeclarationCollector,
 };
 use crate::types::definition_facts::DefinitionFacts;
 use crate::types::definition_signatures::DefinitionSignatures;
 use crate::types::implementation_check::ImplementationCheck;
 use crate::types::implementation_collector::ImplementationCollector;
-use crate::types::mismatch_helps::MismatchHelpRow;
 use crate::types::reached_traits::ReachedTraits;
 use crate::types::trait_claim_check::TraitClaimCheck;
 use crate::types::written_bodies::WrittenBodies;
@@ -73,8 +72,8 @@ impl DeclarationEntries for TypeChecker {
         types.add_rust_type(binding, rust_type);
     }
 
-    fn add_mismatch_help(&mut self, row: MismatchHelpRow) -> Result<(), Diagnostic> {
-        self.declarations.builder().types().add_mismatch_help(row)
+    fn add_row(&mut self, row: DeclaredRow) -> Result<(), Diagnostic> {
+        self.declarations.builder().types().add_row(row)
     }
 
     fn plan_boxes(&mut self) {

@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/emit/only_parameter_of_a_program_takes_a_view_of_text.knv
+---
+fn is_plum(name: &str) -> bool {
+    name == "plum"
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let fruit = "plum".to_string();
+    println!("{}", is_plum(&fruit))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

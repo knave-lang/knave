@@ -30,7 +30,8 @@ impl<'c, 'w, 'p> PlaceWrites<'c, 'w, 'p> {
 
     pub fn in_place(mut self, place: &TextValue) {
         let changed = Slot::from(SlotOwner::Written(self.call.span));
-        self.context.require(changed, Need::Owned);
+        let node = self.context.node(changed);
+        self.context.require(node, Need::Owned);
         let written = self.written();
         self.unite_with_place(written, place);
     }

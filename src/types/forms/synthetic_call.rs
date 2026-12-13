@@ -15,10 +15,20 @@ pub(in crate::types) struct SyntheticCall<'a> {
     pub(in crate::types) span: Span,
 }
 
+pub(in crate::types) trait SyntheticCalls {
+    fn type_synthetic_call(&mut self, call: SyntheticCall<'_>) -> Result<TypedExpr, Diagnostic>;
+}
+
 struct TypedSyntheticCall<'a> {
     signature: SyntheticSignature<'a>,
     arguments: Vec<TypedArgument>,
     span: Span,
+}
+
+impl<C: ArgumentListTyping> SyntheticCalls for C {
+    fn type_synthetic_call(&mut self, call: SyntheticCall<'_>) -> Result<TypedExpr, Diagnostic> {
+        call.type_with(self)
+    }
 }
 
 impl<C: ArgumentListTyping> SyntheticCallSteps for C {
@@ -45,10 +55,7 @@ impl<C: ArgumentListTyping> SyntheticCallSteps for C {
 impl SyntheticCall<'_> {
     const UNREAD_POSITION_WITHOUT_CALLEE: usize = 0;
 
-    pub(super) fn type_with<C: ArgumentListTyping>(
-        self,
-        context: &mut C,
-    ) -> Result<TypedExpr, Diagnostic> {
+    fn type_with<C: ArgumentListTyping>(self, context: &mut C) -> Result<TypedExpr, Diagnostic> {
         let SyntheticCall {
             signature,
             value,

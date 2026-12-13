@@ -1,0 +1,16 @@
+(defstruct person
+  :name string)
+
+(defstruct holder
+  :text (ref str))
+
+(def name-text
+  (rust "{0}.name.as_str()"
+    (fn ((ref person)) str)))
+
+(defn holders ()
+  (local someone (->person (str "Grace")))
+  (vec (->holder (name-text (ref someone)))))
+
+(defn main ()
+  (println (count (holders))))

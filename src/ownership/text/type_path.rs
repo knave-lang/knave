@@ -4,16 +4,25 @@ use std::fmt;
 pub struct TypePath(Vec<usize>);
 
 impl TypePath {
-    const RESULT: usize = usize::MAX;
+    pub const RESULT: usize = usize::MAX;
 
     pub fn is_top(&self) -> bool {
         self.0.is_empty()
     }
 
     pub fn child(&self, part: usize) -> Self {
-        let mut parts = self.0.clone();
+        let mut parts = Vec::with_capacity(self.0.len() + 1);
+        parts.extend_from_slice(&self.0);
         parts.push(part);
         Self(parts)
+    }
+
+    pub fn enter(&mut self, part: usize) {
+        self.0.push(part);
+    }
+
+    pub fn leave(&mut self) {
+        self.0.pop();
     }
 
     pub fn result(&self) -> Self {

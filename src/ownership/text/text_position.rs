@@ -25,6 +25,7 @@ enum FunctionParts {
 pub struct TextPositions {
     found: Vec<TextPosition>,
     functions: FunctionParts,
+    path: TypePath,
 }
 
 impl TextPositions {
@@ -44,8 +45,9 @@ impl TextPositions {
         let mut positions = Self {
             found: Vec::new(),
             functions,
+            path: TypePath::default(),
         };
-        positions.visit(ty, TypePath::default(), Access::Direct);
+        positions.visit(ty, Access::Direct);
         positions.found
     }
 
@@ -57,29 +59,36 @@ impl TextPositions {
         Self::of(ty).iter().any(|position| position.path.is_top())
     }
 
-    fn visit(&mut self, ty: &Type, path: TypePath, access: Access) {
+    fn visit(&mut self, ty: &Type, access: Access) {
         match ty {
-            Type::Primitive(primitive) => self.visit_primitive(*primitive, path, access),
-            Type::Ref(_, inner) => self.visit(inner, path, Access::Referenced),
-            Type::Mut(_, inner) => self.visit(inner, path, Access::Mutable),
-            Type::Named(_, arguments) => {
-                arguments.iter().enumerate().for_each(|(part, argument)| {
-                    self.visit(argument, path.child(part), Access::Direct)
-                })
-            }
+            Type::Primitive(primitive) => self.visit_primitive(*primitive, access),
+            Type::Ref(_, inner) => self.visit(inner, Access::Referenced),
+            Type::Mut(_, inner) => self.visit(inner, Access::Mutable),
+            Type::Named(_, arguments) => self.visit_parts(arguments),
             Type::Function(..) if self.functions == FunctionParts::Skipped => {}
             Type::Function(_, parameters, result) => {
-                parameters.iter().enumerate().for_each(|(part, parameter)| {
-                    self.visit(parameter, path.child(part), Access::Direct)
-                });
-                self.visit(result, path.result(), Access::Direct);
+                self.visit_parts(parameters);
+                self.visit_part(TypePath::RESULT, result);
             }
             Type::Var(_) | Type::Generic(_) | Type::TraitObject(_) => {}
         }
     }
 
-    fn visit_primitive(&mut self, primitive: PrimitiveType, path: TypePath, access: Access) {
+    fn visit_parts(&mut self, parts: &[Type]) {
+        for (part, ty) in parts.iter().enumerate() {
+            self.visit_part(part, ty);
+        }
+    }
+
+    fn visit_part(&mut self, part: usize, ty: &Type) {
+        self.path.enter(part);
+        self.visit(ty, Access::Direct);
+        self.path.leave();
+    }
+
+    fn visit_primitive(&mut self, primitive: PrimitiveType, access: Access) {
         if let Some(written) = Representation::written(primitive, access) {
+            let path = self.path.clone();
             self.found.push(TextPosition { path, written });
         }
     }

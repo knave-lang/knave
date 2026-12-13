@@ -6,6 +6,7 @@ use super::kept_call::KeptCall;
 use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems, KeptValue};
 use super::lent_temporary::{LentTemporary, LentValue};
 use super::loans::LabeledSpans;
+use super::program_tables::ProgramTables;
 use super::result_scope::ResultScope;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
@@ -20,6 +21,7 @@ pub struct KeptTemporaries<'p> {
     program: &'p TypedProgram,
     definitions: &'p DefinitionTable<'p>,
     regions: &'p Regions,
+    parts: &'p BuiltParts<'p>,
     temporaries: LentTemporary<'p>,
     local_borrows: &'p LabeledSpans,
     reported_kept_values: FxHashSet<*const TypedExpr>,
@@ -38,20 +40,14 @@ struct OutlivingCall<'o, 'p> {
 }
 
 impl<'p> KeptTemporaries<'p> {
-    pub fn new(
-        program: &'p TypedProgram,
-        definitions: &'p DefinitionTable<'p>,
-        local_borrows: &'p LabeledSpans,
-    ) -> Self {
+    pub fn new(tables: ProgramTables<'p>, local_borrows: &'p LabeledSpans) -> Self {
+        let program = tables.program;
         Self {
             program,
-            definitions,
+            definitions: tables.definitions,
+            parts: tables.parts,
             regions: &program.ownership.regions,
-            temporaries: LentTemporary::new(
-                program,
-                CallResultSources::new(program),
-                BuiltParts::new(program, definitions),
-            ),
+            temporaries: LentTemporary::new(program, CallResultSources::new(program), tables.parts),
             local_borrows,
             reported_kept_values: FxHashSet::default(),
             problems: Vec::new(),
@@ -166,7 +162,7 @@ impl<'p> KeptTemporaries<'p> {
 
     fn outliving(&self, value: &'p TypedExpr, scope: ResultScope<'_, 'p>) -> Vec<KeptReport<'p>> {
         ReturnedValues::new(self.program)
-            .through_locals(value)
+            .through_locals_and_parts(value, |reached| self.parts.parts(reached))
             .into_iter()
             .filter_map(|returned| self.definitions.called_function(returned))
             .flat_map(|called| {

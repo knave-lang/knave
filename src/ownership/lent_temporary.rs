@@ -16,7 +16,7 @@ use crate::types::{
 pub struct LentTemporary<'p> {
     program: &'p TypedProgram,
     sources: CallResultSources<'p>,
-    parts: BuiltParts<'p>,
+    parts: &'p BuiltParts<'p>,
     constants: PromotedConstants<'p>,
     copy: CopyRules<'p>,
 }
@@ -25,7 +25,7 @@ impl<'p> LentTemporary<'p> {
     pub fn new(
         program: &'p TypedProgram,
         sources: CallResultSources<'p>,
-        parts: BuiltParts<'p>,
+        parts: &'p BuiltParts<'p>,
     ) -> Self {
         Self {
             program,
@@ -43,10 +43,10 @@ impl<'p> LentTemporary<'p> {
     ) -> ArgumentScope<'_, 'p, 'e> {
         ArgumentScope {
             argument: call.argument,
-            argument_locals: BoundLocals::in_value(call.argument, &self.parts),
+            argument_locals: BoundLocals::in_value(call.argument, self.parts),
             outliving_locals: result
                 .outliving_value_to_walk(call)
-                .map(|outliving| BoundLocals::in_value(outliving, &self.parts)),
+                .map(|outliving| BoundLocals::in_value(outliving, self.parts)),
         }
     }
 
@@ -86,7 +86,7 @@ impl<'p> LentTemporary<'p> {
     }
 
     pub fn function_locals<'e>(&self, body: &'e TypedBlock) -> BoundLocals<'_, 'p, 'e> {
-        BoundLocals::in_body(body, &self.parts)
+        BoundLocals::in_body(body, self.parts)
     }
 
     pub fn lent_from_function(

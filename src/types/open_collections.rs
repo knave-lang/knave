@@ -132,9 +132,9 @@ impl UnsettledCollections {
             let Some(owner) = Self::owner(typed, *generic) else {
                 continue;
             };
-            if !report
+            if report
                 .uses_of(owner)
-                .is_some_and(|uses| !uses.sites.is_empty())
+                .is_none_or(|uses| uses.sites.is_empty())
                 || Self::is_pinned(&report, owner, *generic)
             {
                 continue;

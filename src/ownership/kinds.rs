@@ -7,6 +7,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::aliases::LetAliases;
 use super::captured_move::CapturedMove;
 use super::definitions::LocalDefinitions;
+use super::kind_sources::KindSources;
 use super::lambda_address::LambdaAddress;
 use super::parameter_uses::ParameterUses;
 use super::problems::OwnershipProblems;
@@ -19,7 +20,7 @@ use crate::source::Span;
 use crate::types::{
     Borrow, ClosureKind, CopyRules, FieldPlace, PassedCall, Pipelines, TemplateBorrows, Type,
     TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule, TypedProgram, TypedStructExpr,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule, TypedStructExpr,
 };
 
 struct LocalClosure {
@@ -105,17 +106,6 @@ pub struct KindReport {
     pub diagnostics: Vec<Diagnostic>,
 }
 
-pub struct KindSources<'a> {
-    pub declarations: &'a crate::types::Declarations,
-    pub generics: &'a FxHashMap<crate::types::GenericId, crate::types::GenericParam>,
-    pub bindings: &'a BindingArena,
-    pub template_borrows: &'a TemplateBorrows,
-    pub function_parameters: FxHashMap<BindingId, Vec<BindingId>>,
-    pub rust_parameter_kinds: FxHashMap<BindingId, Vec<ClosureKind>>,
-    pub written_parameter_kinds: FxHashMap<BindingId, ClosureKind>,
-    pub borrowing_lambdas: &'a FxHashMap<BindingId, FxHashSet<BindingId>>,
-}
-
 pub struct ClosureKinds<'a> {
     copy: CopyRules<'a>,
     structs: &'a crate::types::StructTable,
@@ -142,67 +132,6 @@ pub struct ClosureKinds<'a> {
 
 impl<'a> ClosureKinds<'a> {
     const STRONGEST_CALLABLE_BORROW: ClosureKind = ClosureKind::FnMut;
-
-    pub fn function_parameters(program: &TypedProgram) -> FxHashMap<BindingId, Vec<BindingId>> {
-        program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .filter_map(|definition| match &definition.value.kind {
-                TypedExprKind::Fn(lambda) => Some((
-                    definition.binding,
-                    lambda.params.iter().map(|param| param.binding).collect(),
-                )),
-                _ => None,
-            })
-            .collect()
-    }
-
-    pub fn written_parameter_kinds(program: &TypedProgram) -> FxHashMap<BindingId, ClosureKind> {
-        program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .filter_map(|definition| match &definition.value.kind {
-                TypedExprKind::Fn(lambda) => Some(&lambda.params),
-                _ => None,
-            })
-            .flatten()
-            .filter_map(|param| match &param.ty {
-                Type::Function(kind, _, _) if param.annotated && *kind != ClosureKind::Fn => {
-                    Some((param.binding, *kind))
-                }
-                _ => None,
-            })
-            .collect()
-    }
-
-    pub fn rust_parameter_kinds(program: &TypedProgram) -> FxHashMap<BindingId, Vec<ClosureKind>> {
-        program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .filter_map(|definition| {
-                if !matches!(
-                    definition.value.kind,
-                    TypedExprKind::Leaf(TypedLeaf::Rust(_))
-                ) {
-                    return None;
-                }
-                let Type::Function(_, parameters, _) = &definition.scheme.body else {
-                    return None;
-                };
-                let kinds = parameters
-                    .iter()
-                    .map(|parameter| match parameter {
-                        Type::Function(kind, _, _) => *kind,
-                        _ => ClosureKind::Fn,
-                    })
-                    .collect();
-                Some((definition.binding, kinds))
-            })
-            .collect()
-    }
 
     pub fn new(sources: KindSources<'a>) -> Self {
         Self {
@@ -1699,8 +1628,9 @@ mod tests {
     use std::collections::BTreeMap;
     use std::rc::Rc;
 
-    use super::{CaptureReport, ClosureKinds, KindSources};
+    use super::{CaptureReport, ClosureKinds};
     use crate::core::BindingId;
+    use crate::ownership::kind_sources::KindSources;
     use crate::ownership::lambda_address::LambdaAddress;
     use crate::ownership::lambda_source::LambdaSource;
 
@@ -1732,9 +1662,9 @@ mod tests {
                 generics: &program.generics,
                 bindings: &program.bindings,
                 template_borrows: &program.template_borrows,
-                function_parameters: ClosureKinds::function_parameters(program),
-                rust_parameter_kinds: ClosureKinds::rust_parameter_kinds(program),
-                written_parameter_kinds: ClosureKinds::written_parameter_kinds(program),
+                function_parameters: KindSources::function_parameters(program),
+                rust_parameter_kinds: KindSources::rust_parameter_kinds(program),
+                written_parameter_kinds: KindSources::written_parameter_kinds(program),
                 borrowing_lambdas: &program.ownership.borrowing_lambdas,
             })
         }

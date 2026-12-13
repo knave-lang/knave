@@ -29,6 +29,7 @@ mod kept_temporaries;
 mod kept_temporary_problems;
 mod kind_sources;
 mod kinds;
+mod known_kinds;
 mod lambda_address;
 mod lambda_parameters;
 #[cfg(test)]

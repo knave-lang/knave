@@ -8,6 +8,7 @@ use super::aliases::LetAliases;
 use super::captured_move::CapturedMove;
 use super::definitions::LocalDefinitions;
 use super::kind_sources::KindSources;
+use super::known_kinds::KnownKinds;
 use super::lambda_address::LambdaAddress;
 use super::parameter_uses::ParameterUses;
 use super::problems::OwnershipProblems;
@@ -139,7 +140,7 @@ impl<'a> ClosureKinds<'a> {
             structs: sources.declarations.types().structs(),
             bindings: sources.bindings,
             template_borrows: sources.template_borrows,
-            parameter_kinds: FxHashMap::default(),
+            parameter_kinds: sources.written_parameter_kinds.clone(),
             binding_kinds: FxHashMap::default(),
             binding_captures: FxHashMap::default(),
             value_parameters: FxHashMap::default(),
@@ -224,14 +225,13 @@ impl<'a> ClosureKinds<'a> {
         self.build_pass_edges(modules);
         self.build_cycle_peers();
         loop {
-            let known_binding_kinds = self.binding_kinds.clone();
+            let known = self.known_kinds();
             self.recompute_lambdas(modules);
             self.recompute_result_kinds(modules);
-            let kinds = self.recompute_parameter_kinds(modules);
-            if kinds == self.parameter_kinds && self.binding_kinds == known_binding_kinds {
+            self.parameter_kinds = self.recompute_parameter_kinds(modules);
+            if self.known_kinds().agrees_with(&known) {
                 break;
             }
-            self.parameter_kinds = kinds;
         }
         let diagnostics = self.check_calls(modules);
         let mutable_bindings = self.called_mutable_bindings(modules);
@@ -240,6 +240,14 @@ impl<'a> ClosureKinds<'a> {
             mutable_bindings,
             diagnostics,
         }
+    }
+
+    fn known_kinds(&self) -> KnownKinds {
+        KnownKinds::new(
+            self.parameter_kinds.clone(),
+            self.binding_kinds.clone(),
+            self.result_kinds.clone(),
+        )
     }
 
     fn recompute_lambdas(&mut self, modules: &mut [TypedModule]) {

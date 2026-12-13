@@ -1,24 +1,49 @@
-use std::rc::Rc;
+use rustc_hash::{FxHashMap, FxHashSet};
 
-use rustc_hash::FxHashMap;
-
+use super::blocked_derive::BlockedDerive;
 use super::derive_candidate::DeriveCandidate;
 use super::derive_catalog::DeriveCatalog;
 use super::derive_listings::DeriveListings;
+use super::derive_pass_sources::DerivePassSources;
+use super::derive_rules::DeriveRules;
 use super::derive_source::DeriveSource;
 use super::derive_target::DeriveTarget;
-use crate::core::{BindingId, CoreModule, ItemKind};
+use crate::core::{BindingArena, BindingId, CoreModule, ItemKind};
+use crate::diagnostic::Diagnostics;
 use crate::source::Span;
-use crate::types::checker::TypeChecker;
+use crate::types::declarations::{Declarations, DeclaredTraits, GenericDeclarations};
 use crate::types::definition_kind::DefinitionKind;
+use crate::types::display::TypeDisplay;
+use crate::types::generic_registry::GenericRegistry;
 use crate::types::obligations::Implementor;
 use crate::types::passing::ParameterNames;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::{Bound, GenericParam, Scheme, Type};
+use crate::types::unifier::Unifier;
 use crate::types::written_derive::WrittenDerive;
 
-impl TypeChecker {
-    pub(in crate::types) fn register_derived_traits(&mut self, modules: &[CoreModule]) {
+pub(in crate::types) struct DerivePass<'a> {
+    declarations: &'a mut Declarations,
+    bindings: &'a BindingArena,
+    generics: &'a mut GenericRegistry,
+    unifier: &'a mut Unifier,
+    changed_structs: &'a FxHashSet<BindingId>,
+    diagnostics: &'a mut Diagnostics,
+}
+
+impl<'a> DerivePass<'a> {
+    pub(in crate::types) fn new(sources: DerivePassSources<'a>) -> Self {
+        Self {
+            declarations: sources.declarations,
+            bindings: sources.bindings,
+            generics: sources.generics,
+            unifier: sources.unifier,
+            changed_structs: sources.changed_structs,
+            diagnostics: sources.diagnostics,
+        }
+    }
+
+    pub(in crate::types) fn register(mut self, modules: &[CoreModule]) {
         let targets = DeriveTarget::all(modules);
         let catalog = DeriveCatalog::of(modules, &self.declarations.traits().structural);
         let written = self.written_derives(modules, &catalog);
@@ -83,7 +108,7 @@ impl TypeChecker {
         if catalog.accepts(trait_binding) {
             return true;
         }
-        let names = catalog.names(&self.bindings);
+        let names = catalog.names(self.bindings);
         let trait_name = self.bindings.get(trait_binding).name().to_string();
         self.diagnostics
             .push(TypeProblems::not_derivable(&trait_name, &names, span));
@@ -148,44 +173,42 @@ impl TypeChecker {
             if blocked.is_empty() {
                 break;
             }
-            for (candidate, field, ty) in blocked {
+            for derive in blocked {
+                let candidate = derive.candidate;
                 let derives = self.declarations.builder().derives();
                 derives.remove_implementor(candidate.trait_binding, candidate.binding);
                 candidates.retain(|kept| {
                     (kept.binding, kept.trait_binding)
                         != (candidate.binding, candidate.trait_binding)
                 });
-                self.report_blocked_derive(candidate, field, ty);
+                self.report_blocked_derive(derive);
             }
         }
     }
 
-    fn report_blocked_derive(&mut self, candidate: DeriveCandidate, field: Rc<str>, ty: Type) {
-        match candidate.source {
-            DeriveSource::Listed(span) => self.report_listed_block(candidate, &field, &ty, span),
+    fn report_blocked_derive(&mut self, derive: BlockedDerive) {
+        match derive.candidate.source {
+            DeriveSource::Listed(span) => self.report_listed_block(&derive, span),
             DeriveSource::Inferred => {
                 let derives = self.declarations.builder().derives();
-                derives.record_block(candidate, field, ty);
+                derives.record_block(derive.candidate, derive.field, derive.ty);
             }
         }
     }
 
-    fn report_listed_block(
-        &mut self,
-        candidate: DeriveCandidate,
-        field: &Rc<str>,
-        ty: &Type,
-        span: Span,
-    ) {
+    fn report_listed_block(&mut self, derive: &BlockedDerive, span: Span) {
         let display = self.display();
+        let candidate = derive.candidate;
         let name = self.bindings.get(candidate.binding).name();
         let trait_name = self.bindings.get(candidate.trait_binding).name();
+        let field = &derive.field;
+        let shown = display.show(&derive.ty);
         let diagnostic = match candidate.kind {
             DefinitionKind::Struct => {
-                TypeProblems::blocked_derive(name, trait_name, field, &display.show(ty), span)
+                TypeProblems::blocked_derive(name, trait_name, field, &shown, span)
             }
             DefinitionKind::Enum => {
-                TypeProblems::blocked_enum_derive(name, trait_name, field, &display.show(ty), span)
+                TypeProblems::blocked_enum_derive(name, trait_name, field, &shown, span)
             }
         };
         self.diagnostics.push(diagnostic);
@@ -220,5 +243,21 @@ impl TypeChecker {
             },
             argument: None,
         }
+    }
+
+    fn derive_rules(&self) -> DeriveRules<'_> {
+        DeriveRules::of(self.declarations, self.changed_structs)
+    }
+
+    fn declared_traits(&self) -> DeclaredTraits<'_> {
+        DeclaredTraits::new(self.declarations.traits())
+    }
+
+    fn display(&self) -> TypeDisplay<'_> {
+        TypeDisplay::of_declarations(self.bindings, self.generics.params(), self.declarations)
+    }
+
+    fn generic_declarations(&mut self) -> GenericDeclarations<'_> {
+        GenericDeclarations::new(self.generics, self.unifier)
     }
 }

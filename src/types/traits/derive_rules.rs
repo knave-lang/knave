@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
+use super::blocked_derive::BlockedDerive;
 use super::derivable_trait::DerivableTrait;
 use super::derive_blockers::DeriveBlockers;
 use super::derive_candidate::DeriveCandidate;
@@ -13,6 +14,7 @@ use crate::types::declarations::Declarations;
 use crate::types::declarations::DeclaredTraits;
 use crate::types::definition_kind::DefinitionKind;
 use crate::types::ty::Type;
+use crate::types::variant_payloads::VariantPayloads;
 
 pub(in crate::types) struct DeriveRules<'a> {
     traits: DeclaredTraits<'a>,
@@ -21,7 +23,16 @@ pub(in crate::types) struct DeriveRules<'a> {
 }
 
 impl<'a> DeriveRules<'a> {
-    pub(in crate::types) fn new(
+    pub(in crate::types) fn of(
+        declarations: &'a Declarations,
+        changed_structs: &'a FxHashSet<BindingId>,
+    ) -> Self {
+        let payloads = VariantPayloads::new(declarations.types());
+        let blockers = DeriveBlockers::new(declarations, payloads);
+        Self::new(declarations, blockers, changed_structs)
+    }
+
+    fn new(
         declarations: &'a Declarations,
         blockers: DeriveBlockers<'a>,
         changed_structs: &'a FxHashSet<BindingId>,
@@ -46,15 +57,15 @@ impl<'a> DeriveRules<'a> {
         }
     }
 
-    pub(in crate::types) fn blocked(
-        &self,
-        candidates: &[DeriveCandidate],
-    ) -> Vec<(DeriveCandidate, Rc<str>, Type)> {
+    pub(in crate::types) fn blocked(&self, candidates: &[DeriveCandidate]) -> Vec<BlockedDerive> {
         candidates
             .iter()
             .filter_map(|candidate| {
-                self.blocking(candidate)
-                    .map(|(field, ty)| (*candidate, field, ty))
+                self.blocking(candidate).map(|(field, ty)| BlockedDerive {
+                    candidate: *candidate,
+                    field,
+                    ty,
+                })
             })
             .collect()
     }
@@ -237,7 +248,7 @@ mod tests {
             .blocked(&candidates);
         let traits: Vec<_> = blocked
             .iter()
-            .map(|(candidate, field, _)| (candidate.trait_binding, field.to_string()))
+            .map(|blocked| (blocked.candidate.trait_binding, blocked.field.to_string()))
             .collect();
         let copy = fixture.declarations.trait_named("copy");
         assert_eq!(traits, vec![(copy, "owner".to_string())]);

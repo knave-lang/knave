@@ -1,0 +1,11 @@
+(defn first-of (a b) a)
+
+(defn main ()
+  (local base 1)
+  (local items (vec 1 2 3))
+  (local kept
+    (first-of (filter (iter items) (fn (n) (> n 1)))
+              (filter (iter items)
+                (fn (n) (> n base)))))
+  (set! base 20)
+  (println (count kept)))

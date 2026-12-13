@@ -153,7 +153,8 @@
 (def misshapen-test
   (fn (form)
     (fail "this use of `deftest` does not match its shape"
-      form "write it as `(deftest name body ...)`")))
+      form "write it as `(deftest name body ...)`"
+      (quote (:code unmatched-shape)))))
 
 (def summary
   (fn (documented body)
@@ -254,7 +255,8 @@
   (fn (form)
     (fail "this use of `assert` does not match its shape"
       form
-      "write it as `(assert form)` or `(assert form \"message\")`")))
+      "write it as `(assert form)` or `(assert form \"message\")`"
+      (quote (:code unmatched-shape)))))
 
 (def equality?
   (fn (checked)
@@ -319,7 +321,8 @@
     (if (value-eq (len form) 1)
       form
       (fail "this use of `check-library-examples` does not match its shape"
-        form "write it as `(check-library-examples)`"))))
+        form "write it as `(check-library-examples)`"
+        (quote (:code unmatched-shape))))))
 
 (header-shape (check-library-examples))
 
@@ -361,7 +364,8 @@
     (if (doctest-call? form)
       form
       (fail "this use of `doctest` does not match its shape"
-        form "write it as `(doctest module)`"))))
+        form "write it as `(doctest module)`"
+        (quote (:code unmatched-shape))))))
 
 (def doctest-call?
   (fn (form)
@@ -769,7 +773,8 @@
       form
       (fail "this use of `run-tests` does not match its shape"
         form
-        "write it as `(run-tests)` or `(run-tests :marker \"text\")`, either one with `:untested module` at the end"))))
+        "write it as `(run-tests)` or `(run-tests :marker \"text\")`, either one with `:untested module` at the end"
+        (quote (:code unmatched-shape))))))
 
 (def runner-call?
   (fn (form)

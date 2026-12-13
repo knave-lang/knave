@@ -124,7 +124,8 @@
       (if (empty? more)
         (fail "this field has no value"
           key
-          "write `:field value` pairs, as in (assoc leaf :year 2025)")
+          "write `:field value` pairs, as in (assoc leaf :year 2025)"
+          (quote (:code key-without-value)))
         (list key (first more)))
       (fail "a struct update takes only `:field value` pairs"
         key

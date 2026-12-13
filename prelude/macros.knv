@@ -376,7 +376,8 @@
     (if (empty? remaining)
       (fail (string "no rule of `" (first form) "` matches this form")
         form
-        (string "write it as " (rule-shapes (first form) clauses)))
+        (string "write it as " (rule-shapes (first form) clauses))
+        (quote (:code unmatched-shape)))
       (try-clause (first remaining) (rest remaining) clauses form))))
 
 (def try-clause
@@ -466,7 +467,8 @@
                     (first form)
                     "` does not match its shape")
         form
-        (string "write it as `" (prepend (first form) pattern) "`")))))
+        (string "write it as `" (prepend (first form) pattern) "`")
+        (quote (:code unmatched-shape))))))
 
 (def pattern-lets
   (fn (pattern)

@@ -1,0 +1,10 @@
+(use trait_method_namesake_elisions/garages ->depot
+                                            build-car)
+
+(use trait_method_namesake_elisions/workshops year-sum)
+
+(defn main ()
+  (local lot (->depot 1))
+  (local built (build-car lot))
+  (println (:make built) " " (:year built))
+  (println (year-sum lot)))

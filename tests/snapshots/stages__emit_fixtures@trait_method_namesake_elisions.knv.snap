@@ -1,0 +1,106 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/trait_method_namesake_elisions.knv
+---
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let lot = crate::trait_method_namesake_elisions::garages::make_depot(1);
+    let built = crate::trait_method_namesake_elisions::garages::build_car(lot);
+    println!("{} {}", built.make, built.year);
+    println!(
+        "{}",
+        crate::trait_method_namesake_elisions::workshops::year_sum(lot)
+    )
+}
+
+mod trait_method_namesake_elisions {
+
+    pub(crate) mod garages {
+        #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+        pub struct Car<'a> {
+            pub make: &'a str,
+            pub year: u16,
+        }
+
+        pub(crate) fn make_car(make: &str, year: u16) -> Car<'_> {
+            Car { make, year }
+        }
+
+        #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+        pub struct Depot {
+            pub size: u16,
+        }
+
+        pub(crate) fn make_depot(size: u16) -> Depot {
+            Depot { size }
+        }
+
+        pub fn build_car(lot: Depot) -> Car<'static> {
+            Garage::build(make_car, &lot)
+        }
+
+        trait Garage {
+            fn build<'a>(
+                _: impl Fn(&'a str, u16) -> crate::trait_method_namesake_elisions::garages::Car<'a>,
+                _: &Self,
+            ) -> crate::trait_method_namesake_elisions::garages::Car<'a>;
+        }
+
+        impl Garage for Depot {
+            fn build<'a>(
+                constructor: impl FnOnce(&'a str, u16) -> Car<'a>,
+                lot: &Depot,
+            ) -> Car<'a> {
+                constructor("Nissan", lot.size)
+            }
+        }
+    }
+
+    pub(crate) mod workshops {
+        pub fn year_sum(lot: crate::trait_method_namesake_elisions::garages::Depot) -> u16 {
+            Workshop::build(
+                crate::trait_method_namesake_elisions::garages::make_car,
+                &lot,
+            )
+        }
+
+        trait Workshop {
+            fn build(
+                _: impl Fn(&str, u16) -> crate::trait_method_namesake_elisions::garages::Car<'_>,
+                _: &Self,
+            ) -> u16;
+        }
+
+        impl Workshop for crate::trait_method_namesake_elisions::garages::Depot {
+            fn build(
+                constructor: impl FnOnce(
+                    &str,
+                    u16,
+                )
+                    -> crate::trait_method_namesake_elisions::garages::Car<'_>,
+                lot: &crate::trait_method_namesake_elisions::garages::Depot,
+            ) -> u16 {
+                let make = "Nissan".to_string();
+                lot.size + constructor(make.as_str(), 2025).year
+            }
+        }
+    }
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

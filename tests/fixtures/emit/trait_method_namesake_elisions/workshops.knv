@@ -1,0 +1,16 @@
+(use trait_method_namesake_elisions/garages ->car car depot)
+
+(trait workshop
+  (build
+    (fn ((fn ((ref str) u16) car) (ref self))
+      u16)))
+
+(impl workshop depot
+  (build (constructor lot)
+    (local make (str "Nissan"))
+    (+ (:size lot)
+       (:year (constructor (as-str make) 2025)))))
+
+(defn year-sum (lot) (build ->car lot))
+
+(export year-sum)

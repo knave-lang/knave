@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_namesake_elisions.knv
+---
+Nissan 1
+2026

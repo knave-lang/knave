@@ -1,0 +1,19 @@
+(defstruct car
+  :make (ref str)
+  :year u16)
+
+(defstruct depot
+  :size u16)
+
+(trait garage
+  (build
+    (fn ((fn ((ref str) u16) car) (ref self))
+      car)))
+
+(impl garage depot
+  (build (constructor lot)
+    (constructor "Nissan" (:size lot))))
+
+(defn build-car (lot) (build ->car lot))
+
+(export ->car ->depot build-car car depot)

@@ -1,0 +1,86 @@
+(use prelude/internal/doc-headers calls-header
+                                  written-header)
+
+(use prelude/internal/macros docstrings-key
+                             documented-terms-key map-list
+                             noted-term term-docstrings-key
+                             type-doc-key value-doc-key)
+
+(use code definition-symbol drop empty? first list
+          module-notes prepend rest same-binding? take
+          type-definition-call type-definition-symbol
+          value-eq)
+
+(export docstring-notes note-docstrings note-header
+        term-note)
+
+(def term-note
+  (fn (term)
+    (local documented-values (value-notes term))
+    (local notes
+      (if (empty? documented-values)
+        (type-notes term)
+        documented-values))
+    (if (empty? notes)
+      (list (written-header term))
+      (first notes))))
+
+(def value-notes
+  (fn (term)
+    (map-list (docstring-notes (definition-symbol term "doc")
+                               (value-doc-key term))
+              (fn (note)
+                (value-page term (drop note 2))))))
+
+(def value-page
+  (fn (term page)
+    (if (empty? (rest page))
+      (prepend (written-header term) page)
+      page)))
+
+(def type-notes
+  (fn (term)
+    (local context (type-definition-symbol term "doc"))
+    (map-list (docstring-notes context (type-doc-key term))
+      (fn (note)
+        (prepend (calls-header term context (type-definition-call term))
+                 (drop note 2))))))
+
+(def docstring-notes
+  (fn (context key)
+    (local noted
+      (notes-with-key key
+                      (module-notes context
+                                    (term-docstrings-key (noted-term key)))))
+    (if (empty? noted) (other-name-notes context key) noted)))
+
+(def other-name-notes
+  (fn (context key)
+    (local documented
+      (notes-with-key key
+                      (module-notes context documented-terms-key)))
+    (if (empty? documented)
+      (notes-with-key key (module-notes context docstrings-key))
+      (notes-with-key key
+                      (module-notes context
+                                    (term-docstrings-key (noted-term (first documented))))))))
+
+(def notes-with-key
+  (fn (key notes)
+    (if (empty? notes)
+      notes
+      (if (same-doc-key? key (first notes))
+        (take notes 1)
+        (recur key (rest notes))))))
+
+(def same-doc-key?
+  (fn (key note)
+    (if (value-eq (first key) (first note))
+      (same-binding? (noted-term key) (noted-term note))
+      false)))
+
+(def note-header
+  (fn (note) (first note)))
+
+(def note-docstrings
+  (fn (note) (rest note)))

@@ -60,6 +60,7 @@ mod plan;
 mod preceded_code;
 mod print_formats;
 mod problems;
+mod result_capture;
 mod reused_locals;
 mod runtime;
 mod runtime_part;

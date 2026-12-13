@@ -42,6 +42,9 @@ impl TextPositions {
     }
 
     fn visited(ty: &Type, functions: FunctionParts) -> Vec<TextPosition> {
+        if !Self::holds_text(ty) {
+            return Vec::new();
+        }
         let mut positions = Self {
             found: Vec::new(),
             functions,
@@ -52,11 +55,27 @@ impl TextPositions {
     }
 
     pub fn holds_text(ty: &Type) -> bool {
-        !Self::of(ty).is_empty()
+        match ty {
+            Type::Primitive(primitive) => Self::is_text(*primitive),
+            Type::Ref(_, inner) | Type::Mut(_, inner) => Self::holds_text(inner),
+            Type::Named(_, parts) => parts.iter().any(Self::holds_text),
+            Type::Function(_, parameters, result) => {
+                parameters.iter().any(Self::holds_text) || Self::holds_text(result)
+            }
+            Type::Var(_) | Type::Generic(_) | Type::TraitObject(_) => false,
+        }
     }
 
     pub fn holds_top_text(ty: &Type) -> bool {
-        Self::of(ty).iter().any(|position| position.path.is_top())
+        match ty {
+            Type::Primitive(primitive) => Self::is_text(*primitive),
+            Type::Ref(_, inner) | Type::Mut(_, inner) => Self::holds_top_text(inner),
+            _ => false,
+        }
+    }
+
+    fn is_text(primitive: PrimitiveType) -> bool {
+        Representation::written(primitive, Access::Direct).is_some()
     }
 
     fn visit(&mut self, ty: &Type, access: Access) {
@@ -199,5 +218,31 @@ mod tests {
             vec![TypePath::default().child(1), TypePath::default().result()]
         );
         assert!(!TextPositions::holds_top_text(&function));
+    }
+
+    #[test]
+    fn a_function_holds_text_through_a_parameter_or_its_result() {
+        let returning = Type::Function(
+            crate::core::ClosureKind::Fn,
+            vec![Type::unit()],
+            Box::new(Types::text(PrimitiveType::String)),
+        );
+        let taking = Type::Function(
+            crate::core::ClosureKind::Fn,
+            vec![Type::str_ref()],
+            Box::new(Type::unit()),
+        );
+        let neither = Type::Function(crate::core::ClosureKind::Fn, vec![], Box::new(Type::unit()));
+        assert!(TextPositions::holds_text(&returning));
+        assert!(TextPositions::holds_text(&taking));
+        assert!(!TextPositions::holds_text(&neither));
+    }
+
+    #[test]
+    fn mutable_text_is_top_text_and_unit_holds_none() {
+        let mutable = Type::mutable(Types::text(PrimitiveType::String));
+        assert!(TextPositions::holds_top_text(&mutable));
+        assert!(TextPositions::holds_text(&mutable));
+        assert!(!TextPositions::holds_text(&Type::unit()));
     }
 }

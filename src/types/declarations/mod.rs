@@ -21,13 +21,10 @@ mod type_declaration_collector;
 mod type_declarations;
 mod type_declarations_builder;
 
-#[cfg(test)]
 pub(super) use collected_enum::CollectedEnum;
 pub(super) use collected_impl::CollectedImpl;
 pub(super) use collected_rust_trait::CollectedRustTrait;
-#[cfg(test)]
 pub(super) use collected_struct::CollectedStruct;
-#[cfg(test)]
 pub(super) use collected_trait::CollectedTrait;
 pub use declarations::Declarations;
 #[cfg(test)]

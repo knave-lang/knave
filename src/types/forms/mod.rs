@@ -64,7 +64,7 @@ pub(super) use capabilities::{
     PairPartTyping, PairParts, PairShapes, ParameterSharing, PastedTypes, PatternLowering,
     PipelineShapes, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, RecursiveTryWarnings,
     ReferenceLayers, ReferentCollections, ReportedErrors, SchemeInstantiation, ShallowResolution,
-    SharedPassingRules, SliceGetTyping, SliceIterationTyping, SliceShapes, SliceTypes, SmallCopies,
+    SharedPassingRules, SliceGetTyping, SliceIterationTyping, SliceShapes, SmallCopies,
     StringPushTyping, StringViewRules, StructBases, SyntheticCallSteps, SyntheticCalls,
     TemplateSchemes, TraitSatisfaction, TryConversions, TrySources, TryTargets, TypeArguments,
     TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution,

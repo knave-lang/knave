@@ -88,7 +88,6 @@ use super::struct_field_traits::StructFieldTraits;
 use super::template_clauses::ClauseTarget;
 use super::trait_claim_check::TraitClaimCheck;
 use super::traits::DerivableTraits;
-use super::traits::DeriveBlockers;
 use super::traits::DeriveRules;
 use super::try_conversion::TryConversion;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
@@ -264,8 +263,7 @@ impl TypeChecker {
     }
 
     pub(super) fn derive_rules(&self) -> DeriveRules<'_> {
-        let blockers = DeriveBlockers::new(&self.declarations, self.variant_payloads());
-        DeriveRules::new(&self.declarations, blockers, &self.records.changed_structs)
+        DeriveRules::of(&self.declarations, &self.records.changed_structs)
     }
 
     pub(super) fn reference_peeling(&self) -> ReferencePeeling<'_> {

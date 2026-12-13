@@ -32,6 +32,7 @@ mod traits;
 mod user_trait;
 
 pub(super) use derivable_traits::DerivableTraits;
+#[cfg(test)]
 pub(super) use derive_blockers::DeriveBlockers;
 #[cfg(test)]
 pub(super) use derive_catalog::DeriveCatalog;

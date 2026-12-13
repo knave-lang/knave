@@ -13,6 +13,7 @@ use crate::types::declarations::Declarations;
 use crate::types::declarations::DeclaredTraits;
 use crate::types::definition_kind::DefinitionKind;
 use crate::types::ty::Type;
+use crate::types::variant_payloads::VariantPayloads;
 
 pub(in crate::types) struct DeriveRules<'a> {
     traits: DeclaredTraits<'a>,
@@ -21,7 +22,16 @@ pub(in crate::types) struct DeriveRules<'a> {
 }
 
 impl<'a> DeriveRules<'a> {
-    pub(in crate::types) fn new(
+    pub(in crate::types) fn of(
+        declarations: &'a Declarations,
+        changed_structs: &'a FxHashSet<BindingId>,
+    ) -> Self {
+        let payloads = VariantPayloads::new(declarations.types());
+        let blockers = DeriveBlockers::new(declarations, payloads);
+        Self::new(declarations, blockers, changed_structs)
+    }
+
+    fn new(
         declarations: &'a Declarations,
         blockers: DeriveBlockers<'a>,
         changed_structs: &'a FxHashSet<BindingId>,

@@ -2,41 +2,39 @@ use std::collections::BTreeMap;
 
 use rustc_hash::FxHashMap;
 
-use super::display::TypeDisplay;
 use super::graph::DefinitionGraph;
 use super::instantiation_target::InstantiationTarget;
-use super::pasted_type::PastedType;
-use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
-use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use super::ty::{GenericId, Type};
+use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use super::written_signatures::WrittenSignatures;
 use crate::core::{BindingId, PrimitiveType};
 use crate::expand::Program;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum UseKind {
+pub(super) enum UseKind {
     Call,
     Value,
 }
 
-struct UseTypes {
-    types: Vec<Option<Type>>,
+pub(super) struct UseTypes {
+    pub(super) types: Vec<Option<Type>>,
     resolved: bool,
-    kind: UseKind,
+    pub(super) kind: UseKind,
 }
 
-struct UseSite {
+pub(super) struct UseSite {
     enclosing: BindingId,
     actual: Type,
     kind: UseKind,
 }
 
-struct FunctionUses {
+pub(super) struct FunctionUses {
     params: Vec<GenericId>,
     literal: Vec<(GenericId, PrimitiveType)>,
     body: Type,
-    sites: Vec<UseSite>,
-    uses: Vec<UseTypes>,
-    written: bool,
+    pub(super) sites: Vec<UseSite>,
+    pub(super) uses: Vec<UseTypes>,
+    pub(super) written: bool,
 }
 
 pub type SitedUse = (BindingId, Option<Type>);
@@ -58,6 +56,10 @@ impl InstantiationReport {
             entries,
             substitutions,
         }
+    }
+
+    pub(super) fn uses_of(&self, binding: BindingId) -> Option<&FunctionUses> {
+        self.entries.get(&binding)
     }
 
     pub fn one_type(&self, binding: BindingId) -> Option<FxHashMap<GenericId, Type>> {
@@ -88,12 +90,6 @@ impl InstantiationReport {
         let entry = self.entries.get(&binding)?;
         let index = entry.params.iter().position(|param| *param == generic)?;
         Some((entry, index))
-    }
-
-    pub fn is_used(&self, binding: BindingId) -> bool {
-        self.entries
-            .get(&binding)
-            .is_some_and(|entry| !entry.sites.is_empty())
     }
 
     fn recursive_groups(graph: &DefinitionGraph) -> FxHashMap<BindingId, usize> {
@@ -412,211 +408,6 @@ impl InstantiationReport {
             .params
             .iter()
             .all(|param| combined.contains_key(param))
-    }
-}
-
-#[derive(Clone, Default)]
-pub struct LiteralDefaults {
-    entries: FxHashMap<(BindingId, usize), LiteralDefault>,
-}
-
-#[derive(Clone)]
-pub struct LiteralDefault {
-    pub parameter: String,
-    pub default: String,
-    pub calls: Vec<PastedType>,
-    pub values: Vec<PastedType>,
-    pub signature: PastedType,
-    pub generic_signature: PastedType,
-}
-
-impl LiteralDefaults {
-    pub fn of(report: &InstantiationReport, typed: &TypedProgram) -> Self {
-        let display = TypeDisplay::new(&typed.bindings, &typed.generics)
-            .with_projections(typed.declarations.traits().table().projections());
-        let mut defaults = Self::default();
-        for definition in typed.modules.iter().flat_map(|module| &module.definitions) {
-            defaults.collect(report, typed, definition, &display);
-        }
-        defaults
-    }
-
-    pub fn get(&self, binding: BindingId, position: usize) -> Option<&LiteralDefault> {
-        self.entries.get(&(binding, position))
-    }
-
-    fn collect(
-        &mut self,
-        report: &InstantiationReport,
-        typed: &TypedProgram,
-        definition: &TypedDefinition,
-        display: &TypeDisplay<'_>,
-    ) {
-        let TypedExprKind::Fn(lambda) = &definition.value.kind else {
-            return;
-        };
-        let Type::Function(_, parameters, result) = &definition.scheme.body else {
-            return;
-        };
-        let Some(entry) = report.entries.get(&definition.binding) else {
-            return;
-        };
-        if entry.written {
-            return;
-        }
-        for (position, parameter) in parameters.iter().enumerate() {
-            let Type::Generic(generic) = parameter else {
-                continue;
-            };
-            let Some(literal) = typed.literal_generics.get(generic) else {
-                continue;
-            };
-            let default = literal.default_type();
-            let Some(generic_index) = Self::generic_index(definition, *generic) else {
-                continue;
-            };
-            if Self::distinct_use_types(entry, generic_index, display).len() < 2 {
-                continue;
-            }
-            let Some(binder) = lambda.params.get(position) else {
-                continue;
-            };
-            let signature = LiteralSignature {
-                definition,
-                entry,
-                typed,
-                display,
-            };
-            let concrete = signature.concrete(parameters, result);
-            self.entries.insert(
-                (definition.binding, position),
-                LiteralDefault {
-                    parameter: typed.bindings.get(binder.binding).name().to_string(),
-                    default: default.names().shown().to_string(),
-                    calls: Self::kind_types(entry, generic_index, UseKind::Call, display),
-                    values: Self::kind_types(entry, generic_index, UseKind::Value, display),
-                    generic_signature: signature.generic(),
-                    signature: concrete,
-                },
-            );
-        }
-    }
-
-    fn generic_index(definition: &TypedDefinition, generic: GenericId) -> Option<usize> {
-        definition
-            .scheme
-            .params
-            .iter()
-            .position(|param| param.id == generic)
-    }
-
-    fn distinct_use_types(
-        entry: &FunctionUses,
-        generic_index: usize,
-        display: &TypeDisplay<'_>,
-    ) -> Vec<PastedType> {
-        let values = entry.uses.iter().filter(|used| used.kind == UseKind::Value);
-        let calls = entry.uses.iter().filter(|used| used.kind == UseKind::Call);
-        Self::distinct_types(values.chain(calls), generic_index, display)
-    }
-
-    fn kind_types(
-        entry: &FunctionUses,
-        generic_index: usize,
-        kind: UseKind,
-        display: &TypeDisplay<'_>,
-    ) -> Vec<PastedType> {
-        let uses = entry.uses.iter().filter(|used| used.kind == kind);
-        Self::distinct_types(uses, generic_index, display)
-    }
-
-    fn distinct_types<'b>(
-        uses: impl Iterator<Item = &'b UseTypes>,
-        generic_index: usize,
-        display: &TypeDisplay<'_>,
-    ) -> Vec<PastedType> {
-        let mut types = Vec::new();
-        for used in uses {
-            let Some(Some(ty)) = used.types.get(generic_index) else {
-                continue;
-            };
-            let shown = PastedType::of(display, ty);
-            if !types.contains(&shown) {
-                types.push(shown);
-            }
-        }
-        types
-    }
-}
-
-struct LiteralSignature<'a> {
-    definition: &'a TypedDefinition,
-    entry: &'a FunctionUses,
-    typed: &'a TypedProgram,
-    display: &'a TypeDisplay<'a>,
-}
-
-impl LiteralSignature<'_> {
-    fn concrete(&self, parameters: &[Type], result: &Type) -> PastedType {
-        let parameters: Vec<PastedType> = parameters
-            .iter()
-            .map(|parameter| self.shown_type(parameter))
-            .collect();
-        PastedType::function(&parameters, &self.shown_type(result))
-    }
-
-    fn generic(&self) -> PastedType {
-        let scheme = Scheme {
-            params: self
-                .definition
-                .scheme
-                .params
-                .iter()
-                .map(|param| self.with_literal_bound(param))
-                .collect(),
-            ..self.definition.scheme.clone()
-        };
-        PastedType::of_scheme(self.display, &scheme)
-    }
-
-    fn with_literal_bound(&self, param: &GenericParam) -> GenericParam {
-        let mut bounded = param.clone();
-        let literal_bound = self.literal_bound(param.id).filter(|bound| {
-            !param
-                .bounds
-                .iter()
-                .any(|known| known.binding == bound.binding)
-        });
-        bounded.bounds.extend(literal_bound);
-        bounded
-    }
-
-    fn literal_bound(&self, generic: GenericId) -> Option<Bound> {
-        let literal = self.typed.literal_generics.get(&generic)?;
-        let accepted: Vec<Type> = PrimitiveType::all()
-            .filter(|primitive| literal.accepts(*primitive))
-            .map(Type::Primitive)
-            .collect();
-        let traits = self.typed.declarations.traits().table();
-        traits.implemented_exactly_by(&accepted).map(Bound::plain)
-    }
-
-    fn shown_type(&self, shown: &Type) -> PastedType {
-        let Type::Generic(generic) = shown else {
-            return PastedType::of(self.display, shown);
-        };
-        let Some(literal) = self.typed.literal_generics.get(generic) else {
-            return PastedType::of(self.display, shown);
-        };
-        let Some(generic_index) = LiteralDefaults::generic_index(self.definition, *generic) else {
-            return PastedType::of(self.display, shown);
-        };
-        LiteralDefaults::distinct_use_types(self.entry, generic_index, self.display)
-            .first()
-            .cloned()
-            .unwrap_or_else(|| {
-                PastedType::of(self.display, &Type::Primitive(literal.default_type()))
-            })
     }
 }
 

@@ -40,10 +40,8 @@ impl<'p> MapQueries<'p> {
     }
 
     fn key_of(&self, parameter: &Type) -> Option<Vec<TypePath>> {
-        let collection = self.types.collection_of(Self::referent(parameter))?;
-        collection
-            .is_map()
-            .then(|| Self::text_paths(collection.key()))
+        let key = self.types.map_key_of(Self::referent(parameter))?;
+        Some(Self::text_paths(key))
     }
 
     fn refers_to(parameter: &Type, key: &[TypePath]) -> bool {

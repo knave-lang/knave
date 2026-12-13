@@ -1,0 +1,84 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/returned_closure_shares_one_lifetime.knv
+---
+fn sizer(xs: &[i64]) -> impl Fn() -> i64 {
+    move || crate::rt::length(xs.len())
+}
+
+fn pick<'a>(m: &'a Option<Vec<i64>>, z: &'a [i64]) -> impl Fn() -> i64 {
+    match m {
+        Some(xs) => sizer(xs),
+        None => sizer(z),
+    }
+}
+
+fn doubled(xs: &[i64]) -> impl Iterator<Item = i64> {
+    xs.iter().map(move |x: &i64| *x * 2)
+}
+
+fn doubled_after_push(names: &mut Vec<&str>, other: &[i64]) -> impl Iterator<Item = i64> {
+    names.push("x");
+    doubled(other)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let m: Option<Vec<i64>> = Some(vec![1_i64, 2_i64]);
+    let z: Vec<i64> = vec![0_i64];
+    let mut names = vec!["a"];
+    println!("{}", pick(&m, &z)());
+    println!("{}", crate::rt::count(doubled_after_push(&mut names, &z)));
+    println!("{}", crate::rt::length(names.len()))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn count(items: impl Iterator) -> i64 {
+        let counted = items.count();
+        match i64::try_from(counted) {
+            Ok(count) => count,
+            Err(_) => count_overflow(counted),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn count_overflow(counted: usize) -> ! {
+        panic!("attempt to count with overflow: the count is {counted}")
+    }
+}

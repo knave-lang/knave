@@ -1,7 +1,7 @@
 use super::bound_locals::{BoundLocal, BoundLocals};
 use super::call_result_sources::CallResultSources;
 use super::kept_call::KeptCall;
-use super::kept_temporary_problems::KeptValue;
+use super::kept_temporary_problems::{KeptValue, WrittenParameterUse};
 use super::owned_parameters::OwnedParameters;
 use super::promoted_constants::PromotedConstants;
 use super::result_scope::ResultScope;
@@ -9,8 +9,8 @@ use super::result_source::ResultSource;
 use crate::core::BindingId;
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    CopyRules, PositionTie, ReturnedValues, Type, TypedBinder, TypedBlock, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    CopyRules, ParamMode, ParameterModes, PositionTie, ReturnedValues, Type, TypedBinder,
+    TypedBlock, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub struct LentTemporary<'p> {
@@ -42,6 +42,7 @@ impl<'p> LentTemporary<'p> {
         result: ResultScope,
     ) -> ArgumentScope<'_, 'p, 'e> {
         ArgumentScope {
+            callee: call.callee,
             argument: call.argument,
             argument_locals: BoundLocals::in_value(call.argument, self.parts),
             outliving_locals: result
@@ -104,8 +105,18 @@ impl<'p> LentTemporary<'p> {
             argument_locals: &scope.argument_locals,
         };
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
-        if owned_parameters.hold(value) && !self.copied_into_local(function_locals, value) {
-            return Some(LentValue::of(value, KeptValue::OwnedParameter));
+        let search = OwnedParameterSearch {
+            lent: self,
+            callee: scope.callee,
+            bound: function_locals,
+            owned_parameters: &owned_parameters,
+            result,
+        };
+        if search.copies(parameter, value) {
+            return None;
+        }
+        if let Some(kind) = search.kept_value(parameter, value) {
+            return Some(LentValue::of(value, kind));
         }
         if let Some(place) = self.outliving_moved_place_name(function_locals, result, value) {
             return Some(LentValue::of(value, KeptValue::MovedPlace(place)));
@@ -151,7 +162,91 @@ impl<'p> LentTemporary<'p> {
     }
 }
 
+struct OwnedParameterSearch<'w, 'b, 'p, 'e, 'o> {
+    lent: &'w LentTemporary<'p>,
+    callee: BindingId,
+    bound: &'w BoundLocals<'b, 'p, 'e>,
+    owned_parameters: &'w OwnedParameters,
+    result: ResultScope<'o, 'p>,
+}
+
+impl OwnedParameterSearch<'_, '_, '_, '_, '_> {
+    fn copies(&self, parameter: &TypedBinder, value: &TypedExpr) -> bool {
+        self.passes_by_copy(parameter) && self.matched_parameter(value).is_some()
+    }
+
+    fn passes_by_copy(&self, parameter: &TypedBinder) -> bool {
+        let only_read = self.modes().mode(parameter.binding) == Some(ParamMode::Ref);
+        only_read && !parameter.annotated && self.pins_to_copy(&parameter.ty)
+    }
+
+    fn pins_to_copy(&self, parameter: &Type) -> bool {
+        let Type::Generic(generic) = parameter.referent() else {
+            return false;
+        };
+        let instantiations = &self.lent.program.ownership.single_instantiations;
+        instantiations
+            .type_of(self.callee, *generic)
+            .is_some_and(|pinned| !pinned.is_reference() && self.lent.copy.is_small_copy(pinned))
+    }
+
+    fn kept_value(&self, callee_parameter: &TypedBinder, value: &TypedExpr) -> Option<KeptValue> {
+        if self.lent.copied_into_local(self.bound, value) {
+            return None;
+        }
+        if let Some(parameter) = self.matched_parameter(value) {
+            let name = self.name_of(parameter);
+            return Some(self.kept(self.direct_use(callee_parameter, name)));
+        }
+        let parameter = LentTemporary::first_moved_local(self.bound, value)
+            .filter(|local| self.owned_parameters.binds(*local))?;
+        let name = self.name_of(parameter);
+        if self.moves_through_loop_binder(value) {
+            return Some(self.kept(WrittenParameterUse::MovedIntoLocal(name)));
+        }
+        Some(self.kept(WrittenParameterUse::Itself(name)))
+    }
+
+    fn direct_use(&self, callee_parameter: &TypedBinder, name: String) -> WrittenParameterUse {
+        if self.modes().changes(callee_parameter.binding) {
+            WrittenParameterUse::Changed(name)
+        } else {
+            WrittenParameterUse::Itself(name)
+        }
+    }
+
+    fn modes(&self) -> &ParameterModes {
+        &self.lent.program.ownership.parameter_modes
+    }
+
+    fn kept(&self, parameter_use: WrittenParameterUse) -> KeptValue {
+        self.result.kept_owned_parameter(parameter_use)
+    }
+
+    fn matched_parameter(&self, value: &TypedExpr) -> Option<BindingId> {
+        let matched = match self.bound.of(value) {
+            Some(BoundLocal::Whole(scrutinee) | BoundLocal::PartOf(scrutinee)) => scrutinee,
+            _ => value,
+        };
+        let held = self.owned_parameters.hold(matched);
+        held.then(|| matched.place_root()).flatten()
+    }
+
+    fn moves_through_loop_binder(&self, place: &TypedExpr) -> bool {
+        if let Some(BoundLocal::LoopBinder(..)) = self.bound.of(place) {
+            return true;
+        }
+        LentTemporary::moved_from(self.bound, place)
+            .is_some_and(|earlier| self.moves_through_loop_binder(earlier))
+    }
+
+    fn name_of(&self, binding: BindingId) -> String {
+        self.lent.program.bindings.get(binding).name().to_string()
+    }
+}
+
 pub struct ArgumentScope<'b, 'p, 'e> {
+    callee: BindingId,
     argument: &'e TypedExpr,
     argument_locals: BoundLocals<'b, 'p, 'e>,
     outliving_locals: Option<BoundLocals<'b, 'p, 'e>>,

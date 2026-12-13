@@ -209,6 +209,7 @@ impl<'p> KeptTemporaries<'p> {
         argument: &'p TypedExpr,
     ) -> Option<LentValue<'p>> {
         let kept_call = KeptCall {
+            callee: call.called.function,
             argument,
             outliving: call.outliving,
         };

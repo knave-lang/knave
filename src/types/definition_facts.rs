@@ -134,7 +134,11 @@ mod tests {
             let mut collected = CollectedFacts::default();
             Self::collect_signatures(&source, &mut collected);
             let graph = DefinitionGraph::of(source.program());
-            DefinitionFacts::new(&mut collected).record_definition_facts(graph.definitions());
+            let modules = &source.program().modules;
+            let mut facts = DefinitionFacts::new(&mut collected);
+            facts.record_type_arities(modules);
+            facts.record_trait_arguments(modules, graph.reach().traits());
+            facts.record_definition_facts(graph.definitions());
             Self { source, collected }
         }
 
@@ -159,6 +163,23 @@ mod tests {
         fn is_single_field_reader(&self, name: &str) -> bool {
             let binding = self.entry_definition(name);
             self.collected.single_field_readers.contains_key(&binding)
+        }
+
+        fn arity(&self, name: &str) -> Option<usize> {
+            let binding = self.binding_named(name);
+            self.collected.type_arities.get(&binding).copied()
+        }
+
+        fn takes_argument(&self, name: &str) -> bool {
+            let binding = self.binding_named(name);
+            self.collected.checking_facts.takes_argument(binding)
+        }
+
+        fn binding_named(&self, name: &str) -> BindingId {
+            let bindings = &self.source.program().bindings;
+            (bindings.ids())
+                .find(|binding| bindings.get(*binding).name() == name)
+                .expect("the program binds the name")
         }
 
         fn entry_definition(&self, name: &str) -> BindingId {
@@ -223,5 +244,44 @@ mod tests {
             "(defstruct badge\n  :size u16)\n\n(defn noisy-size (shown)\n  (println \"size\")\n  (:size shown))\n",
         );
         assert!(!fixture.is_single_field_reader("noisy-size"));
+    }
+
+    #[test]
+    fn a_declared_type_takes_one_argument_per_type_parameter() {
+        let fixture = RecordedFixture::record(
+            "(defstruct (pairing left right)\n  :left left\n  :right right)\n",
+        );
+        assert_eq!(fixture.arity("pairing"), Some(2));
+    }
+
+    #[test]
+    fn a_lifetime_parameter_takes_no_type_argument() {
+        let fixture =
+            RecordedFixture::record("(defstruct (view 'life item)\n  :item (ref 'life item))\n");
+        assert_eq!(fixture.arity("view"), Some(1));
+    }
+
+    #[test]
+    fn a_trait_with_an_implementor_written_with_with_takes_an_argument() {
+        let fixture = RecordedFixture::record(
+            "(rust-trait comparable \"PartialEq\"\n  i64\n  (with i64 i64))\n\n(def same?\n  (rust \"{&0} == {&1}\"\n    (where ((a (comparable b)) b)\n      (fn (a b) bool))))\n",
+        );
+        assert!(fixture.takes_argument("comparable"));
+    }
+
+    #[test]
+    fn a_trait_with_a_where_implementor_written_with_with_takes_an_argument() {
+        let fixture = RecordedFixture::record(
+            "(rust-trait comparable \"PartialEq\"\n  i64\n  (where ((a (comparable b)) b)\n    (with (ref a) (ref b))))\n\n(def same?\n  (rust \"{&0} == {&1}\"\n    (where ((a (comparable b)) b)\n      (fn (a b) bool))))\n",
+        );
+        assert!(fixture.takes_argument("comparable"));
+    }
+
+    #[test]
+    fn a_trait_with_no_implementor_written_with_with_takes_no_argument() {
+        let fixture = RecordedFixture::record(
+            "(rust-trait shown \"Display\"\n  i64\n  (where ((a shown)) (ref a)))\n\n(def show\n  (rust \"{0}\"\n    (where ((a shown))\n      (fn (a) string))))\n",
+        );
+        assert!(!fixture.takes_argument("shown"));
     }
 }

@@ -1,3 +1,4 @@
+use std::cell::OnceCell;
 use std::hash::Hash;
 use std::rc::Rc;
 
@@ -932,6 +933,7 @@ impl<'a> ItemEmitter<'a> {
             ResultCapture::parameters_beside_opaque_result(&types, &definition.value.ty, &scope),
         );
         let named_lending = result_capture.named_lenders();
+        let lending_lifetime = OnceCell::new();
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
         ));
@@ -958,7 +960,8 @@ impl<'a> ItemEmitter<'a> {
                 let scope = if named_lending.contains(&param.binding)
                     && !sharing.contains(&param.binding)
                 {
-                    scope.with_elided(Some(opaque_lifetimes.issue()))
+                    let lifetime = lending_lifetime.get_or_init(|| opaque_lifetimes.issue());
+                    scope.with_elided(Some(lifetime.clone()))
                 } else {
                     scope
                 };

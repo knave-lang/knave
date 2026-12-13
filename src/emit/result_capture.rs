@@ -2,7 +2,7 @@ use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unlent_parameters::UnlentParameters;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
-use crate::types::{GenericParam, Pipelines, Type};
+use crate::types::{GenericParam, Pipelines, Type, TypeLifetimes, TypedBinder};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum CapturePlan {
@@ -58,10 +58,20 @@ impl<'a> ResultCapture<'a> {
 
     pub(super) fn named_lenders(&self) -> Vec<BindingId> {
         let lending = self.lending_borrowed_parameters();
-        match self.plan {
+        let named = match self.plan {
             CapturePlan::Precise => lending,
+            CapturePlan::Whole => Self::elided_lenders_of_one_lifetime(lending),
             _ => Vec::new(),
-        }
+        };
+        named.into_iter().map(|param| param.binding).collect()
+    }
+
+    fn elided_lenders_of_one_lifetime(lending: Vec<&TypedBinder>) -> Vec<&TypedBinder> {
+        let elided: Vec<&TypedBinder> = lending
+            .into_iter()
+            .filter(|param| !TypeLifetimes::of(&param.ty).names_written())
+            .collect();
+        if elided.len() > 1 { elided } else { Vec::new() }
     }
 
     pub(super) fn clause(
@@ -83,12 +93,11 @@ impl<'a> ResultCapture<'a> {
         }
     }
 
-    fn lending_borrowed_parameters(&self) -> Vec<BindingId> {
+    fn lending_borrowed_parameters(&self) -> Vec<&'a TypedBinder> {
         self.unlent
             .parameters()
             .iter()
             .filter(|param| self.unlent.lends_borrow_of(param))
-            .map(|param| param.binding)
             .collect()
     }
 }

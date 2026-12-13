@@ -17,6 +17,7 @@ mod copied_reads;
 mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definitions;
+mod dropped_value;
 mod escaping_lambdas;
 mod field_read_use;
 mod function_value;
@@ -44,6 +45,7 @@ mod moves;
 mod mutation;
 mod names;
 mod needs_ownership_problems;
+mod operand_types;
 mod owned_parameters;
 mod owned_values;
 mod parameter_adjustments;
@@ -53,7 +55,10 @@ mod pending_diagnostic;
 mod place_arguments;
 mod place_text;
 mod problems;
+mod program_tables;
 mod promoted_constants;
+mod promoted_definitions;
+mod promoted_divisions;
 mod reach_search;
 mod read_usage;
 mod recurrence;
@@ -91,6 +96,7 @@ use rustc_hash::FxHashMap;
 
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{DiagnosticCode, Diagnostics};
+use crate::types::owners::BuiltParts;
 use crate::types::{
     CopyRules, DefinitionTable, InferredCopies, ParameterModes, PendingModeCheck, Pipelines,
     TypedExprKind, TypedProgram,
@@ -109,6 +115,7 @@ use moves::{MoveChecker, MoveReport};
 use names::ChangingFunctionNames;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
+use program_tables::ProgramTables;
 use returned::ReturnedBorrows;
 use returned_closure_uses::ReturnedClosureUses;
 use returned_lambdas::ReturnedLambdas;
@@ -128,6 +135,7 @@ pub use reach_search::ReachSearch;
 use regions::RegionRecord;
 pub use tail_calls::TailCalls;
 pub use text::TextDecisions;
+use text::TextRewrite;
 pub use update_order::StructUpdateOrder;
 
 pub struct OwnershipChecker;
@@ -208,6 +216,7 @@ impl OwnershipChecker {
         diagnostics.extend(AliasedChanges::new(program, rewrite.function_params()).check());
         diagnostics.extend(ReturnedClosureUses::new(program, &copy).check());
         slices.rewrite_declarations(program);
+        TextRewrite::of(program).apply(program);
         FunctionValueModes::apply(program, rewrite.function_params(), &copied_reads)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
@@ -271,7 +280,13 @@ impl OwnershipChecker {
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
-        KeptTemporaries::new(program, &definitions, &local_borrows)
+        let parts = BuiltParts::new(program, &definitions);
+        let tables = ProgramTables {
+            program,
+            definitions: &definitions,
+            parts: &parts,
+        };
+        KeptTemporaries::new(tables, &local_borrows)
             .check()
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));

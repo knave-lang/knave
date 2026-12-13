@@ -39,7 +39,8 @@ impl<'w, 'p> WalkContext<'w, 'p> {
         self.graph.unite(first, second);
     }
 
-    pub fn require(&mut self, slot: Slot, need: Need) {
+    pub fn require(&mut self, node: NodeId, need: Need) {
+        let slot = self.graph.slot(node).clone();
         self.graph.require(slot, need);
     }
 

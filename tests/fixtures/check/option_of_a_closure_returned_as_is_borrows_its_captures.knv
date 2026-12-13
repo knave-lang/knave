@@ -1,0 +1,10 @@
+(defn same-held (o) o)
+
+(defn main ()
+  (local base 10)
+  (local show (fn () base))
+  (local held (same-held (some show)))
+  (set! base 20)
+  (match held
+    ((some f) (println (f)))
+    (none (println "none"))))

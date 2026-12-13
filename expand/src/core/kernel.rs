@@ -66,6 +66,7 @@ pub enum DefinitionForm {
     Use,
     Export,
     MismatchHelp,
+    TextView,
 }
 
 struct KernelFormRow {
@@ -75,7 +76,7 @@ struct KernelFormRow {
 }
 
 impl KernelForm {
-    const ROWS: [KernelFormRow; 32] = [
+    const ROWS: [KernelFormRow; 33] = [
         KernelFormRow {
             form: KernelForm::Expression(ExpressionForm::Fn),
             name: "fn",
@@ -195,6 +196,11 @@ impl KernelForm {
             form: KernelForm::Definition(DefinitionForm::MismatchHelp),
             name: "mismatch-help",
             shape: "(mismatch-help expected found \"help\")",
+        },
+        KernelFormRow {
+            form: KernelForm::Definition(DefinitionForm::TextView),
+            name: "text-view",
+            shape: "(text-view lent view \"template\")",
         },
         KernelFormRow {
             form: KernelForm::Definition(DefinitionForm::RustType),

@@ -10,7 +10,7 @@ pub struct CallSite<'c> {
     arguments: &'c [TypedArgument],
     ties: Option<TemplateTies>,
     result_keeps_closures: bool,
-    captured_closures: Vec<usize>,
+    kept_arguments: Vec<usize>,
 }
 
 impl<'c> CallSite<'c> {
@@ -21,17 +21,12 @@ impl<'c> CallSite<'c> {
     ) -> Self {
         let result_keeps_closures =
             Self::result_of(callee).is_some_and(|result| rules.can_keep_a_closure(result));
-        let captured_closures = if result_keeps_closures {
-            rules.captured_function_parameters(callee)
-        } else {
-            Vec::new()
-        };
         Self {
             callee,
             arguments,
             ties: rules.ties(callee),
             result_keeps_closures,
-            captured_closures,
+            kept_arguments: rules.opaque_result_captures(callee),
         }
     }
 
@@ -85,7 +80,7 @@ impl<'c> CallSite<'c> {
     }
 
     fn tie_at(&self, position: usize) -> Option<PositionTie> {
-        if self.captured_closures.contains(&position) {
+        if self.kept_arguments.contains(&position) {
             return Some(PositionTie::Held);
         }
         self.ties.as_ref()?.tie_at(position)

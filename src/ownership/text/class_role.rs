@@ -8,6 +8,7 @@ pub enum ClassRole {
     NeedsOwned,
     KeepsView,
     KeepsLent,
+    Lendable,
     Stored,
     Parameter { tied: Option<NodeId> },
     Local,
@@ -34,15 +35,45 @@ impl ClassRole {
             Self::NeedsOwned => Representation::Owned,
             Self::KeepsView => Representation::View,
             Self::KeepsLent => Representation::Lent,
+            Self::Parameter { tied } => Self::parameter(tied, reaching_at),
+            Self::Lendable
+            | Self::Stored
+            | Self::Local
+            | Self::ParameterElement
+            | Self::Held
+            | Self::Passing => self.of_reaching(reaching),
+        }
+    }
+
+    fn of_reaching(self, reaching: ReachingText) -> Representation {
+        match self {
+            Self::Lendable => Self::lendable(reaching),
             Self::Stored => Representation::of_stored(reaching),
-            Self::Parameter { tied } => tied.map_or(Representation::View, |variable| {
-                Representation::of_tied_parameter(reaching_at(variable))
-            }),
             Self::Local => Representation::of_local(reaching),
             Self::ParameterElement | Self::Held | Self::Passing => {
                 Representation::of_held(reaching)
             }
+            Self::NeedsOwned | Self::KeepsView | Self::KeepsLent | Self::Parameter { .. } => {
+                unreachable!("`decide` settles a role that reaching text does not decide")
+            }
         }
+    }
+
+    fn lendable(reaching: ReachingText) -> Representation {
+        if reaching.holds(ReachingText::OWNED) {
+            Representation::Owned
+        } else {
+            Representation::Lent
+        }
+    }
+
+    fn parameter(
+        tied: Option<NodeId>,
+        reaching_at: impl Fn(NodeId) -> ReachingText,
+    ) -> Representation {
+        tied.map_or(Representation::View, |variable| {
+            Representation::of_tied_parameter(reaching_at(variable))
+        })
     }
 
     pub fn hands_on_its_decision(self) -> bool {
@@ -50,5 +81,27 @@ impl ClassRole {
             self,
             Self::KeepsView | Self::Local | Self::ParameterElement | Self::Held
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ClassRole, ReachingText, Representation};
+    use crate::ownership::text::node_id::NodeId;
+
+    struct Reaching;
+
+    impl Reaching {
+        fn nothing(_: NodeId) -> ReachingText {
+            ReachingText::NOTHING
+        }
+    }
+
+    #[test]
+    fn lendable_text_is_owned_once_owned_text_reaches_it() {
+        let owned = ClassRole::Lendable.decide(ReachingText::OWNED, Reaching::nothing);
+        let lent = ClassRole::Lendable.decide(ReachingText::NOTHING, Reaching::nothing);
+        assert_eq!(owned, Representation::Owned);
+        assert_eq!(lent, Representation::Lent);
     }
 }

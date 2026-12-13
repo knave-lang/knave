@@ -78,7 +78,7 @@ impl DeclarationsFixture {
         &'a self,
         changed_structs: &'a FxHashSet<BindingId>,
     ) -> DeriveRules<'a> {
-        DeriveRules::new(&self.declarations, self.derive_blockers(), changed_structs)
+        DeriveRules::of(&self.declarations, changed_structs)
     }
 
     pub(in crate::types) fn explanation_sources(&self) -> ExplanationSources<'_> {

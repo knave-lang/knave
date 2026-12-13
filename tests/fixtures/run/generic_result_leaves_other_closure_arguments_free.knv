@@ -1,0 +1,9 @@
+(defn first-of (f g) f)
+
+(defn main ()
+  (local base 10)
+  (local other 1)
+  (local g
+    (first-of (fn () other) (fn () base)))
+  (set! base 20)
+  (println (g) (first-of 1 2)))

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_result_leaves_other_closure_arguments_free.knv
+---
+11

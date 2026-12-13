@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/trait_claim_through_with_and_where.knv
+---
+error[L0421]: `point` does not derive `point-sum`
+ --> check/trait_claim_through_with_and_where.knv:5:45
+  |
+5 | (rust-trait point-sum "std::ops::Add" (with point point))
+  |                                             ^^^^^ this struct does not derive `point-sum`
+  |
+  = help: remove `point` from this `rust-trait`, or list a type that Rust implements `point-sum` for
+  = note: run `knave doc L0421` for an explanation
+
+error[L0421]: `point` does not derive `point-safe`
+ --> check/trait_claim_through_with_and_where.knv:8:13
+  |
+8 |   (where () point))
+  |             ^^^^^ this struct does not derive `point-safe`
+  |
+  = help: remove `point` from this `rust-trait`, or list a type that Rust implements `point-safe` for
+  = note: run `knave doc L0421` for an explanation

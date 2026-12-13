@@ -9,16 +9,15 @@ use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
 use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
-use crate::types::forms::SyntheticCall;
 use crate::types::forms::{
     AnnotationLowering, Bindings, ChildTyping, CollectionAssumptions, CollectionItems,
     CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames, GlobalReferences,
     IteratedArgument, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
     LocalTypes, MacroOrigins, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
     OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
-    ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCalls,
-    TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
-    UnknownResolution, Unknowns, VariantArms, VectorShapes,
+    ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCall,
+    SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
+    TypeUnification, UnknownResolution, Unknowns, VariantArms, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
 use crate::types::positional_read::{PairPart, PositionalRead};

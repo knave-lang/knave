@@ -1,10 +1,9 @@
-use super::VectorWriteTyping;
+use super::{SyntheticCall, VectorWriteTyping};
 use crate::core::KeyedPath;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::collection::Collection;
 use crate::types::expectation::Expectation;
-use crate::types::forms::SyntheticCall;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
 use crate::types::ty::Type;
@@ -65,10 +64,11 @@ mod tests {
     use crate::source::Span;
     use crate::types::collection::Collection;
     use crate::types::expectation::Expectation;
-    use crate::types::forms::SyntheticCall;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{PlaceWrites, SliceShapes, TypeFitting, Unknowns, VectorShapes};
+    use crate::types::forms::{
+        PlaceWrites, SliceShapes, SyntheticCall, TypeFitting, Unknowns, VectorShapes,
+    };
     use crate::types::problems::TypeProblems;
     use crate::types::synthetic_template::SyntheticTemplate;
     use crate::types::ty::Type;

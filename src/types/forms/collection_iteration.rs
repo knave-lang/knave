@@ -1,10 +1,9 @@
-use super::{CollectionIterationTyping, SliceIteration};
+use super::{CollectionIterationTyping, SliceIteration, SyntheticCall};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::collection::{Collection, CollectionKind};
 use crate::types::collection_item::CollectionItem;
-use crate::types::forms::SyntheticCall;
 use crate::types::problems::TypeProblems;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;

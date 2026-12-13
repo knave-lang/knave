@@ -2,7 +2,7 @@ use super::collection_fixtures::CollectionFixtures;
 use super::form_fixtures::FormFixtures;
 use super::{
     CollectionItems, CollectionLookups, IteratorShapes, LiteralChecks, MapKeys, SliceShapes,
-    SyntheticCalls, TypeDisplays, UnknownResolution, Unknowns,
+    SyntheticCall, SyntheticCalls, TypeDisplays, UnknownResolution, Unknowns,
 };
 use super::{CollectionIteration, MapIteration, SliceIteration};
 use crate::core::{Expr, Literal};
@@ -10,7 +10,6 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::collection::Collection;
 use crate::types::collection_item::CollectionItem;
-use crate::types::forms::SyntheticCall;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;

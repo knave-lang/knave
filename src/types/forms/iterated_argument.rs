@@ -1,9 +1,8 @@
-use super::{CollectionItemLookups, IteratedArgumentTyping};
+use super::{CollectionItemLookups, IteratedArgumentTyping, SyntheticCall};
 use crate::diagnostic::Diagnostic;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
-use crate::types::forms::SyntheticCall;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
 use crate::types::ty::Type;

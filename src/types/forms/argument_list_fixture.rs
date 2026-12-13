@@ -2,7 +2,7 @@ use super::form_fixtures::FormFixtures;
 use super::{
     BorrowedStringViews, CalleePassings, ChildTyping, ClosureArguments, FunctionValues,
     GuidedChildTyping, IteratedArguments, ParameterSharing, PlaceReads, ShallowResolution,
-    SharedPassingRules, TypeFitting, UnknownResolution,
+    SharedPassingRules, SyntheticCall, TypeFitting, UnknownResolution,
 };
 use crate::core::{Expr, Lambda, Literal};
 use crate::diagnostic::Diagnostic;
@@ -10,7 +10,6 @@ use crate::source::Span;
 use crate::types::TraitTable;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
-use crate::types::forms::SyntheticCall;
 use crate::types::function_shape::FunctionShape;
 use crate::types::passing::{
     SharedGroup, SharedMemberPassing, SharedVariableGroup, SharedVariables,

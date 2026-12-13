@@ -1,10 +1,9 @@
-use super::SliceGetTyping;
+use super::{SliceGetTyping, SyntheticCall};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::assumed_collections::CollectionAssumption;
 use crate::types::collection::Collection;
-use crate::types::forms::SyntheticCall;
 use crate::types::problems::TypeProblems;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
@@ -57,11 +56,10 @@ mod tests {
     use crate::diagnostic::Diagnostic;
     use crate::types::assumed_collections::CollectionAssumption;
     use crate::types::collection::Collection;
-    use crate::types::forms::SyntheticCall;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
-        CollectionAssumptions, OptionShapes, SliceShapes, SyntheticCalls, Unknowns,
+        CollectionAssumptions, OptionShapes, SliceShapes, SyntheticCall, SyntheticCalls, Unknowns,
     };
     use crate::types::ty::Type;
     use crate::types::typed::TypedExpr;

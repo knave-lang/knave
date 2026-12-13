@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/text/read_only_text_parameters_take_a_view_unless_cloned.knv
+---
+struct card
+  title: owned
+defn titled?
+  title: a view
+defn duplicate
+  text: a view, written lent
+  result: a view, written owned
+defn copy-length
+  text: a view, written lent
+needs owned text
+  text/read_only_text_parameters_take_a_view_unless_cloned.knv:8:10
+  text/read_only_text_parameters_take_a_view_unless_cloned.knv:11:15

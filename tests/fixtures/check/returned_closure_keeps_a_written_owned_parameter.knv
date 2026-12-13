@@ -1,0 +1,71 @@
+(defstruct badge
+  :label string)
+
+(defn greeter (name)
+  (fn () (println (str "hi " name))))
+
+(defn owned-greeter ((moved string))
+  (greeter moved))
+
+(defn let-greeter ((moved string))
+  (let (name moved) (greeter name)))
+
+(defn nested-greeter ((moved string))
+  (let (outer moved)
+    (let (name outer) (greeter name))))
+
+(defn loop-greeter ((moved string))
+  (loop (name moved) (greeter name)))
+
+(defn loop-let-greeter ((moved string))
+  (loop (outer moved)
+    (let (name outer) (greeter name))))
+
+(defn badge-greeter ((held badge))
+  (greeter (:label held)))
+
+(defn labeler (shown)
+  (fn () (println (:label shown))))
+
+(defn badge-labeler ((held badge))
+  (labeler held))
+
+(defn maybe-greeter ((maybe (option string)))
+  (match maybe
+    ((some name) (greeter name))
+    (none (greeter "nobody"))))
+
+(defn keeper ((n (ref (pair int int))))
+  (fn () (println (first n))))
+
+(defn kept-pair ((n (pair int int)))
+  (keeper n))
+
+(defn bumped! (n)
+  (set! n (+ n 1))
+  (match n (v (fn () (println v)))))
+
+(defn bump-from ((n int)) (bumped! n))
+
+(defn shower (n) (fn () (println n)))
+
+(defn count-from ((n int)) (shower n))
+
+(defn borrowed-greeter ((lent (ref string)))
+  (greeter lent))
+
+(defn main ()
+  (let (ana (str "ana"))
+    ((owned-greeter (str "bo")))
+    ((let-greeter (str "cy")))
+    ((nested-greeter (str "cal")))
+    ((loop-greeter (str "di")))
+    ((loop-let-greeter (str "dot")))
+    ((badge-greeter (new badge (:label (str "ed")))))
+    ((maybe-greeter (some (str "fay"))))
+    ((badge-labeler (new badge (:label (str "hy")))))
+    ((kept-pair (pair 3 4)))
+    ((bump-from 5))
+    ((count-from 6))
+    ((shower "gil"))
+    ((borrowed-greeter ana))))

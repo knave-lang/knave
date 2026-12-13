@@ -1,0 +1,88 @@
+(use prelude/internal/shape-markers shape-marker-names)
+
+(use code closest-name empty? fail field-keyword first
+          keyword-field keyword? list string symbol-name
+          value-eq)
+
+(export clashing-header-shape-marker
+        extra-header-shape-marker malformed-header-shape
+        unknown-header-shape-marker)
+
+(def malformed-header-shape
+  (fn (shape)
+    (fail "a header shape is a list that starts with the form's name"
+      shape "write it as `(header-shape (form name ...))`"
+      (quote (:code malformed-header-shape
+                    :label "not a list that starts with a name")))))
+
+(def clashing-header-shape-marker
+  (fn (marker)
+    (fail unexpected-header-shape-marker-title
+      marker
+      (string "keep one: `:arms` and `:methods` each state what every list "
+              "after the header is")
+      (quote (:code unexpected-header-shape-marker
+                    :label "`:arms` and `:methods` exclude each other")))))
+
+(def unknown-header-shape-marker
+  (fn (marker sole)
+    (if (keyword? marker)
+      (suggested-or-extra-marker marker
+                                 (closest-marker marker sole))
+      (extra-header-shape-marker marker))))
+
+(def closest-marker
+  (fn (marker sole)
+    (local closest
+      (closest-name (keyword-field marker) shape-marker-names))
+    (if (empty? closest)
+      (if sole (list (first shape-marker-names)) closest)
+      closest)))
+
+(def suggested-or-extra-marker
+  (fn (marker closest)
+    (if (empty? closest)
+      (extra-header-shape-marker marker)
+      (misspelled-header-shape-marker marker (first closest)))))
+
+(def misspelled-header-shape-marker
+  (fn (marker name)
+    (fail unexpected-header-shape-marker-title
+      marker
+      (marker-help name)
+      (list (quote :code)
+            (quote unexpected-header-shape-marker)
+            (quote :label)
+            (string "not `:" (symbol-name name) "`")
+            (quote :suggest)
+            (field-keyword name)))))
+
+(def marker-help
+  (fn (name)
+    (if (value-eq (symbol-name name) "docstring")
+      "write `:docstring` to state that the form takes a docstring"
+      (if (value-eq (symbol-name name) "docstring-only")
+        "write `:docstring-only` to state that the form's last form is a docstring"
+        (if (value-eq (symbol-name name) "arms")
+          "write `:arms` to state that each list after the header is an arm"
+          (if (value-eq (symbol-name name) "bindings")
+            (string "write `:bindings` to state that the header's last form "
+                    "is a binding list")
+            (if (value-eq (symbol-name name) "methods")
+              (string "write `:methods` to state that each list after the "
+                      "header is a method")
+              (string "write `:one-per-line` to state that a call of the form "
+                      "does not fill runs of atoms"))))))))
+
+(def extra-header-shape-marker
+  (fn (marker)
+    (fail unexpected-header-shape-marker-title
+      marker
+      (string "remove it: only `:docstring`, `:docstring-only`, "
+              "`:one-per-line`, `:arms`, `:bindings` and `:methods` may "
+              "follow a header shape, each once")
+      (quote (:code unexpected-header-shape-marker
+                    :label "not expected here")))))
+
+(def unexpected-header-shape-marker-title
+  "unexpected form after a header shape")

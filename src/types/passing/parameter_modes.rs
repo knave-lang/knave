@@ -45,6 +45,10 @@ impl ParameterModes {
         )
     }
 
+    pub fn mode(&self, param: BindingId) -> Option<ParamMode> {
+        self.modes.get(&param).copied()
+    }
+
     pub fn changes(&self, param: BindingId) -> bool {
         self.modes.get(&param) == Some(&ParamMode::Mut)
     }

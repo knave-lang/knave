@@ -8,8 +8,8 @@ use crate::expand::Program;
 use crate::ownership::{InPlaceChanges, OwnershipGate};
 use crate::types::{
     DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
-    InferredCopies, InstantiationReport, LiteralDefaults, MainResult, Pinning, Type, TypeChecker,
-    TypedProgram,
+    InferredCopies, InstantiationReport, LiteralDefaults, MainResult, Pinning,
+    SingleInstantiations, Type, TypeChecker, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -202,6 +202,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         let mut typed = self.check_types(self.pinning.pins(), defaulting.clone())?;
         let instantiations = InstantiationReport::of(self.program, &self.graph, &typed);
         FieldReadSettlement::new(&instantiations, self.program).settle(&mut typed)?;
+        typed.ownership.single_instantiations =
+            Self::single_instantiations(&instantiations, &typed);
         let inferred_copies = Self::check_ownership(&mut typed)?;
         Ok(CheckedProgram {
             program: typed,
@@ -209,6 +211,19 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             instantiations,
             defaulting,
         })
+    }
+
+    fn single_instantiations(
+        report: &InstantiationReport,
+        typed: &TypedProgram,
+    ) -> SingleInstantiations {
+        let definitions = typed.modules.iter().flat_map(|module| &module.definitions);
+        let substitutions = definitions
+            .filter_map(|definition| {
+                Some((definition.binding, report.one_type(definition.binding)?))
+            })
+            .collect();
+        SingleInstantiations::new(substitutions)
     }
 
     fn check_types(

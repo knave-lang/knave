@@ -361,7 +361,7 @@ const LOOPING_LIBRARY_ROOT: &str = "(use shapes/loops dotimes)\n\n(export dotime
 const LOOPING_CALL: &str = "(use looping dotimes)\n\n(dotimes (index 10) (println \"first line of the body\") (println index))\n";
 const LOOPING_CALL_SHAPED: &str = "(use looping dotimes)\n\n(dotimes (index 10)\n  (println \"first line of the body\")\n  (println index))\n";
 
-const UNBOUND_NAMES_PAST_THE_CAP: usize = 25;
+const MANY_UNBOUND_NAMES: usize = 25;
 
 struct Sandbox {
     directory: PathBuf,
@@ -5025,9 +5025,9 @@ fn check_reports_errors_without_terminal_styling() {
 }
 
 #[test]
-fn check_caps_the_printed_diagnostics_and_counts_the_rest() {
-    let sandbox = Sandbox::admitted("check_capped")
-        .with_unbound_names("flood.knv", UNBOUND_NAMES_PAST_THE_CAP);
+fn check_prints_every_diagnostic() {
+    let sandbox = Sandbox::admitted("check_every_diagnostic")
+        .with_unbound_names("flood.knv", MANY_UNBOUND_NAMES);
     let check = sandbox.compiler(&["check", "flood.knv"]);
     insta::assert_snapshot!(check.assert_exit_code(1).stderr());
 }

@@ -407,7 +407,7 @@ impl<'a> StructuralImpls<'a> {
         variant: &VariantDefinition,
     ) -> String {
         let enum_name = self.program.bindings.get(implemented.binding).name();
-        let qualified = format!("{enum_name}{}{}", ModulePath::SEPARATOR, variant.name);
+        let qualified = ModulePath::joined(&[enum_name, &variant.name]);
         let path = format!(
             "{}::{}",
             implemented.rust_name,

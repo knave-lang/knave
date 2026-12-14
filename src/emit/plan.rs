@@ -4,34 +4,19 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::entry_point::EntryPoint;
+use super::item_info::ItemInfo;
+use super::item_kind::ItemKind;
 use super::item_visibilities::ItemVisibilities;
 use super::module_declarations::ModuleDeclarations;
 use super::module_index::ModuleIndex;
-use super::module_items::ModuleItems;
 use super::planned_definitions::PlannedDefinitions;
+use super::planned_items::PlannedItems;
 use super::problems::EmitProblems;
 use super::template::plan_templates::PlanTemplates;
 use super::trait_use_search::TraitUseSearch;
-use super::visibility::Visibility;
 use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind, TypedProgram};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ItemKind {
-    Function,
-    Const,
-    Static,
-    Struct,
-    Enum,
-}
-
-pub struct ItemInfo {
-    pub module: ModuleId,
-    pub name: String,
-    pub kind: ItemKind,
-    pub visibility: Visibility,
-}
 
 pub type EmittedModule = (ModuleId, Vec<String>);
 
@@ -41,8 +26,7 @@ pub struct EmitPlan<'p> {
     definitions: PlannedDefinitions<'p>,
     reach: &'p ProgramReach,
     visibilities: ItemVisibilities,
-    items: FxHashMap<BindingId, ItemInfo>,
-    module_items: ModuleItems,
+    items: PlannedItems,
     module_index: ModuleIndex<'p>,
     emitted_modules: FxHashSet<ModuleId>,
     trait_uses: FxHashMap<ModuleId, BTreeSet<BindingId>>,
@@ -71,8 +55,7 @@ impl<'p> EmitPlan<'p> {
                     .collect(),
                 reach.used_from_other_modules.clone(),
             ),
-            items: FxHashMap::default(),
-            module_items: ModuleItems::default(),
+            items: PlannedItems::default(),
             module_index: ModuleIndex::new(program),
             emitted_modules: FxHashSet::default(),
             trait_uses: FxHashMap::default(),
@@ -80,12 +63,8 @@ impl<'p> EmitPlan<'p> {
         };
         plan.entry.name_body(plan.choose_main_body_name());
         plan.assign_items()?;
-        plan.module_items = ModuleItems::of(
-            plan.items
-                .iter()
-                .map(|(binding, info)| (*binding, info.module)),
-        );
-        let declarations = ModuleDeclarations::new(program, &plan.module_items);
+        plan.items.group_by_module();
+        let declarations = ModuleDeclarations::new(program, plan.items.by_module());
         plan.emitted_modules = declarations.walked_modules();
         let bodies = declarations.bodies();
         plan.collect_trait_uses(bodies);
@@ -97,7 +76,7 @@ impl<'p> EmitPlan<'p> {
     }
 
     pub fn item(&self, binding: BindingId) -> Option<&ItemInfo> {
-        self.items.get(&binding)
+        self.items.get(binding)
     }
 
     pub fn entry(&self) -> &EntryPoint {
@@ -133,7 +112,7 @@ impl<'p> EmitPlan<'p> {
     }
 
     pub fn items_of(&self, module: ModuleId) -> &[BindingId] {
-        self.module_items.in_module(module)
+        self.items.in_module(module)
     }
 
     pub fn emitted_modules(&self) -> impl Iterator<Item = EmittedModule> + '_ {
@@ -143,7 +122,10 @@ impl<'p> EmitPlan<'p> {
     }
 
     pub fn path_to(&self, binding: BindingId, from: ModuleId) -> String {
-        let info = &self.items[&binding];
+        let info = self
+            .items
+            .get(binding)
+            .expect("a path names a planned item");
         if info.module == from {
             return info.name.clone();
         }

@@ -8,6 +8,7 @@ use super::program_end_sources::ProgramEndSources;
 use super::typed::TypedDefinition;
 use crate::core::{BindingId, CoreModule};
 use crate::diagnostic::Diagnostics;
+use crate::expand::Program;
 
 pub(super) struct ProgramEndChecks<'a> {
     sources: ProgramEndSources<'a>,
@@ -20,20 +21,20 @@ impl<'a> ProgramEndChecks<'a> {
 
     pub(super) fn check(
         mut self,
-        modules: &[CoreModule],
+        program: &Program,
         definitions: &FxHashMap<BindingId, TypedDefinition>,
     ) {
-        self.label_parameter_calls(modules);
-        self.check_opaque_positions(modules, definitions);
+        self.label_parameter_calls(program);
+        self.check_opaque_positions(&program.modules, definitions);
     }
 
-    fn label_parameter_calls(&mut self, modules: &[CoreModule]) {
+    fn label_parameter_calls(&mut self, program: &Program) {
         if self.sources.label_requests.is_empty() {
             return;
         }
         let requests = std::mem::take(self.sources.label_requests);
         let diagnostics = std::mem::take(self.sources.diagnostics);
-        let calls = CalledParameters::new(modules, self.sources.bindings);
+        let calls = CalledParameters::new(program, self.sources.bindings);
         let labels = ParameterCallLabels::new(calls);
         let labeled = diagnostics.map(|diagnostic| labels.label(&requests, diagnostic));
         *self.sources.diagnostics = labeled;

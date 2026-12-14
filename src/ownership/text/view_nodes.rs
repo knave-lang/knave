@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::argument_view::ArgumentView;
@@ -44,18 +42,12 @@ impl ViewNodes {
 }
 
 #[derive(Clone, PartialEq, Eq, Hash)]
-enum CalleeKey {
-    Global(BindingId),
-    Inline(Rc<str>),
-}
+struct CalleeKey(BindingId);
 
 impl CalleeKey {
     fn of(callee: &TypedExpr) -> Option<Self> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(Self::Global(*binding)),
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                Some(Self::Inline(Rc::clone(&template.template)))
-            }
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(Self(*binding)),
             _ => None,
         }
     }
@@ -179,6 +171,32 @@ mod tests {
                 placement.place(&mut definition.value);
             }
             placement.placed
+        }
+
+        fn retyped_calls(&mut self, function: &str, parameters: &[&str]) -> usize {
+            let before = Self::callee_types(self.program());
+            self.placed(function, parameters);
+            let after = Self::callee_types(self.program());
+            before
+                .iter()
+                .zip(&after)
+                .filter(|(old, new)| old != new)
+                .count()
+        }
+
+        fn callee_types(program: &TypedProgram) -> Vec<Type> {
+            let mut types = Vec::new();
+            let mut waiting: Vec<_> = (program.modules.iter())
+                .flat_map(|module| &module.definitions)
+                .map(|definition| &definition.value)
+                .collect();
+            while let Some(expr) = waiting.pop() {
+                if let TypedExprKind::Call(callee, _) = &expr.kind {
+                    types.push(callee.ty.clone());
+                }
+                waiting.extend(expr.children());
+            }
+            types
         }
 
         fn templates(&mut self, function: &str, parameters: &[&str]) -> Vec<String> {
@@ -327,6 +345,20 @@ mod tests {
              (type label (fn ((ref string)) string))
              (defn label (name) (tagged name (str \"x\")))",
         );
-        assert!(fixture.templates("label", &["name"]).is_empty());
+        assert_eq!(fixture.retyped_calls("label", &["name"]), 0);
+    }
+
+    #[test]
+    fn an_owned_place_lent_beside_a_viewed_parameter_takes_a_view() {
+        let mut fixture = ViewFixture::new(
+            "(type same? (where ((a eq)) (fn ((ref a) (ref a)) bool)))
+             (defn same? (x y) (= x y))
+             (type named? (fn ((ref string)) bool))
+             (defn named? (name) (let (fig (str \"fig\")) (same? name fig)))",
+        );
+        assert_eq!(
+            fixture.templates("named?", &["name"]),
+            vec![ViewFixture::VIEW]
+        );
     }
 }

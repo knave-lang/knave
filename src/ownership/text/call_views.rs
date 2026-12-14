@@ -65,9 +65,6 @@ impl ViewedText {
         match ty {
             Type::Primitive(PrimitiveType::String) => Type::Primitive(PrimitiveType::Str),
             Type::Ref(lifetime, inner) => Type::Ref(*lifetime, Box::new(Self::of(inner))),
-            Type::Named(binding, arguments) => {
-                Type::Named(*binding, arguments.iter().map(Self::of).collect())
-            }
             other => other.clone(),
         }
     }

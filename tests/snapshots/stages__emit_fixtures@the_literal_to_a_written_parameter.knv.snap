@@ -1,0 +1,38 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/the_literal_to_a_written_parameter.knv
+---
+fn port_of(port: u16) -> u16 {
+    port
+}
+
+fn same<A>(x: A) -> A {
+    x
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", port_of(8080));
+    println!("{}", port_of(if port_of(1) > 0 { 80 } else { 443 }));
+    println!("{}", same(22_u16));
+    println!("{}", same("ssh"));
+    println!("{}", 21_u16)
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

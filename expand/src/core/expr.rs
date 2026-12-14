@@ -1,10 +1,9 @@
 use std::rc::Rc;
 
 use super::{
-    BindingId, BoundField, DroppedBorrows, Keyword, LambdaOrigin, PairPosition, ReferenceKind,
-    TypeExpr, TypeExprKind,
+    BindingId, DroppedBorrows, FieldLabel, LambdaOrigin, MapOperation, ReferenceKind, TypeExpr,
+    TypeExprKind,
 };
-use crate::mangle::NameMangler;
 use crate::reader::{Form, Number};
 use crate::source::Span;
 
@@ -32,53 +31,6 @@ pub enum ExprKind {
     MapAt(MapOperation, Box<Expr>, Vec<Expr>),
     PushAt(Push),
     SetAt(KeyedPath),
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum MapOperation {
-    Get,
-    Keys,
-    Vals,
-    Iter,
-    Update,
-    First,
-    Second,
-}
-
-impl From<PairPosition> for MapOperation {
-    fn from(position: PairPosition) -> Self {
-        match position {
-            PairPosition::First => Self::First,
-            PairPosition::Second => Self::Second,
-        }
-    }
-}
-
-impl MapOperation {
-    const KEYWORDS: [(Self, &'static str); 7] = [
-        (Self::Get, "get"),
-        (Self::Keys, "keys"),
-        (Self::Vals, "vals"),
-        (Self::Iter, "iter"),
-        (Self::Update, "update"),
-        (Self::First, "first"),
-        (Self::Second, "second"),
-    ];
-
-    pub fn of(name: &str) -> Option<Self> {
-        Self::KEYWORDS
-            .iter()
-            .find(|(_, keyword)| *keyword == name)
-            .map(|(operation, _)| *operation)
-    }
-
-    pub fn keyword(self) -> &'static str {
-        Self::KEYWORDS
-            .iter()
-            .find(|(operation, _)| *operation == self)
-            .map(|(_, keyword)| *keyword)
-            .expect("every map operation has a keyword")
-    }
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -209,48 +161,6 @@ pub enum Literal {
     Number(Number),
     String(#[serde(deserialize_with = "crate::shared_text::SharedText::decode")] Rc<str>),
     Bool(bool),
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub struct FieldLabel {
-    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
-    pub name: Rc<str>,
-    pub span: Span,
-    pub spelling: FieldSpelling,
-}
-
-impl FieldLabel {
-    pub fn spelled(&self, field_name: &str) -> String {
-        match self.spelling {
-            FieldSpelling::Pair(position) => MapOperation::from(position).keyword().to_string(),
-            FieldSpelling::Bare => field_name.to_string(),
-            FieldSpelling::Keyword => format!("{}{field_name}", Keyword::MARKER),
-        }
-    }
-
-    pub fn rust_name(&self) -> String {
-        match self.spelling {
-            FieldSpelling::Pair(_) => self.name.to_string(),
-            FieldSpelling::Bare | FieldSpelling::Keyword => NameMangler::value(&self.name),
-        }
-    }
-}
-
-impl From<&BoundField> for FieldLabel {
-    fn from(field: &BoundField) -> Self {
-        Self {
-            name: Rc::clone(&field.name),
-            span: field.span,
-            spelling: FieldSpelling::Keyword,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum FieldSpelling {
-    Bare,
-    Keyword,
-    Pair(PairPosition),
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -568,10 +478,8 @@ mod body_size_tests {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        FieldLabel, FieldSpelling, MapOperation, Pattern, PatternArguments, PatternKind,
-        PatternPart,
-    };
+    use super::{FieldLabel, Pattern, PatternArguments, PatternKind, PatternPart};
+    use crate::core::FieldSpelling;
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind};
     use crate::source::{SourceId, Span};
 
@@ -692,12 +600,5 @@ mod tests {
     fn a_wildcard_holds_no_nested_patterns() {
         let wildcard = PatternFixture::pattern(PatternKind::Wildcard);
         assert_eq!(wildcard.nested().count(), 0);
-    }
-
-    #[test]
-    fn every_operation_name_round_trips() {
-        assert_eq!(MapOperation::of("iter"), Some(MapOperation::Iter));
-        assert_eq!(MapOperation::Iter.keyword(), "iter");
-        assert_eq!(MapOperation::of("unknown"), None);
     }
 }

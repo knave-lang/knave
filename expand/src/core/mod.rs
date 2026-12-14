@@ -18,6 +18,7 @@ mod expr;
 mod expression_operators;
 mod expression_tree;
 mod field_bound_names;
+mod field_label;
 mod implementor_rows;
 mod imported_bindings;
 mod kernel;
@@ -25,6 +26,7 @@ mod keyword;
 mod lambda_origin;
 mod lexeme;
 mod lint_facts;
+mod map_operation;
 mod member_owners;
 mod mismatch_help;
 mod module;
@@ -85,12 +87,13 @@ pub use deferred_arguments::DeferredArguments;
 pub use deferred_placeholders::DeferredPlaceholders;
 pub use dropped_borrows::DroppedBorrows;
 pub use expr::{
-    Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, FieldLabel, FieldSpelling, KeyedPath,
-    Lambda, Leaf, Literal, MapOperation, Pattern, PatternArguments, PatternKind, PatternPart, Push,
-    RustClause, RustTemplate, StructExpr,
+    Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, Literal,
+    Pattern, PatternArguments, PatternKind, PatternPart, Push, RustClause, RustTemplate,
+    StructExpr,
 };
 pub use expression_operators::{BinaryOperator, UnaryOperator};
 pub use field_bound_names::FieldBoundNames;
+pub use field_label::{FieldLabel, FieldSpelling};
 pub use implementor_rows::{ImplementorRow, ImplementorRows};
 pub use imported_bindings::ImportedBindings;
 pub use kernel::{
@@ -101,6 +104,7 @@ pub use kernel::{
 pub use keyword::Keyword;
 pub use lambda_origin::LambdaOrigin;
 pub use lint_facts::{Import, ImportedName, LintFacts, Provenance, WrittenName, WrittenUse};
+pub use map_operation::MapOperation;
 pub use member_owners::MemberOwners;
 pub use mismatch_help::MismatchHelp;
 pub use module::{

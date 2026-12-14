@@ -154,7 +154,7 @@ mod tests {
         fn explanation_tests_in_stages() -> BTreeSet<&'static str> {
             Self::STAGE_TESTS_SOURCE
                 .lines()
-                .filter_map(|line| line.strip_prefix(Self::TEST_FUNCTION))
+                .filter_map(|line| line.trim_start().strip_prefix(Self::TEST_FUNCTION))
                 .filter(|signature| signature.starts_with(Self::EXPLANATION_PREFIX))
                 .filter_map(|signature| signature.split_once('(').map(|(name, _)| name))
                 .collect()

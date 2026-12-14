@@ -1,5 +1,6 @@
 mod access;
 mod argument_flows;
+mod argument_view;
 mod assoc_flows;
 mod binding_owners;
 mod body_flows;
@@ -7,6 +8,7 @@ mod call_flows;
 mod call_result_reads;
 mod call_results;
 mod call_target;
+mod call_views;
 mod callee;
 mod callee_scheme;
 mod class_role;
@@ -22,9 +24,12 @@ mod flow;
 mod flow_fixture;
 mod flow_graph;
 mod flow_origin;
+mod function_positions;
 mod function_slots;
 mod function_value;
 mod global_reads;
+mod group_borrows;
+mod group_views;
 mod inline_flows;
 mod inline_rust;
 mod instantiation;
@@ -68,18 +73,23 @@ mod text_traits;
 mod text_types;
 mod text_value;
 mod text_walk;
+mod tied_argument;
+mod tied_call;
+mod tied_views;
 mod trait_method_slots;
 mod transfer;
 mod try_flows;
 mod type_path;
 mod user_function;
 mod value_parts;
+mod view_nodes;
 mod viewed_parameters;
 mod walk_context;
 mod written_bindings;
 
 use call_results::CallResults;
 use class_scope::ClassScope;
+use function_positions::FunctionPositions;
 use refusal_sites::RefusalSites;
 use slot_classes::SlotClasses;
 use text_decision_table::TextDecisionTable;
@@ -108,9 +118,13 @@ impl<'p> TextDecisions<'p> {
         }
     }
 
-    pub fn viewed_parameters(&self, lent: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
+    pub fn viewed_parameters(
+        &self,
+        lent: &FxHashSet<BindingId>,
+        wrapped: &FunctionPositions,
+    ) -> FxHashSet<BindingId> {
         let (graph, listing) = TextWalk::of(&self.program);
-        let viewed = ViewedParameters::new(&graph, lent).decided();
+        let viewed = ViewedParameters::new(&graph, lent, wrapped).decided();
         (listing.sections().iter())
             .flat_map(|section| &section.slots)
             .filter_map(|listed| listed.slot.parameter())

@@ -5,6 +5,7 @@ use super::class_scope::ClassScope;
 use super::deciding_classes::DecidingClasses;
 use super::flow_graph::FlowGraph;
 use super::flow_origin::FlowOrigin;
+use super::function_positions::FunctionPositions;
 use super::need::Need;
 use super::node_id::NodeId;
 use super::reaching_text::ReachingText;
@@ -108,7 +109,8 @@ impl FlowFixture {
 
     pub fn viewed_in_each_scope(&self) -> (FxHashSet<BindingId>, FxHashSet<BindingId>) {
         let lent = [Self::PARAMETER_BINDING].into_iter().collect();
-        let viewed = ViewedParameters::new(&self.graph, &lent);
+        let wrapped = FunctionPositions::default();
+        let viewed = ViewedParameters::new(&self.graph, &lent, &wrapped);
         (viewed.decided_within(ClassScope::Whole), viewed.decided())
     }
 

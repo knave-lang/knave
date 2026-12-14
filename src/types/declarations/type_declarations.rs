@@ -33,8 +33,8 @@ impl TypeDeclarations {
         &self.rust_types
     }
 
-    pub fn box_binding(&self) -> Option<BindingId> {
-        self.box_binding
+    pub fn text_views(&self) -> &TextViews {
+        &self.text_views
     }
 
     pub fn boxes(&self, payload: &BoxedPayload) -> bool {
@@ -90,6 +90,7 @@ mod tests {
             let box_binding = self
                 .declarations
                 .types()
+                .rust_types()
                 .box_binding()
                 .expect("the prelude declares a box");
             Type::Named(box_binding, payloads)

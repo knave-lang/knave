@@ -1,0 +1,68 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/viewed_parameter_passed_beside_a_lent_field.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Fruit {
+    name: String,
+}
+
+fn is_same<A: Eq + ?Sized>(x: &A, y: &A) -> bool {
+    x == y
+}
+
+fn is_named(name: &str, f: &Fruit) -> bool {
+    is_same(name, f.name.as_str())
+}
+
+fn earlier<'a, A: Ord + ?Sized>(x: &'a A, y: &'a A) -> &'a A {
+    if x < y { x } else { y }
+}
+
+fn earlier_size(first: &str, second: &str) -> i64 {
+    crate::rt::length(earlier(first, second).len())
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let plum = Fruit {
+        name: "plum".to_string(),
+    };
+    let fig = "fig".to_string();
+    println!("{}", is_named(&fig, &plum));
+    println!("{}", earlier_size(&fig, &plum.name))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

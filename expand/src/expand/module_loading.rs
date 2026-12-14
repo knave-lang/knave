@@ -14,9 +14,8 @@ use super::shape::Shape;
 use super::text_module_load::TextModuleLoad;
 use super::text_module_record::TextModuleRecord;
 use crate::core::{
-    BindingId, BindingKind, Builtin, BuiltinModule, DefinitionForm, ImportedBindings,
-    KernelConstants, KernelForm, KernelType, ModuleId, ModulePath, Namespace, Provenance,
-    UnnamedPartPath, WrittenName, WrittenUse,
+    BindingId, BuiltinModule, DefinitionForm, ImportedBindings, KernelForm, ModuleId, ModulePath,
+    Namespace, Provenance, UnnamedPartPath, WrittenName, WrittenUse,
 };
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic::SimilarName;
@@ -460,7 +459,7 @@ impl Expander<'_> {
             self.tables.scopes.fresh(ScopeKind::Module),
         );
         let id = self.modules.register(path.clone(), scopes);
-        for export in Self::builtin_exports(builtin) {
+        for export in BuiltinExport::of_module(builtin) {
             let binding = self.tables.bindings.add(export.binding());
             for name in export.names() {
                 self.modules
@@ -470,26 +469,6 @@ impl Expander<'_> {
         }
         self.modules.finish_loading(id);
         id
-    }
-
-    fn builtin_exports(builtin: BuiltinModule) -> Vec<BuiltinExport> {
-        match builtin {
-            BuiltinModule::Kernel => {
-                KernelForm::all()
-                    .map(|form| BuiltinExport::value(form.name(), BindingKind::KernelForm(form)))
-                    .chain(KernelType::all().map(BuiltinExport::kernel_type))
-                    .chain(KernelConstants::BOOLEANS.map(|(name, value)| {
-                        BuiltinExport::value(name, BindingKind::Boolean(value))
-                    }))
-                    .collect()
-            }
-            BuiltinModule::Code | BuiltinModule::PreludeCode => Builtin::all()
-                .filter(|each| each.module() == builtin)
-                .map(|builtin| {
-                    BuiltinExport::value(builtin.name(), BindingKind::CodeBuiltin(builtin))
-                })
-                .collect(),
-        }
     }
 }
 

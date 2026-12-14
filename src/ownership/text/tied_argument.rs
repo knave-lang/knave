@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::{BindingId, PrimitiveType};
-use crate::types::{GenericId, Type, TypedArgument, TypedExprKind, TypedLeaf};
+use crate::types::{Borrow, GenericId, Type, TypedArgument, TypedExprKind, TypedLeaf};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TiedArgument {
@@ -25,7 +25,7 @@ impl TiedArgument {
         }
         let value = &argument.value.ty;
         match declared {
-            whole if Self::is_whole(whole, generic) => Self::whole(value),
+            whole if Self::is_whole(whole, generic) => Self::whole(value, argument.borrow),
             Type::Named(_, declared_arguments) => {
                 Self::wrapped(value, Self::position_of(declared_arguments, generic))
             }
@@ -63,8 +63,11 @@ impl TiedArgument {
         positions.next().is_none().then_some(first)
     }
 
-    fn whole(value: &Type) -> Self {
-        Self::classified(value, value)
+    fn whole(value: &Type, borrow: Borrow) -> Self {
+        match (Self::classified(value, value), borrow) {
+            (Self::Owned, Borrow::Shared) => Self::Lent(Type::shared(value.clone())),
+            (classified, _) => classified,
+        }
     }
 
     fn wrapped(value: &Type, position: Option<usize>) -> Self {

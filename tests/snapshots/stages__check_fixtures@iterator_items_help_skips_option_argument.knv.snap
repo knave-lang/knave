@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/iterator_items_help_skips_option_argument.knv
+---
+error[L0401]: mismatched types
+  --> check/iterator_items_help_skips_option_argument.knv:13:25
+   |
+13 |   (for-each (adult-ages (some (at users 0)))
+   |                         ^^^^^^^^^^^^^^^^^^^ expected `(iterator user)`, found `(option (ref user))`
+   |
+   = note: run `knave doc L0401` for an explanation

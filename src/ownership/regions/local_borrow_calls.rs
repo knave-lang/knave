@@ -1,26 +1,26 @@
 use rustc_hash::FxHashSet;
 
+use super::callee_parameters::CalleeParameters;
 use crate::core::BindingId;
 use crate::types::{
     Borrow, PassedCall, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram,
 };
 
-pub(super) struct PassedLocal {
+pub(super) struct BorrowPassingCall<'a> {
     pub callee: BindingId,
-    pub position: usize,
-    pub local: BindingId,
+    pub arguments: &'a [TypedArgument],
 }
 
 pub(super) struct LocalBorrowCalls<'a> {
     program: &'a TypedProgram,
     outliving: FxHashSet<BindingId>,
     pub callees: FxHashSet<BindingId>,
-    pub passed: Vec<PassedLocal>,
+    pub borrow_passing_calls: Vec<BorrowPassingCall<'a>>,
 }
 
 impl<'a> LocalBorrowCalls<'a> {
-    pub(super) fn of(program: &'a TypedProgram, lambda: &TypedLambda) -> Self {
+    pub(super) fn of(program: &'a TypedProgram, lambda: &'a TypedLambda) -> Self {
         let outliving = lambda
             .params
             .iter()
@@ -31,13 +31,13 @@ impl<'a> LocalBorrowCalls<'a> {
             program,
             outliving,
             callees: FxHashSet::default(),
-            passed: Vec::new(),
+            borrow_passing_calls: Vec::new(),
         };
         calls.block(&lambda.body);
         calls
     }
 
-    fn block(&mut self, block: &TypedBlock) {
+    fn block(&mut self, block: &'a TypedBlock) {
         for item in &block.items {
             match item {
                 TypedBodyItem::Let(binder, value) => self.binding(binder, value),
@@ -46,14 +46,14 @@ impl<'a> LocalBorrowCalls<'a> {
         }
     }
 
-    fn binding(&mut self, binder: &TypedBinder, value: &TypedExpr) {
+    fn binding(&mut self, binder: &TypedBinder, value: &'a TypedExpr) {
         self.expr(value);
         if self.program.type_holds_borrow(&binder.ty) && self.outlives_body(value) {
             self.outliving.insert(binder.binding);
         }
     }
 
-    fn expr(&mut self, expr: &TypedExpr) {
+    fn expr(&mut self, expr: &'a TypedExpr) {
         if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) {
             self.call(callee, arguments);
         }
@@ -68,7 +68,7 @@ impl<'a> LocalBorrowCalls<'a> {
         }
     }
 
-    fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
+    fn call(&mut self, callee: &TypedExpr, arguments: &'a [TypedArgument]) {
         match callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding))
                 if !self.arguments_outlive_body(arguments) =>
@@ -80,23 +80,17 @@ impl<'a> LocalBorrowCalls<'a> {
         }
     }
 
-    fn pass(&mut self, callee: BindingId, arguments: &[TypedArgument]) {
-        for (position, argument) in arguments.iter().enumerate() {
-            if let TypedExprKind::Leaf(TypedLeaf::Local(local)) = argument.value.kind
-                && self
-                    .program
-                    .is_function_returning_borrow(&argument.value.ty)
-            {
-                self.passed.push(PassedLocal {
-                    callee,
-                    position,
-                    local,
-                });
-            }
+    fn pass(&mut self, callee: BindingId, arguments: &'a [TypedArgument]) {
+        if arguments
+            .iter()
+            .any(|argument| self.borrow_returning_local(argument).is_some())
+        {
+            self.borrow_passing_calls
+                .push(BorrowPassingCall { callee, arguments });
         }
     }
 
-    fn matched(&mut self, matched: &TypedMatch) {
+    fn matched(&mut self, matched: &'a TypedMatch) {
         self.expr(&matched.value);
         for arm in &matched.arms {
             self.block(&arm.body);
@@ -144,5 +138,29 @@ impl<'a> LocalBorrowCalls<'a> {
 
     fn block_outlives_body(&self, block: &TypedBlock) -> bool {
         matches!(block.items.last(), Some(TypedBodyItem::Expr(tail)) if self.outlives_body(tail))
+    }
+
+    pub(super) fn higher_ranked_locals(
+        &self,
+        call: &BorrowPassingCall<'a>,
+        parameters: &CalleeParameters,
+    ) -> impl Iterator<Item = BindingId> {
+        parameters
+            .matched(call.arguments)
+            .filter(|matched| matched.higher_ranked)
+            .filter_map(|matched| self.borrow_returning_local(matched.argument))
+    }
+
+    fn borrow_returning_local(&self, argument: &TypedArgument) -> Option<BindingId> {
+        match argument.value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(local))
+                if self
+                    .program
+                    .is_function_returning_borrow(&argument.value.ty) =>
+            {
+                Some(local)
+            }
+            _ => None,
+        }
     }
 }

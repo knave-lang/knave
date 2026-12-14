@@ -93,11 +93,7 @@ impl LibraryRoot {
     }
 
     fn module_path_under(&self, inner_module: &str) -> ModulePath {
-        ModulePath::new(format!(
-            "{}{}{inner_module}",
-            self.name,
-            ModulePath::SEPARATOR
-        ))
+        ModulePath::new(ModulePath::joined(&[self.name.as_str(), inner_module]))
     }
 
     fn file(&self, inner_module: &str) -> LibraryFile {

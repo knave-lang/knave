@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/text_behind_a_settled_variable_names_the_settled_types.knv
+---
+error[L0401]: mismatched types
+  --> check/text_behind_a_settled_variable_names_the_settled_types.knv:13:9
+   |
+13 |         (new duo (:left make) (:right true))))
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `(duo (ref (ref str)) bool)`, found `(duo str bool)`
+   |
+   = note: run `knave doc L0401` for an explanation

@@ -44,6 +44,7 @@ mod primitive_names;
 mod print_format;
 mod printer;
 mod promoted_calls;
+mod qualified_name;
 mod references;
 mod saved_bindings;
 mod saved_value;
@@ -93,7 +94,7 @@ pub use field_bound_names::FieldBoundNames;
 pub use implementor_rows::{ImplementorRow, ImplementorRows};
 pub use imported_bindings::ImportedBindings;
 pub use kernel::{
-    CollectionForm, ControlForm, DefinitionForm, ExpressionForm, FunctionFieldTraits,
+    CollectionForm, ControlForm, DefinitionForm, ExpressionForm, FunctionTypeTraits,
     KernelConstants, KernelForm, KernelType, KernelTypeForm, LeafForm, ReferenceKind,
     StructDerives, StructForm,
 };
@@ -124,6 +125,7 @@ pub use primitive_names::PrimitiveNames;
 pub use print_format::PrintFormat;
 pub use printer::CorePrinter;
 pub use promoted_calls::{PromotedCalls, PromotedValue};
+pub use qualified_name::QualifiedName;
 pub use references::References;
 pub use saved_bindings::{BindingTables, SavedBindings};
 pub use saved_value::SavedValue;

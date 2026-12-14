@@ -1,4 +1,4 @@
-use crate::core::{BindingId, FunctionFieldTraits, StructDerives};
+use crate::core::{BindingId, FunctionTypeTraits, StructDerives};
 use crate::types::declarations::TraitDeclarations;
 
 #[derive(Clone, Copy)]
@@ -24,7 +24,7 @@ impl<'a> DerivableTraits<'a> {
     }
 
     pub(in crate::types) fn allows_function_fields(&self, trait_binding: BindingId) -> bool {
-        self.derive_name_is_one_of(trait_binding, &FunctionFieldTraits::ALLOWED)
+        self.derive_name_is_one_of(trait_binding, &FunctionTypeTraits::ALLOWED)
     }
 
     fn derive_name_is_one_of(&self, trait_binding: BindingId, names: &[&str]) -> bool {

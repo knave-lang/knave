@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::bound_literal::BoundLiteral;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
 use super::let_annotation::LetAnnotation;
@@ -55,7 +56,7 @@ impl OpenLiteralSearch<'_> {
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
                 self.call(callee, arguments, context)
             }
-            TypedExprKind::Control(control) => self.control(control, context),
+            TypedExprKind::Control(control) => self.controlled(expr, control, context),
             TypedExprKind::Struct(structure) => self.structure(structure, context),
             TypedExprKind::Variant(binding, payloads, order) => {
                 self.variant(*binding, &order.in_field_order(payloads), context)
@@ -162,6 +163,13 @@ impl OpenLiteralSearch<'_> {
     fn positions(&mut self, values: &[&TypedExpr], contexts: Vec<TypeContext>) {
         for (value, context) in values.iter().zip(contexts) {
             self.expr(value, context);
+        }
+    }
+
+    fn controlled(&mut self, expr: &TypedExpr, control: &TypedControl, context: TypeContext) {
+        match BoundLiteral::of(expr) {
+            Some(literal) => self.expr(literal, context),
+            None => self.control(control, context),
         }
     }
 

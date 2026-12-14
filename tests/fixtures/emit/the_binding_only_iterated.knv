@@ -1,0 +1,4 @@
+(defn main ()
+  (let (offsets (the (vec i32) (vec -2 9 10)))
+    (for-each (iter offsets)
+      (fn (offset) (println offset)))))

@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::{ArgumentRole, BoxPosition, ExpressionEmitter, LoopExit};
 use crate::core::BindingId;
+use crate::emit::bound_literal::BoundLiteral;
 use crate::emit::fragment::{Code, Fragment};
 use crate::emit::type_context::TypeContext;
 use crate::ownership::TailCalls;
@@ -286,7 +287,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_branch(&mut self, branch: &TypedExpr) -> Vec<Fragment> {
-        if Self::bound_literal(branch).is_some() {
+        if BoundLiteral::of(branch).is_some() {
             return self.loop_return(branch);
         }
         let TypedExprKind::Control(TypedControl::Block(block)) = &branch.kind else {

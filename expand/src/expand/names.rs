@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use super::Expander;
 use super::binder_site::BinderSite;
 use super::context::DefinitionContext;
@@ -8,7 +10,6 @@ use super::problems::ExpandProblems;
 use super::recorded_inputs::BoundName;
 use crate::core::{BindingId, BindingInfo, BindingKind, ModuleId, Namespace};
 use crate::diagnostic::Diagnostic;
-use crate::diagnostic::SimilarName;
 use crate::interpret::Warnings;
 use crate::reader::{Form, Symbol};
 use crate::scope::{Phase, Resolution};
@@ -180,17 +181,13 @@ impl Expander<'_> {
     }
 
     pub(super) fn unbound(&self, symbol: &Symbol, namespace: Namespace, span: Span) -> Diagnostic {
-        let candidates: Vec<_> = self
-            .bindings()
-            .visible_named_like(symbol, namespace)
-            .into_iter()
-            .filter(|(name, binding)| self.is_public(name, namespace, *binding))
-            .map(|(name, _)| name)
-            .collect();
-        let similar = SimilarName::closest(symbol.name(), &candidates);
+        let is_public = |name: &str, binding| self.is_public(name, namespace, binding);
+        let bindings = self.bindings();
+        let similar = bindings.closest_visible(symbol, namespace, is_public);
         let definition = self.introduced_name(span, symbol.name());
         let primary = definition.unwrap_or(span);
-        let diagnostic = ExpandProblems::unbound(symbol.name(), namespace, primary, similar);
+        let diagnostic =
+            ExpandProblems::unbound(symbol.name(), namespace, primary, similar.map(Rc::from));
         match (
             definition,
             self.tables.macro_origins.calls.introducing_macro(span),

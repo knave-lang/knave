@@ -1,4 +1,6 @@
 use std::cell::OnceCell;
+use std::ops::RangeInclusive;
+#[cfg(test)]
 use std::rc::Rc;
 use std::slice;
 
@@ -64,6 +66,18 @@ impl ImportedTable {
         Some(binding)
     }
 
+    pub(super) fn named_within(
+        &self,
+        scopes: &ScopeSet,
+        namespace: Namespace,
+        lengths: RangeInclusive<usize>,
+    ) -> impl Iterator<Item = &'static str> {
+        let seen = self.modules_seen_from(scopes).next().is_some();
+        let names = seen.then(|| self.exports.named_within(namespace, lengths));
+        names.into_iter().flatten()
+    }
+
+    #[cfg(test)]
     pub(super) fn all(&self) -> impl Iterator<Item = (Rc<str>, Namespace, &NameEntries)> {
         self.modules.iter().flat_map(move |module| {
             (0..self.exports.count()).map(move |position| {

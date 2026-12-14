@@ -1,3 +1,5 @@
+use std::ops::RangeInclusive;
+
 use super::name_key::NameKey;
 use super::saved_keys::{SavedKeys, SavedKeysBuilder};
 use super::saved_words::{SavedWords, SavedWordsBuilder};
@@ -39,6 +41,14 @@ impl SavedExports {
 
     pub fn count(&self) -> usize {
         self.keys.count()
+    }
+
+    pub(super) fn named_within(
+        &self,
+        namespace: Namespace,
+        lengths: RangeInclusive<usize>,
+    ) -> impl Iterator<Item = &'static str> {
+        self.keys.named_within(namespace, lengths)
     }
 
     pub(super) fn position(&self, key: NameKey<'_>) -> Option<usize> {

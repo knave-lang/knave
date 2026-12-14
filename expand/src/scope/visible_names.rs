@@ -1,3 +1,4 @@
+use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
@@ -6,18 +7,20 @@ use super::ScopeSet;
 use super::largest_candidates::LargestCandidates;
 use super::name_entries::NameEntries;
 use super::name_entry::NameEntry;
+use super::name_indexes::NameIndexes;
 use super::name_key::NameKey;
 use super::phase::Phase;
 use super::prelude_names::PreludeNames;
 use super::qualified_entries::QualifiedEntries;
-use super::qualified_names::QualifiedNames;
 use crate::core::{BindingId, Namespace};
+use crate::diagnostic::SimilarName;
 use crate::reader::Symbol;
 
+#[derive(Clone, Copy)]
 pub struct VisibleNames<'t> {
     entries: &'t FxHashMap<(Rc<str>, Namespace), NameEntries>,
     prelude: &'t PreludeNames,
-    qualified_names: &'t QualifiedNames,
+    indexes: &'t NameIndexes,
 }
 
 impl<'t> VisibleNames<'t> {
@@ -25,34 +28,27 @@ impl<'t> VisibleNames<'t> {
     pub(super) fn new(
         entries: &'t FxHashMap<(Rc<str>, Namespace), NameEntries>,
         prelude: &'t PreludeNames,
-        qualified_names: &'t QualifiedNames,
+        indexes: &'t NameIndexes,
     ) -> Self {
         Self {
             entries,
             prelude,
-            qualified_names,
+            indexes,
         }
     }
 
-    pub fn name_bindings(
-        &self,
-        symbol: &Symbol,
+    pub fn nearby<'s>(
+        self,
+        symbol: &'s Symbol,
         namespace: Namespace,
         phase: Phase,
-    ) -> Vec<(Rc<str>, BindingId)> {
-        let own = self
-            .entries
-            .iter()
-            .map(|((name, entry_namespace), entries)| (Rc::clone(name), *entry_namespace, entries));
-        own.chain(self.prelude.all())
-            .filter(|(_, entry_namespace, _)| *entry_namespace == namespace)
-            .flat_map(|(name, _, entries)| {
-                entries
-                    .visible(symbol.scopes(), phase)
-                    .into_iter()
-                    .map(move |entry| (Rc::clone(&name), entry.binding()))
-            })
-            .collect()
+    ) -> NearbyNames<'t, 's> {
+        NearbyNames {
+            names: self,
+            symbol,
+            namespace,
+            phase,
+        }
     }
 
     pub fn bindings(
@@ -136,6 +132,35 @@ impl<'t> VisibleNames<'t> {
         used
     }
 
+    fn named_within(
+        &self,
+        scopes: &ScopeSet,
+        namespace: Namespace,
+        lengths: RangeInclusive<usize>,
+    ) -> Vec<&'t str> {
+        let own = self.indexes.named_within(namespace, lengths.clone());
+        let mut names: Vec<&'t str> = own.collect();
+        let prelude = self.prelude.named_within(scopes, namespace, lengths);
+        names.extend(prelude.map(|name| -> &'t str { name }));
+        names.sort_unstable();
+        names.dedup();
+        names
+    }
+
+    fn bindings_named(
+        &self,
+        symbol: &Symbol,
+        namespace: Namespace,
+        phase: Phase,
+    ) -> Vec<BindingId> {
+        let mut bindings = Vec::new();
+        let (key, scopes) = ((symbol.shared_name(), namespace), symbol.scopes());
+        self.visit_entries_named(scopes, &key, &mut |entries| {
+            entries.visit_visible(scopes, phase, |entry| bindings.push(entry.binding()));
+        });
+        bindings
+    }
+
     fn qualified_entries(
         &self,
         last_segment: &Symbol,
@@ -144,7 +169,7 @@ impl<'t> VisibleNames<'t> {
     ) -> Vec<&'t NameEntry> {
         let mut visible = Vec::new();
         let own = self
-            .qualified_names
+            .indexes
             .ending_in(last_segment.shared_name(), namespace);
         let prelude = self
             .prelude
@@ -174,6 +199,30 @@ impl<'t> VisibleNames<'t> {
     }
 }
 
+pub struct NearbyNames<'t, 's> {
+    names: VisibleNames<'t>,
+    symbol: &'s Symbol,
+    namespace: Namespace,
+    phase: Phase,
+}
+
+impl<'t> NearbyNames<'t, '_> {
+    pub fn closest(&self, accepts: impl Fn(&str, BindingId) -> bool) -> Option<&'t str> {
+        let target = self.symbol.name();
+        let lengths = SimilarName::lengths_near(target);
+        let candidates = (self.names).named_within(self.symbol.scopes(), self.namespace, lengths);
+        SimilarName::closest_accepted(target, candidates, |name| self.sees(name, &accepts))
+    }
+
+    fn sees(&self, name: &str, accepts: impl Fn(&str, BindingId) -> bool) -> bool {
+        let named = Symbol::with_scopes(name, self.symbol.scopes().clone());
+        let bindings = self
+            .names
+            .bindings_named(&named, self.namespace, self.phase);
+        bindings.into_iter().any(|binding| accepts(name, binding))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
@@ -198,20 +247,16 @@ mod tests {
             &mut self.world
         }
 
-        fn name_bindings(
+        fn closest(
             &self,
+            misspelled: &str,
             scopes: &[Scope],
-            namespace: Namespace,
-            phase: Phase,
-        ) -> Vec<(Rc<str>, BindingId)> {
-            let symbol = World::symbol("anything", scopes);
-            let mut listed = self
-                .world
-                .table
-                .visible_names()
-                .name_bindings(&symbol, namespace, phase);
-            listed.sort_by_key(|(_, binding)| *binding);
-            listed
+            lookup: (Namespace, Phase),
+        ) -> Option<&str> {
+            let symbol = World::symbol(misspelled, scopes);
+            let (namespace, phase) = lookup;
+            let names = self.world.table.visible_names();
+            names.nearby(&symbol, namespace, phase).closest(|_, _| true)
         }
 
         fn visible(&self, scopes: &[Scope], namespace: Namespace, phase: Phase) -> Vec<BindingId> {
@@ -246,32 +291,35 @@ mod tests {
     }
 
     #[test]
-    fn a_saved_type_name_is_listed_in_the_type_namespace_only() {
+    fn a_saved_type_name_is_suggested_in_the_type_namespace_only() {
         let mut fixture = NamesFixture::new();
         let scope = fixture.world().scope();
-        let saved = fixture.world().define_type("saved", &[scope]);
+        fixture.world().define_type("saved", &[scope]);
         fixture.world().save_names();
+        let runtime_type = (Namespace::Type, Phase::Runtime);
         assert_eq!(
-            fixture.name_bindings(&[scope], Namespace::Type, Phase::Runtime),
-            [(Rc::from("saved"), saved)]
+            fixture.closest("savd", &[scope], runtime_type),
+            Some("saved")
         );
-        assert!(
-            fixture
-                .name_bindings(&[scope], Namespace::Value, Phase::Runtime)
-                .is_empty()
-        );
+        let runtime_value = (Namespace::Value, Phase::Runtime);
+        assert_eq!(fixture.closest("savd", &[scope], runtime_value), None);
     }
 
     #[test]
-    fn a_saved_name_is_listed_beside_the_programs_own() {
+    fn a_saved_name_is_suggested_beside_the_programs_own() {
         let mut fixture = NamesFixture::new();
         let scope = fixture.world().scope();
-        let saved = fixture.world().define("saved", &[scope], Phase::Runtime);
+        fixture.world().define("saved", &[scope], Phase::Runtime);
         fixture.world().save_names();
-        let own = fixture.world().define("own", &[scope], Phase::Runtime);
+        fixture.world().define("owned", &[scope], Phase::Runtime);
+        let runtime_value = (Namespace::Value, Phase::Runtime);
         assert_eq!(
-            fixture.name_bindings(&[scope], Namespace::Value, Phase::Runtime),
-            [(Rc::from("saved"), saved), (Rc::from("own"), own)]
+            fixture.closest("savd", &[scope], runtime_value),
+            Some("saved")
+        );
+        assert_eq!(
+            fixture.closest("ownd", &[scope], runtime_value),
+            Some("owned")
         );
     }
 
@@ -367,21 +415,19 @@ mod tests {
     }
 
     #[test]
-    fn a_compile_time_name_is_listed_only_for_a_compile_time_lookup() {
+    fn a_compile_time_name_is_suggested_only_for_a_compile_time_lookup() {
         let mut fixture = NamesFixture::new();
         let scope = fixture.world().scope();
-        let helper = fixture
+        fixture
             .world()
             .define("helper", &[scope], Phase::CompileTime);
+        let compile_time = (Namespace::Value, Phase::CompileTime);
         assert_eq!(
-            fixture.name_bindings(&[scope], Namespace::Value, Phase::CompileTime),
-            [(Rc::from("helper"), helper)]
+            fixture.closest("helpr", &[scope], compile_time),
+            Some("helper")
         );
-        assert!(
-            fixture
-                .name_bindings(&[scope], Namespace::Value, Phase::Runtime)
-                .is_empty()
-        );
+        let runtime = (Namespace::Value, Phase::Runtime);
+        assert_eq!(fixture.closest("helpr", &[scope], runtime), None);
     }
 
     #[test]

@@ -144,6 +144,10 @@ impl PendingDefinitions {
         }
     }
 
+    pub fn value_of(&self, binding: BindingId) -> Option<Rc<Expr>> {
+        self.saved.value_of(binding)
+    }
+
     pub fn saved_bindings(&self) -> impl Iterator<Item = BindingId> + '_ {
         self.saved.bindings()
     }

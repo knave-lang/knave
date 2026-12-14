@@ -1122,8 +1122,7 @@ impl TypeChecker {
         self.discharge_obligations(ObligationPass::Final);
         self.report_written_projections();
         let open = (self.open_annotations).end_round(&self.unifier, &self.diagnostics);
-        self.program_end_checks()
-            .check(&program.modules, &definitions);
+        self.program_end_checks().check(program, &definitions);
         let unsettled = self.open_collections().unsettled();
         let typed_modules = program
             .modules

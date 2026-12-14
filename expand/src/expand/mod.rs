@@ -110,6 +110,7 @@ mod text_module_record;
 mod text_view;
 mod top_level_check;
 mod top_level_form;
+mod top_level_names;
 mod trait_methods;
 mod try_check;
 mod type_expr;
@@ -122,7 +123,8 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{
-    BindingArena, BindingId, BindingKind, CoreModule, ModuleId, ModulePath, Namespace,
+    BindingArena, BindingId, BindingKind, CoreModule, Expr, ExprKind, ModuleId, ModulePath,
+    Namespace,
 };
 use crate::diagnostic::{DefinitionErrors, Diagnostics};
 use crate::interpret::{Closure, Interpreter, Value};
@@ -169,6 +171,7 @@ pub use set_aside_problems::SetAsideProblems;
 use structural_path_claims::StructuralPathClaims;
 use structural_traits::StructuralTraits;
 pub use taken_module_problems::TakenModuleProblems;
+pub use top_level_names::TopLevelNames;
 use type_note::TypeNote;
 
 pub struct Program {
@@ -179,6 +182,7 @@ pub struct Program {
     pub call_origins: Rc<dyn MacroCallLookup>,
     pub compile_time_roots: CompileTimeRoots,
     pub pending_definitions: PendingDefinitions,
+    pub top_level_names: TopLevelNames,
     pub warnings: Diagnostics,
     pub expansion: ExpansionWork,
 }
@@ -224,6 +228,21 @@ impl Program {
     pub fn check_also(&mut self, binding: BindingId) {
         self.pending_definitions
             .restore_checked(&mut self.modules, binding);
+    }
+
+    pub fn names_top_level_function(&self, module: ModuleId, name: &str) -> bool {
+        self.top_level_names
+            .resolve(module, name)
+            .and_then(|binding| self.definition_value(binding))
+            .is_some_and(|value| matches!(value.kind(), ExprKind::Fn(_)))
+    }
+
+    fn definition_value(&self, binding: BindingId) -> Option<Rc<Expr>> {
+        let mut definitions = self.modules.iter().flat_map(CoreModule::definitions);
+        definitions
+            .find(|(defined, _)| *defined == binding)
+            .map(|(_, value)| Rc::clone(value))
+            .or_else(|| self.pending_definitions.value_of(binding))
     }
 
     fn written_entry_function(&self) -> Option<BindingId> {
@@ -398,6 +417,7 @@ impl<'s> Expander<'s> {
             scopes: self.tables.scopes.into_supply(),
             compile_time_roots: CompileTimeRoots::new(self.tables.globals.macro_helpers(), named),
             pending_definitions,
+            top_level_names: TopLevelNames::new(self.tables.table, self.modules),
             call_origins: Rc::new(std::mem::take(&mut self.tables.macro_origins.calls)),
             warnings: DefinitionErrors::keep_first_calls(self.problems.take_warnings()),
             expansion: self.expansion,

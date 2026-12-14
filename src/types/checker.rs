@@ -106,7 +106,7 @@ use super::wrapper::FunctionValueWrapper;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
-use super::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
+use super::{AssociatedValueCheck, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{
     BindingArena, BindingId, Expr, ExprKind, Leaf, RustTemplate, TypeExpr, TypeExprKind,
 };
@@ -1073,7 +1073,7 @@ impl TypeChecker {
 
 impl DischargeContext for TypeChecker {
     fn recheck_deferred_equalities(&mut self) {
-        TypeChecker::recheck_deferred_equalities(self);
+        AssociatedValueCheck::new(self).recheck_deferred_equalities();
     }
 
     fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent> {

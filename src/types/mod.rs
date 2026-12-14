@@ -317,6 +317,7 @@ mod written_type_records;
 mod written_type_variables;
 
 pub use crate::core::ClosureKind;
+use associated::AssociatedValueCheck;
 pub use binding::GenericBinding;
 pub use borrowed_index::BorrowedIndex;
 pub use borrowing_types::BorrowingTypes;

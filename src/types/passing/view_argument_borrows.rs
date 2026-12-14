@@ -15,9 +15,9 @@ impl<'a> ViewArgumentBorrows<'a> {
     }
 
     pub(super) fn write_borrows(&self, callee: &TypedExpr, arguments: &mut [TypedArgument]) {
-        let TypedExprKind::Leaf(TypedLeaf::Global(_)) = callee.kind else {
+        if let TypedExprKind::Leaf(TypedLeaf::Rust(_)) = callee.kind {
             return;
-        };
+        }
         let Some(parameters) = callee.ty.parameters() else {
             return;
         };

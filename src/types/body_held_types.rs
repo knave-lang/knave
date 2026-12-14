@@ -57,11 +57,10 @@ impl<'a> HeldTypeWalk<'a> {
     }
 
     fn collect_callees(&mut self, expr: &TypedExpr) {
-        if let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &expr.kind
-            && let callee_type @ Type::Function(..) = self.unifier.resolve(&expr.ty)
-        {
-            self.add_unknowns_held_by_value(&callee_type);
-            for held in self.held_through(*function, &callee_type) {
+        if let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &expr.kind {
+            let global_type = self.unifier.resolve(&expr.ty);
+            self.add_unknowns_held_by_value(&global_type);
+            for held in self.held_through(*function, &global_type) {
                 self.add_open_held(held);
             }
         }

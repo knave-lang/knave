@@ -79,7 +79,7 @@ impl Type {
         }
     }
 
-    pub fn is_unsized(&self) -> bool {
+    pub fn is_held_as_view(&self) -> bool {
         matches!(self, Type::Primitive(PrimitiveType::Str))
     }
 

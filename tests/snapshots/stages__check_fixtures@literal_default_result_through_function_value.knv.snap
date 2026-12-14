@@ -9,6 +9,6 @@ error[L0401]: mismatched types
 6 |   (println (+ (f) (the i32 4))))
   |                   ^^^^^^^^^^^ expected `int`, found `i32`
   |
-  = note: the result of `zero` defaulted to `int`, because uses of `zero` take its result as `i32` and as `int`
-  = help: give `zero` one result type with a `type` signature, such as `(type zero (fn () i32))`, and use that type at every call
+  = note: the result of `zero` defaulted to `int`, because uses of `zero` take its result as `int` and as `i32`
+  = help: give `zero` one result type with a `type` signature, such as `(type zero (fn () int))`, and use that type at every call
   = note: run `knave doc L0401` for an explanation

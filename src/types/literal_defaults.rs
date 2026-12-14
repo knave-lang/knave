@@ -148,12 +148,22 @@ impl LiteralSignature<'_> {
             return None;
         }
         let function = self.typed.bindings.get(self.definition.binding).name();
+        let use_types = self.distinct_types(self.entry.uses.iter(), generic_index);
         Some(ResultLiteralDefault {
             function: function.to_string(),
             default: self.default_name(generic_index),
-            use_types: self.distinct_use_types(generic_index),
-            signature: self.concrete(),
+            signature: self.result_signature(&use_types[0]),
+            use_types,
         })
+    }
+
+    fn result_signature(&self, first_use_type: &PastedType) -> PastedType {
+        let parameters: Vec<PastedType> = self
+            .parameters
+            .iter()
+            .map(|parameter| self.shown_type(parameter))
+            .collect();
+        PastedType::function(&parameters, first_use_type)
     }
 
     fn disagreeing_literal(&self, shown: &Type) -> Option<usize> {

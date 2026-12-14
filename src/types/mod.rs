@@ -398,7 +398,7 @@ pub use typed::{
     AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
     TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedConversion, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-    TypedModule, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
+    TypedModule, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, WrappedFunction,
 };
 pub use typed_associated_type::TypedAssociatedType;
 pub use typed_impl_method::TypedImplMethod;

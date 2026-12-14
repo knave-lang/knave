@@ -1,0 +1,14 @@
+---
+source: tests/cli.rs
+expression: "Sandbox::without_git_messages(&stderr)"
+---
+warning: cannot load the project around `src/main.knv` with its libraries, so `fmt` reads shapes only beside each file and in its parent directories
+warning[L0725]: cannot fetch git library `grid`
+ --> project.knv:1:29
+  |
+1 | (defproject app (libraries (grid :git "../missing.git" :rev "0000000000000000000000000000000000000000")))
+  |                             ^^^^ this library's commit could not be checked out
+  |
+  = note: git says: <message>
+  = help: check the library's `:git` and `:rev`, and that the repository is reachable
+  = note: run `knave doc L0725` for an explanation

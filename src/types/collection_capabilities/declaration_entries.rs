@@ -6,7 +6,7 @@ use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::types::RustType;
 use crate::types::declarations::{
-    CollectedEnum, CollectedImpl, CollectedStruct, CollectedTrait, DeclaredRow,
+    CollectedEnum, CollectedImpl, CollectedRustTrait, CollectedStruct, CollectedTrait, DeclaredRow,
 };
 use crate::types::traits::StructuralTrait;
 use crate::types::written_bodies::WrittenBodies;
@@ -18,6 +18,7 @@ pub(in crate::types) trait DeclarationEntries {
     fn add_row(&mut self, row: DeclaredRow) -> Result<(), Diagnostic>;
     fn plan_boxes(&mut self);
     fn enter_trait(&mut self, collected: CollectedTrait);
+    fn enter_rust_trait(&mut self, collected: CollectedRustTrait);
     fn enter_impl(&mut self, collected: CollectedImpl);
     fn add_structural_trait(&mut self, structural: StructuralTrait);
     fn enter_field_traits(

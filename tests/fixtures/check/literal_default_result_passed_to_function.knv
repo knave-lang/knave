@@ -1,0 +1,7 @@
+(defn zero () 0)
+
+(defn call (f) (f))
+
+(defn main ()
+  (println (+ (zero) 1))
+  (println (+ (call zero) (the i32 4))))

@@ -1,0 +1,18 @@
+(enum (either a b)
+  (left a)
+  (right b)
+  neither)
+
+(type stray-either
+  (fn ((either i64 i64)) (either i64 i64)))
+
+(defn stray-either (value)
+  (either/left (try value)))
+
+(enum (held a) (one a) (two a a))
+
+(type stray-held
+  (fn ((held i64)) (held i64)))
+
+(defn stray-held (value)
+  (held/one (try value)))

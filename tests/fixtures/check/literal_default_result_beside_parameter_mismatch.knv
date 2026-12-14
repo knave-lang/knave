@@ -1,0 +1,11 @@
+(defn zero () 0)
+
+(defn count-up (limit)
+  (reduce (range 0 limit) 0
+    (fn (total _) (+ total 1))))
+
+(defn main ()
+  (println (+ (zero) 1))
+  (println (count-up (len "abc")))
+  (println (+ (zero)
+              (the i32 (count-up (the i32 4))))))

@@ -1,0 +1,8 @@
+(defn make-counter ()
+  (local items (vec 1))
+  (fn () (push! items 2)))
+
+(defn main ()
+  (local count (make-counter))
+  (count)
+  (count))

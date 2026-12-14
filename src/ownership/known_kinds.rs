@@ -16,6 +16,18 @@ impl KnownKinds {
         }
     }
 
+    pub fn agrees_with_known(&self, known: &KnownKinds) -> bool {
+        self.agrees_with(known.maps())
+    }
+
+    fn maps(&self) -> KindMaps<'_> {
+        KindMaps {
+            parameters: &self.parameters,
+            bindings: &self.bindings,
+            results: &self.results,
+        }
+    }
+
     pub fn agrees_with(&self, maps: KindMaps<'_>) -> bool {
         self.parameters.agrees_with(maps.parameters)
             && self.bindings.agrees_with(maps.bindings)

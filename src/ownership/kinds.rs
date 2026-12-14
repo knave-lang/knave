@@ -215,11 +215,11 @@ impl<'a> ClosureKinds<'a> {
         self.build_pass_edges(modules);
         self.build_cycle_peers();
         loop {
-            let known = KnownKinds::of(self.kind_maps(&self.binding_closures.kinds()));
+            let known = self.known_kinds();
             self.recompute_lambdas(modules);
             self.recompute_result_kinds(modules);
             self.parameter_kinds = self.recompute_parameter_kinds(modules);
-            if known.agrees_with(self.kind_maps(&self.binding_closures.kinds())) {
+            if self.known_kinds().agrees_with_known(&known) {
                 break;
             }
         }
@@ -232,12 +232,12 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn kind_maps<'maps>(&'maps self, binding_kinds: &'maps KindMap) -> KindMaps<'maps> {
-        KindMaps {
+    fn known_kinds(&self) -> KnownKinds {
+        KnownKinds::of(KindMaps {
             parameters: &self.parameter_kinds,
-            bindings: binding_kinds,
+            bindings: &self.binding_closures.kinds(),
             results: &self.result_kinds,
-        }
+        })
     }
 
     fn recompute_lambdas(&mut self, modules: &mut [TypedModule]) {

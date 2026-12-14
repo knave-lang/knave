@@ -1,6 +1,7 @@
 use super::passed_types::PassedTypes;
 use super::passing_facts::PassingFacts;
 use super::passing_tables::PassingTables;
+use super::view_argument_borrows::ViewArgumentBorrows;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::RustType;
@@ -12,6 +13,7 @@ use crate::types::pending_borrow_decision::PendingBorrowDecision;
 use crate::types::place_types::PlaceTypes;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::Borrow;
+use crate::types::typed::TypedArgument;
 use crate::types::typed::TypedExpr;
 use crate::types::unifier::Unifier;
 
@@ -72,8 +74,11 @@ impl<'a> ArgumentPassing<'a> {
         parameter: &Type,
         value: &TypedExpr,
     ) -> Option<Result<Borrow, Diagnostic>> {
-        let layers = self.layers_above_held_view(callee, parameter, value)?;
-        Some(self.pass_view_under(parameter, value, layers))
+        let extra = self.layers_beside_held_view(callee, parameter, value)?;
+        Some(match extra.checked_sub(1) {
+            Some(layers) => self.pass_view_under(parameter, value, layers),
+            None => self.borrow_held_view(parameter, value),
+        })
     }
 
     pub(in crate::types) fn decide(
@@ -83,7 +88,15 @@ impl<'a> ArgumentPassing<'a> {
         PendingBorrowDecision::new(self.tables, self.unifier).decide(pending)
     }
 
-    fn layers_above_held_view(
+    pub(in crate::types) fn write_view_borrows(
+        &self,
+        callee: &TypedExpr,
+        arguments: &mut [TypedArgument],
+    ) {
+        ViewArgumentBorrows::new(self.tables, self.unifier).write_borrows(callee, arguments);
+    }
+
+    fn layers_beside_held_view(
         &self,
         callee: Option<&TypedExpr>,
         parameter: &Type,
@@ -98,18 +111,30 @@ impl<'a> ArgumentPassing<'a> {
         let Type::Var(variable) = parameter.innermost_referent() else {
             return None;
         };
-        let layers = argument
+        let extra = argument
             .reference_depth()
-            .checked_sub(parameter.reference_depth() + 1)?;
+            .checked_sub(parameter.reference_depth())?;
         let holds_view = self
             .tables
             .declared_types()
             .is_held_as_view(argument.innermost_referent())
-            && self
-                .unifier
-                .resolve(&callee.ty)
-                .holds_outside_references(&Type::Var(*variable));
-        holds_view.then_some(layers)
+            && (self.tables.collected.body_held_types).call_holds(
+                callee,
+                &Type::Var(*variable),
+                self.unifier,
+            );
+        holds_view.then_some(extra)
+    }
+
+    fn borrow_held_view(
+        &mut self,
+        parameter: &Type,
+        value: &TypedExpr,
+    ) -> Result<Borrow, Diagnostic> {
+        let borrowed = Type::shared(self.unifier.resolve(&value.ty));
+        self.rules()
+            .fit(parameter, &borrowed, value.span)
+            .map(|()| Borrow::Shared)
     }
 
     fn pass_view_under(
@@ -259,9 +284,79 @@ impl<'a> ArgumentPassing<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::Type;
+    use std::rc::Rc;
+
+    use crate::core::{PrimitiveType, RustTemplate, TypeExpr, TypeExprKind};
     use crate::types::passing::PassingFixture;
-    use crate::types::typed::Borrow;
+    use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+    use crate::types::{ClosureKind, Type};
+
+    struct ViewBorrowFixture {
+        passing: PassingFixture,
+    }
+
+    impl ViewBorrowFixture {
+        const TEMPLATE: &str = "fallback({0}, {1})";
+
+        fn new() -> Self {
+            Self {
+                passing: PassingFixture::new(),
+            }
+        }
+
+        fn view() -> Type {
+            Type::shared(Type::Primitive(PrimitiveType::Str))
+        }
+
+        fn holding_callee(&self, leaf: TypedLeaf) -> TypedExpr {
+            let held = Type::Named(self.passing.binding("option"), vec![Self::view()]);
+            let parameters = vec![Type::shared(Self::view()), held];
+            TypedExpr {
+                kind: TypedExprKind::Leaf(leaf),
+                ty: Type::Function(ClosureKind::Fn, parameters, Box::new(Type::unit())),
+                span: PassingFixture::span(),
+            }
+        }
+
+        fn template() -> TypedLeaf {
+            TypedLeaf::Rust(Rc::new(RustTemplate {
+                template: Rc::from(Self::TEMPLATE),
+                type_expr: TypeExpr::new(
+                    TypeExprKind::Primitive(PrimitiveType::I64),
+                    PassingFixture::span(),
+                ),
+                clauses: Vec::new(),
+            }))
+        }
+
+        fn written_view_after_call_to(&mut self, leaf: TypedLeaf) -> TypedArgument {
+            let callee = self.holding_callee(leaf);
+            let mut arguments = [TypedArgument {
+                value: self.passing.local(Self::view()),
+                borrow: Borrow::Shared,
+            }];
+            (self.passing.argument_passing()).write_view_borrows(&callee, &mut arguments);
+            let [argument] = arguments;
+            argument
+        }
+    }
+
+    #[test]
+    fn a_held_view_passed_to_a_closure_takes_a_written_borrow() {
+        let mut fixture = ViewBorrowFixture::new();
+        let local = TypedLeaf::Local(fixture.passing.binding("main"));
+        let argument = fixture.written_view_after_call_to(local);
+        assert!(matches!(argument.value.kind, TypedExprKind::Borrow(..)));
+        assert_eq!(argument.borrow, Borrow::None);
+    }
+
+    #[test]
+    fn a_held_view_passed_to_a_template_stays_as_written() {
+        let mut fixture = ViewBorrowFixture::new();
+        let argument = fixture.written_view_after_call_to(ViewBorrowFixture::template());
+        assert!(matches!(argument.value.kind, TypedExprKind::Leaf(_)));
+        assert_eq!(argument.borrow, Borrow::Shared);
+    }
 
     #[test]
     fn an_unknown_referent_defers_its_borrow() {

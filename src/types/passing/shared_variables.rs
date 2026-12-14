@@ -1,4 +1,4 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::SharedGroup;
 use crate::types::traits::TraitArguments;
@@ -7,6 +7,7 @@ use crate::types::{TraitTable, Type, TypeVar};
 
 pub(in crate::types) struct SharedVariables {
     groups: Vec<SharedGroup>,
+    positions: FxHashSet<usize>,
 }
 
 #[derive(Default)]
@@ -58,7 +59,8 @@ impl SharedVariables {
             group.add_position(*var, position);
         }
         groups.retain(|group| group.positions().count() > 1);
-        Self { groups }
+        let positions = groups.iter().flat_map(SharedGroup::positions).collect();
+        Self { groups, positions }
     }
 
     fn links(whole: &[Option<TypeVar>], unifier: &Unifier, traits: &TraitTable) -> VariableLinks {
@@ -91,10 +93,28 @@ impl SharedVariables {
     }
 
     pub(in crate::types) fn contains(&self, position: usize) -> bool {
-        self.groups.iter().any(|group| group.contains(position))
+        self.positions.contains(&position)
     }
 
     pub(in crate::types) fn groups(&self) -> &[SharedGroup] {
         &self.groups
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SharedVariables;
+    use crate::types::TraitTable;
+    use crate::types::ty::Type;
+    use crate::types::unifier::Unifier;
+
+    #[test]
+    fn contains_only_the_positions_that_share_a_variable() {
+        let mut unifier = Unifier::default();
+        let shared = unifier.fresh();
+        let parameters = [shared.clone(), Type::bool(), shared, unifier.fresh()];
+        let variables = SharedVariables::of(&parameters, &unifier, &TraitTable::default());
+        assert!(variables.contains(0) && variables.contains(2));
+        assert!(!variables.contains(1) && !variables.contains(3));
     }
 }

@@ -36,12 +36,6 @@ impl SharedGroup {
             .flat_map(|member| member.positions.iter().copied())
     }
 
-    pub(in crate::types) fn contains(&self, position: usize) -> bool {
-        self.members
-            .iter()
-            .any(|member| member.positions.contains(&position))
-    }
-
     pub(in crate::types) fn add_position(&mut self, var: TypeVar, position: usize) {
         match self.members.iter_mut().find(|member| member.var == var) {
             Some(member) => member.positions.push(position),
@@ -72,12 +66,5 @@ mod tests {
     #[test]
     fn a_group_of_two_variables_is_linked() {
         assert!(PassingFixture::new().shared_group(&[0, 1]).is_linked());
-    }
-
-    #[test]
-    fn a_group_contains_only_its_positions() {
-        let group = PassingFixture::new().shared_group(&[0, 1]);
-        assert!(group.contains(1));
-        assert!(!group.contains(2));
     }
 }

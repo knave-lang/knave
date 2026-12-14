@@ -48,6 +48,11 @@ impl<'a> ArgumentPassing<'a> {
                 .map(|()| Borrow::None);
         }
         match (&parameter, &argument) {
+            (Type::Ref(_, inner), Type::Var(_)) if self.unifier.shallow(inner).is_reference() => {
+                self.rules()
+                    .fit(&parameter, &argument, value.span)
+                    .map(|()| Borrow::None)
+            }
             (Type::Ref(_, inner), found) if !found.is_reference() => {
                 if let Some(help) = self.facts().string_as_str_help(inner, found, value) {
                     let mismatch = self.rules().plain_mismatch(inner, found, value.span);
@@ -259,6 +264,28 @@ mod tests {
         let value = fixture.call_result(PassingFixture::int());
         let passed = fixture.argument_passing().pass_argument(&parameter, &value);
         assert_eq!(passed.expect("the argument passes"), Borrow::Shared);
+    }
+
+    #[test]
+    fn an_unknown_value_takes_a_reference_to_a_reference_parameter_as_written() {
+        let mut fixture = PassingFixture::new();
+        let parameter = Type::shared(Type::shared(PassingFixture::int()));
+        let open = fixture.unifier().fresh();
+        let value = fixture.call_result(open.clone());
+        let passed = fixture.argument_passing().pass_argument(&parameter, &value);
+        assert_eq!(passed.expect("the argument passes"), Borrow::None);
+        assert_eq!(fixture.unifier().resolve(&open), parameter);
+    }
+
+    #[test]
+    fn an_unknown_value_passes_borrowed_to_a_ref_parameter() {
+        let mut fixture = PassingFixture::new();
+        let parameter = Type::shared(PassingFixture::int());
+        let open = fixture.unifier().fresh();
+        let value = fixture.call_result(open.clone());
+        let passed = fixture.argument_passing().pass_argument(&parameter, &value);
+        assert_eq!(passed.expect("the argument passes"), Borrow::Shared);
+        assert_eq!(fixture.unifier().resolve(&open), PassingFixture::int());
     }
 
     #[test]

@@ -200,8 +200,16 @@ impl Unifier {
         })
     }
 
-    pub fn erasing_text(&mut self) -> ErasingUnification<'_> {
-        ErasingUnification { unifier: self }
+    pub fn unify_erasing_text(
+        &mut self,
+        expected: &Type,
+        found: &Type,
+        span: Span,
+    ) -> Result<TextMeet, UnifyError> {
+        self.text_erasure.begin();
+        let unified = self.unify(expected, found, span);
+        let meet = self.text_erasure.finish();
+        unified.map(|()| meet)
     }
 
     pub fn unify(&mut self, expected: &Type, found: &Type, span: Span) -> Result<(), UnifyError> {
@@ -402,18 +410,5 @@ impl Unifier {
             Type::Generic(_) => Ok(()),
             _ => Err(UnifyError::NotNumeric),
         }
-    }
-}
-
-pub struct ErasingUnification<'u> {
-    unifier: &'u mut Unifier,
-}
-
-impl ErasingUnification<'_> {
-    pub fn unify(self, expected: &Type, found: &Type, span: Span) -> Result<TextMeet, UnifyError> {
-        self.unifier.text_erasure.begin();
-        let unified = self.unifier.unify(expected, found, span);
-        let meet = self.unifier.text_erasure.finish();
-        unified.map(|()| meet)
     }
 }

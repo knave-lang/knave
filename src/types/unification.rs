@@ -44,11 +44,8 @@ impl<'a> Unification<'a> {
         if self.coerces(expectation.expected, found, span) {
             return Ok(());
         }
-        match self
-            .unifier
-            .erasing_text()
-            .unify(expectation.expected, found, span)
-        {
+        let unified = (self.unifier).unify_erasing_text(expectation.expected, found, span);
+        match unified {
             Ok(TextMeet::Agreed) => Ok(()),
             Ok(TextMeet::LayersDiffer) => Err(self.mismatch(expectation, found, span)),
             Err(UnifyError::Infinite) => Err(TypeProblems::infinite(span)),

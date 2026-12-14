@@ -13,13 +13,7 @@ impl<'t> MapType<'t> {
         let Type::Named(binding, arguments) = ty else {
             return None;
         };
-        let kind = if rust_types.is_sorted_map(*binding) {
-            CollectionKind::SortedMap
-        } else if rust_types.is_hash_map(*binding) {
-            CollectionKind::HashMap
-        } else {
-            return None;
-        };
+        let kind = rust_types.map_kind(*binding)?;
         let [key, value] = arguments.as_slice() else {
             return None;
         };

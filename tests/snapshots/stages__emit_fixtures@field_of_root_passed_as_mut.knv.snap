@@ -1,0 +1,86 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_of_root_passed_as_mut.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Box2 {
+    v: Vec<i64>,
+}
+
+fn make_box2(v: Vec<i64>) -> Box2 {
+    Box2 { v }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Store<'a> {
+    names: Vec<&'a str>,
+    count: i64,
+}
+
+fn make_store(names: Vec<&str>, count: i64) -> Store<'_> {
+    Store { names, count }
+}
+
+fn fill(items: &mut Vec<i64>) {
+    items.push(1)
+}
+
+fn wrap(b: &mut Box2) {
+    fill(&mut b.v)
+}
+
+fn wrap_push(b: &mut Box2) {
+    b.v.push(1)
+}
+
+fn keep<'a>(names: &mut Vec<&'a str>, name: &'a str) {
+    names.push(name)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let mut b = make_box2(vec![0_i64]);
+    wrap(&mut b);
+    wrap_push(&mut b);
+    println!("{}", crate::rt::length(b.v.len()));
+    let t = "a".to_string();
+    let mut s = make_store(Vec::new(), 0);
+    keep(&mut s.names, t.as_str());
+    println!("{}", crate::rt::length(s.names.len()));
+    keep(&mut s.names, t.as_str());
+    println!("{}", s.count)
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

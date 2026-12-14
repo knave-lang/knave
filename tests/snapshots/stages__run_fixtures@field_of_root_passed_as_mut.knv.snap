@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_of_root_passed_as_mut.knv
+---
+3
+1
+0

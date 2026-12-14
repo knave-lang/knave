@@ -1,0 +1,6 @@
+(def steps (range 0 10))
+
+(defn main ()
+  (prn (find steps (fn (step) (> step 3))))
+  (println (any? steps (fn (step) (> step 8))))
+  (println (count steps)))

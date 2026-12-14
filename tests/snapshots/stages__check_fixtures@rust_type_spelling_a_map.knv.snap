@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/rust_type_spelling_a_map.knv
+---
+error[L0401]: mismatched types
+ --> check/rust_type_spelling_a_map.knv:8:8
+  |
+8 |   (get counts "ash"))
+  |        ^^^^^^ expected `(ref (slice _))`, found `(ref (tally str int))`
+  |
+  = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/rust_type_spelling_a_map.knv:11:8
+   |
+11 |   (get entries "elm"))
+   |        ^^^^^^^ expected `(ref (slice _))`, found `(ref (ledger str int))`
+   |
+   = note: run `knave doc L0401` for an explanation

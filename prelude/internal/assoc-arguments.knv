@@ -1,4 +1,5 @@
 (use prelude/internal/definer-parts plain-symbol?)
+(use prelude/internal/macros concat-all map-list)
 
 (use code concat empty? fail field-keyword first len list
           list? nth number-sub rest string value-eq)
@@ -24,7 +25,7 @@
     (if (empty? arguments)
       true
       (if (field-group? (first arguments))
-        (every-field-group? (rest arguments))
+        (recur (rest arguments))
         false))))
 
 (def field-group?
@@ -37,10 +38,7 @@
 
 (def keyword-arguments
   (fn (arguments)
-    (if (empty? arguments)
-      (list)
-      (concat (keyword-pair (first arguments))
-              (keyword-arguments (rest arguments))))))
+    (concat-all (map-list arguments keyword-pair))))
 
 (def keyword-pair
   (fn (argument)

@@ -6,6 +6,7 @@ use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::RustType;
 use crate::types::boxes::BoxPlanner;
+use crate::types::prelude_maps::PreludeMaps;
 
 pub(in crate::types) struct TypeDeclarationsBuilder<'a> {
     types: &'a mut TypeDeclarations,
@@ -41,6 +42,10 @@ impl<'a> TypeDeclarationsBuilder<'a> {
 
     pub(in crate::types) fn add_rust_type(self, binding: BindingId, rust_type: RustType) {
         self.types.rust_types.add(binding, rust_type);
+    }
+
+    pub(in crate::types) fn record_maps(self, maps: PreludeMaps) {
+        self.types.rust_types.record_maps(maps);
     }
 
     pub(in crate::types) fn add_row(self, row: DeclaredRow) -> Result<(), Diagnostic> {

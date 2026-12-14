@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_argument_with_extra_parameter.knv
+---
+error[L0401]: mismatched types
+ --> check/closure_argument_with_extra_parameter.knv:7:19
+  |
+7 |   (println (apply (fn (a b) (+ a b)) 1)))
+  |                   ^^^^^^^^^^^^^^^^^^ expected `(fn (int) int)`, found `(fn (_ _) _)`
+  |
+  = note: run `knave doc L0401` for an explanation

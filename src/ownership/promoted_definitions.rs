@@ -1,6 +1,7 @@
 use super::constant_values::ConstantValues;
 use crate::types::{
-    ConstantDefinitions, ProgramDefinitions, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    ConstantAnswers, ConstantDefinitions, ProgramDefinitions, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -30,8 +31,12 @@ impl<'p> PromotedDefinitions<'p> {
 
     pub fn emits_without_a_static(&self, definition_value: &TypedExpr) -> bool {
         Self::is_template(definition_value)
-            || ConstantDefinitions::new(self.program, &self.definitions)
-                .is_const_evaluable(definition_value)
+            || ConstantDefinitions::new(
+                self.program,
+                &self.definitions,
+                &ConstantAnswers::default(),
+            )
+            .is_const_evaluable(definition_value)
     }
 
     fn is_template(value: &TypedExpr) -> bool {

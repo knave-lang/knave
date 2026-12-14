@@ -223,30 +223,21 @@ impl TypeChecker {
     }
 
     fn copy_out_of_borrow(&self, value: TypedExpr, expected: &Type) -> TypedExpr {
-        if self.passing_facts().passes_as_written(&value) {
+        let ty = self.unifier.resolve(expected);
+        let borrows_expected =
+            matches!(self.unifier.resolve(&value.ty), Type::Ref(_, referent) if *referent == ty);
+        if !borrows_expected || self.passing_facts().passes_as_written(&value) {
+            return value;
+        }
+        if ty.is_reference() {
+            return TypedExpr { ty, ..value };
+        }
+        if !self.copy_rules().is_small_copy(&ty) {
             return value;
         }
         let span = value.span;
-        let expected = self.unifier.resolve(expected);
-        let found = self.unifier.resolve(&value.ty);
-        match found {
-            Type::Ref(_, referent) if *referent == expected && expected.is_reference() => {
-                TypedExpr {
-                    ty: expected,
-                    ..value
-                }
-            }
-            Type::Ref(_, referent)
-                if *referent == expected && self.copy_rules().is_small_copy(&expected) =>
-            {
-                TypedExpr {
-                    kind: TypedExprKind::Deref(Box::new(value)),
-                    ty: expected,
-                    span,
-                }
-            }
-            _ => value,
-        }
+        let kind = TypedExprKind::Deref(Box::new(value));
+        TypedExpr { kind, ty, span }
     }
 
     pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {
@@ -506,7 +497,7 @@ impl TypeChecker {
     }
 
     fn fresh_arguments(&mut self, binding: BindingId) -> Vec<Type> {
-        self.collected.fresh_arguments(binding, &mut self.unifier)
+        (self.collected.type_arities).fresh_arguments(binding, &mut self.unifier)
     }
 
     fn infer_field(

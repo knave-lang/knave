@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use super::{
-    BindingId, BoundField, DroppedBorrows, Keyword, PairPosition, ReferenceKind, TypeExpr,
-    TypeExprKind,
+    BindingId, BoundField, DroppedBorrows, Keyword, LambdaOrigin, PairPosition, ReferenceKind,
+    TypeExpr, TypeExprKind,
 };
 use crate::mangle::NameMangler;
 use crate::reader::{Form, Number};
@@ -265,6 +265,7 @@ pub struct Lambda {
     pub params: Vec<Binder>,
     pub body: Block,
     pub body_size: usize,
+    pub origin: LambdaOrigin,
 }
 
 impl Lambda {
@@ -281,6 +282,7 @@ impl Lambda {
             params,
             body,
             body_size,
+            origin: LambdaOrigin::Written,
         }
     }
 }

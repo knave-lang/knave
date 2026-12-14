@@ -35,24 +35,37 @@ impl<'m> CalledParameters<'m> {
         function: BindingId,
         position: usize,
     ) -> Option<ParameterCall> {
-        let (module, lambda) = self.definition(function)?;
+        let lambda = self.definition(function)?;
         let param = lambda.params.get(position)?;
         let site = Self::first_call(lambda.body.expressions(), param.binding)?;
         let parameter: Rc<str> = self.bindings.get(param.binding).name().into();
         Some(ParameterCall {
             span: site.span,
             arguments: site.arguments,
-            shadows_function: self.program.names_top_level_function(module.id, &parameter),
+            shadows_function: self.shadows_function(param.binding),
             parameter,
         })
     }
 
-    fn definition(&self, function: BindingId) -> Option<(&'m CoreModule, &'m Lambda)> {
+    fn definition(&self, function: BindingId) -> Option<&'m Lambda> {
         self.program.modules.iter().find_map(|module| {
             Self::functions(module)
                 .find(|(binding, _)| *binding == function)
-                .map(|(_, lambda)| (module, lambda))
+                .map(|(_, lambda)| lambda)
         })
+    }
+
+    fn shadows_function(&self, parameter: BindingId) -> bool {
+        let program = self.program;
+        program
+            .shadowed_names
+            .shadowed_by(parameter)
+            .and_then(|binding| {
+                program
+                    .pending_definitions
+                    .value_of(&program.modules, binding)
+            })
+            .is_some_and(|value| matches!(value.kind(), ExprKind::Fn(_)))
     }
 
     fn functions(module: &CoreModule) -> impl Iterator<Item = (BindingId, &Lambda)> {

@@ -100,6 +100,7 @@ mod second_module_path;
 mod session;
 mod set_aside_input;
 mod set_aside_problems;
+mod shadowed_names;
 mod shape;
 mod sourced_items;
 mod spliced_forms;
@@ -112,7 +113,7 @@ mod text_module_record;
 mod text_view;
 mod top_level_check;
 mod top_level_form;
-mod top_level_names;
+mod top_level_lookup;
 mod trait_methods;
 mod try_check;
 mod type_expr;
@@ -125,7 +126,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{
-    BindingArena, BindingId, BindingKind, CoreModule, ExprKind, ModuleId, ModulePath, Namespace,
+    BindingArena, BindingId, BindingKind, CoreModule, ModuleId, ModulePath, Namespace,
 };
 use crate::diagnostic::{DefinitionErrors, Diagnostics};
 use crate::interpret::{Closure, Interpreter, Value};
@@ -169,10 +170,11 @@ use saved_values::SavedValues;
 pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
+pub use shadowed_names::ShadowedNames;
 use structural_path_claims::StructuralPathClaims;
 use structural_traits::StructuralTraits;
 pub use taken_module_problems::TakenModuleProblems;
-pub use top_level_names::TopLevelNames;
+use top_level_lookup::TopLevelLookup;
 use type_note::TypeNote;
 
 pub struct Program {
@@ -183,7 +185,7 @@ pub struct Program {
     pub call_origins: Rc<dyn MacroCallLookup>,
     pub compile_time_roots: CompileTimeRoots,
     pub pending_definitions: PendingDefinitions,
-    pub top_level_names: TopLevelNames,
+    pub shadowed_names: ShadowedNames,
     pub warnings: Diagnostics,
     pub expansion: ExpansionWork,
 }
@@ -236,13 +238,6 @@ impl Program {
     pub fn check_also(&mut self, binding: BindingId) {
         self.pending_definitions
             .restore_checked(&mut self.modules, binding);
-    }
-
-    pub fn names_top_level_function(&self, module: ModuleId, name: &str) -> bool {
-        self.top_level_names
-            .resolve(module, name)
-            .and_then(|binding| self.pending_definitions.value_of(&self.modules, binding))
-            .is_some_and(|value| matches!(value.kind(), ExprKind::Fn(_)))
     }
 
     fn written_entry_function(&self) -> Option<BindingId> {
@@ -407,6 +402,9 @@ impl<'s> Expander<'s> {
         let read_out = UsedImports::new(self.tables.table.visible_names(), members, &self.modules);
         let hand_off = LintHandOff::new(references, read_out, self.tables.macros.ready());
         let named = hand_off.hand_to(&mut modules, &mut self.tables.module_notes, self.sources);
+        let top_level =
+            TopLevelLookup::new(&self.tables.table, &self.modules, &self.tables.bindings);
+        let shadowed_names = ShadowedNames::of(&modules, &top_level);
         let mut program = Program {
             modules,
             entry: ProgramEntry {
@@ -417,7 +415,7 @@ impl<'s> Expander<'s> {
             scopes: self.tables.scopes.into_supply(),
             compile_time_roots: CompileTimeRoots::new(self.tables.globals.macro_helpers(), named),
             pending_definitions,
-            top_level_names: TopLevelNames::new(self.tables.table, self.modules),
+            shadowed_names,
             call_origins: Rc::new(std::mem::take(&mut self.tables.macro_origins.calls)),
             warnings: DefinitionErrors::keep_first_calls(self.problems.take_warnings()),
             expansion: self.expansion,

@@ -5,7 +5,20 @@
 
 (defn touch-only (sample) (touch sample))
 
+(defn touch-any (sample)
+  (ref sample)
+  0)
+
+(defn touch-through (sample) (touch-any sample))
+
+(defn touch-optional (sample)
+  (touch-any (some sample)))
+
 (defn main ()
   (local word "a")
   (local view (ref word))
-  (println (touch-only view)))
+  (println (touch-only view))
+  (println (touch-through "x"))
+  (println (touch-through 3))
+  (println (touch-optional "x"))
+  (println (touch-optional 3)))

@@ -108,8 +108,8 @@ use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    CopyRules, DefinitionTable, GenericSignatures, HeldGenerics, InferredCopies, ParameterModes,
-    PendingModeCheck, Pipelines, TypedExprKind, TypedProgram,
+    CopyRules, DefinitionTable, InferredCopies, ParameterModes, PendingModeCheck, Pipelines,
+    TypedExprKind, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
@@ -211,7 +211,6 @@ impl OwnershipChecker {
             .map(|selection| selection.run())
             .unwrap_or_default();
         let copy = CopyRules::new(&program.declarations, &program.generics);
-        let signatures = GenericSignatures::of(program);
         let mut rewrite = ModeRewrite::new(
             &functions,
             &modes,
@@ -223,7 +222,8 @@ impl OwnershipChecker {
         rewrite.apply(program);
         copied_reads.apply(program, rewrite.function_params());
         if rewrite.views().passed_any() {
-            let held = HeldGenerics::of(program, &signatures, rewrite.function_params());
+            let held =
+                HeldViewArguments::held_generics(program, &functions, rewrite.function_params());
             HeldViewArguments::new(rewrite.function_params(), &held, rewrite.views())
                 .borrow_in(program);
         }

@@ -11,11 +11,28 @@ fn touch_only(sample: &str) -> usize {
     touch(sample)
 }
 
+fn touch_any<A: ?Sized>(sample: &A) -> i64 {
+    sample;
+    0
+}
+
+fn touch_through<A: ?Sized>(sample: &A) -> i64 {
+    touch_any(sample)
+}
+
+fn touch_optional<A>(sample: A) -> i64 {
+    touch_any(&Some(sample))
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     let word = "a";
     let view = &word;
-    println!("{}", touch_only(view))
+    println!("{}", touch_only(view));
+    println!("{}", touch_through("x"));
+    println!("{}", touch_through(&3_i64));
+    println!("{}", touch_optional("x"));
+    println!("{}", touch_optional(3_i64))
 }
 
 mod rt {

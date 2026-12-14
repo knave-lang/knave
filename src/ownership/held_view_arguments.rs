@@ -1,9 +1,11 @@
 use rustc_hash::FxHashMap;
 
+use super::functions::FunctionTable;
 use super::view_passing::ViewPassing;
 use crate::core::BindingId;
 use crate::types::{
-    HeldGenerics, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    GenericSignatures, HeldGenerics, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram,
 };
 
 pub(super) struct HeldViewArguments<'a> {
@@ -23,6 +25,24 @@ impl<'a> HeldViewArguments<'a> {
             held,
             views,
         }
+    }
+
+    pub(super) fn held_generics(
+        program: &TypedProgram,
+        functions: &FunctionTable,
+        function_params: &FxHashMap<BindingId, Vec<Type>>,
+    ) -> HeldGenerics {
+        let checked_parameters = (functions.definition_bindings())
+            .filter_map(|function| {
+                let info = functions.definition(function)?;
+                Some((
+                    function,
+                    info.params.iter().map(|slot| slot.ty.clone()).collect(),
+                ))
+            })
+            .collect();
+        let signatures = GenericSignatures::of(program, &checked_parameters);
+        HeldGenerics::of(program, &signatures, function_params)
     }
 
     pub(super) fn borrow_in(&self, program: &mut TypedProgram) {

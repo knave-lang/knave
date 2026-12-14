@@ -64,6 +64,7 @@ mod problems;
 mod result_capture;
 mod reused_locals;
 mod runtime;
+mod runtime_function;
 mod runtime_part;
 mod runtime_source;
 mod rust_fallback;

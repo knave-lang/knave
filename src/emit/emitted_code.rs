@@ -7,7 +7,7 @@ pub struct EmittedCode<'a> {
 }
 
 impl<'a> EmittedCode<'a> {
-    const RUNTIME_PATH: &'static str = "crate::rt::";
+    pub const RUNTIME_PATH: &'static str = "crate::rt::";
 
     pub fn new(text: &'a str) -> Self {
         Self { text }

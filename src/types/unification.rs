@@ -1,3 +1,5 @@
+use rustc_hash::FxHashMap;
+
 use super::declarations::DeclaredTypes;
 use super::display::TypeDisplay;
 use super::expectation::Expectation;
@@ -16,7 +18,7 @@ pub(super) struct Unification<'a> {
     display: TypeDisplay<'a>,
     declarations: DeclaredTypes<'a>,
     enclosing: Option<Span>,
-    literal_defaults: Option<&'a LiteralDefaults>,
+    literal_defaults: &'a LiteralDefaults,
 }
 
 impl<'a> Unification<'a> {
@@ -30,7 +32,7 @@ impl<'a> Unification<'a> {
             display,
             declarations,
             enclosing: None,
-            literal_defaults: None,
+            literal_defaults: LiteralDefaults::none(),
         }
     }
 
@@ -39,7 +41,6 @@ impl<'a> Unification<'a> {
         enclosing: Option<Span>,
         literal_defaults: &'a LiteralDefaults,
     ) -> Self {
-        let literal_defaults = Some(literal_defaults);
         Self {
             enclosing,
             literal_defaults,
@@ -115,37 +116,20 @@ impl<'a> Unification<'a> {
     }
 
     fn with_defaulted_results(&self, shown: &Type) -> Type {
-        match shown {
-            Type::Var(var) => self.variable_with_default(*var, shown),
-            Type::Named(binding, arguments) => {
-                Type::Named(*binding, self.all_with_defaulted_results(arguments))
-            }
-            Type::Function(kind, parameters, result) => Type::Function(
-                *kind,
-                self.all_with_defaulted_results(parameters),
-                Box::new(self.with_defaulted_results(result)),
-            ),
-            Type::Ref(lifetime, inner) => {
-                Type::Ref(*lifetime, Box::new(self.with_defaulted_results(inner)))
-            }
-            Type::Mut(lifetime, inner) => {
-                Type::Mut(*lifetime, Box::new(self.with_defaulted_results(inner)))
-            }
-            other => other.clone(),
+        let mut defaults = FxHashMap::default();
+        self.collect_defaulted_results(shown, &mut defaults);
+        shown.substitute_vars(&defaults)
+    }
+
+    fn collect_defaulted_results(&self, shown: &Type, defaults: &mut FxHashMap<TypeVar, Type>) {
+        if let Type::Var(var) = shown
+            && let Some(result) = self.unifier.defaulted_result(*var)
+        {
+            defaults.insert(*var, Type::Primitive(result.default));
         }
-    }
-
-    fn variable_with_default(&self, var: TypeVar, shown: &Type) -> Type {
-        self.unifier
-            .defaulted_result(var)
-            .map_or_else(|| shown.clone(), |result| Type::Primitive(result.default))
-    }
-
-    fn all_with_defaulted_results(&self, shown: &[Type]) -> Vec<Type> {
-        shown
-            .iter()
-            .map(|part| self.with_defaulted_results(part))
-            .collect()
+        for part in shown.parts() {
+            self.collect_defaulted_results(part, defaults);
+        }
     }
 
     fn unifies_viewed_items(&mut self, coercion: ViewCoercion, span: Span) -> bool {
@@ -161,14 +145,14 @@ impl<'a> Unification<'a> {
         let expected = self.unifier.resolve(expectation.expected);
         let function = self.failed_defaulted_result(&expected, &self.unifier.resolve(found));
         let diagnostic = self.mismatch(expectation, found, span);
-        match self.literal_defaults {
-            Some(literal_defaults) => literal_defaults.explain_result_default(function, diagnostic),
-            None => diagnostic,
-        }
+        (self.literal_defaults).explain_result_default(function, diagnostic)
     }
 
     fn failed_defaulted_result(&self, expected: &Type, found: &Type) -> Option<BindingId> {
         match (expected, found) {
+            (Type::Var(expected_var), Type::Var(found_var)) => self
+                .refused_by(*expected_var, found)
+                .or_else(|| self.refused_by(*found_var, expected)),
             (Type::Var(var), other) | (other, Type::Var(var)) => self.refused_by(*var, other),
             (
                 Type::Function(_, expected_parameters, expected_result),
@@ -605,6 +589,15 @@ mod tests {
         let expected = Type::mutable(ReopenedResultFixture::narrow());
         let mismatch = fixture.mismatch(&expected, &Type::mutable(reopened));
         assert!(mismatch.primary().message().ends_with("`(mut int)`"));
+        assert_eq!(mismatch.helps().len(), 1);
+    }
+
+    #[test]
+    fn a_float_literal_meeting_a_reopened_result_gets_the_help() {
+        let mut fixture = ReopenedResultFixture::new();
+        let reopened = fixture.reopened_zero();
+        let float = fixture.unifier.fresh_literal(LiteralKind::Float);
+        let mismatch = fixture.mismatch(&float, &reopened);
         assert_eq!(mismatch.helps().len(), 1);
     }
 

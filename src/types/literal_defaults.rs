@@ -1,4 +1,4 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxBuildHasher, FxHashMap};
 
 use super::display::TypeDisplay;
 use super::pasted_type::PastedType;
@@ -42,6 +42,14 @@ impl LiteralDefaults {
             }
         }
         defaults
+    }
+
+    pub fn none() -> &'static LiteralDefaults {
+        static NONE: LiteralDefaults = LiteralDefaults {
+            entries: FxHashMap::with_hasher(FxBuildHasher),
+            results: FxHashMap::with_hasher(FxBuildHasher),
+        };
+        &NONE
     }
 
     pub fn get(&self, binding: BindingId, position: usize) -> Option<&LiteralDefault> {

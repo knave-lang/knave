@@ -216,10 +216,11 @@ impl Unifier {
         let Some(literal) = LiteralKind::defaulting_to(default) else {
             return Type::Function(kind, parameters, result);
         };
-        let reopened = TypeVar::new(self.vars.len());
-        self.fresh_literal(literal);
-        self.vars[reopened.index()].defaulted_result = Some(DefaultedResult { function, default });
-        Type::Function(kind, parameters, Box::new(Type::Var(reopened)))
+        let reopened = self.fresh_literal(literal);
+        if let Type::Var(var) = reopened {
+            self.vars[var.index()].defaulted_result = Some(DefaultedResult { function, default });
+        }
+        Type::Function(kind, parameters, Box::new(reopened))
     }
 
     pub fn defaulted_result(&self, var: TypeVar) -> Option<DefaultedResult> {
@@ -228,10 +229,7 @@ impl Unifier {
 
     pub fn unify(&mut self, expected: &Type, found: &Type, span: Span) -> Result<(), UnifyError> {
         match (self.shallow(expected), self.shallow(found)) {
-            (Type::Var(left), Type::Var(right)) => {
-                self.unify_vars(left, right);
-                Ok(())
-            }
+            (Type::Var(left), Type::Var(right)) => self.unify_vars(left, right),
             (Type::Var(var), other) | (other, Type::Var(var)) => {
                 self.bind_checked(var, other, span)
             }
@@ -353,10 +351,26 @@ impl Unifier {
         Ok(())
     }
 
-    fn unify_vars(&mut self, left: TypeVar, right: TypeVar) {
-        if left != right {
-            self.merge_vars(left, right);
+    fn unify_vars(&mut self, left: TypeVar, right: TypeVar) -> Result<(), UnifyError> {
+        if left == right {
+            return Ok(());
         }
+        if !self.merge_keeps_defaulted_results(left, right) {
+            return Err(UnifyError::Mismatch);
+        }
+        self.merge_vars(left, right);
+        Ok(())
+    }
+
+    fn merge_keeps_defaulted_results(&self, left: TypeVar, right: TypeVar) -> bool {
+        let (left, right) = (&self.vars[left.index()], &self.vars[right.index()]);
+        let Some(merged) = LiteralKind::merge(left.literal, right.literal) else {
+            return true;
+        };
+        [left.defaulted_result, right.defaulted_result]
+            .into_iter()
+            .flatten()
+            .all(|result| merged.default_type() == result.default)
     }
 
     fn unify_functions(
@@ -432,7 +446,7 @@ impl Unifier {
 
 #[cfg(test)]
 mod tests {
-    use super::{Unifier, UnifyError};
+    use super::{LiteralKind, Unifier, UnifyError};
     use crate::core::{BindingId, ClosureKind, PrimitiveType};
     use crate::source::{SourceId, Span};
     use crate::types::ty::Type;
@@ -531,6 +545,17 @@ mod tests {
         let merged = fixture.unifier.fresh();
         fixture.merge(&result, &merged);
         let unified = fixture.unify(&merged, PrimitiveType::I32);
+        assert!(matches!(unified, Err(UnifyError::Mismatch)));
+    }
+
+    #[test]
+    fn a_reopened_integer_result_refuses_a_float_literal() {
+        let mut fixture = ReopenFixture::new();
+        let result = fixture.reopened_result(PrimitiveType::I64);
+        let float = fixture.unifier.fresh_literal(LiteralKind::Float);
+        let unified = fixture
+            .unifier
+            .unify(&result, &float, ReopenFixture::span());
         assert!(matches!(unified, Err(UnifyError::Mismatch)));
     }
 

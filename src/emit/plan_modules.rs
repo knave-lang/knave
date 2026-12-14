@@ -1,20 +1,22 @@
+use std::cell::OnceCell;
+
 use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{ModuleId, ModulePath};
 use crate::types::TypedProgram;
 
-pub struct PlanModules {
-    segments: FxHashMap<ModuleId, Vec<String>>,
+pub struct PlanModules<'p> {
+    program: &'p TypedProgram,
+    positions: OnceCell<FxHashMap<ModuleId, usize>>,
     emitted: FxHashSet<ModuleId>,
 }
 
-impl PlanModules {
-    pub fn new(program: &TypedProgram) -> Self {
+impl<'p> PlanModules<'p> {
+    pub fn new(program: &'p TypedProgram) -> Self {
         Self {
-            segments: (program.modules.iter())
-                .map(|module| (module.id, Self::segments_of(&module.path)))
-                .collect(),
+            program,
+            positions: OnceCell::new(),
             emitted: FxHashSet::default(),
         }
     }
@@ -27,15 +29,25 @@ impl PlanModules {
         self.emitted.contains(&module)
     }
 
-    pub fn segments(&self, module: ModuleId) -> &[String] {
-        self.segments.get(&module).expect("module exists")
+    pub fn segments(&self, module: ModuleId) -> Vec<String> {
+        Self::segments_of(self.path(module))
     }
 
-    fn segments_of(path: &ModulePath) -> Vec<String> {
+    pub fn segments_of(path: &ModulePath) -> Vec<String> {
         path.as_str()
             .split(ModulePath::SEPARATOR)
             .map(NameMangler::value)
             .collect()
+    }
+
+    fn path(&self, module: ModuleId) -> &'p ModulePath {
+        let positions = self.positions.get_or_init(|| {
+            (self.program.modules.iter().enumerate())
+                .map(|(position, candidate)| (candidate.id, position))
+                .collect()
+        });
+        let position = positions.get(&module).expect("module exists");
+        &self.program.modules[*position].path
     }
 }
 
@@ -63,7 +75,7 @@ mod tests {
             (self.program.modules.iter())
                 .map(|module| {
                     let path = module.path.as_str().to_string();
-                    (path, modules.segments(module.id).to_vec())
+                    (path, modules.segments(module.id))
                 })
                 .collect()
         }

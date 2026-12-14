@@ -43,7 +43,7 @@ pub struct EmitPlan<'p> {
     visibilities: ItemVisibilities,
     items: FxHashMap<BindingId, ItemInfo>,
     module_items: ModuleItems,
-    modules: PlanModules,
+    modules: PlanModules<'p>,
     trait_uses: FxHashMap<ModuleId, BTreeSet<BindingId>>,
     templates: PlanTemplates,
 }
@@ -137,7 +137,7 @@ impl<'p> EmitPlan<'p> {
     pub fn emitted_modules(&self) -> impl Iterator<Item = EmittedModule> + '_ {
         (self.program.modules.iter())
             .filter(|module| self.modules.is_emitted(module.id))
-            .map(|module| (module.id, self.modules.segments(module.id).to_vec()))
+            .map(|module| (module.id, PlanModules::segments_of(&module.path)))
     }
 
     pub fn path_to(&self, binding: BindingId, from: ModuleId) -> String {
@@ -146,7 +146,7 @@ impl<'p> EmitPlan<'p> {
             return info.name.clone();
         }
         let mut segments = vec!["crate".to_string()];
-        segments.extend_from_slice(self.module_segments(info.module));
+        segments.extend(self.module_segments(info.module));
         segments.push(info.name.clone());
         segments.join("::")
     }
@@ -165,7 +165,7 @@ impl<'p> EmitPlan<'p> {
             return definition.rust_name.to_string();
         }
         let mut segments = vec!["crate".to_string()];
-        segments.extend_from_slice(self.module_segments(definition.module));
+        segments.extend(self.module_segments(definition.module));
         segments.push(definition.rust_name.to_string());
         segments.join("::")
     }
@@ -202,9 +202,9 @@ impl<'p> EmitPlan<'p> {
         }
     }
 
-    fn module_segments(&self, module: ModuleId) -> &[String] {
+    fn module_segments(&self, module: ModuleId) -> Vec<String> {
         if module == self.program.entry {
-            return &[];
+            return Vec::new();
         }
         self.modules.segments(module)
     }

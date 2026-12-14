@@ -1,6 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::BindingId;
+use crate::types::TypedArgument;
 
 #[derive(Clone, Default, PartialEq)]
 pub(super) struct CalleeParameters {
@@ -16,12 +17,18 @@ impl CalleeParameters {
         }
     }
 
-    pub(super) fn shares(&self, position: usize) -> bool {
-        Self::marks(&self.sharing, position)
-    }
-
-    pub(super) fn is_higher_ranked(&self, position: usize) -> bool {
-        Self::marks(&self.higher_ranked, position)
+    pub(super) fn matched<'e>(
+        &self,
+        arguments: &'e [TypedArgument],
+    ) -> impl Iterator<Item = MatchedArgument<'e>> {
+        arguments
+            .iter()
+            .enumerate()
+            .map(|(position, argument)| MatchedArgument {
+                argument,
+                shared: Self::marks(&self.sharing, position),
+                higher_ranked: Self::marks(&self.higher_ranked, position),
+            })
     }
 
     fn joined(&self, other: &Self) -> Self {
@@ -40,6 +47,12 @@ impl CalleeParameters {
     fn marks(marked: &[bool], position: usize) -> bool {
         marked.get(position).is_some_and(|marks| *marks)
     }
+}
+
+pub(super) struct MatchedArgument<'e> {
+    pub argument: &'e TypedArgument,
+    pub shared: bool,
+    pub higher_ranked: bool,
 }
 
 #[derive(Default)]

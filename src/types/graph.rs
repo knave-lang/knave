@@ -141,6 +141,16 @@ impl<'p> DefinitionGraph<'p> {
     pub fn components(&self) -> &[Vec<BindingId>] {
         &self.components
     }
+
+    pub fn component_indexes(&self) -> FxHashMap<BindingId, usize> {
+        let mut indexes = FxHashMap::default();
+        for (index, component) in self.components().iter().enumerate() {
+            for binding in component {
+                indexes.insert(*binding, index);
+            }
+        }
+        indexes
+    }
 }
 
 struct ReferenceWalk<'a, 'p> {

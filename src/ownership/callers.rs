@@ -18,6 +18,14 @@ impl Callers {
         }
     }
 
+    pub fn of_functions(&self, callees: &[BindingId]) -> Vec<BindingId> {
+        callees
+            .iter()
+            .flat_map(|callee| self.of_function(*callee))
+            .copied()
+            .collect()
+    }
+
     pub fn of_function(&self, callee: BindingId) -> &[BindingId] {
         self.callers.get(&callee).map_or(&[], Vec::as_slice)
     }

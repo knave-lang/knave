@@ -10,11 +10,11 @@ use super::context::DefinitionContext;
 use super::declared_rows::RowForm;
 use super::declared_trait::DeclaredTrait;
 use super::includes_clause::{IncludedTrait, IncludesClause, IncludesEntry};
-use super::problems::ExpandProblems;
 use super::shape::Shape;
 use super::sourced_items::SourcedItems;
 use super::spliced_forms::{SplicedForm, SplicedForms};
 use super::{Expander, binder_form::BinderForm, module_notes::NotesCheckpoint, trait_methods};
+use super::{impl_problems::ImplProblems, problems::ExpandProblems};
 use crate::core::{
     BinderOrigin, BindingId, BindingInfo, BindingKind, ControlForm, CoreModule, DefinitionForm,
     Expr, ExprKind, ExpressionForm, FieldLabel, ImplAssociatedType, ImplMethod, ImplementorRows,
@@ -1248,10 +1248,10 @@ impl Expander<'_> {
         let items = shape.at_least(3)?;
         let trait_binding = self.impl_trait(&shape, &items[1])?;
         let implementor = self.impl_type(&shape, &items[2], scope)?;
-        let Some(trait_methods) = self.tables.trait_methods.get(&trait_binding).cloned() else {
-            return Err(shape.malformed_with_help(form, "define the trait before implementing it"));
-        };
         let trait_name = self.tables.bindings.get(trait_binding).name().to_string();
+        let Some(trait_methods) = self.tables.trait_methods.get(&trait_binding).cloned() else {
+            return Err(ImplProblems::trait_with_errors(&shape, form, &trait_name));
+        };
         let type_name = items[2].to_string();
         let (associated, method_forms) = self.lower_impl_associated(
             &shape,

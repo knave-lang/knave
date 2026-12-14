@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use super::collection_kind::CollectionKind;
+use super::prelude_maps::PreludeMaps;
 use super::template_spelling::TemplateSpelling;
 use super::ty::Type;
 use crate::core::{BindingId, ParsedTemplate, PrintFormat};
@@ -19,14 +20,8 @@ impl RustType {
     pub const VECTOR_TEMPLATE: &'static str = "Vec<{0}>";
     pub const BOX_TEMPLATE: &'static str = "Box<{0}>";
     pub const ITERATOR_TEMPLATE: &'static str = "impl Iterator<Item = {0}>";
-    const SORTED_MAP_TEMPLATE: &'static str = "std::collections::BTreeMap<{0}, {1}>";
     const PAIR_TEMPLATE: &'static str = "({0}, {1})";
     const OPAQUE_PREFIX: &'static str = "impl ";
-
-    #[cfg(test)]
-    pub(in crate::types) fn sorted_map() -> Self {
-        Self::spelled(Self::SORTED_MAP_TEMPLATE)
-    }
 
     #[cfg(test)]
     pub(in crate::types) fn vector() -> Self {
@@ -49,10 +44,6 @@ impl RustType {
             unsized_parameters: Vec::new(),
             format: PrintFormat::default(),
         }
-    }
-
-    pub fn spells_a_sorted_map(template: &ParsedTemplate) -> bool {
-        TemplateSpelling::of(template).is(Self::SORTED_MAP_TEMPLATE)
     }
 
     pub fn template_for(&self, argument: Option<&Type>) -> &Rc<ParsedTemplate> {
@@ -88,7 +79,7 @@ impl RustType {
 pub struct RustTypeTable {
     types: BTreeMap<BindingId, RustType>,
     iterators: BTreeSet<BindingId>,
-    hash_map: Option<BindingId>,
+    maps: PreludeMaps,
 }
 
 impl RustTypeTable {
@@ -99,8 +90,8 @@ impl RustTypeTable {
         self.types.insert(binding, rust_type);
     }
 
-    pub fn record_hash_map(&mut self, binding: Option<BindingId>) {
-        self.hash_map = binding;
+    pub fn record_maps(&mut self, maps: PreludeMaps) {
+        self.maps = maps;
     }
 
     pub fn get(&self, binding: BindingId) -> Option<&RustType> {
@@ -129,13 +120,7 @@ impl RustTypeTable {
     }
 
     pub fn map_kind(&self, binding: BindingId) -> Option<CollectionKind> {
-        if self.has_template(binding, RustType::SORTED_MAP_TEMPLATE) {
-            Some(CollectionKind::SortedMap)
-        } else if self.hash_map == Some(binding) {
-            Some(CollectionKind::HashMap)
-        } else {
-            None
-        }
+        self.maps.kind(binding)
     }
 
     pub fn is_iterator(&self, binding: BindingId) -> bool {
@@ -168,34 +153,5 @@ impl RustTypeTable {
     fn has_template(&self, binding: BindingId, template: &str) -> bool {
         self.get(binding)
             .is_some_and(|rust_type| rust_type.has_template(template))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::RustType;
-    use crate::core::ParsedTemplate;
-
-    struct TemplateFixture;
-
-    impl TemplateFixture {
-        fn spells_a_sorted_map(text: &str) -> bool {
-            RustType::spells_a_sorted_map(&ParsedTemplate::parse(text).expect("a template"))
-        }
-    }
-
-    #[test]
-    fn a_sorted_map_template_spells_a_sorted_map() {
-        assert!(TemplateFixture::spells_a_sorted_map(
-            "std::collections::BTreeMap<{0},{1}>"
-        ));
-    }
-
-    #[test]
-    fn a_hash_map_or_vector_template_spells_no_sorted_map() {
-        assert!(!TemplateFixture::spells_a_sorted_map(
-            "std::collections::HashMap<{0}, {1}>"
-        ));
-        assert!(!TemplateFixture::spells_a_sorted_map("Vec<{0}>"));
     }
 }

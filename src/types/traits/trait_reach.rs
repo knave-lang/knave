@@ -1,13 +1,12 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{
-    BindingArena, BindingId, ConsultedTraits, CoreModule, ItemKind, MemberOwners, NamedTypes,
-    References, RustTraitDeclaration,
+    BindingId, ConsultedTraits, CoreModule, ItemKind, MemberOwners, NamedTypes, References,
+    RustTraitDeclaration,
 };
 use crate::modules::ModuleSources;
-use crate::types::hash_map_export::HashMapExport;
+use crate::types::prelude_maps::PreludeMaps;
 use crate::types::reached_traits::ReachedTraits;
-use crate::types::rust_types::RustType;
 
 pub struct TraitReach<'p> {
     declarations: FxHashMap<BindingId, &'p RustTraitDeclaration>,
@@ -20,10 +19,10 @@ pub struct TraitReach<'p> {
 impl<'p> TraitReach<'p> {
     pub fn of<'r>(
         modules: &'p [CoreModule],
-        bindings: &BindingArena,
+        maps: PreludeMaps,
         definitions: impl Iterator<Item = &'r References>,
     ) -> ReachedTraits {
-        let mut reach = Self::new(modules, bindings);
+        let mut reach = Self::new(modules, maps);
         reach.roots(modules);
         for references in definitions {
             if reach.reached.len() == reach.declarations.len() {
@@ -38,7 +37,7 @@ impl<'p> TraitReach<'p> {
         ReachedTraits::new(reach.reached)
     }
 
-    fn new(modules: &'p [CoreModule], bindings: &BindingArena) -> Self {
+    fn new(modules: &'p [CoreModule], maps: PreludeMaps) -> Self {
         let declarations: FxHashMap<BindingId, &RustTraitDeclaration> = modules
             .iter()
             .flat_map(|module| &module.items)
@@ -56,27 +55,10 @@ impl<'p> TraitReach<'p> {
         Self {
             declarations,
             owners,
-            map_types: Self::map_types(modules, bindings),
+            map_types: maps.bindings().collect(),
             reached: FxHashSet::default(),
             waiting: Vec::new(),
         }
-    }
-
-    fn map_types(modules: &[CoreModule], bindings: &BindingArena) -> FxHashSet<BindingId> {
-        let sorted_maps = modules
-            .iter()
-            .flat_map(|module| &module.items)
-            .filter_map(|item| match &item.kind {
-                ItemKind::RustType(declaration)
-                    if RustType::spells_a_sorted_map(&declaration.template) =>
-                {
-                    Some(declaration.binding)
-                }
-                _ => None,
-            });
-        sorted_maps
-            .chain(HashMapExport::binding(modules, bindings))
-            .collect()
     }
 
     fn reach_declared(&mut self, chosen: impl Fn(&RustTraitDeclaration) -> bool) {
@@ -159,7 +141,7 @@ impl<'p> TraitReach<'p> {
 
 #[cfg(test)]
 mod tests {
-    use super::TraitReach;
+    use super::{PreludeMaps, TraitReach};
     use crate::types::reached_traits::ReachedTraits;
     use std::rc::Rc;
 
@@ -408,7 +390,7 @@ mod tests {
                 .iter()
                 .map(|call| References::of(call, &self.bindings))
                 .collect();
-            TraitReach::of(&modules, &self.bindings, references.iter())
+            TraitReach::of(&modules, PreludeMaps::default(), references.iter())
         }
     }
 

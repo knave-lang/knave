@@ -2,6 +2,7 @@ use crate::core::{BindingId, PrimitiveType};
 use crate::types::collection::Collection;
 use crate::types::map_type::MapType;
 use crate::types::positional_read::{PairPart, PositionalRead};
+use crate::types::prelude_maps::PreludeMaps;
 use crate::types::rust_types::{RustType, RustTypeTable};
 use crate::types::ty::Type;
 
@@ -16,14 +17,18 @@ impl CollectionFixtures {
     const PAIR: BindingId = BindingId::from_index(4);
     const SORTED_MAP: BindingId = BindingId::from_index(5);
     const HASH_MAP_TEMPLATE: &str = "std::collections::HashMap<{0}, {1}>";
+    const SORTED_MAP_TEMPLATE: &str = "std::collections::BTreeMap<{0}, {1}>";
 
     pub(in crate::types) fn new() -> Self {
         let mut rust_types = RustTypeTable::default();
         rust_types.add(Self::MAP, RustType::spelled(Self::HASH_MAP_TEMPLATE));
-        rust_types.record_hash_map(Some(Self::MAP));
         rust_types.add(Self::VECTOR, RustType::vector());
         rust_types.add(Self::PAIR, RustType::pair());
-        rust_types.add(Self::SORTED_MAP, RustType::sorted_map());
+        rust_types.add(
+            Self::SORTED_MAP,
+            RustType::spelled(Self::SORTED_MAP_TEMPLATE),
+        );
+        rust_types.record_maps(PreludeMaps::new(Self::SORTED_MAP, Self::MAP));
         Self { rust_types }
     }
 

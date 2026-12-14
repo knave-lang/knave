@@ -1,0 +1,5 @@
+(defn zero () 0)
+
+(defn main ()
+  (println (+ (zero) 1))
+  (println (+ (zero) 1.5)))

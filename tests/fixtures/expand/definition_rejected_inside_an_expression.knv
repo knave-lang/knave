@@ -1,0 +1,43 @@
+(defn branch ()
+  (if true (defn helper () 1) 0)
+  (println (helper)))
+
+(defn bound-value ()
+  (local chosen (if true (def limit 3) 0))
+  (+ limit 1))
+
+(defn used-before ()
+  (println (later))
+  (if true (defn later () 1) 0))
+
+(defn inside-a-closure ()
+  (local make
+    (fn ()
+      (if true (defn made () 1) 0)
+      (made)))
+  (made))
+
+(defn rejected-twice ()
+  (if true
+    (defn twice () 1)
+    (defn twice () 2))
+  (twice))
+
+(defn named-as-its-local ()
+  (local shared (if true (def shared 1) 0))
+  shared)
+
+(defn inside-a-when ()
+  (when true (defn block-only () 1))
+  (block-only))
+
+(defn unnamed () (if true (def) 0))
+
+(defn wrapped-struct ()
+  (if true (struct shape) 0))
+
+(def top-level-value (if true (def hidden 1) 0))
+
+(defn after-top-level () hidden)
+
+(defn main () (branch))

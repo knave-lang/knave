@@ -1,5 +1,4 @@
 use super::borrowed_items_sources::BorrowedItemsSources;
-use super::checking_facts::CheckingFacts;
 use super::display::TypeDisplay;
 use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
@@ -7,6 +6,7 @@ use super::rust_types::RustTypeTable;
 use super::ty::Type;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use super::unifier::Unifier;
+use super::written_parameters::WrittenParameters;
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
 
@@ -32,7 +32,7 @@ impl<'a> ArgumentSite<'a> {
 }
 
 pub(super) struct BorrowedItemsHelp<'a> {
-    checking_facts: &'a CheckingFacts,
+    written_parameters: &'a WrittenParameters,
     bindings: &'a BindingArena,
     unifier: &'a Unifier,
     rust_types: &'a RustTypeTable,
@@ -42,7 +42,7 @@ pub(super) struct BorrowedItemsHelp<'a> {
 impl<'a> BorrowedItemsHelp<'a> {
     pub(super) fn new(sources: BorrowedItemsSources<'a>) -> Self {
         Self {
-            checking_facts: sources.checking_facts,
+            written_parameters: sources.written_parameters,
             bindings: sources.bindings,
             unifier: sources.unifier,
             rust_types: sources.rust_types,
@@ -68,7 +68,7 @@ impl<'a> BorrowedItemsHelp<'a> {
     fn signature_help(&self, site: &ArgumentSite<'_>, found: &Type) -> Option<String> {
         let callee = site.callee?;
         let function = Self::called_function(callee)?;
-        if self.checking_facts.written_at(function, site.position) {
+        if self.written_parameters.written_at(function, site.position) {
             return None;
         }
         let signature = self.borrowing_signature(callee, function, site.position, found)?;
@@ -111,7 +111,7 @@ impl<'a> BorrowedItemsHelp<'a> {
         borrowed: &Type,
     ) {
         for (position, parameter) in parameters.iter_mut().enumerate() {
-            if !self.checking_facts.written_at(function, position)
+            if !self.written_parameters.written_at(function, position)
                 && self.owned_iterator_item(parameter).as_ref() == Some(item)
             {
                 *parameter = borrowed.clone();

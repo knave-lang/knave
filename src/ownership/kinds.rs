@@ -5,8 +5,14 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::aliases::LetAliases;
+use super::binding_closures::BindingClosures;
 use super::captured_move::CapturedMove;
+use super::closure_value::ClosureValue;
 use super::definitions::LocalDefinitions;
+use super::kind_map::KindMap;
+use super::kind_maps::KindMaps;
+use super::kind_sources::KindSources;
+use super::known_kinds::KnownKinds;
 use super::lambda_address::LambdaAddress;
 use super::parameter_uses::ParameterUses;
 use super::problems::OwnershipProblems;
@@ -19,7 +25,7 @@ use crate::source::Span;
 use crate::types::{
     Borrow, ClosureKind, CopyRules, FieldPlace, PassedCall, Pipelines, TemplateBorrows, Type,
     TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule, TypedProgram, TypedStructExpr,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule, TypedStructExpr,
 };
 
 struct LocalClosure {
@@ -94,26 +100,9 @@ impl CaptureReport {
     }
 }
 
-struct ClosureValue {
-    kind: ClosureKind,
-    capture: Option<BindingId>,
-    returned: Option<Rc<ClosureValue>>,
-}
-
 pub struct KindReport {
     pub mutable_bindings: FxHashSet<BindingId>,
     pub diagnostics: Vec<Diagnostic>,
-}
-
-pub struct KindSources<'a> {
-    pub declarations: &'a crate::types::Declarations,
-    pub generics: &'a FxHashMap<crate::types::GenericId, crate::types::GenericParam>,
-    pub bindings: &'a BindingArena,
-    pub template_borrows: &'a TemplateBorrows,
-    pub function_parameters: FxHashMap<BindingId, Vec<BindingId>>,
-    pub rust_parameter_kinds: FxHashMap<BindingId, Vec<ClosureKind>>,
-    pub written_parameter_kinds: FxHashMap<BindingId, ClosureKind>,
-    pub borrowing_lambdas: &'a FxHashMap<BindingId, FxHashSet<BindingId>>,
 }
 
 pub struct ClosureKinds<'a> {
@@ -121,11 +110,9 @@ pub struct ClosureKinds<'a> {
     structs: &'a crate::types::StructTable,
     bindings: &'a BindingArena,
     template_borrows: &'a TemplateBorrows,
-    parameter_kinds: FxHashMap<BindingId, ClosureKind>,
-    binding_kinds: FxHashMap<BindingId, ClosureKind>,
-    binding_captures: FxHashMap<BindingId, BindingId>,
+    parameter_kinds: KindMap,
+    binding_closures: BindingClosures,
     value_parameters: FxHashMap<BindingId, Vec<BindingId>>,
-    returned_closures: FxHashMap<BindingId, Rc<ClosureValue>>,
     borrowing_lambdas: &'a FxHashMap<BindingId, FxHashSet<BindingId>>,
     pipelines: Pipelines<'a>,
     function_parameters: FxHashMap<BindingId, Vec<BindingId>>,
@@ -133,7 +120,7 @@ pub struct ClosureKinds<'a> {
     cycle_peers: FxHashMap<BindingId, Vec<BindingId>>,
     rust_parameter_kinds: FxHashMap<BindingId, Vec<ClosureKind>>,
     written_parameter_kinds: FxHashMap<BindingId, ClosureKind>,
-    result_kinds: FxHashMap<BindingId, ClosureKind>,
+    result_kinds: KindMap,
     alias_origins: FxHashMap<BindingId, BindingId>,
     definitions: LocalDefinitions,
     reusable_reports: FxHashMap<LambdaAddress, CaptureReport>,
@@ -143,78 +130,15 @@ pub struct ClosureKinds<'a> {
 impl<'a> ClosureKinds<'a> {
     const STRONGEST_CALLABLE_BORROW: ClosureKind = ClosureKind::FnMut;
 
-    pub fn function_parameters(program: &TypedProgram) -> FxHashMap<BindingId, Vec<BindingId>> {
-        program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .filter_map(|definition| match &definition.value.kind {
-                TypedExprKind::Fn(lambda) => Some((
-                    definition.binding,
-                    lambda.params.iter().map(|param| param.binding).collect(),
-                )),
-                _ => None,
-            })
-            .collect()
-    }
-
-    pub fn written_parameter_kinds(program: &TypedProgram) -> FxHashMap<BindingId, ClosureKind> {
-        program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .filter_map(|definition| match &definition.value.kind {
-                TypedExprKind::Fn(lambda) => Some(&lambda.params),
-                _ => None,
-            })
-            .flatten()
-            .filter_map(|param| match &param.ty {
-                Type::Function(kind, _, _) if param.annotated && *kind != ClosureKind::Fn => {
-                    Some((param.binding, *kind))
-                }
-                _ => None,
-            })
-            .collect()
-    }
-
-    pub fn rust_parameter_kinds(program: &TypedProgram) -> FxHashMap<BindingId, Vec<ClosureKind>> {
-        program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .filter_map(|definition| {
-                if !matches!(
-                    definition.value.kind,
-                    TypedExprKind::Leaf(TypedLeaf::Rust(_))
-                ) {
-                    return None;
-                }
-                let Type::Function(_, parameters, _) = &definition.scheme.body else {
-                    return None;
-                };
-                let kinds = parameters
-                    .iter()
-                    .map(|parameter| match parameter {
-                        Type::Function(kind, _, _) => *kind,
-                        _ => ClosureKind::Fn,
-                    })
-                    .collect();
-                Some((definition.binding, kinds))
-            })
-            .collect()
-    }
-
     pub fn new(sources: KindSources<'a>) -> Self {
         Self {
             copy: CopyRules::new(sources.declarations, sources.generics),
             structs: sources.declarations.types().structs(),
             bindings: sources.bindings,
             template_borrows: sources.template_borrows,
-            parameter_kinds: FxHashMap::default(),
-            binding_kinds: FxHashMap::default(),
-            binding_captures: FxHashMap::default(),
+            parameter_kinds: KindMap::from(sources.written_parameter_kinds.clone()),
+            binding_closures: BindingClosures::default(),
             value_parameters: FxHashMap::default(),
-            returned_closures: FxHashMap::default(),
             borrowing_lambdas: sources.borrowing_lambdas,
             pipelines: Pipelines::new(sources.declarations.types().rust_types()),
             function_parameters: sources.function_parameters,
@@ -222,7 +146,7 @@ impl<'a> ClosureKinds<'a> {
             cycle_peers: FxHashMap::default(),
             rust_parameter_kinds: sources.rust_parameter_kinds,
             written_parameter_kinds: sources.written_parameter_kinds,
-            result_kinds: FxHashMap::default(),
+            result_kinds: KindMap::default(),
             alias_origins: FxHashMap::default(),
             definitions: LocalDefinitions::default(),
             reusable_reports: FxHashMap::default(),
@@ -273,15 +197,11 @@ impl<'a> ClosureKinds<'a> {
             && let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &callee.kind
             && let Some(parameters) = self.function_parameters.get(function)
         {
-            for (position, argument) in arguments.iter().enumerate() {
-                let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &argument.value.kind else {
-                    continue;
-                };
-                let Some(target) = parameters.get(position) else {
-                    continue;
-                };
-                if params.contains(binding) {
-                    self.pass_edges.entry(*binding).or_default().insert(*target);
+            for (argument, target) in arguments.iter().zip(parameters) {
+                if let Some(passed) = self.local_origin(argument)
+                    && params.contains(&passed)
+                {
+                    self.pass_edges.entry(passed).or_default().insert(*target);
                 }
             }
         }
@@ -295,14 +215,13 @@ impl<'a> ClosureKinds<'a> {
         self.build_pass_edges(modules);
         self.build_cycle_peers();
         loop {
-            let known_binding_kinds = self.binding_kinds.clone();
+            let known = KnownKinds::of(self.kind_maps());
             self.recompute_lambdas(modules);
             self.recompute_result_kinds(modules);
-            let kinds = self.recompute_parameter_kinds(modules);
-            if kinds == self.parameter_kinds && self.binding_kinds == known_binding_kinds {
+            self.parameter_kinds = self.recompute_parameter_kinds(modules);
+            if known.agrees_with(self.kind_maps()) {
                 break;
             }
-            self.parameter_kinds = kinds;
         }
         let diagnostics = self.check_calls(modules);
         let mutable_bindings = self.called_mutable_bindings(modules);
@@ -313,10 +232,16 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
+    fn kind_maps(&self) -> KindMaps<'_> {
+        KindMaps {
+            parameters: &self.parameter_kinds,
+            bindings: self.binding_closures.kinds(),
+            results: &self.result_kinds,
+        }
+    }
+
     fn recompute_lambdas(&mut self, modules: &mut [TypedModule]) {
-        self.binding_captures.clear();
         self.value_parameters.clear();
-        self.returned_closures.clear();
         for definition in modules
             .iter_mut()
             .flat_map(|module| module.definitions.iter_mut())
@@ -395,19 +320,13 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn register_binding(&mut self, binding: BindingId, value: &TypedExpr) {
-        if !matches!(value.ty, Type::Function(..)) {
+        let Some(closure) = self.closure_of(value) else {
             return;
-        }
+        };
         self.registered_function_bindings += 1;
-        self.binding_kinds.insert(binding, self.value_kind(value));
-        if let Some(capture) = self.value_capture(value) {
-            self.binding_captures.insert(binding, capture);
-        }
+        self.binding_closures.record(binding, closure);
         if let Some(parameters) = self.value_parameters_of(value) {
             self.value_parameters.insert(binding, parameters);
-        }
-        if let Some(returned) = self.returned_closure_of(value) {
-            self.returned_closures.insert(binding, returned);
         }
     }
 
@@ -758,11 +677,10 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn kind_of(&self, binding: BindingId) -> ClosureKind {
-        self.binding_kinds
-            .get(&binding)
-            .or_else(|| self.parameter_kinds.get(&binding))
-            .copied()
-            .unwrap_or(ClosureKind::Fn)
+        self.binding_closures
+            .kinds()
+            .get(binding)
+            .unwrap_or_else(|| self.parameter_kinds.kind(binding))
     }
 
     fn value_kind(&self, value: &TypedExpr) -> ClosureKind {
@@ -818,7 +736,7 @@ impl<'a> ClosureKinds<'a> {
         match &callee.kind {
             TypedExprKind::Fn(lambda) => self.block_closure(&lambda.body),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
-                self.returned_closures.get(binding).cloned()
+                self.binding_closures.returned_by(*binding)
             }
             TypedExprKind::Call(inner, _) => self.returned_closure_of(inner)?.returned.clone(),
             _ => None,
@@ -844,17 +762,14 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn result_kind(&self, binding: BindingId) -> ClosureKind {
-        self.result_kinds
-            .get(&binding)
-            .copied()
-            .unwrap_or(ClosureKind::Fn)
+        self.result_kinds.kind(binding)
     }
 
     fn value_capture(&self, value: &TypedExpr) -> Option<BindingId> {
         match &value.kind {
             TypedExprKind::Fn(lambda) => Self::lambda_capture(lambda),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
-                self.binding_captures.get(binding).copied()
+                self.binding_closures.capture_of(*binding)
             }
             TypedExprKind::Call(callee, _) => self.returned_closure_of(callee)?.capture,
             _ => None,
@@ -912,10 +827,7 @@ impl<'a> ClosureKinds<'a> {
         Some(self.block_value_kind(&lambda.body))
     }
 
-    fn recompute_parameter_kinds(
-        &self,
-        modules: &[TypedModule],
-    ) -> FxHashMap<BindingId, ClosureKind> {
+    fn recompute_parameter_kinds(&self, modules: &[TypedModule]) -> KindMap {
         let mut kinds: FxHashMap<BindingId, ClosureKind> = modules
             .iter()
             .flat_map(|module| &module.definitions)
@@ -940,7 +852,7 @@ impl<'a> ClosureKinds<'a> {
         }
         self.share_cycle_kinds(&mut kinds);
         self.cap_borrowed_function_parameters(&mut kinds);
-        kinds
+        KindMap::from(kinds)
     }
 
     fn cap_borrowed_function_parameters(&self, kinds: &mut FxHashMap<BindingId, ClosureKind>) {
@@ -1125,7 +1037,8 @@ impl<'a> ClosureKinds<'a> {
         uses: &mut ParameterUses,
     ) {
         for (position, argument) in arguments.iter().enumerate() {
-            match self.passed_parameter(argument, params) {
+            let passed = self.local_origin(argument);
+            match passed.filter(|passed| params.contains(passed)) {
                 Some(passed) => {
                     uses.record_pass(passed, self.pass_kind(callee, position, passed));
                 }
@@ -1137,16 +1050,11 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn passed_parameter(
-        &self,
-        argument: &TypedArgument,
-        params: &[BindingId],
-    ) -> Option<BindingId> {
-        let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &argument.value.kind else {
-            return None;
-        };
-        let passed = self.origin(*binding);
-        params.contains(&passed).then_some(passed)
+    fn local_origin(&self, argument: &TypedArgument) -> Option<BindingId> {
+        match &argument.value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(self.origin(*binding)),
+            _ => None,
+        }
     }
 
     fn repeated_callback<'e>(
@@ -1658,7 +1566,7 @@ impl<'a> ClosureKinds<'a> {
         parameters: &mut [Type],
         result: &mut Type,
         binders: &[TypedBinder],
-        parameter_kinds: &FxHashMap<BindingId, ClosureKind>,
+        parameter_kinds: &KindMap,
         returned: ClosureKind,
         patch_result: bool,
     ) {
@@ -1673,16 +1581,9 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn patch_parameter(
-        binding: BindingId,
-        ty: &mut Type,
-        parameter_kinds: &FxHashMap<BindingId, ClosureKind>,
-    ) {
+    fn patch_parameter(binding: BindingId, ty: &mut Type, parameter_kinds: &KindMap) {
         if let Type::Function(kind, _, _) = ty {
-            *kind = parameter_kinds
-                .get(&binding)
-                .copied()
-                .unwrap_or(ClosureKind::Fn);
+            *kind = parameter_kinds.kind(binding);
         }
     }
 }
@@ -1692,8 +1593,9 @@ mod tests {
     use std::collections::BTreeMap;
     use std::rc::Rc;
 
-    use super::{CaptureReport, ClosureKinds, KindSources};
+    use super::{CaptureReport, ClosureKinds};
     use crate::core::BindingId;
+    use crate::ownership::kind_sources::KindSources;
     use crate::ownership::lambda_address::LambdaAddress;
     use crate::ownership::lambda_source::LambdaSource;
 
@@ -1710,7 +1612,10 @@ mod tests {
               (local announce (fn ()
                 (local shown (fn () (keep model)))
                 (shown)))
-              (announce))";
+              (local repeat (fn ()
+                (local again announce)
+                (again)))
+              (repeat))";
 
         fn new() -> Self {
             Self {
@@ -1725,9 +1630,9 @@ mod tests {
                 generics: &program.generics,
                 bindings: &program.bindings,
                 template_borrows: &program.template_borrows,
-                function_parameters: ClosureKinds::function_parameters(program),
-                rust_parameter_kinds: ClosureKinds::rust_parameter_kinds(program),
-                written_parameter_kinds: ClosureKinds::written_parameter_kinds(program),
+                function_parameters: KindSources::function_parameters(program),
+                rust_parameter_kinds: KindSources::rust_parameter_kinds(program),
+                written_parameter_kinds: KindSources::written_parameter_kinds(program),
                 borrowing_lambdas: &program.ownership.borrowing_lambdas,
             })
         }
@@ -1770,6 +1675,14 @@ mod tests {
         let mut kinds = fixture.kinds();
         fixture.analyze(&mut kinds, "announce");
         assert!(!fixture.has_reusable_report(&kinds, "announce"));
+    }
+
+    #[test]
+    fn a_lambda_that_rebinds_an_outer_closure_has_no_reusable_report() {
+        let fixture = KindsFixture::new();
+        let mut kinds = fixture.kinds();
+        fixture.analyze(&mut kinds, "repeat");
+        assert!(!fixture.has_reusable_report(&kinds, "repeat"));
     }
 
     #[test]

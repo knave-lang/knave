@@ -7,7 +7,6 @@ mod build_options;
 mod build_route;
 mod build_routes;
 mod built_crate;
-mod capped_report;
 mod cargo_route;
 mod check;
 mod check_arguments;

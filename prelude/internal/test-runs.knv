@@ -3,6 +3,7 @@
 (use prelude/vec vec)
 (use prelude/internal/doc-test-collection program-doc-tests)
 (use prelude/internal/macros concat-all)
+(use prelude/internal/docstring-lines join-with)
 
 (use prelude/internal/test-definition note-body
                                       note-function
@@ -108,17 +109,7 @@
 
 (def joined-names
   (fn (names)
-    (if (empty? names)
-      ""
-      (joined-onto (symbol-name (first names))
-                   (rest names)))))
-
-(def joined-onto
-  (fn (joined names)
-    (if (empty? names)
-      joined
-      (recur (string joined " " (symbol-name (first names)))
-             (rest names)))))
+    (join-with " " (map-list names symbol-name))))
 
 (def note-untested
   (rust "crate::rt::note_untested({0}, {1}, {2}, {3})"

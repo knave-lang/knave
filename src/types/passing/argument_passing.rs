@@ -47,28 +47,15 @@ impl<'a> ArgumentPassing<'a> {
                 .fit(&parameter, &argument, value.span)
                 .map(|()| Borrow::None);
         }
+        let passed = PassedTypes {
+            parameter: &parameter,
+            argument: &argument,
+        };
         match (&parameter, &argument) {
-            (Type::Ref(_, inner), Type::Var(_)) if self.unifier.shallow(inner).is_reference() => {
-                self.rules()
-                    .fit(&parameter, &argument, value.span)
-                    .map(|()| Borrow::None)
-            }
             (Type::Ref(_, inner), found) if !found.is_reference() => {
-                if let Some(help) = self.facts().string_as_str_help(inner, found, value) {
-                    let mismatch = self.rules().plain_mismatch(inner, found, value.span);
-                    return Err(mismatch.with_help(help));
-                }
-                self.rules()
-                    .fit(inner, found, value.span)
-                    .map(|()| Borrow::Shared)
+                self.pass_unborrowed_to_shared(inner, &passed, value)
             }
-            (Type::Mut(_, inner), _) => {
-                let passed = PassedTypes {
-                    parameter: &parameter,
-                    argument: &argument,
-                };
-                self.pass_mut_argument(inner, &passed, value)
-            }
+            (Type::Mut(_, inner), _) => self.pass_mut_argument(inner, &passed, value),
             (Type::Var(var), Type::Ref(_, _)) if self.facts().referent_unknown(&argument) => {
                 Ok(self.defer_borrow(*var, &argument, value.span))
             }
@@ -140,6 +127,36 @@ impl<'a> ArgumentPassing<'a> {
         self.rules()
             .fit(parameter, &view, value.span)
             .map(|()| borrow)
+    }
+
+    fn pass_unborrowed_to_shared(
+        &mut self,
+        inner: &Type,
+        passed: &PassedTypes<'_>,
+        value: &TypedExpr,
+    ) -> Result<Borrow, Diagnostic> {
+        if self.takes_the_reference_whole(inner, passed.argument) {
+            return self
+                .rules()
+                .fit(passed.parameter, passed.argument, value.span)
+                .map(|()| Borrow::None);
+        }
+        if let Some(help) = self
+            .facts()
+            .string_as_str_help(inner, passed.argument, value)
+        {
+            let mismatch = self
+                .rules()
+                .plain_mismatch(inner, passed.argument, value.span);
+            return Err(mismatch.with_help(help));
+        }
+        self.rules()
+            .fit(inner, passed.argument, value.span)
+            .map(|()| Borrow::Shared)
+    }
+
+    fn takes_the_reference_whole(&self, referent: &Type, argument: &Type) -> bool {
+        matches!(argument, Type::Var(_)) && self.unifier.shallow(referent).is_reference()
     }
 
     fn pass_mut_argument(

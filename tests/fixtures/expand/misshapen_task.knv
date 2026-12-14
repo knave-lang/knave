@@ -1,0 +1,5 @@
+(deftask)
+
+(deftask tidy)
+
+(deftask tidy name (println name))

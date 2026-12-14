@@ -62,6 +62,7 @@
   i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize
   infallible parse-bool-error parse-char-error
   parse-float-error parse-int-error duration instant
+  (where ((a eq)) (ref a))
   (where ((a eq)) (vec a))
   (where ((a eq)) (option a))
   (where ((a eq) (b eq)) (result a b))
@@ -73,6 +74,7 @@
   (ref str)
   i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize
   infallible duration instant
+  (where ((a hash)) (ref a))
   (where ((a hash)) (vec a))
   (where ((a hash)) (option a))
   (where ((a hash) (b hash)) (result a b))

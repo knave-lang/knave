@@ -208,6 +208,13 @@ impl Program {
             .expect("the entry module is expanded")
     }
 
+    pub fn export_named(&self, module: &str, name: &str) -> Option<BindingId> {
+        self.modules
+            .iter()
+            .filter(|candidate| candidate.path.as_str() == module)
+            .find_map(|candidate| candidate.exports().binding_named(name, &self.bindings))
+    }
+
     pub fn prelude_macro_helpers(&self) -> FxHashSet<BindingId> {
         let prelude: FxHashSet<ModuleId> = self
             .modules

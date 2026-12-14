@@ -162,4 +162,42 @@ error[L0201]: cannot find `missing19` in this scope
    |
    = note: run `knave doc L0201` for an explanation
 
-note: 5 more diagnostics were not shown
+error[L0201]: cannot find `missing20` in this scope
+  --> flood.knv:23:5
+   |
+23 |     missing20
+   |     ^^^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `missing21` in this scope
+  --> flood.knv:24:5
+   |
+24 |     missing21
+   |     ^^^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `missing22` in this scope
+  --> flood.knv:25:5
+   |
+25 |     missing22
+   |     ^^^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `missing23` in this scope
+  --> flood.knv:26:5
+   |
+26 |     missing23
+   |     ^^^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `missing24` in this scope
+  --> flood.knv:27:5
+   |
+27 |     missing24
+   |     ^^^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation

@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use crate::core::Namespace;
+use crate::core::{Namespace, QualifiedName};
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
 pub(super) struct QualifiedNames {
@@ -10,10 +10,8 @@ pub(super) struct QualifiedNames {
 }
 
 impl QualifiedNames {
-    const SEPARATOR: char = '/';
-
     pub(super) fn record(&mut self, (name, namespace): &(Rc<str>, Namespace)) {
-        if let Some((_, last_segment)) = name.rsplit_once(Self::SEPARATOR) {
+        if let Some(last_segment) = QualifiedName::new(name).last_segment() {
             let names = self
                 .by_last_segment
                 .entry((last_segment.into(), *namespace))
@@ -25,7 +23,7 @@ impl QualifiedNames {
     }
 
     pub(super) fn record_saved(&mut self, name: &str, namespace: Namespace) {
-        if name.contains(Self::SEPARATOR) {
+        if QualifiedName::new(name).is_qualified() {
             self.record(&(Rc::from(name), namespace));
         }
     }

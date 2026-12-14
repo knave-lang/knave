@@ -342,10 +342,7 @@ impl Expander<'_> {
         let variant_symbol = variant_name
             .as_symbol()
             .ok_or_else(|| ExpandProblems::not_a_name(variant_name.span()))?;
-        let constructor = Symbol::with_scopes(
-            format!("{}/{}", enum_symbol.name(), variant_symbol.name()),
-            enum_symbol.scopes().clone(),
-        );
+        let constructor = enum_symbol.qualified(variant_symbol);
         let binder = Form::new(FormKind::Symbol(constructor), variant_name.span());
         self.define_global(
             &binder,
@@ -847,10 +844,7 @@ impl Expander<'_> {
         let enum_symbol = enum_name
             .as_symbol()
             .ok_or_else(|| ExpandProblems::not_a_name(enum_name.span()))?;
-        let constructor = Symbol::with_scopes(
-            format!("{}/{}", enum_symbol.name(), variant.name()),
-            enum_symbol.scopes().clone(),
-        );
+        let constructor = enum_symbol.qualified(variant);
         self.resolve_use(&constructor, Namespace::Value, span)
     }
 

@@ -315,7 +315,10 @@ mod tests {
         const PRINTER: &str = "(fn (value) (println \"marker\" (pr-str value)))";
         const VALUE_TEXT: &str = "pr-str";
         const DOC_PAGES_MODULE: &str = "prelude/internal/doc-pages";
+        const TEST_RUNS_MODULE: &str = "prelude/internal/test-runs";
+        const TESTING: &str = "(use prelude/test deftest)";
         const MANY_ENTRIES: usize = 1500;
+        const ENTRY_TEXT: &str = "\"entry\"";
 
         fn new(program: &str) -> Self {
             let mut sources = SourceMap::default();
@@ -323,14 +326,14 @@ mod tests {
             Self { sources, entry }
         }
 
-        fn evaluated_in_doc_pages(&mut self, text: &str) -> Value {
+        fn evaluated_in(&mut self, module: &str, text: &str) -> Value {
             let source = self.sources.add(Self::ENTRY, text);
             let mut session = self.session();
             let module = session
                 .expander
                 .modules
-                .find(&ModulePath::new(Self::DOC_PAGES_MODULE))
-                .expect("the prelude loads its doc pages");
+                .find(&ModulePath::new(module))
+                .expect("the prelude loads the module");
             let mut form = session
                 .read_one(source)
                 .unwrap_or_else(|_| panic!("the form reads"));
@@ -341,6 +344,22 @@ mod tests {
             Interpreter::new(&mut session.expander, form.span(), StepBudget::full())
                 .evaluate(&expr)
                 .unwrap_or_else(|problem| panic!("the form evaluates: {}", problem.title()))
+        }
+
+        fn many_entries_walked_in(
+            &mut self,
+            module: &str,
+            entry: &str,
+            call: &str,
+        ) -> Option<usize> {
+            let repeats = vec![entry; Self::MANY_ENTRIES].join(" ");
+            let call = call.replace("{entries}", &format!("(quote ({repeats}))"));
+            self.evaluated_in(module, &call)
+                .to_form()
+                .expect("within the limit")
+                .expect("the walk returns a list")
+                .as_list()
+                .map(<[Form]>::len)
         }
 
         fn session(&mut self) -> ExpansionSession<'_> {
@@ -599,14 +618,12 @@ mod tests {
 
     #[test]
     fn distinct_entries_walks_more_entries_than_the_interpreter_nests() {
-        let repeats = vec!["\"entry\""; SessionFixture::MANY_ENTRIES].join(" ");
-        let call = format!("(distinct-entries (quote ({repeats})))");
-        let kept = SessionFixture::new("").evaluated_in_doc_pages(&call);
-        let kept = kept
-            .to_form()
-            .expect("within the limit")
-            .expect("the entries form a list");
-        assert_eq!(kept.as_list().map(<[Form]>::len), Some(1));
+        let kept = SessionFixture::new("").many_entries_walked_in(
+            SessionFixture::DOC_PAGES_MODULE,
+            SessionFixture::ENTRY_TEXT,
+            "(distinct-entries {entries})",
+        );
+        assert_eq!(kept, Some(1));
     }
 
     #[test]
@@ -614,5 +631,25 @@ mod tests {
         let mut fixture = SessionFixture::new(SessionFixture::POINTS);
         let list = fixture.list(SessionFixture::SHARED_NAME);
         assert!(fixture.session().hide_type(&list).is_none());
+    }
+
+    #[test]
+    fn program_tests_walks_more_modules_than_the_interpreter_nests() {
+        let tests = SessionFixture::new(SessionFixture::TESTING).many_entries_walked_in(
+            SessionFixture::TEST_RUNS_MODULE,
+            SessionFixture::ENTRY,
+            "(program-tests {entries})",
+        );
+        assert_eq!(tests, Some(0));
+    }
+
+    #[test]
+    fn unwritten_walks_more_exports_than_the_interpreter_nests() {
+        let unwritten = SessionFixture::new(SessionFixture::TESTING).many_entries_walked_in(
+            SessionFixture::TEST_RUNS_MODULE,
+            SessionFixture::ENTRY,
+            "(unwritten {entries} (list))",
+        );
+        assert_eq!(unwritten, Some(SessionFixture::MANY_ENTRIES));
     }
 }

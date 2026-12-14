@@ -24,8 +24,14 @@ struct HeldTypeWalk<'a> {
 
 impl BodyHeldTypes {
     pub(super) fn record(&mut self, definition: &TypedDefinition, unifier: &Unifier) {
+        if !Self::may_take_a_view(&definition.scheme.body, unifier) {
+            return;
+        }
         let mut walk = HeldTypeWalk::new(&self.functions, unifier);
         walk.collect_callees(&definition.value);
+        if walk.held.is_empty() {
+            return;
+        }
         let held = HeldByFunction {
             signature: definition.scheme.body.clone(),
             held: walk.held,
@@ -44,6 +50,18 @@ impl BodyHeldTypes {
         let walk = HeldTypeWalk::new(&self.functions, unifier);
         (walk.held_through(*function, &callee_type).iter())
             .any(|body_held| body_held.holds_outside_references(held))
+    }
+
+    fn may_take_a_view(signature: &Type, unifier: &Unifier) -> bool {
+        let parameters = signature.parameters().unwrap_or_default();
+        parameters.iter().any(|parameter| {
+            let parameter = unifier.resolve(parameter);
+            parameter.is_reference()
+                && matches!(
+                    parameter.innermost_referent(),
+                    Type::Var(_) | Type::Generic(_)
+                )
+        })
     }
 }
 

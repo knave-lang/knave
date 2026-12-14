@@ -47,6 +47,7 @@ impl UnsizedParameters {
         }
         if let TypedExprKind::Call(callee, arguments) = &expr.kind
             && let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind
+            && Self::passes_a_reference_as_is(&callee.ty, arguments)
         {
             let emitted = Self::emitted_callee_type(&callee.ty, arguments);
             Self::instance(plan, *binding, &emitted, instances);
@@ -81,16 +82,25 @@ impl UnsizedParameters {
         Type::Function(*kind, emitted, result.clone())
     }
 
+    fn passes_a_reference_as_is(callee_type: &Type, arguments: &[TypedArgument]) -> bool {
+        let parameters = callee_type.parameters().unwrap_or_default();
+        (parameters.iter().zip(arguments))
+            .any(|(parameter, argument)| Self::reference_passes_as_is(parameter, argument))
+    }
+
     fn emitted_parameter(parameter: &Type, argument: &TypedArgument) -> Type {
-        let passed = &argument.value.ty;
-        let reference_passes_as_is = argument.borrow == Borrow::Shared
-            && passed.is_reference()
-            && matches!(parameter, Type::Ref(_, referent) if **referent == *passed);
-        if reference_passes_as_is {
-            passed.clone()
+        if Self::reference_passes_as_is(parameter, argument) {
+            argument.value.ty.clone()
         } else {
             parameter.clone()
         }
+    }
+
+    fn reference_passes_as_is(parameter: &Type, argument: &TypedArgument) -> bool {
+        let passed = &argument.value.ty;
+        argument.borrow == Borrow::Shared
+            && passed.is_reference()
+            && matches!(parameter, Type::Ref(_, referent) if **referent == *passed)
     }
 
     fn solve(program: &TypedProgram, instances: Vec<(GenericId, Type)>) -> FxHashSet<GenericId> {

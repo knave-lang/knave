@@ -1,7 +1,7 @@
-(type cloned-twice-removed
+(type clone-through-two-references
   (fn ((ref (ref i64))) i64))
 
-(defn cloned-twice-removed (o)
+(defn clone-through-two-references (o)
   (let ((x i64) (clone o)) x))
 
 (defn main ()
@@ -9,4 +9,4 @@
   (local inner (ref number))
   (local o (ref inner))
   (let ((x i64) (clone o)) (prn (+ x 1)))
-  (prn (cloned-twice-removed o)))
+  (prn (clone-through-two-references o)))

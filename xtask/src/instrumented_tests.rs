@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output};
 
 use clap::ValueEnum;
 use knave_agree::LeftOutFixtures;
@@ -12,6 +12,7 @@ use crate::failure::TaskFailure;
 use crate::lcov::LcovReport;
 use crate::test_selection::TestRun;
 use crate::test_shard::TestShard;
+use crate::test_timings::TestTimings;
 use crate::workspace::CargoWorkspace;
 
 pub struct InstrumentedTests<'a> {
@@ -88,10 +89,11 @@ impl<'a> InstrumentedTests<'a> {
         Ok(LcovReport::parse(&Self::read(report)?, self.root))
     }
 
-    pub fn run_shard(&self, shard: TestShard) -> Result<(), TaskFailure> {
-        self.save_shard_report(&self.shard_report(shard), |report| {
+    pub fn run_shard(&self, shard: TestShard) -> Result<TestTimings, TaskFailure> {
+        let output = self.save_shard_report(&self.shard_report(shard), |report| {
             self.measure(report, &shard.cargo_arguments())
-        })
+        })?;
+        Ok(TestTimings::read(&output))
     }
 
     pub fn merge_shards(&self) -> Result<LcovReport, TaskFailure> {
@@ -108,13 +110,14 @@ impl<'a> InstrumentedTests<'a> {
             .join(shard.report_file())
     }
 
-    fn save_shard_report(
+    fn save_shard_report<Measured>(
         &self,
         report: &Path,
-        measure: impl FnOnce(&Path) -> Result<(), TaskFailure>,
-    ) -> Result<(), TaskFailure> {
-        measure(report)?;
-        self.write_relative_paths(report)
+        measure: impl FnOnce(&Path) -> Result<Measured, TaskFailure>,
+    ) -> Result<Measured, TaskFailure> {
+        let measured = measure(report)?;
+        self.write_relative_paths(report)?;
+        Ok(measured)
     }
 
     fn write_relative_paths(&self, report: &Path) -> Result<(), TaskFailure> {
@@ -126,7 +129,7 @@ impl<'a> InstrumentedTests<'a> {
         fs::read_to_string(report).map_err(|error| TaskFailure::unreadable(report, error))
     }
 
-    fn measure(&self, report: &Path, selection: &[&str]) -> Result<(), TaskFailure> {
+    fn measure(&self, report: &Path, selection: &[&str]) -> Result<Output, TaskFailure> {
         Self::create_parent(report)?;
         self.cargo(|command| command.args(Self::FORGET_PREVIOUS_RUNS))?;
         self.cargo(|command| Self::instrumented_run(command, report, selection))
@@ -155,14 +158,14 @@ impl<'a> InstrumentedTests<'a> {
     fn cargo(
         &self,
         arguments: impl FnOnce(&mut Command) -> &mut Command,
-    ) -> Result<(), TaskFailure> {
+    ) -> Result<Output, TaskFailure> {
         let mut command = Cargo::command();
         command.current_dir(self.root);
         let output = arguments(&mut command)
             .output()
             .map_err(|error| TaskFailure::tool_missing("cargo llvm-cov", error))?;
         if output.status.success() {
-            Ok(())
+            Ok(output)
         } else {
             Err(TaskFailure::tests_failed(&output))
         }

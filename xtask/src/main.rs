@@ -44,6 +44,7 @@ mod test_code;
 mod test_modules;
 mod test_selection;
 mod test_shard;
+mod test_timings;
 mod verdict;
 mod workspace;
 
@@ -170,7 +171,8 @@ impl CoverageTask {
     }
 
     fn run_shard(workspace_root: &Path, shard: TestShard) -> Result<ExitCode, TaskFailure> {
-        InstrumentedTests::new(workspace_root).run_shard(shard)?;
+        let timings = InstrumentedTests::new(workspace_root).run_shard(shard)?;
+        print!("{timings}");
         Ok(ExitCode::SUCCESS)
     }
 }

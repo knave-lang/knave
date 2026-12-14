@@ -65,7 +65,7 @@ impl<'a> DefinitionFacts<'a> {
         self.collected
             .checking_facts
             .written_parameters
-            .insert(binding, written);
+            .record(binding, written);
     }
 
     fn signature_parameter_is_written(signature: &TypeExpr, position: usize) -> bool {
@@ -114,9 +114,12 @@ mod tests {
             }
         }
 
-        fn written_parameters(&self, name: &str) -> &[bool] {
+        fn written_parameters(&self, name: &str) -> Vec<bool> {
             let binding = self.entry_definition(name);
-            &self.collected.checking_facts.written_parameters[&binding]
+            let written = &self.collected.checking_facts.written_parameters;
+            (0..written.written_parameter_count(binding))
+                .map(|position| written.written_at(binding, position))
+                .collect()
         }
 
         fn is_single_field_reader(&self, name: &str) -> bool {

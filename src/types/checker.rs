@@ -399,8 +399,8 @@ impl TypeChecker {
         value: &TypedExpr,
         span: Span,
     ) -> Option<Result<(), Diagnostic>> {
-        let facts = &self.collected.checking_facts;
-        let warning = RecursiveTryWarning::new(&self.recursive_group, &self.bindings, facts);
+        let prelude = &self.collected.checking_facts.prelude_definitions;
+        let warning = RecursiveTryWarning::new(&self.recursive_group, &self.bindings, prelude);
         warning.report_once(value, span, &mut self.reported_unknown_try_groups)
     }
 
@@ -424,7 +424,7 @@ impl TypeChecker {
 
     pub(super) fn borrowing_help(&self) -> BorrowedItemsHelp<'_> {
         BorrowedItemsHelp::new(BorrowedItemsSources {
-            checking_facts: &self.collected.checking_facts,
+            written_parameters: &self.collected.checking_facts.written_parameters,
             bindings: &self.bindings,
             unifier: &self.unifier,
             rust_types: &self.declarations.types().rust_types,
@@ -468,7 +468,7 @@ impl TypeChecker {
         let facts = WrittenTypeFacts {
             bindings: &self.bindings,
             declarations: &self.declarations,
-            checking_facts: &self.collected.checking_facts,
+            trait_arguments: &self.collected.checking_facts.trait_arguments,
             type_arities: &self.collected.type_arities,
         };
         let generics = GenericDeclarations::new(&mut self.generics, &mut self.unifier);
@@ -659,10 +659,8 @@ impl TypeChecker {
             self.generic_declarations().failed_scheme()
         });
         self.collect_clauses(member.binding, template, &scheme);
-        let author = self
-            .collected
-            .checking_facts
-            .template_author(member.binding);
+        let prelude = &self.collected.checking_facts.prelude_definitions;
+        let author = prelude.template_author(member.binding);
         let name = super::TemplateName::Declared(member.binding, &template.template, author);
         let rust_types = &self.declarations.types().rust_types;
         self.records
@@ -1017,9 +1015,8 @@ impl TypeChecker {
         facts: &RoundFacts,
     ) -> CheckRound {
         self.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
-        self.collected
-            .checking_facts
-            .record_prelude(&program.modules, &program.pending_definitions);
+        let prelude = &mut self.collected.checking_facts.prelude_definitions;
+        prelude.record_prelude(&program.modules, &program.pending_definitions);
         DeclarationCollection::new(&mut self).collect(&program.modules, graph, facts);
         self.impl_bounds().seed(facts.seeds());
         let mut round = ImplAbsorption::new(self.declarations.traits().impls());

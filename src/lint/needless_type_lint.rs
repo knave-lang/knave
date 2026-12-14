@@ -1,16 +1,15 @@
-use rustc_hash::FxHashSet;
-
-use super::declaration_key::DeclarationKey;
+use super::agreed_removals::{AgreedRemovals, ProgramRemovals};
 use super::declared_functions::DeclaredFunctions;
 use super::function_declaration::FunctionDeclaration;
+use super::keyed_candidates::KeyedCandidates;
 use super::linted_program::LintedProgram;
 use super::module_alone_search::ModuleAloneSearch;
-use super::needless_type_search::NeedlessTypeSearch;
 use super::needless_type_trial::{ByValueRewrites, NeedlessTypeTrial};
 use super::needless_type_warnings::NeedlessTypeWarnings;
 use super::program_position::ProgramPosition;
 use super::program_run::ProgramRun;
 use super::removal::Removal;
+use super::removal_search::RemovalSearch;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
@@ -19,60 +18,6 @@ use crate::types::TypedProgram;
 
 pub struct NeedlessTypeLint<'r, Run: ProgramRun> {
     run: &'r mut Run,
-}
-
-struct KeyedCandidates {
-    candidates: Vec<FunctionDeclaration>,
-    keys: Vec<DeclarationKey>,
-}
-
-impl KeyedCandidates {
-    fn tried_among(&self, tried: &[DeclarationKey]) -> Vec<BindingId> {
-        self.candidates
-            .iter()
-            .zip(&self.keys)
-            .filter(|(_, key)| tried.contains(key))
-            .map(|(declaration, _)| declaration.function)
-            .collect()
-    }
-}
-
-struct ProgramRemoval<'k> {
-    keyed: &'k KeyedCandidates,
-    removal: Removal<ByValueRewrites>,
-}
-
-impl ProgramRemoval<'_> {
-    fn refuses(&self, key: &DeclarationKey) -> bool {
-        self.keyed()
-            .any(|(candidate, removed)| candidate == key && !removed)
-    }
-
-    fn removes_any_but(&self, kept: &[DeclarationKey]) -> bool {
-        self.keyed()
-            .any(|(candidate, removed)| removed && !kept.contains(candidate))
-    }
-
-    fn keyed(&self) -> impl Iterator<Item = (&DeclarationKey, bool)> {
-        self.keyed
-            .keys
-            .iter()
-            .zip(&self.keyed.candidates)
-            .map(|(key, declaration)| (key, self.removal.removable.contains(&declaration.function)))
-    }
-}
-
-struct SearchRound<'k> {
-    removals: Vec<ProgramRemoval<'k>>,
-    unrefused: Vec<DeclarationKey>,
-}
-
-impl SearchRound<'_> {
-    fn removes_a_refused_key(&self) -> bool {
-        self.removals
-            .iter()
-            .any(|removal| removal.removes_any_but(&self.unrefused))
-    }
 }
 
 impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
@@ -89,107 +34,27 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
             return Diagnostics::default();
         }
         let keyed = self.keyed(programs);
-        let mut tried = Self::tried_keys(&keyed);
-        loop {
-            let round = self.round(programs, &keyed, &tried);
-            if !round.removes_a_refused_key() {
-                return Self::warned_once(programs, round);
-            }
-            tried = round.unrefused;
-        }
-    }
-
-    fn keyed(&self, programs: &[LintedProgram<'_>]) -> Vec<KeyedCandidates> {
-        programs
-            .iter()
-            .map(|linted| {
-                let declared = DeclaredFunctions::new(linted.program);
-                let candidates = declared.candidates();
-                let keys = candidates
-                    .iter()
-                    .map(|declaration| {
-                        let file = self.run.source_path(declaration.span.source());
-                        declared.key(declaration, file)
-                    })
-                    .collect();
-                KeyedCandidates { candidates, keys }
-            })
-            .collect()
-    }
-
-    fn tried_keys(keyed: &[KeyedCandidates]) -> Vec<DeclarationKey> {
-        let mut tried = Vec::new();
-        for program in keyed {
-            for (declaration, key) in program.candidates.iter().zip(&program.keys) {
-                if declaration.needs_a_trial() && !tried.contains(key) {
-                    tried.push(key.clone());
-                }
-            }
-        }
-        tried
-    }
-
-    fn round<'k>(
-        &mut self,
-        programs: &mut [LintedProgram<'_>],
-        keyed: &'k [KeyedCandidates],
-        tried: &[DeclarationKey],
-    ) -> SearchRound<'k> {
-        let mut unrefused = tried.to_vec();
-        let mut removals = Vec::new();
-        for (position, (linted, keyed)) in programs.iter_mut().zip(keyed).enumerate() {
-            let tried_here = keyed.tried_among(&unrefused);
-            let removal = self.removal(ProgramPosition::nth(position), linted, tried_here);
-            let program_removal = ProgramRemoval { keyed, removal };
-            unrefused.retain(|key| !program_removal.refuses(key));
-            removals.push(program_removal);
-        }
-        SearchRound {
-            removals,
-            unrefused,
-        }
-    }
-
-    fn warned_once(programs: &[LintedProgram<'_>], round: SearchRound<'_>) -> Diagnostics {
-        let SearchRound {
-            removals,
-            unrefused,
-        } = round;
-        let mut warned: FxHashSet<DeclarationKey> = FxHashSet::default();
+        let agreed = AgreedRemovals::settle(self, programs, &keyed);
         let mut warnings = Diagnostics::default();
-        for (linted, program_removal) in programs.iter().zip(removals) {
-            let keyed = program_removal.keyed;
-            let first_here: Vec<BindingId> = keyed
-                .keys
-                .iter()
-                .zip(&keyed.candidates)
-                .filter(|(key, _)| unrefused.contains(key) && warned.insert((*key).clone()))
-                .map(|(_, declaration)| declaration.function)
-                .collect();
-            let by_value = program_removal.removal.kept.unwrap_or_default();
+        for (linted, warned) in programs.iter().zip(agreed.warned_once()) {
+            let by_value = warned.kept.unwrap_or_default();
             warnings.extend(NeedlessTypeWarnings::new(linted.program).of(
-                &keyed.candidates,
-                &first_here,
+                warned.candidates,
+                &warned.warned,
                 &by_value,
             ));
         }
         warnings
     }
 
-    fn removal(
-        &mut self,
-        position: ProgramPosition,
-        linted: &mut LintedProgram<'_>,
-        mut tried: Vec<BindingId>,
-    ) -> Removal<ByValueRewrites> {
-        loop {
-            let removal = self.program_search(linted.program, linted.declared, &tried);
-            let accepted = self.accepted_by_modules(position, linted.program, &removal.removable);
-            if accepted.len() == removal.removable.len() {
-                return removal;
-            }
-            tried = accepted;
-        }
+    fn keyed(&self, programs: &[LintedProgram<'_>]) -> Vec<KeyedCandidates<FunctionDeclaration>> {
+        programs
+            .iter()
+            .map(|linted| {
+                let candidates = DeclaredFunctions::new(linted.program).candidates();
+                KeyedCandidates::new(candidates, linted.program, &*self.run)
+            })
+            .collect()
     }
 
     fn program_search(
@@ -202,7 +67,7 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
             return Removal::default();
         }
         let mut trial = NeedlessTypeTrial::new(&mut *self.run, program, declared);
-        NeedlessTypeSearch::new(&mut trial).jointly_removable(tried)
+        RemovalSearch::new(&mut trial).jointly_removable(tried)
     }
 
     fn accepted_by_modules(
@@ -233,6 +98,27 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
             .copied()
             .filter(|function| !refused.contains(function))
             .collect()
+    }
+}
+
+impl<Run: ProgramRun> ProgramRemovals for NeedlessTypeLint<'_, Run> {
+    type Candidate = FunctionDeclaration;
+    type Kept = ByValueRewrites;
+
+    fn removal(
+        &mut self,
+        position: ProgramPosition,
+        linted: &mut LintedProgram<'_>,
+        mut tried: Vec<BindingId>,
+    ) -> Removal<ByValueRewrites> {
+        loop {
+            let removal = self.program_search(linted.program, linted.declared, &tried);
+            let accepted = self.accepted_by_modules(position, linted.program, &removal.removable);
+            if accepted.len() == removal.removable.len() {
+                return removal;
+            }
+            tried = accepted;
+        }
     }
 }
 

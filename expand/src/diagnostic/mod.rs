@@ -1,3 +1,4 @@
+mod bounded_edits;
 mod code;
 mod code_stage;
 mod collection;

@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/caller_binds_returned_changing_closure.knv
+---
+fn make_counter() -> impl FnMut() {
+    let mut items: Vec<i64> = vec![1_i64];
+    move || items.push(2)
+}
+
+fn main() {
+    let mut count = make_counter();
+    count();
+    count()
+}

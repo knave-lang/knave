@@ -23,10 +23,6 @@ impl FormBudget {
         self.steps.clone()
     }
 
-    pub fn exhaust(&mut self) {
-        self.remaining = 0;
-    }
-
     pub fn is_exhausted(&self) -> bool {
         self.remaining == 0
     }
@@ -39,11 +35,9 @@ impl FormBudget {
     pub fn flip_scope(&mut self, form: &mut Form, scope: Scope, counted_forms: usize) -> bool {
         let mut allowance = self.remaining.saturating_add(counted_forms);
         let flipped = form.flip_scope_within(scope, &mut allowance);
-        self.remaining = if flipped {
-            allowance.min(self.remaining)
-        } else {
-            0
-        };
+        if flipped {
+            self.remaining = allowance.min(self.remaining);
+        }
         flipped
     }
 }
@@ -134,10 +128,10 @@ mod tests {
     }
 
     #[test]
-    fn spends_the_rest_of_the_budget_on_a_failed_expansion() {
+    fn spends_nothing_on_a_failed_expansion() {
         let mut fixture = BudgetFixture::new();
         assert!(!fixture.admits_list_counting(FormBudget::EXPANSION_LIMIT + 2, 1));
-        assert!(!fixture.admits_list_of(1));
+        assert!(fixture.admits_list_of(FormBudget::EXPANSION_LIMIT));
     }
 
     #[test]
@@ -189,13 +183,5 @@ mod tests {
         let mut fixture = BudgetFixture::new();
         assert!(fixture.admits_list_of(FormBudget::EXPANSION_LIMIT));
         assert!(fixture.budget.is_exhausted());
-    }
-
-    #[test]
-    fn an_exhausted_budget_admits_no_form() {
-        let mut fixture = BudgetFixture::new();
-        fixture.budget.exhaust();
-        assert!(fixture.budget.is_exhausted());
-        assert!(!fixture.admits_list_of(1));
     }
 }

@@ -286,7 +286,7 @@ impl Expander<'_> {
         }
         match self.form_budgets.current().admitted_form(output) {
             Ok(form) => Ok(form),
-            Err(PassedLimit::FormCount) => Err(self.exhaust_budget(binding, call_site)),
+            Err(PassedLimit::FormCount) => Err(self.expansion_too_large(binding, call_site)),
             Err(PassedLimit::Nesting) => Err(self.output_nests_too_deep(binding, call_site)),
         }
     }
@@ -306,12 +306,7 @@ impl Expander<'_> {
         {
             return Ok(());
         }
-        Err(self.exhaust_budget(binding, call_site))
-    }
-
-    fn exhaust_budget(&mut self, binding: BindingId, call_site: Span) -> Diagnostic {
-        self.form_budgets.current().exhaust();
-        self.expansion_too_large(binding, call_site)
+        Err(self.expansion_too_large(binding, call_site))
     }
 
     fn output_nests_too_deep(&self, binding: BindingId, call_site: Span) -> Diagnostic {

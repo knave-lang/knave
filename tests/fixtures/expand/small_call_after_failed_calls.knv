@@ -15,19 +15,15 @@
 (defmacro past-the-limit ()
   (template (do (splice (doubled (list 0) 17)))))
 
-(defmacro many ()
+(defmacro twice ()
   (template (println (splice (doubled (list (quote (past-the-limit)))
-                                      6)))))
+                                      1)))))
 
 (defmacro huge () (nest (list 0) 20))
 
-(def ran
-  (macro (form)
-    (fail "this macro ran after its form passed the budget"
-      form "stop it before it runs"
-      (quote ()))))
+(defmacro small () 1)
 
-(defn main () (do (many) (ran)))
+(defn main () (do (twice) (small)))
 
 (defn after-a-huge-result ()
-  (println (huge) (ran)))
+  (println (huge) (small)))

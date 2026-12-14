@@ -52,13 +52,13 @@ mod tests {
     #[test]
     fn keeps_each_opened_budget_apart() {
         let mut arena = BudgetArena::default();
-        let exhausted = arena.open();
+        let stopped = arena.open();
         let untouched = arena.open();
-        arena.spend_from(exhausted);
-        arena.current().exhaust();
+        arena.spend_from(stopped);
+        arena.current().steps().set_limit(0);
         arena.spend_from(untouched);
-        assert!(!arena.current().is_exhausted());
-        arena.spend_from(exhausted);
-        assert!(arena.current().is_exhausted());
+        assert!(arena.current().steps().spend().is_ok());
+        arena.spend_from(stopped);
+        assert!(arena.current().steps().spend().is_err());
     }
 }

@@ -230,7 +230,7 @@ impl TypeChecker {
     }
 
     pub(super) fn expected_borrow(&self) -> super::expected_borrow::ExpectedBorrow<'_> {
-        super::expected_borrow::ExpectedBorrow::new(self.passing_facts(), self.copy_rules())
+        super::expected_borrow::ExpectedBorrow::new(self.passing_tables(), &self.unifier)
     }
 
     pub(super) fn open_read(&self) -> super::open_read::OpenRead<'_> {

@@ -176,10 +176,7 @@ impl TypeChecker {
         context: MismatchContext,
     ) -> Result<TypedExpr, Diagnostic> {
         let value = self.infer_expecting(expr, expected, &context)?;
-        let found = self.unifier.resolve(&value.ty);
-        let value = self
-            .expected_borrow()
-            .fit(value, &found, self.unifier.resolve(expected));
+        let value = self.expected_borrow().fit(value, expected);
         self.unification()
             .expect(Expectation::new(expected, context), &value.ty, value.span)?;
         Ok(value)

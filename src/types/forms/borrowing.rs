@@ -3,7 +3,7 @@ use crate::core::{Expr, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
-use crate::types::problems::TypeProblems;
+use crate::types::mut_borrow_problems::MutBorrowProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind};
 
@@ -30,7 +30,7 @@ where
     ) -> Result<TypedExpr, Diagnostic> {
         let value = context.type_child(self.value)?;
         if self.kind == ReferenceKind::Mutable && !value.is_place() {
-            return Err(TypeProblems::mut_borrow_of_copy(
+            return Err(MutBorrowProblems::mut_borrow_of_copy(
                 value.span,
                 context.field_place(&value),
             ));

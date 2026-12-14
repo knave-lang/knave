@@ -586,7 +586,7 @@ impl TypeChecker {
         self.reopened_positions().close();
         for (binding, value) in &mut typed {
             decided.patch(value);
-            self.borrow_unsized_result(*binding, value);
+            self.borrow_viewed_result(*binding, value);
         }
         ObligationDischarge::new(self).discharge_obligations(ObligationPass::Deferring);
         let generics: Vec<(BindingId, &TypedExpr)> = typed
@@ -636,11 +636,11 @@ impl TypeChecker {
         )
     }
 
-    fn borrow_unsized_result(&mut self, binding: BindingId, value: &mut TypedExpr) {
+    fn borrow_viewed_result(&mut self, binding: BindingId, value: &mut TypedExpr) {
         let Type::Function(kind, parameters, result) = self.unifier.resolve(&value.ty) else {
             return;
         };
-        if !result.is_unsized() {
+        if !result.is_held_as_view() {
             return;
         }
         let borrowed = Type::Function(kind, parameters, Box::new(Type::shared(*result)));

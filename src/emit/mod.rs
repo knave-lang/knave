@@ -24,6 +24,7 @@ mod fresh_lifetimes;
 mod function_borrow;
 mod generic_callees;
 mod generic_positions;
+mod global_paths;
 mod identifier;
 mod inlined_lambda;
 mod item_lifetimes;

@@ -123,8 +123,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{
-    BindingArena, BindingId, BindingKind, CoreModule, Expr, ExprKind, ModuleId, ModulePath,
-    Namespace,
+    BindingArena, BindingId, BindingKind, CoreModule, ExprKind, ModuleId, ModulePath, Namespace,
 };
 use crate::diagnostic::{DefinitionErrors, Diagnostics};
 use crate::interpret::{Closure, Interpreter, Value};
@@ -240,16 +239,8 @@ impl Program {
     pub fn names_top_level_function(&self, module: ModuleId, name: &str) -> bool {
         self.top_level_names
             .resolve(module, name)
-            .and_then(|binding| self.definition_value(binding))
+            .and_then(|binding| self.pending_definitions.value_of(&self.modules, binding))
             .is_some_and(|value| matches!(value.kind(), ExprKind::Fn(_)))
-    }
-
-    fn definition_value(&self, binding: BindingId) -> Option<Rc<Expr>> {
-        let mut definitions = self.modules.iter().flat_map(CoreModule::definitions);
-        definitions
-            .find(|(defined, _)| *defined == binding)
-            .map(|(_, value)| Rc::clone(value))
-            .or_else(|| self.pending_definitions.value_of(binding))
     }
 
     fn written_entry_function(&self) -> Option<BindingId> {

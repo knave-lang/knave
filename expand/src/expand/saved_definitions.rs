@@ -144,8 +144,12 @@ impl PendingDefinitions {
         }
     }
 
-    pub fn value_of(&self, binding: BindingId) -> Option<Rc<Expr>> {
-        self.saved.value_of(binding)
+    pub fn value_of(&self, modules: &[CoreModule], binding: BindingId) -> Option<Rc<Expr>> {
+        let mut definitions = modules.iter().flat_map(CoreModule::definitions);
+        definitions
+            .find(|(defined, _)| *defined == binding)
+            .map(|(_, value)| Rc::clone(value))
+            .or_else(|| self.saved.value_of(binding))
     }
 
     pub fn saved_bindings(&self) -> impl Iterator<Item = BindingId> + '_ {

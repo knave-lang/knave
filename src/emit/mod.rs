@@ -65,6 +65,7 @@ mod result_capture;
 mod reused_locals;
 mod runtime;
 mod runtime_part;
+mod runtime_source;
 mod rust_fallback;
 mod scanned_part;
 mod short_form;

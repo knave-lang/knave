@@ -10,7 +10,7 @@ use super::program_position::ProgramPosition;
 use super::program_run::ProgramRun;
 use super::removal_trial::{RemovalTrial, TrialVerdict};
 use crate::check::ProgramChecker;
-use crate::core::{BindingId, ItemKind, ModulePath};
+use crate::core::{BindingId, ItemKind, ModulePath, StructDerives};
 use crate::diagnostic::Diagnostics;
 use crate::expand::{Expander, Program};
 use crate::modules::ModuleSources;
@@ -78,7 +78,8 @@ impl ProgramRun for ScriptedRun {
             Emission::Unchanged => String::new(),
             Emission::DifferentEachTime => self.emissions.get().to_string(),
             Emission::DeriveLinesDifferEachTime => {
-                format!("#[derive({})]\nstruct Badge;", self.emissions.get())
+                let derived = self.emissions.get().to_string();
+                format!("{}\nstruct Badge;", StructDerives::attribute(&[&derived]))
             }
         })
     }
@@ -105,7 +106,7 @@ impl TrialLintFixture {
 
     const NEEDLESS_TYPE_FIXTURES: &str = "tests/fixtures/lint/needless_type";
 
-    pub fn expand_lint_fixture(name: &str) -> Self {
+    pub fn expand_needless_type_fixture(name: &str) -> Self {
         let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join(Self::NEEDLESS_TYPE_FIXTURES);
         let text = std::fs::read_to_string(directory.join(format!("{name}.knv")))
             .expect("the fixture is readable");
@@ -124,11 +125,11 @@ impl TrialLintFixture {
         Self { program }
     }
 
-    pub fn warning_titles(self, run: ScriptedRun) -> Vec<String> {
-        self.warning_titles_at(Some(LintLevel::Warn), run).0
+    pub fn type_warning_titles(self, run: ScriptedRun) -> Vec<String> {
+        self.type_warning_titles_at(Some(LintLevel::Warn), run).0
     }
 
-    pub fn warning_titles_at(
+    pub fn type_warning_titles_at(
         self,
         written: Option<LintLevel>,
         run: ScriptedRun,
@@ -194,7 +195,7 @@ impl TrialLintFixture {
         (titles, run.checks)
     }
 
-    pub fn warning_titles_in_two_programs(
+    pub fn type_warning_titles_in_two_programs(
         mut self,
         text: &str,
         mut run: ScriptedRun,

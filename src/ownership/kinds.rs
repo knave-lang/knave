@@ -1612,7 +1612,10 @@ mod tests {
               (local announce (fn ()
                 (local shown (fn () (keep model)))
                 (shown)))
-              (announce))";
+              (local repeat (fn ()
+                (local again announce)
+                (again)))
+              (repeat))";
 
         fn new() -> Self {
             Self {
@@ -1672,6 +1675,14 @@ mod tests {
         let mut kinds = fixture.kinds();
         fixture.analyze(&mut kinds, "announce");
         assert!(!fixture.has_reusable_report(&kinds, "announce"));
+    }
+
+    #[test]
+    fn a_lambda_that_rebinds_an_outer_closure_has_no_reusable_report() {
+        let fixture = KindsFixture::new();
+        let mut kinds = fixture.kinds();
+        fixture.analyze(&mut kinds, "repeat");
+        assert!(!fixture.has_reusable_report(&kinds, "repeat"));
     }
 
     #[test]

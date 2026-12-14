@@ -316,6 +316,22 @@ mod tests {
     }
 
     #[test]
+    fn a_view_of_a_variable_settled_to_a_view_counts_both_layers() {
+        let mut fixture = UnificationFixture::new();
+        let settled = fixture.unifier.fresh();
+        assert!(fixture.unify_exactly(&settled, &UnificationFixture::view()));
+        let result = fixture.unifier.fresh();
+        let expected = UnificationFixture::function(Type::shared(settled), result.clone());
+        let found =
+            UnificationFixture::function(UnificationFixture::text(), UnificationFixture::integer());
+        assert!(fixture.expect(&expected, &found).is_err());
+        assert_eq!(
+            fixture.unifier.resolve(&result),
+            UnificationFixture::integer()
+        );
+    }
+
+    #[test]
     fn an_open_variable_behind_a_view_settles_to_the_rest_of_the_text() {
         let mut fixture = UnificationFixture::new();
         let open = fixture.unifier.fresh();

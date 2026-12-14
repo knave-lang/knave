@@ -16,9 +16,17 @@ impl TextErasure {
         self.meet.take().unwrap_or(TextMeet::Agreed)
     }
 
-    pub(super) fn erased_layers(&self, expected: &Type, found: &Type) -> Option<(usize, usize)> {
+    pub(super) fn erased_layers(
+        &self,
+        expected: &Type,
+        found: &Type,
+        shallow: impl Fn(&Type) -> Type + Copy,
+    ) -> Option<(usize, usize)> {
         self.meet?;
-        Some((Self::layers(expected)?, Self::layers(found)?))
+        Some((
+            Self::layers(expected, shallow)?,
+            Self::layers(found, shallow)?,
+        ))
     }
 
     pub(super) fn meet(&mut self, (expected, found): (usize, usize)) {
@@ -27,10 +35,14 @@ impl TextErasure {
         }
     }
 
-    fn layers(candidate: &Type) -> Option<usize> {
+    fn layers(candidate: &Type, shallow: impl Fn(&Type) -> Type + Copy) -> Option<usize> {
         match candidate {
             Type::Primitive(PrimitiveType::Str) => Some(0),
-            Type::Ref(_, referent) => Self::layers(referent).map(|layers| layers + 1),
+            Type::Ref(_, referent) => Self::layers(referent, shallow).map(|layers| layers + 1),
+            Type::Var(_) => match shallow(candidate) {
+                Type::Var(_) => None,
+                settled => Self::layers(&settled, shallow),
+            },
             _ => None,
         }
     }

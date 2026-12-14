@@ -214,7 +214,8 @@ impl Unifier {
 
     pub fn unify(&mut self, expected: &Type, found: &Type, span: Span) -> Result<(), UnifyError> {
         let (expected, found) = (self.shallow(expected), self.shallow(found));
-        if let Some(layers) = self.text_erasure.erased_layers(&expected, &found) {
+        let shallow = |candidate: &Type| self.shallow(candidate);
+        if let Some(layers) = self.text_erasure.erased_layers(&expected, &found, shallow) {
             self.text_erasure.meet(layers);
             return Ok(());
         }

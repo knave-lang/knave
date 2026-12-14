@@ -1,5 +1,5 @@
 use super::{Bindings, ExpectedChildTyping, ExpressionForm, ShallowResolution, VariantSites};
-use crate::core::{BindingId, BodyItem, Expr, ExprKind, FieldLabel, LambdaOrigin, StructExpr};
+use crate::core::{BindingId, Expr, ExprKind, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
@@ -49,24 +49,18 @@ impl<'e> VariantConstruction<'e> {
             .zip(&site.payload)
             .find_map(|(argument, payload)| {
                 let label = Self::written_field_keyword(argument)?;
-                Self::cannot_hold_a_function(&context.shallow(payload)).then_some(label)
+                Self::is_known_non_function(&context.shallow(payload)).then_some(label)
             })
     }
 
     fn written_field_keyword(argument: &Expr) -> Option<&FieldLabel> {
-        let ExprKind::Fn(lambda) = argument.kind() else {
-            return None;
-        };
-        let [BodyItem::Expr(read)] = lambda.body.items.as_slice() else {
-            return None;
-        };
-        let ExprKind::Struct(StructExpr::Field(_, label)) = read.kind() else {
-            return None;
-        };
-        (lambda.origin == LambdaOrigin::FieldKeyword).then_some(label)
+        match argument.kind() {
+            ExprKind::Fn(lambda) => lambda.origin.field_keyword(),
+            _ => None,
+        }
     }
 
-    fn cannot_hold_a_function(payload: &Type) -> bool {
+    fn is_known_non_function(payload: &Type) -> bool {
         !matches!(
             payload.referent(),
             Type::Function(..) | Type::Var(_) | Type::Generic(_)
@@ -183,7 +177,7 @@ mod tests {
         }
 
         fn field_keyword() -> Expr {
-            Self::reader_of(LambdaOrigin::FieldKeyword)
+            Self::reader_of(LambdaOrigin::FieldKeyword(Self::label()))
         }
 
         fn reader_of(origin: LambdaOrigin) -> Expr {

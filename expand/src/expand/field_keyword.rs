@@ -34,7 +34,8 @@ impl Expander<'_> {
             Some(span),
         ));
         let value = Expr::new(ExprKind::Leaf(Leaf::Var(parameter)), span);
-        let read = Self::field_read(value, Self::keyword_label(field_name, span), span);
+        let label = Self::keyword_label(field_name, span);
+        let read = Self::field_read(value, label.clone(), span);
         let parameters = vec![Binder {
             binding: parameter,
             annotation: None,
@@ -44,7 +45,7 @@ impl Expander<'_> {
             items: vec![BodyItem::Expr(read)],
         };
         ExprKind::Fn(Rc::new(Lambda {
-            origin: LambdaOrigin::FieldKeyword,
+            origin: LambdaOrigin::FieldKeyword(label),
             ..Lambda::new(parameters, body)
         }))
     }

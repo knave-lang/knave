@@ -1,3 +1,5 @@
+(defn count-twice (sample) (count-any sample))
+
 (type fallback-count
   (where (a)
     (fn ((ref a) (option a)) i64)))
@@ -13,5 +15,7 @@
 (defn main ()
   (println (count-any 3))
   (println (count-any "x"))
+  (println (count-twice "x"))
+  (println (count-twice 3))
   (local numbers (vec 1 2 3))
   (println (count-numbers (ref numbers))))

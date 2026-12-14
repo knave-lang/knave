@@ -21,6 +21,12 @@ impl HeldUnknowns {
         }
     }
 
+    pub(super) fn add_held_behind_reference(&mut self, held_type: &Type) {
+        if !matches!(held_type, Type::Var(_) | Type::Generic(_)) {
+            self.add_held_by_value(held_type);
+        }
+    }
+
     pub(super) fn generics(&self) -> impl Iterator<Item = GenericId> + '_ {
         self.held.iter().filter_map(|held| match held {
             Type::Generic(generic) => Some(*generic),

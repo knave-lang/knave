@@ -3,6 +3,10 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/emit/held_view_through_an_inferred_generic.knv
 ---
+fn count_twice<A>(sample: &A) -> i64 {
+    count_any(sample)
+}
+
 fn fallback_count<A>(sample: &A, fallback: Option<A>) -> i64 {
     match fallback {
         Some(_) => 2,
@@ -22,6 +26,8 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     println!("{}", count_any(&3_i64));
     println!("{}", count_any(&"x"));
+    println!("{}", count_twice(&"x"));
+    println!("{}", count_twice(&3_i64));
     let numbers: Vec<i64> = vec![1_i64, 2_i64, 3_i64];
     println!("{}", count_numbers(&numbers))
 }

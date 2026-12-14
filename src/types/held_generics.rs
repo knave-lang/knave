@@ -2,6 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::binding::GenericBinding;
 use super::definition_table::DefinitionTable;
+use super::generic_signatures::GenericSignatures;
 use super::held_unknowns::HeldUnknowns;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
@@ -13,14 +14,27 @@ pub struct HeldGenerics {
 
 struct ProgramHeldWalk<'p> {
     program: &'p TypedProgram,
+    signatures: &'p GenericSignatures,
+    passed_parameters: &'p FxHashMap<BindingId, Vec<Type>>,
     definitions: DefinitionTable<'p>,
     held: FxHashMap<BindingId, Vec<Type>>,
 }
 
 impl HeldGenerics {
-    pub fn of(program: &TypedProgram) -> Self {
+    pub fn of(
+        program: &TypedProgram,
+        signatures: &GenericSignatures,
+        passed_parameters: &FxHashMap<BindingId, Vec<Type>>,
+    ) -> Self {
+        let walk = ProgramHeldWalk {
+            program,
+            signatures,
+            passed_parameters,
+            definitions: DefinitionTable::of(program),
+            held: FxHashMap::default(),
+        };
         Self {
-            generics: ProgramHeldWalk::new(program).generics(),
+            generics: walk.generics(),
         }
     }
 
@@ -30,18 +44,10 @@ impl HeldGenerics {
 }
 
 impl<'p> ProgramHeldWalk<'p> {
-    fn new(program: &'p TypedProgram) -> Self {
-        Self {
-            program,
-            definitions: DefinitionTable::of(program),
-            held: FxHashMap::default(),
-        }
-    }
-
     fn generics(mut self) -> FxHashSet<GenericId> {
         let mut generics = FxHashSet::default();
         for function in self.callees_first() {
-            if !self.is_generic(function) {
+            if self.signatures.get(function).is_none() {
                 continue;
             }
             let held = self.held_in(function);
@@ -49,11 +55,6 @@ impl<'p> ProgramHeldWalk<'p> {
             self.held.insert(function, held.into_types());
         }
         generics
-    }
-
-    fn is_generic(&self, function: BindingId) -> bool {
-        (self.definitions.definition(function))
-            .is_some_and(|definition| !definition.scheme.params.is_empty())
     }
 
     fn callees_first(&self) -> Vec<BindingId> {
@@ -108,7 +109,7 @@ impl<'p> ProgramHeldWalk<'p> {
 
     fn add_held_in(&self, expr: &TypedExpr, held: &mut HeldUnknowns) {
         if let TypedExprKind::Leaf(TypedLeaf::Global(callee)) = expr.kind {
-            held.add_held_by_value(&expr.ty);
+            self.add_held_by_global(callee, &expr.ty, held);
             for through in self.held_through(callee, &expr.ty) {
                 held.add_held_by_value(&through);
             }
@@ -118,12 +119,29 @@ impl<'p> ProgramHeldWalk<'p> {
         }
     }
 
+    fn add_held_by_global(&self, global: BindingId, global_type: &Type, held: &mut HeldUnknowns) {
+        let (Type::Function(_, parameters, result), Some(passed)) =
+            (global_type, self.passed_parameters.get(&global))
+        else {
+            held.add_held_by_value(global_type);
+            return;
+        };
+        for (parameter, passed) in parameters.iter().zip(passed) {
+            if passed.is_reference() && !parameter.is_reference() {
+                held.add_held_behind_reference(parameter);
+            } else {
+                held.add_held_by_value(parameter);
+            }
+        }
+        held.add_held_by_value(result);
+    }
+
     fn held_through(&self, callee: BindingId, callee_type: &Type) -> Vec<Type> {
-        let (Some(recorded), Some(definition)) =
-            (self.held.get(&callee), self.definitions.definition(callee))
+        let (Some(recorded), Some(signature)) =
+            (self.held.get(&callee), self.signatures.get(callee))
         else {
             return Vec::new();
         };
-        GenericBinding::of(&definition.scheme.body, callee_type).substitute(recorded)
+        GenericBinding::of(signature, callee_type).substitute(recorded)
     }
 }

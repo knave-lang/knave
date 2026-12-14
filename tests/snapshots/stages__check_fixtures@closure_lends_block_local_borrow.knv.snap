@@ -1,0 +1,43 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_lends_block_local_borrow.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `first`
+ --> check/closure_lends_block_local_borrow.knv:7:21
+  |
+3 |     (fn ((items (ref (vec i64))))
+  |          ----------------------- `first` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+6 |     (local years (vec 2019 2021))
+  |            ----- this local is dropped at the end of its block
+7 |     (println (first years)))
+  |                     ^^^^^ this borrows a local value
+  |
+  = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `first`
+ --> check/closure_lends_block_local_borrow.knv:9:21
+  |
+3 |     (fn ((items (ref (vec i64))))
+  |          ----------------------- `first` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+8 |   (let (models (vec 2022 2024))
+  |         ------ this local is dropped at the end of its block
+9 |     (println (first models)))
+  |                     ^^^^^^ this borrows a local value
+  |
+  = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `first`
+  --> check/closure_lends_block_local_borrow.knv:11:35
+   |
+ 3 |     (fn ((items (ref (vec i64))))
+   |          ----------------------- `first` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+11 |     ((some trims) (println (first trims)))
+   |            -----                  ^^^^^ this borrows a local value
+   |            |
+   |            this local is dropped at the end of its block
+   |
+   = note: run `knave doc L0512` for an explanation

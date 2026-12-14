@@ -9,7 +9,7 @@ error[L0510]: cannot return a borrow of a local value
 11 |   (let (b (->box (:a x))) (:v b)))
    |         -                 ^^^^^^ this borrows a local value
    |         |
-   |         this local is dropped when the function returns
+   |         this local is dropped at the end of its block
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation

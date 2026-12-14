@@ -26,9 +26,24 @@ impl<'e> OwnedValues<'e> {
         {
             Some(parameter) if parameter.ty.is_reference() => None,
             Some(parameter) => Some(self.owner.dropped_parameter(parameter.span)),
-            None => Self::owned_binder_in(&self.lambda.body, binding)
-                .map(|binder| DroppedValue::Local(binder.span)),
+            None => self.owned_local(binding),
         }
+    }
+
+    fn owned_local(&self, binding: BindingId) -> Option<DroppedValue> {
+        let binder = Self::owned_binder_in(&self.lambda.body, binding)?;
+        if self.binds_in_body(binding) {
+            return Some(DroppedValue::Local(binder.span));
+        }
+        Some(DroppedValue::BlockLocal(binder.span))
+    }
+
+    fn binds_in_body(&self, binding: BindingId) -> bool {
+        self.lambda
+            .body
+            .items
+            .iter()
+            .any(|item| matches!(item, TypedBodyItem::Let(binder, _) if binder.binding == binding))
     }
 
     fn owned_binder_in(block: &'e TypedBlock, binding: BindingId) -> Option<&'e TypedBinder> {

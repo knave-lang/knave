@@ -1,9 +1,9 @@
 use rustc_hash::FxHashMap;
 
 use super::aliases::{LetAlias, LetAliases};
+use super::lent_borrow_problems::{AliasLabel, LentBorrowProblems, LentCall, LentParameter};
 use super::local_borrows::LocalBorrows;
 use super::parameter_owner::ParameterOwner;
-use super::problems::{AliasLabel, LentCall, LentParameter, OwnershipProblems};
 use super::promoted_constants::PromotedConstants;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
@@ -119,6 +119,7 @@ impl<'p> LentBorrows<'p> {
                 .map(|link| self.alias_label(link))
                 .collect(),
         };
+        let problems = LentBorrowProblems::new(&call);
         let closure_name = self.name(closure.origin(called));
         arguments
             .iter()
@@ -129,12 +130,7 @@ impl<'p> LentBorrows<'p> {
                     closure: closure_name,
                 };
                 let dropped = borrows.borrowed_by(argument)?;
-                Some(OwnershipProblems::lent_local_borrow(
-                    argument.value.span,
-                    &dropped,
-                    lent,
-                    &call,
-                ))
+                Some(problems.lent_local_borrow(argument.value.span, &dropped, lent))
             })
             .collect()
     }

@@ -18,6 +18,7 @@ mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definitions;
 mod dropped_value;
+mod dropped_value_problems;
 mod escaping_lambdas;
 mod field_read_use;
 mod function_value;
@@ -33,6 +34,7 @@ mod lambda_address;
 mod lambda_parameters;
 #[cfg(test)]
 mod lambda_source;
+mod lent_borrow_problems;
 mod lent_borrows;
 mod lent_temporary;
 mod loans;

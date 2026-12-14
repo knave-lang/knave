@@ -1,0 +1,12 @@
+(defn main ()
+  (local first
+    (fn ((items (ref (vec i64))))
+      (at items 0)))
+  (when true
+    (local years (vec 2019 2021))
+    (println (first years)))
+  (let (models (vec 2022 2024))
+    (println (first models)))
+  (match (some (vec 2018 2020))
+    ((some trims) (println (first trims)))
+    (none (println 0))))

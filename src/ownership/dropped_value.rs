@@ -2,6 +2,7 @@ use crate::source::Span;
 
 pub enum DroppedValue {
     Local(Span),
+    BlockLocal(Span),
     Temporary(Span),
     InlinedTemplate(Span),
     FunctionParameter(Span),
@@ -12,6 +13,7 @@ impl DroppedValue {
     pub fn span(&self) -> Span {
         match self {
             Self::Local(span)
+            | Self::BlockLocal(span)
             | Self::Temporary(span)
             | Self::InlinedTemplate(span)
             | Self::FunctionParameter(span)

@@ -398,6 +398,7 @@ pub struct StructDerives;
 impl StructDerives {
     pub const COPY: &'static str = "Copy";
     pub const INFERRED: [&'static str; 5] = ["Clone", "Copy", "PartialEq", "Eq", "Hash"];
+    pub const UNSEEN_WHEN_ADDED: [&'static str; 2] = ["Eq", "Hash"];
     pub const DERIVABLE: [&'static str; 8] = [
         "Clone",
         "Copy",
@@ -416,6 +417,22 @@ impl StructDerives {
         ("Ord", "PartialOrd"),
     ];
 
+    const ATTRIBUTE_OPENING: &'static str = "#[derive(";
+    const ATTRIBUTE_CLOSING: &'static str = ")]";
+
+    pub fn attribute(derives: &[&str]) -> String {
+        format!(
+            "{}{}{}",
+            Self::ATTRIBUTE_OPENING,
+            derives.join(", "),
+            Self::ATTRIBUTE_CLOSING
+        )
+    }
+
+    pub fn is_attribute(line: &str) -> bool {
+        line.trim_start().starts_with(Self::ATTRIBUTE_OPENING)
+    }
+
     pub fn derive_name(path: &str) -> &str {
         path.rsplit("::").next().unwrap_or(path)
     }
@@ -430,8 +447,16 @@ impl StructDerives {
 
 #[cfg(test)]
 mod tests {
-    use super::{KernelType, KernelTypeForm};
+    use super::{KernelType, KernelTypeForm, StructDerives};
     use crate::core::PrimitiveType;
+
+    #[test]
+    fn a_written_attribute_reads_as_an_attribute() {
+        let attribute = StructDerives::attribute(&["Clone", "PartialEq"]);
+        assert_eq!(attribute, "#[derive(Clone, PartialEq)]");
+        assert!(StructDerives::is_attribute(&format!("    {attribute}")));
+        assert!(!StructDerives::is_attribute("struct Badge {"));
+    }
 
     #[test]
     fn a_primitive_type_has_its_name_as_shape() {

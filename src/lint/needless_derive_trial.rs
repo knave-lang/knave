@@ -5,7 +5,7 @@ use super::program_run::ProgramRun;
 use super::removal_trial::{RemovalTrial, TrialVerdict};
 use super::trial_face::TrialFace;
 use super::trial_program::TrialProgram;
-use crate::core::BindingId;
+use crate::core::{BindingId, StructDerives};
 use crate::expand::Program;
 use crate::types::{InferableDerives, TypedProgram};
 
@@ -99,12 +99,10 @@ impl TraitChanges<'_> {
 struct DeriveAttributes;
 
 impl DeriveAttributes {
-    const OPENING: &str = "#[derive(";
-
     fn removed_from(rust: &Option<String>) -> Option<String> {
         rust.as_ref().map(|code| {
             code.lines()
-                .filter(|line| !line.trim_start().starts_with(Self::OPENING))
+                .filter(|line| !StructDerives::is_attribute(line))
                 .collect::<Vec<_>>()
                 .join("\n")
         })

@@ -9,8 +9,6 @@ pub struct InferableDerives {
 }
 
 impl InferableDerives {
-    const UNSEEN_WHEN_ADDED: [&'static str; 2] = ["Eq", "Hash"];
-
     pub fn of(modules: &[CoreModule], structural: &[StructuralTrait]) -> Self {
         Self::in_catalog(&DeriveCatalog::of(modules, structural))
     }
@@ -39,7 +37,7 @@ impl InferableDerives {
 
     fn is_unseen_when_added(derived: DerivedTrait) -> bool {
         match derived {
-            DerivedTrait::Written(name) => Self::UNSEEN_WHEN_ADDED.contains(&name),
+            DerivedTrait::Written(name) => StructDerives::UNSEEN_WHEN_ADDED.contains(&name),
             DerivedTrait::Structural => true,
         }
     }

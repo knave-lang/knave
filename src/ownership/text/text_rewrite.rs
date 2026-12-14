@@ -29,7 +29,7 @@ impl TextRewrite {
         let nodes = if viewed.is_empty() {
             ViewNodes::default()
         } else {
-            ViewNodes::planned(program, &viewed)
+            ViewNodes::planned(program, viewed.clone())
         };
         Self { viewed, nodes }
     }
@@ -38,13 +38,14 @@ impl TextRewrite {
         if self.viewed.is_empty() {
             return;
         }
-        let rust_types = program.declarations.types().rust_types();
-        (self.nodes).register(&mut program.template_borrows, rust_types);
+        let types = program.declarations.types();
+        let mut placement = self.nodes.placement(types.text_views());
         let definitions = (program.modules.iter_mut()).flat_map(|module| &mut module.definitions);
         for definition in definitions {
             self.rewrite_definition(definition);
-            self.nodes.place(&mut definition.value);
+            placement.place(&mut definition.value);
         }
+        placement.register(&mut program.template_borrows, types.rust_types());
     }
 
     pub fn function_params<'m>(

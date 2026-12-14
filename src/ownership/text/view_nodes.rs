@@ -1,38 +1,115 @@
+use std::rc::Rc;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::call_views::CallViews;
+use super::argument_view::ArgumentView;
 use super::callee::Callee;
 use super::text_program::TextProgram;
 use super::tied_views::TiedViews;
 use crate::core::{BindingId, ClosureKind};
-use crate::source::Span;
 use crate::types::{
-    RustTypeTable, Scheme, TemplateBorrows, TemplateName, Type, TypedExpr, TypedExprKind,
-    TypedProgram,
+    RustTypeTable, Scheme, TemplateBorrows, TemplateName, TextViews, Type, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 #[derive(Default)]
 pub struct ViewNodes {
-    calls: FxHashMap<(Span, Span), (Type, CallViews)>,
+    viewed: FxHashSet<BindingId>,
+    signatures: FxHashMap<CalleeKey, Type>,
 }
 
 impl ViewNodes {
-    pub fn planned(program: &TypedProgram, viewed: &FxHashSet<BindingId>) -> Self {
+    pub fn planned(program: &TypedProgram, viewed: FxHashSet<BindingId>) -> Self {
         let text = TextProgram::of(program);
-        let mut planner = ViewPlanner {
+        let mut signatures = Signatures {
             callee: Callee::new(&text),
-            tied: TiedViews::new(viewed, program.declarations.types().text_views()),
-            nodes: Self::default(),
+            found: FxHashMap::default(),
         };
         (program.modules.iter())
             .flat_map(|module| &module.definitions)
-            .for_each(|definition| planner.visit(&definition.value));
-        planner.nodes
+            .for_each(|definition| signatures.visit(&definition.value));
+        Self {
+            viewed,
+            signatures: signatures.found,
+        }
+    }
+
+    pub fn placement<'v>(&'v self, rows: &'v TextViews) -> ViewPlacement<'v> {
+        ViewPlacement {
+            signatures: &self.signatures,
+            tied: TiedViews::new(&self.viewed, rows),
+            placed: Vec::new(),
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum CalleeKey {
+    Global(BindingId),
+    Inline(Rc<str>),
+}
+
+impl CalleeKey {
+    fn of(callee: &TypedExpr) -> Option<Self> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(Self::Global(*binding)),
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
+                Some(Self::Inline(Rc::clone(&template.template)))
+            }
+            _ => None,
+        }
+    }
+}
+
+struct Signatures<'c, 't> {
+    callee: Callee<'c, 't>,
+    found: FxHashMap<CalleeKey, Type>,
+}
+
+impl<'c, 't> Signatures<'c, 't> {
+    fn visit(&mut self, expr: &'t TypedExpr) {
+        if let TypedExprKind::Call(callee, _) = &expr.kind
+            && let Some(key) = CalleeKey::of(callee)
+            && !self.found.contains_key(&key)
+            && let Some(target) = self.callee.of(callee)
+            && let Some((declared, result)) = target.scheme().signature()
+            && declared.iter().any(|parameter| !parameter.is_concrete())
+        {
+            let scheme =
+                Type::Function(ClosureKind::Fn, declared.to_vec(), Box::new(result.clone()));
+            self.found.insert(key, scheme);
+        }
+        for child in expr.children() {
+            self.visit(child);
+        }
+    }
+}
+
+pub struct ViewPlacement<'v> {
+    signatures: &'v FxHashMap<CalleeKey, Type>,
+    tied: TiedViews<'v>,
+    placed: Vec<ArgumentView>,
+}
+
+impl ViewPlacement<'_> {
+    pub fn place(&mut self, expr: &mut TypedExpr) {
+        for child in expr.children_mut() {
+            self.place(child);
+        }
+        if let TypedExprKind::Call(callee, arguments) = &mut expr.kind
+            && let Some(key) = CalleeKey::of(callee)
+            && let Some(declared) = self.signatures.get(&key)
+            && let Type::Function(_, parameters, _) = declared
+            && let Some(views) = self.tied.planned(arguments, parameters)
+        {
+            views.place(declared, callee, arguments);
+            expr.ty = views.viewed_result(declared, &expr.ty);
+            self.placed.extend(views.nodes().iter().cloned());
+        }
     }
 
     pub fn register(&self, borrows: &mut TemplateBorrows, rust_types: &RustTypeTable) {
-        let nodes = (self.calls.values()).flat_map(|(_, views)| views.nodes());
-        for node in nodes {
+        for node in &self.placed {
             let (template, scheme) = node.template();
             let scheme = Scheme::monomorphic(scheme.clone());
             borrows.register(
@@ -40,41 +117,6 @@ impl ViewNodes {
                 &scheme,
                 rust_types,
             );
-        }
-    }
-
-    pub fn place(&self, expr: &mut TypedExpr) {
-        if let TypedExprKind::Call(callee, arguments) = &mut expr.kind
-            && let Some((declared, views)) = self.calls.get(&(expr.span, callee.span))
-        {
-            views.place(declared, callee, arguments);
-            expr.ty = views.viewed_result(declared, &expr.ty);
-        }
-        for child in expr.children_mut() {
-            self.place(child);
-        }
-    }
-}
-
-struct ViewPlanner<'c, 't> {
-    callee: Callee<'c, 't>,
-    tied: TiedViews<'c>,
-    nodes: ViewNodes,
-}
-
-impl<'c, 't> ViewPlanner<'c, 't> {
-    fn visit(&mut self, expr: &'t TypedExpr) {
-        if let TypedExprKind::Call(callee, arguments) = &expr.kind
-            && let Some(target) = self.callee.of(callee)
-            && let Some((declared, result)) = target.scheme().signature()
-            && let Some(views) = self.tied.planned(arguments, declared)
-        {
-            let scheme =
-                Type::Function(ClosureKind::Fn, declared.to_vec(), Box::new(result.clone()));
-            (self.nodes.calls).insert((expr.span, callee.span), (scheme, views));
-        }
-        for child in expr.children() {
-            self.visit(child);
         }
     }
 }
@@ -85,8 +127,10 @@ mod tests {
 
     use super::ViewNodes;
     use crate::core::BindingId;
-    use crate::source::Span;
-    use crate::types::{Type, TypedExprKind, TypedProgram, TypedProgramFixture};
+    use crate::ownership::text::argument_view::ArgumentView;
+    use crate::types::{
+        Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedProgramFixture,
+    };
 
     struct ViewFixture {
         fixture: TypedProgramFixture,
@@ -122,39 +166,55 @@ mod tests {
                 .collect()
         }
 
-        fn templates(&self, function: &str, parameters: &[&str]) -> Vec<String> {
-            let nodes = ViewNodes::planned(self.program(), &self.viewed(function, parameters));
-            (nodes.calls.values())
-                .flat_map(|(_, views)| views.nodes())
+        fn placed(&mut self, function: &str, parameters: &[&str]) -> Vec<ArgumentView> {
+            let viewed = self.viewed(function, parameters);
+            let nodes = ViewNodes::planned(self.program(), viewed);
+            let program = self.fixture.program_mut();
+            let mut placement = nodes.placement(program.declarations.types().text_views());
+            for definition in program
+                .modules
+                .iter_mut()
+                .flat_map(|module| &mut module.definitions)
+            {
+                placement.place(&mut definition.value);
+            }
+            placement.placed
+        }
+
+        fn templates(&mut self, function: &str, parameters: &[&str]) -> Vec<String> {
+            (self.placed(function, parameters).iter())
                 .map(|node| node.template().0.template.to_string())
                 .collect()
         }
 
         fn placed_call_type(&mut self, function: &str, parameters: &[&str]) -> Type {
-            let nodes = ViewNodes::planned(self.program(), &self.viewed(function, parameters));
-            let (&(span, _), _) = nodes.calls.iter().next().expect("one call takes a view");
-            let definitions = (self.fixture.program_mut().modules.iter_mut())
-                .flat_map(|module| &mut module.definitions);
-            for definition in definitions {
-                nodes.place(&mut definition.value);
-            }
-            Self::callee_type_at(self.program(), span).expect("the viewed call stays")
+            let placed = self.placed(function, parameters);
+            let template = placed.first().expect("one call takes a view").template().0;
+            Self::callee_type_viewing(self.program(), &template.template)
+                .expect("the viewed call stays")
         }
 
-        fn callee_type_at(program: &TypedProgram, span: Span) -> Option<Type> {
+        fn callee_type_viewing(program: &TypedProgram, view: &str) -> Option<Type> {
             let mut waiting: Vec<_> = (program.modules.iter())
                 .flat_map(|module| &module.definitions)
                 .map(|definition| &definition.value)
                 .collect();
             while let Some(expr) = waiting.pop() {
-                if let TypedExprKind::Call(callee, _) = &expr.kind
-                    && expr.span == span
+                if let TypedExprKind::Call(callee, arguments) = &expr.kind
+                    && arguments
+                        .iter()
+                        .any(|argument| Self::is_view(&argument.value, view))
                 {
                     return Some(callee.ty.clone());
                 }
                 waiting.extend(expr.children());
             }
             None
+        }
+
+        fn is_view(value: &TypedExpr, view: &str) -> bool {
+            matches!(&value.kind, TypedExprKind::Call(callee, _)
+                if matches!(&callee.kind, TypedExprKind::Leaf(TypedLeaf::Rust(template)) if &*template.template == view))
         }
     }
 
@@ -166,7 +226,7 @@ mod tests {
             "{FRUIT}(type before? (fn ((ref string) (ref fruit)) bool))
              (defn before? (name f) (< name (:name f)))"
         );
-        let fixture = ViewFixture::new(&source);
+        let mut fixture = ViewFixture::new(&source);
         assert_eq!(
             fixture.templates("before?", &["name"]),
             vec![ViewFixture::VIEW]
@@ -195,7 +255,7 @@ mod tests {
              (type named? (fn ((ref string) (ref fruit)) bool))
              (defn named? (name f) (same? name (:name f)))"
         );
-        let fixture = ViewFixture::new(&source);
+        let mut fixture = ViewFixture::new(&source);
         assert_eq!(
             fixture.templates("named?", &["name"]),
             vec![ViewFixture::VIEW]
@@ -204,7 +264,7 @@ mod tests {
 
     #[test]
     fn an_option_of_lent_text_beside_a_viewed_parameter_takes_a_view_of_its_payload() {
-        let fixture = ViewFixture::new(
+        let mut fixture = ViewFixture::new(
             "(type pick (fn ((ref string) (ref (vec string))) int))
              (defn pick (name names) (len (unwrap-or (first names) name)))",
         );
@@ -234,7 +294,7 @@ mod tests {
 
     #[test]
     fn a_vector_of_lent_text_beside_a_viewed_parameter_has_no_free_view() {
-        let fixture = ViewFixture::new(
+        let mut fixture = ViewFixture::new(
             "(type count-in (where (a) (fn ((vec a) a) int)))
              (defn count-in (items item) (len items))
              (type count-names (fn ((ref string) (ref (vec string))) int))
@@ -245,7 +305,7 @@ mod tests {
 
     #[test]
     fn a_viewed_parameter_at_a_view_position_takes_no_view() {
-        let fixture = ViewFixture::new(
+        let mut fixture = ViewFixture::new(
             "(type look (fn ((ref (hash-map string int)) (ref string)) int))
              (defn look (scores name) (unwrap-or (get scores name) 0))
              (type parts (fn ((ref string) (ref string)) int))
@@ -261,7 +321,7 @@ mod tests {
 
     #[test]
     fn a_viewed_parameter_tied_to_owned_text_leaves_its_call_unviewed() {
-        let fixture = ViewFixture::new(
+        let mut fixture = ViewFixture::new(
             "(type tagged (where ((a display)) (fn ((ref a) a) string)))
              (defn tagged (x y) (str x y))
              (type label (fn ((ref string)) string))

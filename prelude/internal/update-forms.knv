@@ -4,7 +4,7 @@
                                   rebased-read)
 
 (use code concat drop empty? fail first keyword? len list
-          nth prepend rest symbol? value-eq)
+          nth rest symbol? value-eq)
 
 (export collection-update collection-updates field-update
         struct-update)
@@ -70,11 +70,11 @@
   (fn (value pairs)
     (if (empty? pairs)
       value
-      (collection-updates (list (quote assoc-at)
-                                value
-                                (first pairs)
-                                (nth pairs 1))
-                          (drop pairs 2)))))
+      (recur (list (quote assoc-at)
+                   value
+                   (first pairs)
+                   (nth pairs 1))
+             (drop pairs 2)))))
 
 (def struct-update
   (fn (value pairs)
@@ -83,10 +83,15 @@
 
 (def field-initializers
   (fn (pairs)
+    (field-initializers-onto (list) pairs)))
+
+(def field-initializers-onto
+  (fn (initializers pairs)
     (if (empty? pairs)
-      (list)
-      (prepend (field-initializer (first pairs) (rest pairs))
-               (field-initializers (drop pairs 2))))))
+      initializers
+      (recur (concat initializers
+                     (list (field-initializer (first pairs) (rest pairs))))
+             (drop pairs 2)))))
 
 (def field-initializer
   (fn (key more)
@@ -94,7 +99,8 @@
       (if (empty? more)
         (fail "this field has no value"
           key
-          "write `:field value` pairs, as in (assoc leaf :year 2025)")
+          "write `:field value` pairs, as in (assoc leaf :year 2025)"
+          (quote (:code key-without-value)))
         (list key (first more)))
       (fail "a struct update takes only `:field value` pairs"
         key

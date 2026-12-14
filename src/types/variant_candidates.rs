@@ -9,7 +9,7 @@ use super::variant_names::VariantNames;
 use super::variant_payloads::VariantPayloads;
 use super::variant_site::VariantSite;
 use super::variant_target::VariantTarget;
-use crate::core::{BindingId, BindingKind, VariantInfo};
+use crate::core::{BindingId, BindingKind, QualifiedName, VariantInfo};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
@@ -134,17 +134,12 @@ impl<'a> VariantCandidates<'a> {
     }
 
     pub(super) fn variant_name(&self, binding: BindingId) -> &'a str {
-        self.tables
-            .bindings
-            .get(binding)
-            .name()
-            .rsplit('/')
-            .next()
-            .unwrap_or_default()
+        let name = self.tables.bindings.get(binding).name();
+        QualifiedName::new(name).last_segment().unwrap_or(name)
     }
 
     fn fresh_arguments(&mut self, owner: BindingId) -> Vec<Type> {
-        self.tables.collected.fresh_arguments(owner, self.unifier)
+        (self.tables.collected.type_arities).fresh_arguments(owner, self.unifier)
     }
 
     fn unification(&mut self) -> Unification<'_> {

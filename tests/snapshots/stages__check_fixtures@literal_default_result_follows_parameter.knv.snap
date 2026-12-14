@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_result_follows_parameter.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_result_follows_parameter.knv:5:21
+  |
+5 |   (println (+ (bump (the i32 2)) (the i32 4))))
+  |                     ^^^^^^^^^^^ expected `int`, found `i32`
+  |
+  = note: `b` defaulted to `int`, because `bump` is called with `int` and with `i32`
+  = help: give `bump` one parameter type with a `type` signature, such as `(type bump (fn (int) int))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

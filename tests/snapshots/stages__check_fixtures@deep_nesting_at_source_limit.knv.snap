@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/deep_nesting_at_source_limit.knv
+---
+(type deep (fn () bool))
+(type main (fn () unit))

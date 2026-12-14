@@ -4,7 +4,9 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
+use super::bound_literal::BoundLiteral;
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
+use super::coerced_parameters::CoercedParameters;
 use super::conflicting_arguments::ConflictingArguments;
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
@@ -23,7 +25,7 @@ use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, Upd
 use super::number_literal::NumberLiteral;
 use super::open_literals::OpenLiterals;
 use super::operator::{RustOperator, Side};
-use super::plan::{EmitPlan, ItemKind};
+use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
 use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
@@ -33,8 +35,8 @@ use super::template::{Template, TemplateError};
 use super::template_arguments::TemplateArguments;
 use super::try_scope::TryScope;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
-use super::update_argument::UpdateArgument;
-use super::{EmissionWork, type_context::TypeContext};
+use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
+use super::{generic_function_local::GenericFunctionLocal, global_paths::GlobalPaths};
 use crate::core::{
     BinderRenames, BindingId, BindingKind, FieldLabel, Literal, ModuleId, ParsedTemplate,
     PrimitiveType, ReferenceKind, RustTemplate, VariantInfo,
@@ -380,7 +382,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn tail_block_contents(&mut self, expr: &TypedExpr) -> Option<Vec<Fragment>> {
-        if Self::bound_literal(expr).is_some() {
+        if BoundLiteral::of(expr).is_some() {
             return None;
         }
         self.inlined_contents(expr)
@@ -415,7 +417,7 @@ impl<'a> ExpressionEmitter<'a> {
             TypedExprKind::Try { .. } | TypedExprKind::Borrow(..) | TypedExprKind::Deref(..) => {
                 self.written(expr)
             }
-            _ => self.value(expr),
+            _ => self.value(expr, context),
         }
     }
 
@@ -454,9 +456,9 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn value(&mut self, expr: &TypedExpr) -> Code {
-        if let Some(literal) = Self::bound_literal(expr) {
-            return self.expr_in(literal, TypeContext::Unknown);
+    fn value(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
+        if let Some(literal) = BoundLiteral::of(expr) {
+            return self.expr_in(literal, context);
         }
         self.compound_value(expr)
     }
@@ -474,11 +476,6 @@ impl<'a> ExpressionEmitter<'a> {
             }
             _ => unreachable!("the caller matches a value form"),
         }
-    }
-
-    fn bound_literal(expr: &TypedExpr) -> Option<&TypedExpr> {
-        expr.let_block_value()
-            .filter(|value| matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Literal(_))))
     }
 
     fn borrow(&mut self, kind: ReferenceKind, value: &TypedExpr) -> Code {
@@ -1372,6 +1369,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
         let binder = &binder.with_written_type(value);
+        let binder = &GenericFunctionLocal::new(self.plan).annotated(binder, value);
         let value = value.let_block_value().unwrap_or(value);
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
         Code::block(value.bind(&self.local_binding(binder)))
@@ -1463,11 +1461,11 @@ impl<'a> ExpressionEmitter<'a> {
             let types = self.definition_type_arguments(binding, ty);
             return self.rust_value(&template, ty, types, span);
         }
-        let path = self.plan.path_to(binding, self.module);
-        match self.plan.item(binding).map(|item| item.kind) {
-            Some(ItemKind::Static) => Code::with(format!("*{path}"), Precedence::Prefix),
-            _ => Code::atom(path),
-        }
+        self.global_paths().value(binding)
+    }
+
+    fn global_paths(&self) -> GlobalPaths<'a> {
+        GlobalPaths::new(self.plan, self.module)
     }
 
     fn rust_value(
@@ -1606,7 +1604,8 @@ impl<'a> ExpressionEmitter<'a> {
         position: usize,
         argument: &TypedArgument,
     ) -> Code {
-        let value = self.argument(argument, TypeContext::Known, ArgumentRole::Coerced);
+        let role = CoercedParameters::new(self.plan).role(callee, position, argument);
+        let value = self.argument(argument, TypeContext::Known, role);
         match self
             .local_closures
             .argument_borrow(callee, position, &argument.value)
@@ -1842,6 +1841,7 @@ impl<'a> ExpressionEmitter<'a> {
             } else {
                 0
             };
+            let context = BoundLiteral::template_argument_context(&argument.value, context);
             emitter.argument_at_depth(argument, context, roles[position], levels)
         };
         let positions = 0..arguments.len();
@@ -2200,6 +2200,10 @@ impl<'a> ExpressionEmitter<'a> {
         role: ArgumentRole,
     ) -> Code {
         match (&value.kind, role) {
+            (
+                TypedExprKind::Leaf(TypedLeaf::Global(binding)),
+                ArgumentRole::Receiver | ArgumentRole::FieldOwner | ArgumentRole::DerefCoerced,
+            ) if let Some(place) = self.global_paths().static_place(*binding) => place,
             (_, ArgumentRole::Ordinary | ArgumentRole::Coerced) => self.expr_in(value, context),
             (TypedExprKind::Struct(TypedStructExpr::Field(owner, label)), _) => {
                 self.field_place(owner, label)
@@ -2213,20 +2217,12 @@ impl<'a> ExpressionEmitter<'a> {
             (TypedExprKind::Borrow(ReferenceKind::Mutable, place), ArgumentRole::MutPlace) => {
                 self.place(place, TypeContext::Known)
             }
-            (
-                TypedExprKind::Leaf(TypedLeaf::Global(binding)),
-                ArgumentRole::Receiver | ArgumentRole::FieldOwner,
-            ) if self.is_static(*binding) => Code::atom(self.plan.path_to(*binding, self.module)),
             _ => self.expr_in(value, context),
         }
     }
 
     fn is_borrowed_index_call(&self, value: &TypedExpr) -> bool {
         matches!(&value.kind, TypedExprKind::Call(callee, _) if self.borrowed_index_template(callee).is_some())
-    }
-
-    fn is_static(&self, binding: BindingId) -> bool {
-        self.plan.item(binding).map(|item| item.kind) == Some(ItemKind::Static)
     }
 
     fn prefixed(prefix: &str, value: Code) -> Code {
@@ -2388,7 +2384,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn annotated_binding_value(&mut self, argument: &TypedArgument) -> Code {
-        let Some(literal) = Self::bound_literal(&argument.value) else {
+        let Some(literal) = BoundLiteral::of(&argument.value) else {
             return self.argument(argument, TypeContext::Known, ArgumentRole::Ordinary);
         };
         let unwrapped = TypedArgument {

@@ -109,6 +109,29 @@ impl Expander<'_> {
         self.tables.globals.forget_failed_definition(failed);
     }
 
+    pub(super) fn bind_rejected_definitions(
+        &mut self,
+        rejected: Vec<Form>,
+        rest_of_body: &mut RestOfBody,
+        context: &DefinitionContext,
+    ) -> Vec<BodyItem> {
+        if rejected.is_empty() {
+            return Vec::new();
+        }
+        let names = rejected
+            .into_iter()
+            .map(|name| (name, Declaration::Value))
+            .collect();
+        let binders = self.bind_failed_body_values(names, rest_of_body, context);
+        binders
+            .into_iter()
+            .map(|binder| {
+                let rejection = Self::placeholder(binder.span);
+                BodyItem::Let(binder, rejection)
+            })
+            .collect()
+    }
+
     pub(super) fn bind_failed_body_names(
         &mut self,
         failure: &Expr,
@@ -119,15 +142,31 @@ impl Expander<'_> {
         if names.is_empty() {
             return vec![BodyItem::Expr(failure.clone())];
         }
-        let scope = self.tables.scopes.fresh(ScopeKind::Local);
-        rest_of_body.add_scope(scope);
-        names
+        let binders = self.bind_failed_body_values(names, rest_of_body, context);
+        binders
             .into_iter()
-            .filter_map(|(name, declaration)| {
-                self.bind_failed_body_name(&Self::scoped(&name, scope), declaration, context)
-            })
             .map(|binder| BodyItem::Let(binder, failure.clone()))
             .collect()
+    }
+
+    fn bind_failed_body_values(
+        &mut self,
+        names: Vec<(Form, Declaration)>,
+        rest_of_body: &mut RestOfBody,
+        context: &DefinitionContext,
+    ) -> Vec<Binder> {
+        let scope = self.tables.scopes.fresh(ScopeKind::Local);
+        rest_of_body.add_scope(scope);
+        let binders: Vec<Binder> = names
+            .into_iter()
+            .filter_map(|(name, declaration)| {
+                self.bind_failed_body_name(&rest_of_body.as_later_form(&name), declaration, context)
+            })
+            .collect();
+        for binder in &binders {
+            rest_of_body.record_failed_binding(binder.binding);
+        }
+        binders
     }
 
     fn bind_failed_body_name(
@@ -140,14 +179,7 @@ impl Expander<'_> {
         self.tables
             .globals
             .record_failed_definition(binder.binding, declaration);
-        self.failed_body_definitions.push(binder.binding);
         Some(binder)
-    }
-
-    pub(super) fn forget_failed_body_definitions(&mut self, from: usize) {
-        for binding in self.failed_body_definitions.split_off(from) {
-            self.tables.globals.forget_failed_definition(binding);
-        }
     }
 
     fn declared_value_names(&self) -> Vec<(Form, Declaration)> {

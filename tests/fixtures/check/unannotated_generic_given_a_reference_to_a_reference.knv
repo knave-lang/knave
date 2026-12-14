@@ -1,0 +1,7 @@
+(defn app (value test) (test value))
+
+(defn main ()
+  (local inner 1)
+  (local outer (ref inner))
+  (local o (ref outer))
+  (prn (app o (fn (x) (= (deref (deref x)) 1)))))

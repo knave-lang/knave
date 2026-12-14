@@ -1,16 +1,15 @@
 (use prelude/internal/docstring-lines join-lines)
 (use prelude/internal/docstring-regions clean-docstring)
 
-(use prelude/internal/macros map-count map-list
-                             module-docstrings-key)
+(use prelude/internal/macros map-list module-docstrings-key
+                             reversed)
 
 (use prelude/internal/term-notes note-docstrings note-header
                                  term-note)
 
-(use code distinct-leading-lines empty? fail first len list
-          module-exports module-notes module-symbol nth
-          number-sub prepend string string-lines take
-          value-eq)
+(use code distinct-leading-lines empty? fail first list
+          module-exports module-notes module-symbol prepend
+          string string-lines take value-eq)
 
 (export distinct-entries listing-entry malformed-term
         module-note module-part term-part undocumented
@@ -67,13 +66,6 @@
 
 (def without-repeated-headers
   (fn (entries) (distinct-leading-lines entries)))
-
-(def reversed
-  (fn (items)
-    (local last-index (number-sub (len items) 1))
-    (map-count (len items)
-      (fn (index)
-        (nth items (number-sub last-index index))))))
 
 (def malformed-term
   (fn (term)

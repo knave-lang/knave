@@ -1,0 +1,20 @@
+(use code expand-call list number-gt number-sub string)
+
+(def shared
+  (fn (item count)
+    (if (number-gt count 0)
+      (recur (list item item) (number-sub count 1))
+      item)))
+
+(defmacro prints ()
+  (string (shared 1 20)))
+
+(defmacro expands-prints ()
+  (do
+    (expand-call (list (quote prints)))
+    (template 1)))
+
+(defmacro small () (template 1))
+
+(defn reads ()
+  (do (expands-prints) (small) unbound-after-the-read))

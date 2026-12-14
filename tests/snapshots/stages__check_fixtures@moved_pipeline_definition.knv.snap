@@ -1,0 +1,34 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/moved_pipeline_definition.knv
+---
+error[L0503]: cannot move `steps` out of a top-level definition
+ --> check/moved_pipeline_definition.knv:4:14
+  |
+4 |   (prn (find steps (fn (step) (> step 3))))
+  |              ^^^^^ a top-level definition can only be borrowed
+  |
+  = note: `steps` is a lazy pipeline, so it runs once
+  = help: collect it where it is defined, as in `(def steps (collect ...))`, or write a function that rebuilds it
+  = note: run `knave doc L0503` for an explanation
+
+error[L0503]: cannot move `steps` out of a top-level definition
+ --> check/moved_pipeline_definition.knv:5:18
+  |
+5 |   (println (any? steps (fn (step) (> step 8))))
+  |                  ^^^^^ a top-level definition can only be borrowed
+  |
+  = note: `steps` is a lazy pipeline, so it runs once
+  = help: collect it where it is defined, as in `(def steps (collect ...))`, or write a function that rebuilds it
+  = note: run `knave doc L0503` for an explanation
+
+error[L0503]: cannot move `steps` out of a top-level definition
+ --> check/moved_pipeline_definition.knv:6:19
+  |
+6 |   (println (count steps)))
+  |                   ^^^^^ a top-level definition can only be borrowed
+  |
+  = note: `steps` is a lazy pipeline, so it runs once
+  = help: collect it where it is defined, as in `(def steps (collect ...))`, or write a function that rebuilds it
+  = note: run `knave doc L0503` for an explanation

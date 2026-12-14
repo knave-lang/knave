@@ -6,6 +6,7 @@ mod arithmetic_operator;
 mod binder_origin;
 mod binder_renames;
 mod binding;
+mod borrowed_arguments;
 mod bound_field;
 mod builtin;
 mod clause_comparison;
@@ -73,6 +74,7 @@ pub use binding::{
     BindingArena, BindingId, BindingInfo, BindingKind, Declaration, ModuleDefinitions, Namespace,
     VariantInfo,
 };
+pub use borrowed_arguments::BorrowedArguments;
 pub use bound_field::BoundField;
 pub use builtin::{Builtin, BuiltinModule};
 pub use clause_comparison::ClauseComparison;

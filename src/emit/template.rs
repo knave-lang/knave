@@ -47,7 +47,7 @@ impl Template {
     }
 
     pub fn borrows(&self, argument: usize) -> bool {
-        self.parsed.borrows(argument)
+        self.parsed.borrowed_arguments().contains(argument)
     }
 
     pub fn dereferences(&self, argument: usize) -> bool {
@@ -61,7 +61,7 @@ impl Template {
                 .into()
         });
         if formatted.contains(&argument) {
-            let role = if self.parsed.borrows(argument) {
+            let role = if self.parsed.borrowed_arguments().contains(argument) {
                 ArgumentRole::Formatted
             } else {
                 ArgumentRole::Coerced

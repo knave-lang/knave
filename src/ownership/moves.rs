@@ -135,7 +135,10 @@ impl<'a> MoveChecker<'a> {
 
     fn refill(&mut self, local: BindingId, assignment: &TypedAssignment) {
         let (position, value) = (assignment.value_position(), assignment.value());
-        let usage = self.argument_usage(&assignment.template, position, value);
+        let borrowed = self
+            .template_borrows
+            .borrowed_arguments(&assignment.template);
+        let usage = ReadUsage::of_template_argument(&borrowed, position, value);
         self.expr(&value.value, usage);
         self.moved.retain(|moved| moved != local);
     }
@@ -402,8 +405,9 @@ impl<'a> MoveChecker<'a> {
                 self.expr(callee, usage);
             }
         }
+        let borrowed = self.template_borrows.borrowed_arguments(callee);
         for (position, argument) in arguments.iter().enumerate() {
-            let usage = self.argument_usage(callee, position, argument);
+            let usage = ReadUsage::of_template_argument(&borrowed, position, argument);
             self.expr(&argument.value, usage);
         }
     }
@@ -416,19 +420,6 @@ impl<'a> MoveChecker<'a> {
                 ReadUsage::Move
             }
             _ => ReadUsage::Borrow,
-        }
-    }
-
-    fn argument_usage(
-        &self,
-        callee: &TypedExpr,
-        position: usize,
-        argument: &TypedArgument,
-    ) -> ReadUsage {
-        if self.template_borrows.borrows(callee, position) {
-            ReadUsage::Borrow
-        } else {
-            ReadUsage::of_argument(argument)
         }
     }
 

@@ -13,7 +13,7 @@ use super::problems::OwnershipProblems;
 use super::read_usage::ReadUsage;
 use super::subtree::Subtree;
 use super::update_bases::UpdateBases;
-use crate::core::{BindingArena, BindingId, FieldLabel, ReferenceKind};
+use crate::core::{BindingArena, BindingId, BorrowedArguments, FieldLabel, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
@@ -475,7 +475,7 @@ impl<'a> ClosureKinds<'a> {
         match kind {
             TypedExprKind::Recur(arguments) => {
                 let mut report = CaptureReport::default();
-                self.scan_arguments(None, arguments, own, &mut report);
+                self.scan_arguments(&BorrowedArguments::default(), arguments, own, &mut report);
                 report
             }
             TypedExprKind::Try { .. } | TypedExprKind::Borrow(..) | TypedExprKind::Deref(_) => {
@@ -621,7 +621,8 @@ impl<'a> ClosureKinds<'a> {
         report: &mut CaptureReport,
     ) {
         self.scan_callee(callee, own, report);
-        self.scan_arguments(Some(callee), arguments, own, report);
+        let borrowed = self.template_borrows.borrowed_arguments(callee);
+        self.scan_arguments(&borrowed, arguments, own, report);
     }
 
     fn scan_callee(
@@ -654,25 +655,24 @@ impl<'a> ClosureKinds<'a> {
 
     fn scan_arguments(
         &mut self,
-        callee: Option<&TypedExpr>,
+        borrowed: &BorrowedArguments,
         arguments: &[TypedArgument],
         own: &FxHashSet<BindingId>,
         report: &mut CaptureReport,
     ) {
         for (position, argument) in arguments.iter().enumerate() {
-            self.scan_argument(callee, position, argument, own, report);
+            let reference = Self::argument_reference(borrowed, position, argument);
+            self.scan_argument(reference, argument, own, report);
         }
     }
 
     fn scan_argument(
         &mut self,
-        callee: Option<&TypedExpr>,
-        position: usize,
+        reference: Option<ReferenceKind>,
         argument: &TypedArgument,
         own: &FxHashSet<BindingId>,
         report: &mut CaptureReport,
     ) {
-        let reference = self.argument_reference(callee, position, argument);
         if reference == Some(ReferenceKind::Mutable)
             && let Some(root) = argument.value.place_root()
             && !own.contains(&root)
@@ -688,16 +688,13 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn argument_reference(
-        &self,
-        callee: Option<&TypedExpr>,
+        borrowed: &BorrowedArguments,
         position: usize,
         argument: &TypedArgument,
     ) -> Option<ReferenceKind> {
         match argument.borrow {
             Borrow::Mutable | Borrow::Reborrow => Some(ReferenceKind::Mutable),
-            Borrow::None => callee
-                .filter(|callee| self.template_borrows.borrows(callee, position))
-                .map(|_| ReferenceKind::Shared),
+            Borrow::None => borrowed.contains(position).then_some(ReferenceKind::Shared),
             _ => Some(ReferenceKind::Shared),
         }
     }

@@ -47,6 +47,13 @@ impl Piece {
         }
     }
 
+    pub(super) fn argument_access(&self) -> Option<(usize, Access)> {
+        match self {
+            Self::Placeholder { index, access, .. } => Some((*index, *access)),
+            _ => None,
+        }
+    }
+
     pub(super) fn access_for(&self, argument: usize) -> Option<Access> {
         match self {
             Self::Placeholder { access, .. } if self.is_placeholder_of(argument) => Some(*access),

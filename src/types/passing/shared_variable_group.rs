@@ -15,7 +15,7 @@ use crate::types::written_argument::WrittenArgument;
 
 pub(in crate::types) struct SharedVariableGroup<'a> {
     group: &'a SharedGroup,
-    callee: CalleeBorrows<'a>,
+    callee: CalleeBorrows,
     tables: PassingTables<'a>,
     unifier: &'a Unifier,
 }

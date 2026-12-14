@@ -10,7 +10,7 @@ use super::template_author::TemplateAuthor;
 use super::template_ties::TemplateTies;
 use super::ty::Scheme;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{BindingId, Conversion, ParsedTemplate, Piece};
+use crate::core::{BindingId, BorrowedArguments, Conversion, ParsedTemplate, Piece};
 
 pub type Conversions = Rc<[(usize, Conversion)]>;
 
@@ -100,8 +100,10 @@ impl TemplateBorrows {
         &self.inline
     }
 
-    pub fn borrows(&self, callee: &TypedExpr, position: usize) -> bool {
-        self.read_template(callee, false, |parsed, _| parsed.borrows(position))
+    pub fn borrowed_arguments(&self, callee: &TypedExpr) -> BorrowedArguments {
+        self.read_template(callee, BorrowedArguments::default(), |parsed, _| {
+            parsed.borrowed_arguments().clone()
+        })
     }
 
     pub fn is_template(&self, callee: &TypedExpr) -> bool {

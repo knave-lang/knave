@@ -246,7 +246,7 @@ impl PassingFixture {
     pub(in crate::types) fn callee_borrows<'f>(
         &'f self,
         callee: Option<&'f TypedExpr>,
-    ) -> CalleeBorrows<'f> {
+    ) -> CalleeBorrows {
         CalleeBorrows::new(callee, &self.templates)
     }
 

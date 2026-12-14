@@ -1,4 +1,5 @@
 use super::access::Access;
+use super::borrowed_arguments::BorrowedArguments;
 use super::conversion::Conversion;
 use super::piece::Piece;
 use super::piece_literals::PieceLiterals;
@@ -120,6 +121,7 @@ impl PlaceholderMarks {
 pub struct ParsedTemplate {
     pieces: Vec<Piece>,
     text: String,
+    borrowed: BorrowedArguments,
 }
 
 impl ParsedTemplate {
@@ -148,10 +150,16 @@ impl ParsedTemplate {
         }
         pieces.push(Piece::Literal(literal));
         pieces.retain(|piece| *piece != Piece::Literal(String::new()));
-        Ok(Self {
+        Ok(Self::with_text(pieces, text.to_string()))
+    }
+
+    fn with_text(pieces: Vec<Piece>, text: String) -> Self {
+        let borrowed = BorrowedArguments::of(&pieces);
+        Self {
             pieces,
-            text: text.to_string(),
-        })
+            text,
+            borrowed,
+        }
     }
 
     pub fn pieces(&self) -> &[Piece] {
@@ -246,10 +254,7 @@ impl ParsedTemplate {
             }
         }
         let text = merged.iter().map(Self::rendered_piece).collect();
-        Self {
-            pieces: merged,
-            text,
-        }
+        Self::with_text(merged, text)
     }
 
     fn rendered_piece(piece: &Piece) -> String {
@@ -271,16 +276,8 @@ impl ParsedTemplate {
         }
     }
 
-    pub fn borrows(&self, argument: usize) -> bool {
-        let uses = self.accesses(argument);
-        !uses.is_empty() && uses.iter().all(|access| *access == Access::Borrowed)
-    }
-
-    fn accesses(&self, argument: usize) -> Vec<Access> {
-        self.pieces
-            .iter()
-            .filter_map(|piece| piece.access_for(argument))
-            .collect()
+    pub fn borrowed_arguments(&self) -> &BorrowedArguments {
+        &self.borrowed
     }
 
     pub fn receives(&self, argument: usize) -> bool {
@@ -458,7 +455,7 @@ mod tests {
     #[test]
     fn marks_a_placeholder_that_rust_borrows() {
         let parsed = ParsedTemplate::parse("println!(\"{{}}\", {&0})").expect("a valid template");
-        assert!(parsed.borrows(0));
+        assert!(parsed.borrowed_arguments().contains(0));
         assert!(parsed.borrows_any());
     }
 
@@ -520,8 +517,8 @@ mod tests {
     #[test]
     fn borrows_only_when_every_use_is_marked() {
         let parsed = ParsedTemplate::parse("{0} + {&0}").expect("a valid template");
-        assert!(!parsed.borrows(0));
-        assert!(!parsed.borrows(1));
+        assert!(!parsed.borrowed_arguments().contains(0));
+        assert!(!parsed.borrowed_arguments().contains(1));
     }
 
     #[test]
@@ -535,7 +532,7 @@ mod tests {
                 conversion: None
             }
         );
-        assert!(!parsed.borrows(0));
+        assert!(!parsed.borrowed_arguments().contains(0));
         assert!(!parsed.borrows_any());
         assert_eq!(parsed.text(), "{owned 0}.any({1})");
     }
@@ -567,7 +564,7 @@ mod tests {
                 conversion: Some(Conversion::Index)
             }
         );
-        assert!(!parsed.borrows(1));
+        assert!(!parsed.borrowed_arguments().contains(1));
     }
 
     #[test]

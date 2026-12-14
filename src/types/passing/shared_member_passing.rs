@@ -10,14 +10,14 @@ use crate::types::unifier::{LiteralKind, Unifier};
 pub(in crate::types) struct SharedMemberPassing<'a> {
     places: PlaceTypes<'a>,
     unifier: &'a Unifier,
-    callee: CalleeBorrows<'a>,
+    callee: CalleeBorrows,
 }
 
 impl<'a> SharedMemberPassing<'a> {
     pub(in crate::types) fn new(
         places: PlaceTypes<'a>,
         unifier: &'a Unifier,
-        callee: CalleeBorrows<'a>,
+        callee: CalleeBorrows,
     ) -> Self {
         Self {
             places,

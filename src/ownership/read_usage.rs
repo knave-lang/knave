@@ -1,4 +1,4 @@
-use crate::core::FieldSpelling;
+use crate::core::{BorrowedArguments, FieldSpelling};
 use crate::types::{Borrow, CopyRules, FieldPlace, Type, TypedArgument, TypedExpr};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -8,6 +8,18 @@ pub enum ReadUsage {
 }
 
 impl ReadUsage {
+    pub fn of_template_argument(
+        borrowed: &BorrowedArguments,
+        position: usize,
+        argument: &TypedArgument,
+    ) -> Self {
+        if borrowed.contains(position) {
+            ReadUsage::Borrow
+        } else {
+            Self::of_argument(argument)
+        }
+    }
+
     pub fn of_argument(argument: &TypedArgument) -> Self {
         let owned = argument.borrow == Borrow::None && !matches!(argument.value.ty, Type::Ref(..));
         if owned {

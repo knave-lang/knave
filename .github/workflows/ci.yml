@@ -105,7 +105,7 @@ jobs:
         with:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           build-cache: coverage
-          save-build-cache: ${{ env.SAVE_BUILD_CACHE == 'true' && matrix.shard == 'rest' }}
+          save-build-cache: ${{ env.SAVE_BUILD_CACHE == 'true' && matrix.shard == 'unit-tests' }}
       - name: Test
         run: nix develop .#ci -c cargo xtask coverage shard ${{ matrix.shard }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -383,7 +383,11 @@ jobs:
     steps:
       - name: Refuse a failed need
         if: needs.bench-base.result != 'success'
-        run: exit 1
+        env:
+          BASE_COUNTS_RESULT: ${{ needs.bench-base.result }}
+        run: |
+          echo "::error::front-end base counts ended with needs.bench-base.result $BASE_COUNTS_RESULT, and left no base counts to compare"
+          exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false

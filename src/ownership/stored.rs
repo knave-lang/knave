@@ -19,7 +19,8 @@ use crate::types::{
 
 pub struct StoredClosures<'p> {
     program: &'p TypedProgram,
-    storing: StoringParameters<'p>,
+    storing: StoringParameters,
+    kept: DefinitionStores<'p>,
     templates: RustTemplates,
     definitions: Vec<DefinitionTree<'p>>,
 }
@@ -31,10 +32,11 @@ impl<'p> StoredClosures<'p> {
             let slots = FunctionSlots::new(program);
             let definitions = DefinitionTree::all_in(program);
             let templates = RustTemplates::of(program);
-            let storing = StoringSearch::new(&definitions, &slots, &templates).run();
+            let (storing, kept) = StoringSearch::new(&definitions, &slots, &templates).run();
             let closures = StoredClosures {
                 program,
                 storing,
+                kept,
                 templates,
                 definitions,
             };
@@ -72,8 +74,8 @@ impl<'p> StoredClosures<'p> {
     fn capturing_stores(&self, definition: &DefinitionTree) -> Vec<Diagnostic> {
         let mut reported_closures = FxHashSet::default();
         let held = HeldClosures::new(&definition.aliases, &self.templates);
-        self.storing
-            .stores_in(definition)
+        self.kept
+            .of(definition)
             .iter()
             .flat_map(|store| store.closures(&held))
             .filter(|store| reported_closures.insert(store.value.span))
@@ -316,6 +318,8 @@ struct StoringSearch<'d, 'e> {
     definitions: &'d [DefinitionTree<'e>],
     slots: &'d FunctionSlots<'d>,
     templates: &'d RustTemplates,
+    storing: StoringParameters,
+    kept: DefinitionStores<'e>,
 }
 
 impl<'d, 'e> StoringSearch<'d, 'e> {
@@ -328,53 +332,69 @@ impl<'d, 'e> StoringSearch<'d, 'e> {
             definitions,
             slots,
             templates,
+            storing: StoringParameters::default(),
+            kept: DefinitionStores::default(),
         }
     }
 
-    fn run(self) -> StoringParameters<'e> {
-        let mut storing = StoringParameters::default();
-        let grown: Vec<BindingId> = self
-            .definitions
+    fn run(mut self) -> (StoringParameters, DefinitionStores<'e>) {
+        let definitions = self.definitions;
+        let grown: Vec<BindingId> = definitions
             .iter()
-            .flat_map(|definition| self.visit(definition, &mut storing))
+            .flat_map(|definition| self.visit(definition))
             .collect();
         if !grown.is_empty() {
-            self.revisit_callers(grown, &mut storing);
+            self.revisit_callers(grown);
         }
-        storing
+        (self.storing, self.kept)
     }
 
-    fn revisit_callers(&self, grown: Vec<BindingId>, storing: &mut StoringParameters<'e>) {
+    fn revisit_callers(&mut self, grown: Vec<BindingId>) {
         let by_function = DefinitionTree::by_function(self.definitions);
         let callers = DefinitionTree::callers(self.definitions);
         let mut pending = Worklist::of(callers.of_functions(&grown).into_iter());
         while let Some(definition) = pending.pop() {
-            let grown = self.visit(by_function[&definition], storing);
+            let grown = self.visit(by_function[&definition]);
             pending.extend(callers.of_functions(&grown));
         }
     }
 
-    fn visit(
-        &self,
-        definition: &DefinitionTree<'e>,
-        storing: &mut StoringParameters<'e>,
-    ) -> Vec<BindingId> {
-        let stores = definition.stores(self.slots, storing);
+    fn visit(&mut self, definition: &DefinitionTree<'e>) -> Vec<BindingId> {
+        let stores = definition.stores(self.slots, &self.storing);
         if stores.is_empty() {
             return Vec::new();
         }
-        let found = storing.parameter_stores(definition, &stores, self.templates);
-        storing.record(definition.function, stores, found)
+        let found = self
+            .storing
+            .parameter_stores(definition, &stores, self.templates);
+        self.kept.keep(definition, stores);
+        self.storing.add(found)
     }
 }
 
 #[derive(Default)]
-struct StoringParameters<'e> {
-    slots: FxHashMap<(BindingId, usize), FunctionSlot>,
-    definition_stores: FxHashMap<BindingId, Vec<Store<'e>>>,
+struct DefinitionStores<'e> {
+    stores: FxHashMap<BindingId, Vec<Store<'e>>>,
 }
 
-impl<'e> StoringParameters<'e> {
+impl<'e> DefinitionStores<'e> {
+    fn keep(&mut self, definition: &DefinitionTree<'e>, stores: Vec<Store<'e>>) {
+        self.stores.insert(definition.function, stores);
+    }
+
+    fn of(&self, definition: &DefinitionTree<'e>) -> &[Store<'e>] {
+        self.stores
+            .get(&definition.function)
+            .map_or(&[], Vec::as_slice)
+    }
+}
+
+#[derive(Default)]
+struct StoringParameters {
+    slots: FxHashMap<(BindingId, usize), FunctionSlot>,
+}
+
+impl StoringParameters {
     fn slot(&self, function: BindingId, position: usize) -> Option<FunctionSlot> {
         self.slots.get(&(function, position)).cloned()
     }
@@ -383,19 +403,7 @@ impl<'e> StoringParameters<'e> {
         self.slots.contains_key(&(function, position))
     }
 
-    fn stores_in(&self, definition: &DefinitionTree<'e>) -> &[Store<'e>] {
-        self.definition_stores
-            .get(&definition.function)
-            .map_or(&[], Vec::as_slice)
-    }
-
-    fn record(
-        &mut self,
-        definition: BindingId,
-        stores: Vec<Store<'e>>,
-        found: Vec<((BindingId, usize), FunctionSlot)>,
-    ) -> Vec<BindingId> {
-        self.definition_stores.insert(definition, stores);
+    fn add(&mut self, found: Vec<((BindingId, usize), FunctionSlot)>) -> Vec<BindingId> {
         let added: Vec<((BindingId, usize), FunctionSlot)> = found
             .into_iter()
             .filter(|(key, _)| !self.slots.contains_key(key))
@@ -405,7 +413,7 @@ impl<'e> StoringParameters<'e> {
         grown
     }
 
-    fn parameter_stores(
+    fn parameter_stores<'e>(
         &self,
         definition: &DefinitionTree<'e>,
         stores: &[Store<'e>],

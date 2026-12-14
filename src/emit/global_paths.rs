@@ -1,5 +1,6 @@
 use super::fragment::{Code, Precedence};
-use super::plan::{EmitPlan, ItemKind};
+use super::item_kind::ItemKind;
+use super::plan::EmitPlan;
 use crate::core::{BindingId, ModuleId};
 
 pub(super) struct GlobalPaths<'a> {

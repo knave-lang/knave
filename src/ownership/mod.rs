@@ -107,8 +107,8 @@ use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    CopyRules, DefinitionTable, InferredCopies, ParameterModes, PendingModeCheck, Pipelines,
-    TypedExprKind, TypedProgram,
+    CopyRules, DefinitionTable, HeldGenerics, InferredCopies, ParameterModes, PendingModeCheck,
+    Pipelines, TypedExprKind, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
@@ -218,9 +218,10 @@ impl OwnershipChecker {
             UncoercedMethodParameters::of(program),
         );
         let copied_reads = CopiedMutReads::new(&functions, &modes, &copy);
+        let held = HeldGenerics::of(program);
         rewrite.apply(program);
         copied_reads.apply(program, rewrite.function_params());
-        HeldViewArguments::borrow_in(program, rewrite.function_params());
+        HeldViewArguments::borrow_in(program, rewrite.function_params(), &held);
         let copy = CopyRules::new(&program.declarations, &program.generics);
         diagnostics.extend(
             PlaceArguments::new(program, &functions, rewrite.function_params(), &copy).check(),

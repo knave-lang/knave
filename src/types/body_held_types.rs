@@ -1,7 +1,8 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::binding::GenericBinding;
-use super::ty::{GenericId, Type};
+use super::held_unknowns::HeldUnknowns;
+use super::ty::Type;
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use super::unifier::Unifier;
 use crate::core::BindingId;
@@ -9,7 +10,6 @@ use crate::core::BindingId;
 #[derive(Default)]
 pub(super) struct BodyHeldTypes {
     functions: FxHashMap<BindingId, HeldByFunction>,
-    generics: FxHashSet<GenericId>,
 }
 
 struct HeldByFunction {
@@ -20,12 +20,12 @@ struct HeldByFunction {
 struct HeldTypeWalk<'a> {
     functions: &'a FxHashMap<BindingId, HeldByFunction>,
     unifier: &'a Unifier,
-    held: Vec<Type>,
+    held: HeldUnknowns,
 }
 
 impl BodyHeldTypes {
     pub(super) fn record(&mut self, definition: &TypedDefinition, unifier: &Unifier) {
-        if !Self::takes_a_type_parameter(&definition.scheme.body, unifier) {
+        if !Self::may_take_a_view(&definition.scheme.body, unifier) {
             return;
         }
         let mut walk = HeldTypeWalk::new(&self.functions, unifier);
@@ -33,11 +33,9 @@ impl BodyHeldTypes {
         if walk.held.is_empty() {
             return;
         }
-        let generics = HeldTypeWalk::new(&self.functions, unifier).generics_held_in(&walk.held);
-        self.generics.extend(generics);
         let held = HeldByFunction {
             signature: definition.scheme.body.clone(),
-            held: walk.held,
+            held: walk.held.into_types(),
         };
         self.functions.insert(definition.binding, held);
     }
@@ -55,17 +53,15 @@ impl BodyHeldTypes {
             .any(|body_held| body_held.holds_outside_references(held))
     }
 
-    pub(super) fn into_generics(self) -> FxHashSet<GenericId> {
-        self.generics
-    }
-
-    fn takes_a_type_parameter(signature: &Type, unifier: &Unifier) -> bool {
+    fn may_take_a_view(signature: &Type, unifier: &Unifier) -> bool {
         let parameters = signature.parameters().unwrap_or_default();
         parameters.iter().any(|parameter| {
-            matches!(
-                unifier.resolve(parameter).innermost_referent(),
-                Type::Var(_) | Type::Generic(_)
-            )
+            let parameter = unifier.resolve(parameter);
+            parameter.is_reference()
+                && matches!(
+                    parameter.innermost_referent(),
+                    Type::Var(_) | Type::Generic(_)
+                )
         })
     }
 }
@@ -75,16 +71,16 @@ impl<'a> HeldTypeWalk<'a> {
         Self {
             functions,
             unifier,
-            held: Vec::new(),
+            held: HeldUnknowns::default(),
         }
     }
 
     fn collect_callees(&mut self, expr: &TypedExpr) {
         if let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &expr.kind {
             let global_type = self.unifier.resolve(&expr.ty);
-            self.add_unknowns_held_by_value(&global_type);
+            self.held.add_held_by_value(&global_type);
             for held in self.held_through(*function, &global_type) {
-                self.add_open_held(held);
+                self.held.add_open(held);
             }
         }
         for child in expr.children() {
@@ -101,35 +97,6 @@ impl<'a> HeldTypeWalk<'a> {
             .map(|held| self.unifier.resolve(held))
             .collect();
         GenericBinding::of(&signature, callee_type).substitute(&recorded_held)
-    }
-
-    fn add_open_held(&mut self, held: Type) {
-        if !held.is_concrete() && !self.held.contains(&held) {
-            self.held.push(held);
-        }
-    }
-
-    fn generics_held_in(mut self, held: &[Type]) -> Vec<GenericId> {
-        for held_type in held {
-            self.add_unknowns_held_by_value(&self.unifier.resolve(held_type));
-        }
-        (self.held.into_iter())
-            .filter_map(|held_type| match held_type {
-                Type::Generic(generic) => Some(generic),
-                _ => None,
-            })
-            .collect()
-    }
-
-    fn add_unknowns_held_by_value(&mut self, held_type: &Type) {
-        match held_type {
-            Type::Var(_) | Type::Generic(_) => self.add_open_held(held_type.clone()),
-            Type::Ref(_, referent) | Type::Mut(_, referent)
-                if matches!(**referent, Type::Var(_) | Type::Generic(_)) => {}
-            other => {
-                (other.parts().into_iter()).for_each(|part| self.add_unknowns_held_by_value(part))
-            }
-        }
     }
 }
 

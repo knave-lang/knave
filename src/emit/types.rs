@@ -353,10 +353,17 @@ impl<'a> RustTypes<'a> {
     }
 
     fn requires_sized(&self, param: &GenericParam) -> bool {
-        let implied = self.program.implied_bounds.get(&param.id);
-        (param.bounds.iter().chain(implied.into_iter().flatten()))
+        param
+            .bounds
+            .iter()
+            .chain(
+                self.program
+                    .implied_bounds
+                    .get(&param.id)
+                    .into_iter()
+                    .flatten(),
+            )
             .any(|bound| self.bound_requires_sized(bound))
-            || (self.program.ownership.generics_held_by_value).contains(&param.id)
     }
 
     fn bound_requires_sized(&self, bound: &Bound) -> bool {

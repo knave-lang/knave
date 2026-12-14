@@ -10,10 +10,13 @@ mod call_target;
 mod callee;
 mod callee_scheme;
 mod class_role;
+mod class_scope;
 mod closure_slots;
 mod compound_queries;
 mod construction_flows;
+mod deciding_classes;
 mod enum_payloads;
+mod escaping_parameters;
 mod flow;
 #[cfg(test)]
 mod flow_fixture;
@@ -25,6 +28,7 @@ mod global_reads;
 mod inline_flows;
 mod inline_rust;
 mod instantiation;
+mod lent_text_parameters;
 mod listed_section;
 mod listed_slot;
 mod map_queries;
@@ -41,6 +45,7 @@ mod representation;
 mod return_targets;
 mod scheme_position;
 mod scheme_positions;
+mod settled_classes;
 mod short_lived_text;
 mod slot;
 mod slot_classes;
@@ -50,7 +55,6 @@ mod slot_reads;
 mod source;
 mod stored_parameters;
 mod template_call;
-mod text_conversion;
 mod text_decision_table;
 mod text_facts;
 mod text_names;
@@ -59,6 +63,7 @@ mod text_program;
 mod text_read;
 mod text_refusals;
 mod text_report;
+mod text_rewrite;
 mod text_traits;
 mod text_types;
 mod text_value;
@@ -69,10 +74,12 @@ mod try_flows;
 mod type_path;
 mod user_function;
 mod value_parts;
+mod viewed_parameters;
 mod walk_context;
 mod written_bindings;
 
 use call_results::CallResults;
+use class_scope::ClassScope;
 use refusal_sites::RefusalSites;
 use slot_classes::SlotClasses;
 use text_decision_table::TextDecisionTable;
@@ -80,8 +87,13 @@ use text_facts::TextFacts;
 use text_program::TextProgram;
 use text_refusals::TextRefusals;
 use text_report::TextReport;
+pub use text_rewrite::TextRewrite;
 use text_walk::TextWalk;
+use viewed_parameters::ViewedParameters;
 
+use rustc_hash::FxHashSet;
+
+use crate::core::BindingId;
 use crate::source::SourceMap;
 use crate::types::TypedProgram;
 
@@ -96,9 +108,19 @@ impl<'p> TextDecisions<'p> {
         }
     }
 
+    pub fn viewed_parameters(&self, lent: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
+        let (graph, listing) = TextWalk::of(&self.program);
+        let viewed = ViewedParameters::new(&graph, lent).decided();
+        (listing.sections().iter())
+            .flat_map(|section| &section.slots)
+            .filter_map(|listed| listed.slot.parameter())
+            .filter(|parameter| viewed.contains(parameter))
+            .collect()
+    }
+
     pub fn report(&self, sources: &SourceMap) -> String {
         let (graph, listing) = TextWalk::of(&self.program);
-        let classes = SlotClasses::of(&graph);
+        let classes = SlotClasses::new(&graph, ClassScope::Whole);
         let calls = CallResults::of(&graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(&graph, &classes, &facts);

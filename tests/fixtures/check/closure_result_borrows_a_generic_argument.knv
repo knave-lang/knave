@@ -1,0 +1,9 @@
+(defn keep (f x)
+  (local y x)
+  (fn () (f)))
+
+(defn main ()
+  (local base 10)
+  (local k (keep (fn () 1) (fn () base)))
+  (set! base 20)
+  (println (k) ((keep (fn () 2) 5))))

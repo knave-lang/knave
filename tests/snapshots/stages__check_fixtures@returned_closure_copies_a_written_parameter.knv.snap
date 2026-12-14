@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_copies_a_written_parameter.knv
+---
+(type shower (fn (int) (fn () unit)))
+(type count-from (fn (int) (fn () unit)))
+(type first-from (fn ((pair int int)) (fn () unit)))
+(type main (fn () unit))

@@ -1,0 +1,110 @@
+(use prelude/macros map-list template)
+(use prelude/internal/test-shapes check-assert-shape)
+(use prelude/number =)
+(use prelude/text display show str)
+
+(use code concat empty? first form-location len list list?
+          nth prepend rest same-binding? string string?
+          symbol? value-eq)
+
+(export assertion-expansion check-equal comparison-call
+        comparison-closure)
+
+(def assertion-expansion
+  (fn (form)
+    (check-assert-shape form)
+    (local checked (nth form 1))
+    (local written
+      (list (form-location form) (string form)))
+    (local message
+      (map-list (rest (rest form)) deferred-message))
+    (if (equality? checked)
+      (equal-assertion (equal-check message)
+                       written checked message)
+      (concat (prepend (true-check message) written)
+              (prepend checked message)))))
+
+(def deferred-message
+  (fn (message)
+    (if (string? message)
+      (template (fn () (unquote message)))
+      (template (fn () (str (unquote message)))))))
+
+(def equal-assertion
+  (fn (check written checked message)
+    (comparison-call check written checked
+                     (comparison-closure)
+                     message)))
+
+(def comparison-closure
+  (fn ()
+    (template (fn (left right) (= left right)))))
+
+(def comparison-call
+  (fn (check written checked closure message)
+    (template ((unquote check)
+               (splice written)
+               (unquote (nth checked 1))
+               (unquote (nth checked 2))
+               (unquote closure)
+               (splice message)))))
+
+(def equality?
+  (fn (checked)
+    (if (list? checked)
+      (if (value-eq (len checked) 3)
+        (equal-head? (first checked))
+        false)
+      false)))
+
+(def equal-head?
+  (fn (head)
+    (if (symbol? head)
+      (same-binding? head (quote =))
+      false)))
+
+(def equal-check
+  (fn (message)
+    (if (empty? message)
+      (quote check-equal)
+      (quote check-equal-with))))
+
+(def true-check
+  (fn (message)
+    (if (empty? message)
+      (quote check-true)
+      (quote check-true-with))))
+
+(def check-true
+  (rust "crate::rt::check_true({0}, {1}, {2})"
+    (fn ((ref str) (ref str) bool) unit)))
+
+(def check-true-with
+  (rust "crate::rt::check_true_with({0}, {1}, {2}, {3})"
+    (where ((m display))
+      (fn ((ref str)
+           (ref str)
+           bool
+           (fn-once () m))
+        unit))))
+
+(def check-equal
+  (rust "crate::rt::check_equal({0}, {1}, {2}, {3}, {4})"
+    (where ((a show) (b show))
+      (fn ((ref str)
+           (ref str)
+           (ref a)
+           (ref b)
+           (fn ((ref a) (ref b)) bool))
+        unit))))
+
+(def check-equal-with
+  (rust "crate::rt::check_equal_with({0}, {1}, {2}, {3}, {4}, {5})"
+    (where ((a show) (b show) (m display))
+      (fn ((ref str)
+           (ref str)
+           (ref a)
+           (ref b)
+           (fn ((ref a) (ref b)) bool)
+           (fn-once () m))
+        unit))))

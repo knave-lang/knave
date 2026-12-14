@@ -17,6 +17,7 @@ mod copied_reads;
 mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definitions;
+mod dropped_value;
 mod escaping_lambdas;
 mod field_read_use;
 mod function_value;
@@ -27,7 +28,11 @@ mod held;
 mod kept_call;
 mod kept_temporaries;
 mod kept_temporary_problems;
+mod kind_map;
+mod kind_maps;
+mod kind_sources;
 mod kinds;
+mod known_kinds;
 mod lambda_address;
 mod lambda_parameters;
 #[cfg(test)]
@@ -44,6 +49,7 @@ mod moves;
 mod mutation;
 mod names;
 mod needs_ownership_problems;
+mod operand_types;
 mod owned_parameters;
 mod owned_values;
 mod parameter_adjustments;
@@ -53,7 +59,10 @@ mod pending_diagnostic;
 mod place_arguments;
 mod place_text;
 mod problems;
+mod program_tables;
 mod promoted_constants;
+mod promoted_definitions;
+mod promoted_divisions;
 mod reach_search;
 mod read_usage;
 mod recurrence;
@@ -91,6 +100,7 @@ use rustc_hash::FxHashMap;
 
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{DiagnosticCode, Diagnostics};
+use crate::types::owners::BuiltParts;
 use crate::types::{
     CopyRules, DefinitionTable, InferredCopies, ParameterModes, PendingModeCheck, Pipelines,
     TypedExprKind, TypedProgram,
@@ -103,12 +113,14 @@ use deferred_temporaries::DeferredTemporaries;
 use escaping_lambdas::EscapingLambdas;
 use functions::{FunctionTable, ParamMode};
 use kept_temporaries::KeptTemporaries;
-use kinds::{ClosureKinds, KindReport, KindSources};
+use kind_sources::KindSources;
+use kinds::{ClosureKinds, KindReport};
 use modes::ModeInference;
 use moves::{MoveChecker, MoveReport};
 use names::ChangingFunctionNames;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
+use program_tables::ProgramTables;
 use returned::ReturnedBorrows;
 use returned_closure_uses::ReturnedClosureUses;
 use returned_lambdas::ReturnedLambdas;
@@ -128,6 +140,7 @@ pub use reach_search::ReachSearch;
 use regions::RegionRecord;
 pub use tail_calls::TailCalls;
 pub use text::TextDecisions;
+use text::TextRewrite;
 pub use update_order::StructUpdateOrder;
 
 pub struct OwnershipChecker;
@@ -208,6 +221,7 @@ impl OwnershipChecker {
         diagnostics.extend(AliasedChanges::new(program, rewrite.function_params()).check());
         diagnostics.extend(ReturnedClosureUses::new(program, &copy).check());
         slices.rewrite_declarations(program);
+        TextRewrite::of(program).apply(program);
         FunctionValueModes::apply(program, rewrite.function_params(), &copied_reads)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
@@ -222,9 +236,9 @@ impl OwnershipChecker {
             generics: &program.generics,
             bindings: &program.bindings,
             template_borrows: &program.template_borrows,
-            function_parameters: ClosureKinds::function_parameters(program),
-            rust_parameter_kinds: ClosureKinds::rust_parameter_kinds(program),
-            written_parameter_kinds: ClosureKinds::written_parameter_kinds(program),
+            function_parameters: KindSources::function_parameters(program),
+            rust_parameter_kinds: KindSources::rust_parameter_kinds(program),
+            written_parameter_kinds: KindSources::written_parameter_kinds(program),
             borrowing_lambdas: &program.ownership.borrowing_lambdas,
         });
         let report = kinds.run(&mut program.modules);
@@ -271,7 +285,13 @@ impl OwnershipChecker {
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
-        KeptTemporaries::new(program, &definitions, &local_borrows)
+        let parts = BuiltParts::new(program, &definitions);
+        let tables = ProgramTables {
+            program,
+            definitions: &definitions,
+            parts: &parts,
+        };
+        KeptTemporaries::new(tables, &local_borrows)
             .check()
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));

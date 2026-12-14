@@ -1,33 +1,21 @@
-use super::assumed_collections::AssumedCollections;
 use super::collected_facts::CollectedFacts;
 use super::graph::Definition;
-use super::reached_traits::{ReachedDeclaration, ReachedTraits};
-use crate::core::{
-    BindingId, BodyItem, CoreModule, Expr, ExprKind, Leaf, StructExpr, TypeExpr, TypeExprKind,
-};
+use crate::core::{BindingId, BodyItem, Expr, ExprKind, Leaf, StructExpr, TypeExpr, TypeExprKind};
 
 pub(super) struct DefinitionFacts<'a> {
     collected: &'a mut CollectedFacts,
-    assumed_collections: &'a mut AssumedCollections,
 }
 
 impl<'a> DefinitionFacts<'a> {
-    pub(super) fn new(
-        collected: &'a mut CollectedFacts,
-        assumed_collections: &'a mut AssumedCollections,
-    ) -> Self {
-        Self {
-            collected,
-            assumed_collections,
-        }
+    pub(super) fn new(collected: &'a mut CollectedFacts) -> Self {
+        Self { collected }
     }
 
-    pub(super) fn record_definition_facts(&mut self, definitions: &[Definition]) {
+    pub(super) fn record(&mut self, definitions: &[Definition]) {
         for definition in definitions {
             self.record_single_field_reader(definition.binding, definition.value);
             self.record_written_parameters(definition.binding, definition.value);
-            self.assumed_collections
-                .record_parameters(definition.binding, definition.value);
+            (self.collected.literals).record_parameters(definition.binding, definition.value);
         }
     }
 
@@ -88,40 +76,6 @@ impl<'a> DefinitionFacts<'a> {
             _ => true,
         }
     }
-
-    pub(super) fn record_trait_arguments(
-        &mut self,
-        modules: &[CoreModule],
-        reached: &ReachedTraits,
-    ) {
-        for ReachedDeclaration { declaration, .. } in reached.declarations(modules) {
-            if (declaration.implementors.get().iter())
-                .any(|entry| Self::entry_uses_with(&entry.implementor))
-            {
-                self.collected
-                    .checking_facts
-                    .trait_arguments
-                    .insert(declaration.binding);
-            }
-        }
-    }
-
-    fn entry_uses_with(entry: &TypeExpr) -> bool {
-        match entry.kind() {
-            TypeExprKind::With(..) => true,
-            TypeExprKind::Where(_, inner) => Self::entry_uses_with(inner),
-            _ => false,
-        }
-    }
-
-    pub(super) fn record_type_arities(&mut self, modules: &[CoreModule]) {
-        for item in modules.iter().flat_map(|module| &module.items) {
-            if let Some((binding, params)) = item.kind.declared_type() {
-                let arity = params.iter().filter(|binder| !binder.lifetime).count();
-                self.collected.type_arities.insert(binding, arity);
-            }
-        }
-    }
 }
 
 #[cfg(test)]
@@ -129,7 +83,6 @@ mod tests {
     use super::DefinitionFacts;
     use crate::core::{BindingId, ItemKind};
     use crate::types::TypedSource;
-    use crate::types::assumed_collections::AssumedCollections;
     use crate::types::collected_facts::CollectedFacts;
     use crate::types::graph::DefinitionGraph;
 
@@ -144,8 +97,7 @@ mod tests {
             let mut collected = CollectedFacts::default();
             Self::collect_signatures(&source, &mut collected);
             let graph = DefinitionGraph::of(source.program());
-            DefinitionFacts::new(&mut collected, &mut AssumedCollections::default())
-                .record_definition_facts(graph.definitions());
+            DefinitionFacts::new(&mut collected).record(graph.definitions());
             Self { source, collected }
         }
 

@@ -3,7 +3,6 @@ use crate::diagnostic::Diagnostic;
 use crate::types::assumed_collections::CollectionAssumption;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
-use crate::types::closure_result_views::ClosureResultViews;
 use crate::types::forms::{
     ArgumentPassings, BorrowedItemsExplanations, BorrowedStringViews, CalleeParameterFacts,
     CalleePassings, DeferredCallChecks, PastedTypes, ShallowResolution, SharedPassingRules,
@@ -14,6 +13,7 @@ use crate::types::passing::{
 };
 use crate::types::pasted_type::PastedType;
 use crate::types::pinning::LiteralDefault;
+use crate::types::string_view_calls::StringViewCalls;
 use crate::types::string_views::StringViews;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, PendingModeCheck, TypedArgument, TypedExpr};
@@ -56,7 +56,7 @@ impl CalleeParameterFacts for TypeChecker {
     }
 
     fn literal_default(&self, function: BindingId, position: usize) -> Option<&LiteralDefault> {
-        self.literal_defaults.get(function, position)
+        self.collected.literals.literal_default(function, position)
     }
 
     fn assumed_collection(
@@ -64,7 +64,9 @@ impl CalleeParameterFacts for TypeChecker {
         function: BindingId,
         position: usize,
     ) -> Option<CollectionAssumption> {
-        self.assumed_collections.get(function, position)
+        self.collected
+            .literals
+            .assumed_collection(function, position)
     }
 }
 
@@ -135,7 +137,7 @@ impl BorrowedStringViews for TypeChecker {
         positions: impl Iterator<Item = usize> + Clone,
         arguments: &mut [TypedArgument],
     ) -> Result<(), Diagnostic> {
-        ClosureResultViews::new(self).view_borrowed_strings_beside_views(positions, arguments)
+        StringViewCalls::new(self).view_borrowed_strings_beside_views(positions, arguments)
     }
 }
 

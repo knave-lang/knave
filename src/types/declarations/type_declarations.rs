@@ -6,6 +6,7 @@ use crate::types::enum_table::EnumTable;
 use crate::types::mismatch_helps::MismatchHelps;
 use crate::types::rust_types::RustTypeTable;
 use crate::types::structs::StructTable;
+use crate::types::text_views::TextViews;
 use crate::types::ty::Type;
 
 #[derive(Default)]
@@ -16,6 +17,7 @@ pub struct TypeDeclarations {
     pub(in crate::types) box_binding: Option<BindingId>,
     pub(in crate::types) inferred_boxes: BTreeSet<BoxedPayload>,
     pub(in crate::types) mismatch_helps: MismatchHelps,
+    pub(in crate::types) text_views: TextViews,
 }
 
 impl TypeDeclarations {

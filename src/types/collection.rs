@@ -1,14 +1,8 @@
+use super::collection_kind::CollectionKind;
+use super::map_type::MapType;
 use super::rust_types::RustTypeTable;
 use super::ty::Type;
 use crate::core::{BindingId, Conversion};
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum CollectionKind {
-    Vector,
-    Slice,
-    SortedMap,
-    HashMap,
-}
 
 pub struct Collection {
     kind: CollectionKind,
@@ -42,23 +36,13 @@ impl Collection {
                 value: value.clone(),
             });
         }
-        if rust_types.is_sorted_map(*binding) || rust_types.is_hash_map(*binding) {
-            let [key, value] = arguments.as_slice() else {
-                return None;
-            };
-            let kind = if rust_types.is_sorted_map(*binding) {
-                CollectionKind::SortedMap
-            } else {
-                CollectionKind::HashMap
-            };
-            return Some(Self {
-                kind,
-                ty: ty.clone(),
-                key: key.clone(),
-                value: value.clone(),
-            });
-        }
-        None
+        let map = MapType::of(ty, rust_types)?;
+        Some(Self {
+            kind: map.kind(),
+            ty: ty.clone(),
+            key: map.key().clone(),
+            value: map.value().clone(),
+        })
     }
 
     fn sequence_kind(binding: BindingId, rust_types: &RustTypeTable) -> Option<CollectionKind> {

@@ -1,6 +1,7 @@
 mod argument_list_capabilities;
 mod box_coercion;
 mod callee_functions;
+mod closure_capabilities;
 mod form_capabilities;
 mod function_value_capabilities;
 mod iteration_capabilities;
@@ -12,21 +13,18 @@ mod try_capabilities;
 mod variant_site_capabilities;
 
 use super::forms::{
-    Application, Association, Body, Borrowing, CollectionIteration, Conditional, Dereference,
-    ExpressionForm, FunctionFrames, IfOperands, InlineRust, LabeledVariantConstruction,
-    LiteralValue, MapIteration, MapKeyRules, MapLookup, MapUpdate, MapWrite, OpenSetAt,
-    PairPartRead, PatternMatch, Propagation, Recurrence, Sequence, SliceGet, StringPush,
-    TypeTextRequest, VariableReference, VariantConstruction, VectorPush, VectorWrite,
+    Application, Association, Borrowing, ClosureLiteral, CollectionIteration, Conditional,
+    Dereference, ExpectedFunction, ExpressionForm, IfOperands, InlineRust,
+    LabeledVariantConstruction, LiteralValue, MapIteration, MapKeyRules, MapLookup, MapUpdate,
+    MapWrite, OpenSetAt, PairPartRead, PatternMatch, Propagation, Recurrence, Sequence, SliceGet,
+    StringPush, TypeTextRequest, VariableReference, VariantConstruction, VectorPush, VectorWrite,
     WholePlaceWrite, WriteCollection,
 };
-use super::function_frame::FunctionFrame;
-use super::result_span::ResultSpan;
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
 use super::checker::TypeChecker;
-use super::closure_result_views::ClosureResultViews;
 use super::collection::Collection;
 use super::expectation::Expectation;
 use super::field_owner_problems::FieldOwnerProblems;
@@ -37,20 +35,12 @@ use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
 use super::problems::{MismatchContext, TypeProblems};
 use super::ty::Type;
-use super::typed::{Borrow, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
+use super::typed::{Borrow, TypedExpr, TypedExprKind, TypedStructExpr};
 use crate::core::{
-    Binder, BindingId, Control, Expr, ExprKind, FieldLabel, KeyedPath, Lambda, Leaf, MapOperation,
-    Push, StructExpr,
+    BindingId, Control, Expr, ExprKind, FieldLabel, KeyedPath, Leaf, MapOperation, Push, StructExpr,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-
-struct ExpectedFunction<'a> {
-    parameters: &'a [Type],
-    result: &'a Type,
-    context: MismatchContext,
-    written: bool,
-}
 
 impl TypeChecker {
     fn infer(&mut self, expr: &Expr) -> Result<TypedExpr, Diagnostic> {
@@ -58,7 +48,9 @@ impl TypeChecker {
         let span = expr.span();
         InferredSpan::around(self, span, |checker| match expr.kind() {
             ExprKind::Leaf(leaf) => checker.infer_leaf(leaf, span),
-            ExprKind::Fn(lambda) => Self::typed(checker.infer_lambda(lambda, span, None), span),
+            ExprKind::Fn(lambda) => {
+                ClosureLiteral::new(lambda, span, None).type_against(checker, None)
+            }
             ExprKind::Call(callee, arguments) => {
                 Application::new(callee, arguments, span).type_against(checker, None)
             }
@@ -207,12 +199,8 @@ impl TypeChecker {
                     context: context.clone(),
                     written: matches!(context, MismatchContext::Signature { .. }),
                 };
-                let (kind, ty) = checker.infer_lambda(lambda, expr.span(), Some(expectation))?;
-                Ok(TypedExpr {
-                    kind,
-                    ty,
-                    span: expr.span(),
-                })
+                ClosureLiteral::new(lambda, expr.span(), Some(expectation))
+                    .type_against(checker, None)
             }
             (ExprKind::Call(callee, arguments), _) => {
                 Application::new(callee, arguments, expr.span())
@@ -253,89 +241,6 @@ impl TypeChecker {
             }
             _ => value,
         }
-    }
-
-    fn infer_lambda(
-        &mut self,
-        lambda: &Lambda,
-        span: Span,
-        expected: Option<ExpectedFunction>,
-    ) -> Result<(TypedExprKind, Type), Diagnostic> {
-        let mut params = Vec::new();
-        for (position, param) in lambda.params.iter().enumerate() {
-            let expected_parameter = expected.as_ref().and_then(|expected| {
-                expected
-                    .parameters
-                    .get(position)
-                    .map(|parameter| (parameter, expected.written))
-            });
-            params.push(self.bind_parameter(param, expected_parameter)?);
-        }
-        let result = match &expected {
-            Some(expected) => expected.result.clone(),
-            None => self.unifier.fresh(),
-        };
-        let frame = FunctionFrame::new(
-            params.iter().map(|param| param.ty.clone()).collect(),
-            result.clone(),
-        );
-        let context = expected
-            .as_ref()
-            .map_or(MismatchContext::Plain, |expected| expected.context.clone());
-        let inferred = self.within_frame(frame, |checker| {
-            InferredSpan::around(checker, span, |checker| {
-                let tail = Expectation::new(&result, context.clone());
-                Body::new(&lambda.body).type_with(checker, Some(tail))
-            })
-        });
-        let (body, found) = inferred?;
-        let result_span = ResultSpan::of_block(&body).unwrap_or(span);
-        self.unification()
-            .expect(Expectation::new(&result, context), &found, result_span)?;
-        let body = ClosureResultViews::new(self).view_closure_result(body, &result, &found)?;
-        let parameter_types = params.iter().map(|param| param.ty.clone()).collect();
-        let function = Type::Function(
-            crate::types::ClosureKind::Fn,
-            parameter_types,
-            Box::new(result),
-        );
-        Ok((
-            TypedExprKind::Fn(Rc::new(TypedLambda {
-                params,
-                body,
-                wraps: None,
-                kind: crate::types::ClosureKind::Fn,
-                facts: crate::types::ClosureFacts::default(),
-            })),
-            function,
-        ))
-    }
-
-    fn bind_parameter(
-        &mut self,
-        param: &Binder,
-        expected: Option<(&Type, bool)>,
-    ) -> Result<TypedBinder, Diagnostic> {
-        let ty = match (&param.annotation, expected) {
-            (Some(annotation), _) => self.written_types().lower_without_generics(annotation)?,
-            (None, Some((expected, _))) => expected.clone(),
-            (None, None) => self.unifier.fresh(),
-        };
-        self.scope.locals_mut().bind(param.binding, ty.clone());
-        if self.inferred_copies.contains(param.binding) {
-            self.require_copy(&ty);
-        }
-        let written_by_signature = expected.is_some_and(|(expected, written)| {
-            written && !matches!(self.unifier.shallow(expected), Type::Var(_))
-        });
-        let signature = written_by_signature.then_some(&ty);
-        Ok(TypedBinder {
-            binding: param.binding,
-            written_view: TypedBinder::written_view(param.annotation.as_ref(), signature),
-            ty,
-            span: param.span,
-            annotated: param.annotation.is_some() || written_by_signature,
-        })
     }
 
     pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {
@@ -595,7 +500,7 @@ impl TypeChecker {
     }
 
     fn fresh_arguments(&mut self, binding: BindingId) -> Vec<Type> {
-        self.collected.fresh_arguments(binding, &mut self.unifier)
+        (self.collected.type_arities).fresh_arguments(binding, &mut self.unifier)
     }
 
     fn infer_field(

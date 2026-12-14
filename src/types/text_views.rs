@@ -3,7 +3,7 @@ mod text_view_problems;
 use std::rc::Rc;
 
 use super::ty::Type;
-use crate::core::{PrimitiveType, RustTemplate};
+use crate::core::{PrimitiveType, RustTemplate, TextView};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use text_view_problems::TextViewProblems;
@@ -22,6 +22,19 @@ pub struct TextViewRow {
 }
 
 impl TextViewRow {
+    pub(super) fn new(scheme: Type, view: &TextView, span: Span) -> Self {
+        let Type::Function(_, parameters, _) = &scheme else {
+            unreachable!("a text view's template holds its `(fn (lent) view)` scheme")
+        };
+        Self {
+            lent: parameters[0].clone(),
+            template: Rc::clone(&view.template),
+            scheme,
+            span,
+            lent_span: view.lent().span(),
+        }
+    }
+
     pub fn template(&self) -> &Rc<RustTemplate> {
         &self.template
     }

@@ -62,15 +62,12 @@ impl<'c> TypeDeclarationCollector<'c> {
                 found: self.lowering.lower_without_generics(&help.found)?,
                 text: help.text.clone(),
             })),
-            ItemKind::TextView(view) => Ok(DeclaredRow::TextView(TextViewRow {
-                lent: self.lowering.lower_without_generics(view.lent())?,
-                scheme: self
-                    .lowering
+            ItemKind::TextView(view) => Ok(DeclaredRow::TextView(TextViewRow::new(
+                self.lowering
                     .lower_without_generics(&view.template.type_expr)?,
-                template: view.template.clone(),
-                span: item.span,
-                lent_span: view.lent().span(),
-            })),
+                view,
+                item.span,
+            ))),
             _ => unreachable!("only a row item declares a row"),
         }
     }

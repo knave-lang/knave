@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/match_binder_holding_a_reference_through_a_reference.knv
+---
+true
+true
+true
+true

@@ -9,7 +9,7 @@ use super::item_lifetimes::ItemLifetimes;
 use super::items::ItemEmitter;
 use super::plan::EmitPlan;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
-use crate::core::{BindingArena, BindingId, ModuleId, StructuralKey, StructuralValues};
+use crate::core::{BindingArena, BindingId, ModuleId, ModulePath, StructuralKey, StructuralValues};
 use crate::types::{
     Bound, BoxedPayload, GenericParam, PayloadPosition, StructuralTrait, StructuralUse, Type,
     TypedProgram, VariantDefinition, VariantPayload,
@@ -99,7 +99,6 @@ pub struct StructuralImpls<'a> {
 impl<'a> StructuralImpls<'a> {
     const RECEIVER: &'static str = "self";
     const PART_PREFIX: &'static str = "part_";
-    const QUALIFIER: &'static str = "/";
 
     pub fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>, types: EmittedTypes<'a>) -> Self {
         let mut impls = Self {
@@ -408,7 +407,7 @@ impl<'a> StructuralImpls<'a> {
         variant: &VariantDefinition,
     ) -> String {
         let enum_name = self.program.bindings.get(implemented.binding).name();
-        let qualified = format!("{enum_name}{}{}", Self::QUALIFIER, variant.name);
+        let qualified = format!("{enum_name}{}{}", ModulePath::SEPARATOR, variant.name);
         let path = format!(
             "{}::{}",
             implemented.rust_name,

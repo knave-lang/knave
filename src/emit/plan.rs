@@ -51,7 +51,6 @@ pub struct EmitPlan<'p> {
 
 impl<'p> EmitPlan<'p> {
     const ENTRY_RUST_NAME: &'static str = "main";
-    const MODULE_SEPARATOR: char = '/';
     const FIRST_RENAME_SUFFIX: usize = 2;
 
     pub fn build(
@@ -220,7 +219,7 @@ impl<'p> EmitPlan<'p> {
 
     fn segments_of(path: &ModulePath) -> Vec<String> {
         path.as_str()
-            .split(Self::MODULE_SEPARATOR)
+            .split(ModulePath::SEPARATOR)
             .map(NameMangler::value)
             .collect()
     }
@@ -383,7 +382,7 @@ mod tests {
     use knave_expand::mangle::NameMangler;
 
     use super::EmitPlan;
-    use crate::core::ModuleId;
+    use crate::core::{ModuleId, ModulePath};
     use crate::emit::RustEmitter;
     use crate::ownership::OwnershipChecker;
     use crate::source::{SourceId, Span};
@@ -417,7 +416,7 @@ mod tests {
                 .filter(|module| module.path.as_str().starts_with("prelude"))
                 .find(|module| !module.enums.is_empty() || !module.structs.is_empty());
             let module = held.expect("the program holds a prelude module with an unreached type");
-            let mut segments = module.path.as_str().rsplit('/');
+            let mut segments = module.path.as_str().rsplit(ModulePath::SEPARATOR);
             let rust_name = NameMangler::value(segments.next().expect("a path has a segment"));
             (module.id, rust_name)
         }

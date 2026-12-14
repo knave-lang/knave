@@ -25,7 +25,7 @@ impl TiedPositions {
             false => self
                 .high
                 .as_ref()
-                .is_some_and(|high| high.0.contains(&position)),
+                .is_some_and(|high| high.0.binary_search(&position).is_ok()),
         }
     }
 

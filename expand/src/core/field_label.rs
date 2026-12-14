@@ -45,3 +45,40 @@ pub enum FieldSpelling {
     Keyword,
     Pair(PairPosition),
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{FieldLabel, FieldSpelling};
+    use crate::core::PairPosition;
+    use crate::source::{SourceId, Span};
+
+    struct LabelFixture;
+
+    impl LabelFixture {
+        fn label(name: &str, spelling: FieldSpelling) -> FieldLabel {
+            FieldLabel {
+                name: name.into(),
+                span: Span::new(SourceId::new(0), 0..0),
+                spelling,
+            }
+        }
+    }
+
+    #[test]
+    fn a_keyword_label_takes_the_mangled_name() {
+        let label = LabelFixture::label("zip-code", FieldSpelling::Keyword);
+        assert_eq!(label.rust_name(), "zip_code");
+    }
+
+    #[test]
+    fn a_bare_label_takes_the_mangled_name() {
+        let label = LabelFixture::label("zip-code", FieldSpelling::Bare);
+        assert_eq!(label.rust_name(), "zip_code");
+    }
+
+    #[test]
+    fn a_pair_label_keeps_its_name() {
+        let label = LabelFixture::label("0", FieldSpelling::Pair(PairPosition::First));
+        assert_eq!(label.rust_name(), "0");
+    }
+}

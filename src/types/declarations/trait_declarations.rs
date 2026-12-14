@@ -116,7 +116,7 @@ mod tests {
             self.declarations
                 .traits()
                 .table()
-                .satisfies(&shown, &errors, &|_, _| false)
+                .satisfies(&shown, &errors, &|_, _| None)
         }
     }
 

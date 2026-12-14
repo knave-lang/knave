@@ -62,7 +62,7 @@ impl<'a> FormResults<'a> {
                 .declarations
                 .traits()
                 .table()
-                .satisfies(bound, argument, &|_, _| false)
+                .satisfies(bound, argument, &|_, _| None)
         });
         match missing {
             Some(bound) => FormResult::Unprintable(TypeProblems::unprintable_value(

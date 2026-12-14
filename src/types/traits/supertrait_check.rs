@@ -51,9 +51,16 @@ impl<'c> SupertraitCheck<'c> {
         self.declarations
             .traits()
             .table
-            .satisfies(supertrait, implementor, &|generic, bound| {
-                self.unifier.generic_bounds(generic).contains(bound)
-            })
+            .satisfies(
+                supertrait,
+                implementor,
+                &|candidate, bound| match candidate {
+                    Type::Generic(generic) => {
+                        Some(self.unifier.generic_bounds(*generic).contains(bound))
+                    }
+                    _ => None,
+                },
+            )
     }
 
     fn missing_one(

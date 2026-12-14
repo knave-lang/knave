@@ -353,7 +353,7 @@ impl<'a> ShrinkSelection<'a> {
                     .into_iter()
                     .flatten(),
             )
-            .all(|bound| traits.satisfies(bound, candidate, &|_, _| false))
+            .all(|bound| traits.satisfies(bound, candidate, &|_, _| None))
     }
 }
 

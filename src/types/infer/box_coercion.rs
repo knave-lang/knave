@@ -11,7 +11,7 @@ impl BoxCoercion for TypeChecker {
             .declarations
             .traits()
             .table
-            .satisfies(&bound, boxed, &|_, _| false);
+            .satisfies(&bound, boxed, &|_, _| None);
         if !satisfied {
             self.report_missing_trait(&bound, boxed, span);
         }

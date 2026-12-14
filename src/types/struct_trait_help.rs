@@ -4,7 +4,7 @@ use super::StructDefinition;
 use super::explanation_sources::ExplanationSources;
 use super::problems::TypeProblems;
 use super::traits::TraitHelp;
-use super::ty::{Bound, GenericId};
+use super::ty::{Bound, GenericId, Type};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 
@@ -53,8 +53,11 @@ impl<'h, 'a> StructTraitHelp<'h, 'a> {
             .fields
             .iter()
             .find(|(_, ty)| {
-                traits.satisfies(&Bound::plain(self.bound.binding), ty, &|generic, _| {
-                    params.contains(&generic)
+                traits.satisfies(&Bound::plain(self.bound.binding), ty, &|candidate, _| {
+                    match candidate {
+                        Type::Generic(generic) => Some(params.contains(generic)),
+                        _ => None,
+                    }
                 })
             })
             .map(|(name, _)| name.as_ref())

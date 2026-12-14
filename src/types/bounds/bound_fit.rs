@@ -15,9 +15,14 @@ impl<'a> BoundFit<'a> {
 
     pub(in crate::types) fn misses_a_bound(&self, var: TypeVar, value: &Type) -> bool {
         self.unifier.bounds(var).iter().any(|bound| {
-            !self.traits.satisfies(bound, value, &|generic, required| {
-                self.unifier.generic_bounds(generic).contains(required)
-            })
+            !self
+                .traits
+                .satisfies(bound, value, &|candidate, required| match candidate {
+                    Type::Generic(generic) => {
+                        Some(self.unifier.generic_bounds(*generic).contains(required))
+                    }
+                    _ => None,
+                })
         })
     }
 

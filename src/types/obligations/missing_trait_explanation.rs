@@ -53,7 +53,7 @@ impl<'a> MissingTraitExplanation<'a> {
     ) -> Diagnostic {
         let table = &self.sources.declarations.traits().table;
         let implemented = |including: &BindingId| {
-            table.satisfies(&Bound::plain(*including), implementor, &|_, _| false)
+            table.satisfies(&Bound::plain(*including), implementor, &|_, _| None)
         };
         let help = bound
             .origins
@@ -115,7 +115,7 @@ impl<'a> MissingTraitExplanation<'a> {
         let argument = (arguments.first()).filter(|_| declarations.types().is_box(found))?;
         let traits = declarations.traits();
         let boxable = TraitBoxing::new(traits, self.sources.bindings).suggests_box(bound.binding);
-        (boxable && traits.table.satisfies(bound, argument, &|_, _| false)).then(|| found.clone())
+        (boxable && traits.table.satisfies(bound, argument, &|_, _| None)).then(|| found.clone())
     }
 
     fn type_trait_help(

@@ -186,7 +186,12 @@ impl<'a> SharedVariableGroup<'a> {
         self.tables.declarations.traits().table.satisfies(
             &bound,
             implementor,
-            &|generic, required| self.unifier.generic_bounds(generic).contains(required),
+            &|candidate, required| match candidate {
+                Type::Generic(generic) => {
+                    Some(self.unifier.generic_bounds(*generic).contains(required))
+                }
+                _ => None,
+            },
         )
     }
 

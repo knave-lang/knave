@@ -13,7 +13,7 @@ impl TraitSatisfaction for TypeChecker {
 
     fn satisfies(&self, bound: &Bound, implementor: &Type) -> bool {
         let table = &self.declarations.traits().table;
-        table.satisfies(bound, implementor, &|_, _| false)
+        table.satisfies(bound, implementor, &|_, _| None)
     }
 }
 

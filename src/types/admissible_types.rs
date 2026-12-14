@@ -56,7 +56,7 @@ impl<'a> AdmissibleTypes<'a> {
                 !types.is_empty()
                     && types
                         .iter()
-                        .all(|candidate| self.traits.satisfies(bound, candidate, &|_, _| false))
+                        .all(|candidate| self.traits.satisfies(bound, candidate, &|_, _| None))
             }
             Admissible::Unbounded | Admissible::Open(_) => false,
         }

@@ -86,8 +86,9 @@ impl<'p> ClauseChoice<'p> {
 
     fn satisfies(&self, bound: &Bound, parameter: &Type) -> bool {
         let traits = self.program.declarations.traits().table();
-        traits.satisfies(bound, parameter, &|generic, required| {
-            self.declares(generic, required)
+        traits.satisfies(bound, parameter, &|candidate, required| match candidate {
+            Type::Generic(generic) => Some(self.declares(*generic, required)),
+            _ => None,
         })
     }
 

@@ -17,7 +17,7 @@ impl ClauseTarget {
         match (self, later) {
             (Self::Type(earlier), Self::Type(later)) => earlier == later,
             (Self::Trait(earlier), Self::Type(later)) => {
-                traits.satisfies(earlier, later, &|_, _| false)
+                traits.satisfies(earlier, later, &|_, _| None)
             }
             (Self::Trait(earlier), Self::Trait(later)) => {
                 traits.brings(later, &|brought| brought == earlier)

@@ -60,10 +60,14 @@ impl<'a> CopyRules<'a> {
 
     pub fn is_copy(&self, value: &Type) -> bool {
         self.copy_traits.iter().any(|copy| {
-            self.traits
-                .satisfies(&Bound::plain(*copy), value, &|generic, _| {
-                    self.generic_is_copy(generic)
-                })
+            self.traits.satisfies(
+                &Bound::plain(*copy),
+                value,
+                &|candidate, _| match candidate {
+                    Type::Generic(generic) => Some(self.generic_is_copy(*generic)),
+                    _ => None,
+                },
+            )
         })
     }
 

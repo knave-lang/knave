@@ -32,6 +32,7 @@ struct MatchedValue<'e> {
     expected: &'e Type,
     matched: Type,
     mode: Option<ReferenceKind>,
+    own_mode: Option<ReferenceKind>,
 }
 
 struct BareNamePattern<'a, 'e> {
@@ -80,6 +81,7 @@ impl<'a> PatternTyping<'a> {
             expected,
             matched,
             mode: own_mode.or(inherited),
+            own_mode,
         };
         let kind = match &pattern.kind {
             PatternKind::Wildcard => Ok(TypedPatternKind::Wildcard),
@@ -243,9 +245,16 @@ impl<'a> PatternTyping<'a> {
         value: MatchedValue<'_>,
         span: Span,
     ) -> TypedPatternKind {
-        let ty = Self::binding_mode_type(value.matched, value.mode);
+        let ty = self.binder_type(value);
         self.locals.bind(binding, ty.clone());
         TypedPatternKind::Bind(TypedBinder::new(binding, ty, span))
+    }
+
+    fn binder_type(&self, value: MatchedValue<'_>) -> Type {
+        match value.own_mode {
+            Some(_) => self.unifier.resolve(value.expected),
+            None => Self::binding_mode_type(value.matched, value.mode),
+        }
     }
 
     fn named_variant_pattern(
@@ -539,6 +548,16 @@ mod tests {
         let mut fixture = PatternTypingFixture::new();
         let mutable = Type::mutable(PassingFixture::int());
         assert_eq!(fixture.binder_type_under_shared(&mutable), mutable);
+    }
+
+    #[test]
+    fn a_binder_under_a_reference_to_a_reference_keeps_both_layers() {
+        let mut fixture = PatternTypingFixture::new();
+        let twice_borrowed = Type::shared(Type::str_ref());
+        assert_eq!(
+            fixture.binder_type_under_shared(&twice_borrowed),
+            twice_borrowed
+        );
     }
 
     #[test]

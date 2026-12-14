@@ -551,6 +551,16 @@ mod tests {
     }
 
     #[test]
+    fn a_binder_of_a_value_under_an_inherited_shared_takes_one_shared_layer() {
+        let mut fixture = PatternTypingFixture::new();
+        let borrowed = Type::shared(PassingFixture::int());
+        assert_eq!(
+            fixture.binder_type_under_shared(&PassingFixture::int()),
+            borrowed
+        );
+    }
+
+    #[test]
     fn a_binder_under_a_reference_to_a_reference_keeps_both_layers() {
         let mut fixture = PatternTypingFixture::new();
         let twice_borrowed = Type::shared(Type::str_ref());

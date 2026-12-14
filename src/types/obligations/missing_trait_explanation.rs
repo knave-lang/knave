@@ -314,7 +314,7 @@ mod tests {
     }
 
     #[test]
-    fn a_bound_from_a_second_use_labels_the_use_and_suggests_a_clone() {
+    fn a_bound_from_a_repeated_use_labels_the_use_and_suggests_a_clone() {
         let fixture = ExplanationFixture::new();
         let mut bound = fixture.shown();
         let reused = BoundOrigin::CopiedAgain(ExplanationFixture::copy_site());
@@ -322,7 +322,7 @@ mod tests {
         let diagnostic = fixture.explain(&bound, &fixture.score());
         assert_eq!(
             ExplanationFixture::origin_labels(&diagnostic),
-            ["this needs `shown`", "this second use copies the value"]
+            ["this needs `shown`", "this use copies the value again"]
         );
         assert_eq!(
             ExplanationFixture::helps(&diagnostic),

@@ -44,7 +44,7 @@ impl BoundOriginProblems {
     }
 
     fn copied_again(span: Span) -> Label {
-        Label::new(span, "this second use copies the value")
+        Label::new(span, "this use copies the value again")
     }
 
     fn needed_by_impl_body(span: Span) -> Label {

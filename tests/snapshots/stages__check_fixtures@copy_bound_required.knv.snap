@@ -7,7 +7,7 @@ error[L0404]: `(own str)` does not implement `copy`
  --> check/copy_bound_required.knv:5:24
   |
 1 | (defn twice (x) (vec x x))
-  |                        - this second use copies the value
+  |                        - this use copies the value again
 ...
 5 |   (println (len (twice (str "a")))))
   |                        ^^^^^^^^^ this needs `copy`

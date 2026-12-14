@@ -19,7 +19,9 @@ impl InferredCopies {
     }
 
     pub fn extend(&mut self, other: InferredCopies) {
-        self.parameters.extend(other.parameters);
+        for (binding, copied_again) in other.parameters {
+            self.insert(binding, copied_again);
+        }
     }
 
     pub fn copied_again_at(&self, binding: BindingId) -> Option<Span> {

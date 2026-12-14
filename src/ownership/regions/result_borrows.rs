@@ -169,7 +169,7 @@ impl RegionRules for ResultBorrows<'_> {
     }
 
     fn carries_borrow(&self, ty: &Type) -> bool {
-        self.program.type_holds_borrow(ty) || ty.is_unsized()
+        self.program.type_holds_borrow(ty) || ty.is_held_as_view()
     }
 
     fn callee_visit(&self, callee: BindingId) -> CalleeVisit {

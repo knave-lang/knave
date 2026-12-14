@@ -1,14 +1,14 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::functions::{FunctionInfo, FunctionTable, ParamMode, ParamSlot};
-use super::names::ChangingFunctionNames;
 use super::refusals::Refusals;
+use super::shrinkable_functions::ShrinkableFunctions;
 use super::shrunk_parameters::ShrunkParameters;
 use super::trait_slices::{TraitSlot, TraitSlotCollector};
 use crate::core::{BindingId, PrimitiveType};
 use crate::types::{
     GenericId, Lifetime, PassedCall, RustType, Type, TypedArgument, TypedBlock, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone)]
@@ -44,8 +44,7 @@ pub struct ShrinkSelection<'a> {
     functions: &'a FunctionTable,
     modes: &'a FxHashMap<BindingId, ParamMode>,
     declared: FxHashMap<BindingId, &'a Type>,
-    values: FxHashSet<BindingId>,
-    trait_methods: FxHashSet<BindingId>,
+    shrinkable: ShrinkableFunctions<'a>,
     trait_slots: Vec<ShrinkableSlot>,
     slice: BindingId,
 }
@@ -58,30 +57,19 @@ impl<'a> ShrinkSelection<'a> {
     ) -> Option<Self> {
         let rust_types = program.declarations.types().rust_types();
         let slice = rust_types.binding_with_template(RustType::SLICE_TEMPLATE)?;
-        let mut values = FxHashSet::default();
         let declared: FxHashMap<BindingId, &'a Type> = program
             .modules
             .iter()
             .flat_map(|module| &module.definitions)
             .map(|definition| (definition.binding, &definition.scheme.body))
             .collect();
-        for definition in program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-        {
-            Self::scan(&definition.value, false, &mut values);
-        }
-        let mut trait_methods = ChangingFunctionNames::impl_methods(program);
-        trait_methods.extend(ChangingFunctionNames::default_methods(program));
         let mut selection = Self {
             program,
             rust_types,
             functions,
             modes,
             declared,
-            values,
-            trait_methods,
+            shrinkable: ShrinkableFunctions::of(program, functions),
             trait_slots: Vec::new(),
             slice,
         };
@@ -101,7 +89,7 @@ impl<'a> ShrinkSelection<'a> {
     }
 
     fn trait_slot_shrink(&self, slot: &TraitSlot) -> Option<Shrink> {
-        if self.values.contains(&slot.method) {
+        if self.shrinkable.has_fixed_signature(slot.method) {
             return None;
         }
         self.written_shrink(&slot.declared)
@@ -153,11 +141,8 @@ impl<'a> ShrinkSelection<'a> {
 
     fn candidates(&self) -> Candidates {
         let mut found = Vec::new();
-        for function in self.functions.definition_bindings() {
-            if self.values.contains(&function) || self.trait_methods.contains(&function) {
-                continue;
-            }
-            let Some(info) = self.functions.definition(function) else {
+        for function in self.shrinkable.bindings() {
+            let Some(info) = self.functions.get(function) else {
                 continue;
             };
             for slot in &info.params {
@@ -226,8 +211,8 @@ impl<'a> ShrinkSelection<'a> {
         for ShrinkableSlot { slot, .. } in &self.trait_slots {
             slot.bind_mates(&mut refusals);
         }
-        for (function, info) in self.holders(candidates) {
-            BodyUses::new(self, *function, candidates, &mut refusals).block(&info.lambda.body);
+        for (_, info) in self.holders(candidates) {
+            BodyUses::new(self, &info.params, candidates, &mut refusals).block(&info.lambda.body);
         }
         refusals
     }
@@ -248,6 +233,9 @@ impl<'a> ShrinkSelection<'a> {
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(_)) => {
                 self.rust_argument_use(callee, position, shrink)
+            }
+            TypedExprKind::Leaf(TypedLeaf::Local(closure)) => {
+                self.parameter_use(*closure, position)
             }
             _ => ArgumentUse::Refused,
         }
@@ -367,25 +355,6 @@ impl<'a> ShrinkSelection<'a> {
             )
             .all(|bound| traits.satisfies(bound, candidate, &|_, _| false))
     }
-
-    fn scan(expr: &TypedExpr, callee: bool, values: &mut FxHashSet<BindingId>) {
-        match (&expr.kind, callee) {
-            (TypedExprKind::Leaf(TypedLeaf::Global(binding)), false) => {
-                values.insert(*binding);
-            }
-            (TypedExprKind::Call(callee_expr, arguments), _) => {
-                Self::scan(callee_expr, true, values);
-                for argument in arguments {
-                    Self::scan(&argument.value, false, values);
-                }
-            }
-            _ => {
-                for child in expr.children() {
-                    Self::scan(child, false, values);
-                }
-            }
-        }
-    }
 }
 
 impl ShrinkableSlot {
@@ -427,7 +396,7 @@ impl Candidates {
 
 struct BodyUses<'a, 'b> {
     selection: &'a ShrinkSelection<'b>,
-    function: BindingId,
+    recur_targets: Vec<BindingId>,
     candidates: &'a Candidates,
     refusals: &'a mut Refusals,
 }
@@ -435,13 +404,13 @@ struct BodyUses<'a, 'b> {
 impl<'a, 'b> BodyUses<'a, 'b> {
     fn new(
         selection: &'a ShrinkSelection<'b>,
-        function: BindingId,
+        params: &[ParamSlot],
         candidates: &'a Candidates,
         refusals: &'a mut Refusals,
     ) -> Self {
         Self {
             selection,
-            function,
+            recur_targets: params.iter().map(|slot| slot.binding).collect(),
             candidates,
             refusals,
         }
@@ -462,6 +431,7 @@ impl<'a, 'b> BodyUses<'a, 'b> {
             }
             _ if let Some(call) = PassedCall::of(expr) => self.call(call.callee, call.arguments),
             TypedExprKind::Recur(arguments) => self.recur(arguments),
+            TypedExprKind::Fn(lambda) => self.lambda(lambda),
             _ => self.children(expr),
         }
     }
@@ -479,6 +449,13 @@ impl<'a, 'b> BodyUses<'a, 'b> {
         for (position, argument) in arguments.iter().enumerate() {
             self.recur_argument(position, &argument.value);
         }
+    }
+
+    fn lambda(&mut self, lambda: &TypedLambda) {
+        let params = lambda.params.iter().map(|param| param.binding).collect();
+        let enclosing = std::mem::replace(&mut self.recur_targets, params);
+        self.block(&lambda.body);
+        self.recur_targets = enclosing;
     }
 
     fn children(&mut self, expr: &TypedExpr) {
@@ -502,7 +479,12 @@ impl<'a, 'b> BodyUses<'a, 'b> {
         if let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &value.kind
             && self.candidates.contains(*binding)
         {
-            let used = self.selection.parameter_use(self.function, position);
+            let used = self
+                .recur_targets
+                .get(position)
+                .map_or(ArgumentUse::Refused, |parameter| {
+                    ArgumentUse::Follows(*parameter)
+                });
             self.record(*binding, used);
             return;
         }

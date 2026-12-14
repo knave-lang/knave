@@ -2,6 +2,7 @@ use std::fmt;
 use std::rc::Rc;
 
 use super::form_shape::FormShape;
+use crate::core::ModulePath;
 use crate::scope::{ChainPrefix, Scope, ScopeSet};
 use crate::source::Span;
 
@@ -45,6 +46,8 @@ pub enum FormKind {
 
 impl Form {
     pub const NESTING_LIMIT: usize = 1024;
+    pub const SOURCE_NESTING_LIMIT: usize = Self::NESTING_LIMIT - Self::LISTS_EXPANSION_MAY_ADD;
+    const LISTS_EXPANSION_MAY_ADD: usize = 2;
 
     pub fn new(kind: FormKind, span: Span) -> Self {
         let shape = FormShape::from(&kind);
@@ -230,6 +233,11 @@ impl Symbol {
         Rc::clone(&self.name)
     }
 
+    pub fn qualified(&self, member: &Symbol) -> Self {
+        let name = ModulePath::joined(&[self.name(), member.name()]);
+        Self::with_scopes(name, self.scopes.clone())
+    }
+
     pub fn scopes(&self) -> &ScopeSet {
         &self.scopes
     }
@@ -273,6 +281,7 @@ impl Number {
 mod tests {
     use super::{Form, FormKind, FormNesting, Symbol};
     use crate::reader::FormShape;
+    use crate::scope::{ScopeKind, ScopeSet, Scopes};
     use crate::source::{SourceId, Span};
 
     struct CountedForms;
@@ -345,5 +354,14 @@ mod tests {
         let fixture = RelocationFixture::new();
         let pinned = Span::new(SourceId::new(1).pinned(), 8..12);
         assert_eq!(fixture.relocated(pinned), pinned);
+    }
+
+    #[test]
+    fn a_qualified_symbol_joins_its_member_under_its_own_scopes() {
+        let mut scopes = ScopeSet::default();
+        scopes.add(Scopes::default().fresh(ScopeKind::Module));
+        let shape = Symbol::with_scopes("shape", scopes.clone());
+        let circle = shape.qualified(&Symbol::new("circle"));
+        assert_eq!(circle, Symbol::with_scopes("shape/circle", scopes));
     }
 }

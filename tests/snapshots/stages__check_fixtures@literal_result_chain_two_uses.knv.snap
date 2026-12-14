@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/literal_result_chain_two_uses.knv
 ---
 error[L0401]: mismatched types
@@ -9,4 +9,6 @@ error[L0401]: mismatched types
 10 |   (println (code (other)))
    |                  ^^^^^^^ expected `u16`, found `int`
    |
+   = note: the result of `other` defaulted to `int`, because uses of `other` take its result as `u16` and as `i32`
+   = help: give `other` one result type with a `type` signature, such as `(type other (fn () u16))`, and use that type at every call
    = note: run `knave doc L0401` for an explanation

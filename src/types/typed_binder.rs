@@ -47,7 +47,7 @@ impl TypedBinder {
     }
 
     pub fn with_written_type(&self, value: &TypedExpr) -> Self {
-        let written = value.needs_written_type() && !self.ty.holds_function();
+        let written = value.holds_written_type() && !self.ty.holds_function();
         Self {
             annotated: self.annotated || written,
             ..self.clone()

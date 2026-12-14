@@ -5,3 +5,5 @@ input_file: tests/fixtures/run/match_binder_holding_a_reference_through_a_refere
 ---
 true
 true
+true
+true

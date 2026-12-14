@@ -41,20 +41,7 @@ impl MatchedValue<'_> {
     }
 
     fn binder_type(self, resolved_position: Type) -> Type {
-        let borrowed_position = Self::binding_mode_type(resolved_position.clone(), self.inherited);
-        // Argument passing collapses only shared layers, so a binder behind a
-        // mutable layer keeps one layer fewer, which rustc's deref coercion accepts.
-        match borrowed_position.innermost_referent() {
-            Type::Mut(_, _) => self.binder_type_through_mutable(resolved_position),
-            _ => borrowed_position,
-        }
-    }
-
-    fn binder_type_through_mutable(self, resolved_position: Type) -> Type {
-        match self.own_mode {
-            Some(_) => resolved_position,
-            None => Self::binding_mode_type(self.matched, self.inherited),
-        }
+        Self::binding_mode_type(resolved_position, self.inherited)
     }
 
     fn binding_mode_type(matched: Type, mode: Option<ReferenceKind>) -> Type {
@@ -578,10 +565,13 @@ mod tests {
     }
 
     #[test]
-    fn a_binder_under_its_own_mut_reference_keeps_mut_over_an_inherited_shared() {
+    fn a_binder_under_an_inherited_shared_borrows_its_mut_reference_position() {
         let mut fixture = PatternTypingFixture::new();
         let mutable = Type::mutable(PassingFixture::int());
-        assert_eq!(fixture.binder_type_under_shared(&mutable), mutable);
+        assert_eq!(
+            fixture.binder_type_under_shared(&mutable),
+            Type::shared(mutable)
+        );
     }
 
     #[test]

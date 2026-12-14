@@ -12,11 +12,11 @@
 (defn grow! (thing)
   (set! (:size thing) (+ (:size thing) 1)))
 
-(type shared-in-mut
+(type shared-in-mut!
   (fn ((mut (option (ref sized-thing))))
     i64))
 
-(defn shared-in-mut (o)
+(defn shared-in-mut! (o)
   (match o
     ((some x) (size-of x))
     (none 0)))
@@ -42,7 +42,7 @@
 (defn main ()
   (local thing (->sized-thing 1))
   (local held (some (ref thing)))
-  (println (shared-in-mut (mut held)))
+  (println (shared-in-mut! (mut held)))
   (local other (->sized-thing 2))
   (local held-mut (some (mut other)))
   (grow-held! (mut held-mut))

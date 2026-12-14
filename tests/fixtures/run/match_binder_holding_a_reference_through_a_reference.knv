@@ -32,8 +32,28 @@
     ((some x) (matches-one? x))
     (none false)))
 
+(type changeable-held-matches?!
+  (fn ((mut (option (ref sized-thing))))
+    bool))
+
+(defn changeable-held-matches?! (o)
+  (match o
+    ((some x) (matches 1 x))
+    (none false)))
+
+(type changeable-held-matches-one?!
+  (fn ((mut (option (ref sized-thing))))
+    bool))
+
+(defn changeable-held-matches-one?! (o)
+  (match o
+    ((some x) (matches-one? x))
+    (none false)))
+
 (defn main ()
   (local thing (->sized-thing 1))
   (local held (some (ref thing)))
   (println (held-matches? (ref held)))
-  (println (held-matches-one? (ref held))))
+  (println (held-matches-one? (ref held)))
+  (println (changeable-held-matches?! (mut held)))
+  (println (changeable-held-matches-one?! (mut held))))

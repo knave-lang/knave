@@ -1,0 +1,34 @@
+(defstruct fruit
+  :name string)
+
+(type same?
+  (where ((a eq))
+    (fn ((ref a) (ref a)) bool)))
+
+(defn same? (x y)
+  (= x y))
+
+(type named?
+  (fn ((ref string) (ref fruit)) bool))
+
+(defn named? (name f)
+  (same? name (:name f)))
+
+(type earlier
+  (where ((a ord))
+    (fn ((ref a) (ref a)) (ref a))))
+
+(defn earlier (x y)
+  (if (< x y) x y))
+
+(type earlier-size
+  (fn ((ref string) (ref string)) int))
+
+(defn earlier-size (first second)
+  (len (earlier first second)))
+
+(defn main ()
+  (let (plum (->fruit :name (str "plum"))
+        fig (str "fig"))
+    (println (named? (ref fig) (ref plum)))
+    (println (earlier-size (ref fig) (:name plum)))))

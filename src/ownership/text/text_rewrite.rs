@@ -4,6 +4,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::TextDecisions;
 use super::lent_text_parameters::LentTextParameters;
+use super::view_nodes::ViewNodes;
 use crate::core::BindingId;
 use crate::types::{
     Type, TypedBinder, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
@@ -11,6 +12,7 @@ use crate::types::{
 
 pub struct TextRewrite {
     viewed: FxHashSet<BindingId>,
+    nodes: ViewNodes,
 }
 
 impl TextRewrite {
@@ -21,13 +23,24 @@ impl TextRewrite {
         } else {
             TextDecisions::of(program).viewed_parameters(&lent)
         };
-        Self { viewed }
+        let nodes = if viewed.is_empty() {
+            ViewNodes::default()
+        } else {
+            ViewNodes::planned(program, &viewed)
+        };
+        Self { viewed, nodes }
     }
 
     pub fn apply(&self, program: &mut TypedProgram) {
+        if self.viewed.is_empty() {
+            return;
+        }
+        let rust_types = program.declarations.types().rust_types();
+        (self.nodes).register(&mut program.template_borrows, rust_types);
         let definitions = (program.modules.iter_mut()).flat_map(|module| &mut module.definitions);
         for definition in definitions {
             self.rewrite_definition(definition);
+            self.nodes.place(&mut definition.value);
         }
     }
 

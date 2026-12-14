@@ -46,6 +46,8 @@ pub enum FormKind {
 
 impl Form {
     pub const NESTING_LIMIT: usize = 1024;
+    pub const SOURCE_NESTING_LIMIT: usize = Self::NESTING_LIMIT - Self::LISTS_EXPANSION_MAY_ADD;
+    const LISTS_EXPANSION_MAY_ADD: usize = 2;
 
     pub fn new(kind: FormKind, span: Span) -> Self {
         let shape = FormShape::from(&kind);

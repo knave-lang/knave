@@ -1,0 +1,21 @@
+(use geometry/gone make-square)
+(use geometry/shapes circle make-square)
+(use geometry/absent area never-used perimeter)
+(use prelude/internal/macros map-list)
+(use geometry/missing scale)
+
+(defn scale (value) value)
+
+(defn square-side (shape) shape)
+
+(use geometry/shapes square-side)
+
+(defn rim ((shape circle))
+  (perimeter shape))
+
+(defn side ((shape square-side)) shape)
+
+(defn main ()
+  (println (area (make-square (scale 2))))
+  (println (rim (circle 1)))
+  (println (map-list item (+ item 1))))

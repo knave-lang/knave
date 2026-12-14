@@ -14,9 +14,8 @@ use super::shape::Shape;
 use super::text_module_load::TextModuleLoad;
 use super::text_module_record::TextModuleRecord;
 use crate::core::{
-    BindingId, BindingKind, Builtin, BuiltinModule, DefinitionForm, ImportedBindings,
-    KernelConstants, KernelForm, KernelType, ModuleId, ModulePath, Namespace, Provenance,
-    UnnamedPartPath, WrittenName, WrittenUse,
+    BindingId, BuiltinModule, DefinitionForm, ImportedBindings, KernelForm, ModuleId, ModulePath,
+    Namespace, Provenance, UnnamedPartPath, WrittenName, WrittenUse,
 };
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic::SimilarName;
@@ -165,20 +164,13 @@ impl Expander<'_> {
     ) -> Result<Option<WrittenUse>, Diagnostic> {
         let shape = Shape::new(KernelForm::Definition(DefinitionForm::Use), form);
         let items = shape.at_least(Self::USE_HEAD_PARTS)?;
-        let written =
-            UnnamedPartPath::check(shape.symbol(&items[1])?.name()).map_err(|unnamed| {
-                self.local_file_diagnosis()
-                    .unnamed_part_use(&unnamed, items[1].span())
-            })?;
-        let path = self.use_path(&written, items[1].span())?;
-        let target = self.load_module(&path, items[1].span())?;
-        let names = self.import_names(
-            target,
-            &path,
-            &items[Self::USE_HEAD_PARTS..],
-            &shape,
-            context,
-        )?;
+        let listed = &items[Self::USE_HEAD_PARTS..];
+        let span = items[1].span();
+        let (path, target) = self
+            .use_path(&shape, &items[1])
+            .and_then(|path| self.load_module(&path, span).map(|target| (path, target)))
+            .inspect_err(|_| self.bind_failed_imports(listed, context))?;
+        let names = self.import_names(target, &path, listed, &shape, context)?;
         let introductions = self.tables.scopes.introductions();
         let written_in_source = items[..Self::USE_HEAD_PARTS]
             .iter()
@@ -211,10 +203,13 @@ impl Expander<'_> {
             let mut binder = name.clone();
             context.strip_use_sites(&mut binder);
             let symbol = binder.as_symbol().ok_or_else(|| shape.malformed(name))?;
-            match self.import_name(target, path, symbol, name.span()) {
-                Ok(bindings) => {
-                    let span = name.span();
-                    imported.push(WrittenName { span, bindings });
+            let span = name.span();
+            match self.import_name(target, symbol, span) {
+                Ok(Some(bindings)) => imported.push(WrittenName { span, bindings }),
+                Ok(None) => {
+                    let missing = self.missing_export(target, path, symbol, span);
+                    self.problems.report(missing);
+                    self.bind_failed_imports(std::slice::from_ref(name), context);
                 }
                 Err(diagnostic) => self.problems.report(diagnostic),
             }
@@ -222,24 +217,27 @@ impl Expander<'_> {
         Ok(imported)
     }
 
-    fn use_path(&mut self, written: &ModulePath, span: Span) -> Result<ModulePath, Diagnostic> {
-        if ModuleSources::is_internal(written) && !self.importing_from_prelude() {
-            return Err(ExpandProblems::internal_module(written, span));
+    fn use_path(&mut self, shape: &Shape<'_>, module: &Form) -> Result<ModulePath, Diagnostic> {
+        let span = module.span();
+        let written = UnnamedPartPath::check(shape.symbol(module)?.name())
+            .map_err(|unnamed| self.local_file_diagnosis().unnamed_part_use(&unnamed, span))?;
+        if ModuleSources::is_internal(&written) && !self.importing_from_prelude() {
+            return Err(ExpandProblems::internal_module(&written, span));
         }
         let owner = self.importing_owner();
         let owner = owner.as_deref();
         if let Some(clash) = self
             .module_sources
-            .local_module_beside_library(owner, written)
+            .local_module_beside_library(owner, &written)
         {
             return Err(ExpandProblems::local_module_beside_library(&clash, span));
         }
-        if let Some(unlisted) = self.module_sources.unlisted_library(owner, written) {
+        if let Some(unlisted) = self.module_sources.unlisted_library(owner, &written) {
             return Err(ExpandProblems::unlisted_library(&unlisted, span));
         }
-        self.report_hidden_local_module(owner, written, span);
-        self.report_hidden_source_module(owner, written, span);
-        let path = self.module_sources.resolve(owner, written);
+        self.report_hidden_local_module(owner, &written, span);
+        self.report_hidden_source_module(owner, &written, span);
+        let path = self.module_sources.resolve(owner, &written);
         match self.module_sources.library_file_problem(&path) {
             Some(LibraryFileProblem::MissingRootModule(missing)) => Err(
                 ModulePathProblems::library_without_root_module(&missing, span),
@@ -366,18 +364,17 @@ impl Expander<'_> {
     fn import_name(
         &mut self,
         target: ModuleId,
-        path: &ModulePath,
         symbol: &Symbol,
         span: Span,
-    ) -> Result<ImportedBindings, Diagnostic> {
+    ) -> Result<Option<ImportedBindings>, Diagnostic> {
         let Some(bindings) = self.bind_exported_namespaces(target, symbol, span)? else {
-            return Err(self.missing_export(target, path, symbol, span));
+            return Ok(None);
         };
         let tables = MemberTables::new(&self.tables.bindings, &self.tables.trait_methods);
         let members = ImportedMembers::new(self.modules.get(target), tables);
         let members = members.of(symbol.name(), bindings);
         self.bind_members(symbol, members, span)?;
-        Ok(bindings)
+        Ok(Some(bindings))
     }
 
     fn bind_exported_namespaces(
@@ -460,7 +457,7 @@ impl Expander<'_> {
             self.tables.scopes.fresh(ScopeKind::Module),
         );
         let id = self.modules.register(path.clone(), scopes);
-        for export in Self::builtin_exports(builtin) {
+        for export in BuiltinExport::of_module(builtin) {
             let binding = self.tables.bindings.add(export.binding());
             for name in export.names() {
                 self.modules
@@ -470,26 +467,6 @@ impl Expander<'_> {
         }
         self.modules.finish_loading(id);
         id
-    }
-
-    fn builtin_exports(builtin: BuiltinModule) -> Vec<BuiltinExport> {
-        match builtin {
-            BuiltinModule::Kernel => {
-                KernelForm::all()
-                    .map(|form| BuiltinExport::value(form.name(), BindingKind::KernelForm(form)))
-                    .chain(KernelType::all().map(BuiltinExport::kernel_type))
-                    .chain(KernelConstants::BOOLEANS.map(|(name, value)| {
-                        BuiltinExport::value(name, BindingKind::Boolean(value))
-                    }))
-                    .collect()
-            }
-            BuiltinModule::Code | BuiltinModule::PreludeCode => Builtin::all()
-                .filter(|each| each.module() == builtin)
-                .map(|builtin| {
-                    BuiltinExport::value(builtin.name(), BindingKind::CodeBuiltin(builtin))
-                })
-                .collect(),
-        }
     }
 }
 

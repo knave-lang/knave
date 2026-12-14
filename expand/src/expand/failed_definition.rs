@@ -32,6 +32,8 @@ impl DeclaredName {
 }
 
 impl Expander<'_> {
+    const FAILED_IMPORT_DECLARATIONS: [Declaration; 2] = [Declaration::Macro, Declaration::Type];
+
     pub(super) fn apply_definer(
         &mut self,
         definer: BindingId,
@@ -66,6 +68,17 @@ impl Expander<'_> {
         for argument in arguments {
             if self.is_unbound_name(argument) {
                 self.bind_failed_name(argument, Declaration::Value, module, context);
+            }
+        }
+    }
+
+    pub(super) fn bind_failed_imports(&mut self, names: &[Form], context: &DefinitionContext) {
+        let module = self
+            .current_module
+            .expect("a `use` expands inside a module");
+        for name in names {
+            for declaration in Self::FAILED_IMPORT_DECLARATIONS {
+                self.bind_failed_name(name, declaration, module, context);
             }
         }
     }

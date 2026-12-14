@@ -278,7 +278,7 @@ impl TypedControl {
 }
 
 impl TypedStructExpr {
-    fn children(&self) -> Vec<&TypedExpr> {
+    pub fn children(&self) -> Vec<&TypedExpr> {
         match self {
             TypedStructExpr::New(_, fields) => fields.iter().map(|(_, value)| value).collect(),
             TypedStructExpr::Update(_, base, fields) => std::iter::once(base.as_ref())

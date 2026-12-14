@@ -152,3 +152,75 @@ impl<'p> HeldGenerics<'p> {
         Some(Type::Function(*kind, parameters, result.clone()))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use rustc_hash::FxHashMap;
+
+    use super::HeldGenerics;
+    use crate::core::BindingId;
+    use crate::types::{GenericId, Type, TypedProgram, TypedSource};
+
+    struct HeldFixture {
+        source: TypedSource,
+        program: TypedProgram,
+    }
+
+    impl HeldFixture {
+        const SOURCE: &str = "
+            (type fallback-count (where (a) (fn ((ref a) (option a)) i64)))
+            (defn fallback-count (sample fallback) 1)
+            (type count-any (where (a) (fn ((ref a)) i64)))
+            (defn count-any (sample) (fallback-count sample none))
+            (type touch (where (a) (fn ((ref a)) i64)))
+            (defn touch (sample) 0)
+            (defn main () (println (count-any 3)) (println (touch 3)))";
+        const UNOWNED: usize = 1_000_000;
+
+        fn new() -> Self {
+            let source = TypedSource::expand(Self::SOURCE);
+            let program = source.typed();
+            Self { source, program }
+        }
+
+        fn generic_of(&self, name: &str) -> GenericId {
+            let binding = self.source.binding_named(name);
+            let definition = (self.program.modules.iter())
+                .flat_map(|module| &module.definitions)
+                .find(|definition| definition.binding == binding)
+                .expect("the fixture defines the function");
+            definition.scheme.params[0].id
+        }
+
+        fn holds(&self, generic: GenericId) -> bool {
+            let checked_parameters = |function: BindingId| self.checked_parameters(function);
+            let passed = FxHashMap::default();
+            HeldGenerics::new(&self.program, &checked_parameters, &passed).holds(generic)
+        }
+
+        fn checked_parameters(&self, function: BindingId) -> Option<Vec<Type>> {
+            (self.program.modules.iter())
+                .flat_map(|module| &module.definitions)
+                .find(|definition| definition.binding == function)
+                .and_then(|definition| definition.scheme.body.parameters().map(<[Type]>::to_vec))
+        }
+    }
+
+    #[test]
+    fn a_generic_passed_on_to_a_stored_parameter_is_held() {
+        let fixture = HeldFixture::new();
+        assert!(fixture.holds(fixture.generic_of("count-any")));
+    }
+
+    #[test]
+    fn a_generic_only_borrowed_is_not_held() {
+        let fixture = HeldFixture::new();
+        assert!(!fixture.holds(fixture.generic_of("touch")));
+    }
+
+    #[test]
+    fn a_generic_no_definition_owns_is_not_held() {
+        let fixture = HeldFixture::new();
+        assert!(!fixture.holds(GenericId::new(HeldFixture::UNOWNED)));
+    }
+}

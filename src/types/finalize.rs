@@ -31,11 +31,10 @@ impl OpenSite {
         }
     }
 
-    fn of_slot(self, slot: TypeSlot, expr_span: Span) -> Self {
+    fn of_slot(self, slot: TypeSlot) -> Self {
         match slot {
             TypeSlot::Binder(binder_span) => Self::Elsewhere(binder_span),
-            TypeSlot::Value => self,
-            TypeSlot::WrappedFunction => Self::Elsewhere(expr_span),
+            TypeSlot::Value | TypeSlot::WrappedFunction => self,
         }
     }
 }
@@ -197,8 +196,7 @@ impl<'c> Finalizer<'c> {
     }
 
     fn finalize_own_types(&mut self, expr: &mut TypedExpr, site: OpenSite) {
-        let span = expr.span;
-        TypeSlots::of(expr).visit(&mut |slot, ty| self.finalize_type(ty, site.of_slot(slot, span)));
+        TypeSlots::of(expr).visit(&mut |slot, ty| self.finalize_type(ty, site.of_slot(slot)));
     }
 
     fn child(&mut self, expr: &mut TypedExpr) {

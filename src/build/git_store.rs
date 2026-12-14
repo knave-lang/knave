@@ -18,7 +18,6 @@ pub enum StoreError {
     Unwritable(PathBuf, io::Error),
     Fetch(String),
     Silent(Duration),
-    NotCached,
 }
 
 impl GitStore {
@@ -55,7 +54,7 @@ impl GitStore {
         Self::settle(&staging, self.root.join(commit))
     }
 
-    pub fn cached(&self, commit: &str) -> Option<PathBuf> {
+    fn cached(&self, commit: &str) -> Option<PathBuf> {
         let destination = self.root.join(commit);
         destination.is_dir().then_some(destination)
     }

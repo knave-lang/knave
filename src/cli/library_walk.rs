@@ -1,4 +1,3 @@
-mod cache_only_store;
 mod fetching_store;
 mod library_store;
 mod seen_libraries;
@@ -22,7 +21,6 @@ use crate::project::{
     CrateDependency, CrateSet, DependencySection, GitFetchProblems, LibraryDependency,
     LibrarySource, Project, ProjectProblems, Section,
 };
-pub use cache_only_store::CacheOnlyStore;
 pub use fetching_store::FetchingStore;
 pub use library_store::LibraryStore;
 use seen_libraries::SeenLibraries;
@@ -237,11 +235,6 @@ impl<'t, S: LibraryStore> LibraryWalk<'t, S> {
                 &library.name,
                 library.name_span,
                 patience.as_secs(),
-            )),
-            StoreError::NotCached => self.report_environment(&format!(
-                "git library `{}` is not in the cache\nhelp: run `{} check` to fetch it",
-                library.name,
-                Language::NAME
             )),
             StoreError::NoCacheDirectory => self.report_environment(
                 "no cache directory for git libraries: set `XDG_CACHE_HOME` or `HOME`",

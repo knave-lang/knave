@@ -1,3 +1,5 @@
+#[allow(dead_code)]
+mod ending_process;
 mod heavy_run;
 
 use std::env;
@@ -8,8 +10,10 @@ use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::thread;
 use std::time::{Duration, Instant};
 
+use ending_process::EndingProcess;
 use knave::build::EmittedFormatting;
 use knave::cli::ReferencePages;
 use knave::diagnostic::DiagnosticRenderer;
@@ -418,6 +422,7 @@ exit 101
     const NO_ACCESS: u32 = 0o000;
     const TERMINAL_RECORDER: &str = "script";
     const INPUT_PATIENCE: Duration = Duration::from_secs(10);
+    const PROCESS_POLL: Duration = Duration::from_millis(50);
     const STATE_HOME_VARIABLE: &str = "XDG_STATE_HOME";
     const STATE_DIRECTORY: &str = "state";
     const COLOR_VARIABLES: [&str; 5] = ["NO_COLOR", "CLICOLOR_FORCE", "CLICOLOR", "TERM", "CI"];
@@ -1085,6 +1090,37 @@ exit 101
         )
     }
 
+    fn with_looping_git_library(self) -> Self {
+        self.with_file(
+            &format!("looping/{}", Language::project_file_name()),
+            "(defproject looping)\n",
+        )
+        .with_file("looping/src/lib.knv", LOOPING_LIBRARY_ROOT)
+        .with_file("looping/src/shapes/loops.knv", LOOP_SHAPE)
+        .with_one_git_library_from_tree("looping", "../looping.git")
+    }
+
+    fn without_git_messages(stderr: &str) -> String {
+        stderr
+            .lines()
+            .map(|line| {
+                if line.contains(Self::GIT_MESSAGE) {
+                    Self::MASKED_GIT_MESSAGE
+                } else {
+                    line
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    fn git_store(&self) -> PathBuf {
+        self.directory
+            .join(Self::CACHE_DIRECTORY)
+            .join(Language::NAME)
+            .join("git")
+    }
+
     fn masked(&self, text: &str) -> String {
         let canonical = fs::canonicalize(&self.directory).expect("the sandbox resolves");
         [canonical, self.directory.clone()]
@@ -1095,30 +1131,85 @@ exit 101
     }
 
     fn compiler_with_fake_git(&self, ssh_command: Option<&str>) -> Outcome {
-        let mut command = self.check_with_git_script(Self::FAKE_GIT);
+        let mut command = self.compiler_with_git_script(Self::FAKE_GIT, &["check"]);
         if let Some(ssh_command) = ssh_command {
             command.env("GIT_SSH_COMMAND", ssh_command);
         }
         Outcome::of(&mut command)
     }
 
-    fn compiler_with_silent_git(&self) -> Outcome {
-        let sleep = env::split_paths(&env::var_os("PATH").expect("the tests have a PATH"))
-            .map(|directory| directory.join("sleep"))
-            .find(|sleep| sleep.is_file())
-            .expect("`sleep` is on the PATH");
-        let script = format!("#!/bin/sh\nexec {} 30\n", sleep.display());
-        Outcome::of(&mut self.check_with_git_script(&script))
+    fn compiler_with_silent_git(&self, arguments: &[&str]) -> Outcome {
+        let script = format!("#!/bin/sh\nexec {} 30\n", Self::sleep_command().display());
+        Outcome::of(&mut self.compiler_with_git_script(&script, arguments))
     }
 
-    fn check_with_git_script(&self, script: &str) -> Command {
+    fn check_with_a_lingering_git_child(&self) -> (Child, PathBuf) {
+        let pid_file = self.directory.join("lingering.pid");
+        let script = format!(
+            "#!/bin/sh\n{} 30 &\necho $! > {}\nwait\n",
+            Self::sleep_command().display(),
+            pid_file.display()
+        );
+        let compiler = self
+            .compiler_with_git_script(&script, &["check"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("the compiler starts");
+        (compiler, pid_file)
+    }
+
+    fn check_ignoring_hangups_from_its_git(&self) -> Outcome {
+        let script = format!(
+            "#!/bin/sh\nkill -HUP $PPID\nexec {} \"$@\"\n",
+            Self::command_on_path("git").display()
+        );
+        let mut command = self.compiler_with_git_script(&script, &["check"]);
+        unsafe {
+            command.pre_exec(|| {
+                libc::signal(libc::SIGHUP, libc::SIG_IGN);
+                Ok(())
+            })
+        };
+        Outcome::of(&mut command)
+    }
+
+    fn sleep_command() -> PathBuf {
+        Self::command_on_path("sleep")
+    }
+
+    fn command_on_path(name: &str) -> PathBuf {
+        env::split_paths(&env::var_os("PATH").expect("the tests have a PATH"))
+            .map(|directory| directory.join(name))
+            .find(|command| command.is_file())
+            .unwrap_or_else(|| panic!("`{name}` is on the PATH"))
+    }
+
+    fn process_written_to(pid_file: &Path) -> libc::pid_t {
+        let deadline = Instant::now() + Self::INPUT_PATIENCE;
+        while Instant::now() < deadline {
+            let written = fs::read_to_string(pid_file).unwrap_or_default();
+            if let Ok(process) = written.trim().parse() {
+                return process;
+            }
+            thread::sleep(Self::PROCESS_POLL);
+        }
+        panic!("the fake git writes its child's id");
+    }
+
+    fn terminate(process: &Child) {
+        let process = libc::pid_t::try_from(process.id()).expect("a process id fits a `pid_t`");
+        unsafe { libc::kill(process, libc::SIGTERM) };
+    }
+
+    fn compiler_with_git_script(&self, script: &str, arguments: &[&str]) -> Command {
         let fake_git = self.directory.join("fake-bin/git");
         fs::create_dir_all(fake_git.parent().expect("the fake git has a directory"))
             .expect("the sandbox accepts directories");
         fs::write(&fake_git, script).expect("the sandbox accepts files");
         fs::set_permissions(&fake_git, fs::Permissions::from_mode(Self::EXECUTABLE))
             .expect("the sandbox sets permissions");
-        let mut command = self.command(Path::new(Self::COMPILER), &["check"]);
+        let mut command = self.command(Path::new(Self::COMPILER), arguments);
         command
             .current_dir(self.directory.join("git-app"))
             .env("PATH", self.directory.join("fake-bin"))
@@ -1917,15 +2008,8 @@ fn fmt_lays_out_a_call_by_a_shape_in_a_library_of_the_project() {
 #[test]
 fn fmt_lays_out_a_call_by_a_shape_in_a_fetched_git_library() {
     let sandbox = Sandbox::admitted("fmt_git_library_shapes")
-        .with_file(
-            &format!("looping/{}", Language::project_file_name()),
-            "(defproject looping)\n",
-        )
-        .with_file("looping/src/lib.knv", LOOPING_LIBRARY_ROOT)
-        .with_file("looping/src/shapes/loops.knv", LOOP_SHAPE)
-        .with_one_git_library_from_tree("looping", "../looping.git")
+        .with_looping_git_library()
         .with_file("git-app/src/main.knv", LOOPING_CALL);
-    sandbox.compiler_in("git-app", &["check"]);
     sandbox
         .compiler_in("git-app", &["fmt", "src/main.knv"])
         .assert_silent_success();
@@ -1936,17 +2020,39 @@ fn fmt_lays_out_a_call_by_a_shape_in_a_fetched_git_library() {
 }
 
 #[test]
-fn fmt_never_fetches_a_git_library_the_cache_lacks() {
-    let (sandbox, commit) = Sandbox::admitted("fmt_git_unfetched").with_git_library(None);
-    let fmt = sandbox.compiler_in("git-app", &["fmt", "src/main.knv"]);
-    insta::assert_snapshot!(fmt.assert_exit_code(0).stderr());
-    let checkout = sandbox
-        .directory
-        .join(Sandbox::CACHE_DIRECTORY)
-        .join(Language::NAME)
-        .join("git")
-        .join(&commit);
-    assert!(!checkout.exists());
+fn fmt_check_lays_out_alike_by_a_git_library_with_an_empty_and_a_filled_git_store() {
+    let sandbox = Sandbox::admitted("fmt_check_git_store")
+        .with_looping_git_library()
+        .with_file("git-app/src/main.knv", LOOPING_CALL_SHAPED);
+    let store = sandbox.git_store();
+    assert!(!store.exists());
+    sandbox
+        .compiler_in("git-app", &["fmt", "--check", "src/main.knv"])
+        .assert_silent_success();
+    assert_eq!(
+        fs::read_dir(&store).expect("fmt fills the store").count(),
+        1
+    );
+    sandbox
+        .compiler_in("git-app", &["fmt", "--check", "src/main.knv"])
+        .assert_silent_success();
+}
+
+#[test]
+fn fmt_warns_once_and_lays_out_by_the_directory_search_when_a_git_library_cannot_be_fetched() {
+    let project = format!(
+        "(defproject app (libraries (grid :git \"../missing.git\" :rev \"{MISSING_COMMIT}\")))\n"
+    );
+    let sandbox = Sandbox::admitted("fmt_git_unfetchable")
+        .with_file(&Language::project_file_name(), &project)
+        .with_file("src/shapes/loops.knv", LOOP_SHAPE)
+        .with_file("src/main.knv", LOOP_CALL)
+        .with_file("src/other.knv", LOOP_CALL);
+    let fmt = sandbox.compiler(&["fmt", "src/main.knv", "src/other.knv"]);
+    let stderr = fmt.assert_exit_code(0).stderr();
+    insta::assert_snapshot!(Sandbox::without_git_messages(&stderr));
+    assert_eq!(sandbox.contents("src/main.knv"), LOOP_CALL_SHAPED);
+    assert_eq!(sandbox.contents("src/other.knv"), LOOP_CALL_SHAPED);
 }
 
 #[test]
@@ -10683,17 +10789,7 @@ fn a_git_library_at_a_missing_commit_names_the_library() {
         Sandbox::admitted("git_library_missing_commit").with_git_library(Some(MISSING_COMMIT));
     let check = sandbox.compiler_in("git-app", &["check"]);
     let stderr = check.assert_exit_code(1).stderr();
-    let shown: Vec<&str> = stderr
-        .lines()
-        .map(|line| {
-            if line.contains(Sandbox::GIT_MESSAGE) {
-                Sandbox::MASKED_GIT_MESSAGE
-            } else {
-                line
-            }
-        })
-        .collect();
-    insta::assert_snapshot!(shown.join("\n"));
+    insta::assert_snapshot!(Sandbox::without_git_messages(&stderr));
     let store = sandbox
         .directory
         .join(Sandbox::CACHE_DIRECTORY)
@@ -10828,9 +10924,46 @@ fn git_runs_with_no_prompt_the_allowed_schemes_and_batch_ssh() {
 fn a_git_clone_that_stays_silent_stops_and_names_the_wait() {
     let (sandbox, _) = Sandbox::admitted("git_library_silent").with_git_library(None);
     let started = Instant::now();
-    let check = sandbox.compiler_with_silent_git();
+    let check = sandbox.compiler_with_silent_git(&["check"]);
     assert!(started.elapsed() < Sandbox::INPUT_PATIENCE);
     insta::assert_snapshot!(check.assert_exit_code(1).stderr());
+}
+
+#[test]
+fn fmt_stops_a_silent_git_clone_and_warns_once() {
+    let (sandbox, _) = Sandbox::admitted("fmt_git_library_silent").with_git_library(None);
+    let started = Instant::now();
+    let fmt = sandbox.compiler_with_silent_git(&["fmt", "src/main.knv"]);
+    assert!(started.elapsed() < Sandbox::INPUT_PATIENCE);
+    let stderr = fmt.assert_exit_code(0).stderr();
+    assert_eq!(
+        stderr.matches("cannot load the project").count(),
+        1,
+        "{stderr}"
+    );
+    assert!(stderr.contains("git showed no progress"), "{stderr}");
+}
+
+#[test]
+fn a_terminated_compiler_ends_the_children_of_its_git_clone() {
+    let (sandbox, _) = Sandbox::admitted("git_library_terminated").with_git_library(None);
+    let (mut compiler, pid_file) = sandbox.check_with_a_lingering_git_child();
+    let lingering = Sandbox::process_written_to(&pid_file);
+    Sandbox::terminate(&compiler);
+    let status = compiler.wait().expect("the compiler ends");
+    assert_eq!(status.signal(), Some(libc::SIGTERM));
+    assert!(
+        EndingProcess::with_id(lingering).ends_soon(),
+        "the clone's child {lingering} still runs"
+    );
+}
+
+#[test]
+fn a_compiler_that_ignores_hangups_fetches_through_one() {
+    let (sandbox, _) = Sandbox::admitted("git_library_ignored_hangup").with_git_library(None);
+    sandbox
+        .check_ignoring_hangups_from_its_git()
+        .assert_silent_success();
 }
 
 #[test]

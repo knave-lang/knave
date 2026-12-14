@@ -17,11 +17,12 @@ pub struct ProfileReader<'a> {
 
 impl<'a> ProfileReader<'a> {
     const ENTRY_MODULE: &'static str = "cli";
+    const FORMATTING_ENTRY_POINT: &'static str = "build::formatting::EmittedFormatting::apply";
     const STAGE_ENTRY_POINTS: [&'static str; 4] = [
         "expand::Expander::expand",
         "check::ProgramChecker::check",
         "emit::RustEmitter::emit",
-        "build::formatting::EmittedFormatting::apply",
+        Self::FORMATTING_ENTRY_POINT,
     ];
 
     pub fn new(crate_names: &'a BTreeSet<String>, entry_point_check: EntryPointCheck) -> Self {
@@ -31,10 +32,29 @@ impl<'a> ProfileReader<'a> {
         }
     }
 
-    pub fn read(&self, profile: &str) -> Result<Measurement, TaskFailure> {
+    pub fn read_with_formatters(
+        &self,
+        compiler_profile: &str,
+        formatter_profiles: &[String],
+    ) -> Result<Measurement, TaskFailure> {
+        let mut scan = self.scan(compiler_profile);
+        for profile in formatter_profiles {
+            scan.charge_child(Self::formatting_stage(), self.scan(profile).total()?);
+        }
+        scan.finish()
+    }
+
+    fn scan<'text>(&'a self, profile: &'text str) -> ProfileScan<'a, 'text> {
         let mut scan = ProfileScan::new(self);
         profile.lines().for_each(|line| scan.consume(line));
-        scan.finish()
+        scan
+    }
+
+    fn formatting_stage() -> &'static str {
+        Self::FORMATTING_ENTRY_POINT
+            .split("::")
+            .next()
+            .unwrap_or(Self::FORMATTING_ENTRY_POINT)
     }
 
     fn missing_entry_point(&self, entered: &BTreeSet<&str>) -> Option<Vec<String>> {
@@ -116,6 +136,7 @@ struct ProfileScan<'reader, 'text> {
     callee: &'text str,
     call_cost_follows: bool,
     calls: RecordedCalls<'text>,
+    child_instructions: u64,
 }
 
 impl<'reader, 'text> ProfileScan<'reader, 'text> {
@@ -130,6 +151,7 @@ impl<'reader, 'text> ProfileScan<'reader, 'text> {
             callee: "",
             call_cost_follows: false,
             calls: RecordedCalls::default(),
+            child_instructions: 0,
         }
     }
 
@@ -159,23 +181,31 @@ impl<'reader, 'text> ProfileScan<'reader, 'text> {
         self.calls.record(self.callee, stage, cost);
     }
 
+    fn charge_child(&mut self, stage: &str, instructions: u64) {
+        self.calls.charge(stage, instructions);
+        self.child_instructions += instructions;
+    }
+
     fn finish(self) -> Result<Measurement, TaskFailure> {
-        let column = self
-            .instruction_column
-            .ok_or(TaskFailure::malformed_profile("events"))?;
-        let summary = self
-            .summary
-            .ok_or(TaskFailure::malformed_profile("summary"))?;
+        let total = self.total()? + self.child_instructions;
         if self.calls.collected_nothing_in_a_thread_entry() {
             return Err(CollectionToggles::nothing_collected());
         }
         if let Some(candidates) = self.reader.missing_entry_point(self.calls.entered()) {
             return Err(TaskFailure::stage_entry_missing(&candidates));
         }
-        Ok(Measurement::new(
-            self.calls.into_stages(),
-            Self::count_at(&summary, column),
-        ))
+        Ok(Measurement::new(self.calls.into_stages(), total))
+    }
+
+    fn total(&self) -> Result<u64, TaskFailure> {
+        let column = self
+            .instruction_column
+            .ok_or(TaskFailure::malformed_profile("events"))?;
+        let summary = self
+            .summary
+            .as_ref()
+            .ok_or(TaskFailure::malformed_profile("summary"))?;
+        Ok(Self::count_at(summary, column))
     }
 
     fn column_of(header: &str) -> Option<usize> {
@@ -211,8 +241,12 @@ impl<'text> RecordedCalls<'text> {
         let Some(stage) = stage else {
             return;
         };
-        *self.stages.entry(stage).or_default() += cost;
+        self.charge(&stage, cost);
         self.entered.insert(callee);
+    }
+
+    fn charge(&mut self, stage: &str, cost: u64) {
+        *self.stages.entry(stage.to_string()).or_default() += cost;
     }
 
     fn collected_nothing_in_a_thread_entry(&self) -> bool {
@@ -266,6 +300,8 @@ mod tests {
              0 300\n";
         const TWO_CRATES: &'static str =
             include_str!("../../fixtures/bench/callgrind-two-crates.out");
+        const FORMATTER: &'static str = include_str!("../../fixtures/bench/callgrind-rustfmt.out");
+        const FORMATTER_INSTRUCTIONS: u64 = 19_363_252;
         const COMPILER: [&'static str; 1] = ["compiler"];
         const COMPILER_AND_FRONT_END: [&'static str; 2] = ["compiler", "compiler_front"];
         const STAGE_ROWS: [(&'static str, u64); 6] = [
@@ -312,13 +348,24 @@ mod tests {
             Self::read(&profile, crate_names, entry_point_check)
         }
 
+        fn read_with_formatters(formatters: &[String]) -> Result<Measurement, TaskFailure> {
+            let compiler_profile = format!(
+                "{}{}",
+                Self::ONE_CRATE,
+                Self::thread_entry_call(Self::THREAD_ENTRY_COST)
+            );
+            let crate_names = Self::COMPILER.map(String::from).into();
+            ProfileReader::new(&crate_names, EntryPointCheck::Enforced)
+                .read_with_formatters(&compiler_profile, formatters)
+        }
+
         fn read(
             profile: &str,
             crate_names: &[&str],
             entry_point_check: EntryPointCheck,
         ) -> Result<Measurement, TaskFailure> {
             let crate_names = crate_names.iter().map(ToString::to_string).collect();
-            ProfileReader::new(&crate_names, entry_point_check).read(profile)
+            ProfileReader::new(&crate_names, entry_point_check).read_with_formatters(profile, &[])
         }
 
         fn thread_entry_failure(profile: &str, entry_point_check: EntryPointCheck) -> String {
@@ -511,6 +558,26 @@ mod tests {
             failure.contains("into `compiler::emit::RustEmitter::emit`,"),
             "{failure}"
         );
+    }
+
+    #[test]
+    fn charges_each_formatter_s_instructions_to_the_build_stage() {
+        let measurement =
+            ProfileFixture::read_with_formatters(&[ProfileFixture::FORMATTER.to_string()]).unwrap();
+        let instructions = ProfileFixture::FORMATTER_INSTRUCTIONS;
+        assert_eq!(
+            measurement.instructions_of("build"),
+            Some(20 + instructions)
+        );
+        assert_eq!(measurement.total(), 1000 + instructions);
+        assert_eq!(measurement.instructions_of(Measurement::OTHER), Some(130));
+    }
+
+    #[test]
+    fn rejects_a_formatter_profile_without_a_summary() {
+        let failure =
+            ProfileFixture::read_with_formatters(&["events: Ir\n".to_string()]).unwrap_err();
+        assert!(failure.to_string().contains("summary"), "{failure}");
     }
 
     #[test]

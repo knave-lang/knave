@@ -32,8 +32,10 @@ impl Measurement {
              compiler module. `{other}` holds the rest: argument parsing, \
              reading the entry file, printing, dropping each stage's result, and the threads \
              that read `rustfmt`'s output. \
-             `rustfmt` runs as a child process that callgrind does not trace, so the `build` stage \
-             counts only the compiler's side of formatting.\n\n\
+             Callgrind also traces the `rustfmt` child process, under the same collection rules, \
+             and writes its profile beside the compiler's, named by its process id. \
+             The `build` stage counts the child's instructions with the compiler's side of \
+             formatting.\n\n\
              The compiler hashes with a fixed seed, so its hash maps lay out the same way in \
              every run. Identical runs still differ by a few hundred instructions at most.\n\n\
              The compiler runs with glibc's fastbins turned off \

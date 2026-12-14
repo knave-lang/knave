@@ -1,0 +1,18 @@
+# callgrind format
+version: 1
+creator: callgrind-3.26.0
+pid: 998615
+cmd:  /nix/store/hvbsz6d8dm0wnn00k6q2y3jn5p1vsk4m-rustfmt-1.95.0/bin/rustfmt --edition 2024
+part: 1
+
+
+desc: I1 cache: 
+desc: D1 cache: 
+desc: LL cache: 
+
+desc: Timerange: Basic block 0 - 27880503
+desc: Trigger: Program termination
+
+positions: line
+events: Ir
+summary: 19363252

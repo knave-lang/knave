@@ -23,6 +23,7 @@ mod measurement;
 mod method;
 mod missing_subject;
 mod output_file;
+mod process_profiles;
 mod profile;
 mod report_length;
 mod results;

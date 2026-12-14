@@ -1,6 +1,5 @@
 use std::env;
 use std::fs;
-use std::io::ErrorKind;
 use std::num::NonZeroUsize;
 use std::panic;
 use std::path::{Path, PathBuf};
@@ -11,6 +10,7 @@ use std::thread;
 use super::collection_toggles::CollectionToggles;
 use super::compiler::BuiltCompiler;
 use super::measurement::Measurement;
+use super::process_profiles::ProcessProfiles;
 use super::profile::{EntryPointCheck, ProfileReader};
 use super::results::{Counters, ProgramResult};
 use crate::failure::TaskFailure;
@@ -29,14 +29,13 @@ impl Callgrind {
     const OPTIONS: [&'static str; 7] = [
         "--tool=callgrind",
         "--quiet",
-        "--trace-children=no",
+        "--trace-children=yes",
         "--cache-sim=no",
         "--compress-strings=no",
         "--compress-pos=no",
         "--dump-instr=no",
     ];
     pub const FRONT_END_COMMAND: &'static str = "emit";
-    const PROFILE_EXTENSION: &'static str = "callgrind";
 
     pub fn new(
         compiler: BuiltCompiler,
@@ -90,12 +89,14 @@ impl Callgrind {
     }
 
     fn measure(&self, program: &Path) -> Result<ProgramResult, TaskFailure> {
-        let profile = self.profile_path(program);
-        Self::remove_stale(&profile)?;
-        let output = self.run(program, &profile)?;
+        let profiles = ProcessProfiles::new(&self.profiles, Self::name_of(program));
+        profiles.remove_stale()?;
+        let run = self.run(program, &profiles)?;
+        let output = &run.output;
         let measurement = match RunOutcome::of(output.status) {
-            RunOutcome::Accepted => Some(self.read_profile(program, &profile, &output.stderr)?),
+            RunOutcome::Accepted => Some(self.read_profiles(program, &profiles, &run)?),
             RunOutcome::Rejected => {
+                let profile = profiles.compiler_profile(run.process_id);
                 Self::require_profile(program, &profile, &output.stderr)?;
                 None
             }
@@ -114,17 +115,27 @@ impl Callgrind {
         })
     }
 
-    fn read_profile(
+    fn read_profiles(
         &self,
         program: &Path,
-        profile: &Path,
-        stderr: &[u8],
+        profiles: &ProcessProfiles,
+        run: &CompilerRun,
     ) -> Result<Measurement, TaskFailure> {
-        let text = fs::read_to_string(profile)
-            .map_err(|_| TaskFailure::profile_missing(program, stderr))?;
+        let compiler_profile = fs::read_to_string(profiles.compiler_profile(run.process_id))
+            .map_err(|_| TaskFailure::profile_missing(program, &run.output.stderr))?;
+        let formatter_profiles = Self::read_all(&profiles.child_profiles(run.process_id)?)?;
         ProfileReader::new(&self.compiler.crate_names, self.entry_point_check)
-            .read(&text)
+            .read_with_formatters(&compiler_profile, &formatter_profiles)
             .map_err(|failure| failure.while_measuring(program))
+    }
+
+    fn read_all(paths: &[PathBuf]) -> Result<Vec<String>, TaskFailure> {
+        paths
+            .iter()
+            .map(|path| {
+                fs::read_to_string(path).map_err(|error| TaskFailure::unreadable(path, error))
+            })
+            .collect()
     }
 
     fn require_profile(program: &Path, profile: &Path, stderr: &[u8]) -> Result<(), TaskFailure> {
@@ -134,15 +145,21 @@ impl Callgrind {
         }
     }
 
-    fn run(&self, program: &Path, profile: &Path) -> Result<Output, TaskFailure> {
+    fn run(&self, program: &Path, profiles: &ProcessProfiles) -> Result<CompilerRun, TaskFailure> {
         fs::create_dir_all(&self.profiles)
             .map_err(|error| TaskFailure::unwritable(&self.profiles, error))?;
-        self.command(program, profile)
-            .output()
-            .map_err(TaskFailure::valgrind_missing)
+        let child = self
+            .command(program, &profiles.output_pattern())
+            .spawn()
+            .map_err(TaskFailure::valgrind_missing)?;
+        let process_id = child.id();
+        let output = child
+            .wait_with_output()
+            .map_err(TaskFailure::valgrind_missing)?;
+        Ok(CompilerRun { process_id, output })
     }
 
-    fn command(&self, program: &Path, profile: &Path) -> Command {
+    fn command(&self, program: &Path, profile_pattern: &Path) -> Command {
         let mut command = Command::new(Self::VALGRIND);
         command
             .env_clear()
@@ -153,28 +170,18 @@ impl Callgrind {
             .env(Self::ALLOCATOR_TUNING, Self::NO_FASTBINS)
             .args(Self::OPTIONS)
             .args(CollectionToggles::options())
-            .arg(format!("--callgrind-out-file={}", profile.display()))
+            .arg(format!(
+                "--callgrind-out-file={}",
+                profile_pattern.display()
+            ))
             .arg(&self.compiler.executable)
             .arg(Self::FRONT_END_COMMAND)
             .arg(program)
             .current_dir(program.parent().unwrap_or(Path::new(".")))
-            .stdout(Stdio::null());
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
         command
-    }
-
-    fn profile_path(&self, program: &Path) -> PathBuf {
-        self.profiles
-            .join(Self::name_of(program))
-            .with_extension(Self::PROFILE_EXTENSION)
-    }
-
-    fn remove_stale(profile: &Path) -> Result<(), TaskFailure> {
-        match fs::remove_file(profile) {
-            Err(error) if error.kind() != ErrorKind::NotFound => {
-                Err(TaskFailure::unwritable(profile, error))
-            }
-            _ => Ok(()),
-        }
     }
 
     fn name_of(program: &Path) -> String {
@@ -183,6 +190,11 @@ impl Callgrind {
             .map(|stem| stem.to_string_lossy().into_owned())
             .unwrap_or_default()
     }
+}
+
+struct CompilerRun {
+    process_id: u32,
+    output: Output,
 }
 
 pub enum RunOutcome {
@@ -217,7 +229,7 @@ mod tests {
         const EXECUTABLE: &'static str = "/checkout/target/benchmark/compiler";
         const PROFILES: &'static str = "/profiles";
         const PROGRAM: &'static str = "/checkout/corpus/inventory";
-        const PROFILE: &'static str = "/profiles/inventory.callgrind";
+        const PROFILE_PATTERN: &'static str = "/profiles/inventory.%p.callgrind";
 
         fn arguments_starting_with(prefix: &str) -> Vec<String> {
             Self::arguments()
@@ -234,7 +246,7 @@ mod tests {
         }
 
         fn command() -> Command {
-            Self::callgrind().command(Path::new(Self::PROGRAM), Path::new(Self::PROFILE))
+            Self::callgrind().command(Path::new(Self::PROGRAM), Path::new(Self::PROFILE_PATTERN))
         }
 
         fn callgrind() -> Callgrind {
@@ -258,6 +270,22 @@ mod tests {
             .find(|(variable, _)| *variable == OsStr::new(Callgrind::ALLOCATOR_TUNING))
             .and_then(|(_, value)| value);
         assert_eq!(tuning, Some(OsStr::new("glibc.malloc.mxfast=0")));
+    }
+
+    #[test]
+    fn traces_the_compiler_s_child_processes() {
+        assert_eq!(
+            CallgrindFixture::arguments_starting_with("--trace-children"),
+            ["--trace-children=yes"]
+        );
+    }
+
+    #[test]
+    fn writes_each_process_s_profile_to_its_own_file() {
+        assert_eq!(
+            CallgrindFixture::arguments_starting_with("--callgrind-out-file"),
+            ["--callgrind-out-file=/profiles/inventory.%p.callgrind"]
+        );
     }
 
     #[test]

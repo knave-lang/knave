@@ -13,11 +13,22 @@ pub struct TextViews {
     rows: Vec<TextViewRow>,
 }
 
-pub(super) struct TextViewRow {
+pub struct TextViewRow {
     pub(super) lent: Type,
     pub(super) template: Rc<RustTemplate>,
+    pub(super) scheme: Type,
     pub(super) span: Span,
     pub(super) lent_span: Span,
+}
+
+impl TextViewRow {
+    pub fn template(&self) -> &Rc<RustTemplate> {
+        &self.template
+    }
+
+    pub fn scheme(&self) -> &Type {
+        &self.scheme
+    }
 }
 
 impl TextViews {
@@ -34,15 +45,22 @@ impl TextViews {
     }
 
     fn is_lent_text(lent: &Type) -> bool {
-        matches!(lent, Type::Ref(_, text) if **text == Type::Primitive(PrimitiveType::String))
+        match lent {
+            Type::Ref(_, text) => **text == Type::Primitive(PrimitiveType::String),
+            Type::Named(_, arguments) => {
+                matches!(arguments.as_slice(), [one] if Self::is_lent_text(one))
+            }
+            _ => false,
+        }
     }
 
     pub(super) fn template_viewing(&self, lent: &Type) -> Option<&Rc<RustTemplate>> {
+        self.viewing(lent).map(TextViewRow::template)
+    }
+
+    pub fn viewing(&self, lent: &Type) -> Option<&TextViewRow> {
         let lent = lent.without_written_lifetimes();
-        self.rows
-            .iter()
-            .find(|row| row.lent == lent)
-            .map(|row| &row.template)
+        self.rows.iter().find(|row| row.lent == lent)
     }
 }
 
@@ -80,6 +98,7 @@ mod tests {
                     type_expr: TypeExpr::new(TypeExprKind::Hole, span),
                     clauses: Vec::new(),
                 }),
+                scheme: Type::unit(),
                 span,
                 lent_span: span,
             }
@@ -96,6 +115,19 @@ mod tests {
                 .template_viewing(&TextViewFixture::lent_text())
                 .is_some()
         );
+    }
+
+    #[test]
+    fn a_row_views_lent_text_as_the_one_type_argument_of_a_type() {
+        let mut views = TextViews::default();
+        let wrapper = BindingId::from_index(1);
+        let option = Type::Named(wrapper, vec![TextViewFixture::lent_text()]);
+        let pair = Type::Named(wrapper, vec![TextViewFixture::lent_text(); 2]);
+        assert!(views.add(TextViewFixture::row(pair)).is_err());
+        views
+            .add(TextViewFixture::row(option.clone()))
+            .expect("the row views an option");
+        assert!(views.viewing(&option).is_some());
     }
 
     #[test]

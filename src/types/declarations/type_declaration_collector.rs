@@ -64,6 +64,9 @@ impl<'c> TypeDeclarationCollector<'c> {
             })),
             ItemKind::TextView(view) => Ok(DeclaredRow::TextView(TextViewRow {
                 lent: self.lowering.lower_without_generics(view.lent())?,
+                scheme: self
+                    .lowering
+                    .lower_without_generics(&view.template.type_expr)?,
                 template: view.template.clone(),
                 span: item.span,
                 lent_span: view.lent().span(),

@@ -33,6 +33,10 @@ impl TypeDeclarations {
         &self.rust_types
     }
 
+    pub fn text_views(&self) -> &TextViews {
+        &self.text_views
+    }
+
     pub fn boxes(&self, payload: &BoxedPayload) -> bool {
         self.inferred_boxes.contains(payload)
     }

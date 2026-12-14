@@ -553,4 +553,18 @@ mod tests {
         let wrapped = CodeList::new(vec![Value::List(read)], NestedList::span());
         assert_eq!(wrapped.err(), Some(NestedTooDeep));
     }
+
+    #[test]
+    fn appending_a_list_holds_it_so_it_cannot_grow_into_a_cycle() {
+        let built = NestedList::list_of(vec![NestedList::leaf(), NestedList::leaf()]);
+        let watched = built.watched_buffer().expect("a built list has a buffer");
+        let holder = NestedList::list_of(Vec::new())
+            .appended(vec![Value::List(built.clone())], NestedList::span())
+            .expect("within the limit");
+        let joined = built
+            .appended(vec![Value::List(holder)], NestedList::span())
+            .expect("within the limit");
+        drop((built, joined));
+        assert!(watched.upgrade().is_none());
+    }
 }

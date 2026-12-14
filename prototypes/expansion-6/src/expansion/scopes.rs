@@ -1,8 +1,8 @@
 use std::mem;
 
 use super::Expansion;
-use crate::reports::TypeNoteScope;
 use crate::requests::{ExpansionContext, ScopeChange};
+use crate::state::reports::TypeNoteScope;
 
 impl<'s> ScopeChange<Expansion<'s>> for ExpansionContext {
     fn within<T>(

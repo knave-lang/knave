@@ -1,6 +1,6 @@
-use crate::bindings::{Binding, BindingTable};
-use crate::expression::KernelFormKind;
-use crate::requests::{DeclaredDefinition, ExpressionLowering, Handled, Source, TopLevelItem};
+use crate::requests::{
+    DeclaredDefinition, ExpressionLowering, Handled, KernelFormKind, NameDefinition, TopLevelItem,
+};
 use crate::syntax::{Diagnostic, Expr, Form};
 
 pub struct ValueDefinition {
@@ -10,16 +10,14 @@ pub struct ValueDefinition {
 
 impl<C> KernelFormKind<C> for ValueDefinition
 where
-    Source<BindingTable>: Handled<C>,
+    for<'n> NameDefinition<'n>: Handled<C>,
     for<'f> ExpressionLowering<'f>: Handled<C>,
 {
     fn at_top_level(form: &Form, context: &mut C) -> Result<TopLevelItem<C>, Diagnostic> {
         let [_, Form::Symbol(name), value] = form.items() else {
             return Err(Diagnostic("def takes a name and a value".to_string()));
         };
-        Source::<BindingTable>::new()
-            .handle(context)
-            .define(name, Binding::Global(name.clone()));
+        NameDefinition(name).handle(context);
         Ok(TopLevelItem::Declared(Box::new(Self {
             name: name.clone(),
             value: value.clone(),

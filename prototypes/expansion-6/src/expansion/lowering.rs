@@ -1,6 +1,7 @@
 use super::Expansion;
 use super::kernel_forms::{KernelForms, KernelOperation};
-use crate::expression::{CallForm, KernelFormKind};
+use crate::expression::CallForm;
+use crate::requests::KernelFormKind;
 use crate::requests::{
     BodyItemLowering, DefinitionDeclaring, ExpressionLowering, Handled, TopLevelItem,
 };

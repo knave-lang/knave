@@ -6,7 +6,7 @@ use global_values_facet::GlobalValuesFacet;
 
 use super::Expansion;
 use crate::interpret::{ExpansionCallbacks, GlobalValues, Host, Warnings};
-use crate::macros::WarningsFacet;
+use crate::views::WarningsFacet;
 
 pub struct MacroHost<'h, 's> {
     expansion: &'h mut Expansion<'s>,

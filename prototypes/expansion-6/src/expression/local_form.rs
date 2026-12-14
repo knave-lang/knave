@@ -1,4 +1,4 @@
-use super::KernelFormKind;
+use crate::requests::KernelFormKind;
 use crate::requests::{ExpressionLowering, Handled};
 use crate::syntax::{BodyItem, Diagnostic, Form};
 

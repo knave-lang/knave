@@ -1,5 +1,5 @@
 use crate::interpret::Warnings;
-use crate::reports::ProblemReport;
+use crate::state::reports::ProblemReport;
 use crate::syntax::Diagnostic;
 
 pub struct WarningsFacet<'h> {

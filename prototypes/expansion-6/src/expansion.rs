@@ -6,12 +6,13 @@ mod macros;
 mod modules;
 mod scopes;
 mod sources;
+mod views;
 
-use crate::bindings::ProgramBindings;
-use crate::macros::MacroRecords;
-use crate::modules::{ModuleGraph, SourceMap};
-use crate::reports::Reports;
 use crate::requests::ExpansionContext;
+use crate::state::bindings::ProgramBindings;
+use crate::state::macros::MacroRecords;
+use crate::state::modules::{ModuleGraph, SourceMap};
+use crate::state::reports::Reports;
 
 pub struct Expansion<'s> {
     pub bindings: ProgramBindings,

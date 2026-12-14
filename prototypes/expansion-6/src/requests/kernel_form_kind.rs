@@ -1,4 +1,4 @@
-use crate::requests::TopLevelItem;
+use super::TopLevelItem;
 use crate::syntax::{BodyItem, Diagnostic, Expr, Form};
 
 pub trait KernelFormKind<C> {

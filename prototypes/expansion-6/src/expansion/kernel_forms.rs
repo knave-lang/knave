@@ -1,6 +1,7 @@
 use super::Expansion;
-use crate::expression::{DoForm, IfForm, KernelFormKind, LocalForm};
+use crate::expression::{DoForm, IfForm, LocalForm};
 use crate::module_body::{UseDefinition, ValueDefinition};
+use crate::requests::KernelFormKind;
 use crate::syntax::{DefinitionForm, ExpressionForm, KernelForm};
 
 pub trait KernelOperation<'s> {

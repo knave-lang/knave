@@ -1,14 +1,18 @@
 mod current;
+mod kernel_form_kind;
 mod lowering;
 mod macros;
 mod modules;
+mod operations;
 mod source;
 mod top_level_item;
 
 pub use current::{Current, ExpansionContext};
+pub use kernel_form_kind::KernelFormKind;
 pub use lowering::{BodyItemLowering, ExpressionLowering, TypeLowering};
 pub use macros::{EvaluatedGlobal, MacroApplication};
 pub use modules::{DeclaredDefinition, DefinitionDeclaring, ModuleLoading};
+pub use operations::NameDefinition;
 pub use source::Source;
 pub use top_level_item::TopLevelItem;
 

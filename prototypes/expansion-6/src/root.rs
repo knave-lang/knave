@@ -1,11 +1,11 @@
 use std::marker::PhantomData;
 
-use crate::bindings::Binding;
 use crate::expansion::Expansion;
 use crate::expression::WhereType;
 use crate::interpret::MacroCode;
-use crate::modules::SourceMap;
 use crate::requests::{Handled, ModuleLoading, TypeLowering};
+use crate::state::bindings::Binding;
+use crate::state::modules::SourceMap;
 use crate::syntax::{Diagnostic, Expr, Form, Program};
 
 pub struct Expander<'s, E = Expansion<'s>> {

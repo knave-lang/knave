@@ -169,3 +169,12 @@ fn a_top_level_do_splices_its_definitions_into_the_module() {
     let names: Vec<&str> = definitions.iter().map(|(name, _)| name.as_str()).collect();
     assert_eq!(names, vec!["first", "second"]);
 }
+
+#[test]
+fn a_name_defined_twice_is_reported_by_the_definer_inside_its_handler() {
+    let first = Program::def("twice", Form::Number(1));
+    let second = Program::def("twice", Form::Number(2));
+    let mut sources = Program::sources(vec![("main", vec![first, second])]);
+    let problems = Program::expand(&mut sources, vec![]).unwrap_err();
+    assert_eq!(problems[0].0, "twice is defined twice");
+}

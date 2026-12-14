@@ -1,5 +1,5 @@
-use crate::reports::TypeNoteScope;
 use crate::requests::{ExpressionLowering, Handled, ScopeChange};
+use crate::state::reports::TypeNoteScope;
 use crate::syntax::{Diagnostic, Expr, Form};
 
 pub struct WhereType<'f> {

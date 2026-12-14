@@ -1,9 +1,9 @@
 use super::Expansion;
-use crate::bindings::BindingTable;
-use crate::macros::MacroTable;
-use crate::modules::{ModuleRegistry, SourceMap};
-use crate::reports::ProblemReport;
 use crate::requests::{Handled, Source};
+use crate::state::bindings::BindingTable;
+use crate::state::macros::MacroTable;
+use crate::state::modules::{ModuleRegistry, SourceMap};
+use crate::state::reports::ProblemReport;
 
 impl<'s> Handled<Expansion<'s>> for Source<BindingTable> {
     fn handle<'a>(self, expansion: &'a mut Expansion<'s>) -> &'a mut BindingTable {

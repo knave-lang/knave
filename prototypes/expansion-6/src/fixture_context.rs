@@ -1,4 +1,5 @@
-use crate::expression::{IfForm, KernelFormKind};
+use crate::expression::IfForm;
+use crate::requests::KernelFormKind;
 use crate::requests::{ExpressionLowering, Handled};
 use crate::syntax::{Diagnostic, Expr, Form};
 

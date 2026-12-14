@@ -1,6 +1,7 @@
-use crate::bindings::{Binding, BindingTable};
-use crate::requests::{ExpressionLowering, Handled, MacroApplication, Source, TypeLowering};
+use crate::requests::{ExpressionLowering, Handled, MacroApplication, TypeLowering};
+use crate::state::bindings::Binding;
 use crate::syntax::{Diagnostic, Expr, Form};
+use crate::views::NameResolution;
 
 pub struct CallForm<'f> {
     form: &'f Form,
@@ -13,7 +14,7 @@ impl<'f> CallForm<'f> {
 
     pub fn lower<C>(self, context: &mut C) -> Result<Expr, Diagnostic>
     where
-        Source<BindingTable>: Handled<C>,
+        NameResolution: Handled<C>,
         for<'a> MacroApplication<'a>: Handled<C>,
         for<'a> ExpressionLowering<'a>: Handled<C>,
         for<'a> TypeLowering<'a>: Handled<C>,
@@ -22,10 +23,7 @@ impl<'f> CallForm<'f> {
         if head == "the" {
             return TypeLowering(&self.form.items()[1]).handle(context);
         }
-        let binding = Source::<BindingTable>::new()
-            .handle(context)
-            .resolve(head)
-            .cloned();
+        let binding = NameResolution.handle(context).resolve(head);
         match binding {
             Some(Binding::Macro(_)) => {
                 let expansion = MacroApplication(self.form).handle(context)?;

@@ -7,6 +7,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::aliases::LetAliases;
 use super::captured_move::CapturedMove;
 use super::definitions::LocalDefinitions;
+use super::kind_map::KindMap;
+use super::kind_maps::KindMaps;
 use super::kind_sources::KindSources;
 use super::known_kinds::KnownKinds;
 use super::lambda_address::LambdaAddress;
@@ -112,8 +114,8 @@ pub struct ClosureKinds<'a> {
     structs: &'a crate::types::StructTable,
     bindings: &'a BindingArena,
     template_borrows: &'a TemplateBorrows,
-    parameter_kinds: FxHashMap<BindingId, ClosureKind>,
-    binding_kinds: FxHashMap<BindingId, ClosureKind>,
+    parameter_kinds: KindMap,
+    binding_kinds: KindMap,
     binding_captures: FxHashMap<BindingId, BindingId>,
     value_parameters: FxHashMap<BindingId, Vec<BindingId>>,
     returned_closures: FxHashMap<BindingId, Rc<ClosureValue>>,
@@ -124,7 +126,7 @@ pub struct ClosureKinds<'a> {
     cycle_peers: FxHashMap<BindingId, Vec<BindingId>>,
     rust_parameter_kinds: FxHashMap<BindingId, Vec<ClosureKind>>,
     written_parameter_kinds: FxHashMap<BindingId, ClosureKind>,
-    result_kinds: FxHashMap<BindingId, ClosureKind>,
+    result_kinds: KindMap,
     alias_origins: FxHashMap<BindingId, BindingId>,
     definitions: LocalDefinitions,
     reusable_reports: FxHashMap<LambdaAddress, CaptureReport>,
@@ -140,8 +142,8 @@ impl<'a> ClosureKinds<'a> {
             structs: sources.declarations.types().structs(),
             bindings: sources.bindings,
             template_borrows: sources.template_borrows,
-            parameter_kinds: sources.written_parameter_kinds.clone(),
-            binding_kinds: FxHashMap::default(),
+            parameter_kinds: KindMap::from(sources.written_parameter_kinds.clone()),
+            binding_kinds: KindMap::default(),
             binding_captures: FxHashMap::default(),
             value_parameters: FxHashMap::default(),
             returned_closures: FxHashMap::default(),
@@ -152,7 +154,7 @@ impl<'a> ClosureKinds<'a> {
             cycle_peers: FxHashMap::default(),
             rust_parameter_kinds: sources.rust_parameter_kinds,
             written_parameter_kinds: sources.written_parameter_kinds,
-            result_kinds: FxHashMap::default(),
+            result_kinds: KindMap::default(),
             alias_origins: FxHashMap::default(),
             definitions: LocalDefinitions::default(),
             reusable_reports: FxHashMap::default(),
@@ -225,11 +227,11 @@ impl<'a> ClosureKinds<'a> {
         self.build_pass_edges(modules);
         self.build_cycle_peers();
         loop {
-            let known = self.known_kinds();
+            let known = KnownKinds::of(self.kind_maps());
             self.recompute_lambdas(modules);
             self.recompute_result_kinds(modules);
             self.parameter_kinds = self.recompute_parameter_kinds(modules);
-            if self.known_kinds().agrees_with(&known) {
+            if known.agrees_with(self.kind_maps()) {
                 break;
             }
         }
@@ -242,12 +244,12 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn known_kinds(&self) -> KnownKinds {
-        KnownKinds::new(
-            self.parameter_kinds.clone(),
-            self.binding_kinds.clone(),
-            self.result_kinds.clone(),
-        )
+    fn kind_maps(&self) -> KindMaps<'_> {
+        KindMaps {
+            parameters: &self.parameter_kinds,
+            bindings: &self.binding_kinds,
+            results: &self.result_kinds,
+        }
     }
 
     fn recompute_lambdas(&mut self, modules: &mut [TypedModule]) {
@@ -696,10 +698,8 @@ impl<'a> ClosureKinds<'a> {
 
     fn kind_of(&self, binding: BindingId) -> ClosureKind {
         self.binding_kinds
-            .get(&binding)
-            .or_else(|| self.parameter_kinds.get(&binding))
-            .copied()
-            .unwrap_or(ClosureKind::Fn)
+            .get(binding)
+            .unwrap_or_else(|| self.parameter_kinds.kind(binding))
     }
 
     fn value_kind(&self, value: &TypedExpr) -> ClosureKind {
@@ -781,10 +781,7 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn result_kind(&self, binding: BindingId) -> ClosureKind {
-        self.result_kinds
-            .get(&binding)
-            .copied()
-            .unwrap_or(ClosureKind::Fn)
+        self.result_kinds.kind(binding)
     }
 
     fn value_capture(&self, value: &TypedExpr) -> Option<BindingId> {
@@ -849,10 +846,7 @@ impl<'a> ClosureKinds<'a> {
         Some(self.block_value_kind(&lambda.body))
     }
 
-    fn recompute_parameter_kinds(
-        &self,
-        modules: &[TypedModule],
-    ) -> FxHashMap<BindingId, ClosureKind> {
+    fn recompute_parameter_kinds(&self, modules: &[TypedModule]) -> KindMap {
         let mut kinds: FxHashMap<BindingId, ClosureKind> = modules
             .iter()
             .flat_map(|module| &module.definitions)
@@ -877,7 +871,7 @@ impl<'a> ClosureKinds<'a> {
         }
         self.share_cycle_kinds(&mut kinds);
         self.cap_borrowed_function_parameters(&mut kinds);
-        kinds
+        KindMap::from(kinds)
     }
 
     fn cap_borrowed_function_parameters(&self, kinds: &mut FxHashMap<BindingId, ClosureKind>) {
@@ -1602,7 +1596,7 @@ impl<'a> ClosureKinds<'a> {
         parameters: &mut [Type],
         result: &mut Type,
         binders: &[TypedBinder],
-        parameter_kinds: &FxHashMap<BindingId, ClosureKind>,
+        parameter_kinds: &KindMap,
         returned: ClosureKind,
         patch_result: bool,
     ) {
@@ -1617,16 +1611,9 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn patch_parameter(
-        binding: BindingId,
-        ty: &mut Type,
-        parameter_kinds: &FxHashMap<BindingId, ClosureKind>,
-    ) {
+    fn patch_parameter(binding: BindingId, ty: &mut Type, parameter_kinds: &KindMap) {
         if let Type::Function(kind, _, _) = ty {
-            *kind = parameter_kinds
-                .get(&binding)
-                .copied()
-                .unwrap_or(ClosureKind::Fn);
+            *kind = parameter_kinds.kind(binding);
         }
     }
 }

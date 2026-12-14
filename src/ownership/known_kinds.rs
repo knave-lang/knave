@@ -1,104 +1,114 @@
-use rustc_hash::FxHashMap;
-
-use crate::core::BindingId;
-use crate::types::ClosureKind;
+use super::kind_map::KindMap;
+use super::kind_maps::KindMaps;
 
 pub struct KnownKinds {
-    parameters: FxHashMap<BindingId, ClosureKind>,
-    bindings: FxHashMap<BindingId, ClosureKind>,
-    results: FxHashMap<BindingId, ClosureKind>,
+    parameters: KindMap,
+    bindings: KindMap,
+    results: KindMap,
 }
 
 impl KnownKinds {
-    pub fn new(
-        parameters: FxHashMap<BindingId, ClosureKind>,
-        bindings: FxHashMap<BindingId, ClosureKind>,
-        results: FxHashMap<BindingId, ClosureKind>,
-    ) -> Self {
+    pub fn of(maps: KindMaps<'_>) -> Self {
         Self {
-            parameters,
-            bindings,
-            results,
+            parameters: maps.parameters.clone(),
+            bindings: maps.bindings.clone(),
+            results: maps.results.clone(),
         }
     }
 
-    pub fn agrees_with(&self, other: &KnownKinds) -> bool {
-        Self::same_kinds(&self.parameters, &other.parameters)
-            && Self::same_kinds(&self.bindings, &other.bindings)
-            && Self::same_kinds(&self.results, &other.results)
-    }
-
-    fn same_kinds(
-        known: &FxHashMap<BindingId, ClosureKind>,
-        found: &FxHashMap<BindingId, ClosureKind>,
-    ) -> bool {
-        known
-            .keys()
-            .chain(found.keys())
-            .all(|binding| Self::kind(known, binding) == Self::kind(found, binding))
-    }
-
-    fn kind(kinds: &FxHashMap<BindingId, ClosureKind>, binding: &BindingId) -> ClosureKind {
-        kinds.get(binding).copied().unwrap_or(ClosureKind::Fn)
+    pub fn agrees_with(&self, maps: KindMaps<'_>) -> bool {
+        self.parameters.agrees_with(maps.parameters)
+            && self.bindings.agrees_with(maps.bindings)
+            && self.results.agrees_with(maps.results)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use rustc_hash::FxHashMap;
 
-    struct KindsFixture;
+    use super::*;
+    use crate::core::BindingId;
+    use crate::types::ClosureKind;
+
+    struct KindsFixture {
+        empty: KindMap,
+        filled: KindMap,
+    }
 
     impl KindsFixture {
         const BINDING: u32 = 1;
 
-        fn kinds(kinds: &[ClosureKind]) -> FxHashMap<BindingId, ClosureKind> {
-            kinds
-                .iter()
-                .map(|kind| (BindingId::from_index(Self::BINDING), *kind))
-                .collect()
+        fn new(kind: ClosureKind) -> Self {
+            Self {
+                empty: Self::map(None),
+                filled: Self::map(Some(kind)),
+            }
         }
 
-        fn parameters(kinds: &[ClosureKind]) -> KnownKinds {
-            KnownKinds::new(Self::kinds(kinds), Self::kinds(&[]), Self::kinds(&[]))
+        fn map(kind: Option<ClosureKind>) -> KindMap {
+            let kinds: FxHashMap<BindingId, ClosureKind> = kind
+                .map(|kind| (BindingId::from_index(Self::BINDING), kind))
+                .into_iter()
+                .collect();
+            KindMap::from(kinds)
         }
 
-        fn bindings(kinds: &[ClosureKind]) -> KnownKinds {
-            KnownKinds::new(Self::kinds(&[]), Self::kinds(kinds), Self::kinds(&[]))
+        fn parameters(&self, parameters: &KindMap) -> bool {
+            self.agrees(KindMaps {
+                parameters,
+                bindings: &self.empty,
+                results: &self.empty,
+            })
         }
 
-        fn results(kinds: &[ClosureKind]) -> KnownKinds {
-            KnownKinds::new(Self::kinds(&[]), Self::kinds(&[]), Self::kinds(kinds))
+        fn bindings(&self, bindings: &KindMap) -> bool {
+            self.agrees(KindMaps {
+                parameters: &self.empty,
+                bindings,
+                results: &self.empty,
+            })
+        }
+
+        fn results(&self, results: &KindMap) -> bool {
+            self.agrees(KindMaps {
+                parameters: &self.empty,
+                bindings: &self.empty,
+                results,
+            })
+        }
+
+        fn agrees(&self, maps: KindMaps<'_>) -> bool {
+            let empty = KindMaps {
+                parameters: &self.empty,
+                bindings: &self.empty,
+                results: &self.empty,
+            };
+            KnownKinds::of(empty).agrees_with(maps)
         }
     }
 
     #[test]
     fn an_absent_kind_agrees_with_fn() {
-        let empty = KindsFixture::parameters(&[]);
-        let filled = KindsFixture::parameters(&[ClosureKind::Fn]);
-        assert!(empty.agrees_with(&filled));
-        assert!(filled.agrees_with(&empty));
+        let fixture = KindsFixture::new(ClosureKind::Fn);
+        assert!(fixture.parameters(&fixture.filled));
     }
 
     #[test]
     fn an_absent_parameter_kind_disagrees_with_fn_mut() {
-        let empty = KindsFixture::parameters(&[]);
-        let filled = KindsFixture::parameters(&[ClosureKind::FnMut]);
-        assert!(!empty.agrees_with(&filled));
-        assert!(!filled.agrees_with(&empty));
+        let fixture = KindsFixture::new(ClosureKind::FnMut);
+        assert!(!fixture.parameters(&fixture.filled));
     }
 
     #[test]
     fn an_absent_binding_kind_disagrees_with_fn_mut() {
-        let empty = KindsFixture::bindings(&[]);
-        let filled = KindsFixture::bindings(&[ClosureKind::FnMut]);
-        assert!(!empty.agrees_with(&filled));
+        let fixture = KindsFixture::new(ClosureKind::FnMut);
+        assert!(!fixture.bindings(&fixture.filled));
     }
 
     #[test]
     fn an_absent_result_kind_disagrees_with_fn_once() {
-        let empty = KindsFixture::results(&[]);
-        let filled = KindsFixture::results(&[ClosureKind::FnOnce]);
-        assert!(!empty.agrees_with(&filled));
+        let fixture = KindsFixture::new(ClosureKind::FnOnce);
+        assert!(!fixture.results(&fixture.filled));
     }
 }

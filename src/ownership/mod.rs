@@ -28,6 +28,8 @@ mod held;
 mod kept_call;
 mod kept_temporaries;
 mod kept_temporary_problems;
+mod kind_map;
+mod kind_maps;
 mod kind_sources;
 mod kinds;
 mod known_kinds;

@@ -16,3 +16,10 @@
              (local items it)
              (none? (max items))))))
   (println (nested-alias-found (iter years))))
+
+(defn first-or-last (years wide)
+  (local found
+    (if wide
+      (fn (it) (some? (max it)))
+      (fn (it) (some? (min it)))))
+  (found (iter years)))

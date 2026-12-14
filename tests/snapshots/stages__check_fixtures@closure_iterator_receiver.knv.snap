@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/closure_iterator_receiver.knv
 ---
 error[L0458]: Rust cannot name the type `(iterator (ref int))` here
@@ -41,6 +41,28 @@ error[L0458]: Rust cannot name the type `(iterator (ref int))` here
    |
 14 |     (fn (it)
    |          ^^ this parameter holds `(iterator (ref int))`, and the closure calls a method on it
+   |
+   = note: Rust names this type only as the type of a function's own parameter or result
+   = note: Rust must know a closure parameter's type before the closure calls a method on it
+   = help: define the function with `defn`, whose parameters can take an `iterator`
+   = note: run `knave doc L0458` for an explanation
+
+error[L0458]: Rust cannot name the type `(iterator (ref a))` here
+  --> check/closure_iterator_receiver.knv:23:12
+   |
+23 |       (fn (it) (some? (max it)))
+   |            ^^ this parameter holds `(iterator (ref a))`, and the closure calls a method on it
+   |
+   = note: Rust names this type only as the type of a function's own parameter or result
+   = note: Rust must know a closure parameter's type before the closure calls a method on it
+   = help: define the function with `defn`, whose parameters can take an `iterator`
+   = note: run `knave doc L0458` for an explanation
+
+error[L0458]: Rust cannot name the type `(iterator (ref a))` here
+  --> check/closure_iterator_receiver.knv:24:12
+   |
+24 |       (fn (it) (some? (min it)))))
+   |            ^^ this parameter holds `(iterator (ref a))`, and the closure calls a method on it
    |
    = note: Rust names this type only as the type of a function's own parameter or result
    = note: Rust must know a closure parameter's type before the closure calls a method on it

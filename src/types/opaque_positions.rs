@@ -5,6 +5,7 @@ use super::declarations::TypeDeclarations;
 use super::display::TypeDisplay;
 use super::method_receivers::MethodReceivers;
 use super::problems::TypeProblems;
+use super::result_lambdas::ResultLambdas;
 use super::ty::Type;
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLambda};
 use crate::core::{BindingId, Item, ItemKind, TraitMethod, TypeExpr, TypeExprKind};
@@ -150,7 +151,7 @@ impl<'c> OpaquePositions<'c> {
     fn in_local_closures(&self, value: &TypedExpr) -> Vec<UnnameableType> {
         value
             .let_bindings()
-            .filter_map(|(_, bound)| bound.lambda_value())
+            .flat_map(|(_, bound)| ResultLambdas::new(bound).all())
             .flat_map(|lambda| self.in_closure(lambda))
             .collect()
     }

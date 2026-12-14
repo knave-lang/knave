@@ -205,6 +205,7 @@ mod registered_template;
 mod reopened_position;
 mod reopened_positions;
 mod result_borrow_source;
+mod result_lambdas;
 mod result_regions;
 mod result_span;
 mod returned_let;

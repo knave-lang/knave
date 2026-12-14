@@ -13,12 +13,12 @@ fn make_page(file: String, tags: Vec<String>) -> Page {
     Page { file, tags }
 }
 
-fn is_holds(pages: &[Page], target: &String) -> bool {
-    pages.iter().any(|p: &Page| p.file == *target)
+fn is_holds(pages: &[Page], target: &str) -> bool {
+    pages.iter().any(|p: &Page| p.file == target)
 }
 
-fn is_names(p: &Page, target: &String) -> bool {
-    p.file == *target
+fn is_names(p: &Page, target: &str) -> bool {
+    p.file == target
 }
 
 fn is_views(p: &Page, target: &str) -> bool {
@@ -34,24 +34,24 @@ fn is_printed(p: &Page, target: &str) -> bool {
     p.file.as_str() == target
 }
 
-fn is_reversed(p: &Page, target: &String) -> bool {
-    *target == p.file
+fn is_reversed(p: &Page, target: &str) -> bool {
+    target == p.file
 }
 
 fn is_before(p: &Page, target: &String) -> bool {
     *target < p.file
 }
 
-fn is_first_is(names: &[String], target: &String) -> bool {
-    names[0] == *target
+fn is_first_is(names: &[String], target: &str) -> bool {
+    names[0] == target
 }
 
-fn is_tag_first(p: &Page, target: &String) -> bool {
-    *target == p.tags[0]
+fn is_tag_first(p: &Page, target: &str) -> bool {
+    target == p.tags[0]
 }
 
-fn is_any_tag(pages: &[Page], target: &String) -> bool {
-    pages.iter().any(|p: &Page| p.tags[0] == *target)
+fn is_any_tag(pages: &[Page], target: &str) -> bool {
+    pages.iter().any(|p: &Page| p.tags[0] == target)
 }
 
 fn is_same_three(p: &Page, target: String) -> bool {
@@ -92,9 +92,9 @@ fn is_titled_a(windows: &[Window<'_>]) -> bool {
     windows.iter().any(|w: &Window<'_>| w.title == "a")
 }
 
-fn retitle(p: &mut Page, target: &String) -> bool {
+fn retitle(p: &mut Page, target: &str) -> bool {
     p.file = "b".to_string();
-    p.file == *target
+    p.file == target
 }
 
 fn is_owned_match(p: &Page, target: &str) -> bool {
@@ -111,7 +111,7 @@ fn is_written_match(p: &Page) -> bool {
     p.file == title
 }
 
-fn is_reversed_owned(p: &Page, target: &String) -> bool {
+fn is_reversed_owned(p: &Page, target: &str) -> bool {
     target == &p.file
 }
 

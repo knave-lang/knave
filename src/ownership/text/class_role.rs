@@ -76,6 +76,13 @@ impl ClassRole {
         })
     }
 
+    pub fn tied_variable(self) -> Option<NodeId> {
+        match self {
+            Self::Parameter { tied } => tied,
+            _ => None,
+        }
+    }
+
     pub fn hands_on_its_decision(self) -> bool {
         matches!(
             self,

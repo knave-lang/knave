@@ -1,7 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::class_role::ClassRole;
-use super::class_scope::ClassScope;
 use super::flow::Flow;
 use super::flow_graph::FlowGraph;
 use super::need::Need;
@@ -17,22 +16,18 @@ pub struct SlotClasses<'g> {
     members: &'g FxHashMap<NodeId, Vec<NodeId>>,
     stored: FxHashSet<BindingId>,
     variables: FxHashSet<NodeId>,
-    scope: ClassScope,
     flows: Vec<&'g Flow>,
 }
 
 impl<'g> SlotClasses<'g> {
-    pub fn new(graph: &'g FlowGraph, scope: ClassScope) -> Self {
+    pub fn new(graph: &'g FlowGraph) -> Self {
         let members = graph.partition().classes();
-        let flows = (graph.flows().iter())
-            .filter(|flow| scope.holds(graph.partition().class(flow.target)))
-            .collect();
+        let flows = graph.flows().iter().collect();
         Self {
             graph,
             members,
             stored: StoredParameters::new(graph, members).find(),
             variables: Self::variable_classes(graph, members),
-            scope,
             flows,
         }
     }
@@ -40,7 +35,6 @@ impl<'g> SlotClasses<'g> {
     pub fn roles(&self) -> Vec<(NodeId, ClassRole)> {
         let tied = self.tied_variables();
         (self.members.keys())
-            .filter(|class| self.scope.holds(**class))
             .map(|class| (*class, self.role(*class, tied.get(class).copied())))
             .collect()
     }

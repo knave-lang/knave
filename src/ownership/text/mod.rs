@@ -10,11 +10,9 @@ mod call_target;
 mod callee;
 mod callee_scheme;
 mod class_role;
-mod class_scope;
 mod closure_slots;
 mod compound_queries;
 mod construction_flows;
-mod deciding_classes;
 mod enum_payloads;
 mod escaping_parameters;
 mod flow;
@@ -22,8 +20,10 @@ mod flow;
 mod flow_fixture;
 mod flow_graph;
 mod flow_origin;
+mod function_boundaries;
 mod function_slots;
 mod function_value;
+mod function_value_uses;
 mod global_reads;
 mod inline_flows;
 mod inline_rust;
@@ -79,7 +79,7 @@ mod walk_context;
 mod written_bindings;
 
 use call_results::CallResults;
-use class_scope::ClassScope;
+use function_value_uses::FunctionValueUses;
 use refusal_sites::RefusalSites;
 use slot_classes::SlotClasses;
 use text_decision_table::TextDecisionTable;
@@ -95,7 +95,7 @@ use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 use crate::source::SourceMap;
-use crate::types::TypedProgram;
+use crate::types::{TypedDefinition, TypedExprKind, TypedProgram};
 
 pub struct TextDecisions<'p> {
     program: TextProgram<'p>,
@@ -109,18 +109,37 @@ impl<'p> TextDecisions<'p> {
     }
 
     pub fn viewed_parameters(&self, lent: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
-        let (graph, listing) = TextWalk::of(&self.program);
-        let viewed = ViewedParameters::new(&graph, lent).decided();
-        (listing.sections().iter())
-            .flat_map(|section| &section.slots)
-            .filter_map(|listed| listed.slot.parameter())
-            .filter(|parameter| viewed.contains(parameter))
+        let types = TextWalk::of_types(&self.program);
+        let used_as_values = FunctionValueUses::in_program(&self.program);
+        (self.program.written_modules())
+            .flat_map(|module| &module.definitions)
+            .filter(|definition| !used_as_values.contains(&definition.binding))
+            .flat_map(|definition| Self::viewed_in(&types, definition, lent))
             .collect()
+    }
+
+    fn viewed_in(
+        types: &TextWalk<'_, 'p>,
+        definition: &TypedDefinition,
+        lent: &FxHashSet<BindingId>,
+    ) -> FxHashSet<BindingId> {
+        let TypedExprKind::Fn(lambda) = &definition.value.kind else {
+            return FxHashSet::default();
+        };
+        let own: FxHashSet<BindingId> = (lambda.params.iter())
+            .map(|parameter| parameter.binding)
+            .filter(|binding| lent.contains(binding))
+            .collect();
+        if own.is_empty() {
+            return own;
+        }
+        let graph = types.function_graph(definition, lambda);
+        ViewedParameters::new(&graph, &own).decided()
     }
 
     pub fn report(&self, sources: &SourceMap) -> String {
         let (graph, listing) = TextWalk::of(&self.program);
-        let classes = SlotClasses::new(&graph, ClassScope::Whole);
+        let classes = SlotClasses::new(&graph);
         let calls = CallResults::of(&graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(&graph, &classes, &facts);

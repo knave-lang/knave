@@ -1,8 +1,6 @@
 use rustc_hash::FxHashSet;
 
 use super::call_results::CallResults;
-use super::class_scope::ClassScope;
-use super::deciding_classes::DecidingClasses;
 use super::flow_graph::FlowGraph;
 use super::flow_origin::FlowOrigin;
 use super::need::Need;
@@ -93,23 +91,15 @@ impl FlowFixture {
     }
 
     pub fn representation(&self, owner: SlotOwner) -> Representation {
-        let classes = SlotClasses::new(&self.graph, ClassScope::Whole);
+        let classes = SlotClasses::new(&self.graph);
         let calls = CallResults::of(&self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         TextDecisionTable::decide(&self.graph, &classes, &facts).of_slot(&Slot::from(owner))
     }
 
-    pub fn decides_the_parameter(&mut self, owner: &SlotOwner) -> bool {
-        let node = self.node(owner);
-        let class = self.graph.partition().class(node);
+    pub fn viewed(&self) -> FxHashSet<BindingId> {
         let lent = [Self::PARAMETER_BINDING].into_iter().collect();
-        DecidingClasses::new(&self.graph).of(&lent).contains(&class)
-    }
-
-    pub fn viewed_in_each_scope(&self) -> (FxHashSet<BindingId>, FxHashSet<BindingId>) {
-        let lent = [Self::PARAMETER_BINDING].into_iter().collect();
-        let viewed = ViewedParameters::new(&self.graph, &lent);
-        (viewed.decided_within(ClassScope::Whole), viewed.decided())
+        ViewedParameters::new(&self.graph, &lent).decided()
     }
 
     pub fn refused_at(&self) -> Vec<usize> {
@@ -121,7 +111,7 @@ impl FlowFixture {
     }
 
     fn refusals_where(&self, wanted: impl Fn(RefusalCause) -> bool) -> Vec<usize> {
-        let classes = SlotClasses::new(&self.graph, ClassScope::Whole);
+        let classes = SlotClasses::new(&self.graph);
         let calls = CallResults::of(&self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(&self.graph, &classes, &facts);

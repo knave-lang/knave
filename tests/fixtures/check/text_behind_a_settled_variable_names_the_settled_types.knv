@@ -1,0 +1,15 @@
+(struct (duo a b) (left a) (right b))
+
+(type pick
+  (where (a b)
+    (fn (a (duo (ref a) b)) int)))
+
+(defn pick (model pair) 1)
+
+(type run (fn (str) int))
+
+(defn run (make)
+  (pick "Leaf"
+        (new duo (:left make) (:right true))))
+
+(defn main () (prn (run "Nissan")))

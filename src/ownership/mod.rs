@@ -2,6 +2,7 @@ mod aliased_changes;
 mod aliases;
 mod argument_context;
 mod assigned_place;
+mod binding_closures;
 mod borrowing_lambdas;
 mod bound_closure_kinds;
 mod bound_field_moves;
@@ -12,6 +13,7 @@ mod captured_move;
 mod changed_locals;
 mod changes;
 mod checks;
+mod closure_value;
 mod constant_values;
 mod copied_reads;
 mod deferred_closure_locals;
@@ -28,7 +30,11 @@ mod held;
 mod kept_call;
 mod kept_temporaries;
 mod kept_temporary_problems;
+mod kind_map;
+mod kind_maps;
+mod kind_sources;
 mod kinds;
+mod known_kinds;
 mod lambda_address;
 mod lambda_parameters;
 #[cfg(test)]
@@ -38,6 +44,7 @@ mod lent_temporary;
 mod loans;
 mod local_borrows;
 mod modes;
+mod moved_definition_problems;
 mod moved_place;
 mod moved_value_problems;
 mod moved_values;
@@ -73,6 +80,7 @@ mod returned;
 mod returned_closure_uses;
 mod returned_lambdas;
 mod rewrite;
+mod shrinkable_functions;
 mod shrunk_parameters;
 mod slices;
 mod slots;
@@ -109,7 +117,8 @@ use deferred_temporaries::DeferredTemporaries;
 use escaping_lambdas::EscapingLambdas;
 use functions::{FunctionTable, ParamMode};
 use kept_temporaries::KeptTemporaries;
-use kinds::{ClosureKinds, KindReport, KindSources};
+use kind_sources::KindSources;
+use kinds::{ClosureKinds, KindReport};
 use modes::ModeInference;
 use moves::{MoveChecker, MoveReport};
 use names::ChangingFunctionNames;
@@ -231,9 +240,9 @@ impl OwnershipChecker {
             generics: &program.generics,
             bindings: &program.bindings,
             template_borrows: &program.template_borrows,
-            function_parameters: ClosureKinds::function_parameters(program),
-            rust_parameter_kinds: ClosureKinds::rust_parameter_kinds(program),
-            written_parameter_kinds: ClosureKinds::written_parameter_kinds(program),
+            function_parameters: KindSources::function_parameters(program),
+            rust_parameter_kinds: KindSources::rust_parameter_kinds(program),
+            written_parameter_kinds: KindSources::written_parameter_kinds(program),
             borrowing_lambdas: &program.ownership.borrowing_lambdas,
         });
         let report = kinds.run(&mut program.modules);

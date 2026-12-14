@@ -4,46 +4,30 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::entry_point::EntryPoint;
+use super::item_info::ItemInfo;
+use super::item_kind::ItemKind;
 use super::item_visibilities::ItemVisibilities;
 use super::module_declarations::ModuleDeclarations;
-use super::module_items::ModuleItems;
+use super::module_index::ModuleIndex;
+use super::planned_definitions::PlannedDefinitions;
+use super::planned_items::PlannedItems;
 use super::problems::EmitProblems;
 use super::template::plan_templates::PlanTemplates;
 use super::trait_use_search::TraitUseSearch;
-use super::visibility::Visibility;
 use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::types::{
-    ConstantDefinitions, DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind,
-    TypedProgram,
-};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ItemKind {
-    Function,
-    Const,
-    Static,
-    Struct,
-    Enum,
-}
-
-pub struct ItemInfo {
-    pub module: ModuleId,
-    pub name: String,
-    pub kind: ItemKind,
-    pub visibility: Visibility,
-}
+use crate::types::{DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind, TypedProgram};
 
 pub type EmittedModule = (ModuleId, Vec<String>);
 
 pub struct EmitPlan<'p> {
     program: &'p TypedProgram,
     entry: EntryPoint,
-    definitions: DefinitionTable<'p>,
+    definitions: PlannedDefinitions<'p>,
     reach: &'p ProgramReach,
     visibilities: ItemVisibilities,
-    items: FxHashMap<BindingId, ItemInfo>,
-    module_items: ModuleItems,
+    items: PlannedItems,
+    module_index: ModuleIndex<'p>,
     emitted_modules: FxHashSet<ModuleId>,
     trait_uses: FxHashMap<ModuleId, BTreeSet<BindingId>>,
     templates: PlanTemplates,
@@ -51,7 +35,6 @@ pub struct EmitPlan<'p> {
 
 impl<'p> EmitPlan<'p> {
     const ENTRY_RUST_NAME: &'static str = "main";
-    const MODULE_SEPARATOR: char = '/';
     const FIRST_RENAME_SUFFIX: usize = 2;
 
     pub fn build(
@@ -62,7 +45,7 @@ impl<'p> EmitPlan<'p> {
         let mut plan = Self {
             program,
             entry: EntryPoint::new(reach.main),
-            definitions,
+            definitions: PlannedDefinitions::new(program, definitions),
             reach,
             visibilities: ItemVisibilities::new(
                 program
@@ -72,20 +55,16 @@ impl<'p> EmitPlan<'p> {
                     .collect(),
                 reach.used_from_other_modules.clone(),
             ),
-            items: FxHashMap::default(),
-            module_items: ModuleItems::default(),
+            items: PlannedItems::default(),
+            module_index: ModuleIndex::new(program),
             emitted_modules: FxHashSet::default(),
             trait_uses: FxHashMap::default(),
             templates: PlanTemplates::default(),
         };
         plan.entry.name_body(plan.choose_main_body_name());
         plan.assign_items()?;
-        plan.module_items = ModuleItems::of(
-            plan.items
-                .iter()
-                .map(|(binding, info)| (*binding, info.module)),
-        );
-        let declarations = ModuleDeclarations::new(program, &plan.module_items);
+        plan.items.group_by_module();
+        let declarations = ModuleDeclarations::new(program, plan.items.by_module());
         plan.emitted_modules = declarations.walked_modules();
         let bodies = declarations.bodies();
         plan.collect_trait_uses(bodies);
@@ -97,7 +76,7 @@ impl<'p> EmitPlan<'p> {
     }
 
     pub fn item(&self, binding: BindingId) -> Option<&ItemInfo> {
-        self.items.get(&binding)
+        self.items.get(binding)
     }
 
     pub fn entry(&self) -> &EntryPoint {
@@ -133,7 +112,7 @@ impl<'p> EmitPlan<'p> {
     }
 
     pub fn items_of(&self, module: ModuleId) -> &[BindingId] {
-        self.module_items.in_module(module)
+        self.items.in_module(module)
     }
 
     pub fn emitted_modules(&self) -> impl Iterator<Item = EmittedModule> + '_ {
@@ -143,7 +122,10 @@ impl<'p> EmitPlan<'p> {
     }
 
     pub fn path_to(&self, binding: BindingId, from: ModuleId) -> String {
-        let info = &self.items[&binding];
+        let info = self
+            .items
+            .get(binding)
+            .expect("a path names a planned item");
         if info.module == from {
             return info.name.clone();
         }
@@ -208,19 +190,12 @@ impl<'p> EmitPlan<'p> {
         if module == self.program.entry {
             return Vec::new();
         }
-        let path = &self
-            .program
-            .modules
-            .iter()
-            .find(|candidate| candidate.id == module)
-            .expect("module exists")
-            .path;
-        Self::segments_of(path)
+        Self::segments_of(&self.module_index.module(module).path)
     }
 
     fn segments_of(path: &ModulePath) -> Vec<String> {
         path.as_str()
-            .split(Self::MODULE_SEPARATOR)
+            .split(ModulePath::SEPARATOR)
             .map(NameMangler::value)
             .collect()
     }
@@ -352,11 +327,7 @@ impl<'p> EmitPlan<'p> {
     fn definition_kind(&self, definition: &TypedDefinition) -> ItemKind {
         match &definition.value.kind {
             TypedExprKind::Fn(_) => ItemKind::Function,
-            _ if ConstantDefinitions::new(self.program, &self.definitions)
-                .is_const_evaluable(&definition.value) =>
-            {
-                ItemKind::Const
-            }
+            _ if self.definitions.is_const_evaluable(&definition.value) => ItemKind::Const,
             _ => ItemKind::Static,
         }
     }
@@ -383,7 +354,7 @@ mod tests {
     use knave_expand::mangle::NameMangler;
 
     use super::EmitPlan;
-    use crate::core::ModuleId;
+    use crate::core::{ModuleId, ModulePath};
     use crate::emit::RustEmitter;
     use crate::ownership::OwnershipChecker;
     use crate::source::{SourceId, Span};
@@ -417,7 +388,7 @@ mod tests {
                 .filter(|module| module.path.as_str().starts_with("prelude"))
                 .find(|module| !module.enums.is_empty() || !module.structs.is_empty());
             let module = held.expect("the program holds a prelude module with an unreached type");
-            let mut segments = module.path.as_str().rsplit('/');
+            let mut segments = module.path.as_str().rsplit(ModulePath::SEPARATOR);
             let rust_name = NameMangler::value(segments.next().expect("a path has a segment"));
             (module.id, rust_name)
         }

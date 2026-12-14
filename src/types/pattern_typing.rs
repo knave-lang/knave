@@ -398,7 +398,7 @@ impl<'a> PatternTyping<'a> {
     }
 
     fn fresh_arguments(&mut self, owner: BindingId) -> Vec<Type> {
-        self.tables.collected.fresh_arguments(owner, self.unifier)
+        (self.tables.collected.type_arities).fresh_arguments(owner, self.unifier)
     }
 
     fn unification(&mut self) -> Unification<'_> {

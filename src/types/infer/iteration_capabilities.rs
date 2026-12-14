@@ -1,9 +1,6 @@
-use crate::core::BindingId;
 use crate::types::TypeVar;
 use crate::types::checker::TypeChecker;
-use crate::types::forms::{
-    CopyOnlyUnknowns, CopyTypes, LiteralKinds, PairShapes, PipelineShapes, SliceTypes,
-};
+use crate::types::forms::{CopyOnlyUnknowns, CopyTypes, LiteralKinds, PairShapes, PipelineShapes};
 use crate::types::ty::Type;
 use crate::types::unifier::LiteralKind;
 
@@ -34,11 +31,5 @@ impl CopyOnlyUnknowns for TypeChecker {
 impl LiteralKinds for TypeChecker {
     fn literal_kind(&self, var: TypeVar) -> Option<LiteralKind> {
         self.unifier.literal_kind(var)
-    }
-}
-
-impl SliceTypes for TypeChecker {
-    fn is_slice(&self, binding: BindingId) -> bool {
-        self.declarations.types().rust_types.is_slice(binding)
     }
 }

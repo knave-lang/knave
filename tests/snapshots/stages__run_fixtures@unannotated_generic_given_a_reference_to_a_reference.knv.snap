@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/unannotated_generic_given_a_reference_to_a_reference.knv
+---
+true

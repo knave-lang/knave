@@ -1,13 +1,15 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/written_mut_operator.knv
 ---
-error[L0419]: this argument is a copy, so changing it changes nothing
- --> check/written_mut_operator.knv:3:23
+error[L0419]: a copy shares the type of this `mut` argument, so changing it changes nothing
+ --> check/written_mut_operator.knv:3:15
   |
 3 |   (println (> (mut x) 3)))
-  |                       ^ this is a copy, not a place
+  |               ^^^^^^^ - this is a copy, not a place
+  |               |
+  |               this `mut` makes each argument of its type a `mut` borrow
   |
-  = help: pass a local or a field, because a call returns a copy
+  = help: pass `x` without `mut`
   = note: run `knave doc L0419` for an explanation

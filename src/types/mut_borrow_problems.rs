@@ -1,4 +1,4 @@
-use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
 use crate::source::Span;
 
 pub struct MutBorrowProblems;
@@ -17,4 +17,16 @@ impl MutBorrowProblems {
         .with_help(help)
     }
 
+    pub fn written_mut_beside_copy(written_mut: Span, place: Span, copy: Span) -> Diagnostic {
+        Diagnostic::error(
+            DiagnosticCode::MUT_BORROW_OF_COPY,
+            "a copy shares the type of this `mut` argument, so changing it changes nothing",
+            Label::new(
+                written_mut,
+                "this `mut` makes each argument of its type a `mut` borrow",
+            ),
+        )
+        .with_label(Label::new(copy, "this is a copy, not a place"))
+        .with_quoting_help(format!("pass `{}` without `mut`", Help::QUOTED_FORM), place)
+    }
 }

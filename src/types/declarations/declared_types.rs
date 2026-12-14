@@ -45,10 +45,10 @@ impl<'a> DeclaredTypes<'a> {
         self.types.mismatch_helps.help(expected, found, value)
     }
 
-    pub(in crate::types) fn is_unsized(&self, candidate: &Type) -> bool {
+    pub(in crate::types) fn is_held_as_view(&self, candidate: &Type) -> bool {
         match candidate {
             Type::Named(binding, _) => self.types.rust_types.is_slice(*binding),
-            _ => candidate.is_unsized(),
+            _ => candidate.is_held_as_view(),
         }
     }
 
@@ -111,12 +111,12 @@ mod tests {
     }
 
     #[test]
-    fn a_string_slice_is_unsized() {
+    fn bare_text_is_held_as_view() {
         let fixture = DeclarationsFixture::new(SOURCE);
         assert!(
             fixture
                 .declared_types()
-                .is_unsized(&Type::Primitive(PrimitiveType::Str))
+                .is_held_as_view(&Type::Primitive(PrimitiveType::Str))
         );
     }
 
@@ -124,23 +124,23 @@ mod tests {
     fn a_slice_is_unsized() {
         let fixture = DeclarationsFixture::new(SOURCE);
         let slice = fixture.parameter("window").referent().clone();
-        assert!(fixture.declared_types().is_unsized(&slice));
+        assert!(fixture.declared_types().is_held_as_view(&slice));
     }
 
     #[test]
-    fn a_vector_is_sized() {
+    fn a_vector_is_not_held_as_view() {
         let fixture = DeclarationsFixture::new(SOURCE);
         let vector = fixture.parameter("readings").referent().clone();
-        assert!(!fixture.declared_types().is_unsized(&vector));
+        assert!(!fixture.declared_types().is_held_as_view(&vector));
     }
 
     #[test]
-    fn a_number_is_sized() {
+    fn a_number_is_not_held_as_view() {
         let fixture = DeclarationsFixture::new(SOURCE);
         assert!(
             !fixture
                 .declared_types()
-                .is_unsized(&Type::Primitive(PrimitiveType::I64))
+                .is_held_as_view(&Type::Primitive(PrimitiveType::I64))
         );
     }
 

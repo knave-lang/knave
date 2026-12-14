@@ -5,6 +5,7 @@ use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
+use super::coerced_parameters::CoercedParameters;
 use super::conflicting_arguments::ConflictingArguments;
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
@@ -1607,10 +1608,8 @@ impl<'a> ExpressionEmitter<'a> {
         position: usize,
         argument: &TypedArgument,
     ) -> Code {
-        let value = self
-            .global_paths()
-            .coerced_argument(callee, position, argument)
-            .unwrap_or_else(|| self.argument(argument, TypeContext::Known, ArgumentRole::Coerced));
+        let role = CoercedParameters::new(self.plan).role(callee, position, argument);
+        let value = self.argument(argument, TypeContext::Known, role);
         match self
             .local_closures
             .argument_borrow(callee, position, &argument.value)
@@ -2204,7 +2203,11 @@ impl<'a> ExpressionEmitter<'a> {
         role: ArgumentRole,
     ) -> Code {
         match (&value.kind, role) {
-            (_, ArgumentRole::Ordinary | ArgumentRole::Coerced) => self.expr_in(value, context),
+            (
+                TypedExprKind::Leaf(TypedLeaf::Global(binding)),
+                ArgumentRole::Receiver | ArgumentRole::FieldOwner | ArgumentRole::DerefCoerced,
+            ) if let Some(place) = self.global_paths().static_place(*binding) => place,
+            (_, role) if role.passes_the_value() => self.expr_in(value, context),
             (TypedExprKind::Struct(TypedStructExpr::Field(owner, label)), _) => {
                 self.field_place(owner, label)
             }
@@ -2217,10 +2220,6 @@ impl<'a> ExpressionEmitter<'a> {
             (TypedExprKind::Borrow(ReferenceKind::Mutable, place), ArgumentRole::MutPlace) => {
                 self.place(place, TypeContext::Known)
             }
-            (
-                TypedExprKind::Leaf(TypedLeaf::Global(binding)),
-                ArgumentRole::Receiver | ArgumentRole::FieldOwner,
-            ) if let Some(place) = self.global_paths().static_place(*binding) => place,
             _ => self.expr_in(value, context),
         }
     }

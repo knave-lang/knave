@@ -9,6 +9,7 @@ pub(super) enum ArgumentRole {
     Formatted,
     MutPlace,
     Coerced,
+    DerefCoerced,
     Ordinary,
 }
 
@@ -31,6 +32,13 @@ impl ArgumentRole {
 
     pub(super) fn reads_a_member(self) -> bool {
         matches!(self, ArgumentRole::Receiver | ArgumentRole::FieldOwner)
+    }
+
+    pub(super) fn passes_the_value(self) -> bool {
+        matches!(
+            self,
+            ArgumentRole::Ordinary | ArgumentRole::Coerced | ArgumentRole::DerefCoerced
+        )
     }
 
     pub(super) fn writes_borrow_prefix(self, argument: &TypedArgument) -> bool {
@@ -60,7 +68,10 @@ impl ArgumentRole {
     pub(super) fn dereferenced_layers(self, argument: &TypedArgument) -> Option<usize> {
         let autodereferences = matches!(
             self,
-            ArgumentRole::FieldOwner | ArgumentRole::Coerced | ArgumentRole::Formatted
+            ArgumentRole::FieldOwner
+                | ArgumentRole::Coerced
+                | ArgumentRole::DerefCoerced
+                | ArgumentRole::Formatted
         );
         match argument.borrow {
             Borrow::Deref(levels) => Some(levels),

@@ -13,6 +13,7 @@ use std::time::Duration;
 use knave::cli::{FrontEndStack, ReferencePages};
 use knave::core::KernelForm;
 use knave::language::Language;
+use knave::reader::Form;
 use knave_agree::LeftOutFixtures;
 
 use heavy_run::admission::Admission;
@@ -847,7 +848,8 @@ fn an_explanation_may_quote_the_title_of_another_code() {
 struct GeneratedLint;
 
 impl GeneratedLint {
-    const DEEPEST_NESTING: usize = 1022;
+    const DEEPEST_NESTING: usize = Form::SOURCE_NESTING_LIMIT - Self::DEFN_AND_LET;
+    const DEFN_AND_LET: usize = 2;
     const WIDEST_PARAMETERS: usize = 3_999;
     const LONGEST_CHAIN: usize = 3_999;
     const WIDEST_USE: usize = 4_000;

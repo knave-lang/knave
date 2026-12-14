@@ -108,7 +108,7 @@ impl<'a> Reader<'a> {
     }
 
     fn read_list(&mut self) -> Option<Form> {
-        if self.open_lists == Form::NESTING_LIMIT {
+        if self.open_lists == Form::SOURCE_NESTING_LIMIT {
             self.skip_list_past_limit();
             return None;
         }
@@ -123,7 +123,10 @@ impl<'a> Reader<'a> {
     fn skip_list_past_limit(&mut self) {
         let start = self.cursor.position();
         let open = self.span_of_char(start, Syntax::OPEN);
-        self.report(ReadProblems::list_too_deep(open, Form::NESTING_LIMIT));
+        self.report(ReadProblems::list_too_deep(
+            open,
+            Form::SOURCE_NESTING_LIMIT,
+        ));
         self.skip_list(start);
     }
 

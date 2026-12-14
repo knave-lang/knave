@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/read/deep_nesting_past_source_limit.knv
+---
+error[L0108]: this list nests too deeply
+    --> read/deep_nesting_past_source_limit.knv:1023:1
+     |
+1023 | (and true false)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))...
+     | ^ this `(` opens a list inside 1022 other lists
+     |
+     = note: lists nest at most 1022 deep
+     = help: move the inner forms into a function of their own
+     = note: run `knave doc L0108` for an explanation

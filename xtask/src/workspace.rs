@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use crate::cargo::Cargo;
 use crate::failure::TaskFailure;
+use crate::workspace_tests::WorkspaceTests;
 
 pub struct CargoWorkspace {
     root: PathBuf,
@@ -51,6 +52,39 @@ impl CargoWorkspace {
         Self::targets(packages)
             .filter_map(|target| target.source_file.parent())
             .map(|directory| self.root.join(directory))
+            .collect()
+    }
+
+    pub fn tests(&self) -> Result<WorkspaceTests, TaskFailure> {
+        let root_package = self
+            .root_package_name()
+            .ok_or_else(TaskFailure::metadata_malformed)?;
+        Ok(WorkspaceTests {
+            root_package,
+            members: self.member_names(),
+            integration_tests: self.integration_test_names(),
+        })
+    }
+
+    fn root_package_name(&self) -> Option<String> {
+        self.packages
+            .iter()
+            .chain(&self.tooling)
+            .find(|package| package.manifest == Path::new(Self::MANIFEST))
+            .map(|package| package.name.clone())
+    }
+
+    fn member_names(&self) -> BTreeSet<String> {
+        let mut names = self.package_names();
+        names.extend(self.tooling.iter().map(|package| package.name.clone()));
+        names
+    }
+
+    fn integration_test_names(&self) -> BTreeSet<String> {
+        self.packages
+            .iter()
+            .chain(&self.tooling)
+            .flat_map(|package| package.integration_tests.iter().cloned())
             .collect()
     }
 
@@ -116,20 +150,27 @@ struct MemberPackage {
     name: String,
     manifest: PathBuf,
     targets: Vec<CrateTarget>,
+    integration_tests: Vec<String>,
 }
 
 impl MemberPackage {
     fn read(package: &Value, workspace_root: &WorkspaceRoot) -> Option<Self> {
-        let targets = package["targets"]
-            .as_array()?
+        let all_targets = package["targets"].as_array()?;
+        let targets = all_targets
             .iter()
             .filter(|target| !CrateTarget::is_auxiliary(target))
             .map(|target| CrateTarget::read(target, workspace_root))
+            .collect::<Option<Vec<_>>>()?;
+        let integration_tests = all_targets
+            .iter()
+            .filter(|target| CrateTarget::is_integration_test(target))
+            .map(|target| Some(target["name"].as_str()?.to_string()))
             .collect::<Option<Vec<_>>>()?;
         Some(Self {
             name: package["name"].as_str()?.to_string(),
             manifest: workspace_root.within(package["manifest_path"].as_str()?),
             targets,
+            integration_tests,
         })
     }
 
@@ -147,15 +188,28 @@ struct CrateTarget {
 }
 
 impl CrateTarget {
-    const AUXILIARY_KINDS: [&'static str; 4] = ["test", "bench", "example", "custom-build"];
+    const INTEGRATION_TEST_KIND: &'static str = "test";
+    const AUXILIARY_KINDS: [&'static str; 4] = [
+        Self::INTEGRATION_TEST_KIND,
+        "bench",
+        "example",
+        "custom-build",
+    ];
 
     fn is_auxiliary(target: &Value) -> bool {
+        Self::kinds(target).any(|kind| Self::AUXILIARY_KINDS.contains(&kind))
+    }
+
+    fn is_integration_test(target: &Value) -> bool {
+        Self::kinds(target).any(|kind| kind == Self::INTEGRATION_TEST_KIND)
+    }
+
+    fn kinds(target: &Value) -> impl Iterator<Item = &str> {
         target["kind"]
             .as_array()
             .into_iter()
             .flatten()
             .filter_map(Value::as_str)
-            .any(|kind| Self::AUXILIARY_KINDS.contains(&kind))
     }
 
     fn read(target: &Value, workspace_root: &WorkspaceRoot) -> Option<Self> {
@@ -263,6 +317,40 @@ mod tests {
         assert_eq!(
             WorkspaceFixture::workspace().crate_names(),
             BTreeSet::from(["ledger_lang".to_string(), "ledger_syntax".to_string()])
+        );
+    }
+
+    #[test]
+    fn splits_the_tests_between_the_root_package_and_every_other_member() {
+        let tests = WorkspaceFixture::workspace().tests().unwrap();
+        assert_eq!(tests.root_package, "ledger-lang");
+        assert_eq!(
+            tests.members_beside_the_root(),
+            BTreeSet::from(["ledger-syntax", "xtask"].map(String::from))
+        );
+    }
+
+    #[test]
+    fn names_the_package_whose_manifest_sits_at_the_workspace_root() {
+        assert_eq!(
+            WorkspaceFixture::workspace().root_package_name(),
+            Some("ledger-lang".to_string())
+        );
+    }
+
+    #[test]
+    fn names_each_member_with_its_tooling() {
+        assert_eq!(
+            WorkspaceFixture::workspace().member_names(),
+            BTreeSet::from(["ledger-lang", "ledger-syntax", "xtask"].map(String::from))
+        );
+    }
+
+    #[test]
+    fn names_each_integration_test_but_no_other_auxiliary_target() {
+        assert_eq!(
+            WorkspaceFixture::workspace().integration_test_names(),
+            BTreeSet::from(["cli".to_string()])
         );
     }
 

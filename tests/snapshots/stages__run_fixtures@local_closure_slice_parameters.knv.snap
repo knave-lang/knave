@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_closure_slice_parameters.knv
+---
+3
+4075
+3
+1525
+0 5

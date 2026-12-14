@@ -73,6 +73,7 @@ mod returned;
 mod returned_closure_uses;
 mod returned_lambdas;
 mod rewrite;
+mod shrinkable_functions;
 mod shrunk_parameters;
 mod slices;
 mod slots;

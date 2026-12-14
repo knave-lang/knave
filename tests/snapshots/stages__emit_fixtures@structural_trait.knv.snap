@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/structural_trait.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -79,7 +79,7 @@ fn main() {
     println!("{:o}", make_holder(make_inner_mode(1), make_written(2)));
     println!(
         "{:o}",
-        Tree::Node(Box::new(Tree::Leaf), 8_u32, Box::new(Tree::Leaf))
+        Tree::Node(Box::new(Tree::Leaf), 8, Box::new(Tree::Leaf))
     );
     println!(
         "{:o}",

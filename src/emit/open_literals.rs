@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::bound_literal::BoundLiteral;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
 use super::let_annotation::LetAnnotation;
@@ -52,6 +53,7 @@ impl OpenLiteralSearch<'_> {
                 self.literal(expr, number, context)
             }
             TypedExprKind::Fn(lambda) => self.block(&lambda.body, context),
+            _ if let Some(literal) = BoundLiteral::of(expr) => self.expr(literal, context),
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
                 self.call(callee, arguments, context)
             }

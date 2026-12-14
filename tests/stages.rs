@@ -10,10 +10,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
-use knave::cli::ReferencePages;
+use knave::cli::{FrontEndStack, ReferencePages};
 use knave::core::KernelForm;
 use knave::language::Language;
-use knave::stack::FreshStack;
 use knave_agree::LeftOutFixtures;
 
 use heavy_run::admission::Admission;
@@ -852,13 +851,12 @@ impl GeneratedLint {
     const WIDEST_PARAMETERS: usize = 3_999;
     const LONGEST_CHAIN: usize = 3_999;
     const WIDEST_USE: usize = 4_000;
-    const STACK: FreshStack = FreshStack::of(32 * 1024 * 1024);
 
     fn report(name: &str, text: String) -> String {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("tests/fixtures/lint")
             .join(name);
-        Self::STACK.run(|| LintFixture::of_text(&path, text).report())
+        FrontEndStack::run(|| LintFixture::of_text(&path, text).report())
     }
 
     fn report_beside(name: &str, text: String, module: (&str, String)) -> String {
@@ -869,7 +867,7 @@ impl GeneratedLint {
             .expect("the generated directory is writable");
         fs::write(&module_file, module_text).expect("the generated module is writable");
         let path = directory.join(name);
-        Self::STACK.run(|| LintFixture::of_text(&path, text).report())
+        FrontEndStack::run(|| LintFixture::of_text(&path, text).report())
     }
 }
 

@@ -14,6 +14,7 @@ mod conversion_problems;
 mod copy_implementors;
 mod declared_rows;
 mod declared_trait;
+mod def_parts;
 mod defining_call;
 mod docstring_notes;
 mod documented_terms;
@@ -26,6 +27,7 @@ mod expanded_call;
 pub(crate) mod expanded_module;
 mod expansion_limit;
 mod expression;
+mod failed_body_definitions;
 mod failed_definition;
 mod field_bound_form;
 mod field_keyword;
@@ -259,7 +261,7 @@ pub struct Expander<'s> {
     evaluated_forms: EvaluatedForms,
     recorded_inputs: RecordedInputs,
     declared_definitions: Vec<failed_definition::DeclaredName>,
-    failed_body_definitions: Vec<BindingId>,
+    failed_body_definitions: failed_body_definitions::FailedBodyDefinitions,
     introductions: Vec<Scope>,
     duplicate_definitions: DuplicateDefinitions,
 }
@@ -334,7 +336,7 @@ impl<'s> Expander<'s> {
             evaluated_forms: EvaluatedForms::default(),
             recorded_inputs: RecordedInputs::default(),
             declared_definitions: Vec::new(),
-            failed_body_definitions: Vec::new(),
+            failed_body_definitions: Default::default(),
             introductions: Vec::new(),
             duplicate_definitions: DuplicateDefinitions::default(),
         }

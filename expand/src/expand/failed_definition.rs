@@ -96,6 +96,43 @@ impl Expander<'_> {
         self.tables.globals.forget_failed_definition(failed);
     }
 
+    pub(super) fn lower_body_items(
+        &mut self,
+        rest_of_body: &mut RestOfBody,
+        context: &mut DefinitionContext,
+    ) -> Result<Vec<BodyItem>, Diagnostic> {
+        let failed = self.failed_body_definitions.count();
+        let items = self.lower_each_body_item(rest_of_body, context);
+        for binding in self.failed_body_definitions.take_since(failed) {
+            self.tables.globals.forget_failed_definition(binding);
+        }
+        items
+    }
+
+    fn lower_each_body_item(
+        &mut self,
+        rest_of_body: &mut RestOfBody,
+        context: &mut DefinitionContext,
+    ) -> Result<Vec<BodyItem>, Diagnostic> {
+        let mut items = Vec::new();
+        while let Some(form) = rest_of_body.next() {
+            let rejection = Self::placeholder(form.span());
+            let enclosing = self.failed_body_definitions.open_rejections();
+            let item = self.with_fresh_type_note(|expander| {
+                expander.lower_body_item(form, rest_of_body, context)
+            });
+            let rejected = self.failed_body_definitions.close_rejections(enclosing);
+            items.extend(item?);
+            let binders = self.bind_failed_body_values(rejected, rest_of_body, context);
+            items.extend(
+                binders
+                    .into_iter()
+                    .map(|binder| BodyItem::Let(binder, rejection.clone())),
+            );
+        }
+        Ok(items)
+    }
+
     pub(super) fn bind_failed_body_names(
         &mut self,
         failure: &Expr,
@@ -106,14 +143,29 @@ impl Expander<'_> {
         if names.is_empty() {
             return vec![BodyItem::Expr(failure.clone())];
         }
+        let binders = self.bind_failed_body_values(names, rest_of_body, context);
+        binders
+            .into_iter()
+            .map(|binder| BodyItem::Let(binder, failure.clone()))
+            .collect()
+    }
+
+    fn bind_failed_body_values(
+        &mut self,
+        names: Vec<(Form, Declaration)>,
+        rest_of_body: &mut RestOfBody,
+        context: &DefinitionContext,
+    ) -> Vec<Binder> {
+        if names.is_empty() {
+            return Vec::new();
+        }
         let scope = self.tables.scopes.fresh(ScopeKind::Local);
         rest_of_body.add_scope(scope);
         names
             .into_iter()
             .filter_map(|(name, declaration)| {
-                self.bind_failed_body_name(&Self::scoped(&name, scope), declaration, context)
+                self.bind_failed_body_name(&rest_of_body.as_later_form(&name), declaration, context)
             })
-            .map(|binder| BodyItem::Let(binder, failure.clone()))
             .collect()
     }
 
@@ -127,14 +179,8 @@ impl Expander<'_> {
         self.tables
             .globals
             .record_failed_definition(binder.binding, declaration);
-        self.failed_body_definitions.push(binder.binding);
+        self.failed_body_definitions.record(binder.binding);
         Some(binder)
-    }
-
-    pub(super) fn forget_failed_body_definitions(&mut self, from: usize) {
-        for binding in self.failed_body_definitions.split_off(from) {
-            self.tables.globals.forget_failed_definition(binding);
-        }
     }
 
     fn declared_value_names(&self) -> Vec<(Form, Declaration)> {

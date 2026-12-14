@@ -1,8 +1,8 @@
 mod module_level_problems;
 
 use super::Expander;
-use super::binder_form::BinderForm;
 use super::context::DefinitionContext;
+use super::def_parts::DefParts;
 use super::macro_call_lookup::MacroCallLookup;
 use super::rest_of_body::RestOfBody;
 use super::shape::Shape;
@@ -29,7 +29,7 @@ impl Expander<'_> {
         context: &DefinitionContext,
     ) -> Result<BodyItem, Diagnostic> {
         let misplaced = self.misplaced_definition(Self::DEF_FORM, form.span());
-        let Some((binder, value)) = Self::misplaced_def_parts(form) else {
+        let Some(DefParts { binder, value }) = DefParts::of(form) else {
             return Err(misplaced);
         };
         self.recovered.keep(misplaced, self.phase)?;
@@ -47,16 +47,6 @@ impl Expander<'_> {
         let origin = self.tables.macro_origins.calls.introducing_macro(span);
         let written_definer = origin.as_ref().map_or(kernel.name(), |origin| &origin.name);
         ModuleLevelProblems::module_level_only(written_definer, kernel, span)
-    }
-
-    fn misplaced_def_parts(form: &Form) -> Option<(&Form, Option<&Form>)> {
-        let (binder, value) = match form.as_list()? {
-            [_, binder] => (binder, None),
-            [_, binder, value, ..] => (binder, Some(value)),
-            _ => return None,
-        };
-        BinderForm::of(binder).name.as_symbol()?;
-        Some((binder, value))
     }
 
     fn lower_misplaced_value(&mut self, value: &Form) -> Result<Expr, Diagnostic> {

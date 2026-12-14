@@ -360,7 +360,10 @@ impl Expander<'_> {
                 span,
             )),
             KernelForm::Macro => Err(ExpandProblems::macro_outside_def(span)),
-            KernelForm::Definition(_) => Err(self.misplaced_definition(kernel, span)),
+            KernelForm::Definition(_) => {
+                self.failed_body_definitions.reject(kernel, form);
+                Err(self.misplaced_definition(kernel, span))
+            }
         };
         kind.map(|kind| Expr::new(kind, span))
     }
@@ -479,33 +482,7 @@ impl Expander<'_> {
         Ok(Block { items })
     }
 
-    pub(super) fn lower_body_items(
-        &mut self,
-        rest_of_body: &mut RestOfBody,
-        context: &mut DefinitionContext,
-    ) -> Result<Vec<BodyItem>, Diagnostic> {
-        let failed = self.failed_body_definitions.len();
-        let items = self.lower_each_body_item(rest_of_body, context);
-        self.forget_failed_body_definitions(failed);
-        items
-    }
-
-    fn lower_each_body_item(
-        &mut self,
-        rest_of_body: &mut RestOfBody,
-        context: &mut DefinitionContext,
-    ) -> Result<Vec<BodyItem>, Diagnostic> {
-        let mut items = Vec::new();
-        while let Some(form) = rest_of_body.next() {
-            let item = self.with_fresh_type_note(|expander| {
-                expander.lower_body_item(form, rest_of_body, context)
-            });
-            items.extend(item?);
-        }
-        Ok(items)
-    }
-
-    fn lower_body_item(
+    pub(super) fn lower_body_item(
         &mut self,
         form: Cow<Form>,
         rest_of_body: &mut RestOfBody,

@@ -27,6 +27,14 @@ impl<'forms> RestOfBody<'forms> {
     pub(super) fn add_scope(&mut self, scope: Scope) {
         self.let_scopes.push(scope);
     }
+
+    pub(super) fn as_later_form(&self, form: &Form) -> Form {
+        let mut form = form.clone();
+        if let Some(prefix) = self.let_scopes.prefix() {
+            form.add_prefix(&prefix);
+        }
+        form
+    }
 }
 
 impl<'forms> Iterator for RestOfBody<'forms> {

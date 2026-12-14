@@ -1,0 +1,3 @@
+(enum (holder a) (held i64))
+
+(defn read (h) (match h ((held n) n)))

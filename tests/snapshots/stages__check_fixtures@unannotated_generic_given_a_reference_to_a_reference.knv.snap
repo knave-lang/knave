@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/unannotated_generic_given_a_reference_to_a_reference.knv
+---
+(type app (fn ((ref (ref int)) (fn ((ref (ref int))) bool)) bool))
+(type main (fn () unit))

@@ -31,7 +31,7 @@ fn twice(n: i64) -> i64 {
 
 fn main() {
     crate::rt::restore_default_sigpipe();
-    let last_year = |years: &'static Vec<i64>| &years[1];
+    let last_year = |years: &'static [i64]| &years[1];
     println!("{}", first_year(&FALLBACK_YEARS));
     println!("{}", last_year(&FALLBACK_YEARS));
     println!("{}", count_of(&*FALLBACK_YEARS));

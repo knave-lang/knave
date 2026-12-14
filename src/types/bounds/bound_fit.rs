@@ -1,3 +1,4 @@
+use crate::types::bounds::DeclaredGenericBounds;
 use crate::types::obligations::Selection;
 use crate::types::traits::TraitTable;
 use crate::types::ty::{Bound, Type, TypeVar};
@@ -17,12 +18,7 @@ impl<'a> BoundFit<'a> {
         self.unifier.bounds(var).iter().any(|bound| {
             !self
                 .traits
-                .satisfies(bound, value, &|candidate, required| match candidate {
-                    Type::Generic(generic) => {
-                        Some(self.unifier.generic_bounds(*generic).contains(required))
-                    }
-                    _ => None,
-                })
+                .satisfies(bound, value, &DeclaredGenericBounds::new(self.unifier))
         })
     }
 

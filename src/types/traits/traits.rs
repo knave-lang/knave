@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::candidate_answer::CandidateAnswer;
 use super::rust_trait::RustTrait;
 use super::trait_inclusions::TraitInclusions;
 use super::trait_rows_reach::LoweredRows;
@@ -95,13 +96,8 @@ impl TraitTable {
             .flat_map(move |rows| rows.candidates(target))
     }
 
-    pub fn satisfies(
-        &self,
-        bound: &Bound,
-        candidate: &Type,
-        answer: &dyn Fn(&Type, &Bound) -> Option<bool>,
-    ) -> bool {
-        if let Some(answered) = answer(candidate, bound) {
+    pub fn satisfies(&self, bound: &Bound, candidate: &Type, answer: &dyn CandidateAnswer) -> bool {
+        if let Some(answered) = answer.answer(candidate, bound) {
             return answered;
         }
         if let Type::Generic(_) = candidate {

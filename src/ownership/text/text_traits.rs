@@ -1,5 +1,5 @@
 use crate::core::{ClosureKind, PrimitiveType};
-use crate::types::{Bound, TraitTable, Type};
+use crate::types::{Bound, GenericAnswer, GenericId, TraitTable, Type};
 
 #[derive(Clone, Copy)]
 pub struct TextTraits<'p> {
@@ -12,8 +12,7 @@ impl<'p> TextTraits<'p> {
     }
 
     pub fn owns_text_for(&self, bound: &Bound) -> bool {
-        let anything =
-            |candidate: &Type, _: &Bound| matches!(candidate, Type::Generic(_)).then_some(true);
+        let anything = GenericAnswer::new(|_: GenericId, _: &Bound| true);
         let holds = |ty: Type| self.table.satisfies(bound, &ty, &anything);
         let holds_for_every_reference = holds(Type::shared(Self::function_type()));
         let views_hold = holds(Type::Primitive(PrimitiveType::Str))

@@ -1,5 +1,6 @@
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::GenericAnswer;
 use crate::types::checker::TypeChecker;
 use crate::types::forms::{MissingTraitReports, TraitSatisfaction};
 use crate::types::obligation_discharge::ObligationDischarge;
@@ -13,7 +14,7 @@ impl TraitSatisfaction for TypeChecker {
 
     fn satisfies(&self, bound: &Bound, implementor: &Type) -> bool {
         let table = &self.declarations.traits().table;
-        table.satisfies(bound, implementor, &|_, _| None)
+        table.satisfies(bound, implementor, &GenericAnswer::never())
     }
 }
 

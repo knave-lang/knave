@@ -6,6 +6,7 @@ use super::typed::{TypedBodyItem, TypedDefinition, TypedExprKind, TypedProgram};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::GenericAnswer;
 
 #[derive(Clone, Debug)]
 pub enum FormResult {
@@ -57,12 +58,11 @@ impl<'a> FormResults<'a> {
     fn printing(&self, ty: &Type, span: Span) -> FormResult {
         let argument = Self::borrowed(ty);
         let missing = self.printer_bounds.iter().find(|bound| {
-            !self
-                .program
-                .declarations
-                .traits()
-                .table()
-                .satisfies(bound, argument, &|_, _| None)
+            !self.program.declarations.traits().table().satisfies(
+                bound,
+                argument,
+                &GenericAnswer::never(),
+            )
         });
         match missing {
             Some(bound) => FormResult::Unprintable(TypeProblems::unprintable_value(

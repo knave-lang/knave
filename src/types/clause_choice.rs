@@ -5,6 +5,7 @@ use super::scheme_bindings::SchemeBindings;
 use super::ty::{Bound, GenericId, Type};
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use crate::core::{ParsedTemplate, RustTemplate};
+use crate::types::GenericAnswer;
 
 pub struct ClauseChoice<'p> {
     program: &'p TypedProgram,
@@ -86,10 +87,11 @@ impl<'p> ClauseChoice<'p> {
 
     fn satisfies(&self, bound: &Bound, parameter: &Type) -> bool {
         let traits = self.program.declarations.traits().table();
-        traits.satisfies(bound, parameter, &|candidate, required| match candidate {
-            Type::Generic(generic) => Some(self.declares(*generic, required)),
-            _ => None,
-        })
+        traits.satisfies(
+            bound,
+            parameter,
+            &GenericAnswer::new(|generic, required| self.declares(generic, required)),
+        )
     }
 
     fn declares(&self, generic: GenericId, required: &Bound) -> bool {

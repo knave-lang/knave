@@ -1,5 +1,6 @@
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::types::bounds::DeclaredGenericBounds;
 use crate::types::declarations::Declarations;
 use crate::types::display::TypeDisplay;
 use crate::types::problems::TypeProblems;
@@ -48,19 +49,11 @@ impl<'c> SupertraitCheck<'c> {
     }
 
     fn is_met(&self, supertrait: &Bound, implementor: &Type) -> bool {
-        self.declarations
-            .traits()
-            .table
-            .satisfies(
-                supertrait,
-                implementor,
-                &|candidate, bound| match candidate {
-                    Type::Generic(generic) => {
-                        Some(self.unifier.generic_bounds(*generic).contains(bound))
-                    }
-                    _ => None,
-                },
-            )
+        self.declarations.traits().table.satisfies(
+            supertrait,
+            implementor,
+            &DeclaredGenericBounds::new(self.unifier),
+        )
     }
 
     fn missing_one(

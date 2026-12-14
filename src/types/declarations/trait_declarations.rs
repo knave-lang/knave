@@ -66,9 +66,9 @@ impl TraitDeclarations {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::Type;
     use crate::types::declarations::DeclarationsFixture;
     use crate::types::ty::Bound;
+    use crate::types::{GenericAnswer, Type};
 
     const SOURCE: &str = "
         (trait shown (show (fn ((ref self)) int)))
@@ -116,7 +116,7 @@ mod tests {
             self.declarations
                 .traits()
                 .table()
-                .satisfies(&shown, &errors, &|_, _| None)
+                .satisfies(&shown, &errors, &GenericAnswer::never())
         }
     }
 

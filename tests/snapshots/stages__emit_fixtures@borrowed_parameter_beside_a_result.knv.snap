@@ -1,0 +1,62 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/emit/borrowed_parameter_beside_a_result.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Page {
+    file: String,
+    tags: Vec<String>,
+}
+
+fn make_page(file: String, tags: Vec<String>) -> Page {
+    Page { file, tags }
+}
+
+fn file_of(p: &Page) -> &String {
+    &p.file
+}
+
+fn tags_of(p: &Page) -> &Vec<String> {
+    &p.tags
+}
+
+static NAMES: std::sync::LazyLock<Vec<String>> =
+    std::sync::LazyLock::new(|| vec!["a".to_string(), "b".to_string()]);
+
+fn is_after_file(p: &Page, target: &str) -> bool {
+    target < file_of(p)
+}
+
+fn is_after_first_tag(p: &Page, target: &String) -> bool {
+    *target < tags_of(p)[0]
+}
+
+fn is_after_first_name(target: &String) -> bool {
+    *target < (*NAMES)[0]
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let page = make_page("a".to_string(), vec!["t".to_string()]);
+    println!("{}", is_after_file(&page, &"b".to_string()));
+    println!("{}", is_after_first_tag(&page, &"b".to_string()));
+    println!("{}", is_after_first_name(&"b".to_string()))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

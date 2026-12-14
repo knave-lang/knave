@@ -1,10 +1,9 @@
 use rustc_hash::FxHashSet;
 
 use super::call_results::CallResults;
-use super::class_scope::ClassScope;
-use super::deciding_classes::DecidingClasses;
 use super::escaping_parameters::EscapingParameters;
 use super::flow_graph::FlowGraph;
+use super::reaching_text::ReachingText;
 use super::representation::Representation;
 use super::slot::Slot;
 use super::slot_classes::SlotClasses;
@@ -20,27 +19,38 @@ pub struct ViewedParameters<'v> {
 }
 
 impl<'v> ViewedParameters<'v> {
+    const LENT_TEXT: ReachingText = ReachingText::LENT.with(ReachingText::LENT_MIXED);
+
     pub fn new(graph: &'v FlowGraph, lent: &'v FxHashSet<BindingId>) -> Self {
         Self { graph, lent }
     }
 
     pub fn decided(&self) -> FxHashSet<BindingId> {
-        let deciding = DecidingClasses::new(self.graph).of(self.lent);
-        self.decided_within(ClassScope::Within(deciding))
-    }
-
-    pub fn decided_within(&self, scope: ClassScope) -> FxHashSet<BindingId> {
-        let classes = SlotClasses::new(self.graph, scope);
+        let classes = SlotClasses::new(self.graph);
         let calls = CallResults::of(self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(self.graph, &classes, &facts);
         let refused = TextRefusals::new(&classes, &facts, &table).refused_parameters(self.graph);
         let escaping = EscapingParameters::new(self.graph).found(self.lent);
+        let tied_to_loans = self.tied_to_lent_text(&classes, &facts);
         (self.lent.iter().copied())
             .filter(|parameter| {
                 table.of_slot(&Slot::from(SlotOwner::Parameter(*parameter))) == Representation::View
             })
             .filter(|parameter| !refused.contains(parameter) && !escaping.contains(parameter))
+            .filter(|parameter| !tied_to_loans.contains(parameter))
+            .collect()
+    }
+
+    fn tied_to_lent_text(&self, classes: &SlotClasses, facts: &TextFacts) -> FxHashSet<BindingId> {
+        let members = self.graph.partition().classes();
+        (classes.roles().into_iter())
+            .filter(|(_, role)| {
+                (role.tied_variable())
+                    .is_some_and(|variable| facts.at(variable).holds(Self::LENT_TEXT))
+            })
+            .flat_map(|(class, _)| &members[&class])
+            .filter_map(|member| self.graph.slot(*member).parameter())
             .collect()
     }
 }
@@ -54,7 +64,7 @@ mod tests {
     use crate::ownership::text::transfer::Transfer;
 
     #[test]
-    fn a_refusal_upstream_of_a_lent_parameter_decides_it_alike_in_each_scope() {
+    fn a_refusal_upstream_of_a_lent_parameter_leaves_it_a_view() {
         let owned = SlotOwner::Argument(FlowFixture::span(80));
         let flows = FlowFixture::default()
             .required(owned.clone(), Need::Owned)
@@ -71,9 +81,7 @@ mod tests {
                 Transfer::Move,
                 8,
             );
-        let (whole, reached) = flows.viewed_in_each_scope();
         assert_eq!(flows.refused_at(), vec![4]);
-        assert_eq!(whole, reached);
-        assert!(reached.contains(&FlowFixture::PARAMETER_BINDING));
+        assert!(flows.viewed().contains(&FlowFixture::PARAMETER_BINDING));
     }
 }

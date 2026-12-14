@@ -2,6 +2,7 @@ use super::body_flows::BodyFlows;
 use super::enum_payloads::EnumPayloads;
 use super::flow_graph::FlowGraph;
 use super::flow_origin::FlowOrigin;
+use super::function_boundaries::FunctionBoundaries;
 use super::need::Need;
 use super::reaching_text::ReachingText;
 use super::representation::Representation;
@@ -16,7 +17,7 @@ use super::trait_method_slots::TraitMethodSlots;
 
 use super::walk_context::WalkContext;
 use crate::core::BindingId;
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedLambda, TypedModule};
+use crate::types::{Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedModule};
 
 pub struct TextWalk<'w, 'p> {
     program: &'w TextProgram<'p>,
@@ -37,13 +38,31 @@ impl<'w, 'p> TextWalk<'w, 'p> {
         (walk.graph, walk.listing)
     }
 
+    pub fn of_types(program: &'w TextProgram<'p>) -> Self {
+        let mut walk = Self {
+            program,
+            graph: FlowGraph::default(),
+            listing: SlotListing::default(),
+        };
+        for module in program.written_modules() {
+            walk.list_types(module);
+        }
+        walk
+    }
+
+    pub fn function_graph(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> FlowGraph {
+        let mut walk = Self {
+            program: self.program,
+            graph: self.graph.clone(),
+            listing: SlotListing::default(),
+        };
+        walk.walk_function(definition.binding, lambda);
+        FunctionBoundaries::new(self.program, definition).seed(&mut walk.graph);
+        walk.graph
+    }
+
     fn walk_module(&mut self, module: &TypedModule) {
-        for binding in &module.structs {
-            self.list_struct(*binding);
-        }
-        for binding in &module.enums {
-            self.list_enum(*binding);
-        }
+        self.list_types(module);
         for definition in &module.definitions {
             match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => self.walk_function(definition.binding, lambda),
@@ -52,6 +71,15 @@ impl<'w, 'p> TextWalk<'w, 'p> {
                 }
                 _ => {}
             }
+        }
+    }
+
+    fn list_types(&mut self, module: &TypedModule) {
+        for binding in &module.structs {
+            self.list_struct(*binding);
+        }
+        for binding in &module.enums {
+            self.list_enum(*binding);
         }
     }
 

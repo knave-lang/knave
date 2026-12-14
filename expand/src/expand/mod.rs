@@ -100,6 +100,7 @@ mod second_module_path;
 mod session;
 mod set_aside_input;
 mod set_aside_problems;
+mod shadowed_names;
 mod shape;
 mod sourced_items;
 mod spliced_forms;
@@ -112,6 +113,7 @@ mod text_module_record;
 mod text_view;
 mod top_level_check;
 mod top_level_form;
+mod top_level_lookup;
 mod trait_methods;
 mod try_check;
 mod type_expr;
@@ -168,9 +170,11 @@ use saved_values::SavedValues;
 pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
+pub use shadowed_names::ShadowedNames;
 use structural_path_claims::StructuralPathClaims;
 use structural_traits::StructuralTraits;
 pub use taken_module_problems::TakenModuleProblems;
+use top_level_lookup::TopLevelLookup;
 use type_note::TypeNote;
 
 pub struct Program {
@@ -180,8 +184,8 @@ pub struct Program {
     pub scopes: ScopeSupply,
     pub call_origins: Rc<dyn MacroCallLookup>,
     pub compile_time_roots: CompileTimeRoots,
-    pub checked_roots: Vec<BindingId>,
     pub pending_definitions: PendingDefinitions,
+    pub shadowed_names: ShadowedNames,
     pub warnings: Diagnostics,
     pub expansion: ExpansionWork,
 }
@@ -232,9 +236,8 @@ impl Program {
     }
 
     pub fn check_also(&mut self, binding: BindingId) {
-        self.checked_roots.push(binding);
         self.pending_definitions
-            .restore(&mut self.modules, vec![binding]);
+            .restore_checked(&mut self.modules, binding);
     }
 
     fn written_entry_function(&self) -> Option<BindingId> {
@@ -399,6 +402,9 @@ impl<'s> Expander<'s> {
         let read_out = UsedImports::new(self.tables.table.visible_names(), members, &self.modules);
         let hand_off = LintHandOff::new(references, read_out, self.tables.macros.ready());
         let named = hand_off.hand_to(&mut modules, &mut self.tables.module_notes, self.sources);
+        let top_level =
+            TopLevelLookup::new(&self.tables.table, &self.modules, &self.tables.bindings);
+        let shadowed_names = ShadowedNames::of(&modules, &top_level);
         let mut program = Program {
             modules,
             entry: ProgramEntry {
@@ -408,8 +414,8 @@ impl<'s> Expander<'s> {
             bindings: self.tables.bindings,
             scopes: self.tables.scopes.into_supply(),
             compile_time_roots: CompileTimeRoots::new(self.tables.globals.macro_helpers(), named),
-            checked_roots: Vec::new(),
             pending_definitions,
+            shadowed_names,
             call_origins: Rc::new(std::mem::take(&mut self.tables.macro_origins.calls)),
             warnings: DefinitionErrors::keep_first_calls(self.problems.take_warnings()),
             expansion: self.expansion,

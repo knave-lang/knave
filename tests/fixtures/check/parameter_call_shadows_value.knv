@@ -1,0 +1,5 @@
+(def limit 10)
+
+(defn main () (prn (capped 5)))
+
+(defn capped (limit) (min 3 (limit)))

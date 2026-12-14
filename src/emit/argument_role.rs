@@ -34,13 +34,6 @@ impl ArgumentRole {
         matches!(self, ArgumentRole::Receiver | ArgumentRole::FieldOwner)
     }
 
-    pub(super) fn passes_the_value(self) -> bool {
-        matches!(
-            self,
-            ArgumentRole::Ordinary | ArgumentRole::Coerced | ArgumentRole::DerefCoerced
-        )
-    }
-
     pub(super) fn writes_borrow_prefix(self, argument: &TypedArgument) -> bool {
         matches!(argument.borrow, Borrow::Shared | Borrow::Mutable)
             && !self.borrowed_already(argument)

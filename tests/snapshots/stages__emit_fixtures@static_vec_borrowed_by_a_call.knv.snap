@@ -6,6 +6,11 @@ input_file: tests/fixtures/emit/static_vec_borrowed_by_a_call.knv
 static FALLBACK_YEARS: std::sync::LazyLock<Vec<i64>> =
     std::sync::LazyLock::new(|| vec![2019_i64, 2021_i64]);
 
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Garage {
+    years: Vec<i64>,
+}
+
 fn first_year(years: &[i64]) -> &i64 {
     &years[0]
 }
@@ -31,7 +36,11 @@ fn main() {
     println!("{}", last_year(&FALLBACK_YEARS));
     println!("{}", count_of(&*FALLBACK_YEARS));
     println!("{}", count_of(&"Leaf".to_string()));
-    println!("{}", twice(*BASE))
+    println!("{}", twice(*BASE));
+    let lot = Garage {
+        years: vec![2024_i64],
+    };
+    println!("{}", first_year(&lot.years))
 }
 
 mod rt {

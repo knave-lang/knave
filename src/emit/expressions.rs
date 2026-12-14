@@ -2207,7 +2207,7 @@ impl<'a> ExpressionEmitter<'a> {
                 TypedExprKind::Leaf(TypedLeaf::Global(binding)),
                 ArgumentRole::Receiver | ArgumentRole::FieldOwner | ArgumentRole::DerefCoerced,
             ) if let Some(place) = self.global_paths().static_place(*binding) => place,
-            (_, role) if role.passes_the_value() => self.expr_in(value, context),
+            (_, ArgumentRole::Ordinary | ArgumentRole::Coerced) => self.expr_in(value, context),
             (TypedExprKind::Struct(TypedStructExpr::Field(owner, label)), _) => {
                 self.field_place(owner, label)
             }

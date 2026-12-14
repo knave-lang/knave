@@ -4,6 +4,7 @@ use super::passing::ParameterModes;
 use super::program_reach::ProgramReach;
 use super::regions::Regions;
 use super::single_instantiations::SingleInstantiations;
+use super::ty::GenericId;
 use crate::core::BindingId;
 
 #[derive(Default)]
@@ -16,4 +17,5 @@ pub struct OwnershipFacts {
     pub reach: ProgramReach,
     pub regions: Regions,
     pub single_instantiations: SingleInstantiations,
+    pub generics_held_by_value: FxHashSet<GenericId>,
 }

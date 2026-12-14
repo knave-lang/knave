@@ -64,7 +64,10 @@ impl CheckedProgramAssembly {
             template_borrows: owners.records.template_borrows,
             template_clauses: owners.records.template_clauses,
             pending_mode_checks: owners.deferred.mode_checks,
-            ownership: OwnershipFacts::default(),
+            ownership: OwnershipFacts {
+                generics_held_by_value: owners.collected.body_held_types.into_generics(),
+                ..OwnershipFacts::default()
+            },
             literal_generics: generics.literals,
             unnameable_types: owners.records.unnameable_types,
             closure_types: owners.records.closure_types,

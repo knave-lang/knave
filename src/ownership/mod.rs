@@ -2,6 +2,7 @@ mod aliased_changes;
 mod aliases;
 mod argument_context;
 mod assigned_place;
+mod binding_depths;
 mod borrowing_lambdas;
 mod bound_closure_kinds;
 mod bound_field_moves;
@@ -48,6 +49,7 @@ mod names;
 mod needs_ownership_problems;
 mod nested_reports;
 mod operand_types;
+mod own_bindings;
 mod owned_parameters;
 mod owned_values;
 mod parameter_adjustments;
@@ -105,6 +107,7 @@ use crate::types::{
     TypedExprKind, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
+use binding_depths::BindingDepths;
 use borrowing_lambdas::BorrowingLambdas;
 use checks::OwnershipNeeds;
 use copied_reads::CopiedMutReads;
@@ -238,6 +241,7 @@ impl OwnershipChecker {
             rust_parameter_kinds: ClosureKinds::rust_parameter_kinds(program),
             written_parameter_kinds: ClosureKinds::written_parameter_kinds(program),
             borrowing_lambdas: &program.ownership.borrowing_lambdas,
+            binding_depths: BindingDepths::of_program(program),
         });
         let report = kinds.run(&mut program.modules);
         Self::apply_kinds(program, report, &mut diagnostics);

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/clone_through_a_reference_to_a_reference.knv
+---
+8
+7

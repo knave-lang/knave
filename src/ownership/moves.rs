@@ -575,7 +575,7 @@ impl<'a> MoveChecker<'a> {
 
     fn records_inferred_copy(&mut self, binding: BindingId, ty: &Type) -> bool {
         let copies_parameter =
-            self.parameters.is_unwritten(binding) && matches!(ty, Type::Generic(_));
+            self.parameters.is_unwritten_here_or_nested(binding) && matches!(ty, Type::Generic(_));
         if copies_parameter {
             self.inferred_copies.insert(binding);
         }

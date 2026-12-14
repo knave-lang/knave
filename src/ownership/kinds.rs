@@ -1,12 +1,12 @@
-use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::aliases::LetAliases;
+use super::capture_report::CaptureReport;
 use super::captured_move::CapturedMove;
 use super::definitions::LocalDefinitions;
-use super::lambda_address::LambdaAddress;
+use super::nested_reports::NestedReports;
 use super::parameter_scope::ParameterScope;
 use super::parameter_uses::ParameterUses;
 use super::problems::OwnershipProblems;
@@ -43,56 +43,6 @@ impl LocalClosure {
         }
         scope.unbind(self.binding);
         uses.forget(&[self.binding]);
-    }
-}
-
-#[derive(Clone, Default)]
-struct CaptureReport {
-    moved: BTreeMap<BindingId, Span>,
-    changed: BTreeMap<BindingId, Span>,
-}
-
-impl CaptureReport {
-    fn merge(&mut self, other: Self) {
-        for (binding, span) in other.moved {
-            self.moved.entry(binding).or_insert(span);
-        }
-        for (binding, span) in other.changed {
-            self.changed.entry(binding).or_insert(span);
-        }
-    }
-
-    fn outside(&self, own: &FxHashSet<BindingId>) -> Self {
-        Self {
-            moved: self.moved_outside(own),
-            changed: self.changed_outside(own),
-        }
-    }
-
-    fn moved_outside(&self, own: &FxHashSet<BindingId>) -> BTreeMap<BindingId, Span> {
-        self.moved
-            .iter()
-            .filter(|(binding, _)| !own.contains(binding))
-            .map(|(binding, span)| (*binding, *span))
-            .collect()
-    }
-
-    fn changed_outside(&self, own: &FxHashSet<BindingId>) -> BTreeMap<BindingId, Span> {
-        self.changed
-            .iter()
-            .filter(|(binding, _)| !own.contains(binding))
-            .map(|(binding, span)| (*binding, *span))
-            .collect()
-    }
-
-    fn kind(&self) -> ClosureKind {
-        if !self.moved.is_empty() {
-            ClosureKind::FnOnce
-        } else if !self.changed.is_empty() {
-            ClosureKind::FnMut
-        } else {
-            ClosureKind::Fn
-        }
     }
 }
 
@@ -138,8 +88,7 @@ pub struct ClosureKinds<'a> {
     result_kinds: FxHashMap<BindingId, ClosureKind>,
     alias_origins: FxHashMap<BindingId, BindingId>,
     definitions: LocalDefinitions,
-    reusable_reports: FxHashMap<LambdaAddress, CaptureReport>,
-    registered_function_bindings: usize,
+    nested_reports: NestedReports,
 }
 
 impl<'a> ClosureKinds<'a> {
@@ -227,8 +176,7 @@ impl<'a> ClosureKinds<'a> {
             result_kinds: FxHashMap::default(),
             alias_origins: FxHashMap::default(),
             definitions: LocalDefinitions::default(),
-            reusable_reports: FxHashMap::default(),
-            registered_function_bindings: 0,
+            nested_reports: NestedReports::default(),
         }
     }
 
@@ -330,25 +278,13 @@ impl<'a> ClosureKinds<'a> {
 
     fn forget_lambda_analyses(&mut self) {
         self.definitions.forget();
-        self.reusable_reports.clear();
+        self.nested_reports.forget();
     }
 
     fn patch_expression(&mut self, expr: &mut TypedExpr) {
         if let TypedExprKind::Fn(lambda) = &mut expr.kind {
-            let lambda = Rc::make_mut(lambda);
-            for child in lambda.body.expressions_mut() {
-                self.patch_expression(child);
-            }
-            let report = self.analyze_lambda(lambda);
-            lambda.kind = report.kind();
-            lambda.facts.moved_captures = report.moved.into_iter().collect();
-            lambda.facts.changed_capture = report
-                .changed
-                .first_key_value()
-                .map(|(binding, span)| (*binding, *span));
-            if let Type::Function(kind, _, _) = &mut expr.ty {
-                *kind = lambda.kind;
-            }
+            let report = self.scan_lambda_body(lambda);
+            self.patch_lambda(lambda, &mut expr.ty, report);
             return;
         }
         for child in expr.children_mut() {
@@ -356,14 +292,29 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn analyze_lambda(&mut self, lambda: &TypedLambda) -> CaptureReport {
-        let registered_before = self.registered_function_bindings;
-        let report = self.scan_lambda_body(lambda);
-        if self.registered_function_bindings == registered_before {
-            self.reusable_reports
-                .insert(LambdaAddress::of(lambda), report.clone());
+    fn patch_lambda(&mut self, lambda: &mut Rc<TypedLambda>, ty: &mut Type, report: CaptureReport) {
+        let lambda = Rc::make_mut(lambda);
+        report.patch(lambda);
+        if let Type::Function(kind, _, _) = ty {
+            *kind = lambda.kind;
         }
-        report
+        for child in lambda.body.expressions_mut() {
+            self.patch_nested_lambdas(child);
+        }
+    }
+
+    fn patch_nested_lambdas(&mut self, expr: &mut TypedExpr) {
+        if let TypedExprKind::Fn(lambda) = &mut expr.kind {
+            let report = self
+                .nested_reports
+                .take(lambda)
+                .expect("the scan of an enclosing lambda reaches each lambda inside it");
+            self.patch_lambda(lambda, &mut expr.ty, report);
+            return;
+        }
+        for child in expr.children_mut() {
+            self.patch_nested_lambdas(child);
+        }
     }
 
     fn scan_lambda_body(&mut self, lambda: &TypedLambda) -> CaptureReport {
@@ -400,7 +351,6 @@ impl<'a> ClosureKinds<'a> {
         if !matches!(value.ty, Type::Function(..)) {
             return;
         }
-        self.registered_function_bindings += 1;
         self.binding_kinds.insert(binding, self.value_kind(value));
         if let Some(capture) = self.value_capture(value) {
             self.binding_captures.insert(binding, capture);
@@ -462,10 +412,10 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn scan_lambda(&mut self, lambda: &TypedLambda, own: &FxHashSet<BindingId>) -> CaptureReport {
-        match self.reusable_reports.get(&LambdaAddress::of(lambda)) {
-            Some(report) => report.outside(own),
-            None => self.scan_lambda_body(lambda).outside(own),
-        }
+        let report = self.scan_lambda_body(lambda);
+        let outside = report.outside(own);
+        self.nested_reports.record(lambda, report);
+        outside
     }
 
     fn scan_nested(
@@ -776,7 +726,7 @@ impl<'a> ClosureKinds<'a> {
 
     fn function_value_kind(&self, value: &TypedExpr) -> ClosureKind {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => lambda.kind,
+            TypedExprKind::Fn(lambda) => self.nested_reports.kind(lambda),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.kind_of(*binding),
             TypedExprKind::Leaf(_) => ClosureKind::Fn,
             TypedExprKind::Call(callee, _) => self.call_result_kind(callee),
@@ -854,23 +804,12 @@ impl<'a> ClosureKinds<'a> {
 
     fn value_capture(&self, value: &TypedExpr) -> Option<BindingId> {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => Self::lambda_capture(lambda),
+            TypedExprKind::Fn(lambda) => self.nested_reports.capture(lambda),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 self.binding_captures.get(binding).copied()
             }
             TypedExprKind::Call(callee, _) => self.returned_closure_of(callee)?.capture,
             _ => None,
-        }
-    }
-
-    fn lambda_capture(lambda: &TypedLambda) -> Option<BindingId> {
-        match lambda.kind {
-            ClosureKind::Fn => None,
-            ClosureKind::FnMut => lambda.facts.changed_capture.map(|(binding, _)| binding),
-            ClosureKind::FnOnce => lambda
-                .facts
-                .first_moved_capture()
-                .map(|(binding, _)| binding),
         }
     }
 
@@ -1658,13 +1597,9 @@ impl<'a> ClosureKinds<'a> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
-    use std::rc::Rc;
-
-    use super::{CaptureReport, ClosureKinds, KindSources};
-    use crate::core::BindingId;
-    use crate::ownership::lambda_address::LambdaAddress;
+    use super::{ClosureKinds, KindSources};
     use crate::ownership::lambda_source::LambdaSource;
+    use crate::types::ClosureKind;
 
     struct KindsFixture {
         source: LambdaSource,
@@ -1675,9 +1610,11 @@ mod tests {
             (defn keep (model) model)
             (defn main ()
               (local model (str \"Leaf\"))
-              (local make (str \"Nissan\"))
               (local announce (fn ()
-                (local shown (fn () (keep model)))
+                (local consume (fn () (keep model)))
+                (local shown (fn ()
+                  (local again consume)
+                  (again)))
                 (shown)))
               (announce))";
 
@@ -1701,81 +1638,47 @@ mod tests {
             })
         }
 
-        fn analyze(&self, kinds: &mut ClosureKinds, name: &str) -> CaptureReport {
-            kinds.analyze_lambda(self.source.lambda(name))
+        fn scan(&self, kinds: &mut ClosureKinds, name: &str) {
+            kinds.scan_lambda_body(self.source.lambda(name));
         }
 
-        fn has_reusable_report(&self, kinds: &ClosureKinds, name: &str) -> bool {
-            let address = LambdaAddress::of(self.source.lambda(name));
-            kinds.reusable_reports.contains_key(&address)
-        }
-
-        fn store_reusable_report_moving(&self, kinds: &mut ClosureKinds, name: &str, moved: &str) {
-            let moved = self.source.binder(moved);
-            let report = CaptureReport {
-                moved: BTreeMap::from([(moved.binding, moved.span)]),
-                changed: BTreeMap::new(),
-            };
-            let address = LambdaAddress::of(self.source.lambda(name));
-            kinds.reusable_reports.insert(address, report);
-        }
-
-        fn binding(&self, name: &str) -> BindingId {
-            self.source.binder(name).binding
+        fn has_report(&self, kinds: &ClosureKinds, name: &str) -> bool {
+            kinds.nested_reports.knows(self.source.lambda(name))
         }
     }
 
     #[test]
-    fn a_lambda_that_binds_no_function_has_a_reusable_report() {
+    fn scanning_a_lambda_records_the_report_of_each_lambda_inside_it() {
         let fixture = KindsFixture::new();
         let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "shown");
-        assert!(fixture.has_reusable_report(&kinds, "shown"));
+        fixture.scan(&mut kinds, "announce");
+        assert!(fixture.has_report(&kinds, "consume"));
+        assert!(fixture.has_report(&kinds, "shown"));
     }
 
     #[test]
-    fn a_lambda_that_binds_a_function_has_no_reusable_report() {
+    fn scanning_a_lambda_records_no_report_of_its_own() {
         let fixture = KindsFixture::new();
         let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "announce");
-        assert!(!fixture.has_reusable_report(&kinds, "announce"));
+        fixture.scan(&mut kinds, "announce");
+        assert!(!fixture.has_report(&kinds, "announce"));
     }
 
     #[test]
-    fn an_enclosing_lambda_reuses_the_report_of_a_lambda_inside_it() {
-        let fixture = KindsFixture::new();
-        let mut kinds = fixture.kinds();
-        fixture.store_reusable_report_moving(&mut kinds, "shown", "make");
-        let report = fixture.analyze(&mut kinds, "announce");
-        let moved: Vec<BindingId> = report.moved.into_keys().collect();
-        assert_eq!(moved, [fixture.binding("make")]);
-    }
-
-    #[test]
-    fn forgetting_lambda_analyses_drops_every_reusable_report() {
-        let fixture = KindsFixture::new();
-        let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "shown");
-        kinds.forget_lambda_analyses();
-        assert!(!fixture.has_reusable_report(&kinds, "shown"));
-    }
-
-    #[test]
-    fn forgetting_lambda_analyses_drops_every_collected_definition_set() {
-        let fixture = KindsFixture::new();
-        let mut kinds = fixture.kinds();
-        let shown = fixture.source.lambda("shown");
-        let first = kinds.definitions.of(shown);
-        kinds.forget_lambda_analyses();
-        assert!(!Rc::ptr_eq(&first, &kinds.definitions.of(shown)));
-    }
-
-    #[test]
-    fn recomputing_lambdas_forgets_the_analyses_of_each_definition() {
+    fn a_nested_lambda_reads_the_closures_its_enclosing_lambda_bound_before_it() {
         let fixture = KindsFixture::new();
         let mut kinds = fixture.kinds();
         let mut patched = LambdaSource::new(KindsFixture::NESTED_CLOSURES);
         kinds.recompute_lambdas(patched.modules_mut());
-        assert!(kinds.reusable_reports.is_empty());
+        assert_eq!(patched.lambda("shown").kind, ClosureKind::FnOnce);
+    }
+
+    #[test]
+    fn recomputing_lambdas_leaves_no_report() {
+        let fixture = KindsFixture::new();
+        let mut kinds = fixture.kinds();
+        let mut patched = LambdaSource::new(KindsFixture::NESTED_CLOSURES);
+        kinds.recompute_lambdas(patched.modules_mut());
+        assert!(!fixture.has_report(&kinds, "consume"));
     }
 }

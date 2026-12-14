@@ -21,9 +21,11 @@ impl<'a> GenericFunctionLocal<'a> {
     }
 
     fn holds_generic_function(&self, value: &TypedExpr) -> bool {
-        match value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) if Self::takes_values(&value.ty) => {
-                self.plan.definition(function).is_some_and(|definition| {
+        match (&value.kind, value.ty.parameters()) {
+            (TypedExprKind::Leaf(TypedLeaf::Global(function)), Some(parameters))
+                if !parameters.iter().any(Type::holds_function) =>
+            {
+                self.plan.definition(*function).is_some_and(|definition| {
                     Self::stops_coercion(definition)
                         && Self::takes_unborrowed_types(definition, &value.ty)
                 })
@@ -32,18 +34,9 @@ impl<'a> GenericFunctionLocal<'a> {
         }
     }
 
-    fn takes_values(function: &Type) -> bool {
-        match function {
-            Type::Function(_, parameters, _) => !parameters.iter().any(Type::holds_function),
-            _ => false,
-        }
-    }
-
     fn stops_coercion(definition: &TypedDefinition) -> bool {
-        match &definition.scheme.body {
-            Type::Function(_, parameters, _) => parameters.iter().any(Self::borrows_type_parameter),
-            _ => false,
-        }
+        let parameters = definition.scheme.body.parameters().unwrap_or_default();
+        parameters.iter().any(Self::borrows_type_parameter)
     }
 
     fn borrows_type_parameter(parameter: &Type) -> bool {

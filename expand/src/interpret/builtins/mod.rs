@@ -4,6 +4,8 @@ mod host_queries;
 mod joined_parts;
 mod language_names;
 mod leading_lines;
+#[cfg(test)]
+mod list_cycles;
 mod lists;
 mod numbers;
 mod placement;

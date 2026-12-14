@@ -159,6 +159,14 @@ fn concat_that_copies_its_head_charges_the_copy() {
 }
 
 #[test]
+fn concat_whose_head_another_list_holds_charges_the_copy() {
+    let head = WorkFixture::built_list(WorkFixture::leaves(10));
+    WorkFixture::built_list(vec![head.clone()]);
+    let values = [head, WorkFixture::read_list(3)];
+    assert_eq!(WorkFixture::list_work(&values, |lists| lists.concat()), 13);
+}
+
+#[test]
 fn splitting_lines_charges_each_line_it_builds() {
     let text = "a\nb\nc\nd";
     assert_eq!(

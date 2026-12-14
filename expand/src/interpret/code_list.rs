@@ -1,4 +1,3 @@
-use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -6,6 +5,7 @@ use super::Value;
 use super::built_value::BuiltValue;
 use super::builtin_site::BuiltinSite;
 use super::limit_problems::LimitProblems;
+use super::list_buffer::ListBuffer;
 use super::list_item::ListItem;
 use super::list_size::ListSize;
 use super::value_limits::ValueLimits;
@@ -168,16 +168,17 @@ impl ItemRange {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 enum ListItems {
     Read(Form),
-    Built(Rc<RefCell<Vec<Value>>>),
+    Built(Rc<ListBuffer<Value>>),
 }
 
 impl CodeList {
     pub fn new(values: Vec<Value>, span: Span) -> Result<Self, NestedTooDeep> {
         let nesting = ListNesting::of_items(&values)?;
+        Self::hold_lists(&values);
         Ok(Self {
             range: ItemRange::new(0, values.len()),
             size: ListSize::stored(ListSize::of_items(&values)),
-            items: ListItems::Built(Rc::new(RefCell::new(values))),
+            items: ListItems::Built(Rc::new(ListBuffer::new(values))),
             span,
             nesting,
         })
@@ -268,15 +269,16 @@ impl CodeList {
 
     fn grown(
         list: &Self,
-        buffer: &Rc<RefCell<Vec<Value>>>,
+        buffer: &Rc<ListBuffer<Value>>,
         extra: Vec<Value>,
         span: Span,
     ) -> Result<Self, NestedTooDeep> {
         let nesting = list.nesting.max(ListNesting::of_items(&extra)?);
         let size = ListSize::appended(list.built_size(), &extra);
-        buffer.borrow_mut().extend(extra);
+        Self::hold_lists(&extra);
+        buffer.extend(extra);
         Ok(Self {
-            range: ItemRange::new(list.range.start(), buffer.borrow().len()),
+            range: ItemRange::new(list.range.start(), buffer.len()),
             items: ListItems::Built(Rc::clone(buffer)),
             span,
             nesting,
@@ -284,18 +286,42 @@ impl CodeList {
         })
     }
 
+    #[cfg(test)]
+    pub fn watched_buffer(&self) -> Option<std::rc::Weak<ListBuffer<Value>>> {
+        match &self.items {
+            ListItems::Built(buffer) => Some(Rc::downgrade(buffer)),
+            ListItems::Read(_) => None,
+        }
+    }
+
+    fn hold_lists(values: &[Value]) {
+        for value in values {
+            if let Value::List(list) = value {
+                list.hold();
+            }
+        }
+    }
+
+    fn hold(&self) {
+        if let ListItems::Built(buffer) = &self.items {
+            buffer.hold();
+        }
+    }
+
     fn item(&self, index: usize) -> Value {
         match &self.items {
             ListItems::Read(form) => {
                 Value::Form(form.as_list().expect("read as a list")[index].clone())
             }
-            ListItems::Built(buffer) => buffer.borrow()[index].clone(),
+            ListItems::Built(buffer) => buffer.item(index),
         }
     }
 
-    fn growable_buffer(&self) -> Option<&Rc<RefCell<Vec<Value>>>> {
+    fn growable_buffer(&self) -> Option<&Rc<ListBuffer<Value>>> {
         match &self.items {
-            ListItems::Built(buffer) if buffer.borrow().len() == self.range.end() => Some(buffer),
+            ListItems::Built(buffer) if buffer.grows_without_a_cycle_at(self.range.end()) => {
+                Some(buffer)
+            }
             _ => None,
         }
     }

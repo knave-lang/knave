@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/parameter_call_shadows_imported_function.knv
+---
+error[L0401]: mismatched types
+ --> check/parameter_call_shadows_imported_function.knv:3:34
+  |
+3 | (defn main () (prn (double-range 5)))
+  |                                  ^ expected `(fn (_ _) _)`, found an integer
+...
+6 |   (* 2 (span 150 240)))
+  |        -------------- `double-range` calls its parameter `span` here, so it expects a function
+  |
+  = help: the parameter `span` shadows the function `span`, so to call the function, rename the parameter
+  = note: run `knave doc L0401` for an explanation

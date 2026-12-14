@@ -31,6 +31,16 @@ impl TypedProgramFixture {
             .expect("the function binds a local")
     }
 
+    pub fn definition_value(&self, name: &str) -> &TypedExpr {
+        self.program
+            .modules
+            .iter()
+            .flat_map(|module| &module.definitions)
+            .find(|definition| self.program.bindings.get(definition.binding).name() == name)
+            .map(|definition| &definition.value)
+            .expect("the source defines the name")
+    }
+
     fn function_body(&self, function: &str) -> &TypedBlock {
         self.program
             .modules

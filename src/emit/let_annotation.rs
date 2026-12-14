@@ -1,6 +1,6 @@
 use super::rust_fallback::RustFallback;
 use super::types::{RustTypes, TypePosition};
-use crate::types::{Type, TypedBinder, TypedProgram};
+use crate::types::{RustTypeTable, Type, TypedBinder, TypedProgram};
 
 pub(super) struct LetAnnotation<'a> {
     program: &'a TypedProgram,
@@ -20,7 +20,11 @@ impl<'a> LetAnnotation<'a> {
     }
 
     pub(super) fn is_emitted(&self, binder: &TypedBinder) -> bool {
-        binder.annotated || self.is_needed(&binder.ty)
+        (binder.annotated && !self.is_opaque(&binder.ty)) || self.is_needed(&binder.ty)
+    }
+
+    fn is_opaque(&self, bound: &Type) -> bool {
+        matches!(bound, Type::Named(binding, _) if self.rust_types().is_opaque(*binding))
     }
 
     fn is_needed(&self, bound: &Type) -> bool {
@@ -29,15 +33,14 @@ impl<'a> LetAnnotation<'a> {
                 primitive.is_integer() && *primitive != RustFallback::INTEGER
             }
             Type::Named(binding, arguments) => {
-                !self
-                    .program
-                    .declarations
-                    .types()
-                    .rust_types()
-                    .is_opaque(*binding)
+                !self.rust_types().is_opaque(*binding)
                     && arguments.iter().any(|argument| self.is_needed(argument))
             }
             _ => false,
         }
+    }
+
+    fn rust_types(&self) -> &'a RustTypeTable {
+        self.program.declarations.types().rust_types()
     }
 }

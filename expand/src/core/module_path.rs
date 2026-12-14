@@ -28,18 +28,12 @@ impl ModulePath {
             .components()
             .map(|component| component.as_os_str().to_str())
             .collect::<Option<_>>()?;
-        Some(Self::new(Self::joined(names)))
+        Some(Self::new(Self::joined(&names)))
     }
 
-    pub fn joined<'n>(names: impl IntoIterator<Item = &'n str>) -> String {
-        let mut joined = String::new();
-        for (position, name) in names.into_iter().enumerate() {
-            if position > 0 {
-                joined.push(Self::SEPARATOR);
-            }
-            joined.push_str(name);
-        }
-        joined
+    pub fn joined(names: &[&str]) -> String {
+        let mut encoded = [0; 4];
+        names.join(Self::SEPARATOR.encode_utf8(&mut encoded))
     }
 
     pub fn as_str(&self) -> &str {
@@ -126,7 +120,7 @@ mod tests {
 
     #[test]
     fn joined_names_keep_an_empty_name_between_separators() {
-        assert_eq!(ModulePath::joined(["", "text", "marks"]), "/text/marks");
+        assert_eq!(ModulePath::joined(&["", "text", "marks"]), "/text/marks");
     }
 
     #[test]

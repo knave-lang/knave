@@ -7,6 +7,10 @@ impl<'n> QualifiedName<'n> {
         Self(name)
     }
 
+    pub fn is_qualified(&self) -> bool {
+        self.0.contains(ModulePath::SEPARATOR)
+    }
+
     pub fn last_segment(&self) -> Option<&'n str> {
         self.0
             .rsplit_once(ModulePath::SEPARATOR)
@@ -27,5 +31,15 @@ mod tests {
     #[test]
     fn an_unqualified_name_has_no_last_segment() {
         assert_eq!(QualifiedName::new("circle").last_segment(), None);
+    }
+
+    #[test]
+    fn a_name_with_a_separator_is_qualified() {
+        assert!(QualifiedName::new("shape/circle").is_qualified());
+    }
+
+    #[test]
+    fn a_name_without_a_separator_is_not_qualified() {
+        assert!(!QualifiedName::new("circle").is_qualified());
     }
 }

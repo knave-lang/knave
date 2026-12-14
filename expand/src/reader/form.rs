@@ -232,7 +232,7 @@ impl Symbol {
     }
 
     pub fn qualified(&self, member: &Symbol) -> Self {
-        let name = ModulePath::joined([self.name(), member.name()]);
+        let name = ModulePath::joined(&[self.name(), member.name()]);
         Self::with_scopes(name, self.scopes.clone())
     }
 

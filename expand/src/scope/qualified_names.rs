@@ -23,7 +23,7 @@ impl QualifiedNames {
     }
 
     pub(super) fn record_saved(&mut self, name: &str, namespace: Namespace) {
-        if QualifiedName::new(name).last_segment().is_some() {
+        if QualifiedName::new(name).is_qualified() {
             self.record(&(Rc::from(name), namespace));
         }
     }

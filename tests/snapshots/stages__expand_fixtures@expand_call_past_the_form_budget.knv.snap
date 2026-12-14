@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/expand/expand_call_past_the_form_budget.knv
+---
+error[L0326]: macro expansion did not finish
+  --> expand/expand_call_past_the_form_budget.knv:23:17
+   |
+23 |   (do (padding) (expands-big) (small)))
+   |                 ^^^^^^^^^^^^^ expanding this call of `big` passes 131072 forms
+   |
+   = note: the macro calls in one top-level form expand to at most 131072 forms in all
+   = help: make each recursive macro stop, or split a large expansion across several top-level forms
+   = note: run `knave doc L0326` for an explanation
+
+error[L0326]: macro expansion did not finish
+  --> expand/expand_call_past_the_form_budget.knv:23:31
+   |
+23 |   (do (padding) (expands-big) (small)))
+   |                               ^^^^^^^ expanding this call of `small` passes 131072 forms
+   |
+   = note: the macro calls in one top-level form expand to at most 131072 forms in all
+   = help: make each recursive macro stop, or split a large expansion across several top-level forms
+   = note: run `knave doc L0326` for an explanation

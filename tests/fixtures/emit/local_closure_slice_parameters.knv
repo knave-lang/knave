@@ -21,6 +21,14 @@
                                                    (- (len readings) 1))))
     (last-of readings)))
 
+(def capacity-of
+  (rust "{0}.capacity()"
+    (where (a) (fn ((ref (vec a))) usize))))
+
+(defn spare-room (readings)
+  (let (room (fn () (convert (capacity-of readings))))
+    (room)))
+
 (defn main ()
   (let (readings (vec 1200 1350 1525)
         log (vec 0)
@@ -34,6 +42,7 @@
     (println (total-mileage readings))
     (println (passed-as-value readings))
     (println (annotated readings))
+    (println (> (spare-room readings) 0))
     (record! log 5)
     (reset-first! log)
     (println (at log 0) " " (at log 1))))

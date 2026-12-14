@@ -28,6 +28,11 @@ fn annotated(readings: &Vec<i64>) -> i64 {
     last_of(readings)
 }
 
+fn spare_room(readings: &Vec<i64>) -> i64 {
+    let room = || crate::rt::convert::<i64, _>(readings.capacity());
+    room()
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     let readings: Vec<i64> = vec![1200_i64, 1350_i64, 1525_i64];
@@ -39,12 +44,62 @@ fn main() {
     println!("{}", total_mileage(&readings));
     println!("{}", passed_as_value(&readings));
     println!("{}", annotated(&readings));
+    println!("{}", spare_room(&readings) > 0);
     record(&mut log, 5);
     reset_first(&mut log);
     println!("{} {}", log[0], log[1])
 }
 
 mod rt {
+    use std::ops::{
+        Add, AddAssign, Div, DivAssign, Mul, MulAssign, Rem, RemAssign, Sub, SubAssign,
+    };
+
+    pub trait Number:
+        Copy
+        + PartialOrd
+        + Add<Output = Self>
+        + Sub<Output = Self>
+        + Mul<Output = Self>
+        + Div<Output = Self>
+        + Rem<Output = Self>
+        + AddAssign
+        + SubAssign
+        + MulAssign
+        + DivAssign
+        + RemAssign
+    {
+    }
+
+    macro_rules! numbers {
+        ($($number:ty),*) => {
+            $(
+                impl Number for $number {}
+            )*
+        };
+    }
+
+    numbers!(
+        i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, f32, f64
+    );
+
+    pub trait Integer:
+        Number + std::fmt::Display + TryFrom<i128> + TryFrom<u128> + TryInto<i128> + TryInto<u128>
+    {
+    }
+
+    macro_rules! integers {
+        ($($integer:ty),*) => {
+            $(
+                impl Integer for $integer {}
+            )*
+        };
+    }
+
+    integers!(
+        i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize
+    );
+
     #[cfg(unix)]
     pub fn restore_default_sigpipe() {
         const SIGPIPE: i32 = 13;
@@ -74,6 +129,35 @@ mod rt {
     #[track_caller]
     fn negative(value: i64) -> ! {
         panic!("attempt to use a negative value as an index or a size: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn convert<To: Integer, From: Integer>(value: From) -> To {
+        let signed = From::try_from(-1_i128).is_ok();
+        let converted = if signed {
+            TryInto::<i128>::try_into(value)
+                .ok()
+                .and_then(|wide| To::try_from(wide).ok())
+        } else {
+            TryInto::<u128>::try_into(value)
+                .ok()
+                .and_then(|wide| To::try_from(wide).ok())
+        };
+        match converted {
+            Some(converted) => converted,
+            None => conversion_overflow::<To, From>(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn conversion_overflow<To: Integer, From: Integer>(value: From) -> ! {
+        panic!(
+            "attempt to convert {value} to `{}` with overflow",
+            std::any::type_name::<To>()
+        )
     }
 
     #[inline]

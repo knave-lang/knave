@@ -44,6 +44,7 @@ mod lent_temporary;
 mod loans;
 mod local_borrows;
 mod modes;
+mod moved_definition_problems;
 mod moved_place;
 mod moved_value_problems;
 mod moved_values;

@@ -23,6 +23,7 @@ mod shared_member_passing;
 mod shared_variable_group;
 mod shared_variables;
 mod view_argument_borrows;
+mod written_mut_blame;
 
 pub(super) use argument_passing::ArgumentPassing;
 pub(super) use callee_passing::CalleePassing;

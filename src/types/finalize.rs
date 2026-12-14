@@ -138,7 +138,7 @@ impl<'c> Finalizer<'c> {
         let site = Enclosure::site_of(enclosure, expr.span);
         self.report_index_problems(expr);
         if let Some(PassedCallMut { callee, arguments }) = PassedCallMut::of(&mut expr.kind) {
-            if self.checker.unifier.holds_open_literal(&callee.ty) {
+            if self.holds_open_literal(&callee.ty) {
                 self.default_literals(&callee.ty, callee.span);
             }
             self.enclosure = Some(Enclosure::Form(expr.span));
@@ -157,6 +157,20 @@ impl<'c> Finalizer<'c> {
             self.check_range(number, &expr.ty.clone(), expr.span);
         }
         self.finalize_wrapped_function(expr);
+    }
+
+    fn holds_open_literal(&self, value: &Type) -> bool {
+        match value {
+            Type::Var(_) => match self.checker.unifier.shallow(value) {
+                Type::Var(last) => self.checker.unifier.literal_kind(last).is_some(),
+                bound => self.holds_open_literal(&bound),
+            },
+            Type::Named(_, parts) | Type::Function(_, parts, _) => {
+                parts.iter().any(|part| self.holds_open_literal(part))
+            }
+            Type::Ref(_, inner) | Type::Mut(_, inner) => self.holds_open_literal(inner),
+            _ => false,
+        }
     }
 
     fn report_index_problems(&mut self, expr: &TypedExpr) {

@@ -1,0 +1,111 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/static_vec_borrowed_by_a_call.knv
+---
+static FALLBACK_YEARS: std::sync::LazyLock<Vec<i64>> =
+    std::sync::LazyLock::new(|| vec![2019_i64, 2021_i64]);
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Garage {
+    years: Vec<i64>,
+}
+
+fn first_year(years: &[i64]) -> &i64 {
+    &years[0]
+}
+
+fn count_of<A: crate::rt::Sequence>(items: &A) -> i64 {
+    crate::rt::length(items.len())
+}
+
+fn seven() -> i64 {
+    7
+}
+
+static BASE: std::sync::LazyLock<i64> = std::sync::LazyLock::new(|| seven() + 1);
+
+fn twice(n: i64) -> i64 {
+    n * 2
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let last_year = |years: &'static [i64]| &years[1];
+    println!("{}", first_year(&FALLBACK_YEARS));
+    println!("{}", last_year(&FALLBACK_YEARS));
+    println!("{}", count_of(&*FALLBACK_YEARS));
+    println!("{}", count_of(&"Leaf".to_string()));
+    println!("{}", twice(*BASE));
+    let lot = Garage {
+        years: vec![2024_i64],
+    };
+    println!("{}", first_year(&lot.years))
+}
+
+mod rt {
+    pub trait Sequence {
+        fn len(&self) -> usize;
+    }
+
+    impl Sequence for String {
+        fn len(&self) -> usize {
+            self.as_str().len()
+        }
+    }
+
+    impl Sequence for str {
+        fn len(&self) -> usize {
+            str::len(self)
+        }
+    }
+
+    impl<T> Sequence for Vec<T> {
+        fn len(&self) -> usize {
+            Vec::len(self)
+        }
+    }
+
+    impl<T> Sequence for [T] {
+        fn len(&self) -> usize {
+            <[T]>::len(self)
+        }
+    }
+
+    impl<T: Sequence + ?Sized> Sequence for &T {
+        fn len(&self) -> usize {
+            T::len(self)
+        }
+    }
+
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

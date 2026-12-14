@@ -1,4 +1,5 @@
 use super::SharedGroup;
+use super::written_mut_blame::WrittenMutBlame;
 use crate::diagnostic::Diagnostic;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
@@ -124,7 +125,10 @@ where
         let order =
             (self.context.shared_member_passing(self.callee)).order(group, &shared, arguments);
         for position in order {
-            self.pass_member(position, &shared, &mut arguments[position])?;
+            self.pass_member(position, &shared, &mut arguments[position])
+                .map_err(|diagnostic| {
+                    WrittenMutBlame::new(group, arguments).blame(position, diagnostic)
+                })?;
         }
         Ok(())
     }

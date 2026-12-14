@@ -1,0 +1,14 @@
+(struct (duo a b) (left a) (right b))
+
+(type pick
+  (where (a) (fn ((duo (ref str) a)) int)))
+
+(defn pick (d) 1)
+
+(defn main ()
+  (local model (str "Leaf"))
+  (local view (as-str model))
+  (local nested (ref view))
+  (local d
+    (new duo (:left nested) (:right true)))
+  (prn (pick d)))

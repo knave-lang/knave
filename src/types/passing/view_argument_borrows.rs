@@ -37,7 +37,7 @@ impl<'a> ViewArgumentBorrows<'a> {
         let value = &argument.value.ty;
         argument.borrow == Borrow::Shared
             && value.is_reference()
-            && (self.tables.declared_types()).is_unsized(value.innermost_referent())
+            && (self.tables.declared_types()).is_held_as_view(value.innermost_referent())
             && matches!(parameter, Type::Ref(_, referent) if **referent == *value)
             && (self.tables.collected.body_held_types).call_holds(callee, value, self.unifier)
     }

@@ -51,7 +51,7 @@ impl<'a> TraitClaimCheck<'a> {
                 }
                 let struct_name = self.tables.bindings.get(*binding).name().to_string();
                 let trait_name = self.tables.bindings.get(*trait_binding).name().to_string();
-                let definer = self.tables.collected.macro_name(span);
+                let definer = self.tables.collected.call_origins.macro_name(span);
                 problems.push(TypeProblems::trait_claim_on_struct(
                     definer
                         .as_deref()

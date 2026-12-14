@@ -1,7 +1,7 @@
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::checker::TypeChecker;
-use crate::types::forms::BoxCoercion;
+use crate::types::forms::{BoxCoercion, MissingTraitReports};
 use crate::types::ty::{Bound, Type};
 
 impl BoxCoercion for TypeChecker {

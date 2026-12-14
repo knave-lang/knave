@@ -1,16 +1,24 @@
+use rustc_hash::FxHashMap;
+
+use super::associated::AssociatedValueCheck;
 use super::collection_capabilities::{
     CollectedRecords, CollectionReports, DeclarationEntries, DeclarationLowerings,
-    DeclarationPasses, ImplementationJudgments,
+    DeclarationPasses, ImplementationJudgments, ProjectionRecords, TraitRequirements,
 };
+use super::declarations::CollectedRustTrait;
 use super::enum_item::EnumItem;
+use super::forms::Bindings;
 use super::graph::DefinitionGraph;
 use super::impl_item::ImplItem;
 use super::implementation_verdict::ImplementationVerdict;
+use super::problems::TypeProblems;
 use super::reached_traits::ReachedTraits;
 use super::round_facts::RoundFacts;
 use super::structural::StructuralTraitPass;
 use super::traits::UserTrait;
-use crate::core::{CoreModule, Item, ItemKind, ModuleId};
+use super::ty::Bound;
+use super::{LoweredRows, RustTrait};
+use crate::core::{BindingId, CoreModule, Item, ItemKind, ModuleId, RustTraitDeclaration};
 use crate::diagnostic::Diagnostic;
 
 pub(super) struct DeclarationCollection<'c, C> {
@@ -19,12 +27,15 @@ pub(super) struct DeclarationCollection<'c, C> {
 
 impl<'c, C> DeclarationCollection<'c, C>
 where
-    C: CollectedRecords
+    C: Bindings
+        + CollectedRecords
         + CollectionReports
         + DeclarationEntries
         + DeclarationLowerings
         + DeclarationPasses
-        + ImplementationJudgments,
+        + ImplementationJudgments
+        + ProjectionRecords
+        + TraitRequirements,
 {
     pub(super) fn new(context: &'c mut C) -> Self {
         Self { context }
@@ -36,14 +47,13 @@ where
         graph: &DefinitionGraph,
         facts: &RoundFacts,
     ) {
-        self.context.definition_facts().record_type_arities(modules);
-        self.context.record_projections(modules);
+        self.context.record_type_arities(modules);
+        AssociatedValueCheck::new(self.context).record_projections(modules);
         let reached = graph.reach().traits();
-        self.context
-            .definition_facts()
-            .record_trait_arguments(modules, reached);
+        self.context.record_trait_arguments(modules, reached);
         self.collect_items(modules, reached);
-        self.context.share_projections();
+        self.context.record_maps(graph.reach().maps());
+        AssociatedValueCheck::new(self.context).share_projections();
         self.context.report_written_projections();
         self.context.plan_boxes();
         self.collect_trait_impls(modules);
@@ -54,9 +64,7 @@ where
         let claims = self.context.trait_claim_check().problems(modules, reached);
         self.context.report_all(claims);
         self.context.record_copy_trait();
-        self.context
-            .definition_facts()
-            .record_definition_facts(graph.definitions());
+        self.context.definition_facts().record(graph.definitions());
         self.context
             .record_written_bodies(graph.reach().written_bodies().clone());
         self.context.freeze_declarations();
@@ -66,7 +74,7 @@ where
         for module in modules {
             for item in &module.items {
                 let collected = if let ItemKind::RustTrait(declaration) = &item.kind {
-                    self.context.collect_rust_trait(declaration, reached)
+                    self.collect_rust_trait(declaration, reached)
                 } else {
                     self.collect_item(module.id, item)
                 };
@@ -75,6 +83,52 @@ where
                 }
             }
         }
+    }
+
+    fn collect_rust_trait(
+        &mut self,
+        declaration: &RustTraitDeclaration,
+        reached: &ReachedTraits,
+    ) -> Result<(), Diagnostic> {
+        let rust_trait = if reached.reaches(declaration.binding) {
+            let implementors =
+                AssociatedValueCheck::new(self.context).lower_implementors(declaration)?;
+            let supertraits = self.acyclic_requirements(declaration)?;
+            RustTrait::lowered(declaration, LoweredRows::new(implementors, supertraits))
+        } else {
+            RustTrait::unreached(declaration)
+        };
+        let collected = CollectedRustTrait::new(declaration, rust_trait);
+        self.context.enter_rust_trait(collected);
+        Ok(())
+    }
+
+    fn acyclic_requirements(
+        &mut self,
+        declaration: &RustTraitDeclaration,
+    ) -> Result<Vec<Bound>, Diagnostic> {
+        let mut supertraits = Vec::new();
+        for required in &declaration.relations.requires {
+            let bound = self
+                .context
+                .written_types()
+                .lower_type_bound(&required.bound, &FxHashMap::default())?;
+            if self.leads_back(&bound, declaration.binding) {
+                let cycle = TypeProblems::requirement_cycle(
+                    &self.context.binding_name(declaration.binding),
+                    &self.context.binding_name(bound.binding),
+                    required.span,
+                );
+                self.context.report(cycle);
+            } else {
+                supertraits.push(bound);
+            }
+        }
+        Ok(supertraits)
+    }
+
+    fn leads_back(&self, required: &Bound, declared: BindingId) -> bool {
+        self.context.brings_back(required, declared)
     }
 
     fn collect_item(&mut self, module: ModuleId, item: &Item) -> Result<(), Diagnostic> {

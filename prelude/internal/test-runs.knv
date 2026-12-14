@@ -2,6 +2,8 @@
 (use prelude/types vec)
 (use prelude/vec vec)
 (use prelude/internal/doc-test-collection program-doc-tests)
+(use prelude/internal/macros concat-all)
+(use prelude/internal/docstring-lines join-with)
 
 (use prelude/internal/test-definition note-body
                                       note-function
@@ -36,12 +38,12 @@
 
 (def program-tests
   (fn (modules)
-    (if (empty? modules)
-      (list)
-      (concat (map-list (module-notes (first modules) (quote tests))
-                (fn (note)
-                  (prepend (first modules) note)))
-              (program-tests (rest modules))))))
+    (concat-all (map-list modules module-tests))))
+
+(def module-tests
+  (fn (module)
+    (map-list (module-notes module (quote tests))
+      (fn (note) (prepend module note)))))
 
 (def test-full-name
   (fn (module-note)
@@ -91,12 +93,11 @@
 
 (def unwritten
   (fn (exports written)
-    (if (empty? exports)
-      (list)
-      (if (written? (first exports) written)
-        (unwritten (rest exports) written)
-        (prepend (first exports)
-                 (unwritten (rest exports) written))))))
+    (concat-all (map-list exports
+                  (fn (export)
+                    (if (written? export written)
+                      (list)
+                      (list export)))))))
 
 (def written?
   (fn (export written)
@@ -108,17 +109,7 @@
 
 (def joined-names
   (fn (names)
-    (if (empty? names)
-      ""
-      (joined-onto (symbol-name (first names))
-                   (rest names)))))
-
-(def joined-onto
-  (fn (joined names)
-    (if (empty? names)
-      joined
-      (recur (string joined " " (symbol-name (first names)))
-             (rest names)))))
+    (join-with " " (map-list names symbol-name))))
 
 (def note-untested
   (rust "crate::rt::note_untested({0}, {1}, {2}, {3})"

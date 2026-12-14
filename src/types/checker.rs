@@ -10,7 +10,7 @@ use super::admissible_types::AdmissibleTypes;
 use super::body_scope::BodyScope;
 use super::borrowed_items::BorrowedItemsHelp;
 use super::borrowed_items_sources::BorrowedItemsSources;
-use super::bounds::{BoundOriginProblems, BoundOrigins, ImplBounds, ImpliedBounds};
+use super::bounds::{BoundOrigins, ImplBounds, ImpliedBounds};
 use super::callee_borrows::CalleeBorrows;
 use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
@@ -32,10 +32,10 @@ use super::deferred_decisions::DeferredDecisions;
 use super::definition_facts::DefinitionFacts;
 use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
+use super::discharge_context::DischargeContext;
 use super::display::TypeDisplay;
 use super::explanation_sources::ExplanationSources;
 use super::field_bound_problems::FieldBoundProblems;
-use super::field_read_selection::FieldReadSelection;
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
 use super::generic_registry::GenericRegistry;
@@ -51,8 +51,7 @@ use super::literal_settlement::LiteralSettlement;
 use super::literal_state::LiteralState;
 use super::locals::Locals;
 use super::mentioned_generics::MentionedGenerics;
-use super::missing_read::MissingRead;
-use super::obligations::MissingTrait;
+use super::obligation_discharge::ObligationDischarge;
 use super::obligations::MissingTraitExplanation;
 use super::obligations::ObligationPass;
 use super::obligations::ObligationSolver;
@@ -75,7 +74,7 @@ use super::pinnable_variables::PinnableVariables;
 use super::pinning::LiteralDefaults;
 use super::place_types::PlaceTypes;
 use super::prelude_types::PreludeTypes;
-use super::problems::{MismatchContext, TypeProblems};
+use super::problems::MismatchContext;
 use super::program_end_checks::ProgramEndChecks;
 use super::program_end_sources::ProgramEndSources;
 use super::projection_check::ProjectionCheck;
@@ -91,13 +90,14 @@ use super::template_clauses::ClauseTarget;
 use super::trait_claim_check::TraitClaimCheck;
 use super::traits::{DerivePass, DerivePassSources, DeriveRules};
 use super::try_conversion::TryConversion;
-use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
+use super::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::typed::{CheckWork, TypedProgram};
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unification::Unification;
 use super::unifier::{LiteralKind, Unifier};
+use super::unproven_bound_sources::UnprovenBoundSources;
 use super::variable_linking::VariableLinking;
 use super::variant_candidates::VariantCandidates;
 use super::variant_payloads::VariantPayloads;
@@ -543,42 +543,6 @@ impl TypeChecker {
         Instantiation::new(&self.generics, &self.implied_bounds, &mut self.unifier)
     }
 
-    fn discharge_obligations(&mut self, pass: ObligationPass) {
-        self.recheck_deferred_equalities();
-        let obligations = self.unifier.take_obligations();
-        for event in self.obligation_solver(pass).discharge_all(obligations) {
-            match event {
-                SolverEvent::MissingTrait {
-                    bound,
-                    implementor,
-                    span,
-                    shown_argument,
-                } => {
-                    let missing = MissingTrait {
-                        bound: &bound,
-                        implementor: &implementor,
-                        span,
-                        shown_argument,
-                    };
-                    let diagnostic = self.missing_trait_explanation().explain(missing);
-                    self.diagnostics.push(diagnostic);
-                }
-                SolverEvent::StructuralUse {
-                    bound,
-                    implementor,
-                    span,
-                } => {
-                    StructuralTraitPass::new(self).record_structural_use(&bound, &implementor, span)
-                }
-                SolverEvent::UnprovenBound {
-                    generic,
-                    bound,
-                    span,
-                } => self.report_unproven_bound(generic, bound, span),
-            }
-        }
-    }
-
     fn obligation_solver(&mut self, pass: ObligationPass) -> ObligationSolver<'_> {
         let state = SolverState {
             unifier: &mut self.unifier,
@@ -624,7 +588,7 @@ impl TypeChecker {
             decided.patch(value);
             self.borrow_unsized_result(*binding, value);
         }
-        self.discharge_obligations(ObligationPass::Deferring);
+        ObligationDischarge::new(self).discharge_obligations(ObligationPass::Deferring);
         let generics: Vec<(BindingId, &TypedExpr)> = typed
             .iter()
             .map(|(binding, value)| (*binding, value))
@@ -877,7 +841,7 @@ impl TypeChecker {
             inclusions,
         );
         self.generalization(span).generalize(vars, start, &rules);
-        self.discharge_obligations(ObligationPass::Deferring);
+        ObligationDischarge::new(self).discharge_obligations(ObligationPass::Deferring);
     }
 
     fn settle_entry_success(&mut self, members: &[(BindingId, &TypedExpr)], span: Span) {
@@ -1002,51 +966,6 @@ impl TypeChecker {
     fn trait_claim_check(&self) -> TraitClaimCheck<'_> {
         TraitClaimCheck::new(self.passing_tables(), &self.unifier)
     }
-
-    fn report_unproven_bound(&mut self, generic: GenericId, bound: Bound, span: Span) {
-        let projections = self.declarations.traits().table.projections();
-        if self
-            .projection_check
-            .has_written_projection_on(generic, bound.binding, projections)
-        {
-            return;
-        }
-        let generic_name = self.display().show(&Type::Generic(generic));
-        let reported = self
-            .declarations
-            .traits()
-            .table
-            .inclusions()
-            .innermost(bound.binding);
-        let trait_name = self.bindings.get(reported).name();
-        let table = &self.declarations.traits().table;
-        let read =
-            (bound.argument.as_ref()).filter(|_| FieldReadSelection::reads_field(table, &bound));
-        let taken = self.signature_names().of(generic);
-        let missing = (read.map(|read| self.unifier.resolve(read)))
-            .map(|read| MissingRead::of(&read, &self.display(), &taken));
-        let problems = FieldBoundProblems::new(trait_name, &generic_name, span);
-        let diagnostic = match missing {
-            Some(MissingRead::Open(read)) => {
-                return self.open_annotations.hold(problems, read, bound.origins);
-            }
-            Some(known) => problems.missing(&known),
-            None => TypeProblems::missing_bound(trait_name, &generic_name, span),
-        };
-        self.diagnostics
-            .push(BoundOriginProblems::annotate(diagnostic, &bound.origins));
-    }
-
-    pub(super) fn report_missing_trait(&mut self, bound: &Bound, implementor: &Type, span: Span) {
-        let missing = MissingTrait {
-            bound,
-            implementor,
-            span,
-            shown_argument: self.literal_settlement().shown_argument(bound),
-        };
-        let diagnostic = self.missing_trait_explanation().explain(missing);
-        self.diagnostics.push(diagnostic);
-    }
 }
 
 impl TypeChecker {
@@ -1119,7 +1038,7 @@ impl TypeChecker {
         if !shared.is_empty() {
             return CheckRound::Grown(RoundGrowth::SharedFields(shared), self.checking);
         }
-        self.discharge_obligations(ObligationPass::Final);
+        ObligationDischarge::new(&mut self).discharge_obligations(ObligationPass::Final);
         self.report_written_projections();
         let open = (self.open_annotations).end_round(&self.unifier, &self.diagnostics);
         self.program_end_checks()
@@ -1150,5 +1069,52 @@ impl TypeChecker {
             warnings: self.warnings,
             checking: self.checking,
         })
+    }
+}
+
+impl DischargeContext for TypeChecker {
+    fn recheck_deferred_equalities(&mut self) {
+        TypeChecker::recheck_deferred_equalities(self);
+    }
+
+    fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent> {
+        let obligations = self.unifier.take_obligations();
+        self.obligation_solver(pass).discharge_all(obligations)
+    }
+
+    fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span) {
+        StructuralTraitPass::new(self).record_structural_use(bound, implementor, span);
+    }
+
+    fn unproven_bound_sources(&self) -> UnprovenBoundSources<'_> {
+        UnprovenBoundSources {
+            declarations: &self.declarations,
+            bindings: &self.bindings,
+            unifier: &self.unifier,
+            display: self.display(),
+            projection_check: &self.projection_check,
+            signature_names: self.signature_names(),
+        }
+    }
+
+    fn literal_settlement(&self) -> LiteralSettlement<'_> {
+        TypeChecker::literal_settlement(self)
+    }
+
+    fn missing_trait_explanation(&self) -> MissingTraitExplanation<'_> {
+        TypeChecker::missing_trait_explanation(self)
+    }
+
+    fn hold_open_read(
+        &mut self,
+        problems: FieldBoundProblems,
+        read: String,
+        origins: BoundOrigins,
+    ) {
+        self.open_annotations.hold(problems, read, origins);
+    }
+
+    fn report(&mut self, diagnostic: Diagnostic) {
+        self.diagnostics.push(diagnostic);
     }
 }

@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use super::checking_facts::CheckingFacts;
+use super::prelude_definitions::PreludeDefinitions;
 use super::problems::TypeProblems;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{BindingArena, BindingId};
@@ -10,14 +10,14 @@ use crate::source::Span;
 pub(super) struct RecursiveTryWarning<'a> {
     recursive_group: &'a [BindingId],
     bindings: &'a BindingArena,
-    facts: &'a CheckingFacts,
+    facts: &'a PreludeDefinitions,
 }
 
 impl<'a> RecursiveTryWarning<'a> {
     pub(super) fn new(
         recursive_group: &'a [BindingId],
         bindings: &'a BindingArena,
-        facts: &'a CheckingFacts,
+        facts: &'a PreludeDefinitions,
     ) -> Self {
         Self {
             recursive_group,

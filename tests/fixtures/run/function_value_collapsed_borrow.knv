@@ -19,6 +19,8 @@
 
 (defn same? (left right) (= left right))
 
+(defn applied (action) (action 1))
+
 (defn main ()
   (local thing (->sized-thing 1))
   (local inner (ref thing))
@@ -31,4 +33,6 @@
   (local borrowed (ref name))
   (local reborrowed (ref borrowed))
   (local same-local same?)
-  (println (same-local borrowed reborrowed)))
+  (println (same-local borrowed reborrowed))
+  (local applied-local applied)
+  (println (applied-local (fn (n) (+ n (:size thing))))))

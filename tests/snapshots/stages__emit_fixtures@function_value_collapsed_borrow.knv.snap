@@ -20,20 +20,26 @@ fn is_same<A: PartialEq>(left: A, right: A) -> bool {
     left == right
 }
 
+fn applied(action: impl FnOnce(i64) -> i64) -> i64 {
+    action(1)
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     let thing = make_sized_thing(1);
     let inner = &thing;
     let outer = &inner;
-    let matches_local = Matcher::matches;
-    println!("{}", matches_local(1, *outer));
-    let check_local = check_one;
-    println!("{}", check_local(*outer));
+    let matches_local: fn(i64, &SizedThing) -> bool = Matcher::matches;
+    println!("{}", matches_local(1, outer));
+    let check_local: fn(&SizedThing) -> bool = check_one;
+    println!("{}", check_local(outer));
     let name = "ada".to_string();
     let borrowed = &name;
     let reborrowed = &borrowed;
     let same_local = is_same;
-    println!("{}", same_local(borrowed, *reborrowed))
+    println!("{}", same_local(borrowed, reborrowed));
+    let applied_local = applied;
+    println!("{}", applied_local(|n: i64| n + thing.size))
 }
 
 trait Matcher {

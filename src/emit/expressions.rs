@@ -15,7 +15,6 @@ use super::emitted_value::EmittedValue;
 use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
 use super::fragment::{Code, Fragment, Precedence};
-use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
@@ -38,6 +37,7 @@ use super::try_scope::TryScope;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::update_argument::UpdateArgument;
 use super::{EmissionWork, type_context::TypeContext};
+use super::{generic_function_local::GenericFunctionLocal, global_paths::GlobalPaths};
 use crate::core::{
     BinderRenames, BindingId, BindingKind, FieldLabel, Literal, ModuleId, ParsedTemplate,
     PrimitiveType, ReferenceKind, RustTemplate, VariantInfo,
@@ -1369,7 +1369,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &binder.with_written_type(value);
+        let binder = &GenericFunctionLocal::new(self.plan).binder(binder, value);
         let value = value.let_block_value().unwrap_or(value);
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
         Code::block(value.bind(&self.local_binding(binder)))

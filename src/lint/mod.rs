@@ -53,6 +53,8 @@ mod rule_target;
 mod spanned_forms;
 mod trial_candidate;
 mod trial_face;
+mod trial_lint_levels;
+mod trial_lints;
 mod trial_program;
 
 pub use agreed_warnings::AgreedWarnings;
@@ -68,6 +70,8 @@ pub use read_back::ReadBack;
 pub use read_back_definition::ReadBackDefinition;
 pub use rule_failure::RuleFailure;
 pub use rule_program::RuleProgram;
+pub use trial_lint_levels::TrialLintLevels;
+pub use trial_lints::TrialLints;
 
 #[cfg(test)]
 mod declaration_need;

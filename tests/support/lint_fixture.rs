@@ -7,8 +7,7 @@ use knave::diagnostic::{DiagnosticCode, DiagnosticRenderer, Diagnostics};
 use knave::expand::{Expander, Program};
 use knave::language::Language;
 use knave::lint::{
-    LintedProgram, Linter, NeedlessDeriveLint, NeedlessTypeLint, ProgramPosition, ProgramRun,
-    RuleProgram,
+    LintedProgram, Linter, ProgramPosition, ProgramRun, RuleProgram, TrialLintLevels, TrialLints,
 };
 use knave::modules::ModuleSources;
 use knave::project::LintLevel;
@@ -59,26 +58,22 @@ impl LintFixture {
     }
 
     fn needless_forms(&mut self, program: &mut Program, typed: TypedProgram) -> Diagnostics {
-        let type_level = self.level_of(DiagnosticCode::NEEDLESS_TYPE);
-        let derive_level = self.level_of(DiagnosticCode::NEEDLESS_DERIVE);
+        let levels = TrialLintLevels::read(|code| self.level_of(code));
         let mut runs = FixtureRuns {
             sources: &mut self.sources,
             path: &self.path,
             entry: self.entry,
         };
-        let mut linted = [LintedProgram {
+        TrialLints::new(&mut runs, levels).warnings(&mut [LintedProgram {
             program,
             declared: &typed,
-        }];
-        let mut warnings = NeedlessTypeLint::new(&mut runs).warnings(type_level, &mut linted);
-        warnings.extend(NeedlessDeriveLint::new(&mut runs).warnings(derive_level, &mut linted));
-        warnings
+        }])
     }
 
-    fn level_of(&self, code: DiagnosticCode) -> Option<LintLevel> {
+    fn level_of(&self, code: &DiagnosticCode) -> Option<LintLevel> {
         EmbeddedPrelude::project_vocabulary()
             .lints()
-            .level_of(&code, self.written_level(&code))
+            .level_of(code, self.written_level(code))
     }
 
     fn written_level(&self, code: &DiagnosticCode) -> Option<LintLevel> {

@@ -5,11 +5,11 @@ use super::program_file::ProgramFile;
 use super::project_program::ProjectProgram;
 use super::terminal::Terminal;
 use super::trial_runs::TrialRuns;
-use crate::diagnostic::{DiagnosticCode, Diagnostics};
+use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::lint::{
-    AgreedWarnings, LintedProgram, Linter, NeedlessDeriveLint, NeedlessTypeLint, ProgramWarnings,
-    RuleFailure, RuleProgram,
+    AgreedWarnings, LintedProgram, Linter, ProgramWarnings, RuleFailure, RuleProgram,
+    TrialLintLevels, TrialLints,
 };
 use crate::types::TypedProgram;
 
@@ -103,8 +103,7 @@ impl LintedPrograms {
 
     fn needless_forms(&mut self, terminal: &mut Terminal) -> Diagnostics {
         let lints = terminal.source_report().lints();
-        let type_level = lints.level_of(&DiagnosticCode::NEEDLESS_TYPE);
-        let derive_level = lints.level_of(&DiagnosticCode::NEEDLESS_DERIVE);
+        let levels = TrialLintLevels::read(|code| lints.level_of(code));
         let mut linted: Vec<LintedProgram<'_>> = self
             .checked
             .iter_mut()
@@ -114,8 +113,6 @@ impl LintedPrograms {
             })
             .collect();
         let mut runs = TrialRuns::new(terminal, &self.files);
-        let mut warnings = NeedlessTypeLint::new(&mut runs).warnings(type_level, &mut linted);
-        warnings.extend(NeedlessDeriveLint::new(&mut runs).warnings(derive_level, &mut linted));
-        warnings
+        TrialLints::new(&mut runs, levels).warnings(&mut linted)
     }
 }

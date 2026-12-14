@@ -4,7 +4,7 @@ use super::expectation::Expectation;
 use super::literal_defaults::LiteralDefaults;
 use super::problems::{MismatchContext, TypeProblems};
 use super::spelled_apart::SpelledApart;
-use super::ty::Type;
+use super::ty::{Type, TypeVar};
 use super::unifier::{LiteralKind, Unifier, UnifyError};
 use super::view_coercion::ViewCoercion;
 use crate::core::BindingId;
@@ -110,8 +110,39 @@ impl<'a> Unification<'a> {
                 Some(LiteralKind::Float) => "a float".to_string(),
                 None => "`_`".to_string(),
             },
-            other => format!("`{}`", display.show(other)),
+            other => format!("`{}`", display.show(&self.with_defaulted_results(other))),
         }
+    }
+
+    fn with_defaulted_results(&self, shown: &Type) -> Type {
+        match shown {
+            Type::Var(var) => match self.unifier.defaulted_result(*var) {
+                Some(result) => Type::Primitive(result.default),
+                None => shown.clone(),
+            },
+            Type::Named(binding, arguments) => {
+                Type::Named(*binding, self.all_with_defaulted_results(arguments))
+            }
+            Type::Function(kind, parameters, result) => Type::Function(
+                *kind,
+                self.all_with_defaulted_results(parameters),
+                Box::new(self.with_defaulted_results(result)),
+            ),
+            Type::Ref(lifetime, inner) => {
+                Type::Ref(*lifetime, Box::new(self.with_defaulted_results(inner)))
+            }
+            Type::Mut(lifetime, inner) => {
+                Type::Mut(*lifetime, Box::new(self.with_defaulted_results(inner)))
+            }
+            other => other.clone(),
+        }
+    }
+
+    fn all_with_defaulted_results(&self, shown: &[Type]) -> Vec<Type> {
+        shown
+            .iter()
+            .map(|part| self.with_defaulted_results(part))
+            .collect()
     }
 
     fn unifies_viewed_items(&mut self, coercion: ViewCoercion, span: Span) -> bool {
@@ -124,9 +155,8 @@ impl<'a> Unification<'a> {
     }
 
     fn explained_mismatch(&self, expectation: Expectation, found: &Type, span: Span) -> Diagnostic {
-        let function = [expectation.expected, found]
-            .into_iter()
-            .find_map(|side| self.defaulted_result_of(side));
+        let expected = self.unifier.resolve(expectation.expected);
+        let function = self.failed_defaulted_result(&expected, &self.unifier.resolve(found));
         let diagnostic = self.mismatch(expectation, found, span);
         match self.literal_defaults {
             Some(literal_defaults) => literal_defaults.explain_result_default(function, diagnostic),
@@ -134,11 +164,41 @@ impl<'a> Unification<'a> {
         }
     }
 
-    fn defaulted_result_of(&self, side: &Type) -> Option<BindingId> {
-        let Type::Var(var) = self.unifier.shallow(side) else {
-            return None;
-        };
-        Some(self.unifier.defaulted_result(var)?.function)
+    fn failed_defaulted_result(&self, expected: &Type, found: &Type) -> Option<BindingId> {
+        match (expected, found) {
+            (Type::Var(var), other) | (other, Type::Var(var)) => self.refused_by(*var, other),
+            (
+                Type::Function(_, expected_parameters, expected_result),
+                Type::Function(_, found_parameters, found_result),
+            ) => self
+                .first_failed_defaulted_result(expected_parameters, found_parameters)
+                .or_else(|| self.failed_defaulted_result(expected_result, found_result)),
+            (
+                Type::Named(expected_binding, expected_arguments),
+                Type::Named(found_binding, found_arguments),
+            ) if expected_binding == found_binding => {
+                self.first_failed_defaulted_result(expected_arguments, found_arguments)
+            }
+            (Type::Ref(_, expected), Type::Ref(_, found))
+            | (Type::Mut(_, expected), Type::Mut(_, found)) => {
+                self.failed_defaulted_result(expected, found)
+            }
+            _ => None,
+        }
+    }
+
+    fn first_failed_defaulted_result(
+        &self,
+        expected: &[Type],
+        found: &[Type],
+    ) -> Option<BindingId> {
+        (expected.iter().zip(found))
+            .find_map(|(expected, found)| self.failed_defaulted_result(expected, found))
+    }
+
+    fn refused_by(&self, var: TypeVar, other: &Type) -> Option<BindingId> {
+        let result = self.unifier.defaulted_result(var)?;
+        (*other != Type::Primitive(result.default)).then_some(result.function)
     }
 
     fn mismatch(&self, expectation: Expectation, found: &Type, span: Span) -> Diagnostic {
@@ -173,15 +233,20 @@ mod tests {
     use rustc_hash::FxHashMap;
 
     use super::Unification;
-    use crate::core::PrimitiveType;
+    use crate::core::{BindingId, ClosureKind, PrimitiveType};
     use crate::diagnostic::Diagnostic;
     use crate::source::{SourceId, Span};
     use crate::types::declarations::DeclaredTypes;
     use crate::types::declarations::TypeDeclarations;
     use crate::types::display::TypeDisplay;
     use crate::types::expectation::Expectation;
+    use crate::types::literal_defaults::LiteralDefaults;
+    use crate::types::typed::TypedDefinition;
     use crate::types::unifier::{LiteralKind, Unifier};
-    use crate::types::{GenericId, GenericParam, Type, TypedProgram, TypedSource};
+    use crate::types::{
+        DefinitionGraph, GenericId, GenericParam, InstantiationReport, Type, TypedProgram,
+        TypedSource,
+    };
 
     struct UnificationFixture {
         program: TypedProgram,
@@ -423,5 +488,130 @@ mod tests {
     fn a_known_type_is_described_in_backticks() {
         let mut fixture = UnificationFixture::new();
         assert_eq!(fixture.describe(&UnificationFixture::integer()), "`int`");
+    }
+
+    struct ReopenedResultFixture {
+        program: TypedProgram,
+        defaults: LiteralDefaults,
+        unifier: Unifier,
+        generics: FxHashMap<GenericId, GenericParam>,
+        types: TypeDeclarations,
+    }
+
+    impl ReopenedResultFixture {
+        const SOURCE: &str = "
+            (defn zero () 0)
+            (defn readings ((items (vec i64))) items)
+            (defn main ()
+              (println (+ (zero) 1))
+              (println (+ (zero) (the i32 4)))
+              (println (len (readings (vec 1)))))";
+
+        fn new() -> Self {
+            let source = TypedSource::expand(Self::SOURCE);
+            let mut program = source.typed();
+            let graph = DefinitionGraph::of(source.program());
+            let report = InstantiationReport::of(source.program(), &graph, &program);
+            let defaults = LiteralDefaults::of(&report, &program);
+            let types = program.declarations.take_types();
+            Self {
+                program,
+                defaults,
+                unifier: Unifier::default(),
+                generics: FxHashMap::default(),
+                types,
+            }
+        }
+
+        fn definition(&self, name: &str) -> &TypedDefinition {
+            self.program
+                .modules
+                .iter()
+                .flat_map(|module| &module.definitions)
+                .find(|definition| self.program.bindings.get(definition.binding).name() == name)
+                .expect("the source defines the function")
+        }
+
+        fn reopened_zero(&mut self) -> Type {
+            let zero = self.definition("zero").binding;
+            let returning_int = Type::Function(
+                ClosureKind::Fn,
+                Vec::new(),
+                Box::new(Type::Primitive(PrimitiveType::I64)),
+            );
+            let Type::Function(_, _, result) =
+                self.unifier.reopen_defaulted_result(returning_int, zero)
+            else {
+                panic!("a function type stays a function type");
+            };
+            *result
+        }
+
+        fn vector_of(&self, item: Type) -> Type {
+            let Type::Function(_, parameters, _) = &self.definition("readings").scheme.body else {
+                panic!("a defn has a function type");
+            };
+            let Type::Named(vector, _) = &parameters[0] else {
+                panic!("readings takes a vector");
+            };
+            Type::Named(*vector, vec![item])
+        }
+
+        fn mismatch(&mut self, expected: &Type, found: &Type) -> Diagnostic {
+            let display = TypeDisplay::new(&self.program.bindings, &self.generics);
+            let declarations = DeclaredTypes::new(&self.types);
+            let span = Span::new(SourceId::new(0), 0..0);
+            Unification::new(&mut self.unifier, display, declarations)
+                .within(None, &self.defaults)
+                .expect(Expectation::plain(expected), found, span)
+                .expect_err("the types differ")
+        }
+
+        fn narrow() -> Type {
+            Type::Primitive(PrimitiveType::I32)
+        }
+    }
+
+    #[test]
+    fn a_reopened_result_inside_a_vector_shows_its_default_and_gets_the_help() {
+        let mut fixture = ReopenedResultFixture::new();
+        let reopened = fixture.reopened_zero();
+        let expected = fixture.vector_of(ReopenedResultFixture::narrow());
+        let found = fixture.vector_of(reopened);
+        let mismatch = fixture.mismatch(&expected, &found);
+        assert_eq!(
+            mismatch.primary().message(),
+            "expected `(vec i32)`, found `(vec int)`"
+        );
+        assert_eq!(mismatch.helps().len(), 1);
+    }
+
+    #[test]
+    fn a_reopened_result_behind_a_reference_gets_the_help() {
+        let mut fixture = ReopenedResultFixture::new();
+        let reopened = fixture.reopened_zero();
+        let expected = Type::shared(ReopenedResultFixture::narrow());
+        let mismatch = fixture.mismatch(&expected, &Type::shared(reopened));
+        assert_eq!(mismatch.helps().len(), 1);
+    }
+
+    #[test]
+    fn a_reopened_result_behind_a_mutable_reference_shows_its_default() {
+        let mut fixture = ReopenedResultFixture::new();
+        let reopened = fixture.reopened_zero();
+        let expected = Type::mutable(ReopenedResultFixture::narrow());
+        let mismatch = fixture.mismatch(&expected, &Type::mutable(reopened));
+        assert!(mismatch.primary().message().ends_with("`(mut int)`"));
+        assert_eq!(mismatch.helps().len(), 1);
+    }
+
+    #[test]
+    fn a_mismatch_beside_a_reopened_result_gets_no_help() {
+        let mut fixture = ReopenedResultFixture::new();
+        let reopened = fixture.reopened_zero();
+        let expected = fixture.vector_of(Type::bool());
+        let found = Type::Named(BindingId::from_index(0), vec![reopened]);
+        let mismatch = fixture.mismatch(&expected, &found);
+        assert!(mismatch.helps().is_empty());
     }
 }

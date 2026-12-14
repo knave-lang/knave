@@ -1,0 +1,12 @@
+(defn port-of ((port u16)) port)
+
+(defn same (x) x)
+
+(defn main ()
+  (println (port-of (the u16 8080)))
+  (println (port-of (if (> (port-of 1) 0)
+                      (the u16 80)
+                      (the u16 443))))
+  (println (same (the u16 22)))
+  (println (same "ssh"))
+  (println (the u16 21)))

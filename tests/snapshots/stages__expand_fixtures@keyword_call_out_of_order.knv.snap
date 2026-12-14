@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/keyword_call_out_of_order.knv
+---
+(def area (fn ((width int) (height int)) (mul width height)))
+(def main (fn () (do (local height_2 (add 1 2)) (area 4 height_2))))

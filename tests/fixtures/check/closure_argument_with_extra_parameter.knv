@@ -1,0 +1,7 @@
+(type apply
+  (fn ((fn (i64) i64) i64) i64))
+
+(defn apply (f n) (f n))
+
+(defn main ()
+  (println (apply (fn (a b) (+ a b)) 1)))

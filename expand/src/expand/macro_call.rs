@@ -191,14 +191,10 @@ impl Expander<'_> {
         let problems = self.problems.mark();
         let recovered = self.recovered.mark();
         let declared = self.declared_definitions.len();
-        let budget_before = self.form_budgets.current().clone();
         let result = self.run_macro(binding, form, None);
         self.problems.roll_back(problems);
         self.recovered.roll_back(recovered);
         self.declared_definitions.truncate(declared);
-        if result.is_err() {
-            *self.form_budgets.current() = budget_before;
-        }
         result
     }
 

@@ -25,7 +25,8 @@ impl<'a> PassingTables<'a> {
     where
         'a: 'u,
     {
-        Unification::new(unifier, self.display(), self.declared_types()).within(self.enclosing)
+        Unification::new(unifier, self.display(), self.declared_types())
+            .within(self.enclosing, self.collected.literals.literal_defaults())
     }
 
     pub(in crate::types) fn display(&self) -> TypeDisplay<'a> {

@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/parameter_call_shadows_prelude_function.knv
+---
+error[L0401]: mismatched types
+ --> check/parameter_call_shadows_prelude_function.knv:2:17
+  |
+2 |   (prn (average (vec 3 4 5) 3)))
+  |                 ^^^^^^^^^^^ expected `(fn () _)`, found `(vec _)`
+...
+5 |   (/ (sum) count))
+  |      ----- `average` calls its parameter `sum` here, so it expects a function
+  |
+help: the parameter `sum` shadows the function `sum`, so to use the parameter's value, write it without parentheses
+  |
+5 -   (/ (sum) count))
+5 +   (/ sum count))
+  |
+  = note: run `knave doc L0401` for an explanation

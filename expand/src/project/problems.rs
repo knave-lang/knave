@@ -116,16 +116,6 @@ impl ProjectProblems {
         .with_help("point `:path` at the library's directory, which holds its project file")
     }
 
-    pub fn unavailable_git_library(name: &str, span: Span, reason: &str) -> Diagnostic {
-        Diagnostic::error(
-            DiagnosticCode::GIT_LIBRARY_UNAVAILABLE,
-            format!("cannot fetch git library `{name}`"),
-            Label::new(span, "this library's commit could not be checked out"),
-        )
-        .with_note(format!("git says: {reason}"))
-        .with_help("check the library's `:git` and `:rev`, and that the repository is reachable")
-    }
-
     pub fn repository_like_an_option(span: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::INVALID_GIT_REPOSITORY,

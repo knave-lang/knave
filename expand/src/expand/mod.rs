@@ -178,7 +178,6 @@ pub struct Program {
     pub scopes: ScopeSupply,
     pub call_origins: Rc<dyn MacroCallLookup>,
     pub compile_time_roots: CompileTimeRoots,
-    pub checked_roots: Vec<BindingId>,
     pub pending_definitions: PendingDefinitions,
     pub warnings: Diagnostics,
     pub expansion: ExpansionWork,
@@ -223,9 +222,8 @@ impl Program {
     }
 
     pub fn check_also(&mut self, binding: BindingId) {
-        self.checked_roots.push(binding);
         self.pending_definitions
-            .restore(&mut self.modules, vec![binding]);
+            .restore_checked(&mut self.modules, binding);
     }
 
     fn written_entry_function(&self) -> Option<BindingId> {
@@ -399,7 +397,6 @@ impl<'s> Expander<'s> {
             bindings: self.tables.bindings,
             scopes: self.tables.scopes.into_supply(),
             compile_time_roots: CompileTimeRoots::new(self.tables.globals.macro_helpers(), named),
-            checked_roots: Vec::new(),
             pending_definitions,
             call_origins: Rc::new(std::mem::take(&mut self.tables.macro_origins.calls)),
             warnings: DefinitionErrors::keep_first_calls(self.problems.take_warnings()),

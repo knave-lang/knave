@@ -1438,17 +1438,14 @@ impl<'a> ClosureKinds<'a> {
     ) {
         let capture = self.value_capture(&argument.value);
         let callee_name = self.callee_name(callee);
-        let called = capture.and_then(|binding| {
-            self.called_capture(&argument.value, binding)
-                .filter(|(kind, _)| *kind == actual)
-                .map(|(kind, span)| (binding, kind, span))
-        });
+        let called = capture
+            .filter(|binding| self.kind_of(*binding) == actual)
+            .and_then(|binding| Some((binding, self.called_capture(&argument.value, binding)?)));
         let diagnostic = match called {
-            Some((binding, kind, span)) => OwnershipProblems::closure_kind_mismatch_call(
+            Some((binding, span)) => OwnershipProblems::closure_kind_mismatch_call(
                 actual,
                 required,
                 self.bindings.get(binding).name(),
-                kind,
                 callee_name.as_deref(),
                 argument.value.span,
                 span,
@@ -1512,12 +1509,11 @@ impl<'a> ClosureKinds<'a> {
             .find_map(|child| Self::local_type(child, binding))
     }
 
-    fn called_capture(&self, value: &TypedExpr, binding: BindingId) -> Option<(ClosureKind, Span)> {
+    fn called_capture(&self, value: &TypedExpr, binding: BindingId) -> Option<Span> {
         let TypedExprKind::Fn(lambda) = &value.kind else {
             return None;
         };
-        let kind = self.kind_of(binding);
-        Self::called_span(&lambda.body, binding).map(|span| (kind, span))
+        Self::called_span(&lambda.body, binding)
     }
 
     fn called_span(block: &TypedBlock, binding: BindingId) -> Option<Span> {

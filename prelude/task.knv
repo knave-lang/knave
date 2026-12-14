@@ -103,7 +103,8 @@
   (fn (form)
     (fail "this use of `deftask` does not match its shape"
       form
-      "write it as `(deftask name (parameter ...) body ...)`")))
+      "write it as `(deftask name (parameter ...) body ...)`"
+      (quote (:code unmatched-shape)))))
 
 (def check-kebab-case
   (fn (name)

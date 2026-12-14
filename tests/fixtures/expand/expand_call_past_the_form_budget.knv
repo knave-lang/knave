@@ -1,0 +1,23 @@
+(use code concat expand-call list number-le number-sub)
+
+(def doubled
+  (fn (items times)
+    (if (number-le times 0)
+      items
+      (doubled (concat items items) (number-sub times 1)))))
+
+(defmacro padding ()
+  (template (do (splice (doubled (list 0) 16)))))
+
+(defmacro big ()
+  (template (do (splice (doubled (list 0) 16)))))
+
+(defmacro expands-big ()
+  (do
+    (expand-call (list (quote big)))
+    (template 1)))
+
+(defmacro small () (template 1))
+
+(defn main ()
+  (do (padding) (expands-big) (small)))

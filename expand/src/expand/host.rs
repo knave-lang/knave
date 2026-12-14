@@ -213,7 +213,10 @@ impl ExpansionCallbacks for Expander<'_> {
         };
         match self.discarded_expansion(binding, call) {
             Ok(expansion) => Ok(Some(expansion)),
-            Err(failure) if ExpansionLimit::stopped(&failure) => Err(failure),
+            Err(failure) if ExpansionLimit::stopped(&failure) => {
+                self.form_budgets.current().exhaust_if_passed(&failure);
+                Err(failure)
+            }
             Err(_) => Ok(None),
         }
     }

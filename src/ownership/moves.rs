@@ -24,8 +24,7 @@ use crate::source::Span;
 use crate::types::{
     ClosureKind, CopyRules, FieldPlace, GenericId, GenericParam, InferredCopies, PassedCall,
     Pipelines, StructTable, TemplateBorrows, Type, TypedArgument, TypedAssignment, TypedBlock,
-    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-    TypedStructExpr,
+    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 
 struct MovedUse<'u> {
@@ -307,7 +306,7 @@ impl<'a> MoveChecker<'a> {
             TypedControl::Block(block) => self.block(block, usage),
             TypedControl::If(test, then, otherwise) => self.branches(test, then, otherwise, usage),
             TypedControl::Match(matched) => {
-                self.expr(&matched.value, self.scrutinee_usage(matched));
+                self.expr(&matched.value, ReadUsage::of_scrutinee(matched, &self.copy));
                 let before = self.moved.clone();
                 let mut arm_moves = Vec::new();
                 for arm in &matched.arms {
@@ -320,19 +319,6 @@ impl<'a> MoveChecker<'a> {
                     self.moved.merge(moved);
                 }
             }
-        }
-    }
-
-    fn scrutinee_usage(&self, matched: &TypedMatch) -> ReadUsage {
-        let binds_owned_part = matched
-            .arms
-            .iter()
-            .flat_map(|arm| arm.pattern.binders())
-            .any(|binder| !self.copy.is_copy(&binder.ty));
-        if binds_owned_part {
-            ReadUsage::Move
-        } else {
-            ReadUsage::Borrow
         }
     }
 

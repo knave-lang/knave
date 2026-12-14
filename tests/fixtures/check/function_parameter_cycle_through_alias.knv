@@ -1,0 +1,15 @@
+(defn ping (f n)
+  (loop (i 0)
+    (if (< i 2)
+      (do (f i) (recur (+ i 1)))
+      (do)))
+  (if (> n 0) (pong f (- n 1)) 0))
+
+(defn pong (f n)
+  (let (g f)
+    (if (> n 0) (ping g (- n 1)) 0)))
+
+(defn main ()
+  (local total (vec 0))
+  (ping (fn (n) (push! total n)) 3)
+  (println (len total)))

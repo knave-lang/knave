@@ -36,7 +36,7 @@ impl<'a> ModeRewrite<'a> {
             for slot in &info.params {
                 let rewritten = slices.get(&slot.binding).cloned().unwrap_or_else(|| {
                     match (
-                        slot.inferable || slot.ty.is_unsized(),
+                        slot.inferable || slot.ty.is_held_as_view(),
                         modes.get(&slot.binding),
                     ) {
                         (true, Some(ParamMode::Ref)) => Type::shared(slot.ty.clone()),

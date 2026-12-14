@@ -10,8 +10,6 @@ pub struct PlanModules {
 }
 
 impl PlanModules {
-    const MODULE_SEPARATOR: char = '/';
-
     pub fn new(program: &TypedProgram) -> Self {
         Self {
             segments: (program.modules.iter())
@@ -35,7 +33,7 @@ impl PlanModules {
 
     fn segments_of(path: &ModulePath) -> Vec<String> {
         path.as_str()
-            .split(Self::MODULE_SEPARATOR)
+            .split(ModulePath::SEPARATOR)
             .map(NameMangler::value)
             .collect()
     }
@@ -44,6 +42,7 @@ impl PlanModules {
 #[cfg(test)]
 mod tests {
     use super::PlanModules;
+    use crate::core::ModulePath;
     use crate::types::{TypedProgram, TypedSource};
 
     struct PlanModulesFixture {
@@ -74,7 +73,11 @@ mod tests {
     fn each_module_takes_one_segment_per_part_of_its_path() {
         let fixture = PlanModulesFixture::new();
         for (path, segments) in fixture.segments_of_every_module() {
-            assert_eq!(segments.len(), path.split('/').count(), "{path}");
+            assert_eq!(
+                segments.len(),
+                path.split(ModulePath::SEPARATOR).count(),
+                "{path}"
+            );
         }
     }
 

@@ -1,5 +1,5 @@
 use super::if_operands::IfOperands;
-use super::{ChildTyping, ExpressionForm, MacroOrigins, TypeFitting};
+use super::{ChildTyping, ExpressionForm, MacroOriginLookups, TypeFitting};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
@@ -21,7 +21,7 @@ impl<'e> Conditional<'e> {
 
 impl<C> ExpressionForm<C> for Conditional<'_>
 where
-    C: ChildTyping + TypeFitting + MacroOrigins,
+    C: ChildTyping + TypeFitting + MacroOriginLookups,
 {
     fn type_against(
         &self,
@@ -73,7 +73,7 @@ mod tests {
     use crate::types::expectation::Expectation;
     use crate::types::forms::IfOperands;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{ChildTyping, ExpressionForm, MacroOrigins, TypeFitting};
+    use crate::types::forms::{ChildTyping, ExpressionForm, MacroOriginLookups, TypeFitting};
     use crate::types::problems::MismatchContext;
     use crate::types::ty::Type;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
@@ -173,7 +173,7 @@ mod tests {
         }
     }
 
-    impl MacroOrigins for ConditionalFixture {
+    impl MacroOriginLookups for ConditionalFixture {
         fn macro_name(&self, _span: Span) -> Option<Rc<str>> {
             self.macro_name.clone()
         }

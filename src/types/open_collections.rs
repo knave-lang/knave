@@ -132,7 +132,7 @@ impl UnsettledCollections {
             let Some(owner) = Self::owner(typed, *generic) else {
                 continue;
             };
-            if !report.is_used(owner) || Self::is_pinned(&report, owner, *generic) {
+            if report.has_no_uses(owner) || Self::is_pinned(&report, owner, *generic) {
                 continue;
             }
             if SequenceUses::new(&report, typed).reach_only_sequences(owner, *generic) {

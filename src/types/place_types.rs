@@ -12,7 +12,7 @@ pub(super) struct PlaceTypes<'a> {
 }
 
 impl<'a> PlaceTypes<'a> {
-    const UNSIZED_VALUE_DEPTH: usize = 1;
+    const VIEWED_VALUE_DEPTH: usize = 1;
 
     pub(super) fn new(unifier: &'a Unifier, declarations: DeclaredTypes<'a>) -> Self {
         Self {
@@ -48,8 +48,8 @@ impl<'a> PlaceTypes<'a> {
     pub(super) fn reference_depth_as_written(&self, value: &TypedExpr) -> usize {
         let place = self.read(value);
         let written = self.unifier.resolve(&place);
-        if self.declarations.is_unsized(&written) {
-            return Self::UNSIZED_VALUE_DEPTH;
+        if self.declarations.is_held_as_view(&written) {
+            return Self::VIEWED_VALUE_DEPTH;
         }
         written.reference_depth()
     }

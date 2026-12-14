@@ -5,8 +5,8 @@ use crate::core::{
     RustTraitDeclaration,
 };
 use crate::modules::ModuleSources;
+use crate::types::prelude_maps::PreludeMaps;
 use crate::types::reached_traits::ReachedTraits;
-use crate::types::rust_types::RustType;
 
 pub struct TraitReach<'p> {
     declarations: FxHashMap<BindingId, &'p RustTraitDeclaration>,
@@ -19,9 +19,10 @@ pub struct TraitReach<'p> {
 impl<'p> TraitReach<'p> {
     pub fn of<'r>(
         modules: &'p [CoreModule],
+        maps: PreludeMaps,
         definitions: impl Iterator<Item = &'r References>,
     ) -> ReachedTraits {
-        let mut reach = Self::new(modules);
+        let mut reach = Self::new(modules, maps);
         reach.roots(modules);
         for references in definitions {
             if reach.reached.len() == reach.declarations.len() {
@@ -36,7 +37,7 @@ impl<'p> TraitReach<'p> {
         ReachedTraits::new(reach.reached)
     }
 
-    fn new(modules: &'p [CoreModule]) -> Self {
+    fn new(modules: &'p [CoreModule], maps: PreludeMaps) -> Self {
         let declarations: FxHashMap<BindingId, &RustTraitDeclaration> = modules
             .iter()
             .flat_map(|module| &module.items)
@@ -54,25 +55,10 @@ impl<'p> TraitReach<'p> {
         Self {
             declarations,
             owners,
-            map_types: Self::map_types(modules),
+            map_types: maps.bindings().collect(),
             reached: FxHashSet::default(),
             waiting: Vec::new(),
         }
-    }
-
-    fn map_types(modules: &[CoreModule]) -> FxHashSet<BindingId> {
-        modules
-            .iter()
-            .flat_map(|module| &module.items)
-            .filter_map(|item| match &item.kind {
-                ItemKind::RustType(declaration)
-                    if RustType::spells_a_map(&declaration.template) =>
-                {
-                    Some(declaration.binding)
-                }
-                _ => None,
-            })
-            .collect()
     }
 
     fn reach_declared(&mut self, chosen: impl Fn(&RustTraitDeclaration) -> bool) {
@@ -155,7 +141,7 @@ impl<'p> TraitReach<'p> {
 
 #[cfg(test)]
 mod tests {
-    use super::TraitReach;
+    use super::{PreludeMaps, TraitReach};
     use crate::types::reached_traits::ReachedTraits;
     use std::rc::Rc;
 
@@ -255,6 +241,17 @@ mod tests {
     fn a_written_map_type_reaches_the_map_key_traits() {
         let fixture = ReachFixture::of(
             "(defn total ((counts (sorted-map string i64))) counts)
+             (defn main ())",
+        );
+        for map_key_trait in ReachFixture::MAP_KEY_TRAITS {
+            assert!(fixture.reaches(map_key_trait), "{map_key_trait}");
+        }
+    }
+
+    #[test]
+    fn a_written_hash_map_type_reaches_the_map_key_traits() {
+        let fixture = ReachFixture::of(
+            "(defn total ((counts (hash-map string i64))) counts)
              (defn main ())",
         );
         for map_key_trait in ReachFixture::MAP_KEY_TRAITS {
@@ -393,7 +390,7 @@ mod tests {
                 .iter()
                 .map(|call| References::of(call, &self.bindings))
                 .collect();
-            TraitReach::of(&modules, references.iter())
+            TraitReach::of(&modules, PreludeMaps::default(), references.iter())
         }
     }
 

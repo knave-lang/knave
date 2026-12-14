@@ -3,32 +3,34 @@ source: tests/stages.rs
 expression: reports.report(path)
 input_file: tests/fixtures/expand/keyword_parameter_errors.knv
 ---
-error[L0301]: `x` is declared twice
+error[L0370]: `x` is declared twice
  --> expand/keyword_parameter_errors.knv:3:21
   |
 3 | (defn twice (:x i64 :x i64) (+ x x))
-  |                     ^^ here
+  |              --     ^^ declared again here
+  |              |
+  |              first declared here
   |
   = help: give each parameter its own name
-  = note: run `knave doc L0301` for an explanation
+  = note: run `knave doc L0370` for an explanation
 
-error[L0301]: a parameter must start with `:`
+error[L0375]: a parameter must start with `:`
  --> expand/keyword_parameter_errors.knv:5:29
   |
 5 | (defn untyped-start (:x i64 i64) x)
   |                             ^^^ here
   |
   = help: write each parameter as `:name type` or `:name`, as in (defn add (:x int :y int) (+ x y))
-  = note: run `knave doc L0301` for an explanation
+  = note: run `knave doc L0375` for an explanation
 
-error[L0301]: a function takes one `defaults` clause, after its parameters
+error[L0374]: a function takes one `defaults` clause, after its parameters
  --> expand/keyword_parameter_errors.knv:7:17
   |
 7 | (defn early (:x (defaults :x 1) :y) x)
   |                 ^^^^^^^^^^^^^^^ here
   |
   = help: move the defaults to the end
-  = note: run `knave doc L0301` for an explanation
+  = note: run `knave doc L0374` for an explanation
 
 error[L0323]: `misspelled` has no parameter `:z`
  --> expand/keyword_parameter_errors.knv:9:32
@@ -39,14 +41,14 @@ error[L0323]: `misspelled` has no parameter `:z`
   = help: the parameters of `misspelled` are :x
   = note: run `knave doc L0323` for an explanation
 
-error[L0301]: missing parameter `y` in `add`
+error[L0368]: missing parameter `y` in `add`
   --> expand/keyword_parameter_errors.knv:12:3
    |
 12 |   (add :x 6)
    |   ^^^^^^^^^^ here
    |
    = help: name every parameter without a default: y
-   = note: run `knave doc L0301` for an explanation
+   = note: run `knave doc L0368` for an explanation
 
 error[L0323]: `add` has no parameter `:z`
   --> expand/keyword_parameter_errors.knv:13:8
@@ -81,14 +83,14 @@ help: a parameter with a similar name exists
    |
    = note: run `knave doc L0323` for an explanation
 
-error[L0301]: `add` takes 2 arguments, one per parameter, or a `:parameter value` pair for each parameter without a default
+error[L0369]: `add` takes 2 arguments, one per parameter, or a `:parameter value` pair for each parameter without a default
   --> expand/keyword_parameter_errors.knv:16:3
    |
 16 |   (add 1 2 3))
    |   ^^^^^^^^^^^ here
    |
    = help: write it as `(add x y)`
-   = note: run `knave doc L0301` for an explanation
+   = note: run `knave doc L0369` for an explanation
 
 error[L0323]: `apply-key` has no parameter `:name`
   --> expand/keyword_parameter_errors.knv:20:32

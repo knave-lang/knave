@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/written_mut_beside_mismatched_type.knv
+---
+error[L0401]: mismatched types
+ --> check/written_mut_beside_mismatched_type.knv:3:23
+  |
+3 |   (println (> (mut x) "a")))
+  |                       ^^^ expected `(mut _)`, found `str`
+  |
+  = note: run `knave doc L0401` for an explanation

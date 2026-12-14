@@ -11,11 +11,7 @@ impl<'t> QualifiedEntries<'t> {
     }
 
     pub fn bindings(&self) -> Vec<BindingId> {
-        let mut bindings: Vec<BindingId> =
-            self.entries.iter().map(|entry| entry.binding()).collect();
-        bindings.sort();
-        bindings.dedup();
-        bindings
+        self.entries.iter().map(|entry| entry.binding()).collect()
     }
 
     pub fn retain(&mut self, keep: impl Fn(BindingId) -> bool) {

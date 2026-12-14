@@ -32,6 +32,7 @@ struct MatchedValue<'e> {
     expected: &'e Type,
     matched: Type,
     mode: Option<ReferenceKind>,
+    inherited: Option<ReferenceKind>,
 }
 
 struct BareNamePattern<'a, 'e> {
@@ -80,6 +81,7 @@ impl<'a> PatternTyping<'a> {
             expected,
             matched,
             mode: own_mode.or(inherited),
+            inherited,
         };
         let kind = match &pattern.kind {
             PatternKind::Wildcard => Ok(TypedPatternKind::Wildcard),
@@ -243,9 +245,20 @@ impl<'a> PatternTyping<'a> {
         value: MatchedValue<'_>,
         span: Span,
     ) -> TypedPatternKind {
-        let ty = Self::binding_mode_type(value.matched, value.mode);
+        let ty = self.binder_type(value);
         self.locals.bind(binding, ty.clone());
         TypedPatternKind::Bind(TypedBinder::new(binding, ty, span))
+    }
+
+    fn binder_type(&self, value: MatchedValue<'_>) -> Type {
+        let position = self.unifier.resolve(value.expected);
+        let borrowed_position = Self::binding_mode_type(position, value.inherited);
+        // Argument passing collapses only shared layers, so a binder behind a
+        // mutable layer keeps one layer, which rustc's deref coercion accepts.
+        match borrowed_position.innermost_referent() {
+            Type::Mut(_, _) => Self::binding_mode_type(value.matched, value.mode),
+            _ => borrowed_position,
+        }
     }
 
     fn named_variant_pattern(
@@ -539,6 +552,16 @@ mod tests {
         let mut fixture = PatternTypingFixture::new();
         let mutable = Type::mutable(PassingFixture::int());
         assert_eq!(fixture.binder_type_under_shared(&mutable), mutable);
+    }
+
+    #[test]
+    fn a_binder_under_an_inherited_shared_borrows_its_shared_reference_position() {
+        let mut fixture = PatternTypingFixture::new();
+        let shared = Type::shared(PassingFixture::int());
+        assert_eq!(
+            fixture.binder_type_under_shared(&shared),
+            Type::shared(shared)
+        );
     }
 
     #[test]

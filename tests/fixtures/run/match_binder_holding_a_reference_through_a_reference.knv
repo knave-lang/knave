@@ -1,0 +1,39 @@
+(defstruct sized-thing
+  :size i64)
+
+(trait matcher
+  (matches
+    (fn (i64 (ref self)) bool)))
+
+(impl matcher sized-thing
+  (matches (n thing) (= n (:size thing))))
+
+(type matches-one?
+  (where ((a matcher))
+    (fn ((ref a)) bool)))
+
+(defn matches-one? (thing) (matches 1 thing))
+
+(type held-matches?
+  (fn ((ref (option (ref sized-thing))))
+    bool))
+
+(defn held-matches? (o)
+  (match o
+    ((some x) (matches 1 x))
+    (none false)))
+
+(type held-matches-one?
+  (fn ((ref (option (ref sized-thing))))
+    bool))
+
+(defn held-matches-one? (o)
+  (match o
+    ((some x) (matches-one? x))
+    (none false)))
+
+(defn main ()
+  (local thing (->sized-thing 1))
+  (local held (some (ref thing)))
+  (println (held-matches? (ref held)))
+  (println (held-matches-one? (ref held))))

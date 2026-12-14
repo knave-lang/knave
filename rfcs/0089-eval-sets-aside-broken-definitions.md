@@ -1,0 +1,127 @@
+# RFC 0089: `knave eval` sets aside the definitions that do not check
+
+**Status:** Proposed
+**Date:** 2026-12-14
+
+## Problem
+
+`knave eval` runs nothing when the module has an error, even an error in a definition that the forms never reach ([RFC 0049](0049-eval-amendments.md), decision 2). A user in an editor who is halfway through an edit of `f` cannot evaluate `g`, though `g` has nothing to do with `f`:
+
+```lisp
+(defn f (x) (+ x "one"))
+
+(defn g (x) (* x 2))
+
+(defn h (x) (f x))
+```
+
+```text
+$ knave eval broken.knv '(g 1)'
+error[L0404]: `(ref str)` does not implement `number`
+ --> broken.knv:1:18
+  |
+1 | (defn f (x) (+ x "one"))
+  |                  ^^^^^ this needs `number`
+...
+exit 1
+```
+
+RFC 0049 deferred the finer rule because it needs a step that finds what each form reaches. The rule must need no stateful session: each `eval` call sees the module's text and the forms, and nothing persists between two calls.
+
+Two facts of the language shape the rule.
+
+- **Inference flows from callers.** A definition's types can depend on the definitions that use it. With `(def big 200)` and `(defn f () (+ big (the u8 1)))`, `big` is a `u8`, so `knave eval pinned.knv '(+ big 100)'` panics with `attempt to add with overflow`. Without `f`, the same form prints `300`. A definition without an error of its own can therefore carry types that a broken definition decided, and the checker produces no typed program for a module with an error. Whatever runs must be checked again without the broken definitions.
+- **Removing a definition can break another.** With `(def nothing none)` and `(defn f () (unwrap-or nothing 1))`, the module checks. Without `f`, `nothing` is `L0407`, because no use fixes its type. So one pass of removal is not always enough.
+
+The prompt already answers the same question for its own buffer. When an input breaks a buffered definition, the prompt sets that definition aside with `L0249`, checks again, and repeats until the rest checks ([RFC 0051](0051-repl-redefinition.md)). A later input that names a set-aside definition gets `L0201` with a note that says why the name was set aside.
+
+## Options
+
+### Set aside each broken definition and everything that reaches it, then check the rest
+
+`eval` treats the module's top-level forms as the prompt treats its buffered inputs, and the evaluated forms as the prompt treats the entered input:
+
+1. `eval` checks the module together with the forms, as today.
+2. Each error is located by the prompt's rule of [The prompt](../docs/language.md#the-prompt), with the forms as the new input. An error located at the forms, or at no input, is the forms' error: `eval` reports it and runs nothing, as it does today. Every other error is located at a top-level form of the module: the input of its outermost `in this macro call` label, then the input of its primary label, then the earliest `use` that reaches the file of its primary label.
+3. `eval` sets aside each top-level form that holds an error, and in the same round each top-level form that names a set-aside definition, directly or through other top-level forms. An `impl` or a `derive` is named by every form that names its trait or its type.
+4. `eval` checks the rest together with the forms. If the rest has a new error, as `nothing` does above, `eval` repeats from step 2. Each round sets aside at least one form, so the rounds end.
+5. If the forms name a set-aside definition, directly or through other definitions, `eval` reports the errors that set aside the definitions they reach, as `knave check` prints them, and runs nothing. Otherwise the forms run against the rest.
+
+The rule depends only on the module's text and the forms, so it needs no session. A module that checks takes one round and behaves exactly as it does today.
+
+Applied to the module of the problem:
+
+| Forms | Round 1 sets aside | The forms reach | `eval` |
+| --- | --- | --- | --- |
+| `(g 1)` | `f` for its `L0404`, and `h`, which names `f` | `g` | runs and prints `2` |
+| `(h 1)` | the same | `h`, then `f` | reports `f`'s `L0404`, as `check` prints it, runs nothing and exits 1 |
+| `(f 1)` | the same | `f` | the same |
+
+The rule is not built. Evaluating the rest of the module by hand shows what each row prints:
+
+```text
+$ cat rest.knv
+(defn g (x) (* x 2))
+$ knave eval rest.knv '(g 1)'
+2
+```
+
+The second and third rows report the error that `knave check broken.knv` prints above, with exit 1, the code that the table of [Evaluation](../docs/language.md#evaluation) gives when the module or the forms have errors.
+
+### Set aside one round at a time, as the prompt does
+
+Steps 1, 2 and 4 of the option above, without step 3: each round sets aside only the forms that hold an error, and a form that names a set-aside definition gets `L0201` in the next round and is set aside then. It reuses the prompt's loop unchanged.
+
+Each round expands and checks the whole module again, so a chain of definitions takes one round per link. On a debug build, the prompt takes 1.18 s to accept a 50-link chain where each link adds 1 to the next, and 1.93 s when a later input breaks the last link and sets aside the other 49, one round each. `knave check` takes 0.24 s on the 400-link `tests/fixtures/corpus/call_chain.knv`, so breaking its last link would cost about 400 rounds, most of a minute.
+
+A form that reaches the broken definition also gets `L0201`, `cannot find h`, with a note in the shape of the prompt's, `` `<input 5>` set aside `k`: cannot find `h` in this scope ``, rather than `f`'s own error.
+
+### Find the reach from one check, and run without checking again
+
+`eval` checks the module once, locates each error at a definition, and runs the forms if no definition they reach holds an error.
+
+The checker produces no typed program when any error occurs, so there is nothing to emit. Even with one, inference from callers means a definition without an error can carry types that a broken definition decided, as `big` does above.
+
+### Always check only what the forms reach
+
+`eval` cuts the module down to the forms and the definitions they reach, every time, and checks that.
+
+On a module that checks, a form could then print what `knave run` would not. In `pinned.knv` above, `(+ big 100)` prints `300` under the cut and panics with overflow in the whole program. The cut also drops the errors of the definitions the forms do not reach from every `eval`, whether or not the user is mid-edit.
+
+### What `eval` reports about a set-aside definition that the forms do not reach
+
+The forms run, so these reports cannot be errors without an exit code that contradicts them. Three choices:
+
+- **A note per error that set a definition aside.** A note is a `Diagnostic` with a span and no code ([RFC 0049](0049-eval-amendments.md), decision 1). Its span is the error's primary span, so an editor still marks the place in `f`, and its message says that `eval` set the definition aside, such as `` `eval` set aside `f`, which does not check ``, with the error's title as a note line. A definition set aside only because it reaches another one gets no note, so a broken link at the end of a 400-link chain prints one note, not 400.
+- **Nothing.** `eval` reports only what the program it runs holds. An editor client that replaces its diagnostics with each reply, as the Conjure client of `rm-293d` maps them to `vim.diagnostic`, would clear `f`'s error from the buffer on each evaluation of `g`.
+- **The prompt's `L0249` warning.** Its message names the input that set the definition aside, `` set aside `h` after `<input 5>` ``, and its help says to enter the definition again. `eval` has no such input and no prompt to enter it at, so the warning would need a second wording under the same code.
+
+## Recommendation
+
+Set aside each broken definition and everything that reaches it, then check the rest, and report each error that set a definition aside as a note.
+
+- It is the prompt's rule, applied to a module that `eval` reads in full on each call, so the two commands decide the same question the same way, and no session holds state between calls.
+- Setting aside everything that reaches a broken definition in the same round keeps a module that has one error to two rounds, whatever the length of its chains. A third round happens only when the removal itself breaks a definition, as with `nothing`.
+- A module that checks behaves as it does today, so the forms see the same types under `eval` as under `run`.
+- A form that reaches the broken definition reports that definition's own error, the one the user must fix, not a missing name.
+- A note keeps the exit code of a run that succeeded and still lets an editor mark the broken definition.
+
+The build needs the expansion survey to record, beside each top-level form's bound names, the module-level names it names. It needs this even when another form fails to expand, because a form that fails to expand holds an error and is set aside anyway.
+
+When a definition is set aside, the rest may infer other types than the whole module would once it is fixed: if `f` in `pinned.knv` were broken, `(+ big 100)` would print `300`, and after the fix it would panic. No checked whole program exists while `f` is broken, so no rule can give the forms the types of the fixed module.
+
+## Decision
+
+Pending the project owner's decision.
+
+## Rejected options and why
+
+- **Set aside one round at a time, as the prompt does:** a chain of definitions costs one full check per link, most of a minute for a 400-link chain on a debug build, and a form that reaches the broken definition reports a missing name in place of the definition's own error.
+- **Find the reach from one check, and run without checking again:** the checker gives no typed program to emit when the module has an error, and a definition without an error can carry types that a broken definition decided.
+- **Always check only what the forms reach:** a form could print under `eval` what `run` would not, as `(+ big 100)` prints `300` where the whole program overflows.
+- **Report nothing about a set-aside definition that the forms do not reach:** an editor that replaces its diagnostics with each reply would lose the broken definition's mark.
+- **Report the prompt's `L0249` warning:** its wording names an input and a prompt that `eval` does not have.
+
+## Rule
+
+[docs/language.md: Evaluation](../docs/language.md#evaluation), once the project owner decides.

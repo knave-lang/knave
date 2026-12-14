@@ -1159,8 +1159,8 @@ exit 101
             .filter(|component| matches!(component, Component::Normal(_)))
             .collect();
         Path::new(working_directory)
-            .join(Self::build_directory())
-            .join("outside")
+            .join(Self::BUILD_PARENT)
+            .join(format!("{}-outside", Language::NAME))
             .join(sandbox_without_root)
             .join(built_path)
     }
@@ -5055,7 +5055,7 @@ fn build_writes_the_program_under_the_build_directory() {
     sandbox
         .compiler(&["build", "greeting.knv"])
         .assert_exit_code(0);
-    let greeting = sandbox.built_program(Sandbox::built_path("greeting/greeting"));
+    let greeting = sandbox.built_program(Sandbox::built_path("greeting.knv/greeting"));
     assert_eq!(
         greeting.assert_exit_code(0).stdout(),
         "hello from the sandbox\n"
@@ -5073,10 +5073,28 @@ fn build_keeps_entries_with_the_same_stem_apart() {
     sandbox
         .compiler(&["build", "b/program.knv"])
         .assert_exit_code(0);
-    let first = sandbox.built_program(Sandbox::built_path("a/program/program"));
-    let second = sandbox.built_program(Sandbox::built_path("b/program/program"));
+    let first = sandbox.built_program(Sandbox::built_path("a/program.knv/program"));
+    let second = sandbox.built_program(Sandbox::built_path("b/program.knv/program"));
     assert_eq!(first.assert_exit_code(0).stdout(), "A\n");
     assert_eq!(second.assert_exit_code(0).stdout(), "B\n");
+}
+
+#[test]
+fn build_keeps_an_entry_apart_from_a_directory_of_its_stem_in_either_order() {
+    for (first, second) in [
+        ("x/program.knv", "x/program/program.knv"),
+        ("x/program/program.knv", "x/program.knv"),
+    ] {
+        let sandbox = Sandbox::admitted("build_stem_directory")
+            .with_file("x/program.knv", PRINTS_A)
+            .with_file("x/program/program.knv", PRINTS_B);
+        sandbox.compiler(&["build", first]).assert_exit_code(0);
+        sandbox.compiler(&["build", second]).assert_exit_code(0);
+        let entry = sandbox.built_program(Sandbox::built_path("x/program.knv/program"));
+        let nested = sandbox.built_program(Sandbox::built_path("x/program/program.knv/program"));
+        assert_eq!(entry.assert_exit_code(0).stdout(), "A\n");
+        assert_eq!(nested.assert_exit_code(0).stdout(), "B\n");
+    }
 }
 
 #[test]
@@ -5088,7 +5106,7 @@ fn build_mirrors_an_entry_outside_the_working_directory() {
         .compiler_in("work", &["build", "../shared/program.knv"])
         .assert_exit_code(0);
     let program =
-        sandbox.built_program(sandbox.outside_build_path("work", "shared/program/program"));
+        sandbox.built_program(sandbox.outside_build_path("work", "shared/program.knv/program"));
     assert_eq!(program.assert_exit_code(0).stdout(), "A\n");
 }
 
@@ -5098,7 +5116,7 @@ fn built_program_stops_quietly_when_its_reader_closes_stdout() {
     sandbox
         .compiler(&["build", "count.knv"])
         .assert_exit_code(0);
-    let count = sandbox.built_program_read_for_one_line(Sandbox::built_path("count/count"));
+    let count = sandbox.built_program_read_for_one_line(Sandbox::built_path("count.knv/count"));
     assert_eq!(count.assert_quiet_stop().stdout(), "0\n");
 }
 
@@ -5108,7 +5126,7 @@ fn built_program_shows_a_prompt_before_it_reads_a_line() {
         Sandbox::admitted("prompt_before_read").with_file("who.knv", PROMPT_THEN_READ_LINE);
     sandbox.compiler(&["build", "who.knv"]).assert_exit_code(0);
     let shown =
-        sandbox.built_program_output_before_its_input(Sandbox::built_path("who/who"), "Ada\n");
+        sandbox.built_program_output_before_its_input(Sandbox::built_path("who.knv/who"), "Ada\n");
     assert_eq!(shown, "who? ");
 }
 
@@ -5117,7 +5135,7 @@ fn built_program_shows_a_prompt_before_it_slurps_its_input() {
     let sandbox = Sandbox::admitted("prompt_before_slurp").with_file("who.knv", PROMPT_THEN_SLURP);
     sandbox.compiler(&["build", "who.knv"]).assert_exit_code(0);
     let shown =
-        sandbox.built_program_output_before_its_input(Sandbox::built_path("who/who"), "Ada\n");
+        sandbox.built_program_output_before_its_input(Sandbox::built_path("who.knv/who"), "Ada\n");
     assert_eq!(shown, "who? ");
 }
 
@@ -5127,7 +5145,7 @@ fn built_program_shows_a_prompt_before_it_slurps_any_source() {
         .with_file("who.knv", PROMPT_THEN_SLURP_ANY_SOURCE);
     sandbox.compiler(&["build", "who.knv"]).assert_exit_code(0);
     let shown =
-        sandbox.built_program_output_before_its_input(Sandbox::built_path("who/who"), "Ada\n");
+        sandbox.built_program_output_before_its_input(Sandbox::built_path("who.knv/who"), "Ada\n");
     assert_eq!(shown, "who? ");
 }
 
@@ -5137,7 +5155,7 @@ fn built_program_ends_its_input_lines_after_a_failed_read() {
     sandbox
         .compiler(&["build", "lines.knv"])
         .assert_exit_code(0);
-    let lines = sandbox.built_program_reading_its_directory(Sandbox::built_path("lines/lines"));
+    let lines = sandbox.built_program_reading_its_directory(Sandbox::built_path("lines.knv/lines"));
     assert_eq!(lines.assert_exit_code(0).stdout(), "1\n");
 }
 
@@ -5374,7 +5392,7 @@ fn run_reports_a_program_that_cannot_start() {
     let run = sandbox.compiler_with_path("tools", &["run", "greeting.knv"]);
     assert!(run.assert_exit_code(2).stderr().starts_with(&format!(
         "error: cannot run `{}`",
-        Sandbox::built_path("greeting/greeting").display()
+        Sandbox::built_path("greeting.knv/greeting").display()
     )));
 }
 

@@ -23,12 +23,12 @@ impl TypeArities {
         self.arities.insert(binding, arity);
     }
 
-    pub(super) fn arity(&self, binding: BindingId) -> usize {
-        self.arities.get(&binding).copied().unwrap_or_default()
-    }
-
     pub(super) fn fresh_arguments(&self, owner: BindingId, unifier: &mut Unifier) -> Vec<Type> {
         (0..self.arity(owner)).map(|_| unifier.fresh()).collect()
+    }
+
+    pub(super) fn arity(&self, binding: BindingId) -> usize {
+        self.arities.get(&binding).copied().unwrap_or_default()
     }
 }
 

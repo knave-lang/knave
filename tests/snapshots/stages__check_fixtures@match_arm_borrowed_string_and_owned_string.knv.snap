@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/match_arm_borrowed_string_and_owned_string.knv
+---
+error[L0401]: mismatched types
+ --> check/match_arm_borrowed_string_and_owned_string.knv:6:17
+  |
+6 |              (_ (at words 0)))))
+  |                 ^^^^^^^^^^^^ expected `(own str)`, found `(ref (own str))`
+  |
+  = note: run `knave doc L0401` for an explanation

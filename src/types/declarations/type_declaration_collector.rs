@@ -324,7 +324,7 @@ impl<'c> TypeDeclarationCollector<'c> {
 
     fn borrow_views(&self, stored: Type) -> Type {
         match stored {
-            view if DeclaredTypes::new(self.types).is_unsized(&view) => Type::shared(view),
+            view if DeclaredTypes::new(self.types).is_held_as_view(&view) => Type::shared(view),
             Type::Named(binding, arguments) => {
                 Type::Named(binding, self.borrow_named_arguments(binding, arguments))
             }

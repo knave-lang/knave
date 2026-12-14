@@ -3,17 +3,17 @@ use crate::diagnostic::Diagnostic;
 use crate::types::assumed_collections::CollectionAssumption;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
-use crate::types::closure_result_views::ClosureResultViews;
 use crate::types::forms::{
     ArgumentPassings, BorrowedItemsExplanations, BorrowedStringViews, CalleeParameterFacts,
     CalleePassings, DeferredCallChecks, PastedTypes, ShallowResolution, SharedPassingRules,
     StringViewRules,
 };
+use crate::types::literal_defaults::LiteralDefault;
 use crate::types::passing::{
     CalleePassing, ParameterCallRequest, SharedGroup, SharedMemberPassing, SharedVariableGroup,
 };
 use crate::types::pasted_type::PastedType;
-use crate::types::pinning::LiteralDefault;
+use crate::types::string_view_calls::StringViewCalls;
 use crate::types::string_views::StringViews;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, PendingModeCheck, TypedArgument, TypedExpr};
@@ -48,15 +48,18 @@ impl ArgumentPassings for TypeChecker {
 
 impl CalleeParameterFacts for TypeChecker {
     fn written_at(&self, function: BindingId, position: usize) -> bool {
-        self.collected.checking_facts.written_at(function, position)
+        (self.collected.checking_facts.written_parameters).written_at(function, position)
     }
 
     fn written_parameter_count(&self, function: BindingId) -> usize {
-        (self.collected.checking_facts).written_parameter_count(function)
+        (self.collected.checking_facts.written_parameters).written_parameter_count(function)
     }
 
     fn literal_default(&self, function: BindingId, position: usize) -> Option<&LiteralDefault> {
-        self.collected.literals.literal_default(function, position)
+        self.collected
+            .literals
+            .literal_defaults()
+            .get(function, position)
     }
 
     fn assumed_collection(
@@ -137,7 +140,7 @@ impl BorrowedStringViews for TypeChecker {
         positions: impl Iterator<Item = usize> + Clone,
         arguments: &mut [TypedArgument],
     ) -> Result<(), Diagnostic> {
-        ClosureResultViews::new(self).view_borrowed_strings_beside_views(positions, arguments)
+        StringViewCalls::new(self).view_borrowed_strings_beside_views(positions, arguments)
     }
 }
 

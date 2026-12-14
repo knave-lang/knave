@@ -91,7 +91,8 @@
       form
       (string "write it as `"
               (prepend (first form) (signature-names signature))
-              "`"))))
+              "`")
+      (quote (:code positional-argument-count)))))
 
 (document (read-call form positional signature owner by-name)
   "Reads a keyword function's call as a call by name or by position.

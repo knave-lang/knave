@@ -1,4 +1,4 @@
-(use prelude/macros document)
+(use prelude/macros document template)
 (use prelude/internal/definition-forms whole-pairs?)
 
 (use prelude/internal/keyword-arguments key-names-one-of?
@@ -61,7 +61,8 @@
         key
         (string "write each default as `:"
                 (definition-noun owner)
-                " value`, as in (defaults :admin? false)")))))
+                " value`, as in (defaults :admin? false)")
+        (quote (:code name-without-colon))))))
 
 (def unknown-default-error
   (fn (key owner names given-keys)
@@ -74,7 +75,8 @@
         (first pairs)
         (string "write a value after it, as in "
                 (symbol-name (first pairs))
-                " false"))
+                " false")
+        (quote (:code key-without-value)))
       pairs)))
 
 (def check-single-default
@@ -84,7 +86,11 @@
       key
       (fail (string "`" (keyword-name key) "` has two defaults")
         (first repeated)
-        "keep one"))))
+        "keep one"
+        (template (:code repeated-default
+                         :earlier (unquote key)
+                         :label "given again here"
+                         :earlier-label "first given here"))))))
 
 (document (default-bindings pairs owner names)
   "Returns the bindings of a `(defaults ...)` clause, after checking it.

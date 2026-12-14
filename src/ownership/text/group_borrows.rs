@@ -1,11 +1,6 @@
 use super::tied_argument::TiedArgument;
-use crate::types::{Borrow, GenericId, Type, TypedArgument};
-
-#[derive(Clone, Copy)]
-pub struct TiedCall<'c> {
-    pub arguments: &'c [TypedArgument],
-    pub declared: &'c [Type],
-}
+use super::tied_call::TiedCall;
+use crate::types::{Borrow, GenericId};
 
 pub struct GroupBorrows<'b> {
     members: &'b [(usize, TiedArgument)],
@@ -67,9 +62,10 @@ impl<'b> GroupBorrows<'b> {
 
 #[cfg(test)]
 mod tests {
-    use super::{GroupBorrows, TiedCall};
+    use super::GroupBorrows;
     use crate::core::{BindingId, PrimitiveType};
     use crate::ownership::text::tied_argument::TiedArgument;
+    use crate::ownership::text::tied_call::TiedCall;
     use crate::source::{SourceId, Span};
     use crate::types::{
         Borrow, GenericId, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,

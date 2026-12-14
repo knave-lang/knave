@@ -1,9 +1,11 @@
 use rustc_hash::FxHashSet;
 
 use super::argument_view::ArgumentView;
-use super::call_views::{CallViews, GroupViews};
-use super::group_borrows::{GroupBorrows, TiedCall};
+use super::call_views::CallViews;
+use super::group_borrows::GroupBorrows;
+use super::group_views::GroupViews;
 use super::tied_argument::TiedArgument;
+use super::tied_call::TiedCall;
 use crate::core::BindingId;
 use crate::types::{GenericId, TextViews, Type, TypedArgument};
 

@@ -1,13 +1,9 @@
 use rustc_hash::FxHashMap;
 
 use super::argument_view::ArgumentView;
+use super::group_views::GroupViews;
 use crate::core::PrimitiveType;
 use crate::types::{Borrow, GenericBinding, GenericId, Type, TypedArgument, TypedExpr};
-
-pub struct GroupViews {
-    pub nodes: Vec<ArgumentView>,
-    pub passed: Vec<usize>,
-}
 
 #[derive(Default)]
 pub struct CallViews {

@@ -7,14 +7,10 @@ pub(in crate::types) struct BoundOriginProblems;
 impl BoundOriginProblems {
     pub(in crate::types) fn annotate(diagnostic: Diagnostic, origins: &BoundOrigins) -> Diagnostic {
         let fault = diagnostic.primary().span();
-        let apart: Vec<&BoundOrigin> = (origins.as_slice().iter())
+        let labeled = (origins.as_slice().iter())
             .filter(|origin| !origin.encloses(fault))
-            .collect();
-        let labeled = apart
-            .iter()
-            .copied()
             .fold(diagnostic, Self::with_origin_label);
-        match apart.first() {
+        match origins.as_slice().first() {
             Some(BoundOrigin::BorrowCopied(_) | BoundOrigin::CopiedAgain(_)) => {
                 labeled.with_help(Self::clone_copied_help())
             }

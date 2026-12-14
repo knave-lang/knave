@@ -331,7 +331,7 @@ mod tests {
     }
 
     #[test]
-    fn a_copy_around_the_fault_adds_no_label_and_no_help() {
+    fn a_copy_around_the_fault_adds_no_label_but_suggests_a_clone() {
         let fixture = ExplanationFixture::new();
         let mut bound = fixture.shown();
         let copied = BoundOrigin::BorrowCopied(ExplanationFixture::span());
@@ -341,6 +341,9 @@ mod tests {
             ExplanationFixture::origin_labels(&diagnostic),
             ["this needs `shown`"]
         );
-        assert!(ExplanationFixture::helps(&diagnostic).is_empty());
+        assert_eq!(
+            ExplanationFixture::helps(&diagnostic),
+            ["to copy a value that is not `copy`, write `(clone ...)` around it"]
+        );
     }
 }

@@ -6,7 +6,6 @@ pub struct DeriveDeclaration {
     pub target: BindingId,
     pub module: ModulePath,
     pub span: Span,
-    pub listed: Vec<BindingId>,
     pub needs_trial: bool,
 }
 

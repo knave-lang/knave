@@ -48,6 +48,7 @@ mod rule_target;
 mod spanned_forms;
 mod trial_candidate;
 mod trial_face;
+mod trial_program;
 
 pub use agreed_warnings::AgreedWarnings;
 pub use linted_program::LintedProgram;

@@ -3,6 +3,7 @@ mod bound_only_problems;
 mod bound_origin_problems;
 mod bound_origins;
 mod bound_proof;
+mod declared_generic_bounds;
 mod generic_bound_check;
 #[cfg(test)]
 mod generic_bound_fixture;
@@ -17,6 +18,7 @@ pub(super) use bound_only_problems::{BoundOnlyProblems, NamedUnheld};
 pub(super) use bound_origin_problems::BoundOriginProblems;
 pub use bound_origins::{BoundOrigin, BoundOrigins};
 pub(super) use bound_proof::BoundProof;
+pub(super) use declared_generic_bounds::DeclaredGenericBounds;
 pub(super) use generic_bound_check::GenericBoundCheck;
 #[cfg(test)]
 pub(super) use generic_bound_fixture::GenericBoundFixture;

@@ -25,6 +25,7 @@ mod fragment;
 mod fresh_lifetimes;
 mod function_borrow;
 mod generic_callees;
+mod generic_function_local;
 mod generic_positions;
 mod global_paths;
 mod identifier;

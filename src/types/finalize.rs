@@ -1,16 +1,17 @@
-use std::rc::Rc;
-
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::admissible::Admissible;
 use super::checker::TypeChecker;
+use super::definition_records::DefinitionRecords;
 use super::literal_fit::LiteralFit;
 use super::passing::PassedCallMut;
 use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
 use super::ty::{GenericId, Type, TypeVar};
+use super::type_slot::TypeSlot;
+use super::type_slots::TypeSlots;
 use super::type_text_writer::TypeTextWriter;
-use super::typed::{ClosureType, LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
+use super::typed::{LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use super::unifier::LiteralKind;
 use crate::core::{BindingId, Literal, PrimitiveType};
 use crate::diagnostic::Diagnostic;
@@ -27,6 +28,13 @@ impl OpenSite {
     fn span(self) -> Span {
         match self {
             Self::WrittenValue(span) | Self::Elsewhere(span) => span,
+        }
+    }
+
+    fn of_slot(self, slot: TypeSlot) -> Self {
+        match slot {
+            TypeSlot::Binder(binder_span) => Self::Elsewhere(binder_span),
+            TypeSlot::Value | TypeSlot::WrappedFunction => self,
         }
     }
 }
@@ -63,8 +71,7 @@ pub struct Finalizer<'c> {
     checker: &'c mut TypeChecker,
     reported: FxHashSet<TypeVar>,
     earlier_errors: bool,
-    closures_in_definition: Vec<Type>,
-    type_text_operands: Vec<TypedExpr>,
+    recorded: DefinitionRecords,
     inside_operand: bool,
     enclosure: Option<Enclosure>,
 }
@@ -76,14 +83,25 @@ impl<'c> Finalizer<'c> {
             checker,
             reported: FxHashSet::default(),
             earlier_errors,
-            closures_in_definition: Vec::new(),
-            type_text_operands: Vec::new(),
+            recorded: DefinitionRecords::default(),
             inside_operand: false,
             enclosure: None,
         }
     }
 
-    pub fn definition(&mut self, definition: &mut TypedDefinition) {
+    pub fn definitions(
+        mut self,
+        order: impl Iterator<Item = BindingId>,
+        definitions: &mut FxHashMap<BindingId, TypedDefinition>,
+    ) {
+        for binding in order {
+            if let Some(definition) = definitions.get_mut(&binding) {
+                self.definition(definition);
+            }
+        }
+    }
+
+    fn definition(&mut self, definition: &mut TypedDefinition) {
         self.enclosure = Some(Enclosure::Form(definition.span));
         self.expr(&mut definition.value);
         self.enclosure = None;
@@ -91,12 +109,13 @@ impl<'c> Finalizer<'c> {
             &mut definition.scheme.body,
             OpenSite::Elsewhere(definition.span),
         );
-        self.record_closure_types(definition.binding);
+        let closures = self.recorded.take_closure_types(definition.binding);
+        self.checker.records.closure_types.extend(closures);
         if self.checker.records.holds_infer_forms {
             self.checker.checking.type_text_walks += 1;
             let writer = TypeTextWriter::new(definition.binding, &definition.scheme);
             self.write_type_texts(&mut definition.value, &writer);
-            let operands = std::mem::take(&mut self.type_text_operands);
+            let operands = self.recorded.take_operands();
             self.checker
                 .records
                 .type_texts
@@ -108,7 +127,7 @@ impl<'c> Finalizer<'c> {
         if let TypedExprKind::Infer(operand) = &mut expr.kind {
             let text = writer.write(self.checker, operand);
             self.finalize_operand(operand, writer);
-            self.type_text_operands.push(operand.as_ref().clone());
+            self.recorded.keep_operand(operand);
             expr.kind = TypedExprKind::Leaf(TypedLeaf::Literal(Literal::String(text)));
             return;
         }
@@ -122,15 +141,7 @@ impl<'c> Finalizer<'c> {
         self.expr(operand);
         self.inside_operand = false;
         self.write_type_texts(operand, writer);
-        self.closures_in_definition.clear();
-    }
-
-    fn record_closure_types(&mut self, definition: BindingId) {
-        let closures = self
-            .closures_in_definition
-            .drain(..)
-            .map(|ty| ClosureType { definition, ty });
-        self.checker.records.closure_types.extend(closures);
+        self.recorded.forget_closures();
     }
 
     fn expr(&mut self, expr: &mut TypedExpr) {
@@ -150,13 +161,12 @@ impl<'c> Finalizer<'c> {
             (self.checker.argument_passing()).write_view_borrows(callee, arguments);
         } else {
             self.children(expr);
-            self.finalize_type(&mut expr.ty, site);
+            self.finalize_own_types(expr, site);
         }
         self.enclosure = enclosure;
         if let TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))) = &expr.kind {
             self.check_range(number, &expr.ty.clone(), expr.span);
         }
-        self.finalize_wrapped_function(expr);
     }
 
     fn holds_open_literal(&self, value: &Type) -> bool {
@@ -184,14 +194,15 @@ impl<'c> Finalizer<'c> {
             self.enclosure = Some(Enclosure::of_child(parent_span, let_value));
             self.child(child);
         });
-        for binder in expr.binders_mut() {
-            self.finalize_type(&mut binder.ty, OpenSite::Elsewhere(binder.span));
-        }
+    }
+
+    fn finalize_own_types(&mut self, expr: &mut TypedExpr, site: OpenSite) {
+        TypeSlots::of(expr).visit(&mut |slot, ty| self.finalize_type(ty, site.of_slot(slot)));
     }
 
     fn child(&mut self, expr: &mut TypedExpr) {
         self.expr(expr);
-        self.note_closure(expr);
+        self.recorded.note_closure(expr);
     }
 
     fn default_literals(&mut self, ty: &Type, span: Span) {
@@ -199,20 +210,6 @@ impl<'c> Finalizer<'c> {
             if let Some(kind) = self.checker.unifier.literal_kind(var) {
                 self.default_literal(var, kind, span);
             }
-        }
-    }
-
-    fn finalize_wrapped_function(&mut self, expr: &mut TypedExpr) {
-        if let TypedExprKind::Fn(lambda) = &mut expr.kind
-            && let Some(wrapped) = &mut Rc::make_mut(lambda).wraps
-        {
-            self.finalize_type(&mut wrapped.ty, OpenSite::Elsewhere(expr.span));
-        }
-    }
-
-    fn note_closure(&mut self, expr: &TypedExpr) {
-        if let TypedExprKind::Fn(_) = expr.kind {
-            self.closures_in_definition.push(expr.ty.clone());
         }
     }
 

@@ -52,6 +52,7 @@ mod definition_facts;
 mod definition_kind;
 mod definition_lookup;
 mod definition_outcomes;
+mod definition_records;
 mod definition_signatures;
 mod definition_table;
 mod dependency_graph;
@@ -88,6 +89,7 @@ mod field_trait_names;
 mod field_traits;
 mod finalize;
 mod first_positions;
+mod fixed_types;
 mod form_results;
 mod forms;
 mod function_frame;
@@ -276,6 +278,8 @@ mod try_target;
 mod ty;
 mod type_arities;
 mod type_lifetimes;
+mod type_slot;
+mod type_slots;
 mod type_text;
 mod type_text_writer;
 mod type_variables;
@@ -406,7 +410,10 @@ pub use synthetic_template::SyntheticTemplate;
 pub use template_clauses::TemplateClauses;
 pub use template_ties::TemplateTies;
 pub use templates::{TemplateBorrows, TemplateName};
-pub use traits::{LoweredRows, RustTrait, StructuralTrait, TraitMethodInfo, TraitTable};
+pub use traits::{
+    CandidateAnswer, GenericAnswer, LoweredRows, RustTrait, StructuralTrait, TraitMethodInfo,
+    TraitTable,
+};
 pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;
 pub use typed::{

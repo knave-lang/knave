@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructured_item_passed_to_a_closure_parameter.knv
+---
+0: ada
+1: grace

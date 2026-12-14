@@ -1,0 +1,6 @@
+(defn main ()
+  (local name (str "ada"))
+  (local maker (some (fn () name)))
+  (local first maker)
+  (local second maker)
+  (println "done"))

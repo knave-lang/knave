@@ -1,0 +1,26 @@
+(defstruct box2
+  :v (vec int))
+
+(defstruct store
+  :names (vec (ref str))
+  :count int)
+
+(defn fill! (items) (push! items 1))
+
+(defn wrap! (b) (fill! (:v b)))
+
+(defn wrap-push! (b) (push! (:v b) 1))
+
+(defn keep! (names name) (push! names name))
+
+(defn main ()
+  (local b (->box2 (vec 0)))
+  (wrap! b)
+  (wrap-push! b)
+  (println (len (:v b)))
+  (local t (str "a"))
+  (local s (->store (vec) 0))
+  (keep! (:names s) (as-str t))
+  (println (len (:names s)))
+  (keep! (:names s) (as-str t))
+  (println (:count s)))

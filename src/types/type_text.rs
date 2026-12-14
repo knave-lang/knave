@@ -20,6 +20,10 @@ impl TypeTexts {
         self.operands.get(&definition).map_or(&[], Vec::as_slice)
     }
 
+    pub(super) fn operands_mut(&mut self) -> impl Iterator<Item = &mut TypedExpr> {
+        self.operands.values_mut().flatten()
+    }
+
     pub fn is_empty(&self) -> bool {
         self.by_definition.is_empty()
     }

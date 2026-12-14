@@ -426,7 +426,9 @@ mod tests {
     use super::super::passing::PassingFixture;
     use super::super::ty::Type;
     use super::super::typed::{TypedPattern, TypedPatternKind};
-    use crate::core::{BindingId, Literal, Pattern, PatternKind, ReferenceKind};
+    use crate::core::{
+        BindingId, Literal, Pattern, PatternArguments, PatternKind, PatternPart, ReferenceKind,
+    };
     use crate::diagnostic::Diagnostic;
     use crate::reader::{Number, NumberValue};
 
@@ -437,7 +439,7 @@ mod tests {
 
     impl PatternTypingFixture {
         const SOURCE: &'static str = "
-            (defenum light red green)
+            (defenum light red green (dimmed int))
             (defn main () 0)";
 
         fn new() -> Self {
@@ -478,6 +480,20 @@ mod tests {
             self.lower_inheriting(PatternKind::Bind(binder), expected, shared)
                 .unwrap_or_else(|_| panic!("a binder fits any position"));
             self.locals.type_of(binder)
+        }
+
+        fn payload_binder_type(&mut self, expected: &Type) -> Type {
+            let binder = self.binder();
+            self.lower(self.dimmed(PatternKind::Bind(binder)), expected);
+            self.locals.type_of(binder)
+        }
+
+        fn dimmed(&self, payload: PatternKind) -> PatternKind {
+            let payload = Pattern::new(payload, PassingFixture::span());
+            let arguments = PatternArguments {
+                parts: vec![PatternPart::Positional(payload)],
+            };
+            PatternKind::Variant(self.passing.binding("light/dimmed"), arguments)
         }
 
         fn literal_type(&mut self, kind: PatternKind, expected: &Type) -> Type {
@@ -575,6 +591,16 @@ mod tests {
         assert_eq!(
             fixture.binder_type_under_shared(&twice_borrowed),
             twice_borrowed
+        );
+    }
+
+    #[test]
+    fn a_payload_binder_under_a_borrowed_case_takes_a_shared_layer() {
+        let mut fixture = PatternTypingFixture::new();
+        let borrowed_light = Type::shared(fixture.light());
+        assert_eq!(
+            fixture.payload_binder_type(&borrowed_light),
+            Type::shared(PassingFixture::int())
         );
     }
 

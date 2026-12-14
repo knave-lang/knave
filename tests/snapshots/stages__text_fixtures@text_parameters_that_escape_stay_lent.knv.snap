@@ -13,10 +13,13 @@ defn tag
   result[0]: a view, written lent
 defn named?
   n: a view
+defn fig?
+  n: a view, written lent
 defn apply-to
   f[0]: a view, written lent
   x: lent
 defn main
   local fruit: owned
+  local test[0]: a view, written lent
 method greets?
   name: a view, written lent

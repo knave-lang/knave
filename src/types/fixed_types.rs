@@ -2,8 +2,10 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::open_round_end::OpenRoundEnd;
 use super::ty::Type;
-use super::typed::{ClosureType, TypedDefinition, TypedExpr, TypedExprKind};
+use super::typed::{TypedDefinition, TypedExpr, TypedExprKind};
+use super::typing_records::TypingRecords;
 use super::unifier::Unifier;
 use crate::core::BindingId;
 
@@ -16,16 +18,27 @@ impl<'u> FixedTypes<'u> {
         Self { unifier }
     }
 
-    pub(super) fn rewrite(
+    pub(super) fn rewrite_fixed(
+        &self,
+        round_end: &OpenRoundEnd,
+        definitions: &mut FxHashMap<BindingId, TypedDefinition>,
+        records: &mut TypingRecords,
+    ) {
+        if round_end.fixed_later {
+            self.rewrite(definitions, records);
+        }
+    }
+
+    fn rewrite(
         &self,
         definitions: &mut FxHashMap<BindingId, TypedDefinition>,
-        closures: &mut [ClosureType],
+        records: &mut TypingRecords,
     ) {
         for definition in definitions.values_mut() {
             self.resolve(&mut definition.scheme.body);
             self.expr(&mut definition.value);
         }
-        for closure in closures {
+        for closure in &mut records.closure_types {
             self.resolve(&mut closure.ty);
         }
     }
@@ -59,11 +72,13 @@ mod tests {
     use super::FixedTypes;
     use crate::core::{BindingId, PrimitiveType};
     use crate::types::generalization_fixture::GeneralizationFixture;
+    use crate::types::templates::TemplateBorrows;
     use crate::types::ty::{Scheme, TypeVar};
     use crate::types::typed::{
         ClosureType, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
         WrappedFunction,
     };
+    use crate::types::typing_records::TypingRecords;
     use crate::types::unifier::Unifier;
     use crate::types::{ClosureFacts, ClosureKind, Type};
 
@@ -132,22 +147,30 @@ mod tests {
         fn rewrite(
             &self,
             definitions: &mut FxHashMap<BindingId, TypedDefinition>,
-            closures: &mut [ClosureType],
+            records: &mut TypingRecords,
         ) {
-            FixedTypes::new(&self.unifier).rewrite(definitions, closures);
+            FixedTypes::new(&self.unifier).rewrite(definitions, records);
+        }
+
+        fn records() -> TypingRecords {
+            TypingRecords::new(TemplateBorrows::default())
         }
     }
 
     #[test]
     fn a_recorded_closure_takes_its_fixed_type() {
         let mut fixture = FixedTypesFixture::new();
-        let mut closures = [ClosureType {
+        let mut records = FixedTypesFixture::records();
+        records.closure_types.push(ClosureType {
             definition: GeneralizationFixture::named_binding(),
             ty: fixture.open_function(),
-        }];
+        });
         fixture.fix_item();
-        fixture.rewrite(&mut FxHashMap::default(), &mut closures);
-        assert_eq!(closures[0].ty, FixedTypesFixture::fixed_function());
+        fixture.rewrite(&mut FxHashMap::default(), &mut records);
+        assert_eq!(
+            records.closure_types[0].ty,
+            FixedTypesFixture::fixed_function()
+        );
     }
 
     #[test]
@@ -156,7 +179,7 @@ mod tests {
         let definition = fixture.wrapping_definition();
         let mut definitions = FxHashMap::from_iter([(definition.binding, definition)]);
         fixture.fix_item();
-        fixture.rewrite(&mut definitions, &mut []);
+        fixture.rewrite(&mut definitions, &mut FixedTypesFixture::records());
         let value = &definitions[&GeneralizationFixture::named_binding()].value;
         let (_, wrapped) = value.function_value().expect("the value wraps a function");
         assert_eq!(*wrapped, FixedTypesFixture::fixed_function());

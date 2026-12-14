@@ -35,9 +35,9 @@ impl OpenAnnotations {
         self.missing.defer(open_vars, diagnostic);
     }
 
-    pub(super) fn await_later_inference(&mut self, unifier: &Unifier) {
+    pub(super) fn note_open_after_finalizer(&mut self, unifier: &Unifier) {
         self.missing
-            .await_later_inference(TypeVariables::new(unifier));
+            .note_open_after_finalizer(TypeVariables::new(unifier));
     }
 
     pub(super) fn hold(
@@ -61,9 +61,7 @@ impl OpenAnnotations {
         let held = std::mem::take(&mut self.held);
         let opened = self.reads.take_opened();
         let mut missing = std::mem::take(&mut self.missing);
-        let variables = TypeVariables::new(unifier);
-        let fixed_later = missing.holds_fixed_later(variables);
-        missing.retire_fixed_later(variables);
+        let fixed_later = missing.retire_fixed_later(TypeVariables::new(unifier));
         let missing = if earlier.has_errors() || !held.is_empty() {
             Diagnostics::default()
         } else {

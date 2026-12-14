@@ -92,8 +92,6 @@ impl<'c> Finalizer<'c> {
                 self.definition(definition);
             }
         }
-        let unifier = &self.checker.unifier;
-        self.checker.open_annotations.await_later_inference(unifier);
     }
 
     fn definition(&mut self, definition: &mut TypedDefinition) {

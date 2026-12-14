@@ -23,23 +23,20 @@ impl MissingAnnotations {
         });
     }
 
-    pub fn await_later_inference(&mut self, variables: TypeVariables) {
+    pub fn note_open_after_finalizer(&mut self, variables: TypeVariables) {
         let vars = self.reports.iter().flat_map(|report| &report.open_vars);
         let open = vars.filter(|var| Self::is_open(**var, variables));
         self.open_after_finalizer = open.copied().collect();
     }
 
-    pub fn holds_fixed_later(&self, variables: TypeVariables) -> bool {
-        let mut open_after_finalizer = self.open_after_finalizer.iter();
-        open_after_finalizer.any(|var| !Self::is_open(*var, variables))
-    }
-
-    pub fn retire_fixed_later(&mut self, variables: TypeVariables) {
+    pub fn retire_fixed_later(&mut self, variables: TypeVariables) -> bool {
         let open_after_finalizer = std::mem::take(&mut self.open_after_finalizer);
         let fixed_later =
             |var: &TypeVar| open_after_finalizer.contains(var) && !Self::is_open(*var, variables);
+        let reported = self.reports.len();
         self.reports
             .retain(|report| !report.open_vars.iter().all(fixed_later));
+        self.reports.len() < reported
     }
 
     fn is_open(var: TypeVar, variables: TypeVariables) -> bool {

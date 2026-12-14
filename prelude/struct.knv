@@ -18,7 +18,7 @@
 
 (use code concat declare-macro-definition
           declare-type-definition drop empty? fail first
-          keyword? list list? nth prepend rest string symbol
+          keyword? list list? nth rest string symbol
           symbol-name symbol?)
 
 (module
@@ -36,10 +36,15 @@
 
 (def field-groups
   (fn (body)
+    (field-groups-onto (list) body)))
+
+(def field-groups-onto
+  (fn (groups body)
     (if (empty? body)
-      (list)
-      (prepend (field-group (first body) (rest body))
-               (field-groups (drop body 2))))))
+      groups
+      (recur (concat groups
+                     (list (field-group (first body) (rest body))))
+             (drop body 2)))))
 
 (def field-group
   (fn (keyword more)
@@ -70,19 +75,29 @@
 
 (def defaults-without-key
   (fn (defaults keys)
+    (defaults-without-key-onto (list) defaults keys)))
+
+(def defaults-without-key-onto
+  (fn (omitted defaults keys)
     (if (empty? defaults)
-      (list)
-      (if (has-argument? (first (first defaults)) keys)
-        (defaults-without-key (rest defaults) keys)
-        (prepend (first defaults)
-                 (defaults-without-key (rest defaults) keys))))))
+      omitted
+      (recur (if (has-argument? (first (first defaults)) keys)
+               omitted
+               (concat omitted (list (first defaults))))
+             (rest defaults)
+             keys))))
 
 (def named-initializers
   (fn (arguments)
+    (named-initializers-onto (list) arguments)))
+
+(def named-initializers-onto
+  (fn (initializers arguments)
     (if (empty? arguments)
-      (list)
-      (prepend (list (first arguments) (nth arguments 1))
-               (named-initializers (drop arguments 2))))))
+      initializers
+      (recur (concat initializers
+                     (list (list (first arguments) (nth arguments 1))))
+             (drop arguments 2)))))
 
 (def named-construction
   (fn (arguments shape)

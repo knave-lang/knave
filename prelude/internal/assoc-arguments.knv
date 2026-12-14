@@ -24,7 +24,7 @@
     (if (empty? arguments)
       true
       (if (field-group? (first arguments))
-        (every-field-group? (rest arguments))
+        (recur (rest arguments))
         false))))
 
 (def field-group?
@@ -37,10 +37,14 @@
 
 (def keyword-arguments
   (fn (arguments)
+    (keyword-arguments-onto (list) arguments)))
+
+(def keyword-arguments-onto
+  (fn (pairs arguments)
     (if (empty? arguments)
-      (list)
-      (concat (keyword-pair (first arguments))
-              (keyword-arguments (rest arguments))))))
+      pairs
+      (recur (concat pairs (keyword-pair (first arguments)))
+             (rest arguments)))))
 
 (def keyword-pair
   (fn (argument)

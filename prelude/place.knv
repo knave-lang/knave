@@ -1,5 +1,5 @@
-(use code concat empty? first list list? rest same-binding?
-          symbol?)
+(use code concat empty? first list list? prepend rest
+          same-binding? symbol?)
 
 (use prelude/macros defmacro module)
 (use prelude/vec at)
@@ -22,15 +22,20 @@
 (def at-base
   (fn (form)
     (if (at-form? form)
-      (at-base (first (rest form)))
+      (recur (first (rest form)))
       form)))
 
 (def at-indices
   (fn (form)
+    (at-indices-onto (list) form)))
+
+(def at-indices-onto
+  (fn (outer-indices form)
     (if (at-form? form)
-      (concat (at-indices (first (rest form)))
-              (list (first (rest (rest form)))))
-      (list))))
+      (recur (prepend (first (rest (rest form)))
+                      outer-indices)
+             (first (rest form)))
+      outer-indices)))
 
 (defmacro set! (target value)
   "Changes a local, a field or an element in place.

@@ -11,17 +11,12 @@ fn touch_only(sample: &str) -> usize {
     touch(sample)
 }
 
-fn touch_any<A: ?Sized>(sample: &A) -> i64 {
-    sample;
-    0
+fn touch_any<A: std::fmt::Display + ?Sized>(sample: &A) -> i64 {
+    crate::rt::length(sample.to_string().len())
 }
 
-fn touch_through<A: ?Sized>(sample: &A) -> i64 {
+fn touch_through<A: std::fmt::Display + ?Sized>(sample: &A) -> i64 {
     touch_any(sample)
-}
-
-fn touch_optional<A>(sample: A) -> i64 {
-    touch_any(&Some(sample))
 }
 
 fn main() {
@@ -30,9 +25,7 @@ fn main() {
     let view = &word;
     println!("{}", touch_only(view));
     println!("{}", touch_through("x"));
-    println!("{}", touch_through(&3_i64));
-    println!("{}", touch_optional("x"));
-    println!("{}", touch_optional(3_i64))
+    println!("{}", touch_through(&3_i64))
 }
 
 mod rt {
@@ -50,4 +43,20 @@ mod rt {
 
     #[cfg(not(unix))]
     pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
 }

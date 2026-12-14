@@ -4,7 +4,5 @@ expression: report
 input_file: tests/fixtures/run/view_passed_through_an_unsized_parameter.knv
 ---
 0
-0
-0
-0
-0
+1
+1

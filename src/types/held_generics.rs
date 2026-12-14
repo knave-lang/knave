@@ -1,84 +1,80 @@
+use std::cell::{OnceCell, RefCell};
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::binding::GenericBinding;
 use super::definition_table::DefinitionTable;
-use super::generic_signatures::GenericSignatures;
 use super::held_unknowns::HeldUnknowns;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use crate::core::BindingId;
 
-pub struct HeldGenerics {
-    generics: FxHashSet<GenericId>,
-}
+pub type CheckedParameters<'p> = dyn Fn(BindingId) -> Option<Vec<Type>> + 'p;
 
-struct ProgramHeldWalk<'p> {
+pub struct HeldGenerics<'p> {
     program: &'p TypedProgram,
-    signatures: &'p GenericSignatures,
-    passed_parameters: &'p FxHashMap<BindingId, Vec<Type>>,
     definitions: DefinitionTable<'p>,
-    held: FxHashMap<BindingId, Vec<Type>>,
+    checked_parameters: &'p CheckedParameters<'p>,
+    passed_parameters: &'p FxHashMap<BindingId, Vec<Type>>,
+    owners: OnceCell<FxHashMap<GenericId, BindingId>>,
+    held: RefCell<FxHashMap<BindingId, Vec<Type>>>,
 }
 
-impl HeldGenerics {
-    pub fn of(
-        program: &TypedProgram,
-        signatures: &GenericSignatures,
-        passed_parameters: &FxHashMap<BindingId, Vec<Type>>,
+impl<'p> HeldGenerics<'p> {
+    pub fn new(
+        program: &'p TypedProgram,
+        checked_parameters: &'p CheckedParameters<'p>,
+        passed_parameters: &'p FxHashMap<BindingId, Vec<Type>>,
     ) -> Self {
-        let walk = ProgramHeldWalk {
-            program,
-            signatures,
-            passed_parameters,
-            definitions: DefinitionTable::of(program),
-            held: FxHashMap::default(),
-        };
         Self {
-            generics: walk.generics(),
+            program,
+            definitions: DefinitionTable::of(program),
+            checked_parameters,
+            passed_parameters,
+            owners: OnceCell::new(),
+            held: RefCell::default(),
         }
     }
 
-    pub fn contains(&self, generic: GenericId) -> bool {
-        self.generics.contains(&generic)
+    pub fn holds(&self, generic: GenericId) -> bool {
+        let Some(owner) = self.owners().get(&generic).copied() else {
+            return false;
+        };
+        self.record_callees_first(owner);
+        let held = self.held.borrow();
+        (held.get(&owner).into_iter().flatten()).any(|held| *held == Type::Generic(generic))
     }
-}
 
-impl<'p> ProgramHeldWalk<'p> {
-    fn generics(mut self) -> FxHashSet<GenericId> {
-        let mut generics = FxHashSet::default();
-        for function in self.callees_first() {
-            if self.signatures.get(function).is_none() {
+    fn owners(&self) -> &FxHashMap<GenericId, BindingId> {
+        self.owners.get_or_init(|| {
+            (self.program.modules.iter())
+                .flat_map(|module| &module.definitions)
+                .flat_map(|definition| {
+                    (definition.scheme.params.iter()).map(|param| (param.id, definition.binding))
+                })
+                .collect()
+        })
+    }
+
+    fn record_callees_first(&self, root: BindingId) {
+        let mut visited = FxHashSet::default();
+        let mut pending = vec![(root, false)];
+        while let Some((function, callees_done)) = pending.pop() {
+            if self.held.borrow().contains_key(&function) {
                 continue;
             }
-            let held = self.held_in(function);
-            generics.extend(held.generics());
-            self.held.insert(function, held.into_types());
-        }
-        generics
-    }
-
-    fn callees_first(&self) -> Vec<BindingId> {
-        let mut order = Vec::new();
-        let mut visited = FxHashSet::default();
-        let functions = (self.program.modules.iter())
-            .flat_map(|module| &module.definitions)
-            .map(|definition| definition.binding);
-        for root in functions {
-            let mut pending = vec![(root, false)];
-            while let Some((function, callees_done)) = pending.pop() {
-                if callees_done {
-                    order.push(function);
-                } else if visited.insert(function) {
-                    pending.push((function, true));
-                    pending.extend(
-                        self.callees(function)
-                            .into_iter()
-                            .map(|callee| (callee, false)),
-                    );
-                }
+            if callees_done {
+                let held = self.held_in(function).into_types();
+                self.held.borrow_mut().insert(function, held);
+            } else if visited.insert(function) {
+                pending.push((function, true));
+                pending.extend(
+                    self.callees(function)
+                        .into_iter()
+                        .map(|callee| (callee, false)),
+                );
             }
         }
-        order
     }
 
     fn callees(&self, function: BindingId) -> Vec<BindingId> {
@@ -86,7 +82,7 @@ impl<'p> ProgramHeldWalk<'p> {
         if let Some(definition) = self.definitions.definition(function) {
             Self::collect_callees(&definition.value, &mut callees);
         }
-        callees.retain(|callee| self.definitions.definition(*callee).is_some());
+        callees.retain(|callee| self.signature(*callee).is_some());
         callees
     }
 
@@ -137,11 +133,22 @@ impl<'p> ProgramHeldWalk<'p> {
     }
 
     fn held_through(&self, callee: BindingId, callee_type: &Type) -> Vec<Type> {
-        let (Some(recorded), Some(signature)) =
-            (self.held.get(&callee), self.signatures.get(callee))
-        else {
+        let held = self.held.borrow();
+        let (Some(recorded), Some(signature)) = (held.get(&callee), self.signature(callee)) else {
             return Vec::new();
         };
-        GenericBinding::of(signature, callee_type).substitute(recorded)
+        GenericBinding::of(&signature, callee_type).substitute(recorded)
+    }
+
+    fn signature(&self, function: BindingId) -> Option<Type> {
+        let definition = self.definitions.definition(function)?;
+        if definition.scheme.params.is_empty() {
+            return None;
+        }
+        let Type::Function(kind, _, result) = &definition.scheme.body else {
+            return Some(definition.scheme.body.clone());
+        };
+        let parameters = (self.checked_parameters)(function)?;
+        Some(Type::Function(*kind, parameters, result.clone()))
     }
 }

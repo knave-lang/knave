@@ -222,9 +222,8 @@ impl OwnershipChecker {
         rewrite.apply(program);
         copied_reads.apply(program, rewrite.function_params());
         if rewrite.views().passed_any() {
-            let held =
-                HeldViewArguments::held_generics(program, &functions, rewrite.function_params());
-            HeldViewArguments::new(rewrite.function_params(), &held, rewrite.views())
+            let borrowed = HeldViewArguments::views_to_borrow(program, &functions, &rewrite);
+            HeldViewArguments::new(rewrite.function_params(), rewrite.views(), borrowed)
                 .borrow_in(program);
         }
         let copy = CopyRules::new(&program.declarations, &program.generics);

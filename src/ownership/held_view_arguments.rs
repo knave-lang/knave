@@ -1,51 +1,49 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::functions::FunctionTable;
-use super::view_passing::ViewPassing;
+use super::rewrite::ModeRewrite;
+use super::view_passing::{PassedView, ViewPassing};
 use crate::core::BindingId;
 use crate::types::{
-    GenericSignatures, HeldGenerics, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram,
+    HeldGenerics, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub(super) struct HeldViewArguments<'a> {
     function_params: &'a FxHashMap<BindingId, Vec<Type>>,
-    held: &'a HeldGenerics,
+    borrowed: FxHashSet<PassedView>,
     views: &'a ViewPassing,
 }
 
 impl<'a> HeldViewArguments<'a> {
     pub(super) fn new(
         function_params: &'a FxHashMap<BindingId, Vec<Type>>,
-        held: &'a HeldGenerics,
         views: &'a ViewPassing,
+        borrowed: FxHashSet<PassedView>,
     ) -> Self {
         Self {
             function_params,
-            held,
+            borrowed,
             views,
         }
     }
 
-    pub(super) fn held_generics(
+    pub(super) fn views_to_borrow(
         program: &TypedProgram,
         functions: &FunctionTable,
-        function_params: &FxHashMap<BindingId, Vec<Type>>,
-    ) -> HeldGenerics {
-        let checked_parameters = (functions.definition_bindings())
-            .filter_map(|function| {
-                let info = functions.definition(function)?;
-                Some((
-                    function,
-                    info.params.iter().map(|slot| slot.ty.clone()).collect(),
-                ))
-            })
-            .collect();
-        let signatures = GenericSignatures::of(program, &checked_parameters);
-        HeldGenerics::of(program, &signatures, function_params)
+        rewrite: &ModeRewrite<'_>,
+    ) -> FxHashSet<PassedView> {
+        let checked_parameters = |function: BindingId| {
+            let info = functions.definition(function)?;
+            Some(info.params.iter().map(|slot| slot.ty.clone()).collect())
+        };
+        let held = HeldGenerics::new(program, &checked_parameters, rewrite.function_params());
+        rewrite.views().views_to_borrow(&held)
     }
 
     pub(super) fn borrow_in(&self, program: &mut TypedProgram) {
+        if self.borrowed.is_empty() {
+            return;
+        }
         let definitions = (program.modules.iter_mut()).flat_map(|module| &mut module.definitions);
         for definition in definitions {
             self.borrow_views(&mut definition.value);
@@ -75,9 +73,6 @@ impl<'a> HeldViewArguments<'a> {
     }
 
     fn passes_view_to_held_generic(&self, param: &Type, argument: &TypedArgument) -> bool {
-        self.views.passed_view(param, argument).is_some_and(|view| {
-            self.held.contains(view.generic)
-                && !matches!(view.referent, Type::Generic(held) if self.held.contains(*held))
-        })
+        (self.views.passed_view(param, argument)).is_some_and(|view| self.borrowed.contains(&view))
     }
 }

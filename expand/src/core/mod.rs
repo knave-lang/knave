@@ -93,7 +93,7 @@ pub use field_bound_names::FieldBoundNames;
 pub use implementor_rows::{ImplementorRow, ImplementorRows};
 pub use imported_bindings::ImportedBindings;
 pub use kernel::{
-    CollectionForm, ControlForm, DefinitionForm, ExpressionForm, FunctionFieldTraits,
+    CollectionForm, ControlForm, DefinitionForm, ExpressionForm, FunctionTypeTraits,
     KernelConstants, KernelForm, KernelType, KernelTypeForm, LeafForm, ReferenceKind,
     StructDerives, StructForm,
 };

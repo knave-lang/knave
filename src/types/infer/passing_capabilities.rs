@@ -8,11 +8,11 @@ use crate::types::forms::{
     CalleePassings, DeferredCallChecks, PastedTypes, ShallowResolution, SharedPassingRules,
     StringViewRules,
 };
+use crate::types::literal_defaults::LiteralDefault;
 use crate::types::passing::{
     CalleePassing, ParameterCallRequest, SharedGroup, SharedMemberPassing, SharedVariableGroup,
 };
 use crate::types::pasted_type::PastedType;
-use crate::types::pinning::LiteralDefault;
 use crate::types::string_view_calls::StringViewCalls;
 use crate::types::string_views::StringViews;
 use crate::types::ty::Type;
@@ -56,7 +56,10 @@ impl CalleeParameterFacts for TypeChecker {
     }
 
     fn literal_default(&self, function: BindingId, position: usize) -> Option<&LiteralDefault> {
-        self.collected.literals.literal_default(function, position)
+        self.collected
+            .literals
+            .literal_defaults()
+            .get(function, position)
     }
 
     fn assumed_collection(

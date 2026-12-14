@@ -1,0 +1,9 @@
+(defstruct roster
+  :names (vec string))
+
+(def fresh (rust "Vec::new()" (vec string)))
+
+(def copied fresh)
+
+(defn main ()
+  (prn (len (:names (->roster :names copied)))))

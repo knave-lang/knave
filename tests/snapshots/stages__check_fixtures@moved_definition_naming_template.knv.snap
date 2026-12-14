@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/moved_definition_naming_template.knv
+---
+error[L0503]: cannot move `copied` out of a top-level definition
+ --> check/moved_definition_naming_template.knv:9:38
+  |
+9 |   (prn (len (:names (->roster :names copied)))))
+  |                                      ^^^^^^ a top-level definition can only be borrowed
+  |
+help: clone the value to own a copy
+  |
+9 -   (prn (len (:names (->roster :names copied)))))
+9 +   (prn (len (:names (->roster :names (clone copied))))))
+  |
+  = note: run `knave doc L0503` for an explanation

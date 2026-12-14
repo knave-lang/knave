@@ -1,7 +1,9 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::types::{TypedDefinition, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{
+    ConstantDefinitions, DefinitionTable, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+};
 
 #[derive(Default)]
 pub struct StoredDefinitions {
@@ -10,15 +12,13 @@ pub struct StoredDefinitions {
 
 impl StoredDefinitions {
     pub fn of(program: &TypedProgram) -> Self {
-        let definitions: FxHashMap<BindingId, &TypedDefinition> = program
+        let definitions = DefinitionTable::of(program);
+        let constants = ConstantDefinitions::new(program, &definitions);
+        let bindings = program
             .modules
             .iter()
             .flat_map(|module| &module.definitions)
-            .map(|definition| (definition.binding, definition))
-            .collect();
-        let bindings = definitions
-            .values()
-            .filter(|definition| Self::stores_value(definition, &definitions))
+            .filter(|definition| Self::stores_value(&definition.value, &constants))
             .map(|definition| definition.binding)
             .collect();
         Self { bindings }
@@ -28,16 +28,14 @@ impl StoredDefinitions {
         self.bindings.contains(&binding)
     }
 
-    fn stores_value(
-        definition: &TypedDefinition,
-        definitions: &FxHashMap<BindingId, &TypedDefinition>,
+    fn stores_value<'p>(
+        value: &TypedExpr,
+        constants: &ConstantDefinitions<'p, '_, DefinitionTable<'p>>,
     ) -> bool {
-        match &definition.value.kind {
-            TypedExprKind::Fn(_) | TypedExprKind::Leaf(TypedLeaf::Rust(_)) => false,
-            TypedExprKind::Leaf(TypedLeaf::Global(named)) => definitions
-                .get(named)
-                .is_none_or(|named| Self::stores_value(named, definitions)),
-            _ => true,
-        }
+        let is_function_or_template = matches!(
+            value.kind,
+            TypedExprKind::Fn(_) | TypedExprKind::Leaf(TypedLeaf::Rust(_))
+        );
+        !is_function_or_template && !constants.is_const_evaluable(value)
     }
 }

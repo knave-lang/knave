@@ -7,6 +7,11 @@
 
 (defn count-any (sample) (fallback-count sample none))
 
+(defn count-numbers ((numbers (ref (slice i64))))
+  (+ (count-any numbers) (len numbers)))
+
 (defn main ()
   (println (count-any 3))
-  (println (count-any "x")))
+  (println (count-any "x"))
+  (local numbers (vec 1 2 3))
+  (println (count-numbers (ref numbers))))

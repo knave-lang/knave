@@ -14,10 +14,16 @@ fn count_any<A>(sample: &A) -> i64 {
     fallback_count(sample, None)
 }
 
+fn count_numbers(numbers: &[i64]) -> i64 {
+    count_any(&numbers) + crate::rt::length(numbers.len())
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     println!("{}", count_any(&3_i64));
-    println!("{}", count_any(&"x"))
+    println!("{}", count_any(&"x"));
+    let numbers: Vec<i64> = vec![1_i64, 2_i64, 3_i64];
+    println!("{}", count_numbers(&numbers))
 }
 
 mod rt {
@@ -35,4 +41,20 @@ mod rt {
 
     #[cfg(not(unix))]
     pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
 }

@@ -1,3 +1,5 @@
+use super::identifier::Identifier;
+
 pub struct RuntimeFunction;
 
 impl RuntimeFunction {
@@ -5,7 +7,7 @@ impl RuntimeFunction {
 
     pub const fn first_name_in(source: &'static str) -> &'static str {
         let (_, rest) = source.split_at(Self::name_start(source.as_bytes()));
-        let (name, _) = rest.split_at(Self::identifier_length(rest.as_bytes()));
+        let (name, _) = rest.split_at(Identifier::leading_length(rest.as_bytes()));
         name
     }
 
@@ -31,18 +33,6 @@ impl RuntimeFunction {
             offset += 1;
         }
         true
-    }
-
-    const fn identifier_length(text: &[u8]) -> usize {
-        let mut length = 0;
-        while length < text.len() && Self::is_identifier_byte(text[length]) {
-            length += 1;
-        }
-        length
-    }
-
-    const fn is_identifier_byte(byte: u8) -> bool {
-        byte.is_ascii_alphanumeric() || byte == b'_'
     }
 }
 

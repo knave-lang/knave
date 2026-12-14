@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use super::identifier::Identifier;
 use super::runtime_part::RuntimePart;
 
 pub struct EmittedCode<'a> {
@@ -22,10 +23,7 @@ impl<'a> EmittedCode<'a> {
 
     fn identifier_at(&self, start: usize) -> &'a str {
         let rest = &self.text[start..];
-        let end = rest
-            .find(|character| !Self::is_identifier_character(character))
-            .unwrap_or(rest.len());
-        &rest[..end]
+        &rest[..Identifier::leading_length(rest.as_bytes())]
     }
 
     pub fn contains(&self, marker: &str) -> bool {
@@ -39,13 +37,9 @@ impl<'a> EmittedCode<'a> {
     }
 
     fn continues_identifier(&self, start: usize) -> bool {
-        self.text[..start]
-            .chars()
-            .next_back()
-            .is_some_and(Self::is_identifier_character)
-    }
-
-    fn is_identifier_character(character: char) -> bool {
-        character.is_alphanumeric() || character == '_'
+        self.text.as_bytes()[..start]
+            .last()
+            .copied()
+            .is_some_and(Identifier::is_part)
     }
 }

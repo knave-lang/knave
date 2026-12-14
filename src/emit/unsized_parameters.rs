@@ -3,8 +3,8 @@ use rustc_hash::FxHashSet;
 use super::plan::EmitPlan;
 use crate::core::{BindingId, PrimitiveType};
 use crate::types::{
-    GenericBinding, GenericId, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram,
+    Borrow, GenericBinding, GenericId, Type, TypedArgument, TypedDefinition, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub struct UnsizedParameters {
@@ -45,6 +45,12 @@ impl UnsizedParameters {
         if let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &expr.kind {
             Self::instance(plan, *binding, &expr.ty, instances);
         }
+        if let TypedExprKind::Call(callee, arguments) = &expr.kind
+            && let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind
+        {
+            let emitted = Self::emitted_callee_type(&callee.ty, arguments);
+            Self::instance(plan, *binding, &emitted, instances);
+        }
         for child in expr.children() {
             Self::expr(plan, child, instances);
         }
@@ -63,6 +69,28 @@ impl UnsizedParameters {
             return;
         }
         instances.extend(GenericBinding::of(&definition.scheme.body, actual).into_bound());
+    }
+
+    fn emitted_callee_type(callee_type: &Type, arguments: &[TypedArgument]) -> Type {
+        let Type::Function(kind, parameters, result) = callee_type else {
+            return callee_type.clone();
+        };
+        let emitted = (parameters.iter().zip(arguments))
+            .map(|(parameter, argument)| Self::emitted_parameter(parameter, argument))
+            .collect();
+        Type::Function(*kind, emitted, result.clone())
+    }
+
+    fn emitted_parameter(parameter: &Type, argument: &TypedArgument) -> Type {
+        let passed = &argument.value.ty;
+        let reference_passes_as_is = argument.borrow == Borrow::Shared
+            && passed.is_reference()
+            && matches!(parameter, Type::Ref(_, referent) if **referent == *passed);
+        if reference_passes_as_is {
+            passed.clone()
+        } else {
+            parameter.clone()
+        }
     }
 
     fn solve(program: &TypedProgram, instances: Vec<(GenericId, Type)>) -> FxHashSet<GenericId> {

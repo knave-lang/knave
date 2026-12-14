@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::body_held_types::BodyHeldTypes;
 use super::checking_facts::CheckingFacts;
 use super::literal_state::LiteralState;
 use super::ty::Type;
@@ -19,6 +20,7 @@ pub(super) struct CollectedFacts {
     pub(super) checking_facts: CheckingFacts,
     pub(super) call_origins: Rc<dyn MacroCallLookup>,
     pub(super) literals: LiteralState,
+    pub(super) body_held_types: BodyHeldTypes,
 }
 
 impl CollectedFacts {
@@ -43,6 +45,7 @@ impl Default for CollectedFacts {
             checking_facts: CheckingFacts::default(),
             call_origins: <dyn MacroCallLookup>::empty(),
             literals: LiteralState::default(),
+            body_held_types: BodyHeldTypes::default(),
         }
     }
 }

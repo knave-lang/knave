@@ -1,6 +1,7 @@
 use super::passed_types::PassedTypes;
 use super::passing_facts::PassingFacts;
 use super::passing_tables::PassingTables;
+use super::view_argument_borrows::ViewArgumentBorrows;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::RustType;
@@ -12,6 +13,7 @@ use crate::types::place_types::PlaceTypes;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::Borrow;
+use crate::types::typed::TypedArgument;
 use crate::types::typed::TypedExpr;
 use crate::types::unifier::Unifier;
 
@@ -80,8 +82,11 @@ impl<'a> ArgumentPassing<'a> {
         parameter: &Type,
         value: &TypedExpr,
     ) -> Option<Result<Borrow, Diagnostic>> {
-        let layers = self.layers_above_held_view(callee, parameter, value)?;
-        Some(self.pass_view_under(parameter, value, layers))
+        let extra = self.layers_beside_held_view(callee, parameter, value)?;
+        Some(match extra.checked_sub(1) {
+            Some(layers) => self.pass_view_under(parameter, value, layers),
+            None => self.borrow_held_view(parameter, value),
+        })
     }
 
     pub(in crate::types) fn decide(
@@ -91,7 +96,15 @@ impl<'a> ArgumentPassing<'a> {
         PendingBorrowDecision::new(self.tables, self.unifier).decide(pending)
     }
 
-    fn layers_above_held_view(
+    pub(in crate::types) fn write_view_borrows(
+        &self,
+        callee: &TypedExpr,
+        arguments: &mut [TypedArgument],
+    ) {
+        ViewArgumentBorrows::new(self.tables, self.unifier).write_borrows(callee, arguments);
+    }
+
+    fn layers_beside_held_view(
         &self,
         callee: Option<&TypedExpr>,
         parameter: &Type,
@@ -106,18 +119,30 @@ impl<'a> ArgumentPassing<'a> {
         let Type::Var(variable) = parameter.innermost_referent() else {
             return None;
         };
-        let layers = argument
+        let extra = argument
             .reference_depth()
-            .checked_sub(parameter.reference_depth() + 1)?;
+            .checked_sub(parameter.reference_depth())?;
         let holds_view = self
             .tables
             .declared_types()
             .is_unsized(argument.innermost_referent())
-            && self
-                .unifier
-                .resolve(&callee.ty)
-                .holds_outside_references(&Type::Var(*variable));
-        holds_view.then_some(layers)
+            && (self.tables.collected.body_held_types).call_holds(
+                callee,
+                &Type::Var(*variable),
+                self.unifier,
+            );
+        holds_view.then_some(extra)
+    }
+
+    fn borrow_held_view(
+        &mut self,
+        parameter: &Type,
+        value: &TypedExpr,
+    ) -> Result<Borrow, Diagnostic> {
+        let borrowed = Type::shared(self.unifier.resolve(&value.ty));
+        self.rules()
+            .fit(parameter, &borrowed, value.span)
+            .map(|()| Borrow::Shared)
     }
 
     fn pass_view_under(

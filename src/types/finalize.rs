@@ -142,11 +142,12 @@ impl<'c> Finalizer<'c> {
                 self.default_literals(&callee.ty, callee.span);
             }
             self.enclosure = Some(Enclosure::Form(expr.span));
-            for argument in arguments {
+            for argument in arguments.iter_mut() {
                 self.child(&mut argument.value);
             }
             self.finalize_type(&mut expr.ty, site);
             self.child(callee);
+            (self.checker.argument_passing()).write_view_borrows(callee, arguments);
         } else {
             self.children(expr);
             self.finalize_type(&mut expr.ty, site);

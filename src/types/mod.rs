@@ -4,6 +4,7 @@ mod associated;
 mod assumed_collection_problems;
 mod assumed_collections;
 mod binding;
+mod body_held_types;
 mod body_scope;
 mod borrow_rules;
 mod borrowed_index;

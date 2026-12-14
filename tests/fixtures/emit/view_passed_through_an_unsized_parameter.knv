@@ -1,0 +1,11 @@
+(type touch
+  (where (a) (fn ((ref a)) usize)))
+
+(defn touch (sample) 0)
+
+(defn touch-only (sample) (touch sample))
+
+(defn main ()
+  (local word "a")
+  (local view (ref word))
+  (println (touch-only view)))

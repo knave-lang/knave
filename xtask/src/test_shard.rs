@@ -8,11 +8,14 @@ pub enum TestShard {
     SavedPreludeRun,
     CheckAndEmit,
     Run,
+    UnitTests,
     Rest,
 }
 
 impl TestShard {
     const STAGE_TESTS: [&'static str; 2] = ["--test", "stages"];
+    const UNIT_TESTS: [&'static str; 2] = ["--lib", "--bins"];
+    const INTEGRATION_TESTS: [&'static str; 2] = ["--test", "*"];
     const TEST_ARGUMENTS: &'static str = "--";
     const EXACT_NAMES: &'static str = "--exact";
     const SKIP: &'static str = "--skip";
@@ -23,16 +26,20 @@ impl TestShard {
     }
 
     pub fn cargo_arguments(self) -> Vec<&'static str> {
-        let mut arguments = match self {
-            Self::Rest => vec![Self::TEST_ARGUMENTS, Self::EXACT_NAMES],
-            _ => [
-                &Self::STAGE_TESTS[..],
-                &[Self::TEST_ARGUMENTS, Self::EXACT_NAMES],
-            ]
-            .concat(),
-        };
-        arguments.extend(self.test_selection());
-        arguments
+        [
+            self.targets(),
+            &[Self::TEST_ARGUMENTS, Self::EXACT_NAMES],
+            &self.test_selection(),
+        ]
+        .concat()
+    }
+
+    fn targets(self) -> &'static [&'static str] {
+        match self {
+            Self::UnitTests => &Self::UNIT_TESTS,
+            Self::Rest => &Self::INTEGRATION_TESTS,
+            _ => &Self::STAGE_TESTS,
+        }
     }
 
     fn test_selection(self) -> Vec<&'static str> {
@@ -61,7 +68,7 @@ impl TestShard {
             Self::SavedPreludeRun => &["saved_prelude_run_fixtures"],
             Self::CheckAndEmit => &["check_fixtures", "emit_fixtures"],
             Self::Run => &["run_fixtures"],
-            Self::Rest => &[],
+            Self::UnitTests | Self::Rest => &[],
         }
     }
 }
@@ -94,12 +101,20 @@ mod tests {
 
     #[test]
     fn the_rest_skips_only_exact_names() {
-        assert_eq!(TestShard::Rest.cargo_arguments()[..2], ["--", "--exact"]);
+        assert_eq!(TestShard::Rest.cargo_arguments()[2..4], ["--", "--exact"]);
     }
 
     #[test]
-    fn the_rest_runs_every_test_target() {
-        assert!(!TestShard::Rest.cargo_arguments().contains(&"--test"));
+    fn the_unit_tests_run_every_library_and_binary_and_skip_nothing() {
+        assert_eq!(
+            TestShard::UnitTests.cargo_arguments(),
+            ["--lib", "--bins", "--", "--exact"]
+        );
+    }
+
+    #[test]
+    fn the_rest_runs_every_integration_test_target() {
+        assert_eq!(TestShard::Rest.cargo_arguments()[..2], ["--test", "*"]);
     }
 
     #[test]

@@ -53,6 +53,8 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 
 **Run `git fetch origin` before `cargo xtask file-sizes`, `cargo xtask design-rules` or `cargo xtask prepush`.** Each of them measures against the merge base with `origin/main`.
 
+**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 15 minutes.** The `unit-tests` shard runs the unit tests of each library and binary. The `rest` shard runs each integration test that no shard names. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
+
 **If CI fails, run these steps:**
 
 1. Check whether `main` fails the same check, as the next section says. If it does, stop and show the failing output to the project owner.

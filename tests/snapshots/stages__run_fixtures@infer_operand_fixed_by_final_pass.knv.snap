@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/infer_operand_fixed_by_final_pass.knv
+---
+bool
+0

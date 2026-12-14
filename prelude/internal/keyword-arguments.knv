@@ -5,8 +5,8 @@
                              definition-noun
                              definition-spelling)
 
-(use code closest-name drop empty? fail field-keyword first
-          keyword-field keyword-name keyword? list prepend
+(use code closest-name concat drop empty? fail field-keyword
+          first keyword-field keyword-name keyword? list
           rest string symbol-name value-eq)
 
 (export has-argument? joined-names key-names-one-of?
@@ -67,20 +67,24 @@
       false
       (if (keyword-of? key (first names))
         true
-        (key-names-one-of? key (rest names))))))
+        (recur key (rest names))))))
 
 (def name-of-key
   (fn (key names)
     (if (keyword-of? key (first names))
       (first names)
-      (name-of-key key (rest names)))))
+      (recur key (rest names)))))
 
 (def pair-keys
   (fn (arguments)
+    (pair-keys-onto (list) arguments)))
+
+(def pair-keys-onto
+  (fn (keys arguments)
     (if (empty? arguments)
-      (list)
-      (prepend (first arguments)
-               (pair-keys (drop arguments 2))))))
+      keys
+      (recur (concat keys (list (first arguments)))
+             (drop arguments 2)))))
 
 (def has-argument?
   (fn (name keys)
@@ -88,7 +92,7 @@
       false
       (if (keyword-of? (first keys) name)
         true
-        (has-argument? name (rest keys))))))
+        (recur name (rest keys))))))
 
 (def keyword-pairs?
   (fn (arguments)
@@ -101,17 +105,22 @@
     (if (empty? forms)
       true
       (if (keyword? (first forms))
-        (every-keyword? (rest forms))
+        (recur (rest forms))
         false))))
 
 (def names-without-argument
   (fn (names keys)
+    (names-without-argument-onto (list) names keys)))
+
+(def names-without-argument-onto
+  (fn (missing names keys)
     (if (empty? names)
-      (list)
-      (if (has-argument? (first names) keys)
-        (names-without-argument (rest names) keys)
-        (prepend (first names)
-                 (names-without-argument (rest names) keys))))))
+      missing
+      (recur (if (has-argument? (first names) keys)
+               missing
+               (concat missing (list (first names))))
+             (rest names)
+             keys))))
 
 (document (has-argument? name keys)
   "Returns whether a call's keys hold the keyword of a name.")

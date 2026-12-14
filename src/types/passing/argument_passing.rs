@@ -6,10 +6,10 @@ use crate::source::Span;
 use crate::types::RustType;
 use crate::types::borrow_rules::BorrowRules;
 use crate::types::deferred_decisions::DeferredDecisions;
+use crate::types::mut_borrow_problems::MutBorrowProblems;
 use crate::types::pending::PendingBorrow;
 use crate::types::pending_borrow_decision::PendingBorrowDecision;
 use crate::types::place_types::PlaceTypes;
-use crate::types::problems::TypeProblems;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::Borrow;
 use crate::types::typed::TypedExpr;
@@ -47,23 +47,15 @@ impl<'a> ArgumentPassing<'a> {
                 .fit(&parameter, &argument, value.span)
                 .map(|()| Borrow::None);
         }
+        let passed = PassedTypes {
+            parameter: &parameter,
+            argument: &argument,
+        };
         match (&parameter, &argument) {
             (Type::Ref(_, inner), found) if !found.is_reference() => {
-                if let Some(help) = self.facts().string_as_str_help(inner, found, value) {
-                    let mismatch = self.rules().plain_mismatch(inner, found, value.span);
-                    return Err(mismatch.with_help(help));
-                }
-                self.rules()
-                    .fit(inner, found, value.span)
-                    .map(|()| Borrow::Shared)
+                self.pass_unborrowed_to_shared(inner, &passed, value)
             }
-            (Type::Mut(_, inner), _) => {
-                let passed = PassedTypes {
-                    parameter: &parameter,
-                    argument: &argument,
-                };
-                self.pass_mut_argument(inner, &passed, value)
-            }
+            (Type::Mut(_, inner), _) => self.pass_mut_argument(inner, &passed, value),
             (Type::Var(var), Type::Ref(_, _)) if self.facts().referent_unknown(&argument) => {
                 Ok(self.defer_borrow(*var, &argument, value.span))
             }
@@ -112,7 +104,7 @@ impl<'a> ArgumentPassing<'a> {
         let holds_view = self
             .tables
             .declared_types()
-            .is_unsized(argument.innermost_referent())
+            .is_held_as_view(argument.innermost_referent())
             && self
                 .unifier
                 .resolve(&callee.ty)
@@ -137,6 +129,36 @@ impl<'a> ArgumentPassing<'a> {
             .map(|()| borrow)
     }
 
+    fn pass_unborrowed_to_shared(
+        &mut self,
+        inner: &Type,
+        passed: &PassedTypes<'_>,
+        value: &TypedExpr,
+    ) -> Result<Borrow, Diagnostic> {
+        if self.takes_the_reference_whole(inner, passed.argument) {
+            return self
+                .rules()
+                .fit(passed.parameter, passed.argument, value.span)
+                .map(|()| Borrow::None);
+        }
+        if let Some(help) = self
+            .facts()
+            .string_as_str_help(inner, passed.argument, value)
+        {
+            let mismatch = self
+                .rules()
+                .plain_mismatch(inner, passed.argument, value.span);
+            return Err(mismatch.with_help(help));
+        }
+        self.rules()
+            .fit(inner, passed.argument, value.span)
+            .map(|()| Borrow::Shared)
+    }
+
+    fn takes_the_reference_whole(&self, referent: &Type, argument: &Type) -> bool {
+        matches!(argument, Type::Var(_)) && self.unifier.shallow(referent).is_reference()
+    }
+
     fn pass_mut_argument(
         &mut self,
         inner: &Type,
@@ -151,7 +173,7 @@ impl<'a> ArgumentPassing<'a> {
                 .map(|()| Borrow::Mutable);
         }
         if !value.is_place() && !passed.argument.is_reference() {
-            return Err(TypeProblems::mut_borrow_of_copy(
+            return Err(MutBorrowProblems::mut_borrow_of_copy(
                 value.span,
                 self.facts().field_place(value),
             ));
@@ -259,6 +281,28 @@ mod tests {
         let value = fixture.call_result(PassingFixture::int());
         let passed = fixture.argument_passing().pass_argument(&parameter, &value);
         assert_eq!(passed.expect("the argument passes"), Borrow::Shared);
+    }
+
+    #[test]
+    fn an_unknown_value_takes_a_reference_to_a_reference_parameter_as_written() {
+        let mut fixture = PassingFixture::new();
+        let parameter = Type::shared(Type::shared(PassingFixture::int()));
+        let open = fixture.unifier().fresh();
+        let value = fixture.call_result(open.clone());
+        let passed = fixture.argument_passing().pass_argument(&parameter, &value);
+        assert_eq!(passed.expect("the argument passes"), Borrow::None);
+        assert_eq!(fixture.unifier().resolve(&open), parameter);
+    }
+
+    #[test]
+    fn an_unknown_value_passes_borrowed_to_a_ref_parameter() {
+        let mut fixture = PassingFixture::new();
+        let parameter = Type::shared(PassingFixture::int());
+        let open = fixture.unifier().fresh();
+        let value = fixture.call_result(open.clone());
+        let passed = fixture.argument_passing().pass_argument(&parameter, &value);
+        assert_eq!(passed.expect("the argument passes"), Borrow::Shared);
+        assert_eq!(fixture.unifier().resolve(&open), PassingFixture::int());
     }
 
     #[test]

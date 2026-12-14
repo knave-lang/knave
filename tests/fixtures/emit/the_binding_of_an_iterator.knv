@@ -1,0 +1,5 @@
+(defn main ()
+  (let (readings (vec 4 8 15)
+        firsts (the (iterator i64) (take readings 2)))
+    (for-each firsts
+      (fn (reading) (println reading)))))

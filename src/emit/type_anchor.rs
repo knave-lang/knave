@@ -48,6 +48,7 @@ impl<'a> TypeAnchor<'a> {
                 self.callees.positions_of(*binding).is_some()
             }
             TypedExprKind::Leaf(TypedLeaf::Local(_)) => matches!(value.ty, Type::Function(..)),
+            TypedExprKind::Variant(_, payloads, _) => payloads.is_empty(),
             _ => false,
         }
     }

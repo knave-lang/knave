@@ -387,9 +387,9 @@ impl KernelConstants {
     pub const BOOLEANS: [(&'static str, bool); 2] = [("true", true), ("false", false)];
 }
 
-pub struct FunctionFieldTraits;
+pub struct FunctionTypeTraits;
 
-impl FunctionFieldTraits {
+impl FunctionTypeTraits {
     pub const ALLOWED: [&'static str; 3] = ["Clone", "Copy", "Debug"];
 }
 

@@ -1,0 +1,4 @@
+(defn main ()
+  (local name (str "ada"))
+  (local greet (fn () (println name)))
+  (prn greet))

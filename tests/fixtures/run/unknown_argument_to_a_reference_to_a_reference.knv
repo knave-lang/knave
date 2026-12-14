@@ -1,0 +1,8 @@
+(defn takes ((r (ref (ref i64))))
+  (= (deref (deref r)) 1))
+
+(defn main ()
+  (local inner 1)
+  (local outer (ref inner))
+  (local check (fn (x) (takes x)))
+  (prn (check (ref outer))))

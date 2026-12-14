@@ -17,7 +17,7 @@ impl UnnamedPartPath {
 
     pub fn named_in_place(&self) -> Option<ModulePath> {
         let names = PathPart::names_in_place(&self.0)?;
-        (!names.is_empty()).then(|| ModulePath::new(names.join(ModulePath::SEPARATOR)))
+        (!names.is_empty()).then(|| ModulePath::new(ModulePath::joined(&names)))
     }
 
     pub fn as_str(&self) -> &str {

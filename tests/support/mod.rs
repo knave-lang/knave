@@ -50,6 +50,7 @@ use rustc_hash::FxHashMap;
 pub use agreement::AgreementReport;
 pub use explanation_examples::{ExampleDiagnostic, ExplanationExamples};
 pub use fixture_glob::FixtureGlob;
+pub use fixture_queue::FixtureQueue;
 pub use formatting::{FormatFailures, ShapeLookup};
 pub use guide_links::GuideLinks;
 pub use headers::HeaderAgreement;

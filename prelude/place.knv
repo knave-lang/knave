@@ -2,6 +2,7 @@
           symbol?)
 
 (use prelude/macros defmacro module)
+(use prelude/internal/macros reversed)
 (use prelude/vec at)
 
 (module
@@ -22,15 +23,20 @@
 (def at-base
   (fn (form)
     (if (at-form? form)
-      (at-base (first (rest form)))
+      (recur (first (rest form)))
       form)))
 
 (def at-indices
   (fn (form)
+    (reversed (outermost-first-indices (list) form))))
+
+(def outermost-first-indices
+  (fn (indices form)
     (if (at-form? form)
-      (concat (at-indices (first (rest form)))
-              (list (first (rest (rest form)))))
-      (list))))
+      (recur (concat indices
+                     (list (first (rest (rest form)))))
+             (first (rest form)))
+      indices)))
 
 (defmacro set! (target value)
   "Changes a local, a field or an element in place.

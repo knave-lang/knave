@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::needed_trait::NeededTrait;
 use super::passing::ParameterCall;
-use super::{pasted_type::PastedType, pinning::LiteralDefault};
+use super::{literal_defaults::LiteralDefault, pasted_type::PastedType};
 use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label, Suggestion};
 use crate::source::Span;
@@ -1126,19 +1126,6 @@ impl TypeProblems {
         .with_help(format!(
             "write `{name}` alone, and require the traits in the `where` of each function that needs them"
         ))
-    }
-
-    pub fn mut_borrow_of_copy(span: Span, place: Option<String>) -> Diagnostic {
-        let help = match place {
-            Some(place) => format!("pass the field as a place: `{place}`"),
-            None => "pass a local or a field, because a call returns a copy".to_string(),
-        };
-        Diagnostic::error(
-            DiagnosticCode::MUT_BORROW_OF_COPY,
-            "this argument is a copy, so changing it changes nothing",
-            Label::new(span, "this is a copy, not a place"),
-        )
-        .with_help(help)
     }
 
     pub fn trait_claim_on_struct(

@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/hash_map_keyed_by_a_borrowed_struct.knv
+---
+(derive point clone partial-eq eq hash show)
+(type ->point (fn (str int int) point))
+(type index-points (fn ((ref point) (ref point)) (hash-map (ref point) int)))
+(type main (fn () unit))

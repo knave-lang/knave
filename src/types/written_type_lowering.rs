@@ -11,6 +11,7 @@ use super::problems::TypeProblems;
 use super::projection_check::ProjectionCheck;
 use super::traits::TraitBoxing;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Type};
+use super::type_arities::TypeArities;
 use super::written_projection::WrittenProjection;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_records::WrittenTypeRecords;
@@ -25,7 +26,7 @@ pub(super) struct WrittenTypeLowering<'l> {
     bindings: &'l BindingArena,
     declarations: &'l Declarations,
     checking_facts: &'l CheckingFacts,
-    type_arities: &'l FxHashMap<BindingId, usize>,
+    type_arities: &'l TypeArities,
     generics: GenericDeclarations<'l>,
     projection_check: &'l mut ProjectionCheck,
     diagnostics: &'l mut Diagnostics,
@@ -185,7 +186,7 @@ impl<'l> WrittenTypeLowering<'l> {
         found: usize,
         span: Span,
     ) -> Result<(), Diagnostic> {
-        let expected = self.type_arities.get(&binding).copied().unwrap_or_default();
+        let expected = self.type_arities.arity(binding);
         if found == expected {
             return Ok(());
         }

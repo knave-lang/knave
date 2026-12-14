@@ -1,0 +1,5 @@
+(defn main ()
+  (prn (average (vec 3 4 5) 3)))
+
+(defn average (sum count)
+  (/ (sum) count))

@@ -1,20 +1,20 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/typed_literal.knv
 ---
 fn zero() -> u16 {
-    0_u16
+    0
 }
 
 fn pick(flag: bool) -> u8 {
-    if flag { 1_u8 } else { 2_u8 }
+    if flag { 1 } else { 2 }
 }
 
 fn count_down(mut n: i64) -> u8 {
     loop {
         if n == 0 {
-            return 7_u8;
+            return 7;
         } else {
             n -= 1;
             continue;
@@ -47,7 +47,7 @@ fn main() {
         "{}",
         match zero() {
             0 => 9_u32,
-            _ => 8_u32,
+            _ => 8,
         }
     );
     let year: u16 = 2024;

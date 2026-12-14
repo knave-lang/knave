@@ -1,0 +1,6 @@
+(use parameter_call_shadows_imported_function/geometry span)
+
+(defn main () (prn (double-range 5)))
+
+(defn double-range (span)
+  (* 2 (span 150 240)))

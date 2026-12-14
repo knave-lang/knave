@@ -9,6 +9,7 @@ impl EmbeddedModules {
     pub const DOCUMENTATION: &str = "prelude/documentation";
     pub const DOCSTRINGS: &str = "prelude/internal/docstrings";
     pub const LINT: &str = "prelude/lint";
+    pub const TYPES: &str = "prelude/types";
     const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 65] = [
         ("prelude", include_str!("../../prelude/prelude.knv")),
         (
@@ -129,7 +130,7 @@ impl EmbeddedModules {
             "prelude/ownership",
             include_str!("../../prelude/ownership.knv"),
         ),
-        ("prelude/types", include_str!("../../prelude/types.knv")),
+        (Self::TYPES, include_str!("../../prelude/types.knv")),
         ("prelude/pair", include_str!("../../prelude/pair.knv")),
         (
             "prelude/internal/update-base",

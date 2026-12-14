@@ -7,7 +7,6 @@ mod build_options;
 mod build_route;
 mod build_routes;
 mod built_crate;
-mod capped_report;
 mod cargo_route;
 mod check;
 mod check_arguments;
@@ -191,6 +190,7 @@ mod working_directory;
 mod written_printer;
 
 pub use embedded_prelude::EmbeddedPrelude;
+pub use front_end_stack::FrontEndStack;
 pub use module_alone::ModuleAlone;
 pub use reference_pages::ReferencePages;
 pub use trial_stages::TrialStages;
@@ -211,7 +211,6 @@ use command::Command;
 use counter_report::CounterReport;
 use diagnostic_output::RenderedDiagnostics;
 use doc::DocCommand;
-use front_end_stack::FrontEndStack;
 use terminal::Terminal;
 use terminal_settings::TerminalSettings;
 

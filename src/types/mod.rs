@@ -34,6 +34,7 @@ mod collection_capabilities;
 mod collection_item;
 mod collection_kind;
 mod component_signatures;
+mod conditionally_checked;
 mod constant_answers;
 mod constant_definitions;
 mod constructed_types;

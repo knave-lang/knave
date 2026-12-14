@@ -1,5 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::conditionally_checked::ConditionallyChecked;
 use super::written_bodies::WrittenBodies;
 use crate::core::{BindingId, References};
 
@@ -8,12 +9,13 @@ pub struct DependencyGraph {
     always_emitted: FxHashSet<BindingId>,
     compile_time_only: FxHashSet<BindingId>,
     macro_helpers: FxHashSet<BindingId>,
+    deferred: FxHashSet<BindingId>,
 }
 
 impl DependencyGraph {
     pub(super) fn build(
         walked: &FxHashMap<BindingId, References>,
-        macro_helpers: FxHashSet<BindingId>,
+        conditionally_checked: ConditionallyChecked,
         written: &WrittenBodies,
     ) -> Self {
         let mut edges = FxHashMap::with_capacity_and_hasher(walked.len(), Default::default());
@@ -33,7 +35,8 @@ impl DependencyGraph {
             );
         }
         let mut graph = Self {
-            macro_helpers,
+            macro_helpers: conditionally_checked.macro_helpers,
+            deferred: conditionally_checked.deferred,
             edges,
             always_emitted: written.iter().collect(),
             compile_time_only: direct_compile_time,
@@ -53,7 +56,8 @@ impl DependencyGraph {
         self.edges
             .keys()
             .filter(|binding| {
-                (self.is_compile_time_only(**binding) && !runtime.contains(binding))
+                (self.is_compile_time_only(**binding)
+                    && (self.deferred.contains(binding) || !runtime.contains(binding)))
                     || (self.macro_helpers.contains(binding) && !checked_helpers.contains(binding))
             })
             .copied()
@@ -197,6 +201,7 @@ mod tests {
         always_emitted: FxHashSet<BindingId>,
         compile_time_code: FxHashSet<BindingId>,
         macro_helpers: FxHashSet<BindingId>,
+        deferred: FxHashSet<BindingId>,
     }
 
     impl CallGraph {
@@ -207,6 +212,7 @@ mod tests {
                 always_emitted: FxHashSet::default(),
                 compile_time_code: FxHashSet::default(),
                 macro_helpers: FxHashSet::default(),
+                deferred: FxHashSet::default(),
             }
         }
 
@@ -219,6 +225,12 @@ mod tests {
         fn written_body(&mut self, name: &str, callees: &[BindingId]) -> BindingId {
             let binding = self.compile_time_function(name, callees);
             self.always_emitted.insert(binding);
+            binding
+        }
+
+        fn deferred_compile_time_function(&mut self, name: &str) -> BindingId {
+            let binding = self.compile_time_function(name, &[]);
+            self.deferred.insert(binding);
             binding
         }
 
@@ -241,6 +253,7 @@ mod tests {
                 always_emitted: self.always_emitted,
                 compile_time_only: self.compile_time_code,
                 macro_helpers: self.macro_helpers,
+                deferred: self.deferred,
             }
         }
     }
@@ -332,5 +345,13 @@ mod tests {
         graph.function("unused-caller", &[expansion]);
         let main = graph.function("main", &[]);
         assert!(graph.dependencies().unchecked(&[main]).contains(&expansion));
+    }
+
+    #[test]
+    fn deferred_compile_time_code_stays_unchecked_when_main_reaches_it() {
+        let mut graph = CallGraph::new();
+        let helper = graph.deferred_compile_time_function("map-items");
+        let main = graph.compile_time_function("main", &[helper]);
+        assert!(graph.dependencies().unchecked(&[main]).contains(&helper));
     }
 }

@@ -10,19 +10,19 @@ use crate::source::Span;
 pub(super) struct RecursiveTryWarning<'a> {
     recursive_group: &'a [BindingId],
     bindings: &'a BindingArena,
-    facts: &'a PreludeDefinitions,
+    prelude: &'a PreludeDefinitions,
 }
 
 impl<'a> RecursiveTryWarning<'a> {
     pub(super) fn new(
         recursive_group: &'a [BindingId],
         bindings: &'a BindingArena,
-        facts: &'a PreludeDefinitions,
+        prelude: &'a PreludeDefinitions,
     ) -> Self {
         Self {
             recursive_group,
             bindings,
-            facts,
+            prelude,
         }
     }
 
@@ -57,7 +57,9 @@ impl<'a> RecursiveTryWarning<'a> {
             .iter()
             .map(|binding| self.bindings.get(*binding).name().to_string())
             .collect();
-        let hides_prelude = self.facts.prelude_defines_value(called_name, self.bindings);
+        let hides_prelude = self
+            .prelude
+            .prelude_defines_value(called_name, self.bindings);
         TypeProblems::try_needs_unknown_recursive(called_name, &names, hides_prelude, span)
     }
 }

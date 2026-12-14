@@ -398,8 +398,8 @@ impl TypeChecker {
         value: &TypedExpr,
         span: Span,
     ) -> Option<Result<(), Diagnostic>> {
-        let facts = &self.collected.checking_facts.prelude_definitions;
-        let warning = RecursiveTryWarning::new(&self.recursive_group, &self.bindings, facts);
+        let prelude = &self.collected.checking_facts.prelude_definitions;
+        let warning = RecursiveTryWarning::new(&self.recursive_group, &self.bindings, prelude);
         warning.report_once(value, span, &mut self.reported_unknown_try_groups)
     }
 

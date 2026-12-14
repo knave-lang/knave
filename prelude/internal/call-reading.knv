@@ -1,4 +1,5 @@
-(use prelude/macros document template)
+(use prelude/macros document map-list template)
+(use prelude/internal/docstring-lines join-with)
 (use prelude/internal/keyword-arguments keyword-pairs?)
 
 (use prelude/internal/syntax definition-noun
@@ -50,15 +51,7 @@
 
 (def labeled-values
   (fn (names)
-    (labeled-values-onto (labeled-value (first names))
-                         (rest names))))
-
-(def labeled-values-onto
-  (fn (text names)
-    (if (empty? names)
-      text
-      (recur (string text " " (labeled-value (first names)))
-             (rest names)))))
+    (join-with " " (map-list names labeled-value))))
 
 (def labeled-value
   (fn (name)

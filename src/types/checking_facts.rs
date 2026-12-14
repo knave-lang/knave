@@ -82,6 +82,7 @@ mod tests {
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId};
     use crate::types::TypedSource;
     use crate::types::graph::DefinitionGraph;
+    use crate::types::template_author::TemplateAuthor;
 
     struct SignatureFixture {
         bindings: BindingArena,
@@ -253,5 +254,69 @@ mod tests {
             "(rust-trait shown \"Display\"\n  i64\n  (where ((a shown)) (ref a)))\n\n(def show\n  (rust \"{0}\"\n    (where ((a shown))\n      (fn (a) string))))\n",
         );
         assert!(!fixture.takes_argument("shown"));
+    }
+
+    struct RecordedPreludeFixture {
+        source: TypedSource,
+        facts: CheckingFacts,
+    }
+
+    impl RecordedPreludeFixture {
+        const PROGRAM: &str = "(defn pick (kept) kept)\n";
+        const PRELUDE_VALUE: &str = "sum";
+        const USER_VALUE: &str = "pick";
+
+        fn record(source: TypedSource) -> Self {
+            let program = source.program();
+            let mut facts = CheckingFacts::default();
+            facts.record_prelude(&program.modules, &program.pending_definitions);
+            Self { source, facts }
+        }
+
+        fn defines(&self, name: &str) -> bool {
+            (self.facts).prelude_defines_value(name, &self.source.program().bindings)
+        }
+
+        fn author(&self, name: &str) -> TemplateAuthor {
+            (self.facts).template_author(self.source.binding_named(name))
+        }
+    }
+
+    #[test]
+    fn the_prelude_records_its_expanded_definitions() {
+        let fixture =
+            RecordedPreludeFixture::record(TypedSource::expand(RecordedPreludeFixture::PROGRAM));
+        assert!(fixture.defines(RecordedPreludeFixture::PRELUDE_VALUE));
+    }
+
+    #[test]
+    fn the_prelude_records_its_saved_definitions() {
+        let fixture = RecordedPreludeFixture::record(TypedSource::expand_on_a_loaded_prelude(
+            RecordedPreludeFixture::PROGRAM,
+        ));
+        assert!(fixture.defines(RecordedPreludeFixture::PRELUDE_VALUE));
+    }
+
+    #[test]
+    fn the_prelude_records_no_user_definition() {
+        let fixture =
+            RecordedPreludeFixture::record(TypedSource::expand(RecordedPreludeFixture::PROGRAM));
+        assert!(!fixture.defines(RecordedPreludeFixture::USER_VALUE));
+    }
+
+    #[test]
+    fn a_prelude_definition_authors_its_template() {
+        let fixture =
+            RecordedPreludeFixture::record(TypedSource::expand(RecordedPreludeFixture::PROGRAM));
+        let author = fixture.author(RecordedPreludeFixture::PRELUDE_VALUE);
+        assert_eq!(author, TemplateAuthor::Prelude);
+    }
+
+    #[test]
+    fn a_user_definition_authors_its_template() {
+        let fixture =
+            RecordedPreludeFixture::record(TypedSource::expand(RecordedPreludeFixture::PROGRAM));
+        let author = fixture.author(RecordedPreludeFixture::USER_VALUE);
+        assert_eq!(author, TemplateAuthor::User);
     }
 }

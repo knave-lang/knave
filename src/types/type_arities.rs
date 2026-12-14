@@ -10,6 +10,8 @@ pub(super) struct TypeArities {
 }
 
 impl TypeArities {
+    const PROJECTION_ARITY: usize = 1;
+
     pub(super) fn record(&mut self, modules: &[CoreModule]) {
         for item in modules.iter().flat_map(|module| &module.items) {
             if let Some((binding, params)) = item.kind.declared_type() {
@@ -19,8 +21,8 @@ impl TypeArities {
         }
     }
 
-    pub(super) fn record_projection(&mut self, binding: BindingId, arity: usize) {
-        self.arities.insert(binding, arity);
+    pub(super) fn record_projection(&mut self, binding: BindingId) {
+        self.arities.insert(binding, Self::PROJECTION_ARITY);
     }
 
     pub(super) fn fresh_arguments(&self, owner: BindingId, unifier: &mut Unifier) -> Vec<Type> {
@@ -29,6 +31,13 @@ impl TypeArities {
 
     pub(super) fn arity(&self, binding: BindingId) -> usize {
         self.arities.get(&binding).copied().unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+impl Extend<(BindingId, usize)> for TypeArities {
+    fn extend<I: IntoIterator<Item = (BindingId, usize)>>(&mut self, arities: I) {
+        self.arities.extend(arities);
     }
 }
 

@@ -1,0 +1,36 @@
+use super::fragment::{Code, Precedence};
+use super::plan::{EmitPlan, ItemKind};
+use crate::core::{BindingId, ModuleId};
+
+pub(super) struct GlobalPaths<'a> {
+    plan: &'a EmitPlan<'a>,
+    module: ModuleId,
+}
+
+impl<'a> GlobalPaths<'a> {
+    pub(super) fn new(plan: &'a EmitPlan<'a>, module: ModuleId) -> Self {
+        Self { plan, module }
+    }
+
+    pub(super) fn value(&self, binding: BindingId) -> Code {
+        let path = self.path(binding);
+        if self.is_static(binding) {
+            Code::with(format!("*{path}"), Precedence::Prefix)
+        } else {
+            Code::atom(path)
+        }
+    }
+
+    pub(super) fn static_place(&self, binding: BindingId) -> Option<Code> {
+        self.is_static(binding)
+            .then(|| Code::atom(self.path(binding)))
+    }
+
+    fn path(&self, binding: BindingId) -> String {
+        self.plan.path_to(binding, self.module)
+    }
+
+    fn is_static(&self, binding: BindingId) -> bool {
+        self.plan.item(binding).map(|item| item.kind) == Some(ItemKind::Static)
+    }
+}

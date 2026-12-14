@@ -13,7 +13,7 @@ enum PathText {
 }
 
 impl ModulePath {
-    pub const SEPARATOR: &str = "/";
+    pub const SEPARATOR: char = '/';
 
     pub fn new(path: impl Into<Rc<str>>) -> Self {
         Self(PathText::Built(path.into()))
@@ -28,7 +28,18 @@ impl ModulePath {
             .components()
             .map(|component| component.as_os_str().to_str())
             .collect::<Option<_>>()?;
-        Some(Self::new(names.join(Self::SEPARATOR)))
+        Some(Self::new(Self::joined(names)))
+    }
+
+    pub fn joined<'n>(names: impl IntoIterator<Item = &'n str>) -> String {
+        let mut joined = String::new();
+        for (position, name) in names.into_iter().enumerate() {
+            if position > 0 {
+                joined.push(Self::SEPARATOR);
+            }
+            joined.push_str(name);
+        }
+        joined
     }
 
     pub fn as_str(&self) -> &str {
@@ -111,6 +122,11 @@ mod tests {
             ModulePath::of_file(file),
             Some(ModulePath::new("text/marks"))
         );
+    }
+
+    #[test]
+    fn joined_names_keep_an_empty_name_between_separators() {
+        assert_eq!(ModulePath::joined(["", "text", "marks"]), "/text/marks");
     }
 
     #[test]

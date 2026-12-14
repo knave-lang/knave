@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod builtin_fixture;
 mod code_book;
 mod failure;
 mod host_queries;

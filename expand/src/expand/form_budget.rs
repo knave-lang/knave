@@ -27,6 +27,12 @@ impl FormBudget {
         self.remaining = 0;
     }
 
+    pub fn give_back(&mut self, before: FormBudget) {
+        if !self.is_exhausted() {
+            *self = before;
+        }
+    }
+
     pub fn is_exhausted(&self) -> bool {
         self.remaining == 0
     }

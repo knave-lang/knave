@@ -13,7 +13,7 @@ use crate::types::forms::{
     AnnotationLowering, Bindings, ChildTyping, CollectionAssumptions, CollectionItems,
     CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames, GlobalReferences,
     IteratedArgument, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
-    LocalTypes, MacroOrigins, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
+    LocalTypes, MacroOriginLookups, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
     OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
     ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCall,
     SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
@@ -23,6 +23,7 @@ use crate::types::function_frame::FunctionFrame;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
 use crate::types::recur_target::RecurTarget;
+use crate::types::result_reopening::ResultReopening;
 use crate::types::templates::TemplateName;
 use crate::types::ty::{Scheme, Type};
 use crate::types::typed::{AssignmentPath, TypedAssignment, TypedExpr, TypedExprKind};
@@ -56,9 +57,9 @@ impl TypeFitting for TypeChecker {
     }
 }
 
-impl MacroOrigins for TypeChecker {
+impl MacroOriginLookups for TypeChecker {
     fn macro_name(&self, span: Span) -> Option<Rc<str>> {
-        self.collected.macro_name(span)
+        self.collected.call_origins.macro_name(span)
     }
 }
 
@@ -276,7 +277,11 @@ impl GlobalReferences for TypeChecker {
     }
 
     fn global_type(&mut self, binding: BindingId) -> Type {
-        TypeChecker::global_type(self, binding)
+        let instantiated = TypeChecker::global_type(self, binding);
+        if !(self.collected.literals.literal_defaults()).defaults_result_of(binding) {
+            return instantiated;
+        }
+        self.unifier.reopen_defaulted_result(instantiated, binding)
     }
 }
 

@@ -27,7 +27,8 @@
       form
       (fail "this use of `run-tests` does not match its shape"
         form
-        "write it as `(run-tests)` or `(run-tests :marker \"text\")`, either one with `:untested module` at the end"))))
+        "write it as `(run-tests)` or `(run-tests :marker \"text\")`, either one with `:untested module` at the end"
+        (quote (:code unmatched-shape))))))
 
 (def runner-call?
   (fn (form)

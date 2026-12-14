@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/range_over_inferred_integer.knv
 ---
 fn count_to(n: i64) -> i64 {
@@ -9,7 +9,7 @@ fn count_to(n: i64) -> i64 {
 
 fn main() {
     crate::rt::restore_default_sigpipe();
-    println!("{}", count_to(4_i64))
+    println!("{}", count_to(4))
 }
 
 mod rt {

@@ -69,7 +69,7 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
         found: &Type,
         span: Span,
     ) -> Result<Borrow, Diagnostic> {
-        if expected.is_unsized() && matches!(found, Type::Var(_)) {
+        if expected.is_held_as_view() && matches!(found, Type::Var(_)) {
             let borrowed = Type::shared(expected.clone());
             return self.fit(&borrowed, found, span).map(|()| Borrow::None);
         }
@@ -256,7 +256,7 @@ mod tests {
     }
 
     #[test]
-    fn an_unsized_parameter_borrows_an_open_value() {
+    fn a_text_parameter_borrows_an_open_value() {
         let mut fixture = PassingFixture::new();
         let open = fixture.unifier().fresh();
         let passed =

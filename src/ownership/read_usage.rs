@@ -1,5 +1,7 @@
 use crate::core::FieldSpelling;
-use crate::types::{Borrow, CopyRules, FieldPlace, Type, TypedArgument, TypedExpr};
+use crate::types::{
+    Borrow, CopyRules, FieldPlace, PassedCall, Type, TypedArgument, TypedExpr, TypedMatch,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ReadUsage {
@@ -15,6 +17,23 @@ impl ReadUsage {
         } else {
             ReadUsage::Borrow
         }
+    }
+
+    pub fn of_scrutinee(matched: &TypedMatch, copy: &CopyRules) -> Self {
+        let matches_call_result = PassedCall::of(&matched.value).is_some();
+        if matches_call_result || Self::binds_owned_part(matched, copy) {
+            ReadUsage::Move
+        } else {
+            ReadUsage::Borrow
+        }
+    }
+
+    fn binds_owned_part(matched: &TypedMatch, copy: &CopyRules) -> bool {
+        matched
+            .arms
+            .iter()
+            .flat_map(|arm| arm.pattern.binders())
+            .any(|binder| !copy.is_copy(&binder.ty))
     }
 
     pub fn moves_field(self, read: &TypedExpr, place: &FieldPlace, copy: &CopyRules) -> bool {

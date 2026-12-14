@@ -12,6 +12,26 @@
 (defn grow! (thing)
   (set! (:size thing) (+ (:size thing) 1)))
 
+(trait grower
+  (enlarge! (fn ((mut self)) unit)))
+
+(impl grower sized-thing
+  (enlarge! (thing) (grow! thing)))
+
+(type grow-any!
+  (where ((a grower)) (fn ((mut a)) unit)))
+
+(defn grow-any! (thing) (enlarge! thing))
+
+(type grow-any-held!
+  (fn ((mut (option (mut sized-thing))))
+    unit))
+
+(defn grow-any-held! (o)
+  (match o
+    ((some x) (grow-any! x))
+    (none (do))))
+
 (type shared-in-mut!
   (fn ((mut (option (ref sized-thing))))
     i64))
@@ -46,4 +66,5 @@
   (local other (->sized-thing 2))
   (local held-mut (some (mut other)))
   (grow-held! (mut held-mut))
+  (grow-any-held! (mut held-mut))
   (println (mut-in-shared (ref held-mut))))

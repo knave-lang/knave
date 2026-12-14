@@ -1,0 +1,13 @@
+---
+source: tests/cli.rs
+expression: check.assert_exit_code(1).stderr()
+---
+error[L0725]: cannot fetch git library `keymap`
+ --> project.knv:1:29
+  |
+1 | (defproject app (libraries (keymap :git "../keymap.git" :rev "ed46e8dc78cdc52e39a2afa1516aabaf72e003de")))
+  |                             ^^^^^^ this library's commit could not be checked out
+  |
+  = note: git showed no progress for 5 seconds, so the clone stopped
+  = help: check the library's `:git` and `:rev`, and that the repository is reachable
+  = note: run `knave doc L0725` for an explanation

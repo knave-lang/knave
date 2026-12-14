@@ -3,10 +3,12 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::aliases::LetAliases;
+use super::callers::Callers;
 use super::held::{HeldClosures, RustTemplates};
 use super::problems::{FunctionStorage, OwnershipProblems};
 use super::slots::DeclaredSlots;
 use super::subtree::Subtree;
+use super::worklist::Worklist;
 use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -17,8 +19,8 @@ use crate::types::{
 
 pub struct StoredClosures<'p> {
     program: &'p TypedProgram,
-    slots: FunctionSlots<'p>,
     storing: StoringParameters,
+    kept: DefinitionStores<'p>,
     templates: RustTemplates,
     definitions: Vec<DefinitionTree<'p>>,
 }
@@ -30,11 +32,11 @@ impl<'p> StoredClosures<'p> {
             let slots = FunctionSlots::new(program);
             let definitions = DefinitionTree::all_in(program);
             let templates = RustTemplates::of(program);
-            let storing = StoringParameters::collect(&definitions, &slots, &templates);
+            let (storing, kept) = StoringSearch::new(&definitions, &slots, &templates).run();
             let closures = StoredClosures {
                 program,
-                slots,
                 storing,
+                kept,
                 templates,
                 definitions,
             };
@@ -72,9 +74,9 @@ impl<'p> StoredClosures<'p> {
     fn capturing_stores(&self, definition: &DefinitionTree) -> Vec<Diagnostic> {
         let mut reported_closures = FxHashSet::default();
         let held = HeldClosures::new(&definition.aliases, &self.templates);
-        definition
-            .stores(&self.slots, &self.storing)
-            .into_iter()
+        self.kept
+            .of(definition)
+            .iter()
             .flat_map(|store| store.closures(&held))
             .filter(|store| reported_closures.insert(store.value.span))
             .filter_map(|store| self.capturing_store(store))
@@ -110,6 +112,21 @@ impl<'e> DefinitionTree<'e> {
             .collect()
     }
 
+    fn by_function(definitions: &[Self]) -> FxHashMap<BindingId, &Self> {
+        definitions
+            .iter()
+            .map(|definition| (definition.function, definition))
+            .collect()
+    }
+
+    fn callers(definitions: &[Self]) -> Callers {
+        let mut callers = Callers::default();
+        for definition in definitions {
+            callers.record(definition.function, &definition.callees());
+        }
+        callers
+    }
+
     fn of(definition: &'e TypedDefinition) -> Self {
         let expressions = Subtree::of(&definition.value);
         Self {
@@ -129,6 +146,14 @@ impl<'e> DefinitionTree<'e> {
             .iter()
             .flat_map(|expr| Store::all_in(expr, slots, storing))
             .map(|store| store.through(&self.aliases))
+            .collect()
+    }
+
+    fn callees(&self) -> FxHashSet<BindingId> {
+        self.expressions
+            .iter()
+            .filter_map(|expr| PassedCall::of(expr))
+            .filter_map(|call| Store::named_function(call.callee))
             .collect()
     }
 
@@ -238,9 +263,7 @@ impl<'e> Store<'e> {
         arguments: &'e [TypedArgument],
         storing: &StoringParameters,
     ) -> Vec<Self> {
-        let (TypedExprKind::Leaf(TypedLeaf::Global(function))
-        | TypedExprKind::Leaf(TypedLeaf::Local(function))) = callee.kind
-        else {
+        let Some(function) = Self::named_function(callee) else {
             return Vec::new();
         };
         arguments
@@ -255,15 +278,24 @@ impl<'e> Store<'e> {
             .collect()
     }
 
+    fn named_function(callee: &TypedExpr) -> Option<BindingId> {
+        match callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(function) | TypedLeaf::Local(function)) => {
+                Some(function)
+            }
+            _ => None,
+        }
+    }
+
     fn new(value: &'e TypedExpr, slot: FunctionSlot) -> Self {
         Self { value, slot }
     }
 
-    fn closures(self, held: &HeldClosures<'_, 'e>) -> Vec<Self> {
+    fn closures(&self, held: &HeldClosures<'_, 'e>) -> Vec<Self> {
         self.spread(held.in_value(self.value))
     }
 
-    fn leaves(self, held: &HeldClosures<'_, 'e>) -> Vec<Self> {
+    fn leaves(&self, held: &HeldClosures<'_, 'e>) -> Vec<Self> {
         self.spread(held.leaves_of(self.value))
     }
 
@@ -282,22 +314,87 @@ impl<'e> Store<'e> {
     }
 }
 
+struct StoringSearch<'d, 'e> {
+    definitions: &'d [DefinitionTree<'e>],
+    slots: &'d FunctionSlots<'d>,
+    templates: &'d RustTemplates,
+    storing: StoringParameters,
+    kept: DefinitionStores<'e>,
+}
+
+impl<'d, 'e> StoringSearch<'d, 'e> {
+    fn new(
+        definitions: &'d [DefinitionTree<'e>],
+        slots: &'d FunctionSlots<'d>,
+        templates: &'d RustTemplates,
+    ) -> Self {
+        Self {
+            definitions,
+            slots,
+            templates,
+            storing: StoringParameters::default(),
+            kept: DefinitionStores::default(),
+        }
+    }
+
+    fn run(mut self) -> (StoringParameters, DefinitionStores<'e>) {
+        let definitions = self.definitions;
+        let grown: Vec<BindingId> = definitions
+            .iter()
+            .flat_map(|definition| self.visit(definition))
+            .collect();
+        if !grown.is_empty() {
+            self.revisit_callers(grown);
+        }
+        (self.storing, self.kept)
+    }
+
+    fn revisit_callers(&mut self, grown: Vec<BindingId>) {
+        let by_function = DefinitionTree::by_function(self.definitions);
+        let callers = DefinitionTree::callers(self.definitions);
+        let mut pending = Worklist::of(callers.of_functions(&grown).into_iter());
+        while let Some(definition) = pending.pop() {
+            let grown = self.visit(by_function[&definition]);
+            pending.extend(callers.of_functions(&grown));
+        }
+    }
+
+    fn visit(&mut self, definition: &DefinitionTree<'e>) -> Vec<BindingId> {
+        let stores = definition.stores(self.slots, &self.storing);
+        if stores.is_empty() {
+            return Vec::new();
+        }
+        let found = self
+            .storing
+            .parameter_stores(definition, &stores, self.templates);
+        self.kept.keep(definition, stores);
+        self.storing.add(found)
+    }
+}
+
+#[derive(Default)]
+struct DefinitionStores<'e> {
+    stores: FxHashMap<BindingId, Vec<Store<'e>>>,
+}
+
+impl<'e> DefinitionStores<'e> {
+    fn keep(&mut self, definition: &DefinitionTree<'e>, stores: Vec<Store<'e>>) {
+        self.stores.insert(definition.function, stores);
+    }
+
+    fn of(&self, definition: &DefinitionTree<'e>) -> &[Store<'e>] {
+        self.stores
+            .get(&definition.function)
+            .map_or(&[], Vec::as_slice)
+    }
+}
+
 #[derive(Default)]
 struct StoringParameters {
     slots: FxHashMap<(BindingId, usize), FunctionSlot>,
 }
 
 impl StoringParameters {
-    fn collect(
-        definitions: &[DefinitionTree<'_>],
-        slots: &FunctionSlots,
-        templates: &RustTemplates,
-    ) -> Self {
-        let mut storing = Self::default();
-        while storing.add_stores(definitions, slots, templates) {}
-        storing
-    }
-
     fn slot(&self, function: BindingId, position: usize) -> Option<FunctionSlot> {
         self.slots.get(&(function, position)).cloned()
     }
@@ -306,26 +403,20 @@ impl StoringParameters {
         self.slots.contains_key(&(function, position))
     }
 
-    fn add_stores(
-        &mut self,
-        definitions: &[DefinitionTree<'_>],
-        slots: &FunctionSlots,
-        templates: &RustTemplates,
-    ) -> bool {
-        let found: Vec<((BindingId, usize), FunctionSlot)> = definitions
-            .iter()
-            .flat_map(|definition| self.parameter_stores(definition, slots, templates))
+    fn add(&mut self, found: Vec<((BindingId, usize), FunctionSlot)>) -> Vec<BindingId> {
+        let added: Vec<((BindingId, usize), FunctionSlot)> = found
+            .into_iter()
             .filter(|(key, _)| !self.slots.contains_key(key))
             .collect();
-        let added = !found.is_empty();
-        self.slots.extend(found);
-        added
+        let grown = added.iter().map(|((function, _), _)| *function).collect();
+        self.slots.extend(added);
+        grown
     }
 
-    fn parameter_stores(
+    fn parameter_stores<'e>(
         &self,
-        definition: &DefinitionTree<'_>,
-        slots: &FunctionSlots,
+        definition: &DefinitionTree<'e>,
+        stores: &[Store<'e>],
         templates: &RustTemplates,
     ) -> Vec<((BindingId, usize), FunctionSlot)> {
         let held = HeldClosures::new(&definition.aliases, templates);
@@ -340,9 +431,8 @@ impl StoringParameters {
                     .map(move |(position, param)| (param.binding, (function, position)))
             })
             .collect();
-        definition
-            .stores(slots, self)
-            .into_iter()
+        stores
+            .iter()
             .flat_map(|store| store.leaves(&held))
             .filter(|store| matches!(store.value.ty, Type::Function(..)))
             .filter_map(|store| {
@@ -352,5 +442,58 @@ impl StoringParameters {
                 Some((*positions.get(&binding)?, store.slot))
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::StoredClosures;
+    use crate::types::TypedSource;
+
+    struct StoredFixture;
+
+    impl StoredFixture {
+        const RELAY_BEFORE_STORE: &str = "
+            (defstruct spare
+              :maker (fn () i64))
+            (defn relay (handed) (wrap handed))
+            (defn wrap (kept) (->spare :maker kept))
+            (defn count-doors () 4)
+            (defn main () (println ((:maker (relay count-doors)))))";
+
+        const TWO_RELAYS_BEFORE_STORE: &str = "
+            (defstruct spare
+              :maker (fn () i64))
+            (defn outer (given) (relay given))
+            (defn relay (handed) (wrap handed))
+            (defn wrap (kept) (->spare :maker kept))
+            (defn count-doors () 4)
+            (defn main () (println ((:maker (outer count-doors)))))";
+
+        fn stores_parameter(source: &str, parameter: &str) -> bool {
+            let mut program = TypedSource::expand(source).typed();
+            StoredClosures::check(&mut program);
+            program
+                .ownership
+                .stored_function_parameters
+                .iter()
+                .any(|binding| program.bindings.get(*binding).name() == parameter)
+        }
+    }
+
+    #[test]
+    fn a_caller_defined_before_its_storing_callee_stores_its_parameter() {
+        assert!(StoredFixture::stores_parameter(
+            StoredFixture::RELAY_BEFORE_STORE,
+            "handed"
+        ));
+    }
+
+    #[test]
+    fn a_caller_two_calls_before_its_storing_callee_stores_its_parameter() {
+        assert!(StoredFixture::stores_parameter(
+            StoredFixture::TWO_RELAYS_BEFORE_STORE,
+            "given"
+        ));
     }
 }

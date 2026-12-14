@@ -68,10 +68,7 @@ impl ArgumentRole {
     pub(super) fn dereferenced_layers(self, argument: &TypedArgument) -> Option<usize> {
         let autodereferences = matches!(
             self,
-            ArgumentRole::FieldOwner
-                | ArgumentRole::Coerced
-                | ArgumentRole::DerefCoerced
-                | ArgumentRole::Formatted
+            ArgumentRole::FieldOwner | ArgumentRole::Coerced | ArgumentRole::Formatted
         );
         match argument.borrow {
             Borrow::Deref(levels) => Some(levels),

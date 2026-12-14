@@ -1,0 +1,38 @@
+(defstruct sized-thing
+  :size i64)
+
+(trait matcher
+  (matches
+    (fn (i64 (ref self)) bool)))
+
+(impl matcher sized-thing
+  (matches (n thing) (= n (:size thing))))
+
+(type check-one
+  (where ((a matcher))
+    (fn ((ref a)) bool)))
+
+(defn check-one (thing) (matches 1 thing))
+
+(type same?
+  (where ((a partial-eq)) (fn (a a) bool)))
+
+(defn same? (left right) (= left right))
+
+(defn applied (action) (action 1))
+
+(defn main ()
+  (local thing (->sized-thing 1))
+  (local inner (ref thing))
+  (local outer (ref inner))
+  (local matches-local matches)
+  (println (matches-local 1 outer))
+  (local check-local check-one)
+  (println (check-local outer))
+  (local name (str "ada"))
+  (local borrowed (ref name))
+  (local reborrowed (ref borrowed))
+  (local same-local same?)
+  (println (same-local borrowed reborrowed))
+  (local applied-local applied)
+  (println (applied-local (fn (n) (+ n (:size thing))))))

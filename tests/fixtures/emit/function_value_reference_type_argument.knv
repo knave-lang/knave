@@ -1,0 +1,15 @@
+(type same-text?
+  (where ((a partial-eq))
+    (fn ((ref a) (ref a)) bool)))
+
+(defn same-text? (left right) (= left right))
+
+(defn main ()
+  (local word "leaf")
+  (local view (ref word))
+  (local same-local same-text?)
+  (println (same-local view word))
+  (local words (vec word))
+  (local other-words (vec "leaf"))
+  (local same-words same-text?)
+  (println (same-words words other-words)))

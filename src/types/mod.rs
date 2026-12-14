@@ -274,6 +274,8 @@ mod try_target;
 mod ty;
 mod type_arities;
 mod type_lifetimes;
+mod type_slot;
+mod type_slots;
 mod type_text;
 mod type_text_writer;
 mod type_variables;

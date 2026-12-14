@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::admissible::Admissible;
@@ -10,6 +8,8 @@ use super::passing::PassedCallMut;
 use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
 use super::ty::{GenericId, Type, TypeVar};
+use super::type_slot::TypeSlot;
+use super::type_slots::TypeSlots;
 use super::type_text_writer::TypeTextWriter;
 use super::typed::{LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use super::unifier::LiteralKind;
@@ -28,6 +28,14 @@ impl OpenSite {
     fn span(self) -> Span {
         match self {
             Self::WrittenValue(span) | Self::Elsewhere(span) => span,
+        }
+    }
+
+    fn of_slot(self, slot: TypeSlot, expr_span: Span) -> Self {
+        match slot {
+            TypeSlot::Binder(binder_span) => Self::Elsewhere(binder_span),
+            TypeSlot::Value => self,
+            TypeSlot::WrappedFunction => Self::Elsewhere(expr_span),
         }
     }
 }
@@ -153,13 +161,12 @@ impl<'c> Finalizer<'c> {
             self.child(callee);
         } else {
             self.children(expr);
-            self.finalize_type(&mut expr.ty, site);
+            self.finalize_own_types(expr, site);
         }
         self.enclosure = enclosure;
         if let TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))) = &expr.kind {
             self.check_range(number, &expr.ty.clone(), expr.span);
         }
-        self.finalize_wrapped_function(expr);
     }
 
     fn holds_open_literal(&self, value: &Type) -> bool {
@@ -187,9 +194,11 @@ impl<'c> Finalizer<'c> {
             self.enclosure = Some(Enclosure::of_child(parent_span, let_value));
             self.child(child);
         });
-        for binder in expr.binders_mut() {
-            self.finalize_type(&mut binder.ty, OpenSite::Elsewhere(binder.span));
-        }
+    }
+
+    fn finalize_own_types(&mut self, expr: &mut TypedExpr, site: OpenSite) {
+        let span = expr.span;
+        TypeSlots::of(expr).visit(&mut |slot, ty| self.finalize_type(ty, site.of_slot(slot, span)));
     }
 
     fn child(&mut self, expr: &mut TypedExpr) {
@@ -202,14 +211,6 @@ impl<'c> Finalizer<'c> {
             if let Some(kind) = self.checker.unifier.literal_kind(var) {
                 self.default_literal(var, kind, span);
             }
-        }
-    }
-
-    fn finalize_wrapped_function(&mut self, expr: &mut TypedExpr) {
-        if let TypedExprKind::Fn(lambda) = &mut expr.kind
-            && let Some(wrapped) = &mut Rc::make_mut(lambda).wraps
-        {
-            self.finalize_type(&mut wrapped.ty, OpenSite::Elsewhere(expr.span));
         }
     }
 

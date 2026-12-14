@@ -1,10 +1,9 @@
-use std::rc::Rc;
-
 use rustc_hash::FxHashMap;
 
 use super::open_round_end::OpenRoundEnd;
 use super::ty::Type;
-use super::typed::{TypedDefinition, TypedExpr, TypedExprKind};
+use super::type_slots::TypeSlots;
+use super::typed::{TypedDefinition, TypedExpr};
 use super::typing_records::TypingRecords;
 use super::unifier::Unifier;
 use crate::core::BindingId;
@@ -44,15 +43,7 @@ impl<'u> FixedTypes<'u> {
     }
 
     fn expr(&self, expr: &mut TypedExpr) {
-        self.resolve(&mut expr.ty);
-        for binder in expr.binders_mut() {
-            self.resolve(&mut binder.ty);
-        }
-        if let TypedExprKind::Fn(lambda) = &mut expr.kind
-            && let Some(wrapped) = &mut Rc::make_mut(lambda).wraps
-        {
-            self.resolve(&mut wrapped.ty);
-        }
+        TypeSlots::of(expr).visit(&mut |_, ty| self.resolve(ty));
         for child in expr.children_mut() {
             self.expr(child);
         }

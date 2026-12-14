@@ -3,25 +3,28 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 
 use super::TypeChecker;
-use crate::core::{BindingId, CopyTrait, CoreModule, RustTraitDeclaration, TypeExpr};
+use crate::core::{BindingId, CopyTrait, CoreModule, TypeExpr};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 use crate::types::RustType;
 use crate::types::collection_capabilities::{
     CollectedRecords, CollectionReports, DeclarationEntries, DeclarationLowerings,
-    DeclarationPasses, ImplementationJudgments,
+    DeclarationPasses, ImplementationJudgments, ProjectionRecords, TraitRequirements,
 };
 use crate::types::declarations::{
-    CollectedEnum, CollectedImpl, CollectedStruct, CollectedTrait, DeclaredRow,
+    CollectedEnum, CollectedImpl, CollectedRustTrait, CollectedStruct, CollectedTrait, DeclaredRow,
     GenericDeclarations, TraitDeclarationCollector, TypeDeclarationCollector,
 };
 use crate::types::definition_facts::DefinitionFacts;
 use crate::types::definition_signatures::DefinitionSignatures;
 use crate::types::implementation_check::ImplementationCheck;
 use crate::types::implementation_collector::ImplementationCollector;
+use crate::types::projection::ProjectionTable;
+use crate::types::projections_builder::ProjectionsBuilder;
 use crate::types::reached_traits::ReachedTraits;
 use crate::types::trait_claim_check::TraitClaimCheck;
 use crate::types::traits::StructuralTrait;
+use crate::types::ty::Bound;
 use crate::types::written_bodies::WrittenBodies;
 use crate::types::written_type_lowering::WrittenTypeLowering;
 
@@ -98,6 +101,11 @@ impl DeclarationEntries for TypeChecker {
         );
     }
 
+    fn enter_rust_trait(&mut self, collected: CollectedRustTrait) {
+        let traits = self.declarations.builder().traits();
+        traits.enter_rust_trait(collected, &mut self.collected.synthetic_bindings);
+    }
+
     fn enter_impl(&mut self, collected: CollectedImpl) {
         let traits = self.declarations.builder().traits();
         traits.enter_impl(collected, &mut self.collected.synthetic_bindings);
@@ -163,22 +171,6 @@ impl ImplementationJudgments for TypeChecker {
 }
 
 impl DeclarationPasses for TypeChecker {
-    fn record_projections(&mut self, modules: &[CoreModule]) {
-        TypeChecker::record_projections(self, modules);
-    }
-
-    fn collect_rust_trait(
-        &mut self,
-        declaration: &RustTraitDeclaration,
-        reached: &ReachedTraits,
-    ) -> Result<(), Diagnostic> {
-        TypeChecker::collect_rust_trait(self, declaration, reached)
-    }
-
-    fn share_projections(&mut self) {
-        TypeChecker::share_projections(self);
-    }
-
     fn report_written_projections(&mut self) {
         TypeChecker::report_written_projections(self);
     }
@@ -189,5 +181,31 @@ impl DeclarationPasses for TypeChecker {
 
     fn trait_claim_check(&self) -> TraitClaimCheck<'_> {
         TypeChecker::trait_claim_check(self)
+    }
+}
+
+impl ProjectionRecords for TypeChecker {
+    fn record_projection_arity(&mut self, binding: BindingId) {
+        self.collected.type_arities.record_projection(binding);
+    }
+
+    fn projections(&mut self) -> ProjectionsBuilder<'_> {
+        self.declarations.builder().projections()
+    }
+
+    fn declared_projections(&self, trait_binding: BindingId) -> Vec<BindingId> {
+        let projections = self.declarations.traits().table.projections();
+        projections.declared_by(trait_binding)
+    }
+
+    fn adopt_projections(&mut self, projections: Rc<ProjectionTable>) {
+        self.unifier.adopt_projections(projections);
+    }
+}
+
+impl TraitRequirements for TypeChecker {
+    fn brings_back(&self, required: &Bound, declared: BindingId) -> bool {
+        let table = &self.declarations.traits().table;
+        table.brings(required, &|brought| brought.binding == declared)
     }
 }

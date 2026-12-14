@@ -1,4 +1,5 @@
 mod collection_capabilities;
+mod discharge_rechecks;
 mod structural_use_records;
 
 use std::ops::ControlFlow;
@@ -1069,10 +1070,6 @@ impl TypeChecker {
 }
 
 impl DischargeContext for TypeChecker {
-    fn recheck_deferred_equalities(&mut self) {
-        TypeChecker::recheck_deferred_equalities(self);
-    }
-
     fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent> {
         let obligations = self.unifier.take_obligations();
         self.obligation_solver(pass).discharge_all(obligations)

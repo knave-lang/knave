@@ -54,6 +54,7 @@ mod definition_signatures;
 mod definition_table;
 mod dependency_graph;
 mod discharge_context;
+mod discharge_rechecks;
 mod display;
 mod enum_cases;
 mod enum_item;

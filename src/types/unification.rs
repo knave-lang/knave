@@ -301,6 +301,34 @@ mod tests {
     }
 
     #[test]
+    fn text_behind_a_settled_variable_carries_its_layers() {
+        let mut fixture = UnificationFixture::new();
+        let settled = fixture.unifier.fresh();
+        assert!(fixture.unify_exactly(&settled, &UnificationFixture::text()));
+        let result = fixture.unifier.fresh();
+        let expected = UnificationFixture::function(Type::shared(settled), result.clone());
+        let found = UnificationFixture::function(
+            UnificationFixture::view_of_a_view(),
+            UnificationFixture::integer(),
+        );
+        assert!(fixture.expect(&expected, &found).is_err());
+        assert_eq!(
+            fixture.unifier.resolve(&result),
+            UnificationFixture::integer()
+        );
+    }
+
+    #[test]
+    fn an_open_variable_behind_a_view_settles_to_the_rest_of_the_text() {
+        let mut fixture = UnificationFixture::new();
+        let open = fixture.unifier.fresh();
+        let view_of_open = Type::shared(open.clone());
+        let view_of_a_view = UnificationFixture::view_of_a_view();
+        assert!(fixture.expect(&view_of_open, &view_of_a_view).is_ok());
+        assert_eq!(fixture.unifier.resolve(&open), UnificationFixture::view());
+    }
+
+    #[test]
     fn unification_outside_a_fit_keeps_text_layers_apart() {
         let mut fixture = UnificationFixture::new();
         let view = UnificationFixture::view();

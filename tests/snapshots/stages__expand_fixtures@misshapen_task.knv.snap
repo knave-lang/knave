@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/misshapen_task.knv
+---
+error[L0376]: this use of `deftask` does not match its shape
+ --> expand/misshapen_task.knv:1:1
+  |
+1 | (deftask)
+  | ^^^^^^^^^ here
+  |
+  = help: write it as `(deftask name (parameter ...) body ...)`
+  = note: run `knave doc L0376` for an explanation
+
+error[L0376]: this use of `deftask` does not match its shape
+ --> expand/misshapen_task.knv:3:1
+  |
+3 | (deftask tidy)
+  | ^^^^^^^^^^^^^^ here
+  |
+  = help: write it as `(deftask name (parameter ...) body ...)`
+  = note: run `knave doc L0376` for an explanation
+
+error[L0376]: this use of `deftask` does not match its shape
+ --> expand/misshapen_task.knv:5:1
+  |
+5 | (deftask tidy name (println name))
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ here
+  |
+  = help: write it as `(deftask name (parameter ...) body ...)`
+  = note: run `knave doc L0376` for an explanation

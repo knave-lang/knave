@@ -1,5 +1,5 @@
 use crate::diagnostic::Diagnostic;
-use crate::types::synthetic_call::SyntheticCall;
+use crate::types::forms::SyntheticCall;
 use crate::types::typed::AssignmentPath;
 use crate::types::typed::TypedExpr;
 

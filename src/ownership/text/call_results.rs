@@ -26,9 +26,10 @@ impl CallResults {
                 results.insert(classes.class(flow.target), classes.class(source));
             }
         }
+        let feeds = ResultFeeds::of(graph, classes);
         let reaching = results
             .values()
-            .map(|result| (*result, Self::parameters_reaching(graph, classes, *result)))
+            .map(|result| (*result, feeds.parameters_reaching(*result)))
             .collect();
         Self { results, reaching }
     }
@@ -42,35 +43,50 @@ impl CallResults {
             .get(&result)
             .is_some_and(|parameters| parameters.contains(&parameter))
     }
+}
 
-    fn parameters_reaching(
-        graph: &FlowGraph,
-        classes: &SlotClasses<'_>,
-        result: NodeId,
-    ) -> FxHashSet<BindingId> {
+struct ResultFeeds<'f, 'g> {
+    graph: &'f FlowGraph,
+    classes: &'f SlotClasses<'g>,
+    sources: FxHashMap<NodeId, Vec<NodeId>>,
+}
+
+impl<'f, 'g> ResultFeeds<'f, 'g> {
+    fn of(graph: &'f FlowGraph, classes: &'f SlotClasses<'g>) -> Self {
+        let mut sources: FxHashMap<NodeId, Vec<NodeId>> = FxHashMap::default();
+        for flow in graph.flows() {
+            if let (Source::Slot(source), Transfer::Move | Transfer::Refer | Transfer::Reborrow) =
+                (flow.source, flow.transfer)
+            {
+                (sources.entry(classes.class(flow.target)).or_default())
+                    .push(classes.class(source));
+            }
+        }
+        Self {
+            graph,
+            classes,
+            sources,
+        }
+    }
+
+    fn parameters_reaching(&self, result: NodeId) -> FxHashSet<BindingId> {
+        let classes = self.graph.partition().classes();
+        self.feeding_classes(result)
+            .into_iter()
+            .flat_map(|class| classes[&class].iter().copied())
+            .filter(|node| self.classes.is_read_only_parameter(*node))
+            .filter_map(|node| self.graph.slot(node).parameter())
+            .collect()
+    }
+
+    fn feeding_classes(&self, result: NodeId) -> FxHashSet<NodeId> {
         let mut seen = FxHashSet::default();
         let mut pending = vec![result];
         while let Some(class) = pending.pop() {
-            if !seen.insert(class) {
-                continue;
-            }
-            for flow in graph.flows() {
-                if let (Source::Slot(source), Transfer::Move | Transfer::Refer | Transfer::Reborrow) =
-                    (flow.source, flow.transfer)
-                    && classes.class(flow.target) == class
-                {
-                    pending.push(classes.class(source));
-                }
+            if seen.insert(class) {
+                pending.extend(self.sources.get(&class).into_iter().flatten());
             }
         }
-        graph
-            .partition()
-            .classes()
-            .into_iter()
-            .filter(|(class, _)| seen.contains(class))
-            .flat_map(|(_, members)| members)
-            .filter(|node| classes.is_read_only_parameter(*node))
-            .filter_map(|node| graph.slot(node).parameter())
-            .collect()
+        seen
     }
 }

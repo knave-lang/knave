@@ -10,7 +10,7 @@ mod borrowing;
 mod capabilities;
 mod closure_literal;
 #[cfg(test)]
-mod collection_fixtures;
+pub(in crate::types) mod collection_fixtures;
 mod collection_iteration;
 mod conditional;
 mod dereference;
@@ -106,6 +106,7 @@ pub(super) use sequence::Sequence;
 pub(super) use slice_get::SliceGet;
 pub(super) use slice_iteration::SliceIteration;
 pub(super) use string_push::StringPush;
+pub(super) use synthetic_call::SyntheticCall;
 pub(super) use type_text_request::TypeTextRequest;
 pub(super) use variable_reference::VariableReference;
 pub(super) use variant_construction::VariantConstruction;

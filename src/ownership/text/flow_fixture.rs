@@ -1,4 +1,8 @@
+use rustc_hash::FxHashSet;
+
 use super::call_results::CallResults;
+use super::class_scope::ClassScope;
+use super::deciding_classes::DecidingClasses;
 use super::flow_graph::FlowGraph;
 use super::flow_origin::FlowOrigin;
 use super::need::Need;
@@ -16,6 +20,7 @@ use super::text_facts::TextFacts;
 use super::text_refusals::TextRefusals;
 use super::text_value::TextValue;
 use super::transfer::Transfer;
+use super::viewed_parameters::ViewedParameters;
 use crate::core::BindingId;
 use crate::source::{SourceId, Span};
 use crate::types::GenericId;
@@ -35,7 +40,8 @@ impl Default for FlowFixture {
 }
 
 impl FlowFixture {
-    pub const PARAMETER: SlotOwner = SlotOwner::Parameter(BindingId::from_index(1));
+    pub const PARAMETER_BINDING: BindingId = BindingId::from_index(1);
+    pub const PARAMETER: SlotOwner = SlotOwner::Parameter(Self::PARAMETER_BINDING);
     pub const OTHER_PARAMETER: SlotOwner = SlotOwner::Parameter(BindingId::from_index(2));
     pub const LOCAL: SlotOwner = SlotOwner::Local(BindingId::from_index(3));
     pub const OTHER_LOCAL: SlotOwner = SlotOwner::Local(BindingId::from_index(4));
@@ -87,10 +93,23 @@ impl FlowFixture {
     }
 
     pub fn representation(&self, owner: SlotOwner) -> Representation {
-        let classes = SlotClasses::of(&self.graph);
+        let classes = SlotClasses::new(&self.graph, ClassScope::Whole);
         let calls = CallResults::of(&self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         TextDecisionTable::decide(&self.graph, &classes, &facts).of_slot(&Slot::from(owner))
+    }
+
+    pub fn decides_the_parameter(&mut self, owner: &SlotOwner) -> bool {
+        let node = self.node(owner);
+        let class = self.graph.partition().class(node);
+        let lent = [Self::PARAMETER_BINDING].into_iter().collect();
+        DecidingClasses::new(&self.graph).of(&lent).contains(&class)
+    }
+
+    pub fn viewed_in_each_scope(&self) -> (FxHashSet<BindingId>, FxHashSet<BindingId>) {
+        let lent = [Self::PARAMETER_BINDING].into_iter().collect();
+        let viewed = ViewedParameters::new(&self.graph, &lent);
+        (viewed.decided_within(ClassScope::Whole), viewed.decided())
     }
 
     pub fn refused_at(&self) -> Vec<usize> {
@@ -102,7 +121,7 @@ impl FlowFixture {
     }
 
     fn refusals_where(&self, wanted: impl Fn(RefusalCause) -> bool) -> Vec<usize> {
-        let classes = SlotClasses::of(&self.graph);
+        let classes = SlotClasses::new(&self.graph, ClassScope::Whole);
         let calls = CallResults::of(&self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(&self.graph, &classes, &facts);

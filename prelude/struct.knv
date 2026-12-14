@@ -55,18 +55,21 @@
         keyword
         (string "write a type after it, as in "
                 (symbol-name keyword)
-                " int"))
+                " int")
+        (quote (:code field-without-type)))
       (first more))))
 
 (def field-start-error
   (fn (form)
     (if (defaults-clause? form)
       (fail "a struct takes one `defaults` clause, after its fields"
-        form "move the defaults to the end")
+        form "move the defaults to the end"
+        (quote (:code misplaced-defaults)))
       (fail "a field must start with `:`"
         form
         (string "write each field as `:name type`, as in "
-                "(defstruct point :x float :y float)")))))
+                "(defstruct point :x float :y float)")
+        (quote (:code name-without-colon))))))
 
 (def defaults-without-key
   (fn (defaults keys)

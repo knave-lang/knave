@@ -30,6 +30,11 @@ impl RustType {
     }
 
     #[cfg(test)]
+    pub(in crate::types) fn sorted_map() -> Self {
+        Self::spelled(Self::SORTED_MAP_TEMPLATE)
+    }
+
+    #[cfg(test)]
     pub(in crate::types) fn vector() -> Self {
         Self::spelled(Self::VECTOR_TEMPLATE)
     }

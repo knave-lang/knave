@@ -1,10 +1,9 @@
-use super::MapIterationTyping;
+use super::{MapIterationTyping, SyntheticCall};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::collection::Collection;
 use crate::types::problems::TypeProblems;
-use crate::types::synthetic_call::SyntheticCall;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
 use crate::types::ty::Type;

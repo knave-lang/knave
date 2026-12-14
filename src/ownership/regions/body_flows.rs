@@ -2,7 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::callee_parameters::CalleeParameters;
 use super::lambda_flows::LambdaFlows;
-use super::local_borrow_calls::{LocalBorrowCalls, PassedLocal};
+use super::local_borrow_calls::{BorrowPassingCall, LocalBorrowCalls};
 use super::region_rules::RegionRules;
 use crate::core::BindingId;
 use crate::types::{
@@ -62,7 +62,7 @@ impl<'r> BodyFlows<'r> {
             .flat_map(|callee| self.local(*callee))
             .collect();
         flows.retain(|binding| !higher_ranked.contains(binding));
-        higher_ranked.extend(self.passed_to_higher_ranked(&calls.passed));
+        higher_ranked.extend(self.passed_to_higher_ranked(&calls));
         LambdaFlows {
             flows,
             higher_ranked,
@@ -84,17 +84,23 @@ impl<'r> BodyFlows<'r> {
         }
     }
 
-    fn passed_to_higher_ranked(&mut self, passed: &[PassedLocal]) -> FxHashSet<BindingId> {
-        let higher_ranked: Vec<&PassedLocal> = passed
+    fn passed_to_higher_ranked(&mut self, calls: &LocalBorrowCalls) -> FxHashSet<BindingId> {
+        calls
+            .borrow_passing_calls
             .iter()
-            .filter(|passed| {
-                self.callee_parameters(passed.callee)
-                    .is_higher_ranked(passed.position)
-            })
-            .collect();
-        higher_ranked
-            .into_iter()
-            .flat_map(|passed| self.local(passed.local))
+            .flat_map(|call| self.higher_ranked_in(calls, call))
+            .collect()
+    }
+
+    fn higher_ranked_in(
+        &mut self,
+        calls: &LocalBorrowCalls,
+        call: &BorrowPassingCall,
+    ) -> FxHashSet<BindingId> {
+        let parameters = self.callee_parameters(call.callee);
+        calls
+            .higher_ranked_locals(call, &parameters)
+            .flat_map(|local| self.local(local))
             .collect()
     }
 
@@ -171,11 +177,10 @@ impl<'r> BodyFlows<'r> {
         arguments: &[TypedArgument],
     ) -> FxHashSet<BindingId> {
         let parameters = self.callee_parameters(callee);
-        arguments
-            .iter()
-            .enumerate()
-            .filter(|(position, _)| parameters.shares(*position))
-            .flat_map(|(_, argument)| self.bound(&argument.value))
+        parameters
+            .matched(arguments)
+            .filter(|matched| matched.shared)
+            .flat_map(|matched| self.bound(&matched.argument.value))
             .collect()
     }
 

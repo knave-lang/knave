@@ -170,13 +170,7 @@ impl Expander<'_> {
             .use_path(&shape, &items[1])
             .and_then(|path| self.load_module(&path, span).map(|target| (path, target)))
             .inspect_err(|_| self.bind_failed_imports(listed, context))?;
-        let names = self.import_names(
-            target,
-            &path,
-            &items[Self::USE_HEAD_PARTS..],
-            &shape,
-            context,
-        )?;
+        let names = self.import_names(target, &path, listed, &shape, context)?;
         let introductions = self.tables.scopes.introductions();
         let written_in_source = items[..Self::USE_HEAD_PARTS]
             .iter()

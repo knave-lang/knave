@@ -169,8 +169,8 @@ mod tests {
         let budget = FormBudget::full();
         budget.steps().set_limit(1);
         let restored = budget.clone();
-        assert!(restored.steps().spend().is_ok());
-        assert!(budget.steps().spend().is_err());
+        assert!(restored.steps().spend_work(1).is_ok());
+        assert!(budget.steps().spend_work(1).is_err());
     }
 
     #[test]

@@ -58,11 +58,6 @@ impl StepBudget {
     }
 
     #[inline]
-    pub fn spend(&self) -> Result<(), PassedStepLimit> {
-        self.spend_work(1)
-    }
-
-    #[inline]
     pub fn spend_work(&self, work: u64) -> Result<(), PassedStepLimit> {
         let spent = self.counts.spent.get();
         let limit = self.counts.limit.get();
@@ -99,9 +94,9 @@ mod tests {
     #[test]
     fn spends_exactly_the_limit() {
         let budget = StepBudget::of(2);
-        assert!(budget.spend().is_ok());
-        assert!(budget.spend().is_ok());
-        assert_eq!(budget.spend(), Err(PassedStepLimit { limit: 2 }));
+        assert!(budget.spend_work(1).is_ok());
+        assert!(budget.spend_work(1).is_ok());
+        assert_eq!(budget.spend_work(1), Err(PassedStepLimit { limit: 2 }));
     }
 
     #[test]
@@ -128,46 +123,46 @@ mod tests {
     #[test]
     fn an_exhausted_budget_stays_exhausted() {
         let budget = StepBudget::of(0);
-        assert!(budget.spend().is_err());
-        assert!(budget.spend().is_err());
+        assert!(budget.spend_work(1).is_err());
+        assert!(budget.spend_work(1).is_err());
     }
 
     #[test]
     fn a_clone_spends_from_the_same_budget() {
         let budget = StepBudget::of(1);
         let clone = budget.clone();
-        assert!(clone.spend().is_ok());
-        assert!(budget.spend().is_err());
+        assert!(clone.spend_work(1).is_ok());
+        assert!(budget.spend_work(1).is_err());
     }
 
     #[test]
     fn raising_the_limit_adds_the_difference() {
         let budget = StepBudget::of(1);
-        budget.spend().expect("one step fits");
+        budget.spend_work(1).expect("one step fits");
         budget.set_limit(3);
-        assert!(budget.spend().is_ok());
-        assert!(budget.spend().is_ok());
-        assert_eq!(budget.spend(), Err(PassedStepLimit { limit: 3 }));
+        assert!(budget.spend_work(1).is_ok());
+        assert!(budget.spend_work(1).is_ok());
+        assert_eq!(budget.spend_work(1), Err(PassedStepLimit { limit: 3 }));
     }
 
     #[test]
     fn lowering_the_limit_below_the_spent_steps_exhausts_the_budget() {
         let budget = StepBudget::of(5);
-        budget.spend().expect("one step fits");
-        budget.spend().expect("two steps fit");
+        budget.spend_work(1).expect("one step fits");
+        budget.spend_work(1).expect("two steps fit");
         budget.set_limit(1);
-        assert_eq!(budget.spend(), Err(PassedStepLimit { limit: 1 }));
+        assert_eq!(budget.spend_work(1), Err(PassedStepLimit { limit: 1 }));
     }
 
     #[test]
     fn restoring_a_limit_keeps_the_spent_steps() {
         let budget = StepBudget::of(3);
-        budget.spend().expect("one step fits");
+        budget.spend_work(1).expect("one step fits");
         budget.set_limit(1);
         budget.set_limit(3);
-        assert!(budget.spend().is_ok());
-        assert!(budget.spend().is_ok());
-        assert_eq!(budget.spend(), Err(PassedStepLimit { limit: 3 }));
+        assert!(budget.spend_work(1).is_ok());
+        assert!(budget.spend_work(1).is_ok());
+        assert_eq!(budget.spend_work(1), Err(PassedStepLimit { limit: 3 }));
     }
 
     #[test]
@@ -188,7 +183,7 @@ mod tests {
     fn an_unmetered_budget_spends_without_end() {
         let budget = StepBudget::unmetered();
         for _ in 0..1_000 {
-            assert!(budget.spend().is_ok());
+            assert!(budget.spend_work(1).is_ok());
         }
     }
 
@@ -197,6 +192,6 @@ mod tests {
         let budget = StepBudget::unmetered();
         budget.set_limit(0);
         assert_eq!(budget.limit(), u64::MAX);
-        assert!(budget.spend().is_ok());
+        assert!(budget.spend_work(1).is_ok());
     }
 }

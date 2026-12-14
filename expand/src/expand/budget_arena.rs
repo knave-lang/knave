@@ -57,8 +57,8 @@ mod tests {
         arena.spend_from(stopped);
         arena.current().steps().set_limit(0);
         arena.spend_from(untouched);
-        assert!(arena.current().steps().spend().is_ok());
+        assert!(arena.current().steps().spend_work(1).is_ok());
         arena.spend_from(stopped);
-        assert!(arena.current().steps().spend().is_err());
+        assert!(arena.current().steps().spend_work(1).is_err());
     }
 }

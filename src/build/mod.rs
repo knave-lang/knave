@@ -4,12 +4,18 @@ mod cargo_manifest;
 mod crate_lock;
 mod crate_resolver;
 mod directory_hash;
+#[cfg(all(test, unix))]
+#[path = "../../tests/ending_process/mod.rs"]
+mod ending_process;
 mod formatting;
 mod git_store;
+mod group_signal_relay;
 mod interrupt_signal;
 mod library_file;
+mod process_group;
 mod profile;
 mod rustc_errors;
+mod silence_limit;
 mod token_alignment;
 mod user_cache;
 

@@ -125,6 +125,18 @@ mod tests {
 
     impl ShardFixture {
         const INTEGRATION_TESTS: [&'static str; 3] = ["cli", "diagnostic_codes", "stages"];
+        const STAGE_TESTS_SOURCE: &'static str = include_str!("../../tests/stages.rs");
+        const TEST_FUNCTION: &'static str = "fn ";
+        const EXPLANATION_PREFIX: &'static str = "each_explanation_";
+
+        fn explanation_tests_in_stages() -> BTreeSet<&'static str> {
+            Self::STAGE_TESTS_SOURCE
+                .lines()
+                .filter_map(|line| line.strip_prefix(Self::TEST_FUNCTION))
+                .filter(|signature| signature.starts_with(Self::EXPLANATION_PREFIX))
+                .filter_map(|signature| signature.split_once('(').map(|(name, _)| name))
+                .collect()
+        }
 
         fn arguments(shard: TestShard) -> Vec<String> {
             let integration_tests = BTreeSet::from(Self::INTEGRATION_TESTS.map(String::from));
@@ -138,6 +150,12 @@ mod tests {
             ShardFixture::arguments(TestShard::Run),
             ["--test", "stages", "--", "--exact", "run_fixtures"]
         );
+    }
+
+    #[test]
+    fn the_explanations_shard_names_each_explanation_test_of_the_stage_tests() {
+        let named = BTreeSet::from_iter(TestShard::Explanations.named_tests().iter().copied());
+        assert_eq!(named, ShardFixture::explanation_tests_in_stages());
     }
 
     #[test]

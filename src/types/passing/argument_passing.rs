@@ -6,10 +6,10 @@ use crate::source::Span;
 use crate::types::RustType;
 use crate::types::borrow_rules::BorrowRules;
 use crate::types::deferred_decisions::DeferredDecisions;
+use crate::types::mut_borrow_problems::MutBorrowProblems;
 use crate::types::pending::PendingBorrow;
 use crate::types::pending_borrow_decision::PendingBorrowDecision;
 use crate::types::place_types::PlaceTypes;
-use crate::types::problems::TypeProblems;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::Borrow;
 use crate::types::typed::TypedExpr;
@@ -151,7 +151,7 @@ impl<'a> ArgumentPassing<'a> {
                 .map(|()| Borrow::Mutable);
         }
         if !value.is_place() && !passed.argument.is_reference() {
-            return Err(TypeProblems::mut_borrow_of_copy(
+            return Err(MutBorrowProblems::mut_borrow_of_copy(
                 value.span,
                 self.facts().field_place(value),
             ));

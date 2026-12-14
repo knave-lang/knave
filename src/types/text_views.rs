@@ -46,12 +46,15 @@ impl TextViews {
 
     fn is_lent_text(lent: &Type) -> bool {
         match lent {
-            Type::Ref(_, text) => **text == Type::Primitive(PrimitiveType::String),
             Type::Named(_, arguments) => {
-                matches!(arguments.as_slice(), [one] if Self::is_lent_text(one))
+                matches!(arguments.as_slice(), [one] if Self::is_reference_to_owned_text(one))
             }
-            _ => false,
+            reference => Self::is_reference_to_owned_text(reference),
         }
+    }
+
+    fn is_reference_to_owned_text(lent: &Type) -> bool {
+        matches!(lent, Type::Ref(_, text) if **text == Type::Primitive(PrimitiveType::String))
     }
 
     pub(super) fn template_viewing(&self, lent: &Type) -> Option<&Rc<RustTemplate>> {
@@ -123,7 +126,9 @@ mod tests {
         let wrapper = BindingId::from_index(1);
         let option = Type::Named(wrapper, vec![TextViewFixture::lent_text()]);
         let pair = Type::Named(wrapper, vec![TextViewFixture::lent_text(); 2]);
+        let nested = Type::Named(wrapper, vec![option.clone()]);
         assert!(views.add(TextViewFixture::row(pair)).is_err());
+        assert!(views.add(TextViewFixture::row(nested)).is_err());
         views
             .add(TextViewFixture::row(option.clone()))
             .expect("the row views an option");

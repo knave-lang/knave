@@ -1,0 +1,7 @@
+(enum (tree a)
+  leaf
+  (node (tree a) a (tree a)))
+
+(defn main ()
+  (prn (tree/node tree/leaf (the u64 5000000000) tree/leaf))
+  (prn (tree/node tree/leaf 5000000000 tree/leaf)))

@@ -51,6 +51,7 @@ mod definition_facts;
 mod definition_kind;
 mod definition_lookup;
 mod definition_outcomes;
+mod definition_records;
 mod definition_signatures;
 mod definition_table;
 mod dependency_graph;

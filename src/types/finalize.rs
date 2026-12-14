@@ -4,13 +4,14 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::admissible::Admissible;
 use super::checker::TypeChecker;
+use super::definition_records::DefinitionRecords;
 use super::literal_fit::LiteralFit;
 use super::passing::PassedCallMut;
 use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
 use super::ty::{GenericId, Type, TypeVar};
 use super::type_text_writer::TypeTextWriter;
-use super::typed::{ClosureType, LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
+use super::typed::{LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use super::unifier::LiteralKind;
 use crate::core::{BindingId, Literal, PrimitiveType};
 use crate::diagnostic::Diagnostic;
@@ -63,8 +64,7 @@ pub struct Finalizer<'c> {
     checker: &'c mut TypeChecker,
     reported: FxHashSet<TypeVar>,
     earlier_errors: bool,
-    closures_in_definition: Vec<Type>,
-    type_text_operands: Vec<TypedExpr>,
+    recorded: DefinitionRecords,
     inside_operand: bool,
     enclosure: Option<Enclosure>,
 }
@@ -76,8 +76,7 @@ impl<'c> Finalizer<'c> {
             checker,
             reported: FxHashSet::default(),
             earlier_errors,
-            closures_in_definition: Vec::new(),
-            type_text_operands: Vec::new(),
+            recorded: DefinitionRecords::default(),
             inside_operand: false,
             enclosure: None,
         }
@@ -105,12 +104,13 @@ impl<'c> Finalizer<'c> {
             &mut definition.scheme.body,
             OpenSite::Elsewhere(definition.span),
         );
-        self.record_closure_types(definition.binding);
+        let closures = self.recorded.take_closure_types(definition.binding);
+        self.checker.records.closure_types.extend(closures);
         if self.checker.records.holds_infer_forms {
             self.checker.checking.type_text_walks += 1;
             let writer = TypeTextWriter::new(definition.binding, &definition.scheme);
             self.write_type_texts(&mut definition.value, &writer);
-            let operands = std::mem::take(&mut self.type_text_operands);
+            let operands = self.recorded.take_operands();
             self.checker
                 .records
                 .type_texts
@@ -122,7 +122,7 @@ impl<'c> Finalizer<'c> {
         if let TypedExprKind::Infer(operand) = &mut expr.kind {
             let text = writer.write(self.checker, operand);
             self.finalize_operand(operand, writer);
-            self.type_text_operands.push(operand.as_ref().clone());
+            self.recorded.keep_operand(operand);
             expr.kind = TypedExprKind::Leaf(TypedLeaf::Literal(Literal::String(text)));
             return;
         }
@@ -136,15 +136,7 @@ impl<'c> Finalizer<'c> {
         self.expr(operand);
         self.inside_operand = false;
         self.write_type_texts(operand, writer);
-        self.closures_in_definition.clear();
-    }
-
-    fn record_closure_types(&mut self, definition: BindingId) {
-        let closures = self
-            .closures_in_definition
-            .drain(..)
-            .map(|ty| ClosureType { definition, ty });
-        self.checker.records.closure_types.extend(closures);
+        self.recorded.forget_closures();
     }
 
     fn expr(&mut self, expr: &mut TypedExpr) {
@@ -204,9 +196,7 @@ impl<'c> Finalizer<'c> {
 
     fn child(&mut self, expr: &mut TypedExpr) {
         self.expr(expr);
-        if let TypedExprKind::Fn(_) = expr.kind {
-            self.closures_in_definition.push(expr.ty.clone());
-        }
+        self.recorded.note_closure(expr);
     }
 
     fn default_literals(&mut self, ty: &Type, span: Span) {

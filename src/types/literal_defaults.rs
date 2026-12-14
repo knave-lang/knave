@@ -158,12 +158,13 @@ impl LiteralSignature<'_> {
     }
 
     fn result_signature(&self, first_use_type: &PastedType) -> PastedType {
-        let parameters: Vec<PastedType> = self
-            .parameters
-            .iter()
+        PastedType::function(&self.shown_parameters(), first_use_type)
+    }
+
+    fn shown_parameters(&self) -> Vec<PastedType> {
+        (self.parameters.iter())
             .map(|parameter| self.shown_type(parameter))
-            .collect();
-        PastedType::function(&parameters, first_use_type)
+            .collect()
     }
 
     fn disagreeing_literal(&self, shown: &Type) -> Option<usize> {
@@ -235,12 +236,7 @@ impl LiteralSignature<'_> {
     }
 
     fn concrete(&self) -> PastedType {
-        let parameters: Vec<PastedType> = self
-            .parameters
-            .iter()
-            .map(|parameter| self.shown_type(parameter))
-            .collect();
-        PastedType::function(&parameters, &self.shown_type(self.result))
+        PastedType::function(&self.shown_parameters(), &self.shown_type(self.result))
     }
 
     fn generic(&self) -> PastedType {

@@ -53,9 +53,11 @@ impl TestShard {
             ShardTests::NamedStageTests(_) | ShardTests::StageTestsLeft => {
                 Self::integration_test(Self::STAGE_TESTS)
             }
-            ShardTests::RootPackageUnitTests => Self::unit_tests_beside(&workspace.other_packages),
+            ShardTests::RootPackageUnitTests => {
+                Self::unit_tests_of(&BTreeSet::from([workspace.root_package.clone()]), workspace)
+            }
             ShardTests::OtherPackageUnitTests => {
-                Self::unit_tests_beside(&BTreeSet::from([workspace.root_package.clone()]))
+                Self::unit_tests_of(&workspace.members_beside_the_root(), workspace)
             }
             ShardTests::IntegrationTestsBesideStages => workspace
                 .integration_tests
@@ -66,9 +68,10 @@ impl TestShard {
         }
     }
 
-    fn unit_tests_beside(excluded_packages: &BTreeSet<String>) -> Vec<String> {
-        excluded_packages
-            .iter()
+    fn unit_tests_of(packages: &BTreeSet<String>, workspace: &WorkspaceTests) -> Vec<String> {
+        workspace
+            .members
+            .difference(packages)
             .flat_map(|package| [Self::EXCLUDE.to_string(), package.clone()])
             .chain(Self::UNIT_TESTS.map(String::from))
             .collect()
@@ -160,7 +163,7 @@ mod tests {
         fn arguments(shard: TestShard) -> Vec<String> {
             shard.cargo_arguments(&WorkspaceTests {
                 root_package: "ledger".to_string(),
-                other_packages: BTreeSet::from(["ledger-syntax", "xtask"].map(String::from)),
+                members: BTreeSet::from(["ledger", "ledger-syntax", "xtask"].map(String::from)),
                 integration_tests: BTreeSet::from(Self::INTEGRATION_TESTS.map(String::from)),
             })
         }

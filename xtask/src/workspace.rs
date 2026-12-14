@@ -59,11 +59,9 @@ impl CargoWorkspace {
         let root_package = self
             .root_package_name()
             .ok_or_else(TaskFailure::metadata_malformed)?;
-        let mut other_packages = self.member_names();
-        other_packages.remove(&root_package);
         Ok(WorkspaceTests {
             root_package,
-            other_packages,
+            members: self.member_names(),
             integration_tests: self.integration_test_names(),
         })
     }
@@ -327,7 +325,7 @@ mod tests {
         let tests = WorkspaceFixture::workspace().tests().unwrap();
         assert_eq!(tests.root_package, "ledger-lang");
         assert_eq!(
-            tests.other_packages,
+            tests.members_beside_the_root(),
             BTreeSet::from(["ledger-syntax", "xtask"].map(String::from))
         );
     }

@@ -50,6 +50,7 @@ mod owned_parameters;
 mod owned_values;
 mod parameter_adjustments;
 mod parameter_owner;
+mod parameter_scope;
 mod parameter_uses;
 mod pending_diagnostic;
 mod place_arguments;

@@ -22,9 +22,12 @@ impl ParameterUses {
         joined
     }
 
-    pub fn record_call(&mut self, parameter: BindingId) {
+    pub fn record_call(&mut self, parameter: BindingId, required: Option<ClosureKind>) {
         *self.calls.entry(parameter).or_insert(0) += 1;
         *self.uses.entry(parameter).or_insert(0) += 1;
+        if let Some(kind) = required {
+            self.require(parameter, kind);
+        }
     }
 
     pub fn record_pass(&mut self, parameter: BindingId, callee_kind: ClosureKind) {
@@ -33,7 +36,7 @@ impl ParameterUses {
         *limit = (*limit).min(callee_kind);
     }
 
-    pub fn require(&mut self, parameter: BindingId, kind: ClosureKind) {
+    fn require(&mut self, parameter: BindingId, kind: ClosureKind) {
         let current = self.required.entry(parameter).or_insert(ClosureKind::Fn);
         *current = (*current).max(kind);
     }
@@ -62,6 +65,15 @@ impl ParameterUses {
             calls: Self::added_since(&self.calls, &before.calls),
             uses: Self::added_since(&self.uses, &before.uses),
             ..Self::default()
+        }
+    }
+
+    pub fn forget(&mut self, bindings: &[BindingId]) {
+        for binding in bindings {
+            self.calls.remove(binding);
+            self.uses.remove(binding);
+            self.pass_limits.remove(binding);
+            self.required.remove(binding);
         }
     }
 
@@ -135,5 +147,33 @@ impl ParameterUses {
             (_, 1) => Some(ClosureKind::FnOnce),
             _ => Some(ClosureKind::FnMut),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ParameterUses;
+    use crate::core::BindingId;
+    use crate::types::ClosureKind;
+
+    struct UsesFixture;
+
+    impl UsesFixture {
+        const CALLBACK: BindingId = BindingId::from_index(1);
+
+        fn called_twice() -> ParameterUses {
+            let mut uses = ParameterUses::default();
+            uses.record_call(Self::CALLBACK, None);
+            uses.record_call(Self::CALLBACK, Some(ClosureKind::FnOnce));
+            uses
+        }
+    }
+
+    #[test]
+    fn a_forgotten_binding_has_no_uses() {
+        let mut uses = UsesFixture::called_twice();
+        uses.forget(&[UsesFixture::CALLBACK]);
+        assert_eq!(uses.kind(UsesFixture::CALLBACK), ClosureKind::Fn);
+        assert!(uses.allows_fn_once(UsesFixture::CALLBACK));
     }
 }

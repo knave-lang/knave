@@ -2,6 +2,7 @@ mod binder_form;
 mod binder_reach;
 mod binder_site;
 mod bindings;
+mod body_items;
 mod budget_arena;
 mod builtin_export;
 mod call_origins;
@@ -27,7 +28,6 @@ mod expanded_call;
 pub(crate) mod expanded_module;
 mod expansion_limit;
 mod expression;
-mod failed_body_definitions;
 mod failed_definition;
 mod field_bound_form;
 mod field_keyword;
@@ -55,7 +55,6 @@ mod macro_origins;
 #[cfg(test)]
 mod macro_value_limits;
 mod mismatch_help;
-mod misplaced_definition;
 mod module_body;
 mod module_load_site;
 mod module_loading;
@@ -82,6 +81,7 @@ mod program_entry;
 mod recorded_inputs;
 mod recovered_errors;
 mod recur_check;
+mod rejected_definitions;
 mod rest_of_body;
 mod result_printer;
 mod returned_arguments;
@@ -261,7 +261,7 @@ pub struct Expander<'s> {
     evaluated_forms: EvaluatedForms,
     recorded_inputs: RecordedInputs,
     declared_definitions: Vec<failed_definition::DeclaredName>,
-    failed_body_definitions: failed_body_definitions::FailedBodyDefinitions,
+    rejected_definitions: rejected_definitions::RejectedDefinitions,
     introductions: Vec<Scope>,
     duplicate_definitions: DuplicateDefinitions,
 }
@@ -336,7 +336,7 @@ impl<'s> Expander<'s> {
             evaluated_forms: EvaluatedForms::default(),
             recorded_inputs: RecordedInputs::default(),
             declared_definitions: Vec::new(),
-            failed_body_definitions: Default::default(),
+            rejected_definitions: Default::default(),
             introductions: Vec::new(),
             duplicate_definitions: DuplicateDefinitions::default(),
         }

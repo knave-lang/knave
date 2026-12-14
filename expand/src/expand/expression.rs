@@ -1,6 +1,5 @@
 mod collection_lowering;
 
-use std::borrow::Cow;
 use std::rc::Rc;
 
 use super::problems::ExpandProblems;
@@ -13,7 +12,7 @@ use super::type_note::TypeNote;
 use super::{Expander, MacroCallLookup, binder_form::BinderForm};
 use super::{context::DefinitionContext, namespace_problems::NamespaceProblems};
 use crate::core::{
-    Arm, Binder, BindingId, BindingKind, Block, BodyItem, Control, ControlForm, Expr, ExprKind,
+    Arm, Binder, BindingId, BindingKind, Block, Control, ControlForm, Expr, ExprKind,
     ExpressionForm, FieldLabel, FieldSpelling, KernelForm, Keyword, Lambda, Leaf, LeafForm,
     Literal, Namespace, Pattern, PatternArguments, PatternKind, PatternPart, ReferenceKind,
     RustTemplate, StructExpr, StructForm, VariantInfo,
@@ -340,7 +339,11 @@ impl Expander<'_> {
         }
     }
 
-    fn recover(&mut self, diagnostic: Diagnostic, span: Span) -> Result<Expr, Diagnostic> {
+    pub(super) fn recover(
+        &mut self,
+        diagnostic: Diagnostic,
+        span: Span,
+    ) -> Result<Expr, Diagnostic> {
         self.recovered.keep(diagnostic, self.phase)?;
         Ok(Self::placeholder(span))
     }
@@ -361,7 +364,7 @@ impl Expander<'_> {
             )),
             KernelForm::Macro => Err(ExpandProblems::macro_outside_def(span)),
             KernelForm::Definition(_) => {
-                self.failed_body_definitions.reject(kernel, form);
+                self.rejected_definitions.record_rejected(kernel, form);
                 Err(self.misplaced_definition(kernel, span))
             }
         };
@@ -480,82 +483,6 @@ impl Expander<'_> {
         let mut context = DefinitionContext::default();
         let items = self.lower_body_items(&mut RestOfBody::new(forms), &mut context)?;
         Ok(Block { items })
-    }
-
-    pub(super) fn lower_body_item(
-        &mut self,
-        form: Cow<Form>,
-        rest_of_body: &mut RestOfBody,
-        context: &mut DefinitionContext,
-    ) -> Result<Vec<BodyItem>, Diagnostic> {
-        let span = form.span();
-        self.declared_definitions.clear();
-        match self.expand_body_head(form, context) {
-            Ok(form) => Ok(vec![self.lower_body_form(&form, rest_of_body, context)?]),
-            Err(diagnostic) => {
-                let failure = self.recover(diagnostic, span)?;
-                Ok(self.bind_failed_body_names(&failure, rest_of_body, context))
-            }
-        }
-    }
-
-    fn lower_body_form(
-        &mut self,
-        form: &Form,
-        rest_of_body: &mut RestOfBody,
-        context: &mut DefinitionContext,
-    ) -> Result<BodyItem, Diagnostic> {
-        let item = match self.kernel_head(form) {
-            Some(kernel @ KernelForm::Local) => {
-                self.lower_let(&Shape::new(kernel, form), rest_of_body, context)
-            }
-            Some(Self::DEF_FORM) => self.lower_misplaced_def(form, rest_of_body, context),
-            Some(Self::STRUCT_FORM) => self.lower_misplaced_struct(form, rest_of_body, context),
-            Some(Self::DO_FORM) if self.holds_definition(form) => {
-                self.lower_spliced_do(form, rest_of_body, context)
-            }
-            _ => return Ok(BodyItem::Expr(self.lower_recovered(form)?)),
-        };
-        self.recover_body_item(item, form.span())
-    }
-
-    fn expand_body_head<'form>(
-        &mut self,
-        form: Cow<'form, Form>,
-        context: &mut DefinitionContext,
-    ) -> Result<Cow<'form, Form>, Diagnostic> {
-        if self.macro_head(&form).is_none() {
-            return Ok(form);
-        }
-        self.expand_head(form.into_owned(), Some(context))
-            .map(Cow::Owned)
-    }
-
-    fn recover_body_item(
-        &mut self,
-        item: Result<BodyItem, Diagnostic>,
-        span: Span,
-    ) -> Result<BodyItem, Diagnostic> {
-        match item {
-            Ok(item) => Ok(item),
-            Err(diagnostic) => Ok(BodyItem::Expr(self.recover(diagnostic, span)?)),
-        }
-    }
-
-    fn lower_let(
-        &mut self,
-        shape: &Shape,
-        rest_of_body: &mut RestOfBody,
-        context: &DefinitionContext,
-    ) -> Result<BodyItem, Diagnostic> {
-        let items = shape.exactly(3)?;
-        let value = self.lower_recovered(&items[2])?;
-        let scope = self.tables.scopes.fresh(ScopeKind::Local);
-        rest_of_body.add_scope(scope);
-        Ok(BodyItem::Let(
-            self.lower_binder(&Self::scoped(&items[1], scope), Some(context))?,
-            value,
-        ))
     }
 
     pub(super) fn scoped(form: &Form, scope: Scope) -> Form {

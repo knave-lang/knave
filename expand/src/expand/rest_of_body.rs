@@ -1,12 +1,14 @@
 use std::borrow::Cow;
 use std::slice;
 
+use crate::core::BindingId;
 use crate::reader::Form;
-use crate::scope::{Scope, ScopeChain};
+use crate::scope::{ChainPrefix, Scope, ScopeChain};
 
 pub(super) struct RestOfBody<'forms> {
     forms: slice::Iter<'forms, Form>,
     let_scopes: ScopeChain,
+    failed_bindings: Vec<BindingId>,
 }
 
 impl<'forms> RestOfBody<'forms> {
@@ -14,6 +16,7 @@ impl<'forms> RestOfBody<'forms> {
         Self {
             forms: forms.iter(),
             let_scopes: ScopeChain::default(),
+            failed_bindings: Vec::new(),
         }
     }
 
@@ -21,6 +24,7 @@ impl<'forms> RestOfBody<'forms> {
         RestOfBody {
             forms: forms.iter(),
             let_scopes: self.let_scopes.clone(),
+            failed_bindings: Vec::new(),
         }
     }
 
@@ -29,10 +33,24 @@ impl<'forms> RestOfBody<'forms> {
     }
 
     pub(super) fn as_later_form(&self, form: &Form) -> Form {
+        let prefix = self
+            .let_scopes
+            .prefix()
+            .expect("a failed name binds after its own scope joins the body");
+        Self::prefixed(form, &prefix)
+    }
+
+    pub(super) fn record_failed_binding(&mut self, binding: BindingId) {
+        self.failed_bindings.push(binding);
+    }
+
+    pub(super) fn take_failed_bindings(&mut self) -> Vec<BindingId> {
+        std::mem::take(&mut self.failed_bindings)
+    }
+
+    fn prefixed(form: &Form, prefix: &ChainPrefix) -> Form {
         let mut form = form.clone();
-        if let Some(prefix) = self.let_scopes.prefix() {
-            form.add_prefix(&prefix);
-        }
+        form.add_prefix(prefix);
         form
     }
 }
@@ -43,11 +61,7 @@ impl<'forms> Iterator for RestOfBody<'forms> {
     fn next(&mut self) -> Option<Self::Item> {
         let form = self.forms.next()?;
         match self.let_scopes.prefix() {
-            Some(prefix) => {
-                let mut form = form.clone();
-                form.add_prefix(&prefix);
-                Some(Cow::Owned(form))
-            }
+            Some(prefix) => Some(Cow::Owned(Self::prefixed(form, &prefix))),
             None => Some(Cow::Borrowed(form)),
         }
     }

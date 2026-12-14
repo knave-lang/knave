@@ -7,16 +7,14 @@ use super::entry_point::EntryPoint;
 use super::item_visibilities::ItemVisibilities;
 use super::module_declarations::ModuleDeclarations;
 use super::module_items::ModuleItems;
+use super::planned_definitions::PlannedDefinitions;
 use super::problems::EmitProblems;
 use super::template::plan_templates::PlanTemplates;
 use super::trait_use_search::TraitUseSearch;
 use super::visibility::Visibility;
 use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::types::{
-    ConstantDefinitions, DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind,
-    TypedProgram,
-};
+use crate::types::{DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind, TypedProgram};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ItemKind {
@@ -39,7 +37,7 @@ pub type EmittedModule = (ModuleId, Vec<String>);
 pub struct EmitPlan<'p> {
     program: &'p TypedProgram,
     entry: EntryPoint,
-    definitions: DefinitionTable<'p>,
+    definitions: PlannedDefinitions<'p>,
     reach: &'p ProgramReach,
     visibilities: ItemVisibilities,
     items: FxHashMap<BindingId, ItemInfo>,
@@ -62,7 +60,7 @@ impl<'p> EmitPlan<'p> {
         let mut plan = Self {
             program,
             entry: EntryPoint::new(reach.main),
-            definitions,
+            definitions: PlannedDefinitions::new(program, definitions),
             reach,
             visibilities: ItemVisibilities::new(
                 program
@@ -352,11 +350,7 @@ impl<'p> EmitPlan<'p> {
     fn definition_kind(&self, definition: &TypedDefinition) -> ItemKind {
         match &definition.value.kind {
             TypedExprKind::Fn(_) => ItemKind::Function,
-            _ if ConstantDefinitions::new(self.program, &self.definitions)
-                .is_const_evaluable(&definition.value) =>
-            {
-                ItemKind::Const
-            }
+            _ if self.definitions.is_const_evaluable(&definition.value) => ItemKind::Const,
             _ => ItemKind::Static,
         }
     }

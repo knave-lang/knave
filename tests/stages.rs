@@ -239,16 +239,25 @@ fn lint_fixtures() {
 fn needless_type_lint_fixtures() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
     let fixtures = "fixtures/lint/needless_type/*.knv";
-    let project_file = Language::project_file_name();
-    let is_fixture = |path: &Path| path.file_name() != Some(project_file.as_ref());
-    let mut paths = Vec::new();
-    insta::glob!(fixtures, |path| if is_fixture(path) {
-        paths.push(PathBuf::from(path))
-    });
-    FixtureGlob::from_environment().assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| LintFixture::load(path).report());
+    let project = ProjectLintFixtures::new();
+    let reports = project.reports(fixtures);
     insta::glob!(fixtures, |path| {
-        if is_fixture(path)
+        if project.is_fixture(path)
+            && let Some(report) = reports.report(path)
+        {
+            insta::assert_snapshot!(report);
+        }
+    });
+}
+
+#[test]
+fn needless_derive_lint_fixtures() {
+    HeavyTestRun::of(&StageRun::from_process()).enforce();
+    let fixtures = "fixtures/lint/needless_derive/*.knv";
+    let project = ProjectLintFixtures::new();
+    let reports = project.reports(fixtures);
+    insta::glob!(fixtures, |path| {
+        if project.is_fixture(path)
             && let Some(report) = reports.report(path)
         {
             insta::assert_snapshot!(report);
@@ -843,6 +852,31 @@ fn an_explanation_that_quotes_its_warning_title_restates_it() {
 fn an_explanation_may_quote_the_title_of_another_code() {
     let explanation = ExplanationExamples::new("L0501", TITLE_QUOTING_EXPLANATION);
     assert_eq!(explanation.restated_titles(), Vec::<String>::new());
+}
+
+struct ProjectLintFixtures {
+    project_file: String,
+}
+
+impl ProjectLintFixtures {
+    fn new() -> Self {
+        Self {
+            project_file: Language::project_file_name(),
+        }
+    }
+
+    fn is_fixture(&self, path: &Path) -> bool {
+        path.file_name() != Some(self.project_file.as_ref())
+    }
+
+    fn reports(&self, fixtures: &str) -> FixtureReports {
+        let mut paths = Vec::new();
+        insta::glob!(fixtures, |path| if self.is_fixture(path) {
+            paths.push(PathBuf::from(path))
+        });
+        FixtureGlob::from_environment().assert_kept(&paths);
+        FixtureReports::compute(paths, |path| LintFixture::load(path).report())
+    }
 }
 
 struct GeneratedLint;

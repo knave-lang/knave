@@ -2,12 +2,12 @@ use super::removal::Removal;
 use super::removal_trial::{RemovalTrial, TrialVerdict};
 use crate::core::BindingId;
 
-pub struct NeedlessTypeSearch<'t, Trial: RemovalTrial> {
+pub struct RemovalSearch<'t, Trial: RemovalTrial> {
     trial: &'t mut Trial,
     removal: Removal<Trial::Kept>,
 }
 
-impl<'t, Trial: RemovalTrial> NeedlessTypeSearch<'t, Trial> {
+impl<'t, Trial: RemovalTrial> RemovalSearch<'t, Trial> {
     pub fn new(trial: &'t mut Trial) -> Self {
         Self {
             trial,
@@ -95,7 +95,7 @@ impl<'t, Trial: RemovalTrial> NeedlessTypeSearch<'t, Trial> {
 mod tests {
     use rustc_hash::FxHashSet;
 
-    use super::NeedlessTypeSearch;
+    use super::RemovalSearch;
     use crate::core::BindingId;
     use crate::lint::removal_trial::{RemovalTrial, TrialVerdict};
 
@@ -173,7 +173,7 @@ mod tests {
         }
 
         fn search(&mut self) -> (Vec<BindingId>, usize) {
-            let removal = NeedlessTypeSearch::new(self).jointly_removable(&Self::declared());
+            let removal = RemovalSearch::new(self).jointly_removable(&Self::declared());
             (removal.removable, self.removals.len())
         }
 

@@ -30,7 +30,7 @@ use super::structural_impls::StructuralImpls;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unlent_parameters::UnlentParameters;
 use super::untied_borrows::{ShownMethod, UntiedBorrows};
-use crate::core::{BindingId, ModuleId};
+use crate::core::{BindingId, ModuleId, StructDerives};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
@@ -1078,9 +1078,8 @@ impl<'a> ItemEmitter<'a> {
         let params = Self::struct_params(&definition.params, &lifetimes);
         let mut fragments = Vec::new();
         if !definition.derives.is_empty() {
-            fragments.push(Fragment::Text(format!(
-                "#[derive({})]",
-                definition.derives.join(", ")
+            fragments.push(Fragment::Text(StructDerives::attribute(
+                &definition.derives,
             )));
             fragments.push(Fragment::Newline);
         }
@@ -1116,9 +1115,8 @@ impl<'a> ItemEmitter<'a> {
         }
         let mut fragments = Vec::new();
         if !definition.derives.is_empty() {
-            fragments.push(Fragment::Text(format!(
-                "#[derive({})]",
-                definition.derives.join(", ")
+            fragments.push(Fragment::Text(StructDerives::attribute(
+                &definition.derives,
             )));
             fragments.push(Fragment::Newline);
         }

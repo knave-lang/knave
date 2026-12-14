@@ -6,6 +6,7 @@ use rustc_hash::FxHashSet;
 use super::argument_role::ArgumentRole;
 use super::bound_literal::BoundLiteral;
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
+use super::coerced_parameters::CoercedParameters;
 use super::conflicting_arguments::ConflictingArguments;
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
@@ -14,6 +15,7 @@ use super::emitted_value::EmittedValue;
 use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
 use super::fragment::{Code, Fragment, Precedence};
+use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
@@ -24,7 +26,7 @@ use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, Upd
 use super::number_literal::NumberLiteral;
 use super::open_literals::OpenLiterals;
 use super::operator::{RustOperator, Side};
-use super::plan::{EmitPlan, ItemKind};
+use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
 use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
@@ -1459,11 +1461,11 @@ impl<'a> ExpressionEmitter<'a> {
             let types = self.definition_type_arguments(binding, ty);
             return self.rust_value(&template, ty, types, span);
         }
-        let path = self.plan.path_to(binding, self.module);
-        match self.plan.item(binding).map(|item| item.kind) {
-            Some(ItemKind::Static) => Code::with(format!("*{path}"), Precedence::Prefix),
-            _ => Code::atom(path),
-        }
+        self.global_paths().value(binding)
+    }
+
+    fn global_paths(&self) -> GlobalPaths<'a> {
+        GlobalPaths::new(self.plan, self.module)
     }
 
     fn rust_value(
@@ -1602,7 +1604,8 @@ impl<'a> ExpressionEmitter<'a> {
         position: usize,
         argument: &TypedArgument,
     ) -> Code {
-        let value = self.argument(argument, TypeContext::Known, ArgumentRole::Coerced);
+        let role = CoercedParameters::new(self.plan).role(callee, position, argument);
+        let value = self.argument(argument, TypeContext::Known, role);
         match self
             .local_closures
             .argument_borrow(callee, position, &argument.value)
@@ -2197,6 +2200,10 @@ impl<'a> ExpressionEmitter<'a> {
         role: ArgumentRole,
     ) -> Code {
         match (&value.kind, role) {
+            (
+                TypedExprKind::Leaf(TypedLeaf::Global(binding)),
+                ArgumentRole::Receiver | ArgumentRole::FieldOwner | ArgumentRole::DerefCoerced,
+            ) if let Some(place) = self.global_paths().static_place(*binding) => place,
             (_, ArgumentRole::Ordinary | ArgumentRole::Coerced) => self.expr_in(value, context),
             (TypedExprKind::Struct(TypedStructExpr::Field(owner, label)), _) => {
                 self.field_place(owner, label)
@@ -2210,20 +2217,12 @@ impl<'a> ExpressionEmitter<'a> {
             (TypedExprKind::Borrow(ReferenceKind::Mutable, place), ArgumentRole::MutPlace) => {
                 self.place(place, TypeContext::Known)
             }
-            (
-                TypedExprKind::Leaf(TypedLeaf::Global(binding)),
-                ArgumentRole::Receiver | ArgumentRole::FieldOwner,
-            ) if self.is_static(*binding) => Code::atom(self.plan.path_to(*binding, self.module)),
             _ => self.expr_in(value, context),
         }
     }
 
     fn is_borrowed_index_call(&self, value: &TypedExpr) -> bool {
         matches!(&value.kind, TypedExprKind::Call(callee, _) if self.borrowed_index_template(callee).is_some())
-    }
-
-    fn is_static(&self, binding: BindingId) -> bool {
-        self.plan.item(binding).map(|item| item.kind) == Some(ItemKind::Static)
     }
 
     fn prefixed(prefix: &str, value: Code) -> Code {

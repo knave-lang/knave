@@ -74,7 +74,7 @@ impl TypeChecker {
             let (implementor, values) = self
                 .written_schemes()
                 .lower_implementor(entry, &trait_name)?;
-            self.check_associated_values(declaration.binding, &declared, entry, &values)?;
+            self.check_associated_values(&trait_name, &declared, entry, &values)?;
             let projections = self.declarations.builder().projections();
             projections.add_rules(&implementor, values);
             implementors.push(implementor);
@@ -113,12 +113,11 @@ impl TypeChecker {
 
     fn check_associated_values(
         &self,
-        trait_binding: BindingId,
+        trait_name: &str,
         declared: &[BindingId],
         entry: &RustTraitImplementor,
         values: &[LoweredAssociatedValue],
     ) -> Result<(), Diagnostic> {
-        let trait_name = self.bindings.get(trait_binding).name();
         if let Some(undeclared) = values
             .iter()
             .find(|value| !declared.contains(&value.projection))

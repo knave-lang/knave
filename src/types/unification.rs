@@ -1,11 +1,13 @@
 use super::declarations::DeclaredTypes;
 use super::display::TypeDisplay;
 use super::expectation::Expectation;
+use super::literal_defaults::LiteralDefaults;
 use super::problems::{MismatchContext, TypeProblems};
 use super::spelled_apart::SpelledApart;
 use super::ty::Type;
 use super::unifier::{LiteralKind, Unifier, UnifyError};
 use super::view_coercion::ViewCoercion;
+use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
@@ -14,6 +16,7 @@ pub(super) struct Unification<'a> {
     display: TypeDisplay<'a>,
     declarations: DeclaredTypes<'a>,
     enclosing: Option<Span>,
+    literal_defaults: Option<&'a LiteralDefaults>,
 }
 
 impl<'a> Unification<'a> {
@@ -27,11 +30,21 @@ impl<'a> Unification<'a> {
             display,
             declarations,
             enclosing: None,
+            literal_defaults: None,
         }
     }
 
-    pub(super) fn within(self, enclosing: Option<Span>) -> Self {
-        Self { enclosing, ..self }
+    pub(super) fn within(
+        self,
+        enclosing: Option<Span>,
+        literal_defaults: &'a LiteralDefaults,
+    ) -> Self {
+        let literal_defaults = Some(literal_defaults);
+        Self {
+            enclosing,
+            literal_defaults,
+            ..self
+        }
     }
 
     pub(super) fn expect(
@@ -46,7 +59,7 @@ impl<'a> Unification<'a> {
         match self.unifier.unify(expectation.expected, found, span) {
             Ok(()) => Ok(()),
             Err(UnifyError::Infinite) => Err(TypeProblems::infinite(span)),
-            Err(_) => Err(self.mismatch(expectation, found, span)),
+            Err(_) => Err(self.explained_mismatch(expectation, found, span)),
         }
     }
 
@@ -89,6 +102,9 @@ impl<'a> Unification<'a> {
 
     fn describe_in(&self, display: TypeDisplay<'_>, described: &Type) -> String {
         match described {
+            Type::Var(var) if let Some(result) = self.unifier.defaulted_result(*var) => {
+                format!("`{}`", display.show(&Type::Primitive(result.default)))
+            }
             Type::Var(var) => match self.unifier.literal_kind(*var) {
                 Some(LiteralKind::Integer) => "an integer".to_string(),
                 Some(LiteralKind::Float) => "a float".to_string(),
@@ -105,6 +121,24 @@ impl<'a> Unification<'a> {
         items
             .iter()
             .all(|(item, element)| self.unifier.unify(item, element, span).is_ok())
+    }
+
+    fn explained_mismatch(&self, expectation: Expectation, found: &Type, span: Span) -> Diagnostic {
+        let function = [expectation.expected, found]
+            .into_iter()
+            .find_map(|side| self.defaulted_result_of(side));
+        let diagnostic = self.mismatch(expectation, found, span);
+        match self.literal_defaults {
+            Some(literal_defaults) => literal_defaults.explain_result_default(function, diagnostic),
+            None => diagnostic,
+        }
+    }
+
+    fn defaulted_result_of(&self, side: &Type) -> Option<BindingId> {
+        let Type::Var(var) = self.unifier.shallow(side) else {
+            return None;
+        };
+        Some(self.unifier.defaulted_result(var)?.function)
     }
 
     fn mismatch(&self, expectation: Expectation, found: &Type, span: Span) -> Diagnostic {

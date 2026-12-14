@@ -151,7 +151,6 @@ mod open_read_facts;
 mod open_read_settlement;
 mod open_round_end;
 mod open_write;
-mod other_type_uses;
 mod owned_place;
 mod owner_uses;
 pub mod owners;

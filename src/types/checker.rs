@@ -608,8 +608,6 @@ impl TypeChecker {
             match self.infer_member(member) {
                 Ok(value) => typed.push((member.binding, value)),
                 Err(diagnostic) => {
-                    let defaults = self.collected.literals.literal_defaults();
-                    let diagnostic = defaults.explain_result_defaults(diagnostic);
                     if let Some(reported) = signatures.unrepeated(member.binding, diagnostic) {
                         self.diagnostics.push(reported);
                     }

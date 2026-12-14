@@ -23,6 +23,12 @@ impl LiteralKind {
         }
     }
 
+    pub fn defaulting_to(default: PrimitiveType) -> Option<Self> {
+        [Self::Integer, Self::Float]
+            .into_iter()
+            .find(|kind| kind.default_type() == default)
+    }
+
     pub fn accepts(self, primitive: PrimitiveType) -> bool {
         match self {
             LiteralKind::Integer => primitive.is_integer() || primitive.is_float(),
@@ -72,6 +78,13 @@ struct VarState {
     shortcut: Cell<Option<TypeVar>>,
     literal: Option<LiteralKind>,
     bounds: Vec<Bound>,
+    defaulted_result: Option<DefaultedResult>,
+}
+
+#[derive(Clone, Copy)]
+pub struct DefaultedResult {
+    pub function: BindingId,
+    pub default: PrimitiveType,
 }
 
 #[derive(Default)]
@@ -191,6 +204,26 @@ impl Unifier {
             Some(Type::Var(next)) => Some(*next),
             _ => None,
         })
+    }
+
+    pub fn reopen_defaulted_result(&mut self, function_type: Type, function: BindingId) -> Type {
+        let Type::Function(kind, parameters, result) = function_type else {
+            return function_type;
+        };
+        let Type::Primitive(default) = *result else {
+            return Type::Function(kind, parameters, result);
+        };
+        let Some(literal) = LiteralKind::defaulting_to(default) else {
+            return Type::Function(kind, parameters, result);
+        };
+        let reopened = TypeVar::new(self.vars.len());
+        self.fresh_literal(literal);
+        self.vars[reopened.index()].defaulted_result = Some(DefaultedResult { function, default });
+        Type::Function(kind, parameters, Box::new(Type::Var(reopened)))
+    }
+
+    pub fn defaulted_result(&self, var: TypeVar) -> Option<DefaultedResult> {
+        self.vars[var.index()].defaulted_result
     }
 
     pub fn unify(&mut self, expected: &Type, found: &Type, span: Span) -> Result<(), UnifyError> {
@@ -345,6 +378,7 @@ impl Unifier {
             shortcut: Cell::new(None),
             literal,
             bounds,
+            defaulted_result: None,
         });
         Type::Var(var)
     }
@@ -356,6 +390,9 @@ impl Unifier {
             self.vars[into.index()].literal,
         );
         self.vars[into.index()].literal = literal;
+        let defaulted_result = self.vars[into.index()].defaulted_result;
+        self.vars[into.index()].defaulted_result =
+            defaulted_result.or(self.vars[from.index()].defaulted_result);
         moved_bounds
             .into_iter()
             .for_each(|bound| self.add_bound(into, bound));
@@ -366,9 +403,7 @@ impl Unifier {
         if OccursCheck::new(var, |part: &Type| self.shallow(part)).finds_in(&value) {
             return Err(UnifyError::Infinite);
         }
-        if let Some(literal) = self.vars[var.index()].literal {
-            self.check_literal(literal, &value)?;
-        }
+        self.check_literal(var, &value)?;
         for bound in self.vars[var.index()].bounds.clone() {
             self.obligations.push(Obligation {
                 bound,
@@ -380,11 +415,117 @@ impl Unifier {
         Ok(())
     }
 
-    fn check_literal(&self, literal: LiteralKind, value: &Type) -> Result<(), UnifyError> {
-        match value {
-            Type::Primitive(primitive) if literal.accepts(*primitive) => Ok(()),
-            Type::Generic(_) => Ok(()),
-            _ => Err(UnifyError::NotNumeric),
+    fn check_literal(&self, var: TypeVar, value: &Type) -> Result<(), UnifyError> {
+        let state = &self.vars[var.index()];
+        if let Some(result) = state.defaulted_result {
+            return (*value == Type::Primitive(result.default))
+                .then_some(())
+                .ok_or(UnifyError::Mismatch);
         }
+        match (state.literal, value) {
+            (None, _) | (Some(_), Type::Generic(_)) => Ok(()),
+            (Some(literal), Type::Primitive(primitive)) if literal.accepts(*primitive) => Ok(()),
+            (Some(_), _) => Err(UnifyError::NotNumeric),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Unifier, UnifyError};
+    use crate::core::{BindingId, ClosureKind, PrimitiveType};
+    use crate::source::{SourceId, Span};
+    use crate::types::ty::Type;
+
+    struct ReopenFixture {
+        unifier: Unifier,
+    }
+
+    impl ReopenFixture {
+        const ZERO: BindingId = BindingId::from_index(1);
+        const NAMED: BindingId = BindingId::from_index(2);
+
+        fn new() -> Self {
+            Self {
+                unifier: Unifier::default(),
+            }
+        }
+
+        fn returning(result: Type) -> Type {
+            Type::Function(ClosureKind::Fn, Vec::new(), Box::new(result))
+        }
+
+        fn primitive(primitive: PrimitiveType) -> Type {
+            Type::Primitive(primitive)
+        }
+
+        fn reopen(&mut self, function_type: Type) -> Type {
+            self.unifier
+                .reopen_defaulted_result(function_type, Self::ZERO)
+        }
+
+        fn reopened_result(&mut self, default: PrimitiveType) -> Type {
+            let Type::Function(_, _, result) =
+                self.reopen(Self::returning(Self::primitive(default)))
+            else {
+                panic!("a function type stays a function type");
+            };
+            *result
+        }
+
+        fn unify(&mut self, expected: &Type, found: PrimitiveType) -> Result<(), UnifyError> {
+            let span = Span::new(SourceId::new(0), 0..1);
+            (self.unifier).unify(expected, &Self::primitive(found), span)
+        }
+    }
+
+    #[test]
+    fn a_type_that_is_no_function_stays_as_it_is() {
+        let mut fixture = ReopenFixture::new();
+        let integer = ReopenFixture::primitive(PrimitiveType::I64);
+        assert_eq!(fixture.reopen(integer.clone()), integer);
+    }
+
+    #[test]
+    fn a_result_with_no_literal_default_stays_as_it_is() {
+        let mut fixture = ReopenFixture::new();
+        let returning_bool = ReopenFixture::returning(Type::bool());
+        assert_eq!(fixture.reopen(returning_bool.clone()), returning_bool);
+    }
+
+    #[test]
+    fn a_result_that_is_no_primitive_stays_as_it_is() {
+        let mut fixture = ReopenFixture::new();
+        let named = Type::Named(ReopenFixture::NAMED, Vec::new());
+        let returning_named = ReopenFixture::returning(named);
+        assert_eq!(fixture.reopen(returning_named.clone()), returning_named);
+    }
+
+    #[test]
+    fn a_reopened_result_takes_its_default() {
+        let mut fixture = ReopenFixture::new();
+        let result = fixture.reopened_result(PrimitiveType::I64);
+        assert!(fixture.unify(&result, PrimitiveType::I64).is_ok());
+    }
+
+    #[test]
+    fn a_reopened_result_refuses_another_number_type() {
+        let mut fixture = ReopenFixture::new();
+        let result = fixture.reopened_result(PrimitiveType::I64);
+        let unified = fixture.unify(&result, PrimitiveType::I32);
+        assert!(matches!(unified, Err(UnifyError::Mismatch)));
+    }
+
+    #[test]
+    fn a_reopened_result_names_its_function() {
+        let mut fixture = ReopenFixture::new();
+        let Type::Var(var) = fixture.reopened_result(PrimitiveType::F64) else {
+            panic!("a reopened result is a variable");
+        };
+        let reopened = fixture
+            .unifier
+            .defaulted_result(var)
+            .map(|result| result.function);
+        assert_eq!(reopened, Some(ReopenFixture::ZERO));
     }
 }

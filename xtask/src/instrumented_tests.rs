@@ -90,8 +90,10 @@ impl<'a> InstrumentedTests<'a> {
     }
 
     pub fn run_shard(&self, shard: TestShard) -> Result<TestTimings, TaskFailure> {
+        let integration_tests = CargoWorkspace::read(self.root)?.integration_test_names();
+        let selection = shard.cargo_arguments(&integration_tests);
         let output = self.save_shard_report(&self.shard_report(shard), |report| {
-            self.measure(report, &shard.cargo_arguments())
+            self.measure(report, &selection)
         })?;
         Ok(TestTimings::read(&output))
     }
@@ -129,7 +131,7 @@ impl<'a> InstrumentedTests<'a> {
         fs::read_to_string(report).map_err(|error| TaskFailure::unreadable(report, error))
     }
 
-    fn measure(&self, report: &Path, selection: &[&str]) -> Result<Output, TaskFailure> {
+    fn measure(&self, report: &Path, selection: &[String]) -> Result<Output, TaskFailure> {
         Self::create_parent(report)?;
         self.cargo(|command| command.args(Self::FORGET_PREVIOUS_RUNS))?;
         self.cargo(|command| Self::instrumented_run(command, report, selection))
@@ -145,7 +147,7 @@ impl<'a> InstrumentedTests<'a> {
     fn instrumented_run<'command>(
         command: &'command mut Command,
         report: &Path,
-        selection: &[&str],
+        selection: &[String],
     ) -> &'command mut Command {
         command
             .args(["llvm-cov", Self::KEEP_BUILD_ARTIFACTS, "--workspace"])
@@ -257,10 +259,13 @@ mod tests {
     #[test]
     fn an_instrumented_run_ends_with_the_shard_selection() {
         let mut command = Command::new("cargo");
-        let selection = ["--test", "stages"];
+        let selection = ["--test", "stages"].map(String::from);
         InstrumentedTests::instrumented_run(&mut command, Path::new("report.info"), &selection);
         let arguments: Vec<_> = command.get_args().collect();
-        assert_eq!(arguments[arguments.len() - selection.len()..], selection);
+        assert_eq!(
+            arguments[arguments.len() - selection.len()..],
+            selection.each_ref().map(OsStr::new)
+        );
     }
 
     #[test]

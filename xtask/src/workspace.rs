@@ -54,6 +54,14 @@ impl CargoWorkspace {
             .collect()
     }
 
+    pub fn integration_test_names(&self) -> BTreeSet<String> {
+        self.packages
+            .iter()
+            .chain(&self.tooling)
+            .flat_map(|package| package.integration_tests.iter().cloned())
+            .collect()
+    }
+
     pub fn crate_names(&self) -> BTreeSet<String> {
         Self::targets(&self.packages)
             .map(|target| target.crate_name.clone())
@@ -116,20 +124,27 @@ struct MemberPackage {
     name: String,
     manifest: PathBuf,
     targets: Vec<CrateTarget>,
+    integration_tests: Vec<String>,
 }
 
 impl MemberPackage {
     fn read(package: &Value, workspace_root: &WorkspaceRoot) -> Option<Self> {
-        let targets = package["targets"]
-            .as_array()?
+        let all_targets = package["targets"].as_array()?;
+        let targets = all_targets
             .iter()
             .filter(|target| !CrateTarget::is_auxiliary(target))
             .map(|target| CrateTarget::read(target, workspace_root))
+            .collect::<Option<Vec<_>>>()?;
+        let integration_tests = all_targets
+            .iter()
+            .filter(|target| CrateTarget::is_integration_test(target))
+            .map(|target| Some(target["name"].as_str()?.to_string()))
             .collect::<Option<Vec<_>>>()?;
         Some(Self {
             name: package["name"].as_str()?.to_string(),
             manifest: workspace_root.within(package["manifest_path"].as_str()?),
             targets,
+            integration_tests,
         })
     }
 
@@ -147,15 +162,28 @@ struct CrateTarget {
 }
 
 impl CrateTarget {
-    const AUXILIARY_KINDS: [&'static str; 4] = ["test", "bench", "example", "custom-build"];
+    const INTEGRATION_TEST_KIND: &'static str = "test";
+    const AUXILIARY_KINDS: [&'static str; 4] = [
+        Self::INTEGRATION_TEST_KIND,
+        "bench",
+        "example",
+        "custom-build",
+    ];
 
     fn is_auxiliary(target: &Value) -> bool {
+        Self::kinds(target).any(|kind| Self::AUXILIARY_KINDS.contains(&kind))
+    }
+
+    fn is_integration_test(target: &Value) -> bool {
+        Self::kinds(target).any(|kind| kind == Self::INTEGRATION_TEST_KIND)
+    }
+
+    fn kinds(target: &Value) -> impl Iterator<Item = &str> {
         target["kind"]
             .as_array()
             .into_iter()
             .flatten()
             .filter_map(Value::as_str)
-            .any(|kind| Self::AUXILIARY_KINDS.contains(&kind))
     }
 
     fn read(target: &Value, workspace_root: &WorkspaceRoot) -> Option<Self> {
@@ -263,6 +291,14 @@ mod tests {
         assert_eq!(
             WorkspaceFixture::workspace().crate_names(),
             BTreeSet::from(["ledger_lang".to_string(), "ledger_syntax".to_string()])
+        );
+    }
+
+    #[test]
+    fn names_each_integration_test_but_no_other_auxiliary_target() {
+        assert_eq!(
+            WorkspaceFixture::workspace().integration_test_names(),
+            BTreeSet::from(["cli".to_string()])
         );
     }
 

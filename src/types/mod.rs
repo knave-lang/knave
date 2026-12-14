@@ -244,6 +244,8 @@ mod template_signature;
 mod template_spelling;
 mod template_ties;
 mod templates;
+mod text_erasure;
+mod text_meet;
 mod text_place;
 mod text_viewing;
 mod text_views;

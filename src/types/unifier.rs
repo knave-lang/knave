@@ -5,6 +5,8 @@ use rustc_hash::FxHashMap;
 
 use super::occurs_check::OccursCheck;
 use super::projection::ProjectionTable;
+use super::text_erasure::TextErasure;
+use super::text_meet::TextMeet;
 use super::ty::{Bound, GenericId, Type, TypeVar};
 use crate::core::{BindingId, PrimitiveType};
 use crate::source::Span;
@@ -81,6 +83,7 @@ pub struct Unifier {
     generic_bounds: FxHashMap<GenericId, Vec<Bound>>,
     projections: Rc<ProjectionTable>,
     deferred: Vec<DeferredEquality>,
+    text_erasure: TextErasure,
 }
 
 impl Unifier {
@@ -197,7 +200,16 @@ impl Unifier {
         })
     }
 
+    pub fn erasing_text(&mut self) -> ErasingUnification<'_> {
+        ErasingUnification { unifier: self }
+    }
+
     pub fn unify(&mut self, expected: &Type, found: &Type, span: Span) -> Result<(), UnifyError> {
+        let shallow = |candidate: &Type| self.shallow(candidate);
+        if let Some(layers) = self.text_erasure.erased_layers(expected, found, shallow) {
+            self.text_erasure.meet(layers);
+            return Ok(());
+        }
         match (self.shallow(expected), self.shallow(found)) {
             (Type::Var(left), Type::Var(right)) => {
                 self.unify_vars(left, right);
@@ -390,5 +402,18 @@ impl Unifier {
             Type::Generic(_) => Ok(()),
             _ => Err(UnifyError::NotNumeric),
         }
+    }
+}
+
+pub struct ErasingUnification<'u> {
+    unifier: &'u mut Unifier,
+}
+
+impl ErasingUnification<'_> {
+    pub fn unify(self, expected: &Type, found: &Type, span: Span) -> Result<TextMeet, UnifyError> {
+        self.unifier.text_erasure.begin();
+        let unified = self.unifier.unify(expected, found, span);
+        let meet = self.unifier.text_erasure.finish();
+        unified.map(|()| meet)
     }
 }

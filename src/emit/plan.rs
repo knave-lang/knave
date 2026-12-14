@@ -1,19 +1,19 @@
 use std::collections::BTreeSet;
 
 use knave_expand::mangle::NameMangler;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::entry_point::EntryPoint;
 use super::item_visibilities::ItemVisibilities;
 use super::module_declarations::ModuleDeclarations;
+use super::module_index::ModuleIndex;
 use super::module_items::ModuleItems;
-use super::plan_modules::PlanModules;
 use super::planned_definitions::PlannedDefinitions;
 use super::problems::EmitProblems;
 use super::template::plan_templates::PlanTemplates;
 use super::trait_use_search::TraitUseSearch;
 use super::visibility::Visibility;
-use crate::core::{BindingId, ModuleId};
+use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind, TypedProgram};
 
@@ -43,7 +43,8 @@ pub struct EmitPlan<'p> {
     visibilities: ItemVisibilities,
     items: FxHashMap<BindingId, ItemInfo>,
     module_items: ModuleItems,
-    modules: PlanModules<'p>,
+    module_index: ModuleIndex<'p>,
+    emitted_modules: FxHashSet<ModuleId>,
     trait_uses: FxHashMap<ModuleId, BTreeSet<BindingId>>,
     templates: PlanTemplates,
 }
@@ -72,7 +73,8 @@ impl<'p> EmitPlan<'p> {
             ),
             items: FxHashMap::default(),
             module_items: ModuleItems::default(),
-            modules: PlanModules::new(program),
+            module_index: ModuleIndex::new(program),
+            emitted_modules: FxHashSet::default(),
             trait_uses: FxHashMap::default(),
             templates: PlanTemplates::default(),
         };
@@ -84,7 +86,7 @@ impl<'p> EmitPlan<'p> {
                 .map(|(binding, info)| (*binding, info.module)),
         );
         let declarations = ModuleDeclarations::new(program, &plan.module_items);
-        plan.modules.mark_emitted(declarations.walked_modules());
+        plan.emitted_modules = declarations.walked_modules();
         let bodies = declarations.bodies();
         plan.collect_trait_uses(bodies);
         Ok(plan)
@@ -136,8 +138,8 @@ impl<'p> EmitPlan<'p> {
 
     pub fn emitted_modules(&self) -> impl Iterator<Item = EmittedModule> + '_ {
         (self.program.modules.iter())
-            .filter(|module| self.modules.is_emitted(module.id))
-            .map(|module| (module.id, PlanModules::segments_of(&module.path)))
+            .filter(|module| self.emitted_modules.contains(&module.id))
+            .map(|module| (module.id, Self::segments_of(&module.path)))
     }
 
     pub fn path_to(&self, binding: BindingId, from: ModuleId) -> String {
@@ -206,7 +208,14 @@ impl<'p> EmitPlan<'p> {
         if module == self.program.entry {
             return Vec::new();
         }
-        self.modules.segments(module)
+        Self::segments_of(&self.module_index.module(module).path)
+    }
+
+    fn segments_of(path: &ModulePath) -> Vec<String> {
+        path.as_str()
+            .split(ModulePath::SEPARATOR)
+            .map(NameMangler::value)
+            .collect()
     }
 
     pub fn rust_names(&self) -> impl Iterator<Item = (&str, &str)> {

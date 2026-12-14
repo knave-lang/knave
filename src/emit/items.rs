@@ -17,6 +17,7 @@ use super::literal_generics::LiteralGenerics;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
 use super::method_elisions::{MethodElisions, MethodLifetimes, TraitMethodElisions};
+use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::mutable_locals::MutableLocals;
 use super::opaque_borrows::OpaqueBorrows;
@@ -61,6 +62,7 @@ pub struct ItemEmitter<'a> {
     trait_method_elisions: TraitMethodElisions,
     generic_callees: GenericCallees<'a>,
     structural_impls: StructuralImpls<'a>,
+    module_index: ModuleIndex<'a>,
     pub problems: Vec<Diagnostic>,
     pub names: Vec<(String, String)>,
     emission: EmissionWork,
@@ -79,6 +81,7 @@ impl<'a> ItemEmitter<'a> {
             trait_method_elisions: TraitMethodElisions::new(program),
             generic_callees: GenericCallees::new(plan),
             structural_impls: StructuralImpls::new(program, plan, types),
+            module_index: ModuleIndex::new(program),
             problems: Vec::new(),
             names: Vec::new(),
             emission: EmissionWork::default(),
@@ -319,12 +322,7 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn trait_visibility(&self, module: ModuleId, binding: BindingId) -> &'static str {
-        let exported = self
-            .program
-            .modules
-            .iter()
-            .find(|candidate| candidate.id == module)
-            .is_some_and(|candidate| candidate.exports.contains(&binding));
+        let exported = self.module_index.module(module).exports.contains(&binding);
         if exported { "pub " } else { "" }
     }
 

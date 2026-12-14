@@ -3,8 +3,8 @@ use crate::project::LintLevel;
 
 #[derive(Clone, Copy)]
 pub struct TrialLintLevels {
-    pub needless_type: Option<LintLevel>,
-    pub needless_derive: Option<LintLevel>,
+    needless_type: Option<LintLevel>,
+    needless_derive: Option<LintLevel>,
 }
 
 impl TrialLintLevels {
@@ -13,5 +13,13 @@ impl TrialLintLevels {
             needless_type: level_of(&DiagnosticCode::NEEDLESS_TYPE),
             needless_derive: level_of(&DiagnosticCode::NEEDLESS_DERIVE),
         }
+    }
+
+    pub fn needless_type(&self) -> Option<LintLevel> {
+        self.needless_type
+    }
+
+    pub fn needless_derive(&self) -> Option<LintLevel> {
+        self.needless_derive
     }
 }

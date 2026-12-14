@@ -17,9 +17,10 @@ impl<'r, Run: ProgramRun> TrialLints<'r, Run> {
 
     pub fn warnings(&mut self, programs: &mut [LintedProgram<'_>]) -> Diagnostics {
         let mut warnings =
-            NeedlessTypeLint::new(&mut *self.run).warnings(self.levels.needless_type, programs);
+            NeedlessTypeLint::new(&mut *self.run).warnings(self.levels.needless_type(), programs);
         warnings.extend(
-            NeedlessDeriveLint::new(&mut *self.run).warnings(self.levels.needless_derive, programs),
+            NeedlessDeriveLint::new(&mut *self.run)
+                .warnings(self.levels.needless_derive(), programs),
         );
         warnings
     }

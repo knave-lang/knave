@@ -125,8 +125,19 @@ impl<'p, 'd, D: DefinitionLookup<'p>> ConstantDefinitions<'p, 'd, D> {
 #[cfg(test)]
 mod tests {
     use super::ConstantDefinitions;
+    use crate::core::BindingId;
     use crate::types::typed_program_fixture::TypedProgramFixture;
-    use crate::types::{ConstantAnswers, DefinitionTable};
+    use crate::types::{
+        ConstantAnswers, DefinitionLookup, DefinitionTable, TypedDefinition, TypedExpr,
+    };
+
+    struct NoDefinitions;
+
+    impl<'p> DefinitionLookup<'p> for NoDefinitions {
+        fn definition(&self, _: BindingId) -> Option<&'p TypedDefinition> {
+            None
+        }
+    }
 
     struct ConstantFixture {
         typed: TypedProgramFixture,
@@ -134,6 +145,11 @@ mod tests {
 
     impl ConstantFixture {
         const CHAIN_LENGTH: usize = 20_000;
+        const DEPENDS_ON_A_CYCLE: &str = "(def first (+ second 1))\n(def second (+ third 1))\n(def third (+ fourth 1))\n(def fourth (+ third 1))\n(defn main () (println (the i64 first)))";
+        const READS_A_LOCAL: &str =
+            "(defn main ()\n  (local base 1)\n  (local next (+ base 1))\n  (println next))";
+        const ADDS_TO_A_CONSTANT: &str =
+            "(def base 1)\n(def next (+ base 1))\n(defn main () (println next))";
         const MUTUALLY_DEPENDENT: &str = "(def first (+ second 1))\n(def second (+ first 1))\n(defn main () (println (the i64 first)))";
 
         fn new(source: &str) -> Self {
@@ -154,12 +170,35 @@ mod tests {
 
         fn is_const(&self, name: &str) -> bool {
             let program = self.typed.program();
-            ConstantDefinitions::new(
-                program,
+            self.judge(
                 &DefinitionTable::of(program),
+                self.typed.definition_value(name),
+            )
+        }
+
+        fn is_const_without_definitions(&self, name: &str) -> bool {
+            self.judge(&NoDefinitions, self.typed.definition_value(name))
+        }
+
+        fn is_last_local_const(&self) -> bool {
+            let program = self.typed.program();
+            self.judge(
+                &DefinitionTable::of(program),
+                self.typed.last_let_value("main"),
+            )
+        }
+
+        fn judge<'p, D: DefinitionLookup<'p>>(
+            &'p self,
+            definitions: &D,
+            value: &TypedExpr,
+        ) -> bool {
+            ConstantDefinitions::new(
+                self.typed.program(),
+                definitions,
                 &ConstantAnswers::default(),
             )
-            .is_const_evaluable(self.typed.definition_value(name))
+            .is_const_evaluable(value)
         }
     }
 
@@ -173,5 +212,24 @@ mod tests {
     fn definitions_that_depend_on_each_other_are_not_const() {
         let fixture = ConstantFixture::new(ConstantFixture::MUTUALLY_DEPENDENT);
         assert!(!fixture.is_const("first"));
+    }
+
+    #[test]
+    fn a_definition_that_depends_on_a_cycle_is_not_const() {
+        let fixture = ConstantFixture::new(ConstantFixture::DEPENDS_ON_A_CYCLE);
+        assert!(!fixture.is_const("first"));
+    }
+
+    #[test]
+    fn a_global_without_a_definition_is_not_const() {
+        let fixture = ConstantFixture::new(ConstantFixture::ADDS_TO_A_CONSTANT);
+        assert!(fixture.is_const("next"));
+        assert!(!fixture.is_const_without_definitions("next"));
+    }
+
+    #[test]
+    fn a_value_that_reads_a_local_is_not_const() {
+        let fixture = ConstantFixture::new(ConstantFixture::READS_A_LOCAL);
+        assert!(!fixture.is_last_local_const());
     }
 }

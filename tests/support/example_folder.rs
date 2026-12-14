@@ -1,7 +1,7 @@
 use std::fs;
-use std::io::Write;
+use std::io::{self, ErrorKind, Write};
 use std::path::PathBuf;
-use std::process::{Command, Output, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use knave::language::Language;
@@ -52,13 +52,25 @@ impl ExampleFolder {
             .stderr(Stdio::piped())
             .spawn()
             .expect("the compiler starts");
+        Self::offer_input(&mut child, input.as_bytes());
+        child.wait_with_output().expect("the compiler finishes")
+    }
+
+    fn offer_input(child: &mut Child, input: &[u8]) {
         child
             .stdin
             .take()
             .expect("the compiler's input is piped")
-            .write_all(input.as_bytes())
-            .expect("the compiler reads its input");
-        child.wait_with_output().expect("the compiler finishes")
+            .write_all(input)
+            .or_else(Self::allow_exit_before_reading)
+            .expect("the compiler accepts its input");
+    }
+
+    fn allow_exit_before_reading(error: io::Error) -> io::Result<()> {
+        match error.kind() {
+            ErrorKind::BrokenPipe => Ok(()),
+            _ => Err(error),
+        }
     }
 
     pub fn contents(&self, path: &str) -> Option<String> {
@@ -80,5 +92,29 @@ impl ExampleFolder {
 impl Drop for ExampleFolder {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.path);
+    }
+}
+
+#[cfg(test)]
+mod input_tests {
+    use std::io::{self, ErrorKind};
+
+    use super::ExampleFolder;
+
+    const PIPE_OVERFLOWING_INPUT_BYTES: usize = 1 << 20;
+    const USAGE_ERROR: i32 = 2;
+
+    #[test]
+    fn a_command_that_exits_before_reading_its_input_keeps_its_outcome() {
+        let unread = " ".repeat(PIPE_OVERFLOWING_INPUT_BYTES);
+        let command = ["fmt", "-", "done.knv"].map(String::from);
+        let output = ExampleFolder::holding([]).run(&command, &unread);
+        assert_eq!(output.status.code(), Some(USAGE_ERROR));
+    }
+
+    #[test]
+    fn any_other_failure_to_give_the_compiler_its_input_stays_an_error() {
+        let refused = io::Error::from(ErrorKind::PermissionDenied);
+        assert!(ExampleFolder::allow_exit_before_reading(refused).is_err());
     }
 }

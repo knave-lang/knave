@@ -1,0 +1,20 @@
+(use code list number-le number-sub)
+
+(def nest
+  (fn (item times)
+    (if (number-le times 0)
+      item
+      (nest (list item item) (number-sub times 1)))))
+
+(defmacro huge () (nest (list 0) 20))
+
+(defmacro small () 1)
+
+(with-macro-steps 300000
+                  (defn main ()
+                    (println (huge)
+                             (small)
+                             (huge)
+                             (small)
+                             (huge)
+                             (huge))))

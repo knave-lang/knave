@@ -69,6 +69,12 @@ impl StepBudget {
         }
     }
 
+    pub fn spend_work_up_to_limit(&self, work: u64) {
+        let spent = self.counts.spent.get();
+        let spent_within_limit = spent.saturating_add(work).min(self.counts.limit.get());
+        self.counts.spent.set(spent_within_limit.max(spent));
+    }
+
     pub fn limit(&self) -> u64 {
         self.counts.limit.get()
     }
@@ -118,6 +124,34 @@ mod tests {
     fn work_at_the_largest_count_does_not_overflow() {
         let budget = StepBudget::of(5);
         assert!(budget.spend_work(u64::MAX).is_err());
+    }
+
+    #[test]
+    fn work_up_to_the_limit_spends_what_fits() {
+        let budget = StepBudget::of(5);
+        budget.spend_work_up_to_limit(3);
+        assert!(budget.spend_work(2).is_ok());
+        assert!(budget.spend_work(1).is_err());
+    }
+
+    #[test]
+    fn work_up_to_the_limit_stops_at_the_limit() {
+        let budget = StepBudget::of(5);
+        budget.spend_work_up_to_limit(u64::MAX);
+        assert!(budget.spend_work(1).is_err());
+        budget.set_limit(6);
+        assert!(budget.spend_work(1).is_ok());
+    }
+
+    #[test]
+    fn work_up_to_a_lowered_limit_keeps_the_spent_steps() {
+        let budget = StepBudget::of(5);
+        budget.spend_work(4).expect("four steps fit");
+        budget.set_limit(1);
+        budget.spend_work_up_to_limit(1);
+        budget.set_limit(5);
+        assert!(budget.spend_work(1).is_ok());
+        assert!(budget.spend_work(1).is_err());
     }
 
     #[test]

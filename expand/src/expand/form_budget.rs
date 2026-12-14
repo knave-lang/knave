@@ -29,16 +29,28 @@ impl FormBudget {
 
     pub fn admitted_form(&self, value: &Value) -> Result<Form, PassedLimit> {
         let mut allowance = self.remaining;
-        value.to_form_within(&mut allowance, Self::NO_ENCLOSING_LISTS)
+        let admitted = value.to_form_within(&mut allowance, Self::NO_ENCLOSING_LISTS);
+        if admitted.is_err() {
+            self.spend_steps_on_walk(self.remaining, allowance);
+        }
+        admitted
     }
 
     pub fn flip_scope(&mut self, form: &mut Form, scope: Scope, counted_forms: usize) -> bool {
-        let mut allowance = self.remaining.saturating_add(counted_forms);
+        let walk_limit = self.remaining.saturating_add(counted_forms);
+        let mut allowance = walk_limit;
         let flipped = form.flip_scope_within(scope, &mut allowance);
         if flipped {
             self.remaining = allowance.min(self.remaining);
+        } else {
+            self.spend_steps_on_walk(walk_limit, allowance);
         }
         flipped
+    }
+
+    fn spend_steps_on_walk(&self, walk_limit: usize, allowance_left: usize) {
+        let walked_forms = walk_limit - allowance_left;
+        self.steps.spend_work_up_to_limit(walked_forms as u64);
     }
 }
 
@@ -132,6 +144,50 @@ mod tests {
         let mut fixture = BudgetFixture::new();
         assert!(!fixture.admits_list_counting(FormBudget::EXPANSION_LIMIT + 2, 1));
         assert!(fixture.admits_list_of(FormBudget::EXPANSION_LIMIT));
+    }
+
+    #[test]
+    fn spends_a_step_on_each_form_a_failed_flip_walked() {
+        let mut fixture = BudgetFixture::new();
+        fixture
+            .budget
+            .steps()
+            .set_limit(FormBudget::EXPANSION_LIMIT as u64 + 1);
+        assert!(!fixture.admits_list_of(FormBudget::EXPANSION_LIMIT + 1));
+        assert!(fixture.budget.steps().spend_work(1).is_ok());
+        assert!(fixture.budget.steps().spend_work(1).is_err());
+    }
+
+    #[test]
+    fn spends_no_step_on_an_admitted_flip() {
+        let mut fixture = BudgetFixture::new();
+        fixture.budget.steps().set_limit(1);
+        assert!(fixture.admits_list_of(FormBudget::EXPANSION_LIMIT));
+        assert!(fixture.budget.steps().spend_work(1).is_ok());
+    }
+
+    #[test]
+    fn spends_a_step_on_each_form_a_failed_conversion_walked() {
+        let leaves = vec![Value::Form(BudgetFixture::leaf()); FormBudget::EXPANSION_LIMIT];
+        let list = BudgetFixture::code_list(leaves);
+        let fixture = BudgetFixture::new();
+        fixture
+            .budget
+            .steps()
+            .set_limit(FormBudget::EXPANSION_LIMIT as u64 + 1);
+        assert!(!fixture.admits_value(&list));
+        assert!(fixture.budget.steps().spend_work(1).is_ok());
+        assert!(fixture.budget.steps().spend_work(1).is_err());
+    }
+
+    #[test]
+    fn spends_no_step_on_an_admitted_conversion() {
+        let leaves = vec![Value::Form(BudgetFixture::leaf()); FormBudget::EXPANSION_LIMIT - 1];
+        let list = BudgetFixture::code_list(leaves);
+        let fixture = BudgetFixture::new();
+        fixture.budget.steps().set_limit(1);
+        assert!(fixture.admits_value(&list));
+        assert!(fixture.budget.steps().spend_work(1).is_ok());
     }
 
     #[test]

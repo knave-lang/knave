@@ -1,0 +1,44 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/macro_steps_charge_failed_expansions.knv
+---
+error[L0326]: macro expansion did not finish
+  --> expand/macro_steps_charge_failed_expansions.knv:15:30
+   |
+15 |                     (println (huge)
+   |                              ^^^^^^ expanding this call of `huge` passes 131072 forms
+   |
+   = note: the macro calls in one top-level form expand to at most 131072 forms in all
+   = help: make each recursive macro stop, or split a large expansion across several top-level forms
+   = note: run `knave doc L0326` for an explanation
+
+error[L0326]: macro expansion did not finish
+  --> expand/macro_steps_charge_failed_expansions.knv:17:30
+   |
+17 | ...                   (huge)
+   |                       ^^^^^^ expanding this call of `huge` passes 131072 forms
+   |
+   = note: the macro calls in one top-level form expand to at most 131072 forms in all
+   = help: make each recursive macro stop, or split a large expansion across several top-level forms
+   = note: run `knave doc L0326` for an explanation
+
+error[L0326]: macro expansion did not finish
+  --> expand/macro_steps_charge_failed_expansions.knv:19:30
+   |
+19 | ...                   (huge)
+   |                       ^^^^^^ expanding this call of `huge` passes 131072 forms
+   |
+   = note: the macro calls in one top-level form expand to at most 131072 forms in all
+   = help: make each recursive macro stop, or split a large expansion across several top-level forms
+   = note: run `knave doc L0326` for an explanation
+
+error[L0363]: macro code ran too many steps
+  --> expand/macro_steps_charge_failed_expansions.knv:20:30
+   |
+20 | ...                   (huge))))
+   |                       ^^^^^^ this call passed 300000 macro steps
+   |
+   = note: the macro calls in one top-level form run at most 300000 steps: a function call or a `recur` costs one step per expression of the body it runs, an `expand-call` costs 64 and one per form it returns, a closure costs one step and one per binding in scope, a read of a local costs one step per newer binding in scope, and a built-in costs one step per list item it copies or reads and one for every 16 bytes of text it reads, `read-form` and `string-lines` 3 per form they build, the `escape-` built-ins one for every 16 bytes they build, `add-module-note` one for every 16 bytes its note holds, and `closest-name` one step for each pair of bytes it compares between the name and the candidates
+   = help: make the macro stop, or wrap the top-level form in `(with-macro-steps 30000000 ...)`
+   = note: run `knave doc L0363` for an explanation

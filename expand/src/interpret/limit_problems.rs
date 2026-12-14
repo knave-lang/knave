@@ -8,6 +8,8 @@ pub struct LimitProblems;
 
 impl LimitProblems {
     pub const BUILT_LIST_NESTS_TOO_DEEP: &'static str = "macro code built a list nested too deeply";
+    pub const LIST_TOO_LARGE_TO_READ: &'static str =
+        "macro code used a list too large to read as code";
     const VALUE_TOO_LARGE: &'static str = "macro code built a value too large";
     const RAISED_LIMIT_FACTOR: u64 = 10;
 
@@ -36,7 +38,7 @@ impl LimitProblems {
     pub fn list_too_large(limit: usize, span: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::EXPANSION_TOO_LARGE,
-            "macro code used a list too large to read as code",
+            Self::LIST_TOO_LARGE_TO_READ,
             Label::new(span, format!("this call reads a list past {limit} forms")),
         )
         .with_note(format!(

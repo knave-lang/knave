@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::needed_trait::NeededTrait;
 use super::passing::ParameterCall;
-use super::{pasted_type::PastedType, pinning::LiteralDefault};
+use super::{literal_defaults::LiteralDefault, pasted_type::PastedType};
 use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label, Suggestion};
 use crate::source::Span;

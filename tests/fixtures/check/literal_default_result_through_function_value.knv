@@ -1,0 +1,6 @@
+(defn zero () 0)
+
+(defn main ()
+  (println (+ (zero) 1))
+  (local f zero)
+  (println (+ (f) (the i32 4))))

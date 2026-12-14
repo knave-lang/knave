@@ -15,50 +15,52 @@ help: a field with a similar name exists
   |                 +
   = note: run `knave doc L0324` for an explanation
 
-error[L0301]: `admin?` has two defaults
+error[L0371]: `admin?` has two defaults
  --> expand/defaults_errors.knv:9:27
   |
 9 |   (defaults :admin? false :admin? true))
-  |                           ^^^^^^^ here
+  |             -------       ^^^^^^^ given again here
+  |             |
+  |             first given here
   |
   = help: keep one
-  = note: run `knave doc L0301` for an explanation
+  = note: run `knave doc L0371` for an explanation
 
-error[L0301]: a struct takes one `defaults` clause, after its fields
+error[L0374]: a struct takes one `defaults` clause, after its fields
   --> expand/defaults_errors.knv:14:3
    |
 14 |   (defaults :admin? false)
    |   ^^^^^^^^^^^^^^^^^^^^^^^^ here
    |
    = help: move the defaults to the end
-   = note: run `knave doc L0301` for an explanation
+   = note: run `knave doc L0374` for an explanation
 
-error[L0301]: a struct takes one `defaults` clause, after its fields
+error[L0374]: a struct takes one `defaults` clause, after its fields
   --> expand/defaults_errors.knv:18:3
    |
 18 |   (defaults :admin? false)
    |   ^^^^^^^^^^^^^^^^^^^^^^^^ here
    |
    = help: move the defaults to the end
-   = note: run `knave doc L0301` for an explanation
+   = note: run `knave doc L0374` for an explanation
 
-error[L0301]: this default has no value
+error[L0372]: this default has no value
   --> expand/defaults_errors.knv:25:13
    |
 25 |   (defaults :admin?))
    |             ^^^^^^^ here
    |
    = help: write a value after it, as in :admin? false
-   = note: run `knave doc L0301` for an explanation
+   = note: run `knave doc L0372` for an explanation
 
-error[L0301]: a default must start with `:`
+error[L0375]: a default must start with `:`
   --> expand/defaults_errors.knv:30:13
    |
 30 |   (defaults admin? false))
    |             ^^^^^^ here
    |
    = help: write each default as `:field value`, as in (defaults :admin? false)
-   = note: run `knave doc L0301` for an explanation
+   = note: run `knave doc L0375` for an explanation
 
 error[L0324]: `blank` has no field `x`
   --> expand/defaults_errors.knv:38:28

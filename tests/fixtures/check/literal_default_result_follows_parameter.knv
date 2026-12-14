@@ -1,0 +1,5 @@
+(defn bump (b) (+ (neg b) 1))
+
+(defn main ()
+  (println (bump 5))
+  (println (+ (bump (the i32 2)) (the i32 4))))

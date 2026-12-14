@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::clause_choice::ClauseChoice;
-use super::constant_answers::{ConstantAnswers, Settlement};
+use super::constant_answers::ConstantAnswers;
 use super::definition_lookup::DefinitionLookup;
 use super::typed::{
     TypedArgument, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
@@ -43,15 +43,19 @@ impl<'p, 'd, D: DefinitionLookup<'p>> ConstantDefinitions<'p, 'd, D> {
 
     fn settle(&self, binding: BindingId) {
         let mut settling = vec![binding];
-        self.answers.mark(binding, Settlement::Settling);
+        self.answers.begin_settling(binding);
         while let Some(&current) = settling.last() {
             match self.evaluate_definition(current) {
-                Ok(answer) => {
-                    self.answers.mark(current, Settlement::Settled(answer));
+                Ok(true) => {
+                    self.answers.settle_as_const(current);
+                    settling.pop();
+                }
+                Ok(false) => {
+                    self.answers.settle_as_not_const(current);
                     settling.pop();
                 }
                 Err(Unsettled(dependency)) => {
-                    self.answers.mark(dependency, Settlement::Settling);
+                    self.answers.begin_settling(dependency);
                     settling.push(dependency);
                 }
             }

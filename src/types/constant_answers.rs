@@ -10,7 +10,7 @@ pub struct ConstantAnswers {
 }
 
 #[derive(Clone, Copy)]
-pub(super) enum Settlement {
+enum Settlement {
     Settling,
     Settled(bool),
 }
@@ -25,7 +25,19 @@ impl ConstantAnswers {
         }
     }
 
-    pub(super) fn mark(&self, binding: BindingId, settlement: Settlement) {
+    pub(super) fn begin_settling(&self, binding: BindingId) {
+        self.mark(binding, Settlement::Settling);
+    }
+
+    pub(super) fn settle_as_const(&self, binding: BindingId) {
+        self.mark(binding, Settlement::Settled(true));
+    }
+
+    pub(super) fn settle_as_not_const(&self, binding: BindingId) {
+        self.mark(binding, Settlement::Settled(false));
+    }
+
+    fn mark(&self, binding: BindingId, settlement: Settlement) {
         self.settlements.borrow_mut().insert(binding, settlement);
     }
 }

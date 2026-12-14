@@ -30,12 +30,20 @@ impl CollectedRecords for TypeChecker {
         TypeChecker::definition_facts(self)
     }
 
+    fn record_type_arities(&mut self, modules: &[CoreModule]) {
+        self.collected.type_arities.record(modules);
+    }
+
+    fn record_trait_arguments(&mut self, modules: &[CoreModule], reached: &ReachedTraits) {
+        (self.collected.checking_facts.trait_arguments).record_written(modules, reached);
+    }
+
     fn record_signature(&mut self, binding: BindingId, signature: (TypeExpr, Span)) {
         self.collected.signatures.insert(binding, signature);
     }
 
     fn note_trait_argument(&mut self, trait_binding: BindingId) {
-        (self.collected.checking_facts.trait_arguments).insert(trait_binding);
+        (self.collected.checking_facts.trait_arguments).record(trait_binding);
     }
 
     fn record_copy_trait(&mut self) {
@@ -85,7 +93,7 @@ impl DeclarationEntries for TypeChecker {
     fn enter_trait(&mut self, collected: CollectedTrait) {
         self.declarations.builder().traits().enter_trait(
             collected,
-            &mut self.collected.checking_facts,
+            &mut self.collected.checking_facts.selfless_methods,
             &mut self.collected.synthetic_bindings,
         );
     }

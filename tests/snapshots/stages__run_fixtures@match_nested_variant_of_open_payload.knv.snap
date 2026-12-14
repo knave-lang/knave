@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/match_nested_variant_of_open_payload.knv
+---
+3
+1

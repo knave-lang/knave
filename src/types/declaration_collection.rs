@@ -36,12 +36,10 @@ where
         graph: &DefinitionGraph,
         facts: &RoundFacts,
     ) {
-        self.context.definition_facts().record_type_arities(modules);
+        self.context.record_type_arities(modules);
         self.context.record_projections(modules);
         let reached = graph.reach().traits();
-        self.context
-            .definition_facts()
-            .record_trait_arguments(modules, reached);
+        self.context.record_trait_arguments(modules, reached);
         self.collect_items(modules, reached);
         self.context.share_projections();
         self.context.report_written_projections();
@@ -54,9 +52,7 @@ where
         let claims = self.context.trait_claim_check().problems(modules, reached);
         self.context.report_all(claims);
         self.context.record_copy_trait();
-        self.context
-            .definition_facts()
-            .record_definition_facts(graph.definitions());
+        self.context.definition_facts().record(graph.definitions());
         self.context
             .record_written_bodies(graph.reach().written_bodies().clone());
         self.context.freeze_declarations();

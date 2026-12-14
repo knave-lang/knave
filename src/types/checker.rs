@@ -51,6 +51,7 @@ use super::literal_parameters::LiteralParameters;
 use super::literal_settlement::LiteralSettlement;
 use super::literal_state::LiteralState;
 use super::locals::Locals;
+use super::macro_origins::MacroOrigins;
 use super::mentioned_generics::MentionedGenerics;
 use super::obligation_discharge::ObligationDischarge;
 use super::obligations::MissingTraitExplanation;
@@ -398,8 +399,8 @@ impl TypeChecker {
         value: &TypedExpr,
         span: Span,
     ) -> Option<Result<(), Diagnostic>> {
-        let facts = &self.collected.checking_facts;
-        let warning = RecursiveTryWarning::new(&self.recursive_group, &self.bindings, facts);
+        let prelude = &self.collected.checking_facts.prelude_definitions;
+        let warning = RecursiveTryWarning::new(&self.recursive_group, &self.bindings, prelude);
         warning.report_once(value, span, &mut self.reported_unknown_try_groups)
     }
 
@@ -423,7 +424,7 @@ impl TypeChecker {
 
     pub(super) fn borrowing_help(&self) -> BorrowedItemsHelp<'_> {
         BorrowedItemsHelp::new(BorrowedItemsSources {
-            checking_facts: &self.collected.checking_facts,
+            written_parameters: &self.collected.checking_facts.written_parameters,
             bindings: &self.bindings,
             unifier: &self.unifier,
             rust_types: &self.declarations.types().rust_types,
@@ -436,10 +437,8 @@ impl TypeChecker {
     }
 
     pub(super) fn record_macro_field_read(&mut self, label: &crate::core::FieldLabel, span: Span) {
-        if self.collected.macro_name(label.span).is_some() {
-            return;
-        }
-        if let Some(name) = self.collected.macro_name(span) {
+        let origins = &self.collected.call_origins;
+        if let (None, Some(name)) = (origins.macro_name(label.span), origins.macro_name(span)) {
             self.records.macro_field_reads.insert(span, name);
         }
     }
@@ -469,7 +468,7 @@ impl TypeChecker {
         let facts = WrittenTypeFacts {
             bindings: &self.bindings,
             declarations: &self.declarations,
-            checking_facts: &self.collected.checking_facts,
+            trait_arguments: &self.collected.checking_facts.trait_arguments,
             type_arities: &self.collected.type_arities,
         };
         let generics = GenericDeclarations::new(&mut self.generics, &mut self.unifier);
@@ -587,7 +586,7 @@ impl TypeChecker {
         self.reopened_positions().close();
         for (binding, value) in &mut typed {
             decided.patch(value);
-            self.borrow_unsized_result(*binding, value);
+            self.borrow_viewed_result(*binding, value);
         }
         ObligationDischarge::new(self).discharge_obligations(ObligationPass::Deferring);
         let generics: Vec<(BindingId, &TypedExpr)> = typed
@@ -634,11 +633,11 @@ impl TypeChecker {
         )
     }
 
-    fn borrow_unsized_result(&mut self, binding: BindingId, value: &mut TypedExpr) {
+    fn borrow_viewed_result(&mut self, binding: BindingId, value: &mut TypedExpr) {
         let Type::Function(kind, parameters, result) = self.unifier.resolve(&value.ty) else {
             return;
         };
-        if !result.is_unsized() {
+        if !result.is_held_as_view() {
             return;
         }
         let borrowed = Type::Function(kind, parameters, Box::new(Type::shared(*result)));
@@ -657,10 +656,8 @@ impl TypeChecker {
             self.generic_declarations().failed_scheme()
         });
         self.collect_clauses(member.binding, template, &scheme);
-        let author = self
-            .collected
-            .checking_facts
-            .template_author(member.binding);
+        let prelude = &self.collected.checking_facts.prelude_definitions;
+        let author = prelude.template_author(member.binding);
         let name = super::TemplateName::Declared(member.binding, &template.template, author);
         let rust_types = &self.declarations.types().rust_types;
         self.records
@@ -989,7 +986,7 @@ impl TypeChecker {
             );
             checker.vector_bases = facts.vector_bases().clone();
             checker.open_annotations = OpenAnnotations::new(Rc::clone(facts.settled_reads()));
-            checker.collected.call_origins = Rc::clone(&program.call_origins);
+            checker.collected.call_origins = MacroOrigins::new(Rc::clone(&program.call_origins));
             checker
         };
         let mut facts = RoundFacts::default();
@@ -1011,9 +1008,8 @@ impl TypeChecker {
         facts: &RoundFacts,
     ) -> CheckRound {
         self.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
-        self.collected
-            .checking_facts
-            .record_prelude(&program.modules, &program.pending_definitions);
+        let prelude = &mut self.collected.checking_facts.prelude_definitions;
+        prelude.record_prelude(&program.modules, &program.pending_definitions);
         DeclarationCollection::new(&mut self).collect(&program.modules, graph, facts);
         self.impl_bounds().seed(facts.seeds());
         let mut round = ImplAbsorption::new(self.declarations.traits().impls());
@@ -1110,5 +1106,88 @@ impl DischargeContext for TypeChecker {
 
     fn report(&mut self, diagnostic: Diagnostic) {
         self.diagnostics.push(diagnostic);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use super::TypeChecker;
+    use crate::core::{BindingArena, FieldLabel, FieldSpelling};
+    use crate::expand::{MacroCallLookup, MacroOrigin};
+    use crate::source::{SourceId, Span};
+    use crate::types::DroppedInlineSchemes;
+    use crate::types::macro_origins::MacroOrigins;
+
+    struct MacroCalls;
+
+    impl MacroCalls {
+        const MACRO: &str = "read-field";
+        const MACRO_CALL: usize = 10;
+        const KEY_MACRO_CALL: usize = 20;
+        const WRITTEN: usize = 30;
+
+        fn span(start: usize) -> Span {
+            Span::new(SourceId::new(0), start..start + 1)
+        }
+    }
+
+    impl MacroCallLookup for MacroCalls {
+        fn introducing_macro(&self, span: Span) -> Option<MacroOrigin> {
+            let calls = [Self::MACRO_CALL, Self::KEY_MACRO_CALL].map(Self::span);
+            calls.contains(&span).then(|| MacroOrigin {
+                name: Rc::from(Self::MACRO),
+                defined: Self::span(0),
+                call_site: span,
+                through_prelude: false,
+                in_project: true,
+            })
+        }
+
+        fn enclosing(&self, _span: Span) -> Option<MacroOrigin> {
+            None
+        }
+    }
+
+    struct FieldReadFixture {
+        checker: TypeChecker,
+    }
+
+    impl FieldReadFixture {
+        fn new() -> Self {
+            let mut checker = TypeChecker::new::<DroppedInlineSchemes>(BindingArena::default());
+            checker.collected.call_origins = MacroOrigins::new(Rc::new(MacroCalls));
+            Self { checker }
+        }
+
+        fn read(&mut self, label: usize, read: usize) -> Option<Rc<str>> {
+            let label = FieldLabel {
+                name: Rc::from("name"),
+                span: MacroCalls::span(label),
+                spelling: FieldSpelling::Keyword,
+            };
+            let span = MacroCalls::span(read);
+            self.checker.record_macro_field_read(&label, span);
+            self.checker.records.macro_field_reads.get(&span).cloned()
+        }
+    }
+
+    #[test]
+    fn a_macro_that_reads_a_written_field_is_recorded() {
+        let read = FieldReadFixture::new().read(MacroCalls::WRITTEN, MacroCalls::MACRO_CALL);
+        assert_eq!(read.as_deref(), Some(MacroCalls::MACRO));
+    }
+
+    #[test]
+    fn a_macro_that_reads_a_field_a_macro_names_is_not_recorded() {
+        let read = FieldReadFixture::new().read(MacroCalls::KEY_MACRO_CALL, MacroCalls::MACRO_CALL);
+        assert!(read.is_none());
+    }
+
+    #[test]
+    fn a_written_read_is_not_recorded() {
+        let read = FieldReadFixture::new().read(MacroCalls::WRITTEN, MacroCalls::WRITTEN);
+        assert!(read.is_none());
     }
 }

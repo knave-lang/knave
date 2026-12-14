@@ -1,0 +1,13 @@
+(enum (maybe a) (just a) nothing)
+
+(defn inner (m)
+  (match m
+    ((just (just v)) (+ v 1))
+    (_ 0)))
+
+(defn empty-inner (m)
+  (match m ((just nothing) 1) (_ 0)))
+
+(defn main ()
+  (println (inner (maybe/just (maybe/just 2))))
+  (println (empty-inner (maybe/just (the (maybe i64) maybe/nothing)))))

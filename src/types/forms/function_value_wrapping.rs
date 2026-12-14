@@ -350,6 +350,12 @@ mod tests {
     }
 
     #[test]
+    fn a_function_of_plain_values_holds_no_box_object() {
+        let function = WrappingFixture::function(vec![Type::bool()], Type::bool());
+        assert!(!WrappingFixture::default().contains_box_object(&function));
+    }
+
+    #[test]
     fn unknowns_and_primitives_hold_no_box_object() {
         let mut fixture = WrappingFixture::default();
         assert!(!fixture.contains_box_object(&Type::Var(TypeVar::new(0))));

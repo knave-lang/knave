@@ -5,6 +5,9 @@ use rustc_hash::FxHashMap;
 
 use super::occurs_check::OccursCheck;
 use super::projection::ProjectionTable;
+use super::result_reopening::{DefaultedResult, ResultReopening};
+use super::text_erasure::TextErasure;
+use super::text_meet::TextMeet;
 use super::ty::{Bound, GenericId, Type, TypeVar};
 use crate::core::{BindingId, PrimitiveType};
 use crate::source::Span;
@@ -81,12 +84,6 @@ struct VarState {
     defaulted_result: Option<DefaultedResult>,
 }
 
-#[derive(Clone, Copy)]
-pub struct DefaultedResult {
-    pub function: BindingId,
-    pub default: PrimitiveType,
-}
-
 #[derive(Default)]
 pub struct Unifier {
     vars: Vec<VarState>,
@@ -94,6 +91,7 @@ pub struct Unifier {
     generic_bounds: FxHashMap<GenericId, Vec<Bound>>,
     projections: Rc<ProjectionTable>,
     deferred: Vec<DeferredEquality>,
+    text_erasure: TextErasure,
 }
 
 impl Unifier {
@@ -206,29 +204,26 @@ impl Unifier {
         })
     }
 
-    pub fn reopen_defaulted_result(&mut self, function_type: Type, function: BindingId) -> Type {
-        let Type::Function(kind, parameters, result) = function_type else {
-            return function_type;
-        };
-        let Type::Primitive(default) = *result else {
-            return Type::Function(kind, parameters, result);
-        };
-        let Some(literal) = LiteralKind::defaulting_to(default) else {
-            return Type::Function(kind, parameters, result);
-        };
-        let reopened = self.fresh_literal(literal);
-        if let Type::Var(var) = reopened {
-            self.vars[var.index()].defaulted_result = Some(DefaultedResult { function, default });
-        }
-        Type::Function(kind, parameters, Box::new(reopened))
-    }
-
-    pub fn defaulted_result(&self, var: TypeVar) -> Option<DefaultedResult> {
-        self.vars[var.index()].defaulted_result
+    pub fn unify_erasing_text(
+        &mut self,
+        expected: &Type,
+        found: &Type,
+        span: Span,
+    ) -> Result<TextMeet, UnifyError> {
+        self.text_erasure.begin();
+        let unified = self.unify(expected, found, span);
+        let meet = self.text_erasure.finish();
+        unified.map(|()| meet)
     }
 
     pub fn unify(&mut self, expected: &Type, found: &Type, span: Span) -> Result<(), UnifyError> {
-        match (self.shallow(expected), self.shallow(found)) {
+        let (expected, found) = (self.shallow(expected), self.shallow(found));
+        let shallow = |candidate: &Type| self.shallow(candidate);
+        if let Some(layers) = self.text_erasure.erased_layers(&expected, &found, shallow) {
+            self.text_erasure.meet(layers);
+            return Ok(());
+        }
+        match (expected, found) {
             (Type::Var(left), Type::Var(right)) => self.unify_vars(left, right),
             (Type::Var(var), other) | (other, Type::Var(var)) => {
                 self.bind_checked(var, other, span)
@@ -444,11 +439,35 @@ impl Unifier {
     }
 }
 
+impl ResultReopening for Unifier {
+    fn reopen_defaulted_result(&mut self, function_type: Type, function: BindingId) -> Type {
+        let Type::Function(kind, parameters, result) = function_type else {
+            return function_type;
+        };
+        let Type::Primitive(default) = *result else {
+            return Type::Function(kind, parameters, result);
+        };
+        let Some(literal) = LiteralKind::defaulting_to(default) else {
+            return Type::Function(kind, parameters, result);
+        };
+        let reopened = self.fresh_literal(literal);
+        if let Type::Var(var) = reopened {
+            self.vars[var.index()].defaulted_result = Some(DefaultedResult { function, default });
+        }
+        Type::Function(kind, parameters, Box::new(reopened))
+    }
+
+    fn defaulted_result(&self, var: TypeVar) -> Option<DefaultedResult> {
+        self.vars[var.index()].defaulted_result
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{LiteralKind, Unifier, UnifyError};
     use crate::core::{BindingId, ClosureKind, PrimitiveType};
     use crate::source::{SourceId, Span};
+    use crate::types::result_reopening::ResultReopening;
     use crate::types::ty::Type;
 
     struct ReopenFixture {

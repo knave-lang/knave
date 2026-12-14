@@ -1,5 +1,6 @@
 mod heavy_run;
 
+use std::env;
 use std::fs;
 use std::io::{BufRead, BufReader, ErrorKind};
 use std::os::unix::fs::PermissionsExt;
@@ -1094,10 +1095,27 @@ exit 101
     }
 
     fn compiler_with_fake_git(&self, ssh_command: Option<&str>) -> Outcome {
+        let mut command = self.check_with_git_script(Self::FAKE_GIT);
+        if let Some(ssh_command) = ssh_command {
+            command.env("GIT_SSH_COMMAND", ssh_command);
+        }
+        Outcome::of(&mut command)
+    }
+
+    fn compiler_with_silent_git(&self) -> Outcome {
+        let sleep = env::split_paths(&env::var_os("PATH").expect("the tests have a PATH"))
+            .map(|directory| directory.join("sleep"))
+            .find(|sleep| sleep.is_file())
+            .expect("`sleep` is on the PATH");
+        let script = format!("#!/bin/sh\nexec {} 30\n", sleep.display());
+        Outcome::of(&mut self.check_with_git_script(&script))
+    }
+
+    fn check_with_git_script(&self, script: &str) -> Command {
         let fake_git = self.directory.join("fake-bin/git");
         fs::create_dir_all(fake_git.parent().expect("the fake git has a directory"))
             .expect("the sandbox accepts directories");
-        fs::write(&fake_git, Self::FAKE_GIT).expect("the sandbox accepts files");
+        fs::write(&fake_git, script).expect("the sandbox accepts files");
         fs::set_permissions(&fake_git, fs::Permissions::from_mode(Self::EXECUTABLE))
             .expect("the sandbox sets permissions");
         let mut command = self.command(Path::new(Self::COMPILER), &["check"]);
@@ -1105,10 +1123,7 @@ exit 101
             .current_dir(self.directory.join("git-app"))
             .env("PATH", self.directory.join("fake-bin"))
             .env_remove("GIT_SSH_COMMAND");
-        if let Some(ssh_command) = ssh_command {
-            command.env("GIT_SSH_COMMAND", ssh_command);
-        }
-        Outcome::of(&mut command)
+        command
     }
 
     fn compiler_with_path(&self, path_directory: &str, arguments: &[&str]) -> Outcome {
@@ -10807,6 +10822,15 @@ fn git_runs_with_no_prompt_the_allowed_schemes_and_batch_ssh() {
         ),
         "{stderr}"
     );
+}
+
+#[test]
+fn a_git_clone_that_stays_silent_stops_and_names_the_wait() {
+    let (sandbox, _) = Sandbox::admitted("git_library_silent").with_git_library(None);
+    let started = Instant::now();
+    let check = sandbox.compiler_with_silent_git();
+    assert!(started.elapsed() < Sandbox::INPUT_PATIENCE);
+    insta::assert_snapshot!(check.assert_exit_code(1).stderr());
 }
 
 #[test]

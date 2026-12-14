@@ -2,8 +2,10 @@ use std::env;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::process::{self, Command};
+use std::process::{self, Command, ExitStatus};
+use std::time::Duration;
 
+use super::silence_limit::{SilenceLimit, WatchedRun};
 use super::user_cache::UserCache;
 
 pub struct GitStore {
@@ -15,6 +17,7 @@ pub enum StoreError {
     GitMissing(io::Error),
     Unwritable(PathBuf, io::Error),
     Fetch(String),
+    Silent(Duration),
     NotCached,
 }
 
@@ -26,6 +29,8 @@ impl GitStore {
     const SSH_COMMAND: &str = "GIT_SSH_COMMAND";
     const BATCH_SSH: &str = "ssh -o BatchMode=yes";
     const MESSAGE_STARTS: [&str; 2] = ["fatal:", "error:"];
+    const CLONE_ANNOUNCEMENT: &str = "Cloning into";
+    const CLONE_PATIENCE: Duration = Duration::from_secs(5);
 
     pub fn for_user() -> Result<Self, StoreError> {
         let cache = UserCache::directory().ok_or(StoreError::NoCacheDirectory)?;
@@ -57,12 +62,12 @@ impl GitStore {
 
     fn fetch(url: &str, commit: &str, staging: &Path) -> Result<(), StoreError> {
         let staging_name = staging.as_os_str();
-        Self::run(
+        Self::clone(
             Command::new(Self::GIT)
-                .args(["clone", "--quiet", "--no-checkout", "--", url])
+                .args(["clone", "--progress", "--no-checkout", "--", url])
                 .arg(staging_name),
         )?;
-        Self::run(Command::new(Self::GIT).arg("-C").arg(staging_name).args([
+        Self::check_out(Command::new(Self::GIT).arg("-C").arg(staging_name).args([
             "-c",
             "advice.detachedHead=false",
             "checkout",
@@ -83,27 +88,45 @@ impl GitStore {
         }
     }
 
-    fn run(command: &mut Command) -> Result<(), StoreError> {
+    fn clone(command: &mut Command) -> Result<(), StoreError> {
+        let run = SilenceLimit::new(Self::CLONE_PATIENCE)
+            .run(Self::without_prompts(command))
+            .map_err(StoreError::GitMissing)?;
+        match run {
+            WatchedRun::Finished { status, stderr } => Self::outcome(status, &stderr),
+            WatchedRun::Silent => Err(StoreError::Silent(Self::CLONE_PATIENCE)),
+        }
+    }
+
+    fn check_out(command: &mut Command) -> Result<(), StoreError> {
+        let output = Self::without_prompts(command)
+            .output()
+            .map_err(StoreError::GitMissing)?;
+        Self::outcome(output.status, &String::from_utf8_lossy(&output.stderr))
+    }
+
+    fn without_prompts(command: &mut Command) -> &mut Command {
         command
             .env(Self::NO_PROMPT.0, Self::NO_PROMPT.1)
             .env(Self::ALLOWED_SCHEMES.0, Self::ALLOWED_SCHEMES.1);
         if env::var_os(Self::SSH_COMMAND).is_none() {
             command.env(Self::SSH_COMMAND, Self::BATCH_SSH);
         }
-        let output = command.output().map_err(StoreError::GitMissing)?;
-        if output.status.success() {
+        command
+    }
+
+    fn outcome(status: ExitStatus, stderr: &str) -> Result<(), StoreError> {
+        if status.success() {
             return Ok(());
         }
-        Err(StoreError::Fetch(Self::first_message(
-            &String::from_utf8_lossy(&output.stderr),
-        )))
+        Err(StoreError::Fetch(Self::first_message(stderr)))
     }
 
     fn first_message(stderr: &str) -> String {
         let lines = stderr
-            .lines()
+            .split(['\n', '\r'])
             .map(str::trim)
-            .filter(|line| !line.is_empty());
+            .filter(|line| !line.is_empty() && !line.starts_with(Self::CLONE_ANNOUNCEMENT));
         let first_error = lines.clone().find(|line| {
             Self::MESSAGE_STARTS
                 .iter()
@@ -236,6 +259,19 @@ mod tests {
     }
 
     #[test]
+    fn a_clone_of_a_missing_repository_reports_the_clone_message() {
+        let store = StoreDirectory::new("missing");
+        let git_store = GitStore {
+            root: store.root.join("store"),
+        };
+        let missing = store.root.join("missing").display().to_string();
+        let Err(StoreError::Fetch(message)) = git_store.checkout(&missing, "commit") else {
+            panic!("the checkout fails to fetch");
+        };
+        assert!(message.contains("does not exist"), "{message}");
+    }
+
+    #[test]
     fn the_message_is_the_first_fatal_or_error_line() {
         let stderr = "ssh: Could not resolve hostname\nfatal: Could not read from remote repository.\n\nPlease make sure\nand the repository exists.\n";
         assert_eq!(
@@ -244,6 +280,16 @@ mod tests {
         );
         assert_eq!(
             GitStore::first_message("\nsomething went wrong\nmore\n"),
+            "something went wrong"
+        );
+        assert_eq!(
+            GitStore::first_message(
+                "Cloning into 'staging'...\nReceiving objects:  50%\rfatal: early EOF\n"
+            ),
+            "fatal: early EOF"
+        );
+        assert_eq!(
+            GitStore::first_message("Cloning into 'staging'...\nsomething went wrong\n"),
             "something went wrong"
         );
     }

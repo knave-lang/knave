@@ -762,6 +762,7 @@ The name argument is checked first: a name that is not kebab-case is `L0718`, la
 
 - A relative local `:git` path resolves from the project file that lists the library.
 - A repository or commit that `git` cannot check out is `L0725`, labeled on the library's entry with git's message as a note.
+- The clone runs with `--progress`. When it prints nothing for 5 seconds, as against an unreachable host, it stops and the library is `L0725` with that wait as its note. A clone that keeps printing progress runs as long as it needs.
 - No `git` on `PATH`, no cache directory, or a store that cannot be written is an environment error.
 - A `:git` value that starts with `-` is `L0727`. Git runs with the URL after `--`, with `GIT_ALLOW_PROTOCOL` set to `file:git:http:https:ssh`, with no terminal prompt, and with `ssh -o BatchMode=yes` unless `GIT_SSH_COMMAND` is set. The store keys a commit by its lowercase hash.
 - A library fetched from git, and every library it lists, may name only paths inside its own checkout: a `:lib`, a `:path` or a local `:git` that is absolute or leaves the checkout through `..` is `L0728`, labeled on the library's entry. A library listed by a git library takes that checkout's bounds if it is a `:path` library, and its own checkout's if it is a `:git` library. A module file of such a library that resolves outside the checkout through a symbolic link is `L0254`, labeled on the `use`, and a crate `:path` of such a library outside the checkout is `L0728`.

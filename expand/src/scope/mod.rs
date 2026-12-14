@@ -6,6 +6,7 @@ mod imported_names;
 mod imported_table;
 mod introduction_scopes;
 mod largest_candidates;
+mod largest_search;
 mod name_entries;
 mod name_entry;
 mod name_key;

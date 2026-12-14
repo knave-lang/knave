@@ -81,7 +81,9 @@ impl ScopeSet {
 
     pub fn any(&self, matches: impl Fn(Scope) -> bool) -> bool {
         self.own().iter().any(|scope| matches(*scope))
-            || self.shared().is_some_and(|shared| shared.any(&matches))
+            || self
+                .shared()
+                .is_some_and(|shared| shared.prefixes().iter().any(|prefix| prefix.any(&matches)))
     }
 
     #[inline]
@@ -125,6 +127,11 @@ impl ScopeSet {
         self.own().len() + self.shared().map_or(0, SharedScopes::len)
     }
 
+    pub(super) fn count_up_to(&self, scope: Scope) -> usize {
+        let own = self.own().partition_point(|held| *held <= scope);
+        own + self.shared().map_or(0, |shared| shared.count_up_to(scope))
+    }
+
     pub(super) fn may_hold_scope_in(&self, range: &Range<Scope>) -> bool {
         let own = self.own();
         let first_at_or_after = own.partition_point(|scope| *scope < range.start);
@@ -147,19 +154,14 @@ impl ScopeSet {
             .all(|scope| larger.any(|candidate| candidate == scope))
     }
 
-    pub(super) fn plain_largest(&self) -> Option<Scope> {
-        debug_assert!(self.is_plain());
-        self.own().last().copied()
+    pub(super) fn largest(&self) -> Option<Scope> {
+        let own = self.own().last().copied();
+        own.max(self.shared().and_then(SharedScopes::largest))
     }
 
     pub(super) fn plain_iter(&self) -> impl Iterator<Item = Scope> {
         debug_assert!(self.is_plain());
         self.own().iter().copied()
-    }
-
-    pub(super) fn plain_len(&self) -> usize {
-        debug_assert!(self.is_plain());
-        self.own().len()
     }
 
     #[inline(never)]
@@ -174,8 +176,7 @@ impl ScopeSet {
     }
 
     fn is_worth_sharing(&self, prefix: &ChainPrefix) -> bool {
-        prefix.len() >= Self::SHORTEST_SHARED_PREFIX
-            && Some(prefix.first()) > self.largest_matching(|_| true)
+        prefix.len() >= Self::SHORTEST_SHARED_PREFIX && Some(prefix.first()) > self.largest()
     }
 
     fn contains_prefix(&self, prefix: &ChainPrefix) -> bool {
@@ -446,6 +447,17 @@ mod tests {
         let (set, _) = fixture.shared_set_of(Scopes::SHARED_LENGTH);
         let absent = fixture.allocator.fresh(ScopeKind::Local);
         assert!(!set.any(|scope| scope == absent));
+    }
+
+    #[test]
+    fn a_shared_set_counts_its_scopes_up_to_each_of_them() {
+        let mut fixture = Scopes::new();
+        let (mut set, _) = fixture.shared_set_of(Scopes::SHARED_LENGTH);
+        set.add(fixture.allocator.fresh(ScopeKind::Local));
+        let held: Vec<Scope> = set.iter().collect();
+        for (position, scope) in held.iter().enumerate() {
+            assert_eq!(set.count_up_to(*scope), position + 1);
+        }
     }
 
     #[test]

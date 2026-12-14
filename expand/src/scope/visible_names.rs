@@ -47,10 +47,11 @@ impl<'t> VisibleNames<'t> {
         own.chain(self.prelude.all())
             .filter(|(_, entry_namespace, _)| *entry_namespace == namespace)
             .flat_map(|(name, _, entries)| {
-                entries
-                    .visible(symbol.scopes(), phase)
-                    .into_iter()
-                    .map(move |entry| (Rc::clone(&name), entry.binding()))
+                let mut named = Vec::new();
+                entries.visit_visible(symbol.scopes(), phase, |entry| {
+                    named.push((Rc::clone(&name), entry.binding()));
+                });
+                named
             })
             .collect()
     }
@@ -66,10 +67,11 @@ impl<'t> VisibleNames<'t> {
             .iter()
             .filter(|((_, entry_namespace), _)| *entry_namespace == namespace)
             .map(|(_, entries)| entries);
-        own.chain(self.prelude.all_of(namespace))
-            .flat_map(|entries| entries.visible(scopes, phase))
-            .map(|entry| entry.binding())
-            .collect()
+        let mut visible = Vec::new();
+        for entries in own.chain(self.prelude.all_of(namespace)) {
+            entries.visit_visible(scopes, phase, |entry| visible.push(entry.binding()));
+        }
+        visible
     }
 
     pub fn qualified_entries_ending_in(
@@ -91,7 +93,9 @@ impl<'t> VisibleNames<'t> {
         let mut largest = LargestCandidates::default();
         let key = (symbol.shared_name(), namespace);
         self.visit_entries_named(symbol.scopes(), &key, &mut |entries| {
-            entries.visit_visible(symbol.scopes(), phase, |entry| largest.consider(entry));
+            entries.visit_largest_candidates(symbol.scopes(), phase, |entry| {
+                largest.consider(entry);
+            });
         });
         largest
     }

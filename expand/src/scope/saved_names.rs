@@ -234,8 +234,7 @@ mod tests {
             let scopes = ScopeSet::of(scopes);
             let key = NameKey::new(name, Namespace::Value);
             saved.visit_entries_seen_from(&scopes, key, &mut |entries| {
-                let visible = entries.visible(&scopes, Phase::Runtime);
-                seen.extend(visible.iter().map(|entry| entry.binding()));
+                entries.visit_visible(&scopes, Phase::Runtime, |entry| seen.push(entry.binding()));
             });
             seen
         }

@@ -43,7 +43,7 @@ impl NameEntry {
     }
 
     pub(super) fn anchor(&self) -> Option<Scope> {
-        self.scopes.plain_largest()
+        self.scopes.largest()
     }
 
     fn phase_matches(&self, phase: Phase) -> bool {

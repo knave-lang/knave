@@ -56,6 +56,10 @@ impl ChainPrefix {
         (self.first..=self.last).contains(&scope) && self.scopes().binary_search(&scope).is_ok()
     }
 
+    fn count_up_to(&self, scope: Scope) -> usize {
+        self.scopes().partition_point(|held| *held <= scope)
+    }
+
     pub(super) fn all_from(&self, start: usize, predicate: impl Fn(Scope) -> bool) -> bool {
         self.scopes()[start..].iter().all(|scope| predicate(*scope))
     }
@@ -114,8 +118,11 @@ impl SharedScopes {
         self.prefixes().iter().any(|prefix| prefix.contains(scope))
     }
 
-    pub(super) fn any(&self, matches: &impl Fn(Scope) -> bool) -> bool {
-        self.prefixes().iter().any(|prefix| prefix.any(matches))
+    pub(super) fn count_up_to(&self, scope: Scope) -> usize {
+        self.prefixes()
+            .iter()
+            .map(|prefix| prefix.count_up_to(scope))
+            .sum()
     }
 
     pub(super) fn covered_length(&self, prefix: &ChainPrefix) -> usize {

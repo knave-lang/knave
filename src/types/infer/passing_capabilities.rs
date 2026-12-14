@@ -48,11 +48,11 @@ impl ArgumentPassings for TypeChecker {
 
 impl CalleeParameterFacts for TypeChecker {
     fn written_at(&self, function: BindingId, position: usize) -> bool {
-        self.collected.checking_facts.written_at(function, position)
+        (self.collected.checking_facts.written_parameters).written_at(function, position)
     }
 
     fn written_parameter_count(&self, function: BindingId) -> usize {
-        (self.collected.checking_facts).written_parameter_count(function)
+        (self.collected.checking_facts.written_parameters).written_parameter_count(function)
     }
 
     fn literal_default(&self, function: BindingId, position: usize) -> Option<&LiteralDefault> {

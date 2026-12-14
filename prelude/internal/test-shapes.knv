@@ -21,7 +21,8 @@
 (def misshapen-test
   (fn (form)
     (fail "this use of `deftest` does not match its shape"
-      form "write it as `(deftest name body ...)`")))
+      form "write it as `(deftest name body ...)`"
+      (quote (:code unmatched-shape)))))
 
 (def check-assert-shape
   (fn (form)
@@ -35,21 +36,24 @@
   (fn (form)
     (fail "this use of `assert` does not match its shape"
       form
-      "write it as `(assert form)` or `(assert form \"message\")`")))
+      "write it as `(assert form)` or `(assert form \"message\")`"
+      (quote (:code unmatched-shape)))))
 
 (def check-library-examples-shape
   (fn (form)
     (if (value-eq (len form) 1)
       form
       (fail "this use of `check-library-examples` does not match its shape"
-        form "write it as `(check-library-examples)`"))))
+        form "write it as `(check-library-examples)`"
+        (quote (:code unmatched-shape))))))
 
 (def check-doctest-shape
   (fn (form)
     (if (doctest-call? form)
       form
       (fail "this use of `doctest` does not match its shape"
-        form "write it as `(doctest module)`"))))
+        form "write it as `(doctest module)`"
+        (quote (:code unmatched-shape))))))
 
 (def doctest-call?
   (fn (form)

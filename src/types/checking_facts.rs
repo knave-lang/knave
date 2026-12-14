@@ -1,8 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::reached_traits::{ReachedDeclaration, ReachedTraits};
 use super::selfless_methods::SelflessMethods;
 use super::template_author::TemplateAuthor;
-use crate::core::{BindingArena, BindingId, CoreModule};
+use crate::core::{BindingArena, BindingId, CoreModule, TypeExpr, TypeExprKind};
 use crate::expand::PendingDefinitions;
 use crate::modules::ModuleSources;
 
@@ -34,6 +35,28 @@ impl CheckingFacts {
         self.prelude_definitions = defined.chain(saved.saved_bindings()).collect();
     }
 
+    pub(super) fn record_trait_arguments(
+        &mut self,
+        modules: &[CoreModule],
+        reached: &ReachedTraits,
+    ) {
+        for ReachedDeclaration { declaration, .. } in reached.declarations(modules) {
+            if (declaration.implementors.get().iter())
+                .any(|entry| Self::entry_uses_with(&entry.implementor))
+            {
+                self.trait_arguments.insert(declaration.binding);
+            }
+        }
+    }
+
+    fn entry_uses_with(entry: &TypeExpr) -> bool {
+        match entry.kind() {
+            TypeExprKind::With(..) => true,
+            TypeExprKind::Where(_, inner) => Self::entry_uses_with(inner),
+            _ => false,
+        }
+    }
+
     pub(super) fn template_author(&self, binding: BindingId) -> TemplateAuthor {
         TemplateAuthor::of(binding, &self.prelude_definitions)
     }
@@ -57,6 +80,8 @@ mod tests {
 
     use super::CheckingFacts;
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId};
+    use crate::types::TypedSource;
+    use crate::types::graph::DefinitionGraph;
 
     struct SignatureFixture {
         bindings: BindingArena,
@@ -185,5 +210,48 @@ mod tests {
     fn a_trait_recorded_without_an_argument_takes_none() {
         let facts = ArgumentFixture::facts();
         assert!(!facts.takes_argument(ArgumentFixture::DRAWN));
+    }
+
+    struct RecordedTraitFixture {
+        source: TypedSource,
+        facts: CheckingFacts,
+    }
+
+    impl RecordedTraitFixture {
+        fn record(text: &str) -> Self {
+            let source = TypedSource::expand(text);
+            let graph = DefinitionGraph::of(source.program());
+            let mut facts = CheckingFacts::default();
+            facts.record_trait_arguments(&source.program().modules, graph.reach().traits());
+            Self { source, facts }
+        }
+
+        fn takes_argument(&self, name: &str) -> bool {
+            (self.facts).takes_argument(self.source.binding_named(name))
+        }
+    }
+
+    #[test]
+    fn a_trait_with_an_implementor_written_with_with_takes_an_argument() {
+        let fixture = RecordedTraitFixture::record(
+            "(rust-trait comparable \"PartialEq\"\n  i64\n  (with i64 i64))\n\n(def same?\n  (rust \"{&0} == {&1}\"\n    (where ((a (comparable b)) b)\n      (fn (a b) bool))))\n",
+        );
+        assert!(fixture.takes_argument("comparable"));
+    }
+
+    #[test]
+    fn a_trait_with_a_where_implementor_written_with_with_takes_an_argument() {
+        let fixture = RecordedTraitFixture::record(
+            "(rust-trait comparable \"PartialEq\"\n  i64\n  (where ((a (comparable b)) b)\n    (with (ref a) (ref b))))\n\n(def same?\n  (rust \"{&0} == {&1}\"\n    (where ((a (comparable b)) b)\n      (fn (a b) bool))))\n",
+        );
+        assert!(fixture.takes_argument("comparable"));
+    }
+
+    #[test]
+    fn a_trait_with_no_implementor_written_with_with_takes_no_argument() {
+        let fixture = RecordedTraitFixture::record(
+            "(rust-trait shown \"Display\"\n  i64\n  (where ((a shown)) (ref a)))\n\n(def show\n  (rust \"{0}\"\n    (where ((a shown))\n      (fn (a) string))))\n",
+        );
+        assert!(!fixture.takes_argument("shown"));
     }
 }

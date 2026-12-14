@@ -37,6 +37,7 @@ use super::discharge_context::DischargeContext;
 use super::display::TypeDisplay;
 use super::explanation_sources::ExplanationSources;
 use super::field_bound_problems::FieldBoundProblems;
+use super::fixed_types::FixedTypes;
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
 use super::generic_registry::GenericRegistry;
@@ -1015,12 +1016,9 @@ impl TypeChecker {
         self.impl_bounds().seed(facts.seeds());
         let mut round = ImplAbsorption::new(self.declarations.traits().impls());
         let mut definitions = self.check_definitions(program.entry.function, graph, &mut round);
-        let mut finalizer = super::finalize::Finalizer::new(&mut self);
-        for binding in graph.order() {
-            if let Some(definition) = definitions.get_mut(&binding) {
-                finalizer.definition(definition);
-            }
-        }
+        super::finalize::Finalizer::new(&mut self).definitions(graph.order(), &mut definitions);
+        self.open_annotations
+            .note_open_after_finalizer(&self.unifier);
         self.absorb_impls(&round.every_impl(), &definitions, &mut round);
         if let Some(grown) = round.into_rerun() {
             return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.checking);
@@ -1032,6 +1030,7 @@ impl TypeChecker {
         ObligationDischarge::new(&mut self).discharge_obligations(ObligationPass::Final);
         self.report_written_projections();
         let open = (self.open_annotations).end_round(&self.unifier, &self.diagnostics);
+        FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
         self.program_end_checks().check(program, &definitions);
         let unsettled = self.open_collections().unsettled();
         let typed_modules = program

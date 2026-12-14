@@ -27,7 +27,7 @@
       false
       (if (keyword? (first forms))
         true
-        (any-keyword? (rest forms))))))
+        (recur (rest forms))))))
 
 (def partly-labeled-error
   (fn (form signature)
@@ -50,19 +50,26 @@
 
 (def labeled-values
   (fn (names)
-    (local labeled
-      (string (symbol-name (field-keyword (first names)))
-              " value"))
-    (if (empty? (rest names))
-      labeled
-      (string labeled " " (labeled-values (rest names))))))
+    (labeled-values-onto (labeled-value (first names))
+                         (rest names))))
+
+(def labeled-values-onto
+  (fn (text names)
+    (if (empty? names)
+      text
+      (recur (string text " " (labeled-value (first names)))
+             (rest names)))))
+
+(def labeled-value
+  (fn (name)
+    (string (symbol-name (field-keyword name)) " value")))
 
 (def first-unpaired
   (fn (arguments)
     (if (empty? (rest arguments))
       (first arguments)
       (if (keyword? (first arguments))
-        (first-unpaired (drop arguments 2))
+        (recur (drop arguments 2))
         (first arguments)))))
 
 (def unpaired-label

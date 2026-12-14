@@ -70,11 +70,11 @@
   (fn (value pairs)
     (if (empty? pairs)
       value
-      (collection-updates (list (quote assoc-at)
-                                value
-                                (first pairs)
-                                (nth pairs 1))
-                          (drop pairs 2)))))
+      (recur (list (quote assoc-at)
+                   value
+                   (first pairs)
+                   (nth pairs 1))
+             (drop pairs 2)))))
 
 (def struct-update
   (fn (value pairs)

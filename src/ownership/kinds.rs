@@ -1440,6 +1440,7 @@ impl<'a> ClosureKinds<'a> {
         let callee_name = self.callee_name(callee);
         let called = capture.and_then(|binding| {
             self.called_capture(&argument.value, binding)
+                .filter(|(kind, _)| *kind == actual)
                 .map(|(kind, span)| (binding, kind, span))
         });
         let diagnostic = match called {
@@ -1516,9 +1517,6 @@ impl<'a> ClosureKinds<'a> {
             return None;
         };
         let kind = self.kind_of(binding);
-        if kind == ClosureKind::Fn {
-            return None;
-        }
         Self::called_span(&lambda.body, binding).map(|span| (kind, span))
     }
 

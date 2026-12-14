@@ -1,0 +1,13 @@
+(defn apply-once (action year) (action year))
+
+(defn record-each (record years)
+  (for-each years
+    (fn (year)
+      (record year)
+      (apply-once record year))))
+
+(defn main ()
+  (local years (vec 2024))
+  (record-each (fn (year) (push! years year))
+               (range 2025 2027))
+  (println (len years)))

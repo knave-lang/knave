@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::admissible::Admissible;
 use super::checker::TypeChecker;
@@ -83,7 +83,21 @@ impl<'c> Finalizer<'c> {
         }
     }
 
-    pub fn definition(&mut self, definition: &mut TypedDefinition) {
+    pub fn definitions(
+        mut self,
+        order: impl Iterator<Item = BindingId>,
+        definitions: &mut FxHashMap<BindingId, TypedDefinition>,
+    ) {
+        for binding in order {
+            if let Some(definition) = definitions.get_mut(&binding) {
+                self.definition(definition);
+            }
+        }
+        let unifier = &self.checker.unifier;
+        self.checker.open_annotations.await_later_inference(unifier);
+    }
+
+    fn definition(&mut self, definition: &mut TypedDefinition) {
         self.enclosure = Some(Enclosure::Form(definition.span));
         self.expr(&mut definition.value);
         self.enclosure = None;

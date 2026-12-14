@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
-use super::ty::TypeVar;
+use super::ty::{Type, TypeVar};
+use super::type_variables::TypeVariables;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 
 struct MissingAnnotation {
@@ -11,6 +12,7 @@ struct MissingAnnotation {
 #[derive(Default)]
 pub struct MissingAnnotations {
     reports: Vec<MissingAnnotation>,
+    open_after_finalizer: FxHashSet<TypeVar>,
 }
 
 impl MissingAnnotations {
@@ -19,6 +21,24 @@ impl MissingAnnotations {
             open_vars,
             diagnostic,
         });
+    }
+
+    pub fn await_later_inference(&mut self, variables: TypeVariables) {
+        let vars = self.reports.iter().flat_map(|report| &report.open_vars);
+        let open = vars.filter(|var| Self::is_open(**var, variables));
+        self.open_after_finalizer = open.copied().collect();
+    }
+
+    pub fn retire_fixed_later(&mut self, variables: TypeVariables) {
+        let open_after_finalizer = std::mem::take(&mut self.open_after_finalizer);
+        let fixed_later =
+            |var: &TypeVar| open_after_finalizer.contains(var) && !Self::is_open(*var, variables);
+        self.reports
+            .retain(|report| !report.open_vars.iter().all(fixed_later));
+    }
+
+    fn is_open(var: TypeVar, variables: TypeVariables) -> bool {
+        !variables.free_in(&Type::Var(var)).is_empty()
     }
 
     pub fn roots(&self, roots_of: impl Fn(TypeVar) -> Vec<TypeVar>) -> FxHashSet<TypeVar> {

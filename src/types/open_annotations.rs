@@ -9,6 +9,7 @@ use super::open_read_facts::OpenReadFacts;
 use super::open_round_end::OpenRoundEnd;
 use super::settled_read::SettledRead;
 use super::ty::TypeVar;
+use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
 use super::unsettled_reads::UnsettledReads;
 use crate::diagnostic::{Diagnostic, Diagnostics};
@@ -34,6 +35,11 @@ impl OpenAnnotations {
         self.missing.defer(open_vars, diagnostic);
     }
 
+    pub(super) fn await_later_inference(&mut self, unifier: &Unifier) {
+        self.missing
+            .await_later_inference(TypeVariables::new(unifier));
+    }
+
     pub(super) fn hold(
         &mut self,
         problems: FieldBoundProblems,
@@ -54,7 +60,8 @@ impl OpenAnnotations {
     pub(super) fn end_round(&mut self, unifier: &Unifier, earlier: &Diagnostics) -> OpenRoundEnd {
         let held = std::mem::take(&mut self.held);
         let opened = self.reads.take_opened();
-        let missing = std::mem::take(&mut self.missing);
+        let mut missing = std::mem::take(&mut self.missing);
+        missing.retire_fixed_later(TypeVariables::new(unifier));
         let missing = if earlier.has_errors() || !held.is_empty() {
             Diagnostics::default()
         } else {

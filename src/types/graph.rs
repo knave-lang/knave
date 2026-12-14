@@ -5,6 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::check_order::CheckOrder;
 use super::deferred_definitions::DeferredDefinitions;
 use super::dependency_graph::DependencyGraph;
+use super::prelude_maps::PreludeMaps;
 use super::reached_traits::ReachedTraits;
 use super::traits::TraitReach;
 use super::written_bodies::WrittenBodies;
@@ -31,6 +32,7 @@ pub struct ProgramReach {
     traits: ReachedTraits,
     written: WrittenBodies,
     field_bounds: FxHashSet<Rc<str>>,
+    maps: PreludeMaps,
 }
 
 impl ProgramReach {
@@ -48,6 +50,10 @@ impl ProgramReach {
 
     pub fn field_bounds(&self) -> &FxHashSet<Rc<str>> {
         &self.field_bounds
+    }
+
+    pub fn maps(&self) -> PreludeMaps {
+        self.maps
     }
 }
 
@@ -68,7 +74,8 @@ impl<'p> DefinitionGraph<'p> {
         let walked =
             ReferenceWalk::new(&program.bindings, &deferred).run(Self::definitions_in(program));
         deferred.retain(|binding| !walked.contains_key(binding));
-        let reached_traits = TraitReach::of(&program.modules, walked.values());
+        let maps = PreludeMaps::of(program);
+        let reached_traits = TraitReach::of(&program.modules, maps, walked.values());
         let field_bounds = WrittenFieldBounds::of(&program.modules, walked.values());
         let mut definitions = Vec::with_capacity(Self::item_count(program));
         definitions.extend(
@@ -89,6 +96,7 @@ impl<'p> DefinitionGraph<'p> {
                 traits: reached_traits,
                 written,
                 field_bounds,
+                maps,
             },
         }
     }

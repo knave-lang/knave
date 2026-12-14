@@ -97,10 +97,7 @@ impl RuleProgram {
 
     fn export_named(program: &Program, name: &str) -> BindingId {
         program
-            .modules
-            .iter()
-            .filter(|module| module.path.as_str() == EmbeddedModules::LINT)
-            .find_map(|module| module.exports().binding_named(name, &program.bindings))
+            .export_named(EmbeddedModules::LINT, name)
             .expect("the lint module exports its entries")
     }
 

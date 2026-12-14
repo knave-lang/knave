@@ -3,11 +3,14 @@ use std::path::{Path, PathBuf};
 
 use super::declaration_need::DeclarationNeed;
 use super::linted_program::LintedProgram;
+use super::needless_derive_lint::NeedlessDeriveLint;
+use super::needless_derive_trial::NeedlessDeriveTrial;
 use super::needless_type_lint::NeedlessTypeLint;
 use super::program_position::ProgramPosition;
 use super::program_run::ProgramRun;
+use super::removal_trial::{RemovalTrial, TrialVerdict};
 use crate::check::ProgramChecker;
-use crate::core::ModulePath;
+use crate::core::{BindingId, ItemKind, ModulePath};
 use crate::diagnostic::Diagnostics;
 use crate::expand::{Expander, Program};
 use crate::modules::ModuleSources;
@@ -20,6 +23,7 @@ use crate::types::TypedProgram;
 pub enum Emission {
     Unchanged,
     DifferentEachTime,
+    DeriveLinesDifferEachTime,
 }
 
 pub struct ScriptedRun {
@@ -73,6 +77,9 @@ impl ProgramRun for ScriptedRun {
         Some(match self.emission {
             Emission::Unchanged => String::new(),
             Emission::DifferentEachTime => self.emissions.get().to_string(),
+            Emission::DeriveLinesDifferEachTime => {
+                format!("#[derive({})]\nstruct Badge;", self.emissions.get())
+            }
         })
     }
 
@@ -85,21 +92,21 @@ impl ProgramRun for ScriptedRun {
     }
 }
 
-pub struct NeedlessTypeFixture {
+pub struct TrialLintFixture {
     program: Program,
 }
 
-impl NeedlessTypeFixture {
+impl TrialLintFixture {
     pub const MODULE: &str = "fixture";
 
     pub fn expand(text: &str) -> Self {
         Self::expand_in(PathBuf::from("."), Self::MODULE, text)
     }
 
-    const FIXTURES: &str = "tests/fixtures/lint/needless_type";
+    const NEEDLESS_TYPE_FIXTURES: &str = "tests/fixtures/lint/needless_type";
 
     pub fn expand_lint_fixture(name: &str) -> Self {
-        let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join(Self::FIXTURES);
+        let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join(Self::NEEDLESS_TYPE_FIXTURES);
         let text = std::fs::read_to_string(directory.join(format!("{name}.knv")))
             .expect("the fixture is readable");
         Self::expand_in(directory, name, &text)
@@ -122,9 +129,57 @@ impl NeedlessTypeFixture {
     }
 
     pub fn warning_titles_at(
-        mut self,
+        self,
         written: Option<LintLevel>,
+        run: ScriptedRun,
+    ) -> (Vec<String>, usize) {
+        self.titles_of(run, |run, programs| {
+            NeedlessTypeLint::new(run).warnings(written, programs)
+        })
+    }
+
+    pub fn derive_warning_titles_at(
+        self,
+        written: Option<LintLevel>,
+        run: ScriptedRun,
+    ) -> (Vec<String>, usize) {
+        self.titles_of(run, |run, programs| {
+            NeedlessDeriveLint::new(run).warnings(written, programs)
+        })
+    }
+
+    pub fn derive_trial_rejection(mut self, mut run: ScriptedRun) -> Option<Vec<String>> {
+        let declared =
+            ProgramChecker::check::<EnforcedOwnership>(&self.program).expect("the source checks");
+        let targets = self.derive_targets();
+        let bindings = self.program.bindings.clone();
+        let mut trial = NeedlessDeriveTrial::new(&mut run, &mut self.program, &declared);
+        match trial.verdict(&targets) {
+            TrialVerdict::Kept(()) => None,
+            TrialVerdict::Rejected(culprits) => Some(
+                culprits
+                    .into_iter()
+                    .map(|culprit| bindings.get(culprit).name().to_string())
+                    .collect(),
+            ),
+        }
+    }
+
+    fn derive_targets(&self) -> Vec<BindingId> {
+        self.program
+            .project_modules()
+            .flat_map(|module| &module.items)
+            .filter_map(|item| match item.kind {
+                ItemKind::Derive(target, _, _) => Some(target),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn titles_of(
+        mut self,
         mut run: ScriptedRun,
+        lint: impl FnOnce(&mut ScriptedRun, &mut [LintedProgram<'_>]) -> Diagnostics,
     ) -> (Vec<String>, usize) {
         let declared =
             ProgramChecker::check::<EnforcedOwnership>(&self.program).expect("the source checks");
@@ -132,8 +187,7 @@ impl NeedlessTypeFixture {
             program: &mut self.program,
             declared: &declared,
         }];
-        let warnings = NeedlessTypeLint::new(&mut run).warnings(written, &mut programs);
-        let titles = warnings
+        let titles = lint(&mut run, &mut programs)
             .into_iter()
             .map(|warning| warning.title().to_string())
             .collect();

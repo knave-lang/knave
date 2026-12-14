@@ -257,6 +257,27 @@ fn needless_type_lint_fixtures() {
 }
 
 #[test]
+fn needless_derive_lint_fixtures() {
+    HeavyTestRun::of(&StageRun::from_process()).enforce();
+    let fixtures = "fixtures/lint/needless_derive/*.knv";
+    let project_file = Language::project_file_name();
+    let is_fixture = |path: &Path| path.file_name() != Some(project_file.as_ref());
+    let mut paths = Vec::new();
+    insta::glob!(fixtures, |path| if is_fixture(path) {
+        paths.push(PathBuf::from(path))
+    });
+    FixtureGlob::from_environment().assert_kept(&paths);
+    let reports = FixtureReports::compute(paths, |path| LintFixture::load(path).report());
+    insta::glob!(fixtures, |path| {
+        if is_fixture(path)
+            && let Some(report) = reports.report(path)
+        {
+            insta::assert_snapshot!(report);
+        }
+    });
+}
+
+#[test]
 fn lint_reports_an_unread_binding_in_the_deepest_definition() {
     let body = (0..GeneratedLint::DEEPEST_NESTING)
         .fold(String::from("x"), |inner, _| format!("(if true {inner} 0)"));

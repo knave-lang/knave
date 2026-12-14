@@ -8,8 +8,8 @@ use super::trial_runs::TrialRuns;
 use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::expand::Program;
 use crate::lint::{
-    AgreedWarnings, LintedProgram, Linter, NeedlessTypeLint, ProgramWarnings, RuleFailure,
-    RuleProgram,
+    AgreedWarnings, LintedProgram, Linter, NeedlessDeriveLint, NeedlessTypeLint, ProgramWarnings,
+    RuleFailure, RuleProgram,
 };
 use crate::types::TypedProgram;
 
@@ -62,9 +62,9 @@ impl LintedPrograms {
 
     pub fn warnings(mut self, terminal: &mut Terminal) -> Result<Diagnostics, ExitStatus> {
         let lints = self.rule_lints(terminal)?;
-        let needless_types = match self.failure {
+        let needless_forms = match self.failure {
             Some(_) => Diagnostics::default(),
-            None => self.needless_types(terminal),
+            None => self.needless_forms(terminal),
         };
         let programs = self
             .checked
@@ -80,7 +80,7 @@ impl LintedPrograms {
             })
             .collect();
         let mut warnings = AgreedWarnings::new(terminal.source_report().sources()).of(programs);
-        warnings.extend(needless_types);
+        warnings.extend(needless_forms);
         Ok(warnings)
     }
 
@@ -101,11 +101,10 @@ impl LintedPrograms {
             .collect()
     }
 
-    fn needless_types(&mut self, terminal: &mut Terminal) -> Diagnostics {
-        let level = terminal
-            .source_report()
-            .lints()
-            .level_of(&DiagnosticCode::NEEDLESS_TYPE);
+    fn needless_forms(&mut self, terminal: &mut Terminal) -> Diagnostics {
+        let lints = terminal.source_report().lints();
+        let type_level = lints.level_of(&DiagnosticCode::NEEDLESS_TYPE);
+        let derive_level = lints.level_of(&DiagnosticCode::NEEDLESS_DERIVE);
         let mut linted: Vec<LintedProgram<'_>> = self
             .checked
             .iter_mut()
@@ -114,7 +113,9 @@ impl LintedPrograms {
                 declared: &checked.typed,
             })
             .collect();
-        NeedlessTypeLint::new(&mut TrialRuns::new(terminal, &self.files))
-            .warnings(level, &mut linted)
+        let mut runs = TrialRuns::new(terminal, &self.files);
+        let mut warnings = NeedlessTypeLint::new(&mut runs).warnings(type_level, &mut linted);
+        warnings.extend(NeedlessDeriveLint::new(&mut runs).warnings(derive_level, &mut linted));
+        warnings
     }
 }

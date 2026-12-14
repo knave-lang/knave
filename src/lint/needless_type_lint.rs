@@ -125,7 +125,7 @@ impl<Run: ProgramRun> ProgramRemovals for NeedlessTypeLint<'_, Run> {
 #[cfg(test)]
 mod tests {
     use crate::lint::declaration_need::DeclarationNeed;
-    use crate::lint::needless_type_fixture::{Emission, NeedlessTypeFixture, ScriptedRun};
+    use crate::lint::trial_lint_fixture::{Emission, ScriptedRun, TrialLintFixture};
     use crate::project::LintLevel;
 
     const TWICE: &str = "(type twice (fn (int) int))
@@ -160,14 +160,14 @@ mod tests {
 
     #[test]
     fn a_declaration_that_inference_gives_warns() {
-        let titles = NeedlessTypeFixture::expand(TWICE)
+        let titles = TrialLintFixture::expand(TWICE)
             .warning_titles(ScriptedRun::emitting(Emission::Unchanged));
         assert_eq!(titles, ["`twice` does not need its `type` declaration"]);
     }
 
     #[test]
     fn an_allowed_level_runs_no_trial() {
-        let (titles, checks) = NeedlessTypeFixture::expand(TWICE).warning_titles_at(
+        let (titles, checks) = TrialLintFixture::expand(TWICE).warning_titles_at(
             Some(LintLevel::Allow),
             ScriptedRun::emitting(Emission::Unchanged),
         );
@@ -176,7 +176,7 @@ mod tests {
 
     #[test]
     fn a_denied_level_runs_the_trials() {
-        let (titles, checks) = NeedlessTypeFixture::expand(TWICE).warning_titles_at(
+        let (titles, checks) = TrialLintFixture::expand(TWICE).warning_titles_at(
             Some(LintLevel::Deny),
             ScriptedRun::emitting(Emission::Unchanged),
         );
@@ -219,7 +219,7 @@ mod tests {
         let run = ScriptedRun::emitting(Emission::Unchanged)
             .failing_without(DeclarationNeed::of(&["scale"], "serve"))
             .failing_without(DeclarationNeed::of(&["scale", "triple"], "test-triple"));
-        let (titles, checks) = NeedlessTypeFixture::expand(SCALED_ENTRY)
+        let (titles, checks) = TrialLintFixture::expand(SCALED_ENTRY)
             .warning_titles_in_two_programs(SCALED_TESTS, run);
         assert_eq!(titles, ["`triple` does not need its `type` declaration"]);
         assert_eq!(checks, 4);
@@ -227,7 +227,7 @@ mod tests {
 
     #[test]
     fn a_declaration_that_writes_a_lifetime_runs_no_trial() {
-        let (titles, checks) = NeedlessTypeFixture::expand(FIRST_WORD).warning_titles_at(
+        let (titles, checks) = TrialLintFixture::expand(FIRST_WORD).warning_titles_at(
             Some(LintLevel::Warn),
             ScriptedRun::emitting(Emission::Unchanged),
         );
@@ -236,7 +236,7 @@ mod tests {
 
     #[test]
     fn a_declaration_that_two_programs_hold_warns_once() {
-        let (titles, checks) = NeedlessTypeFixture::expand(TWICE)
+        let (titles, checks) = TrialLintFixture::expand(TWICE)
             .warning_titles_in_two_programs(TWICE, ScriptedRun::emitting(Emission::Unchanged));
         assert_eq!(titles, ["`twice` does not need its `type` declaration"]);
         assert_eq!(checks, 2);
@@ -247,7 +247,7 @@ mod tests {
         let first_program_trial = 1;
         let run = ScriptedRun::emitting(Emission::Unchanged).failing_check(first_program_trial);
         let (titles, checks) =
-            NeedlessTypeFixture::expand(TWICE).warning_titles_in_two_programs(TWICE, run);
+            TrialLintFixture::expand(TWICE).warning_titles_in_two_programs(TWICE, run);
         assert_eq!((titles.len(), checks), (0, 1));
     }
 
@@ -256,27 +256,27 @@ mod tests {
         let second_program_trial = 2;
         let run = ScriptedRun::emitting(Emission::Unchanged).failing_check(second_program_trial);
         let (titles, checks) =
-            NeedlessTypeFixture::expand(TWICE).warning_titles_in_two_programs(TWICE, run);
+            TrialLintFixture::expand(TWICE).warning_titles_in_two_programs(TWICE, run);
         assert_eq!((titles.len(), checks), (0, 2));
     }
 
     #[test]
     fn a_declaration_whose_removal_changes_only_the_rust_stays_silent() {
-        let titles = NeedlessTypeFixture::expand(TWICE)
+        let titles = TrialLintFixture::expand(TWICE)
             .warning_titles(ScriptedRun::emitting(Emission::DifferentEachTime));
         assert!(titles.is_empty(), "{titles:?}");
     }
 
     #[test]
     fn a_declaration_whose_removal_turns_owned_text_into_a_view_stays_silent() {
-        let titles = NeedlessTypeFixture::expand(LABEL_SIZE)
+        let titles = TrialLintFixture::expand(LABEL_SIZE)
             .warning_titles(ScriptedRun::emitting(Emission::Unchanged));
         assert!(titles.is_empty(), "{titles:?}");
     }
 
     #[test]
     fn a_by_value_declaration_warns_when_its_rewrite_checks() {
-        let titles = NeedlessTypeFixture::expand(DISTANCE)
+        let titles = TrialLintFixture::expand(DISTANCE)
             .warning_titles(ScriptedRun::emitting(Emission::Unchanged));
         assert_eq!(titles, ["`distance` does not need its `type` declaration"]);
     }
@@ -285,13 +285,13 @@ mod tests {
     fn a_by_value_declaration_stays_when_its_rewrite_does_not_check() {
         let stripped_then_rewritten = 2;
         let run = ScriptedRun::emitting(Emission::Unchanged).failing_check(stripped_then_rewritten);
-        let titles = NeedlessTypeFixture::expand(DISTANCE).warning_titles(run);
+        let titles = TrialLintFixture::expand(DISTANCE).warning_titles(run);
         assert!(titles.is_empty(), "{titles:?}");
     }
 
     #[test]
     fn an_exported_declaration_stays_silent_when_its_module_does_not_expand_alone() {
-        let titles = NeedlessTypeFixture::expand_lint_fixture("exported_warns")
+        let titles = TrialLintFixture::expand_lint_fixture("exported_warns")
             .warning_titles(ScriptedRun::emitting(Emission::Unchanged));
         assert!(titles.is_empty(), "{titles:?}");
     }

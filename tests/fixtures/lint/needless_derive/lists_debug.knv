@@ -1,0 +1,9 @@
+(defstruct badge
+  :name string
+  :level int)
+
+(derive badge clone partial-eq debug)
+
+(defn main ()
+  (println (= (->badge :name (str "ana") :level 2)
+              (->badge :name (str "ana") :level 2))))

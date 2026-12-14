@@ -65,7 +65,7 @@ pub(super) use capabilities::{
     DeferredCallChecks, ExpectedChildTyping, FieldMoves, FunctionFrames, FunctionValueWrappers,
     FunctionValues, GlobalReferences, GuidedChildTyping, IteratedArgumentTyping, IteratedArguments,
     IteratorShapes, KeyBorrows, LiteralChecks, LiteralDefaultNotes, LiteralKinds,
-    LiteralParameterDefaults, LiteralUnknowns, LocalScope, LocalTypes, MacroOrigins,
+    LiteralParameterDefaults, LiteralUnknowns, LocalScope, LocalTypes, MacroOriginLookups,
     MapIterationTyping, MapKeys, MapLookupTyping, MapWriteTyping, MatchJudging,
     MissingTraitReports, Obligations, OpenSetAtSelection, OpenSetAtTyping, OpenUnknowns,
     OpenWrites, OperandTyping, OptionShapes, PairPartTyping, PairParts, PairShapes,

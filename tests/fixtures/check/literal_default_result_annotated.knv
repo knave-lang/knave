@@ -1,0 +1,6 @@
+(defn port () 8080)
+
+(defn main ()
+  (println (+ (port) 1))
+  (local narrow (the u16 (port)))
+  (println narrow))

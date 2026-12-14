@@ -1,4 +1,5 @@
 mod collection_capabilities;
+mod discharge_rechecks;
 mod structural_use_records;
 
 use std::ops::ControlFlow;
@@ -46,6 +47,7 @@ use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
 use super::index_checks::IndexChecks;
 use super::instantiation::Instantiation;
+use super::literal_defaults::LiteralDefaults;
 use super::literal_parameters::LiteralParameters;
 use super::literal_settlement::LiteralSettlement;
 use super::literal_state::LiteralState;
@@ -72,7 +74,6 @@ use super::passing::SharedVariableGroup;
 use super::pattern_typing::PatternTyping;
 use super::peeling::ReferencePeeling;
 use super::pinnable_variables::PinnableVariables;
-use super::pinning::LiteralDefaults;
 use super::place_types::PlaceTypes;
 use super::prelude_types::PreludeTypes;
 use super::problems::MismatchContext;
@@ -108,7 +109,8 @@ use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{
-    BindingArena, BindingId, Expr, ExprKind, Leaf, RustTemplate, TypeExpr, TypeExprKind,
+    BindingArena, BindingId, ClosureKind, Expr, ExprKind, Leaf, RustTemplate, TypeExpr,
+    TypeExprKind,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
@@ -627,11 +629,8 @@ impl TypeChecker {
     fn writes_function_result(signature: &Scheme) -> bool {
         matches!(
             &signature.body,
-            crate::types::Type::Function(_, _, result)
-                if matches!(
-                    result.as_ref(),
-                    crate::types::Type::Function(kind, _, _) if *kind != crate::core::ClosureKind::Fn
-                )
+            Type::Function(_, _, result)
+                if matches!(result.as_ref(), Type::Function(kind, _, _) if *kind != ClosureKind::Fn)
         )
     }
 
@@ -769,11 +768,7 @@ impl TypeChecker {
             return self.unifier.fresh();
         };
         let parameters = lambda.params.iter().map(|_| self.unifier.fresh()).collect();
-        Type::Function(
-            crate::core::ClosureKind::Fn,
-            parameters,
-            Box::new(self.unifier.fresh()),
-        )
+        Type::Function(ClosureKind::Fn, parameters, Box::new(self.unifier.fresh()))
     }
 
     fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {
@@ -1069,10 +1064,6 @@ impl TypeChecker {
 }
 
 impl DischargeContext for TypeChecker {
-    fn recheck_deferred_equalities(&mut self) {
-        TypeChecker::recheck_deferred_equalities(self);
-    }
-
     fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent> {
         let obligations = self.unifier.take_obligations();
         self.obligation_solver(pass).discharge_all(obligations)

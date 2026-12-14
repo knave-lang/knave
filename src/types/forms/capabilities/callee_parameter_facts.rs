@@ -1,6 +1,6 @@
 use crate::core::BindingId;
 use crate::types::assumed_collections::CollectionAssumption;
-use crate::types::pinning::LiteralDefault;
+use crate::types::literal_defaults::LiteralDefault;
 
 pub(in crate::types) trait CalleeParameterFacts {
     fn written_at(&self, function: BindingId, position: usize) -> bool;

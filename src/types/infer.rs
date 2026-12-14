@@ -230,6 +230,12 @@ impl TypeChecker {
         let expected = self.unifier.resolve(expected);
         let found = self.unifier.resolve(&value.ty);
         match found {
+            Type::Ref(_, referent) if *referent == expected && expected.is_reference() => {
+                TypedExpr {
+                    ty: expected,
+                    ..value
+                }
+            }
             Type::Ref(_, referent)
                 if *referent == expected && self.copy_rules().is_small_copy(&expected) =>
             {

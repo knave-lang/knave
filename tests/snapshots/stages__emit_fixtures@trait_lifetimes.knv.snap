@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: report
+expression: "Fixture::load(path).emit_report()"
 input_file: tests/fixtures/emit/trait_lifetimes.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -78,8 +78,8 @@ impl<'a> Finder for Token<'a> {
     }
     fn text(&self) -> &str {
         match self {
-            Token::Symbol(text) => *text,
-            Token::Number(text) => *text,
+            Token::Symbol(text) => text,
+            Token::Number(text) => text,
         }
     }
 }

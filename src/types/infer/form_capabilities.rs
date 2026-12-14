@@ -13,7 +13,7 @@ use crate::types::forms::{
     AnnotationLowering, Bindings, ChildTyping, CollectionAssumptions, CollectionItems,
     CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames, GlobalReferences,
     IteratedArgument, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
-    LocalTypes, MacroOrigins, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
+    LocalTypes, MacroOriginLookups, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
     OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
     ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCalls,
     TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
@@ -57,7 +57,7 @@ impl TypeFitting for TypeChecker {
     }
 }
 
-impl MacroOrigins for TypeChecker {
+impl MacroOriginLookups for TypeChecker {
     fn macro_name(&self, span: Span) -> Option<Rc<str>> {
         self.collected.call_origins.macro_name(span)
     }

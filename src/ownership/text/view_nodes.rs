@@ -215,6 +215,24 @@ mod tests {
     }
 
     #[test]
+    fn a_viewed_payload_instantiates_its_variable_at_a_view() {
+        let mut fixture = ViewFixture::new(
+            "(type pick (fn ((ref string) (ref (vec string))) int))
+             (defn pick (name names) (len (unwrap-or (first names) name)))",
+        );
+        let callee = fixture.placed_call_type("pick", &["name"]);
+        let Type::Function(_, parameters, result) = callee else {
+            panic!("`unwrap-or` is a function")
+        };
+        let view = Type::str_ref();
+        assert_eq!(*result, view.without_written_lifetimes());
+        let Type::Named(_, payload) = &parameters[0] else {
+            panic!("`unwrap-or` takes an option")
+        };
+        assert_eq!(payload[0], view.without_written_lifetimes());
+    }
+
+    #[test]
     fn a_vector_of_lent_text_beside_a_viewed_parameter_has_no_free_view() {
         let fixture = ViewFixture::new(
             "(type count-in (where (a) (fn ((vec a) a) int)))

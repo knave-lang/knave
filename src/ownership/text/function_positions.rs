@@ -146,6 +146,19 @@ mod tests {
     }
 
     #[test]
+    fn text_anywhere_inside_a_function_parameter_is_wrapped() {
+        let payload = Type::Named(Positions::WRAPPER, vec![Positions::text()]);
+        let callback = Positions::function(vec![Positions::text()], Positions::text());
+        let positions = Positions::of(Positions::function(
+            vec![payload, Positions::function(vec![callback], Type::unit())],
+            Type::unit(),
+        ));
+        assert!(positions.wraps(&Positions::parameter(vec![0, 0])));
+        assert!(positions.wraps(&Positions::parameter(vec![1, 0, 0])));
+        assert!(positions.wraps(&Positions::parameter(vec![1, 0, TypePath::RESULT])));
+    }
+
+    #[test]
     fn a_slot_that_is_no_function_parameter_is_not_wrapped() {
         let positions = Positions::of(Positions::text());
         let local = Positions::slot(SlotOwner::Local(Positions::PARAMETER), vec![0]);

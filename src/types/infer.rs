@@ -27,6 +27,7 @@ use rustc_hash::FxHashMap;
 use super::checker::TypeChecker;
 use super::collection::Collection;
 use super::expectation::Expectation;
+use super::expected_borrow::ExpectedBorrow;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_expr::FieldReadExpr;
 use super::inferred_span::InferredSpan;
@@ -176,7 +177,9 @@ impl TypeChecker {
         context: MismatchContext,
     ) -> Result<TypedExpr, Diagnostic> {
         let value = self.infer_expecting(expr, expected, &context)?;
-        let value = self.copy_out_of_borrow(value, expected);
+        let found = self.unifier.resolve(&value.ty);
+        let expected_borrow = ExpectedBorrow::new(self.passing_facts(), self.copy_rules());
+        let value = expected_borrow.fit(value, &found, self.unifier.resolve(expected));
         self.unification()
             .expect(Expectation::new(expected, context), &value.ty, value.span)?;
         Ok(value)
@@ -220,24 +223,6 @@ impl TypeChecker {
             }
             _ => checker.infer(expr),
         })
-    }
-
-    fn copy_out_of_borrow(&self, value: TypedExpr, expected: &Type) -> TypedExpr {
-        let ty = self.unifier.resolve(expected);
-        let borrows_expected =
-            matches!(self.unifier.resolve(&value.ty), Type::Ref(_, referent) if *referent == ty);
-        if !borrows_expected || self.passing_facts().passes_as_written(&value) {
-            return value;
-        }
-        if ty.is_reference() {
-            return TypedExpr { ty, ..value };
-        }
-        if !self.copy_rules().is_small_copy(&ty) {
-            return value;
-        }
-        let span = value.span;
-        let kind = TypedExprKind::Deref(Box::new(value));
-        TypedExpr { kind, ty, span }
     }
 
     pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {

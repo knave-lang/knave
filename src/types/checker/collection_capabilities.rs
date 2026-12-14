@@ -9,7 +9,7 @@ use crate::source::Span;
 use crate::types::RustType;
 use crate::types::collection_capabilities::{
     CollectedRecords, CollectionReports, DeclarationEntries, DeclarationLowerings,
-    DeclarationPasses, DeferredEqualities, ImplementationJudgments, ProjectionRecords,
+    DeclarationPasses, ImplementationJudgments, ProjectionRecords, TraitRequirements,
 };
 use crate::types::declarations::{
     CollectedEnum, CollectedImpl, CollectedRustTrait, CollectedStruct, CollectedTrait, DeclaredRow,
@@ -23,9 +23,8 @@ use crate::types::projection::ProjectionTable;
 use crate::types::projections_builder::ProjectionsBuilder;
 use crate::types::reached_traits::ReachedTraits;
 use crate::types::trait_claim_check::TraitClaimCheck;
-use crate::types::traits::{StructuralTrait, TraitTable};
-use crate::types::ty::Type;
-use crate::types::unifier::DeferredEquality;
+use crate::types::traits::StructuralTrait;
+use crate::types::ty::Bound;
 use crate::types::written_bodies::WrittenBodies;
 use crate::types::written_type_lowering::WrittenTypeLowering;
 
@@ -194,8 +193,9 @@ impl ProjectionRecords for TypeChecker {
         self.declarations.builder().projections()
     }
 
-    fn trait_table(&self) -> &TraitTable {
-        &self.declarations.traits().table
+    fn declared_projections(&self, trait_binding: BindingId) -> Vec<BindingId> {
+        let projections = self.declarations.traits().table.projections();
+        projections.declared_by(trait_binding)
     }
 
     fn adopt_projections(&mut self, projections: Rc<ProjectionTable>) {
@@ -203,12 +203,9 @@ impl ProjectionRecords for TypeChecker {
     }
 }
 
-impl DeferredEqualities for TypeChecker {
-    fn take_deferred_equalities(&mut self) -> Vec<DeferredEquality> {
-        self.unifier.take_deferred()
-    }
-
-    fn plain_mismatch(&mut self, expected: &Type, found: &Type, span: Span) -> Diagnostic {
-        self.unification().plain_mismatch(expected, found, span)
+impl TraitRequirements for TypeChecker {
+    fn brings_back(&self, required: &Bound, declared: BindingId) -> bool {
+        let table = &self.declarations.traits().table;
+        table.brings(required, &|brought| brought.binding == declared)
     }
 }

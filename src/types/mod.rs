@@ -54,6 +54,7 @@ mod definition_signatures;
 mod definition_table;
 mod dependency_graph;
 mod discharge_context;
+mod discharge_rechecks;
 mod display;
 mod enum_cases;
 mod enum_item;
@@ -317,7 +318,6 @@ mod written_type_records;
 mod written_type_variables;
 
 pub use crate::core::ClosureKind;
-use associated::AssociatedValueCheck;
 pub use binding::GenericBinding;
 pub use borrowed_index::BorrowedIndex;
 pub use borrowing_types::BorrowingTypes;

@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::associated::AssociatedValueCheck;
 use super::collection_capabilities::{
     CollectedRecords, CollectionReports, DeclarationEntries, DeclarationLowerings,
-    DeclarationPasses, ImplementationJudgments, ProjectionRecords,
+    DeclarationPasses, ImplementationJudgments, ProjectionRecords, TraitRequirements,
 };
 use super::declarations::CollectedRustTrait;
 use super::enum_item::EnumItem;
@@ -34,7 +34,8 @@ where
         + DeclarationLowerings
         + DeclarationPasses
         + ImplementationJudgments
-        + ProjectionRecords,
+        + ProjectionRecords
+        + TraitRequirements,
 {
     pub(super) fn new(context: &'c mut C) -> Self {
         Self { context }
@@ -126,9 +127,7 @@ where
     }
 
     fn leads_back(&self, required: &Bound, declared: BindingId) -> bool {
-        self.context
-            .trait_table()
-            .brings(required, &|brought| brought.binding == declared)
+        self.context.brings_back(required, declared)
     }
 
     fn collect_item(&mut self, module: ModuleId, item: &Item) -> Result<(), Diagnostic> {

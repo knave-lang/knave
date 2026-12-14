@@ -1,6 +1,6 @@
-use super::collection_capabilities::{
-    CollectionReports, DeclarationLowerings, DeferredEqualities, ProjectionRecords,
-};
+use super::collection_capabilities::{DeclarationLowerings, ProjectionRecords};
+use super::discharge_context::DischargeContext;
+use super::discharge_rechecks::DischargeRechecks;
 use super::forms::{Bindings, TypeUnification, UnknownResolution};
 use super::lowered_associated_value::LoweredAssociatedValue;
 use super::obligations::Implementor;
@@ -61,7 +61,7 @@ where
     ) -> Result<Vec<Implementor>, Diagnostic> {
         let declared = DeclaredProjections {
             trait_name: self.context.binding_name(declaration.binding),
-            bindings: (self.context.trait_table().projections()).declared_by(declaration.binding),
+            bindings: self.context.declared_projections(declaration.binding),
         };
         let mut implementors = Vec::new();
         for entry in declaration.implementors.get() {
@@ -94,7 +94,8 @@ where
                 undeclared.span,
             ));
         }
-        match (declared.bindings)
+        match declared
+            .bindings
             .iter()
             .find(|projection| !values.iter().any(|value| value.projection == **projection))
         {
@@ -115,7 +116,7 @@ where
 
 impl<C> AssociatedValueCheck<'_, C>
 where
-    C: CollectionReports + DeferredEqualities + TypeUnification + UnknownResolution,
+    C: DischargeContext + DischargeRechecks + TypeUnification + UnknownResolution,
 {
     pub(super) fn recheck_deferred_equalities(&mut self) {
         for deferred in self.context.take_deferred_equalities() {

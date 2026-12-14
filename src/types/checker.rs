@@ -1,4 +1,5 @@
 mod collection_capabilities;
+mod discharge_rechecks;
 mod structural_use_records;
 
 use std::ops::ControlFlow;
@@ -106,7 +107,7 @@ use super::wrapper::FunctionValueWrapper;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
-use super::{AssociatedValueCheck, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
+use super::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{
     BindingArena, BindingId, Expr, ExprKind, Leaf, RustTemplate, TypeExpr, TypeExprKind,
 };
@@ -1072,10 +1073,6 @@ impl TypeChecker {
 }
 
 impl DischargeContext for TypeChecker {
-    fn recheck_deferred_equalities(&mut self) {
-        AssociatedValueCheck::new(self).recheck_deferred_equalities();
-    }
-
     fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent> {
         let obligations = self.unifier.take_obligations();
         self.obligation_solver(pass).discharge_all(obligations)

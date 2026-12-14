@@ -8,7 +8,6 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
 pub(super) trait DischargeContext {
-    fn recheck_deferred_equalities(&mut self);
     fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent>;
     fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span);
     fn unproven_bound_sources(&self) -> UnprovenBoundSources<'_>;

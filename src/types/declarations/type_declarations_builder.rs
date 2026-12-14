@@ -43,6 +43,10 @@ impl<'a> TypeDeclarationsBuilder<'a> {
         self.types.rust_types.add(binding, rust_type);
     }
 
+    pub(in crate::types) fn record_hash_map(self, binding: Option<BindingId>) {
+        self.types.rust_types.record_hash_map(binding);
+    }
+
     pub(in crate::types) fn add_row(self, row: DeclaredRow) -> Result<(), Diagnostic> {
         match row {
             DeclaredRow::MismatchHelp(row) => self.types.mismatch_helps.add(row),

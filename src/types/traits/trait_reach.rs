@@ -1,10 +1,11 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{
-    BindingId, ConsultedTraits, CoreModule, ItemKind, MemberOwners, NamedTypes, References,
-    RustTraitDeclaration,
+    BindingArena, BindingId, ConsultedTraits, CoreModule, ItemKind, MemberOwners, NamedTypes,
+    References, RustTraitDeclaration,
 };
 use crate::modules::ModuleSources;
+use crate::types::hash_map_export::HashMapExport;
 use crate::types::reached_traits::ReachedTraits;
 use crate::types::rust_types::RustType;
 
@@ -19,9 +20,10 @@ pub struct TraitReach<'p> {
 impl<'p> TraitReach<'p> {
     pub fn of<'r>(
         modules: &'p [CoreModule],
+        bindings: &BindingArena,
         definitions: impl Iterator<Item = &'r References>,
     ) -> ReachedTraits {
-        let mut reach = Self::new(modules);
+        let mut reach = Self::new(modules, bindings);
         reach.roots(modules);
         for references in definitions {
             if reach.reached.len() == reach.declarations.len() {
@@ -36,7 +38,7 @@ impl<'p> TraitReach<'p> {
         ReachedTraits::new(reach.reached)
     }
 
-    fn new(modules: &'p [CoreModule]) -> Self {
+    fn new(modules: &'p [CoreModule], bindings: &BindingArena) -> Self {
         let declarations: FxHashMap<BindingId, &RustTraitDeclaration> = modules
             .iter()
             .flat_map(|module| &module.items)
@@ -54,24 +56,26 @@ impl<'p> TraitReach<'p> {
         Self {
             declarations,
             owners,
-            map_types: Self::map_types(modules),
+            map_types: Self::map_types(modules, bindings),
             reached: FxHashSet::default(),
             waiting: Vec::new(),
         }
     }
 
-    fn map_types(modules: &[CoreModule]) -> FxHashSet<BindingId> {
-        modules
+    fn map_types(modules: &[CoreModule], bindings: &BindingArena) -> FxHashSet<BindingId> {
+        let sorted_maps = modules
             .iter()
             .flat_map(|module| &module.items)
             .filter_map(|item| match &item.kind {
                 ItemKind::RustType(declaration)
-                    if RustType::spells_a_map(&declaration.template) =>
+                    if RustType::spells_a_sorted_map(&declaration.template) =>
                 {
                     Some(declaration.binding)
                 }
                 _ => None,
-            })
+            });
+        sorted_maps
+            .chain(HashMapExport::binding(modules, bindings))
             .collect()
     }
 
@@ -263,6 +267,17 @@ mod tests {
     }
 
     #[test]
+    fn a_written_hash_map_type_reaches_the_map_key_traits() {
+        let fixture = ReachFixture::of(
+            "(defn total ((counts (hash-map string i64))) counts)
+             (defn main ())",
+        );
+        for map_key_trait in ReachFixture::MAP_KEY_TRAITS {
+            assert!(fixture.reaches(map_key_trait), "{map_key_trait}");
+        }
+    }
+
+    #[test]
     fn a_map_that_a_reached_definition_names_reaches_the_map_key_traits() {
         let fixture = ReachFixture::of("(defn main () (into-hash-map (vec)))");
         assert!(fixture.reaches("borrow"));
@@ -393,7 +408,7 @@ mod tests {
                 .iter()
                 .map(|call| References::of(call, &self.bindings))
                 .collect();
-            TraitReach::of(&modules, references.iter())
+            TraitReach::of(&modules, &self.bindings, references.iter())
         }
     }
 

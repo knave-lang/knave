@@ -98,6 +98,7 @@ mod generic_registry;
 mod given_holders;
 mod graph;
 mod group_depths;
+mod hash_map_export;
 mod held_binders;
 mod impl_absorption;
 mod impl_item;

@@ -68,7 +68,7 @@ impl<'p> DefinitionGraph<'p> {
         let walked =
             ReferenceWalk::new(&program.bindings, &deferred).run(Self::definitions_in(program));
         deferred.retain(|binding| !walked.contains_key(binding));
-        let reached_traits = TraitReach::of(&program.modules, walked.values());
+        let reached_traits = TraitReach::of(&program.modules, &program.bindings, walked.values());
         let field_bounds = WrittenFieldBounds::of(&program.modules, walked.values());
         let mut definitions = Vec::with_capacity(Self::item_count(program));
         definitions.extend(

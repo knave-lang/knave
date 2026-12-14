@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
+use super::collection_kind::CollectionKind;
 use super::template_spelling::TemplateSpelling;
 use super::ty::Type;
 use crate::core::{BindingId, ParsedTemplate, PrintFormat};
@@ -19,15 +20,8 @@ impl RustType {
     pub const BOX_TEMPLATE: &'static str = "Box<{0}>";
     pub const ITERATOR_TEMPLATE: &'static str = "impl Iterator<Item = {0}>";
     const SORTED_MAP_TEMPLATE: &'static str = "std::collections::BTreeMap<{0}, {1}>";
-    const HASH_MAP_TEMPLATE: &'static str = "std::collections::HashMap<{0}, {1}>";
     const PAIR_TEMPLATE: &'static str = "({0}, {1})";
-    const MAP_TEMPLATES: [&'static str; 2] = [Self::SORTED_MAP_TEMPLATE, Self::HASH_MAP_TEMPLATE];
     const OPAQUE_PREFIX: &'static str = "impl ";
-
-    #[cfg(test)]
-    pub(in crate::types) fn hash_map() -> Self {
-        Self::spelled(Self::HASH_MAP_TEMPLATE)
-    }
 
     #[cfg(test)]
     pub(in crate::types) fn sorted_map() -> Self {
@@ -45,7 +39,7 @@ impl RustType {
     }
 
     #[cfg(test)]
-    fn spelled(text: &str) -> Self {
+    pub(in crate::types) fn spelled(text: &str) -> Self {
         let template =
             ParsedTemplate::parse(text).unwrap_or_else(|_| panic!("a collection template parses"));
         Self {
@@ -57,10 +51,8 @@ impl RustType {
         }
     }
 
-    pub fn spells_a_map(template: &ParsedTemplate) -> bool {
-        Self::MAP_TEMPLATES
-            .iter()
-            .any(|map| TemplateSpelling::of(template).is(map))
+    pub fn spells_a_sorted_map(template: &ParsedTemplate) -> bool {
+        TemplateSpelling::of(template).is(Self::SORTED_MAP_TEMPLATE)
     }
 
     pub fn template_for(&self, argument: Option<&Type>) -> &Rc<ParsedTemplate> {
@@ -96,6 +88,7 @@ impl RustType {
 pub struct RustTypeTable {
     types: BTreeMap<BindingId, RustType>,
     iterators: BTreeSet<BindingId>,
+    hash_map: Option<BindingId>,
 }
 
 impl RustTypeTable {
@@ -104,6 +97,10 @@ impl RustTypeTable {
             self.iterators.insert(binding);
         }
         self.types.insert(binding, rust_type);
+    }
+
+    pub fn record_hash_map(&mut self, binding: Option<BindingId>) {
+        self.hash_map = binding;
     }
 
     pub fn get(&self, binding: BindingId) -> Option<&RustType> {
@@ -131,12 +128,14 @@ impl RustTypeTable {
             .is_some_and(|rust_type| rust_type.unsized_parameters.contains(&position))
     }
 
-    pub fn is_sorted_map(&self, binding: BindingId) -> bool {
-        self.has_template(binding, RustType::SORTED_MAP_TEMPLATE)
-    }
-
-    pub fn is_hash_map(&self, binding: BindingId) -> bool {
-        self.has_template(binding, RustType::HASH_MAP_TEMPLATE)
+    pub fn map_kind(&self, binding: BindingId) -> Option<CollectionKind> {
+        if self.has_template(binding, RustType::SORTED_MAP_TEMPLATE) {
+            Some(CollectionKind::SortedMap)
+        } else if self.hash_map == Some(binding) {
+            Some(CollectionKind::HashMap)
+        } else {
+            None
+        }
     }
 
     pub fn is_iterator(&self, binding: BindingId) -> bool {
@@ -180,23 +179,23 @@ mod tests {
     struct TemplateFixture;
 
     impl TemplateFixture {
-        fn spells_a_map(text: &str) -> bool {
-            RustType::spells_a_map(&ParsedTemplate::parse(text).expect("a template"))
+        fn spells_a_sorted_map(text: &str) -> bool {
+            RustType::spells_a_sorted_map(&ParsedTemplate::parse(text).expect("a template"))
         }
     }
 
     #[test]
-    fn a_sorted_or_hash_map_template_spells_a_map() {
-        assert!(TemplateFixture::spells_a_map(
-            "std::collections::BTreeMap<{0}, {1}>"
-        ));
-        assert!(TemplateFixture::spells_a_map(
-            "std::collections::HashMap<{0},{1}>"
+    fn a_sorted_map_template_spells_a_sorted_map() {
+        assert!(TemplateFixture::spells_a_sorted_map(
+            "std::collections::BTreeMap<{0},{1}>"
         ));
     }
 
     #[test]
-    fn another_collection_template_spells_no_map() {
-        assert!(!TemplateFixture::spells_a_map("Vec<{0}>"));
+    fn a_hash_map_or_vector_template_spells_no_sorted_map() {
+        assert!(!TemplateFixture::spells_a_sorted_map(
+            "std::collections::HashMap<{0}, {1}>"
+        ));
+        assert!(!TemplateFixture::spells_a_sorted_map("Vec<{0}>"));
     }
 }

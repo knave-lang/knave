@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
-use crate::core::BindingId;
+use crate::core::{BindingId, CoreModule};
 use crate::diagnostic::Diagnostic;
 use crate::types::RustType;
 use crate::types::declarations::{
@@ -15,6 +15,7 @@ pub(in crate::types) trait DeclarationEntries {
     fn enter_struct(&mut self, binding: BindingId, collected: CollectedStruct);
     fn enter_enum(&mut self, binding: BindingId, collected: CollectedEnum);
     fn add_rust_type(&mut self, binding: BindingId, rust_type: RustType);
+    fn record_hash_map(&mut self, modules: &[CoreModule]);
     fn add_row(&mut self, row: DeclaredRow) -> Result<(), Diagnostic>;
     fn plan_boxes(&mut self);
     fn enter_trait(&mut self, collected: CollectedTrait);

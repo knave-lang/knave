@@ -15,10 +15,12 @@ impl CollectionFixtures {
     const SLICE: BindingId = BindingId::from_index(3);
     const PAIR: BindingId = BindingId::from_index(4);
     const SORTED_MAP: BindingId = BindingId::from_index(5);
+    const HASH_MAP_TEMPLATE: &str = "std::collections::HashMap<{0}, {1}>";
 
     pub(in crate::types) fn new() -> Self {
         let mut rust_types = RustTypeTable::default();
-        rust_types.add(Self::MAP, RustType::hash_map());
+        rust_types.add(Self::MAP, RustType::spelled(Self::HASH_MAP_TEMPLATE));
+        rust_types.record_hash_map(Some(Self::MAP));
         rust_types.add(Self::VECTOR, RustType::vector());
         rust_types.add(Self::PAIR, RustType::pair());
         rust_types.add(Self::SORTED_MAP, RustType::sorted_map());

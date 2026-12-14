@@ -52,6 +52,7 @@ where
         let reached = graph.reach().traits();
         self.context.record_trait_arguments(modules, reached);
         self.collect_items(modules, reached);
+        self.context.record_hash_map(modules);
         AssociatedValueCheck::new(self.context).share_projections();
         self.context.report_written_projections();
         self.context.plan_boxes();

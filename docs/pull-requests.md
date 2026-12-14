@@ -53,7 +53,7 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 
 **Run `git fetch origin` before `cargo xtask file-sizes`, `cargo xtask design-rules` or `cargo xtask prepush`.** Each of them measures against the merge base with `origin/main`.
 
-**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 15 minutes.** The `unit-tests` shard runs the unit tests of each library and binary. The `explanations` shard runs the `each_explanation_` tests, and the `stages` shard runs each test of `tests/stages.rs` that no shard names. The `rest` shard runs every other integration test target, such as `tests/cli.rs`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
+**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 15 minutes.** The `knave-unit-tests` shard runs the unit tests of the `knave` package, and the `unit-tests` shard runs those of every other package. The `explanations` shard runs the `each_explanation_` tests, and the `stages` shard runs each test of `tests/stages.rs` that no shard names. The `rest` shard runs every other integration test target, such as `tests/cli.rs`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
 
 **If CI fails, run these steps:**
 

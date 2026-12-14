@@ -47,6 +47,7 @@ mod test_shard;
 mod test_timings;
 mod verdict;
 mod workspace;
+mod workspace_tests;
 
 use std::path::Path;
 use std::process::ExitCode;

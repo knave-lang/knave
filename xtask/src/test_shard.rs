@@ -2,6 +2,8 @@ use std::collections::BTreeSet;
 
 use clap::ValueEnum;
 
+use crate::workspace_tests::WorkspaceTests;
+
 #[derive(Clone, Copy, ValueEnum)]
 pub enum TestShard {
     SavedPreludeExpand,
@@ -12,6 +14,7 @@ pub enum TestShard {
     Run,
     Explanations,
     Stages,
+    KnaveUnitTests,
     UnitTests,
     Rest,
 }
@@ -19,7 +22,8 @@ pub enum TestShard {
 enum ShardTests {
     NamedStageTests(&'static [&'static str]),
     StageTestsLeft,
-    UnitTests,
+    RootPackageUnitTests,
+    OtherPackageUnitTests,
     IntegrationTestsBesideStages,
 }
 
@@ -27,6 +31,7 @@ impl TestShard {
     const STAGE_TESTS: &'static str = "stages";
     const TEST_TARGET: &'static str = "--test";
     const UNIT_TESTS: [&'static str; 2] = ["--lib", "--bins"];
+    const EXCLUDE: &'static str = "--exclude-from-test";
     const TEST_ARGUMENTS: &'static str = "--";
     const EXACT_NAMES: &'static str = "--exact";
     const SKIP: &'static str = "--skip";
@@ -36,25 +41,37 @@ impl TestShard {
         format!("{}.info", value.get_name())
     }
 
-    pub fn cargo_arguments(self, integration_tests: &BTreeSet<String>) -> Vec<String> {
-        let mut arguments = self.targets(integration_tests);
+    pub fn cargo_arguments(self, workspace: &WorkspaceTests) -> Vec<String> {
+        let mut arguments = self.targets(workspace);
         arguments.extend([Self::TEST_ARGUMENTS, Self::EXACT_NAMES].map(String::from));
         arguments.extend(self.test_selection().into_iter().map(String::from));
         arguments
     }
 
-    fn targets(self, integration_tests: &BTreeSet<String>) -> Vec<String> {
+    fn targets(self, workspace: &WorkspaceTests) -> Vec<String> {
         match self.tests() {
             ShardTests::NamedStageTests(_) | ShardTests::StageTestsLeft => {
                 Self::integration_test(Self::STAGE_TESTS)
             }
-            ShardTests::UnitTests => Self::UNIT_TESTS.map(String::from).to_vec(),
-            ShardTests::IntegrationTestsBesideStages => integration_tests
+            ShardTests::RootPackageUnitTests => Self::unit_tests_beside(&workspace.other_packages),
+            ShardTests::OtherPackageUnitTests => {
+                Self::unit_tests_beside(&BTreeSet::from([workspace.root_package.clone()]))
+            }
+            ShardTests::IntegrationTestsBesideStages => workspace
+                .integration_tests
                 .iter()
                 .filter(|target| *target != Self::STAGE_TESTS)
                 .flat_map(|target| Self::integration_test(target))
                 .collect(),
         }
+    }
+
+    fn unit_tests_beside(excluded_packages: &BTreeSet<String>) -> Vec<String> {
+        excluded_packages
+            .iter()
+            .flat_map(|package| [Self::EXCLUDE.to_string(), package.clone()])
+            .chain(Self::UNIT_TESTS.map(String::from))
+            .collect()
     }
 
     fn integration_test(target: &str) -> Vec<String> {
@@ -107,7 +124,8 @@ impl TestShard {
                 "each_explanation_leaves_the_diagnostic_wording_to_its_problems_type",
             ]),
             Self::Stages => ShardTests::StageTestsLeft,
-            Self::UnitTests => ShardTests::UnitTests,
+            Self::KnaveUnitTests => ShardTests::RootPackageUnitTests,
+            Self::UnitTests => ShardTests::OtherPackageUnitTests,
             Self::Rest => ShardTests::IntegrationTestsBesideStages,
         }
     }
@@ -120,6 +138,7 @@ mod tests {
     use clap::ValueEnum;
 
     use super::TestShard;
+    use crate::workspace_tests::WorkspaceTests;
 
     struct ShardFixture;
 
@@ -139,8 +158,11 @@ mod tests {
         }
 
         fn arguments(shard: TestShard) -> Vec<String> {
-            let integration_tests = BTreeSet::from(Self::INTEGRATION_TESTS.map(String::from));
-            shard.cargo_arguments(&integration_tests)
+            shard.cargo_arguments(&WorkspaceTests {
+                root_package: "ledger".to_string(),
+                other_packages: BTreeSet::from(["ledger-syntax", "xtask"].map(String::from)),
+                integration_tests: BTreeSet::from(Self::INTEGRATION_TESTS.map(String::from)),
+            })
         }
     }
 
@@ -179,10 +201,34 @@ mod tests {
     }
 
     #[test]
-    fn the_unit_tests_run_every_library_and_binary() {
+    fn the_knave_unit_tests_run_the_libraries_and_binaries_of_the_root_package() {
+        assert_eq!(
+            ShardFixture::arguments(TestShard::KnaveUnitTests),
+            [
+                "--exclude-from-test",
+                "ledger-syntax",
+                "--exclude-from-test",
+                "xtask",
+                "--lib",
+                "--bins",
+                "--",
+                "--exact"
+            ]
+        );
+    }
+
+    #[test]
+    fn the_unit_tests_run_the_libraries_and_binaries_of_every_other_package() {
         assert_eq!(
             ShardFixture::arguments(TestShard::UnitTests),
-            ["--lib", "--bins", "--", "--exact"]
+            [
+                "--exclude-from-test",
+                "ledger",
+                "--lib",
+                "--bins",
+                "--",
+                "--exact"
+            ]
         );
     }
 

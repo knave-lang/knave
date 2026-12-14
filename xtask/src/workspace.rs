@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use crate::cargo::Cargo;
 use crate::failure::TaskFailure;
+use crate::workspace_tests::WorkspaceTests;
 
 pub struct CargoWorkspace {
     root: PathBuf,
@@ -54,7 +55,34 @@ impl CargoWorkspace {
             .collect()
     }
 
-    pub fn integration_test_names(&self) -> BTreeSet<String> {
+    pub fn tests(&self) -> Result<WorkspaceTests, TaskFailure> {
+        let root_package = self
+            .root_package_name()
+            .ok_or_else(TaskFailure::metadata_malformed)?;
+        let mut other_packages = self.member_names();
+        other_packages.remove(&root_package);
+        Ok(WorkspaceTests {
+            root_package,
+            other_packages,
+            integration_tests: self.integration_test_names(),
+        })
+    }
+
+    fn root_package_name(&self) -> Option<String> {
+        self.packages
+            .iter()
+            .chain(&self.tooling)
+            .find(|package| package.manifest == Path::new(Self::MANIFEST))
+            .map(|package| package.name.clone())
+    }
+
+    fn member_names(&self) -> BTreeSet<String> {
+        let mut names = self.package_names();
+        names.extend(self.tooling.iter().map(|package| package.name.clone()));
+        names
+    }
+
+    fn integration_test_names(&self) -> BTreeSet<String> {
         self.packages
             .iter()
             .chain(&self.tooling)
@@ -291,6 +319,32 @@ mod tests {
         assert_eq!(
             WorkspaceFixture::workspace().crate_names(),
             BTreeSet::from(["ledger_lang".to_string(), "ledger_syntax".to_string()])
+        );
+    }
+
+    #[test]
+    fn splits_the_tests_between_the_root_package_and_every_other_member() {
+        let tests = WorkspaceFixture::workspace().tests().unwrap();
+        assert_eq!(tests.root_package, "ledger-lang");
+        assert_eq!(
+            tests.other_packages,
+            BTreeSet::from(["ledger-syntax", "xtask"].map(String::from))
+        );
+    }
+
+    #[test]
+    fn names_the_package_whose_manifest_sits_at_the_workspace_root() {
+        assert_eq!(
+            WorkspaceFixture::workspace().root_package_name(),
+            Some("ledger-lang".to_string())
+        );
+    }
+
+    #[test]
+    fn names_each_member_with_its_tooling() {
+        assert_eq!(
+            WorkspaceFixture::workspace().member_names(),
+            BTreeSet::from(["ledger-lang", "ledger-syntax", "xtask"].map(String::from))
         );
     }
 

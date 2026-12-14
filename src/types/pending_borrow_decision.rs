@@ -79,7 +79,7 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
     fn borrowed_view(&self, borrowed: &Type) -> Option<Type> {
         let view = self.unifier.resolve(borrowed);
         match &view {
-            Type::Ref(_, referent) if self.tables.declared_types().is_unsized(referent) => {
+            Type::Ref(_, referent) if self.tables.declared_types().is_held_as_view(referent) => {
                 Some(view)
             }
             _ => None,

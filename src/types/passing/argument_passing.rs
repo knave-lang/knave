@@ -112,7 +112,7 @@ impl<'a> ArgumentPassing<'a> {
         let holds_view = self
             .tables
             .declared_types()
-            .is_unsized(argument.innermost_referent())
+            .is_held_as_view(argument.innermost_referent())
             && self
                 .unifier
                 .resolve(&callee.ty)

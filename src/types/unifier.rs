@@ -5,6 +5,8 @@ use rustc_hash::FxHashMap;
 
 use super::occurs_check::OccursCheck;
 use super::projection::ProjectionTable;
+use super::text_erasure::TextErasure;
+use super::text_meet::TextMeet;
 use super::ty::{Bound, GenericId, Type, TypeVar};
 use crate::core::{BindingId, PrimitiveType};
 use crate::source::Span;
@@ -81,6 +83,7 @@ pub struct Unifier {
     generic_bounds: FxHashMap<GenericId, Vec<Bound>>,
     projections: Rc<ProjectionTable>,
     deferred: Vec<DeferredEquality>,
+    text_erasure: TextErasure,
 }
 
 impl Unifier {
@@ -113,28 +116,6 @@ impl Unifier {
 
     pub fn literal_kind(&self, var: TypeVar) -> Option<LiteralKind> {
         self.vars[var.index()].literal
-    }
-
-    pub fn holds_open_literal(&self, value: &Type) -> bool {
-        match value {
-            Type::Var(start) => self.var_holds_open_literal(*start),
-            Type::Named(_, arguments) => self.any_holds_open_literal(arguments),
-            Type::Function(_, parameters, _) => self.any_holds_open_literal(parameters),
-            Type::Ref(_, inner) | Type::Mut(_, inner) => self.holds_open_literal(inner),
-            _ => false,
-        }
-    }
-
-    fn var_holds_open_literal(&self, start: TypeVar) -> bool {
-        let last = &self.vars[self.last_var(start).index()];
-        match &last.binding {
-            Some(bound) => self.holds_open_literal(bound),
-            None => last.literal.is_some(),
-        }
-    }
-
-    fn any_holds_open_literal(&self, values: &[Type]) -> bool {
-        values.iter().any(|value| self.holds_open_literal(value))
     }
 
     pub fn bounds(&self, var: TypeVar) -> &[Bound] {
@@ -219,8 +200,26 @@ impl Unifier {
         })
     }
 
+    pub fn unify_erasing_text(
+        &mut self,
+        expected: &Type,
+        found: &Type,
+        span: Span,
+    ) -> Result<TextMeet, UnifyError> {
+        self.text_erasure.begin();
+        let unified = self.unify(expected, found, span);
+        let meet = self.text_erasure.finish();
+        unified.map(|()| meet)
+    }
+
     pub fn unify(&mut self, expected: &Type, found: &Type, span: Span) -> Result<(), UnifyError> {
-        match (self.shallow(expected), self.shallow(found)) {
+        let (expected, found) = (self.shallow(expected), self.shallow(found));
+        let shallow = |candidate: &Type| self.shallow(candidate);
+        if let Some(layers) = self.text_erasure.erased_layers(&expected, &found, shallow) {
+            self.text_erasure.meet(layers);
+            return Ok(());
+        }
+        match (expected, found) {
             (Type::Var(left), Type::Var(right)) => {
                 self.unify_vars(left, right);
                 Ok(())

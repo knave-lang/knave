@@ -3,6 +3,7 @@ use super::display::TypeDisplay;
 use super::expectation::Expectation;
 use super::problems::{MismatchContext, TypeProblems};
 use super::spelled_apart::SpelledApart;
+use super::text_meet::TextMeet;
 use super::ty::Type;
 use super::unifier::{LiteralKind, Unifier, UnifyError};
 use super::view_coercion::ViewCoercion;
@@ -43,8 +44,10 @@ impl<'a> Unification<'a> {
         if self.coerces(expectation.expected, found, span) {
             return Ok(());
         }
-        match self.unifier.unify(expectation.expected, found, span) {
-            Ok(()) => Ok(()),
+        let unified = (self.unifier).unify_erasing_text(expectation.expected, found, span);
+        match unified {
+            Ok(TextMeet::Agreed) => Ok(()),
+            Ok(TextMeet::LayersDiffer) => Err(self.mismatch(expectation, found, span)),
             Err(UnifyError::Infinite) => Err(TypeProblems::infinite(span)),
             Err(_) => Err(self.mismatch(expectation, found, span)),
         }
@@ -139,7 +142,7 @@ mod tests {
     use rustc_hash::FxHashMap;
 
     use super::Unification;
-    use crate::core::PrimitiveType;
+    use crate::core::{ClosureKind, PrimitiveType};
     use crate::diagnostic::Diagnostic;
     use crate::source::{SourceId, Span};
     use crate::types::declarations::DeclaredTypes;
@@ -241,6 +244,109 @@ mod tests {
         fn text() -> Type {
             Type::Primitive(PrimitiveType::Str)
         }
+
+        fn view() -> Type {
+            Type::shared(Self::text())
+        }
+
+        fn view_of_a_view() -> Type {
+            Type::shared(Self::view())
+        }
+
+        fn function(parameter: Type, result: Type) -> Type {
+            Type::Function(ClosureKind::Fn, vec![parameter], Box::new(result))
+        }
+
+        fn unify_exactly(&mut self, expected: &Type, found: &Type) -> bool {
+            let span = self.span;
+            self.unifier.unify(expected, found, span).is_ok()
+        }
+    }
+
+    #[test]
+    fn views_of_text_at_one_depth_fit() {
+        let mut fixture = UnificationFixture::new();
+        let view = UnificationFixture::view();
+        assert!(fixture.expect(&view, &view).is_ok());
+    }
+
+    #[test]
+    fn text_behind_another_layer_of_reference_is_a_mismatch() {
+        let mut fixture = UnificationFixture::new();
+        let view = UnificationFixture::view();
+        let view_of_a_view = UnificationFixture::view_of_a_view();
+        assert_eq!(
+            fixture.mismatch_label(&view, &view_of_a_view),
+            "expected `(ref str)`, found `(ref (ref str))`"
+        );
+    }
+
+    #[test]
+    fn a_fit_carries_on_past_text_whose_layers_differ() {
+        let mut fixture = UnificationFixture::new();
+        let result = fixture.unifier.fresh();
+        let expected = UnificationFixture::function(UnificationFixture::view(), result.clone());
+        let found = UnificationFixture::function(
+            UnificationFixture::view_of_a_view(),
+            UnificationFixture::integer(),
+        );
+        assert!(fixture.expect(&expected, &found).is_err());
+        assert_eq!(
+            fixture.unifier.resolve(&result),
+            UnificationFixture::integer()
+        );
+    }
+
+    #[test]
+    fn text_behind_a_settled_variable_carries_its_layers() {
+        let mut fixture = UnificationFixture::new();
+        let settled = fixture.unifier.fresh();
+        assert!(fixture.unify_exactly(&settled, &UnificationFixture::text()));
+        let result = fixture.unifier.fresh();
+        let expected = UnificationFixture::function(Type::shared(settled), result.clone());
+        let found = UnificationFixture::function(
+            UnificationFixture::view_of_a_view(),
+            UnificationFixture::integer(),
+        );
+        assert!(fixture.expect(&expected, &found).is_err());
+        assert_eq!(
+            fixture.unifier.resolve(&result),
+            UnificationFixture::integer()
+        );
+    }
+
+    #[test]
+    fn a_view_of_a_variable_settled_to_a_view_counts_both_layers() {
+        let mut fixture = UnificationFixture::new();
+        let settled = fixture.unifier.fresh();
+        assert!(fixture.unify_exactly(&settled, &UnificationFixture::view()));
+        let result = fixture.unifier.fresh();
+        let expected = UnificationFixture::function(Type::shared(settled), result.clone());
+        let found =
+            UnificationFixture::function(UnificationFixture::text(), UnificationFixture::integer());
+        assert!(fixture.expect(&expected, &found).is_err());
+        assert_eq!(
+            fixture.unifier.resolve(&result),
+            UnificationFixture::integer()
+        );
+    }
+
+    #[test]
+    fn an_open_variable_behind_a_view_settles_to_the_rest_of_the_text() {
+        let mut fixture = UnificationFixture::new();
+        let open = fixture.unifier.fresh();
+        let view_of_open = Type::shared(open.clone());
+        let view_of_a_view = UnificationFixture::view_of_a_view();
+        assert!(fixture.expect(&view_of_open, &view_of_a_view).is_ok());
+        assert_eq!(fixture.unifier.resolve(&open), UnificationFixture::view());
+    }
+
+    #[test]
+    fn unification_outside_a_fit_keeps_text_layers_apart() {
+        let mut fixture = UnificationFixture::new();
+        let view = UnificationFixture::view();
+        let view_of_a_view = UnificationFixture::view_of_a_view();
+        assert!(!fixture.unify_exactly(&view, &view_of_a_view));
     }
 
     #[test]

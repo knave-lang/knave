@@ -52,3 +52,53 @@ impl<'a> BoundFit<'a> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::BoundFit;
+    use crate::core::BindingId;
+    use crate::types::traits::TraitTable;
+    use crate::types::ty::{Bound, GenericId, Type};
+    use crate::types::unifier::Unifier;
+
+    struct BoundFitFixture {
+        unifier: Unifier,
+        traits: TraitTable,
+        bound: Bound,
+        generic: GenericId,
+    }
+
+    impl BoundFitFixture {
+        fn new() -> Self {
+            Self {
+                unifier: Unifier::default(),
+                traits: TraitTable::default(),
+                bound: Bound::plain(BindingId::from_index(0)),
+                generic: GenericId::new(0),
+            }
+        }
+
+        fn misses_the_bound_on_a_generic_bounded_by(&mut self, bounds: Vec<Bound>) -> bool {
+            self.unifier.register_generic(self.generic, bounds);
+            let Type::Var(var) = self.unifier.fresh() else {
+                panic!("a fresh type is a variable");
+            };
+            self.unifier.add_bound(var, self.bound.clone());
+            BoundFit::new(&self.unifier, &self.traits)
+                .misses_a_bound(var, &Type::Generic(self.generic))
+        }
+    }
+
+    #[test]
+    fn a_generic_that_declares_the_bound_misses_nothing() {
+        let mut fixture = BoundFitFixture::new();
+        let declared = vec![fixture.bound.clone()];
+        assert!(!fixture.misses_the_bound_on_a_generic_bounded_by(declared));
+    }
+
+    #[test]
+    fn a_generic_without_the_bound_misses_it() {
+        let mut fixture = BoundFitFixture::new();
+        assert!(fixture.misses_the_bound_on_a_generic_bounded_by(Vec::new()));
+    }
+}

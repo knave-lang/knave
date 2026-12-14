@@ -284,7 +284,7 @@ impl Expander<'_> {
         if !output.is_code() {
             return Err(ExpandProblems::macro_result(output.describe(), call_site));
         }
-        match self.form_budgets.current().admitted_form(output) {
+        match self.form_budgets.current().form_or_charge_walk(output) {
             Ok(form) => Ok(form),
             Err(PassedLimit::FormCount) => Err(self.expansion_too_large(binding, call_site)),
             Err(PassedLimit::Nesting) => Err(self.output_nests_too_deep(binding, call_site)),
@@ -302,7 +302,7 @@ impl Expander<'_> {
         if self
             .form_budgets
             .current()
-            .flip_scope(form, introduction, counted_forms)
+            .flip_scope_or_charge_walk(form, introduction, counted_forms)
         {
             return Ok(());
         }

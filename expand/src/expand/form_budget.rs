@@ -27,28 +27,33 @@ impl FormBudget {
         self.remaining == 0
     }
 
-    pub fn admitted_form(&self, value: &Value) -> Result<Form, PassedLimit> {
+    pub fn form_or_charge_walk(&self, value: &Value) -> Result<Form, PassedLimit> {
         let mut allowance = self.remaining;
         let admitted = value.to_form_within(&mut allowance, Self::NO_ENCLOSING_LISTS);
         if admitted.is_err() {
-            self.spend_steps_on_walk(self.remaining, allowance);
+            self.charge_walk(self.remaining, allowance);
         }
         admitted
     }
 
-    pub fn flip_scope(&mut self, form: &mut Form, scope: Scope, counted_forms: usize) -> bool {
+    pub fn flip_scope_or_charge_walk(
+        &mut self,
+        form: &mut Form,
+        scope: Scope,
+        counted_forms: usize,
+    ) -> bool {
         let walk_limit = self.remaining.saturating_add(counted_forms);
         let mut allowance = walk_limit;
         let flipped = form.flip_scope_within(scope, &mut allowance);
         if flipped {
             self.remaining = allowance.min(self.remaining);
         } else {
-            self.spend_steps_on_walk(walk_limit, allowance);
+            self.charge_walk(walk_limit, allowance);
         }
         flipped
     }
 
-    fn spend_steps_on_walk(&self, walk_limit: usize, allowance_left: usize) {
+    fn charge_walk(&self, walk_limit: usize, allowance_left: usize) {
         let walked_forms = walk_limit - allowance_left;
         self.steps.spend_work_up_to_limit(walked_forms as u64);
     }
@@ -81,17 +86,33 @@ mod tests {
             let mut list = Self::list_of(forms);
             let scope = self.scopes.fresh(ScopeKind::Introduction);
             self.budget
-                .flip_scope(&mut list, scope, Self::NOTHING_COUNTED)
+                .flip_scope_or_charge_walk(&mut list, scope, Self::NOTHING_COUNTED)
         }
 
         fn admits_list_counting(&mut self, forms: usize, counted_forms: usize) -> bool {
             let mut list = Self::list_of(forms);
             let scope = self.scopes.fresh(ScopeKind::Introduction);
-            self.budget.flip_scope(&mut list, scope, counted_forms)
+            self.budget
+                .flip_scope_or_charge_walk(&mut list, scope, counted_forms)
         }
 
         fn admits_value(&self, value: &Value) -> bool {
-            self.budget.admitted_form(value).is_ok()
+            self.budget.form_or_charge_walk(value).is_ok()
+        }
+
+        fn limit_steps_to(&self, steps: usize) {
+            self.budget.steps().set_limit(steps as u64);
+        }
+
+        fn has_steps_left(&self, steps: usize) -> bool {
+            let budget = self.budget.steps();
+            budget.spend_work(steps as u64).is_ok() && budget.spend_work(1).is_err()
+        }
+
+        fn list_nested(depth: usize) -> Value {
+            (1..depth).fold(Self::code_list(Vec::new()), |inner, _| {
+                Self::code_list(vec![inner])
+            })
         }
 
         fn list_of(forms: usize) -> Form {
@@ -149,21 +170,17 @@ mod tests {
     #[test]
     fn spends_a_step_on_each_form_a_failed_flip_walked() {
         let mut fixture = BudgetFixture::new();
-        fixture
-            .budget
-            .steps()
-            .set_limit(FormBudget::EXPANSION_LIMIT as u64 + 1);
+        fixture.limit_steps_to(FormBudget::EXPANSION_LIMIT + 1);
         assert!(!fixture.admits_list_of(FormBudget::EXPANSION_LIMIT + 1));
-        assert!(fixture.budget.steps().spend_work(1).is_ok());
-        assert!(fixture.budget.steps().spend_work(1).is_err());
+        assert!(fixture.has_steps_left(1));
     }
 
     #[test]
     fn spends_no_step_on_an_admitted_flip() {
         let mut fixture = BudgetFixture::new();
-        fixture.budget.steps().set_limit(1);
+        fixture.limit_steps_to(1);
         assert!(fixture.admits_list_of(FormBudget::EXPANSION_LIMIT));
-        assert!(fixture.budget.steps().spend_work(1).is_ok());
+        assert!(fixture.has_steps_left(1));
     }
 
     #[test]
@@ -171,13 +188,18 @@ mod tests {
         let leaves = vec![Value::Form(BudgetFixture::leaf()); FormBudget::EXPANSION_LIMIT];
         let list = BudgetFixture::code_list(leaves);
         let fixture = BudgetFixture::new();
-        fixture
-            .budget
-            .steps()
-            .set_limit(FormBudget::EXPANSION_LIMIT as u64 + 1);
+        fixture.limit_steps_to(FormBudget::EXPANSION_LIMIT + 1);
         assert!(!fixture.admits_value(&list));
-        assert!(fixture.budget.steps().spend_work(1).is_ok());
-        assert!(fixture.budget.steps().spend_work(1).is_err());
+        assert!(fixture.has_steps_left(1));
+    }
+
+    #[test]
+    fn spends_a_step_on_each_list_a_conversion_walked_past_the_nesting_limit() {
+        let list = BudgetFixture::list_nested(Form::NESTING_LIMIT + 1);
+        let fixture = BudgetFixture::new();
+        fixture.limit_steps_to(Form::NESTING_LIMIT + 1);
+        assert!(!fixture.admits_value(&list));
+        assert!(fixture.has_steps_left(1));
     }
 
     #[test]
@@ -185,9 +207,9 @@ mod tests {
         let leaves = vec![Value::Form(BudgetFixture::leaf()); FormBudget::EXPANSION_LIMIT - 1];
         let list = BudgetFixture::code_list(leaves);
         let fixture = BudgetFixture::new();
-        fixture.budget.steps().set_limit(1);
+        fixture.limit_steps_to(1);
         assert!(fixture.admits_value(&list));
-        assert!(fixture.budget.steps().spend_work(1).is_ok());
+        assert!(fixture.has_steps_left(1));
     }
 
     #[test]

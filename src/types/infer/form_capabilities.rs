@@ -23,6 +23,7 @@ use crate::types::function_frame::FunctionFrame;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
 use crate::types::recur_target::RecurTarget;
+use crate::types::result_reopening::ResultReopening;
 use crate::types::templates::TemplateName;
 use crate::types::ty::{Scheme, Type};
 use crate::types::typed::{AssignmentPath, TypedAssignment, TypedExpr, TypedExprKind};
@@ -276,7 +277,11 @@ impl GlobalReferences for TypeChecker {
     }
 
     fn global_type(&mut self, binding: BindingId) -> Type {
-        TypeChecker::global_type(self, binding)
+        let instantiated = TypeChecker::global_type(self, binding);
+        if !(self.collected.literals.literal_defaults()).defaults_result_of(binding) {
+            return instantiated;
+        }
+        self.unifier.reopen_defaulted_result(instantiated, binding)
     }
 }
 

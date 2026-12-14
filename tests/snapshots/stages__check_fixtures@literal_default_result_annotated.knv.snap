@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_result_annotated.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_result_annotated.knv:5:26
+  |
+5 |   (local narrow (the u16 (port)))
+  |                      --- ^^^^^^ expected `u16`, found `int`
+  |                      |
+  |                      expected because of this annotation
+  |
+  = note: the result of `port` defaulted to `int`, because uses of `port` take its result as `int` and as `u16`
+  = help: give `port` one result type with a `type` signature, such as `(type port (fn () int))`, and use that type at every call
+  = note: run `knave doc L0401` for an explanation

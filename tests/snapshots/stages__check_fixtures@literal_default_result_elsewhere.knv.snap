@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_result_elsewhere.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_result_elsewhere.knv:9:22
+  |
+9 |   (println (count-up (the i32 4))))
+  |                      ^^^^^^^^^^^ expected `int`, found `i32`
+  |
+  = note: `limit` defaulted to `int`, because `count-up` is called with `int` and with `i32`
+  = help: give `count-up` one parameter type with a `type` signature, such as `(type count-up (fn (int) int))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/literal_default_result_elsewhere.knv:13:22
+   |
+13 |   (println (+ (zero) (the i32 4))))
+   |                      ^^^^^^^^^^^ expected `int`, found `i32`
+   |
+   = note: the result of `zero` defaulted to `int`, because uses of `zero` take its result as `int` and as `i32`
+   = help: give `zero` one result type with a `type` signature, such as `(type zero (fn () int))`, and use that type at every call
+   = note: run `knave doc L0401` for an explanation

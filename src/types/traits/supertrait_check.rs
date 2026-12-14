@@ -1,5 +1,6 @@
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::types::bounds::DeclaredGenericBounds;
 use crate::types::declarations::Declarations;
 use crate::types::display::TypeDisplay;
 use crate::types::problems::TypeProblems;
@@ -48,12 +49,11 @@ impl<'c> SupertraitCheck<'c> {
     }
 
     fn is_met(&self, supertrait: &Bound, implementor: &Type) -> bool {
-        self.declarations
-            .traits()
-            .table
-            .satisfies(supertrait, implementor, &|generic, bound| {
-                self.unifier.generic_bounds(generic).contains(bound)
-            })
+        self.declarations.traits().table.satisfies(
+            supertrait,
+            implementor,
+            &DeclaredGenericBounds::new(self.unifier),
+        )
     }
 
     fn missing_one(
@@ -71,5 +71,93 @@ impl<'c> SupertraitCheck<'c> {
             implementation.implementor_span,
             help,
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SupertraitCheck;
+    use crate::types::Implementor;
+    use crate::types::declarations::{CollectedImpl, DeclarationsFixture};
+    use crate::types::display::TypeDisplay;
+    use crate::types::ty::{Bound, GenericId, Scheme, Type};
+    use crate::types::typed_trait_impl::TypedTraitImpl;
+    use crate::types::unifier::Unifier;
+
+    const SOURCE: &str = "
+        (trait (duplicable (clone))
+          (duplicate-first (fn ((ref self)) bool)))
+        (impl duplicable i64
+          (duplicate-first (number) true))
+        (type keeps (fn ((vec i64)) bool))
+        (defn keeps (items) true)
+        (defn main () (do))";
+
+    struct SupertraitFixture {
+        declarations: DeclarationsFixture,
+        unifier: Unifier,
+        generic: GenericId,
+    }
+
+    impl SupertraitFixture {
+        fn new() -> Self {
+            let mut fixture = Self {
+                declarations: DeclarationsFixture::new(SOURCE),
+                unifier: Unifier::default(),
+                generic: GenericId::new(0),
+            };
+            fixture.enter_impl_for_a_generic_vector();
+            fixture
+        }
+
+        fn enter_impl_for_a_generic_vector(&mut self) {
+            let Type::Named(vector, _) = self.declarations.parameter("keeps") else {
+                panic!("the parameter is a vector");
+            };
+            let implementor = Type::Named(vector, vec![Type::Generic(self.generic)]);
+            let written = &self.declarations.traits().impls[0];
+            let definition = TypedTraitImpl {
+                trait_binding: written.trait_binding,
+                implementor: implementor.clone(),
+                params: Vec::new(),
+                associated: Vec::new(),
+                implementor_span: written.implementor_span,
+                module: written.module,
+                methods: Vec::new(),
+            };
+            let row = Implementor {
+                scheme: Scheme::monomorphic(implementor),
+                argument: None,
+            };
+            self.declarations
+                .enter_impl(CollectedImpl::new(row, definition));
+        }
+
+        fn bound_generic_by_clone(&mut self) {
+            let clone = Bound::plain(self.declarations.trait_named("clone"));
+            self.unifier.register_generic(self.generic, vec![clone]);
+        }
+
+        fn missing_count(&self) -> usize {
+            let declarations = self.declarations.declarations();
+            let bindings = self.declarations.program_bindings();
+            let display = TypeDisplay::new(bindings, self.declarations.generics());
+            SupertraitCheck::new(declarations, bindings, &self.unifier)
+                .missing(&display)
+                .len()
+        }
+    }
+
+    #[test]
+    fn a_generic_impl_meets_a_supertrait_through_its_generic_bound() {
+        let mut fixture = SupertraitFixture::new();
+        fixture.bound_generic_by_clone();
+        assert_eq!(fixture.missing_count(), 0);
+    }
+
+    #[test]
+    fn a_generic_impl_without_the_generic_bound_misses_the_supertrait() {
+        let fixture = SupertraitFixture::new();
+        assert_eq!(fixture.missing_count(), 1);
     }
 }

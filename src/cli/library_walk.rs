@@ -1,4 +1,3 @@
-mod cache_only_store;
 mod fetching_store;
 mod library_store;
 mod seen_libraries;
@@ -19,10 +18,9 @@ use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::language::Language;
 use crate::modules::{LibraryFolder, LibraryRoot, LibraryTable, ProgramLibraries};
 use crate::project::{
-    CrateDependency, CrateSet, DependencySection, LibraryDependency, LibrarySource, Project,
-    ProjectProblems, Section,
+    CrateDependency, CrateSet, DependencySection, GitFetchProblems, LibraryDependency,
+    LibrarySource, Project, ProjectProblems, Section,
 };
-pub use cache_only_store::CacheOnlyStore;
 pub use fetching_store::FetchingStore;
 pub use library_store::LibraryStore;
 use seen_libraries::SeenLibraries;
@@ -228,15 +226,15 @@ impl<'t, S: LibraryStore> LibraryWalk<'t, S> {
 
     fn report_store(&self, library: &LibraryDependency, error: StoreError) -> ExitStatus {
         match error {
-            StoreError::Fetch(reason) => self.report(ProjectProblems::unavailable_git_library(
+            StoreError::Fetch(reason) => self.report(GitFetchProblems::unavailable(
                 &library.name,
                 library.name_span,
                 &reason,
             )),
-            StoreError::NotCached => self.report_environment(&format!(
-                "git library `{}` is not in the cache\nhelp: run `{} check` to fetch it",
-                library.name,
-                Language::NAME
+            StoreError::Silent(patience) => self.report(GitFetchProblems::silent(
+                &library.name,
+                library.name_span,
+                patience.as_secs(),
             )),
             StoreError::NoCacheDirectory => self.report_environment(
                 "no cache directory for git libraries: set `XDG_CACHE_HOME` or `HOME`",

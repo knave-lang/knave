@@ -5,6 +5,7 @@ use rustc_hash::FxHashMap;
 use super::traits::TraitTable;
 use super::ty::{Bound, Type};
 use crate::core::BindingId;
+use crate::types::GenericAnswer;
 
 #[derive(PartialEq)]
 pub enum ClauseTarget {
@@ -17,7 +18,7 @@ impl ClauseTarget {
         match (self, later) {
             (Self::Type(earlier), Self::Type(later)) => earlier == later,
             (Self::Trait(earlier), Self::Type(later)) => {
-                traits.satisfies(earlier, later, &|_, _| false)
+                traits.satisfies(earlier, later, &GenericAnswer::never())
             }
             (Self::Trait(earlier), Self::Trait(later)) => {
                 traits.brings(later, &|brought| brought == earlier)

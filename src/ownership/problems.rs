@@ -5,7 +5,7 @@ use super::functions::ParamMode;
 use super::moved_place::MovedPlace;
 use super::moved_value_problems::MovedValueProblems;
 use crate::core::ReferenceKind;
-use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label, Suggestion};
+use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
 use crate::source::Span;
 use crate::types::{ClosureKind, ParameterCopy, PastedType};
 
@@ -88,11 +88,13 @@ impl OwnershipProblems {
         subject: &str,
         collected: &str,
     ) -> Diagnostic {
-        diagnostic
-            .with_note(format!("{subject} is a lazy pipeline, so it runs once"))
-            .with_help(format!(
-                "collect it if both places need its items, as in `(collect {collected})`, or write a function that rebuilds it"
-            ))
+        Self::lazy_pipeline_note(diagnostic, subject).with_help(format!(
+            "collect it if both places need its items, as in `(collect {collected})`, or write a function that rebuilds it"
+        ))
+    }
+
+    pub(super) fn lazy_pipeline_note(diagnostic: Diagnostic, subject: &str) -> Diagnostic {
+        diagnostic.with_note(format!("{subject} is a lazy pipeline, so it runs once"))
     }
 
     pub fn mut_parameter_move_help(diagnostic: Diagnostic) -> Diagnostic {
@@ -465,18 +467,6 @@ impl OwnershipProblems {
                 )
             }
         }
-    }
-
-    pub fn moved_definition(name: &str, span: Span) -> Diagnostic {
-        Diagnostic::error(
-            DiagnosticCode::NEEDS_OWNERSHIP,
-            format!("cannot move `{name}` out of a top-level definition"),
-            Label::new(span, "a top-level definition can only be borrowed"),
-        )
-        .with_suggestion(
-            "clone the value to own a copy",
-            Suggestion::new(span, format!("(clone {name})")),
-        )
     }
 
     pub fn function_value_mismatch(

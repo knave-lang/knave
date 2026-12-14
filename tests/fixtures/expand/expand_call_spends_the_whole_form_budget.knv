@@ -1,0 +1,38 @@
+(use code concat expand-call list number-le number-sub)
+
+(def doubled
+  (fn (items times)
+    (if (number-le times 0)
+      items
+      (doubled (concat items items) (number-sub times 1)))))
+
+(def zeros
+  (fn (items count)
+    (if (number-le count 0)
+      items
+      (recur (concat items (list 0))
+             (number-sub count 1)))))
+
+(defmacro padding ()
+  (template (do
+              (splice (concat (doubled (list 0) 16)
+                              (doubled (list 0) 15)))
+              (splice (concat (doubled (list 0) 14)
+                              (doubled (list 0) 13)))
+              (splice (zeros (list) 8172)))))
+
+(defmacro exact () (quote (do 0 0)))
+
+(defmacro expands-exact ()
+  (do
+    (expand-call (list (quote exact)))
+    (template 1)))
+
+(defmacro small () (template 1))
+
+(defn spends ()
+  (do
+    (padding)
+    (expands-exact)
+    (small)
+    unbound-after-the-budget))

@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 use anstream::ColorChoice;
 
-use super::capped_report::CappedReport;
 use super::exit_status::ExitStatus;
 use super::json_replies::{JsonObject, JsonReplies};
 use super::standard_error::StandardError;
@@ -59,7 +58,7 @@ impl MessageOutput for RenderedDiagnostics {}
 
 impl DiagnosticOutput for RenderedDiagnostics {
     fn write(&self, sources: &SourceMap, diagnostics: &Diagnostics) {
-        StandardError::write_line(CappedReport::new(self.renderer(sources)).render(diagnostics));
+        StandardError::write_line(self.render_in_source_order(sources, diagnostics));
     }
 
     fn write_note(&self, sources: &SourceMap, message: &str) {
@@ -74,9 +73,20 @@ impl DiagnosticOutput for RenderedDiagnostics {
 
 impl RenderedDiagnostics {
     const BLANK_LINE: &'static str = "";
+    const SEPARATOR: &'static str = "\n\n";
 
     pub fn new(standard_error: ColorChoice) -> Self {
         Self { standard_error }
+    }
+
+    fn render_in_source_order(&self, sources: &SourceMap, diagnostics: &Diagnostics) -> String {
+        let renderer = self.renderer(sources);
+        let sections: Vec<String> = diagnostics
+            .in_source_order()
+            .into_iter()
+            .map(|diagnostic| renderer.render(diagnostic))
+            .collect();
+        sections.join(Self::SEPARATOR)
     }
 
     fn renderer<'a>(&self, sources: &'a SourceMap) -> DiagnosticRenderer<'a> {

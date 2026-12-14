@@ -1,7 +1,7 @@
 use super::assumed_collections::{AssumedCollections, CollectionAssumption};
 use super::copy::InferredCopies;
+use super::literal_defaults::LiteralDefaults;
 use super::literal_parameters::LiteralParameters;
-use super::pinning::{LiteralDefault, LiteralDefaults};
 use super::ty::Type;
 use super::typed::TypedExpr;
 use super::unifier::Unifier;
@@ -29,12 +29,8 @@ impl LiteralState {
         }
     }
 
-    pub(super) fn literal_default(
-        &self,
-        function: BindingId,
-        position: usize,
-    ) -> Option<&LiteralDefault> {
-        self.literal_defaults.get(function, position)
+    pub(super) fn literal_defaults(&self) -> &LiteralDefaults {
+        &self.literal_defaults
     }
 
     pub(super) fn assumed_collection(

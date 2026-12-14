@@ -9,6 +9,7 @@ pub(super) enum ArgumentRole {
     Formatted,
     MutPlace,
     Coerced,
+    DerefCoerced,
     Ordinary,
 }
 

@@ -11,17 +11,20 @@ use super::field_trait_items::FieldTraitItems;
 use super::fragment::{Code, Fragment};
 use super::fresh_lifetimes::FreshLifetimes;
 use super::generic_callees::GenericCallees;
+use super::item_info::ItemInfo;
+use super::item_kind::ItemKind;
 use super::item_lifetimes::ItemLifetimes;
 use super::lender_lifetimes::LenderLifetimes;
 use super::literal_generics::LiteralGenerics;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
 use super::method_elisions::{MethodElisions, MethodLifetimes, TraitMethodElisions};
+use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::mutable_locals::MutableLocals;
 use super::opaque_borrows::OpaqueBorrows;
 use super::open_literals::OpenLiterals;
-use super::plan::{EmitPlan, EmittedModule, ItemInfo, ItemKind};
+use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
 use super::reused_locals::ReusedLocals;
 use super::runtime::RuntimeModule;
@@ -61,6 +64,7 @@ pub struct ItemEmitter<'a> {
     trait_method_elisions: TraitMethodElisions,
     generic_callees: GenericCallees<'a>,
     structural_impls: StructuralImpls<'a>,
+    module_index: ModuleIndex<'a>,
     pub problems: Vec<Diagnostic>,
     pub names: Vec<(String, String)>,
     emission: EmissionWork,
@@ -79,6 +83,7 @@ impl<'a> ItemEmitter<'a> {
             trait_method_elisions: TraitMethodElisions::new(program),
             generic_callees: GenericCallees::new(plan),
             structural_impls: StructuralImpls::new(program, plan, types),
+            module_index: ModuleIndex::new(program),
             problems: Vec::new(),
             names: Vec::new(),
             emission: EmissionWork::default(),
@@ -319,12 +324,7 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn trait_visibility(&self, module: ModuleId, binding: BindingId) -> &'static str {
-        let exported = self
-            .program
-            .modules
-            .iter()
-            .find(|candidate| candidate.id == module)
-            .is_some_and(|candidate| candidate.exports.contains(&binding));
+        let exported = self.module_index.module(module).exports.contains(&binding);
         if exported { "pub " } else { "" }
     }
 

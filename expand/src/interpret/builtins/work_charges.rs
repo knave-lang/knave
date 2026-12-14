@@ -1,13 +1,13 @@
+use super::builtin_fixture::BuiltinFixture;
 use super::leading_lines::DistinctLeadingLines;
 use super::lists::ListOperations;
 use super::strings::StringOperations;
 use super::text::TextOperations;
 use super::warning::WarnCall;
 use crate::diagnostic::Diagnostic;
-use crate::interpret::arguments::{Arguments, BuiltinSite};
-use crate::interpret::{CodeList, StepBudget, Value, Warnings, WorkMeter};
+use crate::interpret::arguments::Arguments;
+use crate::interpret::{CodeList, StepBudget, Value, Warnings};
 use crate::reader::{Form, FormKind, Symbol};
-use crate::source::{SourceId, Span};
 
 struct WorkFixture;
 
@@ -19,49 +19,32 @@ impl Warnings for IgnoredWarnings {
 
 impl WorkFixture {
     const MOST_WORK: u64 = 4_096;
-    const FUNCTION: &'static str = "built-in";
     const SIXTEEN_BYTES: &'static str = "abcdefghijklmnop";
     const BYTES_BUILT_PER_STEP: usize = 64;
     const GROWING_TEXT: usize = 64;
 
-    fn span() -> Span {
-        Span::new(SourceId::new(0), 0..0)
-    }
-
-    fn symbol(name: &str) -> Value {
-        Value::Form(Form::new(FormKind::Symbol(Symbol::new(name)), Self::span()))
-    }
-
     fn string(text: &str) -> Value {
-        Value::Form(Form::new(FormKind::String(text.into()), Self::span()))
+        Value::Form(Form::new(
+            FormKind::String(text.into()),
+            BuiltinFixture::span(),
+        ))
     }
 
     fn built_list(items: Vec<Value>) -> Value {
-        Value::List(CodeList::new(items, Self::span()).expect("within the limit"))
+        Value::List(CodeList::new(items, BuiltinFixture::span()).expect("within the limit"))
     }
 
     fn read_list(count: usize) -> Value {
-        let leaf = Form::new(FormKind::Symbol(Symbol::new("s")), Self::span());
-        Value::Form(Form::new(FormKind::List(vec![leaf; count]), Self::span()))
-    }
-
-    fn arguments(values: &[Value], limit: u64) -> Arguments<'static> {
-        let site = BuiltinSite {
-            function: Self::FUNCTION,
-            span: Self::span(),
-        };
-        let budget = StepBudget::full();
-        budget.set_limit(limit);
-        Arguments::new(
-            site,
-            values.to_vec(),
-            Box::leak(Box::new(WorkMeter::new(budget, Self::span()))),
-        )
+        let leaf = Form::new(FormKind::Symbol(Symbol::new("s")), BuiltinFixture::span());
+        Value::Form(Form::new(
+            FormKind::List(vec![leaf; count]),
+            BuiltinFixture::span(),
+        ))
     }
 
     fn work(values: &[Value], run: impl Fn(&Arguments) -> Result<Value, Diagnostic>) -> u64 {
         (0..=Self::MOST_WORK)
-            .find(|limit| run(&Self::arguments(values, *limit)).is_ok())
+            .find(|limit| run(&BuiltinFixture::arguments(values, *limit)).is_ok())
             .expect("the work fits the largest limit")
     }
 
@@ -70,7 +53,7 @@ impl WorkFixture {
         run: impl for<'a> Fn(&ListOperations<'a>) -> Result<Value, Diagnostic>,
     ) -> u64 {
         Self::work(values, |arguments| {
-            run(&ListOperations::new(arguments, Self::span()))
+            run(&ListOperations::new(arguments, BuiltinFixture::span()))
         })
     }
 
@@ -79,7 +62,7 @@ impl WorkFixture {
         run: impl for<'a> Fn(&TextOperations<'a>) -> Result<Value, Diagnostic>,
     ) -> u64 {
         Self::work(values, |arguments| {
-            run(&TextOperations::new(arguments, Self::span()))
+            run(&TextOperations::new(arguments, BuiltinFixture::span()))
         })
     }
 
@@ -88,7 +71,7 @@ impl WorkFixture {
         run: impl for<'a> Fn(&StringOperations<'a>) -> Result<Value, Diagnostic>,
     ) -> u64 {
         Self::work(values, |arguments| {
-            run(&StringOperations::new(arguments, Self::span()))
+            run(&StringOperations::new(arguments, BuiltinFixture::span()))
         })
     }
 
@@ -97,7 +80,8 @@ impl WorkFixture {
         run: impl Fn(&Arguments) -> Result<Value, Diagnostic>,
     ) -> bool {
         let work = Self::work(values, &run) as usize;
-        let built = run(&Self::arguments(values, Self::MOST_WORK)).expect("it builds text");
+        let built =
+            run(&BuiltinFixture::arguments(values, Self::MOST_WORK)).expect("it builds text");
         match built.as_form().map(Form::kind) {
             Some(FormKind::String(text)) => text.len() <= Self::BYTES_BUILT_PER_STEP * work,
             _ => panic!("the built-in builds text"),
@@ -109,7 +93,7 @@ impl WorkFixture {
         run: impl for<'a> Fn(&TextOperations<'a>) -> Result<Value, Diagnostic>,
     ) -> bool {
         Self::builds_within_bound(values, |arguments| {
-            run(&TextOperations::new(arguments, Self::span()))
+            run(&TextOperations::new(arguments, BuiltinFixture::span()))
         })
     }
 
@@ -118,7 +102,7 @@ impl WorkFixture {
         run: impl for<'a> Fn(&StringOperations<'a>) -> Result<Value, Diagnostic>,
     ) -> bool {
         Self::builds_within_bound(values, |arguments| {
-            run(&StringOperations::new(arguments, Self::span()))
+            run(&StringOperations::new(arguments, BuiltinFixture::span()))
         })
     }
 
@@ -127,7 +111,7 @@ impl WorkFixture {
     }
 
     fn leaves(count: usize) -> Vec<Value> {
-        vec![Self::symbol("s"); count]
+        vec![BuiltinFixture::symbol("s"); count]
     }
 }
 
@@ -141,7 +125,7 @@ fn list_charges_one_step_per_argument() {
 
 #[test]
 fn prepend_charges_every_copied_item_and_the_new_one() {
-    let values = [WorkFixture::symbol("s"), WorkFixture::read_list(4)];
+    let values = [BuiltinFixture::symbol("s"), WorkFixture::read_list(4)];
     assert_eq!(WorkFixture::list_work(&values, |lists| lists.prepend()), 5);
 }
 
@@ -155,6 +139,14 @@ fn concat_at_the_end_of_a_buffer_charges_only_the_added_items() {
 #[test]
 fn concat_that_copies_its_head_charges_the_copy() {
     let values = [WorkFixture::read_list(10), WorkFixture::read_list(3)];
+    assert_eq!(WorkFixture::list_work(&values, |lists| lists.concat()), 13);
+}
+
+#[test]
+fn concat_whose_head_another_list_holds_charges_the_copy() {
+    let head = WorkFixture::built_list(WorkFixture::leaves(10));
+    WorkFixture::built_list(vec![head.clone()]);
+    let values = [head, WorkFixture::read_list(3)];
     assert_eq!(WorkFixture::list_work(&values, |lists| lists.concat()), 13);
 }
 
@@ -189,7 +181,7 @@ fn a_string_of_one_byte_more_than_a_step_charges_another() {
 fn a_symbol_name_charges_by_its_bytes() {
     let name = WorkFixture::SIXTEEN_BYTES.repeat(3);
     assert_eq!(
-        WorkFixture::text_work(&[WorkFixture::symbol(&name)], |text| text.symbol_name()),
+        WorkFixture::text_work(&[BuiltinFixture::symbol(&name)], |text| text.symbol_name()),
         3
     );
 }
@@ -198,7 +190,8 @@ fn a_symbol_name_charges_by_its_bytes() {
 fn a_keyword_name_charges_by_its_bytes() {
     let keyword = format!(":{}", WorkFixture::SIXTEEN_BYTES.repeat(2));
     assert_eq!(
-        WorkFixture::text_work(&[WorkFixture::symbol(&keyword)], |text| text.keyword_name()),
+        WorkFixture::text_work(&[BuiltinFixture::symbol(&keyword)], |text| text
+            .keyword_name()),
         2
     );
 }
@@ -207,7 +200,7 @@ fn a_keyword_name_charges_by_its_bytes() {
 fn a_keyword_field_charges_by_its_bytes() {
     let keyword = format!(":{}", WorkFixture::SIXTEEN_BYTES.repeat(2));
     assert_eq!(
-        WorkFixture::text_work(&[WorkFixture::symbol(&keyword)], |text| text
+        WorkFixture::text_work(&[BuiltinFixture::symbol(&keyword)], |text| text
             .keyword_field()),
         2
     );
@@ -216,7 +209,9 @@ fn a_keyword_field_charges_by_its_bytes() {
 #[test]
 fn a_field_keyword_charges_by_its_bytes() {
     let field = WorkFixture::SIXTEEN_BYTES.repeat(2);
-    let work = WorkFixture::text_work(&[WorkFixture::symbol(&field)], |text| text.field_keyword());
+    let work = WorkFixture::text_work(&[BuiltinFixture::symbol(&field)], |text| {
+        text.field_keyword()
+    });
     assert_eq!(work, 3);
 }
 
@@ -253,7 +248,7 @@ fn value_eq_charges_the_bytes_of_equal_strings() {
 fn value_eq_charges_the_forms_of_a_built_list() {
     let values = [
         WorkFixture::built_list(WorkFixture::leaves(3)),
-        WorkFixture::symbol("s"),
+        BuiltinFixture::symbol("s"),
     ];
     assert_eq!(
         WorkFixture::text_work(&values, |text| text.value_eq()),
@@ -296,7 +291,7 @@ fn sorted_names_charges_forms_bytes_and_the_new_list() {
 
 #[test]
 fn closest_name_charges_the_product_of_the_name_and_candidate_bytes() {
-    let values = [WorkFixture::symbol("ab"), WorkFixture::read_list(3)];
+    let values = [BuiltinFixture::symbol("ab"), WorkFixture::read_list(3)];
     assert_eq!(
         WorkFixture::text_work(&values, |text| text.closest_name()),
         1 + 3 + 2 * 3
@@ -308,10 +303,10 @@ fn distinct_leading_lines_charges_each_text() {
     let text = WorkFixture::string(&format!("{}\nx", WorkFixture::SIXTEEN_BYTES));
     let forms = Value::Form(Form::new(
         FormKind::List(vec![text.as_form().cloned().expect("a form")]),
-        WorkFixture::span(),
+        BuiltinFixture::span(),
     ));
     let work = WorkFixture::work(&[forms], |arguments| {
-        DistinctLeadingLines::new(arguments, WorkFixture::span()).kept_texts()
+        DistinctLeadingLines::new(arguments, BuiltinFixture::span()).kept_texts()
     });
     assert_eq!(work, 1 + 3);
 }
@@ -348,14 +343,16 @@ fn stripping_a_prefix_builds_within_the_bound() {
 
 #[test]
 fn naming_a_symbol_builds_within_the_bound() {
-    let values = [WorkFixture::symbol(&"s".repeat(WorkFixture::GROWING_TEXT))];
+    let values = [BuiltinFixture::symbol(
+        &"s".repeat(WorkFixture::GROWING_TEXT),
+    )];
     assert!(WorkFixture::text_within_bound(&values, |text| text.symbol_name()));
 }
 
 #[test]
 fn naming_a_keyword_builds_within_the_bound() {
     let keyword = format!(":{}", "k".repeat(WorkFixture::GROWING_TEXT));
-    let values = [WorkFixture::symbol(&keyword)];
+    let values = [BuiltinFixture::symbol(&keyword)];
     assert!(WorkFixture::text_within_bound(&values, |text| text.keyword_name()));
 }
 
@@ -385,7 +382,7 @@ fn dropping_from_a_string_builds_within_the_bound() {
             "1",
             crate::reader::NumberValue::Integer(1),
         )),
-        WorkFixture::span(),
+        BuiltinFixture::span(),
     ));
     let values = [WorkFixture::repeated("ab"), count];
     assert!(WorkFixture::strings_within_bound(&values, |strings| {
@@ -396,12 +393,12 @@ fn dropping_from_a_string_builds_within_the_bound() {
 #[test]
 fn warn_charges_a_built_description_once() {
     let description = WorkFixture::built_list(vec![
-        WorkFixture::symbol(":code"),
-        WorkFixture::symbol("unmatched-link"),
+        BuiltinFixture::symbol(":code"),
+        BuiltinFixture::symbol("unmatched-link"),
     ]);
     let values = [
         WorkFixture::string("parked"),
-        WorkFixture::symbol("van"),
+        BuiltinFixture::symbol("van"),
         description,
     ];
     let reading = WorkFixture::work(&values, |arguments| {

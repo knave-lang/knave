@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/parameter_call_shadows_value.knv
+---
+error[L0401]: mismatched types
+ --> check/parameter_call_shadows_value.knv:3:28
+  |
+3 | (defn main () (prn (capped 5)))
+  |                            ^ expected `(fn () _)`, found an integer
+4 |
+5 | (defn capped (limit) (min 3 (limit)))
+  |                             ------- `capped` calls its parameter `limit` here, so it expects a function
+  |
+  = note: run `knave doc L0401` for an explanation

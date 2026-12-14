@@ -1,6 +1,5 @@
 use rustc_hash::FxHashMap;
 
-use super::checking_facts::CheckingFacts;
 use super::copy::CopyRules;
 use super::declarations::Declarations;
 use super::declarations::GenericDeclarations;
@@ -9,8 +8,10 @@ use super::lowered_binders::LoweredBinders;
 use super::open_read::OpenRead;
 use super::problems::TypeProblems;
 use super::projection_check::ProjectionCheck;
+use super::trait_arguments::TraitArguments;
 use super::traits::TraitBoxing;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Type};
+use super::type_arities::TypeArities;
 use super::written_projection::WrittenProjection;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_records::WrittenTypeRecords;
@@ -24,8 +25,8 @@ use crate::source::Span;
 pub(super) struct WrittenTypeLowering<'l> {
     bindings: &'l BindingArena,
     declarations: &'l Declarations,
-    checking_facts: &'l CheckingFacts,
-    type_arities: &'l FxHashMap<BindingId, usize>,
+    trait_arguments: &'l TraitArguments,
+    type_arities: &'l TypeArities,
     generics: GenericDeclarations<'l>,
     projection_check: &'l mut ProjectionCheck,
     diagnostics: &'l mut Diagnostics,
@@ -45,7 +46,7 @@ impl<'l> WrittenTypeLowering<'l> {
         Self {
             bindings: facts.bindings,
             declarations: facts.declarations,
-            checking_facts: facts.checking_facts,
+            trait_arguments: facts.trait_arguments,
             type_arities: facts.type_arities,
             generics,
             projection_check: records.projection_check,
@@ -167,7 +168,7 @@ impl<'l> WrittenTypeLowering<'l> {
     }
 
     fn check_trait_argument(&self, binding: BindingId, span: Span) -> Result<(), Diagnostic> {
-        if self.checking_facts.takes_argument(binding) {
+        if self.trait_arguments.takes_argument(binding) {
             return Ok(());
         }
         if let Some(rust_trait) = self.declarations.traits().table.get(binding) {
@@ -185,7 +186,7 @@ impl<'l> WrittenTypeLowering<'l> {
         found: usize,
         span: Span,
     ) -> Result<(), Diagnostic> {
-        let expected = self.type_arities.get(&binding).copied().unwrap_or_default();
+        let expected = self.type_arities.arity(binding);
         if found == expected {
             return Ok(());
         }

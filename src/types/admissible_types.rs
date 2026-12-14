@@ -4,6 +4,7 @@ use super::admissible::Admissible;
 use super::traits::RustTrait;
 use super::traits::TraitTable;
 use super::ty::{Bound, GenericId, GenericParam, Type};
+use crate::types::GenericAnswer;
 
 pub(super) struct AdmissibleTypes<'a> {
     generics: &'a FxHashMap<GenericId, GenericParam>,
@@ -54,9 +55,10 @@ impl<'a> AdmissibleTypes<'a> {
         match self.of(generic) {
             Admissible::Closed(types) => {
                 !types.is_empty()
-                    && types
-                        .iter()
-                        .all(|candidate| self.traits.satisfies(bound, candidate, &|_, _| false))
+                    && types.iter().all(|candidate| {
+                        self.traits
+                            .satisfies(bound, candidate, &GenericAnswer::never())
+                    })
             }
             Admissible::Unbounded | Admissible::Open(_) => false,
         }

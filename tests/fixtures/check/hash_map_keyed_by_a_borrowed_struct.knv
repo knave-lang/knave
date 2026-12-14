@@ -1,0 +1,16 @@
+(defstruct point
+  :label string
+  :x int
+  :y int)
+
+(type index-points
+  (fn ((ref point) (ref point))
+    (hash-map (ref point) int)))
+
+(defn index-points (origin corner)
+  (hash-map origin 1 corner 2))
+
+(defn main ()
+  (local origin (->point :label (str "origin") :x 0 :y 0))
+  (local corner (->point :label (str "corner") :x 1 :y 1))
+  (println (len (index-points (ref origin) (ref corner)))))

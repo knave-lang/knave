@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_result_passed_to_function.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_result_passed_to_function.knv:7:21
+  |
+7 |   (println (+ (call zero) (the i32 4))))
+  |                     ^^^^ expected `(fn () i32)`, found `(fn () int)`
+  |
+  = note: the result of `zero` defaulted to `int`, because uses of `zero` take its result as `int` and as `i32`
+  = help: give `zero` one result type with a `type` signature, such as `(type zero (fn () int))`, and use that type at every call
+  = note: run `knave doc L0401` for an explanation

@@ -1,3 +1,5 @@
+use super::expansion_limit::ExpansionLimit;
+use crate::diagnostic::Diagnostic;
 use crate::interpret::{ListConversion, PassedLimit, StepBudget, Value};
 use crate::reader::Form;
 use crate::scope::Scope;
@@ -25,6 +27,12 @@ impl FormBudget {
 
     pub fn exhaust(&mut self) {
         self.remaining = 0;
+    }
+
+    pub fn exhaust_if_passed(&mut self, failure: &Diagnostic) {
+        if ExpansionLimit::passed_form_budget(failure) {
+            self.exhaust();
+        }
     }
 
     pub fn is_exhausted(&self) -> bool {

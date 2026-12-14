@@ -40,6 +40,9 @@ impl<'u> FixedTypes<'u> {
         for closure in &mut records.closure_types {
             self.resolve(&mut closure.ty);
         }
+        for operand in records.type_texts.operands_mut() {
+            self.expr(operand);
+        }
     }
 
     fn expr(&self, expr: &mut TypedExpr) {
@@ -162,6 +165,21 @@ mod tests {
             records.closure_types[0].ty,
             FixedTypesFixture::fixed_function()
         );
+    }
+
+    #[test]
+    fn a_kept_type_text_operand_takes_its_fixed_type() {
+        let mut fixture = FixedTypesFixture::new();
+        let mut records = FixedTypesFixture::records();
+        let definition = fixture.wrapping_definition();
+        let binding = definition.binding;
+        records
+            .type_texts
+            .keep_operands(binding, vec![definition.value]);
+        fixture.fix_item();
+        fixture.rewrite(&mut FxHashMap::default(), &mut records);
+        let operand = &records.type_texts.operands_of(binding)[0];
+        assert_eq!(operand.ty, FixedTypesFixture::fixed_function());
     }
 
     #[test]

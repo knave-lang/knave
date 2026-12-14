@@ -68,7 +68,7 @@ impl TraitFixture {
         let checker = &mut self.types.checker;
         checker.declarations.open_builder().traits().enter_trait(
             collected,
-            &mut checker.collected.checking_facts,
+            &mut checker.collected.checking_facts.selfless_methods,
             &mut checker.collected.synthetic_bindings,
         );
     }

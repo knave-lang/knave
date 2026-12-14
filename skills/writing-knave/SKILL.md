@@ -233,7 +233,7 @@ shop/
 | `knave test` | Runs the tests under `tests/`. |
 | `knave task` | Lists the tasks of the project and of its libraries. |
 | `knave task <name> <arguments>` | Runs a task, such as `knave task deploy --env staging`. |
-| `knave fmt` | Lays out the files. |
+| `knave fmt` | Lays out the files, by the shapes of the project and its libraries. Fetches a git library that `knave check` would fetch. |
 | `knave lint` | Prints style warnings. |
 
 **The task is done when `knave check`, `knave test` and `knave lint` print no error or warning, and `knave fmt --check` lists no file.**

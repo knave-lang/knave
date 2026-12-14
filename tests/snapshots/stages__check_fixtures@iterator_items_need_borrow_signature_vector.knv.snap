@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/iterator_items_need_borrow_signature_vector.knv
+---
+error[L0401]: mismatched types
+  --> check/iterator_items_need_borrow_signature_vector.knv:13:25
+   |
+13 |   (println (adult-count users
+   |                         ^^^^^ expected `(iterator user)`, found `(iterator (ref user))`
+   |
+   = help: `adult-count` takes owned items, but the argument yields borrowed items: write `(type adult-count (fn ((iterator (ref user)) (vec user)) int))` to take borrowed items
+   = note: run `knave doc L0401` for an explanation

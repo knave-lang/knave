@@ -474,8 +474,16 @@ mod tests {
         }
 
         fn unify(&mut self, expected: &Type, found: PrimitiveType) -> Result<(), UnifyError> {
-            let span = Span::new(SourceId::new(0), 0..1);
-            (self.unifier).unify(expected, &Self::primitive(found), span)
+            (self.unifier).unify(expected, &Self::primitive(found), Self::span())
+        }
+
+        fn merge(&mut self, from: &Type, into: &Type) {
+            let merged = self.unifier.unify(from, into, Self::span());
+            assert!(merged.is_ok(), "two variables always merge");
+        }
+
+        fn span() -> Span {
+            Span::new(SourceId::new(0), 0..1)
         }
     }
 
@@ -513,6 +521,16 @@ mod tests {
         let mut fixture = ReopenFixture::new();
         let result = fixture.reopened_result(PrimitiveType::I64);
         let unified = fixture.unify(&result, PrimitiveType::I32);
+        assert!(matches!(unified, Err(UnifyError::Mismatch)));
+    }
+
+    #[test]
+    fn a_variable_merged_with_a_reopened_result_refuses_another_number_type() {
+        let mut fixture = ReopenFixture::new();
+        let result = fixture.reopened_result(PrimitiveType::I64);
+        let merged = fixture.unifier.fresh();
+        fixture.merge(&result, &merged);
+        let unified = fixture.unify(&merged, PrimitiveType::I32);
         assert!(matches!(unified, Err(UnifyError::Mismatch)));
     }
 

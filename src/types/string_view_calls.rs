@@ -3,11 +3,11 @@ use super::ty::Type;
 use super::typed::{TypedArgument, TypedBlock, TypedBodyItem};
 use crate::diagnostic::Diagnostic;
 
-pub(super) struct ClosureResultViews<'c, C> {
+pub(super) struct StringViewCalls<'c, C> {
     context: &'c mut C,
 }
 
-impl<'c, C> ClosureResultViews<'c, C>
+impl<'c, C> StringViewCalls<'c, C>
 where
     C: FunctionFrames + StringViewRules + TextViewing,
 {
@@ -53,7 +53,7 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::ClosureResultViews;
+    use super::StringViewCalls;
     use crate::diagnostic::Diagnostic;
     use crate::types::forms::{FunctionFrames, StringViewRules, TextViewing};
     use crate::types::function_frame::FunctionFrame;
@@ -89,7 +89,7 @@ mod tests {
             };
             let result = Type::shared(PassingFixture::str());
             let found = Type::shared(PassingFixture::string());
-            let viewed = ClosureResultViews::new(self).view_closure_result(body, &result, &found);
+            let viewed = StringViewCalls::new(self).view_closure_result(body, &result, &found);
             match viewed.expect("the view passes").items.pop() {
                 Some(TypedBodyItem::Expr(tail)) => tail,
                 _ => unreachable!("the body ends in an expression"),

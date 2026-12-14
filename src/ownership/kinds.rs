@@ -320,13 +320,11 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn register_binding(&mut self, binding: BindingId, value: &TypedExpr) {
-        if !matches!(value.ty, Type::Function(..)) {
+        let Some(closure) = self.closure_of(value) else {
             return;
-        }
+        };
         self.registered_function_bindings += 1;
-        if let Some(closure) = self.closure_of(value) {
-            self.binding_closures.record(binding, closure);
-        }
+        self.binding_closures.record(binding, closure);
         if let Some(parameters) = self.value_parameters_of(value) {
             self.value_parameters.insert(binding, parameters);
         }

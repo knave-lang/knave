@@ -5,7 +5,7 @@ pub struct RuntimeFunction;
 impl RuntimeFunction {
     const DECLARATION: &'static [u8] = b"pub fn ";
 
-    pub const fn first_name_in(source: &'static str) -> &'static str {
+    pub const fn first_public_function_in(source: &'static str) -> &'static str {
         let (_, rest) = source.split_at(Self::name_start(source.as_bytes()));
         let (name, _) = rest.split_at(Identifier::leading_length(rest.as_bytes()));
         name
@@ -43,23 +43,29 @@ mod tests {
     #[test]
     fn the_name_is_that_of_the_first_public_function() {
         let source = "#[cfg(unix)]\nfn hidden() {}\npub fn first_call() {}\npub fn second() {}";
-        assert_eq!(RuntimeFunction::first_name_in(source), "first_call");
+        assert_eq!(
+            RuntimeFunction::first_public_function_in(source),
+            "first_call"
+        );
     }
 
     #[test]
     fn the_name_ends_at_its_generic_parameters() {
         let source = "pub fn convert<To, From>(value: From) -> To {}";
-        assert_eq!(RuntimeFunction::first_name_in(source), "convert");
+        assert_eq!(RuntimeFunction::first_public_function_in(source), "convert");
     }
 
     #[test]
     fn a_name_may_end_the_source() {
-        assert_eq!(RuntimeFunction::first_name_in("pub fn last"), "last");
+        assert_eq!(
+            RuntimeFunction::first_public_function_in("pub fn last"),
+            "last"
+        );
     }
 
     #[test]
     #[should_panic(expected = "declares a public function")]
     fn a_source_without_a_public_function_has_no_name() {
-        RuntimeFunction::first_name_in("fn private() {}");
+        RuntimeFunction::first_public_function_in("fn private() {}");
     }
 }

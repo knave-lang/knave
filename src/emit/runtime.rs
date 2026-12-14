@@ -18,7 +18,8 @@ pub struct RuntimeModule {
 }
 
 impl RuntimeModule {
-    const START_UP_FUNCTION: &'static str = RuntimeFunction::first_name_in(RuntimeSource::SIGNAL);
+    const START_UP_FUNCTION: &'static str =
+        RuntimeFunction::first_public_function_in(RuntimeSource::SIGNAL);
     const FIXED_PARTS: [(RuntimePart, &'static str); 41] = [
         (RuntimePart::Signed, RuntimeSource::SIGNED),
         (RuntimePart::Float, RuntimeSource::FLOAT),
@@ -219,7 +220,7 @@ mod tests {
     }
 
     #[test]
-    fn the_start_up_call_calls_a_function_of_the_runtime_source() {
+    fn the_start_up_call_restores_the_default_sigpipe() {
         let module = RuntimeModule::of("println!(\"a\")").expect("the code needs the runtime");
         let call = module
             .start_up_call()
@@ -228,14 +229,18 @@ mod tests {
             .strip_prefix(EmittedCode::RUNTIME_PATH)
             .and_then(|call| call.strip_suffix("();"))
             .expect("the start-up call is a runtime call");
-        assert!(module.source().contains(&format!("pub fn {function}()")));
+        let (_, definition) = RuntimeSource::SIGNAL
+            .split_once(&format!("pub fn {function}() {{\n"))
+            .expect("the signal source defines the start-up function");
+        let (body, _) = definition.split_once("\n}").expect("the definition ends");
+        assert!(body.contains("signal(SIGPIPE, DEFAULT_HANDLER)"));
     }
 
     #[test]
-    fn a_read_line_call_brings_the_io_part() {
-        let module =
-            RuntimeModule::of("crate::rt::read_line()").expect("the code needs the runtime");
-        assert!(module.source().contains("pub fn read_line()"));
+    fn the_io_prelude_read_call_brings_the_io_part() {
+        let io_prelude = include_str!("../../prelude/io.knv");
+        let parts = EmittedCode::new(io_prelude).named_parts();
+        assert!(parts.contains(&RuntimePart::Io));
     }
 
     #[test]

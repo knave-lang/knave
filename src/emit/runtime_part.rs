@@ -60,7 +60,7 @@ impl RuntimePart {
         ("Join", RuntimePart::Join),
         ("StartsWith", RuntimePart::StartsWith),
         (
-            RuntimeFunction::first_name_in(RuntimeSource::IO),
+            RuntimeFunction::first_public_function_in(RuntimeSource::IO),
             RuntimePart::Io,
         ),
         ("exit", RuntimePart::Exit),

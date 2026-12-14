@@ -1,14 +1,12 @@
-(type plum?
-  (fn ((ref string)) bool))
+(type plum? (fn ((ref string)) bool))
 
-(defn plum? (name)
-  (= name "plum"))
+(defn plum? (name) (= name "plum"))
 
 (type holds?
-  (fn ((fn ((ref string)) bool) (ref string)) bool))
+  (fn ((fn ((ref string)) bool) (ref string))
+    bool))
 
-(defn holds? (test name)
-  (test name))
+(defn holds? (test name) (test name))
 
 (defn main ()
   (let (fruit (str "plum"))

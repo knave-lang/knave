@@ -6,10 +6,18 @@ pub(in crate::types) struct BoundOriginProblems;
 
 impl BoundOriginProblems {
     pub(in crate::types) fn annotate(diagnostic: Diagnostic, origins: &BoundOrigins) -> Diagnostic {
-        let origins = origins.as_slice();
-        let labeled = origins.iter().fold(diagnostic, Self::with_origin_label);
-        match origins.first() {
-            Some(BoundOrigin::BorrowCopied(_)) => labeled.with_help(Self::clone_copied_help()),
+        let fault = diagnostic.primary().span();
+        let apart: Vec<&BoundOrigin> = (origins.as_slice().iter())
+            .filter(|origin| !origin.encloses(fault))
+            .collect();
+        let labeled = apart
+            .iter()
+            .copied()
+            .fold(diagnostic, Self::with_origin_label);
+        match apart.first() {
+            Some(BoundOrigin::BorrowCopied(_) | BoundOrigin::CopiedAgain(_)) => {
+                labeled.with_help(Self::clone_copied_help())
+            }
             Some(
                 BoundOrigin::ImplBody(_) | BoundOrigin::Included(_) | BoundOrigin::InferredRead(_),
             )
@@ -22,6 +30,7 @@ impl BoundOriginProblems {
             BoundOrigin::BorrowCopied(copied) => {
                 diagnostic.with_label(Self::borrow_copied(*copied))
             }
+            BoundOrigin::CopiedAgain(reused) => diagnostic.with_label(Self::copied_again(*reused)),
             BoundOrigin::ImplBody(needed) => {
                 diagnostic.with_label(Self::needed_by_impl_body(*needed))
             }
@@ -32,6 +41,10 @@ impl BoundOriginProblems {
 
     fn borrow_copied(span: Span) -> Label {
         Label::new(span, "this copies the borrowed value")
+    }
+
+    fn copied_again(span: Span) -> Label {
+        Label::new(span, "this second use copies the value")
     }
 
     fn needed_by_impl_body(span: Span) -> Label {

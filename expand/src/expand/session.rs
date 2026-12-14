@@ -318,6 +318,7 @@ mod tests {
         const TEST_RUNS_MODULE: &str = "prelude/internal/test-runs";
         const TESTING: &str = "(use prelude/test deftest)";
         const MANY_ENTRIES: usize = 1500;
+        const ENTRY_TEXT: &str = "\"entry\"";
 
         fn new(program: &str) -> Self {
             let mut sources = SourceMap::default();
@@ -345,10 +346,15 @@ mod tests {
                 .unwrap_or_else(|problem| panic!("the form evaluates: {}", problem.title()))
         }
 
-        fn many_entries_walked_in_test_runs(&mut self, call: &str) -> Option<usize> {
-            let repeats = vec![Self::ENTRY; Self::MANY_ENTRIES].join(" ");
+        fn many_entries_walked_in(
+            &mut self,
+            module: &str,
+            entry: &str,
+            call: &str,
+        ) -> Option<usize> {
+            let repeats = vec![entry; Self::MANY_ENTRIES].join(" ");
             let call = call.replace("{entries}", &format!("(quote ({repeats}))"));
-            self.evaluated_in(Self::TEST_RUNS_MODULE, &call)
+            self.evaluated_in(module, &call)
                 .to_form()
                 .expect("within the limit")
                 .expect("the walk returns a list")
@@ -612,14 +618,12 @@ mod tests {
 
     #[test]
     fn distinct_entries_walks_more_entries_than_the_interpreter_nests() {
-        let repeats = vec!["\"entry\""; SessionFixture::MANY_ENTRIES].join(" ");
-        let call = format!("(distinct-entries (quote ({repeats})))");
-        let kept = SessionFixture::new("").evaluated_in(SessionFixture::DOC_PAGES_MODULE, &call);
-        let kept = kept
-            .to_form()
-            .expect("within the limit")
-            .expect("the entries form a list");
-        assert_eq!(kept.as_list().map(<[Form]>::len), Some(1));
+        let kept = SessionFixture::new("").many_entries_walked_in(
+            SessionFixture::DOC_PAGES_MODULE,
+            SessionFixture::ENTRY_TEXT,
+            "(distinct-entries {entries})",
+        );
+        assert_eq!(kept, Some(1));
     }
 
     #[test]
@@ -631,15 +635,21 @@ mod tests {
 
     #[test]
     fn program_tests_walks_more_modules_than_the_interpreter_nests() {
-        let tests = SessionFixture::new(SessionFixture::TESTING)
-            .many_entries_walked_in_test_runs("(program-tests {entries})");
+        let tests = SessionFixture::new(SessionFixture::TESTING).many_entries_walked_in(
+            SessionFixture::TEST_RUNS_MODULE,
+            SessionFixture::ENTRY,
+            "(program-tests {entries})",
+        );
         assert_eq!(tests, Some(0));
     }
 
     #[test]
     fn unwritten_walks_more_exports_than_the_interpreter_nests() {
-        let unwritten = SessionFixture::new(SessionFixture::TESTING)
-            .many_entries_walked_in_test_runs("(unwritten {entries} (list))");
+        let unwritten = SessionFixture::new(SessionFixture::TESTING).many_entries_walked_in(
+            SessionFixture::TEST_RUNS_MODULE,
+            SessionFixture::ENTRY,
+            "(unwritten {entries} (list))",
+        );
         assert_eq!(unwritten, Some(SessionFixture::MANY_ENTRIES));
     }
 }

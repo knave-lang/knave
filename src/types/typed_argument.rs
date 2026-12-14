@@ -1,7 +1,7 @@
 use super::passing::ParamMode;
 use super::ty::Type;
-use super::typed::{Borrow, TypedArgument, TypedExprKind, TypedLeaf, TypedStructExpr};
-use crate::core::BindingId;
+use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
+use crate::core::{BindingId, ReferenceKind};
 
 impl TypedArgument {
     pub fn collapsed_shared_layers(&self) -> Option<usize> {
@@ -39,6 +39,22 @@ impl TypedArgument {
             TypedExprKind::Struct(TypedStructExpr::Field(..))
         );
         reads_field && self.value.is_place()
+    }
+
+    pub fn passes_reference_as_is(&self, parameter: &Type) -> bool {
+        self.borrow == Borrow::Shared
+            && self.value.ty.is_reference()
+            && matches!(parameter, Type::Ref(_, referent) if **referent == self.value.ty)
+    }
+
+    pub fn write_shared_borrow(&mut self) {
+        let value = self.value.clone();
+        self.value = TypedExpr {
+            ty: Type::shared(value.ty.clone()),
+            span: value.span,
+            kind: TypedExprKind::Borrow(ReferenceKind::Shared, Box::new(value)),
+        };
+        self.borrow = Borrow::None;
     }
 
     pub fn passes_local(&self, binding: BindingId) -> bool {

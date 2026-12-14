@@ -3,8 +3,8 @@ use rustc_hash::FxHashSet;
 use super::plan::EmitPlan;
 use crate::core::{BindingId, PrimitiveType};
 use crate::types::{
-    Borrow, GenericBinding, GenericId, Type, TypedArgument, TypedDefinition, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram,
+    GenericBinding, GenericId, Type, TypedArgument, TypedDefinition, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram,
 };
 
 pub struct UnsizedParameters {
@@ -85,22 +85,15 @@ impl UnsizedParameters {
     fn passes_a_reference_as_is(callee_type: &Type, arguments: &[TypedArgument]) -> bool {
         let parameters = callee_type.parameters().unwrap_or_default();
         (parameters.iter().zip(arguments))
-            .any(|(parameter, argument)| Self::reference_passes_as_is(parameter, argument))
+            .any(|(parameter, argument)| argument.passes_reference_as_is(parameter))
     }
 
     fn emitted_parameter(parameter: &Type, argument: &TypedArgument) -> Type {
-        if Self::reference_passes_as_is(parameter, argument) {
+        if argument.passes_reference_as_is(parameter) {
             argument.value.ty.clone()
         } else {
             parameter.clone()
         }
-    }
-
-    fn reference_passes_as_is(parameter: &Type, argument: &TypedArgument) -> bool {
-        let passed = &argument.value.ty;
-        argument.borrow == Borrow::Shared
-            && passed.is_reference()
-            && matches!(parameter, Type::Ref(_, referent) if **referent == *passed)
     }
 
     fn solve(program: &TypedProgram, instances: Vec<(GenericId, Type)>) -> FxHashSet<GenericId> {

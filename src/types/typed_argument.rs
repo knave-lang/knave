@@ -18,6 +18,12 @@ impl TypedArgument {
         matches!(layer, Type::Ref(..)).then_some(levels)
     }
 
+    pub fn dereference_collapse(&mut self) {
+        if let Borrow::Collapse(levels) = self.borrow {
+            self.borrow = Borrow::Deref(levels);
+        }
+    }
+
     pub fn lends_field_place_to(&self, mode: Option<ParamMode>) -> bool {
         mode == Some(ParamMode::Mut) && self.lends_its_place() && self.passes_field_place()
     }

@@ -325,9 +325,23 @@ impl<'a> ModeRewrite<'a> {
     }
 
     fn borrow_arguments(&mut self, callee: &TypedExpr, arguments: &mut [TypedArgument]) {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
-            return;
-        };
+        match callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+                self.borrow_function_arguments(function, callee, arguments);
+            }
+            TypedExprKind::Leaf(TypedLeaf::Rust(_)) => {}
+            _ => arguments
+                .iter_mut()
+                .for_each(TypedArgument::dereference_collapse),
+        }
+    }
+
+    fn borrow_function_arguments(
+        &mut self,
+        function: BindingId,
+        callee: &TypedExpr,
+        arguments: &mut [TypedArgument],
+    ) {
         let instantiated = Self::instantiated_params(callee);
         let params = self
             .function_params
@@ -336,7 +350,7 @@ impl<'a> ModeRewrite<'a> {
             .unwrap_or_else(|| instantiated.to_vec());
         for (position, (argument, param)) in arguments.iter_mut().zip(&params).enumerate() {
             if self.stops_coercion(function, position, param) {
-                Self::dereference_collapsed_borrow(argument);
+                argument.dereference_collapse();
             }
             ReferenceParamAtValue::new(param, instantiated.get(position))
                 .keep_one_reference(argument);
@@ -350,12 +364,6 @@ impl<'a> ModeRewrite<'a> {
             || self
                 .uncoerced_method_parameters
                 .contains(function, position)
-    }
-
-    fn dereference_collapsed_borrow(argument: &mut TypedArgument) {
-        if let Borrow::Collapse(levels) = argument.borrow {
-            argument.borrow = Borrow::Deref(levels);
-        }
     }
 
     fn instantiated_params(callee: &TypedExpr) -> &[Type] {

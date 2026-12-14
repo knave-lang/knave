@@ -1,0 +1,64 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/function_value_collapsed_borrow.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct SizedThing {
+    size: i64,
+}
+
+fn make_sized_thing(size: i64) -> SizedThing {
+    SizedThing { size }
+}
+
+fn check_one<A: Matcher>(thing: &A) -> bool {
+    Matcher::matches(1, thing)
+}
+
+fn is_same<A: PartialEq>(left: A, right: A) -> bool {
+    left == right
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let thing = make_sized_thing(1);
+    let inner = &thing;
+    let outer = &inner;
+    let matches_local = Matcher::matches;
+    println!("{}", matches_local(1, *outer));
+    let check_local = check_one;
+    println!("{}", check_local(*outer));
+    let name = "ada".to_string();
+    let borrowed = &name;
+    let reborrowed = &borrowed;
+    let same_local = is_same;
+    println!("{}", same_local(borrowed, *reborrowed))
+}
+
+trait Matcher {
+    fn matches(_: i64, _: &Self) -> bool;
+}
+
+impl Matcher for SizedThing {
+    fn matches(n: i64, thing: &SizedThing) -> bool {
+        n == thing.size
+    }
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

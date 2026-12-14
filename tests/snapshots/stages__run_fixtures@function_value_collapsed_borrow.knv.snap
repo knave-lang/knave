@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_value_collapsed_borrow.knv
+---
+true
+true
+true

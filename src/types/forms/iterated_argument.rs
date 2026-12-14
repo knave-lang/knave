@@ -108,17 +108,6 @@ impl<'a> IteratedArgument<'a> {
             Type::Ref(_, inner) | Type::Mut(_, inner) => context.resolve(inner),
             _ => resolved.clone(),
         };
-        if let Type::Named(binding, arguments) = &collection_type
-            && context.is_slice(*binding)
-        {
-            let [element] = arguments.as_slice() else {
-                return None;
-            };
-            return Some(CollectionItem {
-                item: Type::shared(context.resolve(element)),
-                collection: collection_type.clone(),
-            });
-        }
         let collection = context.collection_of(&collection_type)?;
         let item = if collection.is_map() {
             let key = context.resolve(collection.key());

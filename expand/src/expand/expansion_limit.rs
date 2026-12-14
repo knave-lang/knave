@@ -11,6 +11,7 @@ impl ExpansionLimit {
         Self::ran_too_many_steps(failure)
             || failure.title() == LimitProblems::BUILT_LIST_NESTS_TOO_DEEP
             || failure.code() == Some(&DiagnosticCode::MACRO_VALUE_SIZE)
+            || failure.code() == Some(&DiagnosticCode::EXPANSION_TOO_LARGE)
     }
 
     pub fn ran_too_many_steps(failure: &Diagnostic) -> bool {

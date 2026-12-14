@@ -35,8 +35,7 @@ use super::template::{Template, TemplateError};
 use super::template_arguments::TemplateArguments;
 use super::try_scope::TryScope;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
-use super::update_argument::UpdateArgument;
-use super::{EmissionWork, type_context::TypeContext};
+use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{generic_function_local::GenericFunctionLocal, global_paths::GlobalPaths};
 use crate::core::{
     BinderRenames, BindingId, BindingKind, FieldLabel, Literal, ModuleId, ParsedTemplate,
@@ -1369,7 +1368,8 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &GenericFunctionLocal::new(self.plan).binder(binder, value);
+        let binder = &binder.with_written_type(value);
+        let binder = &GenericFunctionLocal::new(self.plan).annotated(binder, value);
         let value = value.let_block_value().unwrap_or(value);
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
         Code::block(value.bind(&self.local_binding(binder)))

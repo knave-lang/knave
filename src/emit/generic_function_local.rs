@@ -12,21 +12,20 @@ impl<'a> GenericFunctionLocal<'a> {
         Self { plan }
     }
 
-    pub(super) fn binder(&self, binder: &TypedBinder, value: &TypedExpr) -> TypedBinder {
-        let binder = binder.with_written_type(value);
+    pub(super) fn annotated(&self, binder: &TypedBinder, value: &TypedExpr) -> TypedBinder {
         TypedBinder {
-            annotated: binder.annotated || self.holds_generic_function(value),
-            ..binder
+            annotated: binder.annotated || self.needs_function_type(value),
+            ..binder.clone()
         }
     }
 
-    fn holds_generic_function(&self, value: &TypedExpr) -> bool {
+    fn needs_function_type(&self, value: &TypedExpr) -> bool {
         match (&value.kind, value.ty.parameters()) {
             (TypedExprKind::Leaf(TypedLeaf::Global(function)), Some(parameters))
                 if !parameters.iter().any(Type::holds_function) =>
             {
                 self.plan.definition(*function).is_some_and(|definition| {
-                    Self::stops_coercion(definition)
+                    Self::takes_borrowed_type_parameter(definition)
                         && Self::takes_unborrowed_types(definition, &value.ty)
                 })
             }
@@ -34,7 +33,7 @@ impl<'a> GenericFunctionLocal<'a> {
         }
     }
 
-    fn stops_coercion(definition: &TypedDefinition) -> bool {
+    fn takes_borrowed_type_parameter(definition: &TypedDefinition) -> bool {
         let parameters = definition.scheme.body.parameters().unwrap_or_default();
         parameters.iter().any(Self::borrows_type_parameter)
     }

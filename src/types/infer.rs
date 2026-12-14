@@ -27,7 +27,6 @@ use rustc_hash::FxHashMap;
 use super::checker::TypeChecker;
 use super::collection::Collection;
 use super::expectation::Expectation;
-use super::expected_borrow::ExpectedBorrow;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_expr::FieldReadExpr;
 use super::inferred_span::InferredSpan;
@@ -178,8 +177,9 @@ impl TypeChecker {
     ) -> Result<TypedExpr, Diagnostic> {
         let value = self.infer_expecting(expr, expected, &context)?;
         let found = self.unifier.resolve(&value.ty);
-        let expected_borrow = ExpectedBorrow::new(self.passing_facts(), self.copy_rules());
-        let value = expected_borrow.fit(value, &found, self.unifier.resolve(expected));
+        let value = self
+            .expected_borrow()
+            .fit(value, &found, self.unifier.resolve(expected));
         self.unification()
             .expect(Expectation::new(expected, context), &value.ty, value.span)?;
         Ok(value)

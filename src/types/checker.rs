@@ -229,6 +229,10 @@ impl TypeChecker {
         self.passing_tables().copy_rules()
     }
 
+    pub(super) fn expected_borrow(&self) -> super::expected_borrow::ExpectedBorrow<'_> {
+        super::expected_borrow::ExpectedBorrow::new(self.passing_facts(), self.copy_rules())
+    }
+
     pub(super) fn open_read(&self) -> super::open_read::OpenRead<'_> {
         super::open_read::OpenRead::new(self.copy_rules())
     }
@@ -240,10 +244,6 @@ impl TypeChecker {
     pub(super) fn open_field_read(&mut self) -> super::open_field_read::OpenFieldRead<'_> {
         let reads = self.open_annotations.reads_mut();
         super::open_field_read::OpenFieldRead::new(&mut self.unifier, reads, &self.declarations)
-    }
-
-    pub(super) fn variant_payloads(&self) -> VariantPayloads<'_> {
-        VariantPayloads::new(self.declarations.types())
     }
 
     pub(super) fn declared_types(&self) -> DeclaredTypes<'_> {
@@ -341,7 +341,7 @@ impl TypeChecker {
         let catalog = ConstructorCatalog::new(
             self.reference_peeling(),
             self.declarations.types(),
-            self.variant_payloads(),
+            VariantPayloads::new(self.declarations.types()),
         );
         let text = WitnessText::new(&self.bindings, &self.declarations.types().enums);
         MatchCoverage::new(&self.bindings, catalog, text)

@@ -397,11 +397,13 @@
   (fn (form)
     (if (defaults-clause? form)
       (fail "a function takes one `defaults` clause, after its parameters"
-        form "move the defaults to the end")
+        form "move the defaults to the end"
+        (quote (:code misplaced-defaults)))
       (fail "a parameter must start with `:`"
         form
         (string "write each parameter as `:name type` or `:name`, as in "
-                "(defn add (:x int :y int) (+ x y))")))))
+                "(defn add (:x int :y int) (+ x y))")
+        (quote (:code name-without-colon))))))
 
 (def parameter-width
   (fn (more)
@@ -434,7 +436,11 @@
       keyword
       (fail (string "`" (keyword-name keyword) "` is declared twice")
         (first repeated)
-        "give each parameter its own name"))))
+        "give each parameter its own name"
+        (template (:code parameter-declared-twice
+                         :earlier (unquote keyword)
+                         :label "declared again here"
+                         :earlier-label "first declared here"))))))
 
 (def required-names
   (fn (signature)
@@ -537,7 +543,8 @@
                     "`")
         form
         (string "name every parameter without a default: "
-                (joined-names missing ""))))))
+                (joined-names missing ""))
+        (quote (:code missing-parameters))))))
 
 (def positional-arguments
   (fn (pairs signature)

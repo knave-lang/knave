@@ -182,7 +182,7 @@ impl Expander<'_> {
         let limit = steps.limit();
         let expansion = self.trial_expansion(binding, form);
         self.tables.module_notes.roll_back(checkpoint);
-        self.form_budgets.current().give_back(budget);
+        *self.form_budgets.current() = budget;
         steps.set_limit(limit);
         expansion
     }

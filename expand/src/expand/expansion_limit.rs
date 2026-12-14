@@ -14,6 +14,11 @@ impl ExpansionLimit {
             || failure.code() == Some(&DiagnosticCode::EXPANSION_TOO_LARGE)
     }
 
+    pub fn passed_form_budget(failure: &Diagnostic) -> bool {
+        failure.code() == Some(&DiagnosticCode::EXPANSION_TOO_LARGE)
+            && failure.title() != LimitProblems::LIST_TOO_LARGE_TO_READ
+    }
+
     pub fn ran_too_many_steps(failure: &Diagnostic) -> bool {
         failure.code() == Some(&DiagnosticCode::MACRO_STEP_LIMIT)
     }

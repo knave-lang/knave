@@ -6,6 +6,7 @@ use super::bound_closure_kinds::BoundClosureKinds;
 use super::bound_field_moves::BoundFieldMoves;
 use super::deferred_closure_locals::DeferredClosureLocals;
 use super::lambda_parameters::LambdaParameters;
+use super::moved_definition_problems::MovedDefinitionProblems;
 use super::moved_place::MovedPlace;
 use super::moved_value_problems::{CopyBound, MoveSpans, MovedValueProblems};
 use super::moved_values::{FieldPath, MoveSite, MovedValues};
@@ -189,9 +190,8 @@ impl<'a> MoveChecker<'a> {
         if !moves_stored_value {
             return;
         }
-        let name = self.bindings.get(binding).name();
-        let diagnostic = OwnershipProblems::moved_definition(name, expr.span);
-        self.diagnostics.push(diagnostic.into());
+        let problems = MovedDefinitionProblems::new(self.pipelines, self.bindings);
+        self.diagnostics.push(problems.moved(binding, expr).into());
     }
 
     fn written(&mut self, expr: &TypedExpr) {

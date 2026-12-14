@@ -19,7 +19,7 @@
       keywords
       (if (same-keyword? keyword (first keywords))
         keywords
-        (find-keyword keyword (rest keywords))))))
+        (recur keyword (rest keywords))))))
 
 (def same-keyword?
   (fn (left right)

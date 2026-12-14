@@ -24,6 +24,7 @@ mod flow;
 mod flow_fixture;
 mod flow_graph;
 mod flow_origin;
+mod function_positions;
 mod function_slots;
 mod function_value;
 mod global_reads;
@@ -86,6 +87,7 @@ mod written_bindings;
 
 use call_results::CallResults;
 use class_scope::ClassScope;
+use function_positions::FunctionPositions;
 use refusal_sites::RefusalSites;
 use slot_classes::SlotClasses;
 use text_decision_table::TextDecisionTable;
@@ -114,9 +116,13 @@ impl<'p> TextDecisions<'p> {
         }
     }
 
-    pub fn viewed_parameters(&self, lent: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
+    pub fn viewed_parameters(
+        &self,
+        lent: &FxHashSet<BindingId>,
+        wrapped: &FunctionPositions,
+    ) -> FxHashSet<BindingId> {
         let (graph, listing) = TextWalk::of(&self.program);
-        let viewed = ViewedParameters::new(&graph, lent).decided();
+        let viewed = ViewedParameters::new(&graph, lent, wrapped).decided();
         (listing.sections().iter())
             .flat_map(|section| &section.slots)
             .filter_map(|listed| listed.slot.parameter())

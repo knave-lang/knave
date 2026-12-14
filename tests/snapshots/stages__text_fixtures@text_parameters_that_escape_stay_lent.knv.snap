@@ -12,7 +12,7 @@ defn tag
   s: a view, written lent
   result[0]: a view, written lent
 defn named?
-  n: a view, written lent
+  n: a view
 defn apply-to
   f[0]: a view, written lent
   x: lent

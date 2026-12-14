@@ -1,8 +1,10 @@
+use std::borrow::Cow;
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::TextDecisions;
+use super::function_positions::FunctionPositions;
 use super::lent_text_parameters::LentTextParameters;
 use super::view_nodes::ViewNodes;
 use crate::core::BindingId;
@@ -21,7 +23,8 @@ impl TextRewrite {
         let viewed = if lent.is_empty() {
             FxHashSet::default()
         } else {
-            TextDecisions::of(program).viewed_parameters(&lent)
+            let wrapped = FunctionPositions::of(program);
+            TextDecisions::of(program).viewed_parameters(&lent, &wrapped)
         };
         let nodes = if viewed.is_empty() {
             ViewNodes::default()
@@ -42,6 +45,40 @@ impl TextRewrite {
             self.rewrite_definition(definition);
             self.nodes.place(&mut definition.value);
         }
+    }
+
+    pub fn function_params<'m>(
+        &self,
+        program: &TypedProgram,
+        modes: &'m FxHashMap<BindingId, Vec<Type>>,
+    ) -> Cow<'m, FxHashMap<BindingId, Vec<Type>>> {
+        if self.viewed.is_empty() {
+            return Cow::Borrowed(modes);
+        }
+        let mut params = modes.clone();
+        for (function, position, view) in self.viewed_signatures(program) {
+            if let Some(types) = params.get_mut(&function) {
+                types[position] = view.clone();
+            }
+        }
+        Cow::Owned(params)
+    }
+
+    fn viewed_signatures<'p>(
+        &'p self,
+        program: &'p TypedProgram,
+    ) -> impl Iterator<Item = (BindingId, usize, &'p Type)> {
+        (program.modules.iter())
+            .flat_map(|module| &module.definitions)
+            .filter_map(|definition| match &definition.value.kind {
+                TypedExprKind::Fn(lambda) => Some((definition.binding, lambda)),
+                _ => None,
+            })
+            .flat_map(|(function, lambda)| {
+                (lambda.params.iter().enumerate())
+                    .filter(|(_, parameter)| self.viewed.contains(&parameter.binding))
+                    .map(move |(position, parameter)| (function, position, &parameter.ty))
+            })
     }
 
     fn rewrite_definition(&self, definition: &mut TypedDefinition) {

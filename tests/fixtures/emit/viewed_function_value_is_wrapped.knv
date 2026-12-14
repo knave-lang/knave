@@ -1,0 +1,15 @@
+(type plum?
+  (fn ((ref string)) bool))
+
+(defn plum? (name)
+  (= name "plum"))
+
+(type holds?
+  (fn ((fn ((ref string)) bool) (ref string)) bool))
+
+(defn holds? (test name)
+  (test name))
+
+(defn main ()
+  (let (fruit (str "plum"))
+    (println (holds? plum? (ref fruit)))))

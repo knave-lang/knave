@@ -61,12 +61,18 @@ impl OpenAnnotations {
         let held = std::mem::take(&mut self.held);
         let opened = self.reads.take_opened();
         let mut missing = std::mem::take(&mut self.missing);
-        missing.retire_fixed_later(TypeVariables::new(unifier));
+        let variables = TypeVariables::new(unifier);
+        let fixed_later = missing.holds_fixed_later(variables);
+        missing.retire_fixed_later(variables);
         let missing = if earlier.has_errors() || !held.is_empty() {
             Diagnostics::default()
         } else {
             UnsettledReads::new(unifier, opened).report(missing)
         };
-        OpenRoundEnd { missing, held }
+        OpenRoundEnd {
+            missing,
+            held,
+            fixed_later,
+        }
     }
 }

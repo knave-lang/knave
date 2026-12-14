@@ -87,6 +87,7 @@ mod field_trait_names;
 mod field_traits;
 mod finalize;
 mod first_positions;
+mod fixed_types;
 mod form_results;
 mod forms;
 mod function_frame;

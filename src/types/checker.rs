@@ -37,6 +37,7 @@ use super::discharge_context::DischargeContext;
 use super::display::TypeDisplay;
 use super::explanation_sources::ExplanationSources;
 use super::field_bound_problems::FieldBoundProblems;
+use super::fixed_types::FixedTypes;
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
 use super::generic_registry::GenericRegistry;
@@ -1027,6 +1028,10 @@ impl TypeChecker {
         ObligationDischarge::new(&mut self).discharge_obligations(ObligationPass::Final);
         self.report_written_projections();
         let open = (self.open_annotations).end_round(&self.unifier, &self.diagnostics);
+        if open.fixed_later {
+            FixedTypes::new(&self.unifier)
+                .rewrite(&mut definitions, &mut self.records.closure_types);
+        }
         self.program_end_checks().check(program, &definitions);
         let unsettled = self.open_collections().unsettled();
         let typed_modules = program

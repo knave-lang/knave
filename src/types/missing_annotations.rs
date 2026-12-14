@@ -29,6 +29,11 @@ impl MissingAnnotations {
         self.open_after_finalizer = open.copied().collect();
     }
 
+    pub fn holds_fixed_later(&self, variables: TypeVariables) -> bool {
+        let mut open_after_finalizer = self.open_after_finalizer.iter();
+        open_after_finalizer.any(|var| !Self::is_open(*var, variables))
+    }
+
     pub fn retire_fixed_later(&mut self, variables: TypeVariables) {
         let open_after_finalizer = std::mem::take(&mut self.open_after_finalizer);
         let fixed_later =

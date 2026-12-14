@@ -116,10 +116,7 @@ impl<'a> Unification<'a> {
 
     fn with_defaulted_results(&self, shown: &Type) -> Type {
         match shown {
-            Type::Var(var) => match self.unifier.defaulted_result(*var) {
-                Some(result) => Type::Primitive(result.default),
-                None => shown.clone(),
-            },
+            Type::Var(var) => self.variable_with_default(*var, shown),
             Type::Named(binding, arguments) => {
                 Type::Named(*binding, self.all_with_defaulted_results(arguments))
             }
@@ -136,6 +133,12 @@ impl<'a> Unification<'a> {
             }
             other => other.clone(),
         }
+    }
+
+    fn variable_with_default(&self, var: TypeVar, shown: &Type) -> Type {
+        self.unifier
+            .defaulted_result(var)
+            .map_or_else(|| shown.clone(), |result| Type::Primitive(result.default))
     }
 
     fn all_with_defaulted_results(&self, shown: &[Type]) -> Vec<Type> {

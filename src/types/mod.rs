@@ -145,6 +145,7 @@ mod opaque_positions;
 mod open_annotations;
 mod open_collections;
 mod open_field_read;
+mod open_literals;
 mod open_read;
 mod open_read_facts;
 mod open_read_settlement;

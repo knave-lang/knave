@@ -5,6 +5,7 @@ use rustc_hash::FxHashSet;
 use super::admissible::Admissible;
 use super::checker::TypeChecker;
 use super::literal_fit::LiteralFit;
+use super::open_literals::OpenLiterals;
 use super::passing::PassedCallMut;
 use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
@@ -138,7 +139,7 @@ impl<'c> Finalizer<'c> {
         let site = Enclosure::site_of(enclosure, expr.span);
         self.report_index_problems(expr);
         if let Some(PassedCallMut { callee, arguments }) = PassedCallMut::of(&mut expr.kind) {
-            if self.checker.unifier.holds_open_literal(&callee.ty) {
+            if OpenLiterals::new(&self.checker.unifier).held_by(&callee.ty) {
                 self.default_literals(&callee.ty, callee.span);
             }
             self.enclosure = Some(Enclosure::Form(expr.span));

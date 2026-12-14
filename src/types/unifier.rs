@@ -115,34 +115,8 @@ impl Unifier {
         self.vars[var.index()].literal
     }
 
-    pub fn holds_open_literal(&self, value: &Type) -> bool {
-        match value {
-            Type::Var(start) => self.var_holds_open_literal(*start),
-            Type::Named(_, arguments) => self.any_holds_open_literal(arguments),
-            Type::Function(_, parameters, _) => self.any_holds_open_literal(parameters),
-            Type::Ref(_, inner) | Type::Mut(_, inner) => self.holds_open_literal(inner),
-            _ => false,
-        }
-    }
-
-    fn var_holds_open_literal(&self, start: TypeVar) -> bool {
-        let last = &self.vars[self.last_var(start).index()];
-        match &last.binding {
-            Some(bound) => self.holds_open_literal(bound),
-            None => last.literal.is_some(),
-        }
-    }
-
-    fn any_holds_open_literal(&self, values: &[Type]) -> bool {
-        values.iter().any(|value| self.holds_open_literal(value))
-    }
-
     pub fn bounds(&self, var: TypeVar) -> &[Bound] {
         &self.vars[var.index()].bounds
-    }
-
-    pub fn set_bounds(&mut self, var: TypeVar, bounds: Vec<Bound>) {
-        self.vars[var.index()].bounds = bounds;
     }
 
     pub fn add_bound(&mut self, var: TypeVar, bound: Bound) {

@@ -31,8 +31,29 @@ pub(super) struct PatternTyping<'a> {
 struct MatchedValue<'e> {
     expected: &'e Type,
     matched: Type,
-    mode: Option<ReferenceKind>,
     own_mode: Option<ReferenceKind>,
+    inherited: Option<ReferenceKind>,
+}
+
+impl MatchedValue<'_> {
+    fn mode(&self) -> Option<ReferenceKind> {
+        self.own_mode.or(self.inherited)
+    }
+
+    fn binder_type(self, resolved_position: Type) -> Type {
+        match self.own_mode {
+            Some(_) => resolved_position,
+            None => Self::binding_mode_type(self.matched, self.inherited),
+        }
+    }
+
+    fn binding_mode_type(matched: Type, mode: Option<ReferenceKind>) -> Type {
+        match mode {
+            Some(ReferenceKind::Shared) => Type::shared(matched),
+            Some(ReferenceKind::Mutable) => Type::mutable(matched),
+            None => matched,
+        }
+    }
 }
 
 struct BareNamePattern<'a, 'e> {
@@ -80,8 +101,8 @@ impl<'a> PatternTyping<'a> {
         let value = MatchedValue {
             expected,
             matched,
-            mode: own_mode.or(inherited),
             own_mode,
+            inherited,
         };
         let kind = match &pattern.kind {
             PatternKind::Wildcard => Ok(TypedPatternKind::Wildcard),
@@ -245,16 +266,10 @@ impl<'a> PatternTyping<'a> {
         value: MatchedValue<'_>,
         span: Span,
     ) -> TypedPatternKind {
-        let ty = self.binder_type(value);
+        let resolved_position = self.unifier.resolve(value.expected);
+        let ty = value.binder_type(resolved_position);
         self.locals.bind(binding, ty.clone());
         TypedPatternKind::Bind(TypedBinder::new(binding, ty, span))
-    }
-
-    fn binder_type(&self, value: MatchedValue<'_>) -> Type {
-        match value.own_mode {
-            Some(_) => self.unifier.resolve(value.expected),
-            None => Self::binding_mode_type(value.matched, value.mode),
-        }
     }
 
     fn named_variant_pattern(
@@ -262,11 +277,12 @@ impl<'a> PatternTyping<'a> {
         named: NamedPattern<'_>,
         value: MatchedValue<'_>,
     ) -> Result<TypedPatternKind, Diagnostic> {
+        let mode = value.mode();
         let info = self.variant_candidates().variant_info(named.binding);
         let arguments = self.match_arguments(value.matched, info.owner, named.span)?;
         let target = VariantTarget::new(named.binding, info, arguments);
         let placement = PatternPlacement::new(named.written, named.span);
-        self.variant_target_pattern(target, placement, value.mode)
+        self.variant_target_pattern(target, placement, mode)
     }
 
     fn variant_target_pattern(
@@ -301,7 +317,7 @@ impl<'a> PatternTyping<'a> {
             written,
             span,
         } = named;
-        let mode = value.mode;
+        let mode = value.mode();
         let arguments = self.match_arguments(value.matched, binding, span)?;
         let fields = self
             .tables
@@ -334,7 +350,7 @@ impl<'a> PatternTyping<'a> {
             .variant_candidates()
             .short_pattern_target(short, &value.matched)?;
         let placement = PatternPlacement::new(short.written, short.span);
-        self.variant_target_pattern(target, placement, value.mode)
+        self.variant_target_pattern(target, placement, value.mode())
     }
 
     fn lower_payload_patterns(
@@ -382,14 +398,6 @@ impl<'a> PatternTyping<'a> {
                     .expect(Expectation::plain(&expected), &found, span)?;
                 Ok(Vec::new())
             }
-        }
-    }
-
-    fn binding_mode_type(matched: Type, mode: Option<ReferenceKind>) -> Type {
-        match mode {
-            Some(ReferenceKind::Shared) => Type::shared(matched),
-            Some(ReferenceKind::Mutable) => Type::mutable(matched),
-            None => matched,
         }
     }
 

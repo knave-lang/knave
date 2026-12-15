@@ -865,8 +865,8 @@
               pkgs.cargo
               pkgs.rustc
               pkgs.rustfmt
-              pkgs.stdenv.cc
             ];
+            fallbackLinker = pkgs.lib.makeBinPath [ pkgs.stdenv.cc ];
             buildArgs = {
               pname = "knave";
               version = crateVersion;
@@ -882,7 +882,7 @@
               cargoArtifacts = craneLib.buildDepsOnly (buildArgs // { cargoCheckCommand = "true"; });
               nativeBuildInputs = [ pkgs.makeWrapper ];
               postInstall = ''
-                wrapProgram $out/bin/knave --prefix PATH : ${emittedRustTools}
+                wrapProgram $out/bin/knave --prefix PATH : ${emittedRustTools} --suffix PATH : ${fallbackLinker}
               '';
               meta = {
                 description = cratePackage.description;

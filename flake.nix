@@ -805,6 +805,12 @@
 
       installedTools =
         pkgs: package:
+        let
+          userLinker = pkgs.writeShellScriptBin "cc" ''
+            : > "$USER_LINKER_RAN"
+            exec ${pkgs.stdenv.cc}/bin/cc "$@"
+          '';
+        in
         pkgs.runCommand "installed-tools" { } ''
           fail() {
             echo "$1" >&2
@@ -818,6 +824,9 @@
           export HOME=$PWD CARGO_NET_OFFLINE=true PATH=${package}/bin
           [[ $(knave eval scratch.knv '(+ 1 23 3)') == 27 ]] || fail "knave eval printed no 27"
           [[ $(knave repl <<< '(+ 1 23 3)') == *27* ]] || fail "the REPL printed no 27"
+          USER_LINKER_RAN=$PWD/user-linker-ran PATH=${userLinker}/bin:$PATH knave eval scratch.knv 1 > /dev/null ||
+            fail "knave eval failed with the user's cc on PATH"
+          [[ -e user-linker-ran ]] || fail "the package's cc shadowed the user's cc"
           cd app
           knave build src/main.knv || fail "knave built no project through cargo"
           knave run src/main.knv || fail "knave ran no project through cargo"

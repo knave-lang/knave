@@ -803,6 +803,28 @@
           touch $out
         '';
 
+      installedTools =
+        pkgs: package:
+        pkgs.runCommand "installed-tools" { } ''
+          fail() {
+            echo "$1" >&2
+            exit 1
+          }
+          cp -r ${./tests/fixtures/crates/answer} answer
+          cp -r ${./tests/fixtures/crates/expected} expected
+          cp -r ${./tests/fixtures/crates/tested-app} app
+          chmod -R u+w answer expected app
+          touch scratch.knv
+          export HOME=$PWD CARGO_NET_OFFLINE=true PATH=${package}/bin
+          [[ $(knave eval scratch.knv '(+ 1 23 3)') == 27 ]] || fail "knave eval printed no 27"
+          [[ $(knave repl <<< '(+ 1 23 3)') == *27* ]] || fail "the REPL printed no 27"
+          cd app
+          knave build src/main.knv || fail "knave built no project through cargo"
+          knave run src/main.knv || fail "knave ran no project through cargo"
+          knave test || fail "knave tested no project through cargo"
+          : > "$out"
+        '';
+
       installedProfile =
         pkgs: package:
         let
@@ -840,8 +862,10 @@
           let
             craneLib = crane.mkLib pkgs;
             emittedRustTools = pkgs.lib.makeBinPath [
+              pkgs.cargo
               pkgs.rustc
               pkgs.rustfmt
+              pkgs.stdenv.cc
             ];
             buildArgs = {
               pname = "knave";
@@ -908,6 +932,7 @@
         agent-docs = agentDocs nixpkgs.legacyPackages.${system};
         build-slots = buildSlots nixpkgs.legacyPackages.${system};
         dev-shell-tools = devShellTools nixpkgs.legacyPackages.${system} self.devShells.${system}.default;
+        installed-tools = installedTools nixpkgs.legacyPackages.${system} self.packages.${system}.default;
         installed-profile =
           installedProfile nixpkgs.legacyPackages.${system}
             self.packages.${system}.default;

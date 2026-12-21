@@ -31,6 +31,7 @@ mod clause_problems;
 mod closure_facts;
 mod collected_facts;
 mod collection;
+mod collection_assumption;
 mod collection_capabilities;
 mod collection_item;
 mod collection_kind;
@@ -131,6 +132,8 @@ mod instantiation;
 mod instantiation_target;
 mod labeled_fields;
 mod lifetime_problems;
+mod literal_default;
+mod literal_default_problems;
 mod literal_defaults;
 mod literal_fit;
 mod literal_parameters;
@@ -169,6 +172,7 @@ mod owned_place;
 mod owner_uses;
 pub mod owners;
 mod ownership_facts;
+mod parameter_call;
 mod parameterized;
 mod passing;
 mod pasted_type;
@@ -280,6 +284,7 @@ mod try_target;
 mod ty;
 mod type_arities;
 mod type_lifetimes;
+mod type_paster;
 mod type_slot;
 mod type_slots;
 mod type_text;
@@ -419,6 +424,7 @@ pub use traits::{
 };
 pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;
+pub use type_paster::TypePaster;
 pub use typed::{
     AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
     TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,

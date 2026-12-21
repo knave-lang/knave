@@ -75,17 +75,17 @@ enum Step {
     Recur(Vec<Value>),
 }
 
-pub struct Interpreter<'h, H: HostDispatch> {
-    host: &'h mut H,
+pub struct Interpreter<'h> {
+    host: &'h mut dyn HostDispatch,
     depth: usize,
     meter: WorkMeter,
     locals: Rc<LocalBindings>,
 }
 
-impl<'h, H: HostDispatch> Interpreter<'h, H> {
+impl<'h> Interpreter<'h> {
     const MAX_DEPTH: usize = 1000;
 
-    pub fn new(host: &'h mut H, call_site: Span, steps: StepBudget) -> Self {
+    pub fn new(host: &'h mut dyn HostDispatch, call_site: Span, steps: StepBudget) -> Self {
         Self {
             host,
             depth: 0,

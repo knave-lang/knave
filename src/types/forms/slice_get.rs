@@ -2,8 +2,8 @@ use super::{SliceGetTyping, SyntheticCall};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::assumed_collections::CollectionAssumption;
 use crate::types::collection::Collection;
+use crate::types::collection_assumption::CollectionAssumption;
 use crate::types::problems::TypeProblems;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
@@ -54,8 +54,8 @@ mod tests {
     use super::SliceGet;
     use crate::core::{Expr, Literal};
     use crate::diagnostic::Diagnostic;
-    use crate::types::assumed_collections::CollectionAssumption;
     use crate::types::collection::Collection;
+    use crate::types::collection_assumption::CollectionAssumption;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{

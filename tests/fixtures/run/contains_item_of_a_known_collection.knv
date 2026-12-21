@@ -1,0 +1,28 @@
+(defstruct card
+  :colors (vec color))
+
+(defenum color white black)
+
+(defn in-field? (card color)
+  (contains? (:colors card) color))
+
+(defn in-local? (card color)
+  (let (colors (:colors card))
+    (contains? colors color)))
+
+(defn in-literal? (color)
+  (contains? (vec color/white) color))
+
+(defn in-parameter? ((colors (vec color)) color)
+  (contains? colors color))
+
+(defn in-open? (colors color)
+  (contains? colors color))
+
+(defn main ()
+  (let (card (->card (vec color/white)))
+    (println (in-field? card color/white))
+    (println (in-local? card color/black))
+    (println (in-literal? color/white))
+    (println (in-parameter? (vec color/black) color/black))
+    (println (in-open? (vec 1 2) 3))))

@@ -55,7 +55,7 @@ where
     }
 
     pub(super) fn report_missing_trait(&mut self, bound: &Bound, implementor: &Type, span: Span) {
-        let shown_argument = self.context.literal_settlement().shown_argument(bound);
+        let shown_argument = self.context.row_settlement().shown_argument(bound);
         self.report_missing(MissingTrait {
             bound,
             implementor,

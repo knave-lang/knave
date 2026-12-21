@@ -1,0 +1,7 @@
+(defenum color white black)
+
+(defn in-open? (colors color)
+  (contains? colors color))
+
+(defn main ()
+  (println (in-open? (vec color/white) "white")))

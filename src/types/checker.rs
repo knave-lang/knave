@@ -50,7 +50,6 @@ use super::index_checks::IndexChecks;
 use super::instantiation::Instantiation;
 use super::literal_defaults::LiteralDefaults;
 use super::literal_parameters::LiteralParameters;
-use super::literal_settlement::LiteralSettlement;
 use super::literal_state::LiteralState;
 use super::locals::Locals;
 use super::macro_origins::MacroOrigins;
@@ -85,6 +84,7 @@ use super::projection_facts::ProjectionFacts;
 use super::recursive_try_warning::RecursiveTryWarning;
 use super::reopened_positions::ReopenedPositions;
 use super::round_facts::RoundFacts;
+use super::row_settlement::RowSettlement;
 use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
 use super::struct_field_traits::StructFieldTraits;
@@ -272,8 +272,8 @@ impl TypeChecker {
         })
     }
 
-    fn literal_settlement(&self) -> LiteralSettlement<'_> {
-        LiteralSettlement::new(&self.unifier, &self.declarations.traits().table)
+    fn row_settlement(&self) -> RowSettlement<'_> {
+        RowSettlement::new(&self.unifier, &self.declarations.traits().table)
     }
 
     fn clause_check(&mut self) -> ClauseCheck<'_> {
@@ -1081,8 +1081,8 @@ impl DischargeContext for TypeChecker {
         }
     }
 
-    fn literal_settlement(&self) -> LiteralSettlement<'_> {
-        TypeChecker::literal_settlement(self)
+    fn row_settlement(&self) -> RowSettlement<'_> {
+        TypeChecker::row_settlement(self)
     }
 
     fn missing_trait_explanation(&self) -> MissingTraitExplanation<'_> {

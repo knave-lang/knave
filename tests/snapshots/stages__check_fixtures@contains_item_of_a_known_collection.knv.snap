@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/contains_item_of_a_known_collection.knv
+---
+(derive card clone partial-eq eq hash show)
+(derive color clone copy partial-eq eq hash show)
+(type ->card (fn ((vec color)) card))
+(type in-field? (fn ((ref card) color) bool))
+(type in-local? (fn ((ref card) color) bool))
+(type in-literal? (fn (color) bool))
+(type in-parameter? (fn ((vec color) color) bool))
+(type in-open? (fn ((ref (vec int)) int) bool))
+(type main (fn () unit))

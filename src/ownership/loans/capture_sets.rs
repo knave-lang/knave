@@ -6,14 +6,14 @@ use super::loan_id::LoanId;
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct CaptureSets {
     all: BTreeSet<LoanId>,
-    kept_by_result: BTreeSet<LoanId>,
+    result_captures: BTreeSet<LoanId>,
 }
 
 impl CaptureSets {
-    pub fn new(all: BTreeSet<LoanId>, kept_by_result: BTreeSet<LoanId>) -> Self {
+    pub fn new(all: BTreeSet<LoanId>, result_captures: BTreeSet<LoanId>) -> Self {
         Self {
             all,
-            kept_by_result,
+            result_captures,
         }
     }
 
@@ -24,8 +24,8 @@ impl CaptureSets {
     pub fn keeps(&self, kept: KeptCaptures, loan: LoanId) -> bool {
         match kept {
             KeptCaptures::All => true,
-            KeptCaptures::KeptByResult => {
-                !self.all.contains(&loan) || self.kept_by_result.contains(&loan)
+            KeptCaptures::ResultCaptures => {
+                !self.all.contains(&loan) || self.result_captures.contains(&loan)
             }
             KeptCaptures::Nothing => !self.all.contains(&loan),
         }
@@ -34,8 +34,8 @@ impl CaptureSets {
     pub fn narrowed(&self, kept: KeptCaptures) -> Self {
         match kept {
             KeptCaptures::All => self.clone(),
-            KeptCaptures::KeptByResult => {
-                Self::new(self.kept_by_result.clone(), self.kept_by_result.clone())
+            KeptCaptures::ResultCaptures => {
+                Self::new(self.result_captures.clone(), self.result_captures.clone())
             }
             KeptCaptures::Nothing => Self::default(),
         }
@@ -43,7 +43,7 @@ impl CaptureSets {
 
     pub fn extend(&mut self, other: &Self) {
         self.all.extend(&other.all);
-        self.kept_by_result.extend(&other.kept_by_result);
+        self.result_captures.extend(&other.result_captures);
     }
 }
 
@@ -97,7 +97,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            SetsFixture::kept(&sets, KeptCaptures::KeptByResult),
+            SetsFixture::kept(&sets, KeptCaptures::ResultCaptures),
             [SetsFixture::returned(), SetsFixture::plain()]
         );
         assert_eq!(
@@ -112,7 +112,7 @@ mod tests {
         assert_eq!(sets.narrowed(KeptCaptures::All), sets);
         assert_eq!(
             SetsFixture::kept(
-                &sets.narrowed(KeptCaptures::KeptByResult),
+                &sets.narrowed(KeptCaptures::ResultCaptures),
                 KeptCaptures::Nothing
             ),
             [SetsFixture::own(), SetsFixture::plain()]

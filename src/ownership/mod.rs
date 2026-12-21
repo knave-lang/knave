@@ -36,6 +36,7 @@ mod kind_sources;
 mod kinds;
 mod known_kinds;
 mod lambda_address;
+mod lambda_marks;
 mod lambda_parameters;
 #[cfg(test)]
 mod lambda_source;
@@ -75,12 +76,14 @@ mod reference_param_at_value;
 mod refusals;
 mod regions;
 mod repeats;
+mod result_captures;
 mod result_scope;
 mod result_source;
 mod result_ties;
 mod returned;
 mod returned_closure_uses;
 mod returned_lambdas;
+mod returning;
 mod rewrite;
 mod shrinkable_functions;
 mod shrunk_parameters;
@@ -127,6 +130,7 @@ use names::ChangingFunctionNames;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
 use program_tables::ProgramTables;
+use result_captures::ResultCaptures;
 use returned::ReturnedBorrows;
 use returned_closure_uses::ReturnedClosureUses;
 use returned_lambdas::ReturnedLambdas;
@@ -232,6 +236,7 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         ReturnedLambdas::mark(program);
+        ResultCaptures::mark(program);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         StoredClosures::check(program)
             .into_iter()

@@ -181,7 +181,7 @@ mod tests {
         regions.flow_into(
             maker,
             &Holdings::from(CaptureLoans {
-                kept_by_result: Holdings::from(LoanId::new(0)),
+                result_captures: Holdings::from(LoanId::new(0)),
                 others: Holdings::from(LoanId::new(1)),
             })
             .merged(Holdings::from(LoanId::new(2))),
@@ -199,7 +199,7 @@ mod tests {
             [LoanId::new(0), LoanId::new(1), LoanId::new(2)]
         );
         assert_eq!(
-            loans_through(kept.narrowed(KeptCaptures::KeptByResult)),
+            loans_through(kept.narrowed(KeptCaptures::ResultCaptures)),
             [LoanId::new(0), LoanId::new(2)]
         );
         assert_eq!(

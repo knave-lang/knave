@@ -21,9 +21,9 @@ impl<'w> ClosureCaptures<'w> {
 
     pub fn lend_at(&self, builder: &mut BodyBuilder<'_>, at: PointId) -> Walked {
         let point = builder.join(&[at]);
-        let (kept, others) = self.uses_split_by_result();
+        let (kept, others) = self.uses_split_by_result_captures();
         let loans = CaptureLoans {
-            kept_by_result: Self::lend_all(builder, point, Self::lendings(&kept)),
+            result_captures: Self::lend_all(builder, point, Self::lendings(&kept)),
             others: Self::lend_all(builder, point, Self::lendings(&others)),
         };
         Walked::holding(point, Holdings::from(loans))
@@ -36,7 +36,7 @@ impl<'w> ClosureCaptures<'w> {
             .fold(Holdings::default(), Holdings::merged)
     }
 
-    fn uses_split_by_result(&self) -> (Vec<CaptureUse>, Vec<CaptureUse>) {
+    fn uses_split_by_result_captures(&self) -> (Vec<CaptureUse>, Vec<CaptureUse>) {
         let result_captures = &self.lambda.facts.result_captures;
         self.captured_uses()
             .into_iter()

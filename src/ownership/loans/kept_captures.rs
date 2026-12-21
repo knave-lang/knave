@@ -1,7 +1,7 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum KeptCaptures {
     All,
-    KeptByResult,
+    ResultCaptures,
     Nothing,
 }
 
@@ -9,7 +9,7 @@ impl KeptCaptures {
     pub fn narrowed(self, to: Self) -> Self {
         match (self, to) {
             (Self::Nothing, _) | (_, Self::Nothing) => Self::Nothing,
-            (Self::KeptByResult, _) | (_, Self::KeptByResult) => Self::KeptByResult,
+            (Self::ResultCaptures, _) | (_, Self::ResultCaptures) => Self::ResultCaptures,
             (Self::All, Self::All) => Self::All,
         }
     }
@@ -22,7 +22,7 @@ mod tests {
     #[test]
     fn narrowing_keeps_the_fewer_captures_of_the_two() {
         let all = KeptCaptures::All;
-        let kept = KeptCaptures::KeptByResult;
+        let kept = KeptCaptures::ResultCaptures;
         let nothing = KeptCaptures::Nothing;
         assert_eq!(all.narrowed(all), all);
         assert_eq!(all.narrowed(kept), kept);

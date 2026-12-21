@@ -74,7 +74,7 @@ impl<'c> CallSite<'c> {
                     }
                 });
         if self.result_keeps_closures {
-            held.merged(called.narrowed(KeptCaptures::KeptByResult))
+            held.merged(called.narrowed(KeptCaptures::ResultCaptures))
         } else {
             held.narrowed(KeptCaptures::Nothing)
         }

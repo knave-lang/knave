@@ -15,7 +15,7 @@ pub struct Holdings {
 }
 
 pub struct CaptureLoans {
-    pub kept_by_result: Holdings,
+    pub result_captures: Holdings,
     pub others: Holdings,
 }
 
@@ -91,11 +91,15 @@ impl From<HeldValue> for Holdings {
 
 impl From<CaptureLoans> for Holdings {
     fn from(loans: CaptureLoans) -> Self {
-        let kept_by_result = loans.kept_by_result.loans().map(|(_, loan)| loan).collect();
-        let held = loans.kept_by_result.merged(loans.others);
+        let result_captures = loans
+            .result_captures
+            .loans()
+            .map(|(_, loan)| loan)
+            .collect();
+        let held = loans.result_captures.merged(loans.others);
         let all = held.loans().map(|(_, loan)| loan).collect();
         Self {
-            captures: CaptureSets::new(all, kept_by_result),
+            captures: CaptureSets::new(all, result_captures),
             ..held
         }
     }
@@ -175,7 +179,7 @@ mod tests {
     fn narrowing_to_nothing_drops_capture_loans_and_marks_each_value() {
         let value = BindingId::from_index(2);
         let held = Holdings::from(CaptureLoans {
-            kept_by_result: Holdings::default(),
+            result_captures: Holdings::default(),
             others: Holdings::from(LoanId::new(1)),
         })
         .merged(Holdings::from(LoanId::new(3)))
@@ -192,12 +196,12 @@ mod tests {
     fn narrowing_to_a_result_drops_the_capture_loans_no_returned_closure_keeps() {
         let value = BindingId::from_index(2);
         let held = Holdings::from(CaptureLoans {
-            kept_by_result: Holdings::from(LoanId::new(1)),
+            result_captures: Holdings::from(LoanId::new(1)),
             others: Holdings::from(LoanId::new(2)),
         })
         .merged(Holdings::from(LoanId::new(3)))
         .merged(Holdings::from(HeldValue::of(value)))
-        .narrowed(KeptCaptures::KeptByResult);
+        .narrowed(KeptCaptures::ResultCaptures);
         assert_eq!(
             HoldingsFixture::layer(&held, 0),
             [LoanId::new(1), LoanId::new(3)]
@@ -208,7 +212,7 @@ mod tests {
         );
         assert_eq!(
             HoldingsFixture::values(&held),
-            [HeldValue::of(value).narrowed(KeptCaptures::KeptByResult)]
+            [HeldValue::of(value).narrowed(KeptCaptures::ResultCaptures)]
         );
     }
 }

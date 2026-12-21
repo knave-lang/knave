@@ -2,7 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::loans::CaptureUses;
 use crate::core::{BindingId, ReferenceKind};
-use crate::types::{CopyRules, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use crate::types::{CopyRules, Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub struct OuterCaptures<'a> {
     owned: &'a FxHashSet<BindingId>,
@@ -19,24 +19,10 @@ impl<'a> OuterCaptures<'a> {
     }
 
     pub fn copied_by(&self, closure: &TypedLambda) -> Vec<BindingId> {
-        let mut copied = Vec::new();
-        for expr in closure.body.expressions() {
-            self.collect_outer_reads(expr, &mut copied);
-        }
-        copied
-    }
-
-    fn collect_outer_reads(&self, expr: &TypedExpr, copied: &mut Vec<BindingId>) {
-        match expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) if self.is_outer(binding) => {
-                copied.push(binding);
-            }
-            _ => {
-                for child in expr.children() {
-                    self.collect_outer_reads(child, copied);
-                }
-            }
-        }
+        self.outer_reads(closure)
+            .into_iter()
+            .map(|(binding, _)| binding)
+            .collect()
     }
 
     fn changes_any(&self, closure: &TypedLambda) -> bool {
@@ -48,21 +34,29 @@ impl<'a> OuterCaptures<'a> {
     }
 
     fn all_copy(&self, closure: &TypedLambda) -> bool {
-        closure
-            .body
-            .expressions()
-            .all(|expr| self.reads_only_copy_values(expr))
+        self.outer_reads(closure)
+            .into_iter()
+            .all(|(_, ty)| self.copy.is_copy(ty))
     }
 
-    fn reads_only_copy_values(&self, expr: &TypedExpr) -> bool {
+    fn outer_reads<'l>(&self, closure: &'l TypedLambda) -> Vec<(BindingId, &'l Type)> {
+        let mut reads = Vec::new();
+        for expr in closure.body.expressions() {
+            self.collect_outer_reads(expr, &mut reads);
+        }
+        reads
+    }
+
+    fn collect_outer_reads<'l>(&self, expr: &'l TypedExpr, reads: &mut Vec<(BindingId, &'l Type)>) {
         match expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) if self.is_outer(binding) => {
-                self.copy.is_copy(&expr.ty)
+                reads.push((binding, &expr.ty));
             }
-            _ => expr
-                .children()
-                .into_iter()
-                .all(|child| self.reads_only_copy_values(child)),
+            _ => {
+                for child in expr.children() {
+                    self.collect_outer_reads(child, reads);
+                }
+            }
         }
     }
 

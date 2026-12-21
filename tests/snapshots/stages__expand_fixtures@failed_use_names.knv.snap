@@ -1,0 +1,69 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/expand/failed_use_names.knv
+---
+error[L0204]: cannot find module `geometry/gone`
+ --> expand/failed_use_names.knv:1:6
+  |
+1 | (use geometry/gone make-square)
+  |      ^^^^^^^^^^^^^ no module with this path
+  |
+  = help: a module path names a file relative to the root directory, without its extension
+  = note: run `knave doc L0204` for an explanation
+
+error[L0205]: module `geometry/shapes` does not export `circle`
+ --> expand/failed_use_names.knv:2:22
+  |
+2 | (use geometry/shapes circle make-square)
+  |                      ^^^^^^ not exported
+  |
+  = help: add `circle` to the `export` list of `geometry/shapes`
+  = note: run `knave doc L0205` for an explanation
+
+error[L0204]: cannot find module `geometry/absent`
+ --> expand/failed_use_names.knv:3:6
+  |
+3 | (use geometry/absent area never-used perimeter)
+  |      ^^^^^^^^^^^^^^^ no module with this path
+  |
+  = help: a module path names a file relative to the root directory, without its extension
+  = note: run `knave doc L0204` for an explanation
+
+error[L0255]: `prelude/internal/macros` is internal to the prelude
+ --> expand/failed_use_names.knv:4:6
+  |
+4 | (use prelude/internal/macros map-list)
+  |      ^^^^^^^^^^^^^^^^^^^^^^^ only the prelude imports this module
+  |
+  = note: it holds helpers of the prelude's own forms
+  = help: remove this `use`
+  = note: run `knave doc L0255` for an explanation
+
+error[L0204]: cannot find module `geometry/missing`
+ --> expand/failed_use_names.knv:5:6
+  |
+5 | (use geometry/missing scale)
+  |      ^^^^^^^^^^^^^^^^ no module with this path
+  |
+  = help: a module path names a file relative to the root directory, without its extension
+  = note: run `knave doc L0204` for an explanation
+
+error[L0203]: `square-side` is defined more than once
+  --> expand/failed_use_names.knv:11:22
+   |
+ 9 | (defn square-side (shape) shape)
+   |       ----------- first defined here
+10 |
+11 | (use geometry/shapes square-side)
+   |                      ^^^^^^^^^^^ defined again here
+   |
+   = note: run `knave doc L0203` for an explanation
+
+error[L0201]: cannot find type `square-side` in this scope
+  --> expand/failed_use_names.knv:16:20
+   |
+16 | (defn side ((shape square-side)) shape)
+   |                    ^^^^^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation

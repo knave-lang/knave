@@ -21,6 +21,7 @@ env:
   ACCEPTED_TAG: bench-baseline
   RELEASE_SUBJECT: '^Release v[0-9]+\.[0-9]+\.[0-9]+$'
   BASE_COUNTS: front-end-base-counts
+  TREE_COUNTS: front-end-counts
   SAVE_BUILD_CACHE: ${{ github.ref == 'refs/heads/main' }}
   TESTED_TREE_PREFIX: tested-tree-
 
@@ -349,6 +350,10 @@ jobs:
     if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -376,30 +381,12 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-bench-${{ hashFiles('flake.lock') }}-${{ hashFiles('xtask/src/bench/compiler.rs') }}-
             ${{ runner.os }}-cargo-bench-${{ hashFiles('flake.lock') }}-
-      - name: Recall the base branch from the history
+      - name: Recall the counts of the base branch
         id: recall-base
         env:
           BASE_SHA: ${{ steps.base.outputs.sha }}
-        shell: bash
-        run: |
-          recall() {
-            nix develop .#ci -c cargo xtask bench recall --notes-ref "$NOTES" "$1" --save target/bench/baseline.tsv
-          }
-          is_release() {
-            [[ $(git log -1 --format=%s "$1") =~ $RELEASE_SUBJECT ]]
-          }
-          mkdir -p target/bench
-          parent=$(git rev-parse "$BASE_SHA^1")
-          if recall "$BASE_SHA"; then
-            recalled=true commit=$BASE_SHA
-          elif is_release "$BASE_SHA" && recall "$parent"; then
-            recalled=true commit=$parent
-          else
-            recalled=false commit=$BASE_SHA
-          fi
-          echo "$recalled" > target/bench/base-recalled
-          echo "$commit" > target/bench/base-commit
-          echo "recalled=$recalled" >> "$GITHUB_OUTPUT"
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/bench/recall-base-counts.sh "$BASE_SHA"
       - if: steps.recall-base.outputs.recalled == 'false'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -414,8 +401,7 @@ jobs:
           name: ${{ env.BASE_COUNTS }}
           path: |
             target/bench/baseline.tsv
-            target/bench/base-recalled
-            target/bench/base-commit
+            target/bench/base-source
           if-no-files-found: error
           retention-days: 1
 
@@ -476,6 +462,17 @@ jobs:
       - name: Measure the pull request
         id: measure
         run: nix develop .#ci -c cargo xtask bench measure --workspace "$BASELINE" --save target/bench/candidate.tsv
+      - name: Read which tree the counts measure
+        id: tree
+        run: echo "sha=$(git rev-parse "$GITHUB_SHA^{tree}")" >> "$GITHUB_OUTPUT"
+      - name: Upload the counts for a later pull request whose base has the same tree
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ env.TREE_COUNTS }}-${{ steps.tree.outputs.sha }}
+          path: target/bench/candidate.tsv
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
       - name: Upload the pull request's profiles
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -488,12 +485,6 @@ jobs:
         with:
           name: ${{ env.BASE_COUNTS }}
           path: target/bench
-      - name: Read where the base counts come from
-        id: recall-base
-        shell: bash
-        run: |
-          echo "recalled=$(< target/bench/base-recalled)" >> "$GITHUB_OUTPUT"
-          echo "commit=$(< target/bench/base-commit)" >> "$GITHUB_OUTPUT"
       - name: Recall the accepted baseline from the history
         id: accepted
         shell: bash
@@ -525,8 +516,6 @@ jobs:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           BASE_SHA: ${{ steps.base.outputs.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_RECALLED: ${{ steps.recall-base.outputs.recalled }}
-          RECALLED_SHA: ${{ steps.recall-base.outputs.commit }}
           ACCEPTED_FOUND: ${{ steps.accepted.outputs.found }}
           ACCEPTED_SHA: ${{ steps.accepted.outputs.sha }}
           COUNTERS_ACCEPTED: ${{ steps.trailers.outputs.programs }}
@@ -539,13 +528,7 @@ jobs:
           }
           full=$(compare full target/bench/baseline.tsv)
           brief=$(compare brief target/bench/baseline.tsv)
-          if [ "$BASE_RECALLED" = true ] && [ "$RECALLED_SHA" != "$BASE_SHA" ]; then
-            base_source="The base counts come from the history of ${RECALLED_SHA::7}, the parent of the release commit ${BASE_SHA::7}."
-          elif [ "$BASE_RECALLED" = true ]; then
-            base_source="The base counts come from the history."
-          else
-            base_source="The base counts come from a new measurement."
-          fi
+          base_source="The base counts come from $(< target/bench/base-source)."
           accepted_heading="### Since the accepted baseline"
           case "$ACCEPTED_FOUND" in
             true)

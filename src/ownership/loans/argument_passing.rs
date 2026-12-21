@@ -65,7 +65,10 @@ impl dyn Passing {
     }
 
     fn collapsed(argument: &TypedArgument) -> &'static dyn Passing {
-        if argument.collapsed_shared_layers().is_some() {
+        if argument
+            .layers_collapsed_onto_a_shared_reference()
+            .is_some()
+        {
             &Collapses
         } else {
             &Holds
@@ -87,8 +90,13 @@ impl dyn Passing {
             _ if !argument.value.ty.is_reference() => &Holds,
             Some(Type::Mut(..)) => &Lends::MUTABLE,
             Some(Type::Ref(..)) => &Lends::SHARED,
+            _ if Self::coerces_to_shared(argument) => &Lends::SHARED,
             _ => &Holds,
         }
+    }
+
+    fn coerces_to_shared(argument: &TypedArgument) -> bool {
+        matches!(argument.value.ty, Type::Mut(..))
     }
 }
 
@@ -98,7 +106,9 @@ impl PassedArgument {
             place: LoanPlace::of(&argument.value),
             span: argument.value.span,
             held,
-            collapsed_layers: argument.collapsed_shared_layers().unwrap_or_default(),
+            collapsed_layers: argument
+                .layers_collapsed_onto_a_shared_reference()
+                .unwrap_or_default(),
         }
     }
 }

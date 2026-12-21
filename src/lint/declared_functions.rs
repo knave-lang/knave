@@ -1,6 +1,3 @@
-use std::path::PathBuf;
-
-use super::declaration_key::DeclarationKey;
 use super::declared_signature::DeclaredSignature;
 use super::function_declaration::FunctionDeclaration;
 use super::library_declarations::LibraryDeclarations;
@@ -46,14 +43,6 @@ impl<'p> DeclaredFunctions<'p> {
             .flat_map(|module| self.module_declarations(module))
             .filter(|declaration| names.contains(&self.name(declaration.function)))
             .collect()
-    }
-
-    pub fn key(&self, declaration: &FunctionDeclaration, file: Option<PathBuf>) -> DeclarationKey {
-        let function = self.name(declaration.function);
-        match file {
-            Some(file) => DeclarationKey::InFile(file, function),
-            None => DeclarationKey::InModule(declaration.module.clone(), function),
-        }
     }
 
     pub fn name(&self, function: BindingId) -> String {

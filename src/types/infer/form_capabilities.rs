@@ -4,6 +4,7 @@ use crate::core::{BindingId, BindingKind, Expr, RustTemplate, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::TextSpelling;
+use crate::types::bounds::BoundOrigins;
 use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
 use crate::types::collection_assumption::CollectionAssumption;
@@ -96,8 +97,8 @@ impl OpenUnknowns for TypeChecker {
 }
 
 impl Obligations for TypeChecker {
-    fn require_copy(&mut self, value: &Type) {
-        TypeChecker::require_copy(self, value);
+    fn require_copy(&mut self, value: &Type, origins: BoundOrigins) {
+        TypeChecker::require_copy(self, value, origins);
     }
 }
 

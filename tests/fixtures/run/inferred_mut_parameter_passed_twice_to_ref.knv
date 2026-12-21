@@ -1,0 +1,11 @@
+(defn shown (total) (println total))
+
+(defn bump-and-show! (total)
+  (set! total (+ total 1))
+  (shown total)
+  (shown total))
+
+(defn main ()
+  (local count 1)
+  (bump-and-show! count)
+  (println count))

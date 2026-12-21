@@ -1,0 +1,2 @@
+(defproject needless-derive-fixtures
+  (lints (needless-derive warn)))

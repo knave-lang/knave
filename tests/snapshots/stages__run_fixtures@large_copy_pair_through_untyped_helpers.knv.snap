@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/large_copy_pair_through_untyped_helpers.knv
+---
+121
+122
+122

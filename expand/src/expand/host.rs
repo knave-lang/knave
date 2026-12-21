@@ -212,7 +212,7 @@ impl ExpansionCallbacks for Expander<'_> {
             return Ok(None);
         };
         match self.discarded_expansion(binding, call) {
-            Ok(expansion) => Ok(Some(expansion)),
+            Ok(expansion) => Ok(Some(expansion.handed_to(&mut self.running_calls))),
             Err(failure) if ExpansionLimit::stopped(&failure) => {
                 self.form_budgets.current().exhaust_if_passed(&failure);
                 Err(failure)
@@ -226,9 +226,9 @@ impl ExpansionCallbacks for Expander<'_> {
     }
 
     fn declare_definition(&mut self, name: Form, declaration: Declaration) {
-        let introduction = *self
-            .introductions
-            .last()
+        let introduction = self
+            .running_calls
+            .introduction()
             .expect("macro code runs inside a macro call");
         self.declared_definitions
             .push(DeclaredName::new(name, declaration, introduction));
@@ -241,6 +241,10 @@ impl ExpansionCallbacks for Expander<'_> {
         }
         let module = self.load_module(&path, span)?;
         Ok(self.modules.get(module).symbol())
+    }
+
+    fn keep_place(&mut self, place: Span) {
+        self.running_calls.keep_place(place);
     }
 }
 

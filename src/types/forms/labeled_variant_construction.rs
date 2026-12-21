@@ -5,7 +5,6 @@ use crate::core::{BindingId, Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
-use crate::types::field_order::FieldOrder;
 use crate::types::labeled_fields::LabeledFields;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
@@ -51,21 +50,6 @@ impl<'e> LabeledVariantConstruction<'e> {
             .zip(site.payload.iter().cloned())
             .collect())
     }
-
-    fn type_fields<C: ExpectedChildTyping>(
-        &self,
-        context: &mut C,
-        labeled: &LabeledFields,
-    ) -> Result<(Vec<TypedExpr>, FieldOrder), Diagnostic> {
-        let mut typed = Vec::new();
-        let mut order = Vec::new();
-        for (written_position, (_, value)) in self.fields.iter().enumerate() {
-            let (position, field_type) = labeled.declared_field(written_position)?;
-            typed.push(context.type_child_against(value, Expectation::plain(field_type))?);
-            order.push(position);
-        }
-        Ok((typed, FieldOrder::of(order)))
-    }
 }
 
 impl<C> ExpressionForm<C> for LabeledVariantConstruction<'_>
@@ -82,7 +66,7 @@ where
         let site = context.variant_site(self.binding, expected);
         let declared = self.declared_fields(context, &variant_name, &site)?;
         let labeled = LabeledFields::new(&variant_name, &declared, self.fields);
-        let (typed, order) = self.type_fields(context, &labeled)?;
+        let (typed, order) = labeled.type_values(context)?;
         labeled.require_every_field(self.span)?;
         Ok(TypedExpr {
             kind: TypedExprKind::Variant(self.binding, typed, order),

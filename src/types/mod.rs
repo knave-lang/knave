@@ -98,6 +98,7 @@ mod generalization;
 #[cfg(test)]
 mod generalization_fixture;
 mod generalization_rules;
+mod generalized_parameters;
 mod generic_registry;
 mod given_holders;
 mod graph;
@@ -155,6 +156,7 @@ mod opaque_positions;
 mod open_annotations;
 mod open_collections;
 mod open_field_read;
+mod open_item_problems;
 mod open_read;
 mod open_read_facts;
 mod open_read_settlement;

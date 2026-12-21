@@ -2,7 +2,7 @@ use super::derivable_traits::DerivableTraits;
 use crate::core::BindingId;
 use crate::types::declarations::Declarations;
 use crate::types::declarations::DeclaredTypes;
-use crate::types::ty::Type;
+use crate::types::ty::{Bound, Type};
 
 pub(in crate::types) struct TraitHelpVisibility<'a> {
     declarations: &'a Declarations,
@@ -13,7 +13,16 @@ impl<'a> TraitHelpVisibility<'a> {
         Self { declarations }
     }
 
-    pub(in crate::types) fn shows(&self, trait_binding: BindingId, implementor: &Type) -> bool {
+    pub(in crate::types) fn shows(&self, bound: &Bound, implementor: &Type) -> bool {
+        self.implements_another_part(bound, implementor) && self.suits(bound.binding, implementor)
+    }
+
+    fn implements_another_part(&self, bound: &Bound, implementor: &Type) -> bool {
+        let rows = self.declarations.traits().table.rows(bound.binding);
+        bound.argument.is_none() || rows.fits_subject(implementor)
+    }
+
+    fn suits(&self, trait_binding: BindingId, implementor: &Type) -> bool {
         if !DerivableTraits::new(self.declarations.traits()).is_structural(trait_binding) {
             let program_type =
                 DeclaredTypes::new(self.declarations.types()).declares_type(implementor);
@@ -60,13 +69,14 @@ impl<'a> TraitHelpVisibility<'a> {
 mod tests {
     use super::TraitHelpVisibility;
     use crate::core::PrimitiveType;
-    use crate::types::Type;
     use crate::types::declarations::DeclarationsFixture;
+    use crate::types::{Bound, Type};
 
     const SOURCE: &str = "
         (defstruct score :points i64)
         (trait shown (show (fn ((ref self)) usize)))
         (trait marked)
+        (rust-trait holding \"Holding\" (help \"hold it\") (with i64 i64))
         (defn main () (do))";
 
     struct VisibilityFixture {
@@ -82,8 +92,17 @@ mod tests {
 
         fn shows(&self, trait_name: &str, implementor: &Type) -> bool {
             let trait_binding = self.declarations.trait_named(trait_name);
-            TraitHelpVisibility::new(self.declarations.declarations())
-                .shows(trait_binding, implementor)
+            self.shows_bound(&Bound::plain(trait_binding), implementor)
+        }
+
+        fn shows_holding(&self, implementor: &Type) -> bool {
+            let holding = self.declarations.trait_named("holding");
+            let part = Type::Primitive(PrimitiveType::Bool);
+            self.shows_bound(&Bound::with_argument(holding, part), implementor)
+        }
+
+        fn shows_bound(&self, bound: &Bound, implementor: &Type) -> bool {
+            TraitHelpVisibility::new(self.declarations.declarations()).shows(bound, implementor)
         }
 
         fn named(&self, name: &str) -> Type {
@@ -107,5 +126,17 @@ mod tests {
     fn a_trait_without_methods_shows_its_help_on_any_type() {
         let fixture = VisibilityFixture::new();
         assert!(fixture.shows("marked", &Type::Primitive(PrimitiveType::Bool)));
+    }
+
+    #[test]
+    fn a_two_type_trait_shows_its_help_on_a_type_it_implements_for_another_part() {
+        let fixture = VisibilityFixture::new();
+        assert!(fixture.shows_holding(&Type::Primitive(PrimitiveType::I64)));
+    }
+
+    #[test]
+    fn a_two_type_trait_hides_its_help_on_a_type_it_never_implements() {
+        let fixture = VisibilityFixture::new();
+        assert!(!fixture.shows_holding(&Type::Primitive(PrimitiveType::U8)));
     }
 }

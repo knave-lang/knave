@@ -9,7 +9,7 @@ use super::trait_rows_reach::LoweredRows;
 use crate::core::BindingId;
 use crate::types::obligations::Implementor;
 use crate::types::obligations::IndexedImplementors;
-use crate::types::obligations::{ImplementorMatch, Selection};
+use crate::types::obligations::{FittingRow, ImplementorMatch, PatternMatch, Selection};
 use crate::types::projection::ProjectionTable;
 use crate::types::ty::{Bound, GenericId, Scheme, Type};
 
@@ -228,6 +228,27 @@ impl<'t> TraitRows<'t> {
             return None;
         }
         ImplementorMatch::settle(only, bound, &normalized)
+    }
+
+    pub fn fits_subject(&self, target: &Type) -> bool {
+        let Some(rust_trait) = self.rust_trait else {
+            return false;
+        };
+        let normalized = self.table.projections.normalize_deep(target);
+        self.rows(rust_trait, &normalized).any(|row| {
+            let fit = ImplementorMatch::match_pattern(row, &row.scheme.body, &normalized);
+            !matches!(fit, PatternMatch::Missing)
+        })
+    }
+
+    pub fn fitting_rows(&self, bound: &Bound, target: &Type) -> Vec<FittingRow> {
+        let Some(rust_trait) = self.rust_trait else {
+            return Vec::new();
+        };
+        let normalized = self.table.projections.normalize_deep(target);
+        self.rows(rust_trait, &normalized)
+            .filter_map(|row| FittingRow::of(row, bound, &normalized))
+            .collect()
     }
 
     fn rows<'a>(

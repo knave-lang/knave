@@ -101,6 +101,8 @@ help: a function with a similar name exists
 
 **Wrap the labeled value in `the`.** The help of `L0407` is a fix that writes the value's open type around the value, with `_` for each unresolved part. If the label's text is not a value the user wrote, such as a binder or a form inside a macro's expansion, the help names `the` and a `type` signature in words. A value that an annotated `local` or a `the` already holds labels that form, with the same help.
 
+**Name the parameter that a bound cannot fix.** A bound whose implementor is known and whose second type is an unannotated parameter, which no row or two or more rows fit, is `L0407` titled ``cannot infer the type of `item` ``, with its primary label on the implementor, a secondary label on the parameter, a note that lists the rows tried and a help that writes the parameter's type, from each fitting row's second type when rows fit. It shows no help of the trait: that help is about the second type, which the user has not written.
+
 **Say so when no annotation can help.** Variables of a `where` that nothing holds report one `L0407` at the definition, with the primary label on the definition's name, a secondary label for each variable on the binder of the `where` whose bound names it, or on its own binder, and a help that says to name the variable in a parameter or the result, or, in a function's `where`, to remove it. A `rust` template's report says that no use of the template can fix the variable. A call of that definition reports nothing more.
 
 ## Tests

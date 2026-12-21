@@ -1,0 +1,7 @@
+(defn tally ((count int))
+  (let (parts (vec))
+    (println (contains? count (at parts 0)))
+    parts))
+
+(defn main ()
+  (println (len (tally 1))))

@@ -5,6 +5,7 @@ use super::discharge_rechecks::DischargeRechecks;
 use super::field_bound_problems::FieldBoundProblems;
 use super::field_read_selection::FieldReadSelection;
 use super::forms::{TypeUnification, UnknownResolution};
+use super::generalized_parameters::GeneralizedParameters;
 use super::missing_read::MissingRead;
 use super::obligations::{MissingTrait, ObligationPass, SolverEvent};
 use super::problems::TypeProblems;
@@ -50,6 +51,16 @@ where
                     bound,
                     span,
                 } => self.report_unproven_bound(generic, bound, span),
+            }
+        }
+    }
+
+    pub(super) fn report_open_items(&mut self, parameters: &GeneralizedParameters<'_>) {
+        for obligation in self.context.take_obligations() {
+            let explained = (self.context.open_item_explanation()).explain(&obligation, parameters);
+            match explained {
+                Some(diagnostic) => self.context.report(diagnostic),
+                None => self.context.defer(obligation),
             }
         }
     }

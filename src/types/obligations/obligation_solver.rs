@@ -1,4 +1,5 @@
 use super::obligation_pass::ObligationPass;
+use super::open_item_search::OpenItemSearch;
 use super::selection::{Requirement, Selection};
 use super::solver_event::SolverEvent;
 use super::solver_sources::SolverSources;
@@ -94,13 +95,22 @@ impl<'a> ObligationSolver<'a> {
                 requirements,
                 argument,
             } => self.adopt_selection(obligation, requirements, argument),
-            Selection::Missing if !obligation.implementor.has_vars() => self.report_missing_trait(
+            Selection::Missing if self.decides_missing(&obligation) => self.report_missing_trait(
                 &obligation.bound,
                 &obligation.implementor,
                 obligation.site.span,
             ),
             Selection::Undecided | Selection::Missing => self.leave_unresolved(obligation),
         }
+    }
+
+    fn decides_missing(&self, obligation: &Obligation) -> bool {
+        !obligation.implementor.has_vars() && !self.waits_for_item(&obligation.bound)
+    }
+
+    fn waits_for_item(&self, bound: &Bound) -> bool {
+        matches!(self.pass, ObligationPass::Deferring)
+            && OpenItemSearch::new(self.unifier).variable(bound).is_some()
     }
 
     fn adopt_selection(

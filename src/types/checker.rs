@@ -41,6 +41,7 @@ use super::field_bound_problems::FieldBoundProblems;
 use super::fixed_types::FixedTypes;
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
+use super::generalized_parameters::GeneralizedParameters;
 use super::generic_registry::GenericRegistry;
 use super::graph::{Definition, DefinitionGraph};
 use super::impl_absorption::ImplAbsorption;
@@ -59,6 +60,7 @@ use super::obligation_discharge::ObligationDischarge;
 use super::obligations::MissingTraitExplanation;
 use super::obligations::ObligationPass;
 use super::obligations::ObligationSolver;
+use super::obligations::OpenItemExplanation;
 use super::obligations::SolverEvent;
 use super::obligations::SolverSources;
 use super::obligations::SolverState;
@@ -100,7 +102,7 @@ use super::typed::{CheckWork, TypedProgram};
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unification::Unification;
-use super::unifier::{LiteralKind, Unifier};
+use super::unifier::{LiteralKind, Obligation, Unifier};
 use super::unproven_bound_sources::UnprovenBoundSources;
 use super::variable_linking::VariableLinking;
 use super::variant_candidates::VariantCandidates;
@@ -264,13 +266,13 @@ impl TypeChecker {
         ReferencePeeling::new(&self.unifier)
     }
 
-    fn missing_trait_explanation(&self) -> MissingTraitExplanation<'_> {
-        MissingTraitExplanation::new(ExplanationSources {
+    fn explanation_sources(&self) -> ExplanationSources<'_> {
+        ExplanationSources {
             declarations: &self.declarations,
             bindings: &self.bindings,
             display: self.display(),
             derive_rules: self.derive_rules(),
-        })
+        }
     }
 
     fn row_settlement(&self) -> RowSettlement<'_> {
@@ -833,6 +835,8 @@ impl TypeChecker {
             self.collected.literals.literal_parameters(),
             inclusions,
         );
+        let parameters = GeneralizedParameters::of(members, &vars);
+        ObligationDischarge::new(self).report_open_items(&parameters);
         self.generalization(span).generalize(vars, start, &rules);
         ObligationDischarge::new(self).discharge_obligations(ObligationPass::Deferring);
     }
@@ -1049,6 +1053,14 @@ impl DischargeContext for TypeChecker {
         self.obligation_solver(pass).discharge_all(obligations)
     }
 
+    fn take_obligations(&mut self) -> Vec<Obligation> {
+        self.unifier.take_obligations()
+    }
+
+    fn defer(&mut self, obligation: Obligation) {
+        self.unifier.defer(obligation);
+    }
+
     fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span) {
         StructuralTraitPass::new(self).record_structural_use(bound, implementor, span);
     }
@@ -1069,7 +1081,11 @@ impl DischargeContext for TypeChecker {
     }
 
     fn missing_trait_explanation(&self) -> MissingTraitExplanation<'_> {
-        TypeChecker::missing_trait_explanation(self)
+        MissingTraitExplanation::new(self.explanation_sources())
+    }
+
+    fn open_item_explanation(&self) -> OpenItemExplanation<'_> {
+        OpenItemExplanation::new(&self.unifier, self.explanation_sources())
     }
 
     fn hold_open_read(

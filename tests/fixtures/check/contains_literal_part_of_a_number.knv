@@ -1,0 +1,5 @@
+(defn holds? ((count int))
+  (contains? count 3))
+
+(defn main ()
+  (println (holds? 1)))

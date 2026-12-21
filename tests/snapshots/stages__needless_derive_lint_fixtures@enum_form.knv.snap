@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/needless_derive/enum_form.knv
+---
+warning[L0811]: `ticket` does not need its `derive` form
+ --> lint/needless_derive/enum_form.knv:5:1
+  |
+5 | (derive ticket clone partial-eq)
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ inference gives every trait this form lists
+  |
+help: remove the form
+  |
+5 - (derive ticket clone partial-eq)
+  |
+  = note: run `knave doc L0811` for an explanation

@@ -3,6 +3,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
+use crate::types::expectation::Expectation;
 use crate::types::forms::{
     ClosureArguments, ClosureLiteral, ExpectedFunction, ExpressionForm, FunctionValueWrapping,
     FunctionValues, GuidedChildTyping, IteratedArgument, IteratedArguments, ParameterSharing,
@@ -17,9 +18,9 @@ impl GuidedChildTyping for TypeChecker {
     fn type_child_guided_by(
         &mut self,
         child: &Expr,
-        expected: &Type,
+        expectation: &Expectation,
     ) -> Result<TypedExpr, Diagnostic> {
-        self.infer_expecting(child, expected, &MismatchContext::Plain)
+        self.infer_expecting(child, expectation.expected, &expectation.context)
     }
 }
 

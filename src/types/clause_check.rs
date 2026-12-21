@@ -43,10 +43,31 @@ impl<'c> ClauseCheck<'c> {
     ) -> Vec<Diagnostic> {
         let mut problems = self.covered_clauses(template, clauses);
         for (written, (target, _)) in template.clauses.iter().zip(clauses) {
-            problems.extend(self.dropped_borrows(scheme, written, target));
-            problems.extend(self.uncopied_operands(scheme, written, target));
+            problems.extend(self.passing_problems(scheme, written, target));
         }
         problems
+    }
+
+    fn passing_problems(
+        &self,
+        scheme: &Scheme,
+        written: &RustClause,
+        target: &ClauseTarget,
+    ) -> Vec<Diagnostic> {
+        let refused_borrows = self.refused_borrows(scheme, written, target);
+        let refused: Vec<usize> = refused_borrows
+            .iter()
+            .map(|(argument, _)| *argument)
+            .collect();
+        let uncopied = self
+            .uncopied_operands(scheme, written, target)
+            .into_iter()
+            .filter(|(argument, _)| !refused.contains(argument));
+        refused_borrows
+            .into_iter()
+            .chain(uncopied)
+            .map(|(_, problem)| problem)
+            .collect()
     }
 
     fn covered_clauses(
@@ -72,12 +93,12 @@ impl<'c> ClauseCheck<'c> {
             .collect()
     }
 
-    fn dropped_borrows(
+    fn refused_borrows(
         &self,
         scheme: &Scheme,
         written: &RustClause,
         target: &ClauseTarget,
-    ) -> Vec<Diagnostic> {
+    ) -> Vec<(usize, Diagnostic)> {
         let clause = written.target.span();
         written
             .passing
@@ -85,11 +106,10 @@ impl<'c> ClauseCheck<'c> {
             .arguments()
             .filter_map(|argument| {
                 let ClauseTarget::Type(target) = target else {
-                    return Some(ClauseProblems::trait_clause_drops_a_borrow(
-                        argument, clause,
-                    ));
+                    let problem = ClauseProblems::trait_clause_drops_a_borrow(argument, clause);
+                    return Some((argument, problem));
                 };
-                match self.argument_type(scheme, target, argument)? {
+                let problem = match self.argument_type(scheme, target, argument)? {
                     Type::Ref(..) => None,
                     Type::Var(_) | Type::Generic(_) => {
                         Some(ClauseProblems::clause_type_unsettled(argument, clause))
@@ -99,7 +119,8 @@ impl<'c> ClauseCheck<'c> {
                         &self.display.show(&passed),
                         clause,
                     )),
-                }
+                };
+                problem.map(|problem| (argument, problem))
             })
             .collect()
     }
@@ -109,13 +130,18 @@ impl<'c> ClauseCheck<'c> {
         scheme: &Scheme,
         written: &RustClause,
         target: &ClauseTarget,
-    ) -> Vec<Diagnostic> {
+    ) -> Vec<(usize, Diagnostic)> {
         let generics = Self::clause_generics(scheme, target);
         let copies = CopyRules::new(self.declarations, &generics);
         Self::changed_operands(written)
             .filter_map(|changed| {
                 let passed = self.target_argument_type(scheme, target, changed.argument)?;
-                (!copies.is_copy(&passed)).then(|| self.uncopied_problem(changed, &passed, &copies))
+                (!copies.is_copy(&passed)).then(|| {
+                    (
+                        changed.argument,
+                        self.uncopied_problem(changed, &passed, &copies),
+                    )
+                })
             })
             .collect()
     }

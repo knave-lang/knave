@@ -10,6 +10,21 @@
       (fn (a string) bool))
     (integer "crate::rt::has({0} + 1, {1})")))
 
+(def borrowed-operand
+  (rust "crate::rt::has({0}, &{&1})"
+    (where ((a integer))
+      (fn (a string) bool))
+    (i64 "{1} == {0}")))
+
+(def any-borrowed-operand
+  (rust "crate::rt::has({0}, &{&1})"
+    (where ((a number))
+      (fn (a string) bool))
+    (integer "{1} == {0}")))
+
 (defn main ()
   (let (name (str "a" "b"))
-    (println (both 1 name) (any-integer 1 name))))
+    (println (both 1 name)
+             (any-integer 1 name)
+             (borrowed-operand 1 name)
+             (any-borrowed-operand 1 name))))

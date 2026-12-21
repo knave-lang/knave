@@ -175,7 +175,7 @@ impl Expander<'_> {
         &mut self,
         binding: BindingId,
         form: Form,
-    ) -> Result<Form, Diagnostic> {
+    ) -> Result<Expansion, Diagnostic> {
         let checkpoint = self.tables.module_notes.log().checkpoint();
         let budget = self.form_budgets.current().clone();
         let steps = budget.steps();
@@ -184,7 +184,7 @@ impl Expander<'_> {
         self.tables.module_notes.roll_back(checkpoint);
         *self.form_budgets.current() = budget;
         steps.set_limit(limit);
-        expansion.map(|output| output.handed_to(&mut self.running_calls))
+        expansion
     }
 
     fn trial_expansion(&mut self, binding: BindingId, form: Form) -> Result<Expansion, Diagnostic> {

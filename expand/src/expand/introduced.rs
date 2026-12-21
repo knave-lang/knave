@@ -42,7 +42,7 @@ impl Expander<'_> {
 
     fn answered_function(&mut self, answering: BindingId, name: Form) -> Option<BindingId> {
         let expansion = self.discarded_expansion(answering, name).ok()?;
-        let symbol = expansion.as_symbol()?;
+        let symbol = expansion.form().as_symbol()?;
         let lookup = self.bindings().lookup(symbol, Namespace::Value);
         lookup.bound_where(|function| self.tables.bindings.origin(function).is_introduced())
     }

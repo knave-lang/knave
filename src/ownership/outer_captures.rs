@@ -49,3 +49,63 @@ impl<'a> OuterCaptures<'a> {
         !self.owned.contains(&binding)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::OuterCaptures;
+    use crate::ownership::definitions::LocalDefinitions;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::types::{CopyRules, TypedExprKind, TypedLambda};
+
+    struct CaptureFixture {
+        source: LambdaSource,
+    }
+
+    impl CaptureFixture {
+        const RETURNING_LAMBDAS: &str = "
+            (defn main ()
+              (local bonus 100)
+              (local count 0)
+              (local name (str \"Ada\"))
+              (local adder (fn (x) (fn (y) (+ x y bonus))))
+              (local counter (fn () (fn () (set! count (+ count 1)) count)))
+              (local greeter (fn (greeting) (fn () (str greeting name))))
+              (println ((adder 1) 2) ((counter)) ((greeter (str \"hi \")))))";
+
+        fn new() -> Self {
+            Self {
+                source: LambdaSource::new(Self::RETURNING_LAMBDAS),
+            }
+        }
+
+        fn may_copy_returned_closure_of(&self, returning: &str) -> bool {
+            let lambda = self.source.lambda(returning);
+            let owned = LocalDefinitions::default().of(lambda);
+            let program = self.source.program();
+            let copy = CopyRules::new(&program.declarations, &program.generics);
+            OuterCaptures::new(&owned, &copy).may_be_copied_by(Self::returned_closure(lambda))
+        }
+
+        fn returned_closure(lambda: &TypedLambda) -> &TypedLambda {
+            match &lambda.body.tail().expect("the lambda returns a value").kind {
+                TypedExprKind::Fn(closure) => closure,
+                _ => panic!("the lambda returns a closure"),
+            }
+        }
+    }
+
+    #[test]
+    fn a_closure_that_reads_an_outer_copy_value_may_copy_it() {
+        assert!(CaptureFixture::new().may_copy_returned_closure_of("adder"));
+    }
+
+    #[test]
+    fn a_closure_that_changes_an_outer_copy_value_keeps_borrowing_it() {
+        assert!(!CaptureFixture::new().may_copy_returned_closure_of("counter"));
+    }
+
+    #[test]
+    fn a_closure_that_reads_an_outer_string_keeps_borrowing_it() {
+        assert!(!CaptureFixture::new().may_copy_returned_closure_of("greeter"));
+    }
+}

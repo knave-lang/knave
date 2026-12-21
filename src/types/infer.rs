@@ -346,8 +346,8 @@ impl TypeChecker {
         span: Span,
     ) -> Result<TypedExpr, Diagnostic> {
         let value = self.infer(value)?;
-        let read = self.field_bound().read(&value.ty, &label.name);
-        if let Some(ty) = read.or_else(|| self.open_field_read().infer(&value.ty, label)) {
+        let read = self.field_bounds().read(&value.ty, &label.name);
+        if let Some(ty) = read.or_else(|| self.open_field_reads().infer(&value.ty, label)) {
             return Ok(FieldReadExpr::new(value, label).typed(ty, span));
         }
         let (owner, arguments) = self.field_owner(&value, label)?;
@@ -385,7 +385,7 @@ impl TypeChecker {
             },
             other => {
                 Err(self
-                    .field_bound()
+                    .field_bounds()
                     .unbound_read(&self.display().show(&other), value, label))
             }
         }
@@ -396,7 +396,7 @@ impl TypeChecker {
         owner: &Type,
         label: &FieldLabel,
     ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
-        let candidates = self.open_field_read().candidates(label);
+        let candidates = self.open_field_reads().candidates(label);
         match candidates.as_slice() {
             [binding] => {
                 let arguments = self.fresh_arguments(*binding);
@@ -410,7 +410,7 @@ impl TypeChecker {
                 self.declarations.types().structs.closest_field(&label.name),
             )),
             _ => {
-                self.open_field_read().request(&label.name);
+                self.open_field_reads().request(&label.name);
                 Err(FieldOwnerProblems::ambiguous(&label.name, label.span))
             }
         }

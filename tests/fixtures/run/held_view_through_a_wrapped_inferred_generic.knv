@@ -1,0 +1,18 @@
+(type fallback-count
+  (where (a)
+    (fn ((ref a) (option a)) i64)))
+
+(defn fallback-count (sample fallback)
+  (match fallback ((some _) 2) (none 1)))
+
+(defn count-any (sample) (fallback-count sample none))
+
+(type count-wrapped
+  (where (a) (fn ((ref a)) i64)))
+
+(defn count-wrapped (sample) (count-any sample))
+
+(defn main ()
+  (local word "a")
+  (local view (ref word))
+  (println (count-wrapped view)))

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/lambda_parameter_passed_twice.knv
+---
+(type record-each (fn ((fn (int) unit) (iterator int)) unit))
+(type main (fn () unit))

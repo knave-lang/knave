@@ -835,7 +835,7 @@ impl TypeChecker {
             self.collected.literals.literal_parameters(),
             inclusions,
         );
-        let parameters = GeneralizedParameters::of(members, &vars);
+        let parameters = GeneralizedParameters::new(members, &vars);
         ObligationDischarge::new(self).report_open_items(&parameters);
         self.generalization(span).generalize(vars, start, &rules);
         ObligationDischarge::new(self).discharge_obligations(ObligationPass::Deferring);

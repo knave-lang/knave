@@ -1,0 +1,15 @@
+(rust-trait shelved "Shelved"
+  (with i64 (ref i64))
+  (with i64 (ref bool)))
+
+(def shelved?
+  (rust "{0}.shelved({1})"
+    (where ((shelf (shelved item)) item)
+      (fn (shelf item) bool))))
+
+(defn on-shelf? ((count int) xs)
+  (let (first (the (vec _) xs))
+    (shelved? count (at first 0))))
+
+(defn main ()
+  (println (on-shelf? 1 (vec 2))))

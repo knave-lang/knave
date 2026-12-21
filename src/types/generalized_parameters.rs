@@ -1,32 +1,52 @@
+use std::cell::OnceCell;
+
+use rustc_hash::FxHashMap;
+
 use super::ty::{Type, TypeVar};
 use super::typed::{TypedBinder, TypedExpr, TypedExprKind};
 use super::unifier::Unifier;
 use crate::core::BindingId;
 
 pub(super) struct GeneralizedParameters<'m> {
-    binders: Vec<&'m TypedBinder>,
+    members: &'m [(BindingId, &'m TypedExpr)],
     variables: &'m [TypeVar],
+    holders: OnceCell<FxHashMap<TypeVar, &'m TypedBinder>>,
 }
 
 impl<'m> GeneralizedParameters<'m> {
-    pub(super) fn of(members: &[(BindingId, &'m TypedExpr)], variables: &'m [TypeVar]) -> Self {
-        let binders = (members.iter())
+    pub(super) fn new(members: &'m [(BindingId, &'m TypedExpr)], variables: &'m [TypeVar]) -> Self {
+        Self {
+            members,
+            variables,
+            holders: OnceCell::new(),
+        }
+    }
+
+    pub(super) fn holding(&self, variable: TypeVar, unifier: &Unifier) -> Option<&'m TypedBinder> {
+        let holders = self.holders.get_or_init(|| self.find_holders(unifier));
+        holders.get(&variable).copied()
+    }
+
+    fn find_holders(&self, unifier: &Unifier) -> FxHashMap<TypeVar, &'m TypedBinder> {
+        let binders: Vec<(&'m TypedBinder, Type)> = self
+            .binders()
+            .map(|binder| (binder, unifier.resolve(&binder.ty)))
+            .collect();
+        (self.variables.iter())
+            .filter_map(|variable| {
+                let open = Type::Var(*variable);
+                let (holder, _) = binders.iter().find(|(_, ty)| ty.contains(&open))?;
+                Some((*variable, *holder))
+            })
+            .collect()
+    }
+
+    fn binders(&self) -> impl Iterator<Item = &'m TypedBinder> {
+        (self.members.iter())
             .filter_map(|(_, value)| match &value.kind {
                 TypedExprKind::Fn(lambda) => Some(lambda.params.iter()),
                 _ => None,
             })
             .flatten()
-            .collect();
-        Self { binders, variables }
-    }
-
-    pub(super) fn holding(&self, variable: TypeVar, unifier: &Unifier) -> Option<&'m TypedBinder> {
-        if !self.variables.contains(&variable) {
-            return None;
-        }
-        let open = Type::Var(variable);
-        (self.binders.iter())
-            .find(|binder| unifier.resolve(&binder.ty).contains(&open))
-            .copied()
     }
 }

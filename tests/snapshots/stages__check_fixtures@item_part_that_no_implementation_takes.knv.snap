@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/item_part_that_no_implementation_takes.knv
+---
+error[L0404]: `int` does not implement `(shelved (ref a))`
+  --> check/item_part_that_no_implementation_takes.knv:12:15
+   |
+12 |     (shelved? count (at first 0))))
+   |               ^^^^^ this needs `(shelved (ref a))`
+   |
+   = note: `shelved` is implemented for: (with int int), (with int bool)
+   = note: run `knave doc L0404` for an explanation

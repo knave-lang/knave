@@ -22,12 +22,17 @@ impl OpenItemProblems<'_> {
             ))
     }
 
-    pub(super) fn several_rows(&self, rows: &[String], items: &[String]) -> Diagnostic {
+    pub(super) fn several_rows(&self, rows: &[String], parameter_types: &[String]) -> Diagnostic {
         let (trait_name, subject, parameter) = (self.trait_name, self.subject, self.parameter);
         let implementations = Counted::noun(rows.len(), "implementation");
-        let written: Vec<String> = (items.iter())
-            .map(|item| format!("`({parameter} {item})`"))
+        let written: Vec<String> = (parameter_types.iter())
+            .map(|parameter_type| format!("`({parameter} {parameter_type})`"))
             .collect();
+        let written = if written.is_empty() {
+            vec![format!("`({parameter} type)`")]
+        } else {
+            written
+        };
         self.cannot_infer(format!(
             "`{trait_name}` has {implementations} for `{subject}`"
         ))

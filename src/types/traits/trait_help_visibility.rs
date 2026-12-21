@@ -14,10 +14,11 @@ impl<'a> TraitHelpVisibility<'a> {
     }
 
     pub(in crate::types) fn shows(&self, bound: &Bound, implementor: &Type) -> bool {
-        self.implements_another_part(bound, implementor) && self.suits(bound.binding, implementor)
+        self.fits_subject_or_has_no_part(bound, implementor)
+            && self.suits(bound.binding, implementor)
     }
 
-    fn implements_another_part(&self, bound: &Bound, implementor: &Type) -> bool {
+    fn fits_subject_or_has_no_part(&self, bound: &Bound, implementor: &Type) -> bool {
         let rows = self.declarations.traits().table.rows(bound.binding);
         bound.argument.is_none() || rows.fits_subject(implementor)
     }

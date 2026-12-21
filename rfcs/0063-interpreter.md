@@ -1,6 +1,6 @@
 # RFC 0063: One interpreter for programs and macro code
 
-**Status:** Accepted. Its example of a write through a place, `set!`'s template `*{0} = {1}`, is superseded by 0087: `set!` expands to the `set-at!` kernel form, whose typed node names the place written, and the interpreter writes that place when it runs the node.
+**Status:** Accepted. Its example of a write through a place, `set!`'s template `*{0} = {1}`, is superseded by 0087: `set!` expands to the `set-at!` kernel form, whose typed node names the place written, and the interpreter writes that place when it runs the node. Decision 5 B is amended by [RFC 0091](0091-live-prompt-values.md), proposed: the prompt keeps each `def`'s value between inputs and computes it again only when a definition it reaches changes.
 **Date:** 2026-11-12
 
 ## Problem

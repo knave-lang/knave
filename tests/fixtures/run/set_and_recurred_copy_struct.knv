@@ -1,0 +1,16 @@
+(defstruct route
+  :start i64
+  :end i64
+  :stops i64)
+
+(defn main ()
+  (local commute (->route 4 12 3))
+  (println (loop (leg commute
+                  remaining 2)
+             (if (> remaining 0)
+               (do
+                 (set! leg
+                       (->route (:end leg) (+ (:end leg) 5) 1))
+                 (recur leg (- remaining 1)))
+               (:end leg))))
+  (println (:end commute)))

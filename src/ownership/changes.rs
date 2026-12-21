@@ -2,7 +2,8 @@ use rustc_hash::FxHashSet;
 
 use crate::core::{BindingId, ReferenceKind};
 use crate::types::{
-    Borrow, PassedCall, Type, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
+    Borrow, PassedCall, Type, TypedAssignment, TypedExpr, TypedExprKind, TypedProgram,
+    TypedStructExpr, WholeWrite,
 };
 
 pub struct InPlaceChanges;
@@ -31,10 +32,33 @@ impl InPlaceChanges {
     }
 
     fn expression(expr: &TypedExpr, changed: &mut FxHashSet<BindingId>) {
+        Self::written_types(expr, changed);
+        match &expr.kind {
+            TypedExprKind::Assign(assignment) if WholeWrite::of(assignment).is_some() => {
+                Self::whole_write(assignment, changed);
+            }
+            _ => Self::changing_expression(expr, changed),
+        }
+    }
+
+    fn written_types(expr: &TypedExpr, changed: &mut FxHashSet<BindingId>) {
         Self::written_mut_types(&expr.ty, changed);
         for binder in expr.binders() {
             Self::written_mut_types(&binder.ty, changed);
         }
+    }
+
+    fn changing_expression(expr: &TypedExpr, changed: &mut FxHashSet<BindingId>) {
+        Self::mutable_arguments(expr, changed);
+        if let TypedExprKind::Borrow(ReferenceKind::Mutable, value) = &expr.kind {
+            Self::place(value, changed);
+        }
+        for child in expr.children() {
+            Self::expression(child, changed);
+        }
+    }
+
+    fn mutable_arguments(expr: &TypedExpr, changed: &mut FxHashSet<BindingId>) {
         let arguments = match &expr.kind {
             TypedExprKind::Recur(arguments) => arguments.as_slice(),
             _ => PassedCall::of(expr).map_or(&[][..], |call| call.arguments),
@@ -44,11 +68,15 @@ impl InPlaceChanges {
                 Self::place(&argument.value, changed);
             }
         }
-        if let TypedExprKind::Borrow(ReferenceKind::Mutable, value) = &expr.kind {
-            Self::place(value, changed);
+    }
+
+    fn whole_write(assignment: &TypedAssignment, changed: &mut FxHashSet<BindingId>) {
+        let place = &assignment.place().value;
+        if let TypedExprKind::Struct(TypedStructExpr::Field(..)) = place.kind {
+            Self::place(place, changed);
         }
-        for child in expr.children() {
-            Self::expression(child, changed);
+        for argument in &assignment.arguments {
+            Self::expression(&argument.value, changed);
         }
     }
 

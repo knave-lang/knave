@@ -22,7 +22,7 @@ impl ResultCaptures {
 
     pub fn write(&self, lambda: LambdaAddress, facts: &mut ClosureFacts) {
         if let Some(captures) = self.captures.get(&lambda) {
-            facts.result_captures.clone_from(captures);
+            facts.captures_mut().result_captures.clone_from(captures);
         }
     }
 

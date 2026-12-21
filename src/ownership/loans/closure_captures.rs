@@ -37,7 +37,7 @@ impl<'w> ClosureCaptures<'w> {
     }
 
     fn uses_split_by_result_captures(&self) -> (Vec<CaptureUse>, Vec<CaptureUse>) {
-        let result_captures = &self.lambda.facts.result_captures;
+        let result_captures = self.lambda.facts.result_captures();
         self.captured_uses()
             .into_iter()
             .partition(|captured| result_captures.contains(&captured.place.root()))
@@ -69,7 +69,7 @@ impl<'w> ClosureCaptures<'w> {
     }
 
     fn copied_uses(&self) -> Vec<CaptureUse> {
-        let copied = &self.lambda.facts.copied_captures;
+        let copied = self.lambda.facts.copied_captures();
         CaptureUses::in_body_of(self.lambda)
             .into_iter()
             .filter(|captured| copied.contains(&captured.place.root()))

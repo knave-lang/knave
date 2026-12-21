@@ -6,12 +6,33 @@ pub struct ClosureFacts {
     pub moved_captures: Vec<(BindingId, Span)>,
     pub changed_capture: Option<(BindingId, Span)>,
     pub is_move: bool,
-    pub copied_captures: Vec<BindingId>,
+    captures: Option<Box<CaptureFacts>>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct CaptureFacts {
+    pub copied: Vec<BindingId>,
     pub result_captures: Vec<BindingId>,
 }
 
 impl ClosureFacts {
     pub fn first_moved_capture(&self) -> Option<(BindingId, Span)> {
         self.moved_captures.first().copied()
+    }
+
+    pub fn copied_captures(&self) -> &[BindingId] {
+        self.captures
+            .as_deref()
+            .map_or(&[], |captures| &captures.copied)
+    }
+
+    pub fn result_captures(&self) -> &[BindingId] {
+        self.captures
+            .as_deref()
+            .map_or(&[], |captures| &captures.result_captures)
+    }
+
+    pub fn captures_mut(&mut self) -> &mut CaptureFacts {
+        self.captures.get_or_insert_with(Box::default)
     }
 }

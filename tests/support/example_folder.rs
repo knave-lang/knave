@@ -1,10 +1,11 @@
 use std::fs;
-use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use knave::language::Language;
+
+use super::child_input::ChildInput;
 
 pub struct ExampleFolder {
     path: PathBuf,
@@ -52,12 +53,7 @@ impl ExampleFolder {
             .stderr(Stdio::piped())
             .spawn()
             .expect("the compiler starts");
-        child
-            .stdin
-            .take()
-            .expect("the compiler's input is piped")
-            .write_all(input.as_bytes())
-            .expect("the compiler reads its input");
+        ChildInput::taken_from(&mut child).offer(input.as_bytes());
         child.wait_with_output().expect("the compiler finishes")
     }
 
@@ -80,5 +76,21 @@ impl ExampleFolder {
 impl Drop for ExampleFolder {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.path);
+    }
+}
+
+#[cfg(test)]
+mod input_tests {
+    use super::ExampleFolder;
+
+    const PIPE_OVERFLOWING_INPUT_BYTES: usize = 1 << 20;
+    const USAGE_ERROR: i32 = 2;
+
+    #[test]
+    fn a_command_that_exits_before_reading_its_input_keeps_its_outcome() {
+        let unread = " ".repeat(PIPE_OVERFLOWING_INPUT_BYTES);
+        let command = ["fmt", "-", "done.knv"].map(String::from);
+        let output = ExampleFolder::holding([]).run(&command, &unread);
+        assert_eq!(output.status.code(), Some(USAGE_ERROR));
     }
 }

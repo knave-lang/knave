@@ -15,7 +15,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::enum_item::EnumItem;
 use crate::types::enums::{EnumDefinition, VariantDefinition, VariantPayload};
-use crate::types::field_parameters::FieldParameters;
+use crate::types::fields::FieldParameters;
 use crate::types::lowered_payload::LoweredPayload;
 use crate::types::mismatch_helps::MismatchHelpRow;
 use crate::types::passing::ParameterUsage;

@@ -1,19 +1,19 @@
 use std::rc::Rc;
 
-use super::declarations::Declarations;
 use super::field_reader::FieldReader;
-use super::inferred_at::InferredAt;
-use super::typed::TypedProgram;
+use crate::types::declarations::Declarations;
+use crate::types::inferred_at::InferredAt;
+use crate::types::typed::TypedProgram;
 
-pub(super) struct FieldReaders;
+pub(in crate::types) struct FieldReaders;
 
 impl FieldReaders {
-    pub(super) fn may_exist(declarations: &Declarations) -> bool {
+    pub(in crate::types) fn may_exist(declarations: &Declarations) -> bool {
         let field_traits = declarations.traits().rust_paths().field_traits();
         !field_traits.bindings().is_empty()
     }
 
-    pub(super) fn of(program: &TypedProgram) -> Vec<FieldReader> {
+    pub(in crate::types) fn of(program: &TypedProgram) -> Vec<FieldReader> {
         if !Self::may_exist(&program.declarations) {
             return Vec::new();
         }

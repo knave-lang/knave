@@ -1,5 +1,4 @@
-use crate::types::field_bounds::FieldBounds;
-use crate::types::open_field_reads::OpenFieldReads;
+use crate::types::fields::{FieldBounds, OpenFieldReads};
 
 pub(in crate::types) trait FieldReadSources {
     fn field_bounds(&self) -> FieldBounds<'_>;

@@ -1,4 +1,4 @@
-use super::field_read::FieldRead;
+use super::fields::FieldRead;
 use super::ty::Type;
 use crate::core::BindingId;
 

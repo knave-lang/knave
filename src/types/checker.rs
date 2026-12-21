@@ -348,9 +348,8 @@ impl TypeChecker {
         MatchCoverage::new(&self.bindings, catalog, text)
     }
 
-    pub(super) fn require_copy(&mut self, value: &Type) {
-        CopyRequirement::new(self.collected.copy_trait, &mut self.unifier)
-            .require(value, BoundOrigins::none());
+    pub(super) fn require_copy(&mut self, value: &Type, origins: BoundOrigins) {
+        CopyRequirement::new(self.collected.copy_trait, &mut self.unifier).require(value, origins);
     }
 
     pub(super) fn argument_passing(&mut self) -> ArgumentPassing<'_> {

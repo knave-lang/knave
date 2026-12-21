@@ -127,6 +127,7 @@ mod instantiation_target;
 mod labeled_fields;
 mod lifetime_problems;
 mod literal_default;
+mod literal_default_problems;
 mod literal_defaults;
 mod literal_fit;
 mod literal_parameters;

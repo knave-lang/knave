@@ -141,6 +141,24 @@ mod tests {
     }
 
     #[test]
+    fn each_shard_of_one_stage_runs_its_fixture_test_with_its_saved_prelude_test() {
+        for (shard, stage) in [
+            (TestShard::Expand, "expand"),
+            (TestShard::Check, "check"),
+            (TestShard::Emit, "emit"),
+            (TestShard::Run, "run"),
+        ] {
+            let arguments = ShardFixture::arguments(shard);
+            for test in [
+                format!("{stage}_fixtures"),
+                format!("saved_prelude_{stage}_fixtures"),
+            ] {
+                assert!(arguments.contains(&test), "no {stage} shard runs {test}");
+            }
+        }
+    }
+
+    #[test]
     fn the_stages_shard_skips_every_test_a_named_shard_runs() {
         let arguments = ShardFixture::arguments(TestShard::Stages);
         for test in TestShard::value_variants()

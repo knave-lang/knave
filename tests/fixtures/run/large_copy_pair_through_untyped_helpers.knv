@@ -1,0 +1,18 @@
+(defn flip (p)
+  (match p ((pair a b) (pair (+ 1 a) b))))
+
+(defn first-of (p)
+  (match p ((pair first _) first)))
+
+(defn step! (p) (set! p (flip p)))
+
+(defn step-and-read! (p)
+  (set! p (flip p))
+  (first-of p))
+
+(defn main ()
+  (local miles (pair 120 (the i128 340)))
+  (step! miles)
+  (println (first-of miles))
+  (println (step-and-read! miles))
+  (println (first-of miles)))

@@ -1,0 +1,11 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.18s
+     Running unittests src/lib.rs (target/debug/deps/knave-e7fd88d3a13ffd0a)
+error: no rustc
+note: rustfmt did not finish within 0ns; writing unformatted Rust
+error: `FAKE_RUSTFMT_TIME_LIMIT` must be a whole number of milliseconds
+error: cannot write standard output: no storage space
+error: cannot write standard output: no storage space
+     Running tests/diagnostic_codes.rs (target/debug/deps/diagnostic_codes-c0e8cc07cc88b395)
+     Running tests/prelude_names.rs (target/debug/deps/prelude_names-87d33d7d24606936)
+     Running unittests src/lib.rs (target/debug/deps/knave_agree-5b3f4cbc3d354d2c)
+     Running unittests src/lib.rs (target/debug/deps/knave_expand-40fc377c655691c7)

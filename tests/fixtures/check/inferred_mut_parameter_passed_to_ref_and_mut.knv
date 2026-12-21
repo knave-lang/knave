@@ -1,0 +1,10 @@
+(defn add-length! (items extra)
+  (push! items (len extra)))
+
+(defn grow! (items)
+  (push! items 3)
+  (add-length! items items))
+
+(defn main ()
+  (local items (vec 1 2))
+  (grow! items))

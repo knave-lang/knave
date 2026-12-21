@@ -1,0 +1,11 @@
+(defn first-of (items) (get items 0))
+
+(defn grow! (items)
+  (push! items 3)
+  (local first (first-of items))
+  (push! items 4)
+  (prn first))
+
+(defn main ()
+  (local items (vec 1 2))
+  (grow! items))

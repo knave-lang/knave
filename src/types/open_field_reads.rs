@@ -10,13 +10,13 @@ use super::unifier::Unifier;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 
-pub(super) struct OpenFieldRead<'c> {
+pub(super) struct OpenFieldReads<'c> {
     unifier: &'c mut Unifier,
     reads: &'c mut OpenReadFacts,
     declarations: &'c Declarations,
 }
 
-impl<'c> OpenFieldRead<'c> {
+impl<'c> OpenFieldReads<'c> {
     pub(super) fn new(
         unifier: &'c mut Unifier,
         reads: &'c mut OpenReadFacts,

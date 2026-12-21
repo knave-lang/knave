@@ -5,6 +5,7 @@ use super::size::TypeSizes;
 use super::traits::TraitTable;
 use super::ty::{Bound, GenericId, GenericParam, Type};
 use crate::core::{BindingArena, BindingId, CopyTrait};
+use crate::types::GenericAnswer;
 
 #[derive(Clone, Default)]
 pub struct InferredCopies {
@@ -60,10 +61,11 @@ impl<'a> CopyRules<'a> {
 
     pub fn is_copy(&self, value: &Type) -> bool {
         self.copy_traits.iter().any(|copy| {
-            self.traits
-                .satisfies(&Bound::plain(*copy), value, &|generic, _| {
-                    self.generic_is_copy(generic)
-                })
+            self.traits.satisfies(
+                &Bound::plain(*copy),
+                value,
+                &GenericAnswer::new(|generic, _| self.generic_is_copy(generic)),
+            )
         })
     }
 

@@ -4,6 +4,7 @@ use super::passing_facts::PassingFacts;
 use super::passing_tables::PassingTables;
 use super::shared_call::SharedCall;
 use super::shared_group::SharedGroup;
+use crate::types::bounds::DeclaredGenericBounds;
 use crate::types::callee_borrows::CalleeBorrows;
 use crate::types::group_depths::GroupDepths;
 use crate::types::place_types::PlaceTypes;
@@ -186,7 +187,7 @@ impl<'a> SharedVariableGroup<'a> {
         self.tables.declarations.traits().table.satisfies(
             &bound,
             implementor,
-            &|generic, required| self.unifier.generic_bounds(generic).contains(required),
+            &DeclaredGenericBounds::new(self.unifier),
         )
     }
 

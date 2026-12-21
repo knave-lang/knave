@@ -38,13 +38,11 @@ impl<'a> Instantiation<'a> {
             .collect();
         for (param, value) in scheme.params.iter().zip(&fresh) {
             if let Type::Var(var) = value {
-                let bounds = param
-                    .bounds
-                    .iter()
-                    .chain(self.implied.of(param.id))
-                    .map(|bound| bound.substituted(&replacements))
-                    .collect();
-                self.unifier.set_bounds(*var, bounds);
+                let bounds = param.bounds.iter().chain(self.implied.of(param.id));
+                for bound in bounds {
+                    self.unifier
+                        .add_bound(*var, bound.substituted(&replacements));
+                }
             }
         }
         if scheme.lifetimes.is_empty() {

@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/the_binding_with_fixed_type.knv
 ---
 fn main() {
     crate::rt::restore_default_sigpipe();
-    let mut offsets = vec![-2_i32, 9_i32, 10_i32];
+    let mut offsets: Vec<i32> = vec![-2_i32, 9_i32, 10_i32];
     let nothing: Option<i64> = None;
-    let small = 5;
+    let small: i32 = 5;
     offsets.push(11);
     println!("{}", crate::rt::length(offsets.len()));
     println!("{}", nothing.is_none());

@@ -1,0 +1,13 @@
+(defn main ()
+  (let (fruits (the (vec string) (vec)))
+    (println (join fruits ",")))
+  (local outcome
+    (the (result string string)
+         (ok (str "pear"))))
+  (println (ok? outcome))
+  (local basket
+    (the (option (vec string)) (some (vec))))
+  (println (some? basket))
+  (local slots
+    (the (vec (option int)) (vec none)))
+  (println (len slots)))

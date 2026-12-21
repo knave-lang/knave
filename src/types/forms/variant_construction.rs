@@ -1,5 +1,5 @@
-use super::{ExpectedChildTyping, ExpressionForm, VariantSites};
-use crate::core::{BindingId, Expr};
+use super::{Bindings, ExpectedChildTyping, ExpressionForm, ShallowResolution, VariantSites};
+use crate::core::{BindingId, Expr, ExprKind, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
@@ -7,6 +7,7 @@ use crate::types::field_order::FieldOrder;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{TryErrorConversion, TypedExpr, TypedExprKind};
+use crate::types::variant_site::VariantSite;
 
 pub(in crate::types) struct VariantConstruction<'e> {
     binding: BindingId,
@@ -21,6 +22,49 @@ impl<'e> VariantConstruction<'e> {
             arguments,
             span,
         }
+    }
+
+    fn refuse_keyword_on_value_payload<C: Bindings + ShallowResolution>(
+        &self,
+        context: &C,
+        site: &VariantSite,
+    ) -> Result<(), Diagnostic> {
+        match self.keyword_on_value_payload(context, site) {
+            Some(label) => Err(TypeProblems::label_on_positional_payload(
+                &context.binding_name(self.binding),
+                label,
+                site.info.arity,
+            )),
+            None => Ok(()),
+        }
+    }
+
+    fn keyword_on_value_payload<C: ShallowResolution>(
+        &self,
+        context: &C,
+        site: &VariantSite,
+    ) -> Option<&'e FieldLabel> {
+        self.arguments
+            .iter()
+            .zip(&site.payload)
+            .find_map(|(argument, payload)| {
+                let label = Self::written_field_keyword(argument)?;
+                Self::is_known_non_function(&context.shallow(payload)).then_some(label)
+            })
+    }
+
+    fn written_field_keyword(argument: &Expr) -> Option<&FieldLabel> {
+        match argument.kind() {
+            ExprKind::Fn(lambda) => lambda.origin.field_keyword(),
+            _ => None,
+        }
+    }
+
+    fn is_known_non_function(payload: &Type) -> bool {
+        !matches!(
+            payload.referent(),
+            Type::Function(..) | Type::Var(_) | Type::Generic(_)
+        )
     }
 
     fn ok_of_try(typed: &[TypedExpr]) -> Option<TypedExpr> {
@@ -43,7 +87,7 @@ impl<'e> VariantConstruction<'e> {
 
 impl<C> ExpressionForm<C> for VariantConstruction<'_>
 where
-    C: ExpectedChildTyping + VariantSites,
+    C: Bindings + ExpectedChildTyping + ShallowResolution + VariantSites,
 {
     fn type_against(
         &self,
@@ -59,6 +103,7 @@ where
                 self.span,
             ));
         }
+        self.refuse_keyword_on_value_payload(context, &site)?;
         let mut typed = Vec::new();
         for (argument, expected) in self.arguments.iter().zip(&site.payload) {
             typed.push(context.type_child_against(argument, Expectation::plain(expected))?);
@@ -81,12 +126,18 @@ mod tests {
     use std::rc::Rc;
 
     use super::VariantConstruction;
-    use crate::core::{BindingId, Expr, FieldLabel, Literal, PrimitiveType, VariantInfo};
-    use crate::diagnostic::Diagnostic;
+    use crate::core::{
+        Binder, BindingId, BindingKind, Block, BodyItem, ClosureKind, Expr, ExprKind, FieldLabel,
+        FieldSpelling, Lambda, LambdaOrigin, Leaf, Literal, PrimitiveType, StructExpr, VariantInfo,
+    };
+    use crate::diagnostic::{Diagnostic, DiagnosticCode};
     use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{ExpectedChildTyping, ExpressionForm, VariantSites};
-    use crate::types::ty::Type;
+    use crate::types::forms::{
+        Bindings, ExpectedChildTyping, ExpressionForm, ShallowResolution, VariantSites,
+    };
+    use crate::types::problems::TypeProblems;
+    use crate::types::ty::{GenericId, Type, TypeVar};
     use crate::types::typed::{TryErrorConversion, TypedExpr, TypedExprKind};
     use crate::types::variant_site::VariantSite;
 
@@ -95,11 +146,15 @@ mod tests {
         child_conversion: Option<TryErrorConversion>,
         site_expected: Option<Option<Type>>,
         payload_expected: Vec<Type>,
+        payload: Type,
     }
 
     impl VariantFixture {
         const OWNER: BindingId = BindingId::from_index(1);
         const VARIANT: BindingId = BindingId::from_index(2);
+        const READ_VALUE: BindingId = BindingId::from_index(3);
+        const NAME: &str = "shape/circle";
+        const FIELD: &str = "radius";
 
         fn new() -> Self {
             Self {
@@ -107,7 +162,66 @@ mod tests {
                 child_conversion: None,
                 site_expected: None,
                 payload_expected: Vec::new(),
+                payload: Self::payload(),
             }
+        }
+
+        fn construct_keyword(&mut self) -> Result<TypedExpr, Diagnostic> {
+            self.construct_reader(Self::field_keyword())
+        }
+
+        fn construct_reader(&mut self, reader: Expr) -> Result<TypedExpr, Diagnostic> {
+            let arguments = [reader];
+            VariantConstruction::new(Self::VARIANT, &arguments, FormFixtures::span())
+                .type_against(self, None)
+        }
+
+        fn field_keyword() -> Expr {
+            Self::reader_of(LambdaOrigin::FieldKeyword(Self::label()))
+        }
+
+        fn reader_of(origin: LambdaOrigin) -> Expr {
+            let span = FormFixtures::span();
+            let value = Expr::new(ExprKind::Leaf(Leaf::Var(Self::READ_VALUE)), span);
+            let read = Expr::new(
+                ExprKind::Struct(StructExpr::Field(Box::new(value), Self::label())),
+                span,
+            );
+            let parameter = Binder {
+                binding: Self::READ_VALUE,
+                annotation: None,
+                span,
+            };
+            let body = Block {
+                items: vec![BodyItem::Expr(read)],
+            };
+            let reader = Lambda {
+                origin,
+                ..Lambda::new(vec![parameter], body)
+            };
+            Expr::new(ExprKind::Fn(Rc::new(reader)), span)
+        }
+
+        fn label() -> FieldLabel {
+            FieldLabel {
+                name: Self::FIELD.into(),
+                span: FormFixtures::span(),
+                spelling: FieldSpelling::Keyword,
+            }
+        }
+
+        fn function_payload() -> Type {
+            Type::Function(
+                ClosureKind::Fn,
+                vec![Self::payload()],
+                Box::new(Self::payload()),
+            )
+        }
+
+        fn keyword_code(&mut self) -> Option<DiagnosticCode> {
+            self.construct_keyword()
+                .err()
+                .and_then(|diagnostic| diagnostic.code().cloned())
         }
 
         fn construct(&mut self, arguments: usize) -> Result<TypedExpr, Diagnostic> {
@@ -162,6 +276,22 @@ mod tests {
         }
     }
 
+    impl Bindings for VariantFixture {
+        fn binding_name(&self, _binding: BindingId) -> String {
+            Self::NAME.to_string()
+        }
+
+        fn binding_kind(&self, _binding: BindingId) -> BindingKind {
+            BindingKind::Local
+        }
+    }
+
+    impl ShallowResolution for VariantFixture {
+        fn shallow(&self, value: &Type) -> Type {
+            value.clone()
+        }
+    }
+
     impl VariantSites for VariantFixture {
         fn variant_site(&mut self, _binding: BindingId, expected: Option<&Type>) -> VariantSite {
             self.site_expected = Some(expected.cloned());
@@ -172,7 +302,7 @@ mod tests {
                     arity: 1,
                 },
                 type_arguments: vec![Self::type_argument()],
-                payload: vec![Self::payload()],
+                payload: vec![self.payload.clone()],
             }
         }
 
@@ -243,5 +373,54 @@ mod tests {
         fixture.child_conversion = Some(TryErrorConversion::Identity);
         let typed = fixture.construct(1).map(|typed| typed.kind).ok();
         assert!(matches!(typed, Some(TypedExprKind::Variant(..))));
+    }
+
+    #[test]
+    fn a_keyword_on_a_value_payload_gets_the_by_position_help() {
+        let refusal = TypeProblems::label_on_positional_payload(
+            VariantFixture::NAME,
+            &VariantFixture::label(),
+            1,
+        );
+        let reported = VariantFixture::new()
+            .construct_keyword()
+            .err()
+            .map(|diagnostic| format!("{diagnostic:?}"));
+        assert_eq!(reported, Some(format!("{refusal:?}")));
+    }
+
+    #[test]
+    fn a_keyword_on_a_borrowed_function_payload_stays_a_value() {
+        let mut fixture = VariantFixture::new();
+        fixture.payload = Type::shared(VariantFixture::function_payload());
+        assert_eq!(fixture.keyword_code(), None);
+    }
+
+    #[test]
+    fn a_keyword_on_a_function_payload_stays_a_value() {
+        let mut fixture = VariantFixture::new();
+        fixture.payload = VariantFixture::function_payload();
+        assert_eq!(fixture.keyword_code(), None);
+    }
+
+    #[test]
+    fn a_keyword_on_a_generic_payload_stays_a_value() {
+        let mut fixture = VariantFixture::new();
+        fixture.payload = Type::Generic(GenericId::new(0));
+        assert_eq!(fixture.keyword_code(), None);
+    }
+
+    #[test]
+    fn a_keyword_on_an_open_payload_stays_a_value() {
+        let mut fixture = VariantFixture::new();
+        fixture.payload = Type::Var(TypeVar::new(0));
+        assert_eq!(fixture.keyword_code(), None);
+    }
+
+    #[test]
+    fn a_written_reader_on_a_value_payload_is_typed_as_a_value() {
+        let reader = VariantFixture::reader_of(LambdaOrigin::Written);
+        let mut fixture = VariantFixture::new();
+        assert!(fixture.construct_reader(reader).is_ok());
     }
 }

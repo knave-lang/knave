@@ -24,7 +24,7 @@ impl DeferredDefinitions {
     fn always_checked(program: &Program, written: &WrittenBodies) -> FxHashSet<BindingId> {
         written
             .iter()
-            .chain(program.checked_roots.iter().copied())
+            .chain(program.pending_definitions.checked_roots().iter().copied())
             .collect()
     }
 }

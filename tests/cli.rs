@@ -1,10 +1,12 @@
+#[path = "support/child_input.rs"]
+mod child_input;
 #[allow(dead_code)]
 mod ending_process;
 mod heavy_run;
 
 use std::env;
 use std::fs;
-use std::io::{BufRead, BufReader, ErrorKind};
+use std::io::{BufRead, BufReader};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Component, Path, PathBuf};
@@ -21,6 +23,7 @@ use knave::language::Language;
 use knave::source::SourceMap;
 use serde_json::{Map, Value, json};
 
+use child_input::ChildInput;
 use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, Selection, TestArguments};
 
 const FAILING_GIT: &str = "#!/bin/sh\nexit 1\n";
@@ -720,7 +723,7 @@ exit 101
             .stderr(Stdio::piped())
             .spawn()
             .expect("the compiler starts");
-        Self::offer_input(&mut child, input.as_ref());
+        ChildInput::taken_from(&mut child).offer(input.as_ref());
         Outcome {
             output: child.wait_with_output().expect("the compiler finishes"),
         }
@@ -1308,24 +1311,10 @@ exit 101
         let (sender, shown) = mpsc::channel();
         let reader = std::thread::spawn(move || TerminalScreen::forward(&mut stdout, &sender));
         let before_input = shown.recv_timeout(Self::INPUT_PATIENCE).unwrap_or_default();
-        Self::offer_input(&mut child, input.as_bytes());
+        ChildInput::taken_from(&mut child).offer(input.as_bytes());
         child.wait().expect("the program finishes");
         reader.join().expect("stdout is read");
         String::from_utf8(before_input).expect("the program prints UTF-8")
-    }
-
-    fn offer_input(child: &mut Child, input: &[u8]) {
-        let mut stdin = child.stdin.take().expect("stdin is piped");
-        std::io::Write::write_all(&mut stdin, input)
-            .or_else(Self::allow_exit_before_reading)
-            .expect("the child accepts its input");
-    }
-
-    fn allow_exit_before_reading(error: std::io::Error) -> std::io::Result<()> {
-        match error.kind() {
-            ErrorKind::BrokenPipe => Ok(()),
-            _ => Err(error),
-        }
     }
 
     fn built_program_reading_its_directory(&self, relative_path: impl AsRef<Path>) -> Outcome {
@@ -2412,18 +2401,6 @@ fn fmt_of_unread_standard_input_with_another_path_is_a_usage_error() {
             .stderr()
             .starts_with("error: `-` reads standard input")
     );
-}
-
-#[test]
-fn a_child_that_exits_before_reading_its_input_is_allowed() {
-    let closed_pipe = std::io::Error::from(ErrorKind::BrokenPipe);
-    assert!(Sandbox::allow_exit_before_reading(closed_pipe).is_ok());
-}
-
-#[test]
-fn any_other_failure_to_give_a_child_its_input_stays_an_error() {
-    let refused = std::io::Error::from(ErrorKind::PermissionDenied);
-    assert!(Sandbox::allow_exit_before_reading(refused).is_err());
 }
 
 #[test]

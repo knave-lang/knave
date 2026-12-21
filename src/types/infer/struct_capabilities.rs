@@ -42,6 +42,6 @@ impl StructDeclarations for TypeChecker {
 impl UpdateBounds for TypeChecker {
     fn unbound_update(&self, owner: &Type, span: Span) -> Diagnostic {
         let shown = self.display().show(owner);
-        self.field_bound().unbound_update(&shown, owner, span)
+        self.field_bounds().unbound_update(&shown, owner, span)
     }
 }

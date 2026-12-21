@@ -80,6 +80,7 @@ mod form_results;
 mod forms;
 mod function_frame;
 mod function_shape;
+mod generalizable_variables;
 mod generalization;
 #[cfg(test)]
 mod generalization_fixture;
@@ -224,6 +225,7 @@ mod row_settlement;
 mod rust_leaf;
 mod rust_types;
 mod scheme_bindings;
+mod scheme_generics;
 mod scheme_lowering;
 mod selfless_method;
 mod selfless_methods;

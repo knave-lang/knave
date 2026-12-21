@@ -1,6 +1,7 @@
 use super::fields::FieldTraitBindings;
 use super::mentioned_generics::MentionedGenerics;
 use super::ty::{Bound, GenericId, GenericParam, Type, TypeVar};
+use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
 
 pub(super) struct ReadVariables<'r> {
@@ -13,17 +14,24 @@ impl<'r> ReadVariables<'r> {
         Self { bindings, unifier }
     }
 
-    pub(super) fn add_vars(
-        &self,
-        vars: &mut Vec<TypeVar>,
-        free_vars: impl Fn(&Type) -> Vec<TypeVar>,
-    ) {
+    pub(super) fn add_free_vars(&self, value: &Type, vars: &mut Vec<TypeVar>) {
+        let variables = TypeVariables::new(self.unifier);
+        for var in variables.free_in(value) {
+            if !vars.contains(&var) {
+                vars.push(var);
+            }
+        }
+        self.add_read_vars(vars, variables);
+    }
+
+    fn add_read_vars(&self, vars: &mut Vec<TypeVar>, variables: TypeVariables<'_>) {
         if self.bindings.is_empty() {
             return;
         }
         let mut position = 0;
         while let Some(var) = vars.get(position).copied() {
-            for found in self.reads(self.unifier.bounds(var)).flat_map(&free_vars) {
+            let bounds = self.unifier.bounds(var);
+            for found in self.reads(bounds).flat_map(|read| variables.free_in(read)) {
                 if !vars.contains(&found) {
                     vars.push(found);
                 }
@@ -111,12 +119,10 @@ mod tests {
         let unrelated = fixture.fresh_var();
         (fixture.unifier).add_bound(owner, Bound::with_argument(HAS_NAME, Type::Var(read)));
         (fixture.unifier).add_bound(owner, Bound::with_argument(DISPLAY, Type::Var(unrelated)));
-        let mut vars = vec![owner];
-        let free_vars = |value: &Type| match value {
-            Type::Var(var) => vec![*var],
-            _ => Vec::new(),
-        };
-        fixture.variables().add_vars(&mut vars, free_vars);
+        let mut vars = Vec::new();
+        fixture
+            .variables()
+            .add_free_vars(&Type::Var(owner), &mut vars);
         assert_eq!(vars, vec![owner, read]);
     }
 

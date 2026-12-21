@@ -1,5 +1,5 @@
 use super::declared_functions::DeclaredFunctions;
-use super::needless_type_fixture::NeedlessTypeFixture;
+use super::trial_lint_fixture::TrialLintFixture;
 use crate::core::{CoreModule, ModulePath};
 use crate::expand::Program;
 
@@ -34,7 +34,7 @@ impl DeclarationNeed {
             .iter()
             .map(|name| name.to_string())
             .collect();
-        let module = ModulePath::new(NeedlessTypeFixture::MODULE);
+        let module = ModulePath::new(TrialLintFixture::MODULE);
         DeclaredFunctions::new(program)
             .named_in(&module, &names)
             .is_empty()

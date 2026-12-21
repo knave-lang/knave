@@ -1,4 +1,7 @@
-use crate::core::{BindingInfo, BindingKind, KernelType, Namespace};
+use crate::core::{
+    BindingInfo, BindingKind, Builtin, BuiltinModule, KernelConstants, KernelForm, KernelType,
+    Namespace,
+};
 
 pub(super) struct BuiltinExport {
     names: Vec<&'static str>,
@@ -7,6 +10,23 @@ pub(super) struct BuiltinExport {
 }
 
 impl BuiltinExport {
+    pub fn of_module(builtin: BuiltinModule) -> Vec<Self> {
+        match builtin {
+            BuiltinModule::Kernel => KernelForm::all()
+                .map(|form| Self::value(form.name(), BindingKind::KernelForm(form)))
+                .chain(KernelType::all().map(Self::kernel_type))
+                .chain(
+                    KernelConstants::BOOLEANS
+                        .map(|(name, value)| Self::value(name, BindingKind::Boolean(value))),
+                )
+                .collect(),
+            BuiltinModule::Code | BuiltinModule::PreludeCode => Builtin::all()
+                .filter(|each| each.module() == builtin)
+                .map(|builtin| Self::value(builtin.name(), BindingKind::CodeBuiltin(builtin)))
+                .collect(),
+        }
+    }
+
     pub fn value(name: &'static str, kind: BindingKind) -> Self {
         Self {
             names: vec![name],

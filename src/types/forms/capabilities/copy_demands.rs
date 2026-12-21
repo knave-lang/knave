@@ -1,5 +1,6 @@
 use crate::core::BindingId;
+use crate::source::Span;
 
 pub(in crate::types) trait CopyDemands {
-    fn demands_copy(&self, binding: BindingId) -> bool;
+    fn copied_again_at(&self, binding: BindingId) -> Option<Span>;
 }

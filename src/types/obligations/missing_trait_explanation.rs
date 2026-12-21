@@ -98,7 +98,7 @@ impl<'a> MissingTraitExplanation<'a> {
             },
         };
         let visibility = TraitHelpVisibility::new(self.sources.declarations);
-        if !visibility.shows(bound.binding, implementor) {
+        if !visibility.shows(bound, implementor) {
             return diagnostic;
         }
         let known = self.sources.declarations.traits().table.get(bound.binding);

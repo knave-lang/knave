@@ -143,10 +143,6 @@ impl ModuleFiles {
         &self.addresses[file]
     }
 
-    pub fn resolve(&self, file: &str, path: &[String]) -> Option<&String> {
-        self.locate(file, path).map(|location| location.module)
-    }
-
     pub fn locate(&self, file: &str, path: &[String]) -> Option<ModuleLocation<'_>> {
         let address = self.address(file);
         let resolution = address.resolution(path)?;

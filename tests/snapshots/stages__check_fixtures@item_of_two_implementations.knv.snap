@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/item_of_two_implementations.knv
+---
+error[L0407]: cannot infer the type of `item`
+  --> check/item_of_two_implementations.knv:11:13
+   |
+10 | (defn on-shelf? ((count int) item)
+   |                              ---- `item` has no written type
+11 |   (shelved? count item))
+   |             ^^^^^ `shelved` has 2 implementations for `int`
+   |
+   = note: `shelved` is implemented for `int` by: (with int int), (with int bool)
+   = help: write the type of `item`, as `(item int)` or `(item bool)`
+   = note: run `knave doc L0407` for an explanation

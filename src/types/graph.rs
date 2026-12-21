@@ -3,6 +3,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::check_order::CheckOrder;
+use super::conditionally_checked::ConditionallyChecked;
 use super::deferred_definitions::DeferredDefinitions;
 use super::dependency_graph::DependencyGraph;
 use super::prelude_maps::PreludeMaps;
@@ -68,12 +69,11 @@ impl<'p> DefinitionGraph<'p> {
 
     fn deferring(
         program: &'p Program,
-        mut deferred: FxHashSet<BindingId>,
+        deferred: FxHashSet<BindingId>,
         macro_helpers: FxHashSet<BindingId>,
     ) -> Self {
         let walked =
             ReferenceWalk::new(&program.bindings, &deferred).run(Self::definitions_in(program));
-        deferred.retain(|binding| !walked.contains_key(binding));
         let maps = PreludeMaps::of(program);
         let reached_traits = TraitReach::of(&program.modules, maps, walked.values());
         let field_bounds = WrittenFieldBounds::of(&program.modules, walked.values());
@@ -83,7 +83,12 @@ impl<'p> DefinitionGraph<'p> {
                 .filter(|definition| walked.contains_key(&definition.binding)),
         );
         let written = WrittenBodies::of(&program.modules);
-        let dependencies = DependencyGraph::build(&walked, macro_helpers, &written);
+        let conditionally_checked = ConditionallyChecked {
+            macro_helpers,
+            deferred: &deferred,
+        };
+        let dependencies = DependencyGraph::build(&walked, conditionally_checked, &written);
+        let unreached = Self::unreached(deferred, &walked);
         let order = CheckOrder::new(program, walked, &dependencies)
             .order(definitions.iter().map(|definition| definition.binding));
         let components = dependencies.components(&order);
@@ -92,13 +97,21 @@ impl<'p> DefinitionGraph<'p> {
             dependencies,
             components,
             reach: ProgramReach {
-                unreached: Rc::new(deferred),
+                unreached: Rc::new(unreached),
                 traits: reached_traits,
                 written,
                 field_bounds,
                 maps,
             },
         }
+    }
+
+    fn unreached(
+        mut deferred: FxHashSet<BindingId>,
+        walked: &FxHashMap<BindingId, References>,
+    ) -> FxHashSet<BindingId> {
+        deferred.retain(|binding| !walked.contains_key(binding));
+        deferred
     }
 
     #[cfg(test)]

@@ -26,6 +26,7 @@ mod evaluated_forms;
 mod expanded_call;
 #[cfg(test)]
 pub(crate) mod expanded_module;
+mod expansion;
 mod expansion_limit;
 mod expression;
 mod failed_definition;
@@ -48,6 +49,7 @@ mod lint_records;
 mod load_order;
 mod loaded_text_modules;
 mod local_file_diagnosis;
+mod located_places;
 mod macro_call;
 mod macro_call_lookup;
 mod macro_function;
@@ -86,6 +88,7 @@ mod rejected_definitions;
 mod rest_of_body;
 mod result_printer;
 mod returned_arguments;
+mod running_calls;
 mod rust_clauses;
 mod rust_type;
 mod saved_call_origins;
@@ -133,7 +136,7 @@ use crate::diagnostic::{DefinitionErrors, Diagnostics};
 use crate::interpret::{Closure, Interpreter, Value};
 use crate::modules::{ModuleOrigin, ModuleRegistry, ModuleSources};
 use crate::reader::Form;
-use crate::scope::{BindingTable, Phase, Scope, ScopeSupply, Scopes};
+use crate::scope::{BindingTable, Phase, ScopeSupply, Scopes};
 use crate::source::{SourceId, SourceMap, Span};
 use bindings::Bindings;
 use budget_arena::BudgetArena;
@@ -273,7 +276,7 @@ pub struct Expander<'s> {
     recorded_inputs: RecordedInputs,
     declared_definitions: Vec<failed_definition::DeclaredName>,
     rejected_definitions: rejected_definitions::RejectedDefinitions,
-    introductions: Vec<Scope>,
+    running_calls: running_calls::RunningCalls,
     duplicate_definitions: DuplicateDefinitions,
 }
 
@@ -348,7 +351,7 @@ impl<'s> Expander<'s> {
             recorded_inputs: RecordedInputs::default(),
             declared_definitions: Vec::new(),
             rejected_definitions: Default::default(),
-            introductions: Vec::new(),
+            running_calls: running_calls::RunningCalls::default(),
             duplicate_definitions: DuplicateDefinitions::default(),
         }
     }

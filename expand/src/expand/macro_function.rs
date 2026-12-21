@@ -16,7 +16,7 @@ impl Expander<'_> {
     ) -> Option<BindingId> {
         let (trial, left, right) = Self::trial_form(reference, span);
         let output = self.discarded_expansion(binding, trial).ok()?;
-        let function = self.output_function(&output, &left, &right)?;
+        let function = self.output_function(output.form(), &left, &right)?;
         self.resolves_to(function, reference)
     }
 

@@ -2,7 +2,8 @@ use rustc_hash::FxHashSet;
 
 use crate::core::{BindingId, ReferenceKind};
 use crate::types::{
-    Borrow, PassedCall, Type, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
+    Borrow, PassedCall, Type, TypedAssignment, TypedExpr, TypedExprKind, TypedProgram,
+    TypedStructExpr, WholeWrite,
 };
 
 pub struct InPlaceChanges;
@@ -35,6 +36,11 @@ impl InPlaceChanges {
         for binder in expr.binders() {
             Self::written_mut_types(&binder.ty, changed);
         }
+        if let TypedExprKind::Assign(assignment) = &expr.kind
+            && WholeWrite::of(assignment).is_some()
+        {
+            return Self::whole_write(assignment, changed);
+        }
         let arguments = match &expr.kind {
             TypedExprKind::Recur(arguments) => arguments.as_slice(),
             _ => PassedCall::of(expr).map_or(&[][..], |call| call.arguments),
@@ -49,6 +55,16 @@ impl InPlaceChanges {
         }
         for child in expr.children() {
             Self::expression(child, changed);
+        }
+    }
+
+    fn whole_write(assignment: &TypedAssignment, changed: &mut FxHashSet<BindingId>) {
+        let place = &assignment.place().value;
+        if let TypedExprKind::Struct(TypedStructExpr::Field(..)) = place.kind {
+            Self::place(place, changed);
+        }
+        for argument in &assignment.arguments {
+            Self::expression(&argument.value, changed);
         }
     }
 

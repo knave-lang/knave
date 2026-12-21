@@ -1,0 +1,10 @@
+(defn push-one! (items) (push! items 1))
+
+(defn twice! (f items)
+  (f items)
+  (f items))
+
+(defn main ()
+  (local xs (vec 1))
+  (twice! push-one! (mut xs))
+  (println (len xs)))

@@ -13,6 +13,7 @@ mod captured_move;
 mod changed_locals;
 mod changes;
 mod checks;
+mod closure_marks;
 mod closure_value;
 mod constant_values;
 mod copied_reads;
@@ -36,7 +37,6 @@ mod kind_sources;
 mod kinds;
 mod known_kinds;
 mod lambda_address;
-mod lambda_marks;
 mod lambda_parameters;
 #[cfg(test)]
 mod lambda_source;
@@ -45,6 +45,7 @@ mod lent_borrows;
 mod lent_temporary;
 mod loans;
 mod local_borrows;
+mod marked_lambda_walk;
 mod modes;
 mod moved_definition_problems;
 mod moved_place;
@@ -82,6 +83,7 @@ mod result_source;
 mod result_ties;
 mod returned;
 mod returned_closure_uses;
+mod returned_closures;
 mod returned_lambdas;
 mod returning;
 mod rewrite;
@@ -117,6 +119,7 @@ use crate::types::{
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
 use checks::OwnershipNeeds;
+use closure_marks::ClosureMarks;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
 use escaping_lambdas::EscapingLambdas;
@@ -130,10 +133,8 @@ use names::ChangingFunctionNames;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
 use program_tables::ProgramTables;
-use result_captures::ResultCaptures;
 use returned::ReturnedBorrows;
 use returned_closure_uses::ReturnedClosureUses;
-use returned_lambdas::ReturnedLambdas;
 use rewrite::ModeRewrite;
 use slices::ShrinkSelection;
 use stored::StoredClosures;
@@ -235,8 +236,7 @@ impl OwnershipChecker {
         FunctionValueModes::apply(program, rewrite.function_params(), &copied_reads)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
-        ReturnedLambdas::mark(program);
-        ResultCaptures::mark(program);
+        ClosureMarks::mark(program);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         StoredClosures::check(program)
             .into_iter()

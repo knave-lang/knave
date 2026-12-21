@@ -1,43 +1,40 @@
-use super::lambda_marks::LambdaMarks;
+use rustc_hash::FxHashMap;
+
+use super::lambda_address::LambdaAddress;
 use super::loans::CaptureUses;
-use super::returning::Returning;
+use super::returned_closures::{ClosuresReturnedBy, ReturnedClosures};
 use crate::core::BindingId;
-use crate::types::{ReturnedValues, TypedExpr, TypedLambda, TypedProgram};
+use crate::types::ClosureFacts;
 
 pub struct ResultCaptures {
-    captures: LambdaMarks<Vec<BindingId>>,
+    captures: FxHashMap<LambdaAddress, Vec<BindingId>>,
 }
 
 impl ResultCaptures {
-    pub fn mark(program: &mut TypedProgram) {
-        Self::of(program)
-            .captures
-            .write(program, |facts, captures| {
-                facts.result_captures.clone_from(captures);
-            });
+    pub fn of(returned: &ReturnedClosures<'_>) -> Self {
+        let captures = returned.iter().filter_map(Self::captures_of).collect();
+        Self { captures }
     }
 
-    fn of(program: &TypedProgram) -> Self {
-        let values = ReturnedValues::new(program);
-        let mut result = Self {
-            captures: LambdaMarks::default(),
-        };
-        for returning in Returning::all_in(program) {
-            let closures = values.closures(returning.lambda());
-            result.record(returning.lambda(), &closures);
+    pub fn marked(&self) -> impl Iterator<Item = LambdaAddress> + '_ {
+        self.captures.keys().copied()
+    }
+
+    pub fn write(&self, lambda: LambdaAddress, facts: &mut ClosureFacts) {
+        if let Some(captures) = self.captures.get(&lambda) {
+            facts.result_captures.clone_from(captures);
         }
-        result
     }
 
-    fn record(&mut self, returning: &TypedLambda, closures: &[&TypedExpr]) {
-        let captures: Vec<BindingId> = closures
+    fn captures_of(returned: &ClosuresReturnedBy<'_>) -> Option<(LambdaAddress, Vec<BindingId>)> {
+        let captures: Vec<BindingId> = returned
+            .closures
             .iter()
             .filter_map(|value| value.lambda_value())
             .flat_map(CaptureUses::in_body_of)
             .map(|captured| captured.place.root())
             .collect();
-        if !captures.is_empty() {
-            self.captures.insert(returning, captures);
-        }
+        let returning = LambdaAddress::of(returned.returning.lambda());
+        (!captures.is_empty()).then_some((returning, captures))
     }
 }

@@ -34,7 +34,7 @@ impl<'p> Returning<'p> {
         }
     }
 
-    pub fn lambda(&self) -> &TypedLambda {
+    pub fn lambda(&self) -> &'p TypedLambda {
         match self {
             Self::Function(lambda) | Self::Closure(lambda) => lambda,
         }

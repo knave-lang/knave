@@ -5,6 +5,7 @@ use crate::types::inferred_read::InferredRead;
 #[derive(Clone, Copy, Debug)]
 pub enum BoundOrigin {
     BorrowCopied(Span),
+    CopiedAgain(Span),
     ImplBody(Span),
     Included(BindingId),
     InferredRead(InferredRead),
@@ -14,7 +15,17 @@ impl BoundOrigin {
     pub fn including_trait(&self) -> Option<BindingId> {
         match self {
             Self::Included(including) => Some(*including),
-            Self::BorrowCopied(_) | Self::ImplBody(_) | Self::InferredRead(_) => None,
+            Self::BorrowCopied(_)
+            | Self::CopiedAgain(_)
+            | Self::ImplBody(_)
+            | Self::InferredRead(_) => None,
+        }
+    }
+
+    pub fn encloses(&self, fault: Span) -> bool {
+        match self {
+            Self::BorrowCopied(copied) | Self::CopiedAgain(copied) => copied.contains(fault),
+            Self::ImplBody(_) | Self::Included(_) | Self::InferredRead(_) => false,
         }
     }
 }
@@ -27,8 +38,8 @@ impl BoundOrigins {
         Self::default()
     }
 
-    pub fn borrow_copied(copied: Span) -> Self {
-        Self(vec![BoundOrigin::BorrowCopied(copied)])
+    pub fn of(origin: BoundOrigin) -> Self {
+        Self(vec![origin])
     }
 
     pub fn add(&mut self, origin: BoundOrigin) {

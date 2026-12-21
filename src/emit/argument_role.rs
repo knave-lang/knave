@@ -66,7 +66,7 @@ impl ArgumentRole {
         match argument.borrow {
             Borrow::Deref(levels) => Some(levels),
             _ => argument
-                .collapsed_shared_layers()
+                .layers_collapsed_onto_a_shared_reference()
                 .filter(|_| !autodereferences),
         }
     }

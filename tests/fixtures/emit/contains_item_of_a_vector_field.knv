@@ -1,0 +1,10 @@
+(defstruct card
+  :colors (vec color))
+
+(defenum color white)
+
+(defn color? (card color)
+  (contains? (:colors card) color))
+
+(defn main ()
+  (println (color? (->card (vec color/white)) color/white)))

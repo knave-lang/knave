@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/contains_item_of_a_known_collection.knv
+---
+true
+false
+true
+true
+true
+false

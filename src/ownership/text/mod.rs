@@ -109,32 +109,32 @@ impl<'p> TextDecisions<'p> {
     }
 
     pub fn viewed_parameters(&self, lent: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
-        let types = TextWalk::of_types(&self.program);
+        let type_walk = TextWalk::of_types(&self.program);
         let used_as_values = FunctionValueUses::in_program(&self.program);
         (self.program.written_modules())
             .flat_map(|module| &module.definitions)
             .filter(|definition| !used_as_values.contains(&definition.binding))
-            .flat_map(|definition| Self::viewed_in(&types, definition, lent))
+            .flat_map(|definition| Self::viewed_in(&type_walk, definition, lent))
             .collect()
     }
 
     fn viewed_in(
-        types: &TextWalk<'_, 'p>,
+        type_walk: &TextWalk<'_, 'p>,
         definition: &TypedDefinition,
         lent: &FxHashSet<BindingId>,
     ) -> FxHashSet<BindingId> {
         let TypedExprKind::Fn(lambda) = &definition.value.kind else {
             return FxHashSet::default();
         };
-        let own: FxHashSet<BindingId> = (lambda.params.iter())
+        let lent_parameters: FxHashSet<BindingId> = (lambda.params.iter())
             .map(|parameter| parameter.binding)
             .filter(|binding| lent.contains(binding))
             .collect();
-        if own.is_empty() {
-            return own;
+        if lent_parameters.is_empty() {
+            return lent_parameters;
         }
-        let graph = types.function_graph(definition, lambda);
-        ViewedParameters::new(&graph, &own).decided()
+        let graph = type_walk.function_graph(definition, lambda);
+        ViewedParameters::new(&graph, &lent_parameters).decided()
     }
 
     pub fn report(&self, sources: &SourceMap) -> String {

@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/comparison_operand_depths.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -71,7 +71,8 @@ fn main() {
     let mut refs = vec![&file];
     refs.push(&file);
     println!("{}", is_first_ref_named(&refs, &page));
-    println!("{}", is_named(&page, &file))
+    println!("{}", is_named(&page, &file));
+    println!("{}", is_named(&page, "a"))
 }
 
 mod rt {

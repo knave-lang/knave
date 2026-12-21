@@ -41,8 +41,9 @@ impl ReturnedLambdas {
     ) {
         let copying = closures
             .iter()
-            .filter(|value| !returning.reads_a_change_of(value))
-            .filter_map(|value| value.lambda_value())
+            .filter_map(|value| Some((value.lambda_value()?, value.span)))
+            .filter(|&(closure, made)| !returning.reads_a_change_of(closure, made))
+            .map(|(closure, _)| closure)
             .filter(|closure| outer.may_be_copied_by(closure));
         for closure in copying {
             self.copied.insert(closure, outer.copied_by(closure));

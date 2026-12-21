@@ -13,17 +13,13 @@ impl<'a> LaterChangeReads<'a> {
         Self { returning }
     }
 
-    pub fn reads_a_change_of(&self, closure: &TypedExpr) -> bool {
-        let Some(lambda) = closure.lambda_value() else {
-            return false;
-        };
-        CaptureUses::in_body_of(lambda)
+    pub fn reads_a_change_of(&self, closure: &TypedLambda, made: Span) -> bool {
+        CaptureUses::in_body_of(closure)
             .into_iter()
             .filter(|captured| captured.kind == ReferenceKind::Mutable)
             .map(|captured| captured.place.root())
             .any(|changed| {
-                self.uses_after(changed, closure.span)
-                    || self.captured_by_another_closure(changed, lambda)
+                self.uses_after(changed, made) || self.captured_by_another_closure(changed, closure)
             })
     }
 
@@ -121,7 +117,7 @@ mod tests {
 
         fn reads_a_change(&self, returning: &str, closure: &str) -> bool {
             LaterChangeReads::of(self.source.lambda(returning))
-                .reads_a_change_of(self.source.bound(closure))
+                .reads_a_change_of(self.source.lambda(closure), self.source.bound(closure).span)
         }
     }
 

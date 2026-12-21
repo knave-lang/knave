@@ -7,7 +7,7 @@ use knave::diagnostic::{DiagnosticCode, DiagnosticRenderer, Diagnostics};
 use knave::expand::{Expander, Program};
 use knave::language::Language;
 use knave::lint::{
-    LintedProgram, Linter, NeedlessTypeLint, ProgramPosition, ProgramRun, RuleProgram,
+    LintedProgram, Linter, ProgramPosition, ProgramRun, RuleProgram, TrialLintLevels, TrialLints,
 };
 use knave::modules::ModuleSources;
 use knave::project::LintLevel;
@@ -53,30 +53,30 @@ impl LintFixture {
         };
         let mut warnings = std::mem::take(&mut typed.warnings);
         warnings.extend(self.lint_warnings(&program));
-        warnings.extend(self.needless_types(&mut program, typed));
+        warnings.extend(self.needless_forms(&mut program, typed));
         warnings
     }
 
-    fn needless_types(&mut self, program: &mut Program, typed: TypedProgram) -> Diagnostics {
-        let level = EmbeddedPrelude::project_vocabulary().lints().level_of(
-            &DiagnosticCode::NEEDLESS_TYPE,
-            self.written_needless_type_level(),
-        );
+    fn needless_forms(&mut self, program: &mut Program, typed: TypedProgram) -> Diagnostics {
+        let levels = TrialLintLevels::read(|code| self.level_of(code));
         let mut runs = FixtureRuns {
             sources: &mut self.sources,
             path: &self.path,
             entry: self.entry,
         };
-        NeedlessTypeLint::new(&mut runs).warnings(
-            level,
-            &mut [LintedProgram {
-                program,
-                declared: &typed,
-            }],
-        )
+        TrialLints::new(&mut runs, levels).warnings(&mut [LintedProgram {
+            program,
+            declared: &typed,
+        }])
     }
 
-    fn written_needless_type_level(&self) -> Option<LintLevel> {
+    fn level_of(&self, code: &DiagnosticCode) -> Option<LintLevel> {
+        EmbeddedPrelude::project_vocabulary()
+            .lints()
+            .level_of(code, self.written_level(code))
+    }
+
+    fn written_level(&self, code: &DiagnosticCode) -> Option<LintLevel> {
         let project = self.path.with_file_name(Language::project_file_name());
         if !project.exists() {
             return None;
@@ -86,7 +86,7 @@ impl LintFixture {
             .expect("the fixture project file is a project")
             .lints
             .levels()
-            .find(|(code, _)| **code == DiagnosticCode::NEEDLESS_TYPE)
+            .find(|(written, _)| *written == code)
             .map(|(_, level)| level)
     }
 

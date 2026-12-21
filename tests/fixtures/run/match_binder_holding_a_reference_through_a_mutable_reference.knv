@@ -1,0 +1,70 @@
+(defstruct sized-thing
+  :size i64)
+
+(type size-of
+  (fn ((ref sized-thing)) i64))
+
+(defn size-of (thing) (:size thing))
+
+(type grow!
+  (fn ((mut sized-thing)) unit))
+
+(defn grow! (thing)
+  (set! (:size thing) (+ (:size thing) 1)))
+
+(trait grower
+  (enlarge! (fn ((mut self)) unit)))
+
+(impl grower sized-thing
+  (enlarge! (thing) (grow! thing)))
+
+(type grow-any!
+  (where ((a grower)) (fn ((mut a)) unit)))
+
+(defn grow-any! (thing) (enlarge! thing))
+
+(type grow-any-held!
+  (fn ((mut (option (mut sized-thing))))
+    unit))
+
+(defn grow-any-held! (o)
+  (match o
+    ((some x) (grow-any! x))
+    (none (do))))
+
+(type shared-in-mut!
+  (fn ((mut (option (ref sized-thing))))
+    i64))
+
+(defn shared-in-mut! (o)
+  (match o
+    ((some x) (size-of x))
+    (none 0)))
+
+(type mut-in-shared
+  (fn ((ref (option (mut sized-thing))))
+    i64))
+
+(defn mut-in-shared (o)
+  (match o
+    ((some x) (size-of x))
+    (none 0)))
+
+(type grow-held!
+  (fn ((mut (option (mut sized-thing))))
+    unit))
+
+(defn grow-held! (o)
+  (match o
+    ((some x) (grow! x))
+    (none (do))))
+
+(defn main ()
+  (local thing (->sized-thing 1))
+  (local held (some (ref thing)))
+  (println (shared-in-mut! (mut held)))
+  (local other (->sized-thing 2))
+  (local held-mut (some (mut other)))
+  (grow-held! (mut held-mut))
+  (grow-any-held! (mut held-mut))
+  (println (mut-in-shared (ref held-mut))))

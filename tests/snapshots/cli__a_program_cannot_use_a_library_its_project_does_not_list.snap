@@ -10,15 +10,3 @@ error[L0252]: this project does not list library `keymap`
   |
   = help: add `keymap` to the `libraries` of `project.knv`
   = note: run `knave doc L0252` for an explanation
-
-error[L0201]: cannot find `key` in this scope
- --> src/main.knv:3:24
-  |
-3 | (defn main () (println key))
-  |                        ^^^ not found in this scope
-  |
-help: a name with a similar spelling exists
-  |
-3 | (defn main () (println keys))
-  |                           +
-  = note: run `knave doc L0201` for an explanation

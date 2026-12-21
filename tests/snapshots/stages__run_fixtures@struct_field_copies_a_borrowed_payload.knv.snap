@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/struct_field_copies_a_borrowed_payload.knv
+---
+7
+9

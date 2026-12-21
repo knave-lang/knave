@@ -3,8 +3,12 @@ use std::rc::Rc;
 use crate::core::{Expr, FieldLabel};
 use crate::diagnostic::{Diagnostic, SimilarName};
 use crate::source::Span;
+use crate::types::expectation::Expectation;
+use crate::types::field_order::FieldOrder;
+use crate::types::forms::ExpectedChildTyping;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
+use crate::types::typed::TypedExpr;
 
 pub(super) struct LabeledFields<'f> {
     owner: &'f str,
@@ -25,10 +29,21 @@ impl<'f> LabeledFields<'f> {
         }
     }
 
-    pub(super) fn declared_field(
+    pub(super) fn type_values<C: ExpectedChildTyping>(
         &self,
-        written_position: usize,
-    ) -> Result<(usize, &'f Type), Diagnostic> {
+        context: &mut C,
+    ) -> Result<(Vec<TypedExpr>, FieldOrder), Diagnostic> {
+        let mut typed = Vec::new();
+        let mut order = Vec::new();
+        for (written_position, (_, value)) in self.given.iter().enumerate() {
+            let (position, field_type) = self.declared_field(written_position)?;
+            typed.push(context.type_child_against(value, Expectation::plain(field_type))?);
+            order.push(position);
+        }
+        Ok((typed, FieldOrder::of(order)))
+    }
+
+    fn declared_field(&self, written_position: usize) -> Result<(usize, &'f Type), Diagnostic> {
         let position = self.declared_position(written_position)?;
         Ok((position, &self.declared[position].1))
     }

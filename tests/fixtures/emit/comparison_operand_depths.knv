@@ -40,6 +40,10 @@
 (defn named? (p target)
   (same? (:file p) (ref target)))
 
+(defn named-keeping (kept p target)
+  (println (same? (:file p) (ref target)))
+  kept)
+
 (defn main ()
   (local page (->page (str "a")))
   (local view "a")
@@ -57,4 +61,6 @@
   (local refs (vec (ref file)))
   (push! refs (ref file))
   (println (first-ref-named? (ref refs) page))
-  (println (named? page file)))
+  (println (named? page file))
+  (println (named? page (str "a")))
+  (println (named-keeping (str "k") page (str "a"))))

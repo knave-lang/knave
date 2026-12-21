@@ -80,11 +80,11 @@ impl TraitTable {
         }
     }
 
-    fn own_rows<'a>(
-        &'a self,
+    fn own_rows<'s, 'a>(
+        &'s self,
         binding: BindingId,
         target: &'a Type,
-    ) -> impl Iterator<Item = &'a Implementor> {
+    ) -> impl Iterator<Item = &'s Implementor> + use<'s, 'a> {
         let reached = self
             .traits
             .get(&binding)
@@ -203,7 +203,7 @@ impl<'t> TraitRows<'t> {
         let Some(rust_trait) = self.rust_trait else {
             return Selection::Missing;
         };
-        let normalized = self.table.projections.normalize_deep(target);
+        let normalized = self.normalized(target);
         let associated = rust_trait.associated.is_some();
         let select =
             |row: &Implementor| ImplementorMatch::select(row, bound, &normalized, associated);
@@ -216,46 +216,53 @@ impl<'t> TraitRows<'t> {
     }
 
     pub fn settle_lone_row(&self, bound: &Bound, target: &Type) -> Option<Selection> {
-        let normalized = self.table.projections.normalize_deep(target);
-        let mut open = self.rows(self.rust_trait?, &normalized).filter(|row| {
-            !matches!(
-                ImplementorMatch::select(row, bound, &normalized, false),
-                Selection::Missing
-            )
-        });
-        let only = open.next()?;
-        if open.next().is_some() {
+        let normalized = self.normalized(target);
+        let mut fitting = self.fitting(bound, &normalized);
+        let only = fitting.next()?;
+        if fitting.next().is_some() {
             return None;
         }
-        ImplementorMatch::settle(only, bound, &normalized)
+        ImplementorMatch::settle(only.implementor, bound, &normalized)
+    }
+
+    pub fn fitting_rows(&self, bound: &Bound, target: &Type) -> Vec<FittingRow<'t>> {
+        let normalized = self.normalized(target);
+        self.fitting(bound, &normalized).collect()
     }
 
     pub fn fits_subject(&self, target: &Type) -> bool {
-        let Some(rust_trait) = self.rust_trait else {
-            return false;
-        };
-        let normalized = self.table.projections.normalize_deep(target);
-        self.rows(rust_trait, &normalized).any(|row| {
+        let normalized = self.normalized(target);
+        self.candidate_rows(&normalized).any(|row| {
             let fit = ImplementorMatch::match_pattern(row, &row.scheme.body, &normalized);
             !matches!(fit, PatternMatch::Missing)
         })
     }
 
-    pub fn fitting_rows(&self, bound: &Bound, target: &Type) -> Vec<FittingRow> {
-        let Some(rust_trait) = self.rust_trait else {
-            return Vec::new();
-        };
-        let normalized = self.table.projections.normalize_deep(target);
-        self.rows(rust_trait, &normalized)
-            .filter_map(|row| FittingRow::of(row, bound, &normalized))
-            .collect()
+    fn fitting<'a>(
+        &'a self,
+        bound: &'a Bound,
+        normalized: &'a Type,
+    ) -> impl Iterator<Item = FittingRow<'t>> + 'a {
+        self.candidate_rows(normalized)
+            .filter_map(move |row| FittingRow::of(row, bound, normalized))
+    }
+
+    fn normalized(&self, target: &Type) -> Type {
+        self.table.projections.normalize_deep(target)
+    }
+
+    fn candidate_rows<'a>(
+        &'a self,
+        target: &'a Type,
+    ) -> impl Iterator<Item = &'t Implementor> + 'a {
+        (self.rust_trait.into_iter()).flat_map(move |rust_trait| self.rows(rust_trait, target))
     }
 
     fn rows<'a>(
         &'a self,
         rust_trait: &'t RustTrait,
         target: &'a Type,
-    ) -> impl Iterator<Item = &'a Implementor> {
+    ) -> impl Iterator<Item = &'t Implementor> + 'a {
         Self::own_rows(rust_trait, self.normalized, target).chain(self.included_rows(target))
     }
 
@@ -263,17 +270,14 @@ impl<'t> TraitRows<'t> {
         rust_trait: &'t RustTrait,
         normalized: Option<&'t IndexedImplementors>,
         target: &'a Type,
-    ) -> impl Iterator<Item = &'a Implementor> + use<'t, 'a>
-    where
-        't: 'a,
-    {
+    ) -> impl Iterator<Item = &'t Implementor> + use<'t, 'a> {
         Some(rust_trait.rows().reached().implementors())
             .into_iter()
             .chain(normalized)
             .flat_map(move |rows| rows.candidates(target))
     }
 
-    fn included_rows<'a>(&'a self, target: &'a Type) -> impl Iterator<Item = &'a Implementor> {
+    fn included_rows<'a>(&'a self, target: &'a Type) -> impl Iterator<Item = &'t Implementor> + 'a {
         let table = self.table;
         self.included
             .iter()

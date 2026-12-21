@@ -108,7 +108,7 @@ impl<'s, 'a> ImplementorListing<'s, 'a> {
         (single_parameter && !argument.is_unknown()).then_some((*binding, argument))
     }
 
-    pub(in crate::types) fn show_implementor(&self, implementor: &Implementor) -> String {
+    pub(super) fn show_implementor(&self, implementor: &Implementor) -> String {
         let display = self.sources.display.with_text(TextSpelling::Representation);
         let body = display.scheme(&implementor.scheme);
         match &implementor.argument {

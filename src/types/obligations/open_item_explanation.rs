@@ -81,11 +81,11 @@ impl<'a> OpenItemExplanation<'a> {
         &self,
         problems: &OpenItemProblems<'_>,
         item: &OpenItem<'_>,
-        rows: &[FittingRow],
+        rows: &[FittingRow<'_>],
     ) -> Diagnostic {
         let listing = ImplementorListing::new(&self.sources);
         let shown_rows: Vec<String> = (rows.iter())
-            .map(|row| listing.show_implementor(&row.implementor))
+            .map(|row| listing.show_implementor(row.implementor))
             .collect();
         let parameter_types: Vec<String> = (rows.iter())
             .filter_map(|row| self.parameter_type(item, row))
@@ -93,7 +93,7 @@ impl<'a> OpenItemExplanation<'a> {
         problems.several_rows(&shown_rows, &parameter_types)
     }
 
-    fn parameter_type(&self, item: &OpenItem<'_>, row: &FittingRow) -> Option<String> {
+    fn parameter_type(&self, item: &OpenItem<'_>, row: &FittingRow<'_>) -> Option<String> {
         let argument = item.bound.argument.as_ref()?;
         let row_argument = self.unifier.resolve(&row.argument);
         let part = Self::part_at(item.variable, argument, &row_argument)?;

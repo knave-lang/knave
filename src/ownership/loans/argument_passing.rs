@@ -87,6 +87,7 @@ impl dyn Passing {
             _ if !argument.value.ty.is_reference() => &Holds,
             Some(Type::Mut(..)) => &Lends::MUTABLE,
             Some(Type::Ref(..)) => &Lends::SHARED,
+            _ if matches!(argument.value.ty, Type::Mut(..)) => &Lends::SHARED,
             _ => &Holds,
         }
     }

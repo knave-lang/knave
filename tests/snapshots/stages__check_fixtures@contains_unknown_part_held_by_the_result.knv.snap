@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/contains_unknown_part_held_by_the_result.knv
+---
+error[L0404]: `int` does not implement `(contains (ref a))`
+ --> check/contains_unknown_part_held_by_the_result.knv:3:25
+  |
+3 |     (println (contains? count (at parts 0)))
+  |                         ^^^^^ this needs `(contains (ref a))`
+  |
+  = note: `contains` is implemented for: (with str (ref str)), (with (own str) (ref str)), (with (where ((item partial-eq)) (vec item)) item), (with (where ((item partial-eq)) (slice item)) item), (with (where ((whole (contains part)) part) (ref whole)) part)
+  = note: run `knave doc L0404` for an explanation

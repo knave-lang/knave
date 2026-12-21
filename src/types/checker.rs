@@ -35,11 +35,13 @@ use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
 use super::discharge_context::DischargeContext;
 use super::display::TypeDisplay;
+use super::entry_success::EntrySuccess;
 use super::explanation_sources::ExplanationSources;
 use super::field_bound_problems::FieldBoundProblems;
 use super::fixed_types::FixedTypes;
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
+use super::generalized_parameters::GeneralizedParameters;
 use super::generic_registry::GenericRegistry;
 use super::graph::{Definition, DefinitionGraph};
 use super::impl_absorption::ImplAbsorption;
@@ -50,7 +52,6 @@ use super::index_checks::IndexChecks;
 use super::instantiation::Instantiation;
 use super::literal_defaults::LiteralDefaults;
 use super::literal_parameters::LiteralParameters;
-use super::literal_settlement::LiteralSettlement;
 use super::literal_state::LiteralState;
 use super::locals::Locals;
 use super::macro_origins::MacroOrigins;
@@ -59,6 +60,7 @@ use super::obligation_discharge::ObligationDischarge;
 use super::obligations::MissingTraitExplanation;
 use super::obligations::ObligationPass;
 use super::obligations::ObligationSolver;
+use super::obligations::OpenItemExplanation;
 use super::obligations::SolverEvent;
 use super::obligations::SolverSources;
 use super::obligations::SolverState;
@@ -85,6 +87,7 @@ use super::projection_facts::ProjectionFacts;
 use super::recursive_try_warning::RecursiveTryWarning;
 use super::reopened_positions::ReopenedPositions;
 use super::round_facts::RoundFacts;
+use super::row_settlement::RowSettlement;
 use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
 use super::struct_field_traits::StructFieldTraits;
@@ -99,7 +102,7 @@ use super::typed::{CheckWork, TypedProgram};
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unification::Unification;
-use super::unifier::{LiteralKind, Unifier};
+use super::unifier::{LiteralKind, Obligation, Unifier};
 use super::unproven_bound_sources::UnprovenBoundSources;
 use super::variable_linking::VariableLinking;
 use super::variant_candidates::VariantCandidates;
@@ -263,17 +266,17 @@ impl TypeChecker {
         ReferencePeeling::new(&self.unifier)
     }
 
-    fn missing_trait_explanation(&self) -> MissingTraitExplanation<'_> {
-        MissingTraitExplanation::new(ExplanationSources {
+    fn explanation_sources(&self) -> ExplanationSources<'_> {
+        ExplanationSources {
             declarations: &self.declarations,
             bindings: &self.bindings,
             display: self.display(),
             derive_rules: self.derive_rules(),
-        })
+        }
     }
 
-    fn literal_settlement(&self) -> LiteralSettlement<'_> {
-        LiteralSettlement::new(&self.unifier, &self.declarations.traits().table)
+    fn row_settlement(&self) -> RowSettlement<'_> {
+        RowSettlement::new(&self.unifier, &self.declarations.traits().table)
     }
 
     fn clause_check(&mut self) -> ClauseCheck<'_> {
@@ -831,6 +834,8 @@ impl TypeChecker {
             self.collected.literals.literal_parameters(),
             inclusions,
         );
+        let parameters = GeneralizedParameters::new(members, &vars);
+        ObligationDischarge::new(self).report_open_items(&parameters);
         self.generalization(span).generalize(vars, start, &rules);
         ObligationDischarge::new(self).discharge_obligations(ObligationPass::Deferring);
     }
@@ -839,31 +844,13 @@ impl TypeChecker {
         let entry = members
             .iter()
             .find(|(binding, _)| Some(*binding) == self.entry_function);
-        if let Some(success) = entry.and_then(|(_, value)| self.open_result_success(&value.ty)) {
-            self.unifier.unify(&success, &Type::unit(), span).ok();
+        if let Some((_, value)) = entry {
+            self.entry_success().settle(&value.ty, span);
         }
     }
 
-    fn open_result_success(&self, function: &Type) -> Option<Type> {
-        let Type::Function(_, _, result) = self.unifier.resolve(function) else {
-            return None;
-        };
-        let Type::Named(binding, arguments) = *result else {
-            return None;
-        };
-        let [success, _] = arguments.as_slice() else {
-            return None;
-        };
-        let success = self.unifier.shallow(success);
-        let open = matches!(success, Type::Var(var) if self.unifier.bounds(var).is_empty());
-        (open
-            && self
-                .declarations
-                .types()
-                .enums
-                .get(binding)?
-                .is_result_shaped())
-        .then_some(success)
+    fn entry_success(&mut self) -> EntrySuccess<'_> {
+        EntrySuccess::new(&mut self.unifier, &self.declarations.types().enums)
     }
 
     fn component_vars(&self, members: &[(BindingId, &TypedExpr)]) -> Vec<TypeVar> {
@@ -1065,6 +1052,14 @@ impl DischargeContext for TypeChecker {
         self.obligation_solver(pass).discharge_all(obligations)
     }
 
+    fn take_obligations(&mut self) -> Vec<Obligation> {
+        self.unifier.take_obligations()
+    }
+
+    fn defer(&mut self, obligation: Obligation) {
+        self.unifier.defer(obligation);
+    }
+
     fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span) {
         StructuralTraitPass::new(self).record_structural_use(bound, implementor, span);
     }
@@ -1080,12 +1075,16 @@ impl DischargeContext for TypeChecker {
         }
     }
 
-    fn literal_settlement(&self) -> LiteralSettlement<'_> {
-        TypeChecker::literal_settlement(self)
+    fn row_settlement(&self) -> RowSettlement<'_> {
+        TypeChecker::row_settlement(self)
     }
 
     fn missing_trait_explanation(&self) -> MissingTraitExplanation<'_> {
-        TypeChecker::missing_trait_explanation(self)
+        MissingTraitExplanation::new(self.explanation_sources())
+    }
+
+    fn open_item_explanation(&self) -> OpenItemExplanation<'_> {
+        OpenItemExplanation::new(&self.unifier, self.explanation_sources())
     }
 
     fn hold_open_read(

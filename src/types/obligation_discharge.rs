@@ -5,6 +5,7 @@ use super::discharge_rechecks::DischargeRechecks;
 use super::field_bound_problems::FieldBoundProblems;
 use super::field_read_selection::FieldReadSelection;
 use super::forms::{TypeUnification, UnknownResolution};
+use super::generalized_parameters::GeneralizedParameters;
 use super::missing_read::MissingRead;
 use super::obligations::{MissingTrait, ObligationPass, SolverEvent};
 use super::problems::TypeProblems;
@@ -54,8 +55,18 @@ where
         }
     }
 
+    pub(super) fn report_open_items(&mut self, parameters: &GeneralizedParameters<'_>) {
+        for obligation in self.context.take_obligations() {
+            let explained = (self.context.open_item_explanation()).explain(&obligation, parameters);
+            match explained {
+                Some(diagnostic) => self.context.report(diagnostic),
+                None => self.context.defer(obligation),
+            }
+        }
+    }
+
     pub(super) fn report_missing_trait(&mut self, bound: &Bound, implementor: &Type, span: Span) {
-        let shown_argument = self.context.literal_settlement().shown_argument(bound);
+        let shown_argument = self.context.row_settlement().shown_argument(bound);
         self.report_missing(MissingTrait {
             bound,
             implementor,

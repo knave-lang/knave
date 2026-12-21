@@ -275,7 +275,7 @@ impl<'a> ArgumentPassing<'a> {
     }
 
     pub(in crate::types) fn written_receiver(&mut self) -> WrittenReceiver<'_> {
-        WrittenReceiver::new(self.tables, self.unifier, self.deferred)
+        WrittenReceiver::new(self.tables, self.unifier)
     }
 
     fn rules(&mut self) -> BorrowRules<'_, 'a> {

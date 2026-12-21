@@ -1,5 +1,5 @@
 use crate::types::traits::{CandidateAnswer, TraitTable};
-use crate::types::ty::{Bound, GenericId, Type};
+use crate::types::ty::{Bound, GenericId, Type, TypeVar};
 use crate::types::unifier::{LiteralKind, Unifier};
 
 pub(in crate::types) struct ReferentTraits<'a> {
@@ -12,18 +12,24 @@ impl<'a> ReferentTraits<'a> {
         Self { unifier, traits }
     }
 
-    pub(in crate::types) fn has_every_bound(&self, bounds: &[Bound], referent: &Type) -> bool {
-        bounds
-            .iter()
-            .all(|bound| self.traits.satisfies(bound, referent, self))
+    pub(in crate::types) fn is_known_with_bounds_of(
+        &self,
+        variable: TypeVar,
+        referent: &Type,
+    ) -> bool {
+        !self.is_open(referent)
+            && self
+                .unifier
+                .bounds(variable)
+                .iter()
+                .all(|bound| self.traits.satisfies(bound, referent, self))
     }
 
-    pub(in crate::types) fn is_open(&self, referent: &Type) -> bool {
-        self.is_unknown(referent) || referent.parts().into_iter().any(|part| self.is_open(part))
-    }
-
-    pub(in crate::types) fn is_unknown(&self, referent: &Type) -> bool {
-        matches!(referent, Type::Var(variable) if self.unifier.literal_kind(*variable).is_none())
+    fn is_open(&self, referent: &Type) -> bool {
+        match referent {
+            Type::Var(variable) => self.unifier.literal_kind(*variable).is_none(),
+            other => other.parts().into_iter().any(|part| self.is_open(part)),
+        }
     }
 
     fn generic_has(&self, generic: GenericId, required: &Bound) -> bool {

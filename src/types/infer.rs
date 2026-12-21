@@ -204,11 +204,7 @@ impl TypeChecker {
         })
     }
 
-    pub(super) fn decide_pending_passings(&mut self) -> DecidedBorrows {
-        let receiver_problems = self.argument_passing().written_receiver().decide_pending();
-        for problem in receiver_problems {
-            self.diagnostics.push(problem);
-        }
+    pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {
         let pending = std::mem::take(&mut self.deferred.borrows);
         let mut decided = FxHashMap::default();
         for (id, pending) in pending.iter().enumerate() {

@@ -171,7 +171,6 @@ mod payload_position;
 mod peeling;
 mod pending;
 mod pending_borrow_decision;
-mod pending_receiver;
 mod pinnable_variables;
 mod pinned_owners;
 mod pinning;

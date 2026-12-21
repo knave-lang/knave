@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/clone_of_a_written_borrow_of_an_unannotated_parameter_is_its_value.knv
----
-3 pear pear

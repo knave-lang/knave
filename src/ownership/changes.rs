@@ -32,15 +32,33 @@ impl InPlaceChanges {
     }
 
     fn expression(expr: &TypedExpr, changed: &mut FxHashSet<BindingId>) {
+        Self::written_types(expr, changed);
+        match &expr.kind {
+            TypedExprKind::Assign(assignment) if WholeWrite::of(assignment).is_some() => {
+                Self::whole_write(assignment, changed);
+            }
+            _ => Self::changing_expression(expr, changed),
+        }
+    }
+
+    fn written_types(expr: &TypedExpr, changed: &mut FxHashSet<BindingId>) {
         Self::written_mut_types(&expr.ty, changed);
         for binder in expr.binders() {
             Self::written_mut_types(&binder.ty, changed);
         }
-        if let TypedExprKind::Assign(assignment) = &expr.kind
-            && WholeWrite::of(assignment).is_some()
-        {
-            return Self::whole_write(assignment, changed);
+    }
+
+    fn changing_expression(expr: &TypedExpr, changed: &mut FxHashSet<BindingId>) {
+        Self::mutable_arguments(expr, changed);
+        if let TypedExprKind::Borrow(ReferenceKind::Mutable, value) = &expr.kind {
+            Self::place(value, changed);
         }
+        for child in expr.children() {
+            Self::expression(child, changed);
+        }
+    }
+
+    fn mutable_arguments(expr: &TypedExpr, changed: &mut FxHashSet<BindingId>) {
         let arguments = match &expr.kind {
             TypedExprKind::Recur(arguments) => arguments.as_slice(),
             _ => PassedCall::of(expr).map_or(&[][..], |call| call.arguments),
@@ -49,12 +67,6 @@ impl InPlaceChanges {
             if matches!(argument.borrow, Borrow::Mutable | Borrow::Reborrow) {
                 Self::place(&argument.value, changed);
             }
-        }
-        if let TypedExprKind::Borrow(ReferenceKind::Mutable, value) = &expr.kind {
-            Self::place(value, changed);
-        }
-        for child in expr.children() {
-            Self::expression(child, changed);
         }
     }
 

@@ -36,6 +36,7 @@ mod generated_entry;
 mod globals;
 mod hidden_kernel_type;
 mod host;
+mod impl_problems;
 mod imported_members;
 mod includes_clause;
 mod input_terms;

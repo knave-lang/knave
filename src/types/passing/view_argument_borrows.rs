@@ -1,4 +1,5 @@
 use super::passing_tables::PassingTables;
+use crate::types::held_view_borrow::{HeldViewBorrow, PassedReference};
 use crate::types::ty::Type;
 use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::unifier::Unifier;
@@ -13,29 +14,26 @@ impl<'a> ViewArgumentBorrows<'a> {
         Self { tables, unifier }
     }
 
-    pub(super) fn write_borrows(&self, callee: &TypedExpr, arguments: &mut [TypedArgument]) {
+    pub(super) fn write_borrows(&self, callee: &mut TypedExpr, arguments: &mut [TypedArgument]) {
         if let TypedExprKind::Leaf(TypedLeaf::Rust(_)) = callee.kind {
             return;
         }
         let Some(parameters) = callee.ty.parameters() else {
             return;
         };
-        for (parameter, argument) in parameters.iter().zip(arguments) {
-            if self.borrows_held_view(callee, parameter, argument) {
-                argument.write_shared_borrow();
-            }
-        }
+        let views = HeldViewBorrow::new(self.tables.declarations.types());
+        let positions = views.borrowed_positions(parameters, arguments, |passed| {
+            self.callee_holds(callee, passed)
+        });
+        HeldViewBorrow::write_borrows(&mut callee.ty, arguments, &positions);
     }
 
-    fn borrows_held_view(
-        &self,
-        callee: &TypedExpr,
-        parameter: &Type,
-        argument: &TypedArgument,
-    ) -> bool {
-        let value = &argument.value.ty;
-        argument.passes_reference_as_is(parameter)
-            && (self.tables.declared_types()).is_held_as_view(value.innermost_referent())
-            && (self.tables.collected.body_held_types).call_holds(callee, value, self.unifier)
+    fn callee_holds(&self, callee: &TypedExpr, passed: &PassedReference<'_>) -> bool {
+        !matches!(passed.referent, Type::Generic(_))
+            && (self.tables.collected.body_held_types).call_holds(
+                callee,
+                passed.passed,
+                self.unifier,
+            )
     }
 }

@@ -2,77 +2,59 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::functions::FunctionTable;
 use super::rewrite::ModeRewrite;
-use super::view_passing::{PassedView, ViewPassing};
+use super::view_passing::PassedToGeneric;
 use crate::core::BindingId;
 use crate::types::{
-    HeldGenerics, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    HeldGenerics, HeldViewBorrow, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub(super) struct HeldViewArguments<'a> {
-    function_params: &'a FxHashMap<BindingId, Vec<Type>>,
-    borrowed: FxHashSet<PassedView>,
-    views: &'a ViewPassing,
+    rewritten_parameters: &'a FxHashMap<BindingId, Vec<Type>>,
+    borrowed: FxHashSet<PassedToGeneric>,
 }
 
 impl<'a> HeldViewArguments<'a> {
-    pub(super) fn new(
-        function_params: &'a FxHashMap<BindingId, Vec<Type>>,
-        views: &'a ViewPassing,
-        borrowed: FxHashSet<PassedView>,
-    ) -> Self {
-        Self {
-            function_params,
-            borrowed,
-            views,
-        }
-    }
-
-    pub(super) fn views_to_borrow(
+    pub(super) fn of(
         program: &TypedProgram,
         functions: &FunctionTable,
-        rewrite: &ModeRewrite<'_>,
-    ) -> FxHashSet<PassedView> {
+        rewrite: &'a ModeRewrite<'_>,
+    ) -> Self {
+        let rewritten_parameters = rewrite.function_params();
         let checked_parameters = |function: BindingId| {
             let info = functions.definition(function)?;
             Some(info.params.iter().map(|slot| slot.ty.clone()).collect())
         };
-        let held = HeldGenerics::new(program, &checked_parameters, rewrite.function_params());
-        rewrite.views().views_to_borrow(&held)
+        let held = HeldGenerics::new(program, &checked_parameters, rewritten_parameters);
+        let views = HeldViewBorrow::new(program.declarations.types());
+        Self {
+            rewritten_parameters,
+            borrowed: rewrite.views().to_borrow(&views, &held),
+        }
     }
 
     pub(super) fn borrow_in(&self, program: &mut TypedProgram) {
         if self.borrowed.is_empty() {
             return;
         }
+        let views = HeldViewBorrow::new(program.declarations.types());
         let definitions = (program.modules.iter_mut()).flat_map(|module| &mut module.definitions);
         for definition in definitions {
-            self.borrow_views(&mut definition.value);
+            self.borrow_views(&views, &mut definition.value);
         }
     }
 
-    fn borrow_views(&self, expr: &mut TypedExpr) {
+    fn borrow_views(&self, views: &HeldViewBorrow<'_>, expr: &mut TypedExpr) {
         if let TypedExprKind::Call(callee, arguments) = &mut expr.kind
             && let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind
-            && let Some(params) = self.function_params.get(&function)
-            && let Type::Function(_, instantiated, _) = &mut callee.ty
+            && let Some(parameters) = self.rewritten_parameters.get(&function)
         {
-            let passed = params
-                .iter()
-                .zip(instantiated.iter_mut())
-                .zip(arguments.iter_mut());
-            for ((param, instantiated), argument) in passed {
-                if self.passes_view_to_held_generic(param, argument) {
-                    argument.write_shared_borrow();
-                    *instantiated = argument.value.ty.clone();
-                }
-            }
+            let positions = views.borrowed_positions(parameters, arguments, |passed| {
+                PassedToGeneric::of(passed).is_some_and(|passed| self.borrowed.contains(&passed))
+            });
+            HeldViewBorrow::write_borrows(&mut callee.ty, arguments, &positions);
         }
         for child in expr.children_mut() {
-            self.borrow_views(child);
+            self.borrow_views(views, child);
         }
-    }
-
-    fn passes_view_to_held_generic(&self, param: &Type, argument: &TypedArgument) -> bool {
-        (self.views.passed_view(param, argument)).is_some_and(|view| self.borrowed.contains(&view))
     }
 }

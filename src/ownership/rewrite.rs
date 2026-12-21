@@ -104,7 +104,6 @@ impl<'a> ModeRewrite<'a> {
     }
 
     pub fn apply(&mut self, program: &mut TypedProgram) {
-        self.views = ViewPassing::of(program);
         for definition in program
             .modules
             .iter_mut()

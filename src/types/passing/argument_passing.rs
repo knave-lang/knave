@@ -90,7 +90,7 @@ impl<'a> ArgumentPassing<'a> {
 
     pub(in crate::types) fn write_view_borrows(
         &self,
-        callee: &TypedExpr,
+        callee: &mut TypedExpr,
         arguments: &mut [TypedArgument],
     ) {
         ViewArgumentBorrows::new(self.tables, self.unifier).write_borrows(callee, arguments);
@@ -330,12 +330,12 @@ mod tests {
         }
 
         fn written_view_after_call_to(&mut self, leaf: TypedLeaf) -> TypedArgument {
-            let callee = self.holding_callee(leaf);
+            let mut callee = self.holding_callee(leaf);
             let mut arguments = [TypedArgument {
                 value: self.passing.local(Self::view()),
                 borrow: Borrow::Shared,
             }];
-            (self.passing.argument_passing()).write_view_borrows(&callee, &mut arguments);
+            (self.passing.argument_passing()).write_view_borrows(&mut callee, &mut arguments);
             let [argument] = arguments;
             argument
         }

@@ -1,32 +1,41 @@
 use rustc_hash::FxHashSet;
 
-use crate::core::BindingId;
-use crate::types::{Borrow, GenericId, HeldGenerics, RustType, Type, TypedArgument, TypedProgram};
+use crate::types::{GenericId, HeldGenerics, HeldViewBorrow, PassedReference, Type, TypedArgument};
 
 #[derive(Default)]
 pub(super) struct ViewPassing {
-    slice: Option<BindingId>,
-    passed: FxHashSet<PassedView>,
+    passed: FxHashSet<PassedToGeneric>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub(super) struct PassedView {
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub(super) struct PassedToGeneric {
     generic: GenericId,
-    referent: Option<GenericId>,
+    referent: Type,
+}
+
+impl PassedToGeneric {
+    pub(super) fn of(passed: &PassedReference<'_>) -> Option<Self> {
+        let Type::Generic(generic) = *passed.parameter else {
+            return None;
+        };
+        Some(Self {
+            generic,
+            referent: passed.referent.clone(),
+        })
+    }
+
+    fn needs_borrow(&self, held: &HeldGenerics) -> bool {
+        let referent_held =
+            matches!(self.referent, Type::Generic(referent) if held.holds(referent));
+        held.holds(self.generic) && !referent_held
+    }
 }
 
 impl ViewPassing {
-    pub(super) fn of(program: &TypedProgram) -> Self {
-        let rust_types = program.declarations.types().rust_types();
-        Self {
-            slice: rust_types.binding_with_template(RustType::SLICE_TEMPLATE),
-            passed: FxHashSet::default(),
-        }
-    }
-
     pub(super) fn note(&mut self, param: &Type, argument: &TypedArgument) {
-        if let Some(view) = self.passed_view(param, argument) {
-            self.passed.insert(view);
+        let passed = HeldViewBorrow::passed_reference(param, argument);
+        if let Some(passed) = passed.as_ref().and_then(PassedToGeneric::of) {
+            self.passed.insert(passed);
         }
     }
 
@@ -34,39 +43,14 @@ impl ViewPassing {
         !self.passed.is_empty()
     }
 
-    pub(super) fn views_to_borrow(&self, held: &HeldGenerics) -> FxHashSet<PassedView> {
+    pub(super) fn to_borrow(
+        &self,
+        views: &HeldViewBorrow<'_>,
+        held: &HeldGenerics,
+    ) -> FxHashSet<PassedToGeneric> {
         (self.passed.iter())
-            .filter(|view| {
-                held.holds(view.generic)
-                    && !view.referent.is_some_and(|referent| held.holds(referent))
-            })
-            .copied()
+            .filter(|passed| views.may_be_unsized(&passed.referent) && passed.needs_borrow(held))
+            .cloned()
             .collect()
-    }
-
-    pub(super) fn passed_view(&self, param: &Type, argument: &TypedArgument) -> Option<PassedView> {
-        let Type::Ref(_, param_referent) = param else {
-            return None;
-        };
-        let Type::Generic(generic) = **param_referent else {
-            return None;
-        };
-        let Type::Ref(_, referent) = &argument.value.ty else {
-            return None;
-        };
-        let passes_view = argument.borrow == Borrow::None && self.may_be_unsized(referent);
-        let referent = match **referent {
-            Type::Generic(referent) => Some(referent),
-            _ => None,
-        };
-        passes_view.then_some(PassedView { generic, referent })
-    }
-
-    fn may_be_unsized(&self, referent: &Type) -> bool {
-        match referent {
-            Type::Generic(_) => true,
-            Type::Named(binding, _) => Some(*binding) == self.slice,
-            other => other.is_held_as_view(),
-        }
     }
 }

@@ -30,6 +30,7 @@ mod clause_problems;
 mod closure_facts;
 mod collected_facts;
 mod collection;
+mod collection_assumption;
 mod collection_capabilities;
 mod collection_item;
 mod collection_kind;

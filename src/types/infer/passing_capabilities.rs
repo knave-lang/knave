@@ -1,8 +1,8 @@
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
-use crate::types::assumed_collections::CollectionAssumption;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
+use crate::types::collection_assumption::CollectionAssumption;
 use crate::types::forms::{
     ArgumentPassings, BorrowedItemsExplanations, BorrowedStringViews, CalleeParameterFacts,
     CalleePassings, DeferredCallChecks, PastedTypes, ShallowResolution, SharedPassingRules,

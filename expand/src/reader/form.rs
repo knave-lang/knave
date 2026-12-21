@@ -127,8 +127,8 @@ impl Form {
         self.update_scopes(&|scopes| scopes.retain(keep));
     }
 
-    pub fn relocate_outside(&mut self, region: Span) {
-        if !region.contains(self.span) && !self.span.is_pinned() {
+    pub fn relocate_outside(&mut self, region: Span, keeps: &dyn Fn(Span) -> bool) {
+        if !region.contains(self.span) && !self.span.is_pinned() && !keeps(self.span) {
             self.span = region;
         }
         if self.as_list().is_some()
@@ -136,7 +136,7 @@ impl Form {
         {
             items
                 .iter_mut()
-                .for_each(|item| item.relocate_outside(region));
+                .for_each(|item| item.relocate_outside(region, keeps));
         }
     }
 
@@ -336,8 +336,12 @@ mod tests {
         }
 
         fn relocated(&self, span: Span) -> Span {
+            self.relocated_keeping(span, &|_| false)
+        }
+
+        fn relocated_keeping(&self, span: Span, keeps: &dyn Fn(Span) -> bool) -> Span {
             let mut form = Form::new(FormKind::String("text".into()), span);
-            form.relocate_outside(self.region);
+            form.relocate_outside(self.region, keeps);
             form.span()
         }
     }
@@ -354,6 +358,13 @@ mod tests {
         let fixture = RelocationFixture::new();
         let pinned = Span::new(SourceId::new(1).pinned(), 8..12);
         assert_eq!(fixture.relocated(pinned), pinned);
+    }
+
+    #[test]
+    fn a_kept_form_keeps_its_location() {
+        let fixture = RelocationFixture::new();
+        let kept = Span::new(SourceId::new(1), 8..12);
+        assert_eq!(fixture.relocated_keeping(kept, &|span| span == kept), kept);
     }
 
     #[test]

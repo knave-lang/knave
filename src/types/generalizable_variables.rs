@@ -55,7 +55,9 @@ mod tests {
     use crate::types::unifier::Unifier;
     use crate::types::{Bound, Type, TypeVar};
 
-    const HAS_NAME: BindingId = BindingId::from_index(10);
+    const FIRST: BindingId = BindingId::from_index(0);
+    const SECOND: BindingId = BindingId::from_index(1);
+    const HAS_NAME: BindingId = BindingId::from_index(2);
 
     struct GeneralizableVariablesFixture {
         unifier: Unifier,
@@ -119,12 +121,9 @@ mod tests {
         let mut fixture = GeneralizableVariablesFixture::new();
         let shared = fixture.fresh_var();
         let own = fixture.fresh_var();
-        let first = fixture.function_of(BindingId::from_index(0), &[shared]);
-        let second = fixture.function_of(BindingId::from_index(1), &[shared, own]);
-        let members = [
-            (BindingId::from_index(0), &first),
-            (BindingId::from_index(1), &second),
-        ];
+        let first = fixture.function_of(FIRST, &[shared]);
+        let second = fixture.function_of(SECOND, &[shared, own]);
+        let members = [(FIRST, &first), (SECOND, &second)];
         assert_eq!(fixture.variables().of(&members), vec![shared, own]);
     }
 
@@ -132,9 +131,9 @@ mod tests {
     fn skips_a_function_with_a_signature() {
         let mut fixture = GeneralizableVariablesFixture::new();
         let var = fixture.fresh_var();
-        let signed = fixture.function_of(BindingId::from_index(0), &[var]);
-        fixture.sign(BindingId::from_index(0));
-        let members = [(BindingId::from_index(0), &signed)];
+        let signed = fixture.function_of(FIRST, &[var]);
+        fixture.sign(FIRST);
+        let members = [(FIRST, &signed)];
         assert!(fixture.variables().of(&members).is_empty());
     }
 
@@ -142,8 +141,8 @@ mod tests {
     fn skips_a_value_that_is_not_a_function() {
         let mut fixture = GeneralizableVariablesFixture::new();
         let var = fixture.fresh_var();
-        let plain = fixture.plain_value_of(BindingId::from_index(0), var);
-        let members = [(BindingId::from_index(0), &plain)];
+        let plain = fixture.plain_value_of(FIRST, var);
+        let members = [(FIRST, &plain)];
         assert!(fixture.variables().of(&members).is_empty());
     }
 
@@ -153,8 +152,8 @@ mod tests {
         let owner = fixture.fresh_var();
         let read = fixture.fresh_var();
         (fixture.unifier).add_bound(owner, Bound::with_argument(HAS_NAME, Type::Var(read)));
-        let function = fixture.function_of(BindingId::from_index(0), &[owner]);
-        let members = [(BindingId::from_index(0), &function)];
+        let function = fixture.function_of(FIRST, &[owner]);
+        let members = [(FIRST, &function)];
         assert_eq!(fixture.variables().of(&members), vec![owner, read]);
     }
 }

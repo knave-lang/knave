@@ -1,24 +1,13 @@
 use std::fmt;
 
-use super::display::{TextSpelling, TypeDisplay};
-use super::ty::{Scheme, Type};
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PastedType(String);
 
 impl PastedType {
     const HOLE: &'static str = "_";
 
-    pub fn of(display: &TypeDisplay<'_>, pasted: &Type) -> Self {
-        Self(display.with_text(TextSpelling::Representation).show(pasted))
-    }
-
-    pub fn of_scheme(display: &TypeDisplay<'_>, pasted: &Scheme) -> Self {
-        Self(
-            display
-                .with_text(TextSpelling::Representation)
-                .scheme(pasted),
-        )
+    pub(super) fn new(text: String) -> Self {
+        Self(text)
     }
 
     pub fn function(parameters: &[PastedType], result: &PastedType) -> Self {

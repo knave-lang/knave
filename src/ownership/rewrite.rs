@@ -3,6 +3,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::functions::{FunctionTable, ParamMode};
+use super::mutable_reference_passing::MutableReferencePassing;
 use super::reference_param_at_value::ReferenceParamAtValue;
 use super::uncoerced_parameters::UncoercedMethodParameters;
 use crate::core::{BindingId, ReferenceKind};
@@ -392,11 +393,8 @@ impl<'a> ModeRewrite<'a> {
         if self.borrow_added_reference(argument, param) {
             return;
         }
-        if argument.borrow == Borrow::None
-            && matches!(argument.value.ty, Type::Mut(_, _))
-            && matches!(param, Type::Mut(_, _))
-        {
-            argument.borrow = Borrow::Reborrow;
+        if let Some(borrow) = MutableReferencePassing::new(param).borrow(argument) {
+            argument.borrow = borrow;
             return;
         }
         if argument.lends_field_place_to(ParamMode::of_reference(param)) {

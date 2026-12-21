@@ -319,34 +319,101 @@
 (def entry-call
   (fn (task note ordered open signature)
     (local name (note-name note))
+    (local parameters (note-parameters note))
+    (local fallbacks (fallback-positions parameters open 0))
     (local call
-      (located-head
-        name
-        (prepend (note-function note)
-                 (task-arguments task (note-parameters note) ordered open))))
-    (located-head name (outcome-call note signature call))))
+      (located-head name
+                    (prepend
+                      (note-function note)
+                      (task-arguments task parameters ordered fallbacks))))
+    (located-head name
+                  (outcome-call note fallbacks signature call))))
+
+(def fallback-positions
+  (fn (parameters open index)
+    (if (empty? parameters)
+      (list)
+      (if (falls-back? (first parameters) index open)
+        (prepend index
+                 (fallback-positions (rest parameters)
+                                     open
+                                     (number-add index 1)))
+        (fallback-positions (rest parameters)
+                            open
+                            (number-add index 1))))))
 
 (def outcome-call
-  (fn (note signature call)
+  (fn (note fallbacks signature call)
     (local parsed (parsed-signature signature))
     (if (empty? parsed)
       (template (task-outcome (unquote call)))
       (signed-outcome note
-                      (signature-binders parsed)
+                      (open-binders parsed fallbacks)
                       (nth (signature-function parsed) 2)
                       call))))
+
+(def open-binders
+  (fn (parsed fallbacks)
+    (binders-without (signature-binders parsed)
+                     (fallback-variables (nth (signature-function parsed) 1)
+                                         fallbacks))))
+
+(def fallback-variables
+  (fn (types fallbacks)
+    (map-list fallbacks
+      (fn (index)
+        (symbol-name (passed-type (nth types index)))))))
+
+(def binders-without
+  (fn (binders names)
+    (if (empty? binders)
+      (list)
+      (if (one-of? (binder-name (first binders)) names)
+        (binders-without (rest binders) names)
+        (prepend (first binders)
+                 (binders-without (rest binders) names))))))
 
 (def signed-outcome
   (fn (note binders result call)
     (if (result-type? result)
-      (if (open-variable? (nth result 2) binders)
-        (open-outcome note "error")
-        (if (open-variable? (nth result 1) binders)
-          (if (bounded-variable? (nth result 1) binders)
-            (open-outcome note "success")
-            (template (task-outcome (unit-success (unquote call)))))
-          (template (task-outcome (unquote call)))))
+      (result-outcome note binders result call)
       (template (task-outcome (unquote call))))))
+
+(def result-outcome
+  (fn (note binders result call)
+    (local success (nth result 1))
+    (if (unit-success? success binders)
+      (error-outcome note binders result
+                     (template (unit-success (unquote call))))
+      (if (holds-variable? success binders)
+        (open-outcome note "success")
+        (error-outcome note binders result call)))))
+
+(def error-outcome
+  (fn (note binders result call)
+    (if (holds-variable? (nth result 2) binders)
+      (open-outcome note "error")
+      (template (task-outcome (unquote call))))))
+
+(def unit-success?
+  (fn (success binders)
+    (if (open-variable? success binders)
+      (bool-not (bounded-variable? success binders))
+      false)))
+
+(def holds-variable?
+  (fn (type binders)
+    (if (list? type)
+      (any-holds-variable? type binders)
+      (open-variable? type binders))))
+
+(def any-holds-variable?
+  (fn (types binders)
+    (if (empty? types)
+      false
+      (if (holds-variable? (first types) binders)
+        true
+        (any-holds-variable? (rest types) binders)))))
 
 (def open-outcome
   (fn (note part)
@@ -492,20 +559,20 @@
         (one-of? name (rest names))))))
 
 (def task-arguments
-  (fn (task parameters ordered open)
-    (task-arguments-from task parameters ordered open 0)))
+  (fn (task parameters ordered fallbacks)
+    (task-arguments-from task parameters ordered fallbacks 0)))
 
 (def task-arguments-from
-  (fn (task parameters ordered open index)
+  (fn (task parameters ordered fallbacks index)
     (if (empty? parameters)
       (list)
       (prepend (task-argument task
                               (first parameters)
                               ordered
-                              (falls-back? (first parameters) index open))
+                              (one-of? index fallbacks))
                (task-arguments-from task
                                     (rest parameters)
-                                    ordered open
+                                    ordered fallbacks
                                     (number-add index 1))))))
 
 (def falls-back?

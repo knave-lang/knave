@@ -35,6 +35,7 @@ use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
 use super::discharge_context::DischargeContext;
 use super::display::TypeDisplay;
+use super::entry_success::EntrySuccess;
 use super::explanation_sources::ExplanationSources;
 use super::field_bound_problems::FieldBoundProblems;
 use super::fixed_types::FixedTypes;
@@ -840,31 +841,13 @@ impl TypeChecker {
         let entry = members
             .iter()
             .find(|(binding, _)| Some(*binding) == self.entry_function);
-        if let Some(success) = entry.and_then(|(_, value)| self.open_result_success(&value.ty)) {
-            self.unifier.unify(&success, &Type::unit(), span).ok();
+        if let Some((_, value)) = entry {
+            self.entry_success().settle(&value.ty, span);
         }
     }
 
-    fn open_result_success(&self, function: &Type) -> Option<Type> {
-        let Type::Function(_, _, result) = self.unifier.resolve(function) else {
-            return None;
-        };
-        let Type::Named(binding, arguments) = *result else {
-            return None;
-        };
-        let [success, _] = arguments.as_slice() else {
-            return None;
-        };
-        let success = self.unifier.shallow(success);
-        let open = matches!(success, Type::Var(var) if self.unifier.bounds(var).is_empty());
-        (open
-            && self
-                .declarations
-                .types()
-                .enums
-                .get(binding)?
-                .is_result_shaped())
-        .then_some(success)
+    fn entry_success(&mut self) -> EntrySuccess<'_> {
+        EntrySuccess::new(&mut self.unifier, &self.declarations.types().enums)
     }
 
     fn component_vars(&self, members: &[(BindingId, &TypedExpr)]) -> Vec<TypeVar> {

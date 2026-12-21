@@ -58,6 +58,7 @@ mod dependency_graph;
 mod discharge_context;
 mod discharge_rechecks;
 mod display;
+mod entry_success;
 mod enum_cases;
 mod enum_item;
 mod enum_table;

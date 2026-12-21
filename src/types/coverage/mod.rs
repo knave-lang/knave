@@ -68,13 +68,14 @@ impl<'a> MatchCoverage<'a> {
                 });
             }
         }
-        let exhaustiveness = match self.missing_cases(&usefulness, &matrix, scrutinee.clone()) {
-            Some(cases) => cases,
-            None if self.is_exhaustive_without_guards(&usefulness, &scrutinee, arms) => {
-                Exhaustiveness::Complete
-            }
-            None => Exhaustiveness::OnlyWithGuards,
-        };
+        let exhaustiveness =
+            match self.missing_case_verdict(&usefulness, &matrix, scrutinee.clone()) {
+                Some(missing) => missing,
+                None if self.is_exhaustive_without_guards(&usefulness, &scrutinee, arms) => {
+                    Exhaustiveness::Complete
+                }
+                None => Exhaustiveness::OnlyWithGuards,
+            };
         CoverageVerdict::new(unreachable_arms, exhaustiveness)
     }
 
@@ -102,7 +103,7 @@ impl<'a> MatchCoverage<'a> {
             .map(|arm| arm.pattern.span)
     }
 
-    fn missing_cases(
+    fn missing_case_verdict(
         &self,
         usefulness: &Usefulness,
         matrix: &PatternMatrix,

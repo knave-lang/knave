@@ -319,56 +319,59 @@
 (def entry-call
   (fn (task note ordered open signature)
     (local name (note-name note))
+    (local parameters (note-parameters note))
+    (local fallbacks (fallback-positions parameters open 0))
     (local call
-      (located-head
-        name
-        (prepend (note-function note)
-                 (task-arguments task (note-parameters note) ordered open))))
-    (located-head name (outcome-call note open signature call))))
+      (located-head name
+                    (prepend
+                      (note-function note)
+                      (task-arguments task parameters ordered fallbacks))))
+    (located-head name
+                  (outcome-call note fallbacks signature call))))
+
+(def fallback-positions
+  (fn (parameters open index)
+    (if (empty? parameters)
+      (list)
+      (if (falls-back? (first parameters) index open)
+        (prepend index
+                 (fallback-positions (rest parameters)
+                                     open
+                                     (number-add index 1)))
+        (fallback-positions (rest parameters)
+                            open
+                            (number-add index 1))))))
 
 (def outcome-call
-  (fn (note open signature call)
+  (fn (note fallbacks signature call)
     (local parsed (parsed-signature signature))
     (if (empty? parsed)
       (template (task-outcome (unquote call)))
       (signed-outcome note
-                      (open-binders parsed (pinned-variables note open parsed))
+                      (open-binders parsed fallbacks)
                       (nth (signature-function parsed) 2)
                       call))))
 
-(def pinned-variables
-  (fn (note open parsed)
-    (pinned-from (note-parameters note)
-                 (nth (signature-function parsed) 1)
-                 open 0)))
-
-(def pinned-from
-  (fn (parameters types open index)
-    (if (empty? parameters)
-      (list)
-      (if (falls-back? (first parameters) index open)
-        (prepend (symbol-name (first types))
-                 (pinned-from (rest parameters)
-                              (rest types)
-                              open
-                              (number-add index 1)))
-        (pinned-from (rest parameters)
-                     (rest types)
-                     open
-                     (number-add index 1))))))
-
 (def open-binders
-  (fn (parsed pinned)
-    (unpinned-binders (signature-binders parsed) pinned)))
+  (fn (parsed fallbacks)
+    (binders-without (signature-binders parsed)
+                     (fallback-variables (nth (signature-function parsed) 1)
+                                         fallbacks))))
 
-(def unpinned-binders
-  (fn (binders pinned)
+(def fallback-variables
+  (fn (types fallbacks)
+    (map-list fallbacks
+      (fn (index)
+        (symbol-name (nth types index))))))
+
+(def binders-without
+  (fn (binders names)
     (if (empty? binders)
       (list)
-      (if (one-of? (binder-name (first binders)) pinned)
-        (unpinned-binders (rest binders) pinned)
+      (if (one-of? (binder-name (first binders)) names)
+        (binders-without (rest binders) names)
         (prepend (first binders)
-                 (unpinned-binders (rest binders) pinned))))))
+                 (binders-without (rest binders) names))))))
 
 (def signed-outcome
   (fn (note binders result call)
@@ -379,22 +382,17 @@
 (def result-outcome
   (fn (note binders result call)
     (local success (nth result 1))
-    (if (open-success? success binders)
-      (open-outcome note "success")
-      (if (holds-variable? (nth result 2) binders)
-        (open-outcome note "error")
-        (closed-outcome success binders call)))))
-
-(def open-success?
-  (fn (success binders)
     (if (unit-success? success binders)
-      false
-      (holds-variable? success binders))))
+      (error-outcome note binders result
+                     (template (unit-success (unquote call))))
+      (if (holds-variable? success binders)
+        (open-outcome note "success")
+        (error-outcome note binders result call)))))
 
-(def closed-outcome
-  (fn (success binders call)
-    (if (unit-success? success binders)
-      (template (task-outcome (unit-success (unquote call))))
+(def error-outcome
+  (fn (note binders result call)
+    (if (holds-variable? (nth result 2) binders)
+      (open-outcome note "error")
       (template (task-outcome (unquote call))))))
 
 (def unit-success?
@@ -550,20 +548,20 @@
         (one-of? name (rest names))))))
 
 (def task-arguments
-  (fn (task parameters ordered open)
-    (task-arguments-from task parameters ordered open 0)))
+  (fn (task parameters ordered fallbacks)
+    (task-arguments-from task parameters ordered fallbacks 0)))
 
 (def task-arguments-from
-  (fn (task parameters ordered open index)
+  (fn (task parameters ordered fallbacks index)
     (if (empty? parameters)
       (list)
       (prepend (task-argument task
                               (first parameters)
                               ordered
-                              (falls-back? (first parameters) index open))
+                              (one-of? index fallbacks))
                (task-arguments-from task
                                     (rest parameters)
-                                    ordered open
+                                    ordered fallbacks
                                     (number-add index 1))))))
 
 (def falls-back?

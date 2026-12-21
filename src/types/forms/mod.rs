@@ -16,6 +16,10 @@ mod conditional;
 mod dereference;
 mod expected_function;
 mod expression_form;
+mod field_access;
+#[cfg(test)]
+mod field_fixture;
+mod field_owner;
 #[cfg(test)]
 mod form_fixtures;
 mod function_value_wrapping;
@@ -67,10 +71,11 @@ pub(super) use capabilities::{
     CalleeFunctions, CalleeParameterFacts, CalleePassings, ChildTyping, ClosureArguments,
     ClosureResultViewing, CollectionAssumptions, CollectionItemLookups, CollectionItems,
     CollectionIterationTyping, CollectionLookups, CopyDemands, CopyOnlyUnknowns, CopyTypes,
-    DeferredCallChecks, ExpectedChildTyping, FieldMoves, FunctionFrames, FunctionValueWrappers,
-    FunctionValues, GlobalReferences, GuidedChildTyping, IteratedArgumentTyping, IteratedArguments,
-    IteratorShapes, KeyBorrows, LiteralChecks, LiteralDefaultNotes, LiteralKinds,
-    LiteralParameterDefaults, LiteralUnknowns, LocalScope, LocalTypes, MacroOriginLookups,
+    DeclaredFieldReads, DeferredCallChecks, ExpectedChildTyping, FieldAccessTyping, FieldMoves,
+    FieldOwnerTyping, FieldReadSources, FunctionFrames, FunctionValueWrappers, FunctionValues,
+    GlobalReferences, GuidedChildTyping, IteratedArgumentTyping, IteratedArguments, IteratorShapes,
+    KeyBorrows, LiteralChecks, LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults,
+    LiteralUnknowns, LocalScope, LocalTypes, MacroFieldReads, MacroOriginLookups,
     MapIterationTyping, MapKeys, MapLookupTyping, MapWriteTyping, MatchJudging,
     MissingTraitReports, Obligations, OpenSetAtSelection, OpenSetAtTyping, OpenUnknowns,
     OpenWrites, OperandTyping, OptionShapes, PairPartTyping, PairParts, PairShapes,
@@ -91,6 +96,7 @@ pub(super) use conditional::Conditional;
 pub(super) use dereference::Dereference;
 pub(super) use expected_function::ExpectedFunction;
 pub(super) use expression_form::ExpressionForm;
+pub(super) use field_access::FieldAccess;
 pub(super) use function_value_wrapping::FunctionValueWrapping;
 pub(super) use if_operands::IfOperands;
 pub(super) use inline_rust::InlineRust;

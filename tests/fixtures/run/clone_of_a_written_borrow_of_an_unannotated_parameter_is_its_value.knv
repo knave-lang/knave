@@ -1,0 +1,15 @@
+(type takes (fn ((ref string)) int))
+
+(defn takes (v) (len v))
+
+(defn clone-then-take (x)
+  (local c (clone (ref (ref x))))
+  (takes x)
+  (takes c))
+
+(defn dup (x) (clone (ref (ref x))))
+
+(defn main ()
+  (local s (str "pear"))
+  (local (d string) (dup s))
+  (println (clone-then-take (str "abc")) " " d " " s))

@@ -585,7 +585,7 @@ impl TypeChecker {
         }
         let failed_writes = self.open_collections().close();
         self.diagnostics.extend(failed_writes);
-        let decided = self.decide_pending_borrows();
+        let decided = self.decide_pending_passings();
         self.reopened_positions().close();
         for (binding, value) in &mut typed {
             decided.patch(value);

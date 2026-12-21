@@ -1,0 +1,16 @@
+(type count-some
+  (fn ((ref (option int))) int))
+
+(defn count-some (o) (if (some? o) 1 0))
+
+(defn main ()
+  (local n (vec))
+  (local c (clone (ref (ref n))))
+  (local (m (vec int)) n)
+  (local o none)
+  (local d (clone (ref (ref o))))
+  (println (len c)
+           " "
+           (len m)
+           " "
+           (count-some d)))

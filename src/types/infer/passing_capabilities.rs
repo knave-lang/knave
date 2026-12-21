@@ -52,8 +52,10 @@ impl ArgumentPassings for TypeChecker {
         {
             return None;
         }
+        let other_parameters = site.other_parameters();
         self.argument_passing()
-            .pass_written_receiver(parameter, value)
+            .written_receiver()
+            .pass(parameter, &other_parameters, value)
     }
 
     fn pass_to_parameter(

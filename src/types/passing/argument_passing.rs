@@ -82,14 +82,6 @@ impl<'a> ArgumentPassing<'a> {
         })
     }
 
-    pub(in crate::types) fn pass_written_receiver(
-        &mut self,
-        parameter: &Type,
-        value: &TypedExpr,
-    ) -> Option<Result<Borrow, Diagnostic>> {
-        WrittenReceiver::new(self.tables, self.unifier).pass(parameter, value)
-    }
-
     pub(in crate::types) fn decide(
         &mut self,
         pending: &PendingBorrow,
@@ -280,6 +272,10 @@ impl<'a> ArgumentPassing<'a> {
             && self
                 .facts()
                 .referent_unknown(&self.unifier.resolve(&value.ty))
+    }
+
+    pub(in crate::types) fn written_receiver(&mut self) -> WrittenReceiver<'_> {
+        WrittenReceiver::new(self.tables, self.unifier, self.deferred)
     }
 
     fn rules(&mut self) -> BorrowRules<'_, 'a> {

@@ -208,7 +208,7 @@ mod tests {
     }
 
     #[test]
-    fn a_repeated_matrix_is_searched_once() {
+    fn repeated_matrices_keep_the_search_small() {
         let fixture = SearchFixture::new();
         let visited = fixture.visited_matrices(
             SearchFixture::flags_each_with_the_last_flag(),

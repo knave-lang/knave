@@ -1,0 +1,27 @@
+(defstruct badge
+  :size u16)
+
+(defstruct garage
+  :badge badge
+  :spots u16)
+
+(defstruct tag
+  :size u16)
+
+(defstruct shelf
+  :tag tag
+  :slots u16)
+
+(defn main ()
+  (local lot (->garage (->badge 1) 2))
+  (local kept (:badge lot))
+  (set! (:badge lot) (->badge 3))
+  (local spare kept)
+  (println (:size spare))
+  (set! spare (->badge 4))
+  (println (:size spare))
+  (println (:size (:badge lot)))
+  (println (:size kept))
+  (local rack (->shelf (->tag 5) 6))
+  (set! (:size (:tag rack)) 7)
+  (println (:size (:tag rack))))

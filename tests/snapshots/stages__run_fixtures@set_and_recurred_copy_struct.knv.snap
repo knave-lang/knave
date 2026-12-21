@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/set_and_recurred_copy_struct.knv
+---
+22
+12

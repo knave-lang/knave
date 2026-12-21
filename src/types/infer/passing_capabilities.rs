@@ -38,6 +38,24 @@ impl ArgumentPassings for TypeChecker {
             .pass_held_view(callee, parameter, value)
     }
 
+    fn pass_written_receiver(
+        &mut self,
+        site: &ArgumentSite<'_>,
+        parameter: &Type,
+        value: &TypedExpr,
+    ) -> Option<Result<Borrow, Diagnostic>> {
+        let callee = site.callee?;
+        if !self
+            .records
+            .template_borrows
+            .receives(callee, site.position)
+        {
+            return None;
+        }
+        self.argument_passing()
+            .pass_written_receiver(parameter, value)
+    }
+
     fn pass_to_parameter(
         &mut self,
         parameter: &Type,

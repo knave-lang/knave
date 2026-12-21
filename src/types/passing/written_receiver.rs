@@ -1,0 +1,56 @@
+use super::passing_tables::PassingTables;
+use crate::core::ReferenceKind;
+use crate::diagnostic::Diagnostic;
+use crate::types::borrow_rules::BorrowRules;
+use crate::types::bounds::BoundFit;
+use crate::types::ty::{Type, TypeVar};
+use crate::types::typed::{Borrow, TypedExpr, TypedExprKind};
+use crate::types::unifier::Unifier;
+
+pub(in crate::types) struct WrittenReceiver<'a> {
+    tables: PassingTables<'a>,
+    unifier: &'a mut Unifier,
+}
+
+impl<'a> WrittenReceiver<'a> {
+    pub(in crate::types) fn new(tables: PassingTables<'a>, unifier: &'a mut Unifier) -> Self {
+        Self { tables, unifier }
+    }
+
+    pub(in crate::types) fn pass(
+        &mut self,
+        parameter: &Type,
+        value: &TypedExpr,
+    ) -> Option<Result<Borrow, Diagnostic>> {
+        let TypedExprKind::Borrow(ReferenceKind::Shared, written) = &value.kind else {
+            return None;
+        };
+        let receiver = self.receiver_variable(parameter)?;
+        let reference = self.unifier.resolve(&written.ty);
+        let Type::Ref(_, referent) = &reference else {
+            return None;
+        };
+        if !self.bound_fit().selects_every_bound(receiver, referent) {
+            return None;
+        }
+        Some(
+            BorrowRules::new(self.tables, self.unifier)
+                .fit(parameter, &reference, value.span)
+                .map(|()| Borrow::None),
+        )
+    }
+
+    fn receiver_variable(&self, parameter: &Type) -> Option<TypeVar> {
+        let Type::Ref(_, receiver) = self.unifier.shallow(parameter) else {
+            return None;
+        };
+        match self.unifier.shallow(&receiver) {
+            Type::Var(variable) => Some(variable),
+            _ => None,
+        }
+    }
+
+    fn bound_fit(&self) -> BoundFit<'_> {
+        BoundFit::new(self.unifier, &self.tables.declarations.traits().table)
+    }
+}

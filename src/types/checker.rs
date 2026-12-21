@@ -241,13 +241,13 @@ impl TypeChecker {
         super::open_read::OpenRead::new(self.copy_rules())
     }
 
-    pub(super) fn field_bound(&self) -> super::field_bound::FieldBound<'_> {
-        super::field_bound::FieldBound::new(&self.unifier, &self.declarations, &self.bindings)
+    pub(super) fn field_bounds(&self) -> super::field_bounds::FieldBounds<'_> {
+        super::field_bounds::FieldBounds::new(&self.unifier, &self.declarations, &self.bindings)
     }
 
-    pub(super) fn open_field_read(&mut self) -> super::open_field_read::OpenFieldRead<'_> {
+    pub(super) fn open_field_reads(&mut self) -> super::open_field_reads::OpenFieldReads<'_> {
         let reads = self.open_annotations.reads_mut();
-        super::open_field_read::OpenFieldRead::new(&mut self.unifier, reads, &self.declarations)
+        super::open_field_reads::OpenFieldReads::new(&mut self.unifier, reads, &self.declarations)
     }
 
     pub(super) fn declared_types(&self) -> DeclaredTypes<'_> {

@@ -11,13 +11,13 @@ use crate::core::{BindingArena, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
-pub(super) struct FieldBound<'c> {
+pub(super) struct FieldBounds<'c> {
     unifier: &'c Unifier,
     declarations: &'c Declarations,
     bindings: &'c BindingArena,
 }
 
-impl<'c> FieldBound<'c> {
+impl<'c> FieldBounds<'c> {
     pub(super) fn new(
         unifier: &'c Unifier,
         declarations: &'c Declarations,

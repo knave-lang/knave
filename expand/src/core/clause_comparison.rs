@@ -34,32 +34,21 @@ impl<'t> ClauseComparison<'t> {
         }
         match self.compared_under(&self.allowance.exact()) {
             Ok(dropped) if !self.skips_the_template_call() => Ok(dropped),
-            Ok(_) => self.relaxed(),
-            Err(difference) if self.relaxes(difference) => self.relaxed_operand(difference),
+            Ok(_) => self.relaxed_if_plain(),
+            Err(difference) if self.relaxes(difference) => self.relaxed_if_plain(),
             Err(difference) => Err(difference),
         }
-    }
-
-    fn relaxed_operand(
-        &self,
-        operand: PassingDifference,
-    ) -> Result<ClausePassing, PassingDifference> {
-        self.relaxed().map_err(|difference| match difference {
-            PassingDifference::ImpureClause => operand,
-            other => other,
-        })
     }
 
     fn is_unread(template: &ParsedTemplate) -> bool {
         template.operation().expression().is_err()
     }
 
-    fn relaxed(&self) -> Result<ClausePassing, PassingDifference> {
-        let passing = self.compared_under(self.allowance)?;
+    fn relaxed_if_plain(&self) -> Result<ClausePassing, PassingDifference> {
         if !self.clause.operation().is_pure() {
             return Err(PassingDifference::ImpureClause);
         }
-        Ok(passing)
+        self.compared_under(self.allowance)
     }
 
     fn relaxes(&self, difference: PassingDifference) -> bool {
@@ -219,13 +208,10 @@ mod tests {
     }
 
     #[test]
-    fn reports_the_exact_difference_of_an_impure_operand_clause() {
+    fn reports_an_impure_clause_that_drops_an_operand_as_impure() {
         assert_eq!(
-            ComparisonFixture::difference(
-                "std::mem::size_of_val({0})",
-                "std::mem::size_of_val(&{0})"
-            ),
-            Some(PassingDifference::Argument(0, PassingAspect::Operand))
+            ComparisonFixture::difference("{0} == 0", "{{ ({0}, _) = (7, 0); true }}"),
+            Some(PassingDifference::ImpureClause)
         );
     }
 

@@ -62,11 +62,58 @@ class Assembly:
         draft.replace("901 call sites in all.", "902 call sites in all, on `59561cea0`.")
 
 
+
+class AuditFixes:
+    def __init__(self, draft):
+        self.draft = draft
+
+    def apply(self):
+        draft = self.draft
+        draft.replace("| Field reads and writes | 396 inside `Expander`'s functions, 30 outside them in production, 12 in tests (section 7) | `field_reads.py`, `outside_uses.py` |",
+                      "| Field reads and writes | 396 inside `Expander`'s functions; 30 outside them in production, 28 found by `outside_uses.py` and 2 multi-line reads it misses (`session.rs:186`, `:220`), found by reading; 12 in tests (section 7) | `field_reads.py`, `outside_uses.py` |")
+        draft.replace("`Expansion` implements no trait: 1 inherent method (`new`), 0 trait methods. The request is the receiver",
+                      "`Expansion` implements no trait: 1 inherent method (`new`) in round 6, 3 in round 7 (section 6), 0 trait methods. The request is the receiver")
+        draft.replace("The kinds table is computed from the object list and sums to 303.", "The kinds table is computed from the object list and summed to 303 in round 6; 311 in round 7.")
+        draft.replace_every("a new facet is a new view and one method of `Host`", "a new group is a new view and one `Lent` impl per host")
+        draft.replace("// expansion.rs\npub(in crate::expand) struct Expansion<'s> {",
+                      "// expansion.rs, during the migration; section 6 gives the end state, with private fields\npub struct Expansion<'s> {")
+        draft.replace("- Responsibility: Holds the ten state groups of one expansion run.", "- Responsibility: Holds the nine state groups and the context of one expansion run.")
+        draft.replace("**s04 `Expansion`** (group, `expansion.rs`)", "**s04 `Expansion`** (context, `expansion.rs`)")
+        draft.replace("| s04 | `Expansion` | group | `expansion.rs` |", "| s04 | `Expansion` | context | `expansion.rs` |")
+        draft.replace("| group | 12 |", "| group | 11 |")
+        draft.replace("| host | 1 |", "| context | 1 |\n| host | 1 |")
+        draft.replace("A **group** is plain data with public fields and no method but a constructor (rule 4).",
+                      "A **group** is plain data with public fields and no method but a constructor (rule 4). The **context**, `Expansion`, holds the groups with private fields and has its constructor and two handoffs (section 6).")
+        draft.replace("From s05 to z03 it is `Expander<'s, E = Expansion<'s>>`", "From s04 to z03 it is `Expander<'s, E = Expansion<'s>>`")
+        draft.replace("""    pub fn expand(mut self, path: ModulePath, entry: SourceId) -> Result<Program, Diagnostics> {
+        let entry = Expander::over(&mut self.expansion).load_source_module(path, &[entry]);
+        Expander::over(&mut self.expansion).into_program(entry)
+    }
+}""", """    pub fn expand(mut self, path: ModulePath, entry: SourceId) -> Result<Program, Diagnostics> {
+        let entry = Expander::over(&mut self.expansion).load_source_module(path, &[entry]);
+        self.into_program(entry)
+    }
+
+    fn into_program(self, entry: ModuleId) -> Result<Program, Diagnostics> {
+        /* today's body, moving self.expansion.<group>.<owner> out by value, until z01 */
+    }
+}""")
+        draft.replace("Every `impl Expander<'_>` header in the 24 files becomes",
+                      "`Expansion` is a `pub` struct, not re-exported, with no public field or method: `Expander` is `pub` and names it as its default parameter, which a `pub(in crate::expand)` type cannot be, while nothing outside the stage can name or reach it. The methods that consume `self` (`into_program`, today in `mod.rs`) stay on `impl<'s> Expander<'s>`, the owned form, until their build. Every `impl Expander<'_>` header in the 24 files becomes")
+        draft.replace("- Shape: 0 fields, 0 inherent methods, 0 trait methods (0 non-private counting trait methods). `check_included_path` takes `&TraitPaths` and the arena in place of `&ExpansionTables`.",
+                      "- Shape: 2 fields, 3 inherent methods, unchanged. `check_included_path` reads `tables.trait_paths` and `tables.bindings`, so s02, which removes `ExpansionTables`, changes its argument to the trait-path map and `&BindingArena` (2 arguments besides `self`); m06 changes the map to `&TraitPaths`.")
+        draft.replace("| m06 | `IncludesClause` | existing | `views/declarations/includes_clause.rs` | 0 | 0 | 0 | 0 | 0 |",
+                      "| m06 | `IncludesClause` | existing | `views/declarations/includes_clause.rs` | 2 | 3 | 0 | 3 | 0 |")
+        draft.replace("**The saved prelude keeps its bytes.**",
+                      "s02 also changes the one function outside `Expander` that takes `&ExpansionTables`, `IncludesClause::check_included_path`, to take the trait-path map and the arena.\n\n**The saved prelude keeps its bytes.**")
+
+
 def main():
     if len(sys.argv) != 4:
         sys.exit("usage: assemble7.py <draft.md> <prose folder> <report.md>")
     draft = Draft(sys.argv[1])
     Assembly(draft, sys.argv[2]).apply()
+    AuditFixes(draft).apply()
     draft.save(sys.argv[3])
 
 

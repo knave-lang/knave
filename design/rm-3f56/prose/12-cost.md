@@ -1,6 +1,6 @@
 ## 12. Cost
 
-Measured, not estimated. Branch `measure-rm-3f56` builds the host of section 4.6 into today's interpreter, lint and `Expander` in two variants that differ only in how the interpreter holds its host. `cargo xtask bench measure` ran each under callgrind against `59561cea0`, in a clean worktree:
+Measured, not estimated. Branch `measure-rm-3f56` builds h01, the dispatch of section 4.6 with `Expander` lending itself, into today's interpreter and lint, in two variants that differ only in how the interpreter holds its host. It does not build h02's `MacroHost`, which builds a facet on the stack per call; h02 reads that cost from CI against this baseline. `cargo xtask bench measure` ran each under callgrind against `59561cea0`, in a clean worktree:
 
 | Program, stage | main | Generic interpreter (`3de567973`) | `dyn HostDispatch` (`37ecaf446`) |
 | --- | ---: | ---: | ---: |

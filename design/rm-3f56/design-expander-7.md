@@ -17,9 +17,9 @@ python3 design/rm-3f56/migration_counts.py $R inventory.json
 
 ## In short
 
-- **`MacroHost` has 4 non-private methods.** `Host` has one provided generic method, `lend::<G>`, and a group is the receiver of its own lending: each of the eight groups implements `Lent<H>` once per host, granting or refusing, as a request implements `Handled<C>` once per context. One blanket impl, `HostDispatch`, states the eight bounds once and gives every host `run_builtin` and `read_global`. Lint rules are unchanged: `RuleHost` grants the four groups it grants today. The prototype compiles all three hosts, and branch `measure-rm-3f56` builds it in the real interpreter and measures it under callgrind (sections 4.6 and 12).
+- **`MacroHost` has 4 non-private methods.** `Host` has one provided generic method, `lend::<G>`, and a group is the receiver of its own lending: each of the eight groups implements `Lent<H>` once per host, granting or refusing, as a request implements `Handled<C>` once per context. One blanket impl, `HostDispatch`, states the eight bounds once and gives every host `run_builtin` and `read_global`. Lint rules are unchanged: `RuleHost` grants the four groups it grants today. The prototype compiles all three hosts, and branch `measure-rm-3f56` builds its dispatch into the real interpreter, with `Expander` as the host as in h01, and measures it under callgrind (sections 4.6 and 12).
 - **The scripts are pushed.** Every count and check of this report reruns from `design/rm-3f56/` on `prototype-rm-3f56`. The checks now also cover calls: an object moved before a function it calls must reach that function through a request whose temporary handler names what it reaches. They found four order defects in round 6, fixed here (section 1).
-- **Every file that touches `Expander` is placed.** Seven production files hold `&mut Expander` without implementing it. From s04 each holds `&mut Expansion` and reaches unmoved methods through `Expander::over` and moved ones through their requests, so `FieldBoundForm` calls `NameResolution` after v01 without reading a field. Thirteen test reads of `Expander`'s fields in ten files read through `Source<T>` from s04 (section 7.3).
+- **Every file that touches `Expander` is placed.** Seven production files hold `&mut Expander` without implementing it. From s04 each holds `&mut Expansion` and reaches unmoved methods through `Expander::over` and moved ones through their requests, so `FieldBoundForm` calls `NameResolution` after v01 without reading a field. Twelve test reads of `Expander`'s fields in eight files read through `Source<T>` from s04 (section 7.3).
 - **`Expansion`'s fields are private to `expansion/` in the end state.** z03 drops their visibility; Rust then rejects any read outside `expansion.rs` and its descendants. The roots reach state through requests and two handoffs, `into_groups` and `reading`, so `Expansion` has 3 methods (section 6).
 - **The migration compiles in order.** 89 builds in 14 slices, slice 1 first with 44 builds, 12 of them pulled views, values and owners (v01 to v12). 0 file cycles, 0 sibling-folder cycles, 0 missing prerequisites and 0 uncovered early calls; `Expander`'s inherent and non-private counts never rise.
 - **`Expander` ends as a composition root** with 1 field and 7 public entry points; its inherent methods fall from 373 to 7 and its non-private methods from 95 to 7.
@@ -30,13 +30,13 @@ python3 design/rm-3f56/migration_counts.py $R inventory.json
 | --- | --- | --- |
 | (1) `MacroHost` at 9 non-private methods breaks the 7 limit and is avoidable; put the receiver pattern on `Host`, one generic lending method, each group handled per host, lint rules unchanged, and prototype it | `Host` with eight lending methods | `Host` has one provided method, `lend<G: ?Sized + Lent<Self>, T>`. Each group trait object (`dyn Warnings` and the seven others) implements `Lent<H>` for each host: `MacroHost` lends a facet built on the stack, `RuleHost` and `PartialHost` lend or refuse exactly as they do today, and a refusal is an empty impl whose provided `lend` answers `None`. The refusal still names the built-in (`HostProblems::missing_group_of_builtin`), because `BuiltinHost::granted` words it, not the group. One blanket impl, `impl<H: Host> HostDispatch for H where dyn GlobalValues: Lent<H>, …`, states the eight bounds once and gives each host `run_builtin` and `read_global`. `MacroHost`: `new`, `lend`, `run_builtin`, `read_global`: 4 non-private. The prototype compiles `MacroHost`, a refusing `RuleHost` and a run-time `PartialHost`, and runs the interpreter over each, generic and through `dyn HostDispatch` (section 4.6). |
 | (2) Push every design script and cite it | scripts in a scratch folder | Pushed on `prototype-rm-3f56`, folder `design/rm-3f56/`, with the commands to rerun them (header). They read this report's own tables, so a reader checks the report, not a copy of its data. Rerunning them found four order defects in round 6 (section 1.3). |
-| (3) s04 and v01 miss production files outside the 24 that hold `&mut Expander`, and tests that read its fields; v01 moves `resolve_use` and `kind` while `FieldBoundForm` still calls them | not listed | Section 7.3 lists every use of `Expander` outside its impls, from `outside_uses.py`: seven holders (`field_bound_form.rs`, `text_view.rs`, `mismatch_help.rs`, `declared_rows.rs`, `expression/collection_lowering.rs`, `type_expr/kernel_application.rs`, `module_body/pending_item.rs`), the static call in `rust_clauses.rs`, and 13 test reads of fields in 10 files (`bindings.rs`, `failed_definition.rs`, `globals.rs`, `lint_records/macro_references.rs`, `notes_module.rs`, `prelude_state.rs`, `saved_values.rs`, `session.rs`) besides the four rm-c91a names. At s04 each holder holds `&mut Expansion` in place of `&mut Expander`; it calls an unmoved method through `Expander::over(self.expansion)` and a moved one through its request. So from v01 `FieldBoundForm` asks `NameResolution.handle(self.expansion).kind(binding)`, and no holder reads a field of `Expander` (rm-9c8c). From s04 each test builds an `Expansion` and reads one owner through `Source<T>`, several through `reading()`, or all of a finished run through `into_groups()`. |
-| (4) `Expansion`'s 10 public fields are read directly by about 40 objects | `pub(in crate::expand)` fields | Narrowed. In the end state the fields are private to `expansion.rs`, so only `expansion/` reads them, and Rust enforces it. The roots read through requests and two handoffs: `into_groups(self)` for the three roots that consume a finished expansion, `reading(&self)` for `SessionReading`. During the migration the fields stay `pub(in crate::expand)`, because the unmoved methods of `Expander` read them; z03, which moves the last one, makes them private. 26 objects read them then, all in `expansion/` (section 6). |
+| (3) s04 and v01 miss production files outside the 24 that hold `&mut Expander`, and tests that read its fields; v01 moves `resolve_use` and `kind` while `FieldBoundForm` still calls them | not listed | Section 7.3 lists every use of `Expander` outside its impls, from `outside_uses.py`: seven holders (`field_bound_form.rs`, `text_view.rs`, `mismatch_help.rs`, `declared_rows.rs`, `expression/collection_lowering.rs`, `type_expr/kernel_application.rs`, `module_body/pending_item.rs`), the static call in `rust_clauses.rs`, and 12 test reads of fields in 8 files (`bindings.rs`, `failed_definition.rs`, `globals.rs`, `lint_records/macro_references.rs`, `notes_module.rs`, `prelude_state.rs`, `saved_values.rs`, `session.rs`), the four rm-c91a names among them. At s04 each holder holds `&mut Expansion` in place of `&mut Expander`; it calls an unmoved method through `Expander::over(self.expansion)` and a moved one through its request. So from v01 `FieldBoundForm` asks `NameResolution.handle(self.expansion).kind(binding)`, and no holder reads a field of `Expander` (rm-9c8c). From s04 each test builds an `Expansion` and reads one owner through `Source<T>`, several through `reading()`, or all of a finished run through `into_groups()`. |
+| (4) `Expansion`'s 10 public fields are read directly by about 40 objects | `pub(in crate::expand)` fields | Narrowed. In the end state the fields are private to `expansion.rs`, so only `expansion/` reads them, and Rust enforces it. The roots read through requests and two handoffs: `into_groups(self)` for the three roots that consume a finished expansion, `reading(&self)` for `SessionReading`. During the migration the fields stay `pub(in crate::expand)`, because the unmoved methods of `Expander` read them; z03, which moves the last one, makes them private. 26 objects read them then, all in `expansion/`. The two handoffs hand groups to four roots, and section 6 says so: they are the roots' read path, not a way around a limit (section 6). |
 | `granted` has 25 call sites, not 31 | 31 | 25, in `interpret/builtins/mod.rs`; 31 counted the six other uses of the word in `interpret/` (section 4.6). |
 | Ruling rm-9559 says 13 pulled builds; the report has 12 | 12 | 12, v01 to v12. This round moves no build into or out of the pulled set, and ruling rm-fd57 supersedes rm-9559 with the count 12. |
 | Justify `expansion/runs/` and `requests/operations/` | headings without a reason | Both folders now say what they group and hide (section 8). |
 | s02 changes `PreludeState`'s postcard-serialized `tables: ExpansionTables`, unmentioned | unmentioned | s02 replaces the one field with five: `ProgramBindings`, `MacroRecords`, `TypeDeclarations`, `CompileTimeValues` and a new `SavedModules`, serialized in that order. Today's 15 fields of `ExpansionTables` fall into five contiguous runs, one per group, and a field a group holds but the prelude does not save is `#[serde(skip)]` and last. Postcard concatenates struct fields with no framing, so the bytes do not change. s02's criteria add a byte comparison of `$OUT_DIR/prelude-state.bin` before and after, and so does every later build that changes a serialized owner (section 11.2). |
-| Measure the generic interpreter's cost now rather than pre-approve a fallback at h01 | not measured | Measured on branch `measure-rm-3f56`, which builds this host shape into today's interpreter (section 12). |
+| Measure the generic interpreter's cost now rather than pre-approve a fallback at h01 | not measured | Measured on branch `measure-rm-3f56`, which builds this dispatch into today's interpreter with `Expander` lending itself, the shape of h01; h02's stack facets are measured by h02 in CI (section 12). |
 
 ### 1.2 What changed on main since round 6
 
@@ -70,7 +70,7 @@ Round 6's answers to rm-be46 hold, as rm-c91a states. The table is round 6's, un
 
 | Finding of rm-be46 | Round 5 | This design |
 | --- | --- | --- |
-| (1) The hub a third time: `impl<R: Handled<Self>> Answers<R> for Expansion` gives `Expansion` about 60 `answer` methods plus 3 `within`; the rule that a generic method counts once is round 4's move again; rule 4 is broken | 4 methods claimed | `Expansion` implements no trait: 1 inherent method (`new`), 0 trait methods. The request is the receiver: `trait Handled<C, R: Request = Self> { fn handle(self, context: &mut C) -> R::Answer<'_>; }`, implemented by each request type for the concrete `Expansion`. Each request type receives exactly one method per context it is handled for, `Expansion` in production and a fixture context in a test. A scope change is a value with its own `within` (`ScopeChange<C>`), implemented for `Expansion` in `ScopeHandlers`; no impl gives `Expansion` a method. Section 2 states the count per type. |
+| (1) The hub a third time: `impl<R: Handled<Self>> Answers<R> for Expansion` gives `Expansion` about 60 `answer` methods plus 3 `within`; the rule that a generic method counts once is round 4's move again; rule 4 is broken | 4 methods claimed | `Expansion` implements no trait: 1 inherent method (`new`) in round 6, 3 in round 7 (section 6), 0 trait methods. The request is the receiver: `trait Handled<C, R: Request = Self> { fn handle(self, context: &mut C) -> R::Answer<'_>; }`, implemented by each request type for the concrete `Expansion`. Each request type receives exactly one method per context it is handled for, `Expansion` in production and a fixture context in a test. A scope change is a value with its own `within` (`ScopeChange<C>`), implemented for `Expansion` in `ScopeHandlers`; no impl gives `Expansion` a method. Section 2 states the count per type. |
 | (2) m02 needs temporary `NameResolution` and `NameDefinition` handlers whose traits arrive at s05; m01 to m03 called stateless; the order does not compile | traits at s05, after m01 to m03 | The traits come at s04, the first build that needs them, before any form moves. A view request cannot have a temporary handler, because its answer is the view, so every view, value and owner a module-body form uses is pulled ahead of that form (v01 to v12). `migrate6.py` checks, build by build, that every object, view, view request and lent owner a build names exists at that build or earlier: 0 violations (section 11.4). |
 | (3) Folder cycles: handlers naming `Expansion` in `macros/`, `modules/`, `names/`, `compile_time/` while `expansion.rs` holds groups whose owners live there; `Expansion` said "Uses: nothing" | handlers beside their forms | Every impl that names `Expansion` is in `expansion/`: the request handlers, the five registries and `KernelForms`, `ScopeHandlers`, `SourceHandlers`, `PreludeInstall`, `MacroHost` and its two recursive facets. The state is in `state/`, below the views, requests and forms. `check6.py` finds 0 file cycles and 0 cycles among the siblings of every folder (section 4.9). `Expansion`'s entry lists the ten groups it uses. |
 | (4) From s05 to z03 about 60 handlers outside `Expander` read `Expander` fields, then z03 rewrites all at once | `Expander` was the context until z03 | `Expansion` takes the ten groups at s04, before any handler exists, and every handler is written for `Expansion` once. `Expander` holds the `Expansion` and its unmoved methods reach state through `self.expansion`, inside `Expander`'s own impl. A temporary handler calls `Expander::over(expansion).method(...)`, a constructor and a call, and reads no field. No build rewrites the handlers (section 11.2). |
@@ -84,7 +84,7 @@ Round 6's answers to rm-be46 hold, as rm-c91a states. The table is round 6's, un
 | `TraitPaths::other_trait` arguments disagreed | two signatures | One signature: `other_trait(binding, path: &RustTraitPath, visible: VisibleTraits)`. |
 | `sources` reads mapped to `Source<SourceFiles>`, which does not hold the `SourceMap` | wrong owner | The map stays the `ModuleGraph`'s field `sources: &'s mut SourceMap`. `Source<SourceMap>` reborrows it (`SourceMap` has no lifetime, so `T: 'static` holds). `SourceFiles` keeps the module sources and text modules, and its methods take the map as an argument. |
 | `&self` session queries became `&mut` (`src/cli/doc_pages.rs:184`, `src/cli/eval.rs:351`) | `names(&mut self)` | `ExpansionSession::reading(&self)` hands out `SessionReading` over `&Expansion`: `read`, `loads`, `defines`, `module_value` and `binding` stay `&self`. |
-| 4.1 kinds summed to 266, not 238; `names.rs` listed twice | | Every request value is an object of its own. The kinds table is computed from the object list and sums to 303. No file is listed twice. |
+| 4.1 kinds summed to 266, not 238; `names.rs` listed twice | | Every request value is an object of its own. The kinds table is computed from the object list and summed to 303 in round 6; 311 in round 7. No file is listed twice. |
 | Box per host call unmeasured | | Measured: 618,007 host calls on `macro_heavy` cost 88.7 million more instructions with a box (+6.8%), 39.3 million on `call_chain` (+3.6%). The design lends a stack facet instead (section 4.6). |
 | Suspected file cycle `expansion.rs` → `prelude.rs` → `prelude_capture.rs` → `expansion.rs` | `Expansion::restored` | `Expansion` knows nothing of the prelude. The saved prelude is data in `state/saved/`; `PreludeInstall` in `expansion/` writes it into the groups; `PreludeCapture` and `PreludeBuild` in `prelude/` sit above `expansion/`. |
 | Appendix: `project_modules` [ModuleQueries] counted 7 call sites | 906 call sites | Five of the seven were `Program::project_modules` in `src/lint/`, another function of the same name. The facet method has 2 (the `host_queries.rs` wrapper and its builtin dispatch), as the other host rows count: 901 in all. |
@@ -132,7 +132,7 @@ Round 6's answers to rm-be46 hold, as rm-c91a states. The table is round 6's, un
 | problems | 17 |
 | owner | 15 |
 | handlers | 13 |
-| group | 12 |
+| group | 11 |
 | kind | 12 |
 | facet | 8 |
 | registry | 6 |
@@ -141,11 +141,12 @@ Round 6's answers to rm-be46 hold, as rm-c91a states. The table is round 6's, un
 | operation | 3 |
 | root | 3 |
 | root view | 3 |
+| context | 1 |
 | host | 1 |
 | temporary | 1 |
 | total | 311 |
 
-A **group** is plain data with public fields and no method but a constructor (rule 4). An **owner** keeps its fields private and has at most 7 non-private methods (rule 3). A **view** is built for one call from the fields it reads (rule 1) and never asks a request. A **form** or **kind** holds only its parts and is generic over its context, reaching the stage only through the requests in its bounds. A **request** is a value whose type is what a form may ask. **Handlers**, **registries** and **operations** are the impls written for the concrete `Expansion`. A **session view** or **root view** is built by a root over `&Expansion` or `&mut Expansion`. **Temporary** objects exist only during the migration.
+A **group** is plain data with public fields and no method but a constructor (rule 4). The **context**, `Expansion`, holds the groups with private fields and has its constructor and two handoffs (section 6). An **owner** keeps its fields private and has at most 7 non-private methods (rule 3). A **view** is built for one call from the fields it reads (rule 1) and never asks a request. A **form** or **kind** holds only its parts and is generic over its context, reaching the stage only through the requests in its bounds. A **request** is a value whose type is what a form may ask. **Handlers**, **registries** and **operations** are the impls written for the concrete `Expansion`. A **session view** or **root view** is built by a root over `&Expansion` or `&mut Expansion`. **Temporary** objects exist only during the migration.
 
 ### 4.2 The context and the requests
 
@@ -165,8 +166,8 @@ pub(in crate::expand) trait ScopeChange<C> {
     fn within<T>(self, context: &mut C, body: impl FnOnce(&mut C) -> T) -> T;
 }
 
-// expansion.rs
-pub(in crate::expand) struct Expansion<'s> {
+// expansion.rs, during the migration; section 6 gives the end state, with private fields
+pub struct Expansion<'s> {
     pub(in crate::expand) bindings: ProgramBindings,
     pub(in crate::expand) macros: MacroRecords,
     pub(in crate::expand) values: CompileTimeValues,
@@ -319,20 +320,20 @@ impl HostGroup for dyn Warnings {
 }
 
 pub trait Lent<H>: HostGroup {
-    fn lend<T>(_host: &mut H, _use_group: impl FnOnce(&mut Self::Facet<'_>) -> T) -> Option<T> {
+    fn lend<T>(_host: &mut H, _use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T) -> Option<T> {
         None
     }
 }
 
 pub trait Host: Sized {
-    fn lend<G: ?Sized + Lent<Self>, T>(&mut self, use_group: impl FnOnce(&mut G::Facet<'_>) -> T) -> Option<T> {
+    fn lend<G: ?Sized + Lent<Self>, T>(&mut self, use_group: impl for<'f> FnOnce(&'f mut G::Facet<'f>) -> T) -> Option<T> {
         G::lend(self, use_group)
     }
 }
 
 // expansion/host/group_lending.rs
 impl<'h, 's> Lent<MacroHost<'h, 's>> for dyn Warnings {
-    fn lend<T>(host: &mut MacroHost<'h, 's>, use_group: impl FnOnce(&mut Self::Facet<'_>) -> T) -> Option<T> {
+    fn lend<T>(host: &mut MacroHost<'h, 's>, use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T) -> Option<T> {
         Some(use_group(&mut WarningsFacet::new(&mut host.expansion.reports.problems)))
     }
 }
@@ -359,7 +360,7 @@ where
 { /* ... */ }
 ```
 
-`Interpreter<'h, H: HostDispatch>` holds `&'h mut H`, so the interpreter is compiled once per host: `MacroHost`, `RuleHost`, and `PartialHost` in tests. Holding `&mut dyn HostDispatch` instead keeps one copy; branch `measure-rm-3f56` builds both into today's code and section 12 gives the counts. The generic interpreter runs 4.5% fewer instructions on `macro_heavy` than main and the `dyn` one 3.6% more, so the design takes the generic one.
+`Interpreter<'h, H: HostDispatch>` holds `&'h mut H`, so the interpreter is compiled once per host: `MacroHost`, `RuleHost`, and `PartialHost` in tests. Holding `&mut dyn HostDispatch` instead keeps one copy; branch `measure-rm-3f56` builds both into today's code, with `Expander` lending itself as h01 does, and section 12 gives the counts. The prototype writes the closure as `impl FnOnce(&mut Self::Facet<'_>)`, which elides to the same higher-ranked bound; the branch spells it out. The generic interpreter runs 4.5% fewer instructions on `macro_heavy` than main and the `dyn` one 3.6% more, so the design takes the generic one.
 
 | Host | Methods today (non-private) | After h01 and h02 (non-private) |
 | --- | ---: | ---: |
@@ -368,7 +369,7 @@ where
 | `PartialHost` (test) | 12 | 7 |
 | `Expander` until h02 | 32 trait functions | 27: 3 plus the 24 facet functions it implements until h02 |
 
-`RuleHost` implements its four facets itself, as today, and grants exactly the groups it grants today: global values, name comparison, source queries and warnings. Its 16 non-private methods are today's 21 less five; it is not a stage type and this plan does not change its facets. Lint rules are unchanged.
+`RuleHost` implements its four facets itself, as today, and grants exactly the groups it grants today: global values, name comparison, source queries and warnings. Its 16 non-private methods are today's 21 less five, still over 7 when trait methods count; it implements its four facets itself, as today, and section 13 asks whether a lint-side item should split it. Lint rules are unchanged.
 
 `MacroHost` holds `&mut Expansion` and nothing else. Six facets read the state without recursing and live in `views/facets/`; `GlobalValuesFacet` and `ExpansionCallbacksFacet` hold `&mut Expansion` and ask `EvaluatedGlobal`, `ModuleLoading`, `TrialExpansion` and `NameResolution`, so they live in `expansion/host/`, with the eight `Lent<MacroHost>` impls of `GroupLending`.
 
@@ -416,7 +417,7 @@ Branch `prototype-rm-3f56`, folder `prototypes/expansion-7/`: round 6's standalo
 - `Expansion` with private fields, read only inside `expansion/`, and the roots reaching state through `Source<T>`, `into_groups` and `reading`;
 - a migration holder, `FieldBoundForm` over `&mut Expansion`, that asks a moved view (`NameResolution`) and calls an unmoved method through `Expander::over`, and a test that reads state through `Source<T>` in place of a field.
 
-Round 6's recursions (section 4.7) still run through the new host. The holder is `#[cfg(test)]` in the prototype, because no prototype path builds it. Branch `measure-rm-3f56` (`3de567973`, `37ecaf446`) is the host built into today's interpreter, lint and `Expander`: it passes the 126 `interpret` unit tests, the 99 `lint` unit tests and clippy, and `impl Lent<RuleHost<'_>> for dyn Warnings` compiles across the crate boundary.
+Round 6's recursions (section 4.7) still run through the new host. The holder is `#[cfg(test)]` in the prototype, because no prototype path builds it. Branch `measure-rm-3f56` (`3de567973`, `37ecaf446`) builds h01's shape into today's interpreter, lint and `Expander`, with `Expander` lending itself and no stack facets, which come in h02: it passes the 126 `interpret` unit tests, the 99 `lint` unit tests and clippy, and `impl Lent<RuleHost<'_>> for dyn Warnings` compiles across the crate boundary.
 
 ## 5. The checks
 
@@ -426,7 +427,7 @@ Every row reruns from `design/rm-3f56/` on `prototype-rm-3f56` (header).
 | --- | --- | --- |
 | Functions of `Expander` placed | 405 of 405 (373 inherent, 32 trait) on `59561cea0`, 0 missing, 0 duplicate | `inventory.py`, `design_data.py` |
 | Call sites counted | 902 | appendix |
-| Field reads and writes | 396 inside `Expander`'s functions, 30 outside them in production, 13 in tests (section 7) | `field_reads.py`, `outside_uses.py` |
+| Field reads and writes | 396 inside `Expander`'s functions; 30 outside them in production, 28 found by `outside_uses.py` and 2 multi-line reads it misses (`session.rs:186`, `:220`), found by reading; 12 in tests (section 7) | `field_reads.py`, `outside_uses.py` |
 | File cycles; sibling-folder cycles | 0; 0 | `check_design.py` |
 | Methods `Expansion` receives | 3 (`new`, `into_groups`, `reading`); no trait impl | |
 | Objects that read `Expansion`'s fields in the end state | 26, all in `expansion/` | |
@@ -456,7 +457,7 @@ pub struct ExpansionSession<'s> {
     entry: ModuleId,
 }
 
-pub(in crate::expand) struct Expansion<'s> {
+pub struct Expansion<'s> {
     bindings: ProgramBindings,
     macros: MacroRecords,
     values: CompileTimeValues,
@@ -485,7 +486,9 @@ impl<'s> Expansion<'s> {
 | `ExpansionSession` after q01 | 2 | 6: `new`, `sources`, `reading`, `lowering`, `entries`, `finish` | 0 | 6 (6) | 1 (`session.rs`) |
 | `MacroHost` | 1 | 1: `new` | 3: `Host::lend`, `HostDispatch`'s two | 1 (4) | 1 (`expansion/host.rs`) |
 
-**Who reads `Expansion`'s fields.** In the end state the fields have no visibility, so Rust lets only `expansion.rs` and its descendants read them: the 26 handlers, registries, operations, scope and source handlers, the host, its two recursive facets, `GroupLending` and `PreludeInstall`, all in `expansion/`. A root holds an `Expansion` and reaches its state three ways: it asks a request (`Source<T>`, `Current` or any other) with `&mut Expansion`; it consumes a finished expansion through `into_groups`, which hands the nine groups by value to `ProgramAssembly`, `PreludeCapture` and `LonePreludeModule`; or it reads shared borrows through `reading`, which `SessionReading` uses so `session.reading()` stays `&self`. During the migration the fields are `pub(in crate::expand)`, because the unmoved methods of `Expander` in `mod.rs` and its 23 sibling files read `self.expansion.<group>`; z03 moves the last of them and removes the visibility in the same build, so any read left outside `expansion/` fails to compile there.
+`Expansion` is `pub` and not re-exported: `Expander` is `pub` and names it as its default type parameter during the migration, which a `pub(in crate::expand)` type cannot be, and nothing outside the stage can name it.
+
+**Who reads `Expansion`'s fields.** In the end state the fields have no visibility, so Rust lets only `expansion.rs` and its descendants read them: the 26 handlers, registries, operations, scope and source handlers, the host, its two recursive facets, `GroupLending` and `PreludeInstall`, all in `expansion/`. A root holds an `Expansion` and reaches its state three ways: it asks a request (`Source<T>`, `Current` or any other) with `&mut Expansion`; it consumes a finished expansion through `into_groups`, which hands the nine groups by value to `ProgramAssembly`, `PreludeCapture` and `LonePreludeModule`; or it reads shared borrows through `reading`, which `SessionReading` uses so `session.reading()` stays `&self`. These two handoffs give four roots every group, by value at the end of a run or shared during it: they are how roots read state, stated here as such, and they add no method to a type near a limit. During the migration the fields are `pub(in crate::expand)`, because the unmoved methods of `Expander` in `mod.rs` and its 23 sibling files read `self.expansion.<group>`; z03 moves the last of them and removes the visibility in the same build, so any read left outside `expansion/` fails to compile there.
 
 Each entry point is at most three lines. `expand` is:
 
@@ -640,7 +643,7 @@ The session's public API moves to views (q01): `session.expression(form)` become
 
 #### Tests that read `Expander`'s fields
 
-Thirteen test lines in ten files read a field of an `Expander`. From s04 each test builds an `Expansion`, loads through `Expander::over(&mut expansion)` until l02 and through `SourceModuleLoading` after, and reads one owner through `Source<T>`, several through `reading()`, or the whole finished run through `into_groups()`. No test reads a field of `Expander` after s04.
+Twelve test lines in eight files read a field of an `Expander`. From s04 each test builds an `Expansion`, loads through `Expander::over(&mut expansion)` until l02 and through `SourceModuleLoading` after, and reads one owner through `Source<T>`, several through `reading()`, or the whole finished run through `into_groups()`. No test reads a field of `Expander` after s04.
 
 | Test line | Reads today | From s04 |
 | --- | --- | --- |
@@ -1409,7 +1412,7 @@ Counts are proposals each build confirms with `cargo xtask design-rules`. "Non-p
 | s03 | `Reports` | group | `state/reports.rs` | 3 | 1 | 0 | 1 | 12 |
 | s03 | `SessionRecords` | group | `state/records.rs` | 2 | 1 | 0 | 1 | 10 |
 | s04 | `Current` | request | `requests/current.rs` | 0 | 0 | 1 | 1 | 8 |
-| s04 | `Expansion` | group | `expansion.rs` | 10 | 3 | 0 | 3 | 95 |
+| s04 | `Expansion` | context | `expansion.rs` | 10 | 3 | 0 | 3 | 95 |
 | s04 | `ExpansionReading` | group | `expansion/reading.rs` | 4 | 0 | 0 | 0 | 15 |
 | s04 | `ExpansionGroups` | group | `expansion/groups.rs` | 9 | 0 | 0 | 0 | 25 |
 | s04 | `Handled` | trait | `requests/handled.rs` | 0 | 0 | 0 | 0 | 8 |
@@ -1472,7 +1475,7 @@ Counts are proposals each build confirms with `cargo xtask design-rules`. "Non-p
 | v12 | `MisplacedStruct` | form | `module_body/kinds/misplaced_struct.rs` | 1 | 2 | 0 | 2 | 30 |
 | v12 | `RecoveredLowering` | request | `requests/lowering/recovered_lowering.rs` | 1 | 1 | 1 | 2 | 14 |
 | v12 | `WrittenBinder` | form | `body/written_binder.rs` | 1 | 3 | 0 | 2 | 21 |
-| m06 | `IncludesClause` | existing | `views/declarations/includes_clause.rs` | 0 | 0 | 0 | 0 | 0 |
+| m06 | `IncludesClause` | existing | `views/declarations/includes_clause.rs` | 2 | 3 | 0 | 3 | 0 |
 | m06 | `TraitPaths` | owner | `state/declarations/trait_paths.rs` | 1 | 4 | 0 | 4 | 17 |
 | m07 | `FieldDeclaration` | form | `module_body/parts/field_declaration.rs` | 2 | 2 | 0 | 2 | 13 |
 | m07 | `FieldLabel` | value | `expression/kernel/field_label.rs` | 3 | 2 | 0 | 2 | 7 |
@@ -1831,9 +1834,9 @@ Every object puts its behavior in impl blocks, has no free function, takes its d
 - SOLID: S, asks for the current `ExpansionContext`, read-only; a form changes the context only by running a body within a new one, through `ExpansionContext: ScopeChange`; O, a new asker adds no edit here; its answer `&'a ExpansionContext` changes only with what its handler returns; L, `SourceHandlers` answers it in production; a form's fixture context answers it in tests; I, it names no request; D, it depends on `ExpansionContext`; never on `Expansion` or `Expander`.
 - Shape: 0 fields, 0 inherent methods, 1 trait method (1 non-private counting trait methods).
 
-**s04 `Expansion`** (group, `expansion.rs`)
+**s04 `Expansion`** (context, `expansion.rs`)
 
-- Responsibility: Holds the ten state groups of one expansion run. Only `expansion/` reads them; the roots take them through two handoffs.
+- Responsibility: Holds the nine state groups and the context of one expansion run. Only `expansion/` reads them; the roots take them through two handoffs.
 - State: the ten groups, as private fields from z03 (until then `pub(in crate::expand)`, because the unmoved methods of `Expander` read them). Injected: `Expansion::new(sources, module_sources)`; `PreludeInstall` fills it from a saved prelude.
 - Bounds: none. Uses: `ProgramBindings`, `MacroRecords`, `CompileTimeValues`, `TypeDeclarations`, `ModuleGraph`, `Reports`, `FailedDefinitions`, `ExpansionLimits`, `SessionRecords`, `ExpansionContext`, `ExpansionGroups`, `ExpansionReading`.
 - SOLID: S, holds the state of one run; O, a new handoff is a new group and one field here (10 of 10); a new request adds a type and a handler, never a method here; L, the concrete context: every handler is written for it, and a form's test substitutes a fixture context that handles the form's requests; I, it names no request; D, it depends on the ten groups and the two handoff types.
@@ -2371,7 +2374,7 @@ Every object puts its behavior in impl blocks, has no free function, takes its d
 - State: unchanged. Injected: unchanged.
 - Bounds: none. Uses: none. Used by: `RustTraitDefinition`, `TraitDefinition`.
 - SOLID: S, reads a trait's `includes` clause and checks each included path against the trait paths; O, unchanged by this plan beyond its move to `views/declarations/includes_clause.rs`; it changes only when what it holds changes; L, no trait; `RustTraitDefinition`, `TraitDefinition` use it by its concrete type; I, it names no request; D, it depends on values and owner types only; never on `Expansion` or `Expander`.
-- Shape: 0 fields, 0 inherent methods, 0 trait methods (0 non-private counting trait methods). `check_included_path` takes `&TraitPaths` and the arena in place of `&ExpansionTables`.
+- Shape: 2 fields, 3 inherent methods, unchanged. `check_included_path` reads `tables.trait_paths` and `tables.bindings`, so s02, which removes `ExpansionTables`, changes its argument to the trait-path map and `&BindingArena` (2 arguments besides `self`); m06 changes the map to `&TraitPaths`.
 
 **m06 `TraitPaths`** (owner, `state/declarations/trait_paths.rs`)
 
@@ -3888,7 +3891,7 @@ Every object puts its behavior in impl blocks, has no free function, takes its d
 - Responsibility: Answers macro code's questions about a definition: its symbol in a namespace and the call that wrote it.
 - State: shared borrows of the owners it reads. Injected: built on the stack by `MacroHost` for one built-in call.
 - Asks: none. Uses: `DefiningCall`, `DefinitionScopes`, `TermLookup`. Used by: `GroupLending`.
-- SOLID: S, answers macro code's questions about a definition: its symbol in a namespace and the call that wrote it; O, a new built-in of `DefinitionQueries` is one method here; a new facet is a new view and one method of `Host`; L, it stands behind `DefinitionQueries`, as the facets of `PartialHost` and `RuleHost` do; I, it names no request; D, it depends on `DefiningCall`, `DefinitionScopes`, `TermLookup`; never on `Expansion` or `Expander`.
+- SOLID: S, answers macro code's questions about a definition: its symbol in a namespace and the call that wrote it; O, a new built-in of `DefinitionQueries` is one method here; a new group is a new view and one `Lent` impl per host; L, it stands behind `DefinitionQueries`, as the facets of `PartialHost` and `RuleHost` do; I, it names no request; D, it depends on `DefiningCall`, `DefinitionScopes`, `TermLookup`; never on `Expansion` or `Expander`.
 - Shape: 1 field, 1 inherent method, 4 trait methods (5 non-private counting trait methods). Implements `DefinitionQueries` (4 methods); no inherent method but its constructor.
 - Takes: `definition_symbol` (2), `type_definition_symbol` (2), `definition_call` (2), `type_definition_call` (2).
 
@@ -3897,7 +3900,7 @@ Every object puts its behavior in impl blocks, has no free function, takes its d
 - Responsibility: Lets macro code expand a call, set its step limit, declare a definition and require a module, each through a request of the expansion.
 - State: `expansion: &mut Expansion<'s>`. Injected: built on the stack by `MacroHost` for one built-in call.
 - Asks: `ModuleLoading`, `NameResolution`, `TrialExpansion`, `Current`. Uses: `MacroHead`. Used by: `GroupLending`.
-- SOLID: S, lets macro code expand a call, set its step limit, declare a definition and require a module, each through a request of the expansion; O, a new built-in of `ExpansionCallbacks` is one method here; a new facet is a new view and one method of `Host`; L, it stands behind `ExpansionCallbacks`, as the facets of `PartialHost` and `RuleHost` do; I, it asks `ModuleLoading`, `NameResolution`, `TrialExpansion`, `Current` of the concrete context; D, it depends on `Expansion` and on `MacroHead`.
+- SOLID: S, lets macro code expand a call, set its step limit, declare a definition and require a module, each through a request of the expansion; O, a new built-in of `ExpansionCallbacks` is one method here; a new group is a new view and one `Lent` impl per host; L, it stands behind `ExpansionCallbacks`, as the facets of `PartialHost` and `RuleHost` do; I, it asks `ModuleLoading`, `NameResolution`, `TrialExpansion`, `Current` of the concrete context; D, it depends on `Expansion` and on `MacroHead`.
 - Shape: 1 field, 1 inherent method, 4 trait methods (5 non-private counting trait methods). Implements `ExpansionCallbacks` (4 methods); no inherent method but its constructor.
 - Takes: `expand_call` (2), `set_macro_step_limit` (1), `declare_definition` (4), `require_module` (1).
 
@@ -3906,7 +3909,7 @@ Every object puts its behavior in impl blocks, has no free function, takes its d
 - Responsibility: Answers a global's value to macro code by asking `EvaluatedGlobal` of the expansion.
 - State: `expansion: &mut Expansion<'s>`. Injected: built on the stack by `MacroHost` for one built-in call.
 - Asks: `EvaluatedGlobal`, `NameResolution`. Uses: none. Used by: `GroupLending`.
-- SOLID: S, answers a global's value to macro code by asking `EvaluatedGlobal` of the expansion; O, a new built-in of `GlobalValues` is one method here; a new facet is a new view and one method of `Host`; L, it stands behind `GlobalValues`, as the facets of `PartialHost` and `RuleHost` do; I, it asks `EvaluatedGlobal`, `NameResolution` of the concrete context; D, it depends on `Expansion` and on nothing else.
+- SOLID: S, answers a global's value to macro code by asking `EvaluatedGlobal` of the expansion; O, a new built-in of `GlobalValues` is one method here; a new group is a new view and one `Lent` impl per host; L, it stands behind `GlobalValues`, as the facets of `PartialHost` and `RuleHost` do; I, it asks `EvaluatedGlobal`, `NameResolution` of the concrete context; D, it depends on `Expansion` and on nothing else.
 - Shape: 1 field, 1 inherent method, 1 trait method (2 non-private counting trait methods).
 - Takes: `global_value` (3).
 
@@ -3932,7 +3935,7 @@ Every object puts its behavior in impl blocks, has no free function, takes its d
 - Responsibility: Adds and reads the notes macro code keeps on the current module.
 - State: shared borrows of the owners it reads. Injected: built on the stack by `MacroHost` for one built-in call.
 - Asks: none. Uses: `ModuleNoteLookup`. Used by: `GroupLending`.
-- SOLID: S, adds and reads the notes macro code keeps on the current module; O, a new built-in of `ModuleNotes` is one method here; a new facet is a new view and one method of `Host`; L, it stands behind `ModuleNotes`, as the facets of `PartialHost` and `RuleHost` do; I, it names no request; D, it depends on `ModuleNoteLookup`; never on `Expansion` or `Expander`.
+- SOLID: S, adds and reads the notes macro code keeps on the current module; O, a new built-in of `ModuleNotes` is one method here; a new group is a new view and one `Lent` impl per host; L, it stands behind `ModuleNotes`, as the facets of `PartialHost` and `RuleHost` do; I, it names no request; D, it depends on `ModuleNoteLookup`; never on `Expansion` or `Expander`.
 - Shape: 1 field, 1 inherent method, 2 trait methods (3 non-private counting trait methods). Implements `ModuleNotes` (2 methods); no inherent method but its constructor.
 - Takes: `add_module_note` (2), `module_notes` (2).
 
@@ -3941,7 +3944,7 @@ Every object puts its behavior in impl blocks, has no free function, takes its d
 - Responsibility: Answers macro code's questions about the program's modules: which exist, what each exports and defines, which is current.
 - State: shared borrows of the owners it reads. Injected: built on the stack by `MacroHost` for one built-in call.
 - Asks: none. Uses: `WrittenModulePath`. Used by: `GroupLending`.
-- SOLID: S, answers macro code's questions about the program's modules: which exist, what each exports and defines, which is current; O, a new built-in of `ModuleQueries` is one method here; a new facet is a new view and one method of `Host`; L, it stands behind `ModuleQueries`, as the facets of `PartialHost` and `RuleHost` do; I, it names no request; D, it depends on `WrittenModulePath`; never on `Expansion` or `Expander`.
+- SOLID: S, answers macro code's questions about the program's modules: which exist, what each exports and defines, which is current; O, a new built-in of `ModuleQueries` is one method here; a new group is a new view and one `Lent` impl per host; L, it stands behind `ModuleQueries`, as the facets of `PartialHost` and `RuleHost` do; I, it names no request; D, it depends on `WrittenModulePath`; never on `Expansion` or `Expander`.
 - Shape: 1 field, 1 inherent method, 6 trait methods (7 non-private counting trait methods). Implements `ModuleQueries` (6 methods); no inherent method but its constructor.
 - Takes: `program_modules` (2), `project_modules` (2), `module_exports` (2), `module_definitions` (2), `current_module` (2), `module_symbol` (1).
 
@@ -3950,7 +3953,7 @@ Every object puts its behavior in impl blocks, has no free function, takes its d
 - Responsibility: Tells macro code whether two names denote the same binding and whether a head names a pattern.
 - State: shared borrows of the owners it reads. Injected: built on the stack by `MacroHost` for one built-in call.
 - Asks: none. Uses: `PatternHead`. Used by: `GroupLending`.
-- SOLID: S, tells macro code whether two names denote the same binding and whether a head names a pattern; O, a new built-in of `NameComparison` is one method here; a new facet is a new view and one method of `Host`; L, it stands behind `NameComparison`, as the facets of `PartialHost` and `RuleHost` do; I, it names no request; D, it depends on `PatternHead`; never on `Expansion` or `Expander`.
+- SOLID: S, tells macro code whether two names denote the same binding and whether a head names a pattern; O, a new built-in of `NameComparison` is one method here; a new group is a new view and one `Lent` impl per host; L, it stands behind `NameComparison`, as the facets of `PartialHost` and `RuleHost` do; I, it names no request; D, it depends on `PatternHead`; never on `Expansion` or `Expander`.
 - Shape: 1 field, 1 inherent method, 2 trait methods (3 non-private counting trait methods). Implements `NameComparison` (2 methods); no inherent method but its constructor.
 - Takes: `same_binding` (2), `is_pattern_head` (2).
 
@@ -3959,7 +3962,7 @@ Every object puts its behavior in impl blocks, has no free function, takes its d
 - Responsibility: Answers macro code's questions about where a form was written and which macro introduced it.
 - State: shared borrows of the owners it reads. Injected: built on the stack by `MacroHost` for one built-in call.
 - Asks: none. Uses: `SourceFiles`. Used by: `GroupLending`.
-- SOLID: S, answers macro code's questions about where a form was written and which macro introduced it; O, a new built-in of `SourceQueries` is one method here; a new facet is a new view and one method of `Host`; L, it stands behind `SourceQueries`, as the facets of `PartialHost` and `RuleHost` do; I, it names no request; D, it depends on `SourceFiles`; never on `Expansion` or `Expander`.
+- SOLID: S, answers macro code's questions about where a form was written and which macro introduced it; O, a new built-in of `SourceQueries` is one method here; a new group is a new view and one `Lent` impl per host; L, it stands behind `SourceQueries`, as the facets of `PartialHost` and `RuleHost` do; I, it names no request; D, it depends on `SourceFiles`; never on `Expansion` or `Expander`.
 - Shape: 1 field, 1 inherent method, 4 trait methods (5 non-private counting trait methods). Implements `SourceQueries` (4 methods); no inherent method but its constructor.
 - Takes: `form_location` (2), `project_folders` (2), `introducing_macro` (5), `read_literal_form` (1).
 
@@ -3968,7 +3971,7 @@ Every object puts its behavior in impl blocks, has no free function, takes its d
 - Responsibility: Reports a warning raised by macro code into the problem report.
 - State: shared borrows of the owners it reads. Injected: built on the stack by `MacroHost` for one built-in call.
 - Asks: none. Uses: none. Used by: `GroupLending`.
-- SOLID: S, reports a warning raised by macro code into the problem report; O, a new built-in of `Warnings` is one method here; a new facet is a new view and one method of `Host`; L, it stands behind `Warnings`, as the facets of `PartialHost` and `RuleHost` do; I, it names no request; D, it depends on values and owner types only; never on `Expansion` or `Expander`.
+- SOLID: S, reports a warning raised by macro code into the problem report; O, a new built-in of `Warnings` is one method here; a new group is a new view and one `Lent` impl per host; L, it stands behind `Warnings`, as the facets of `PartialHost` and `RuleHost` do; I, it names no request; D, it depends on values and owner types only; never on `Expansion` or `Expander`.
 - Shape: 1 field, 1 inherent method, 1 trait method (2 non-private counting trait methods).
 - Takes: `report_warning` (3).
 
@@ -4348,7 +4351,7 @@ Every object puts its behavior in impl blocks, has no free function, takes its d
 - State: `expansion: Expansion<'s>`. Injected: `new(sources, module_sources)`, `with_prelude(sources, module_sources, prelude)`.
 - Asks: `SourceModuleLoading`. Uses: `Expansion`, `ProgramAssembly`, `DiagnosticHandOver`, `InputClassification`, `SurveyedInputs`, `ExpansionSession`. Used by: the CLI and the tests (public API).
 - SOLID: S, the stage's public entry points: build an `Expansion`, expand a program, open a session, evaluate, classify and survey REPL input; each entry builds or takes the `Expansion`, asks one request and hands the groups on; O, a new entry is a method here (7 of 7 non-private); the work it does is a request or a view; L, no trait; the CLI and the tests call it by its concrete type; I, it asks `SourceModuleLoading` of the concrete context; D, it depends on `Expansion` and on `ProgramAssembly`, `DiagnosticHandOver`, `InputClassification`, `SurveyedInputs`, `ExpansionSession`.
-- Shape: 1 field, 7 inherent methods, 0 trait methods (7 non-private counting trait methods). From s05 to z03 it is `Expander<'s, E = Expansion<'s>>` with fields `expansion: E` and `sources: PhantomData<&'s mut SourceMap>`: the public impl on `Expander<'s>` owns the `Expansion`, and every method not yet moved sits on `impl Expander<'s, &mut Expansion<'s>>`, built by `Expander::over(expansion)`. z03 drops the parameter and the marker.
+- Shape: 1 field, 7 inherent methods, 0 trait methods (7 non-private counting trait methods). From s04 to z03 it is `Expander<'s, E = Expansion<'s>>` with fields `expansion: E` and `sources: PhantomData<&'s mut SourceMap>`: the public impl on `Expander<'s>` owns the `Expansion`, and every method not yet moved sits on `impl Expander<'s, &mut Expansion<'s>>`, built by `Expander::over(expansion)`. z03 drops the parameter and the marker.
 - Takes: `classify` (5), `new` (22), `evaluating` (1), `with_prelude` (18), `expand` (4), `survey` (7), `open` (25).
 
 ## 10. The requests
@@ -4429,7 +4432,11 @@ impl<'s> Expander<'s> {
     pub fn new(sources: &'s mut SourceMap, module_sources: ModuleSources) -> Self { /* Expansion::new */ }
     pub fn expand(mut self, path: ModulePath, entry: SourceId) -> Result<Program, Diagnostics> {
         let entry = Expander::over(&mut self.expansion).load_source_module(path, &[entry]);
-        Expander::over(&mut self.expansion).into_program(entry)
+        self.into_program(entry)
+    }
+
+    fn into_program(self, entry: ModuleId) -> Result<Program, Diagnostics> {
+        /* today's body, moving self.expansion.<group>.<owner> out by value, until z01 */
     }
 }
 
@@ -4439,7 +4446,7 @@ impl<'e, 's> Expander<'s, &'e mut Expansion<'s>> {
 }
 ```
 
-Every `impl Expander<'_>` header in the 24 files becomes `impl<'e, 's> Expander<'s, &'e mut Expansion<'s>>`, and every field path gains its group. `over` is private to `mod.rs` and visible to its child modules, so the non-private count does not rise; s04 moves `capture_prelude` out as `over` comes in, so the method count does not rise either. The same build moves the prelude off `Expander`: `PreludeInstall` (in `expansion/`) takes `PreludeState::install`, `PreludeCapture` and `PreludeBuild` (in `prelude/`) take `capture_prelude` and `PreludeState::build`, and `PreludeSnapshot` holds the loaded prelude in `ModuleGraph`. They come together because `PreludeState` must stop naming `Expander` in the build where `expansion.rs` starts holding it, or the new file would join today's cycle between `mod.rs` and `prelude_state.rs`.
+`Expansion` is a `pub` struct, not re-exported, with no public field or method: `Expander` is `pub` and names it as its default parameter, which a `pub(in crate::expand)` type cannot be, while nothing outside the stage can name or reach it. The methods that consume `self` (`into_program`, today in `mod.rs`) stay on `impl<'s> Expander<'s>`, the owned form, until their build. Every `impl Expander<'_>` header in the 24 files becomes `impl<'e, 's> Expander<'s, &'e mut Expansion<'s>>`, and every field path gains its group. `over` is private to `mod.rs` and visible to its child modules, so the non-private count does not rise; s04 moves `capture_prelude` out as `over` comes in, so the method count does not rise either. The same build moves the prelude off `Expander`: `PreludeInstall` (in `expansion/`) takes `PreludeState::install`, `PreludeCapture` and `PreludeBuild` (in `prelude/`) take `capture_prelude` and `PreludeState::build`, and `PreludeSnapshot` holds the loaded prelude in `ModuleGraph`. They come together because `PreludeState` must stop naming `Expander` in the build where `expansion.rs` starts holding it, or the new file would join today's cycle between `mod.rs` and `prelude_state.rs`.
 
 m11 adds `KernelFormKind`, `DeclaredDefinition`, `TopLevelItem`, `BodyPlace`, `LoweringRound` and `WrittenDefinition`, and one variant `PendingItem::Declared(Box<dyn DeclaredDefinition<Expansion>>)` beside today's. Each kind build from m12 to m25 changes its arm of the unmoved `register_definition` to call the kind's `at_top_level` and turn `TopLevelItem::Declared` into `PendingItem::Declared`, and removes the kind's own `PendingItem` variant and `lower_pending` arm. m26 replaces `PendingItem` with `TopLevelItem` and moves the dispatch to `KernelForms`.
 
@@ -4448,6 +4455,8 @@ Until u01 to u03 split `ExpandProblems`, moved code calls today's `ExpandProblem
 From s04 every handler is written for `Expansion`. A form moved before the final handler of a recursive request it asks needs that request answered already: for that span a temporary handler sits in the root-level file of the `Expander` method it calls, as one line, `Expander::over(expansion).lower_type(self.form)`. A view request has no temporary handler: its view and its handler come in the build that the first user needs, which is why slice 1 pulls 12 builds of views, values and owners (v01 to v12) ahead of the forms that use them. `KernelForms` comes in m26, when the module body's registration moves; until a kernel form moves, its arm names `UnmovedKernelForm`, whose three methods forward to the `Expander` methods that still lower it, and each later build that moves a form changes that arm. `InterpreterRun` runs the interpreter with `Expander::over(expansion)` as the host until h02 makes `MacroHost`. z03 drops `E`, the marker and `over`.
 
 **What else s04 rewrites.** Besides the 24 impl files, s04 changes the seven holders of section 7.3 to hold `&mut Expansion`, and the test lines of section 7.3 to read through `Source<T>`, `reading()` or `into_groups()`. It adds the two handoffs, `ExpansionGroups` and `ExpansionReading`, and `Source<PreludeSnapshot>`, through which `Expander::with_prelude` holds the loaded prelude. `Expansion`'s fields are `pub(in crate::expand)` from s04 and lose their visibility in z03.
+
+s02 also changes the one function outside `Expander` that takes `&ExpansionTables`, `IncludesClause::check_included_path`, to take the trait-path map and the arena.
 
 **The saved prelude keeps its bytes.** Today `PreludeState` serializes `tables: ExpansionTables` with postcard, which writes a struct's fields one after another with no framing. s02 replaces that field with five, in this order: `ProgramBindings` (scopes, binding table, arena), `MacroRecords` (macro table, origins, answering macros; its read-back `saved` field `#[serde(skip)]` and last), `TypeDeclarations` (trait paths, structural path claims, enum variants and variant fields, trait methods), `CompileTimeValues` (the global table; the rest skipped and last) and `SavedModules` (module notes, expanded modules in load order). Today's 15 fields of `ExpansionTables` fall into exactly these five runs, so the bytes do not change. s02 adds a criterion: `$OUT_DIR/prelude-state.bin` is compared byte for byte with the file main's build writes. Every later build that changes a serialized owner's type (m04, m05, m06, v03, v06, u09, u10) carries the same criterion.
 
@@ -4678,7 +4687,7 @@ No build of design-expander-2 to design-expander-6 was filed. This design makes 
 
 ## 12. Cost
 
-Measured, not estimated. Branch `measure-rm-3f56` builds the host of section 4.6 into today's interpreter, lint and `Expander` in two variants that differ only in how the interpreter holds its host. `cargo xtask bench measure` ran each under callgrind against `59561cea0`, in a clean worktree:
+Measured, not estimated. Branch `measure-rm-3f56` builds h01, the dispatch of section 4.6 with `Expander` lending itself, into today's interpreter and lint, in two variants that differ only in how the interpreter holds its host. It does not build h02's `MacroHost`, which builds a facet on the stack per call; h02 reads that cost from CI against this baseline. `cargo xtask bench measure` ran each under callgrind against `59561cea0`, in a clean worktree:
 
 | Program, stage | main | Generic interpreter (`3de567973`) | `dyn HostDispatch` (`37ecaf446`) |
 | --- | ---: | ---: | ---: |
@@ -4711,8 +4720,9 @@ Every request has one handler in production and every call through `handle` is s
 7. **The state builds and the pulled views inside slice 1** (s01 to s04, v01 to v12), as ruling rm-fd57 records.
 8. **A box per declared definition** (section 4.5), so a new kind is one arm.
 9. **The session's views** (q01): `session.expression(form)` becomes `session.lowering().expression(form)` at 38 call sites in 12 files of `src/cli/` (`doc_pages.rs` 5, `written_printer.rs` 4, `eval.rs` 5, `doc.rs` 4, `test_runner_program.rs` 3, `task_catalog.rs` 3, `module_alone.rs` 3, `lint_pages.rs` 4, `task_lookup_call.rs` 2, `exported_task_names.rs` 2, `expanded_page.rs` 2, `expansion.rs` 1); reads stay `&self` through `session.reading()`. Also `build.rs` calls `PreludeBuild::saved()` and 19 test sites call `PreludeBuild::state()` in place of `PreludeState::build()`.
-10. **The splits of `GlobalTable` and `ModuleNotes`** (u09, u10).
-11. **Names**: the type names of section 9.1, the request names of section 10, `Request`, `Handled`, `ScopeChange`, `Source`, `Current`, `KernelFormKind`, `KernelForms`, `KernelOperation`, `MacroHost`, `HostGroup`, `Lent`, `HostDispatch`, `GroupLending`, `ExpansionGroups`, `ExpansionReading`, `SavedModules`, the group names of section 7.1 and the folder names of section 8.
+10. **`RuleHost` at 18 methods, 16 non-private, counting trait methods** (section 4.6): h01 lowers it from 23 (21) but leaves it over 7, because it implements its four facets itself. Accept it for this plan, or file a lint-side item that gives `RuleHost` stack facets as `MacroHost` has; lint rules do not change either way.
+11. **The splits of `GlobalTable` and `ModuleNotes`** (u09, u10).
+12. **Names**: the type names of section 9.1, the request names of section 10, `Request`, `Handled`, `ScopeChange`, `Source`, `Current`, `KernelFormKind`, `KernelForms`, `KernelOperation`, `MacroHost`, `HostGroup`, `Lent`, `HostDispatch`, `GroupLending`, `ExpansionGroups`, `ExpansionReading`, `SavedModules`, the group names of section 7.1 and the folder names of section 8.
 
 ## Appendix A. Every function of `Expander`
 

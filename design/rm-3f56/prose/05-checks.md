@@ -6,7 +6,7 @@ Every row reruns from `design/rm-3f56/` on `prototype-rm-3f56` (header).
 | --- | --- | --- |
 | Functions of `Expander` placed | 405 of 405 (373 inherent, 32 trait) on `59561cea0`, 0 missing, 0 duplicate | `inventory.py`, `design_data.py` |
 | Call sites counted | 902 | appendix |
-| Field reads and writes | 396 inside `Expander`'s functions, 30 outside them in production, 13 in tests (section 7) | `field_reads.py`, `outside_uses.py` |
+| Field reads and writes | 396 inside `Expander`'s functions, 30 outside them in production, 12 in tests (section 7) | `field_reads.py`, `outside_uses.py` |
 | File cycles; sibling-folder cycles | 0; 0 | `check_design.py` |
 | Methods `Expansion` receives | 3 (`new`, `into_groups`, `reading`); no trait impl | |
 | Objects that read `Expansion`'s fields in the end state | 26, all in `expansion/` | |

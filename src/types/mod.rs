@@ -135,6 +135,8 @@ mod lowered_associated_value;
 mod lowered_binders;
 mod lowered_impl;
 mod lowered_payload;
+#[cfg(test)]
+mod macro_call_sites;
 mod macro_origins;
 mod main_result;
 mod map_type;

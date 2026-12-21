@@ -1110,59 +1110,35 @@ mod tests {
 
     use super::TypeChecker;
     use crate::core::{BindingArena, FieldLabel, FieldSpelling};
-    use crate::expand::{MacroCallLookup, MacroOrigin};
-    use crate::source::{SourceId, Span};
     use crate::types::DroppedInlineSchemes;
+    use crate::types::macro_call_sites::MacroCallSites;
     use crate::types::macro_origins::MacroOrigins;
-
-    struct MacroCalls;
-
-    impl MacroCalls {
-        const MACRO: &str = "read-field";
-        const MACRO_CALL: usize = 10;
-        const KEY_MACRO_CALL: usize = 20;
-        const WRITTEN: usize = 30;
-
-        fn span(start: usize) -> Span {
-            Span::new(SourceId::new(0), start..start + 1)
-        }
-    }
-
-    impl MacroCallLookup for MacroCalls {
-        fn introducing_macro(&self, span: Span) -> Option<MacroOrigin> {
-            let calls = [Self::MACRO_CALL, Self::KEY_MACRO_CALL].map(Self::span);
-            calls.contains(&span).then(|| MacroOrigin {
-                name: Rc::from(Self::MACRO),
-                defined: Self::span(0),
-                call_site: span,
-                through_prelude: false,
-                in_project: true,
-            })
-        }
-
-        fn enclosing(&self, _span: Span) -> Option<MacroOrigin> {
-            None
-        }
-    }
 
     struct FieldReadFixture {
         checker: TypeChecker,
     }
 
     impl FieldReadFixture {
+        const MACRO: &str = "read-field";
+        const MACRO_CALL: usize = 10;
+        const KEY_MACRO_CALL: usize = 20;
+        const WRITTEN: usize = 30;
+
         fn new() -> Self {
+            let call_sites = [Self::MACRO_CALL, Self::KEY_MACRO_CALL].map(MacroCallSites::span);
+            let calls = MacroCallSites::new(Self::MACRO, call_sites.to_vec());
             let mut checker = TypeChecker::new::<DroppedInlineSchemes>(BindingArena::default());
-            checker.collected.call_origins = MacroOrigins::new(Rc::new(MacroCalls));
+            checker.collected.call_origins = MacroOrigins::new(Rc::new(calls));
             Self { checker }
         }
 
         fn read(&mut self, label: usize, read: usize) -> Option<Rc<str>> {
             let label = FieldLabel {
                 name: Rc::from("name"),
-                span: MacroCalls::span(label),
+                span: MacroCallSites::span(label),
                 spelling: FieldSpelling::Keyword,
             };
-            let span = MacroCalls::span(read);
+            let span = MacroCallSites::span(read);
             self.checker.record_macro_field_read(&label, span);
             self.checker.records.macro_field_reads.get(&span).cloned()
         }
@@ -1170,19 +1146,24 @@ mod tests {
 
     #[test]
     fn a_macro_that_reads_a_written_field_is_recorded() {
-        let read = FieldReadFixture::new().read(MacroCalls::WRITTEN, MacroCalls::MACRO_CALL);
-        assert_eq!(read.as_deref(), Some(MacroCalls::MACRO));
+        let read =
+            FieldReadFixture::new().read(FieldReadFixture::WRITTEN, FieldReadFixture::MACRO_CALL);
+        assert_eq!(read.as_deref(), Some(FieldReadFixture::MACRO));
     }
 
     #[test]
     fn a_macro_that_reads_a_field_a_macro_names_is_not_recorded() {
-        let read = FieldReadFixture::new().read(MacroCalls::KEY_MACRO_CALL, MacroCalls::MACRO_CALL);
+        let read = FieldReadFixture::new().read(
+            FieldReadFixture::KEY_MACRO_CALL,
+            FieldReadFixture::MACRO_CALL,
+        );
         assert!(read.is_none());
     }
 
     #[test]
     fn a_written_read_is_not_recorded() {
-        let read = FieldReadFixture::new().read(MacroCalls::WRITTEN, MacroCalls::WRITTEN);
+        let read =
+            FieldReadFixture::new().read(FieldReadFixture::WRITTEN, FieldReadFixture::WRITTEN);
         assert!(read.is_none());
     }
 }

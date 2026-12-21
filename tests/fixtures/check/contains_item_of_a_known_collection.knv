@@ -15,6 +15,9 @@
 (defn in-literal? (color)
   (contains? (vec color/white) color))
 
+(defn in-numbers? (number)
+  (contains? (vec 1 2) number))
+
 (defn in-parameter? ((colors (vec color)) color)
   (contains? colors color))
 
@@ -25,5 +28,6 @@
     (println (in-field? card color/white))
     (println (in-local? card color/black))
     (println (in-literal? color/white))
+    (println (in-numbers? 2))
     (println (in-parameter? (vec color/black) color/black))
     (println (in-open? (vec 1 2) 3))))

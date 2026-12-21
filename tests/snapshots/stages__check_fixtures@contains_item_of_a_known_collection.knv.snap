@@ -9,6 +9,7 @@ input_file: tests/fixtures/check/contains_item_of_a_known_collection.knv
 (type in-field? (fn ((ref card) color) bool))
 (type in-local? (fn ((ref card) color) bool))
 (type in-literal? (fn (color) bool))
+(type in-numbers? (fn (int) bool))
 (type in-parameter? (fn ((vec color) color) bool))
 (type in-open? (fn ((ref (vec int)) int) bool))
 (type main (fn () unit))

@@ -37,7 +37,8 @@ impl<'c> RowSettlement<'c> {
     }
 
     fn settles_by_lone_row(&self, bound: &Bound, implementor: &Type) -> bool {
-        !self.unifier.resolve(implementor).has_vars() || self.opens_only_literals(bound)
+        self.admits_only_literals(&self.unifier.resolve(implementor))
+            || self.opens_only_literals(bound)
     }
 
     fn opens_only_literals(&self, bound: &Bound) -> bool {

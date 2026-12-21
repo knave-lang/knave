@@ -42,10 +42,12 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
                     .expect(Expectation::plain(expected), &referent, span)?;
                 Ok(self.borrow_of_referent(&referent, levels))
             }
-            (Type::Ref(_, _), Type::Ref(_, _)) if self.collapses(parameter, argument) => {
+            (Type::Ref(_, _) | Type::Mut(_, _), Type::Ref(_, _) | Type::Mut(_, _))
+                if self.collapses(parameter, argument) =>
+            {
                 let parameter = self.unifier.resolve(parameter);
-                let extra = argument.reference_depth() - parameter.reference_depth();
-                let stripped = Self::without_references(argument, extra);
+                let extra = Self::layer_depth(argument) - Self::layer_depth(&parameter);
+                let stripped = Self::without_layers(argument, extra);
                 self.fit(&parameter, &stripped, span)
                     .map(|()| Borrow::Collapse(extra))
             }
@@ -78,7 +80,39 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
 
     fn collapses(&self, parameter: &Type, argument: &Type) -> bool {
         let parameter = self.unifier.resolve(parameter);
-        argument.reference_depth() > parameter.reference_depth()
+        let Some(extra) = Self::layer_depth(argument).checked_sub(Self::layer_depth(&parameter))
+        else {
+            return false;
+        };
+        let reaches_parameter = match parameter {
+            Type::Mut(_, _) => Self::has_mutable_layers(argument, extra + 1),
+            _ => true,
+        };
+        extra > 0 && reaches_parameter
+    }
+
+    fn layer_depth(value: &Type) -> usize {
+        match value {
+            Type::Ref(_, inner) | Type::Mut(_, inner) => 1 + Self::layer_depth(inner),
+            _ => 0,
+        }
+    }
+
+    fn has_mutable_layers(value: &Type, layers: usize) -> bool {
+        match value {
+            _ if layers == 0 => true,
+            Type::Mut(_, inner) => Self::has_mutable_layers(inner, layers - 1),
+            _ => false,
+        }
+    }
+
+    fn without_layers(value: &Type, levels: usize) -> Type {
+        match value {
+            Type::Ref(_, inner) | Type::Mut(_, inner) if levels > 0 => {
+                Self::without_layers(inner, levels - 1)
+            }
+            _ => value.clone(),
+        }
     }
 
     pub(super) fn without_references(value: &Type, levels: usize) -> Type {
@@ -197,6 +231,43 @@ mod tests {
             PassingFixture::new().passed(&parameter, &argument),
             Borrow::Collapse(1)
         );
+    }
+
+    #[test]
+    fn a_mut_over_a_shared_reference_collapses_to_the_shared_reference() {
+        let parameter = Type::shared(PassingFixture::string());
+        let argument = Type::mutable(parameter.clone());
+        assert_eq!(
+            PassingFixture::new().passed(&parameter, &argument),
+            Borrow::Collapse(1)
+        );
+    }
+
+    #[test]
+    fn a_shared_reference_over_a_mut_collapses_to_a_shared_reference() {
+        let parameter = Type::shared(PassingFixture::string());
+        let argument = Type::shared(Type::mutable(PassingFixture::string()));
+        assert_eq!(
+            PassingFixture::new().passed(&parameter, &argument),
+            Borrow::Collapse(1)
+        );
+    }
+
+    #[test]
+    fn a_mut_over_a_mut_collapses_to_the_mut() {
+        let parameter = Type::mutable(PassingFixture::string());
+        let argument = Type::mutable(parameter.clone());
+        assert_eq!(
+            PassingFixture::new().passed(&parameter, &argument),
+            Borrow::Collapse(1)
+        );
+    }
+
+    #[test]
+    fn a_shared_reference_over_a_mut_does_not_reach_a_mut() {
+        let parameter = Type::mutable(PassingFixture::string());
+        let argument = Type::shared(parameter.clone());
+        assert!(PassingFixture::new().refuses(&parameter, &argument));
     }
 
     #[test]

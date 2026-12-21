@@ -117,6 +117,10 @@ impl<'t> ArgumentPassing<'t> {
         !self.operand && clause.operand
     }
 
+    pub(super) fn stops_being_operand_in(&self, clause: &ArgumentPassing) -> bool {
+        self.operand && !clause.operand
+    }
+
     pub(super) fn differs_as_operand(&self, clause: &ArgumentPassing) -> bool {
         self.operand != clause.operand
     }

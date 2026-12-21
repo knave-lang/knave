@@ -4,4 +4,5 @@ use super::ArgumentPositions;
 pub struct ClausePassing {
     pub dropped_borrows: ArgumentPositions,
     pub new_operands: ArgumentPositions,
+    pub dropped_operands: ArgumentPositions,
 }

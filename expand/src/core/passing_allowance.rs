@@ -21,7 +21,7 @@ impl PassingAllowance {
         }
     }
 
-    pub fn may_become_operand(&self, argument: usize) -> bool {
+    pub fn may_differ_as_operand(&self, argument: usize) -> bool {
         self.operands.holds(argument)
     }
 

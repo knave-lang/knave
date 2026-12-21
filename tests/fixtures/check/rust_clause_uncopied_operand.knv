@@ -16,4 +16,12 @@
       (fn (n string) bool))
     (i64 "{0} == {1}")))
 
-(defn main () (println (same? 1 1)))
+(def reflexive?
+  (rust "std::convert::identity({0} == {0})"
+    (where ((a partial-eq)) (fn (a) bool))
+    (string "std::mem::drop({0}) == std::mem::drop({0})")))
+
+(defn main ()
+  (println (same? 1 1))
+  (let (x (str "a" "b"))
+    (println (reflexive? x))))

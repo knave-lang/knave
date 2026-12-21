@@ -20,6 +20,11 @@
     (where ((n clone)) (fn (n n) n))
     (integer "{0} + {1}")))
 
+(def reflexive?
+  (rust "std::convert::identity({0} == {0})"
+    (where ((a partial-eq)) (fn (a) bool))
+    (i64 "std::convert::identity({0}) == std::convert::identity({0})")))
+
 (defn main ()
   (let (maybe (some 3)
         both (pair 1 2)
@@ -27,4 +32,6 @@
     (prn (same? maybe maybe) maybe)
     (prn (same? both both) both)
     (println (same? origin origin) (:x origin))
-    (println (plus 4 5) (total 4 5))))
+    (println (plus 4 5)
+             (total 4 5)
+             (reflexive? 4))))

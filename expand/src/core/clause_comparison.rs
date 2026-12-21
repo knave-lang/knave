@@ -53,7 +53,7 @@ impl<'t> ClauseComparison<'t> {
 
     fn relaxes(&self, difference: PassingDifference) -> bool {
         matches!(difference, PassingDifference::Argument(argument, PassingAspect::Operand)
-            if self.allowance.may_become_operand(argument))
+            if self.allowance.may_differ_as_operand(argument))
     }
 
     fn skips_the_template_call(&self) -> bool {
@@ -72,28 +72,39 @@ impl<'t> ClauseComparison<'t> {
         arguments.sort_unstable();
         arguments.dedup();
         let mut dropped = Vec::new();
-        let mut operands = Vec::new();
+        let mut new_operands = Vec::new();
+        let mut dropped_operands = Vec::new();
         for argument in arguments {
             if self.drops_a_borrow(argument, allowance)? {
                 dropped.push(argument);
             }
             if self.makes_a_new_operand(argument, allowance) {
-                operands.push(argument);
+                new_operands.push(argument);
+            }
+            if self.drops_an_operand(argument, allowance) {
+                dropped_operands.push(argument);
             }
         }
         match self.call_difference() {
             Some(difference) => Err(difference),
             None => Ok(ClausePassing {
                 dropped_borrows: ArgumentPositions::new(dropped),
-                new_operands: ArgumentPositions::new(operands),
+                new_operands: ArgumentPositions::new(new_operands),
+                dropped_operands: ArgumentPositions::new(dropped_operands),
             }),
         }
     }
 
     fn makes_a_new_operand(&self, argument: usize, allowance: &PassingAllowance) -> bool {
-        allowance.may_become_operand(argument)
+        allowance.may_differ_as_operand(argument)
             && ArgumentPassing::of(self.template, argument)
                 .becomes_operand_in(&ArgumentPassing::of(self.clause, argument))
+    }
+
+    fn drops_an_operand(&self, argument: usize, allowance: &PassingAllowance) -> bool {
+        allowance.may_differ_as_operand(argument)
+            && ArgumentPassing::of(self.template, argument)
+                .stops_being_operand_in(&ArgumentPassing::of(self.clause, argument))
     }
 
     fn drops_a_borrow(
@@ -158,6 +169,11 @@ mod tests {
             passing.new_operands.arguments().collect()
         }
 
+        fn dropped_operands(template: &str, clause: &str) -> Vec<usize> {
+            let passing = Self::passing(template, clause).expect("the clause passes");
+            passing.dropped_operands.arguments().collect()
+        }
+
         fn passing(template: &str, clause: &str) -> Result<ClausePassing, PassingDifference> {
             let template = ParsedTemplate::parse(template).expect("a valid template");
             let clause = ParsedTemplate::parse(clause).expect("a valid template");
@@ -182,12 +198,17 @@ mod tests {
     }
 
     #[test]
-    fn records_no_argument_that_stops_being_an_operand() {
+    fn records_each_argument_that_stops_being_an_operand() {
+        let (template, clause) = (
+            "std::convert::identity({0} + 1)",
+            "std::convert::identity({0})",
+        );
         assert_eq!(
-            ComparisonFixture::new_operands(
-                "std::convert::identity({0} + 1)",
-                "std::convert::identity({0})"
-            ),
+            ComparisonFixture::dropped_operands(template, clause),
+            vec![0]
+        );
+        assert_eq!(
+            ComparisonFixture::new_operands(template, clause),
             Vec::<usize>::new()
         );
     }

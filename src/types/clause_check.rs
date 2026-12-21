@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::clause_placeholder::ClausePlaceholder;
+use super::changed_operand::{ChangedOperand, OperandChange};
 use super::clause_problems::ClauseProblems;
 use super::copy::CopyRules;
 use super::declarations::Declarations;
@@ -112,30 +112,40 @@ impl<'c> ClauseCheck<'c> {
     ) -> Vec<Diagnostic> {
         let generics = Self::clause_generics(scheme, target);
         let copies = CopyRules::new(self.declarations, &generics);
-        written
-            .passing
-            .new_operands
-            .arguments()
-            .filter_map(|argument| {
-                let passed = self.target_argument_type(scheme, target, argument)?;
-                let placeholder = ClausePlaceholder {
-                    argument,
-                    clause: written.target.span(),
-                };
-                (!copies.is_copy(&passed))
-                    .then(|| self.uncopied_problem(placeholder, &passed, &copies))
+        Self::changed_operands(written)
+            .filter_map(|changed| {
+                let passed = self.target_argument_type(scheme, target, changed.argument)?;
+                (!copies.is_copy(&passed)).then(|| self.uncopied_problem(changed, &passed, &copies))
             })
             .collect()
     }
 
+    fn changed_operands(written: &RustClause) -> impl Iterator<Item = ChangedOperand> + '_ {
+        let passing = &written.passing;
+        let made = passing
+            .new_operands
+            .arguments()
+            .map(|argument| (argument, OperandChange::Made));
+        let dropped = passing
+            .dropped_operands
+            .arguments()
+            .map(|argument| (argument, OperandChange::Dropped));
+        made.chain(dropped)
+            .map(|(argument, change)| ChangedOperand {
+                argument,
+                change,
+                clause: written.target.span(),
+            })
+    }
+
     fn uncopied_problem(
         &self,
-        placeholder: ClausePlaceholder,
+        changed: ChangedOperand,
         passed: &Type,
         copies: &CopyRules,
     ) -> Diagnostic {
         let needed = self.display.needed(copies.copy_trait(), None, passed);
-        ClauseProblems::uncopied_operand(placeholder, &self.display.show(passed), needed.name())
+        ClauseProblems::uncopied_operand(changed, &self.display.show(passed), needed.name())
     }
 
     fn clause_generics(

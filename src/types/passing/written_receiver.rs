@@ -1,8 +1,8 @@
 use super::passing_tables::PassingTables;
+use super::referent_traits::ReferentTraits;
 use crate::core::ReferenceKind;
 use crate::diagnostic::Diagnostic;
 use crate::types::borrow_rules::BorrowRules;
-use crate::types::bounds::BoundFit;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{Borrow, TypedExpr, TypedExprKind};
 use crate::types::unifier::Unifier;
@@ -30,7 +30,7 @@ impl<'a> WrittenReceiver<'a> {
         let Type::Ref(_, referent) = &reference else {
             return None;
         };
-        if !self.bound_fit().selects_every_bound(receiver, referent) {
+        if !self.referent_traits().has_every_bound(receiver, referent) {
             return None;
         }
         Some(
@@ -50,7 +50,7 @@ impl<'a> WrittenReceiver<'a> {
         }
     }
 
-    fn bound_fit(&self) -> BoundFit<'_> {
-        BoundFit::new(self.unifier, &self.tables.declarations.traits().table)
+    fn referent_traits(&self) -> ReferentTraits<'_> {
+        ReferentTraits::new(self.unifier, &self.tables.declarations.traits().table)
     }
 }

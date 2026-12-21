@@ -16,6 +16,7 @@ mod passing_facts;
 #[cfg(test)]
 mod passing_fixture;
 mod passing_tables;
+mod referent_traits;
 mod shared_arguments;
 mod shared_call;
 mod shared_group;

@@ -31,7 +31,7 @@ impl<'a> BoundFit<'a> {
         self.misses_a_bound(var, reference) && self.selects_every_bound(var, referent)
     }
 
-    pub(in crate::types) fn selects_every_bound(&self, var: TypeVar, value: &Type) -> bool {
+    fn selects_every_bound(&self, var: TypeVar, value: &Type) -> bool {
         self.unifier
             .bounds(var)
             .iter()

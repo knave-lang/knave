@@ -222,6 +222,22 @@ mod tests {
         fn span() -> Span {
             Span::new(SourceId::new(0), 0..0)
         }
+
+        fn copy_site() -> Span {
+            Span::new(SourceId::new(0), 4..8)
+        }
+
+        fn origin_labels(diagnostic: &Diagnostic) -> Vec<&str> {
+            diagnostic.labels().map(|label| label.message()).collect()
+        }
+
+        fn helps(diagnostic: &Diagnostic) -> Vec<&str> {
+            diagnostic
+                .helps()
+                .iter()
+                .map(|help| help.message())
+                .collect()
+        }
     }
 
     #[test]
@@ -284,22 +300,49 @@ mod tests {
     fn a_bound_from_a_copied_borrow_labels_the_copy_and_suggests_a_clone() {
         let fixture = ExplanationFixture::new();
         let mut bound = fixture.shown();
-        bound
-            .origins
-            .add(BoundOrigin::BorrowCopied(ExplanationFixture::span()));
+        let copied = BoundOrigin::BorrowCopied(ExplanationFixture::copy_site());
+        bound.origins.add(copied);
         let diagnostic = fixture.explain(&bound, &fixture.score());
-        let labels: Vec<&str> = diagnostic.labels().map(|label| label.message()).collect();
         assert_eq!(
-            labels,
+            ExplanationFixture::origin_labels(&diagnostic),
             ["this needs `shown`", "this copies the borrowed value"]
         );
-        let helps: Vec<&str> = diagnostic
-            .helps()
-            .iter()
-            .map(|help| help.message())
-            .collect();
         assert_eq!(
-            helps,
+            ExplanationFixture::helps(&diagnostic),
+            ["to copy a value that is not `copy`, write `(clone ...)` around it"]
+        );
+    }
+
+    #[test]
+    fn a_bound_from_a_repeated_use_labels_the_use_and_suggests_a_clone() {
+        let fixture = ExplanationFixture::new();
+        let mut bound = fixture.shown();
+        let reused = BoundOrigin::CopiedAgain(ExplanationFixture::copy_site());
+        bound.origins.add(reused);
+        let diagnostic = fixture.explain(&bound, &fixture.score());
+        assert_eq!(
+            ExplanationFixture::origin_labels(&diagnostic),
+            ["this needs `shown`", "this use copies the value again"]
+        );
+        assert_eq!(
+            ExplanationFixture::helps(&diagnostic),
+            ["to copy a value that is not `copy`, write `(clone ...)` around it"]
+        );
+    }
+
+    #[test]
+    fn a_copy_around_the_fault_adds_no_label_but_suggests_a_clone() {
+        let fixture = ExplanationFixture::new();
+        let mut bound = fixture.shown();
+        let copied = BoundOrigin::BorrowCopied(ExplanationFixture::span());
+        bound.origins.add(copied);
+        let diagnostic = fixture.explain(&bound, &fixture.score());
+        assert_eq!(
+            ExplanationFixture::origin_labels(&diagnostic),
+            ["this needs `shown`"]
+        );
+        assert_eq!(
+            ExplanationFixture::helps(&diagnostic),
             ["to copy a value that is not `copy`, write `(clone ...)` around it"]
         );
     }

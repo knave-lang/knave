@@ -462,7 +462,7 @@ impl<'a> MoveChecker<'a> {
 
     fn use_after_move(&mut self, place: &FieldPlace, span: Span, site: &MoveSite) {
         let binding = place.root;
-        if self.records_inferred_copy(binding, place.root_type) || !self.reported.insert(binding) {
+        if self.records_inferred_copy(place, span) || !self.reported.insert(binding) {
             return;
         }
         let moved_use = MovedUse { place, span, site };
@@ -559,11 +559,11 @@ impl<'a> MoveChecker<'a> {
         }
     }
 
-    fn records_inferred_copy(&mut self, binding: BindingId, ty: &Type) -> bool {
-        let copies_parameter =
-            self.parameters.is_unwritten_here_or_nested(binding) && matches!(ty, Type::Generic(_));
+    fn records_inferred_copy(&mut self, place: &FieldPlace, copied_again: Span) -> bool {
+        let copies_parameter = self.parameters.is_unwritten_here_or_nested(place.root)
+            && matches!(place.root_type, Type::Generic(_));
         if copies_parameter {
-            self.inferred_copies.insert(binding);
+            self.inferred_copies.insert(place.root, copied_again);
         }
         copies_parameter
     }

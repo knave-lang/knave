@@ -1,0 +1,35 @@
+(type fallback-count
+  (where (a)
+    (fn ((ref a) (option a)) i64)))
+
+(defn fallback-count (sample fallback)
+  (match fallback ((some _) 2) (none 1)))
+
+(type count-sample
+  (where (a) (fn ((ref a)) i64)))
+
+(defn count-sample (sample) (fallback-count sample none))
+
+(type count-again
+  (where (a) (fn ((ref a)) i64)))
+
+(defn count-again (sample) (count-sample sample))
+
+(defn count-inferred (sample) (fallback-count sample none))
+
+(defn count-through (sample) (count-sample sample))
+
+(defn count-and-measure (text)
+  (count-sample text)
+  (len text))
+
+(defn main ()
+  (local word "a")
+  (local view (ref word))
+  (println (count-sample view))
+  (println (count-again view))
+  (println (count-inferred view))
+  (println (count-through view))
+  (println (count-and-measure "abc"))
+  (println (count-sample "abc"))
+  (println (fallback-count "abc" none)))

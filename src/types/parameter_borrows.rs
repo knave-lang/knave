@@ -1,30 +1,38 @@
 use rustc_hash::FxHashMap;
 
 use super::display::TypeDisplay;
-use super::ty::{Scheme, Type};
+use super::ty::Type;
+use super::type_text::TypeTexts;
+use super::typed::TypedProgram;
 use crate::core::BindingId;
 
-pub struct ParameterBorrows<'a> {
-    display: TypeDisplay<'a>,
-    parameters: &'a FxHashMap<BindingId, Vec<Type>>,
+pub struct ParameterBorrows {
+    passed_parameters: FxHashMap<BindingId, Vec<Type>>,
 }
 
-impl<'a> ParameterBorrows<'a> {
-    pub(super) fn new(
-        display: TypeDisplay<'a>,
-        parameters: &'a FxHashMap<BindingId, Vec<Type>>,
-    ) -> Self {
-        Self {
-            display,
-            parameters,
-        }
+impl ParameterBorrows {
+    pub fn of(after_ownership: &TypedProgram) -> Self {
+        let definitions = after_ownership
+            .modules
+            .iter()
+            .flat_map(|module| &module.definitions);
+        let passed_parameters = definitions
+            .filter_map(|definition| match &definition.scheme.body {
+                Type::Function(_, parameters, _) => Some((definition.binding, parameters.clone())),
+                _ => None,
+            })
+            .collect();
+        Self { passed_parameters }
     }
 
-    pub(super) fn parameters_of(&self, function: BindingId) -> Option<&[Type]> {
-        self.parameters.get(&function).map(Vec::as_slice)
-    }
-
-    pub(super) fn show(&self, scheme: &Scheme) -> String {
-        self.display.scheme(scheme)
+    pub fn shown_texts(&self, program: &TypedProgram) -> TypeTexts {
+        let display = TypeDisplay::of_declarations(
+            &program.bindings,
+            &program.generics,
+            &program.declarations,
+        );
+        program
+            .type_texts
+            .rewritten(|text| text.with_parameter_borrows(&self.passed_parameters, &display))
     }
 }

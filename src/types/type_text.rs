@@ -3,7 +3,6 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::inferred_text::InferredText;
-use super::parameter_borrows::ParameterBorrows;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedModule};
 use crate::core::{BindingId, Literal};
 
@@ -42,23 +41,15 @@ impl TypeTexts {
         self.by_definition = replacements.by_definition;
     }
 
-    pub(super) fn show_parameter_borrows(
-        &mut self,
-        modules: &mut [TypedModule],
-        borrows: &ParameterBorrows,
-    ) {
-        for definition in modules
-            .iter_mut()
-            .flat_map(|module| &mut module.definitions)
-        {
-            let Some(texts) = self.by_definition.get_mut(&definition.binding) else {
-                continue;
-            };
-            let written = Self::texts(texts);
-            texts
-                .iter_mut()
-                .for_each(|text| text.show_parameter_borrows(borrows));
-            Self::rewrite_expr(&mut definition.value, &written, &Self::texts(texts));
+    pub(super) fn rewritten(&self, rewrite: impl Fn(&InferredText) -> InferredText) -> Self {
+        let by_definition = self
+            .by_definition
+            .iter()
+            .map(|(definition, texts)| (*definition, texts.iter().map(&rewrite).collect()))
+            .collect();
+        Self {
+            by_definition,
+            operands: FxHashMap::default(),
         }
     }
 

@@ -279,7 +279,6 @@ mod type_lifetimes;
 mod type_slot;
 mod type_slots;
 mod type_text;
-mod type_text_borrows;
 mod type_text_writer;
 mod type_variables;
 mod typed;
@@ -377,6 +376,7 @@ pub use map_type::MapType;
 pub use obligations::Implementor;
 pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
+pub use parameter_borrows::ParameterBorrows;
 pub use parameterized::Parameterized;
 pub use passing::{
     ParamMode, ParameterCopy, ParameterModes, ParameterRole, PassedCall, PassedCallMut,
@@ -413,7 +413,6 @@ pub use traits::{
 };
 pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;
-pub use type_text_borrows::TypeTextBorrows;
 pub use typed::{
     AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
     TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,

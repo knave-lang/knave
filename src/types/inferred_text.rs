@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use super::parameter_borrows::ParameterBorrows;
+use rustc_hash::FxHashMap;
+
+use super::display::TypeDisplay;
 use super::ty::{Scheme, Type};
 use crate::core::BindingId;
 
@@ -24,15 +26,26 @@ impl InferredText {
         &self.text
     }
 
-    pub(super) fn show_parameter_borrows(&mut self, borrows: &ParameterBorrows) {
-        if let Some(scheme) = self.borrowing_scheme(borrows) {
-            self.text = borrows.show(&scheme).into();
-            self.scheme = scheme;
+    pub(super) fn with_parameter_borrows(
+        &self,
+        passed_parameters: &FxHashMap<BindingId, Vec<Type>>,
+        display: &TypeDisplay,
+    ) -> Self {
+        match self.borrowing_scheme(passed_parameters) {
+            Some(scheme) => Self {
+                text: display.scheme(&scheme).into(),
+                scheme,
+                named_definition: self.named_definition,
+            },
+            None => self.clone(),
         }
     }
 
-    fn borrowing_scheme(&self, borrows: &ParameterBorrows) -> Option<Scheme> {
-        let passed = borrows.parameters_of(self.named_definition?)?;
+    fn borrowing_scheme(
+        &self,
+        passed_parameters: &FxHashMap<BindingId, Vec<Type>>,
+    ) -> Option<Scheme> {
+        let passed = passed_parameters.get(&self.named_definition?)?;
         let Type::Function(kind, checked, result) = &self.scheme.body else {
             return None;
         };

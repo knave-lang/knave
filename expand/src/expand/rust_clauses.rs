@@ -207,7 +207,7 @@ impl Expander<'_> {
         Ok(())
     }
 
-    pub(super) fn where_binders(type_expr: &TypeExpr) -> &[TypeBinder] {
+    fn where_binders(type_expr: &TypeExpr) -> &[TypeBinder] {
         match type_expr.kind() {
             TypeExprKind::Where(binders, _) => binders.as_slice(),
             _ => &[],

@@ -3,7 +3,9 @@ use std::path::Path;
 use crate::core::{ModulePath, UnnamedPartPath};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::language::Language;
-use crate::modules::{MissingRootModule, SearchScope, UnlistedLibrary, UnnamedPartTarget};
+use crate::modules::{
+    LibraryFileProblem, MissingRootModule, SearchScope, UnlistedLibrary, UnnamedPartTarget,
+};
 use crate::source::Span;
 
 pub struct ModulePathProblems;
@@ -60,7 +62,22 @@ impl ModulePathProblems {
         }
     }
 
-    pub fn library_without_root_module(missing: &MissingRootModule, span: Span) -> Diagnostic {
+    pub fn library_file(
+        problem: LibraryFileProblem<'_>,
+        path: &ModulePath,
+        span: Span,
+    ) -> Diagnostic {
+        match problem {
+            LibraryFileProblem::MissingRootModule(missing) => {
+                Self::library_without_root_module(&missing, span)
+            }
+            LibraryFileProblem::OutsideCheckout(file) => {
+                Self::module_outside_checkout(path, &file, span)
+            }
+        }
+    }
+
+    fn library_without_root_module(missing: &MissingRootModule, span: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::LIBRARY_WITHOUT_ROOT_MODULE,
             format!(
@@ -74,6 +91,19 @@ impl ModulePathProblems {
             "fix `:lib` in `{}`, or add the file",
             missing.project_file.display()
         ))
+    }
+
+    fn module_outside_checkout(path: &ModulePath, file: &Path, span: Span) -> Diagnostic {
+        Diagnostic::error(
+            DiagnosticCode::MODULE_OUTSIDE_CHECKOUT,
+            format!("module `{path}` resolves outside its library's checkout"),
+            Label::new(span, "this module's file links outside the checkout"),
+        )
+        .with_note(format!(
+            "`{}` is a symbolic link, and a library fetched from git may only read files inside its own checkout",
+            file.display()
+        ))
+        .with_help("ask the library's authors to commit the module's file instead of a link")
     }
 
     pub fn with_listing_advice(diagnostic: Diagnostic, unlisted: &UnlistedLibrary) -> Diagnostic {

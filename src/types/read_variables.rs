@@ -66,50 +66,12 @@ impl<'r> ReadVariables<'r> {
 
 #[cfg(test)]
 mod tests {
-    use super::ReadVariables;
     use crate::core::BindingId;
-    use crate::types::fields::FieldTraitBindings;
     use crate::types::mentioned_generics::MentionedGenerics;
-    use crate::types::unifier::Unifier;
-    use crate::types::{Bound, GenericId, GenericParam, Type, TypeVar};
+    use crate::types::read_variables_fixture::ReadVariablesFixture;
+    use crate::types::{Bound, Type};
 
-    const HAS_NAME: BindingId = BindingId::from_index(0);
     const DISPLAY: BindingId = BindingId::from_index(1);
-
-    struct ReadVariablesFixture {
-        bindings: FieldTraitBindings,
-        unifier: Unifier,
-    }
-
-    impl ReadVariablesFixture {
-        fn new() -> Self {
-            let mut bindings = FieldTraitBindings::default();
-            bindings.record("name".into(), HAS_NAME);
-            Self {
-                bindings,
-                unifier: Unifier::default(),
-            }
-        }
-
-        fn fresh_var(&mut self) -> TypeVar {
-            let Type::Var(var) = self.unifier.fresh() else {
-                unreachable!("a fresh type is a variable");
-            };
-            var
-        }
-
-        fn param(index: usize, bounds: Vec<Bound>) -> GenericParam {
-            GenericParam {
-                id: GenericId::new(index),
-                name: "A".into(),
-                bounds,
-            }
-        }
-
-        fn variables(&self) -> ReadVariables<'_> {
-            ReadVariables::new(&self.bindings, &self.unifier)
-        }
-    }
 
     #[test]
     fn follows_the_read_of_a_field_bound_to_its_variables() {
@@ -117,33 +79,28 @@ mod tests {
         let owner = fixture.fresh_var();
         let read = fixture.fresh_var();
         let unrelated = fixture.fresh_var();
-        (fixture.unifier).add_bound(owner, Bound::with_argument(HAS_NAME, Type::Var(read)));
-        (fixture.unifier).add_bound(owner, Bound::with_argument(DISPLAY, Type::Var(unrelated)));
+        let name_read = Bound::with_argument(ReadVariablesFixture::HAS_NAME, Type::Var(read));
+        fixture.add_bound(owner, name_read);
+        fixture.add_bound(owner, Bound::with_argument(DISPLAY, Type::Var(unrelated)));
         let mut vars = Vec::new();
         fixture
-            .variables()
+            .read_variables()
             .add_free_vars(&Type::Var(owner), &mut vars);
         assert_eq!(vars, vec![owner, read]);
     }
 
     #[test]
     fn follows_the_read_of_a_field_bound_to_its_generics() {
-        let fixture = ReadVariablesFixture::new();
-        let owner = ReadVariablesFixture::param(
-            0,
-            vec![Bound::with_argument(
-                HAS_NAME,
-                Type::Generic(GenericId::new(1)),
-            )],
-        );
-        let read = ReadVariablesFixture::param(1, Vec::new());
-        let params = [owner, read];
-        let mut mentioned = MentionedGenerics::of(&Type::Generic(GenericId::new(0)));
-        let param_of = |id: GenericId| params.iter().find(|param| param.id == id);
-        fixture.variables().add_generics(&mut mentioned, param_of);
-        assert_eq!(
-            mentioned.into_ids(),
-            vec![GenericId::new(0), GenericId::new(1)]
-        );
+        let mut fixture = ReadVariablesFixture::new();
+        let read = fixture.declare("B", Vec::new());
+        let name_read =
+            Bound::with_argument(ReadVariablesFixture::HAS_NAME, Type::Generic(read.id));
+        let owner = fixture.declare("A", vec![name_read]);
+        let mut mentioned = MentionedGenerics::of(&Type::Generic(owner.id));
+        let param_of = |id| fixture.generics().param(id);
+        fixture
+            .read_variables()
+            .add_generics(&mut mentioned, param_of);
+        assert_eq!(mentioned.into_ids(), vec![owner.id, read.id]);
     }
 }

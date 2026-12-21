@@ -27,49 +27,33 @@ impl<'c> SchemeGenerics<'c> {
 #[cfg(test)]
 mod tests {
     use super::SchemeGenerics;
-    use crate::core::BindingId;
-    use crate::types::fields::FieldTraitBindings;
-    use crate::types::generic_registry::GenericRegistry;
-    use crate::types::read_variables::ReadVariables;
-    use crate::types::unifier::Unifier;
-    use crate::types::{Bound, GenericParam, Type};
-
-    const HAS_NAME: BindingId = BindingId::from_index(0);
+    use crate::types::read_variables_fixture::ReadVariablesFixture;
+    use crate::types::{Bound, Type};
 
     struct SchemeGenericsFixture {
-        unifier: Unifier,
-        field_traits: FieldTraitBindings,
-        generics: GenericRegistry,
+        reads: ReadVariablesFixture,
     }
 
     impl SchemeGenericsFixture {
         fn new() -> Self {
-            let mut field_traits = FieldTraitBindings::default();
-            field_traits.record("name".into(), HAS_NAME);
             Self {
-                unifier: Unifier::default(),
-                field_traits,
-                generics: GenericRegistry::default(),
+                reads: ReadVariablesFixture::new(),
             }
         }
 
-        fn declare(&mut self, name: &str, bounds: Vec<Bound>) -> GenericParam {
-            self.generics.declare(name, bounds)
-        }
-
         fn scheme_generics(&self) -> SchemeGenerics<'_> {
-            let reads = ReadVariables::new(&self.field_traits, &self.unifier);
-            SchemeGenerics::new(reads, &self.generics)
+            SchemeGenerics::new(self.reads.read_variables(), self.reads.generics())
         }
     }
 
     #[test]
     fn lists_each_generic_the_type_mentions_and_each_field_read_it_reaches() {
         let mut fixture = SchemeGenericsFixture::new();
-        let read = fixture.declare("B", Vec::new());
-        let owner_bound = Bound::with_argument(HAS_NAME, Type::Generic(read.id));
-        let owner = fixture.declare("A", vec![owner_bound]);
-        fixture.declare("C", Vec::new());
+        let read = fixture.reads.declare("B", Vec::new());
+        let owner_bound =
+            Bound::with_argument(ReadVariablesFixture::HAS_NAME, Type::Generic(read.id));
+        let owner = fixture.reads.declare("A", vec![owner_bound]);
+        fixture.reads.declare("C", Vec::new());
         let generics = fixture
             .scheme_generics()
             .mentioned_in(&Type::Generic(owner.id));

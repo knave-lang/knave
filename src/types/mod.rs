@@ -199,6 +199,8 @@ mod reaching_structs;
 mod read_kind;
 mod read_settlements;
 mod read_variables;
+#[cfg(test)]
+mod read_variables_fixture;
 mod reader_shape;
 mod receiver_kind;
 mod recorded_closures;

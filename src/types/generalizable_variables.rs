@@ -48,41 +48,27 @@ mod tests {
     use super::GeneralizableVariables;
     use crate::core::{BindingId, TypeExpr, TypeExprKind};
     use crate::source::Span;
-    use crate::types::fields::FieldTraitBindings;
     use crate::types::generalization_fixture::GeneralizationFixture;
-    use crate::types::read_variables::ReadVariables;
+    use crate::types::read_variables_fixture::ReadVariablesFixture;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-    use crate::types::unifier::Unifier;
     use crate::types::{Bound, Type, TypeVar};
 
-    const FIRST: BindingId = BindingId::from_index(0);
-    const SECOND: BindingId = BindingId::from_index(1);
-    const HAS_NAME: BindingId = BindingId::from_index(2);
+    const FIRST: BindingId = BindingId::from_index(1);
+    const SECOND: BindingId = BindingId::from_index(2);
 
     struct GeneralizableVariablesFixture {
-        unifier: Unifier,
-        field_traits: FieldTraitBindings,
+        reads: ReadVariablesFixture,
         signatures: FxHashMap<BindingId, (TypeExpr, Span)>,
         component: FxHashMap<BindingId, Type>,
     }
 
     impl GeneralizableVariablesFixture {
         fn new() -> Self {
-            let mut field_traits = FieldTraitBindings::default();
-            field_traits.record("name".into(), HAS_NAME);
             Self {
-                unifier: Unifier::default(),
-                field_traits,
+                reads: ReadVariablesFixture::new(),
                 signatures: FxHashMap::default(),
                 component: FxHashMap::default(),
             }
-        }
-
-        fn fresh_var(&mut self) -> TypeVar {
-            let Type::Var(var) = self.unifier.fresh() else {
-                unreachable!("a fresh type is a variable");
-            };
-            var
         }
 
         fn function_of(&mut self, binding: BindingId, vars: &[TypeVar]) -> TypedExpr {
@@ -111,7 +97,7 @@ mod tests {
             GeneralizableVariables::new(
                 &self.signatures,
                 &self.component,
-                ReadVariables::new(&self.field_traits, &self.unifier),
+                self.reads.read_variables(),
             )
         }
     }
@@ -119,8 +105,8 @@ mod tests {
     #[test]
     fn collects_each_free_variable_of_unsigned_functions_once() {
         let mut fixture = GeneralizableVariablesFixture::new();
-        let shared = fixture.fresh_var();
-        let own = fixture.fresh_var();
+        let shared = fixture.reads.fresh_var();
+        let own = fixture.reads.fresh_var();
         let first = fixture.function_of(FIRST, &[shared]);
         let second = fixture.function_of(SECOND, &[shared, own]);
         let members = [(FIRST, &first), (SECOND, &second)];
@@ -130,7 +116,7 @@ mod tests {
     #[test]
     fn skips_a_function_with_a_signature() {
         let mut fixture = GeneralizableVariablesFixture::new();
-        let var = fixture.fresh_var();
+        let var = fixture.reads.fresh_var();
         let signed = fixture.function_of(FIRST, &[var]);
         fixture.sign(FIRST);
         let members = [(FIRST, &signed)];
@@ -140,7 +126,7 @@ mod tests {
     #[test]
     fn skips_a_value_that_is_not_a_function() {
         let mut fixture = GeneralizableVariablesFixture::new();
-        let var = fixture.fresh_var();
+        let var = fixture.reads.fresh_var();
         let plain = fixture.plain_value_of(FIRST, var);
         let members = [(FIRST, &plain)];
         assert!(fixture.variables().of(&members).is_empty());
@@ -149,9 +135,10 @@ mod tests {
     #[test]
     fn follows_a_field_read_to_its_variable() {
         let mut fixture = GeneralizableVariablesFixture::new();
-        let owner = fixture.fresh_var();
-        let read = fixture.fresh_var();
-        (fixture.unifier).add_bound(owner, Bound::with_argument(HAS_NAME, Type::Var(read)));
+        let owner = fixture.reads.fresh_var();
+        let read = fixture.reads.fresh_var();
+        let name_read = Bound::with_argument(ReadVariablesFixture::HAS_NAME, Type::Var(read));
+        fixture.reads.add_bound(owner, name_read);
         let function = fixture.function_of(FIRST, &[owner]);
         let members = [(FIRST, &function)];
         assert_eq!(fixture.variables().of(&members), vec![owner, read]);

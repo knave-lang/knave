@@ -1,0 +1,4 @@
+(defn main ()
+  (let (count (the int 1)
+        parts (vec))
+    (println (contains? count (at parts 0)))))

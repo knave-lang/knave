@@ -1,0 +1,15 @@
+(defn push-one! (items) (push! items 1))
+
+(type twice!
+  (fn ((fn ((mut (vec i64))) unit)
+       (mut (vec i64)))
+    unit))
+
+(defn twice! (f items)
+  (f items)
+  (f items))
+
+(defn main ()
+  (local xs (vec 1))
+  (twice! push-one! (mut xs))
+  (println (len xs)))

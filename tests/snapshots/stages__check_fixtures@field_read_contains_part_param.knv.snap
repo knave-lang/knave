@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_read_contains_part_param.knv
+---
+(derive cat clone partial-eq eq hash show)
+(derive dog clone partial-eq eq hash show)
+(type ->cat (fn (str) cat))
+(type ->dog (fn (str) dog))
+(type has? (where ((a (has :name str))) (fn ((ref a) str) bool)))
+(type main (fn () unit))

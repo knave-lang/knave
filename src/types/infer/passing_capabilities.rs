@@ -8,7 +8,7 @@ use crate::types::forms::{
     CalleePassings, DeferredCallChecks, PastedTypes, ShallowResolution, SharedPassingRules,
     StringViewRules,
 };
-use crate::types::literal_defaults::LiteralDefault;
+use crate::types::literal_default::LiteralDefault;
 use crate::types::passing::{
     CalleePassing, ParameterCallRequest, SharedGroup, SharedMemberPassing, SharedVariableGroup,
 };

@@ -1,6 +1,7 @@
 use rustc_hash::{FxBuildHasher, FxHashMap};
 
 use super::display::TypeDisplay;
+use super::literal_default::LiteralDefault;
 use super::pasted_type::PastedType;
 use super::pinning::{FunctionUses, InstantiationReport, UseKind, UseTypes};
 use super::result_literal_default::ResultLiteralDefault;
@@ -15,16 +16,6 @@ use crate::diagnostic::{Diagnostic, DiagnosticCode};
 pub struct LiteralDefaults {
     entries: FxHashMap<(BindingId, usize), LiteralDefault>,
     results: FxHashMap<BindingId, ResultLiteralDefault>,
-}
-
-#[derive(Clone)]
-pub struct LiteralDefault {
-    pub parameter: String,
-    pub default: String,
-    pub calls: Vec<PastedType>,
-    pub values: Vec<PastedType>,
-    pub signature: PastedType,
-    pub generic_signature: PastedType,
 }
 
 impl LiteralDefaults {

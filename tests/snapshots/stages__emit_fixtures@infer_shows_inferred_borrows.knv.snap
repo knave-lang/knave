@@ -26,6 +26,11 @@ fn bump(counter: &mut Counter) {
     counter.count += 1
 }
 
+fn increment(n: &mut i64) -> i64 {
+    *n += 1;
+    *n
+}
+
 fn first_of<A>(items: &[A]) -> Option<&A> {
     items.first()
 }
@@ -42,11 +47,15 @@ fn main() {
     let mut tally = Counter { count: 0 };
     let names = vec!["a", "b"];
     let numbers: Vec<i64> = vec![1_i64, 2_i64];
+    let mut total: i64 = 1;
     println!("{}", crate::rt::Shown(&is_color(&ancestral, Color::White)));
     println!("{}", crate::rt::Shown(&is_color(&ancestral, Color::White)));
     bump(&mut tally);
     bump(&mut tally);
     println!("{}", crate::rt::Shown(&tally.count));
+    println!("{}", crate::rt::Shown(&increment(&mut total)));
+    println!("{}", crate::rt::Shown(&increment(&mut total)));
+    println!("{}", crate::rt::Shown(&total));
     println!("{}", crate::rt::Shown(&first_of(&names)));
     println!("{}", crate::rt::Shown(&first_of(&names)));
     println!(
@@ -59,6 +68,7 @@ fn main() {
     );
     println!("{}", crate::rt::Shown("(fn ((ref card) color) bool)"));
     println!("{}", crate::rt::Shown("(fn ((mut counter)) unit)"));
+    println!("{}", crate::rt::Shown("(fn ((mut int)) int)"));
     println!(
         "{}",
         crate::rt::Shown("(where (a) (fn ((ref (vec a))) (option (ref a))))")

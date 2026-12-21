@@ -480,10 +480,13 @@
   "Gives the type the checker infers for the expression, as a string.
 
   The text is the type as a [type] signature writes it, such as
-  `(vec int)`, so it pastes back as a signature, with two exceptions. Text
-  prints as `str` in every representation, and a signature writes owned
-  text as `(own str)`. A bound on a trait that the prelude does not export,
-  such as `contains`, prints by its name, which a signature cannot name.
+  `(vec int)`, so it pastes back as a signature, with three exceptions.
+  Text prints as `str` in every representation, and a signature writes
+  owned text as `(own str)`. A bound on a trait that the prelude does not
+  export, such as `contains`, prints by its name, which a signature cannot
+  name. A signature that writes `(ref t)` or `(mut t)` makes the parameter
+  a reference in the body, so a body that reads the whole parameter as a
+  value writes `(deref n)`, and one that writes `(ref x)` writes `x`.
   The text of a name that a definition binds shows each parameter that the
   compiler borrows as `(ref t)` or `(mut t)`, as the emitted Rust takes it,
   and a function type prints as [fn] whatever its kind. The expression is

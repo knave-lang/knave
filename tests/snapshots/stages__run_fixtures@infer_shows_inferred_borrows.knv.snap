@@ -6,11 +6,15 @@ input_file: tests/fixtures/run/infer_shows_inferred_borrows.knv
 true
 true
 2
+2
+3
+3
 (some "a")
 (some "a")
 2
 2
 "(fn ((ref card) color) bool)"
 "(fn ((mut counter)) unit)"
+"(fn ((mut int)) int)"
 "(where (a) (fn ((ref (vec a))) (option (ref a))))"
 "(where (a) (fn ((ref (vec a))) (iterator (ref a))))"

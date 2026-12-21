@@ -18,6 +18,12 @@
   (set! (:count counter)
         (+ (:count counter) 1)))
 
+(type increment! (fn ((mut int)) int))
+
+(defn increment! (n)
+  (set! n (+ (deref n) 1))
+  (deref n))
+
 (type first-of
   (where (a)
     (fn ((ref (vec a))) (option (ref a)))))
@@ -34,18 +40,23 @@
   (let (ancestral (->card :colors (vec color/white))
         tally (->counter :count 0)
         names (vec "a" "b")
-        numbers (vec 1 2))
+        numbers (vec 1 2)
+        total 1)
     (do
       (prn (color? ancestral color/white))
       (prn (color? ancestral color/white))
       (bump! tally)
       (bump! tally)
       (prn (:count tally))
+      (prn (increment! total))
+      (prn (increment! total))
+      (prn total)
       (prn (first-of names))
       (prn (first-of names))
       (prn (count (elements numbers)))
       (prn (count (elements numbers)))
       (prn (infer color?))
       (prn (infer bump!))
+      (prn (infer increment!))
       (prn (infer first-of))
       (prn (infer elements)))))

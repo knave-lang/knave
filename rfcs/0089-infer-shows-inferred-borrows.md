@@ -43,7 +43,7 @@ Every text shows passing modes, also a parameter's own text, so `(infer v)` in a
 
 ## Recommendation
 
-Show the borrows of a named definition. The text claims to be the signature, and only the text with the borrow pastes back without changing the program, with two exceptions. Text prints as `str` in every representation, and a signature writes owned text as `(own str)` ([RFC 0078](0078-one-text-type.md)). A bound on a trait that the prelude does not export, such as `contains`, prints by its name, which a signature cannot name.
+Show the borrows of a named definition. The text claims to be the signature, and only the text with the borrow pastes back without changing the program, with three exceptions. Text prints as `str` in every representation, and a signature writes owned text as `(own str)` ([RFC 0078](0078-one-text-type.md)). A bound on a trait that the prelude does not export, such as `contains`, prints by its name, which a signature cannot name. A signature that writes `(ref t)` or `(mut t)` makes the parameter a reference in the body, so a body that reads the whole parameter as a value writes `(deref n)`, and one that writes `(ref x)` writes `x`.
 
 ## Decision
 

@@ -1,5 +1,7 @@
+#[path = "support/child_input.rs"]
+mod child_input;
+
 use std::collections::BTreeSet;
-use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
@@ -9,6 +11,8 @@ use knave::expand::Expander;
 use knave::modules::ModuleSources;
 use knave::reader::{Form, FormKind, Reader};
 use knave::source::SourceMap;
+
+use child_input::ChildInput;
 
 struct NamingException {
     name: &'static str,
@@ -582,12 +586,7 @@ impl Compiler {
             .stderr(Stdio::piped())
             .spawn()
             .expect("the compiler starts");
-        child
-            .stdin
-            .take()
-            .expect("the compiler reads standard input")
-            .write_all(Self::EMPTY_MODULE.as_bytes())
-            .expect("the compiler takes the module text");
+        ChildInput::taken_from(&mut child).offer(Self::EMPTY_MODULE.as_bytes());
         let output = child.wait_with_output().expect("the compiler finishes");
         assert!(
             output.status.success(),

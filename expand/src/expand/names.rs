@@ -93,9 +93,7 @@ impl Expander<'_> {
                 span,
             })
         });
-        self.tables
-            .table
-            .bind(symbol, namespace, binding, Phase::Runtime)
+        self.bind_over_failed(symbol, namespace, binding, Phase::Runtime)
             .map_err(|existing| {
                 ExpandProblems::duplicate(
                     symbol.name(),

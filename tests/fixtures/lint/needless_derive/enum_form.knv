@@ -1,0 +1,8 @@
+(defenum ticket
+  (open string)
+  closed)
+
+(derive ticket clone partial-eq)
+
+(defn main ()
+  (println (= (ticket/open (str "late")) ticket/closed)))

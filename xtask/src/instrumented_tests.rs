@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output};
 
 use clap::ValueEnum;
 use knave_agree::LeftOutFixtures;
@@ -12,6 +12,7 @@ use crate::failure::TaskFailure;
 use crate::lcov::LcovReport;
 use crate::test_selection::TestRun;
 use crate::test_shard::TestShard;
+use crate::test_timings::TestTimings;
 use crate::workspace::CargoWorkspace;
 
 pub struct InstrumentedTests<'a> {
@@ -88,10 +89,13 @@ impl<'a> InstrumentedTests<'a> {
         Ok(LcovReport::parse(&Self::read(report)?, self.root))
     }
 
-    pub fn run_shard(&self, shard: TestShard) -> Result<(), TaskFailure> {
-        self.save_shard_report(&self.shard_report(shard), |report| {
-            self.measure(report, &shard.cargo_arguments())
-        })
+    pub fn run_shard(&self, shard: TestShard) -> Result<TestTimings, TaskFailure> {
+        let workspace = CargoWorkspace::read(self.root)?.tests()?;
+        let selection = shard.cargo_arguments(&workspace);
+        let output = self.save_shard_report(&self.shard_report(shard), |report| {
+            self.measure(report, &selection)
+        })?;
+        Ok(TestTimings::read(&output))
     }
 
     pub fn merge_shards(&self) -> Result<LcovReport, TaskFailure> {
@@ -108,13 +112,14 @@ impl<'a> InstrumentedTests<'a> {
             .join(shard.report_file())
     }
 
-    fn save_shard_report(
+    fn save_shard_report<Measured>(
         &self,
         report: &Path,
-        measure: impl FnOnce(&Path) -> Result<(), TaskFailure>,
-    ) -> Result<(), TaskFailure> {
-        measure(report)?;
-        self.write_relative_paths(report)
+        measure: impl FnOnce(&Path) -> Result<Measured, TaskFailure>,
+    ) -> Result<Measured, TaskFailure> {
+        let measured = measure(report)?;
+        self.write_relative_paths(report)?;
+        Ok(measured)
     }
 
     fn write_relative_paths(&self, report: &Path) -> Result<(), TaskFailure> {
@@ -126,7 +131,7 @@ impl<'a> InstrumentedTests<'a> {
         fs::read_to_string(report).map_err(|error| TaskFailure::unreadable(report, error))
     }
 
-    fn measure(&self, report: &Path, selection: &[&str]) -> Result<(), TaskFailure> {
+    fn measure(&self, report: &Path, selection: &[String]) -> Result<Output, TaskFailure> {
         Self::create_parent(report)?;
         self.cargo(|command| command.args(Self::FORGET_PREVIOUS_RUNS))?;
         self.cargo(|command| Self::instrumented_run(command, report, selection))
@@ -142,7 +147,7 @@ impl<'a> InstrumentedTests<'a> {
     fn instrumented_run<'command>(
         command: &'command mut Command,
         report: &Path,
-        selection: &[&str],
+        selection: &[String],
     ) -> &'command mut Command {
         command
             .args(["llvm-cov", Self::KEEP_BUILD_ARTIFACTS, "--workspace"])
@@ -155,14 +160,14 @@ impl<'a> InstrumentedTests<'a> {
     fn cargo(
         &self,
         arguments: impl FnOnce(&mut Command) -> &mut Command,
-    ) -> Result<(), TaskFailure> {
+    ) -> Result<Output, TaskFailure> {
         let mut command = Cargo::command();
         command.current_dir(self.root);
         let output = arguments(&mut command)
             .output()
             .map_err(|error| TaskFailure::tool_missing("cargo llvm-cov", error))?;
         if output.status.success() {
-            Ok(())
+            Ok(output)
         } else {
             Err(TaskFailure::tests_failed(&output))
         }
@@ -254,10 +259,13 @@ mod tests {
     #[test]
     fn an_instrumented_run_ends_with_the_shard_selection() {
         let mut command = Command::new("cargo");
-        let selection = ["--test", "stages"];
+        let selection = ["--test", "stages"].map(String::from);
         InstrumentedTests::instrumented_run(&mut command, Path::new("report.info"), &selection);
         let arguments: Vec<_> = command.get_args().collect();
-        assert_eq!(arguments[arguments.len() - selection.len()..], selection);
+        assert_eq!(
+            arguments[arguments.len() - selection.len()..],
+            selection.each_ref().map(OsStr::new)
+        );
     }
 
     #[test]

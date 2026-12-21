@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/inferred_mut_parameter_passed_to_ref_and_mut.knv
+---
+error[L0518]: `items` changes while the call still borrows it
+ --> check/inferred_mut_parameter_passed_to_ref_and_mut.knv:6:16
+  |
+6 |   (add-length! items items))
+  |                ^^^^^ ----- the call borrows `items` here
+  |                |
+  |                `items` changes here
+  |
+  = help: bind a `clone` of `items` to a local before the call, and pass the local
+  = note: run `knave doc L0518` for an explanation

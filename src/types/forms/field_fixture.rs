@@ -1,0 +1,207 @@
+use std::rc::Rc;
+
+use crate::core::{BindingArena, BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal};
+use crate::diagnostic::Diagnostic;
+use crate::source::Span;
+use crate::types::declarations::Declarations;
+use crate::types::expectation::Expectation;
+use crate::types::field_bounds::FieldBounds;
+use crate::types::field_read::FieldRead;
+use crate::types::forms::form_fixtures::FormFixtures;
+use crate::types::forms::{
+    Bindings, ChildTyping, DeclaredFieldReads, ExpressionForm, FieldAccess, FieldReadSources,
+    LiteralKinds, MacroFieldReads, PlainTypeDisplays, ShallowResolution, StructDeclarations,
+    TypeArguments, TypeFitting,
+};
+use crate::types::open_field_reads::OpenFieldReads;
+use crate::types::open_read_facts::OpenReadFacts;
+use crate::types::read_kind::ReadKind;
+use crate::types::ty::{Type, TypeVar};
+use crate::types::typed::TypedExpr;
+use crate::types::unifier::{LiteralKind, Unifier};
+
+pub(in crate::types) struct FieldFixture {
+    pub(in crate::types) owner: Type,
+    pub(in crate::types) literal: Option<LiteralKind>,
+    pub(in crate::types) declares_the_field: bool,
+    pub(in crate::types) macro_reads: usize,
+    unifier: Unifier,
+    declarations: Declarations,
+    bindings: BindingArena,
+    reads: OpenReadFacts,
+}
+
+impl FieldFixture {
+    pub(in crate::types) const POINT: BindingId = BindingId::from_index(0);
+    pub(in crate::types) const NAME: &str = "point";
+    pub(in crate::types) const SHOWN: &str = "shown";
+    pub(in crate::types) const SIMILAR: &str = "y";
+
+    pub(in crate::types) fn of(owner: Type) -> Self {
+        Self {
+            owner,
+            literal: None,
+            declares_the_field: true,
+            macro_reads: 0,
+            unifier: Unifier::default(),
+            declarations: Declarations::default(),
+            bindings: BindingArena::default(),
+            reads: OpenReadFacts::default(),
+        }
+    }
+
+    pub(in crate::types) fn open() -> Self {
+        let mut unifier = Unifier::default();
+        Self {
+            owner: unifier.fresh(),
+            unifier,
+            ..Self::of(Type::unit())
+        }
+    }
+
+    pub(in crate::types) fn point() -> Type {
+        Type::Named(Self::POINT, vec![Type::bool()])
+    }
+
+    pub(in crate::types) fn declared() -> Type {
+        Type::unit()
+    }
+
+    pub(in crate::types) fn label() -> FieldLabel {
+        FieldLabel {
+            name: Rc::from("x"),
+            span: FormFixtures::span(),
+            spelling: FieldSpelling::Keyword,
+        }
+    }
+
+    pub(in crate::types) fn read(&mut self) -> Result<TypedExpr, Diagnostic> {
+        let value = FormFixtures::leaf(Literal::Bool(true));
+        let label = Self::label();
+        FieldAccess::new(&value, &label, FormFixtures::span()).type_against(self, None)
+    }
+
+    pub(in crate::types) fn read_type(&mut self) -> Option<Type> {
+        self.read().ok().map(|read| read.ty)
+    }
+
+    pub(in crate::types) fn refusal(&mut self) -> Option<String> {
+        self.read()
+            .err()
+            .map(|diagnostic| format!("{diagnostic:?}"))
+    }
+}
+
+impl ChildTyping for FieldFixture {
+    fn type_child(&mut self, _child: &Expr) -> Result<TypedExpr, Diagnostic> {
+        Ok(FormFixtures::typed_leaf(
+            Literal::Bool(true),
+            self.owner.clone(),
+        ))
+    }
+}
+
+impl ShallowResolution for FieldFixture {
+    fn shallow(&self, value: &Type) -> Type {
+        value.clone()
+    }
+}
+
+impl LiteralKinds for FieldFixture {
+    fn literal_kind(&self, _var: TypeVar) -> Option<LiteralKind> {
+        self.literal
+    }
+}
+
+impl StructDeclarations for FieldFixture {
+    fn instantiated_fields(
+        &self,
+        _binding: BindingId,
+        _arguments: &[Type],
+    ) -> Vec<(Rc<str>, Type)> {
+        unreachable!("a field read reads one declared field")
+    }
+
+    fn is_struct(&self, binding: BindingId) -> bool {
+        binding == Self::POINT
+    }
+
+    fn names_struct(&self, _ty: &Type) -> bool {
+        unreachable!("a field read peels its owner's borrows")
+    }
+
+    fn structs_with_fields(&self, _fields: &[(FieldLabel, Expr)]) -> Vec<BindingId> {
+        unreachable!("a field read takes its candidates from the open reads")
+    }
+}
+
+impl TypeArguments for FieldFixture {
+    fn fresh_arguments(&mut self, _owner: BindingId) -> Vec<Type> {
+        vec![Type::bool()]
+    }
+}
+
+impl TypeFitting for FieldFixture {
+    fn fit(
+        &mut self,
+        _expectation: Expectation,
+        _found: &Type,
+        _span: Span,
+    ) -> Result<(), Diagnostic> {
+        Ok(())
+    }
+}
+
+impl PlainTypeDisplays for FieldFixture {
+    fn show(&self, _ty: &Type) -> String {
+        Self::SHOWN.to_string()
+    }
+}
+
+impl FieldReadSources for FieldFixture {
+    fn field_bounds(&self) -> FieldBounds<'_> {
+        FieldBounds::new(&self.unifier, &self.declarations, &self.bindings)
+    }
+
+    fn open_field_reads(&mut self) -> OpenFieldReads<'_> {
+        OpenFieldReads::new(&mut self.unifier, &mut self.reads, &self.declarations)
+    }
+}
+
+impl DeclaredFieldReads for FieldFixture {
+    fn declared_read(
+        &self,
+        _owner: BindingId,
+        _field: &str,
+        _arguments: &[Type],
+    ) -> Option<FieldRead> {
+        (self.declares_the_field).then(|| FieldRead {
+            read: Self::declared(),
+            kind: ReadKind::Value,
+        })
+    }
+
+    fn closest_field_of(&self, _owner: BindingId, _field: &str) -> Option<Rc<str>> {
+        Some(Rc::from(Self::SIMILAR))
+    }
+
+    fn closest_declared_field(&self, _field: &str) -> Option<Rc<str>> {
+        Some(Rc::from(Self::SIMILAR))
+    }
+}
+
+impl Bindings for FieldFixture {
+    fn binding_name(&self, _binding: BindingId) -> String {
+        Self::NAME.to_string()
+    }
+
+    fn binding_kind(&self, _binding: BindingId) -> BindingKind {
+        BindingKind::Local
+    }
+}
+
+impl MacroFieldReads for FieldFixture {
+    fn record_macro_field_read(&mut self, _label: &FieldLabel, _span: Span) {
+        self.macro_reads += 1;
+    }
+}

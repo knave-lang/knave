@@ -6,6 +6,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::TextDecisions;
 use super::lent_text_parameters::LentTextParameters;
 use super::view_nodes::ViewNodes;
+use super::viewed_literal_arguments::ViewedLiteralArguments;
 use super::wrapped_text_slots::WrappedTextSlots;
 use crate::core::BindingId;
 use crate::types::{
@@ -38,11 +39,13 @@ impl TextRewrite {
         if self.viewed.is_empty() {
             return;
         }
+        let arguments = ViewedLiteralArguments::new(self.viewed_positions(program));
         let types = program.declarations.types();
         let mut placement = self.nodes.placement(&self.viewed, types.text_views());
         let definitions = (program.modules.iter_mut()).flat_map(|module| &mut module.definitions);
         for definition in definitions {
             self.rewrite_definition(definition);
+            arguments.rewrite(&mut definition.value);
             placement.place(&mut definition.value);
         }
         placement.register(&mut program.template_borrows, types.rust_types());
@@ -80,6 +83,21 @@ impl TextRewrite {
                     .filter(|(_, parameter)| self.viewed.contains(&parameter.binding))
                     .map(move |(position, parameter)| (function, position, &parameter.ty))
             })
+    }
+
+    fn viewed_positions(&self, program: &TypedProgram) -> FxHashMap<BindingId, Vec<usize>> {
+        (program.modules.iter())
+            .flat_map(|module| &module.definitions)
+            .filter_map(|definition| {
+                let TypedExprKind::Fn(lambda) = &definition.value.kind else {
+                    return None;
+                };
+                let positions: Vec<usize> = (self.parameter_views(&lambda.params).into_iter())
+                    .map(|(position, _)| position)
+                    .collect();
+                (!positions.is_empty()).then_some((definition.binding, positions))
+            })
+            .collect()
     }
 
     fn rewrite_definition(&self, definition: &mut TypedDefinition) {

@@ -1,17 +1,21 @@
 (enum reading (score i64))
 
-(defstruct tally :n i64)
+(defstruct tally
+  :n i64)
 
-(type fresh-tally (fn ((ref reading)) tally))
+(type fresh-tally
+  (fn ((ref reading)) tally))
 
 (defn fresh-tally (r)
   (match r ((score n) (new tally (n n)))))
 
-(type raised-tally (fn ((ref reading) tally) tally))
+(type raised-tally
+  (fn ((ref reading) tally) tally))
 
 (defn raised-tally (r base)
   (match r ((score n) (assoc base :n n))))
 
 (defn main ()
   (println (:n (fresh-tally (reading/score 7))))
-  (println (:n (raised-tally (reading/score 9) (fresh-tally (reading/score 1))))))
+  (println (:n (raised-tally (reading/score 9)
+                             (fresh-tally (reading/score 1))))))

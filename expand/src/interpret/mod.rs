@@ -10,6 +10,8 @@ mod expansion_callbacks;
 mod global_values;
 mod held_bytes;
 mod host;
+mod host_dispatch;
+mod host_group;
 mod host_problems;
 mod limit_problems;
 mod limited_text;
@@ -42,6 +44,8 @@ pub use expansion_callbacks::ExpansionCallbacks;
 pub use global_values::GlobalValues;
 pub use held_bytes::HeldBytes;
 pub use host::Host;
+pub use host_dispatch::HostDispatch;
+pub use host_group::{HostGroup, Lent};
 pub use host_problems::HostProblems;
 pub use limit_problems::LimitProblems;
 pub(crate) use limited_text::LimitedText;
@@ -71,17 +75,17 @@ enum Step {
     Recur(Vec<Value>),
 }
 
-pub struct Interpreter<'h> {
-    host: &'h mut dyn Host,
+pub struct Interpreter<'h, H: HostDispatch> {
+    host: &'h mut H,
     depth: usize,
     meter: WorkMeter,
     locals: Rc<LocalBindings>,
 }
 
-impl<'h> Interpreter<'h> {
+impl<'h, H: HostDispatch> Interpreter<'h, H> {
     const MAX_DEPTH: usize = 1000;
 
-    pub fn new(host: &'h mut dyn Host, call_site: Span, steps: StepBudget) -> Self {
+    pub fn new(host: &'h mut H, call_site: Span, steps: StepBudget) -> Self {
         Self {
             host,
             depth: 0,
@@ -99,7 +103,8 @@ impl<'h> Interpreter<'h> {
         match callee {
             Value::Closure(closure) => self.call_closure(closure, arguments, span),
             Value::Builtin(builtin) => {
-                BuiltinCall::new(*builtin, arguments, span, &self.meter).run(self.host)
+                self.host
+                    .run_builtin(BuiltinCall::new(*builtin, arguments, span, &self.meter))
             }
             other => Err(InterpretProblems::not_callable(other, span)),
         }
@@ -292,11 +297,7 @@ impl<'h> Interpreter<'h> {
                 self.meter.charge(found.depth)?;
                 Ok(found.value.clone())
             }
-            None => self
-                .host
-                .global_values()
-                .ok_or_else(|| HostProblems::missing_global_values(span))?
-                .global_value(binding, span),
+            None => self.host.read_global(binding, span),
         }
     }
 

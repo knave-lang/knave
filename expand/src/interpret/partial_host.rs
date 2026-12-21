@@ -1,5 +1,5 @@
 use super::{
-    DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, ModuleNotes, ModuleQueries,
+    DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, Lent, ModuleNotes, ModuleQueries,
     NameComparison, SourceQueries, Value, Warnings,
 };
 use crate::core::BindingId;
@@ -34,36 +34,34 @@ impl Warnings for PartialHost {
     fn report_warning(&mut self, _warning: Diagnostic) {}
 }
 
-impl Host for PartialHost {
-    fn global_values(&mut self) -> Option<&mut dyn GlobalValues> {
-        if self.offers_groups { Some(self) } else { None }
-    }
+impl Host for PartialHost {}
 
-    fn module_queries(&mut self) -> Option<&mut dyn ModuleQueries> {
-        None
-    }
-
-    fn definition_queries(&mut self) -> Option<&mut dyn DefinitionQueries> {
-        None
-    }
-
-    fn module_notes(&mut self) -> Option<&mut dyn ModuleNotes> {
-        None
-    }
-
-    fn name_comparison(&mut self) -> Option<&mut dyn NameComparison> {
-        None
-    }
-
-    fn expansion_callbacks(&mut self) -> Option<&mut dyn ExpansionCallbacks> {
-        None
-    }
-
-    fn source_queries(&mut self) -> Option<&mut dyn SourceQueries> {
-        None
-    }
-
-    fn warnings(&mut self) -> Option<&mut dyn Warnings> {
-        if self.offers_groups { Some(self) } else { None }
+impl Lent<PartialHost> for dyn GlobalValues {
+    fn lend<T>(
+        host: &mut PartialHost,
+        use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T,
+    ) -> Option<T> {
+        host.offers_groups.then(|| use_group(host))
     }
 }
+
+impl Lent<PartialHost> for dyn Warnings {
+    fn lend<T>(
+        host: &mut PartialHost,
+        use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T,
+    ) -> Option<T> {
+        host.offers_groups.then(|| use_group(host))
+    }
+}
+
+impl Lent<PartialHost> for dyn ModuleQueries {}
+
+impl Lent<PartialHost> for dyn DefinitionQueries {}
+
+impl Lent<PartialHost> for dyn ModuleNotes {}
+
+impl Lent<PartialHost> for dyn NameComparison {}
+
+impl Lent<PartialHost> for dyn ExpansionCallbacks {}
+
+impl Lent<PartialHost> for dyn SourceQueries {}

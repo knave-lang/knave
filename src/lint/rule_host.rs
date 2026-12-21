@@ -11,7 +11,7 @@ use crate::core::{BindingArena, BindingId, BindingKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::expand::MacroCallLookup;
 use crate::interpret::{
-    DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, Interpreter, ModuleNotes,
+    DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, Interpreter, Lent, ModuleNotes,
     ModuleQueries, NameComparison, SourceQueries, StepBudget, Value, Warnings,
 };
 use crate::modules::ProjectFolder;
@@ -89,37 +89,49 @@ impl<'h> RuleHost<'h> {
     }
 }
 
-impl Host for RuleHost<'_> {
-    fn global_values(&mut self) -> Option<&mut dyn GlobalValues> {
-        Some(self)
-    }
+impl Host for RuleHost<'_> {}
 
-    fn module_queries(&mut self) -> Option<&mut dyn ModuleQueries> {
-        None
+impl<'s> Lent<RuleHost<'s>> for dyn GlobalValues {
+    fn lend<T>(
+        host: &mut RuleHost<'s>,
+        use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T,
+    ) -> Option<T> {
+        Some(use_group(host))
     }
+}
 
-    fn definition_queries(&mut self) -> Option<&mut dyn DefinitionQueries> {
-        None
+impl Lent<RuleHost<'_>> for dyn ModuleQueries {}
+
+impl Lent<RuleHost<'_>> for dyn DefinitionQueries {}
+
+impl Lent<RuleHost<'_>> for dyn ModuleNotes {}
+
+impl<'s> Lent<RuleHost<'s>> for dyn NameComparison {
+    fn lend<T>(
+        host: &mut RuleHost<'s>,
+        use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T,
+    ) -> Option<T> {
+        Some(use_group(host))
     }
+}
 
-    fn module_notes(&mut self) -> Option<&mut dyn ModuleNotes> {
-        None
+impl Lent<RuleHost<'_>> for dyn ExpansionCallbacks {}
+
+impl<'s> Lent<RuleHost<'s>> for dyn SourceQueries {
+    fn lend<T>(
+        host: &mut RuleHost<'s>,
+        use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T,
+    ) -> Option<T> {
+        Some(use_group(host))
     }
+}
 
-    fn name_comparison(&mut self) -> Option<&mut dyn NameComparison> {
-        Some(self)
-    }
-
-    fn expansion_callbacks(&mut self) -> Option<&mut dyn ExpansionCallbacks> {
-        None
-    }
-
-    fn source_queries(&mut self) -> Option<&mut dyn SourceQueries> {
-        Some(self)
-    }
-
-    fn warnings(&mut self) -> Option<&mut dyn Warnings> {
-        Some(self)
+impl<'s> Lent<RuleHost<'s>> for dyn Warnings {
+    fn lend<T>(
+        host: &mut RuleHost<'s>,
+        use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T,
+    ) -> Option<T> {
+        Some(use_group(host))
     }
 }
 
@@ -184,7 +196,10 @@ mod tests {
     use super::{ProgramFacts, RuleHost};
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId};
     use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
-    use crate::interpret::{Host, NameComparison, SourceQueries, StepBudget, Warnings};
+    use crate::interpret::{
+        DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, ModuleNotes, ModuleQueries,
+        NameComparison, SourceQueries, StepBudget, Warnings,
+    };
     use crate::lint::binding_symbols::BindingSymbols;
     use crate::lint::bound_names::BoundNames;
     use crate::lint::expanded_source::ExpandedSource;
@@ -261,14 +276,14 @@ mod tests {
     fn offers_only_the_groups_a_rule_needs() {
         let fixture = HostFixture::new();
         let mut host = fixture.host();
-        assert!(host.global_values().is_some());
-        assert!(host.name_comparison().is_some());
-        assert!(host.source_queries().is_some());
-        assert!(host.warnings().is_some());
-        assert!(host.module_queries().is_none());
-        assert!(host.definition_queries().is_none());
-        assert!(host.module_notes().is_none());
-        assert!(host.expansion_callbacks().is_none());
+        assert!(host.lend::<dyn GlobalValues, _>(|_| ()).is_some());
+        assert!(host.lend::<dyn NameComparison, _>(|_| ()).is_some());
+        assert!(host.lend::<dyn SourceQueries, _>(|_| ()).is_some());
+        assert!(host.lend::<dyn Warnings, _>(|_| ()).is_some());
+        assert!(host.lend::<dyn ModuleQueries, _>(|_| ()).is_none());
+        assert!(host.lend::<dyn DefinitionQueries, _>(|_| ()).is_none());
+        assert!(host.lend::<dyn ModuleNotes, _>(|_| ()).is_none());
+        assert!(host.lend::<dyn ExpansionCallbacks, _>(|_| ()).is_none());
     }
 
     #[test]

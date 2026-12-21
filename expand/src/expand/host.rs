@@ -9,7 +9,7 @@ use super::problems::ExpandProblems;
 use crate::core::{BindingId, BindingKind, Declaration, ModuleDefinitions, ModulePath, Namespace};
 use crate::diagnostic::Diagnostic;
 use crate::interpret::{
-    DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, ModuleNotes, ModuleQueries,
+    DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, Lent, ModuleNotes, ModuleQueries,
     NameComparison, NotesTooLarge, SourceQueries, Value, Warnings,
 };
 use crate::modules::{
@@ -19,37 +19,77 @@ use crate::reader::{Form, LiteralForms, Symbol};
 use crate::scope::{LargestCandidates, Phase, Resolution, ScopeSet, VisibleNames};
 use crate::source::Span;
 
-impl Host for Expander<'_> {
-    fn global_values(&mut self) -> Option<&mut dyn GlobalValues> {
-        Some(self)
-    }
+impl Host for Expander<'_> {}
 
-    fn module_queries(&mut self) -> Option<&mut dyn ModuleQueries> {
-        Some(self)
+impl<'s> Lent<Expander<'s>> for dyn GlobalValues {
+    fn lend<T>(
+        host: &mut Expander<'s>,
+        use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T,
+    ) -> Option<T> {
+        Some(use_group(host))
     }
+}
 
-    fn definition_queries(&mut self) -> Option<&mut dyn DefinitionQueries> {
-        Some(self)
+impl<'s> Lent<Expander<'s>> for dyn ModuleQueries {
+    fn lend<T>(
+        host: &mut Expander<'s>,
+        use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T,
+    ) -> Option<T> {
+        Some(use_group(host))
     }
+}
 
-    fn module_notes(&mut self) -> Option<&mut dyn ModuleNotes> {
-        Some(self)
+impl<'s> Lent<Expander<'s>> for dyn DefinitionQueries {
+    fn lend<T>(
+        host: &mut Expander<'s>,
+        use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T,
+    ) -> Option<T> {
+        Some(use_group(host))
     }
+}
 
-    fn name_comparison(&mut self) -> Option<&mut dyn NameComparison> {
-        Some(self)
+impl<'s> Lent<Expander<'s>> for dyn ModuleNotes {
+    fn lend<T>(
+        host: &mut Expander<'s>,
+        use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T,
+    ) -> Option<T> {
+        Some(use_group(host))
     }
+}
 
-    fn expansion_callbacks(&mut self) -> Option<&mut dyn ExpansionCallbacks> {
-        Some(self)
+impl<'s> Lent<Expander<'s>> for dyn NameComparison {
+    fn lend<T>(
+        host: &mut Expander<'s>,
+        use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T,
+    ) -> Option<T> {
+        Some(use_group(host))
     }
+}
 
-    fn source_queries(&mut self) -> Option<&mut dyn SourceQueries> {
-        Some(self)
+impl<'s> Lent<Expander<'s>> for dyn ExpansionCallbacks {
+    fn lend<T>(
+        host: &mut Expander<'s>,
+        use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T,
+    ) -> Option<T> {
+        Some(use_group(host))
     }
+}
 
-    fn warnings(&mut self) -> Option<&mut dyn Warnings> {
-        Some(self)
+impl<'s> Lent<Expander<'s>> for dyn SourceQueries {
+    fn lend<T>(
+        host: &mut Expander<'s>,
+        use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T,
+    ) -> Option<T> {
+        Some(use_group(host))
+    }
+}
+
+impl<'s> Lent<Expander<'s>> for dyn Warnings {
+    fn lend<T>(
+        host: &mut Expander<'s>,
+        use_group: impl for<'f> FnOnce(&'f mut Self::Facet<'f>) -> T,
+    ) -> Option<T> {
+        Some(use_group(host))
     }
 }
 
@@ -386,7 +426,10 @@ mod tests {
     use crate::core::{BindingInfo, BindingKind, Builtin};
     use crate::diagnostic::{Diagnostic, DiagnosticCode};
     use crate::expand::macro_origin::MacroOrigin;
-    use crate::interpret::{GlobalValues, Host, Interpreter, SourceQueries, StepBudget, Value};
+    use crate::interpret::{
+        DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, Interpreter, ModuleNotes,
+        ModuleQueries, NameComparison, SourceQueries, StepBudget, Value, Warnings,
+    };
     use crate::modules::ModuleSources;
     use crate::reader::{Form, FormKind, Symbol};
     use crate::source::{SourceMap, Span};
@@ -509,19 +552,37 @@ mod tests {
     fn the_expander_offers_every_host_group() {
         let mut fixture = HostFixture::new();
         let mut expander = fixture.expander();
-        assert!(expander.global_values().is_some(), "global values");
-        assert!(expander.module_queries().is_some(), "module queries");
         assert!(
-            expander.definition_queries().is_some(),
+            expander.lend::<dyn GlobalValues, _>(|_| ()).is_some(),
+            "global values"
+        );
+        assert!(
+            expander.lend::<dyn ModuleQueries, _>(|_| ()).is_some(),
+            "module queries"
+        );
+        assert!(
+            expander.lend::<dyn DefinitionQueries, _>(|_| ()).is_some(),
             "definition queries"
         );
-        assert!(expander.module_notes().is_some(), "module notes");
-        assert!(expander.name_comparison().is_some(), "name comparison");
         assert!(
-            expander.expansion_callbacks().is_some(),
+            expander.lend::<dyn ModuleNotes, _>(|_| ()).is_some(),
+            "module notes"
+        );
+        assert!(
+            expander.lend::<dyn NameComparison, _>(|_| ()).is_some(),
+            "name comparison"
+        );
+        assert!(
+            expander.lend::<dyn ExpansionCallbacks, _>(|_| ()).is_some(),
             "expansion callbacks"
         );
-        assert!(expander.source_queries().is_some(), "source queries");
-        assert!(expander.warnings().is_some(), "warnings");
+        assert!(
+            expander.lend::<dyn SourceQueries, _>(|_| ()).is_some(),
+            "source queries"
+        );
+        assert!(
+            expander.lend::<dyn Warnings, _>(|_| ()).is_some(),
+            "warnings"
+        );
     }
 }

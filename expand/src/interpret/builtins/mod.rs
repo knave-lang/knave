@@ -19,11 +19,16 @@ mod warning;
 mod work_charges;
 
 use std::cmp::Ordering;
+use std::marker::PhantomData;
 
 use super::arguments::{Arguments, BuiltinSite};
 use super::builtin_host::BuiltinHost;
+use super::host_group::Lent;
 use super::list_size::ListSize;
-use super::{BuildLimit, Host, ListNesting, PlannedList, Value, WorkMeter};
+use super::{
+    BuildLimit, DefinitionQueries, ExpansionCallbacks, Host, ListNesting, ModuleNotes,
+    ModuleQueries, NameComparison, PlannedList, SourceQueries, Value, Warnings, WorkMeter,
+};
 use crate::core::{Builtin, Declaration};
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, FormKind, Number, NumberValue};
@@ -45,8 +50,23 @@ pub struct BuiltinCall<'m> {
     call_site: Span,
 }
 
-impl<'m> BuiltinCall<'m> {
-    const IMPLEMENTATIONS: [(Builtin, Implementation); 75] = [
+pub(crate) struct BuiltinTable<H>(PhantomData<H>);
+
+pub(crate) trait BuiltinRows<H> {
+    const ROWS: [(Builtin, Implementation<H>); 75];
+}
+
+impl<H: Host> BuiltinRows<H> for BuiltinTable<H>
+where
+    dyn NameComparison: Lent<H>,
+    dyn DefinitionQueries: Lent<H>,
+    dyn ExpansionCallbacks: Lent<H>,
+    dyn Warnings: Lent<H>,
+    dyn ModuleNotes: Lent<H>,
+    dyn SourceQueries: Lent<H>,
+    dyn ModuleQueries: Lent<H>,
+{
+    const ROWS: [(Builtin, Implementation<H>); 75] = [
         (Builtin::First, |operations, _| operations.lists.first()),
         (Builtin::Rest, |operations, _| operations.lists.rest()),
         (Builtin::List, |operations, _| operations.lists.list()),
@@ -100,32 +120,33 @@ impl<'m> BuiltinCall<'m> {
             operations.text.make_string()
         }),
         (Builtin::SameBinding, |operations, host| {
-            let group = host.granted(|host| host.name_comparison())?;
-            operations.text.same_binding(group)
+            host.granted::<dyn NameComparison, _>(|group| operations.text.same_binding(group))?
         }),
         (Builtin::IsPatternHead, |operations, host| {
-            let group = host.granted(|host| host.name_comparison())?;
-            operations.text.is_pattern_head(group)
+            host.granted::<dyn NameComparison, _>(|group| operations.text.is_pattern_head(group))?
         }),
         (Builtin::DefinitionSymbol, |operations, host| {
-            let group = host.granted(|host| host.definition_queries())?;
-            operations.text.definition_symbol(group)
+            host.granted::<dyn DefinitionQueries, _>(|group| {
+                operations.text.definition_symbol(group)
+            })?
         }),
         (Builtin::TypeDefinitionSymbol, |operations, host| {
-            let group = host.granted(|host| host.definition_queries())?;
-            operations.text.type_definition_symbol(group)
+            host.granted::<dyn DefinitionQueries, _>(|group| {
+                operations.text.type_definition_symbol(group)
+            })?
         }),
         (Builtin::DefinitionCall, |operations, host| {
-            let group = host.granted(|host| host.definition_queries())?;
-            operations.text.definition_call(group)
+            host.granted::<dyn DefinitionQueries, _>(|group| {
+                operations.text.definition_call(group)
+            })?
         }),
         (Builtin::TypeDefinitionCall, |operations, host| {
-            let group = host.granted(|host| host.definition_queries())?;
-            operations.text.type_definition_call(group)
+            host.granted::<dyn DefinitionQueries, _>(|group| {
+                operations.text.type_definition_call(group)
+            })?
         }),
         (Builtin::ExpandCall, |operations, host| {
-            let group = host.granted(|host| host.expansion_callbacks())?;
-            operations.text.expand_call(group)
+            host.granted::<dyn ExpansionCallbacks, _>(|group| operations.text.expand_call(group))?
         }),
         (Builtin::ClosestName, |operations, _| {
             operations.text.closest_name()
@@ -138,8 +159,7 @@ impl<'m> BuiltinCall<'m> {
         }),
         (Builtin::Fail, |operations, _| operations.text.fail()),
         (Builtin::Warn, |operations, host| {
-            let group = host.granted(|host| host.warnings())?;
-            operations.warning.report(group)
+            host.granted::<dyn Warnings, _>(|group| operations.warning.report(group))?
         }),
         (Builtin::NumberAdd, |operations, _| operations.numbers.add()),
         (Builtin::NumberSub, |operations, _| {
@@ -196,73 +216,73 @@ impl<'m> BuiltinCall<'m> {
             operations.string_builders.strings.contains()
         }),
         (Builtin::AddModuleNote, |operations, host| {
-            let group = host.granted(|host| host.module_notes())?;
-            operations.text.add_module_note(group)
+            host.granted::<dyn ModuleNotes, _>(|group| operations.text.add_module_note(group))?
         }),
         (Builtin::ModuleNotes, |operations, host| {
-            let group = host.granted(|host| host.module_notes())?;
-            operations.text.module_notes(group)
+            host.granted::<dyn ModuleNotes, _>(|group| operations.text.module_notes(group))?
         }),
         (Builtin::DeclareDefinition, |operations, host| {
-            let group = host.granted(|host| host.expansion_callbacks())?;
-            operations
-                .text
-                .declare_definition(group, Declaration::Value)
+            host.granted::<dyn ExpansionCallbacks, _>(|group| {
+                operations
+                    .text
+                    .declare_definition(group, Declaration::Value)
+            })?
         }),
         (Builtin::DeclareTypeDefinition, |operations, host| {
-            let group = host.granted(|host| host.expansion_callbacks())?;
-            operations.text.declare_definition(group, Declaration::Type)
+            host.granted::<dyn ExpansionCallbacks, _>(|group| {
+                operations.text.declare_definition(group, Declaration::Type)
+            })?
         }),
         (Builtin::DeclareMacroDefinition, |operations, host| {
-            let group = host.granted(|host| host.expansion_callbacks())?;
-            operations
-                .text
-                .declare_definition(group, Declaration::Macro)
+            host.granted::<dyn ExpansionCallbacks, _>(|group| {
+                operations
+                    .text
+                    .declare_definition(group, Declaration::Macro)
+            })?
         }),
         (Builtin::FormLocation, |operations, host| {
-            let group = host.granted(|host| host.source_queries())?;
-            operations.sources.form_location(group)
+            host.granted::<dyn SourceQueries, _>(|group| operations.sources.form_location(group))?
         }),
         (Builtin::ProjectFolders, |operations, host| {
-            let group = host.granted(|host| host.source_queries())?;
-            operations.sources.project_folders(group)
+            host.granted::<dyn SourceQueries, _>(|group| operations.sources.project_folders(group))?
         }),
         (Builtin::PinnedAt, |operations, _| {
             operations.placement.pinned_at()
         }),
         (Builtin::ProgramModules, |operations, host| {
-            let group = host.granted(|host| host.module_queries())?;
-            operations.modules.program_modules(group)
+            host.granted::<dyn ModuleQueries, _>(|group| operations.modules.program_modules(group))?
         }),
         (Builtin::ModuleExports, |operations, host| {
-            let group = host.granted(|host| host.module_queries())?;
-            operations.modules.module_exports(group)
+            host.granted::<dyn ModuleQueries, _>(|group| operations.modules.module_exports(group))?
         }),
         (Builtin::ModuleDefinitions, |operations, host| {
-            let group = host.granted(|host| host.module_queries())?;
-            operations.modules.module_definitions(group)
+            host.granted::<dyn ModuleQueries, _>(|group| {
+                operations.modules.module_definitions(group)
+            })?
         }),
         (Builtin::CurrentModule, |operations, host| {
-            let group = host.granted(|host| host.module_queries())?;
-            operations.modules.current_module(group)
+            host.granted::<dyn ModuleQueries, _>(|group| operations.modules.current_module(group))?
         }),
         (Builtin::ModuleSymbol, |operations, host| {
-            let group = host.granted(|host| host.module_queries())?;
-            operations
-                .modules
-                .named(|path, span| group.module_symbol(path, span))
+            host.granted::<dyn ModuleQueries, _>(|group| {
+                operations
+                    .modules
+                    .named(|path, span| group.module_symbol(path, span))
+            })?
         }),
         (Builtin::RequireModule, |operations, host| {
-            let group = host.granted(|host| host.expansion_callbacks())?;
-            operations
-                .modules
-                .named(|path, span| group.require_module(path, span))
+            host.granted::<dyn ExpansionCallbacks, _>(|group| {
+                operations
+                    .modules
+                    .named(|path, span| group.require_module(path, span))
+            })?
         }),
         (Builtin::SetMacroStepLimit, |operations, host| {
-            let group = host.granted(|host| host.expansion_callbacks())?;
-            operations
-                .step_limit
-                .apply(|limit| group.set_macro_step_limit(limit))
+            host.granted::<dyn ExpansionCallbacks, _>(|group| {
+                operations
+                    .step_limit
+                    .apply(|limit| group.set_macro_step_limit(limit))
+            })?
         }),
         (Builtin::ProjectFileName, |operations, _| {
             operations
@@ -274,22 +294,23 @@ impl<'m> BuiltinCall<'m> {
             operations.string_builders.language_names.language_name()
         }),
         (Builtin::ReadForm, |operations, host| {
-            let group = host.granted(|host| host.source_queries())?;
-            operations.sources.read_form(group)
+            host.granted::<dyn SourceQueries, _>(|group| operations.sources.read_form(group))?
         }),
         (Builtin::Located, |operations, _| {
             operations.placement.located()
         }),
         (Builtin::ProjectModules, |operations, host| {
-            let group = host.granted(|host| host.module_queries())?;
-            operations.modules.project_modules(group)
+            host.granted::<dyn ModuleQueries, _>(|group| operations.modules.project_modules(group))?
         }),
         (Builtin::IntroducingMacro, |operations, host| {
-            let group = host.granted(|host| host.source_queries())?;
-            operations.sources.introducing_macro(group)
+            host.granted::<dyn SourceQueries, _>(|group| {
+                operations.sources.introducing_macro(group)
+            })?
         }),
     ];
+}
 
+impl<'m> BuiltinCall<'m> {
     pub fn new(builtin: Builtin, values: Vec<Value>, span: Span, meter: &'m WorkMeter) -> Self {
         let site = BuiltinSite {
             function: builtin.name(),
@@ -302,21 +323,20 @@ impl<'m> BuiltinCall<'m> {
         }
     }
 
-    pub fn run(self, host: &mut dyn Host) -> Result<Value, Diagnostic> {
+    pub(crate) fn run<H: Host>(self, host: &mut H) -> Result<Value, Diagnostic>
+    where
+        BuiltinTable<H>: BuiltinRows<H>,
+    {
         let operations = Operations::new(&self.arguments, self.call_site);
-        Self::implementation(self.builtin)(&operations, BuiltinHost::new(host, &self.arguments))
-    }
-
-    fn implementation(builtin: Builtin) -> Implementation {
-        let (_, implementation) = Self::IMPLEMENTATIONS[builtin.position()];
-        implementation
+        let (_, implementation) = BuiltinTable::<H>::ROWS[self.builtin.position()];
+        implementation(&operations, BuiltinHost::new(host, &self.arguments))
     }
 }
 
-type Implementation =
-    for<'a, 'h> fn(&Operations<'a>, BuiltinHost<'h, 'a>) -> Result<Value, Diagnostic>;
+pub(crate) type Implementation<H> =
+    for<'a, 'h> fn(&Operations<'a>, BuiltinHost<'h, 'a, H>) -> Result<Value, Diagnostic>;
 
-struct Operations<'a> {
+pub(crate) struct Operations<'a> {
     lists: ListOperations<'a>,
     modules: ModuleOperations<'a>,
     numbers: NumberOperations<'a>,
@@ -388,10 +408,11 @@ impl Forms {
 
 #[cfg(test)]
 mod tests {
-    use super::{BuiltinCall, Forms};
+    use super::{BuiltinRows, BuiltinTable, Forms};
     use crate::core::Builtin;
     use crate::diagnostic::DiagnosticCode;
     use crate::interpret::arguments::{Arguments, BuiltinSite};
+    use crate::interpret::partial_host::PartialHost;
     use crate::interpret::value_limits::ValueLimits;
     use crate::interpret::{StepBudget, WorkMeter};
     use crate::reader::{Form, FormKind, Symbol};
@@ -438,7 +459,7 @@ mod tests {
     #[test]
     fn each_builtin_finds_its_own_implementation_row() {
         for builtin in Builtin::all() {
-            let (implemented, _) = BuiltinCall::IMPLEMENTATIONS[builtin.position()];
+            let (implemented, _) = BuiltinTable::<PartialHost>::ROWS[builtin.position()];
             assert_eq!(implemented, builtin);
         }
     }

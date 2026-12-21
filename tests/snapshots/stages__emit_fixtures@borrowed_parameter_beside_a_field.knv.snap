@@ -128,23 +128,23 @@ fn is_holds_view(h: &Holder<&str>, target: &str) -> bool {
     h.item == target
 }
 
+fn made(text: &str) -> String {
+    text.to_string()
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     let items = vec![make_page("a".to_string(), vec!["t".to_string()])];
-    let file_a = "a".to_string();
-    let file_b = "b".to_string();
-    let tag_t = "t".to_string();
-    let tag_u = "u".to_string();
-    println!("{}", is_holds(&items, &file_a));
-    println!("{}", is_names(&items[0], &file_b));
+    println!("{}", is_holds(&items, &made("a")));
+    println!("{}", is_names(&items[0], &made("b")));
     println!("{}", is_views(&items[0], "a"));
     println!("{}", labeled(&items[0], "x"));
     println!("{}", is_printed(&items[0], "a"));
-    println!("{}", is_reversed(&items[0], &file_a));
+    println!("{}", is_reversed(&items[0], &made("a")));
     println!("{}", is_before(&items[0], &"0".to_string()));
-    println!("{}", is_first_is(&items[0].tags, &tag_t));
-    println!("{}", is_tag_first(&items[0], &tag_t));
-    println!("{}", is_any_tag(&items, &tag_u));
+    println!("{}", is_first_is(&items[0].tags, &made("t")));
+    println!("{}", is_tag_first(&items[0], &made("t")));
+    println!("{}", is_any_tag(&items, &made("u")));
     println!("{}", is_same_three(&items[0], "a".to_string()));
     println!("{}", is_announced(&items[0], &"a".to_string()));
     println!("{}", is_named_a(&items[0]));
@@ -155,10 +155,10 @@ fn main() {
     windows.push(make_window("a"));
     println!("{}", is_titled_a(&windows));
     let mut page = make_page("a".to_string(), vec!["t".to_string()]);
-    println!("{}", retitle(&mut page, &file_b));
+    println!("{}", retitle(&mut page, &made("b")));
     println!("{}", is_owned_match(&items[0], &title));
     println!("{}", is_written_match(&items[0]));
-    println!("{}", is_reversed_owned(&items[0], &file_a));
+    println!("{}", is_reversed_owned(&items[0], &made("a")));
     println!("{}", is_holds_view(&make_holder("a"), "a"));
     println!("{}", is_borrowed_match(&items[0]))
 }

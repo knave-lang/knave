@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/code_located_outside_the_call.knv
+---
+error[L0210]: malformed `if`
+ --> expand/code_located_outside_the_call.knv:8:28
+  |
+8 | (define-missing missing-at (the-place))
+  |                            ^^^^^^^^^^^ this does not fit the shape of `if`
+  |
+  = help: write it as `(if test then else)`
+  = note: run `knave doc L0210` for an explanation

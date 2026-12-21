@@ -1,3 +1,4 @@
+use super::lambda_address::LambdaAddress;
 use super::loans::CaptureUses;
 use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;
@@ -19,7 +20,11 @@ impl<'a> LaterChangeReads<'a> {
         CaptureUses::in_body_of(lambda)
             .into_iter()
             .filter(|captured| captured.kind == ReferenceKind::Mutable)
-            .any(|captured| self.uses_after(captured.place.root(), closure.span))
+            .map(|captured| captured.place.root())
+            .any(|changed| {
+                self.uses_after(changed, closure.span)
+                    || self.captured_by_another_closure(changed, lambda)
+            })
     }
 
     fn uses_after(&self, binding: BindingId, made: Span) -> bool {
@@ -43,6 +48,27 @@ impl<'a> LaterChangeReads<'a> {
 
     fn follows(span: Span, made: Span) -> bool {
         span.source() == made.source() && span.range().start >= made.range().end
+    }
+
+    fn captured_by_another_closure(&self, binding: BindingId, closure: &TypedLambda) -> bool {
+        let closure = LambdaAddress::of(closure);
+        self.returning
+            .body
+            .expressions()
+            .any(|expr| Self::captured_in(expr, binding, closure))
+    }
+
+    fn captured_in(expr: &TypedExpr, binding: BindingId, closure: LambdaAddress) -> bool {
+        match &expr.kind {
+            TypedExprKind::Fn(other) if LambdaAddress::of(other) == closure => false,
+            TypedExprKind::Fn(other) => CaptureUses::in_body_of(other)
+                .iter()
+                .any(|captured| captured.place.root() == binding),
+            _ => expr
+                .children()
+                .into_iter()
+                .any(|child| Self::captured_in(child, binding, closure)),
+        }
     }
 }
 
@@ -77,7 +103,15 @@ mod tests {
                   (local show (fn () seen))
                   (println seen)
                   show))
-              (println ((read-after)) ((read-before)) ((shown-after))))";
+              (local shown-by-another
+                (fn ()
+                  (local tally 0)
+                  (local show (fn () tally))
+                  (local step (fn () (set! tally (+ tally 1)) tally))
+                  (step)
+                  (println (show))
+                  step))
+              (println ((read-after)) ((read-before)) ((shown-after)) ((shown-by-another))))";
 
         fn new() -> Self {
             Self {
@@ -99,6 +133,11 @@ mod tests {
     #[test]
     fn a_read_before_the_closure_is_made_is_no_later_read() {
         assert!(!ReadFixture::new().reads_a_change("read-before", "add"));
+    }
+
+    #[test]
+    fn another_closure_that_captures_the_changed_local_is_a_later_read() {
+        assert!(ReadFixture::new().reads_a_change("shown-by-another", "step"));
     }
 
     #[test]

@@ -786,21 +786,19 @@ impl TypeProblems {
         .with_help(format!("write one of: {}", names.join(", ")))
     }
 
-    pub fn non_exhaustive_match(patterns: &[String], span: Span) -> Diagnostic {
+    pub fn non_exhaustive_match(shown: &[String], count: usize, span: Span) -> Diagnostic {
+        let named: Vec<String> = shown.iter().map(|pattern| format!("`{pattern}`")).collect();
+        let rest = match count - shown.len() {
+            0 => String::new(),
+            unnamed => format!(" and {unnamed} more"),
+        };
+        let missing = Counted::noun(count, "pattern");
         Diagnostic::error(
             DiagnosticCode::NON_EXHAUSTIVE_MATCH,
             "non-exhaustive `match`",
             Label::new(span, "this `match` does not cover every value"),
         )
-        .with_note(format!(
-            "missing {}: {}",
-            Counted::noun(patterns.len(), "pattern"),
-            patterns
-                .iter()
-                .map(|pattern| format!("`{pattern}`"))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ))
+        .with_note(format!("missing {missing}: {}{rest}", named.join(", ")))
         .with_help("add an arm for each missing pattern")
     }
 

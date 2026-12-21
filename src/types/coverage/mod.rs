@@ -6,6 +6,7 @@ mod cover_pattern;
 mod coverage_verdict;
 mod exhaustiveness;
 mod missing_case_search;
+mod missing_cases;
 mod pattern_guard;
 mod pattern_matrix;
 mod query;
@@ -15,8 +16,6 @@ mod unreachable_arm;
 mod usefulness;
 mod witness;
 mod witness_text;
-
-use rustc_hash::FxHashSet;
 
 pub(super) use constructor_catalog::ConstructorCatalog;
 use cover_pattern::CoverPattern;
@@ -70,7 +69,7 @@ impl<'a> MatchCoverage<'a> {
             }
         }
         let exhaustiveness = match self.missing_cases(&usefulness, &matrix, scrutinee.clone()) {
-            Some(cases) => Exhaustiveness::Missing(cases),
+            Some(cases) => cases,
             None if self.is_exhaustive_without_guards(&usefulness, &scrutinee, arms) => {
                 Exhaustiveness::Complete
             }
@@ -108,19 +107,20 @@ impl<'a> MatchCoverage<'a> {
         usefulness: &Usefulness,
         matrix: &PatternMatrix,
         scrutinee: Type,
-    ) -> Option<Vec<String>> {
+    ) -> Option<Exhaustiveness> {
         let wild = CoverPattern::wild();
         if !usefulness.is_useful(matrix, Self::single_query(&wild, &scrutinee)) {
             return None;
         }
-        let mut seen = FxHashSet::default();
-        let cases = MissingCaseSearch::new(&self.catalog)
-            .witnesses(matrix, &[scrutinee])
-            .iter()
-            .map(|row| self.text.show(&row[0]))
-            .filter(|case| seen.insert(case.clone()))
-            .collect();
-        Some(cases)
+        let cases = MissingCaseSearch::new(&self.catalog).missing_cases(matrix, &[scrutinee]);
+        Some(Exhaustiveness::Missing {
+            shown: cases
+                .shown()
+                .iter()
+                .map(|row| self.text.show(&row[0]))
+                .collect(),
+            count: cases.count(),
+        })
     }
 
     fn is_exhaustive_without_guards(

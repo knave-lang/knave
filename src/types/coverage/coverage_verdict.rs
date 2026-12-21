@@ -89,7 +89,10 @@ mod tests {
     #[test]
     fn missing_cases_report_one_error() {
         let mut fixture = VerdictFixture::new();
-        let missing = Exhaustiveness::Missing(vec!["dot".to_string(), "(circle _)".to_string()]);
+        let missing = Exhaustiveness::Missing {
+            shown: vec!["dot".to_string(), "(circle _)".to_string()],
+            count: 2,
+        };
         fixture.report(&CoverageVerdict::new(Vec::new(), missing));
         assert_eq!(fixture.diagnostics.len(), 1);
         assert!(fixture.diagnostics.has_errors());
@@ -113,8 +116,11 @@ mod tests {
         assert!(verdict(Exhaustiveness::Complete).is_exhaustive_without_guards());
         assert!(!verdict(Exhaustiveness::OnlyWithGuards).is_exhaustive_without_guards());
         assert!(
-            !verdict(Exhaustiveness::Missing(vec!["dot".to_string()]))
-                .is_exhaustive_without_guards()
+            !verdict(Exhaustiveness::Missing {
+                shown: vec!["dot".to_string()],
+                count: 1,
+            })
+            .is_exhaustive_without_guards()
         );
     }
 }

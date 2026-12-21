@@ -59,8 +59,8 @@ impl<'s, 'a> FieldReadMismatch<'s, 'a> {
                 .with_text(TextSpelling::Representation)
                 .show(missing.implementor),
             field: field.to_string(),
-            read: TypePaster::new(display).paste(&read),
-            bound: TypePaster::new(display).paste(bound),
+            read: TypePaster::paste(display, &read),
+            bound: TypePaster::paste(display, bound),
         })
     }
 

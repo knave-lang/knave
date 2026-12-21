@@ -436,7 +436,7 @@ impl<'a> FunctionValueModes<'a> {
             param: self.bindings.get(lost.changed.param).name(),
             expected,
             found,
-            by_value: TypePaster::new(&display).paste(&by_value),
+            by_value: TypePaster::paste(&display, &by_value),
         };
         let diagnostic = match lost.site {
             ValueSite::Argument => OwnershipProblems::changing_function_argument(

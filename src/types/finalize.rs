@@ -252,7 +252,7 @@ impl<'c> Finalizer<'c> {
         match site {
             OpenSite::WrittenValue(span) => {
                 let open = self.checker.unifier.resolve(ty);
-                let open_type = TypePaster::new(&self.checker.display()).paste(&open);
+                let open_type = TypePaster::paste(&self.checker.display(), &open);
                 TypeProblems::cannot_infer_value(&open_type, span)
             }
             OpenSite::Elsewhere(span) => TypeProblems::cannot_infer(span),

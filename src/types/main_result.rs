@@ -80,7 +80,7 @@ impl<'a> MainResult<'a> {
             .keys()
             .map(|generic| (*generic, unknown.clone()))
             .collect();
-        TypePaster::new(&self.display()).paste(&result.substitute(&unknowns))
+        TypePaster::paste(&self.display(), &result.substitute(&unknowns))
     }
 
     fn display(&self) -> TypeDisplay<'a> {

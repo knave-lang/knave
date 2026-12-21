@@ -544,7 +544,7 @@ impl TypedProgram {
     }
 
     pub fn pasted_type(&self, pasted: &Type) -> PastedType {
-        TypePaster::new(&self.type_display()).paste(pasted)
+        TypePaster::paste(&self.type_display(), pasted)
     }
 
     fn signature_line(

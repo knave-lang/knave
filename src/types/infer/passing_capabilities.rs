@@ -97,7 +97,7 @@ impl BorrowedItemsExplanations for TypeChecker {
 
 impl PastedTypes for TypeChecker {
     fn pasted(&self, ty: &Type) -> PastedType {
-        TypePaster::new(&self.display()).paste(ty)
+        TypePaster::paste(&self.display(), ty)
     }
 }
 

@@ -34,7 +34,7 @@ impl<'f> InferredBoundProblems<'f> {
 
     pub(super) fn shown_bound(reader: &FieldReader, program: &TypedProgram) -> String {
         let display = TypeDisplay::new(&program.bindings, &program.generics);
-        let read = TypePaster::new(&display).paste(&reader.read);
+        let read = TypePaster::paste(&display, &reader.read);
         format!("(has {}{} {read})", Keyword::MARKER, reader.field)
     }
 

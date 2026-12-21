@@ -20,7 +20,7 @@ impl MissingRead {
                 Self::FIRST_OPEN_READ,
                 taken,
             )),
-            known => Self::Known(TypePaster::new(display).paste(known)),
+            known => Self::Known(TypePaster::paste(display, known)),
         }
     }
 }

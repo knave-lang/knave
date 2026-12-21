@@ -186,8 +186,7 @@ impl ReadTally {
         self.settle_pinned();
         let agreed = std::mem::take(&mut self.agreed);
         for (span, read) in &agreed {
-            self.verdicts
-                .agree(*span, TypePaster::new(display).paste(read));
+            self.verdicts.agree(*span, TypePaster::paste(display, read));
         }
         (self.settled).extend(
             agreed

@@ -150,7 +150,7 @@ impl<'a> UntiedBorrows<'a> {
 
     fn show(&self, shown: &Type) -> PastedType {
         let display = TypeDisplay::new(&self.program.bindings, &self.program.generics);
-        TypePaster::new(&display).paste(shown)
+        TypePaster::paste(&display, shown)
     }
 }
 

@@ -227,7 +227,7 @@ impl LiteralSignature<'_> {
             let Some(Some(ty)) = used.types.get(generic_index) else {
                 continue;
             };
-            let shown = TypePaster::new(self.display).paste(ty);
+            let shown = TypePaster::paste(self.display, ty);
             if !types.contains(&shown) {
                 types.push(shown);
             }
@@ -250,7 +250,7 @@ impl LiteralSignature<'_> {
                 .collect(),
             ..self.definition.scheme.clone()
         };
-        TypePaster::new(self.display).paste_scheme(&scheme)
+        TypePaster::paste_scheme(self.display, &scheme)
     }
 
     fn with_literal_bound(&self, param: &GenericParam) -> GenericParam {
@@ -277,19 +277,19 @@ impl LiteralSignature<'_> {
 
     fn shown_type(&self, shown: &Type) -> PastedType {
         let Type::Generic(generic) = shown else {
-            return TypePaster::new(self.display).paste(shown);
+            return TypePaster::paste(self.display, shown);
         };
         let Some(literal) = self.typed.literal_generics.get(generic) else {
-            return TypePaster::new(self.display).paste(shown);
+            return TypePaster::paste(self.display, shown);
         };
         let Some(generic_index) = self.generic_index(*generic) else {
-            return TypePaster::new(self.display).paste(shown);
+            return TypePaster::paste(self.display, shown);
         };
         self.distinct_use_types(generic_index)
             .first()
             .cloned()
             .unwrap_or_else(|| {
-                TypePaster::new(self.display).paste(&Type::Primitive(literal.default_type()))
+                TypePaster::paste(self.display, &Type::Primitive(literal.default_type()))
             })
     }
 }
@@ -320,8 +320,8 @@ mod tests {
             let bindings = BindingArena::default();
             let generics: FxHashMap<GenericId, GenericParam> = FxHashMap::default();
             let display = TypeDisplay::new(&bindings, &generics);
-            let int = TypePaster::new(&display).paste(&Type::Primitive(PrimitiveType::I64));
-            let narrow = TypePaster::new(&display).paste(&Type::Primitive(PrimitiveType::I32));
+            let int = TypePaster::paste(&display, &Type::Primitive(PrimitiveType::I64));
+            let narrow = TypePaster::paste(&display, &Type::Primitive(PrimitiveType::I32));
             let mut defaults = LiteralDefaults::default();
             let zero = ResultLiteralDefault {
                 function: "zero".to_string(),

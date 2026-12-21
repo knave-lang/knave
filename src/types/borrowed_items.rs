@@ -101,7 +101,7 @@ impl<'a> BorrowedItemsHelp<'a> {
         let borrowed = self.iterator_of(Type::shared(item.clone()))?;
         self.borrow_owned_items(function, &mut parameters, &item, &borrowed);
         let signature = Type::Function(kind, parameters, result);
-        Some(TypePaster::new(&self.display).paste(&signature))
+        Some(TypePaster::paste(&self.display, &signature))
     }
 
     fn borrow_owned_items(

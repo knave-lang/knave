@@ -48,7 +48,7 @@ mod tests {
     use super::PairPartRead;
     use crate::core::{Expr, Literal, PairPosition};
     use crate::diagnostic::Diagnostic;
-    use crate::types::assumed_collections::CollectionAssumption;
+    use crate::types::collection_assumption::CollectionAssumption;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{

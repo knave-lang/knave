@@ -1,0 +1,44 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/contains_item_of_a_vector_field.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Card {
+    colors: Vec<Color>,
+}
+
+fn make_card(colors: Vec<Color>) -> Card {
+    Card { colors }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Color {
+    White,
+}
+
+fn is_color(card: &Card, color: Color) -> bool {
+    card.colors.contains(&color)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", is_color(&make_card(vec![Color::White]), Color::White))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

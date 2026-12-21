@@ -3,8 +3,10 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::functions::{FunctionTable, ParamMode};
+use super::mutable_reference_passing::MutableReferencePassing;
 use super::reference_param_at_value::ReferenceParamAtValue;
 use super::uncoerced_parameters::UncoercedMethodParameters;
+use super::view_passing::ViewPassing;
 use crate::core::{BindingId, ReferenceKind};
 use crate::types::{
     Borrow, CopyRules, Lifetime, Type, TypedArgument, TypedBodyItem, TypedControl, TypedDefinition,
@@ -19,6 +21,7 @@ pub struct ModeRewrite<'a> {
     function_params: FxHashMap<BindingId, Vec<Type>>,
     uncoerced_method_parameters: UncoercedMethodParameters,
     modes: &'a FxHashMap<BindingId, ParamMode>,
+    views: ViewPassing,
 }
 
 impl<'a> ModeRewrite<'a> {
@@ -59,7 +62,12 @@ impl<'a> ModeRewrite<'a> {
             function_params,
             uncoerced_method_parameters,
             modes,
+            views: ViewPassing::default(),
         }
+    }
+
+    pub(super) fn views(&self) -> &ViewPassing {
+        &self.views
     }
 
     fn copy_binders(functions: &FunctionTable, copy: &CopyRules) -> FxHashSet<BindingId> {
@@ -338,15 +346,19 @@ impl<'a> ModeRewrite<'a> {
             if self.stops_coercion(function, position, param) {
                 Self::dereference_collapsed_borrow(argument);
             }
-            ReferenceParamAtValue::new(param, instantiated.get(position))
-                .keep_one_reference(argument);
-            let param = Self::instantiated_at_shared_reference(param, instantiated.get(position));
-            self.borrow_for(argument, param);
+            let at_value = ReferenceParamAtValue::new(param, instantiated.get(position));
+            at_value.keep_one_reference(argument);
+            self.borrow_for(argument, at_value.instantiated_at_shared_reference());
+            self.views.note(param, argument);
         }
     }
 
     fn stops_coercion(&self, function: BindingId, position: usize, param: &Type) -> bool {
         param.is_generic_behind_shared_references()
+            || matches!(
+                param,
+                Type::Mut(_, referent) if referent.is_generic_behind_shared_references()
+            )
             || self
                 .uncoerced_method_parameters
                 .contains(function, position)
@@ -365,16 +377,6 @@ impl<'a> ModeRewrite<'a> {
         }
     }
 
-    fn instantiated_at_shared_reference<'t>(
-        param: &'t Type,
-        instantiated: Option<&'t Type>,
-    ) -> &'t Type {
-        match (param, instantiated) {
-            (Type::Generic(_), Some(instantiated @ Type::Ref(..))) => instantiated,
-            _ => param,
-        }
-    }
-
     fn borrow_recur(&mut self, arguments: &mut [TypedArgument], params: Option<&[Type]>) {
         let Some(params) = params else {
             return;
@@ -388,11 +390,8 @@ impl<'a> ModeRewrite<'a> {
         if self.borrow_added_reference(argument, param) {
             return;
         }
-        if argument.borrow == Borrow::None
-            && matches!(argument.value.ty, Type::Mut(_, _))
-            && matches!(param, Type::Mut(_, _))
-        {
-            argument.borrow = Borrow::Reborrow;
+        if let Some(borrow) = MutableReferencePassing::new(param).borrow(argument) {
+            argument.borrow = borrow;
             return;
         }
         if argument.lends_field_place_to(ParamMode::of_reference(param)) {

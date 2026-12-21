@@ -1,8 +1,9 @@
 use std::rc::Rc;
 
+use super::implementor_list::ImplementorList;
 use super::needed_trait::NeededTrait;
-use super::passing::ParameterCall;
-use super::{literal_defaults::LiteralDefault, pasted_type::PastedType};
+use super::parameter_call::ParameterCall;
+use super::pasted_type::PastedType;
 use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label, Suggestion};
 use crate::source::Span;
@@ -27,12 +28,6 @@ pub enum MismatchContext {
 
 pub struct TypeProblems;
 
-#[derive(Default)]
-pub struct ImplementorList {
-    pub entries: Vec<String>,
-    pub groups: Vec<ImplementorGroup>,
-}
-
 pub struct ProjectionNames<'a> {
     pub projection: &'a str,
     pub trait_name: &'a str,
@@ -46,12 +41,6 @@ impl ProjectionNames<'_> {
             self.projection, self.owner, self.owner, self.trait_name
         )
     }
-}
-
-pub struct ImplementorGroup {
-    pub constructor: String,
-    pub parameter: String,
-    pub arguments: Vec<String>,
 }
 
 impl TypeProblems {
@@ -258,52 +247,6 @@ impl TypeProblems {
         ))
     }
 
-    pub fn literal_default_note(default: &LiteralDefault, function: &str) -> String {
-        format!(
-            "`{}` defaulted to `{}`, because `{function}` is {}",
-            default.parameter,
-            default.default,
-            Self::literal_uses(default)
-        )
-    }
-
-    fn literal_uses(default: &LiteralDefault) -> String {
-        let calls = (!default.calls.is_empty())
-            .then(|| format!("called with {}", Self::listed_types(&default.calls)));
-        let values = (!default.values.is_empty()).then(|| {
-            format!(
-                "passed as a value with {}",
-                Self::listed_types(&default.values)
-            )
-        });
-        calls
-            .into_iter()
-            .chain(values)
-            .collect::<Vec<_>>()
-            .join(" and ")
-    }
-
-    fn listed_types(types: &[PastedType]) -> String {
-        types
-            .iter()
-            .map(|ty| format!("`{ty}`"))
-            .collect::<Vec<_>>()
-            .join(" and with ")
-    }
-
-    pub fn literal_default_help(default: &LiteralDefault, function: &str) -> String {
-        if default.values.is_empty() {
-            return format!(
-                "give `{function}` one parameter type with a `type` signature, such as `(type {function} {})`, and pass that type at every call",
-                default.signature
-            );
-        }
-        format!(
-            "give `{function}` a type parameter with a `type` signature, such as `(type {function} {})`, so that each use takes its own type",
-            default.generic_signature
-        )
-    }
-
     pub fn borrowed_items_help(function: &str, signature: &PastedType) -> String {
         format!(
             "`{function}` takes owned items, but the argument yields borrowed items: write `(type {function} {signature})` to take borrowed items"
@@ -345,26 +288,8 @@ impl TypeProblems {
         span: Span,
         implementors: ImplementorList,
     ) -> Diagnostic {
-        let entries = implementors.entries.join(", ");
-        let listed = (!entries.is_empty())
-            .then(|| format!("`{}` is implemented for: {entries}", needed.name()));
-        let grouped = (implementors.groups.iter())
-            .map(|group| Self::implementor_group_note(needed.name(), group));
         let diagnostic = Self::missing_trait_on_struct(needed, found, span);
-        listed
-            .into_iter()
-            .chain(grouped)
-            .fold(diagnostic, Diagnostic::with_note)
-    }
-
-    fn implementor_group_note(trait_name: &str, group: &ImplementorGroup) -> String {
-        format!(
-            "`{trait_name}` is implemented for `({} {})` for each `{}` in: {}",
-            group.constructor,
-            group.parameter,
-            group.parameter,
-            group.arguments.join(", ")
-        )
+        (implementors.notes(needed.name()).into_iter()).fold(diagnostic, Diagnostic::with_note)
     }
 
     pub fn missing_associated_value(trait_name: &str, projection: &str, span: Span) -> Diagnostic {

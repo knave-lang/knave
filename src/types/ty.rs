@@ -468,7 +468,8 @@ mod tests {
         }
 
         fn bound_from_copy(&self) -> Bound {
-            Bound::plain(self.binding).from_origins(BoundOrigins::borrow_copied(self.copy_site()))
+            let copied = BoundOrigin::BorrowCopied(self.copy_site());
+            Bound::plain(self.binding).from_origins(BoundOrigins::of(copied))
         }
 
         fn keeps_copy_site(&self, bound: &Bound) -> bool {

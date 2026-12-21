@@ -9,6 +9,7 @@ mod map_key_capabilities;
 mod match_capabilities;
 mod open_write_capabilities;
 mod passing_capabilities;
+mod struct_capabilities;
 mod try_capabilities;
 mod variant_site_capabilities;
 
@@ -17,11 +18,9 @@ use super::forms::{
     Dereference, ExpectedFunction, ExpressionForm, IfOperands, InlineRust,
     LabeledVariantConstruction, LiteralValue, MapIteration, MapKeyRules, MapLookup, MapUpdate,
     MapWrite, OpenSetAt, PairPartRead, PatternMatch, Propagation, Recurrence, Sequence, SliceGet,
-    StringPush, TypeTextRequest, VariableReference, VariantConstruction, VectorPush, VectorWrite,
-    WholePlaceWrite, WriteCollection,
+    StringPush, StructConstruction, StructUpdate, TypeTextRequest, VariableReference,
+    VariantConstruction, VectorPush, VectorWrite, WholePlaceWrite, WriteCollection,
 };
-use std::rc::Rc;
-
 use rustc_hash::FxHashMap;
 
 use super::checker::TypeChecker;
@@ -30,12 +29,11 @@ use super::expectation::Expectation;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_expr::FieldReadExpr;
 use super::inferred_span::InferredSpan;
-use super::labeled_fields::LabeledFields;
 use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
 use super::problems::{MismatchContext, TypeProblems};
 use super::ty::Type;
-use super::typed::{Borrow, TypedExpr, TypedExprKind, TypedStructExpr};
+use super::typed::{Borrow, TypedExpr};
 use crate::core::{
     BindingId, Control, Expr, ExprKind, FieldLabel, KeyedPath, Leaf, MapOperation, Push, StructExpr,
 };
@@ -76,7 +74,15 @@ impl TypeChecker {
 
     fn infer_composite(&mut self, kind: &ExprKind, span: Span) -> Result<TypedExpr, Diagnostic> {
         match kind {
-            ExprKind::Struct(structure) => self.infer_struct(structure, span),
+            ExprKind::Struct(StructExpr::New(binding, fields)) => {
+                StructConstruction::new(*binding, fields, span).type_against(self, None)
+            }
+            ExprKind::Struct(StructExpr::Update(base, fields)) => {
+                StructUpdate::new(base, fields, span).type_against(self, None)
+            }
+            ExprKind::Struct(StructExpr::Field(value, label)) => {
+                self.infer_field(value, label, span)
+            }
             ExprKind::Variant(binding, arguments) => {
                 VariantConstruction::new(*binding, arguments, span).type_against(self, None)
             }
@@ -129,29 +135,6 @@ impl TypeChecker {
         }
     }
 
-    fn infer_struct(
-        &mut self,
-        structure: &StructExpr,
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        match structure {
-            StructExpr::New(binding, fields) => {
-                Self::typed(self.infer_new(*binding, fields, span), span)
-            }
-            StructExpr::Update(base, fields) => {
-                Self::typed(self.infer_update(base, fields, span), span)
-            }
-            StructExpr::Field(value, label) => self.infer_field(value, label, span),
-        }
-    }
-
-    fn typed(
-        inferred: Result<(TypedExprKind, Type), Diagnostic>,
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        inferred.map(|(kind, ty)| TypedExpr { kind, ty, span })
-    }
-
     pub(super) fn global_type(&mut self, binding: BindingId) -> Type {
         if let Some(current) = self.component.get(&binding) {
             return current.clone();
@@ -176,7 +159,7 @@ impl TypeChecker {
         context: MismatchContext,
     ) -> Result<TypedExpr, Diagnostic> {
         let value = self.infer_expecting(expr, expected, &context)?;
-        let value = self.copy_out_of_borrow(value, expected);
+        let value = self.expected_borrow().fit(value, expected);
         self.unification()
             .expect(Expectation::new(expected, context), &value.ty, value.span)?;
         Ok(value)
@@ -222,27 +205,6 @@ impl TypeChecker {
         })
     }
 
-    fn copy_out_of_borrow(&self, value: TypedExpr, expected: &Type) -> TypedExpr {
-        if self.passing_facts().passes_as_written(&value) {
-            return value;
-        }
-        let span = value.span;
-        let expected = self.unifier.resolve(expected);
-        let found = self.unifier.resolve(&value.ty);
-        match found {
-            Type::Ref(_, referent)
-                if *referent == expected && self.copy_rules().is_small_copy(&expected) =>
-            {
-                TypedExpr {
-                    kind: TypedExprKind::Deref(Box::new(value)),
-                    ty: expected,
-                    span,
-                }
-            }
-            _ => value,
-        }
-    }
-
     pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {
         let pending = std::mem::take(&mut self.deferred.borrows);
         let mut decided = FxHashMap::default();
@@ -255,23 +217,6 @@ impl TypeChecker {
             decided.insert(id, borrow);
         }
         DecidedBorrows::new(decided)
-    }
-
-    fn infer_new(
-        &mut self,
-        binding: BindingId,
-        fields: &[(FieldLabel, Expr)],
-        span: Span,
-    ) -> Result<(TypedExprKind, Type), Diagnostic> {
-        let struct_name = self.bindings.get(binding).name().to_string();
-        let arguments = self.fresh_arguments(binding);
-        let typed_fields = self.check_fields(binding, &arguments, fields)?;
-        let declared = self.instantiated_fields(binding, &arguments);
-        LabeledFields::new(&struct_name, &declared, fields).require_every_field(span)?;
-        Ok((
-            TypedExprKind::Struct(TypedStructExpr::New(binding, typed_fields)),
-            Type::Named(binding, arguments),
-        ))
     }
 
     fn infer_map_at(
@@ -357,36 +302,16 @@ impl TypeChecker {
     }
 
     fn point_struct_base_to_fields(&self, error: Diagnostic, base: &Type) -> Diagnostic {
-        if self.names_struct(base) {
+        if self.is_struct_type(base) {
             error.with_help(TypeProblems::struct_base_help())
         } else {
             error
         }
     }
 
-    fn names_struct(&self, ty: &Type) -> bool {
+    fn is_struct_type(&self, ty: &Type) -> bool {
         let declared = self.declared_types();
         matches!(self.unifier.shallow(ty), Type::Named(binding, _) if declared.is_struct(binding))
-    }
-
-    fn infer_update(
-        &mut self,
-        base: &Expr,
-        fields: &[(FieldLabel, Expr)],
-        span: Span,
-    ) -> Result<(TypedExprKind, Type), Diagnostic> {
-        let base = self.infer(base)?;
-        let base = self.moved_field_base(base);
-        let (binding, arguments) = self.update_owner(&base, fields, span)?;
-        let typed_fields = self.check_fields(binding, &arguments, fields)?;
-        Ok((
-            TypedExprKind::Struct(TypedStructExpr::Update(
-                binding,
-                Box::new(base),
-                typed_fields,
-            )),
-            Type::Named(binding, arguments),
-        ))
     }
 
     fn moved_field_base(&mut self, base: TypedExpr) -> TypedExpr {
@@ -408,95 +333,6 @@ impl TypeChecker {
                     Type::Ref(..) | Type::Mut(..)
                 )
         })
-    }
-
-    fn update_owner(
-        &mut self,
-        base: &TypedExpr,
-        fields: &[(FieldLabel, Expr)],
-        span: Span,
-    ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
-        let owner = self.unifier.shallow(&base.ty);
-        match owner {
-            Type::Named(binding, arguments) if self.declared_types().is_struct(binding) => {
-                Ok((binding, arguments))
-            }
-            Type::Var(_) => self.update_owner_from_fields(&owner, fields, span),
-            Type::Ref(_, inner) | Type::Mut(_, inner) if self.names_struct(&inner) => Err(
-                TypeProblems::borrowed_update_base(&self.display().show(&inner), base.span),
-            ),
-            other => Err(self.field_bound().unbound_update(
-                &self.display().show(&other),
-                &other,
-                base.span,
-            )),
-        }
-    }
-
-    fn update_owner_from_fields(
-        &mut self,
-        owner: &Type,
-        fields: &[(FieldLabel, Expr)],
-        span: Span,
-    ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
-        let first = fields
-            .first()
-            .expect("the expander requires a field in an update");
-        let candidates: Vec<BindingId> = self
-            .declarations
-            .types()
-            .structs
-            .with_field(&first.0.name)
-            .into_iter()
-            .filter(|binding| {
-                let definition = self
-                    .declarations
-                    .types()
-                    .structs
-                    .get(*binding)
-                    .expect("a struct with a field has a definition");
-                fields
-                    .iter()
-                    .all(|(label, _)| definition.field(&label.name).is_some())
-            })
-            .collect();
-        let [binding] = candidates.as_slice() else {
-            return Err(FieldOwnerProblems::ambiguous(&first.0.name, first.0.span));
-        };
-        let arguments = self.fresh_arguments(*binding);
-        let expected = Type::Named(*binding, arguments.clone());
-        self.unification()
-            .expect(Expectation::plain(&expected), owner, span)?;
-        Ok((*binding, arguments))
-    }
-
-    fn check_fields(
-        &mut self,
-        binding: BindingId,
-        arguments: &[Type],
-        fields: &[(FieldLabel, Expr)],
-    ) -> Result<Vec<(FieldLabel, TypedExpr)>, Diagnostic> {
-        let struct_name = self.bindings.get(binding).name().to_string();
-        let declared = self.instantiated_fields(binding, arguments);
-        let labeled = LabeledFields::new(&struct_name, &declared, fields);
-        let mut typed_fields: Vec<(FieldLabel, TypedExpr)> = Vec::new();
-        for (written_position, (label, value)) in fields.iter().enumerate() {
-            let (_, field_type) = labeled.declared_field(written_position)?;
-            let typed = self.infer_expecting(value, field_type, &MismatchContext::Plain)?;
-            self.unification()
-                .expect(Expectation::plain(field_type), &typed.ty, typed.span)?;
-            typed_fields.push((label.clone(), typed));
-        }
-        Ok(typed_fields)
-    }
-
-    fn instantiated_fields(&self, binding: BindingId, arguments: &[Type]) -> Vec<(Rc<str>, Type)> {
-        self.declarations
-            .types()
-            .structs
-            .get(binding)
-            .map(|definition| definition.instantiated_fields(arguments))
-            .unwrap_or_default()
     }
 
     fn fresh_arguments(&mut self, binding: BindingId) -> Vec<Type> {

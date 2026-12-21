@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use super::ArgumentPositions;
 use super::argument_passing::ArgumentPassing;
 use super::clause_passing::ClausePassing;
@@ -5,6 +7,12 @@ use super::passing_allowance::PassingAllowance;
 use super::passing_difference::{PassingAspect, PassingDifference};
 use super::passing_relaxation::PassingRelaxation;
 use super::template::ParsedTemplate;
+
+#[derive(Default)]
+struct OperandChanges {
+    new: Vec<usize>,
+    dropped: Vec<usize>,
+}
 
 pub struct ClauseComparison<'t> {
     template: &'t ParsedTemplate,
@@ -72,39 +80,60 @@ impl<'t> ClauseComparison<'t> {
         arguments.sort_unstable();
         arguments.dedup();
         let mut dropped = Vec::new();
-        let mut new_operands = Vec::new();
-        let mut dropped_operands = Vec::new();
+        let mut operands = OperandChanges::default();
         for argument in arguments {
             if self.drops_a_borrow(argument, allowance)? {
                 dropped.push(argument);
             }
-            if self.makes_a_new_operand(argument, allowance) {
-                new_operands.push(argument);
-            }
-            if self.drops_an_operand(argument, allowance) {
-                dropped_operands.push(argument);
+            if allowance.may_differ_as_operand(argument) {
+                self.record_operand_change(argument, allowance, &mut operands);
             }
         }
         match self.call_difference() {
             Some(difference) => Err(difference),
             None => Ok(ClausePassing {
                 dropped_borrows: ArgumentPositions::new(dropped),
-                new_operands: ArgumentPositions::new(new_operands),
-                dropped_operands: ArgumentPositions::new(dropped_operands),
+                new_operands: ArgumentPositions::new(operands.new),
+                dropped_operands: ArgumentPositions::new(operands.dropped),
             }),
         }
     }
 
-    fn makes_a_new_operand(&self, argument: usize, allowance: &PassingAllowance) -> bool {
-        allowance.may_differ_as_operand(argument)
-            && ArgumentPassing::of(self.template, argument)
-                .becomes_operand_in(&ArgumentPassing::of(self.clause, argument))
+    fn record_operand_change(
+        &self,
+        argument: usize,
+        allowance: &PassingAllowance,
+        operands: &mut OperandChanges,
+    ) {
+        let template = self.template_as_clause_borrows(argument, allowance);
+        let in_template = ArgumentPassing::of(&template, argument);
+        let in_clause = ArgumentPassing::of(self.clause, argument);
+        if in_template.becomes_operand_in(&in_clause) {
+            operands.new.push(argument);
+        }
+        if in_template.stops_being_operand_in(&in_clause) {
+            operands.dropped.push(argument);
+        }
     }
 
-    fn drops_an_operand(&self, argument: usize, allowance: &PassingAllowance) -> bool {
-        allowance.may_differ_as_operand(argument)
-            && ArgumentPassing::of(self.template, argument)
-                .stops_being_operand_in(&ArgumentPassing::of(self.clause, argument))
+    fn template_as_clause_borrows(
+        &self,
+        argument: usize,
+        allowance: &PassingAllowance,
+    ) -> Cow<'t, ParsedTemplate> {
+        let relaxation = allowance.relaxation(argument);
+        let in_clause = self.compared(self.clause, argument, relaxation);
+        let unborrowed = self.template.without_written_borrow(argument);
+        let differs = |template: &ParsedTemplate| {
+            self.compared(template, argument, relaxation)
+                .differing_aspect(&in_clause)
+                .is_some()
+        };
+        if differs(self.template) && !differs(&unborrowed) {
+            Cow::Owned(unborrowed)
+        } else {
+            Cow::Borrowed(self.template)
+        }
     }
 
     fn drops_a_borrow(

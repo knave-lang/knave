@@ -28,13 +28,10 @@ impl<'b> GroupBorrows<'b> {
         generic: GenericId,
     ) -> bool {
         let mut layers = members.iter().map(|(position, member)| {
-            TiedParameter {
-                declared: &call.declared[*position],
-                generic,
-            }
-            .is_whole()
-            .then(|| member.viewed_layers(&call.arguments[*position]))
-            .flatten()
+            TiedParameter::new(&call.declared[*position], generic)
+                .is_whole()
+                .then(|| member.viewed_layers(&call.arguments[*position]))
+                .flatten()
         });
         let Some(Some(first)) = layers.next() else {
             return false;

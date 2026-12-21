@@ -51,10 +51,7 @@ impl<'v> TiedViews<'v> {
         let members: Vec<(usize, TiedArgument)> = (declared.iter().zip(arguments).enumerate())
             .filter(|(_, (parameter, _))| parameter.mentions(generic))
             .map(|(position, (parameter, argument))| {
-                let parameter = TiedParameter {
-                    declared: parameter,
-                    generic,
-                };
+                let parameter = TiedParameter::new(parameter, generic);
                 let member = TiedArgument::of(argument, parameter, self.viewed);
                 (position, member)
             })

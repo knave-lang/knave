@@ -2,11 +2,15 @@ use crate::types::{GenericId, Type};
 
 #[derive(Clone, Copy)]
 pub struct TiedParameter<'t> {
-    pub declared: &'t Type,
-    pub generic: GenericId,
+    declared: &'t Type,
+    generic: GenericId,
 }
 
-impl TiedParameter<'_> {
+impl<'t> TiedParameter<'t> {
+    pub fn new(declared: &'t Type, generic: GenericId) -> Self {
+        Self { declared, generic }
+    }
+
     pub fn is_whole(&self) -> bool {
         match self.declared {
             Type::Ref(_, inner) => **inner == Type::Generic(self.generic),

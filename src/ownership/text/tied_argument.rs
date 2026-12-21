@@ -25,10 +25,10 @@ impl TiedArgument {
             return Self::Viewed;
         }
         let value = &argument.value.ty;
-        match parameter.declared {
-            _ if parameter.is_whole() => Self::whole(value, argument.borrow),
-            Type::Named(..) => Self::wrapped(value, parameter.wrapped_position()),
-            _ => Self::Untied,
+        if parameter.is_whole() {
+            Self::whole(value, argument.borrow)
+        } else {
+            Self::wrapped(value, parameter.wrapped_position())
         }
     }
 
@@ -133,10 +133,7 @@ mod tests {
         }
 
         fn parameter(declared: &Type) -> TiedParameter<'_> {
-            TiedParameter {
-                declared,
-                generic: Self::generic(),
-            }
+            TiedParameter::new(declared, Self::generic())
         }
 
         fn tied(declared: &Type, value: Type) -> TiedArgument {

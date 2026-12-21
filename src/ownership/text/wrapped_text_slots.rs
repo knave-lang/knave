@@ -21,11 +21,11 @@ impl WrappedTextSlots {
             })
             .flat_map(|lambda| &lambda.params)
             .filter(|parameter| parameter.ty.holds_function());
-        let mut positions = Self::default();
+        let mut slots = Self::default();
         for parameter in parameters {
-            positions.add(parameter.binding, &parameter.ty);
+            slots.add(parameter.binding, &parameter.ty);
         }
-        positions
+        slots
     }
 
     pub fn wraps(&self, slot: &Slot) -> bool {
@@ -113,9 +113,9 @@ mod tests {
         }
 
         fn of(ty: Type) -> WrappedTextSlots {
-            let mut positions = WrappedTextSlots::default();
-            positions.add(Self::PARAMETER, &ty);
-            positions
+            let mut slots = WrappedTextSlots::default();
+            slots.add(Self::PARAMETER, &ty);
+            slots
         }
 
         fn slot(owner: SlotOwner, path: Vec<usize>) -> Slot {
@@ -129,10 +129,10 @@ mod tests {
 
     #[test]
     fn a_parameter_of_a_function_parameter_is_wrapped() {
-        let positions = Slots::of(Slots::function(vec![Slots::text()], Type::unit()));
-        assert!(positions.wraps(&Slots::parameter(vec![0])));
-        assert!(!positions.wraps(&Slots::parameter(vec![1])));
-        assert!(!positions.wraps(&Slots::parameter(Vec::new())));
+        let slots = Slots::of(Slots::function(vec![Slots::text()], Type::unit()));
+        assert!(slots.wraps(&Slots::parameter(vec![0])));
+        assert!(!slots.wraps(&Slots::parameter(vec![1])));
+        assert!(!slots.wraps(&Slots::parameter(Vec::new())));
     }
 
     #[test]
@@ -149,20 +149,20 @@ mod tests {
     fn text_anywhere_inside_a_function_parameter_is_wrapped() {
         let payload = Type::Named(Slots::WRAPPER, vec![Slots::text()]);
         let callback = Slots::function(vec![Slots::text()], Slots::text());
-        let positions = Slots::of(Slots::function(
+        let slots = Slots::of(Slots::function(
             vec![payload, Slots::function(vec![callback], Type::unit())],
             Type::unit(),
         ));
-        assert!(positions.wraps(&Slots::parameter(vec![0, 0])));
-        assert!(positions.wraps(&Slots::parameter(vec![1, 0, 0])));
-        assert!(positions.wraps(&Slots::parameter(vec![1, 0, TypePath::RESULT])));
+        assert!(slots.wraps(&Slots::parameter(vec![0, 0])));
+        assert!(slots.wraps(&Slots::parameter(vec![1, 0, 0])));
+        assert!(slots.wraps(&Slots::parameter(vec![1, 0, TypePath::RESULT])));
     }
 
     #[test]
     fn a_slot_that_is_no_function_parameter_is_not_wrapped() {
-        let positions = Slots::of(Slots::text());
+        let slots = Slots::of(Slots::text());
         let local = Slots::slot(SlotOwner::Local(Slots::PARAMETER), vec![0]);
-        assert!(!positions.wraps(&Slots::parameter(vec![0])));
-        assert!(!positions.wraps(&local));
+        assert!(!slots.wraps(&Slots::parameter(vec![0])));
+        assert!(!slots.wraps(&local));
     }
 }

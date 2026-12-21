@@ -2,7 +2,7 @@ use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 use crate::types::explanation_sources::ExplanationSources;
-use crate::types::problems::{ImplementorGroup, ImplementorList};
+use crate::types::implementor_list::{ImplementorGroup, ImplementorList};
 use crate::types::ty::Type;
 use crate::types::{Implementor, RustTrait, TextSpelling};
 
@@ -122,7 +122,7 @@ impl<'s, 'a> ImplementorListing<'s, 'a> {
 mod tests {
     use super::ImplementorListing;
     use crate::types::declarations::DeclarationsFixture;
-    use crate::types::problems::ImplementorList;
+    use crate::types::implementor_list::ImplementorList;
 
     const SOURCE: &str = "
         (trait shown (show (fn ((ref self)) int)))

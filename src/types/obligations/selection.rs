@@ -62,15 +62,31 @@ impl<'s> ImplementorMatch<'s> {
     }
 
     pub fn settle(implementor: &'s Implementor, bound: &Bound, target: &Type) -> Option<Selection> {
+        let matcher = Self::settled(implementor, bound, target)?;
+        Some(Selection::Implemented {
+            requirements: matcher.requirements(bound),
+            argument: Some(matcher.settled_argument()),
+        })
+    }
+
+    pub fn settled_argument_of(
+        implementor: &'s Implementor,
+        bound: &Bound,
+        target: &Type,
+    ) -> Option<Type> {
+        Some(Self::settled(implementor, bound, target)?.settled_argument())
+    }
+
+    fn settled(implementor: &'s Implementor, bound: &Bound, target: &Type) -> Option<Self> {
         let mut matcher = Self::new(implementor);
-        let pattern_argument = matcher.pattern_argument();
         let target_argument = bound.argument.as_ref()?;
         let settles = matcher.matches(&implementor.scheme.body, target)
-            && matcher.matches(pattern_argument, target_argument);
-        settles.then(|| Selection::Implemented {
-            requirements: matcher.requirements(bound),
-            argument: Some(pattern_argument.substitute(&matcher.bindings)),
-        })
+            && matcher.matches(matcher.pattern_argument(), target_argument);
+        settles.then_some(matcher)
+    }
+
+    fn settled_argument(&self) -> Type {
+        self.pattern_argument().substitute(&self.bindings)
     }
 
     fn new(implementor: &'s Implementor) -> Self {

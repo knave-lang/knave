@@ -1,0 +1,6776 @@
+[
+ {
+  "name": "lower_body_items",
+  "file": "expand/src/expand/body_items.rs",
+  "line": 27,
+  "length": 11,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1,
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_each_body_item",
+  "file": "expand/src/expand/body_items.rs",
+  "line": 39,
+  "length": 17,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1
+  }
+ },
+ {
+  "name": "lower_body_item",
+  "file": "expand/src/expand/body_items.rs",
+  "line": 57,
+  "length": 16,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1
+  }
+ },
+ {
+  "name": "lower_body_form",
+  "file": "expand/src/expand/body_items.rs",
+  "line": 74,
+  "length": 19,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1
+  }
+ },
+ {
+  "name": "expand_body_head",
+  "file": "expand/src/expand/body_items.rs",
+  "line": 94,
+  "length": 11,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1
+  }
+ },
+ {
+  "name": "recover_body_item",
+  "file": "expand/src/expand/body_items.rs",
+  "line": 106,
+  "length": 10,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1
+  }
+ },
+ {
+  "name": "lower_let",
+  "file": "expand/src/expand/body_items.rs",
+  "line": 117,
+  "length": 15,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1
+  }
+ },
+ {
+  "name": "holds_definition",
+  "file": "expand/src/expand/body_items.rs",
+  "line": 133,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1,
+   "expand/src/expand/saved_definitions.rs": 5
+  }
+ },
+ {
+  "name": "lower_spliced_do",
+  "file": "expand/src/expand/body_items.rs",
+  "line": 139,
+  "length": 11,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1
+  }
+ },
+ {
+  "name": "lower_misplaced_def",
+  "file": "expand/src/expand/body_items.rs",
+  "line": 151,
+  "length": 20,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1
+  }
+ },
+ {
+  "name": "misplaced_definition",
+  "file": "expand/src/expand/body_items.rs",
+  "line": 172,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 2,
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_misplaced_value",
+  "file": "expand/src/expand/body_items.rs",
+  "line": 178,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1
+  }
+ },
+ {
+  "name": "lower_misplaced_struct",
+  "file": "expand/src/expand/body_items.rs",
+  "line": 185,
+  "length": 30,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1
+  }
+ },
+ {
+  "name": "classify",
+  "file": "expand/src/expand/classified_form.rs",
+  "line": 16,
+  "length": 21,
+  "arguments": 3,
+  "visibility": "pub",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/classified_form.rs": 3,
+   "src/cli/expansion.rs": 3,
+   "src/cli/repl.rs": 2,
+   "xtask/src/bench/profile.rs": 1
+  }
+ },
+ {
+  "name": "check_compile_time",
+  "file": "expand/src/expand/compile_time_check.rs",
+  "line": 18,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 1
+  }
+ },
+ {
+  "name": "check_expr",
+  "file": "expand/src/expand/compile_time_check.rs",
+  "line": 25,
+  "length": 7,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/compile_time_check.rs": 3
+  }
+ },
+ {
+  "name": "check_node",
+  "file": "expand/src/expand/compile_time_check.rs",
+  "line": 33,
+  "length": 20,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/compile_time_check.rs": 1
+  }
+ },
+ {
+  "name": "macro_program_only",
+  "file": "expand/src/expand/compile_time_check.rs",
+  "line": 54,
+  "length": 8,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/compile_time_check.rs": 4
+  }
+ },
+ {
+  "name": "check_value_form",
+  "file": "expand/src/expand/compile_time_check.rs",
+  "line": 63,
+  "length": 12,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/compile_time_check.rs": 1
+  }
+ },
+ {
+  "name": "runtime_only_feature",
+  "file": "expand/src/expand/compile_time_check.rs",
+  "line": 76,
+  "length": 11,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/compile_time_check.rs": 1
+  }
+ },
+ {
+  "name": "check_global",
+  "file": "expand/src/expand/compile_time_check.rs",
+  "line": 88,
+  "length": 23,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/compile_time_check.rs": 1
+  }
+ },
+ {
+  "name": "check_helper",
+  "file": "expand/src/expand/compile_time_check.rs",
+  "line": 112,
+  "length": 20,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/compile_time_check.rs": 1
+  }
+ },
+ {
+  "name": "routed",
+  "file": "expand/src/expand/compile_time_check.rs",
+  "line": 133,
+  "length": 8,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/compile_time_check.rs": 4
+  }
+ },
+ {
+  "name": "defining_call",
+  "file": "expand/src/expand/defining_call.rs",
+  "line": 7,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 2
+  }
+ },
+ {
+  "name": "module_level_name",
+  "file": "expand/src/expand/defining_call.rs",
+  "line": 13,
+  "length": 4,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/defining_call.rs": 1
+  }
+ },
+ {
+  "name": "written_form",
+  "file": "expand/src/expand/defining_call.rs",
+  "line": 18,
+  "length": 4,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/defining_call.rs": 1
+  }
+ },
+ {
+  "name": "lower_expr",
+  "file": "expand/src/expand/expression.rs",
+  "line": 30,
+  "length": 9,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 4,
+   "expand/src/expand/expression/collection_lowering.rs": 5,
+   "expand/src/expand/globals.rs": 1,
+   "expand/src/expand/macro_call.rs": 1,
+   "expand/src/expand/session.rs": 4
+  }
+ },
+ {
+  "name": "nests_too_deep",
+  "file": "expand/src/expand/expression.rs",
+  "line": 40,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1,
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_form",
+  "file": "expand/src/expand/expression.rs",
+  "line": 46,
+  "length": 15,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "is_kernel_form",
+  "file": "expand/src/expand/expression.rs",
+  "line": 62,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1,
+   "expand/src/expand/macro_call.rs": 1,
+   "expand/src/expand/module_body.rs": 2
+  }
+ },
+ {
+  "name": "lower_lambda",
+  "file": "expand/src/expand/expression.rs",
+  "line": 66,
+  "length": 22,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1,
+   "expand/src/expand/macro_call.rs": 1,
+   "expand/src/expand/module_body.rs": 2
+  }
+ },
+ {
+  "name": "field_label",
+  "file": "expand/src/expand/expression.rs",
+  "line": 89,
+  "length": 7,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 2,
+   "expand/src/expand/module_body.rs": 1,
+   "src/types/declarations/type_declaration_collector.rs": 2
+  }
+ },
+ {
+  "name": "kernel_head",
+  "file": "expand/src/expand/expression.rs",
+  "line": 97,
+  "length": 8,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 2,
+   "expand/src/expand/expression.rs": 2,
+   "src/lint/composite_forms.rs": 4,
+   "src/lint/core_forms.rs": 8,
+   "src/lint/module_table.rs": 1,
+   "src/lint/spanned_forms.rs": 1
+  }
+ },
+ {
+  "name": "lower_symbol",
+  "file": "expand/src/expand/expression.rs",
+  "line": 106,
+  "length": 13,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "noted_if_type",
+  "file": "expand/src/expand/expression.rs",
+  "line": 120,
+  "length": 7,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "without_type_note",
+  "file": "expand/src/expand/expression.rs",
+  "line": 128,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "with_fresh_type_note",
+  "file": "expand/src/expand/expression.rs",
+  "line": 135,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1,
+   "expand/src/expand/globals.rs": 1
+  }
+ },
+ {
+  "name": "written_binding",
+  "file": "expand/src/expand/expression.rs",
+  "line": 142,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_macro_value",
+  "file": "expand/src/expand/expression.rs",
+  "line": 149,
+  "length": 11,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "macro_as_value",
+  "file": "expand/src/expand/expression.rs",
+  "line": 161,
+  "length": 8,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 2
+  }
+ },
+ {
+  "name": "lower_reference",
+  "file": "expand/src/expand/expression.rs",
+  "line": 170,
+  "length": 18,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1,
+   "src/types/written_type_lowering.rs": 1
+  }
+ },
+ {
+  "name": "lower_list",
+  "file": "expand/src/expand/expression.rs",
+  "line": 189,
+  "length": 15,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_call",
+  "file": "expand/src/expand/expression.rs",
+  "line": 205,
+  "length": 18,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_callee",
+  "file": "expand/src/expand/expression.rs",
+  "line": 224,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "names_struct",
+  "file": "expand/src/expand/expression.rs",
+  "line": 231,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1,
+   "src/types/infer.rs": 2
+  }
+ },
+ {
+  "name": "lower_variant_call",
+  "file": "expand/src/expand/expression.rs",
+  "line": 237,
+  "length": 15,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "reads_labels",
+  "file": "expand/src/expand/expression.rs",
+  "line": 253,
+  "length": 5,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 2
+  }
+ },
+ {
+  "name": "mislabels_payload",
+  "file": "expand/src/expand/expression.rs",
+  "line": 259,
+  "length": 10,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_labeled_variant",
+  "file": "expand/src/expand/expression.rs",
+  "line": 270,
+  "length": 15,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_labeled_value",
+  "file": "expand/src/expand/expression.rs",
+  "line": 286,
+  "length": 24,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "field_of",
+  "file": "expand/src/expand/expression.rs",
+  "line": 311,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 3,
+   "src/emit/expressions.rs": 1,
+   "src/emit/field_trait_items.rs": 1,
+   "src/ownership/local_borrows.rs": 1,
+   "src/ownership/stored.rs": 1,
+   "src/ownership/text/body_flows.rs": 1,
+   "src/types/field_bound.rs": 1,
+   "src/types/field_order.rs": 1,
+   "src/types/field_read_mismatch.rs": 1,
+   "src/types/field_readers.rs": 1,
+   "src/types/field_traits.rs": 1,
+   "src/types/owners/built_parts.rs": 1,
+   "src/types/place_types.rs": 3,
+   "src/types/typed_argument.rs": 6
+  }
+ },
+ {
+  "name": "lower_arguments",
+  "file": "expand/src/expand/expression.rs",
+  "line": 315,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 2
+  }
+ },
+ {
+  "name": "variant_head",
+  "file": "expand/src/expand/expression.rs",
+  "line": 322,
+  "length": 12,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_recovered",
+  "file": "expand/src/expand/expression.rs",
+  "line": 335,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 3,
+   "expand/src/expand/expression.rs": 13,
+   "expand/src/expand/field_keyword.rs": 1
+  }
+ },
+ {
+  "name": "recover",
+  "file": "expand/src/expand/expression.rs",
+  "line": 342,
+  "length": 8,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 2,
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "placeholder",
+  "file": "expand/src/expand/expression.rs",
+  "line": 351,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/core/argument_passing.rs": 4,
+   "expand/src/core/conversion.rs": 2,
+   "expand/src/core/operator_shape.rs": 4,
+   "expand/src/core/print_format.rs": 2,
+   "expand/src/core/structural.rs": 3,
+   "expand/src/core/template.rs": 1,
+   "expand/src/expand/body_items.rs": 3,
+   "expand/src/expand/expression.rs": 1,
+   "expand/src/expand/failed_definition.rs": 1,
+   "src/emit/print_formats.rs": 1,
+   "src/emit/template.rs": 1,
+   "src/types/index_problems.rs": 2,
+   "src/types/synthetic_template.rs": 1
+  }
+ },
+ {
+  "name": "lower_kernel",
+  "file": "expand/src/expand/expression.rs",
+  "line": 355,
+  "length": 18,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_expression_form",
+  "file": "expand/src/expand/expression.rs",
+  "line": 374,
+  "length": 13,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_value_form",
+  "file": "expand/src/expand/expression.rs",
+  "line": 388,
+  "length": 11,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_other_expression",
+  "file": "expand/src/expand/expression.rs",
+  "line": 400,
+  "length": 10,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_simple_expression",
+  "file": "expand/src/expand/expression.rs",
+  "line": 411,
+  "length": 13,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_leaf_form",
+  "file": "expand/src/expand/expression.rs",
+  "line": 425,
+  "length": 6,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_control_form",
+  "file": "expand/src/expand/expression.rs",
+  "line": 432,
+  "length": 10,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_borrow",
+  "file": "expand/src/expand/expression.rs",
+  "line": 443,
+  "length": 5,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_deref",
+  "file": "expand/src/expand/expression.rs",
+  "line": 449,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_struct_form",
+  "file": "expand/src/expand/expression.rs",
+  "line": 455,
+  "length": 10,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_fn",
+  "file": "expand/src/expand/expression.rs",
+  "line": 466,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_do",
+  "file": "expand/src/expand/expression.rs",
+  "line": 472,
+  "length": 4,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_quote",
+  "file": "expand/src/expand/expression.rs",
+  "line": 477,
+  "length": 4,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_body",
+  "file": "expand/src/expand/expression.rs",
+  "line": 482,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 3,
+   "expand/src/expand/session.rs": 2
+  }
+ },
+ {
+  "name": "scoped",
+  "file": "expand/src/expand/expression.rs",
+  "line": 488,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 4
+  }
+ },
+ {
+  "name": "lower_binder",
+  "file": "expand/src/expand/expression.rs",
+  "line": 494,
+  "length": 16,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 2,
+   "expand/src/expand/expression.rs": 1,
+   "expand/src/expand/failed_definition.rs": 1
+  }
+ },
+ {
+  "name": "lower_if",
+  "file": "expand/src/expand/expression.rs",
+  "line": 511,
+  "length": 16,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_new",
+  "file": "expand/src/expand/expression.rs",
+  "line": 528,
+  "length": 10,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_new_update",
+  "file": "expand/src/expand/expression.rs",
+  "line": 539,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_new_construction",
+  "file": "expand/src/expand/expression.rs",
+  "line": 546,
+  "length": 14,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_fields",
+  "file": "expand/src/expand/expression.rs",
+  "line": 561,
+  "length": 10,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 2,
+   "src/types/declarations/type_declaration_collector.rs": 1
+  }
+ },
+ {
+  "name": "lower_field_value",
+  "file": "expand/src/expand/expression.rs",
+  "line": 572,
+  "length": 13,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "initializer_label",
+  "file": "expand/src/expand/expression.rs",
+  "line": 586,
+  "length": 9,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_field_access",
+  "file": "expand/src/expand/expression.rs",
+  "line": 596,
+  "length": 8,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_match",
+  "file": "expand/src/expand/expression.rs",
+  "line": 605,
+  "length": 9,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_arm",
+  "file": "expand/src/expand/expression.rs",
+  "line": 615,
+  "length": 16,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_pattern",
+  "file": "expand/src/expand/expression.rs",
+  "line": 632,
+  "length": 10,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 3,
+   "src/types/forms/pattern_match.rs": 1,
+   "src/types/infer/match_capabilities.rs": 1,
+   "src/types/pattern_typing.rs": 3
+  }
+ },
+ {
+  "name": "lower_symbol_pattern",
+  "file": "expand/src/expand/expression.rs",
+  "line": 643,
+  "length": 28,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "named_symbol_pattern",
+  "file": "expand/src/expand/expression.rs",
+  "line": 672,
+  "length": 19,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_list_pattern",
+  "file": "expand/src/expand/expression.rs",
+  "line": 692,
+  "length": 16,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "resolve_pattern_head_use",
+  "file": "expand/src/expand/expression.rs",
+  "line": 709,
+  "length": 9,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1
+  }
+ },
+ {
+  "name": "variant_pattern_head",
+  "file": "expand/src/expand/expression.rs",
+  "line": 719,
+  "length": 7,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 2
+  }
+ },
+ {
+  "name": "struct_pattern_head",
+  "file": "expand/src/expand/expression.rs",
+  "line": 727,
+  "length": 4,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 2
+  }
+ },
+ {
+  "name": "variant_pattern",
+  "file": "expand/src/expand/expression.rs",
+  "line": 732,
+  "length": 10,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1,
+   "src/types/coverage/constructor.rs": 2
+  }
+ },
+ {
+  "name": "struct_pattern",
+  "file": "expand/src/expand/expression.rs",
+  "line": 743,
+  "length": 10,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1,
+   "src/types/pattern_typing.rs": 1
+  }
+ },
+ {
+  "name": "short_variant_pattern",
+  "file": "expand/src/expand/expression.rs",
+  "line": 754,
+  "length": 16,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1,
+   "src/types/pattern_typing.rs": 1
+  }
+ },
+ {
+  "name": "lower_pattern_arguments",
+  "file": "expand/src/expand/expression.rs",
+  "line": 771,
+  "length": 13,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 3
+  }
+ },
+ {
+  "name": "lower_labeled_part",
+  "file": "expand/src/expand/expression.rs",
+  "line": 785,
+  "length": 15,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_rust",
+  "file": "expand/src/expand/expression.rs",
+  "line": 801,
+  "length": 14,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_recur",
+  "file": "expand/src/expand/expression.rs",
+  "line": 816,
+  "length": 7,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_try",
+  "file": "expand/src/expand/expression.rs",
+  "line": 824,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_infer",
+  "file": "expand/src/expand/expression.rs",
+  "line": 830,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "apply_definer",
+  "file": "expand/src/expand/failed_definition.rs",
+  "line": 35,
+  "length": 13,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 1
+  }
+ },
+ {
+  "name": "failed_macro_use",
+  "file": "expand/src/expand/failed_definition.rs",
+  "line": 49,
+  "length": 11,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1,
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "bind_failed_call_names",
+  "file": "expand/src/expand/failed_definition.rs",
+  "line": 61,
+  "length": 11,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "is_unbound_name",
+  "file": "expand/src/expand/failed_definition.rs",
+  "line": 73,
+  "length": 4,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/failed_definition.rs": 1
+  }
+ },
+ {
+  "name": "bind_over_failed",
+  "file": "expand/src/expand/failed_definition.rs",
+  "line": 78,
+  "length": 15,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/names.rs": 1
+  }
+ },
+ {
+  "name": "forget_failed",
+  "file": "expand/src/expand/failed_definition.rs",
+  "line": 94,
+  "length": 4,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/failed_definition.rs": 1
+  }
+ },
+ {
+  "name": "bind_rejected_definitions",
+  "file": "expand/src/expand/failed_definition.rs",
+  "line": 99,
+  "length": 22,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1
+  }
+ },
+ {
+  "name": "bind_failed_body_names",
+  "file": "expand/src/expand/failed_definition.rs",
+  "line": 122,
+  "length": 16,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1
+  }
+ },
+ {
+  "name": "bind_failed_body_values",
+  "file": "expand/src/expand/failed_definition.rs",
+  "line": 139,
+  "length": 19,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/failed_definition.rs": 2
+  }
+ },
+ {
+  "name": "bind_failed_body_name",
+  "file": "expand/src/expand/failed_definition.rs",
+  "line": 159,
+  "length": 12,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/failed_definition.rs": 1
+  }
+ },
+ {
+  "name": "declared_value_names",
+  "file": "expand/src/expand/failed_definition.rs",
+  "line": 172,
+  "length": 7,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/failed_definition.rs": 1
+  }
+ },
+ {
+  "name": "bind_failed_names",
+  "file": "expand/src/expand/failed_definition.rs",
+  "line": 180,
+  "length": 10,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/failed_definition.rs": 1
+  }
+ },
+ {
+  "name": "bind_failed_name",
+  "file": "expand/src/expand/failed_definition.rs",
+  "line": 191,
+  "length": 15,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/failed_definition.rs": 2
+  }
+ },
+ {
+  "name": "failed_kind",
+  "file": "expand/src/expand/failed_definition.rs",
+  "line": 207,
+  "length": 6,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/failed_definition.rs": 1
+  }
+ },
+ {
+  "name": "lower_field_keyword_call",
+  "file": "expand/src/expand/field_keyword.rs",
+  "line": 16,
+  "length": 13,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "lower_field_reader",
+  "file": "expand/src/expand/field_keyword.rs",
+  "line": 30,
+  "length": 22,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "reject_keyword_binder",
+  "file": "expand/src/expand/field_keyword.rs",
+  "line": 53,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/names.rs": 1
+  }
+ },
+ {
+  "name": "written_field_keyword",
+  "file": "expand/src/expand/field_keyword.rs",
+  "line": 60,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 2,
+   "src/types/forms/variant_construction.rs": 1
+  }
+ },
+ {
+  "name": "field_keyword_arity",
+  "file": "expand/src/expand/field_keyword.rs",
+  "line": 64,
+  "length": 7,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/field_keyword.rs": 1,
+   "expand/src/expand/problems.rs": 2
+  }
+ },
+ {
+  "name": "keyword_label",
+  "file": "expand/src/expand/field_keyword.rs",
+  "line": 72,
+  "length": 7,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 3,
+   "expand/src/expand/field_keyword.rs": 2
+  }
+ },
+ {
+  "name": "field_read",
+  "file": "expand/src/expand/field_keyword.rs",
+  "line": 80,
+  "length": 6,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/field_keyword.rs": 2,
+   "src/ownership/loans/body_walk.rs": 1,
+   "src/ownership/moves.rs": 1,
+   "src/ownership/text/body_flows.rs": 1,
+   "src/types/field_trait.rs": 1
+  }
+ },
+ {
+  "name": "lowered_global",
+  "file": "expand/src/expand/globals.rs",
+  "line": 159,
+  "length": 35,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/compile_time_check.rs": 1,
+   "expand/src/expand/globals.rs": 1,
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "decode_saved_global",
+  "file": "expand/src/expand/globals.rs",
+  "line": 195,
+  "length": 8,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/globals.rs": 1
+  }
+ },
+ {
+  "name": "evaluate_global",
+  "file": "expand/src/expand/globals.rs",
+  "line": 204,
+  "length": 27,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/globals.rs": 1,
+   "expand/src/expand/host.rs": 1,
+   "expand/src/expand/mod.rs": 1
+  }
+ },
+ {
+  "name": "lower_global",
+  "file": "expand/src/expand/globals.rs",
+  "line": 232,
+  "length": 31,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/globals.rs": 1
+  }
+ },
+ {
+  "name": "global_values",
+  "file": "expand/src/expand/host.rs",
+  "line": 23,
+  "length": 3,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "Host",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/interpret/mod.rs": 1,
+   "src/lint/rule_host.rs": 1
+  }
+ },
+ {
+  "name": "module_queries",
+  "file": "expand/src/expand/host.rs",
+  "line": 27,
+  "length": 3,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "Host",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 6,
+   "src/lint/rule_host.rs": 1
+  }
+ },
+ {
+  "name": "definition_queries",
+  "file": "expand/src/expand/host.rs",
+  "line": 31,
+  "length": 3,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "Host",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 4,
+   "src/lint/rule_host.rs": 1
+  }
+ },
+ {
+  "name": "module_notes",
+  "file": "expand/src/expand/host.rs",
+  "line": 35,
+  "length": 3,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "Host",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 3,
+   "expand/src/interpret/builtins/text.rs": 1,
+   "src/lint/rule_host.rs": 1
+  }
+ },
+ {
+  "name": "name_comparison",
+  "file": "expand/src/expand/host.rs",
+  "line": 39,
+  "length": 3,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "Host",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 2,
+   "src/lint/rule_host.rs": 1
+  }
+ },
+ {
+  "name": "expansion_callbacks",
+  "file": "expand/src/expand/host.rs",
+  "line": 43,
+  "length": 3,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "Host",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 6,
+   "src/lint/rule_host.rs": 1
+  }
+ },
+ {
+  "name": "source_queries",
+  "file": "expand/src/expand/host.rs",
+  "line": 47,
+  "length": 3,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "Host",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 4,
+   "src/lint/rule_host.rs": 1
+  }
+ },
+ {
+  "name": "warnings",
+  "file": "expand/src/expand/host.rs",
+  "line": 51,
+  "length": 3,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "Host",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/interpret/builtin_host.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 1,
+   "src/cli/leveled_diagnostics.rs": 8,
+   "src/cli/lint.rs": 1,
+   "src/cli/linted_programs.rs": 1,
+   "src/lint/needless_type_fixture.rs": 2,
+   "src/lint/rule_host.rs": 1,
+   "tests/support/lint_fixture.rs": 1
+  }
+ },
+ {
+  "name": "global_value",
+  "file": "expand/src/expand/host.rs",
+  "line": 57,
+  "length": 10,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "GlobalValues",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/interpret/mod.rs": 1,
+   "src/lint/rule_host.rs": 3
+  }
+ },
+ {
+  "name": "report_warning",
+  "file": "expand/src/expand/host.rs",
+  "line": 70,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "Warnings",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/expand/module_body.rs": 1,
+   "expand/src/expand/module_loading.rs": 2,
+   "expand/src/expand/names.rs": 2,
+   "expand/src/expand/problem_report.rs": 1,
+   "expand/src/interpret/builtins/warning.rs": 1,
+   "src/lint/linter.rs": 1,
+   "src/lint/rule_host.rs": 1
+  }
+ },
+ {
+  "name": "program_modules",
+  "file": "expand/src/expand/host.rs",
+  "line": 76,
+  "length": 7,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "ModuleQueries",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/host_queries.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 1
+  }
+ },
+ {
+  "name": "project_modules",
+  "file": "expand/src/expand/host.rs",
+  "line": 84,
+  "length": 10,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "ModuleQueries",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/host_queries.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 1,
+   "src/lint/declaration_need.rs": 1,
+   "src/lint/declared_functions.rs": 2,
+   "src/lint/linted_modules.rs": 1,
+   "src/lint/needless_type_trial.rs": 1
+  }
+ },
+ {
+  "name": "module_exports",
+  "file": "expand/src/expand/host.rs",
+  "line": 95,
+  "length": 12,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "ModuleQueries",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/host_queries.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 1
+  }
+ },
+ {
+  "name": "module_definitions",
+  "file": "expand/src/expand/host.rs",
+  "line": 108,
+  "length": 14,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "ModuleQueries",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/host_queries.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 1
+  }
+ },
+ {
+  "name": "current_module",
+  "file": "expand/src/expand/host.rs",
+  "line": 123,
+  "length": 6,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "ModuleQueries",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/host_queries.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 1
+  }
+ },
+ {
+  "name": "module_symbol",
+  "file": "expand/src/expand/host.rs",
+  "line": 130,
+  "length": 7,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "ModuleQueries",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/mod.rs": 1
+  }
+ },
+ {
+  "name": "definition_symbol",
+  "file": "expand/src/expand/host.rs",
+  "line": 140,
+  "length": 9,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "DefinitionQueries",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/mod.rs": 1,
+   "expand/src/interpret/builtins/text.rs": 1
+  }
+ },
+ {
+  "name": "type_definition_symbol",
+  "file": "expand/src/expand/host.rs",
+  "line": 150,
+  "length": 6,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "DefinitionQueries",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/mod.rs": 1,
+   "expand/src/interpret/builtins/text.rs": 1
+  }
+ },
+ {
+  "name": "definition_call",
+  "file": "expand/src/expand/host.rs",
+  "line": 157,
+  "length": 4,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "DefinitionQueries",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/mod.rs": 1,
+   "expand/src/interpret/builtins/text.rs": 1
+  }
+ },
+ {
+  "name": "type_definition_call",
+  "file": "expand/src/expand/host.rs",
+  "line": 162,
+  "length": 4,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "DefinitionQueries",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/mod.rs": 1,
+   "expand/src/interpret/builtins/text.rs": 1
+  }
+ },
+ {
+  "name": "add_module_note",
+  "file": "expand/src/expand/host.rs",
+  "line": 169,
+  "length": 6,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "ModuleNotes",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/mod.rs": 1,
+   "expand/src/interpret/builtins/text.rs": 1
+  }
+ },
+ {
+  "name": "module_notes",
+  "file": "expand/src/expand/host.rs",
+  "line": 176,
+  "length": 5,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "ModuleNotes",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 3,
+   "expand/src/interpret/builtins/text.rs": 1,
+   "src/lint/rule_host.rs": 1
+  }
+ },
+ {
+  "name": "same_binding",
+  "file": "expand/src/expand/host.rs",
+  "line": 184,
+  "length": 7,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "NameComparison",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/mod.rs": 1,
+   "expand/src/interpret/builtins/text.rs": 1,
+   "src/lint/rule_host.rs": 3
+  }
+ },
+ {
+  "name": "is_pattern_head",
+  "file": "expand/src/expand/host.rs",
+  "line": 192,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "NameComparison",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/mod.rs": 1,
+   "expand/src/interpret/builtins/text.rs": 1,
+   "src/lint/rule_host.rs": 2
+  }
+ },
+ {
+  "name": "expand_call",
+  "file": "expand/src/expand/host.rs",
+  "line": 198,
+  "length": 25,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "ExpansionCallbacks",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/mod.rs": 1,
+   "expand/src/interpret/builtins/text.rs": 1
+  }
+ },
+ {
+  "name": "set_macro_step_limit",
+  "file": "expand/src/expand/host.rs",
+  "line": 224,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "ExpansionCallbacks",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/mod.rs": 1
+  }
+ },
+ {
+  "name": "declare_definition",
+  "file": "expand/src/expand/host.rs",
+  "line": 228,
+  "length": 8,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "ExpansionCallbacks",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/mod.rs": 3,
+   "expand/src/interpret/builtins/text.rs": 1
+  }
+ },
+ {
+  "name": "require_module",
+  "file": "expand/src/expand/host.rs",
+  "line": 237,
+  "length": 8,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "ExpansionCallbacks",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/mod.rs": 1
+  }
+ },
+ {
+  "name": "form_location",
+  "file": "expand/src/expand/host.rs",
+  "line": 248,
+  "length": 9,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "SourceQueries",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/host_queries.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 1,
+   "src/lint/rule_host.rs": 1
+  }
+ },
+ {
+  "name": "project_folders",
+  "file": "expand/src/expand/host.rs",
+  "line": 258,
+  "length": 4,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "SourceQueries",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/interpret/builtins/host_queries.rs": 1,
+   "expand/src/interpret/builtins/mod.rs": 1,
+   "expand/src/modules/search_scope.rs": 2,
+   "expand/src/modules/sources.rs": 1,
+   "src/lint/rule_host.rs": 1
+  }
+ },
+ {
+  "name": "introducing_macro",
+  "file": "expand/src/expand/host.rs",
+  "line": 263,
+  "length": 8,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "SourceQueries",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1,
+   "expand/src/expand/call_origins.rs": 5,
+   "expand/src/expand/compile_time_check.rs": 1,
+   "expand/src/expand/expression.rs": 1,
+   "expand/src/expand/host.rs": 2,
+   "expand/src/expand/macro_call.rs": 1,
+   "expand/src/expand/macro_call_lookup.rs": 1,
+   "expand/src/expand/names.rs": 1,
+   "expand/src/expand/saved_origins.rs": 1,
+   "expand/src/interpret/builtins/host_queries.rs": 4,
+   "expand/src/interpret/builtins/mod.rs": 1,
+   "src/lint/declared_functions.rs": 1,
+   "src/lint/rule_host.rs": 3,
+   "src/types/macro_origins.rs": 1
+  }
+ },
+ {
+  "name": "read_literal_form",
+  "file": "expand/src/expand/host.rs",
+  "line": 272,
+  "length": 9,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "SourceQueries",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/interpret/builtins/host_queries.rs": 1,
+   "src/lint/rule_host.rs": 1
+  }
+ },
+ {
+  "name": "read_module_by_path",
+  "file": "expand/src/expand/host.rs",
+  "line": 284,
+  "length": 17,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 3
+  }
+ },
+ {
+  "name": "definition_scopes",
+  "file": "expand/src/expand/host.rs",
+  "line": 302,
+  "length": 11,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 2
+  }
+ },
+ {
+  "name": "prelude_scopes",
+  "file": "expand/src/expand/host.rs",
+  "line": 314,
+  "length": 7,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1
+  }
+ },
+ {
+  "name": "bound_term",
+  "file": "expand/src/expand/host.rs",
+  "line": 322,
+  "length": 4,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 2
+  }
+ },
+ {
+  "name": "term_binding",
+  "file": "expand/src/expand/host.rs",
+  "line": 327,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/expand/session.rs": 1
+  }
+ },
+ {
+  "name": "namespace_binding",
+  "file": "expand/src/expand/host.rs",
+  "line": 333,
+  "length": 14,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 3,
+   "expand/src/expand/session.rs": 2
+  }
+ },
+ {
+  "name": "note_global",
+  "file": "expand/src/expand/introduced.rs",
+  "line": 6,
+  "length": 10,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/names.rs": 1
+  }
+ },
+ {
+  "name": "record_answering_macros",
+  "file": "expand/src/expand/introduced.rs",
+  "line": 17,
+  "length": 13,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "answered_global",
+  "file": "expand/src/expand/introduced.rs",
+  "line": 31,
+  "length": 11,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "answered_function",
+  "file": "expand/src/expand/introduced.rs",
+  "line": 43,
+  "length": 6,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/introduced.rs": 2
+  }
+ },
+ {
+  "name": "expand_head",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 89,
+  "length": 9,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1
+  }
+ },
+ {
+  "name": "expand_top_level_head",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 99,
+  "length": 12,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "expand_head_with",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 112,
+  "length": 16,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 2
+  }
+ },
+ {
+  "name": "lower_expansion",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 129,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 2
+  }
+ },
+ {
+  "name": "macro_head",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 136,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1,
+   "expand/src/expand/expression.rs": 1,
+   "expand/src/expand/host.rs": 1,
+   "expand/src/expand/macro_call.rs": 1
+  }
+ },
+ {
+  "name": "apply_macro",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 142,
+  "length": 10,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1,
+   "expand/src/expand/failed_definition.rs": 1,
+   "expand/src/expand/macro_call.rs": 1
+  }
+ },
+ {
+  "name": "value_expansion",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 153,
+  "length": 12,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "place_expansion",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 166,
+  "length": 7,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 2
+  }
+ },
+ {
+  "name": "discarded_expansion",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 174,
+  "length": 15,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/expand/introduced.rs": 1,
+   "expand/src/expand/macro_function.rs": 1
+  }
+ },
+ {
+  "name": "trial_expansion",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 190,
+  "length": 10,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 2
+  }
+ },
+ {
+  "name": "run_macro",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 201,
+  "length": 13,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 2
+  }
+ },
+ {
+  "name": "macro_expansion",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 215,
+  "length": 50,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 1
+  }
+ },
+ {
+  "name": "counted_definition_forms",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 266,
+  "length": 7,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 1
+  }
+ },
+ {
+  "name": "output_form",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 274,
+  "length": 15,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 1
+  }
+ },
+ {
+  "name": "introduce_within_budget",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 290,
+  "length": 17,
+  "arguments": 5,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 1
+  }
+ },
+ {
+  "name": "exhaust_budget",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 308,
+  "length": 4,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 2
+  }
+ },
+ {
+  "name": "output_nests_too_deep",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 313,
+  "length": 4,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 1
+  }
+ },
+ {
+  "name": "expansion_too_large",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 318,
+  "length": 4,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 3
+  }
+ },
+ {
+  "name": "macro_origin",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 323,
+  "length": 13,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 2
+  }
+ },
+ {
+  "name": "prepare_input",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 337,
+  "length": 14,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 1
+  }
+ },
+ {
+  "name": "macro_module",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 352,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 1
+  }
+ },
+ {
+  "name": "macro_origin_at",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 359,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/defining_call.rs": 1,
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "definition_shape",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 363,
+  "length": 16,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 7,
+   "expand/src/expand/rust_type.rs": 1
+  }
+ },
+ {
+  "name": "introduced_name",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 380,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/names.rs": 1
+  }
+ },
+ {
+  "name": "record_introduced_names",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 384,
+  "length": 16,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 2
+  }
+ },
+ {
+  "name": "point_at_call",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 401,
+  "length": 11,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 4
+  }
+ },
+ {
+  "name": "macro_closure",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 413,
+  "length": 25,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 1
+  }
+ },
+ {
+  "name": "decode_saved_macro",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 439,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 1
+  }
+ },
+ {
+  "name": "compile_pending_macros",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 446,
+  "length": 9,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "compile_macro",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 456,
+  "length": 27,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 2
+  }
+ },
+ {
+  "name": "lower_macro_lambda",
+  "file": "expand/src/expand/macro_call.rs",
+  "line": 484,
+  "length": 11,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 1
+  }
+ },
+ {
+  "name": "macro_function",
+  "file": "expand/src/expand/macro_function.rs",
+  "line": 11,
+  "length": 11,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "trial_form",
+  "file": "expand/src/expand/macro_function.rs",
+  "line": 23,
+  "length": 7,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_function.rs": 1
+  }
+ },
+ {
+  "name": "output_function",
+  "file": "expand/src/expand/macro_function.rs",
+  "line": 31,
+  "length": 12,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_function.rs": 1
+  }
+ },
+ {
+  "name": "resolves_to",
+  "file": "expand/src/expand/macro_function.rs",
+  "line": 44,
+  "length": 14,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_function.rs": 1
+  }
+ },
+ {
+  "name": "new",
+  "file": "expand/src/expand/mod.rs",
+  "line": 325,
+  "length": 29,
+  "arguments": 2,
+  "visibility": "pub",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/core/access.rs": 1,
+   "expand/src/core/binding.rs": 18,
+   "expand/src/core/clause_comparison.rs": 5,
+   "expand/src/core/deferred_arguments.rs": 3,
+   "expand/src/core/deferred_placeholders.rs": 2,
+   "expand/src/core/expr.rs": 30,
+   "expand/src/core/field_bound_names.rs": 1,
+   "expand/src/core/field_label.rs": 2,
+   "expand/src/core/implementor_rows.rs": 7,
+   "expand/src/core/lint_facts.rs": 1,
+   "expand/src/core/member_owners.rs": 1,
+   "expand/src/core/module.rs": 8,
+   "expand/src/core/module_path.rs": 5,
+   "expand/src/core/named_types.rs": 3,
+   "expand/src/core/printer.rs": 2,
+   "expand/src/core/qualified_name.rs": 4,
+   "expand/src/core/saved_bindings.rs": 2,
+   "expand/src/core/saved_value.rs": 1,
+   "expand/src/core/structural.rs": 3,
+   "expand/src/core/template.rs": 11,
+   "expand/src/core/template_branches.rs": 7,
+   "expand/src/core/template_expression.rs": 4,
+   "expand/src/core/template_lexer.rs": 1,
+   "expand/src/core/template_operation.rs": 3,
+   "expand/src/core/template_parser.rs": 20,
+   "expand/src/core/template_paths.rs": 3,
+   "expand/src/core/template_tokens.rs": 2,
+   "expand/src/core/types.rs": 17,
+   "expand/src/core/unnamed_part_path.rs": 4,
+   "expand/src/core/written_types.rs": 12,
+   "expand/src/diagnostic/collection.rs": 3,
+   "expand/src/diagnostic/definition_errors.rs": 4,
+   "expand/src/diagnostic/distinct.rs": 3,
+   "expand/src/diagnostic/label.rs": 7,
+   "expand/src/diagnostic/mod.rs": 19,
+   "expand/src/diagnostic/quoted_form.rs": 1,
+   "expand/src/diagnostic/render.rs": 21,
+   "expand/src/diagnostic/similar_name.rs": 1,
+   "expand/src/diagnostic/source_window.rs": 3,
+   "expand/src/expand/binder_form.rs": 4,
+   "expand/src/expand/bindings.rs": 11,
+   "expand/src/expand/body_items.rs": 4,
+   "expand/src/expand/body_items/module_level_problems.rs": 1,
+   "expand/src/expand/builtin_export.rs": 1,
+   "expand/src/expand/classified_form.rs": 13,
+   "expand/src/expand/clause_chooser_problems.rs": 2,
+   "expand/src/expand/clause_passing_problems.rs": 2,
+   "expand/src/expand/compile_time_check.rs": 1,
+   "expand/src/expand/compile_time_check/kernel_form_problems.rs": 1,
+   "expand/src/expand/context.rs": 5,
+   "expand/src/expand/conversion_problems.rs": 1,
+   "expand/src/expand/declared_rows.rs": 2,
+   "expand/src/expand/docstring_notes.rs": 4,
+   "expand/src/expand/documented_terms.rs": 11,
+   "expand/src/expand/duplicate_definitions.rs": 7,
+   "expand/src/expand/emptied_modules.rs": 1,
+   "expand/src/expand/enclosing_index.rs": 2,
+   "expand/src/expand/evaluated_forms.rs": 8,
+   "expand/src/expand/expanded_module.rs": 5,
+   "expand/src/expand/expansion_limit.rs": 1,
+   "expand/src/expand/expression.rs": 27,
+   "expand/src/expand/expression/collection_lowering.rs": 3,
+   "expand/src/expand/failed_definition.rs": 9,
+   "expand/src/expand/field_keyword.rs": 6,
+   "expand/src/expand/form_budget.rs": 18,
+   "expand/src/expand/generated_entry.rs": 6,
+   "expand/src/expand/globals.rs": 18,
+   "expand/src/expand/hidden_kernel_type.rs": 1,
+   "expand/src/expand/host.rs": 21,
+   "expand/src/expand/imported_members.rs": 2,
+   "expand/src/expand/includes_clause.rs": 1,
+   "expand/src/expand/input_terms.rs": 4,
+   "expand/src/expand/lint_records/macro_references.rs": 3,
+   "expand/src/expand/lint_records/use_form_text.rs": 11,
+   "expand/src/expand/lint_records/used_imports.rs": 3,
+   "expand/src/expand/load_order.rs": 6,
+   "expand/src/expand/loaded_text_modules.rs": 2,
+   "expand/src/expand/macro_call.rs": 15,
+   "expand/src/expand/macro_call_lookup.rs": 1,
+   "expand/src/expand/macro_function.rs": 2,
+   "expand/src/expand/macro_value_limits.rs": 5,
+   "expand/src/expand/mismatch_help.rs": 1,
+   "expand/src/expand/mod.rs": 25,
+   "expand/src/expand/module_body.rs": 51,
+   "expand/src/expand/module_loading.rs": 11,
+   "expand/src/expand/module_notes.rs": 6,
+   "expand/src/expand/module_path_problems.rs": 3,
+   "expand/src/expand/module_survey.rs": 9,
+   "expand/src/expand/names.rs": 3,
+   "expand/src/expand/namespace_problems.rs": 3,
+   "expand/src/expand/noted_terms.rs": 8,
+   "expand/src/expand/notes_module.rs": 14,
+   "expand/src/expand/numeric_bound.rs": 25,
+   "expand/src/expand/origin_tables.rs": 1,
+   "expand/src/expand/origins_fixture.rs": 5,
+   "expand/src/expand/own_call_origins.rs": 7,
+   "expand/src/expand/prelude_state.rs": 21,
+   "expand/src/expand/problem_mark.rs": 2,
+   "expand/src/expand/problem_report.rs": 9,
+   "expand/src/expand/problems.rs": 94,
+   "expand/src/expand/recorded_inputs.rs": 11,
+   "expand/src/expand/recovered_errors.rs": 13,
+   "expand/src/expand/rejected_definitions.rs": 1,
+   "expand/src/expand/rest_of_body.rs": 2,
+   "expand/src/expand/result_printer.rs": 4,
+   "expand/src/expand/returned_arguments.rs": 5,
+   "expand/src/expand/rust_clauses.rs": 4,
+   "expand/src/expand/rust_type.rs": 10,
+   "expand/src/expand/saved_definitions.rs": 22,
+   "expand/src/expand/saved_index.rs": 3,
+   "expand/src/expand/saved_notes.rs": 11,
+   "expand/src/expand/saved_origin_rows.rs": 3,
+   "expand/src/expand/saved_origins.rs": 2,
+   "expand/src/expand/saved_prelude.rs": 1,
+   "expand/src/expand/saved_prelude/lone_prelude_module.rs": 10,
+   "expand/src/expand/saved_prelude/project_file_module.rs": 2,
+   "expand/src/expand/saved_values.rs": 5,
+   "expand/src/expand/session.rs": 39,
+   "expand/src/expand/set_aside_problems.rs": 5,
+   "expand/src/expand/shadowed_names.rs": 1,
+   "expand/src/expand/shape.rs": 1,
+   "expand/src/expand/sourced_items.rs": 3,
+   "expand/src/expand/structural_path_claims.rs": 7,
+   "expand/src/expand/structural_traits.rs": 23,
+   "expand/src/expand/taken_module_problems.rs": 2,
+   "expand/src/expand/text_view.rs": 5,
+   "expand/src/expand/top_level_form.rs": 7,
+   "expand/src/expand/type_expr.rs": 13,
+   "expand/src/expand/type_note.rs": 6,
+   "expand/src/expand/type_parameters.rs": 1,
+   "expand/src/expand/type_placeholder_problems.rs": 1,
+   "expand/src/format/as_written_checks.rs": 4,
+   "expand/src/format/block.rs": 1,
+   "expand/src/format/code_chunk.rs": 26,
+   "expand/src/format/code_region.rs": 20,
+   "expand/src/format/docstring_code.rs": 7,
+   "expand/src/format/docstring_layouts.rs": 3,
+   "expand/src/format/docstring_lines.rs": 2,
+   "expand/src/format/docstring_regions.rs": 2,
+   "expand/src/format/docstring_syntax.rs": 2,
+   "expand/src/format/format_problems.rs": 2,
+   "expand/src/format/laid_out_token.rs": 1,
+   "expand/src/format/layout.rs": 4,
+   "expand/src/format/list_plan.rs": 2,
+   "expand/src/format/list_roles.rs": 7,
+   "expand/src/format/meaning.rs": 6,
+   "expand/src/format/measure.rs": 1,
+   "expand/src/format/method_entries.rs": 14,
+   "expand/src/format/mod.rs": 10,
+   "expand/src/format/nested_lists.rs": 6,
+   "expand/src/format/shape_catalog_fixture.rs": 1,
+   "expand/src/format/shape_reader.rs": 7,
+   "expand/src/format/shapes.rs": 1,
+   "expand/src/format/syntax_tree.rs": 4,
+   "expand/src/format/top_level_printer.rs": 4,
+   "expand/src/format/tree_docstrings.rs": 1,
+   "expand/src/format/unreadable_span.rs": 4,
+   "expand/src/format/use_form.rs": 1,
+   "expand/src/interpret/build_limit.rs": 2,
+   "expand/src/interpret/builtin_host.rs": 6,
+   "expand/src/interpret/builtins/builtin_fixture.rs": 7,
+   "expand/src/interpret/builtins/failure.rs": 2,
+   "expand/src/interpret/builtins/host_queries.rs": 19,
+   "expand/src/interpret/builtins/language_names.rs": 1,
+   "expand/src/interpret/builtins/list_cycles.rs": 1,
+   "expand/src/interpret/builtins/lists.rs": 4,
+   "expand/src/interpret/builtins/mod.rs": 26,
+   "expand/src/interpret/builtins/numbers.rs": 2,
+   "expand/src/interpret/builtins/placement.rs": 1,
+   "expand/src/interpret/builtins/strings.rs": 8,
+   "expand/src/interpret/builtins/text.rs": 30,
+   "expand/src/interpret/builtins/warning.rs": 1,
+   "expand/src/interpret/builtins/work_charges.rs": 15,
+   "expand/src/interpret/code_list.rs": 38,
+   "expand/src/interpret/held_bytes.rs": 6,
+   "expand/src/interpret/host_problems.rs": 1,
+   "expand/src/interpret/limit_problems.rs": 4,
+   "expand/src/interpret/list_size.rs": 5,
+   "expand/src/interpret/local_bindings.rs": 17,
+   "expand/src/interpret/mod.rs": 14,
+   "expand/src/interpret/problems.rs": 17,
+   "expand/src/interpret/step_budget.rs": 8,
+   "expand/src/interpret/value.rs": 11,
+   "expand/src/interpret/warning_problems.rs": 3,
+   "expand/src/mangle.rs": 2,
+   "expand/src/modules/embedded_files.rs": 7,
+   "expand/src/modules/lexical_path.rs": 6,
+   "expand/src/modules/libraries.rs": 5,
+   "expand/src/modules/local_files.rs": 6,
+   "expand/src/modules/local_root.rs": 1,
+   "expand/src/modules/prelude_index.rs": 1,
+   "expand/src/modules/prelude_records.rs": 2,
+   "expand/src/modules/prelude_source_files.rs": 1,
+   "expand/src/modules/registry.rs": 12,
+   "expand/src/modules/reserved_module_paths.rs": 1,
+   "expand/src/modules/search_scope.rs": 18,
+   "expand/src/modules/sources.rs": 17,
+   "expand/src/project/compiler_version_problems.rs": 2,
+   "expand/src/project/crate_set.rs": 1,
+   "expand/src/project/dependency_reader.rs": 2,
+   "expand/src/project/exported_task_problems.rs": 1,
+   "expand/src/project/exported_tasks.rs": 3,
+   "expand/src/project/fields.rs": 3,
+   "expand/src/project/git_fetch_problems.rs": 1,
+   "expand/src/project/level_keys.rs": 2,
+   "expand/src/project/lint_defaults.rs": 2,
+   "expand/src/project/lint_level_problems.rs": 8,
+   "expand/src/project/lint_name_problems.rs": 8,
+   "expand/src/project/problems.rs": 39,
+   "expand/src/project/project_editor.rs": 3,
+   "expand/src/project/project_fixture.rs": 5,
+   "expand/src/project/project_roles.rs": 3,
+   "expand/src/project/reader.rs": 8,
+   "expand/src/project/vocabulary.rs": 3,
+   "expand/src/reader/form.rs": 17,
+   "expand/src/reader/form_shape.rs": 11,
+   "expand/src/reader/literal_forms.rs": 14,
+   "expand/src/reader/mod.rs": 21,
+   "expand/src/reader/number.rs": 1,
+   "expand/src/reader/problems.rs": 10,
+   "expand/src/reader/string_literal.rs": 6,
+   "expand/src/reader/token.rs": 2,
+   "expand/src/scope/binding_table.rs": 34,
+   "expand/src/scope/imported_names.rs": 18,
+   "expand/src/scope/imported_table.rs": 3,
+   "expand/src/scope/name_entries.rs": 6,
+   "expand/src/scope/name_key.rs": 3,
+   "expand/src/scope/path_key.rs": 1,
+   "expand/src/scope/prelude_names.rs": 1,
+   "expand/src/scope/qualified_names.rs": 2,
+   "expand/src/scope/saved_exports.rs": 3,
+   "expand/src/scope/saved_group_table.rs": 1,
+   "expand/src/scope/saved_keys.rs": 2,
+   "expand/src/scope/saved_module_paths.rs": 2,
+   "expand/src/scope/saved_name_groups.rs": 1,
+   "expand/src/scope/saved_names.rs": 20,
+   "expand/src/scope/saved_positions.rs": 1,
+   "expand/src/scope/saved_texts.rs": 3,
+   "expand/src/scope/saved_words.rs": 1,
+   "expand/src/scope/scope_set.rs": 35,
+   "expand/src/scope/scopes.rs": 3,
+   "expand/src/scope/text_slots.rs": 1,
+   "expand/src/scope/visible_names.rs": 21,
+   "expand/src/source/map.rs": 19,
+   "expand/src/source/position.rs": 8,
+   "expand/src/source/span.rs": 2,
+   "expand/src/spliced_list.rs": 3,
+   "expand/src/stack.rs": 1,
+   "src/build/cargo_compiler.rs": 7,
+   "src/build/cargo_manifest.rs": 11,
+   "src/build/crate_lock.rs": 1,
+   "src/build/crate_resolver.rs": 1,
+   "src/build/directory_hash.rs": 4,
+   "src/build/formatting.rs": 8,
+   "src/build/git_store.rs": 8,
+   "src/build/group_signal_relay.rs": 5,
+   "src/build/mod.rs": 4,
+   "src/build/rustc_errors.rs": 5,
+   "src/build/silence_limit.rs": 3,
+   "src/build/token_alignment.rs": 6,
+   "src/check.rs": 19,
+   "src/cli/add.rs": 1,
+   "src/cli/agent_skill.rs": 3,
+   "src/cli/announced_write.rs": 1,
+   "src/cli/build.rs": 2,
+   "src/cli/build_directory.rs": 8,
+   "src/cli/build_routes.rs": 10,
+   "src/cli/built_crate.rs": 2,
+   "src/cli/cargo_route.rs": 5,
+   "src/cli/check.rs": 1,
+   "src/cli/check_arguments.rs": 3,
+   "src/cli/checking.rs": 8,
+   "src/cli/checkout_bounds.rs": 1,
+   "src/cli/counter_report.rs": 4,
+   "src/cli/crate_build.rs": 9,
+   "src/cli/crate_name.rs": 2,
+   "src/cli/definition_buffer.rs": 13,
+   "src/cli/definition_rounds.rs": 1,
+   "src/cli/diagnostic_output.rs": 2,
+   "src/cli/direct_library.rs": 1,
+   "src/cli/distinct_output.rs": 6,
+   "src/cli/doc.rs": 7,
+   "src/cli/doc_arguments.rs": 5,
+   "src/cli/doc_pages.rs": 8,
+   "src/cli/doc_write.rs": 13,
+   "src/cli/dropped_definitions.rs": 4,
+   "src/cli/dropped_documents.rs": 3,
+   "src/cli/edited_lines.rs": 1,
+   "src/cli/embedded_prelude.rs": 2,
+   "src/cli/emission.rs": 5,
+   "src/cli/emit_arguments.rs": 2,
+   "src/cli/entry_span.rs": 2,
+   "src/cli/entry_tree.rs": 5,
+   "src/cli/error_location.rs": 5,
+   "src/cli/error_pages.rs": 3,
+   "src/cli/eval.rs": 7,
+   "src/cli/evaluation_output.rs": 8,
+   "src/cli/expand.rs": 1,
+   "src/cli/expanded_page.rs": 7,
+   "src/cli/expansion.rs": 14,
+   "src/cli/explanation_lookup.rs": 1,
+   "src/cli/exported_task_names.rs": 5,
+   "src/cli/fake_crates.rs": 2,
+   "src/cli/fake_stages.rs": 5,
+   "src/cli/finished_program.rs": 2,
+   "src/cli/fmt.rs": 13,
+   "src/cli/fmt/compared_roots.rs": 2,
+   "src/cli/fmt/formatted_files.rs": 2,
+   "src/cli/fmt/project_load_warning.rs": 1,
+   "src/cli/form_block.rs": 1,
+   "src/cli/git_setup.rs": 2,
+   "src/cli/github_checks.rs": 7,
+   "src/cli/inspection_command.rs": 4,
+   "src/cli/interruptible_formatting.rs": 3,
+   "src/cli/interruption.rs": 7,
+   "src/cli/json_replies.rs": 7,
+   "src/cli/leveled_diagnostics.rs": 9,
+   "src/cli/library_task.rs": 1,
+   "src/cli/library_tasks.rs": 5,
+   "src/cli/library_walk.rs": 5,
+   "src/cli/lint.rs": 3,
+   "src/cli/lint_pages.rs": 2,
+   "src/cli/lint_report.rs": 5,
+   "src/cli/linted_programs.rs": 6,
+   "src/cli/located_project.rs": 4,
+   "src/cli/located_project/file_placement.rs": 2,
+   "src/cli/mod.rs": 4,
+   "src/cli/module_alone.rs": 2,
+   "src/cli/name_records.rs": 2,
+   "src/cli/new.rs": 8,
+   "src/cli/new_components.rs": 3,
+   "src/cli/new_file.rs": 1,
+   "src/cli/open_input.rs": 1,
+   "src/cli/own_tasks.rs": 4,
+   "src/cli/owned_file.rs": 2,
+   "src/cli/owned_line.rs": 7,
+   "src/cli/painted_program.rs": 6,
+   "src/cli/path_scope.rs": 1,
+   "src/cli/program_binary.rs": 7,
+   "src/cli/program_command.rs": 10,
+   "src/cli/program_file.rs": 3,
+   "src/cli/program_stream.rs": 11,
+   "src/cli/project_build.rs": 7,
+   "src/cli/project_command.rs": 5,
+   "src/cli/project_component.rs": 2,
+   "src/cli/project_crates.rs": 1,
+   "src/cli/project_file_edit.rs": 2,
+   "src/cli/project_inspection.rs": 3,
+   "src/cli/project_programs.rs": 9,
+   "src/cli/project_task.rs": 1,
+   "src/cli/prompt_lines.rs": 7,
+   "src/cli/remove.rs": 1,
+   "src/cli/repl.rs": 13,
+   "src/cli/run.rs": 1,
+   "src/cli/rustc_route.rs": 5,
+   "src/cli/separated_batches.rs": 1,
+   "src/cli/source_files.rs": 1,
+   "src/cli/source_report.rs": 17,
+   "src/cli/source_walk.rs": 1,
+   "src/cli/standard_output.rs": 5,
+   "src/cli/streamed_program.rs": 8,
+   "src/cli/taken_module_paths.rs": 1,
+   "src/cli/task.rs": 6,
+   "src/cli/task_build.rs": 2,
+   "src/cli/task_catalog.rs": 10,
+   "src/cli/task_invocation.rs": 1,
+   "src/cli/task_lookup_call.rs": 2,
+   "src/cli/task_name_lookup.rs": 1,
+   "src/cli/temporary_directory.rs": 4,
+   "src/cli/term_parser.rs": 2,
+   "src/cli/terminal.rs": 7,
+   "src/cli/terminal/project_loader.rs": 4,
+   "src/cli/terminal/source_loader.rs": 8,
+   "src/cli/terminal_settings.rs": 10,
+   "src/cli/test.rs": 5,
+   "src/cli/test_binary.rs": 2,
+   "src/cli/test_entries.rs": 2,
+   "src/cli/test_record.rs": 3,
+   "src/cli/test_report.rs": 13,
+   "src/cli/test_run.rs": 3,
+   "src/cli/test_runner_program.rs": 1,
+   "src/cli/token_colors.rs": 4,
+   "src/cli/tree_file.rs": 1,
+   "src/cli/tree_walk.rs": 3,
+   "src/cli/trial_runs.rs": 2,
+   "src/cli/unreadable_file.rs": 6,
+   "src/cli/value_marker.rs": 3,
+   "src/cli/versioned_text.rs": 1,
+   "src/cli/working_directory.rs": 2,
+   "src/counters/allocation.rs": 10,
+   "src/emit/assigned_in_place.rs": 7,
+   "src/emit/bound_before.rs": 1,
+   "src/emit/call_order.rs": 2,
+   "src/emit/callee_definitions.rs": 6,
+   "src/emit/converted_argument.rs": 1,
+   "src/emit/double_negation.rs": 3,
+   "src/emit/emitted_types.rs": 2,
+   "src/emit/expressions.rs": 54,
+   "src/emit/expressions/compound_assignment.rs": 1,
+   "src/emit/expressions/tail_loop.rs": 2,
+   "src/emit/field_getter.rs": 1,
+   "src/emit/field_trait_items.rs": 8,
+   "src/emit/field_trait_path.rs": 1,
+   "src/emit/format_arguments.rs": 7,
+   "src/emit/fragment.rs": 1,
+   "src/emit/fresh_lifetimes.rs": 2,
+   "src/emit/generic_callees.rs": 1,
+   "src/emit/generic_function_local.rs": 1,
+   "src/emit/item_visibilities.rs": 1,
+   "src/emit/items.rs": 57,
+   "src/emit/lender_lifetimes.rs": 4,
+   "src/emit/lent_locals.rs": 15,
+   "src/emit/lent_temporaries.rs": 86,
+   "src/emit/let_annotation.rs": 1,
+   "src/emit/let_statement.rs": 1,
+   "src/emit/lifted_temporary.rs": 3,
+   "src/emit/local_closures.rs": 1,
+   "src/emit/locals.rs": 2,
+   "src/emit/method_elisions.rs": 2,
+   "src/emit/mod.rs": 2,
+   "src/emit/module_declarations.rs": 5,
+   "src/emit/module_index.rs": 3,
+   "src/emit/module_items.rs": 1,
+   "src/emit/module_tree.rs": 2,
+   "src/emit/number_literal.rs": 7,
+   "src/emit/opaque_borrows.rs": 1,
+   "src/emit/open_calls.rs": 2,
+   "src/emit/open_delimiter.rs": 1,
+   "src/emit/open_literals.rs": 5,
+   "src/emit/operator.rs": 3,
+   "src/emit/plan.rs": 12,
+   "src/emit/planned_definitions.rs": 1,
+   "src/emit/preceded_code.rs": 4,
+   "src/emit/problems.rs": 8,
+   "src/emit/result_capture.rs": 4,
+   "src/emit/runtime.rs": 3,
+   "src/emit/scanned_part.rs": 2,
+   "src/emit/short_form.rs": 28,
+   "src/emit/signature_borrows.rs": 1,
+   "src/emit/structural_impls.rs": 13,
+   "src/emit/template.rs": 42,
+   "src/emit/template/judged_templates.rs": 2,
+   "src/emit/template_arguments.rs": 2,
+   "src/emit/template_call_layouts.rs": 8,
+   "src/emit/test_program.rs": 3,
+   "src/emit/tree_position.rs": 3,
+   "src/emit/types.rs": 6,
+   "src/emit/unlent_parameters.rs": 1,
+   "src/emit/unsized_parameters.rs": 1,
+   "src/emit/untied_borrows.rs": 10,
+   "src/emit/update_argument.rs": 1,
+   "src/lint/binding_symbols.rs": 9,
+   "src/lint/bound_names.rs": 1,
+   "src/lint/core_forms.rs": 3,
+   "src/lint/declaration_need.rs": 2,
+   "src/lint/declared_signature.rs": 4,
+   "src/lint/definition_reach.rs": 1,
+   "src/lint/expanded_source.rs": 6,
+   "src/lint/import_kind_table.rs": 6,
+   "src/lint/linter.rs": 8,
+   "src/lint/module_alone_search.rs": 6,
+   "src/lint/needless_type_fixture.rs": 9,
+   "src/lint/needless_type_lint.rs": 9,
+   "src/lint/needless_type_search.rs": 13,
+   "src/lint/needless_type_trial.rs": 11,
+   "src/lint/problems.rs": 6,
+   "src/lint/read_back.rs": 2,
+   "src/lint/read_back_table.rs": 5,
+   "src/lint/read_back_writer.rs": 1,
+   "src/lint/removal.rs": 1,
+   "src/lint/rule_host.rs": 30,
+   "src/lint/rule_names.rs": 4,
+   "src/lint/rule_program.rs": 10,
+   "src/lint/spanned_forms.rs": 7,
+   "src/main.rs": 1,
+   "src/ownership/aliased_changes.rs": 1,
+   "src/ownership/aliases.rs": 1,
+   "src/ownership/bound_locals.rs": 2,
+   "src/ownership/call_result_sources.rs": 1,
+   "src/ownership/callers.rs": 4,
+   "src/ownership/checks.rs": 3,
+   "src/ownership/constant_values.rs": 2,
+   "src/ownership/copied_reads.rs": 2,
+   "src/ownership/deferred_temporaries.rs": 5,
+   "src/ownership/definitions.rs": 7,
+   "src/ownership/held.rs": 1,
+   "src/ownership/kept_temporaries.rs": 6,
+   "src/ownership/kept_temporary_problems.rs": 3,
+   "src/ownership/kinds.rs": 18,
+   "src/ownership/known_kinds.rs": 4,
+   "src/ownership/lent_borrows.rs": 5,
+   "src/ownership/lent_temporary.rs": 3,
+   "src/ownership/loans/argument_passing.rs": 12,
+   "src/ownership/loans/argument_values.rs": 2,
+   "src/ownership/loans/body_builder.rs": 3,
+   "src/ownership/loans/body_facts.rs": 5,
+   "src/ownership/loans/body_walk.rs": 28,
+   "src/ownership/loans/call_site.rs": 2,
+   "src/ownership/loans/call_walk.rs": 1,
+   "src/ownership/loans/closure_captures.rs": 13,
+   "src/ownership/loans/control_flow_graph.rs": 2,
+   "src/ownership/loans/holdings.rs": 11,
+   "src/ownership/loans/lender.rs": 2,
+   "src/ownership/loans/lending.rs": 2,
+   "src/ownership/loans/live_values.rs": 5,
+   "src/ownership/loans/loan_conflict.rs": 1,
+   "src/ownership/loans/loan_conflict_problems.rs": 5,
+   "src/ownership/loans/loan_conflicts.rs": 3,
+   "src/ownership/loans/loan_facts.rs": 5,
+   "src/ownership/loans/loan_layers.rs": 3,
+   "src/ownership/loans/loan_place.rs": 2,
+   "src/ownership/loans/loan_rules.rs": 3,
+   "src/ownership/loans/loan_source.rs": 2,
+   "src/ownership/loans/loan_table.rs": 3,
+   "src/ownership/loans/loop_heads.rs": 2,
+   "src/ownership/loans/loop_walk.rs": 1,
+   "src/ownership/loans/point_graph.rs": 2,
+   "src/ownership/loans/point_lists.rs": 1,
+   "src/ownership/loans/result_loans.rs": 4,
+   "src/ownership/loans/sorted_set.rs": 1,
+   "src/ownership/loans/value_regions.rs": 10,
+   "src/ownership/local_borrows.rs": 6,
+   "src/ownership/mod.rs": 19,
+   "src/ownership/modes.rs": 5,
+   "src/ownership/moved_definition_problems.rs": 2,
+   "src/ownership/moved_value_problems.rs": 4,
+   "src/ownership/moved_values.rs": 1,
+   "src/ownership/moves.rs": 4,
+   "src/ownership/names.rs": 2,
+   "src/ownership/needs_ownership_problems.rs": 2,
+   "src/ownership/operand_types.rs": 2,
+   "src/ownership/parameter_adjustments.rs": 19,
+   "src/ownership/place_arguments.rs": 1,
+   "src/ownership/problems.rs": 30,
+   "src/ownership/promoted_constants.rs": 5,
+   "src/ownership/promoted_definitions.rs": 3,
+   "src/ownership/promoted_divisions.rs": 2,
+   "src/ownership/reach_search.rs": 3,
+   "src/ownership/refusals.rs": 5,
+   "src/ownership/regions/body_flows.rs": 2,
+   "src/ownership/regions/callee_parameters.rs": 1,
+   "src/ownership/regions/lambda_flows.rs": 1,
+   "src/ownership/regions/left_out_parameters.rs": 1,
+   "src/ownership/regions/local_borrow_calls.rs": 1,
+   "src/ownership/regions/parameter_joins.rs": 2,
+   "src/ownership/regions/region_record.rs": 4,
+   "src/ownership/regions/result_borrows.rs": 5,
+   "src/ownership/regions/result_held_parameters.rs": 21,
+   "src/ownership/regions/store_sites.rs": 1,
+   "src/ownership/regions/stored_arguments.rs": 2,
+   "src/ownership/result_scope.rs": 2,
+   "src/ownership/result_ties.rs": 4,
+   "src/ownership/returned.rs": 6,
+   "src/ownership/returned_closure_uses.rs": 1,
+   "src/ownership/returned_lambdas.rs": 1,
+   "src/ownership/rewrite.rs": 3,
+   "src/ownership/slices.rs": 13,
+   "src/ownership/stored.rs": 12,
+   "src/ownership/tail_calls.rs": 1,
+   "src/ownership/text/argument_flows.rs": 3,
+   "src/ownership/text/assoc_flows.rs": 1,
+   "src/ownership/text/body_flows.rs": 13,
+   "src/ownership/text/call_flows.rs": 11,
+   "src/ownership/text/callee.rs": 16,
+   "src/ownership/text/closure_slots.rs": 3,
+   "src/ownership/text/compound_queries.rs": 2,
+   "src/ownership/text/construction_flows.rs": 1,
+   "src/ownership/text/deciding_classes.rs": 1,
+   "src/ownership/text/enum_payloads.rs": 1,
+   "src/ownership/text/flow_fixture.rs": 9,
+   "src/ownership/text/function_slots.rs": 1,
+   "src/ownership/text/global_reads.rs": 2,
+   "src/ownership/text/inline_flows.rs": 2,
+   "src/ownership/text/inline_rust.rs": 2,
+   "src/ownership/text/lent_text_parameters.rs": 1,
+   "src/ownership/text/map_queries.rs": 1,
+   "src/ownership/text/mod.rs": 5,
+   "src/ownership/text/node_partition.rs": 1,
+   "src/ownership/text/pattern_flows.rs": 1,
+   "src/ownership/text/place_writes.rs": 1,
+   "src/ownership/text/return_targets.rs": 1,
+   "src/ownership/text/scheme_positions.rs": 8,
+   "src/ownership/text/slot.rs": 3,
+   "src/ownership/text/slot_classes.rs": 1,
+   "src/ownership/text/slot_listing.rs": 2,
+   "src/ownership/text/text_position.rs": 11,
+   "src/ownership/text/text_program.rs": 3,
+   "src/ownership/text/text_report.rs": 2,
+   "src/ownership/text/text_traits.rs": 3,
+   "src/ownership/text/text_types.rs": 1,
+   "src/ownership/text/text_value.rs": 3,
+   "src/ownership/text/text_walk.rs": 8,
+   "src/ownership/text/trait_method_slots.rs": 3,
+   "src/ownership/text/try_flows.rs": 1,
+   "src/ownership/text/value_parts.rs": 2,
+   "src/ownership/text/viewed_parameters.rs": 4,
+   "src/ownership/text/walk_context.rs": 1,
+   "src/ownership/text/written_bindings.rs": 1,
+   "src/ownership/tied_parts.rs": 4,
+   "src/ownership/trait_slices.rs": 6,
+   "src/ownership/usage.rs": 2,
+   "src/ownership/values.rs": 9,
+   "src/ownership/worklist.rs": 1,
+   "src/types/admissible_types.rs": 19,
+   "src/types/associated.rs": 1,
+   "src/types/borrow_rules.rs": 15,
+   "src/types/borrowing_types.rs": 1,
+   "src/types/bounded_owner_problems.rs": 3,
+   "src/types/bounds/bound_fit.rs": 6,
+   "src/types/bounds/bound_only_problems.rs": 3,
+   "src/types/bounds/bound_origin_problems.rs": 3,
+   "src/types/bounds/declared_generic_bounds.rs": 1,
+   "src/types/bounds/generic_bound_check.rs": 12,
+   "src/types/bounds/generic_bound_fixture.rs": 12,
+   "src/types/bounds/impl_bounds.rs": 3,
+   "src/types/bounds/implied_bounds.rs": 9,
+   "src/types/boxes.rs": 15,
+   "src/types/callee_borrows.rs": 4,
+   "src/types/check_order.rs": 11,
+   "src/types/checked_program_assembly.rs": 2,
+   "src/types/checker.rs": 89,
+   "src/types/clause_choice.rs": 4,
+   "src/types/clause_problems.rs": 3,
+   "src/types/constant_definitions.rs": 8,
+   "src/types/constructed_types.rs": 2,
+   "src/types/contained_types.rs": 4,
+   "src/types/copy.rs": 8,
+   "src/types/copy_requirement.rs": 1,
+   "src/types/coverage/constructor.rs": 10,
+   "src/types/coverage/constructor_catalog.rs": 6,
+   "src/types/coverage/cover_pattern.rs": 15,
+   "src/types/coverage/coverage_verdict.rs": 12,
+   "src/types/coverage/missing_case_search.rs": 11,
+   "src/types/coverage/mod.rs": 6,
+   "src/types/coverage/pattern_guard.rs": 9,
+   "src/types/coverage/pattern_matrix.rs": 11,
+   "src/types/coverage/query.rs": 8,
+   "src/types/coverage/search_fixture.rs": 28,
+   "src/types/coverage/usefulness.rs": 6,
+   "src/types/coverage/witness.rs": 4,
+   "src/types/coverage/witness_text.rs": 22,
+   "src/types/declaration_collection.rs": 7,
+   "src/types/declarations/collected_rust_trait.rs": 4,
+   "src/types/declarations/declarations.rs": 2,
+   "src/types/declarations/declarations_builder.rs": 4,
+   "src/types/declarations/declarations_fixture.rs": 10,
+   "src/types/declarations/declared_traits.rs": 3,
+   "src/types/declarations/declared_types.rs": 15,
+   "src/types/declarations/generic_declarations.rs": 12,
+   "src/types/declarations/trait_declaration_collector.rs": 14,
+   "src/types/declarations/trait_declarations.rs": 5,
+   "src/types/declarations/type_declaration_collector.rs": 28,
+   "src/types/declarations/type_declarations.rs": 12,
+   "src/types/deferred_definitions.rs": 4,
+   "src/types/definition_facts.rs": 1,
+   "src/types/definition_outcomes.rs": 14,
+   "src/types/definition_signatures.rs": 7,
+   "src/types/dependency_graph.rs": 15,
+   "src/types/display.rs": 2,
+   "src/types/enum_table.rs": 7,
+   "src/types/enum_trait_help.rs": 4,
+   "src/types/enums.rs": 23,
+   "src/types/escaping_borrow.rs": 1,
+   "src/types/expectation.rs": 1,
+   "src/types/field_bound.rs": 2,
+   "src/types/field_bound_problems.rs": 1,
+   "src/types/field_owner_problems.rs": 6,
+   "src/types/field_place.rs": 1,
+   "src/types/field_read_expr.rs": 1,
+   "src/types/field_read_mismatch.rs": 1,
+   "src/types/field_read_settlement.rs": 5,
+   "src/types/field_readers.rs": 1,
+   "src/types/field_trait.rs": 3,
+   "src/types/field_traits.rs": 1,
+   "src/types/finalize.rs": 1,
+   "src/types/fixed_types.rs": 11,
+   "src/types/form_results.rs": 7,
+   "src/types/forms/application.rs": 8,
+   "src/types/forms/argument_list.rs": 4,
+   "src/types/forms/argument_list_fixture.rs": 1,
+   "src/types/forms/association.rs": 10,
+   "src/types/forms/body.rs": 5,
+   "src/types/forms/body_fixture.rs": 3,
+   "src/types/forms/borrowing.rs": 3,
+   "src/types/forms/closure_literal.rs": 12,
+   "src/types/forms/collection_fixtures.rs": 2,
+   "src/types/forms/collection_iteration.rs": 1,
+   "src/types/forms/conditional.rs": 12,
+   "src/types/forms/dereference.rs": 4,
+   "src/types/forms/form_fixtures.rs": 3,
+   "src/types/forms/function_value_wrapping.rs": 7,
+   "src/types/forms/inline_rust.rs": 4,
+   "src/types/forms/iteration_fixture.rs": 3,
+   "src/types/forms/labeled_variant_construction.rs": 14,
+   "src/types/forms/literal_value.rs": 2,
+   "src/types/forms/local_binding.rs": 2,
+   "src/types/forms/map_iteration.rs": 2,
+   "src/types/forms/map_lookup.rs": 3,
+   "src/types/forms/map_update.rs": 4,
+   "src/types/forms/map_write.rs": 4,
+   "src/types/forms/open_set_at.rs": 5,
+   "src/types/forms/pair_part_read.rs": 2,
+   "src/types/forms/pattern_match.rs": 18,
+   "src/types/forms/propagation.rs": 5,
+   "src/types/forms/recurrence.rs": 2,
+   "src/types/forms/sequence.rs": 3,
+   "src/types/forms/slice_get.rs": 1,
+   "src/types/forms/string_push.rs": 1,
+   "src/types/forms/synthetic_call.rs": 3,
+   "src/types/forms/type_text_request.rs": 2,
+   "src/types/forms/variable_reference.rs": 4,
+   "src/types/forms/variant_construction.rs": 27,
+   "src/types/forms/vector_push.rs": 1,
+   "src/types/forms/vector_write.rs": 4,
+   "src/types/forms/whole_place_write.rs": 5,
+   "src/types/forms/write_collection.rs": 7,
+   "src/types/generalization.rs": 8,
+   "src/types/generalization_fixture.rs": 11,
+   "src/types/generalization_rules.rs": 3,
+   "src/types/generic_registry.rs": 11,
+   "src/types/graph.rs": 7,
+   "src/types/impl_absorption.rs": 4,
+   "src/types/impl_overlap.rs": 9,
+   "src/types/implementation_check.rs": 10,
+   "src/types/implementation_collector.rs": 8,
+   "src/types/index_checks.rs": 2,
+   "src/types/index_problems.rs": 2,
+   "src/types/infer.rs": 59,
+   "src/types/infer/argument_list_capabilities.rs": 5,
+   "src/types/infer/callee_functions.rs": 1,
+   "src/types/infer/closure_capabilities.rs": 1,
+   "src/types/infer/form_capabilities.rs": 5,
+   "src/types/infer/function_value_capabilities.rs": 1,
+   "src/types/infer/map_key_capabilities.rs": 1,
+   "src/types/infer/passing_capabilities.rs": 2,
+   "src/types/inferred_bound_problems.rs": 8,
+   "src/types/inherited_refusals.rs": 1,
+   "src/types/inline_scheme.rs": 12,
+   "src/types/inline_templates.rs": 11,
+   "src/types/instantiation.rs": 7,
+   "src/types/lifetime_problems.rs": 1,
+   "src/types/literal_defaults.rs": 9,
+   "src/types/literal_settlement.rs": 10,
+   "src/types/literal_state.rs": 3,
+   "src/types/macro_origins.rs": 7,
+   "src/types/main_result.rs": 2,
+   "src/types/map_type.rs": 3,
+   "src/types/mentioned_generics.rs": 8,
+   "src/types/method_signature.rs": 16,
+   "src/types/mismatch_helps/second_row_problems.rs": 2,
+   "src/types/mut_borrow_problems.rs": 3,
+   "src/types/negative_index_literals.rs": 1,
+   "src/types/obligation_discharge.rs": 2,
+   "src/types/obligations/implementor_listing.rs": 7,
+   "src/types/obligations/indexed_implementors.rs": 9,
+   "src/types/obligations/missing_trait_explanation.rs": 19,
+   "src/types/obligations/obligation_solver.rs": 11,
+   "src/types/obligations/obligation_solver_fixture.rs": 8,
+   "src/types/obligations/selection.rs": 15,
+   "src/types/occurs_check.rs": 6,
+   "src/types/opaque_positions.rs": 20,
+   "src/types/open_annotations.rs": 6,
+   "src/types/open_collections.rs": 3,
+   "src/types/open_read_settlement.rs": 6,
+   "src/types/owners/built_parts.rs": 4,
+   "src/types/owners/lending_expression.rs": 17,
+   "src/types/passing/argument_passing.rs": 10,
+   "src/types/passing/passing_facts.rs": 6,
+   "src/types/passing/passing_fixture.rs": 25,
+   "src/types/passing/passing_tables.rs": 3,
+   "src/types/passing/shared_arguments.rs": 1,
+   "src/types/passing/shared_group.rs": 5,
+   "src/types/passing/shared_member_passing.rs": 9,
+   "src/types/passing/shared_variable_group.rs": 26,
+   "src/types/passing/shared_variables.rs": 2,
+   "src/types/pattern_placement.rs": 1,
+   "src/types/pattern_typing.rs": 24,
+   "src/types/pending_borrow_decision.rs": 8,
+   "src/types/pinnable_variables.rs": 8,
+   "src/types/pinned_owners.rs": 2,
+   "src/types/pinning.rs": 16,
+   "src/types/place_types.rs": 13,
+   "src/types/positional_read.rs": 1,
+   "src/types/prelude_maps.rs": 4,
+   "src/types/prelude_types.rs": 1,
+   "src/types/problems.rs": 85,
+   "src/types/program_end_checks.rs": 4,
+   "src/types/projection.rs": 3,
+   "src/types/projection_check.rs": 11,
+   "src/types/reaching_read_set.rs": 8,
+   "src/types/reaching_reads.rs": 5,
+   "src/types/reaching_structs.rs": 1,
+   "src/types/read_variables.rs": 10,
+   "src/types/reader_shape.rs": 5,
+   "src/types/reference_depth.rs": 4,
+   "src/types/registered_template.rs": 4,
+   "src/types/reopened_positions.rs": 7,
+   "src/types/result_span.rs": 2,
+   "src/types/returned_values.rs": 8,
+   "src/types/round_facts.rs": 3,
+   "src/types/rust_leaf.rs": 5,
+   "src/types/rust_types.rs": 4,
+   "src/types/scheme_lowering.rs": 25,
+   "src/types/size.rs": 53,
+   "src/types/string_view_calls.rs": 3,
+   "src/types/string_views.rs": 9,
+   "src/types/struct_field_traits.rs": 4,
+   "src/types/struct_trait_help.rs": 7,
+   "src/types/structural.rs": 4,
+   "src/types/synthetic_signature.rs": 2,
+   "src/types/synthetic_template.rs": 1,
+   "src/types/template_ties.rs": 29,
+   "src/types/templates.rs": 3,
+   "src/types/text_viewing.rs": 3,
+   "src/types/text_views.rs": 6,
+   "src/types/text_views/text_view_problems.rs": 3,
+   "src/types/trait_claim_check.rs": 1,
+   "src/types/traits/derivable_traits.rs": 5,
+   "src/types/traits/derive_blockers.rs": 14,
+   "src/types/traits/derive_catalog.rs": 9,
+   "src/types/traits/derive_listings.rs": 9,
+   "src/types/traits/derive_pass.rs": 5,
+   "src/types/traits/derive_rules.rs": 13,
+   "src/types/traits/derive_target.rs": 5,
+   "src/types/traits/derives_builder.rs": 7,
+   "src/types/traits/generic_answer.rs": 7,
+   "src/types/traits/supertrait_check.rs": 11,
+   "src/types/traits/trait_boxing.rs": 9,
+   "src/types/traits/trait_fixture.rs": 5,
+   "src/types/traits/trait_help.rs": 1,
+   "src/types/traits/trait_help_fixture.rs": 3,
+   "src/types/traits/trait_help_visibility.rs": 8,
+   "src/types/traits/trait_inclusions.rs": 5,
+   "src/types/traits/trait_reach.rs": 55,
+   "src/types/traits/trait_rows_reach.rs": 4,
+   "src/types/traits/traits.rs": 27,
+   "src/types/try_conversion.rs": 3,
+   "src/types/ty.rs": 38,
+   "src/types/type_lifetimes.rs": 2,
+   "src/types/type_text_writer.rs": 2,
+   "src/types/type_variables.rs": 12,
+   "src/types/typed.rs": 2,
+   "src/types/typed_argument.rs": 3,
+   "src/types/typed_assignment.rs": 6,
+   "src/types/typed_module_builder.rs": 3,
+   "src/types/typed_pattern.rs": 2,
+   "src/types/typed_source.rs": 5,
+   "src/types/typing_records.rs": 1,
+   "src/types/unification.rs": 48,
+   "src/types/unifier.rs": 22,
+   "src/types/unlowered_variant.rs": 1,
+   "src/types/unsettled_reads.rs": 1,
+   "src/types/variable_linking.rs": 7,
+   "src/types/variant_candidates.rs": 10,
+   "src/types/view_coercion.rs": 6,
+   "src/types/walk.rs": 6,
+   "src/types/whole_write.rs": 7,
+   "src/types/wrapper.rs": 6,
+   "src/types/written_bodies.rs": 1,
+   "src/types/written_type_fixture.rs": 15,
+   "src/types/written_type_lowering.rs": 42,
+   "src/types/written_type_variables.rs": 1,
+   "tests/cli.rs": 113,
+   "tests/diagnostic_codes.rs": 1,
+   "tests/diagnostic_snapshots.rs": 6,
+   "tests/heavy_run/heavy_test_run.rs": 2,
+   "tests/heavy_run/run_environment.rs": 1,
+   "tests/heavy_run/test_arguments.rs": 1,
+   "tests/prelude_names.rs": 8,
+   "tests/stages.rs": 70,
+   "tests/support/agreement.rs": 3,
+   "tests/support/example_folder.rs": 2,
+   "tests/support/example_layout.rs": 1,
+   "tests/support/explanation_examples.rs": 1,
+   "tests/support/fixture_glob.rs": 1,
+   "tests/support/fixture_queue.rs": 2,
+   "tests/support/formatting.rs": 1,
+   "tests/support/guide_links.rs": 3,
+   "tests/support/headers.rs": 1,
+   "tests/support/lint_fixture.rs": 7,
+   "tests/support/mod.rs": 15,
+   "tests/support/project_example.rs": 3,
+   "tests/support/read_back_agreement.rs": 6,
+   "tests/support/reference_index.rs": 1,
+   "tests/support/reference_page.rs": 1,
+   "tests/support/reports.rs": 5,
+   "tests/support/skill_page.rs": 3,
+   "xtask/src/agree.rs": 4,
+   "xtask/src/base_revision.rs": 1,
+   "xtask/src/bench/callgrind.rs": 13,
+   "xtask/src/bench/change.rs": 8,
+   "xtask/src/bench/collection_toggles.rs": 1,
+   "xtask/src/bench/compared_results.rs": 4,
+   "xtask/src/bench/comparison.rs": 22,
+   "xtask/src/bench/compiler.rs": 30,
+   "xtask/src/bench/corpus.rs": 2,
+   "xtask/src/bench/counter_comparison.rs": 11,
+   "xtask/src/bench/counter_gate.rs": 14,
+   "xtask/src/bench/counter_run.rs": 7,
+   "xtask/src/bench/failure.rs": 13,
+   "xtask/src/bench/growth_change.rs": 2,
+   "xtask/src/bench/growth_policy.rs": 3,
+   "xtask/src/bench/growth_policy/accepted_programs.rs": 3,
+   "xtask/src/bench/header.rs": 4,
+   "xtask/src/bench/history.rs": 4,
+   "xtask/src/bench/instruction_gate.rs": 16,
+   "xtask/src/bench/measurement.rs": 2,
+   "xtask/src/bench/method.rs": 2,
+   "xtask/src/bench/mod.rs": 18,
+   "xtask/src/bench/output_file.rs": 1,
+   "xtask/src/bench/profile.rs": 3,
+   "xtask/src/bench/results.rs": 10,
+   "xtask/src/bench/table.rs": 5,
+   "xtask/src/cargo.rs": 1,
+   "xtask/src/changed_functions.rs": 6,
+   "xtask/src/changed_lines.rs": 4,
+   "xtask/src/checks.rs": 11,
+   "xtask/src/crap.rs": 1,
+   "xtask/src/crap_forecast.rs": 7,
+   "xtask/src/crap_forecast_task.rs": 6,
+   "xtask/src/design.rs": 18,
+   "xtask/src/design/defining_modules.rs": 1,
+   "xtask/src/design/module_graph.rs": 4,
+   "xtask/src/design/type_shapes.rs": 1,
+   "xtask/src/design/use_paths.rs": 1,
+   "xtask/src/emitted_lints.rs": 12,
+   "xtask/src/failure.rs": 18,
+   "xtask/src/functions.rs": 6,
+   "xtask/src/gate.rs": 13,
+   "xtask/src/git.rs": 7,
+   "xtask/src/instrumented_tests.rs": 12,
+   "xtask/src/lcov.rs": 8,
+   "xtask/src/main.rs": 5,
+   "xtask/src/prepush.rs": 4,
+   "xtask/src/production_lines.rs": 2,
+   "xtask/src/production_sources.rs": 3,
+   "xtask/src/ratchet.rs": 2,
+   "xtask/src/ratchet_gate.rs": 6,
+   "xtask/src/release/crate_version.rs": 1,
+   "xtask/src/release/mod.rs": 1,
+   "xtask/src/release/package_files.rs": 4,
+   "xtask/src/release/release_notes.rs": 1,
+   "xtask/src/release/toml_text.rs": 2,
+   "xtask/src/revision_tree.rs": 1,
+   "xtask/src/rise_approvals.rs": 2,
+   "xtask/src/source_format.rs": 3,
+   "xtask/src/source_format_paths.rs": 1,
+   "xtask/src/temporary_repository.rs": 1,
+   "xtask/src/test_modules.rs": 5,
+   "xtask/src/test_selection.rs": 3,
+   "xtask/src/workspace.rs": 6
+  }
+ },
+ {
+  "name": "evaluating",
+  "file": "expand/src/expand/mod.rs",
+  "line": 355,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "pub",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "src/cli/expansion.rs": 1
+  }
+ },
+ {
+  "name": "take_diagnostics_with_code",
+  "file": "expand/src/expand/mod.rs",
+  "line": 363,
+  "length": 11,
+  "arguments": 1,
+  "visibility": "pub(crate)",
+  "trait": "",
+  "test_only": true,
+  "call_sites": {
+   "expand/src/expand/macro_value_limits.rs": 1
+  }
+ },
+ {
+  "name": "with_prelude",
+  "file": "expand/src/expand/mod.rs",
+  "line": 375,
+  "length": 10,
+  "arguments": 3,
+  "visibility": "pub",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expanded_module.rs": 1,
+   "expand/src/expand/globals.rs": 1,
+   "expand/src/expand/lint_records/macro_references.rs": 1,
+   "expand/src/expand/prelude_state.rs": 10,
+   "expand/src/expand/saved_definitions.rs": 1,
+   "expand/src/expand/saved_values.rs": 1,
+   "src/cli/expansion.rs": 1,
+   "src/lint/rule_program.rs": 1,
+   "src/types/typed_source.rs": 1,
+   "tests/support/mod.rs": 1
+  }
+ },
+ {
+  "name": "expand",
+  "file": "expand/src/expand/mod.rs",
+  "line": 387,
+  "length": 4,
+  "arguments": 2,
+  "visibility": "pub",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expanded_module.rs": 1,
+   "expand/src/expand/failed_definition.rs": 2,
+   "expand/src/expand/lint_records/macro_references.rs": 9,
+   "expand/src/expand/prelude_state.rs": 2,
+   "expand/src/expand/saved_definitions.rs": 19,
+   "expand/src/expand/session.rs": 1,
+   "src/check.rs": 2,
+   "src/cli/doc_pages.rs": 2,
+   "src/cli/eval.rs": 1,
+   "src/cli/expand.rs": 1,
+   "src/cli/expansion.rs": 3,
+   "src/cli/fake_stages.rs": 3,
+   "src/cli/lint_pages.rs": 4,
+   "src/cli/project_programs.rs": 1,
+   "src/cli/terminal.rs": 1,
+   "src/emit/emitted_types.rs": 1,
+   "src/emit/items.rs": 1,
+   "src/emit/module_declarations.rs": 1,
+   "src/emit/module_index.rs": 1,
+   "src/emit/plan.rs": 2,
+   "src/emit/untied_borrows.rs": 1,
+   "src/lint/binding_symbols.rs": 1,
+   "src/lint/core_forms.rs": 9,
+   "src/lint/definition_reach.rs": 4,
+   "src/lint/expanded_source.rs": 1,
+   "src/lint/import_kind_table.rs": 1,
+   "src/lint/linter.rs": 11,
+   "src/lint/needless_type_fixture.rs": 2,
+   "src/lint/needless_type_lint.rs": 13,
+   "src/lint/read_back_table.rs": 1,
+   "src/lint/rule_host.rs": 1,
+   "src/lint/rule_program.rs": 4,
+   "src/ownership/lambda_source.rs": 1,
+   "src/ownership/loans/loan_source.rs": 1,
+   "src/ownership/modes.rs": 1,
+   "src/ownership/reach_search.rs": 1,
+   "src/ownership/regions/checked_program.rs": 1,
+   "src/ownership/slices.rs": 1,
+   "src/ownership/stored.rs": 1,
+   "src/types/check_order.rs": 2,
+   "src/types/constructed_types.rs": 1,
+   "src/types/contained_types.rs": 1,
+   "src/types/declarations/declarations.rs": 1,
+   "src/types/declarations/declarations_fixture.rs": 1,
+   "src/types/deferred_definitions.rs": 2,
+   "src/types/definition_facts.rs": 1,
+   "src/types/definition_outcomes.rs": 1,
+   "src/types/graph.rs": 9,
+   "src/types/infer/argument_list_capabilities.rs": 1,
+   "src/types/literal_state.rs": 1,
+   "src/types/main_result.rs": 1,
+   "src/types/pinning.rs": 1,
+   "src/types/place_types.rs": 1,
+   "src/types/prelude_definitions.rs": 4,
+   "src/types/reaching_read_set.rs": 1,
+   "src/types/returned_values.rs": 1,
+   "src/types/structural.rs": 2,
+   "src/types/templates.rs": 2,
+   "src/types/trait_arguments.rs": 1,
+   "src/types/traits/trait_reach.rs": 1,
+   "src/types/type_arities.rs": 1,
+   "src/types/typed_binder.rs": 1,
+   "src/types/typed_program_fixture.rs": 1,
+   "src/types/typed_source.rs": 2,
+   "src/types/unification.rs": 2,
+   "src/types/view_coercion.rs": 1,
+   "src/types/written_bodies.rs": 1,
+   "tests/prelude_names.rs": 1,
+   "tests/support/lint_fixture.rs": 2,
+   "tests/support/mod.rs": 5,
+   "tests/support/read_back_agreement.rs": 1,
+   "xtask/src/bench/comparison.rs": 15
+  }
+ },
+ {
+  "name": "into_program",
+  "file": "expand/src/expand/mod.rs",
+  "line": 392,
+  "length": 34,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/mod.rs": 1,
+   "expand/src/expand/module_survey.rs": 1,
+   "expand/src/expand/session.rs": 1
+  }
+ },
+ {
+  "name": "take_diagnostics",
+  "file": "expand/src/expand/mod.rs",
+  "line": 427,
+  "length": 4,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/mod.rs": 2,
+   "expand/src/expand/prelude_state.rs": 1,
+   "expand/src/expand/saved_prelude/lone_prelude_module.rs": 1,
+   "expand/src/expand/session.rs": 2
+  }
+ },
+ {
+  "name": "structural_traits",
+  "file": "expand/src/expand/mod.rs",
+  "line": 432,
+  "length": 7,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "check_documented_terms",
+  "file": "expand/src/expand/mod.rs",
+  "line": 440,
+  "length": 5,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1,
+   "expand/src/expand/session.rs": 1
+  }
+ },
+ {
+  "name": "documented_terms",
+  "file": "expand/src/expand/mod.rs",
+  "line": 446,
+  "length": 8,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/documented_terms.rs": 1,
+   "expand/src/expand/mod.rs": 1
+  }
+ },
+ {
+  "name": "bindings",
+  "file": "expand/src/expand/mod.rs",
+  "line": 455,
+  "length": 3,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/core/module.rs": 1,
+   "expand/src/expand/bindings.rs": 2,
+   "expand/src/expand/expression.rs": 10,
+   "expand/src/expand/failed_definition.rs": 2,
+   "expand/src/expand/host.rs": 1,
+   "expand/src/expand/introduced.rs": 1,
+   "expand/src/expand/macro_call.rs": 1,
+   "expand/src/expand/macro_function.rs": 1,
+   "expand/src/expand/mod.rs": 2,
+   "expand/src/expand/module_body.rs": 4,
+   "expand/src/expand/names.rs": 3,
+   "expand/src/expand/notes_module.rs": 2,
+   "expand/src/expand/saved_definitions.rs": 2,
+   "expand/src/expand/type_parameters.rs": 1,
+   "expand/src/scope/imported_names.rs": 3,
+   "expand/src/scope/visible_names.rs": 2,
+   "src/emit/field_trait_items.rs": 1,
+   "src/emit/field_trait_path.rs": 2,
+   "src/ownership/known_kinds.rs": 1,
+   "src/ownership/loans/lending.rs": 1,
+   "src/ownership/loans/loan_place.rs": 1,
+   "src/ownership/loans/place_access.rs": 1,
+   "src/ownership/slices.rs": 1,
+   "src/ownership/trait_slices.rs": 3,
+   "src/types/checker.rs": 1,
+   "src/types/field_bound.rs": 2,
+   "src/types/field_read_mismatch.rs": 1,
+   "src/types/field_readers.rs": 2,
+   "src/types/field_trait_names.rs": 1,
+   "src/types/field_traits.rs": 3,
+   "src/types/open_field_read.rs": 1,
+   "src/types/scheme_bindings.rs": 2,
+   "src/types/traits/trait_reach.rs": 1,
+   "src/types/typed_module_builder.rs": 1,
+   "src/types/written_type_lowering.rs": 1,
+   "xtask/src/design/defining_modules.rs": 3
+  }
+ },
+ {
+  "name": "noted_terms",
+  "file": "expand/src/expand/mod.rs",
+  "line": 459,
+  "length": 18,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/classified_form.rs": 1,
+   "expand/src/expand/mod.rs": 1
+  }
+ },
+ {
+  "name": "docstring_notes",
+  "file": "expand/src/expand/mod.rs",
+  "line": 478,
+  "length": 8,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/mod.rs": 1
+  }
+ },
+ {
+  "name": "exported_value",
+  "file": "expand/src/expand/mod.rs",
+  "line": 487,
+  "length": 5,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/mod.rs": 3
+  }
+ },
+ {
+  "name": "noted_term",
+  "file": "expand/src/expand/mod.rs",
+  "line": 493,
+  "length": 12,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/docstring_notes.rs": 1,
+   "expand/src/expand/mod.rs": 2
+  }
+ },
+ {
+  "name": "take_modules",
+  "file": "expand/src/expand/mod.rs",
+  "line": 506,
+  "length": 7,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/mod.rs": 1
+  }
+ },
+ {
+  "name": "expand_module_body",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 71,
+  "length": 17,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "lower_pending_group",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 89,
+  "length": 13,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 3
+  }
+ },
+ {
+  "name": "lower_source_run",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 103,
+  "length": 11,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_definitions",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 115,
+  "length": 22,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_source_form",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 138,
+  "length": 13,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_written_form",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 152,
+  "length": 15,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "report_misplaced_expressions",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 168,
+  "length": 8,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_spliced_forms",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 177,
+  "length": 18,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_spliced_form",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 196,
+  "length": 12,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_top_level",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 209,
+  "length": 33,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2
+  }
+ },
+ {
+  "name": "register_definition",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 243,
+  "length": 16,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_other_definition",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 260,
+  "length": 18,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_struct",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 279,
+  "length": 10,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_enum",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 290,
+  "length": 30,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "first_enum_variant",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 321,
+  "length": 7,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2
+  }
+ },
+ {
+  "name": "define_variant",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 329,
+  "length": 25,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "variant_shape",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 355,
+  "length": 19,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2,
+   "src/emit/expressions.rs": 1,
+   "src/types/infer/variant_site_capabilities.rs": 2,
+   "src/types/pattern_typing.rs": 1,
+   "src/types/variant_candidates.rs": 1
+  }
+ },
+ {
+  "name": "named_fields",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 375,
+  "length": 7,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2
+  }
+ },
+ {
+  "name": "declared_field",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 383,
+  "length": 4,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "src/types/forms/labeled_variant_construction.rs": 1,
+   "src/types/infer.rs": 1
+  }
+ },
+ {
+  "name": "is_struct_payload",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 388,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2
+  }
+ },
+ {
+  "name": "register_rust_trait",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 392,
+  "length": 26,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "rust_trait_marker",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 419,
+  "length": 7,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 5
+  }
+ },
+ {
+  "name": "is_rust_trait_method",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 427,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2
+  }
+ },
+ {
+  "name": "is_rust_trait_help",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 431,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "is_rust_trait_requires",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 435,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "is_rust_trait_associated",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 439,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2
+  }
+ },
+ {
+  "name": "is_rust_trait_structural",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 443,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_rust_type",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 447,
+  "length": 10,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_trait",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 458,
+  "length": 29,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_impl",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 488,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "definition_head",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 495,
+  "length": 12,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_def",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 508,
+  "length": 27,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_type_name",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 536,
+  "length": 10,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 3
+  }
+ },
+ {
+  "name": "lower_pending",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 547,
+  "length": 22,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_other_pending",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 570,
+  "length": 16,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_def",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 587,
+  "length": 26,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_signature",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 614,
+  "length": 17,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1,
+   "src/types/checker.rs": 1,
+   "src/types/scheme_lowering.rs": 3
+  }
+ },
+ {
+  "name": "signature_binding",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 632,
+  "length": 18,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_struct",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 651,
+  "length": 29,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body/pending_item.rs": 1
+  }
+ },
+ {
+  "name": "lower_enum",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 681,
+  "length": 38,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body/pending_item.rs": 1
+  }
+ },
+ {
+  "name": "lower_enum_rust",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 720,
+  "length": 37,
+  "arguments": 5,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "check_enum_rust_template",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 758,
+  "length": 34,
+  "arguments": 5,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "enum_rust_template_example",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 793,
+  "length": 16,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "enum_parameter_names",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 810,
+  "length": 7,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_variant",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 818,
+  "length": 19,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "variant_binding",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 838,
+  "length": 12,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_variant_payload",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 851,
+  "length": 27,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1,
+   "src/types/declarations/type_declaration_collector.rs": 1
+  }
+ },
+ {
+  "name": "lower_named_payload",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 879,
+  "length": 16,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_derive",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 896,
+  "length": 30,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "derived_trait",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 927,
+  "length": 14,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_field_declaration",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 942,
+  "length": 13,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2
+  }
+ },
+ {
+  "name": "lower_trait",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 956,
+  "length": 68,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body/pending_item.rs": 1
+  }
+ },
+ {
+  "name": "define_associated_types",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1025,
+  "length": 24,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "is_associated_entry",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1050,
+  "length": 7,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 4
+  }
+ },
+ {
+  "name": "lower_supertraits",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1058,
+  "length": 18,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_trait_methods",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1077,
+  "length": 13,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_trait_method",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1091,
+  "length": 62,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_trait_default",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1154,
+  "length": 42,
+  "arguments": 6,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "is_receiver",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1197,
+  "length": 9,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2
+  }
+ },
+ {
+  "name": "trait_method_scheme",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1207,
+  "length": 27,
+  "arguments": 5,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_impl",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1235,
+  "length": 47,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "impl_trait",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1283,
+  "length": 7,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "impl_type",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1291,
+  "length": 19,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "reject_bare_implementor",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1311,
+  "length": 8,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1,
+   "src/types/scheme_lowering.rs": 1
+  }
+ },
+ {
+  "name": "bind_implementor_variables",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1320,
+  "length": 19,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "unresolved_type_variables",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1340,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "collect_unresolved_type_variables",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1346,
+  "length": 12,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2
+  }
+ },
+ {
+  "name": "collect_unresolved_variable",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1359,
+  "length": 5,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "already_found",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1365,
+  "length": 7,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "type_arguments",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1373,
+  "length": 7,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1,
+   "src/types/forms/application.rs": 1,
+   "src/types/forms/argument_list.rs": 1,
+   "src/types/forms/recurrence.rs": 1
+  }
+ },
+ {
+  "name": "is_type_variable",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1381,
+  "length": 4,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2
+  }
+ },
+ {
+  "name": "lower_impl_associated",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1386,
+  "length": 45,
+  "arguments": 6,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_associated_entry",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1432,
+  "length": 30,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_impl_methods",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1463,
+  "length": 16,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "report_missing_methods",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1480,
+  "length": 20,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_impl_method",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1501,
+  "length": 74,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "implementor_variables",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1576,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "collect_implementor_variables",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1582,
+  "length": 12,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2
+  }
+ },
+ {
+  "name": "wrap_implementor_binders",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1595,
+  "length": 17,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_rust_trait",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1613,
+  "length": 63,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body/pending_item.rs": 1
+  }
+ },
+ {
+  "name": "lower_rust_trait_entries",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1677,
+  "length": 17,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_rust_trait_entry",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1695,
+  "length": 25,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_rust_trait_clause",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1721,
+  "length": 17,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "single_structural_clause",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1739,
+  "length": 14,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_rust_trait_associated",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1754,
+  "length": 18,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_rust_trait_method",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1773,
+  "length": 24,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_rust_trait_requires",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1798,
+  "length": 25,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_rust_trait_help",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1824,
+  "length": 11,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "warn_second_trait_path",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1836,
+  "length": 10,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "trait_binding_with_path",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1847,
+  "length": 17,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2
+  }
+ },
+ {
+  "name": "lower_exports",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1865,
+  "length": 8,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "export_name",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1874,
+  "length": 27,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "export_trait_methods",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1902,
+  "length": 23,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "export_enum_constructors",
+  "file": "expand/src/expand/module_body.rs",
+  "line": 1926,
+  "length": 23,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "register_module_definition",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 36,
+  "length": 12,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "load_module",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 49,
+  "length": 63,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/host.rs": 1,
+   "expand/src/expand/module_loading.rs": 2,
+   "expand/src/expand/prelude_state.rs": 1,
+   "expand/src/expand/saved_prelude/lone_prelude_module.rs": 1,
+   "expand/src/expand/session.rs": 2,
+   "src/cli/eval.rs": 1
+  }
+ },
+ {
+  "name": "load_source_module",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 113,
+  "length": 22,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/bindings.rs": 1,
+   "expand/src/expand/classified_form.rs": 1,
+   "expand/src/expand/documented_terms.rs": 1,
+   "expand/src/expand/failed_definition.rs": 1,
+   "expand/src/expand/globals.rs": 1,
+   "expand/src/expand/lint_records/macro_references.rs": 1,
+   "expand/src/expand/macro_value_limits.rs": 1,
+   "expand/src/expand/mod.rs": 1,
+   "expand/src/expand/module_loading.rs": 1,
+   "expand/src/expand/module_survey.rs": 1,
+   "expand/src/expand/notes_module.rs": 1,
+   "expand/src/expand/prelude_state.rs": 3,
+   "expand/src/expand/saved_values.rs": 1,
+   "expand/src/expand/session.rs": 2
+  }
+ },
+ {
+  "name": "read_sources",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 136,
+  "length": 11,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "module_start",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 148,
+  "length": 4,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "register_source_module",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 153,
+  "length": 7,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1,
+   "expand/src/expand/prelude_state.rs": 1
+  }
+ },
+ {
+  "name": "import",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 161,
+  "length": 39,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/lint_records/used_imports.rs": 1,
+   "expand/src/expand/module_loading.rs": 1,
+   "expand/src/scope/binding_table.rs": 1,
+   "src/lint/module_table.rs": 1
+  }
+ },
+ {
+  "name": "import_names",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 201,
+  "length": 23,
+  "arguments": 5,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "use_path",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 225,
+  "length": 28,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "report_hidden_local_module",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 254,
+  "length": 16,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "report_hidden_source_module",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 271,
+  "length": 16,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "written_by_user",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 288,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "importing_from_prelude",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 292,
+  "length": 5,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "expands_library_module",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 298,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/names.rs": 2
+  }
+ },
+ {
+  "name": "local_file_diagnosis",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 302,
+  "length": 3,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 2
+  }
+ },
+ {
+  "name": "importing_owner",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 306,
+  "length": 4,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 4
+  }
+ },
+ {
+  "name": "loaded",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 311,
+  "length": 13,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/core/module_path.rs": 1,
+   "expand/src/expand/module_loading.rs": 2,
+   "expand/src/expand/module_survey.rs": 1,
+   "expand/src/expand/recorded_inputs.rs": 1,
+   "src/types/traits/trait_reach.rs": 1
+  }
+ },
+ {
+  "name": "read_module",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 325,
+  "length": 9,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 2
+  }
+ },
+ {
+  "name": "import_base",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 335,
+  "length": 11,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "import_everything",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 347,
+  "length": 18,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "import_name",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 366,
+  "length": 16,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "bind_exported_namespaces",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 383,
+  "length": 15,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "bind_members",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 399,
+  "length": 12,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "missing_export",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 412,
+  "length": 18,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 2
+  }
+ },
+ {
+  "name": "missing_export_remedy",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 431,
+  "length": 12,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "internal_modules_export",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 444,
+  "length": 12,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "create_builtin",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 457,
+  "length": 17,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "builtin_exports",
+  "file": "expand/src/expand/module_loading.rs",
+  "line": 475,
+  "length": 19,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 1
+  }
+ },
+ {
+  "name": "survey",
+  "file": "expand/src/expand/module_survey.rs",
+  "line": 14,
+  "length": 18,
+  "arguments": 3,
+  "visibility": "pub",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_survey.rs": 3,
+   "src/cli/definition_rounds.rs": 1,
+   "src/cli/expansion.rs": 5
+  }
+ },
+ {
+  "name": "resolve_use",
+  "file": "expand/src/expand/names.rs",
+  "line": 18,
+  "length": 18,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/bindings.rs": 1,
+   "expand/src/expand/expression.rs": 2,
+   "expand/src/expand/field_bound_form.rs": 1,
+   "expand/src/expand/host.rs": 1,
+   "expand/src/expand/lint_records/macro_references.rs": 1,
+   "expand/src/expand/module_body.rs": 10,
+   "expand/src/expand/names.rs": 2,
+   "expand/src/expand/type_expr.rs": 5,
+   "expand/src/scope/binding_table.rs": 1,
+   "expand/src/scope/imported_names.rs": 2
+  }
+ },
+ {
+  "name": "try_resolve_use",
+  "file": "expand/src/expand/names.rs",
+  "line": 37,
+  "length": 7,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1,
+   "expand/src/expand/module_body.rs": 3
+  }
+ },
+ {
+  "name": "kind",
+  "file": "expand/src/expand/names.rs",
+  "line": 45,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/core/binding.rs": 2,
+   "expand/src/core/expr.rs": 2,
+   "expand/src/core/field_bound_names.rs": 1,
+   "expand/src/core/module.rs": 1,
+   "expand/src/core/printer.rs": 4,
+   "expand/src/core/references.rs": 2,
+   "expand/src/core/text_view.rs": 1,
+   "expand/src/core/types.rs": 6,
+   "expand/src/core/written_types.rs": 1,
+   "expand/src/expand/bindings.rs": 2,
+   "expand/src/expand/compile_time_check.rs": 4,
+   "expand/src/expand/copy_implementors.rs": 1,
+   "expand/src/expand/expression.rs": 12,
+   "expand/src/expand/field_bound_form.rs": 1,
+   "expand/src/expand/globals.rs": 1,
+   "expand/src/expand/host.rs": 3,
+   "expand/src/expand/imported_members.rs": 1,
+   "expand/src/expand/introduced.rs": 3,
+   "expand/src/expand/lint_records/macro_references.rs": 7,
+   "expand/src/expand/macro_call.rs": 2,
+   "expand/src/expand/macro_function.rs": 1,
+   "expand/src/expand/mod.rs": 2,
+   "expand/src/expand/module_body.rs": 18,
+   "expand/src/expand/names.rs": 2,
+   "expand/src/expand/numeric_bound.rs": 1,
+   "expand/src/expand/prelude_state.rs": 2,
+   "expand/src/expand/recur_check.rs": 1,
+   "expand/src/expand/rust_clauses.rs": 5,
+   "expand/src/expand/rust_type.rs": 1,
+   "expand/src/expand/saved_definitions.rs": 1,
+   "expand/src/expand/saved_prelude/lone_prelude_module.rs": 1,
+   "expand/src/expand/saved_values.rs": 1,
+   "expand/src/expand/session.rs": 4,
+   "expand/src/expand/shadowed_names.rs": 1,
+   "expand/src/expand/shape.rs": 1,
+   "expand/src/expand/structural_traits.rs": 4,
+   "expand/src/expand/top_level_lookup.rs": 1,
+   "expand/src/expand/try_check.rs": 1,
+   "expand/src/expand/type_expr.rs": 7,
+   "expand/src/expand/type_expr/kernel_application.rs": 1,
+   "expand/src/expand/type_parameters.rs": 1,
+   "expand/src/format/docstring_syntax.rs": 2,
+   "expand/src/format/meaning.rs": 3,
+   "expand/src/interpret/arguments.rs": 2,
+   "expand/src/interpret/builtins/failure.rs": 1,
+   "expand/src/interpret/builtins/joined_parts.rs": 1,
+   "expand/src/interpret/builtins/leading_lines.rs": 1,
+   "expand/src/interpret/builtins/step_limit.rs": 1,
+   "expand/src/interpret/builtins/text.rs": 3,
+   "expand/src/interpret/builtins/warning.rs": 1,
+   "expand/src/interpret/held_bytes.rs": 1,
+   "expand/src/interpret/local_bindings.rs": 1,
+   "expand/src/interpret/mod.rs": 2,
+   "expand/src/interpret/value.rs": 1,
+   "expand/src/project/dependency_reader.rs": 1,
+   "expand/src/project/fields.rs": 3,
+   "expand/src/project/lint_reader.rs": 2,
+   "expand/src/reader/form.rs": 4,
+   "expand/src/reader/literal_forms.rs": 1,
+   "expand/src/reader/string_literal.rs": 1,
+   "expand/src/scope/scopes.rs": 1,
+   "src/build/crate_lock.rs": 1,
+   "src/cli/built_crate.rs": 2,
+   "src/cli/doc_folder.rs": 1,
+   "src/cli/doc_write.rs": 1,
+   "src/cli/expanded_page.rs": 2,
+   "src/cli/git_setup.rs": 1,
+   "src/cli/project_crates.rs": 1,
+   "src/cli/prompt_history.rs": 1,
+   "src/cli/standard_output.rs": 1,
+   "src/cli/task_catalog.rs": 1,
+   "src/cli/temporary_directory.rs": 3,
+   "src/cli/test.rs": 1,
+   "src/cli/test_record.rs": 2,
+   "src/cli/written_printer.rs": 1,
+   "src/emit/callee_definitions.rs": 4,
+   "src/emit/expressions.rs": 2,
+   "src/emit/generic_positions.rs": 3,
+   "src/emit/open_literals.rs": 1,
+   "src/lint/by_value_signatures.rs": 1,
+   "src/lint/core_forms.rs": 1,
+   "src/lint/declared_functions.rs": 1,
+   "src/lint/declared_signature.rs": 4,
+   "src/lint/module_table.rs": 1,
+   "src/lint/pattern_forms.rs": 1,
+   "src/lint/rule_host.rs": 1,
+   "src/lint/rule_program.rs": 1,
+   "src/ownership/kind_map.rs": 2,
+   "src/ownership/kinds.rs": 5,
+   "src/ownership/slots.rs": 1,
+   "src/types/assumed_collections.rs": 1,
+   "src/types/checker.rs": 4,
+   "src/types/collection.rs": 1,
+   "src/types/coverage/constructor.rs": 5,
+   "src/types/coverage/cover_pattern.rs": 18,
+   "src/types/coverage/pattern_matrix.rs": 4,
+   "src/types/coverage/query.rs": 3,
+   "src/types/coverage/usefulness.rs": 1,
+   "src/types/declarations/type_declaration_collector.rs": 1,
+   "src/types/definition_facts.rs": 6,
+   "src/types/definition_signatures.rs": 1,
+   "src/types/enum_cases.rs": 1,
+   "src/types/field_trait.rs": 1,
+   "src/types/forms/association.rs": 1,
+   "src/types/forms/body_fixture.rs": 3,
+   "src/types/forms/borrowing.rs": 1,
+   "src/types/forms/closure_literal.rs": 1,
+   "src/types/forms/collection_iteration.rs": 1,
+   "src/types/forms/conditional.rs": 1,
+   "src/types/forms/map_key_rules.rs": 1,
+   "src/types/forms/passed_argument.rs": 1,
+   "src/types/forms/variant_construction.rs": 1,
+   "src/types/infer.rs": 2,
+   "src/types/infer/form_capabilities.rs": 1,
+   "src/types/literal_state.rs": 1,
+   "src/types/map_type.rs": 2,
+   "src/types/method_signature.rs": 5,
+   "src/types/opaque_positions.rs": 1,
+   "src/types/passing/parameter_call_search.rs": 4,
+   "src/types/passing/parameter_usage.rs": 1,
+   "src/types/pattern_typing.rs": 1,
+   "src/types/prelude_maps.rs": 3,
+   "src/types/result_borrow_source.rs": 2,
+   "src/types/rust_types.rs": 1,
+   "src/types/scheme_lowering.rs": 4,
+   "src/types/selfless_method.rs": 1,
+   "src/types/template_signature.rs": 3,
+   "src/types/templates.rs": 1,
+   "src/types/trait_arguments.rs": 1,
+   "src/types/trait_claim_check.rs": 2,
+   "src/types/typed_binder.rs": 1,
+   "src/types/typed_pattern.rs": 1,
+   "src/types/variant_candidates.rs": 1,
+   "src/types/written_impls.rs": 1,
+   "src/types/written_type_lowering.rs": 4,
+   "src/types/written_type_variables.rs": 2,
+   "tests/cli.rs": 1,
+   "tests/prelude_names.rs": 1,
+   "tests/support/mod.rs": 1,
+   "xtask/src/bench/callgrind.rs": 1
+  }
+ },
+ {
+  "name": "define_local",
+  "file": "expand/src/expand/names.rs",
+  "line": 49,
+  "length": 9,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1,
+   "expand/src/expand/expression.rs": 2,
+   "expand/src/expand/module_body.rs": 1,
+   "expand/src/expand/session.rs": 1,
+   "expand/src/expand/type_expr.rs": 1
+  }
+ },
+ {
+  "name": "define_global",
+  "file": "expand/src/expand/names.rs",
+  "line": 59,
+  "length": 12,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 9
+  }
+ },
+ {
+  "name": "define_unrecorded_global",
+  "file": "expand/src/expand/names.rs",
+  "line": 72,
+  "length": 9,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/failed_definition.rs": 1
+  }
+ },
+ {
+  "name": "bind_import",
+  "file": "expand/src/expand/names.rs",
+  "line": 82,
+  "length": 37,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_loading.rs": 2
+  }
+ },
+ {
+  "name": "note_bound",
+  "file": "expand/src/expand/names.rs",
+  "line": 120,
+  "length": 13,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/names.rs": 3,
+   "expand/src/expand/recorded_inputs.rs": 1
+  }
+ },
+ {
+  "name": "define",
+  "file": "expand/src/expand/names.rs",
+  "line": 134,
+  "length": 41,
+  "arguments": 5,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/globals.rs": 5,
+   "expand/src/expand/introducing_macros.rs": 1,
+   "expand/src/expand/macro_call.rs": 1,
+   "expand/src/expand/names.rs": 3,
+   "expand/src/scope/binding_table.rs": 34,
+   "expand/src/scope/imported_names.rs": 1,
+   "expand/src/scope/visible_names.rs": 20,
+   "src/cli/repl.rs": 1,
+   "src/ownership/loans/body_builder.rs": 1,
+   "src/ownership/loans/body_walk.rs": 2,
+   "src/ownership/loans/live_values.rs": 2,
+   "src/ownership/loans/loop_walk.rs": 1,
+   "xtask/src/design/type_shapes.rs": 3
+  }
+ },
+ {
+  "name": "remember_duplicate_definition",
+  "file": "expand/src/expand/names.rs",
+  "line": 176,
+  "length": 5,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/names.rs": 1
+  }
+ },
+ {
+  "name": "unbound",
+  "file": "expand/src/expand/names.rs",
+  "line": 182,
+  "length": 22,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/diagnostic/distinct.rs": 4,
+   "expand/src/expand/host.rs": 1,
+   "expand/src/expand/names.rs": 2,
+   "expand/src/expand/problems.rs": 1,
+   "expand/src/expand/type_note.rs": 2
+  }
+ },
+ {
+  "name": "is_public",
+  "file": "expand/src/expand/names.rs",
+  "line": 205,
+  "length": 8,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/names.rs": 1
+  }
+ },
+ {
+  "name": "definition_module",
+  "file": "expand/src/expand/names.rs",
+  "line": 214,
+  "length": 3,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/bindings.rs": 1,
+   "expand/src/expand/defining_call.rs": 1,
+   "expand/src/expand/documented_terms.rs": 1,
+   "expand/src/expand/host.rs": 1,
+   "expand/src/expand/names.rs": 3,
+   "expand/src/expand/notes_module.rs": 3
+  }
+ },
+ {
+  "name": "capture_prelude",
+  "file": "expand/src/expand/prelude_state.rs",
+  "line": 154,
+  "length": 41,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/prelude_state.rs": 1
+  }
+ },
+ {
+  "name": "assert_no_problems",
+  "file": "expand/src/expand/prelude_state.rs",
+  "line": 196,
+  "length": 9,
+  "arguments": 0,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/prelude_state.rs": 1
+  }
+ },
+ {
+  "name": "add_prelude_sources",
+  "file": "expand/src/expand/prelude_state.rs",
+  "line": 206,
+  "length": 11,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/prelude_state.rs": 1
+  }
+ },
+ {
+  "name": "holds_prelude_sources",
+  "file": "expand/src/expand/prelude_state.rs",
+  "line": 218,
+  "length": 6,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/prelude_state.rs": 1
+  }
+ },
+ {
+  "name": "lower_rust_clauses",
+  "file": "expand/src/expand/rust_clauses.rs",
+  "line": 118,
+  "length": 25,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1
+  }
+ },
+ {
+  "name": "clause_pair",
+  "file": "expand/src/expand/rust_clauses.rs",
+  "line": 144,
+  "length": 6,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/rust_clauses.rs": 1
+  }
+ },
+ {
+  "name": "lower_rust_clause",
+  "file": "expand/src/expand/rust_clauses.rs",
+  "line": 151,
+  "length": 29,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/rust_clauses.rs": 1
+  }
+ },
+ {
+  "name": "parse_rust_template",
+  "file": "expand/src/expand/rust_clauses.rs",
+  "line": 181,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1,
+   "expand/src/expand/rust_clauses.rs": 1
+  }
+ },
+ {
+  "name": "check_template_type_placeholders",
+  "file": "expand/src/expand/rust_clauses.rs",
+  "line": 188,
+  "length": 21,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 1,
+   "expand/src/expand/rust_clauses.rs": 1
+  }
+ },
+ {
+  "name": "where_binders",
+  "file": "expand/src/expand/rust_clauses.rs",
+  "line": 210,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/rust_clauses.rs": 2
+  }
+ },
+ {
+  "name": "lower_rust_type",
+  "file": "expand/src/expand/rust_type.rs",
+  "line": 24,
+  "length": 45,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body/pending_item.rs": 1
+  }
+ },
+ {
+  "name": "mark_unsized_parameters",
+  "file": "expand/src/expand/rust_type.rs",
+  "line": 70,
+  "length": 20,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/rust_type.rs": 1
+  }
+ },
+ {
+  "name": "is_unsized_word",
+  "file": "expand/src/expand/rust_type.rs",
+  "line": 91,
+  "length": 4,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/rust_type.rs": 1
+  }
+ },
+ {
+  "name": "reject_misplaced_where",
+  "file": "expand/src/expand/rust_type.rs",
+  "line": 96,
+  "length": 9,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/rust_type.rs": 1
+  }
+ },
+ {
+  "name": "lower_rust_type_clauses",
+  "file": "expand/src/expand/rust_type.rs",
+  "line": 106,
+  "length": 24,
+  "arguments": 4,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/rust_type.rs": 1
+  }
+ },
+ {
+  "name": "lower_rust_type_clause",
+  "file": "expand/src/expand/rust_type.rs",
+  "line": 131,
+  "length": 24,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/rust_type.rs": 1
+  }
+ },
+ {
+  "name": "starts_rust_clause",
+  "file": "expand/src/expand/rust_type.rs",
+  "line": 156,
+  "length": 6,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "enum_rust",
+  "file": "expand/src/expand/rust_type.rs",
+  "line": 163,
+  "length": 35,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "bare_clause",
+  "file": "expand/src/expand/rust_type.rs",
+  "line": 199,
+  "length": 13,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/rust_type.rs": 1
+  }
+ },
+ {
+  "name": "enum_rust_template",
+  "file": "expand/src/expand/rust_type.rs",
+  "line": 213,
+  "length": 12,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 3,
+   "expand/src/expand/rust_type.rs": 1
+  }
+ },
+ {
+  "name": "malformed_rust_clause",
+  "file": "expand/src/expand/rust_type.rs",
+  "line": 226,
+  "length": 3,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/rust_type.rs": 4
+  }
+ },
+ {
+  "name": "type_template",
+  "file": "expand/src/expand/rust_type.rs",
+  "line": 230,
+  "length": 30,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/rust_type.rs": 3,
+   "src/types/forms/inline_rust.rs": 2
+  }
+ },
+ {
+  "name": "check_type_placeholders",
+  "file": "expand/src/expand/rust_type.rs",
+  "line": 261,
+  "length": 39,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1,
+   "expand/src/expand/rust_type.rs": 1
+  }
+ },
+ {
+  "name": "open",
+  "file": "expand/src/expand/session.rs",
+  "line": 28,
+  "length": 11,
+  "arguments": 2,
+  "visibility": "pub",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/core/deferred_placeholders.rs": 1,
+   "expand/src/expand/body_items.rs": 1,
+   "expand/src/expand/budget_arena.rs": 3,
+   "expand/src/expand/module_body.rs": 1,
+   "expand/src/expand/session.rs": 1,
+   "expand/src/expand/top_level_form.rs": 2,
+   "src/build/crate_lock.rs": 1,
+   "src/cli/expansion.rs": 2,
+   "src/cli/prompt_history.rs": 1,
+   "src/emit/format_arguments.rs": 3,
+   "src/emit/operator.rs": 2,
+   "src/lint/composite_forms.rs": 8,
+   "src/lint/core_forms.rs": 10,
+   "src/lint/pattern_forms.rs": 1,
+   "src/lint/read_back_table.rs": 2,
+   "src/lint/read_back_writer.rs": 1,
+   "src/ownership/regions/result_borrows.rs": 1,
+   "src/ownership/text/text_walk.rs": 4,
+   "src/types/obligations/selection.rs": 8,
+   "src/types/open_field_read.rs": 3,
+   "tests/cli.rs": 3,
+   "tests/support/lint_fixture.rs": 1
+  }
+ },
+ {
+  "name": "within_top_level_form",
+  "file": "expand/src/expand/top_level_form.rs",
+  "line": 6,
+  "length": 7,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/macro_call.rs": 2,
+   "expand/src/expand/session.rs": 1
+  }
+ },
+ {
+  "name": "within_source_form",
+  "file": "expand/src/expand/top_level_form.rs",
+  "line": 14,
+  "length": 9,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1,
+   "expand/src/expand/top_level_form.rs": 1
+  }
+ },
+ {
+  "name": "within_source_run",
+  "file": "expand/src/expand/top_level_form.rs",
+  "line": 24,
+  "length": 10,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "spending",
+  "file": "expand/src/expand/top_level_form.rs",
+  "line": 35,
+  "length": 11,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/budget_arena.rs": 1,
+   "expand/src/expand/globals.rs": 1,
+   "expand/src/expand/module_body.rs": 1,
+   "expand/src/expand/top_level_form.rs": 3
+  }
+ },
+ {
+  "name": "lower_type",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 23,
+  "length": 11,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/expression.rs": 2,
+   "expand/src/expand/field_bound_form.rs": 1,
+   "expand/src/expand/mismatch_help.rs": 2,
+   "expand/src/expand/module_body.rs": 9,
+   "expand/src/expand/rust_clauses.rs": 1,
+   "expand/src/expand/rust_type.rs": 1,
+   "expand/src/expand/text_view.rs": 2,
+   "expand/src/expand/type_expr.rs": 11,
+   "expand/src/expand/type_expr/kernel_application.rs": 1,
+   "src/types/declarations/type_declaration_collector.rs": 2,
+   "src/types/scheme_lowering.rs": 8,
+   "src/types/structural.rs": 1,
+   "src/types/written_type_fixture.rs": 1,
+   "src/types/written_type_lowering.rs": 3
+  }
+ },
+ {
+  "name": "lower_type_name",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 35,
+  "length": 4,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr.rs": 1
+  }
+ },
+ {
+  "name": "lower_type_binding",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 40,
+  "length": 19,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr.rs": 1
+  }
+ },
+ {
+  "name": "named_type_binding",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 60,
+  "length": 16,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr.rs": 1
+  }
+ },
+ {
+  "name": "lower_type_application",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 77,
+  "length": 23,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr.rs": 1
+  }
+ },
+ {
+  "name": "type_constructor",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 101,
+  "length": 14,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr.rs": 1
+  }
+ },
+ {
+  "name": "lower_named_application",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 116,
+  "length": 11,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr.rs": 1
+  }
+ },
+ {
+  "name": "lower_function_type",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 128,
+  "length": 18,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr/kernel_application.rs": 1
+  }
+ },
+ {
+  "name": "lower_reference_type",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 147,
+  "length": 24,
+  "arguments": 3,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr/kernel_application.rs": 1
+  }
+ },
+ {
+  "name": "lower_where",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 172,
+  "length": 12,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr/kernel_application.rs": 1
+  }
+ },
+ {
+  "name": "lower_rust_trait_implementor",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 185,
+  "length": 14,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 1
+  }
+ },
+ {
+  "name": "lower_valued_implementor",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 200,
+  "length": 26,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr.rs": 1
+  }
+ },
+ {
+  "name": "lower_associated_value",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 227,
+  "length": 13,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr.rs": 1
+  }
+ },
+ {
+  "name": "malformed_associated_value",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 241,
+  "length": 8,
+  "arguments": 1,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr.rs": 3
+  }
+ },
+ {
+  "name": "lower_with_type",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 250,
+  "length": 14,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr/kernel_application.rs": 1
+  }
+ },
+ {
+  "name": "define_binder_variable",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 265,
+  "length": 16,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 3,
+   "expand/src/expand/type_parameters.rs": 1
+  }
+ },
+ {
+  "name": "lower_type_binder",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 282,
+  "length": 20,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_parameters.rs": 1
+  }
+ },
+ {
+  "name": "lower_bound",
+  "file": "expand/src/expand/type_expr.rs",
+  "line": 303,
+  "length": 26,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 4,
+   "expand/src/expand/type_expr.rs": 1,
+   "src/types/written_type_lowering.rs": 3
+  }
+ },
+ {
+  "name": "misplaced_where",
+  "file": "expand/src/expand/type_parameters.rs",
+  "line": 18,
+  "length": 5,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2,
+   "expand/src/expand/rust_type.rs": 1,
+   "src/types/written_type_lowering.rs": 1
+  }
+ },
+ {
+  "name": "head_name",
+  "file": "expand/src/expand/type_parameters.rs",
+  "line": 24,
+  "length": 7,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/body_items.rs": 1,
+   "expand/src/expand/module_body.rs": 5,
+   "expand/src/expand/rust_type.rs": 1,
+   "expand/src/format/list_plan.rs": 1,
+   "expand/src/format/list_roles.rs": 1,
+   "expand/src/format/method_entries.rs": 2,
+   "expand/src/format/nested_lists.rs": 1,
+   "expand/src/format/shapes.rs": 1
+  }
+ },
+ {
+  "name": "lower_head",
+  "file": "expand/src/expand/type_parameters.rs",
+  "line": 32,
+  "length": 9,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/module_body.rs": 2,
+   "expand/src/expand/rust_type.rs": 1
+  }
+ },
+ {
+  "name": "lower_parameters",
+  "file": "expand/src/expand/type_parameters.rs",
+  "line": 42,
+  "length": 9,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr.rs": 2
+  }
+ },
+ {
+  "name": "lower_parameterized",
+  "file": "expand/src/expand/type_parameters.rs",
+  "line": 52,
+  "length": 32,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_parameters.rs": 2
+  }
+ },
+ {
+  "name": "head_parts",
+  "file": "expand/src/expand/type_parameters.rs",
+  "line": 85,
+  "length": 10,
+  "arguments": 2,
+  "visibility": "",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_parameters.rs": 2
+  }
+ },
+ {
+  "name": "is_where",
+  "file": "expand/src/expand/type_parameters.rs",
+  "line": 96,
+  "length": 8,
+  "arguments": 1,
+  "visibility": "pub(super)",
+  "trait": "",
+  "test_only": false,
+  "call_sites": {
+   "expand/src/expand/type_expr.rs": 1,
+   "expand/src/expand/type_parameters.rs": 1
+  }
+ }
+]

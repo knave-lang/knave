@@ -1,0 +1,2 @@
+- `Expansion` implements no trait. Its methods: `new`, `into_groups`, `reading`. Its fields: the nine groups and `ExpansionContext`, private to `expansion.rs` and its descendants from z03.
+- A host implements `Host`, whose one method `lend` is provided, and receives `HostDispatch`'s `run_builtin` and `read_global` from one blanket impl: 3 trait methods. A group trait object (`dyn Warnings` and the seven others) implements `HostGroup` (an associated type, no method) and `Lent<H>` once per host: one `lend` per host, 3 in all. Section 4.6 gives every host's counts.

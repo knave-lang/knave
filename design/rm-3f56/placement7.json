@@ -1,0 +1,11 @@
+{
+ "removed": ["forget_failed_body_definitions", "misplaced_def_parts"],
+ "added": [
+  {"name": "bind_rejected_definitions", "owner": "`FailedBodyDefinitions`", "build": "n02", "callers": "1: Body", "after": "bind_failed_body_name"},
+  {"name": "bind_failed_body_values", "owner": "`FailedBodyDefinitions`", "build": "n02", "callers": "2: FailedBodyDefinitions 2", "after": "bind_rejected_definitions"}
+ ],
+ "overrides": {
+  "placeholder": {"callers": "5: FailedBodyDefinitions, MisplacedDef 2, MisplacedStruct, RecoveredErrors"},
+  "scoped": {"callers": "4: Let, MisplacedDef 2, MisplacedStruct"}
+ }
+}

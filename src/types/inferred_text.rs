@@ -56,3 +56,58 @@ impl InferredText {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::InferredText;
+    use crate::core::PrimitiveType;
+    use crate::types::Type;
+
+    struct ParameterFixture;
+
+    impl ParameterFixture {
+        fn number() -> Type {
+            Type::Primitive(PrimitiveType::I64)
+        }
+
+        fn shown(checked: Type, passed: Type) -> Type {
+            InferredText::borrowed_parameter(&checked, &passed)
+        }
+    }
+
+    #[test]
+    fn a_shared_borrow_wraps_the_checked_type_in_ref() {
+        let number = ParameterFixture::number();
+        assert_eq!(
+            ParameterFixture::shown(number.clone(), Type::shared(number.clone())),
+            Type::shared(number)
+        );
+    }
+
+    #[test]
+    fn a_mutable_borrow_wraps_the_checked_type_in_mut() {
+        let number = ParameterFixture::number();
+        assert_eq!(
+            ParameterFixture::shown(number.clone(), Type::mutable(number.clone())),
+            Type::mutable(number)
+        );
+    }
+
+    #[test]
+    fn a_checked_reference_takes_no_second_wrapper() {
+        let written = Type::shared(ParameterFixture::number());
+        assert_eq!(
+            ParameterFixture::shown(written.clone(), Type::shared(written.clone())),
+            written
+        );
+    }
+
+    #[test]
+    fn a_parameter_passed_by_value_stays_bare() {
+        let number = ParameterFixture::number();
+        assert_eq!(
+            ParameterFixture::shown(number.clone(), number.clone()),
+            number
+        );
+    }
+}

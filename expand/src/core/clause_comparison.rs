@@ -82,11 +82,13 @@ impl<'t> ClauseComparison<'t> {
         let mut dropped = Vec::new();
         let mut operands = OperandChanges::default();
         for argument in arguments {
-            if self.drops_a_borrow(argument, allowance)? {
+            let template = self.template_matching_clause(argument, allowance)?;
+            let unborrowed = matches!(template, Cow::Owned(_));
+            if unborrowed && !allowance.passes_shared_reference(argument) {
                 dropped.push(argument);
             }
             if allowance.may_differ_as_operand(argument) {
-                self.record_operand_change(argument, allowance, &mut operands);
+                self.record_operand_change(argument, &template, &mut operands);
             }
         }
         match self.call_difference() {
@@ -102,11 +104,10 @@ impl<'t> ClauseComparison<'t> {
     fn record_operand_change(
         &self,
         argument: usize,
-        allowance: &PassingAllowance,
+        template: &ParsedTemplate,
         operands: &mut OperandChanges,
     ) {
-        let template = self.template_as_clause_borrows(argument, allowance);
-        let in_template = ArgumentPassing::of(&template, argument);
+        let in_template = ArgumentPassing::of(template, argument);
         let in_clause = ArgumentPassing::of(self.clause, argument);
         if in_template.becomes_operand_in(&in_clause) {
             operands.new.push(argument);
@@ -116,36 +117,16 @@ impl<'t> ClauseComparison<'t> {
         }
     }
 
-    fn template_as_clause_borrows(
+    fn template_matching_clause(
         &self,
         argument: usize,
         allowance: &PassingAllowance,
-    ) -> Cow<'t, ParsedTemplate> {
-        let relaxation = allowance.relaxation(argument);
-        let in_clause = self.compared(self.clause, argument, relaxation);
-        let unborrowed = self.template.without_written_borrow(argument);
-        let differs = |template: &ParsedTemplate| {
-            self.compared(template, argument, relaxation)
-                .differing_aspect(&in_clause)
-                .is_some()
-        };
-        if differs(self.template) && !differs(&unborrowed) {
-            Cow::Owned(unborrowed)
-        } else {
-            Cow::Borrowed(self.template)
-        }
-    }
-
-    fn drops_a_borrow(
-        &self,
-        argument: usize,
-        allowance: &PassingAllowance,
-    ) -> Result<bool, PassingDifference> {
+    ) -> Result<Cow<'t, ParsedTemplate>, PassingDifference> {
         let relaxation = allowance.relaxation(argument);
         let in_clause = self.compared(self.clause, argument, relaxation);
         let in_template = self.compared(self.template, argument, relaxation);
         let Some(aspect) = in_template.differing_aspect(&in_clause) else {
-            return Ok(false);
+            return Ok(Cow::Borrowed(self.template));
         };
         let unborrowed = self.template.without_written_borrow(argument);
         let remaining = self
@@ -159,7 +140,7 @@ impl<'t> ClauseComparison<'t> {
             };
             return Err(PassingDifference::Argument(argument, reported));
         }
-        Ok(!allowance.passes_shared_reference(argument))
+        Ok(Cow::Owned(unborrowed))
     }
 
     fn compared<'p>(

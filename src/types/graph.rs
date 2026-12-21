@@ -410,15 +410,7 @@ mod tests {
         }
 
         fn position_of(&self, name: &str) -> usize {
-            let program = self.source.program();
-            let binding = program
-                .modules
-                .iter()
-                .flat_map(|module| module.definitions())
-                .map(|(binding, _)| binding)
-                .find(|binding| program.bindings.get(*binding).name() == name)
-                .expect("the source defines the name");
-            self.component_holding(binding)
+            self.component_holding(self.source.binding_named(name))
         }
 
         fn component_holding(&self, binding: BindingId) -> usize {

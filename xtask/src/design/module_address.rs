@@ -113,7 +113,7 @@ impl Resolution {
 }
 
 pub struct ModuleLocation<'a> {
-    pub module: &'a String,
+    pub module: &'a str,
     pub rest: Vec<String>,
 }
 
@@ -153,7 +153,7 @@ impl ModuleFiles {
                 self.files
                     .get(&address.within(absolute[..length].to_vec()))
                     .map(|module| ModuleLocation {
-                        module,
+                        module: module.as_str(),
                         rest: absolute[length..].to_vec(),
                     })
             })

@@ -21,7 +21,7 @@ impl<'a> DefiningModules<'a> {
     pub fn target(&self, file: &str, path: &[String]) -> Option<&'a str> {
         let path = self.through_binding(file, path);
         let location = self.modules.locate(file, &path)?;
-        let named = location.module.as_str();
+        let named = location.module;
         let defining = self.follow(named, &location.rest, &mut BTreeSet::new());
         Some(defining.unwrap_or(named))
     }
@@ -54,7 +54,7 @@ impl<'a> DefiningModules<'a> {
             Some(bound) => self
                 .modules
                 .locate(named, &[bound, &rest[1..]].concat())
-                .map(|location| (location.module.as_str(), location.rest)),
+                .map(|location| (location.module, location.rest)),
             None => self
                 .glob_offering(named, name, visited)
                 .map(|module| (module, rest.to_vec())),
@@ -71,7 +71,7 @@ impl<'a> DefiningModules<'a> {
     ) -> Option<&'a str> {
         self.names[named].globs().iter().find_map(|glob| {
             let location = self.modules.locate(named, glob)?;
-            let module = location.module.as_str();
+            let module = location.module;
             if !location.rest.is_empty() {
                 return None;
             }

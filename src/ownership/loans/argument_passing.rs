@@ -90,8 +90,13 @@ impl dyn Passing {
             _ if !argument.value.ty.is_reference() => &Holds,
             Some(Type::Mut(..)) => &Lends::MUTABLE,
             Some(Type::Ref(..)) => &Lends::SHARED,
+            _ if Self::coerces_to_shared(argument) => &Lends::SHARED,
             _ => &Holds,
         }
+    }
+
+    fn coerces_to_shared(argument: &TypedArgument) -> bool {
+        matches!(argument.value.ty, Type::Mut(..))
     }
 }
 

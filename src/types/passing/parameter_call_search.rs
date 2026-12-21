@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use crate::core::{BindingArena, BindingId, CoreModule, Expr, ExprKind, ItemKind, Lambda, Leaf};
+use crate::expand::Program;
 use crate::source::Span;
 
 pub struct ParameterCall {
@@ -16,13 +17,13 @@ struct CallSite {
 }
 
 pub(in crate::types) struct CalledParameters<'m> {
-    modules: &'m [CoreModule],
+    program: &'m Program,
     bindings: &'m BindingArena,
 }
 
 impl<'m> CalledParameters<'m> {
-    pub(in crate::types) fn new(modules: &'m [CoreModule], bindings: &'m BindingArena) -> Self {
-        Self { modules, bindings }
+    pub(in crate::types) fn new(program: &'m Program, bindings: &'m BindingArena) -> Self {
+        Self { program, bindings }
     }
 
     pub(in crate::types) fn function_name(&self, function: BindingId) -> &'m str {
@@ -34,28 +35,37 @@ impl<'m> CalledParameters<'m> {
         function: BindingId,
         position: usize,
     ) -> Option<ParameterCall> {
-        let (module, lambda) = self.definition(function)?;
+        let lambda = self.definition(function)?;
         let param = lambda.params.get(position)?;
         let site = Self::first_call(lambda.body.expressions(), param.binding)?;
         let parameter: Rc<str> = self.bindings.get(param.binding).name().into();
         Some(ParameterCall {
             span: site.span,
             arguments: site.arguments,
-            shadows_function: self.defines_function(module, &parameter),
+            shadows_function: self.shadows_function(param.binding),
             parameter,
         })
     }
 
-    fn definition(&self, function: BindingId) -> Option<(&'m CoreModule, &'m Lambda)> {
-        self.modules.iter().find_map(|module| {
+    fn definition(&self, function: BindingId) -> Option<&'m Lambda> {
+        self.program.modules.iter().find_map(|module| {
             Self::functions(module)
                 .find(|(binding, _)| *binding == function)
-                .map(|(_, lambda)| (module, lambda))
+                .map(|(_, lambda)| lambda)
         })
     }
 
-    fn defines_function(&self, module: &CoreModule, name: &str) -> bool {
-        Self::functions(module).any(|(function, _)| self.bindings.get(function).name() == name)
+    fn shadows_function(&self, parameter: BindingId) -> bool {
+        let program = self.program;
+        program
+            .shadowed_names
+            .shadowed_by(parameter)
+            .and_then(|binding| {
+                program
+                    .pending_definitions
+                    .value_of(&program.modules, binding)
+            })
+            .is_some_and(|value| matches!(value.kind(), ExprKind::Fn(_)))
     }
 
     fn functions(module: &CoreModule) -> impl Iterator<Item = (BindingId, &Lambda)> {

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_parameter_fixed_by_final_pass.knv
+---
+0

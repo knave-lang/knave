@@ -1,8 +1,7 @@
 use super::trait_declarations::TraitDeclarations;
 use crate::core::BindingId;
 use crate::types::impl_overlap::ImplementorOverlap;
-use crate::types::obligations::Selection;
-use crate::types::ty::{Bound, Type};
+use crate::types::ty::Type;
 use crate::types::typed_trait_impl::TypedTraitImpl;
 use crate::types::{ReceiverKind, TypedTrait};
 
@@ -50,13 +49,6 @@ impl<'a> DeclaredTraits<'a> {
             implementation.trait_binding == trait_binding
                 && ImplementorOverlap::overlaps(&implementation.implementor, implementor)
         })
-    }
-
-    pub(in crate::types) fn select(&self, bound: &Bound, implementor: &Type) -> Selection {
-        self.traits
-            .table
-            .rows(bound.binding)
-            .select(bound, implementor)
     }
 }
 

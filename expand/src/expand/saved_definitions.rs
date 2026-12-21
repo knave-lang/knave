@@ -131,6 +131,7 @@ pub struct PendingDefinitions {
     saved: SavedDefinitions,
     load_order: LoadOrder,
     restored: FxHashSet<BindingId>,
+    checked_roots: Vec<BindingId>,
 }
 
 impl PendingDefinitions {
@@ -139,7 +140,16 @@ impl PendingDefinitions {
             saved,
             load_order: LoadOrder::new(load_order),
             restored: FxHashSet::default(),
+            checked_roots: Vec::new(),
         }
+    }
+
+    pub fn value_of(&self, modules: &[CoreModule], binding: BindingId) -> Option<Rc<Expr>> {
+        let mut definitions = modules.iter().flat_map(CoreModule::definitions);
+        definitions
+            .find(|(defined, _)| *defined == binding)
+            .map(|(_, value)| Rc::clone(value))
+            .or_else(|| self.saved.value_of(binding))
     }
 
     pub fn saved_bindings(&self) -> impl Iterator<Item = BindingId> + '_ {
@@ -152,7 +162,16 @@ impl PendingDefinitions {
             .filter(|binding| !self.restored.contains(binding))
     }
 
-    pub fn restore(&mut self, modules: &mut Vec<CoreModule>, roots: Vec<BindingId>) {
+    pub fn restore_checked(&mut self, modules: &mut Vec<CoreModule>, root: BindingId) {
+        self.checked_roots.push(root);
+        self.restore(modules, vec![root]);
+    }
+
+    pub fn checked_roots(&self) -> &[BindingId] {
+        &self.checked_roots
+    }
+
+    fn restore(&mut self, modules: &mut Vec<CoreModule>, roots: Vec<BindingId>) {
         let mut found = self.reached_entries(roots);
         found.sort_by_key(|entry| (entry.module, entry.position));
         for entry in found {

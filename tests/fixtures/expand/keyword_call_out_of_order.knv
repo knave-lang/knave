@@ -1,0 +1,4 @@
+(defn area (:width i64 :height i64) (* width height))
+
+(defn main ()
+  (area :height (+ 1 2) :width 4))

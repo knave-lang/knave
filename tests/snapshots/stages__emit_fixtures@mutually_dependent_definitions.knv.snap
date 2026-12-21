@@ -1,0 +1,33 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/mutually_dependent_definitions.knv
+---
+static FIRST_COUNT: std::sync::LazyLock<i64> = std::sync::LazyLock::new(|| *SECOND_COUNT + 1);
+
+static SECOND_COUNT: std::sync::LazyLock<i64> = std::sync::LazyLock::new(|| *FIRST_COUNT + 1);
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", {
+        let result: i64 = *FIRST_COUNT;
+        result
+    })
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

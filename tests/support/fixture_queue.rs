@@ -108,6 +108,7 @@ impl QueueState {
                 self.finished.insert(path, report);
             }
             Err(payload) => {
+                self.pending.clear();
                 self.panicked.get_or_insert(payload);
             }
         }
@@ -115,7 +116,6 @@ impl QueueState {
 
     fn outcome(&mut self, deadline: Duration) -> Option<Outcome> {
         if let Some(payload) = self.panicked.take() {
-            self.pending.clear();
             return Some(Outcome::Panicked(payload));
         }
         if let Some(path) = self.overdue(deadline) {

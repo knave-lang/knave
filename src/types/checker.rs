@@ -881,7 +881,7 @@ impl TypeChecker {
 
     fn read_variables(&self) -> ReadVariables<'_> {
         let fields = self.declarations.traits().rust_paths().field_traits();
-        ReadVariables::new(fields.bindings(), &self.unifier)
+        ReadVariables::new(fields.bindings(), &self.unifier, &self.generics)
     }
 
     pub(super) fn default_literal(&mut self, var: TypeVar, literal: LiteralKind, span: Span) {

@@ -15,7 +15,7 @@ impl<'c> SchemeGenerics<'c> {
 
     pub(super) fn mentioned_in(&self, inferred: &Type) -> Vec<GenericParam> {
         let mut mentioned = MentionedGenerics::of(inferred);
-        (self.reads).add_generics(&mut mentioned, |id| self.generics.param(id));
+        self.reads.add_generics(&mut mentioned);
         mentioned
             .into_ids()
             .into_iter()

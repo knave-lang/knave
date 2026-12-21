@@ -44,6 +44,6 @@ impl ReadVariablesFixture {
     }
 
     pub(super) fn read_variables(&self) -> ReadVariables<'_> {
-        ReadVariables::new(&self.field_traits, &self.unifier)
+        ReadVariables::new(&self.field_traits, &self.unifier, &self.generics)
     }
 }

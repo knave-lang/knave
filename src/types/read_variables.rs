@@ -1,17 +1,27 @@
 use super::fields::FieldTraitBindings;
+use super::generic_registry::GenericRegistry;
 use super::mentioned_generics::MentionedGenerics;
-use super::ty::{Bound, GenericId, GenericParam, Type, TypeVar};
+use super::ty::{Bound, Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
 
 pub(super) struct ReadVariables<'r> {
     bindings: &'r FieldTraitBindings,
     unifier: &'r Unifier,
+    generics: &'r GenericRegistry,
 }
 
 impl<'r> ReadVariables<'r> {
-    pub(super) fn new(bindings: &'r FieldTraitBindings, unifier: &'r Unifier) -> Self {
-        Self { bindings, unifier }
+    pub(super) fn new(
+        bindings: &'r FieldTraitBindings,
+        unifier: &'r Unifier,
+        generics: &'r GenericRegistry,
+    ) -> Self {
+        Self {
+            bindings,
+            unifier,
+            generics,
+        }
     }
 
     pub(super) fn add_free_vars(&self, value: &Type, vars: &mut Vec<TypeVar>) {
@@ -40,16 +50,15 @@ impl<'r> ReadVariables<'r> {
         }
     }
 
-    pub(super) fn add_generics<'p>(
-        &self,
-        mentioned: &mut MentionedGenerics,
-        param_of: impl Fn(GenericId) -> Option<&'p GenericParam>,
-    ) {
+    pub(super) fn add_generics(&self, mentioned: &mut MentionedGenerics) {
         if self.bindings.is_empty() {
             return;
         }
         let mut position = 0;
-        while let Some(param) = mentioned.get(position).and_then(&param_of) {
+        while let Some(param) = mentioned
+            .get(position)
+            .and_then(|id| self.generics.param(id))
+        {
             for read in self.reads(&param.bounds) {
                 mentioned.collect(&self.unifier.resolve(read));
             }
@@ -97,10 +106,7 @@ mod tests {
             Bound::with_argument(ReadVariablesFixture::HAS_NAME, Type::Generic(read.id));
         let owner = fixture.declare("A", vec![name_read]);
         let mut mentioned = MentionedGenerics::of(&Type::Generic(owner.id));
-        let param_of = |id| fixture.generics().param(id);
-        fixture
-            .read_variables()
-            .add_generics(&mut mentioned, param_of);
+        fixture.read_variables().add_generics(&mut mentioned);
         assert_eq!(mentioned.into_ids(), vec![owner.id, read.id]);
     }
 }

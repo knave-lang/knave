@@ -4,7 +4,7 @@ use super::Expander;
 use super::problems::ExpandProblems;
 use crate::core::{
     Binder, BindingInfo, BindingKind, Block, BodyItem, Expr, ExprKind, FieldLabel, FieldSpelling,
-    Keyword, Lambda, Leaf, StructExpr,
+    Keyword, Lambda, LambdaOrigin, Leaf, StructExpr,
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::Form;
@@ -34,17 +34,20 @@ impl Expander<'_> {
             Some(span),
         ));
         let value = Expr::new(ExprKind::Leaf(Leaf::Var(parameter)), span);
-        let read = Self::field_read(value, Self::keyword_label(field_name, span), span);
-        ExprKind::Fn(Rc::new(Lambda::new(
-            vec![Binder {
-                binding: parameter,
-                annotation: None,
-                span,
-            }],
-            Block {
-                items: vec![BodyItem::Expr(read)],
-            },
-        )))
+        let label = Self::keyword_label(field_name, span);
+        let read = Self::field_read(value, label.clone(), span);
+        let parameters = vec![Binder {
+            binding: parameter,
+            annotation: None,
+            span,
+        }];
+        let body = Block {
+            items: vec![BodyItem::Expr(read)],
+        };
+        ExprKind::Fn(Rc::new(Lambda {
+            origin: LambdaOrigin::FieldKeyword(label),
+            ..Lambda::new(parameters, body)
+        }))
     }
 
     pub(super) fn reject_keyword_binder(name: &str, span: Span) -> Result<(), Diagnostic> {

@@ -8,6 +8,7 @@ use super::{
 use crate::core::{Binder, Lambda};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::bounds::{BoundOrigin, BoundOrigins};
 use crate::types::expectation::Expectation;
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::InferredSpan;
@@ -184,8 +185,11 @@ where
             (None, None) => self.context.fresh(),
         };
         self.context.bind_local(param.binding, ty.clone());
-        if self.context.demands_copy(param.binding) {
-            self.context.require_copy(&ty);
+        if let Some(copied_again) = self.context.copied_again_at(param.binding) {
+            (self.context).require_copy(
+                &ty,
+                BoundOrigins::of(BoundOrigin::CopiedAgain(copied_again)),
+            );
         }
         let written_by_signature = matches!(
             expected,
@@ -209,12 +213,13 @@ mod tests {
 
     use super::ClosureLiteral;
     use crate::core::{
-        Binder, BindingId, Block, BodyItem, Expr, Lambda, Literal, PrimitiveType, TypeExpr,
-        TypeExprKind,
+        Binder, BindingId, Block, BodyItem, Expr, Lambda, LambdaOrigin, Literal, PrimitiveType,
+        TypeExpr, TypeExprKind,
     };
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
     use crate::types::ClosureKind;
+    use crate::types::bounds::BoundOrigins;
     use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
@@ -277,6 +282,7 @@ mod tests {
                     items: vec![BodyItem::Expr(tail)],
                 },
                 body_size: 1,
+                origin: LambdaOrigin::Written,
             }
         }
 
@@ -432,7 +438,7 @@ mod tests {
     }
 
     impl Obligations for ClosureFixture {
-        fn require_copy(&mut self, value: &Type) {
+        fn require_copy(&mut self, value: &Type, _origins: BoundOrigins) {
             self.copies.push(value.clone());
         }
     }
@@ -445,8 +451,8 @@ mod tests {
     }
 
     impl CopyDemands for ClosureFixture {
-        fn demands_copy(&self, binding: BindingId) -> bool {
-            self.copied == Some(binding)
+        fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
+            (self.copied == Some(binding)).then(FormFixtures::span)
         }
     }
 

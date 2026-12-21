@@ -267,7 +267,7 @@ cargo test <narrowest test>
 - `nix flake check`
 - `nix build`, except the command below
 
-**If a change touches what a small flake check checks, build that check alone with `nix build --no-link .#checks.<system>.<name>`.** Every flake check except `default` and `source-format`, which builds `default`, is small.
+**If a change touches what a small flake check checks, build that check alone with `nix build --no-link .#checks.<system>.<name>`.** Every flake check except `default`, `installed-tools` and `source-format`, which build `default`, is small.
 
 **The `source-format` flake check fails on any `.knv` file that `knave fmt --check` would change.** It checks each file under a `check` directory of `xtask/source-format-paths.txt`, except a file under a `skip` directory.
 

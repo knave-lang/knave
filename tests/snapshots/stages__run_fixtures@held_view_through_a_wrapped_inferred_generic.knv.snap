@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/held_view_through_a_wrapped_inferred_generic.knv
+---
+1

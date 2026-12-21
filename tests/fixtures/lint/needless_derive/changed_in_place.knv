@@ -1,0 +1,14 @@
+(defstruct counter
+  :label string
+  :count int)
+
+(derive counter clone partial-eq)
+
+(defn bump! (counter)
+  (set! (:count counter)
+        (+ (:count counter) 1)))
+
+(defn main ()
+  (let (tally (->counter :label (str "visits") :count 0))
+    (bump! tally)
+    (println (:count tally))))

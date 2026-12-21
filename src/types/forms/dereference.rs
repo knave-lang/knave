@@ -2,6 +2,7 @@ use super::{ChildTyping, ExpressionForm, Obligations, TypeFitting, UnknownResolu
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::bounds::{BoundOrigin, BoundOrigins};
 use crate::types::expectation::Expectation;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind};
@@ -28,7 +29,10 @@ where
     ) -> Result<TypedExpr, Diagnostic> {
         let value = context.type_child(self.value)?;
         let referent = context.fresh();
-        context.require_copy(&referent);
+        context.require_copy(
+            &referent,
+            BoundOrigins::of(BoundOrigin::BorrowCopied(self.span)),
+        );
         if let Type::Mut(_, inner) = context.resolve(&value.ty) {
             context.fit(Expectation::plain(&referent), &inner, value.span)?;
         } else {
@@ -49,6 +53,7 @@ mod tests {
     use crate::core::{Expr, Literal, PrimitiveType};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
+    use crate::types::bounds::BoundOrigins;
     use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
@@ -124,7 +129,7 @@ mod tests {
     }
 
     impl Obligations for DereferenceFixture {
-        fn require_copy(&mut self, value: &Type) {
+        fn require_copy(&mut self, value: &Type, _origins: BoundOrigins) {
             self.copies.push(value.clone());
         }
     }

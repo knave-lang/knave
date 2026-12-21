@@ -23,6 +23,8 @@
 
 (lint-default needless-type allow)
 
+(lint-default needless-derive allow)
+
 (document (unused-binding table)
   "Reports a local binding that nothing reads: a name of a `let` or a `local`, or a parameter of a `fn` applied where it is written, as `loop` writes one.
 

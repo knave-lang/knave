@@ -23,6 +23,7 @@ pub(super) use missing_trait_explanation::MissingTraitExplanation;
 pub(super) use obligation_pass::ObligationPass;
 pub(super) use obligation_solver::ObligationSolver;
 pub(super) use open_item_explanation::OpenItemExplanation;
+pub(super) use open_item_search::OpenItemSearch;
 pub(super) use selection::{ImplementorMatch, PatternMatch, Selection};
 pub(super) use solver_event::SolverEvent;
 pub(super) use solver_sources::SolverSources;

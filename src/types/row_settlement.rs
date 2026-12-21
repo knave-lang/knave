@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::field_read_selection::FieldReadSelection;
-use super::obligations::Selection;
+use super::obligations::{OpenItemSearch, Selection};
 use super::traits::TraitTable;
 use super::ty::{Bound, Type, TypeVar};
 use super::unifier::Unifier;
@@ -37,8 +37,13 @@ impl<'c> RowSettlement<'c> {
     }
 
     fn settles_by_lone_row(&self, bound: &Bound, implementor: &Type) -> bool {
-        self.admits_only_literals(&self.unifier.resolve(implementor))
+        self.opens_an_item_of_a_known_implementor(bound, implementor)
             || self.opens_only_literals(bound)
+    }
+
+    fn opens_an_item_of_a_known_implementor(&self, bound: &Bound, implementor: &Type) -> bool {
+        OpenItemSearch::new(self.unifier).variable(bound).is_some()
+            && self.admits_only_literals(&self.unifier.resolve(implementor))
     }
 
     fn opens_only_literals(&self, bound: &Bound) -> bool {

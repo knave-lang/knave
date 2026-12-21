@@ -13734,6 +13734,8 @@ const ONE_TASK_CHOICES: &str = "(use main greet-text loud-text)
 (deftask shout (who) (println (loud-text who)))
 
 (deftask mixed (who :times 2) (println who \" \" (+ times 1)))
+
+(deftask echo (who) (println who) (println who))
 ";
 const STRAY_TASK_MODULE: &str = "(export x)\n\n(def x 1)\n\n(deftask sneaky () (println \"s\"))\n";
 const STRAY_TASK_USER: &str = "(use stray x)\n\n(deftask t () (println x))\n";
@@ -13780,6 +13782,13 @@ fn task_string_parameter_reaches_a_user_trait_that_string_implements() {
     let task =
         Sandbox::with_one_task("task_user_trait", "shout").compiler(&["task", "shout", "ana"]);
     assert_eq!(task.assert_exit_code(0).stdout(), "ana!\n");
+}
+
+#[test]
+fn task_open_parameter_that_the_task_borrows_takes_a_string() {
+    let task =
+        Sandbox::with_one_task("task_borrowed_open", "echo").compiler(&["task", "echo", "bo"]);
+    assert_eq!(task.assert_exit_code(0).stdout(), "bo\nbo\n");
 }
 
 #[test]

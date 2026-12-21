@@ -560,8 +560,8 @@ impl<'a> MoveChecker<'a> {
     }
 
     fn records_inferred_copy(&mut self, place: &FieldPlace, copied_again: Span) -> bool {
-        let copies_parameter =
-            self.parameters.is_unwritten(place.root) && matches!(place.root_type, Type::Generic(_));
+        let copies_parameter = self.parameters.is_unwritten_here_or_nested(place.root)
+            && matches!(place.root_type, Type::Generic(_));
         if copies_parameter {
             self.inferred_copies.insert(place.root, copied_again);
         }

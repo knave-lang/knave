@@ -9,7 +9,7 @@ use crate::ownership::{InPlaceChanges, OwnershipGate};
 use crate::types::{
     DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
     InferredCopies, InstantiationReport, LiteralDefaults, MainResult, Pinning,
-    SingleInstantiations, Type, TypeChecker, TypedProgram,
+    SingleInstantiations, Type, TypeChecker, TypeTextBorrows, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -84,24 +84,27 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn typed(mut self) -> Result<TypedProgram, Diagnostics> {
         let first = self.open_run()?;
         let last = self.finish(first)?;
-        let mut typed = self.with_unpinned_type_texts(last)?;
+        let mut typed = self.with_final_type_texts(last)?;
         typed.checking.inferred_expressions = self.inferred_expressions;
         Ok(typed)
     }
 
-    fn with_unpinned_type_texts(
-        &mut self,
-        last: CheckedProgram,
-    ) -> Result<TypedProgram, Diagnostics> {
+    fn with_final_type_texts(&mut self, last: CheckedProgram) -> Result<TypedProgram, Diagnostics> {
         let mut typed = last.program;
-        if !self.needs_unpinned_type_texts(&typed) {
+        if typed.type_texts.is_empty() {
             return Ok(typed);
         }
-        let unpinned = self.check_types(self.pinning.literal_pins(), last.defaulting)?;
+        let borrows = TypeTextBorrows::of(&typed);
+        if !self.needs_unpinned_type_texts(&typed) {
+            borrows.show_in(&mut typed);
+            return Ok(typed);
+        }
+        let mut unpinned = self.check_types(self.pinning.literal_pins(), last.defaulting)?;
         self.inferred_expressions += unpinned.checking.inferred_expressions;
+        borrows.show_in(&mut unpinned);
         typed
             .type_texts
-            .rewrite(&mut typed.modules, &unpinned.type_texts);
+            .adopt(&mut typed.modules, unpinned.type_texts);
         Ok(typed)
     }
 
@@ -387,8 +390,7 @@ mod tests {
             let first = self.open_run(&mut runs);
             let last = runs.finish(first).expect("the source checks");
             let before = runs.inferred_expressions;
-            runs.with_unpinned_type_texts(last)
-                .expect("the source checks");
+            runs.with_final_type_texts(last).expect("the source checks");
             runs.inferred_expressions - before
         }
 

@@ -563,8 +563,7 @@ impl TypedProgram {
     }
 
     fn type_display(&self) -> TypeDisplay<'_> {
-        TypeDisplay::new(&self.bindings, &self.generics)
-            .with_projections(self.declarations.traits().table().projections())
+        TypeDisplay::of_declarations(&self.bindings, &self.generics, &self.declarations)
     }
 
     fn writable_name(&self, binding: BindingId) -> Option<&str> {

@@ -116,6 +116,7 @@ mod inferred_at;
 mod inferred_bound_problems;
 mod inferred_read;
 mod inferred_span;
+mod inferred_text;
 mod inferring_checker;
 mod inherited_refusals;
 mod inline_scheme;
@@ -163,6 +164,7 @@ mod owned_place;
 mod owner_uses;
 pub mod owners;
 mod ownership_facts;
+mod parameter_borrows;
 mod parameterized;
 mod passing;
 mod pasted_type;
@@ -277,6 +279,7 @@ mod type_lifetimes;
 mod type_slot;
 mod type_slots;
 mod type_text;
+mod type_text_borrows;
 mod type_text_writer;
 mod type_variables;
 mod typed;
@@ -410,6 +413,7 @@ pub use traits::{
 };
 pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;
+pub use type_text_borrows::TypeTextBorrows;
 pub use typed::{
     AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
     TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,

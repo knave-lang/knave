@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/infer_shows_inferred_borrows.knv
+---
+true
+true
+2
+(some "a")
+(some "a")
+2
+2
+"(fn ((ref card) color) bool)"
+"(fn ((mut counter)) unit)"
+"(where (a) (fn ((ref (vec a))) (option (ref a))))"
+"(where (a) (fn ((ref (vec a))) (iterator (ref a))))"

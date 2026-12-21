@@ -1,15 +1,9 @@
 use rustc_hash::FxHashMap;
 
+use super::collection_assumption::CollectionAssumption;
 use super::passing::ParameterSlot;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{BindingId, Expr, ExprKind, PairPosition};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CollectionAssumption {
-    PushTarget,
-    GetCollection,
-    PairPartCollection(PairPosition),
-}
+use crate::core::{BindingId, Expr, ExprKind};
 
 #[derive(Default)]
 pub struct AssumedCollections {

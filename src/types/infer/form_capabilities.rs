@@ -4,10 +4,10 @@ use crate::core::{BindingId, BindingKind, Expr, RustTemplate, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::TextSpelling;
-use crate::types::assumed_collections::CollectionAssumption;
 use crate::types::bounds::BoundOrigins;
 use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
+use crate::types::collection_assumption::CollectionAssumption;
 use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{

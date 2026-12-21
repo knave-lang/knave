@@ -1,0 +1,21 @@
+---
+source: tests/cli.rs
+expression: task
+---
+error[L0362]: the error type of task `failing` cannot be inferred
+ --> tasks/k.knv:1:10
+  |
+1 | (deftask failing () (if true (ok (do)) (err (vec))))
+  |          ^^^^^^^ this task's result type is open
+  |
+  = help: end the task with a value of a known type, or write the type with `the`, as in `(the (result unit string) (ok (do)))`
+  = note: run `knave doc L0362` for an explanation
+
+error[L0362]: the success type of task `listing` cannot be inferred
+ --> tasks/k.knv:3:10
+  |
+3 | (deftask listing () (if true (ok (vec)) (err "x")))
+  |          ^^^^^^^ this task's result type is open
+  |
+  = help: end the task with a value of a known type, or write the type with `the`, as in `(the (result unit string) (ok (do)))`
+  = note: run `knave doc L0362` for an explanation

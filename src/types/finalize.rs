@@ -5,9 +5,9 @@ use super::checker::TypeChecker;
 use super::definition_records::DefinitionRecords;
 use super::literal_fit::LiteralFit;
 use super::passing::PassedCallMut;
-use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
 use super::ty::{GenericId, Type, TypeVar};
+use super::type_paster::TypePaster;
 use super::type_slot::TypeSlot;
 use super::type_slots::TypeSlots;
 use super::type_text_writer::TypeTextWriter;
@@ -253,7 +253,7 @@ impl<'c> Finalizer<'c> {
         match site {
             OpenSite::WrittenValue(span) => {
                 let open = self.checker.unifier.resolve(ty);
-                let open_type = PastedType::of(&self.checker.display(), &open);
+                let open_type = TypePaster::paste(&self.checker.display(), &open);
                 TypeProblems::cannot_infer_value(&open_type, span)
             }
             OpenSite::Elsewhere(span) => TypeProblems::cannot_infer(span),

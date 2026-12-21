@@ -1,4 +1,4 @@
-use super::assumed_collections::CollectionAssumption;
+use super::collection_assumption::CollectionAssumption;
 use super::pasted_type::PastedType;
 use crate::core::MapOperation;
 

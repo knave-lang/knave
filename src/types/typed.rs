@@ -8,7 +8,6 @@ use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
 use super::field_order::FieldOrder;
 use super::field_place::FieldPlace;
 use super::ownership_facts::OwnershipFacts;
-use super::pasted_type::PastedType;
 use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
 pub use super::try_error_conversion::TryErrorConversion;
@@ -16,6 +15,7 @@ use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
 use super::{Declarations, StructuralUses};
+use super::{pasted_type::PastedType, type_paster::TypePaster};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
     ModuleId, ModulePath, ReferenceKind, RustTemplate,
@@ -544,7 +544,7 @@ impl TypedProgram {
     }
 
     pub fn pasted_type(&self, pasted: &Type) -> PastedType {
-        PastedType::of(&self.type_display(), pasted)
+        TypePaster::paste(&self.type_display(), pasted)
     }
 
     fn signature_line(

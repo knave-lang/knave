@@ -1,0 +1,51 @@
+(defstruct card
+  :colors (vec color))
+
+(defenum color white)
+
+(defstruct counter
+  :count int)
+
+(type color?
+  (fn ((ref card) color) bool))
+
+(defn color? (card (c color))
+  (contains? (:colors card) c))
+
+(type bump! (fn ((mut counter)) unit))
+
+(defn bump! (counter)
+  (set! (:count counter)
+        (+ (:count counter) 1)))
+
+(type first-of
+  (where (a)
+    (fn ((ref (vec a))) (option (ref a)))))
+
+(defn first-of (items) (first items))
+
+(type elements
+  (where (a)
+    (fn ((ref (vec a))) (iterator (ref a)))))
+
+(defn elements (items) (iter items))
+
+(defn main ()
+  (let (ancestral (->card :colors (vec color/white))
+        tally (->counter :count 0)
+        names (vec "a" "b")
+        numbers (vec 1 2))
+    (do
+      (prn (color? ancestral color/white))
+      (prn (color? ancestral color/white))
+      (bump! tally)
+      (bump! tally)
+      (prn (:count tally))
+      (prn (first-of names))
+      (prn (first-of names))
+      (prn (count (elements numbers)))
+      (prn (count (elements numbers)))
+      (prn (infer color?))
+      (prn (infer bump!))
+      (prn (infer first-of))
+      (prn (infer elements)))))

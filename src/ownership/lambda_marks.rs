@@ -50,3 +50,51 @@ impl<T> LambdaMarks<T> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::LambdaMarks;
+    use crate::ownership::lambda_source::LambdaSource;
+
+    struct MarksFixture {
+        source: LambdaSource,
+    }
+
+    impl MarksFixture {
+        const CLOSURE: &str = "
+            (defn main ()
+              (local base 1)
+              (local add (fn (y) (+ y base)))
+              (println (add 2)))";
+
+        fn new() -> Self {
+            Self {
+                source: LambdaSource::new(Self::CLOSURE),
+            }
+        }
+
+        fn marked(&self, name: &str) -> LambdaMarks<()> {
+            let mut marks = LambdaMarks::default();
+            marks.insert(self.source.lambda(name), ());
+            marks
+        }
+
+        fn writes_a_move(mut self, marks: &LambdaMarks<()>, name: &str) -> bool {
+            marks.write(self.source.program_mut(), |facts, ()| facts.is_move = true);
+            self.source.lambda(name).facts.is_move
+        }
+    }
+
+    #[test]
+    fn an_empty_mark_set_writes_no_lambda() {
+        let marks = LambdaMarks::default();
+        assert!(!MarksFixture::new().writes_a_move(&marks, "add"));
+    }
+
+    #[test]
+    fn a_marked_lambda_gets_its_mark_written() {
+        let fixture = MarksFixture::new();
+        let marks = fixture.marked("add");
+        assert!(fixture.writes_a_move(&marks, "add"));
+    }
+}

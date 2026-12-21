@@ -1,17 +1,17 @@
 use rustc_hash::FxHashMap;
 
 use super::field_read_selection::FieldReadSelection;
-use super::obligations::Selection;
+use super::obligations::{OpenItemSearch, Selection};
 use super::traits::TraitTable;
 use super::ty::{Bound, Type, TypeVar};
 use super::unifier::Unifier;
 
-pub struct LiteralSettlement<'c> {
+pub struct RowSettlement<'c> {
     unifier: &'c Unifier,
     traits: &'c TraitTable,
 }
 
-impl<'c> LiteralSettlement<'c> {
+impl<'c> RowSettlement<'c> {
     pub fn new(unifier: &'c Unifier, traits: &'c TraitTable) -> Self {
         Self { unifier, traits }
     }
@@ -27,17 +27,30 @@ impl<'c> LiteralSettlement<'c> {
     }
 
     fn settle(&self, bound: &Bound, implementor: &Type) -> Selection {
-        let opens_only_literals = bound.argument.as_ref().is_some_and(|argument| {
-            let resolved = self.unifier.resolve(argument);
-            resolved.has_vars() && self.admits_only_literals(&resolved)
-        });
-        if !opens_only_literals {
+        if !self.settles_by_lone_row(bound, implementor) {
             return Selection::Undecided;
         }
         self.traits
             .rows(bound.binding)
             .settle_lone_row(bound, implementor)
             .unwrap_or(Selection::Undecided)
+    }
+
+    fn settles_by_lone_row(&self, bound: &Bound, implementor: &Type) -> bool {
+        self.opens_an_item_of_a_known_implementor(bound, implementor)
+            || self.opens_only_literals(bound)
+    }
+
+    fn opens_an_item_of_a_known_implementor(&self, bound: &Bound, implementor: &Type) -> bool {
+        OpenItemSearch::new(self.unifier).variable(bound).is_some()
+            && self.admits_only_literals(&self.unifier.resolve(implementor))
+    }
+
+    fn opens_only_literals(&self, bound: &Bound) -> bool {
+        bound.argument.as_ref().is_some_and(|argument| {
+            let resolved = self.unifier.resolve(argument);
+            resolved.has_vars() && self.admits_only_literals(&resolved)
+        })
     }
 
     pub fn shown_argument(&self, bound: &Bound) -> Option<Type> {
@@ -83,14 +96,14 @@ mod tests {
     use crate::types::ty::Scheme;
     use crate::types::unifier::LiteralKind;
 
-    struct LiteralSettlementFixture {
+    struct RowSettlementFixture {
         unifier: Unifier,
         traits: TraitTable,
         holds: BindingId,
         list: BindingId,
     }
 
-    impl LiteralSettlementFixture {
+    impl RowSettlementFixture {
         fn new() -> Self {
             let mut bindings = BindingArena::default();
             let holds = bindings.add(BindingInfo::new(
@@ -117,7 +130,12 @@ mod tests {
             let byte = Type::Primitive(PrimitiveType::U8);
             let rows = [
                 (PrimitiveType::I64, byte.clone()),
-                (PrimitiveType::U16, Type::Named(self.list, vec![byte])),
+                (
+                    PrimitiveType::U16,
+                    Type::Named(self.list, vec![byte.clone()]),
+                ),
+                (PrimitiveType::I32, byte),
+                (PrimitiveType::I32, Type::Primitive(PrimitiveType::Bool)),
             ];
             self.traits.add(
                 self.holds,
@@ -138,10 +156,12 @@ mod tests {
         }
 
         fn settled(&self, implementor: PrimitiveType, argument: Type) -> Option<Type> {
+            self.settled_at(&Type::Primitive(implementor), argument)
+        }
+
+        fn settled_at(&self, implementor: &Type, argument: Type) -> Option<Type> {
             let bound = Bound::with_argument(self.holds, argument);
-            match LiteralSettlement::new(&self.unifier, &self.traits)
-                .select(&bound, &Type::Primitive(implementor))
-            {
+            match RowSettlement::new(&self.unifier, &self.traits).select(&bound, implementor) {
                 Selection::Implemented { argument, .. } => argument,
                 Selection::Undecided | Selection::Missing => None,
             }
@@ -150,7 +170,7 @@ mod tests {
 
     #[test]
     fn a_literal_takes_the_type_of_the_one_fitting_row() {
-        let mut fixture = LiteralSettlementFixture::new();
+        let mut fixture = RowSettlementFixture::new();
         let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
         assert_eq!(
             fixture.settled(PrimitiveType::I64, literal),
@@ -159,15 +179,32 @@ mod tests {
     }
 
     #[test]
-    fn a_variable_that_is_not_a_literal_stays_open() {
-        let mut fixture = LiteralSettlementFixture::new();
+    fn a_variable_at_a_known_implementor_takes_the_type_of_the_one_fitting_row() {
+        let mut fixture = RowSettlementFixture::new();
         let open = fixture.unifier.fresh();
-        assert_eq!(fixture.settled(PrimitiveType::I64, open), None);
+        assert_eq!(
+            fixture.settled(PrimitiveType::I64, open),
+            Some(Type::Primitive(PrimitiveType::U8))
+        );
+    }
+
+    #[test]
+    fn a_variable_that_two_rows_fit_stays_open() {
+        let mut fixture = RowSettlementFixture::new();
+        let open = fixture.unifier.fresh();
+        assert_eq!(fixture.settled(PrimitiveType::I32, open), None);
+    }
+
+    #[test]
+    fn a_variable_at_an_open_implementor_stays_open() {
+        let mut fixture = RowSettlementFixture::new();
+        let (implementor, open) = (fixture.unifier.fresh(), fixture.unifier.fresh());
+        assert_eq!(fixture.settled_at(&implementor, open), None);
     }
 
     #[test]
     fn a_literal_inside_the_argument_takes_its_part_of_the_row() {
-        let mut fixture = LiteralSettlementFixture::new();
+        let mut fixture = RowSettlementFixture::new();
         let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
         let list = Type::Named(fixture.list, vec![literal]);
         assert_eq!(

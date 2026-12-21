@@ -24,6 +24,13 @@ impl<'t> ReferenceParamAtValue<'t> {
         };
     }
 
+    pub(super) fn instantiated_at_shared_reference(&self) -> &'t Type {
+        match (self.param, self.instantiated) {
+            (Type::Generic(_), Some(instantiated @ Type::Ref(..))) => instantiated,
+            _ => self.param,
+        }
+    }
+
     fn is_instantiated_at_a_value(&self) -> bool {
         let instantiated_as_value = self.instantiated.is_some_and(|value| !value.is_reference());
         self.param.is_reference() && instantiated_as_value

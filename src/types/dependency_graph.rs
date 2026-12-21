@@ -36,7 +36,7 @@ impl DependencyGraph {
         }
         let compile_time_only = Self::spread_compile_time(&edges, direct_compile_time);
         let deferred_compile_time_only = compile_time_only
-            .intersection(conditionally_checked.reached_deferred)
+            .intersection(conditionally_checked.deferred)
             .copied()
             .collect();
         Self {

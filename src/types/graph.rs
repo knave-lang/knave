@@ -74,9 +74,6 @@ impl<'p> DefinitionGraph<'p> {
     ) -> Self {
         let walked =
             ReferenceWalk::new(&program.bindings, &deferred).run(Self::definitions_in(program));
-        let (reached_deferred, unreached): (FxHashSet<_>, FxHashSet<_>) = deferred
-            .into_iter()
-            .partition(|binding| walked.contains_key(binding));
         let maps = PreludeMaps::of(program);
         let reached_traits = TraitReach::of(&program.modules, maps, walked.values());
         let field_bounds = WrittenFieldBounds::of(&program.modules, walked.values());
@@ -88,9 +85,10 @@ impl<'p> DefinitionGraph<'p> {
         let written = WrittenBodies::of(&program.modules);
         let conditionally_checked = ConditionallyChecked {
             macro_helpers,
-            reached_deferred: &reached_deferred,
+            deferred: &deferred,
         };
         let dependencies = DependencyGraph::build(&walked, conditionally_checked, &written);
+        let unreached = Self::unreached(deferred, &walked);
         let order = CheckOrder::new(program, walked, &dependencies)
             .order(definitions.iter().map(|definition| definition.binding));
         let components = dependencies.components(&order);
@@ -106,6 +104,14 @@ impl<'p> DefinitionGraph<'p> {
                 maps,
             },
         }
+    }
+
+    fn unreached(
+        mut deferred: FxHashSet<BindingId>,
+        walked: &FxHashMap<BindingId, References>,
+    ) -> FxHashSet<BindingId> {
+        deferred.retain(|binding| !walked.contains_key(binding));
+        deferred
     }
 
     #[cfg(test)]

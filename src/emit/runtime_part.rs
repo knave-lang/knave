@@ -1,3 +1,6 @@
+use super::runtime_function::RuntimeFunction;
+use super::runtime_source::RuntimeSource;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum RuntimePart {
     Number,
@@ -56,7 +59,10 @@ impl RuntimePart {
         ("Contains", RuntimePart::Contains),
         ("Join", RuntimePart::Join),
         ("StartsWith", RuntimePart::StartsWith),
-        ("read_line", RuntimePart::Io),
+        (
+            RuntimeFunction::first_public_function_in(RuntimeSource::IO),
+            RuntimePart::Io,
+        ),
         ("exit", RuntimePart::Exit),
         ("seconds", RuntimePart::Seconds),
         ("millis", RuntimePart::Millis),

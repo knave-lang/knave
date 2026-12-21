@@ -4,6 +4,7 @@ use super::problems::TypeProblems;
 use rustc_hash::FxHashMap;
 
 use super::ty::{GenericId, Type, TypeVar};
+use super::type_paster::TypePaster;
 use super::typed::{
     TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
     TypedProgram,
@@ -79,7 +80,7 @@ impl<'a> MainResult<'a> {
             .keys()
             .map(|generic| (*generic, unknown.clone()))
             .collect();
-        PastedType::of(&self.display(), &result.substitute(&unknowns))
+        TypePaster::new(&self.display()).paste(&result.substitute(&unknowns))
     }
 
     fn display(&self) -> TypeDisplay<'a> {

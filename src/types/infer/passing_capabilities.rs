@@ -16,6 +16,7 @@ use crate::types::pasted_type::PastedType;
 use crate::types::string_view_calls::StringViewCalls;
 use crate::types::string_views::StringViews;
 use crate::types::ty::Type;
+use crate::types::type_paster::TypePaster;
 use crate::types::typed::{Borrow, PendingModeCheck, TypedArgument, TypedExpr};
 
 impl ArgumentPassings for TypeChecker {
@@ -96,7 +97,7 @@ impl BorrowedItemsExplanations for TypeChecker {
 
 impl PastedTypes for TypeChecker {
     fn pasted(&self, ty: &Type) -> PastedType {
-        PastedType::of(&self.display(), ty)
+        TypePaster::new(&self.display()).paste(ty)
     }
 }
 

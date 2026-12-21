@@ -4,6 +4,7 @@ use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
 use super::rust_types::RustTypeTable;
 use super::ty::Type;
+use super::type_paster::TypePaster;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use super::unifier::Unifier;
 use super::written_parameters::WrittenParameters;
@@ -100,7 +101,7 @@ impl<'a> BorrowedItemsHelp<'a> {
         let borrowed = self.iterator_of(Type::shared(item.clone()))?;
         self.borrow_owned_items(function, &mut parameters, &item, &borrowed);
         let signature = Type::Function(kind, parameters, result);
-        Some(PastedType::of(&self.display, &signature))
+        Some(TypePaster::new(&self.display).paste(&signature))
     }
 
     fn borrow_owned_items(

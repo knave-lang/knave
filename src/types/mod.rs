@@ -276,6 +276,7 @@ mod try_target;
 mod ty;
 mod type_arities;
 mod type_lifetimes;
+mod type_paster;
 mod type_slot;
 mod type_slots;
 mod type_text;
@@ -412,6 +413,7 @@ pub use traits::{
 };
 pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;
+pub use type_paster::TypePaster;
 pub use typed::{
     AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
     TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,

@@ -1,8 +1,8 @@
 use super::display::TypeDisplay;
 use super::field_reader::FieldReader;
-use super::pasted_type::PastedType;
 use super::refusal_wording::RefusalWording;
 use super::shown_read_mismatch::ShownReadMismatch;
+use super::type_paster::TypePaster;
 use super::typed::TypedProgram;
 use super::written_refusal::WrittenRefusal;
 use crate::core::Keyword;
@@ -34,7 +34,7 @@ impl<'f> InferredBoundProblems<'f> {
 
     pub(super) fn shown_bound(reader: &FieldReader, program: &TypedProgram) -> String {
         let display = TypeDisplay::new(&program.bindings, &program.generics);
-        let read = PastedType::of(&display, &reader.read);
+        let read = TypePaster::new(&display).paste(&reader.read);
         format!("(has {}{} {read})", Keyword::MARKER, reader.field)
     }
 

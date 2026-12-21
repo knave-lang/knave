@@ -6,9 +6,9 @@ use super::inferred_at::InferredAt;
 use super::inferred_bound_problems::InferredBoundProblems;
 use super::obligations::MissingTrait;
 use super::obligations::Selection;
-use super::pasted_type::PastedType;
 use super::shown_read_mismatch::ShownReadMismatch;
 use super::ty::Type;
+use super::type_paster::TypePaster;
 use super::unborrowed::Unborrowed;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -59,8 +59,8 @@ impl<'s, 'a> FieldReadMismatch<'s, 'a> {
                 .with_text(TextSpelling::Representation)
                 .show(missing.implementor),
             field: field.to_string(),
-            read: PastedType::of(display, &read),
-            bound: PastedType::of(display, bound),
+            read: TypePaster::new(display).paste(&read),
+            bound: TypePaster::new(display).paste(bound),
         })
     }
 

@@ -4,6 +4,7 @@ use super::display::TypeDisplay;
 use super::passing::ParameterNames;
 use super::pasted_type::PastedType;
 use super::ty::Type;
+use super::type_paster::TypePaster;
 
 pub(super) enum MissingRead {
     Open(String),
@@ -19,7 +20,7 @@ impl MissingRead {
                 Self::FIRST_OPEN_READ,
                 taken,
             )),
-            known => Self::Known(PastedType::of(display, known)),
+            known => Self::Known(TypePaster::new(display).paste(known)),
         }
     }
 }

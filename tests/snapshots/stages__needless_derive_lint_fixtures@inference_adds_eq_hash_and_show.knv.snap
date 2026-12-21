@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/needless_derive/inference_adds_eq_hash_and_show.knv
+---
+warning[L0811]: `badge` does not need its `derive` form
+ --> lint/needless_derive/inference_adds_eq_hash_and_show.knv:5:1
+  |
+5 | (derive badge clone partial-eq)
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ inference gives every trait this form lists
+  |
+help: remove the form
+  |
+5 - (derive badge clone partial-eq)
+  |
+  = note: run `knave doc L0811` for an explanation

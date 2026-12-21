@@ -100,7 +100,7 @@ impl<'a> ItemEmitter<'a> {
         let runtime = RuntimeModule::of(&Self::text_of(&entry_items, &modules));
         let start_up_call = runtime.as_ref().and_then(RuntimeModule::start_up_call);
         if let (Some(call), Some(main)) = (start_up_call, entry_function) {
-            Self::start_main_with(&mut entry_items[main], call);
+            Self::start_main_with(&mut entry_items[main], &call);
         }
         let mut fragments = ModuleTree::separated(entry_items);
         fragments.extend(modules);

@@ -9,7 +9,7 @@ pub struct DependencyGraph {
     always_emitted: FxHashSet<BindingId>,
     compile_time_only: FxHashSet<BindingId>,
     macro_helpers: FxHashSet<BindingId>,
-    deferred_compile_time: FxHashSet<BindingId>,
+    deferred_compile_time_only: FxHashSet<BindingId>,
 }
 
 impl DependencyGraph {
@@ -34,16 +34,18 @@ impl DependencyGraph {
                     .collect(),
             );
         }
-        let mut graph = Self {
+        let compile_time_only = Self::spread_compile_time(&edges, direct_compile_time);
+        let deferred_compile_time_only = compile_time_only
+            .intersection(conditionally_checked.reached_deferred)
+            .copied()
+            .collect();
+        Self {
             macro_helpers: conditionally_checked.macro_helpers,
-            deferred_compile_time: FxHashSet::default(),
+            deferred_compile_time_only,
             edges,
             always_emitted: written.iter().collect(),
-            compile_time_only: direct_compile_time,
-        };
-        graph.spread_compile_time();
-        graph.note_deferred(conditionally_checked.deferred);
-        graph
+            compile_time_only,
+        }
     }
 
     pub fn is_compile_time_only(&self, binding: BindingId) -> bool {
@@ -58,7 +60,8 @@ impl DependencyGraph {
             .keys()
             .filter(|binding| {
                 (self.is_compile_time_only(**binding)
-                    && (self.deferred_compile_time.contains(binding) || !runtime.contains(binding)))
+                    && (self.deferred_compile_time_only.contains(binding)
+                        || !runtime.contains(binding)))
                     || (self.macro_helpers.contains(binding) && !checked_helpers.contains(binding))
             })
             .copied()
@@ -103,29 +106,24 @@ impl DependencyGraph {
         StronglyConnected::new(&self.edges).run(order)
     }
 
-    fn note_deferred(&mut self, deferred: &FxHashSet<BindingId>) {
-        self.deferred_compile_time = self
-            .compile_time_only
-            .iter()
-            .filter(|binding| deferred.contains(binding))
-            .copied()
-            .collect();
-    }
-
-    fn spread_compile_time(&mut self) {
+    fn spread_compile_time(
+        edges: &FxHashMap<BindingId, Vec<BindingId>>,
+        mut compile_time_only: FxHashSet<BindingId>,
+    ) -> FxHashSet<BindingId> {
         let mut changed = true;
         while changed {
             changed = false;
-            for (binding, dependencies) in &self.edges {
+            for (binding, dependencies) in edges {
                 let depends_on_compile_time = dependencies
                     .iter()
-                    .any(|dependency| self.compile_time_only.contains(dependency));
-                if depends_on_compile_time && !self.compile_time_only.contains(binding) {
-                    self.compile_time_only.insert(*binding);
+                    .any(|dependency| compile_time_only.contains(dependency));
+                if depends_on_compile_time && !compile_time_only.contains(binding) {
+                    compile_time_only.insert(*binding);
                     changed = true;
                 }
             }
         }
+        compile_time_only
     }
 }
 
@@ -263,7 +261,7 @@ mod tests {
                 always_emitted: self.always_emitted,
                 compile_time_only: self.compile_time_code,
                 macro_helpers: self.macro_helpers,
-                deferred_compile_time: self.deferred,
+                deferred_compile_time_only: self.deferred,
             }
         }
     }

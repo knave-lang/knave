@@ -1,0 +1,10 @@
+(defn both (left right) (println left right))
+
+(defn bump-and-show! (total)
+  (set! total (+ total 1))
+  (both total total))
+
+(defn main ()
+  (local count 1)
+  (bump-and-show! count)
+  (println count))

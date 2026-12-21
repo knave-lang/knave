@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/inferred_mut_parameter_passed_twice_to_ref.knv
+---
+2
+2
+2

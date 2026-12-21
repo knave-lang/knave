@@ -1,16 +1,15 @@
-use std::collections::BTreeSet;
-
 use super::kept_captures::KeptCaptures;
 use super::loan_id::LoanId;
+use super::sorted_set::SortedSet;
 
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct CaptureSets {
-    all: BTreeSet<LoanId>,
-    result_captures: BTreeSet<LoanId>,
+    all: SortedSet<LoanId>,
+    result_captures: SortedSet<LoanId>,
 }
 
 impl CaptureSets {
-    pub fn new(all: BTreeSet<LoanId>, result_captures: BTreeSet<LoanId>) -> Self {
+    pub fn new(all: SortedSet<LoanId>, result_captures: SortedSet<LoanId>) -> Self {
         Self {
             all,
             result_captures,
@@ -42,18 +41,17 @@ impl CaptureSets {
     }
 
     pub fn extend(&mut self, other: &Self) {
-        self.all.extend(&other.all);
-        self.result_captures.extend(&other.result_captures);
+        self.all.extend(other.all.iter());
+        self.result_captures.extend(other.result_captures.iter());
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
     use super::CaptureSets;
     use crate::ownership::loans::kept_captures::KeptCaptures;
     use crate::ownership::loans::loan_id::LoanId;
+    use crate::ownership::loans::sorted_set::SortedSet;
 
     struct SetsFixture;
 
@@ -72,8 +70,8 @@ mod tests {
 
         fn sets() -> CaptureSets {
             CaptureSets::new(
-                BTreeSet::from([Self::returned(), Self::own()]),
-                BTreeSet::from([Self::returned()]),
+                SortedSet::from_iter([Self::returned(), Self::own()]),
+                SortedSet::from_iter([Self::returned()]),
             )
         }
 

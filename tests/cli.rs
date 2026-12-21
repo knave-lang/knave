@@ -8794,7 +8794,6 @@ impl PlacedTestsFixture {
 fn test_keeps_silent_on_a_test_linked_under_the_tests_directory() {
     let sandbox = PlacedTestsFixture::at_level("placed_tests_linked", "warn");
     PlacedTestsFixture::link(&sandbox, "stock/tests/aliased.knv", "../shared/filed.knv");
-    PlacedTestsFixture::link(&sandbox, "stock/tests/shelf", "../shelf");
     let test = sandbox.compiler_in("stock", &["test"]);
     let stdout = test.assert_exit_code(0).stdout();
     let stderr = test.stderr();
@@ -8802,12 +8801,17 @@ fn test_keeps_silent_on_a_test_linked_under_the_tests_directory() {
         stdout.contains("test aliased/restocks-through-a-file-link ... ok"),
         "{stdout}"
     );
-    assert!(
-        stdout.contains("test shelf/outside/restocks-through-a-folder-link ... ok"),
-        "{stdout}"
-    );
     assert!(!stderr.contains("through-a-file-link"), "{stderr}");
-    assert!(!stderr.contains("through-a-folder-link"), "{stderr}");
+}
+
+#[test]
+fn test_skips_a_folder_linked_out_of_the_tests_directory() {
+    let sandbox = PlacedTestsFixture::at_level("placed_tests_folder_link", "warn");
+    PlacedTestsFixture::link(&sandbox, "stock/tests/shelf", "../shelf");
+    let test = sandbox.compiler_in("stock", &["test"]);
+    let stdout = test.assert_exit_code(0).stdout();
+    assert!(stdout.contains("test restocking/"), "{stdout}");
+    assert!(!stdout.contains("through-a-folder-link"), "{stdout}");
 }
 
 #[test]
@@ -15002,7 +15006,7 @@ fn task_with_a_linked_folder_inside_tasks_runs() {
 }
 
 #[test]
-fn test_of_a_folder_with_a_link_out_of_it_runs_the_linked_tests() {
+fn test_of_a_folder_skips_a_link_out_of_it() {
     let sandbox = Sandbox::admitted("test_link_out_of_folder")
         .with_file("tests/a_test.knv", PROJECT_TESTS)
         .with_file("extra/b_test.knv", PROJECT_TESTS);
@@ -15011,7 +15015,7 @@ fn test_of_a_folder_with_a_link_out_of_it_runs_the_linked_tests() {
     let test = sandbox.compiler(&["test", "tests"]);
     assert_eq!(
         test.assert_silent_success().stdout(),
-        "running 2 tests\ntest a_test/adds ... ok\ntest ext/b_test/adds ... ok\n2 passed, 0 failed\n"
+        "running 1 test\ntest a_test/adds ... ok\n1 passed, 0 failed\n"
     );
 }
 

@@ -1,0 +1,17 @@
+(defstruct page
+  :file string)
+
+(defn file-of (p) (:file p))
+
+(def tail (->page (str "m")))
+
+(defn after-file? (p target)
+  (< target (file-of p)))
+
+(defn after-tail? (target)
+  (< target (file-of tail)))
+
+(defn main ()
+  (local words (vec (str "a") (str "z")))
+  (println (after-file? tail (str "b")))
+  (println (any? (iter words) after-tail?)))

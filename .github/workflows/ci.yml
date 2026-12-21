@@ -92,7 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [saved-prelude-expand, saved-prelude-check, saved-prelude-emit, saved-prelude-run, check-and-emit, run, rest]
+        shard: [saved-prelude-expand, saved-prelude-check, saved-prelude-emit, saved-prelude-run, check-and-emit, run, explanations, stages, knave-unit-tests, unit-tests, rest]
     env:
       CARGO_PROFILE_DEV_OPT_LEVEL: 1
     runs-on: ubuntu-latest
@@ -105,7 +105,7 @@ jobs:
         with:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           build-cache: coverage
-          save-build-cache: ${{ env.SAVE_BUILD_CACHE == 'true' && matrix.shard == 'rest' }}
+          save-build-cache: ${{ env.SAVE_BUILD_CACHE == 'true' && matrix.shard == 'knave-unit-tests' }}
       - name: Test
         run: nix develop .#ci -c cargo xtask coverage shard ${{ matrix.shard }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -370,17 +370,24 @@ jobs:
 
   bench:
     name: front-end instruction counts
-    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    needs: bench-base
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      actions: read
       contents: read
       pull-requests: write
     env:
       REPORT: target/bench/report.md
       REPORT_MARKER: "<!-- front-end-instruction-counts -->"
     steps:
+      - name: Refuse a failed need
+        if: needs.bench-base.result != 'success'
+        env:
+          BASE_COUNTS_RESULT: ${{ needs.bench-base.result }}
+        run: |
+          echo "::error::front-end base counts ended with needs.bench-base.result $BASE_COUNTS_RESULT, and left no base counts to compare"
+          exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
@@ -425,34 +432,15 @@ jobs:
           path: target/bench/**/*.callgrind
           if-no-files-found: error
           retention-days: 7
-      - name: Wait for the base counts
+      - name: Download the base counts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ env.BASE_COUNTS }}
+          path: target/bench
+      - name: Read where the base counts come from
         id: recall-base
         shell: bash
-        timeout-minutes: 15
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BASE_COUNTS_JOB: front-end base counts
-          SECONDS_BETWEEN_ATTEMPTS: 15
         run: |
-          base_counts_conclusion() {
-            gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs \
-              --jq ".jobs[] | select(.name == \"$BASE_COUNTS_JOB\") | .conclusion"
-          }
-          download_base_counts() {
-            local attempt
-            attempt=$(mktemp -d)
-            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$BASE_COUNTS" --dir "$attempt" &&
-              mkdir -p target/bench && mv -f "$attempt"/* target/bench/
-          }
-          while true; do
-            conclusion=$(base_counts_conclusion)
-            download_base_counts && break
-            if [ -n "$conclusion" ]; then
-              echo "::error::$BASE_COUNTS_JOB ended ${conclusion}, and left no base counts to compare"
-              exit 1
-            fi
-            sleep "$SECONDS_BETWEEN_ATTEMPTS"
-          done
           echo "recalled=$(< target/bench/base-recalled)" >> "$GITHUB_OUTPUT"
           echo "commit=$(< target/bench/base-commit)" >> "$GITHUB_OUTPUT"
       - name: Recall the accepted baseline from the history

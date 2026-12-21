@@ -98,6 +98,12 @@ impl PassingFixture {
             .expect("the types fit")
     }
 
+    pub(in crate::types) fn refuses(&mut self, parameter: &Type, argument: &Type) -> bool {
+        self.rules()
+            .pass_types(parameter, argument, Self::span())
+            .is_err()
+    }
+
     pub(in crate::types) fn passed_to_variable_bounded_by(
         &mut self,
         bound: Bound,

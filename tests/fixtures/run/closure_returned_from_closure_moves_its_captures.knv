@@ -17,6 +17,13 @@
   (local make-scaled
     (fn (factor)
       (map (range 1 4) (fn (i) (* i factor)))))
+  (local make-counter
+    (fn ()
+      (local count 0)
+      (fn () (set! count (+ count 1)) count)))
+  (local tick (make-counter))
+  (tick)
+  (println (tick))
   (println ((adder 2) 3))
   (println ((make-adder 2) 3))
   (println ((make-bonus-adder 2) 3))

@@ -59,7 +59,7 @@ impl<'c> CallSite<'c> {
         }
     }
 
-    pub fn result_holdings(&self, passed: Vec<PassedHoldings>) -> Holdings {
+    pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
         let held =
             passed
                 .into_iter()
@@ -73,7 +73,7 @@ impl<'c> CallSite<'c> {
                     }
                 });
         if self.result_keeps_closures {
-            held
+            held.merged(called)
         } else {
             held.without_captures()
         }

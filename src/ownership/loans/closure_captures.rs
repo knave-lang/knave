@@ -30,10 +30,11 @@ impl<'w> ClosureCaptures<'w> {
     }
 
     fn lendings(&self) -> Vec<Lending> {
-        if self.is_move_closure() {
-            return Vec::new();
-        }
-        let uses = self.uses_by_reference();
+        let uses = if self.is_move_closure() {
+            self.copied_uses()
+        } else {
+            self.uses_by_reference()
+        };
         let mut lent: Vec<&LoanPlace> = Vec::new();
         let mut lendings = Vec::new();
         for captured in &uses {
@@ -48,6 +49,14 @@ impl<'w> ClosureCaptures<'w> {
 
     fn is_move_closure(&self) -> bool {
         self.lambda.facts.returned
+    }
+
+    fn copied_uses(&self) -> Vec<CaptureUse> {
+        let copied = &self.lambda.facts.copied_captures;
+        CaptureUses::in_body_of(self.lambda)
+            .into_iter()
+            .filter(|captured| copied.contains(&captured.place.root()))
+            .collect()
     }
 
     fn uses_by_reference(&self) -> Vec<CaptureUse> {

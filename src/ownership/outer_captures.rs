@@ -18,6 +18,27 @@ impl<'a> OuterCaptures<'a> {
         !self.changes_any(closure) && self.all_copy(closure)
     }
 
+    pub fn copied_by(&self, closure: &TypedLambda) -> Vec<BindingId> {
+        let mut copied = Vec::new();
+        for expr in closure.body.expressions() {
+            self.collect_outer_reads(expr, &mut copied);
+        }
+        copied
+    }
+
+    fn collect_outer_reads(&self, expr: &TypedExpr, copied: &mut Vec<BindingId>) {
+        match expr.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) if self.is_outer(binding) => {
+                copied.push(binding);
+            }
+            _ => {
+                for child in expr.children() {
+                    self.collect_outer_reads(child, copied);
+                }
+            }
+        }
+    }
+
     fn changes_any(&self, closure: &TypedLambda) -> bool {
         CaptureUses::in_body_of(closure)
             .into_iter()

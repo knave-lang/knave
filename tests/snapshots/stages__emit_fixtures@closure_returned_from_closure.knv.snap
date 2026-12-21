@@ -8,6 +8,7 @@ fn main() {
     let bonus: i64 = 100;
     let make_bonus_adder = |x: i64| {
         let add = move |y: i64| x + y + bonus;
+        println!("{}", add(0));
         add
     };
     println!("{}", make_bonus_adder(2)(3))

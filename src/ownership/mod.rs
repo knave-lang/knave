@@ -49,7 +49,7 @@ mod moved_place;
 mod moved_value_problems;
 mod moved_values;
 mod moves;
-mod mutable_reference_argument;
+mod mutable_reference_passing;
 mod mutation;
 mod names;
 mod needs_ownership_problems;

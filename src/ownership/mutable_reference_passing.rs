@@ -1,10 +1,10 @@
 use crate::types::{Borrow, Type, TypedArgument};
 
-pub(super) struct MutableReferenceArgument<'t> {
+pub(super) struct MutableReferencePassing<'t> {
     param: &'t Type,
 }
 
-impl<'t> MutableReferenceArgument<'t> {
+impl<'t> MutableReferencePassing<'t> {
     pub(super) fn new(param: &'t Type) -> Self {
         Self { param }
     }

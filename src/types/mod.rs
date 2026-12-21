@@ -66,6 +66,7 @@ mod enum_trait_help;
 mod enums;
 mod escaping_borrow;
 mod expectation;
+mod expected_borrow;
 mod explanation_sources;
 mod failure_kind;
 mod field_bound;
@@ -410,8 +411,8 @@ pub use template_clauses::TemplateClauses;
 pub use template_ties::TemplateTies;
 pub use templates::{TemplateBorrows, TemplateName};
 pub use traits::{
-    CandidateAnswer, GenericAnswer, LoweredRows, RustTrait, StructuralTrait, TraitMethodInfo,
-    TraitTable,
+    CandidateAnswer, GenericAnswer, InferableDerives, LoweredRows, RustTrait, StructuralTrait,
+    TraitMethodInfo, TraitTable,
 };
 pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;

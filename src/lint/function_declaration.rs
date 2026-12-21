@@ -1,4 +1,5 @@
 use super::declared_signature::DeclaredSignature;
+use super::trial_candidate::TrialCandidate;
 use crate::core::{BindingId, ModulePath};
 use crate::source::Span;
 
@@ -11,8 +12,20 @@ pub struct FunctionDeclaration {
     pub parameters: Vec<BindingId>,
 }
 
-impl FunctionDeclaration {
-    pub fn needs_a_trial(&self) -> bool {
+impl TrialCandidate for FunctionDeclaration {
+    fn binding(&self) -> BindingId {
+        self.function
+    }
+
+    fn module(&self) -> &ModulePath {
+        &self.module
+    }
+
+    fn span(&self) -> Span {
+        self.span
+    }
+
+    fn needs_a_trial(&self) -> bool {
         !self.signature.writes_lifetime()
     }
 }

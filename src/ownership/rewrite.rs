@@ -348,6 +348,10 @@ impl<'a> ModeRewrite<'a> {
 
     fn stops_coercion(&self, function: BindingId, position: usize, param: &Type) -> bool {
         param.is_generic_behind_shared_references()
+            || matches!(
+                param,
+                Type::Mut(_, referent) if referent.is_generic_behind_shared_references()
+            )
             || self
                 .uncoerced_method_parameters
                 .contains(function, position)

@@ -1,5 +1,6 @@
+use super::ArgumentPositions;
 use super::argument_passing::ArgumentPassing;
-use super::dropped_borrows::DroppedBorrows;
+use super::clause_passing::ClausePassing;
 use super::passing_allowance::PassingAllowance;
 use super::passing_difference::{PassingAspect, PassingDifference};
 use super::passing_relaxation::PassingRelaxation;
@@ -24,7 +25,7 @@ impl<'t> ClauseComparison<'t> {
         }
     }
 
-    pub fn dropped_borrows(&self) -> Result<DroppedBorrows, PassingDifference> {
+    pub fn passing(&self) -> Result<ClausePassing, PassingDifference> {
         if Self::is_unread(self.template) {
             return Err(PassingDifference::UnreadTemplate);
         }
@@ -34,20 +35,31 @@ impl<'t> ClauseComparison<'t> {
         match self.compared_under(&self.allowance.exact()) {
             Ok(dropped) if !self.skips_the_template_call() => Ok(dropped),
             Ok(_) => self.relaxed(),
-            Err(difference) if self.relaxes(difference) => self.relaxed(),
+            Err(difference) if self.relaxes(difference) => self.relaxed_operand(difference),
             Err(difference) => Err(difference),
         }
+    }
+
+    fn relaxed_operand(
+        &self,
+        operand: PassingDifference,
+    ) -> Result<ClausePassing, PassingDifference> {
+        self.relaxed().map_err(|difference| match difference {
+            PassingDifference::ImpureClause => operand,
+            other => other,
+        })
     }
 
     fn is_unread(template: &ParsedTemplate) -> bool {
         template.operation().expression().is_err()
     }
 
-    fn relaxed(&self) -> Result<DroppedBorrows, PassingDifference> {
+    fn relaxed(&self) -> Result<ClausePassing, PassingDifference> {
+        let passing = self.compared_under(self.allowance)?;
         if !self.clause.operation().is_pure() {
             return Err(PassingDifference::ImpureClause);
         }
-        self.compared_under(self.allowance)
+        Ok(passing)
     }
 
     fn relaxes(&self, difference: PassingDifference) -> bool {
@@ -62,7 +74,7 @@ impl<'t> ClauseComparison<'t> {
     fn compared_under(
         &self,
         allowance: &PassingAllowance,
-    ) -> Result<DroppedBorrows, PassingDifference> {
+    ) -> Result<ClausePassing, PassingDifference> {
         let mut arguments: Vec<usize> = self
             .template
             .placeholders()
@@ -71,15 +83,28 @@ impl<'t> ClauseComparison<'t> {
         arguments.sort_unstable();
         arguments.dedup();
         let mut dropped = Vec::new();
+        let mut copied = Vec::new();
         for argument in arguments {
             if self.drops_a_borrow(argument, allowance)? {
                 dropped.push(argument);
             }
+            if self.makes_a_copied_operand(argument, allowance) {
+                copied.push(argument);
+            }
         }
         match self.call_difference() {
             Some(difference) => Err(difference),
-            None => Ok(DroppedBorrows::new(dropped)),
+            None => Ok(ClausePassing {
+                dropped_borrows: ArgumentPositions::new(dropped),
+                copied_operands: ArgumentPositions::new(copied),
+            }),
         }
+    }
+
+    fn makes_a_copied_operand(&self, argument: usize, allowance: &PassingAllowance) -> bool {
+        allowance.copies(argument)
+            && ArgumentPassing::of(self.template, argument)
+                .becomes_operand_in(&ArgumentPassing::of(self.clause, argument))
     }
 
     fn drops_a_borrow(
@@ -128,23 +153,80 @@ impl<'t> ClauseComparison<'t> {
 mod tests {
     use super::ClauseComparison;
     use crate::core::{
-        ArgumentPositions, ParsedTemplate, PassingAllowance, PassingAspect, PassingDifference,
+        ArgumentPositions, ClausePassing, ParsedTemplate, PassingAllowance, PassingAspect,
+        PassingDifference,
     };
 
     struct ComparisonFixture;
 
     impl ComparisonFixture {
         fn difference(template: &str, clause: &str) -> Option<PassingDifference> {
+            Self::passing(template, clause).err()
+        }
+
+        fn copied_operands(template: &str, clause: &str) -> Vec<usize> {
+            let passing = Self::passing(template, clause).expect("the clause passes");
+            passing.copied_operands.arguments().collect()
+        }
+
+        fn passing(template: &str, clause: &str) -> Result<ClausePassing, PassingDifference> {
             let template = ParsedTemplate::parse(template).expect("a valid template");
             let clause = ParsedTemplate::parse(clause).expect("a valid template");
             let allowance = PassingAllowance::new(
                 ArgumentPositions::default(),
                 ArgumentPositions::new(vec![0]),
             );
-            ClauseComparison::new(&template, &clause, &allowance)
-                .dropped_borrows()
-                .err()
+            ClauseComparison::new(&template, &clause, &allowance).passing()
         }
+    }
+
+    #[test]
+    fn records_each_argument_that_becomes_an_operand() {
+        assert_eq!(
+            ComparisonFixture::copied_operands("crate::rt::is_even({0})", "{0} % 2 == 0"),
+            vec![0]
+        );
+        assert_eq!(
+            ComparisonFixture::copied_operands("{0} % 2 == 0", "{0} % 2 == 0"),
+            Vec::<usize>::new()
+        );
+    }
+
+    #[test]
+    fn records_no_argument_that_stops_being_an_operand() {
+        assert_eq!(
+            ComparisonFixture::copied_operands(
+                "std::convert::identity({0} + 1)",
+                "std::convert::identity({0})"
+            ),
+            Vec::<usize>::new()
+        );
+    }
+
+    #[test]
+    fn keeps_a_shared_reference_receiver_where_the_clause_skips_the_call() {
+        let template = ParsedTemplate::parse("crate::rt::first_of({0})").expect("a valid template");
+        let clause = ParsedTemplate::parse("{0}.0").expect("a valid template");
+        let allowance = PassingAllowance::new(
+            ArgumentPositions::new(vec![0]),
+            ArgumentPositions::new(vec![0]),
+        );
+        assert!(
+            ClauseComparison::new(&template, &clause, &allowance)
+                .passing()
+                .is_ok()
+        );
+    }
+
+    #[test]
+    fn reports_the_exact_difference_of_an_impure_operand_clause() {
+        assert_eq!(
+            ComparisonFixture::difference(
+                "std::mem::size_of_val({0})",
+                "std::mem::size_of_val(&{0})"
+            ),
+            Some(PassingDifference::Argument(0, PassingAspect::Operand))
+        );
     }
 
     #[test]

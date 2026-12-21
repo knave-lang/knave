@@ -2,25 +2,34 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::clause_placeholder::ClausePlaceholder;
 use super::clause_problems::ClauseProblems;
+use super::copy::CopyRules;
+use super::declarations::Declarations;
 use super::display::TypeDisplay;
 use super::obligations::Selection;
 use super::template_clauses::ClauseTarget;
 use super::traits::TraitTable;
-use super::ty::{Bound, GenericId, Scheme, Type};
-use crate::core::{RustClause, RustTemplate};
+use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
+use crate::core::{CopyTrait, RustClause, RustTemplate};
 use crate::diagnostic::Diagnostic;
 
 pub(super) struct ClauseCheck<'c> {
+    declarations: &'c Declarations,
     traits: &'c TraitTable,
     display: TypeDisplay<'c>,
     open: Type,
 }
 
 impl<'c> ClauseCheck<'c> {
-    pub(super) fn new(traits: &'c TraitTable, display: TypeDisplay<'c>, open: Type) -> Self {
+    pub(super) fn new(
+        declarations: &'c Declarations,
+        display: TypeDisplay<'c>,
+        open: Type,
+    ) -> Self {
         Self {
-            traits,
+            declarations,
+            traits: &declarations.traits().table,
             display,
             open,
         }
@@ -35,6 +44,7 @@ impl<'c> ClauseCheck<'c> {
         let mut problems = self.covered_clauses(template, clauses);
         for (written, (target, _)) in template.clauses.iter().zip(clauses) {
             problems.extend(self.dropped_borrows(scheme, written, target));
+            problems.extend(self.uncopied_operand(scheme, written, target));
         }
         problems
     }
@@ -70,6 +80,7 @@ impl<'c> ClauseCheck<'c> {
     ) -> Vec<Diagnostic> {
         let clause = written.target.span();
         written
+            .passing
             .dropped_borrows
             .arguments()
             .filter_map(|argument| {
@@ -93,12 +104,77 @@ impl<'c> ClauseCheck<'c> {
             .collect()
     }
 
-    fn argument_type(&self, scheme: &Scheme, target: &Type, argument: usize) -> Option<Type> {
+    fn uncopied_operand(
+        &self,
+        scheme: &Scheme,
+        written: &RustClause,
+        target: &ClauseTarget,
+    ) -> Option<Diagnostic> {
+        let generics = Self::clause_generics(scheme, target);
+        let copies = CopyRules::new(self.declarations, &generics);
+        written
+            .passing
+            .copied_operands
+            .arguments()
+            .find_map(|argument| {
+                let passed = self.target_argument_type(scheme, target, argument)?;
+                let placeholder = ClausePlaceholder {
+                    argument,
+                    clause: written.target.span(),
+                };
+                (!copies.is_copy(&passed)).then(|| self.uncopied_problem(placeholder, &passed))
+            })
+    }
+
+    fn uncopied_problem(&self, placeholder: ClausePlaceholder, passed: &Type) -> Diagnostic {
+        let copy = *self
+            .traits
+            .with_paths(&[CopyTrait::PATH])
+            .first()
+            .expect("the prelude defines a copy trait");
+        let needed = self.display.needed(copy, None, passed);
+        ClauseProblems::uncopied_operand(placeholder, &self.display.show(passed), needed.name())
+    }
+
+    fn clause_generics(
+        scheme: &Scheme,
+        target: &ClauseTarget,
+    ) -> FxHashMap<GenericId, GenericParam> {
+        let mut generics: FxHashMap<GenericId, GenericParam> = scheme
+            .params
+            .iter()
+            .map(|param| (param.id, param.clone()))
+            .collect();
+        if let (ClauseTarget::Trait(bound), Some(chooser)) = (target, scheme.clause_chooser())
+            && let Some(param) = generics.get_mut(&chooser.id)
+        {
+            param.bounds.push(bound.clone());
+        }
+        generics
+    }
+
+    fn target_argument_type(
+        &self,
+        scheme: &Scheme,
+        target: &ClauseTarget,
+        argument: usize,
+    ) -> Option<Type> {
+        match target {
+            ClauseTarget::Type(target) => self.argument_type(scheme, target, argument),
+            ClauseTarget::Trait(_) => Self::parameter_type(scheme, argument),
+        }
+    }
+
+    fn parameter_type(scheme: &Scheme, argument: usize) -> Option<Type> {
         let Type::Function(_, parameters, _) = &scheme.body else {
             return None;
         };
+        parameters.get(argument).cloned()
+    }
+
+    fn argument_type(&self, scheme: &Scheme, target: &Type, argument: usize) -> Option<Type> {
         let solved = self.solved_parameters(scheme, target)?;
-        Some(parameters.get(argument)?.substitute(&solved))
+        Some(Self::parameter_type(scheme, argument)?.substitute(&solved))
     }
 
     fn solved_parameters(

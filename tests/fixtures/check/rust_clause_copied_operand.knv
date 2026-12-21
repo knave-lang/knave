@@ -1,0 +1,30 @@
+(defstruct point
+  :x i64)
+
+(derive point copy clone partial-eq)
+
+(def same?
+  (rust "crate::rt::same({0}, {1})"
+    (where ((a partial-eq)) (fn (a a) bool))
+    ((option i64) "{0} == {1}")
+    ((pair i64 i64) "{0} == {1}")
+    (point "{0} == {1}")))
+
+(def plus
+  (rust "crate::rt::plus({0}, {1})"
+    (where ((n integer)) (fn (n i64) i64))
+    (i64 "{0} + {1}")))
+
+(def total
+  (rust "crate::rt::total({0}, {1})"
+    (where ((n clone)) (fn (n n) n))
+    (integer "{0} + {1}")))
+
+(defn main ()
+  (let (maybe (some 3)
+        both (pair 1 2)
+        origin (->point :x 0))
+    (prn (same? maybe maybe) maybe)
+    (prn (same? both both) both)
+    (println (same? origin origin) (:x origin))
+    (println (plus 4 5) (total 4 5))))

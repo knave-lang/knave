@@ -1,3 +1,4 @@
+use super::clause_placeholder::ClausePlaceholder;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
 
@@ -38,6 +39,25 @@ impl ClauseProblems {
             Label::new(clause, reason),
         )
         .with_help("borrow the placeholder as the template does")
+    }
+
+    pub(super) fn uncopied_operand(
+        placeholder: ClausePlaceholder,
+        passed: &str,
+        copy: &str,
+    ) -> Diagnostic {
+        let argument = placeholder.argument;
+        Diagnostic::error(
+            DiagnosticCode::CLAUSE_PASSES_ARGUMENTS_UNLIKE_TEMPLATE,
+            "a `rust` clause must pass its arguments as its template does",
+            Label::new(
+                placeholder.clause,
+                format!(
+                    "this clause makes `{{{argument}}}` an operator's operand where the template does not, and here `{{{argument}}}` is `{passed}`, which does not implement `{copy}`"
+                ),
+            ),
+        )
+        .with_help("pass the placeholder as the template does")
     }
 
     pub(super) fn covered_clause(clause: Span, earlier: Span) -> Diagnostic {

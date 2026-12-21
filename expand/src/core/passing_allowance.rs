@@ -30,9 +30,12 @@ impl PassingAllowance {
     }
 
     pub fn relaxation(&self, argument: usize) -> PassingRelaxation {
-        if self.copied.holds(argument) {
+        let shared_reference = self.shared_references.holds(argument);
+        if self.copied.holds(argument) && shared_reference {
+            PassingRelaxation::CopiedSharedReference
+        } else if self.copied.holds(argument) {
             PassingRelaxation::Copied
-        } else if self.shared_references.holds(argument) {
+        } else if shared_reference {
             PassingRelaxation::SharedReference
         } else {
             PassingRelaxation::Exact

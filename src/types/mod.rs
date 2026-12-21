@@ -27,6 +27,7 @@ mod checker;
 mod checking_facts;
 mod clause_check;
 mod clause_choice;
+mod clause_placeholder;
 mod clause_problems;
 mod closure_facts;
 mod collected_facts;

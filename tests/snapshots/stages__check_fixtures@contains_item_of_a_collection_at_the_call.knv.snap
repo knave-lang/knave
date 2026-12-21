@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/contains_item_of_a_collection_at_the_call.knv
 ---
 error[L0404]: `(vec color)` does not implement `(contains (ref str))`
- --> check/contains_item_of_a_collection_at_the_call.knv:7:22
+ --> check/contains_item_of_a_collection_at_the_call.knv:8:22
   |
-7 |   (println (in-open? (vec color/white) "white")))
+8 |   (println (in-open? (vec color/white) "white")))
   |                      ^^^^^^^^^^^^^^^^^ this needs `(contains (ref str))`
   |
   = note: `contains` is implemented for: (with str (ref str)), (with (own str) (ref str)), (with (where ((item partial-eq)) (vec item)) item), (with (where ((item partial-eq)) (slice item)) item), (with (where ((whole (contains part)) part) (ref whole)) part)

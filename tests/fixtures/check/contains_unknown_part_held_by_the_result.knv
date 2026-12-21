@@ -3,5 +3,4 @@
     (println (contains? count (at parts 0)))
     parts))
 
-(defn main ()
-  (println (len (tally 1))))
+(defn main () (println (len (tally 1))))

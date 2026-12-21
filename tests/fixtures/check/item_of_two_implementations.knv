@@ -10,5 +10,4 @@
 (defn on-shelf? ((count int) item)
   (shelved? count item))
 
-(defn main ()
-  (println (on-shelf? 1 2)))
+(defn main () (println (on-shelf? 1 2)))

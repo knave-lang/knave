@@ -114,7 +114,7 @@ impl<'c> ClauseCheck<'c> {
         let copies = CopyRules::new(self.declarations, &generics);
         written
             .passing
-            .copied_operands
+            .new_operands
             .arguments()
             .find_map(|argument| {
                 let passed = self.target_argument_type(scheme, target, argument)?;

@@ -92,8 +92,8 @@ impl<'t> ArgumentPassing<'t> {
 
     pub(super) fn relaxed(self, relaxation: PassingRelaxation) -> Self {
         match relaxation {
-            PassingRelaxation::Copied => self.copied(),
-            PassingRelaxation::CopiedSharedReference => self.copied().without_receiver(),
+            PassingRelaxation::Operand => self.without_operand(),
+            PassingRelaxation::OperandSharedReference => self.without_operand().without_receiver(),
             PassingRelaxation::SharedReference => self.without_receiver(),
             PassingRelaxation::Exact => self,
         }
@@ -106,7 +106,7 @@ impl<'t> ArgumentPassing<'t> {
         }
     }
 
-    fn copied(self) -> Self {
+    fn without_operand(self) -> Self {
         Self {
             operand: false,
             ..self

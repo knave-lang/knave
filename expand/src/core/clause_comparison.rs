@@ -64,7 +64,7 @@ impl<'t> ClauseComparison<'t> {
 
     fn relaxes(&self, difference: PassingDifference) -> bool {
         matches!(difference, PassingDifference::Argument(argument, PassingAspect::Operand)
-            if self.allowance.copies(argument))
+            if self.allowance.may_become_operand(argument))
     }
 
     fn skips_the_template_call(&self) -> bool {
@@ -83,26 +83,26 @@ impl<'t> ClauseComparison<'t> {
         arguments.sort_unstable();
         arguments.dedup();
         let mut dropped = Vec::new();
-        let mut copied = Vec::new();
+        let mut operands = Vec::new();
         for argument in arguments {
             if self.drops_a_borrow(argument, allowance)? {
                 dropped.push(argument);
             }
-            if self.makes_a_copied_operand(argument, allowance) {
-                copied.push(argument);
+            if self.makes_a_new_operand(argument, allowance) {
+                operands.push(argument);
             }
         }
         match self.call_difference() {
             Some(difference) => Err(difference),
             None => Ok(ClausePassing {
                 dropped_borrows: ArgumentPositions::new(dropped),
-                copied_operands: ArgumentPositions::new(copied),
+                new_operands: ArgumentPositions::new(operands),
             }),
         }
     }
 
-    fn makes_a_copied_operand(&self, argument: usize, allowance: &PassingAllowance) -> bool {
-        allowance.copies(argument)
+    fn makes_a_new_operand(&self, argument: usize, allowance: &PassingAllowance) -> bool {
+        allowance.may_become_operand(argument)
             && ArgumentPassing::of(self.template, argument)
                 .becomes_operand_in(&ArgumentPassing::of(self.clause, argument))
     }
@@ -164,9 +164,9 @@ mod tests {
             Self::passing(template, clause).err()
         }
 
-        fn copied_operands(template: &str, clause: &str) -> Vec<usize> {
+        fn new_operands(template: &str, clause: &str) -> Vec<usize> {
             let passing = Self::passing(template, clause).expect("the clause passes");
-            passing.copied_operands.arguments().collect()
+            passing.new_operands.arguments().collect()
         }
 
         fn passing(template: &str, clause: &str) -> Result<ClausePassing, PassingDifference> {
@@ -183,11 +183,11 @@ mod tests {
     #[test]
     fn records_each_argument_that_becomes_an_operand() {
         assert_eq!(
-            ComparisonFixture::copied_operands("crate::rt::is_even({0})", "{0} % 2 == 0"),
+            ComparisonFixture::new_operands("crate::rt::is_even({0})", "{0} % 2 == 0"),
             vec![0]
         );
         assert_eq!(
-            ComparisonFixture::copied_operands("{0} % 2 == 0", "{0} % 2 == 0"),
+            ComparisonFixture::new_operands("{0} % 2 == 0", "{0} % 2 == 0"),
             Vec::<usize>::new()
         );
     }
@@ -195,7 +195,7 @@ mod tests {
     #[test]
     fn records_no_argument_that_stops_being_an_operand() {
         assert_eq!(
-            ComparisonFixture::copied_operands(
+            ComparisonFixture::new_operands(
                 "std::convert::identity({0} + 1)",
                 "std::convert::identity({0})"
             ),
@@ -230,7 +230,7 @@ mod tests {
     }
 
     #[test]
-    fn lets_a_plain_clause_make_a_copied_argument_an_operand() {
+    fn lets_a_plain_clause_make_an_argument_an_operand() {
         assert_eq!(
             ComparisonFixture::difference("crate::rt::is_even({0})", "{0} % 2 == 0"),
             None
@@ -249,7 +249,7 @@ mod tests {
     }
 
     #[test]
-    fn compares_an_argument_that_is_not_copied_exactly() {
+    fn compares_an_argument_that_may_not_become_an_operand_exactly() {
         assert_eq!(
             ComparisonFixture::difference("f({0}, {1})", "f({0}, {1} + 1)"),
             Some(PassingDifference::Argument(1, PassingAspect::Operand))

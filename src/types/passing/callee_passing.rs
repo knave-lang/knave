@@ -7,8 +7,8 @@ use crate::types::forms::{
     ArgumentPassings, Bindings, BorrowedItemsExplanations, CalleeParameterFacts,
     DeferredCallChecks, PastedTypes, ShallowResolution, TypeFitting, UnknownResolution,
 };
+use crate::types::literal_default_problems::LiteralDefaultProblems;
 use crate::types::pasted_type::PastedType;
-use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, PendingModeCheck, TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -136,8 +136,8 @@ where
         };
         let function = self.context.binding_name(slot.function);
         diagnostic
-            .with_note(TypeProblems::literal_default_note(default, &function))
-            .with_help(TypeProblems::literal_default_help(default, &function))
+            .with_note(LiteralDefaultProblems::note(default, &function))
+            .with_help(LiteralDefaultProblems::help(default, &function))
     }
 
     fn request_parameter_call_label(

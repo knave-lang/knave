@@ -1,11 +1,13 @@
 use rustc_hash::{FxBuildHasher, FxHashMap};
 
 use super::display::TypeDisplay;
+use super::literal_default::LiteralDefault;
 use super::pasted_type::PastedType;
 use super::pinning::{FunctionUses, InstantiationReport, UseKind, UseTypes};
 use super::result_literal_default::ResultLiteralDefault;
 use super::result_literal_default_problems::ResultLiteralDefaultProblems;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
+use super::type_paster::TypePaster;
 use super::typed::{TypedDefinition, TypedExprKind, TypedLambda, TypedProgram};
 use crate::core::{BindingId, PrimitiveType};
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
@@ -14,16 +16,6 @@ use crate::diagnostic::{Diagnostic, DiagnosticCode};
 pub struct LiteralDefaults {
     entries: FxHashMap<(BindingId, usize), LiteralDefault>,
     results: FxHashMap<BindingId, ResultLiteralDefault>,
-}
-
-#[derive(Clone)]
-pub struct LiteralDefault {
-    pub parameter: String,
-    pub default: String,
-    pub calls: Vec<PastedType>,
-    pub values: Vec<PastedType>,
-    pub signature: PastedType,
-    pub generic_signature: PastedType,
 }
 
 impl LiteralDefaults {
@@ -235,7 +227,7 @@ impl LiteralSignature<'_> {
             let Some(Some(ty)) = used.types.get(generic_index) else {
                 continue;
             };
-            let shown = PastedType::of(self.display, ty);
+            let shown = TypePaster::paste(self.display, ty);
             if !types.contains(&shown) {
                 types.push(shown);
             }
@@ -258,7 +250,7 @@ impl LiteralSignature<'_> {
                 .collect(),
             ..self.definition.scheme.clone()
         };
-        PastedType::of_scheme(self.display, &scheme)
+        TypePaster::paste_scheme(self.display, &scheme)
     }
 
     fn with_literal_bound(&self, param: &GenericParam) -> GenericParam {
@@ -285,19 +277,19 @@ impl LiteralSignature<'_> {
 
     fn shown_type(&self, shown: &Type) -> PastedType {
         let Type::Generic(generic) = shown else {
-            return PastedType::of(self.display, shown);
+            return TypePaster::paste(self.display, shown);
         };
         let Some(literal) = self.typed.literal_generics.get(generic) else {
-            return PastedType::of(self.display, shown);
+            return TypePaster::paste(self.display, shown);
         };
         let Some(generic_index) = self.generic_index(*generic) else {
-            return PastedType::of(self.display, shown);
+            return TypePaster::paste(self.display, shown);
         };
         self.distinct_use_types(generic_index)
             .first()
             .cloned()
             .unwrap_or_else(|| {
-                PastedType::of(self.display, &Type::Primitive(literal.default_type()))
+                TypePaster::paste(self.display, &Type::Primitive(literal.default_type()))
             })
     }
 }
@@ -313,6 +305,7 @@ mod tests {
     use crate::types::display::TypeDisplay;
     use crate::types::pasted_type::PastedType;
     use crate::types::result_literal_default::ResultLiteralDefault;
+    use crate::types::type_paster::TypePaster;
     use crate::types::{GenericId, GenericParam, Type};
 
     struct ResultDefaultFixture {
@@ -327,8 +320,8 @@ mod tests {
             let bindings = BindingArena::default();
             let generics: FxHashMap<GenericId, GenericParam> = FxHashMap::default();
             let display = TypeDisplay::new(&bindings, &generics);
-            let int = PastedType::of(&display, &Type::Primitive(PrimitiveType::I64));
-            let narrow = PastedType::of(&display, &Type::Primitive(PrimitiveType::I32));
+            let int = TypePaster::paste(&display, &Type::Primitive(PrimitiveType::I64));
+            let narrow = TypePaster::paste(&display, &Type::Primitive(PrimitiveType::I32));
             let mut defaults = LiteralDefaults::default();
             let zero = ResultLiteralDefault {
                 function: "zero".to_string(),

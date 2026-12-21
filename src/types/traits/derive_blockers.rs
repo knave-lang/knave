@@ -4,15 +4,14 @@ use super::derivable_traits::DerivableTraits;
 use crate::core::BindingId;
 use crate::types::boxed_payload::BoxedPayload;
 use crate::types::declarations::Declarations;
-use crate::types::declarations::DeclaredTraits;
 use crate::types::declarations::TypeDeclarations;
-use crate::types::obligations::Selection;
+use crate::types::traits::TraitTable;
 use crate::types::ty::{Bound, GenericId, Type};
 use crate::types::variant_payloads::VariantPayloads;
 
 pub(in crate::types) struct DeriveBlockers<'a> {
     types: &'a TypeDeclarations,
-    traits: DeclaredTraits<'a>,
+    traits: &'a TraitTable,
     derivability: DerivableTraits<'a>,
     payloads: VariantPayloads<'a>,
 }
@@ -24,7 +23,7 @@ impl<'a> DeriveBlockers<'a> {
     ) -> Self {
         Self {
             types: declarations.types(),
-            traits: DeclaredTraits::new(declarations.traits()),
+            traits: declarations.traits().table(),
             derivability: DerivableTraits::new(declarations.traits()),
             payloads,
         }
@@ -76,25 +75,16 @@ impl<'a> DeriveBlockers<'a> {
         payload: &Type,
         params: &[GenericId],
     ) -> bool {
-        self.field_type_satisfies(&Bound::plain(trait_binding), payload, params)
+        let answer = |candidate: &Type, required: &Bound| self.answer(candidate, required, params);
+        self.traits
+            .satisfies(&Bound::plain(trait_binding), payload, &answer)
     }
 
-    fn field_type_satisfies(&self, bound: &Bound, field_type: &Type, params: &[GenericId]) -> bool {
-        match field_type {
-            Type::Function(..) => self.derivability.allows_function_fields(bound.binding),
-            Type::Generic(generic) => params.contains(generic),
-            _ => match self.traits.select(bound, field_type) {
-                Selection::Implemented { requirements, .. } => {
-                    requirements.iter().all(|requirement| {
-                        self.field_type_satisfies(
-                            &requirement.bound,
-                            &requirement.implementor,
-                            params,
-                        )
-                    })
-                }
-                Selection::Undecided | Selection::Missing => false,
-            },
+    fn answer(&self, candidate: &Type, required: &Bound, params: &[GenericId]) -> Option<bool> {
+        match candidate {
+            Type::Function(..) => Some(self.derivability.allows_function_fields(required.binding)),
+            Type::Generic(generic) => Some(params.contains(generic)),
+            _ => None,
         }
     }
 }

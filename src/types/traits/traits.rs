@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::candidate_answer::CandidateAnswer;
 use super::rust_trait::RustTrait;
 use super::trait_inclusions::TraitInclusions;
 use super::trait_rows_reach::LoweredRows;
@@ -95,22 +96,16 @@ impl TraitTable {
             .flat_map(move |rows| rows.candidates(target))
     }
 
-    pub fn satisfies(
-        &self,
-        bound: &Bound,
-        candidate: &Type,
-        generic_satisfies: &dyn Fn(GenericId, &Bound) -> bool,
-    ) -> bool {
-        if let Type::Generic(generic) = candidate {
-            return generic_satisfies(*generic, bound);
+    pub fn satisfies(&self, bound: &Bound, candidate: &Type, answer: &dyn CandidateAnswer) -> bool {
+        if let Some(answered) = answer.answer(candidate, bound) {
+            return answered;
+        }
+        if let Type::Generic(_) = candidate {
+            return false;
         }
         match self.rows(bound.binding).select(bound, candidate) {
             Selection::Implemented { requirements, .. } => requirements.iter().all(|requirement| {
-                self.satisfies(
-                    &requirement.bound,
-                    &requirement.implementor,
-                    generic_satisfies,
-                )
+                self.satisfies(&requirement.bound, &requirement.implementor, answer)
             }),
             Selection::Undecided | Selection::Missing => false,
         }
@@ -271,7 +266,8 @@ mod tests {
     use crate::types::obligations::Selection;
     use crate::types::traits::trait_arguments::TraitArguments;
     use crate::types::{
-        Bound, GenericId, Implementor, LoweredRows, RustTrait, Scheme, TraitTable, Type, TypeVar,
+        Bound, GenericId, GenericParam, Implementor, LoweredRows, RustTrait, Scheme, TraitTable,
+        Type, TypeVar,
     };
 
     struct TraitsFixture {
@@ -345,6 +341,32 @@ mod tests {
                 Some(Selection::Implemented { argument, .. }) => argument,
                 _ => None,
             }
+        }
+
+        fn add_blanket(&mut self, name: &str) -> BindingId {
+            let binding = self.add(name, &[]);
+            let every = GenericId::new(0);
+            let blanket = Implementor {
+                scheme: Scheme {
+                    lifetimes: Vec::new(),
+                    params: vec![GenericParam {
+                        id: every,
+                        name: "T".into(),
+                        bounds: Vec::new(),
+                    }],
+                    body: Type::Generic(every),
+                },
+                argument: None,
+            };
+            self.traits.add(
+                binding,
+                RustTrait::written(
+                    std::rc::Rc::from(name),
+                    None,
+                    LoweredRows::new(vec![blanket], Vec::new()),
+                ),
+            );
+            binding
         }
 
         fn require(&mut self, binding: BindingId, required: BindingId) {
@@ -462,5 +484,29 @@ mod tests {
                 .implies(&with_string, &with_string, implementor)
         );
         assert!(!fixture.traits.implies(&with_string, &with_str, implementor));
+    }
+
+    #[test]
+    fn the_answer_for_a_candidate_overrides_the_rows() {
+        let mut fixture = TraitsFixture::new();
+        let printable = fixture.add("printable", &[PrimitiveType::I64]);
+        let number = Type::Primitive(PrimitiveType::I64);
+        let refuse = |_: &Type, _: &Bound| Some(false);
+        let defer = |_: &Type, _: &Bound| None;
+        let bound = Bound::plain(printable);
+        assert!(!fixture.traits.satisfies(&bound, &number, &refuse));
+        assert!(fixture.traits.satisfies(&bound, &number, &defer));
+    }
+
+    #[test]
+    fn a_generic_without_an_answer_satisfies_no_bound() {
+        let mut fixture = TraitsFixture::new();
+        let anything = fixture.add_blanket("anything");
+        let generic = Type::Generic(GenericId::new(1));
+        let bound = Bound::plain(anything);
+        let defer = |_: &Type, _: &Bound| None;
+        let accept = |_: &Type, _: &Bound| Some(true);
+        assert!(!fixture.traits.satisfies(&bound, &generic, &defer));
+        assert!(fixture.traits.satisfies(&bound, &generic, &accept));
     }
 }

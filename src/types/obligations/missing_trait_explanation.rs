@@ -2,6 +2,7 @@ use super::implementor_listing::ImplementorListing;
 use super::missing_trait::MissingTrait;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
+use crate::types::GenericAnswer;
 use crate::types::TextSpelling;
 use crate::types::bounds::{BoundOrigin, BoundOriginProblems};
 use crate::types::declarations::DeclaredTraits;
@@ -53,7 +54,11 @@ impl<'a> MissingTraitExplanation<'a> {
     ) -> Diagnostic {
         let table = &self.sources.declarations.traits().table;
         let implemented = |including: &BindingId| {
-            table.satisfies(&Bound::plain(*including), implementor, &|_, _| false)
+            table.satisfies(
+                &Bound::plain(*including),
+                implementor,
+                &GenericAnswer::never(),
+            )
         };
         let help = bound
             .origins
@@ -115,7 +120,11 @@ impl<'a> MissingTraitExplanation<'a> {
         let argument = (arguments.first()).filter(|_| declarations.types().is_box(found))?;
         let traits = declarations.traits();
         let boxable = TraitBoxing::new(traits, self.sources.bindings).suggests_box(bound.binding);
-        (boxable && traits.table.satisfies(bound, argument, &|_, _| false)).then(|| found.clone())
+        (boxable
+            && traits
+                .table
+                .satisfies(bound, argument, &GenericAnswer::never()))
+        .then(|| found.clone())
     }
 
     fn type_trait_help(
@@ -213,6 +222,22 @@ mod tests {
         fn span() -> Span {
             Span::new(SourceId::new(0), 0..0)
         }
+
+        fn copy_site() -> Span {
+            Span::new(SourceId::new(0), 4..8)
+        }
+
+        fn origin_labels(diagnostic: &Diagnostic) -> Vec<&str> {
+            diagnostic.labels().map(|label| label.message()).collect()
+        }
+
+        fn helps(diagnostic: &Diagnostic) -> Vec<&str> {
+            diagnostic
+                .helps()
+                .iter()
+                .map(|help| help.message())
+                .collect()
+        }
     }
 
     #[test]
@@ -275,22 +300,49 @@ mod tests {
     fn a_bound_from_a_copied_borrow_labels_the_copy_and_suggests_a_clone() {
         let fixture = ExplanationFixture::new();
         let mut bound = fixture.shown();
-        bound
-            .origins
-            .add(BoundOrigin::BorrowCopied(ExplanationFixture::span()));
+        let copied = BoundOrigin::BorrowCopied(ExplanationFixture::copy_site());
+        bound.origins.add(copied);
         let diagnostic = fixture.explain(&bound, &fixture.score());
-        let labels: Vec<&str> = diagnostic.labels().map(|label| label.message()).collect();
         assert_eq!(
-            labels,
+            ExplanationFixture::origin_labels(&diagnostic),
             ["this needs `shown`", "this copies the borrowed value"]
         );
-        let helps: Vec<&str> = diagnostic
-            .helps()
-            .iter()
-            .map(|help| help.message())
-            .collect();
         assert_eq!(
-            helps,
+            ExplanationFixture::helps(&diagnostic),
+            ["to copy a value that is not `copy`, write `(clone ...)` around it"]
+        );
+    }
+
+    #[test]
+    fn a_bound_from_a_repeated_use_labels_the_use_and_suggests_a_clone() {
+        let fixture = ExplanationFixture::new();
+        let mut bound = fixture.shown();
+        let reused = BoundOrigin::CopiedAgain(ExplanationFixture::copy_site());
+        bound.origins.add(reused);
+        let diagnostic = fixture.explain(&bound, &fixture.score());
+        assert_eq!(
+            ExplanationFixture::origin_labels(&diagnostic),
+            ["this needs `shown`", "this use copies the value again"]
+        );
+        assert_eq!(
+            ExplanationFixture::helps(&diagnostic),
+            ["to copy a value that is not `copy`, write `(clone ...)` around it"]
+        );
+    }
+
+    #[test]
+    fn a_copy_around_the_fault_adds_no_label_but_suggests_a_clone() {
+        let fixture = ExplanationFixture::new();
+        let mut bound = fixture.shown();
+        let copied = BoundOrigin::BorrowCopied(ExplanationFixture::span());
+        bound.origins.add(copied);
+        let diagnostic = fixture.explain(&bound, &fixture.score());
+        assert_eq!(
+            ExplanationFixture::origin_labels(&diagnostic),
+            ["this needs `shown`"]
+        );
+        assert_eq!(
+            ExplanationFixture::helps(&diagnostic),
             ["to copy a value that is not `copy`, write `(clone ...)` around it"]
         );
     }

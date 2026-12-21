@@ -1,27 +1,31 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::declarations::Declarations;
 use super::size::TypeSizes;
 use super::traits::TraitTable;
 use super::ty::{Bound, GenericId, GenericParam, Type};
 use crate::core::{BindingArena, BindingId, CopyTrait};
+use crate::source::Span;
+use crate::types::GenericAnswer;
 
 #[derive(Clone, Default)]
 pub struct InferredCopies {
-    parameters: FxHashSet<BindingId>,
+    parameters: FxHashMap<BindingId, Span>,
 }
 
 impl InferredCopies {
-    pub fn insert(&mut self, binding: BindingId) {
-        self.parameters.insert(binding);
+    pub fn insert(&mut self, binding: BindingId, copied_again: Span) {
+        self.parameters.entry(binding).or_insert(copied_again);
     }
 
     pub fn extend(&mut self, other: InferredCopies) {
-        self.parameters.extend(other.parameters);
+        for (binding, copied_again) in other.parameters {
+            self.insert(binding, copied_again);
+        }
     }
 
-    pub fn contains(&self, binding: BindingId) -> bool {
-        self.parameters.contains(&binding)
+    pub fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
+        self.parameters.get(&binding).copied()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -60,10 +64,11 @@ impl<'a> CopyRules<'a> {
 
     pub fn is_copy(&self, value: &Type) -> bool {
         self.copy_traits.iter().any(|copy| {
-            self.traits
-                .satisfies(&Bound::plain(*copy), value, &|generic, _| {
-                    self.generic_is_copy(generic)
-                })
+            self.traits.satisfies(
+                &Bound::plain(*copy),
+                value,
+                &GenericAnswer::new(|generic, _| self.generic_is_copy(generic)),
+            )
         })
     }
 
@@ -108,8 +113,9 @@ impl<'a> CopyRules<'a> {
 mod tests {
     use rustc_hash::FxHashMap;
 
-    use super::CopyRules;
-    use crate::core::{BindingArena, BindingInfo, BindingKind, ModuleId, PrimitiveType};
+    use super::{CopyRules, InferredCopies};
+    use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId, PrimitiveType};
+    use crate::source::{SourceId, Span};
     use crate::types::Type;
     use crate::types::obligations::Implementor;
     use crate::types::traits::LoweredRows;
@@ -162,5 +168,16 @@ mod tests {
     fn a_trait_whose_implementors_are_copy_allows_only_copy_values() {
         let fixture = CopyTraitFixture::new();
         assert!(fixture.rules().bound_allows_only_copy_values(fixture.bound));
+    }
+
+    #[test]
+    fn a_parameter_keeps_the_first_use_that_copies_it_again() {
+        let parameter = BindingId::from_index(0);
+        let second_use = Span::new(SourceId::new(0), 10..11);
+        let third_use = Span::new(SourceId::new(0), 12..13);
+        let mut copies = InferredCopies::default();
+        copies.insert(parameter, second_use);
+        copies.insert(parameter, third_use);
+        assert_eq!(copies.copied_again_at(parameter), Some(second_use));
     }
 }

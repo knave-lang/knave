@@ -19,9 +19,10 @@ use knave_agree::LeftOutFixtures;
 use heavy_run::admission::Admission;
 use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
 use support::{
-    AgreementReport, ExplanationExamples, Fixture, FixtureGlob, FixtureReports, FormatFailures,
-    GuideLinks, HeaderAgreement, HeavyRunProbe, LintFixture, PreludePages, ReadBackAgreement,
-    ReferenceIndex, ReferencePage, SavedPreludeAgreement, SkillPage, StageRun, StageTestSource,
+    AgreementReport, ExplanationExamples, Fixture, FixtureGlob, FixtureQueue, FixtureReports,
+    FormatFailures, GuideLinks, HeaderAgreement, HeavyRunProbe, LintFixture, PreludePages,
+    ReadBackAgreement, ReferenceIndex, ReferencePage, SavedPreludeAgreement, SkillPage, StageRun,
+    StageTestSource,
 };
 
 const REFERENCE_INDEX_OF_ONE_PAGE: &str = "# Language reference\n\n- [Bindings](reference/bindings.md): names.\n- [Types](reference/types.md): types.\n";
@@ -543,6 +544,20 @@ fn a_fixture_that_panics_stops_the_fixtures_still_waiting() {
     let started_by_the_panic = started.load(Ordering::SeqCst);
     thread::sleep(SLOW_FIXTURE * 3);
     assert_eq!(started.load(Ordering::SeqCst), started_by_the_panic);
+}
+
+#[test]
+fn a_worker_whose_fixture_panics_starts_no_other_fixture() {
+    let started = AtomicUsize::new(0);
+    let queue = FixtureQueue::new(vec![
+        PathBuf::from("first.knv"),
+        PathBuf::from("second.knv"),
+    ]);
+    queue.drain(&|_| {
+        started.fetch_add(1, Ordering::SeqCst);
+        panic!("each report fails")
+    });
+    assert_eq!(started.load(Ordering::SeqCst), 1);
 }
 
 #[test]

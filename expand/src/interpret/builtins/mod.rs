@@ -277,8 +277,9 @@ impl<'m> BuiltinCall<'m> {
             let group = host.granted(|host| host.source_queries())?;
             operations.sources.read_form(group)
         }),
-        (Builtin::Located, |operations, _| {
-            operations.placement.located()
+        (Builtin::Located, |operations, host| {
+            let callbacks = host.offered(|host| host.expansion_callbacks());
+            operations.placement.located(callbacks)
         }),
         (Builtin::ProjectModules, |operations, host| {
             let group = host.granted(|host| host.module_queries())?;

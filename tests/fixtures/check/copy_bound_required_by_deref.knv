@@ -1,0 +1,5 @@
+(defn copied (x) (deref x))
+
+(defn main ()
+  (println (copied (ref 3)))
+  (println (copied (ref (str "b")))))

@@ -1,0 +1,12 @@
+(defrule comparable
+  ((name) (derive name clone partial-eq)))
+
+(defstruct badge
+  :name string
+  :level int)
+
+(comparable badge)
+
+(defn main ()
+  (println (= (->badge :name (str "ana") :level 2)
+              (->badge :name (str "ana") :level 2))))

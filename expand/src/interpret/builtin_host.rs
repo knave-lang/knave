@@ -21,6 +21,13 @@ impl<'h, 'a> BuiltinHost<'h, 'a> {
             HostProblems::missing_group_of_builtin(self.call.function(), self.call.span())
         })
     }
+
+    pub(super) fn offered<Group: ?Sized>(
+        self,
+        accessor: impl FnOnce(&'h mut dyn Host) -> Option<&'h mut Group>,
+    ) -> Option<&'h mut Group> {
+        accessor(self.host)
+    }
 }
 
 #[cfg(test)]

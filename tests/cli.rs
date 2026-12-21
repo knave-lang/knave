@@ -1,10 +1,12 @@
+#[path = "support/child_input.rs"]
+mod child_input;
 #[allow(dead_code)]
 mod ending_process;
 mod heavy_run;
 
 use std::env;
 use std::fs;
-use std::io::{BufRead, BufReader, ErrorKind};
+use std::io::{BufRead, BufReader};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Component, Path, PathBuf};
@@ -21,6 +23,7 @@ use knave::language::Language;
 use knave::source::SourceMap;
 use serde_json::{Map, Value, json};
 
+use child_input::ChildInput;
 use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, Selection, TestArguments};
 
 const FAILING_GIT: &str = "#!/bin/sh\nexit 1\n";
@@ -720,7 +723,7 @@ exit 101
             .stderr(Stdio::piped())
             .spawn()
             .expect("the compiler starts");
-        Self::offer_input(&mut child, input.as_ref());
+        ChildInput::taken_from(&mut child).offer(input.as_ref());
         Outcome {
             output: child.wait_with_output().expect("the compiler finishes"),
         }
@@ -1308,24 +1311,10 @@ exit 101
         let (sender, shown) = mpsc::channel();
         let reader = std::thread::spawn(move || TerminalScreen::forward(&mut stdout, &sender));
         let before_input = shown.recv_timeout(Self::INPUT_PATIENCE).unwrap_or_default();
-        Self::offer_input(&mut child, input.as_bytes());
+        ChildInput::taken_from(&mut child).offer(input.as_bytes());
         child.wait().expect("the program finishes");
         reader.join().expect("stdout is read");
         String::from_utf8(before_input).expect("the program prints UTF-8")
-    }
-
-    fn offer_input(child: &mut Child, input: &[u8]) {
-        let mut stdin = child.stdin.take().expect("stdin is piped");
-        std::io::Write::write_all(&mut stdin, input)
-            .or_else(Self::allow_exit_before_reading)
-            .expect("the child accepts its input");
-    }
-
-    fn allow_exit_before_reading(error: std::io::Error) -> std::io::Result<()> {
-        match error.kind() {
-            ErrorKind::BrokenPipe => Ok(()),
-            _ => Err(error),
-        }
     }
 
     fn built_program_reading_its_directory(&self, relative_path: impl AsRef<Path>) -> Outcome {
@@ -2421,18 +2410,6 @@ fn fmt_of_unread_standard_input_with_another_path_is_a_usage_error() {
 }
 
 #[test]
-fn a_child_that_exits_before_reading_its_input_is_allowed() {
-    let closed_pipe = std::io::Error::from(ErrorKind::BrokenPipe);
-    assert!(Sandbox::allow_exit_before_reading(closed_pipe).is_ok());
-}
-
-#[test]
-fn any_other_failure_to_give_a_child_its_input_stays_an_error() {
-    let refused = std::io::Error::from(ErrorKind::PermissionDenied);
-    assert!(Sandbox::allow_exit_before_reading(refused).is_err());
-}
-
-#[test]
 fn fmt_with_a_stdin_path_but_no_standard_input_is_a_usage_error() {
     let sandbox = Sandbox::admitted("fmt_stdin_path_alone").with_file("done.knv", FORMATTED);
     sandbox
@@ -3028,6 +3005,53 @@ impl NeedlessTypeProject {
                 "tests/tripling-test.knv",
                 "(use tripling triple)\n\n(deftest triples\n  (assert (> (triple 2) 5)))\n",
             )
+    }
+}
+
+#[test]
+fn lint_prints_a_warned_needless_derive_and_exits_zero() {
+    let sandbox = NeedlessDeriveProject::at_level("lint_needless_derive_warn", "warn");
+    let stderr = sandbox.compiler(&["lint"]).assert_exit_code(0).stderr();
+    assert!(stderr.starts_with("warning[L0811]: "), "{stderr}");
+}
+
+#[test]
+fn lint_leaves_needless_derive_off_unless_the_project_turns_it_on() {
+    let sandbox =
+        NeedlessDeriveProject::with_project_file("lint_needless_derive_off", "(defproject demo)\n");
+    let lint = sandbox.compiler(&["lint"]);
+    lint.assert_exit_code(0);
+    assert_eq!(lint.stderr(), "");
+}
+
+#[test]
+fn lint_keeps_a_derive_form_on_a_type_that_a_test_changes_in_place() {
+    let sandbox = NeedlessDeriveProject::at_level("lint_needless_derive_test_changes", "warn")
+        .with_file(
+            "tests/badges-test.knv",
+            "(use badges ->badge badge-level)\n\n(defn promote! (badge)\n  (set! (:level badge) 3))\n\n(deftest promotes\n  (let (pin (->badge :name (str \"ana\") :level 2))\n    (promote! pin)\n    (assert (= (badge-level pin) 3))))\n",
+        );
+    let lint = sandbox.compiler(&["lint"]);
+    lint.assert_exit_code(0);
+    assert!(!lint.stderr().contains("L0811"), "{}", lint.stderr());
+}
+
+struct NeedlessDeriveProject;
+
+impl NeedlessDeriveProject {
+    const BADGES: &str = "(export ->badge badge-level)\n\n(defstruct badge\n  :name string\n  :level int)\n\n(derive badge clone partial-eq)\n\n(defn badge-level (badge) (:level badge))\n";
+    const MAIN: &str = "(use badges ->badge badge-level)\n\n(defn main ()\n  (println (badge-level (->badge :name (str \"ana\") :level 2))))\n";
+
+    fn at_level(name: &str, level: &str) -> Sandbox {
+        let project_file = format!("(defproject demo (lints (needless-derive {level})))\n");
+        Self::with_project_file(name, &project_file)
+    }
+
+    fn with_project_file(name: &str, project_file: &str) -> Sandbox {
+        Sandbox::admitted(name)
+            .with_file(&Language::project_file_name(), project_file)
+            .with_file("src/badges.knv", Self::BADGES)
+            .with_file("src/main.knv", Self::MAIN)
     }
 }
 

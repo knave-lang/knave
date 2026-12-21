@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/mut_through_unwritten_function_value.knv
+---
+error[L0506]: `items` is taken as a copy, so this mutable borrow cannot pass
+ --> check/mut_through_unwritten_function_value.knv:9:21
+  |
+9 |   (twice! push-one! (mut xs))
+  |                     ^^^^^^^^ this passes a mutable borrow
+  |
+  = note: the callee's body decides whether the parameter takes a borrow
+  = help: pass the value without `mut`, or write the parameter's type
+  = note: run `knave doc L0506` for an explanation

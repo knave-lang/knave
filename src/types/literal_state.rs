@@ -1,4 +1,5 @@
-use super::assumed_collections::{AssumedCollections, CollectionAssumption};
+use super::assumed_collections::AssumedCollections;
+use super::collection_assumption::CollectionAssumption;
 use super::copy::InferredCopies;
 use super::literal_defaults::LiteralDefaults;
 use super::literal_parameters::LiteralParameters;
@@ -6,6 +7,7 @@ use super::ty::Type;
 use super::typed::TypedExpr;
 use super::unifier::Unifier;
 use crate::core::{BindingId, Expr};
+use crate::source::Span;
 
 #[derive(Default)]
 pub(super) struct LiteralState {
@@ -57,8 +59,8 @@ impl LiteralState {
         }
     }
 
-    pub(super) fn copies_parameter(&self, binding: BindingId) -> bool {
-        self.inferred_copies.contains(binding)
+    pub(super) fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
+        self.inferred_copies.copied_again_at(binding)
     }
 
     pub(super) fn literal_parameters(&self) -> LiteralParameters {
@@ -72,7 +74,7 @@ mod tests {
     use crate::core::{BindingId, ExprKind, ReferenceKind};
     use crate::source::{SourceId, Span};
     use crate::types::TypedSource;
-    use crate::types::assumed_collections::CollectionAssumption;
+    use crate::types::collection_assumption::CollectionAssumption;
     use crate::types::graph::DefinitionGraph;
     use crate::types::ty::Type;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};

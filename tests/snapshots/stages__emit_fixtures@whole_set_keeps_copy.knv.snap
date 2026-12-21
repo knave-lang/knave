@@ -1,0 +1,75 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/whole_set_keeps_copy.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Badge {
+    size: u16,
+}
+
+fn make_badge(size: u16) -> Badge {
+    Badge { size }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Garage {
+    badge: Badge,
+    spots: u16,
+}
+
+fn make_garage(badge: Badge, spots: u16) -> Garage {
+    Garage { badge, spots }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Tag {
+    size: u16,
+}
+
+fn make_tag(size: u16) -> Tag {
+    Tag { size }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Shelf {
+    tag: Tag,
+    slots: u16,
+}
+
+fn make_shelf(tag: Tag, slots: u16) -> Shelf {
+    Shelf { tag, slots }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let mut lot = make_garage(make_badge(1), 2);
+    let kept = lot.badge;
+    lot.badge = make_badge(3);
+    let mut spare = kept;
+    println!("{}", spare.size);
+    spare = make_badge(4);
+    println!("{}", spare.size);
+    println!("{}", lot.badge.size);
+    println!("{}", kept.size);
+    let mut rack = make_shelf(make_tag(5), 6);
+    rack.tag.size = 7;
+    println!("{}", rack.tag.size)
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

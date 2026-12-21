@@ -27,6 +27,7 @@ mod function_values;
 mod functions;
 mod gate;
 mod held;
+mod held_view_arguments;
 mod kept_call;
 mod kept_temporaries;
 mod kept_temporary_problems;
@@ -49,6 +50,7 @@ mod moved_place;
 mod moved_value_problems;
 mod moved_values;
 mod moves;
+mod mutable_reference_passing;
 mod mutation;
 mod names;
 mod needs_ownership_problems;
@@ -97,6 +99,7 @@ mod update_order;
 mod usage;
 mod value_kinds;
 mod values;
+mod view_passing;
 mod whole_value_changes;
 mod worklist;
 
@@ -116,6 +119,7 @@ use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
 use escaping_lambdas::EscapingLambdas;
 use functions::{FunctionTable, ParamMode};
+use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
 use kind_sources::KindSources;
 use kinds::{ClosureKinds, KindReport};
@@ -218,6 +222,9 @@ impl OwnershipChecker {
         let copied_reads = CopiedMutReads::new(&functions, &modes, &copy);
         rewrite.apply(program);
         copied_reads.apply(program, rewrite.function_params());
+        if rewrite.views().passed_any() {
+            HeldViewArguments::of(program, &functions, &rewrite).borrow_in(program);
+        }
         let copy = CopyRules::new(&program.declarations, &program.generics);
         diagnostics.extend(
             PlaceArguments::new(program, &functions, rewrite.function_params(), &copy).check(),

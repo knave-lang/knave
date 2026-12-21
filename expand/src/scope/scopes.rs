@@ -161,6 +161,24 @@ mod tests {
     }
 
     #[test]
+    fn a_symbol_carries_its_introductions_oldest_first_without_other_kinds() {
+        let mut scopes = Scopes::default();
+        let older = scopes.fresh(ScopeKind::Introduction);
+        let use_site = scopes.fresh(ScopeKind::UseSite);
+        let newer = scopes.fresh(ScopeKind::Introduction);
+        let mut set = ScopeSet::default();
+        [newer, use_site, older]
+            .into_iter()
+            .for_each(|scope| set.add(scope));
+        let symbol = Symbol::with_scopes("name", set);
+        let carried: Vec<Scope> = scopes
+            .introductions()
+            .carried_oldest_first(&symbol)
+            .collect();
+        assert_eq!(carried, [older, newer]);
+    }
+
+    #[test]
     fn each_fresh_scope_is_new() {
         let mut scopes = Scopes::default();
         let first = scopes.fresh(ScopeKind::Local);

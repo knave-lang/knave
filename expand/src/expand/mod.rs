@@ -51,8 +51,10 @@ mod local_file_diagnosis;
 mod macro_call;
 mod macro_call_lookup;
 mod macro_function;
+mod macro_home;
 mod macro_origin;
 mod macro_origins;
+mod macro_provenance;
 #[cfg(test)]
 mod macro_value_limits;
 mod mismatch_help;

@@ -58,7 +58,6 @@ mod tests {
                 defined: Self::span(0),
                 call_site: Self::call_site(),
                 through_prelude: false,
-                in_project: true,
             };
             let origins = MacroOrigins::new(Rc::new(OneMacroCall { origin }));
             Self { origins }

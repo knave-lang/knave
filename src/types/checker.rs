@@ -1133,7 +1133,6 @@ mod tests {
                 defined: Self::span(0),
                 call_site: span,
                 through_prelude: false,
-                in_project: true,
             })
         }
 

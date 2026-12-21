@@ -22,6 +22,13 @@ impl<'s> IntroductionScopes<'s> {
             .is_some_and(|symbol| self.carried_by(symbol))
     }
 
+    pub(crate) fn carried_oldest_first(&self, symbol: &Symbol) -> impl Iterator<Item = Scope> {
+        symbol
+            .scopes()
+            .iter()
+            .filter(|scope| self.is_introduction(*scope))
+    }
+
     pub(crate) fn latest_at_head(&self, form: &Form) -> Option<Scope> {
         let head = form.as_list()?.first()?.as_symbol()?;
         head.scopes()

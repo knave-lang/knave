@@ -22,12 +22,15 @@ impl MacroOrigins {
         site: &BinderSite<'_>,
     ) -> Option<BinderReach> {
         let binder = site.symbol();
-        if !scopes.introductions().carried_by(binder) {
+        let introductions = scopes.introductions();
+        if !introductions.carried_by(binder) {
             return Some(BinderReach::Written {
                 binder: site.span(),
             });
         }
-        let writer = self.introducing_macros.project_writer_of(binder)?;
+        let writer = self
+            .introducing_macros
+            .project_writer_among(introductions.carried_oldest_first(binder))?;
         let written = self
             .introduced
             .first_written_at(site.span(), binder.name())

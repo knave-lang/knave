@@ -1,9 +1,11 @@
-use super::macro_origin::MacroOrigin;
+use super::macro_home::MacroHome;
 use crate::core::BindingId;
 use crate::scope::Scope;
+use crate::source::Span;
 
-pub struct ExpandedCall<'c> {
+pub struct ExpandedCall {
     pub binding: BindingId,
+    pub call_site: Span,
     pub head_writer: Option<Scope>,
-    pub origin: &'c MacroOrigin,
+    pub home: MacroHome,
 }

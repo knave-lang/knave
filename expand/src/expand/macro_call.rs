@@ -9,16 +9,14 @@ use super::expansion_limit::ExpansionLimit;
 use super::form_budget::FormBudget;
 use super::macro_call_lookup::MacroCallLookup;
 use super::macro_origin::MacroOrigin;
+use super::macro_provenance::MacroProvenance;
 use super::problems::ExpandProblems;
 use super::returned_arguments::ReturnedArguments;
 use super::shape::{Shape, WrittenDefiner};
 use super::spliced_forms::SplicedForm;
-use crate::core::{
-    BindingId, BindingKind, DefinitionForm, Expr, KernelForm, Lambda, ModulePath, Namespace,
-};
+use crate::core::{BindingId, BindingKind, DefinitionForm, Expr, KernelForm, Lambda, Namespace};
 use crate::diagnostic::Diagnostic;
 use crate::interpret::{Closure, Env, Interpreter, LocalBindings, PassedLimit, Value};
-use crate::modules::{ModuleOrigin, ModuleSources};
 use crate::reader::Form;
 use crate::scope::{Phase, Scope, ScopeKind};
 use crate::source::Span;
@@ -164,7 +162,7 @@ impl Expander<'_> {
     }
 
     fn place_expansion(&mut self, binding: BindingId, call_site: Span, mut form: Form) -> Form {
-        let origin = self.macro_origin(binding, call_site);
+        let origin = self.macro_provenance().origin(binding, call_site);
         self.record_introduced_names(&form, &origin);
         form.relocate_outside(call_site);
         self.tables.macro_origins.calls.record(call_site, origin);
@@ -228,16 +226,16 @@ impl Expander<'_> {
         let closure = self.macro_closure(binding, call_site)?;
         let head_writer = self.tables.scopes.introductions().latest_at_head(&form);
         let (input, introduction) = self.prepare_input(form, context);
-        let origin = self.macro_origin(binding, call_site);
         let call = ExpandedCall {
             binding,
+            call_site,
             head_writer,
-            origin: &origin,
+            home: self.macro_provenance().home(binding),
         };
         self.tables
             .macro_origins
             .introducing_macros
-            .record(introduction, &call);
+            .record(introduction, call);
         let arguments = ReturnedArguments::of_call(&input);
         self.expansion_depth += 1;
         self.introductions.push(introduction);
@@ -320,18 +318,8 @@ impl Expander<'_> {
         ExpandProblems::expansion_too_large(name, FormBudget::EXPANSION_LIMIT, call_site)
     }
 
-    fn macro_origin(&self, binding: BindingId, call_site: Span) -> MacroOrigin {
-        let info = self.tables.bindings.get(binding);
-        let module = self.macro_module(binding);
-        let library = module.and_then(|path| self.text_modules.owner_of(path));
-        MacroOrigin {
-            name: info.shared_name(),
-            defined: info.span().unwrap_or(call_site),
-            call_site,
-            through_prelude: module.is_some_and(ModuleSources::is_prelude),
-            in_project: module
-                .is_some_and(|path| ModuleOrigin::new(path, library.as_deref()).is_project()),
-        }
+    fn macro_provenance(&self) -> MacroProvenance<'_> {
+        MacroProvenance::new(&self.tables.bindings, &self.modules, &self.text_modules)
     }
 
     fn prepare_input(
@@ -347,13 +335,6 @@ impl Expander<'_> {
             context.record_fresh_use_site(use_site);
         }
         (form, introduction)
-    }
-
-    fn macro_module(&self, binding: BindingId) -> Option<&ModulePath> {
-        match self.kind(binding) {
-            BindingKind::Macro(module) => Some(self.modules.get(module).path()),
-            _ => None,
-        }
     }
 
     pub(super) fn macro_origin_at(&self, span: Span) -> Option<MacroOrigin> {
@@ -458,13 +439,16 @@ impl Expander<'_> {
         binding: BindingId,
         definition: &Form,
     ) -> Result<Rc<Closure>, Diagnostic> {
-        self.tables.macro_origins.introducing_macros.define(
-            binding,
-            self.tables
-                .scopes
-                .introductions()
-                .latest_at_head(definition),
-        );
+        self.tables
+            .macro_origins
+            .introducing_macros
+            .record_generated_macro(
+                binding,
+                self.tables
+                    .scopes
+                    .introductions()
+                    .latest_at_head(definition),
+            );
         let compiled = self.lower_macro_lambda(definition).and_then(|lambda| {
             self.check_compile_time(&lambda)?;
             Ok(Rc::new(Closure {

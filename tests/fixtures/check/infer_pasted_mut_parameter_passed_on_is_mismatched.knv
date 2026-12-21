@@ -1,0 +1,15 @@
+(defstruct counter
+  :count int)
+
+(defn bump! (c)
+  (set! (:count c) (+ (:count c) 1)))
+
+(type twice! (fn ((mut counter)) unit))
+
+(defn twice! (c)
+  (bump! c)
+  (bump! c))
+
+(defn main ()
+  (let (tally (->counter :count 0))
+    (twice! tally)))

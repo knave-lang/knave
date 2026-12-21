@@ -486,11 +486,14 @@
   export, such as `contains`, prints by its name, which a signature cannot
   name. A signature that writes `(ref t)` or `(mut t)` makes the parameter
   a reference in the body, so a body that reads the whole parameter as a
-  value writes `(deref n)`, and one that writes `(ref x)` writes `x`.
-  The text of a name that a definition binds shows each parameter that the
-  compiler borrows as `(ref t)` or `(mut t)`, as the emitted Rust takes it,
-  and a function type prints as [fn] whatever its kind. The expression is
-  checked and never runs, so it emits only the string literal.
+  value writes `(deref n)`, and one that writes `(ref x)` writes `x`. A
+  body that passes the whole `mut` parameter on to a function whose `mut`
+  is inferred, as `(bump! c)`, gives that function its own printed
+  signature, such as `(type bump! (fn ((mut counter)) unit))`. The text of
+  a name that a definition binds shows each parameter that the compiler
+  borrows as `(ref t)` or `(mut t)`, as the emitted Rust takes it, and a
+  function type prints as [fn] whatever its kind. The expression is checked
+  and never runs, so it emits only the string literal.
 
   (infer (vec 1 2))
   => \"(vec int)\"

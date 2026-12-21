@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/infer_pasted_mut_parameter_passed_on_is_mismatched.knv
+---
+error[L0401]: mismatched types
+  --> check/infer_pasted_mut_parameter_passed_on_is_mismatched.knv:10:10
+   |
+10 |   (bump! c)
+   |          ^ expected `counter`, found `(mut counter)`
+   |
+   = note: run `knave doc L0401` for an explanation

@@ -1,4 +1,5 @@
 mod agreement;
+mod child_input;
 mod example_folder;
 mod example_layout;
 mod explanation_examples;
@@ -20,9 +21,9 @@ mod stage_run;
 mod stage_test_source;
 
 use std::fs;
-use std::io::{Read, Write};
+use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, ExitStatus, Output, Stdio};
+use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -46,6 +47,8 @@ use knave::reader::Reader;
 use knave::source::{SourceId, SourceMap, Span};
 use knave::types::TypedProgram;
 use rustc_hash::FxHashMap;
+
+use child_input::ChildInput;
 
 pub use agreement::AgreementReport;
 pub use explanation_examples::{ExampleDiagnostic, ExplanationExamples};
@@ -423,8 +426,7 @@ impl Fixture {
             .stderr(Stdio::piped())
             .spawn()
             .expect("the compiled fixture runs");
-        let input = child.stdin.take().expect("the fixture's stdin is piped");
-        let offer = Self::offer(input, self.standard_input());
+        let offer = Self::offer(ChildInput::taken_from(&mut child), self.standard_input());
         let stdout = Self::collect(child.stdout.take().expect("the fixture's stdout is piped"));
         let stderr = Self::collect(child.stderr.take().expect("the fixture's stderr is piped"));
         let status = Self::await_exit(&mut child);
@@ -471,10 +473,8 @@ impl Fixture {
         fs::read(self.path.with_extension("stdin")).unwrap_or_default()
     }
 
-    fn offer(mut input: ChildStdin, bytes: Vec<u8>) -> JoinHandle<()> {
-        thread::spawn(move || {
-            let _ignored_by_a_program_that_stops_reading = input.write_all(&bytes);
-        })
+    fn offer(input: ChildInput, bytes: Vec<u8>) -> JoinHandle<()> {
+        thread::spawn(move || input.offer(&bytes))
     }
 
     fn expand(&mut self) -> Result<knave::expand::Program, Diagnostics> {

@@ -112,6 +112,11 @@ impl Resolution {
     }
 }
 
+pub struct ModuleLocation<'a> {
+    pub module: &'a String,
+    pub rest: Vec<String>,
+}
+
 pub struct ModuleFiles {
     addresses: BTreeMap<String, ModuleAddress>,
     files: BTreeMap<ModuleAddress, String>,
@@ -139,10 +144,10 @@ impl ModuleFiles {
     }
 
     pub fn resolve(&self, file: &str, path: &[String]) -> Option<&String> {
-        self.locate(file, path).map(|(found, _)| found)
+        self.locate(file, path).map(|location| location.module)
     }
 
-    pub fn locate(&self, file: &str, path: &[String]) -> Option<(&String, Vec<String>)> {
+    pub fn locate(&self, file: &str, path: &[String]) -> Option<ModuleLocation<'_>> {
         let address = self.address(file);
         let resolution = address.resolution(path)?;
         let absolute = &resolution.absolute;
@@ -151,7 +156,10 @@ impl ModuleFiles {
             .find_map(|length| {
                 self.files
                     .get(&address.within(absolute[..length].to_vec()))
-                    .map(|found| (found, absolute[length..].to_vec()))
+                    .map(|module| ModuleLocation {
+                        module,
+                        rest: absolute[length..].to_vec(),
+                    })
             })
     }
 }

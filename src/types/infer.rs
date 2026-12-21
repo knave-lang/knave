@@ -2,6 +2,7 @@ mod argument_list_capabilities;
 mod box_coercion;
 mod callee_functions;
 mod closure_capabilities;
+mod field_capabilities;
 mod form_capabilities;
 mod function_value_capabilities;
 mod iteration_capabilities;
@@ -15,7 +16,7 @@ mod variant_site_capabilities;
 
 use super::forms::{
     Application, Association, Borrowing, ClosureLiteral, CollectionIteration, Conditional,
-    Dereference, ExpectedFunction, ExpressionForm, IfOperands, InlineRust,
+    Dereference, ExpectedFunction, ExpressionForm, FieldAccess, IfOperands, InlineRust,
     LabeledVariantConstruction, LiteralValue, MapIteration, MapKeyRules, MapLookup, MapUpdate,
     MapWrite, OpenSetAt, PairPartRead, PatternMatch, Propagation, Recurrence, Sequence, SliceGet,
     StringPush, StructConstruction, StructUpdate, TypeTextRequest, VariableReference,
@@ -26,8 +27,6 @@ use rustc_hash::FxHashMap;
 use super::checker::TypeChecker;
 use super::collection::Collection;
 use super::expectation::Expectation;
-use super::field_owner_problems::FieldOwnerProblems;
-use super::field_read_expr::FieldReadExpr;
 use super::inferred_span::InferredSpan;
 use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
@@ -35,7 +34,7 @@ use super::problems::{MismatchContext, TypeProblems};
 use super::ty::Type;
 use super::typed::{Borrow, TypedExpr};
 use crate::core::{
-    BindingId, Control, Expr, ExprKind, FieldLabel, KeyedPath, Leaf, MapOperation, Push, StructExpr,
+    BindingId, Control, Expr, ExprKind, KeyedPath, Leaf, MapOperation, Push, StructExpr,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -81,7 +80,7 @@ impl TypeChecker {
                 StructUpdate::new(base, fields, span).type_against(self, None)
             }
             ExprKind::Struct(StructExpr::Field(value, label)) => {
-                self.infer_field(value, label, span)
+                FieldAccess::new(value, label, span).type_against(self, None)
             }
             ExprKind::Variant(binding, arguments) => {
                 VariantConstruction::new(*binding, arguments, span).type_against(self, None)
@@ -337,83 +336,6 @@ impl TypeChecker {
 
     fn fresh_arguments(&mut self, binding: BindingId) -> Vec<Type> {
         (self.collected.type_arities).fresh_arguments(binding, &mut self.unifier)
-    }
-
-    fn infer_field(
-        &mut self,
-        value: &Expr,
-        label: &FieldLabel,
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let value = self.infer(value)?;
-        let read = self.field_bounds().read(&value.ty, &label.name);
-        if let Some(ty) = read.or_else(|| self.open_field_reads().infer(&value.ty, label)) {
-            return Ok(FieldReadExpr::new(value, label).typed(ty, span));
-        }
-        let (owner, arguments) = self.field_owner(&value, label)?;
-        let reads = self.open_read();
-        let declared = (self.declarations.types().structs.get(owner))
-            .and_then(|definition| reads.instantiated(definition, &label.name, &arguments));
-        let Some(read) = declared else {
-            let struct_name = self.bindings.get(owner).name().to_string();
-            let structs = &self.declarations.types().structs;
-            let similar = structs
-                .get(owner)
-                .and_then(|found| found.closest_field(&label.name));
-            return Err(TypeProblems::unknown_field(&struct_name, label, similar));
-        };
-        self.record_macro_field_read(label, span);
-        Ok(FieldReadExpr::new(value, label).typed(read.read, span))
-    }
-
-    fn field_owner(
-        &mut self,
-        value: &TypedExpr,
-        label: &FieldLabel,
-    ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
-        let mut owner = self.unifier.shallow(&value.ty);
-        while let Type::Ref(_, inner) | Type::Mut(_, inner) = owner {
-            owner = self.unifier.shallow(&inner);
-        }
-        match owner {
-            Type::Named(binding, arguments) if self.declared_types().is_struct(binding) => {
-                Ok((binding, arguments))
-            }
-            Type::Var(var) => match self.unifier.literal_kind(var) {
-                Some(literal) => Err(FieldOwnerProblems::literal_owner(literal, value.span)),
-                None => self.unique_owner_or_request_trait(&owner, label),
-            },
-            other => {
-                Err(self
-                    .field_bounds()
-                    .unbound_read(&self.display().show(&other), value, label))
-            }
-        }
-    }
-
-    fn unique_owner_or_request_trait(
-        &mut self,
-        owner: &Type,
-        label: &FieldLabel,
-    ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
-        let candidates = self.open_field_reads().candidates(label);
-        match candidates.as_slice() {
-            [binding] => {
-                let arguments = self.fresh_arguments(*binding);
-                let expected = Type::Named(*binding, arguments.clone());
-                self.unification()
-                    .expect(Expectation::plain(&expected), owner, label.span)?;
-                Ok((*binding, arguments))
-            }
-            [] => Err(FieldOwnerProblems::undeclared(
-                label,
-                self.declarations.types().structs.closest_field(&label.name),
-            )),
-            _ => {
-                self.open_field_reads().request(&label.name);
-                Err(FieldOwnerProblems::ambiguous(&label.name, label.span))
-            }
-        }
     }
 }
 

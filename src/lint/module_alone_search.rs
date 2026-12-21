@@ -1,9 +1,9 @@
 use super::declared_functions::DeclaredFunctions;
 use super::library_declarations::LibraryDeclarations;
-use super::needless_type_search::NeedlessTypeSearch;
 use super::needless_type_trial::NeedlessTypeTrial;
 use super::program_position::ProgramPosition;
 use super::program_run::ProgramRun;
+use super::removal_search::RemovalSearch;
 use crate::core::{BindingId, ModulePath};
 use crate::expand::Program;
 
@@ -31,7 +31,7 @@ impl<'r, Run: ProgramRun> ModuleAloneSearch<'r, Run> {
             .map(|declaration| declaration.function)
             .collect();
         let mut trial = NeedlessTypeTrial::new(self.run, &mut alone, &declared);
-        let removable = NeedlessTypeSearch::new(&mut trial)
+        let removable = RemovalSearch::new(&mut trial)
             .jointly_removable(&tried)
             .removable;
         let names = DeclaredFunctions::new(&alone);

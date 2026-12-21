@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/malformed_traits.knv
 ---
 error[L0210]: malformed `trait`
@@ -108,5 +108,5 @@ error[L0210]: malformed `impl`
 29 | (impl broken circle (anything (c) c))
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this does not fit the shape of `impl`
    |
-   = help: define the trait before implementing it
+   = help: fix the errors in the definition of `broken`
    = note: run `knave doc L0210` for an explanation

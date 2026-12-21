@@ -7,6 +7,7 @@ pub struct ClosureFacts {
     pub changed_capture: Option<(BindingId, Span)>,
     pub returned: bool,
     pub copied_captures: Vec<BindingId>,
+    pub result_captures: Vec<BindingId>,
 }
 
 impl ClosureFacts {

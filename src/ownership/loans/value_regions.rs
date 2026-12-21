@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 
 use rustc_hash::FxHashMap;
 
+use super::capture_sets::CaptureSets;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::loan_depth::LoanDepth;
@@ -13,7 +14,7 @@ use crate::core::BindingId;
 pub struct ValueRegions {
     loans: FxHashMap<BindingId, LoanLayers>,
     sources: FxHashMap<BindingId, BTreeSet<HeldValue>>,
-    captures: BTreeSet<LoanId>,
+    captures: CaptureSets,
 }
 
 impl ValueRegions {
@@ -53,7 +54,7 @@ impl ValueRegions {
 
     fn placed(&self, value: HeldValue) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
         self.layers_of(value.binding())
-            .filter(move |(_, loan)| value.keeps_captures() || !self.captures.contains(loan))
+            .filter(move |(_, loan)| self.captures.keeps(value.kept_captures(), *loan))
             .filter_map(move |(depth, loan)| Some((value.placed(depth)?, loan)))
     }
 
@@ -99,7 +100,8 @@ mod tests {
     use super::ValueRegions;
     use crate::core::BindingId;
     use crate::ownership::loans::held_value::HeldValue;
-    use crate::ownership::loans::holdings::Holdings;
+    use crate::ownership::loans::holdings::{CaptureLoans, Holdings};
+    use crate::ownership::loans::kept_captures::KeptCaptures;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_id::LoanId;
 
@@ -170,5 +172,39 @@ mod tests {
         );
         let loans: Vec<LoanId> = regions.resolved().of_holdings(&read).into_iter().collect();
         assert_eq!(loans, [LoanId::new(0)]);
+    }
+
+    #[test]
+    fn a_value_kept_by_a_result_keeps_only_the_capture_loans_its_result_keeps() {
+        let mut regions = ValueRegions::default();
+        let maker = RegionFixture::value(1);
+        regions.flow_into(
+            maker,
+            &Holdings::from(CaptureLoans {
+                kept_by_result: Holdings::from(LoanId::new(0)),
+                others: Holdings::from(LoanId::new(1)),
+            })
+            .merged(Holdings::from(LoanId::new(2))),
+        );
+        let resolved = regions.resolved();
+        let loans_through = |held: HeldValue| -> Vec<LoanId> {
+            resolved
+                .of_holdings(&Holdings::from(held))
+                .into_iter()
+                .collect()
+        };
+        let kept = HeldValue::of(maker);
+        assert_eq!(
+            loans_through(kept),
+            [LoanId::new(0), LoanId::new(1), LoanId::new(2)]
+        );
+        assert_eq!(
+            loans_through(kept.narrowed(KeptCaptures::KeptByResult)),
+            [LoanId::new(0), LoanId::new(2)]
+        );
+        assert_eq!(
+            loans_through(kept.narrowed(KeptCaptures::Nothing)),
+            [LoanId::new(2)]
+        );
     }
 }

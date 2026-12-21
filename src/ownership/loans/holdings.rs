@@ -1,6 +1,8 @@
 use std::iter;
 
+use super::capture_sets::CaptureSets;
 use super::held_value::HeldValue;
+use super::kept_captures::KeptCaptures;
 use super::loan_depth::LoanDepth;
 use super::loan_id::LoanId;
 use super::loan_layers::LoanLayers;
@@ -8,39 +10,42 @@ use super::sorted_set::SortedSet;
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct Holdings {
     loans: LoanLayers,
-    captures: SortedSet<LoanId>,
+    captures: CaptureSets,
     values: SortedSet<HeldValue>,
 }
 
-pub struct CaptureLoans(pub Holdings);
+pub struct CaptureLoans {
+    pub kept_by_result: Holdings,
+    pub others: Holdings,
+}
 
 impl Holdings {
-    pub fn without_captures(self) -> Self {
+    pub fn narrowed(self, kept: KeptCaptures) -> Self {
         let Self {
             loans,
             captures,
             values,
         } = self;
         Self {
-            loans: Self::loans_without(loans, &captures),
-            captures: SortedSet::default(),
-            values: values.iter().map(HeldValue::without_captures).collect(),
+            loans: Self::loans_kept(loans, &captures, kept),
+            captures: captures.narrowed(kept),
+            values: values.iter().map(|value| value.narrowed(kept)).collect(),
         }
     }
 
-    fn loans_without(loans: LoanLayers, captures: &SortedSet<LoanId>) -> LoanLayers {
-        if captures.iter().next().is_none() {
+    fn loans_kept(loans: LoanLayers, captures: &CaptureSets, kept: KeptCaptures) -> LoanLayers {
+        if captures.is_empty() {
             return loans;
         }
         loans
             .loans()
-            .filter(|(_, loan)| !captures.contains(loan))
+            .filter(|(_, loan)| captures.keeps(kept, *loan))
             .collect()
     }
 
     pub fn merged(mut self, other: Self) -> Self {
         self.loans.extend(other.loans.loans());
-        self.captures.extend(other.captures.iter());
+        self.captures.extend(&other.captures);
         self.values.extend(other.values.iter());
         self
     }
@@ -61,8 +66,8 @@ impl Holdings {
         }
     }
 
-    pub fn captures(&self) -> impl Iterator<Item = LoanId> + '_ {
-        self.captures.iter()
+    pub fn captures(&self) -> &CaptureSets {
+        &self.captures
     }
 
     pub fn loans(&self) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
@@ -78,16 +83,19 @@ impl From<HeldValue> for Holdings {
     fn from(value: HeldValue) -> Self {
         Self {
             loans: LoanLayers::default(),
-            captures: SortedSet::default(),
+            captures: CaptureSets::default(),
             values: iter::once(value).collect(),
         }
     }
 }
 
 impl From<CaptureLoans> for Holdings {
-    fn from(CaptureLoans(held): CaptureLoans) -> Self {
+    fn from(loans: CaptureLoans) -> Self {
+        let kept_by_result = loans.kept_by_result.loans().map(|(_, loan)| loan).collect();
+        let held = loans.kept_by_result.merged(loans.others);
+        let all = held.loans().map(|(_, loan)| loan).collect();
         Self {
-            captures: held.loans().map(|(_, loan)| loan).collect(),
+            captures: CaptureSets::new(all, kept_by_result),
             ..held
         }
     }
@@ -97,7 +105,7 @@ impl From<LoanId> for Holdings {
     fn from(loan: LoanId) -> Self {
         Self {
             loans: iter::once((LoanDepth::TOP, loan)).collect(),
-            captures: SortedSet::default(),
+            captures: CaptureSets::default(),
             values: SortedSet::default(),
         }
     }
@@ -108,6 +116,7 @@ mod tests {
     use super::{CaptureLoans, Holdings};
     use crate::core::BindingId;
     use crate::ownership::loans::held_value::HeldValue;
+    use crate::ownership::loans::kept_captures::KeptCaptures;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_id::LoanId;
 
@@ -163,16 +172,43 @@ mod tests {
     }
 
     #[test]
-    fn without_captures_drops_capture_loans_and_marks_each_value() {
+    fn narrowing_to_nothing_drops_capture_loans_and_marks_each_value() {
         let value = BindingId::from_index(2);
-        let held = Holdings::from(CaptureLoans(Holdings::from(LoanId::new(1))))
-            .merged(Holdings::from(LoanId::new(3)))
-            .merged(Holdings::from(HeldValue::of(value)))
-            .without_captures();
+        let held = Holdings::from(CaptureLoans {
+            kept_by_result: Holdings::default(),
+            others: Holdings::from(LoanId::new(1)),
+        })
+        .merged(Holdings::from(LoanId::new(3)))
+        .merged(Holdings::from(HeldValue::of(value)))
+        .narrowed(KeptCaptures::Nothing);
         assert_eq!(HoldingsFixture::layer(&held, 0), [LoanId::new(3)]);
         assert_eq!(
             HoldingsFixture::values(&held),
-            [HeldValue::of(value).without_captures()]
+            [HeldValue::of(value).narrowed(KeptCaptures::Nothing)]
+        );
+    }
+
+    #[test]
+    fn narrowing_to_a_result_drops_the_capture_loans_no_returned_closure_keeps() {
+        let value = BindingId::from_index(2);
+        let held = Holdings::from(CaptureLoans {
+            kept_by_result: Holdings::from(LoanId::new(1)),
+            others: Holdings::from(LoanId::new(2)),
+        })
+        .merged(Holdings::from(LoanId::new(3)))
+        .merged(Holdings::from(HeldValue::of(value)))
+        .narrowed(KeptCaptures::KeptByResult);
+        assert_eq!(
+            HoldingsFixture::layer(&held, 0),
+            [LoanId::new(1), LoanId::new(3)]
+        );
+        assert_eq!(
+            HoldingsFixture::layer(&held.clone().narrowed(KeptCaptures::Nothing), 0),
+            [LoanId::new(3)]
+        );
+        assert_eq!(
+            HoldingsFixture::values(&held),
+            [HeldValue::of(value).narrowed(KeptCaptures::KeptByResult)]
         );
     }
 }

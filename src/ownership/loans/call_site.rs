@@ -1,4 +1,5 @@
 use super::holdings::Holdings;
+use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use crate::types::{
@@ -73,9 +74,9 @@ impl<'c> CallSite<'c> {
                     }
                 });
         if self.result_keeps_closures {
-            held.merged(called)
+            held.merged(called.narrowed(KeptCaptures::KeptByResult))
         } else {
-            held.without_captures()
+            held.narrowed(KeptCaptures::Nothing)
         }
     }
 

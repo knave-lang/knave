@@ -21,26 +21,43 @@ impl<'w> ClosureCaptures<'w> {
 
     pub fn lend_at(&self, builder: &mut BodyBuilder<'_>, at: PointId) -> Walked {
         let point = builder.join(&[at]);
-        let held = self
-            .lendings()
-            .into_iter()
-            .map(|lending| builder.lender(point).lend(lending))
-            .fold(Holdings::default(), Holdings::merged);
-        Walked::holding(point, Holdings::from(CaptureLoans(held)))
+        let (kept, others) = self.uses_split_by_result();
+        let loans = CaptureLoans {
+            kept_by_result: Self::lend_all(builder, point, Self::lendings(&kept)),
+            others: Self::lend_all(builder, point, Self::lendings(&others)),
+        };
+        Walked::holding(point, Holdings::from(loans))
     }
 
-    fn lendings(&self) -> Vec<Lending> {
-        let uses = if self.is_move_closure() {
+    fn lend_all(builder: &mut BodyBuilder<'_>, point: PointId, lendings: Vec<Lending>) -> Holdings {
+        lendings
+            .into_iter()
+            .map(|lending| builder.lender(point).lend(lending))
+            .fold(Holdings::default(), Holdings::merged)
+    }
+
+    fn uses_split_by_result(&self) -> (Vec<CaptureUse>, Vec<CaptureUse>) {
+        let result_captures = &self.lambda.facts.result_captures;
+        self.captured_uses()
+            .into_iter()
+            .partition(|captured| result_captures.contains(&captured.place.root()))
+    }
+
+    fn captured_uses(&self) -> Vec<CaptureUse> {
+        if self.is_move_closure() {
             self.copied_uses()
         } else {
             self.uses_by_reference()
-        };
+        }
+    }
+
+    fn lendings(uses: &[CaptureUse]) -> Vec<Lending> {
         let mut lent: Vec<&LoanPlace> = Vec::new();
         let mut lendings = Vec::new();
-        for captured in &uses {
+        for captured in uses {
             if !lent.contains(&&captured.place) {
                 lent.push(&captured.place);
-                let kind = Self::strongest_kind(&uses, &captured.place);
+                let kind = Self::strongest_kind(uses, &captured.place);
                 lendings.push(Lending::new(captured.place.clone(), kind, captured.span));
             }
         }

@@ -164,6 +164,7 @@ mod owned_place;
 mod owner_uses;
 pub mod owners;
 mod ownership_facts;
+mod parameter_call;
 mod parameterized;
 mod passing;
 mod pasted_type;

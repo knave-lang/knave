@@ -1,0 +1,12 @@
+(defn shown (items)
+  (println (len items)))
+
+(defn grow! (items)
+  (push! items 3)
+  (shown items)
+  (shown items))
+
+(defn main ()
+  (local items (vec 1 2))
+  (grow! items)
+  (println (len items)))

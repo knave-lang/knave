@@ -9,13 +9,13 @@ pub struct DependencyGraph {
     always_emitted: FxHashSet<BindingId>,
     compile_time_only: FxHashSet<BindingId>,
     macro_helpers: FxHashSet<BindingId>,
-    deferred: FxHashSet<BindingId>,
+    deferred_compile_time: FxHashSet<BindingId>,
 }
 
 impl DependencyGraph {
     pub(super) fn build(
         walked: &FxHashMap<BindingId, References>,
-        conditionally_checked: ConditionallyChecked,
+        conditionally_checked: ConditionallyChecked<'_>,
         written: &WrittenBodies,
     ) -> Self {
         let mut edges = FxHashMap::with_capacity_and_hasher(walked.len(), Default::default());
@@ -36,12 +36,13 @@ impl DependencyGraph {
         }
         let mut graph = Self {
             macro_helpers: conditionally_checked.macro_helpers,
-            deferred: conditionally_checked.deferred,
+            deferred_compile_time: FxHashSet::default(),
             edges,
             always_emitted: written.iter().collect(),
             compile_time_only: direct_compile_time,
         };
         graph.spread_compile_time();
+        graph.note_deferred(conditionally_checked.deferred);
         graph
     }
 
@@ -57,7 +58,7 @@ impl DependencyGraph {
             .keys()
             .filter(|binding| {
                 (self.is_compile_time_only(**binding)
-                    && (self.deferred.contains(binding) || !runtime.contains(binding)))
+                    && (self.deferred_compile_time.contains(binding) || !runtime.contains(binding)))
                     || (self.macro_helpers.contains(binding) && !checked_helpers.contains(binding))
             })
             .copied()
@@ -100,6 +101,15 @@ impl DependencyGraph {
 
     pub fn components(&self, order: &[BindingId]) -> Vec<Vec<BindingId>> {
         StronglyConnected::new(&self.edges).run(order)
+    }
+
+    fn note_deferred(&mut self, deferred: &FxHashSet<BindingId>) {
+        self.deferred_compile_time = self
+            .compile_time_only
+            .iter()
+            .filter(|binding| deferred.contains(binding))
+            .copied()
+            .collect();
     }
 
     fn spread_compile_time(&mut self) {
@@ -253,7 +263,7 @@ mod tests {
                 always_emitted: self.always_emitted,
                 compile_time_only: self.compile_time_code,
                 macro_helpers: self.macro_helpers,
-                deferred: self.deferred,
+                deferred_compile_time: self.deferred,
             }
         }
     }

@@ -29,7 +29,7 @@ pub(super) use argument_passing::ArgumentPassing;
 pub(super) use callee_passing::CalleePassing;
 pub(super) use parameter_call_labels::ParameterCallLabels;
 pub(super) use parameter_call_request::ParameterCallRequest;
-pub(super) use parameter_call_search::{CalledParameters, ParameterCall};
+pub(super) use parameter_call_search::CalledParameters;
 pub use parameter_copy::ParameterCopy;
 pub use parameter_modes::{ParamMode, ParameterModes};
 pub(super) use parameter_names::ParameterNames;

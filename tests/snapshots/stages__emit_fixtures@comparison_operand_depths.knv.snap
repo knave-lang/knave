@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/comparison_operand_depths.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -53,6 +53,11 @@ fn is_named(p: &Page, target: &str) -> bool {
     p.file == *target
 }
 
+fn named_keeping(kept: String, p: &Page, target: &str) -> String {
+    println!("{}", p.file == *target);
+    kept
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     let page = make_page("a".to_string());
@@ -71,7 +76,9 @@ fn main() {
     let mut refs = vec![&file];
     refs.push(&file);
     println!("{}", is_first_ref_named(&refs, &page));
-    println!("{}", is_named(&page, &file))
+    println!("{}", is_named(&page, &file));
+    println!("{}", is_named(&page, "a"));
+    println!("{}", named_keeping("k".to_string(), &page, "a"))
 }
 
 mod rt {

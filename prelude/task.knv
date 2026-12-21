@@ -324,29 +324,98 @@
         name
         (prepend (note-function note)
                  (task-arguments task (note-parameters note) ordered open))))
-    (located-head name (outcome-call note signature call))))
+    (located-head name (outcome-call note open signature call))))
 
 (def outcome-call
-  (fn (note signature call)
+  (fn (note open signature call)
     (local parsed (parsed-signature signature))
     (if (empty? parsed)
       (template (task-outcome (unquote call)))
       (signed-outcome note
-                      (signature-binders parsed)
+                      (open-binders parsed (pinned-variables note open parsed))
                       (nth (signature-function parsed) 2)
                       call))))
+
+(def pinned-variables
+  (fn (note open parsed)
+    (pinned-from (note-parameters note)
+                 (nth (signature-function parsed) 1)
+                 open 0)))
+
+(def pinned-from
+  (fn (parameters types open index)
+    (if (empty? parameters)
+      (list)
+      (if (falls-back? (first parameters) index open)
+        (prepend (symbol-name (first types))
+                 (pinned-from (rest parameters)
+                              (rest types)
+                              open
+                              (number-add index 1)))
+        (pinned-from (rest parameters)
+                     (rest types)
+                     open
+                     (number-add index 1))))))
+
+(def open-binders
+  (fn (parsed pinned)
+    (unpinned-binders (signature-binders parsed) pinned)))
+
+(def unpinned-binders
+  (fn (binders pinned)
+    (if (empty? binders)
+      (list)
+      (if (one-of? (binder-name (first binders)) pinned)
+        (unpinned-binders (rest binders) pinned)
+        (prepend (first binders)
+                 (unpinned-binders (rest binders) pinned))))))
 
 (def signed-outcome
   (fn (note binders result call)
     (if (result-type? result)
-      (if (open-variable? (nth result 2) binders)
-        (open-outcome note "error")
-        (if (open-variable? (nth result 1) binders)
-          (if (bounded-variable? (nth result 1) binders)
-            (open-outcome note "success")
-            (template (task-outcome (unit-success (unquote call)))))
-          (template (task-outcome (unquote call)))))
+      (result-outcome note binders result call)
       (template (task-outcome (unquote call))))))
+
+(def result-outcome
+  (fn (note binders result call)
+    (local success (nth result 1))
+    (if (open-success? success binders)
+      (open-outcome note "success")
+      (if (holds-variable? (nth result 2) binders)
+        (open-outcome note "error")
+        (closed-outcome success binders call)))))
+
+(def open-success?
+  (fn (success binders)
+    (if (unit-success? success binders)
+      false
+      (holds-variable? success binders))))
+
+(def closed-outcome
+  (fn (success binders call)
+    (if (unit-success? success binders)
+      (template (task-outcome (unit-success (unquote call))))
+      (template (task-outcome (unquote call))))))
+
+(def unit-success?
+  (fn (success binders)
+    (if (open-variable? success binders)
+      (bool-not (bounded-variable? success binders))
+      false)))
+
+(def holds-variable?
+  (fn (type binders)
+    (if (list? type)
+      (any-holds-variable? type binders)
+      (open-variable? type binders))))
+
+(def any-holds-variable?
+  (fn (types binders)
+    (if (empty? types)
+      false
+      (if (holds-variable? (first types) binders)
+        true
+        (any-holds-variable? (rest types) binders)))))
 
 (def open-outcome
   (fn (note part)

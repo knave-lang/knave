@@ -14075,6 +14075,42 @@ fn task_with_an_open_error_type_is_refused_at_its_name_under_task_and_check() {
 }
 
 #[test]
+fn task_with_a_nested_open_result_type_is_refused_at_its_name_under_task_and_check() {
+    let sandbox = Sandbox::admitted("task_nested_open_result")
+        .with_file(&Language::project_file_name(), TASK_PROJECT)
+        .with_file("src/main.knv", TASK_MODULE)
+        .with_file(
+            "tasks/k.knv",
+            "(deftask failing () (if true (ok (do)) (err (vec))))\n\n(deftask listing () (if true (ok (vec)) (err \"x\")))\n",
+        );
+    let task = ["failing", "listing"]
+        .map(|name| {
+            sandbox
+                .compiler(&["task", name])
+                .assert_exit_code(1)
+                .stderr()
+        })
+        .join("\n");
+    let check = sandbox.compiler(&["check"]).assert_exit_code(1).stderr();
+    assert_eq!(task, check);
+    insta::assert_snapshot!(task);
+}
+
+#[test]
+fn task_result_that_holds_a_parameter_given_a_string_runs_under_task_and_check() {
+    let sandbox = Sandbox::admitted("task_result_holds_parameter")
+        .with_file(&Language::project_file_name(), TASK_PROJECT)
+        .with_file("src/main.knv", TASK_MODULE)
+        .with_file(
+            "tasks/k.knv",
+            "(deftask compare (n)\n  (match (parse \"x\")\n    ((ok v) (do (println (= v n)) (ok (do))))\n    ((err e) (err e))))\n",
+        );
+    sandbox.compiler(&["check"]).assert_exit_code(0);
+    let task = sandbox.compiler(&["task", "compare", "x"]);
+    assert_eq!(task.assert_exit_code(0).stdout(), "true\n");
+}
+
+#[test]
 fn task_help_prints_the_usage_and_the_docstring() {
     let task =
         Sandbox::with_parameter_tasks("task_help_docstring").compiler(&["task", "told", "--help"]);

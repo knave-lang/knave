@@ -1,0 +1,183 @@
+use std::rc::Rc;
+
+use crate::core::{BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal};
+use crate::diagnostic::Diagnostic;
+use crate::source::Span;
+use crate::types::expectation::Expectation;
+use crate::types::forms::form_fixtures::FormFixtures;
+use crate::types::forms::{
+    Bindings, ChildTyping, ExpectedChildTyping, ExpressionForm, FieldMoves, PlainTypeDisplays,
+    ShallowResolution, StructConstruction, StructDeclarations, StructUpdate, TypeArguments,
+    TypeFitting, UpdateBounds,
+};
+use crate::types::problems::TypeProblems;
+use crate::types::ty::Type;
+use crate::types::typed::TypedExpr;
+
+pub(in crate::types) struct StructFixture {
+    pub(in crate::types) base: Type,
+    pub(in crate::types) candidates: Vec<BindingId>,
+    pub(in crate::types) moved: usize,
+    pub(in crate::types) expected: Vec<Type>,
+    pub(in crate::types) fitted: Vec<Type>,
+}
+
+impl StructFixture {
+    pub(in crate::types) const POINT: BindingId = BindingId::from_index(0);
+    pub(in crate::types) const LINE: BindingId = BindingId::from_index(1);
+    pub(in crate::types) const NAME: &str = "point";
+    pub(in crate::types) const SHOWN: &str = "shown";
+
+    pub(in crate::types) fn of(base: Type) -> Self {
+        Self {
+            base,
+            candidates: vec![Self::POINT],
+            moved: 0,
+            expected: Vec::new(),
+            fitted: Vec::new(),
+        }
+    }
+
+    pub(in crate::types) fn new() -> Self {
+        Self::of(Self::point())
+    }
+
+    pub(in crate::types) fn argument() -> Type {
+        Type::bool()
+    }
+
+    pub(in crate::types) fn point() -> Type {
+        Type::Named(Self::POINT, vec![Self::argument()])
+    }
+
+    pub(in crate::types) fn construct(&mut self, names: &[&str]) -> Result<TypedExpr, Diagnostic> {
+        let fields = Self::fields(names);
+        StructConstruction::new(Self::POINT, &fields, FormFixtures::span()).type_against(self, None)
+    }
+
+    pub(in crate::types) fn update(&mut self, names: &[&str]) -> Result<TypedExpr, Diagnostic> {
+        let base = FormFixtures::leaf(Literal::Bool(true));
+        let fields = Self::fields(names);
+        StructUpdate::new(&base, &fields, FormFixtures::span()).type_against(self, None)
+    }
+
+    pub(in crate::types) fn label(name: &str, at: usize) -> FieldLabel {
+        FieldLabel {
+            name: Rc::from(name),
+            span: FormFixtures::span_at(at),
+            spelling: FieldSpelling::Keyword,
+        }
+    }
+
+    pub(in crate::types) fn refusal(refused: Result<TypedExpr, Diagnostic>) -> Option<String> {
+        refused.err().map(|diagnostic| format!("{diagnostic:?}"))
+    }
+
+    fn fields(names: &[&str]) -> Vec<(FieldLabel, Expr)> {
+        (names.iter().enumerate())
+            .map(|(at, name)| {
+                (
+                    Self::label(name, at),
+                    FormFixtures::leaf_at(Literal::Bool(true), at),
+                )
+            })
+            .collect()
+    }
+}
+
+impl Bindings for StructFixture {
+    fn binding_name(&self, _binding: BindingId) -> String {
+        Self::NAME.to_string()
+    }
+
+    fn binding_kind(&self, _binding: BindingId) -> BindingKind {
+        BindingKind::Local
+    }
+}
+
+impl TypeArguments for StructFixture {
+    fn fresh_arguments(&mut self, _owner: BindingId) -> Vec<Type> {
+        vec![Self::argument()]
+    }
+}
+
+impl StructDeclarations for StructFixture {
+    fn instantiated_fields(&self, _binding: BindingId, arguments: &[Type]) -> Vec<(Rc<str>, Type)> {
+        vec![
+            (Rc::from("x"), arguments[0].clone()),
+            (Rc::from("y"), Type::unit()),
+        ]
+    }
+
+    fn is_struct(&self, binding: BindingId) -> bool {
+        binding == Self::POINT
+    }
+
+    fn names_struct(&self, ty: &Type) -> bool {
+        matches!(ty, Type::Named(Self::POINT, _))
+    }
+
+    fn structs_with_fields(&self, _fields: &[(FieldLabel, Expr)]) -> Vec<BindingId> {
+        self.candidates.clone()
+    }
+}
+
+impl ExpectedChildTyping for StructFixture {
+    fn type_child_against(
+        &mut self,
+        _child: &Expr,
+        expectation: Expectation,
+    ) -> Result<TypedExpr, Diagnostic> {
+        self.expected.push(expectation.expected.clone());
+        Ok(FormFixtures::typed_leaf(
+            Literal::Bool(true),
+            expectation.expected.clone(),
+        ))
+    }
+}
+
+impl ChildTyping for StructFixture {
+    fn type_child(&mut self, _child: &Expr) -> Result<TypedExpr, Diagnostic> {
+        Ok(FormFixtures::typed_leaf(
+            Literal::Bool(true),
+            self.base.clone(),
+        ))
+    }
+}
+
+impl FieldMoves for StructFixture {
+    fn moved_base(&mut self, base: TypedExpr) -> TypedExpr {
+        self.moved += 1;
+        base
+    }
+}
+
+impl ShallowResolution for StructFixture {
+    fn shallow(&self, value: &Type) -> Type {
+        value.clone()
+    }
+}
+
+impl TypeFitting for StructFixture {
+    fn fit(
+        &mut self,
+        expectation: Expectation,
+        _found: &Type,
+        _span: Span,
+    ) -> Result<(), Diagnostic> {
+        self.fitted.push(expectation.expected.clone());
+        Ok(())
+    }
+}
+
+impl PlainTypeDisplays for StructFixture {
+    fn show(&self, _ty: &Type) -> String {
+        Self::SHOWN.to_string()
+    }
+}
+
+impl UpdateBounds for StructFixture {
+    fn unbound_update(&self, _owner: &Type, span: Span) -> Diagnostic {
+        TypeProblems::no_fields(Self::SHOWN, span)
+    }
+}

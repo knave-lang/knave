@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_returned_from_closure_moves_its_captures.knv
+---
+5
+5
+105
+10
+20
+30
+7
+14
+21

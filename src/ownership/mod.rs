@@ -53,6 +53,7 @@ mod mutation;
 mod names;
 mod needs_ownership_problems;
 mod operand_types;
+mod outer_captures;
 mod owned_parameters;
 mod owned_values;
 mod parameter_adjustments;

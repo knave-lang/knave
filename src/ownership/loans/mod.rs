@@ -59,6 +59,7 @@ mod value_regions;
 mod value_use;
 mod walked;
 
+pub use capture_uses::CaptureUses;
 pub use labeled_spans::LabeledSpans;
 pub use loan_conflicts::LoanConflicts;
 pub use loan_facts::LoanFacts;

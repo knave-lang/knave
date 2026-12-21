@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/expand/expand_call_spends_the_whole_form_budget.knv
+---
+error[L0201]: cannot find `unbound-after-the-budget` in this scope
+  --> expand/expand_call_spends_the_whole_form_budget.knv:38:5
+   |
+38 |     unbound-after-the-budget))
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation

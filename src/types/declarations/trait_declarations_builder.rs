@@ -5,8 +5,8 @@ use super::collected_rust_trait::CollectedRustTrait;
 use super::collected_trait::CollectedTrait;
 use super::trait_declarations::TraitDeclarations;
 use crate::core::{BindingArena, BindingId};
-use crate::types::checking_facts::CheckingFacts;
 use crate::types::field_trait::FieldTrait;
+use crate::types::selfless_methods::SelflessMethods;
 use crate::types::traits::StructuralTrait;
 
 pub(in crate::types) struct TraitDeclarationsBuilder<'a> {
@@ -21,7 +21,7 @@ impl<'a> TraitDeclarationsBuilder<'a> {
     pub(in crate::types) fn enter_trait(
         self,
         collected: CollectedTrait,
-        facts: &mut CheckingFacts,
+        selfless_methods: &mut SelflessMethods,
         synthetic: &mut FxHashSet<BindingId>,
     ) {
         let traits = self.traits;
@@ -29,7 +29,7 @@ impl<'a> TraitDeclarationsBuilder<'a> {
             .table
             .add(collected.definition.binding, collected.rust_trait);
         for (method, selfless) in collected.selfless {
-            facts.selfless_methods.insert(method, selfless);
+            selfless_methods.insert(method, selfless);
         }
         for method in &collected.definition.methods {
             synthetic.extend(std::iter::once(method.binding).chain(method.default));

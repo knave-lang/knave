@@ -63,7 +63,7 @@ impl<'a> ImplementationCheck<'a> {
         span: Span,
         methods: &[ImplMethod],
     ) -> Diagnostics {
-        if !self.types.is_unsized(implementor) {
+        if !self.types.is_held_as_view(implementor) {
             return Diagnostics::default();
         }
         methods

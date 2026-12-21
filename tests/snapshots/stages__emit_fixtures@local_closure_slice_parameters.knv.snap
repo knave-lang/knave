@@ -1,0 +1,178 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/local_closure_slice_parameters.knv
+---
+fn total_mileage(readings: &[i64]) -> i64 {
+    let sum_from = |mut index: i64, mut total: i64, readings_2: &[i64]| loop {
+        if index < crate::rt::length(readings_2.len()) {
+            (index, total) = (index + 1, total + readings_2[crate::rt::index(index)]);
+            continue;
+        } else {
+            return total;
+        }
+    };
+    sum_from(0, 0, readings)
+}
+
+fn passed_as_value(readings: &Vec<i64>) -> i64 {
+    let count_of = |readings_2: &Vec<i64>| crate::rt::length(readings_2.len());
+    let pick = count_of;
+    pick(readings)
+}
+
+fn annotated(readings: &Vec<i64>) -> i64 {
+    let last_of: fn(&Vec<i64>) -> i64 = |readings_2: &Vec<i64>| {
+        readings_2[crate::rt::index(crate::rt::length(readings_2.len()) - 1)]
+    };
+    last_of(readings)
+}
+
+fn spare_room(readings: &Vec<i64>) -> i64 {
+    let room = || crate::rt::convert::<i64, _>(readings.capacity());
+    room()
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let readings: Vec<i64> = vec![1200_i64, 1350_i64, 1525_i64];
+    let mut log: Vec<i64> = vec![0_i64];
+    let count_of = |readings_2: &[i64]| crate::rt::length(readings_2.len());
+    let reset_first = |readings_2: &mut [i64]| readings_2[0] = 0;
+    let record = |log_2: &mut Vec<i64>, reading: i64| log_2.push(reading);
+    println!("{}", count_of(&readings));
+    println!("{}", total_mileage(&readings));
+    println!("{}", passed_as_value(&readings));
+    println!("{}", annotated(&readings));
+    println!("{}", spare_room(&readings) > 0);
+    record(&mut log, 5);
+    reset_first(&mut log);
+    println!("{} {}", log[0], log[1])
+}
+
+mod rt {
+    use std::ops::{
+        Add, AddAssign, Div, DivAssign, Mul, MulAssign, Rem, RemAssign, Sub, SubAssign,
+    };
+
+    pub trait Number:
+        Copy
+        + PartialOrd
+        + Add<Output = Self>
+        + Sub<Output = Self>
+        + Mul<Output = Self>
+        + Div<Output = Self>
+        + Rem<Output = Self>
+        + AddAssign
+        + SubAssign
+        + MulAssign
+        + DivAssign
+        + RemAssign
+    {
+    }
+
+    macro_rules! numbers {
+        ($($number:ty),*) => {
+            $(
+                impl Number for $number {}
+            )*
+        };
+    }
+
+    numbers!(
+        i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, f32, f64
+    );
+
+    pub trait Integer:
+        Number + std::fmt::Display + TryFrom<i128> + TryFrom<u128> + TryInto<i128> + TryInto<u128>
+    {
+    }
+
+    macro_rules! integers {
+        ($($integer:ty),*) => {
+            $(
+                impl Integer for $integer {}
+            )*
+        };
+    }
+
+    integers!(
+        i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize
+    );
+
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn index(value: i64) -> usize {
+        match usize::try_from(value) {
+            Ok(index) => index,
+            Err(_) => negative(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn negative(value: i64) -> ! {
+        panic!("attempt to use a negative value as an index or a size: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn convert<To: Integer, From: Integer>(value: From) -> To {
+        let signed = From::try_from(-1_i128).is_ok();
+        let converted = if signed {
+            TryInto::<i128>::try_into(value)
+                .ok()
+                .and_then(|wide| To::try_from(wide).ok())
+        } else {
+            TryInto::<u128>::try_into(value)
+                .ok()
+                .and_then(|wide| To::try_from(wide).ok())
+        };
+        match converted {
+            Some(converted) => converted,
+            None => conversion_overflow::<To, From>(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn conversion_overflow<To: Integer, From: Integer>(value: From) -> ! {
+        panic!(
+            "attempt to convert {value} to `{}` with overflow",
+            std::any::type_name::<To>()
+        )
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

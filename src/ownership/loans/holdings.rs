@@ -21,6 +21,9 @@ pub struct CaptureLoans {
 
 impl Holdings {
     pub fn narrowed(self, kept: KeptCaptures) -> Self {
+        if self.captures.is_empty() && self.values.is_empty() {
+            return self;
+        }
         let Self {
             loans,
             captures,

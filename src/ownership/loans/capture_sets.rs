@@ -41,6 +41,9 @@ impl CaptureSets {
     }
 
     pub fn extend(&mut self, other: &Self) {
+        if other.is_empty() {
+            return;
+        }
         self.all.extend(other.all.iter());
         self.result_captures.extend(other.result_captures.iter());
     }

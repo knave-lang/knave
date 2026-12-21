@@ -43,6 +43,11 @@ mod sequence;
 mod slice_get;
 mod slice_iteration;
 mod string_push;
+mod struct_construction;
+mod struct_fields;
+#[cfg(test)]
+mod struct_fixture;
+mod struct_update;
 mod synthetic_call;
 mod type_text_request;
 mod variable_reference;
@@ -73,11 +78,12 @@ pub(super) use capabilities::{
     PlainTypeDisplays, RecurTargets, RecursiveTryWarnings, ReferenceLayers, ReferentCollections,
     ReportedErrors, SchemeInstantiation, ShallowResolution, SharedPassingRules, SliceGetTyping,
     SliceIterationTyping, SliceShapes, SmallCopies, StringPushTyping, StringViewRules, StructBases,
-    SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TextViewing, TraitSatisfaction,
-    TryConversions, TrySources, TryTargets, TypeArguments, TypeCoercions, TypeDisplays,
-    TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution, Unknowns, VariableTyping,
-    VariantArms, VariantOwners, VariantSites, VectorBases, VectorPushTyping, VectorShapes,
-    VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
+    StructConstructionTyping, StructDeclarations, StructUpdateTyping, SyntheticCallSteps,
+    SyntheticCalls, TemplateSchemes, TextViewing, TraitSatisfaction, TryConversions, TrySources,
+    TryTargets, TypeArguments, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
+    TypeUnification, UnknownResolution, Unknowns, UpdateBounds, VariableTyping, VariantArms,
+    VariantOwners, VariantSites, VectorBases, VectorPushTyping, VectorShapes, VectorWriteTyping,
+    WholePlaceWriteTyping, WriteCollectionTyping,
 };
 pub(super) use closure_literal::ClosureLiteral;
 pub(super) use collection_iteration::CollectionIteration;
@@ -106,6 +112,8 @@ pub(super) use sequence::Sequence;
 pub(super) use slice_get::SliceGet;
 pub(super) use slice_iteration::SliceIteration;
 pub(super) use string_push::StringPush;
+pub(super) use struct_construction::StructConstruction;
+pub(super) use struct_update::StructUpdate;
 pub(super) use synthetic_call::SyntheticCall;
 pub(super) use type_text_request::TypeTextRequest;
 pub(super) use variable_reference::VariableReference;

@@ -1,8 +1,16 @@
 (enum shape
   (circle f64)
   (corners f64 f64)
+  (pairs f64 f64)
+  (measured (fn ((ref point)) f64))
   (labeled (struct (text str) (size f64)))
   dot)
+
+(defstruct point
+  :a f64)
+
+(defstruct spot
+  :a f64)
 
 (defn unknown-field () (shape/labeled :txt "hi" :size 2.0))
 
@@ -22,6 +30,23 @@
 
 (defn keyword-outside-a-pair-on-positional ()
   (shape/circle 1.0 :radius))
+
+(defn keyword-as-a-value-payload () (shape/pairs :a 1.0))
+
+(defn keyword-as-the-only-value-payload ()
+  (shape/circle :radius))
+
+(defn keyword-as-a-function-payload () (shape/measured :a))
+
+(defn function-as-a-value-payload ()
+  (shape/pairs (fn (value) (:a value))
+               1.0))
+
+(defmacro field-a-reader ()
+  (template (fn (value) (:a value))))
+
+(defn macro-function-as-a-value-payload ()
+  (shape/pairs (field-a-reader) 1.0))
 
 (defn wrong-count-on-positional () (shape/circle))
 

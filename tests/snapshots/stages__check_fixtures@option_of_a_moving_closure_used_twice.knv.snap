@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/option_of_a_moving_closure_used_twice.knv
+---
+error[L0501]: use of moved value `maker`
+ --> check/option_of_a_moving_closure_used_twice.knv:5:17
+  |
+4 |   (local first maker)
+  |                ----- value moved here
+5 |   (local second maker)
+  |                 ^^^^^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+4 -   (local first maker)
+4 +   (local first (clone maker))
+  |
+  = note: run `knave doc L0501` for an explanation

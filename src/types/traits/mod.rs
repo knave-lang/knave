@@ -1,4 +1,5 @@
 mod blocked_derive;
+mod candidate_answer;
 mod derivable_trait;
 mod derivable_traits;
 mod derive_blockers;
@@ -12,6 +13,7 @@ mod derive_source;
 mod derive_target;
 mod derived_trait;
 mod derives_builder;
+mod generic_answer;
 mod inferable_derives;
 mod rust_trait;
 mod rust_trait_paths;
@@ -34,6 +36,7 @@ mod trait_rows_reach;
 mod traits;
 mod user_trait;
 
+pub use candidate_answer::CandidateAnswer;
 pub(super) use derivable_traits::DerivableTraits;
 #[cfg(test)]
 pub(super) use derive_blockers::DeriveBlockers;
@@ -43,6 +46,7 @@ pub(super) use derive_pass::DerivePass;
 pub(super) use derive_pass_sources::DerivePassSources;
 pub(super) use derive_rules::DeriveRules;
 pub(super) use derives_builder::DerivesBuilder;
+pub use generic_answer::GenericAnswer;
 pub use inferable_derives::InferableDerives;
 pub use rust_trait::RustTrait;
 pub(super) use rust_trait_paths::RustTraitPaths;

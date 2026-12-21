@@ -10,18 +10,19 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
-use knave::cli::ReferencePages;
+use knave::cli::{FrontEndStack, ReferencePages};
 use knave::core::KernelForm;
 use knave::language::Language;
-use knave::stack::FreshStack;
+use knave::reader::Form;
 use knave_agree::LeftOutFixtures;
 
 use heavy_run::admission::Admission;
 use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
 use support::{
-    AgreementReport, ExplanationExamples, Fixture, FixtureGlob, FixtureReports, FormatFailures,
-    GuideLinks, HeaderAgreement, HeavyRunProbe, LintFixture, PreludePages, ReadBackAgreement,
-    ReferenceIndex, ReferencePage, SavedPreludeAgreement, SkillPage, StageRun, StageTestSource,
+    AgreementReport, ExplanationExamples, Fixture, FixtureGlob, FixtureQueue, FixtureReports,
+    FormatFailures, GuideLinks, HeaderAgreement, HeavyRunProbe, LintFixture, PreludePages,
+    ReadBackAgreement, ReferenceIndex, ReferencePage, SavedPreludeAgreement, SkillPage, StageRun,
+    StageTestSource,
 };
 
 const REFERENCE_INDEX_OF_ONE_PAGE: &str = "# Language reference\n\n- [Bindings](reference/bindings.md): names.\n- [Types](reference/types.md): types.\n";
@@ -555,6 +556,20 @@ fn a_fixture_that_panics_stops_the_fixtures_still_waiting() {
 }
 
 #[test]
+fn a_worker_whose_fixture_panics_starts_no_other_fixture() {
+    let started = AtomicUsize::new(0);
+    let queue = FixtureQueue::new(vec![
+        PathBuf::from("first.knv"),
+        PathBuf::from("second.knv"),
+    ]);
+    queue.drain(&|_| {
+        started.fetch_add(1, Ordering::SeqCst);
+        panic!("each report fails")
+    });
+    assert_eq!(started.load(Ordering::SeqCst), 1);
+}
+
+#[test]
 #[should_panic(expected = "the report of broken.knv fails")]
 fn a_fixture_whose_report_panics_fails_with_its_panic() {
     FixtureReports::compute_within(SHORT_DEADLINE, vec![PathBuf::from("broken.knv")], |path| {
@@ -882,17 +897,17 @@ impl ProjectLintFixtures {
 struct GeneratedLint;
 
 impl GeneratedLint {
-    const DEEPEST_NESTING: usize = 1022;
+    const DEEPEST_NESTING: usize = Form::SOURCE_NESTING_LIMIT - Self::DEFN_AND_LET;
+    const DEFN_AND_LET: usize = 2;
     const WIDEST_PARAMETERS: usize = 3_999;
     const LONGEST_CHAIN: usize = 3_999;
     const WIDEST_USE: usize = 4_000;
-    const STACK: FreshStack = FreshStack::of(32 * 1024 * 1024);
 
     fn report(name: &str, text: String) -> String {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("tests/fixtures/lint")
             .join(name);
-        Self::STACK.run(|| LintFixture::of_text(&path, text).report())
+        FrontEndStack::run(|| LintFixture::of_text(&path, text).report())
     }
 
     fn report_beside(name: &str, text: String, module: (&str, String)) -> String {
@@ -903,7 +918,7 @@ impl GeneratedLint {
             .expect("the generated directory is writable");
         fs::write(&module_file, module_text).expect("the generated module is writable");
         let path = directory.join(name);
-        Self::STACK.run(|| LintFixture::of_text(&path, text).report())
+        FrontEndStack::run(|| LintFixture::of_text(&path, text).report())
     }
 }
 

@@ -64,7 +64,7 @@ impl<'a> ModeInference<'a> {
         if !slot.inferable {
             FunctionTable::fixed_mode(slot, &self.copy)
         } else {
-            let rebuilt = rebuilt.contains(&slot.binding) && !slot.ty.is_unsized();
+            let rebuilt = rebuilt.contains(&slot.binding) && !slot.ty.is_held_as_view();
             ValueKind::of(slot, &self.copy).starting_mode(rebuilt)
         }
     }
@@ -77,7 +77,7 @@ impl<'a> ModeInference<'a> {
         let tracked = function
             .params
             .iter()
-            .filter(|slot| slot.inferable && !slot.ty.is_unsized())
+            .filter(|slot| slot.inferable && !slot.ty.is_held_as_view())
             .map(|slot| (slot.binding, ValueKind::of(slot, &self.copy)))
             .collect();
         let recurrence = Recurrence::of(binding, function, modes, &self.copy);

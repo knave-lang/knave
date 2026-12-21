@@ -226,6 +226,16 @@ mod tests {
     }
 
     #[test]
+    fn a_key_that_a_later_program_refuses_starts_another_round() {
+        let run = ScriptedRun::emitting(Emission::Unchanged)
+            .failing_without(DeclarationNeed::of(&["scale"], "test-triple"));
+        let (titles, checks) = TrialLintFixture::expand(SCALED_ENTRY)
+            .type_warning_titles_in_two_programs(SCALED_TESTS, run);
+        assert_eq!(titles, ["`triple` does not need its `type` declaration"]);
+        assert_eq!(checks, 6);
+    }
+
+    #[test]
     fn a_declaration_that_writes_a_lifetime_runs_no_trial() {
         let (titles, checks) = TrialLintFixture::expand(FIRST_WORD).type_warning_titles_at(
             Some(LintLevel::Warn),

@@ -1,7 +1,10 @@
+use super::associated::AssociatedValueCheck;
 use super::bounds::BoundOriginProblems;
 use super::discharge_context::DischargeContext;
+use super::discharge_rechecks::DischargeRechecks;
 use super::field_bound_problems::FieldBoundProblems;
 use super::field_read_selection::FieldReadSelection;
+use super::forms::{TypeUnification, UnknownResolution};
 use super::missing_read::MissingRead;
 use super::obligations::{MissingTrait, ObligationPass, SolverEvent};
 use super::problems::TypeProblems;
@@ -12,13 +15,16 @@ pub(super) struct ObligationDischarge<'c, C> {
     context: &'c mut C,
 }
 
-impl<'c, C: DischargeContext> ObligationDischarge<'c, C> {
+impl<'c, C> ObligationDischarge<'c, C>
+where
+    C: DischargeContext + DischargeRechecks + TypeUnification + UnknownResolution,
+{
     pub(super) fn new(context: &'c mut C) -> Self {
         Self { context }
     }
 
     pub(super) fn discharge_obligations(&mut self, pass: ObligationPass) {
-        self.context.recheck_deferred_equalities();
+        AssociatedValueCheck::new(self.context).recheck_deferred_equalities();
         for event in self.context.solve_obligations(pass) {
             match event {
                 SolverEvent::MissingTrait {

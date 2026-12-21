@@ -80,6 +80,13 @@ impl TypedSource {
         &self.program
     }
 
+    pub fn binding_named(&self, name: &str) -> BindingId {
+        let bindings = &self.program.bindings;
+        (bindings.ids())
+            .find(|binding| bindings.get(*binding).name() == name)
+            .expect("the program binds the name")
+    }
+
     pub fn typed(&self) -> TypedProgram {
         self.check(&DefinitionGraph::of(&self.program))
     }

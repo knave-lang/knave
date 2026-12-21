@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/vector_parameter_chains.knv
 ---
 fn record_year(years: &mut Vec<i64>, year: i64) {
@@ -106,7 +106,7 @@ fn main() {
         crate::rt::length(leaf_years.len()) <= year_capacity(&leaf_years),
         counted_years(&leaf_years)
     );
-    let count_years = year_count;
+    let count_years: fn(&Vec<i64>) -> i64 = year_count;
     println!("{}", count_years(&leaf_years));
     let spare_years: Vec<i64> = vec![2000_i64];
     println!("{}", alternate_oldest(&leaf_years, &spare_years, 1))

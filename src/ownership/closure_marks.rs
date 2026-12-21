@@ -1,4 +1,7 @@
+use rustc_hash::FxHashSet;
+
 use super::lambda_address::LambdaAddress;
+use super::lambda_nesting::LambdaNesting;
 use super::marked_lambda_walk::MarkedLambdaWalk;
 use super::result_captures::ResultCaptures;
 use super::returned_closures::ReturnedClosures;
@@ -12,18 +15,26 @@ pub struct ClosureMarks {
 
 impl ClosureMarks {
     pub fn mark(program: &mut TypedProgram) {
-        let marks = Self::of(program);
-        let marked = marks.moves.marked().chain(marks.result_captures.marked());
-        MarkedLambdaWalk::of(program, marked.collect())
-            .write(program, |lambda, facts| marks.write(lambda, facts));
+        let (marks, walk) = Self::with_walk(program);
+        walk.write(program, |lambda, facts| marks.write(lambda, facts));
     }
 
-    fn of(program: &TypedProgram) -> Self {
-        let returned = ReturnedClosures::of(program);
-        Self {
+    fn with_walk(program: &TypedProgram) -> (Self, MarkedLambdaWalk) {
+        let nesting = LambdaNesting::of(program);
+        let returned = ReturnedClosures::of(&nesting, program);
+        let marks = Self {
             moves: ReturnedLambdas::of(&returned, program),
             result_captures: ResultCaptures::of(&returned),
-        }
+        };
+        let walk = MarkedLambdaWalk::new(marks.marked(), &nesting);
+        (marks, walk)
+    }
+
+    fn marked(&self) -> FxHashSet<LambdaAddress> {
+        self.moves
+            .marked()
+            .chain(self.result_captures.marked())
+            .collect()
     }
 
     fn write(&self, lambda: LambdaAddress, facts: &mut ClosureFacts) {

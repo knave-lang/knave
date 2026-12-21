@@ -1,3 +1,4 @@
+use super::lambda_nesting::LambdaNesting;
 use super::returning::Returning;
 use crate::types::{ReturnedValues, TypedExpr, TypedProgram};
 
@@ -11,10 +12,10 @@ pub struct ReturnedClosures<'p> {
 }
 
 impl<'p> ReturnedClosures<'p> {
-    pub fn of(program: &'p TypedProgram) -> Self {
+    pub fn of(nesting: &LambdaNesting<'p>, program: &'p TypedProgram) -> Self {
         let values = ReturnedValues::new(program);
-        let each = Returning::all_in(program)
-            .into_iter()
+        let each = nesting
+            .lambdas()
             .map(|returning| ClosuresReturnedBy {
                 closures: values.closures(returning.lambda()),
                 returning,

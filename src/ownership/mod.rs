@@ -38,6 +38,7 @@ mod kind_sources;
 mod kinds;
 mod known_kinds;
 mod lambda_address;
+mod lambda_nesting;
 mod lambda_parameters;
 #[cfg(test)]
 mod lambda_source;

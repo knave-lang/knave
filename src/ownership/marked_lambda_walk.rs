@@ -3,6 +3,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 
 use super::lambda_address::LambdaAddress;
+use super::lambda_nesting::LambdaNesting;
 use crate::types::{ClosureFacts, TypedExpr, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct MarkedLambdaWalk {
@@ -11,21 +12,11 @@ pub struct MarkedLambdaWalk {
 }
 
 impl MarkedLambdaWalk {
-    pub fn of(program: &TypedProgram, marked: FxHashSet<LambdaAddress>) -> Self {
-        let mut walk = Self {
+    pub fn new(marked: FxHashSet<LambdaAddress>, nesting: &LambdaNesting<'_>) -> Self {
+        Self {
+            ancestors: nesting.ancestors_of(&marked),
             marked,
-            ancestors: FxHashSet::default(),
-        };
-        if !walk.marked.is_empty() {
-            for definition in program
-                .modules
-                .iter()
-                .flat_map(|module| &module.definitions)
-            {
-                walk.find_ancestors(&definition.value, &mut Vec::new());
-            }
         }
-        walk
     }
 
     pub fn write(
@@ -42,35 +33,6 @@ impl MarkedLambdaWalk {
             .flat_map(|module| &mut module.definitions)
         {
             self.write_expr(&mut definition.value, &write);
-        }
-    }
-
-    fn find_ancestors(&mut self, expr: &TypedExpr, enclosing: &mut Vec<LambdaAddress>) {
-        match &expr.kind {
-            TypedExprKind::Fn(lambda) => {
-                self.find_ancestors_in_lambda(expr, LambdaAddress::of(lambda), enclosing);
-            }
-            _ => self.find_ancestors_in_children(expr, enclosing),
-        }
-    }
-
-    fn find_ancestors_in_lambda(
-        &mut self,
-        expr: &TypedExpr,
-        address: LambdaAddress,
-        enclosing: &mut Vec<LambdaAddress>,
-    ) {
-        if self.marked.contains(&address) {
-            self.ancestors.extend(enclosing.iter().copied());
-        }
-        enclosing.push(address);
-        self.find_ancestors_in_children(expr, enclosing);
-        enclosing.pop();
-    }
-
-    fn find_ancestors_in_children(&mut self, expr: &TypedExpr, enclosing: &mut Vec<LambdaAddress>) {
-        for child in expr.children() {
-            self.find_ancestors(child, enclosing);
         }
     }
 
@@ -105,6 +67,7 @@ impl MarkedLambdaWalk {
 mod tests {
     use super::MarkedLambdaWalk;
     use crate::ownership::lambda_address::LambdaAddress;
+    use crate::ownership::lambda_nesting::LambdaNesting;
     use crate::ownership::lambda_source::LambdaSource;
     use rustc_hash::FxHashSet;
 
@@ -134,7 +97,8 @@ mod tests {
         }
 
         fn writes_a_move(mut self, marked: FxHashSet<LambdaAddress>, name: &str) -> bool {
-            let walk = MarkedLambdaWalk::of(self.source.program(), marked);
+            let nesting = LambdaNesting::of(self.source.program());
+            let walk = MarkedLambdaWalk::new(marked, &nesting);
             walk.write(self.source.program_mut(), |_, facts| facts.is_move = true);
             self.source.lambda(name).facts.is_move
         }

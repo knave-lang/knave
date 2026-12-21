@@ -3,13 +3,7 @@ use std::rc::Rc;
 use crate::core::{BindingArena, BindingId, CoreModule, Expr, ExprKind, ItemKind, Lambda, Leaf};
 use crate::expand::Program;
 use crate::source::Span;
-
-pub struct ParameterCall {
-    pub span: Span,
-    pub arguments: usize,
-    pub parameter: Rc<str>,
-    pub shadows_function: bool,
-}
+use crate::types::parameter_call::ParameterCall;
 
 struct CallSite {
     span: Span,

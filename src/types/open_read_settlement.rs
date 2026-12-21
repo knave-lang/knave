@@ -7,7 +7,6 @@ use super::field_reader::FieldReader;
 use super::field_readers::FieldReaders;
 use super::graph::DefinitionGraph;
 use super::inferred_bound_problems::InferredBoundProblems;
-use super::pasted_type::PastedType;
 use super::pinned_owners::PinnedOwners;
 use super::pinning::InstantiationReport;
 use super::reaching_reads::ReachingReads;
@@ -17,6 +16,7 @@ use super::settled_read::SettledRead;
 use super::settlement_failure::SettlementFailure;
 use super::settlement_verdicts::SettlementVerdicts;
 use super::ty::Type;
+use super::type_paster::TypePaster;
 use super::typed::TypedProgram;
 use super::written_refusal::{ReadRefusal, UseRefusal, WrittenRefusal};
 use crate::core::BindingId;
@@ -186,7 +186,7 @@ impl ReadTally {
         self.settle_pinned();
         let agreed = std::mem::take(&mut self.agreed);
         for (span, read) in &agreed {
-            self.verdicts.agree(*span, PastedType::of(display, read));
+            self.verdicts.agree(*span, TypePaster::paste(display, read));
         }
         (self.settled).extend(
             agreed

@@ -4,7 +4,8 @@ use super::problems::{EmitProblems, UntiedNames};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    GenericId, ParameterRole, PastedType, Type, TypeDisplay, TypedBinder, TypedLambda, TypedProgram,
+    GenericId, ParameterRole, PastedType, Type, TypeDisplay, TypePaster, TypedBinder, TypedLambda,
+    TypedProgram,
 };
 
 pub struct ShownMethod<'s> {
@@ -149,7 +150,7 @@ impl<'a> UntiedBorrows<'a> {
 
     fn show(&self, shown: &Type) -> PastedType {
         let display = TypeDisplay::new(&self.program.bindings, &self.program.generics);
-        PastedType::of(&display, shown)
+        TypePaster::paste(&display, shown)
     }
 }
 

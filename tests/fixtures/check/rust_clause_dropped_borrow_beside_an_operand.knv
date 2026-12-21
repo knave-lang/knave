@@ -22,6 +22,17 @@
       (fn (a string) bool))
     (integer "{1} == {0}")))
 
+(rust-trait parts "crate::Parts"
+  (with string (ref string))
+  (with i64 string))
+
+(def same-part?
+  (rust "std::cmp::max({0}, &{&1})"
+    (where ((whole (parts part)) part)
+      (fn ((ref whole) part) bool))
+    (string "{0} == {1}")
+    (i64 "{0} == {1}")))
+
 (defn main ()
   (let (name (str "a" "b"))
     (println (both 1 name)

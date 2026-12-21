@@ -23,7 +23,7 @@ impl StructDeclarations for TypeChecker {
     }
 
     fn names_struct(&self, ty: &Type) -> bool {
-        TypeChecker::names_struct(self, ty)
+        self.is_struct_type(ty)
     }
 
     fn structs_with_fields(&self, fields: &[(FieldLabel, Expr)]) -> Vec<BindingId> {

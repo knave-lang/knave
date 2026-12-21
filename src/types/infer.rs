@@ -323,14 +323,14 @@ impl TypeChecker {
     }
 
     fn point_struct_base_to_fields(&self, error: Diagnostic, base: &Type) -> Diagnostic {
-        if self.names_struct(base) {
+        if self.is_struct_type(base) {
             error.with_help(TypeProblems::struct_base_help())
         } else {
             error
         }
     }
 
-    fn names_struct(&self, ty: &Type) -> bool {
+    fn is_struct_type(&self, ty: &Type) -> bool {
         let declared = self.declared_types();
         matches!(self.unifier.shallow(ty), Type::Named(binding, _) if declared.is_struct(binding))
     }

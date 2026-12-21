@@ -8815,6 +8815,21 @@ fn test_skips_a_folder_linked_out_of_the_tests_directory() {
 }
 
 #[test]
+fn test_keeps_silent_on_a_test_used_through_a_folder_linked_under_the_tests_directory() {
+    let sandbox = PlacedTestsFixture::at_level("placed_tests_used_through_link", "warn")
+        .with_file("stock/tests/shelved.knv", "(use shelf/outside)\n");
+    PlacedTestsFixture::link(&sandbox, "stock/tests/shelf", "../shelf");
+    let test = sandbox.compiler_in("stock", &["test"]);
+    let stdout = test.assert_exit_code(0).stdout();
+    let stderr = test.stderr();
+    assert!(
+        stdout.contains("test shelf/outside/restocks-through-a-folder-link ... ok"),
+        "{stdout}"
+    );
+    assert!(!stderr.contains("through-a-folder-link"), "{stderr}");
+}
+
+#[test]
 fn test_keeps_silent_on_a_test_file_linked_into_the_tasks_directory() {
     let sandbox = PlacedTestsFixture::at_level("placed_tests_linked_task", "warn");
     PlacedTestsFixture::link(&sandbox, "stock/tests/tasked.knv", "../tasks/restock.knv");

@@ -2,7 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::argument_view::ArgumentView;
 use super::group_views::GroupViews;
-use crate::core::PrimitiveType;
+use super::viewed_text::ViewedText;
 use crate::types::{Borrow, GenericBinding, GenericId, Type, TypedArgument, TypedExpr};
 
 #[derive(Default)]
@@ -55,17 +55,5 @@ impl CallViews {
                     .restore_generic(declared, generic)
                     .substitute(&viewed)
             })
-    }
-}
-
-struct ViewedText;
-
-impl ViewedText {
-    fn of(ty: &Type) -> Type {
-        match ty {
-            Type::Primitive(PrimitiveType::String) => Type::Primitive(PrimitiveType::Str),
-            Type::Ref(lifetime, inner) => Type::Ref(*lifetime, Box::new(Self::of(inner))),
-            other => other.clone(),
-        }
     }
 }

@@ -227,8 +227,8 @@ impl OwnershipChecker {
         slices.rewrite_declarations(program);
         let text = TextRewrite::of(program);
         text.apply(program);
-        let function_params = text.function_params(program, rewrite.function_params());
-        FunctionValueModes::apply(program, &function_params, &copied_reads)
+        let viewed_modes = text.viewed_parameter_modes(program, rewrite.function_params());
+        FunctionValueModes::apply(program, &viewed_modes, &copied_reads)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         ReturnedLambdas::mark(program);

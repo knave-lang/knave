@@ -6,6 +6,7 @@ use super::group_borrows::GroupBorrows;
 use super::group_views::GroupViews;
 use super::tied_argument::TiedArgument;
 use super::tied_call::TiedCall;
+use super::tied_parameter::TiedParameter;
 use crate::core::BindingId;
 use crate::types::{GenericId, TextViews, Type, TypedArgument};
 
@@ -50,7 +51,11 @@ impl<'v> TiedViews<'v> {
         let members: Vec<(usize, TiedArgument)> = (declared.iter().zip(arguments).enumerate())
             .filter(|(_, (parameter, _))| parameter.mentions(generic))
             .map(|(position, (parameter, argument))| {
-                let member = TiedArgument::of(argument, (parameter, generic), self.viewed);
+                let parameter = TiedParameter {
+                    declared: parameter,
+                    generic,
+                };
+                let member = TiedArgument::of(argument, parameter, self.viewed);
                 (position, member)
             })
             .collect();

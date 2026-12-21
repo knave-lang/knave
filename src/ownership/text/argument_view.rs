@@ -8,6 +8,7 @@ pub struct ArgumentView {
     position: usize,
     template: Rc<RustTemplate>,
     scheme: Type,
+    view: Type,
     borrow: Borrow,
 }
 
@@ -17,19 +18,21 @@ impl ArgumentView {
             position,
             template: Rc::clone(row.template()),
             scheme: row.scheme().clone(),
+            view: row.view().clone(),
             borrow,
         }
     }
 
-    pub fn template(&self) -> (&Rc<RustTemplate>, &Type) {
-        (&self.template, &self.scheme)
+    pub fn template(&self) -> &Rc<RustTemplate> {
+        &self.template
+    }
+
+    pub fn scheme(&self) -> &Type {
+        &self.scheme
     }
 
     pub fn place(&self, arguments: &mut [TypedArgument]) {
         let argument = &mut arguments[self.position];
-        let Type::Function(_, _, view) = &self.scheme else {
-            unreachable!("a text view's scheme is a function")
-        };
         let lent = argument.value.clone();
         let span = lent.span;
         let callee = TypedExpr {
@@ -43,7 +46,7 @@ impl ArgumentView {
         };
         argument.value = TypedExpr {
             kind: TypedExprKind::Call(Box::new(callee), vec![lent]),
-            ty: (**view).clone(),
+            ty: self.view.clone(),
             span,
         };
         argument.borrow = self.borrow;

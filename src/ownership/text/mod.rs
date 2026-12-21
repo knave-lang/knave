@@ -24,7 +24,6 @@ mod flow;
 mod flow_fixture;
 mod flow_graph;
 mod flow_origin;
-mod function_positions;
 mod function_slots;
 mod function_value;
 mod global_reads;
@@ -75,6 +74,7 @@ mod text_value;
 mod text_walk;
 mod tied_argument;
 mod tied_call;
+mod tied_parameter;
 mod tied_views;
 mod trait_method_slots;
 mod transfer;
@@ -84,12 +84,13 @@ mod user_function;
 mod value_parts;
 mod view_nodes;
 mod viewed_parameters;
+mod viewed_text;
 mod walk_context;
+mod wrapped_text_slots;
 mod written_bindings;
 
 use call_results::CallResults;
 use class_scope::ClassScope;
-use function_positions::FunctionPositions;
 use refusal_sites::RefusalSites;
 use slot_classes::SlotClasses;
 use text_decision_table::TextDecisionTable;
@@ -100,6 +101,7 @@ use text_report::TextReport;
 pub use text_rewrite::TextRewrite;
 use text_walk::TextWalk;
 use viewed_parameters::ViewedParameters;
+use wrapped_text_slots::WrappedTextSlots;
 
 use rustc_hash::FxHashSet;
 
@@ -121,7 +123,7 @@ impl<'p> TextDecisions<'p> {
     pub fn viewed_parameters(
         &self,
         lent: &FxHashSet<BindingId>,
-        wrapped: &FunctionPositions,
+        wrapped: &WrappedTextSlots,
     ) -> FxHashSet<BindingId> {
         let (graph, listing) = TextWalk::of(&self.program);
         let viewed = ViewedParameters::new(&graph, lent, wrapped).decided();

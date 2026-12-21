@@ -15,6 +15,7 @@ pub struct TextViews {
 
 pub struct TextViewRow {
     pub(super) lent: Type,
+    pub(super) view: Type,
     pub(super) template: Rc<RustTemplate>,
     pub(super) scheme: Type,
     pub(super) span: Span,
@@ -23,15 +24,23 @@ pub struct TextViewRow {
 
 impl TextViewRow {
     pub(super) fn new(scheme: Type, view: &TextView, span: Span) -> Self {
-        let Type::Function(_, parameters, _) = &scheme else {
+        Self {
+            lent_span: view.lent().span(),
+            ..Self::of_scheme(scheme, Rc::clone(&view.template), span)
+        }
+    }
+
+    fn of_scheme(scheme: Type, template: Rc<RustTemplate>, span: Span) -> Self {
+        let Type::Function(_, parameters, view) = &scheme else {
             unreachable!("a text view's template holds its `(fn (lent) view)` scheme")
         };
         Self {
             lent: parameters[0].clone(),
-            template: Rc::clone(&view.template),
+            view: (**view).clone(),
+            template,
             scheme,
             span,
-            lent_span: view.lent().span(),
+            lent_span: span,
         }
     }
 
@@ -41,6 +50,10 @@ impl TextViewRow {
 
     pub fn scheme(&self) -> &Type {
         &self.scheme
+    }
+
+    pub fn view(&self) -> &Type {
+        &self.view
     }
 }
 
@@ -85,7 +98,9 @@ mod tests {
     use std::rc::Rc;
 
     use super::{TextViewRow, TextViews};
-    use crate::core::{BindingId, PrimitiveType, RustTemplate, TypeExpr, TypeExprKind};
+    use crate::core::{
+        BindingId, ClosureKind, PrimitiveType, RustTemplate, TypeExpr, TypeExprKind,
+    };
     use crate::source::{SourceId, Span};
     use crate::types::ty::{Lifetime, Type};
 
@@ -107,17 +122,14 @@ mod tests {
 
         fn row(lent: Type) -> TextViewRow {
             let span = Span::new(SourceId::new(0), 0..0);
-            TextViewRow {
-                lent,
-                template: Rc::new(RustTemplate {
-                    template: Rc::from("{0}.as_str()"),
-                    type_expr: TypeExpr::new(TypeExprKind::Hole, span),
-                    clauses: Vec::new(),
-                }),
-                scheme: Type::unit(),
-                span,
-                lent_span: span,
-            }
+            let view = Type::str_ref();
+            let scheme = Type::Function(ClosureKind::Fn, vec![lent], Box::new(view));
+            let template = Rc::new(RustTemplate {
+                template: Rc::from("{0}.as_str()"),
+                type_expr: TypeExpr::new(TypeExprKind::Hole, span),
+                clauses: Vec::new(),
+            });
+            TextViewRow::of_scheme(scheme, template, span)
         }
     }
 

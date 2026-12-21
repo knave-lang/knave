@@ -5,7 +5,6 @@ use super::class_scope::ClassScope;
 use super::deciding_classes::DecidingClasses;
 use super::escaping_parameters::EscapingParameters;
 use super::flow_graph::FlowGraph;
-use super::function_positions::FunctionPositions;
 use super::representation::Representation;
 use super::slot::Slot;
 use super::slot_classes::SlotClasses;
@@ -13,19 +12,20 @@ use super::slot_owner::SlotOwner;
 use super::text_decision_table::TextDecisionTable;
 use super::text_facts::TextFacts;
 use super::text_refusals::TextRefusals;
+use super::wrapped_text_slots::WrappedTextSlots;
 use crate::core::BindingId;
 
 pub struct ViewedParameters<'v> {
     graph: &'v FlowGraph,
     lent: &'v FxHashSet<BindingId>,
-    wrapped: &'v FunctionPositions,
+    wrapped: &'v WrappedTextSlots,
 }
 
 impl<'v> ViewedParameters<'v> {
     pub fn new(
         graph: &'v FlowGraph,
         lent: &'v FxHashSet<BindingId>,
-        wrapped: &'v FunctionPositions,
+        wrapped: &'v WrappedTextSlots,
     ) -> Self {
         Self {
             graph,

@@ -12,12 +12,11 @@ use crate::types::{
 
 #[derive(Default)]
 pub struct ViewNodes {
-    viewed: FxHashSet<BindingId>,
     signatures: FxHashMap<CalleeKey, Type>,
 }
 
 impl ViewNodes {
-    pub fn planned(program: &TypedProgram, viewed: FxHashSet<BindingId>) -> Self {
+    pub fn planned(program: &TypedProgram) -> Self {
         let text = TextProgram::of(program);
         let mut signatures = Signatures {
             callee: Callee::new(&text),
@@ -27,15 +26,18 @@ impl ViewNodes {
             .flat_map(|module| &module.definitions)
             .for_each(|definition| signatures.visit(&definition.value));
         Self {
-            viewed,
             signatures: signatures.found,
         }
     }
 
-    pub fn placement<'v>(&'v self, rows: &'v TextViews) -> ViewPlacement<'v> {
+    pub fn placement<'v>(
+        &'v self,
+        viewed: &'v FxHashSet<BindingId>,
+        rows: &'v TextViews,
+    ) -> ViewPlacement<'v> {
         ViewPlacement {
             signatures: &self.signatures,
-            tied: TiedViews::new(&self.viewed, rows),
+            tied: TiedViews::new(viewed, rows),
             placed: Vec::new(),
         }
     }
@@ -102,8 +104,8 @@ impl ViewPlacement<'_> {
 
     pub fn register(&self, borrows: &mut TemplateBorrows, rust_types: &RustTypeTable) {
         for node in &self.placed {
-            let (template, scheme) = node.template();
-            let scheme = Scheme::monomorphic(scheme.clone());
+            let template = node.template();
+            let scheme = Scheme::monomorphic(node.scheme().clone());
             borrows.register(
                 TemplateName::Inline(&template.template),
                 &scheme,
@@ -160,9 +162,9 @@ mod tests {
 
         fn placed(&mut self, function: &str, parameters: &[&str]) -> Vec<ArgumentView> {
             let viewed = self.viewed(function, parameters);
-            let nodes = ViewNodes::planned(self.program(), viewed);
+            let nodes = ViewNodes::planned(self.program());
             let program = self.fixture.program_mut();
-            let mut placement = nodes.placement(program.declarations.types().text_views());
+            let mut placement = nodes.placement(&viewed, program.declarations.types().text_views());
             for definition in program
                 .modules
                 .iter_mut()
@@ -201,13 +203,13 @@ mod tests {
 
         fn templates(&mut self, function: &str, parameters: &[&str]) -> Vec<String> {
             (self.placed(function, parameters).iter())
-                .map(|node| node.template().0.template.to_string())
+                .map(|node| node.template().template.to_string())
                 .collect()
         }
 
         fn placed_call_type(&mut self, function: &str, parameters: &[&str]) -> Type {
             let placed = self.placed(function, parameters);
-            let template = placed.first().expect("one call takes a view").template().0;
+            let template = placed.first().expect("one call takes a view").template();
             Self::callee_type_viewing(self.program(), &template.template)
                 .expect("the viewed call stays")
         }

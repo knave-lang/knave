@@ -1,5 +1,6 @@
 use super::tied_argument::TiedArgument;
 use super::tied_call::TiedCall;
+use super::tied_parameter::TiedParameter;
 use crate::types::{Borrow, GenericId};
 
 pub struct GroupBorrows<'b> {
@@ -27,9 +28,13 @@ impl<'b> GroupBorrows<'b> {
         generic: GenericId,
     ) -> bool {
         let mut layers = members.iter().map(|(position, member)| {
-            TiedArgument::is_whole(&call.declared[*position], generic)
-                .then(|| member.viewed_layers(&call.arguments[*position]))
-                .flatten()
+            TiedParameter {
+                declared: &call.declared[*position],
+                generic,
+            }
+            .is_whole()
+            .then(|| member.viewed_layers(&call.arguments[*position]))
+            .flatten()
         });
         let Some(Some(first)) = layers.next() else {
             return false;

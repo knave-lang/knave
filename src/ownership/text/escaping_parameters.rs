@@ -1,21 +1,21 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::flow_graph::FlowGraph;
-use super::function_positions::FunctionPositions;
 use super::node_id::NodeId;
 use super::slot_owner::SlotOwner;
 use super::source::Source;
+use super::wrapped_text_slots::WrappedTextSlots;
 use crate::core::BindingId;
 
 pub struct EscapingParameters<'g> {
     graph: &'g FlowGraph,
-    wrapped: &'g FunctionPositions,
+    wrapped: &'g WrappedTextSlots,
     members: &'g FxHashMap<NodeId, Vec<NodeId>>,
     targets: FxHashMap<NodeId, Vec<NodeId>>,
 }
 
 impl<'g> EscapingParameters<'g> {
-    pub fn new(graph: &'g FlowGraph, wrapped: &'g FunctionPositions) -> Self {
+    pub fn new(graph: &'g FlowGraph, wrapped: &'g WrappedTextSlots) -> Self {
         let mut targets: FxHashMap<NodeId, Vec<NodeId>> = FxHashMap::default();
         for flow in graph.flows() {
             if let Source::Slot(node) = flow.source {

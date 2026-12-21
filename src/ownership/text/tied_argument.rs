@@ -1,7 +1,8 @@
 use rustc_hash::FxHashSet;
 
+use super::tied_parameter::TiedParameter;
 use crate::core::{BindingId, PrimitiveType};
-use crate::types::{Borrow, GenericId, Type, TypedArgument, TypedExprKind, TypedLeaf};
+use crate::types::{Borrow, Type, TypedArgument, TypedExprKind, TypedLeaf};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TiedArgument {
@@ -17,26 +18,17 @@ impl TiedArgument {
 
     pub fn of(
         argument: &TypedArgument,
-        (declared, generic): (&Type, GenericId),
+        parameter: TiedParameter<'_>,
         viewed: &FxHashSet<BindingId>,
     ) -> Self {
         if Self::reads_viewed(argument, viewed) {
             return Self::Viewed;
         }
         let value = &argument.value.ty;
-        match declared {
-            whole if Self::is_whole(whole, generic) => Self::whole(value, argument.borrow),
-            Type::Named(_, declared_arguments) => {
-                Self::wrapped(value, Self::position_of(declared_arguments, generic))
-            }
+        match parameter.declared {
+            _ if parameter.is_whole() => Self::whole(value, argument.borrow),
+            Type::Named(..) => Self::wrapped(value, parameter.wrapped_position()),
             _ => Self::Untied,
-        }
-    }
-
-    pub fn is_whole(declared: &Type, generic: GenericId) -> bool {
-        match declared {
-            Type::Ref(_, inner) => **inner == Type::Generic(generic),
-            whole => *whole == Type::Generic(generic),
         }
     }
 
@@ -52,15 +44,6 @@ impl TiedArgument {
 
     fn reads_viewed(argument: &TypedArgument, viewed: &FxHashSet<BindingId>) -> bool {
         matches!(argument.value.kind, TypedExprKind::Leaf(TypedLeaf::Local(binding)) if viewed.contains(&binding))
-    }
-
-    fn position_of(declared_arguments: &[Type], generic: GenericId) -> Option<usize> {
-        let generic = Type::Generic(generic);
-        let mut positions = (declared_arguments.iter().enumerate())
-            .filter(|(_, declared)| **declared == generic)
-            .map(|(position, _)| position);
-        let first = positions.next()?;
-        positions.next().is_none().then_some(first)
     }
 
     fn whole(value: &Type, borrow: Borrow) -> Self {
@@ -109,6 +92,7 @@ mod tests {
 
     use super::TiedArgument;
     use crate::core::{BindingId, PrimitiveType};
+    use crate::ownership::text::tied_parameter::TiedParameter;
     use crate::source::{SourceId, Span};
     use crate::types::{
         Borrow, GenericId, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
@@ -148,10 +132,17 @@ mod tests {
             Type::Named(Self::WRAPPER, arguments)
         }
 
+        fn parameter(declared: &Type) -> TiedParameter<'_> {
+            TiedParameter {
+                declared,
+                generic: Self::generic(),
+            }
+        }
+
         fn tied(declared: &Type, value: Type) -> TiedArgument {
             let viewed = FxHashSet::from_iter([Self::VIEWED]);
             let argument = Self::read(Self::OTHER, value);
-            TiedArgument::of(&argument, (declared, Self::generic()), &viewed)
+            TiedArgument::of(&argument, Self::parameter(declared), &viewed)
         }
     }
 
@@ -160,7 +151,7 @@ mod tests {
         let viewed = FxHashSet::from_iter([Arguments::VIEWED]);
         let argument = Arguments::read(Arguments::VIEWED, Arguments::lent());
         let declared = Type::Generic(Arguments::generic());
-        let tied = TiedArgument::of(&argument, (&declared, Arguments::generic()), &viewed);
+        let tied = TiedArgument::of(&argument, Arguments::parameter(&declared), &viewed);
         assert_eq!(tied, TiedArgument::Viewed);
     }
 

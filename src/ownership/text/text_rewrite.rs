@@ -4,9 +4,9 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::TextDecisions;
-use super::function_positions::FunctionPositions;
 use super::lent_text_parameters::LentTextParameters;
 use super::view_nodes::ViewNodes;
+use super::wrapped_text_slots::WrappedTextSlots;
 use crate::core::BindingId;
 use crate::types::{
     Type, TypedBinder, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
@@ -23,13 +23,13 @@ impl TextRewrite {
         let viewed = if lent.is_empty() {
             FxHashSet::default()
         } else {
-            let wrapped = FunctionPositions::of(program);
+            let wrapped = WrappedTextSlots::of(program);
             TextDecisions::of(program).viewed_parameters(&lent, &wrapped)
         };
         let nodes = if viewed.is_empty() {
             ViewNodes::default()
         } else {
-            ViewNodes::planned(program, viewed.clone())
+            ViewNodes::planned(program)
         };
         Self { viewed, nodes }
     }
@@ -39,7 +39,7 @@ impl TextRewrite {
             return;
         }
         let types = program.declarations.types();
-        let mut placement = self.nodes.placement(types.text_views());
+        let mut placement = self.nodes.placement(&self.viewed, types.text_views());
         let definitions = (program.modules.iter_mut()).flat_map(|module| &mut module.definitions);
         for definition in definitions {
             self.rewrite_definition(definition);
@@ -48,7 +48,7 @@ impl TextRewrite {
         placement.register(&mut program.template_borrows, types.rust_types());
     }
 
-    pub fn function_params<'m>(
+    pub fn viewed_parameter_modes<'m>(
         &self,
         program: &TypedProgram,
         modes: &'m FxHashMap<BindingId, Vec<Type>>,
@@ -56,13 +56,13 @@ impl TextRewrite {
         if self.viewed.is_empty() {
             return Cow::Borrowed(modes);
         }
-        let mut params = modes.clone();
+        let mut viewed_modes = modes.clone();
         for (function, position, view) in self.viewed_signatures(program) {
-            if let Some(types) = params.get_mut(&function) {
-                types[position] = view.clone();
+            if let Some(parameters) = viewed_modes.get_mut(&function) {
+                parameters[position] = view.clone();
             }
         }
-        Cow::Owned(params)
+        Cow::Owned(viewed_modes)
     }
 
     fn viewed_signatures<'p>(

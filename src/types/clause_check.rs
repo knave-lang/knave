@@ -11,7 +11,7 @@ use super::obligations::Selection;
 use super::template_clauses::ClauseTarget;
 use super::traits::TraitTable;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
-use crate::core::{CopyTrait, RustClause, RustTemplate};
+use crate::core::{RustClause, RustTemplate};
 use crate::diagnostic::Diagnostic;
 
 pub(super) struct ClauseCheck<'c> {
@@ -44,7 +44,7 @@ impl<'c> ClauseCheck<'c> {
         let mut problems = self.covered_clauses(template, clauses);
         for (written, (target, _)) in template.clauses.iter().zip(clauses) {
             problems.extend(self.dropped_borrows(scheme, written, target));
-            problems.extend(self.uncopied_operand(scheme, written, target));
+            problems.extend(self.uncopied_operands(scheme, written, target));
         }
         problems
     }
@@ -104,35 +104,37 @@ impl<'c> ClauseCheck<'c> {
             .collect()
     }
 
-    fn uncopied_operand(
+    fn uncopied_operands(
         &self,
         scheme: &Scheme,
         written: &RustClause,
         target: &ClauseTarget,
-    ) -> Option<Diagnostic> {
+    ) -> Vec<Diagnostic> {
         let generics = Self::clause_generics(scheme, target);
         let copies = CopyRules::new(self.declarations, &generics);
         written
             .passing
             .new_operands
             .arguments()
-            .find_map(|argument| {
+            .filter_map(|argument| {
                 let passed = self.target_argument_type(scheme, target, argument)?;
                 let placeholder = ClausePlaceholder {
                     argument,
                     clause: written.target.span(),
                 };
-                (!copies.is_copy(&passed)).then(|| self.uncopied_problem(placeholder, &passed))
+                (!copies.is_copy(&passed))
+                    .then(|| self.uncopied_problem(placeholder, &passed, &copies))
             })
+            .collect()
     }
 
-    fn uncopied_problem(&self, placeholder: ClausePlaceholder, passed: &Type) -> Diagnostic {
-        let copy = *self
-            .traits
-            .with_paths(&[CopyTrait::PATH])
-            .first()
-            .expect("the prelude defines a copy trait");
-        let needed = self.display.needed(copy, None, passed);
+    fn uncopied_problem(
+        &self,
+        placeholder: ClausePlaceholder,
+        passed: &Type,
+        copies: &CopyRules,
+    ) -> Diagnostic {
+        let needed = self.display.needed(copies.copy_trait(), None, passed);
         ClauseProblems::uncopied_operand(placeholder, &self.display.show(passed), needed.name())
     }
 

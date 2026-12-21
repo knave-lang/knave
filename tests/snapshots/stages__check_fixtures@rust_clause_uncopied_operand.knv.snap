@@ -13,6 +13,15 @@ error[L0247]: a `rust` clause must pass its arguments as its template does
   = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
+ --> check/rust_clause_uncopied_operand.knv:9:6
+  |
+9 |     ((vec i64) "{0} == {1}")
+  |      ^^^^^^^^^ this clause makes `{1}` an operator's operand where the template does not, and here `{1}` is `(vec int)`, which does not implement `copy`
+  |
+  = help: pass the placeholder as the template does
+  = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
   --> check/rust_clause_uncopied_operand.knv:10:6
    |
 10 |     (point "{0} == {1}")
@@ -22,10 +31,28 @@ error[L0247]: a `rust` clause must pass its arguments as its template does
    = note: run `knave doc L0247` for an explanation
 
 error[L0247]: a `rust` clause must pass its arguments as its template does
+  --> check/rust_clause_uncopied_operand.knv:10:6
+   |
+10 |     (point "{0} == {1}")
+   |      ^^^^^ this clause makes `{1}` an operator's operand where the template does not, and here `{1}` is `point`, which does not implement `copy`
+   |
+   = help: pass the placeholder as the template does
+   = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
   --> check/rust_clause_uncopied_operand.knv:11:6
    |
 11 |     (partial-eq "{0} == {1}")))
    |      ^^^^^^^^^^ this clause makes `{0}` an operator's operand where the template does not, and here `{0}` is `a`, which does not implement `copy`
+   |
+   = help: pass the placeholder as the template does
+   = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+  --> check/rust_clause_uncopied_operand.knv:11:6
+   |
+11 |     (partial-eq "{0} == {1}")))
+   |      ^^^^^^^^^^ this clause makes `{1}` an operator's operand where the template does not, and here `{1}` is `a`, which does not implement `copy`
    |
    = help: pass the placeholder as the template does
    = note: run `knave doc L0247` for an explanation

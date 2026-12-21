@@ -605,16 +605,15 @@ impl TypeChecker {
                 .iter()
                 .find(|member| member.binding == binding)
                 .map_or(value.span, |member| member.span);
-            results.push((
+            let definition = TypedDefinition {
                 binding,
-                TypedDefinition {
-                    binding,
-                    scheme,
-                    value,
-                    span,
-                    written_result,
-                },
-            ));
+                scheme,
+                value,
+                span,
+                written_result,
+            };
+            (self.collected.body_held_types).record(&definition, &self.unifier);
+            results.push((binding, definition));
         }
         results.extend(
             members

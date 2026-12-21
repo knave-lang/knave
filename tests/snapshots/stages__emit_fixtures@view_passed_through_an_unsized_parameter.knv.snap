@@ -1,0 +1,62 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/view_passed_through_an_unsized_parameter.knv
+---
+fn touch<A: ?Sized>(sample: &A) -> usize {
+    0
+}
+
+fn touch_only(sample: &str) -> usize {
+    touch(sample)
+}
+
+fn touch_any<A: std::fmt::Display + ?Sized>(sample: &A) -> i64 {
+    crate::rt::length(sample.to_string().len())
+}
+
+fn touch_through<A: std::fmt::Display + ?Sized>(sample: &A) -> i64 {
+    touch_any(sample)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let word = "a";
+    let view = &word;
+    println!("{}", touch_only(view));
+    println!("{}", touch_through("x"));
+    println!("{}", touch_through(&3_i64))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

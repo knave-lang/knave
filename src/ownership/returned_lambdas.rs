@@ -118,7 +118,7 @@ impl ReturnedLambdas {
         let address = LambdaAddress::of(lambda);
         if let Some(copied) = self.copied.get(&address) {
             let facts = &mut Rc::make_mut(lambda).facts;
-            facts.returned = true;
+            facts.is_move = true;
             facts.copied_captures.clone_from(copied);
         }
         if let Some(kept) = self.kept_by_results.get(&address) {

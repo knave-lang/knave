@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/the_binding_of_an_open_value.knv
+---
+
+true
+true
+1

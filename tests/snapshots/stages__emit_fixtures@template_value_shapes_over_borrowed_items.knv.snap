@@ -1,12 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/template_value_shapes_over_borrowed_items.knv
 ---
 fn main() {
     crate::rt::restore_default_sigpipe();
     let values: Vec<i64> = vec![1_i64, 2_i64, 3_i64];
-    let words = values
+    let words: Vec<String> = values
         .iter()
         .map(|&argument: &i64| argument.to_string())
         .collect::<Vec<_>>();

@@ -2,6 +2,8 @@ use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
 
+use serde::{Deserialize, Deserializer};
+
 use super::Value;
 use super::built_value::BuiltValue;
 use super::builtin_site::BuiltinSite;
@@ -168,12 +170,13 @@ impl ItemRange {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 enum ListItems {
     Read(Form),
-    Built(Rc<RefCell<Vec<Value>>>),
+    Built(#[serde(deserialize_with = "CodeList::saved_buffer")] Rc<RefCell<Vec<Value>>>),
 }
 
 impl CodeList {
     pub fn new(values: Vec<Value>, span: Span) -> Result<Self, NestedTooDeep> {
         let nesting = ListNesting::of_items(&values)?;
+        Self::hold_lists(&values);
         Ok(Self {
             range: ItemRange::new(0, values.len()),
             size: ListSize::stored(ListSize::of_items(&values)),
@@ -274,6 +277,7 @@ impl CodeList {
     ) -> Result<Self, NestedTooDeep> {
         let nesting = list.nesting.max(ListNesting::of_items(&extra)?);
         let size = ListSize::appended(list.built_size(), &extra);
+        Self::hold_lists(&extra);
         buffer.borrow_mut().extend(extra);
         Ok(Self {
             range: ItemRange::new(list.range.start(), buffer.borrow().len()),
@@ -282,6 +286,44 @@ impl CodeList {
             nesting,
             size: ListSize::stored(size),
         })
+    }
+
+    #[cfg(test)]
+    pub fn watched_buffer(&self) -> Option<std::rc::Weak<RefCell<Vec<Value>>>> {
+        match &self.items {
+            ListItems::Built(buffer) => Some(Rc::downgrade(buffer)),
+            ListItems::Read(_) => None,
+        }
+    }
+
+    fn saved_buffer<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Rc<RefCell<Vec<Value>>>, D::Error> {
+        let values = Vec::<Value>::deserialize(deserializer)?;
+        Self::hold_lists(&values);
+        Ok(Rc::new(RefCell::new(values)))
+    }
+
+    fn hold_lists(values: &[Value]) {
+        for value in values {
+            if let Value::List(list) = value {
+                list.hold();
+            }
+        }
+    }
+
+    fn hold(&self) {
+        if let ListItems::Built(buffer) = &self.items
+            && !Self::is_held(buffer)
+        {
+            // A shared borrow that is never released marks the buffer as held. A field beside
+            // the values would change the buffer's type, which slows the drop of every `Value`.
+            std::mem::forget(buffer.borrow());
+        }
+    }
+
+    fn is_held(buffer: &RefCell<Vec<Value>>) -> bool {
+        buffer.try_borrow_mut().is_err()
     }
 
     fn item(&self, index: usize) -> Value {
@@ -295,7 +337,11 @@ impl CodeList {
 
     fn growable_buffer(&self) -> Option<&Rc<RefCell<Vec<Value>>>> {
         match &self.items {
-            ListItems::Built(buffer) if buffer.borrow().len() == self.range.end() => Some(buffer),
+            ListItems::Built(buffer)
+                if !Self::is_held(buffer) && buffer.borrow().len() == self.range.end() =>
+            {
+                Some(buffer)
+            }
             _ => None,
         }
     }
@@ -526,5 +572,38 @@ mod tests {
         let read = CodeList::of_form(&deep).expect("a list form");
         let wrapped = CodeList::new(vec![Value::List(read)], NestedList::span());
         assert_eq!(wrapped.err(), Some(NestedTooDeep));
+    }
+
+    #[test]
+    fn appending_a_list_holds_it_so_it_cannot_grow_into_a_cycle() {
+        let built = NestedList::list_of(vec![NestedList::leaf(), NestedList::leaf()]);
+        let watched = built.watched_buffer().expect("a built list has a buffer");
+        let holder = NestedList::list_of(Vec::new())
+            .appended(vec![Value::List(built.clone())], NestedList::span())
+            .expect("within the limit");
+        let joined = built
+            .appended(vec![Value::List(holder)], NestedList::span())
+            .expect("within the limit");
+        drop((built, joined));
+        assert!(watched.upgrade().is_none());
+    }
+
+    #[test]
+    fn a_saved_list_holds_the_lists_it_held_when_saved() {
+        let inner = NestedList::list_of(vec![NestedList::leaf()]);
+        let outer = Value::List(NestedList::list_of(vec![Value::List(inner)]));
+        let saved = postcard::to_allocvec(&outer).expect("a list saves");
+        let restored: Value = postcard::from_bytes(&saved).expect("a saved list loads");
+        let inner = restored
+            .as_code_list()
+            .and_then(|list| list.get(0))
+            .and_then(|item| item.as_code_list())
+            .expect("the saved list holds a list");
+        let watched = inner.watched_buffer().expect("a built list has a buffer");
+        let joined = inner
+            .appended(vec![restored], NestedList::span())
+            .expect("within the limit");
+        drop((inner, joined));
+        assert!(watched.upgrade().is_none());
     }
 }

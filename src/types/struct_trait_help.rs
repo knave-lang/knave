@@ -7,6 +7,7 @@ use super::traits::TraitHelp;
 use super::ty::{Bound, GenericId};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
+use crate::types::GenericAnswer;
 
 pub(super) struct StructTraitHelp<'h, 'a> {
     binding: BindingId,
@@ -53,9 +54,11 @@ impl<'h, 'a> StructTraitHelp<'h, 'a> {
             .fields
             .iter()
             .find(|(_, ty)| {
-                traits.satisfies(&Bound::plain(self.bound.binding), ty, &|generic, _| {
-                    params.contains(&generic)
-                })
+                traits.satisfies(
+                    &Bound::plain(self.bound.binding),
+                    ty,
+                    &GenericAnswer::new(|generic, _| params.contains(&generic)),
+                )
             })
             .map(|(name, _)| name.as_ref())
     }

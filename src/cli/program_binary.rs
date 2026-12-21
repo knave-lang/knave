@@ -64,12 +64,16 @@ impl<'p> ProgramBinary<'p> {
 
     fn entry_place(&self, crate_name: &CrateName) -> Result<BinaryPlace, ExitStatus> {
         let working_directory = WorkingDirectory::resolved()?;
-        let entry_directory =
-            WorkingDirectory::resolve(&ProgramFile::directory_of(self.program.file().path()))?;
-        let directory = BuildDirectory::new(BuildDirectory::root(), working_directory)
-            .for_entry(&entry_directory, crate_name);
+        let entry = self.resolved_entry()?;
+        let directory = BuildDirectory::new(working_directory).for_entry(&entry);
         let binary = crate_name.path_in(&directory);
         Ok(BinaryPlace { directory, binary })
+    }
+
+    fn resolved_entry(&self) -> Result<PathBuf, ExitStatus> {
+        let path = self.program.file().path();
+        let directory = WorkingDirectory::resolve(&ProgramFile::directory_of(path))?;
+        Ok(directory.join(path.file_name().unwrap_or_default()))
     }
 
     fn route<'r>(

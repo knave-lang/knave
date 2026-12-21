@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/merged_variable_resolved_by_final_pass.knv
+---
+(derive wrapper clone partial-eq eq hash show)
+(type ->wrapper (where (a b) (fn (a (vec b)) (wrapper a b))))
+(type link (where ((c (container item)) item) (fn (c (vec item)) bool)))
+(type main (fn () unit))

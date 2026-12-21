@@ -209,8 +209,8 @@ mod tests {
 
     use super::ClosureLiteral;
     use crate::core::{
-        Binder, BindingId, Block, BodyItem, Expr, Lambda, Literal, PrimitiveType, TypeExpr,
-        TypeExprKind,
+        Binder, BindingId, Block, BodyItem, Expr, Lambda, LambdaOrigin, Literal, PrimitiveType,
+        TypeExpr, TypeExprKind,
     };
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
@@ -277,6 +277,7 @@ mod tests {
                     items: vec![BodyItem::Expr(tail)],
                 },
                 body_size: 1,
+                origin: LambdaOrigin::Written,
             }
         }
 

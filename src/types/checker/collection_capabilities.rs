@@ -19,6 +19,7 @@ use crate::types::definition_facts::DefinitionFacts;
 use crate::types::definition_signatures::DefinitionSignatures;
 use crate::types::implementation_check::ImplementationCheck;
 use crate::types::implementation_collector::ImplementationCollector;
+use crate::types::prelude_maps::PreludeMaps;
 use crate::types::projection::ProjectionTable;
 use crate::types::projections_builder::ProjectionsBuilder;
 use crate::types::reached_traits::ReachedTraits;
@@ -83,6 +84,10 @@ impl DeclarationEntries for TypeChecker {
     fn add_rust_type(&mut self, binding: BindingId, rust_type: RustType) {
         let types = self.declarations.builder().types();
         types.add_rust_type(binding, rust_type);
+    }
+
+    fn record_maps(&mut self, maps: PreludeMaps) {
+        self.declarations.builder().types().record_maps(maps);
     }
 
     fn add_row(&mut self, row: DeclaredRow) -> Result<(), Diagnostic> {

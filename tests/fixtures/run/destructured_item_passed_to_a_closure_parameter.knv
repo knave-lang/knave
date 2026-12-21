@@ -1,0 +1,11 @@
+(defn map-indexed (items step)
+  (map (enumerate items)
+    (fn (entry)
+      (let-match ((pair index item) entry)
+        (step index item)))))
+
+(defn main ()
+  (local names (vec "ada" "grace"))
+  (for-each (map-indexed (iter names)
+              (fn (i name) (str i ": " name)))
+            (fn (line) (println line))))

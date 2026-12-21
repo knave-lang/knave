@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+use knave::cli::FrontEndStack;
 use knave_agree::LeftOutFixtures;
 use rustc_hash::FxHashMap;
 
@@ -43,7 +44,7 @@ impl FixtureReports {
         for _ in 0..Self::workers() {
             let queue = Arc::clone(&queue);
             let report = Arc::clone(&report);
-            thread::spawn(move || queue.drain(&*report));
+            thread::spawn(move || FrontEndStack::run(|| queue.drain(&*report)));
         }
         Self {
             reports: queue.finished_reports(deadline),

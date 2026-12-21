@@ -33,7 +33,7 @@ use super::pending::DecidedBorrows;
 use super::positional_read::PositionalRead;
 use super::problems::{MismatchContext, TypeProblems};
 use super::ty::Type;
-use super::typed::{Borrow, TypedExpr, TypedExprKind};
+use super::typed::{Borrow, TypedExpr};
 use crate::core::{
     BindingId, Control, Expr, ExprKind, FieldLabel, KeyedPath, Leaf, MapOperation, Push, StructExpr,
 };
@@ -159,7 +159,7 @@ impl TypeChecker {
         context: MismatchContext,
     ) -> Result<TypedExpr, Diagnostic> {
         let value = self.infer_expecting(expr, expected, &context)?;
-        let value = self.copy_out_of_borrow(value, expected);
+        let value = self.expected_borrow().fit(value, expected);
         self.unification()
             .expect(Expectation::new(expected, context), &value.ty, value.span)?;
         Ok(value)
@@ -203,27 +203,6 @@ impl TypeChecker {
             }
             _ => checker.infer(expr),
         })
-    }
-
-    fn copy_out_of_borrow(&self, value: TypedExpr, expected: &Type) -> TypedExpr {
-        if self.passing_facts().passes_as_written(&value) {
-            return value;
-        }
-        let span = value.span;
-        let expected = self.unifier.resolve(expected);
-        let found = self.unifier.resolve(&value.ty);
-        match found {
-            Type::Ref(_, referent)
-                if *referent == expected && self.copy_rules().is_small_copy(&expected) =>
-            {
-                TypedExpr {
-                    kind: TypedExprKind::Deref(Box::new(value)),
-                    ty: expected,
-                    span,
-                }
-            }
-            _ => value,
-        }
     }
 
     pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {

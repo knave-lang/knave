@@ -803,6 +803,37 @@
           touch $out
         '';
 
+      installedTools =
+        pkgs: package:
+        let
+          userLinker = pkgs.writeShellScriptBin "cc" ''
+            : > "$USER_LINKER_RAN"
+            exec ${pkgs.stdenv.cc}/bin/cc "$@"
+          '';
+        in
+        pkgs.runCommand "installed-tools" { } ''
+          fail() {
+            echo "$1" >&2
+            exit 1
+          }
+          cp -r ${./tests/fixtures/crates/answer} answer
+          cp -r ${./tests/fixtures/crates/expected} expected
+          cp -r ${./tests/fixtures/crates/tested-app} app
+          chmod -R u+w answer expected app
+          touch scratch.knv
+          export HOME=$PWD CARGO_NET_OFFLINE=true PATH=${package}/bin
+          [[ $(knave eval scratch.knv '(+ 1 23 3)') == 27 ]] || fail "knave eval printed no 27"
+          [[ $(knave repl <<< '(+ 1 23 3)') == *27* ]] || fail "the REPL printed no 27"
+          USER_LINKER_RAN=$PWD/user-linker-ran PATH=${userLinker}/bin:$PATH knave eval scratch.knv 1 > /dev/null ||
+            fail "knave eval failed with the user's cc on PATH"
+          [[ -e user-linker-ran ]] || fail "the package's cc shadowed the user's cc"
+          cd app
+          knave build src/main.knv || fail "knave built no project through cargo"
+          knave run src/main.knv || fail "knave ran no project through cargo"
+          knave test || fail "knave tested no project through cargo"
+          : > "$out"
+        '';
+
       installedProfile =
         pkgs: package:
         let
@@ -840,9 +871,11 @@
           let
             craneLib = crane.mkLib pkgs;
             emittedRustTools = pkgs.lib.makeBinPath [
+              pkgs.cargo
               pkgs.rustc
               pkgs.rustfmt
             ];
+            fallbackLinker = pkgs.lib.makeBinPath [ pkgs.stdenv.cc ];
             buildArgs = {
               pname = "knave";
               version = crateVersion;
@@ -858,7 +891,7 @@
               cargoArtifacts = craneLib.buildDepsOnly (buildArgs // { cargoCheckCommand = "true"; });
               nativeBuildInputs = [ pkgs.makeWrapper ];
               postInstall = ''
-                wrapProgram $out/bin/knave --prefix PATH : ${emittedRustTools}
+                wrapProgram $out/bin/knave --prefix PATH : ${emittedRustTools} --suffix PATH : ${fallbackLinker}
               '';
               meta = {
                 description = cratePackage.description;
@@ -908,6 +941,7 @@
         agent-docs = agentDocs nixpkgs.legacyPackages.${system};
         build-slots = buildSlots nixpkgs.legacyPackages.${system};
         dev-shell-tools = devShellTools nixpkgs.legacyPackages.${system} self.devShells.${system}.default;
+        installed-tools = installedTools nixpkgs.legacyPackages.${system} self.packages.${system}.default;
         installed-profile =
           installedProfile nixpkgs.legacyPackages.${system}
             self.packages.${system}.default;

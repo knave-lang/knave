@@ -1,7 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::binding::GenericBinding;
-use super::held_unknowns::HeldUnknowns;
+use super::held_types_walk::{CalleeHeldTypes, HeldTypesWalk, RecordedHeld};
 use super::ty::Type;
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use super::unifier::Unifier;
@@ -9,18 +8,12 @@ use crate::core::BindingId;
 
 #[derive(Default)]
 pub(super) struct BodyHeldTypes {
-    functions: FxHashMap<BindingId, HeldByFunction>,
+    functions: FxHashMap<BindingId, RecordedHeld>,
 }
 
-struct HeldByFunction {
-    signature: Type,
-    held: Vec<Type>,
-}
-
-struct HeldTypeWalk<'a> {
-    functions: &'a FxHashMap<BindingId, HeldByFunction>,
+struct CheckedCallees<'a> {
+    functions: &'a FxHashMap<BindingId, RecordedHeld>,
     unifier: &'a Unifier,
-    held: HeldUnknowns,
 }
 
 impl BodyHeldTypes {
@@ -28,16 +21,16 @@ impl BodyHeldTypes {
         if !Self::may_take_a_view(&definition.scheme.body, unifier) {
             return;
         }
-        let mut walk = HeldTypeWalk::new(&self.functions, unifier);
-        walk.collect_callees(&definition.value);
-        if walk.held.is_empty() {
+        let callees = self.callees(unifier);
+        let held = HeldTypesWalk::held_in(&callees, &definition.value);
+        if held.is_empty() {
             return;
         }
-        let held = HeldByFunction {
+        let recorded = RecordedHeld {
             signature: definition.scheme.body.clone(),
-            held: walk.held.into_types(),
+            held: held.into_types(),
         };
-        self.functions.insert(definition.binding, held);
+        self.functions.insert(definition.binding, recorded);
     }
 
     pub(super) fn call_holds(&self, callee: &TypedExpr, held: &Type, unifier: &Unifier) -> bool {
@@ -48,9 +41,16 @@ impl BodyHeldTypes {
         let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &callee.kind else {
             return false;
         };
-        let walk = HeldTypeWalk::new(&self.functions, unifier);
-        (walk.held_through(*function, &callee_type).iter())
+        let callees = self.callees(unifier);
+        (HeldTypesWalk::held_through(&callees, *function, &callee_type).iter())
             .any(|body_held| body_held.holds_outside_references(held))
+    }
+
+    fn callees<'a>(&'a self, unifier: &'a Unifier) -> CheckedCallees<'a> {
+        CheckedCallees {
+            functions: &self.functions,
+            unifier,
+        }
     }
 
     fn may_take_a_view(signature: &Type, unifier: &Unifier) -> bool {
@@ -66,37 +66,23 @@ impl BodyHeldTypes {
     }
 }
 
-impl<'a> HeldTypeWalk<'a> {
-    fn new(functions: &'a FxHashMap<BindingId, HeldByFunction>, unifier: &'a Unifier) -> Self {
-        Self {
-            functions,
-            unifier,
-            held: HeldUnknowns::default(),
-        }
+impl CalleeHeldTypes for CheckedCallees<'_> {
+    fn read(&self, global_type: &Type) -> Type {
+        self.unifier.resolve(global_type)
     }
 
-    fn collect_callees(&mut self, expr: &TypedExpr) {
-        if let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &expr.kind {
-            let global_type = self.unifier.resolve(&expr.ty);
-            self.held.add_held_by_value(&global_type);
-            for held in self.held_through(*function, &global_type) {
-                self.held.add_open(held);
-            }
-        }
-        for child in expr.children() {
-            self.collect_callees(child);
-        }
+    fn recorded(&self, callee: BindingId) -> Option<RecordedHeld> {
+        let recorded = self.functions.get(&callee)?;
+        Some(RecordedHeld {
+            signature: self.unifier.resolve(&recorded.signature),
+            held: (recorded.held.iter())
+                .map(|held| self.unifier.resolve(held))
+                .collect(),
+        })
     }
 
-    fn held_through(&self, function: BindingId, callee_type: &Type) -> Vec<Type> {
-        let Some(recorded) = self.functions.get(&function) else {
-            return Vec::new();
-        };
-        let signature = self.unifier.resolve(&recorded.signature);
-        let recorded_held: Vec<Type> = (recorded.held.iter())
-            .map(|held| self.unifier.resolve(held))
-            .collect();
-        GenericBinding::of(&signature, callee_type).substitute(&recorded_held)
+    fn rewritten_parameters(&self, _callee: BindingId) -> Option<&[Type]> {
+        None
     }
 }
 

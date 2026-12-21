@@ -105,6 +105,7 @@ mod graph;
 mod group_depths;
 mod held_binders;
 mod held_generics;
+mod held_types_walk;
 mod held_unknowns;
 mod held_view_borrow;
 mod impl_absorption;

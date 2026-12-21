@@ -2,9 +2,8 @@ use std::cell::{OnceCell, RefCell};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::binding::GenericBinding;
 use super::definition_table::DefinitionTable;
-use super::held_unknowns::HeldUnknowns;
+use super::held_types_walk::{CalleeHeldTypes, HeldTypesWalk, RecordedHeld};
 use super::ty::{GenericId, Type};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use crate::core::BindingId;
@@ -15,7 +14,7 @@ pub struct HeldGenerics<'p> {
     program: &'p TypedProgram,
     definitions: DefinitionTable<'p>,
     checked_parameters: &'p CheckedParameters<'p>,
-    passed_parameters: &'p FxHashMap<BindingId, Vec<Type>>,
+    rewritten_parameters: &'p FxHashMap<BindingId, Vec<Type>>,
     owners: OnceCell<FxHashMap<GenericId, BindingId>>,
     held: RefCell<FxHashMap<BindingId, Vec<Type>>>,
 }
@@ -24,13 +23,13 @@ impl<'p> HeldGenerics<'p> {
     pub fn new(
         program: &'p TypedProgram,
         checked_parameters: &'p CheckedParameters<'p>,
-        passed_parameters: &'p FxHashMap<BindingId, Vec<Type>>,
+        rewritten_parameters: &'p FxHashMap<BindingId, Vec<Type>>,
     ) -> Self {
         Self {
             program,
             definitions: DefinitionTable::of(program),
             checked_parameters,
-            passed_parameters,
+            rewritten_parameters,
             owners: OnceCell::new(),
             held: RefCell::default(),
         }
@@ -64,7 +63,7 @@ impl<'p> HeldGenerics<'p> {
                 continue;
             }
             if callees_done {
-                let held = self.held_in(function).into_types();
+                let held = self.held_in(function);
                 self.held.borrow_mut().insert(function, held);
             } else if visited.insert(function) {
                 pending.push((function, true));
@@ -95,49 +94,11 @@ impl<'p> HeldGenerics<'p> {
         }
     }
 
-    fn held_in(&self, function: BindingId) -> HeldUnknowns {
-        let mut held = HeldUnknowns::default();
-        if let Some(definition) = self.definitions.definition(function) {
-            self.add_held_in(&definition.value, &mut held);
-        }
-        held
-    }
-
-    fn add_held_in(&self, expr: &TypedExpr, held: &mut HeldUnknowns) {
-        if let TypedExprKind::Leaf(TypedLeaf::Global(callee)) = expr.kind {
-            self.add_held_by_global(callee, &expr.ty, held);
-            for through in self.held_through(callee, &expr.ty) {
-                held.add_held_by_value(&through);
-            }
-        }
-        for child in expr.children() {
-            self.add_held_in(child, held);
-        }
-    }
-
-    fn add_held_by_global(&self, global: BindingId, global_type: &Type, held: &mut HeldUnknowns) {
-        let (Type::Function(_, parameters, result), Some(passed)) =
-            (global_type, self.passed_parameters.get(&global))
-        else {
-            held.add_held_by_value(global_type);
-            return;
-        };
-        for (parameter, passed) in parameters.iter().zip(passed) {
-            if passed.is_reference() && !parameter.is_reference() {
-                held.add_held_behind_reference(parameter);
-            } else {
-                held.add_held_by_value(parameter);
-            }
-        }
-        held.add_held_by_value(result);
-    }
-
-    fn held_through(&self, callee: BindingId, callee_type: &Type) -> Vec<Type> {
-        let held = self.held.borrow();
-        let (Some(recorded), Some(signature)) = (held.get(&callee), self.signature(callee)) else {
+    fn held_in(&self, function: BindingId) -> Vec<Type> {
+        let Some(definition) = self.definitions.definition(function) else {
             return Vec::new();
         };
-        GenericBinding::of(&signature, callee_type).substitute(recorded)
+        HeldTypesWalk::held_in(self, &definition.value).into_types()
     }
 
     fn signature(&self, function: BindingId) -> Option<Type> {
@@ -150,6 +111,24 @@ impl<'p> HeldGenerics<'p> {
         };
         let parameters = (self.checked_parameters)(function)?;
         Some(Type::Function(*kind, parameters, result.clone()))
+    }
+}
+
+impl CalleeHeldTypes for HeldGenerics<'_> {
+    fn read(&self, global_type: &Type) -> Type {
+        global_type.clone()
+    }
+
+    fn recorded(&self, callee: BindingId) -> Option<RecordedHeld> {
+        let held = self.held.borrow().get(&callee)?.clone();
+        Some(RecordedHeld {
+            signature: self.signature(callee)?,
+            held,
+        })
+    }
+
+    fn rewritten_parameters(&self, callee: BindingId) -> Option<&[Type]> {
+        self.rewritten_parameters.get(&callee).map(Vec::as_slice)
     }
 }
 

@@ -45,14 +45,14 @@ impl<'a> WrittenReceiver<'a> {
         let Type::Ref(_, referent) = &reference else {
             return None;
         };
-        let referent_is_open = self.referent_traits().is_open(referent);
+        let referent_is_unknown = self.referent_traits().is_unknown(referent);
         let pending = PendingReceiver {
             receiver,
             bounds: self.unifier.bounds(receiver).to_vec(),
             reference,
             span: value.span,
         };
-        if referent_is_open {
+        if referent_is_unknown {
             self.deferred.receivers.push(pending);
             return Some(Ok(Borrow::None));
         }

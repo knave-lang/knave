@@ -19,10 +19,11 @@ impl<'a> ReferentTraits<'a> {
     }
 
     pub(in crate::types) fn is_open(&self, referent: &Type) -> bool {
-        match referent {
-            Type::Var(variable) => self.unifier.literal_kind(*variable).is_none(),
-            other => other.parts().into_iter().any(|part| self.is_open(part)),
-        }
+        self.is_unknown(referent) || referent.parts().into_iter().any(|part| self.is_open(part))
+    }
+
+    pub(in crate::types) fn is_unknown(&self, referent: &Type) -> bool {
+        matches!(referent, Type::Var(variable) if self.unifier.literal_kind(*variable).is_none())
     }
 
     fn generic_has(&self, generic: GenericId, required: &Bound) -> bool {

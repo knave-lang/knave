@@ -54,3 +54,45 @@ impl ViewPassing {
             .collect()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::PassedToGeneric;
+    use crate::types::{GenericId, PassedReference, Type};
+
+    struct PassedFixture {
+        passed: Type,
+        referent: Type,
+    }
+
+    impl PassedFixture {
+        fn view() -> Self {
+            let referent = Type::Generic(GenericId::new(1));
+            Self {
+                passed: Type::shared(referent.clone()),
+                referent,
+            }
+        }
+
+        fn to(&self, parameter: &Type) -> Option<PassedToGeneric> {
+            PassedToGeneric::of(&PassedReference {
+                parameter,
+                passed: &self.passed,
+                referent: &self.referent,
+            })
+        }
+    }
+
+    #[test]
+    fn a_view_passed_to_a_generic_parameter_is_passed_to_that_generic() {
+        let generic = GenericId::new(0);
+        let passed = PassedFixture::view().to(&Type::Generic(generic));
+        assert!(passed.is_some_and(|passed| passed.generic == generic));
+    }
+
+    #[test]
+    fn a_view_passed_to_a_parameter_that_is_no_generic_is_passed_to_no_generic() {
+        let fixture = PassedFixture::view();
+        assert!(fixture.to(&fixture.passed.clone()).is_none());
+    }
+}

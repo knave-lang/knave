@@ -46,7 +46,8 @@ fn main() {
     )]);
     let target = "a".to_string();
     println!("{}", is_holds(&all, target.as_str(), "x"));
-    println!("{}", is_tagged(&all, &"t".to_string(), "x"))
+    let tag = "t".to_string();
+    println!("{}", is_tagged(&all, &tag, "x"))
 }
 
 mod rt {

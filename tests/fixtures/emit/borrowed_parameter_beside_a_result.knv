@@ -23,6 +23,7 @@
 (defn main ()
   (local page
     (->page (str "a") (vec (str "t"))))
-  (println (after-file? page (str "b")))
+  (local wanted (str "b"))
+  (println (after-file? page (ref wanted)))
   (println (after-first-tag? page (str "b")))
   (println (after-first-name? (str "b"))))

@@ -39,7 +39,8 @@ fn is_after_first_name(target: &String) -> bool {
 fn main() {
     crate::rt::restore_default_sigpipe();
     let page = make_page("a".to_string(), vec!["t".to_string()]);
-    println!("{}", is_after_file(&page, &"b".to_string()));
+    let wanted = "b".to_string();
+    println!("{}", is_after_file(&page, &wanted));
     println!("{}", is_after_first_tag(&page, &"b".to_string()));
     println!("{}", is_after_first_name(&"b".to_string()))
 }

@@ -27,4 +27,5 @@
                          (vec (str "t"))))))
   (local target (str "a"))
   (println (holds? (ref all) (as-str target) "x"))
-  (println (tagged? (ref all) (str "t") "x")))
+  (local tag (str "t"))
+  (println (tagged? (ref all) (ref tag) "x")))

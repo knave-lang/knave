@@ -1,18 +1,19 @@
 use super::implementor_list::ImplementorList;
+use super::open_item_site::OpenItemSite;
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label};
-use crate::source::Span;
 
 pub(super) struct OpenItemProblems<'a> {
-    pub(super) trait_name: &'a str,
-    pub(super) subject: &'a str,
-    pub(super) subject_span: Span,
-    pub(super) parameter: &'a str,
-    pub(super) parameter_span: Span,
+    site: OpenItemSite<'a>,
 }
 
-impl OpenItemProblems<'_> {
+impl<'a> OpenItemProblems<'a> {
+    pub(super) fn new(site: OpenItemSite<'a>) -> Self {
+        Self { site }
+    }
+
     pub(super) fn no_row(&self, implementors: &ImplementorList) -> Diagnostic {
-        let (trait_name, subject, parameter) = (self.trait_name, self.subject, self.parameter);
+        let (trait_name, subject, parameter) =
+            (self.site.trait_name, self.site.subject, self.site.parameter);
         let diagnostic =
             self.cannot_infer(format!("`{trait_name}` is not implemented for `{subject}`"));
         (implementors.notes(trait_name).into_iter())
@@ -23,7 +24,8 @@ impl OpenItemProblems<'_> {
     }
 
     pub(super) fn several_rows(&self, rows: &[String], parameter_types: &[String]) -> Diagnostic {
-        let (trait_name, subject, parameter) = (self.trait_name, self.subject, self.parameter);
+        let (trait_name, subject, parameter) =
+            (self.site.trait_name, self.site.subject, self.site.parameter);
         let implementations = Counted::noun(rows.len(), "implementation");
         let written: Vec<String> = (parameter_types.iter())
             .map(|parameter_type| format!("`({parameter} {parameter_type})`"))
@@ -47,14 +49,14 @@ impl OpenItemProblems<'_> {
     }
 
     fn cannot_infer(&self, subject_label: String) -> Diagnostic {
-        let parameter = self.parameter;
+        let parameter = self.site.parameter;
         Diagnostic::error(
             DiagnosticCode::CANNOT_INFER,
             format!("cannot infer the type of `{parameter}`"),
-            Label::new(self.subject_span, subject_label),
+            Label::new(self.site.subject_span, subject_label),
         )
         .with_label(Label::new(
-            self.parameter_span,
+            self.site.parameter_span,
             format!("`{parameter}` has no written type"),
         ))
     }

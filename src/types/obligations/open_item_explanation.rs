@@ -8,6 +8,7 @@ use crate::types::TextSpelling;
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::generalized_parameters::GeneralizedParameters;
 use crate::types::open_item_problems::OpenItemProblems;
+use crate::types::open_item_site::OpenItemSite;
 use crate::types::traits::TraitRows;
 use crate::types::ty::{Bound, Type, TypeVar};
 use crate::types::typed::TypedBinder;
@@ -39,13 +40,13 @@ impl<'a> OpenItemExplanation<'a> {
         let trait_rows = self.trait_rows(&item.bound);
         let rows = trait_rows.fitting_rows(&item.bound, &item.subject);
         let shown_subject = self.show(&item.subject);
-        let problems = OpenItemProblems {
+        let problems = OpenItemProblems::new(OpenItemSite {
             trait_name: self.sources.bindings.get(item.bound.binding).name(),
             subject: &shown_subject,
             subject_span: obligation.site.span,
             parameter: self.sources.bindings.get(item.parameter.binding).name(),
             parameter_span: item.parameter.span,
-        };
+        });
         match rows.as_slice() {
             [] if !trait_rows.fits_subject(&item.subject) => Some(self.no_row(&problems, &item)),
             [] | [_] => None,

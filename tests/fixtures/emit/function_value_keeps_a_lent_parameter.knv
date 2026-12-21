@@ -5,13 +5,16 @@
 
 (def tail (->page (str "m")))
 
+(def words (vec (str "a") (str "z")))
+
 (defn after-file? (p target)
   (< target (file-of p)))
 
 (defn after-tail? (target)
   (< target (file-of tail)))
 
+(defn made (text) (str text))
+
 (defn main ()
-  (local words (vec (str "a") (str "z")))
-  (println (after-file? tail (str "b")))
+  (println (after-file? tail (made "b")))
   (println (any? (iter words) after-tail?)))

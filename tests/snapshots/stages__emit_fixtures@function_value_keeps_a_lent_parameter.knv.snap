@@ -18,6 +18,9 @@ fn file_of(p: &Page) -> &String {
 
 static TAIL: std::sync::LazyLock<Page> = std::sync::LazyLock::new(|| make_page("m".to_string()));
 
+static WORDS: std::sync::LazyLock<Vec<String>> =
+    std::sync::LazyLock::new(|| vec!["a".to_string(), "z".to_string()]);
+
 fn is_after_file(p: &Page, target: &str) -> bool {
     target < file_of(p)
 }
@@ -26,13 +29,16 @@ fn is_after_tail(target: &String) -> bool {
     target < file_of(&TAIL)
 }
 
+fn made(text: &str) -> String {
+    text.to_string()
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
-    let words = vec!["a".to_string(), "z".to_string()];
-    println!("{}", is_after_file(&TAIL, &"b".to_string()));
+    println!("{}", is_after_file(&TAIL, &made("b")));
     println!(
         "{}",
-        words
+        WORDS
             .iter()
             .any(|argument: &String| is_after_tail(argument))
     )

@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use super::implementor_list::ImplementorList;
 use super::needed_trait::NeededTrait;
 use super::parameter_call::ParameterCall;
 use super::pasted_type::PastedType;
@@ -27,12 +28,6 @@ pub enum MismatchContext {
 
 pub struct TypeProblems;
 
-#[derive(Default)]
-pub struct ImplementorList {
-    pub entries: Vec<String>,
-    pub groups: Vec<ImplementorGroup>,
-}
-
 pub struct ProjectionNames<'a> {
     pub projection: &'a str,
     pub trait_name: &'a str,
@@ -46,12 +41,6 @@ impl ProjectionNames<'_> {
             self.projection, self.owner, self.owner, self.trait_name
         )
     }
-}
-
-pub struct ImplementorGroup {
-    pub constructor: String,
-    pub parameter: String,
-    pub arguments: Vec<String>,
 }
 
 impl TypeProblems {
@@ -299,26 +288,8 @@ impl TypeProblems {
         span: Span,
         implementors: ImplementorList,
     ) -> Diagnostic {
-        let entries = implementors.entries.join(", ");
-        let listed = (!entries.is_empty())
-            .then(|| format!("`{}` is implemented for: {entries}", needed.name()));
-        let grouped = (implementors.groups.iter())
-            .map(|group| Self::implementor_group_note(needed.name(), group));
         let diagnostic = Self::missing_trait_on_struct(needed, found, span);
-        listed
-            .into_iter()
-            .chain(grouped)
-            .fold(diagnostic, Diagnostic::with_note)
-    }
-
-    fn implementor_group_note(trait_name: &str, group: &ImplementorGroup) -> String {
-        format!(
-            "`{trait_name}` is implemented for `({} {})` for each `{}` in: {}",
-            group.constructor,
-            group.parameter,
-            group.parameter,
-            group.arguments.join(", ")
-        )
+        (implementors.notes(needed.name()).into_iter()).fold(diagnostic, Diagnostic::with_note)
     }
 
     pub fn missing_associated_value(trait_name: &str, projection: &str, span: Span) -> Diagnostic {

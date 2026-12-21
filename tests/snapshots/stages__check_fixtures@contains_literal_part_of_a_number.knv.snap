@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/contains_literal_part_of_a_number.knv
+---
+error[L0404]: `int` does not implement `contains`
+ --> check/contains_literal_part_of_a_number.knv:2:14
+  |
+2 |   (contains? count 3))
+  |              ^^^^^ this needs `contains`
+  |
+  = note: `contains` is implemented for: (with str (ref str)), (with (own str) (ref str)), (with (where ((item partial-eq)) (vec item)) item), (with (where ((item partial-eq)) (slice item)) item), (with (where ((whole (contains part)) part) (ref whole)) part)
+  = note: run `knave doc L0404` for an explanation

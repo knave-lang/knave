@@ -65,5 +65,5 @@ pub use trait_method_info::TraitMethodInfo;
 pub(super) use trait_methods::TraitMethods;
 pub(super) use trait_reach::TraitReach;
 pub use trait_rows_reach::LoweredRows;
-pub use traits::TraitTable;
+pub use traits::{TraitRows, TraitTable};
 pub(super) use user_trait::UserTrait;

@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::assumed_collections::CollectionAssumption;
+use super::collection_assumption::CollectionAssumption;
 use super::problems::TypeProblems;
 use super::rust_types::RustTypeTable;
 use super::ty::Type;

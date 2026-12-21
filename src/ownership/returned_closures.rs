@@ -19,6 +19,7 @@ impl<'p> ReturnedClosures<'p> {
                 closures: values.closures(returning.lambda()),
                 returning,
             })
+            .filter(|returned| !returned.closures.is_empty())
             .collect();
         Self { each }
     }

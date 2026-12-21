@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_read_contains_part_vec_value.knv
+---
+(derive cat clone partial-eq eq hash show)
+(derive dog clone partial-eq eq hash show)
+(type ->cat (fn ((vec int)) cat))
+(type ->dog (fn ((vec int)) dog))
+(type has? (where ((a (has :tags (ref (vec int))))) (fn ((ref a) int) bool)))
+(type main (fn () unit))

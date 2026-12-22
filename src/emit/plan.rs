@@ -16,7 +16,9 @@ use super::template::plan_templates::PlanTemplates;
 use super::trait_use_search::TraitUseSearch;
 use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::types::{DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind, TypedProgram};
+use crate::types::{
+    DefinitionTable, ProgramReach, Type, TypedDefinition, TypedExprKind, TypedProgram,
+};
 
 pub type EmittedModule = (ModuleId, Vec<String>);
 
@@ -89,7 +91,10 @@ impl<'p> EmitPlan<'p> {
 
     fn choose_main_body_name(&self) -> Option<String> {
         let main = self.definition(self.entry.function()?)?;
-        (self.program.declarations.types().enums()).result_error(&main.value.ty)?;
+        let Type::Function(_, _, result) = &main.value.ty else {
+            return None;
+        };
+        (self.program.declarations.types().enums()).result_error(result)?;
         let taken: BTreeSet<String> = self
             .reach
             .reached

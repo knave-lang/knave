@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
+use super::propagated_errors::PropagatedErrors;
 use super::region_rules::RegionRules;
 use crate::core::BindingId;
 use crate::ownership::aliases::LetAliases;
@@ -35,6 +36,9 @@ impl<'r> CaptureReach<'r> {
 
     pub(super) fn result_may_borrow_a_capture(&self, closure: &TypedLambda) -> bool {
         self.block_lends(&closure.body)
+            || (PropagatedErrors::new(self.rules).borrowing_values_tried_in(closure))
+                .into_iter()
+                .any(|tried| self.lends(tried))
     }
 
     pub(super) fn captures_nothing(&self, closure: &TypedLambda) -> bool {
@@ -131,7 +135,7 @@ impl<'r> CaptureReach<'r> {
         match &function.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(_)) => self.local_function_lends(function),
             TypedExprKind::Leaf(_) => false,
-            TypedExprKind::Fn(inlined) => self.block_lends(&inlined.body),
+            TypedExprKind::Fn(inlined) => self.result_may_borrow_a_capture(inlined),
             _ => true,
         }
     }

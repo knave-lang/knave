@@ -43,11 +43,8 @@ impl EnumTable {
         }
     }
 
-    pub fn result_error<'t>(&self, function: &'t Type) -> Option<&'t Type> {
-        let Type::Function(_, _, result) = function else {
-            return None;
-        };
-        let Type::Named(binding, arguments) = result.as_ref() else {
+    pub fn result_error<'t>(&self, result: &'t Type) -> Option<&'t Type> {
+        let Type::Named(binding, arguments) = result else {
             return None;
         };
         let definition = self.get(*binding)?;

@@ -51,7 +51,7 @@ impl<'a> MainResult<'a> {
         let Type::Function(_, _, result) = &definition.value.ty else {
             return None;
         };
-        if self.is_admissible(definition, result) {
+        if self.is_admissible(result) {
             return (!result.is_concrete()).then(|| {
                 TypeProblems::cannot_infer_value(
                     &self.shown_open(result),
@@ -65,10 +65,10 @@ impl<'a> MainResult<'a> {
         ))
     }
 
-    fn is_admissible(&self, definition: &TypedDefinition, result: &Type) -> bool {
+    fn is_admissible(&self, result: &Type) -> bool {
         *result == Type::unit()
             || (self.program.declarations.types().enums())
-                .result_error(&definition.value.ty)
+                .result_error(result)
                 .is_some()
     }
 

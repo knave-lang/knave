@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_error_borrows_a_capture.knv
+---
+bad
+bad
+bad
+owned bad
+static
+2030
+2019
+bad
+2019

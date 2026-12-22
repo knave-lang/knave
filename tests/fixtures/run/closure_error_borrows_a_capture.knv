@@ -1,0 +1,79 @@
+(def fallback (vec 1999))
+
+(defn check ((text (ref str)))
+  (if (empty? text) (ok 1) (err text)))
+
+(defn owned-check ((text (ref str)))
+  (if (empty? text)
+    (ok 1)
+    (err (str "owned " text))))
+
+(defn main ()
+  (local name (str "bad"))
+  (local spare (vec 2030))
+  (local years (vec 2019 2021))
+  (local in-a-statement
+    (fn ((items (ref (vec i64))))
+      (local found
+        (try (check (as-str name))))
+      (println found)
+      (ok (at items 0))))
+  (local in-the-tail
+    (fn ((items (ref (vec i64))))
+      (ok (at items (try (check (as-str name)))))))
+  (local through-a-called-closure
+    (fn ((items (ref (vec i64))))
+      (local check-name
+        (fn ()
+          (local found
+            (try (check (as-str name))))
+          (ok found)))
+      (local found (try (check-name)))
+      (println found)
+      (ok (at items 0))))
+  (local with-an-owned-error
+    (fn ((items (ref (vec i64))))
+      (local found
+        (try (owned-check (as-str name))))
+      (println found)
+      (ok (at items 0))))
+  (local with-a-static-error
+    (fn ((items (ref (vec i64))))
+      (local found (try (check "static")))
+      (println found (as-str name))
+      (ok (at items 0))))
+  (local with-a-borrowed-value
+    (fn ((items (ref (vec i64))))
+      (local found (try (get spare 0)))
+      (println found)
+      (some (at items 0))))
+  (local with-an-inner-error
+    (fn ((items (ref (vec i64))))
+      (local check-name
+        (fn ()
+          (local found
+            (try (check (as-str name))))
+          (ok found)))
+      (match (check-name)
+        ((ok found) (println found))
+        ((err problem) (println problem)))
+      (at items 0)))
+  (match (in-a-statement fallback)
+    ((ok year) (println year))
+    ((err problem) (println problem)))
+  (match (in-the-tail fallback)
+    ((ok year) (println year))
+    ((err problem) (println problem)))
+  (match (through-a-called-closure fallback)
+    ((ok year) (println year))
+    ((err problem) (println problem)))
+  (match (with-an-owned-error (ref years))
+    ((ok year) (println year))
+    ((err problem) (println problem)))
+  (match (with-a-static-error (ref years))
+    ((ok year) (println year))
+    ((err problem) (println problem)))
+  (match (with-a-borrowed-value (ref years))
+    ((some year) (println year))
+    (none (println "none")))
+  (println (with-an-inner-error (ref years))))

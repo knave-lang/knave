@@ -106,6 +106,7 @@ use super::typing_records::TypingRecords;
 use super::unification::Unification;
 use super::unifier::{LiteralKind, Obligation, Unifier};
 use super::unproven_bound_sources::UnprovenBoundSources;
+use super::unwritten_shapes::UnwrittenShapes;
 use super::variable_linking::VariableLinking;
 use super::variant_candidates::VariantCandidates;
 use super::variant_payloads::VariantPayloads;
@@ -114,9 +115,7 @@ use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{
-    BindingArena, BindingId, ClosureKind, ExprKind, Leaf, RustTemplate, TypeExpr, TypeExprKind,
-};
+use crate::core::{BindingArena, BindingId, ExprKind, Leaf, RustTemplate, TypeExpr, TypeExprKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 
@@ -306,6 +305,13 @@ impl TypeChecker {
             schemes: &self.schemes,
             unifier: &self.unifier,
         })
+    }
+
+    fn unwritten_shapes(&mut self) -> UnwrittenShapes<'_> {
+        UnwrittenShapes::new(
+            &self.collected.checking_facts.alias_parameters,
+            &mut self.unifier,
+        )
     }
 
     pub(super) fn place_types(&self) -> PlaceTypes<'_> {
@@ -765,7 +771,7 @@ impl TypeChecker {
             self.component.insert(member.binding, reopened);
             return;
         }
-        let shape = self.unwritten_shape(member);
+        let shape = self.unwritten_shapes().shape_of(member);
         self.component.insert(member.binding, shape);
     }
 
@@ -776,15 +782,6 @@ impl TypeChecker {
             .map(|generic| (generic, self.unifier.fresh()))
             .collect();
         pinned.substitute(&fresh)
-    }
-
-    fn unwritten_shape(&mut self, member: &Definition) -> Type {
-        let parameters = &self.collected.checking_facts.alias_parameters;
-        let Some(parameter_count) = parameters.count_of(member) else {
-            return self.unifier.fresh();
-        };
-        let parameters = (0..parameter_count).map(|_| self.unifier.fresh()).collect();
-        Type::Function(ClosureKind::Fn, parameters, Box::new(self.unifier.fresh()))
     }
 
     fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {

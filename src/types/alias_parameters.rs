@@ -1,7 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::graph::Definition;
-use crate::core::{BindingId, ExprKind, Lambda};
+use crate::core::{BindingId, Lambda};
 
 #[derive(Default)]
 pub(super) struct AliasParameters {
@@ -18,10 +17,7 @@ impl AliasParameters {
         self.binders.get(&alias).map_or(&[], Vec::as_slice)
     }
 
-    pub(super) fn count_of(&self, definition: &Definition) -> Option<usize> {
-        match definition.value.kind() {
-            ExprKind::Fn(lambda) => Some(lambda.params.len()),
-            _ => self.binders.get(&definition.binding).map(Vec::len),
-        }
+    pub(super) fn count_of(&self, alias: BindingId) -> Option<usize> {
+        self.binders.get(&alias).map(Vec::len)
     }
 }

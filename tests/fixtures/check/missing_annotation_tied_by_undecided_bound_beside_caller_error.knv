@@ -1,5 +1,7 @@
-(rust-trait holds "Holds"
+(deftrait holds
+  (rust "Holds")
   (with (option i64) bool)
+
   (with (option string) char))
 
 (def held

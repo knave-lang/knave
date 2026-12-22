@@ -3,7 +3,7 @@ use super::part_slots::PartSlots;
 use super::slot_entry::TypeReach;
 use super::slot_search::SlotSearch;
 use super::slot_signature::SlotSignature;
-use crate::types::{PassedCall, Type, TypedArgument, TypedExpr};
+use crate::types::{PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind};
 
 pub(super) struct CallSlots<'s, 'a, S> {
     search: &'s mut S,
@@ -20,12 +20,21 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
         let signature = self.signature(call.callee);
         match (
             &signature.parameters[..],
-            self.callees.lists_its_arguments(call.callee),
+            self.lets_rustc_find_the_type(call),
         ) {
             ([element @ Type::Var(_), ..], true) => self.listed(element, call.arguments, reach),
             _ => self.passed(&signature, call, reach),
         }
         self.search.shapes().value(signature.result, expr)
+    }
+
+    fn lets_rustc_find_the_type(&self, call: &PassedCall) -> bool {
+        self.callees.lists_its_arguments(call.callee)
+            && (call.arguments.iter().skip(1)).all(|argument| Self::ignores_hint(&argument.value))
+    }
+
+    fn ignores_hint(element: &TypedExpr) -> bool {
+        matches!(element.kind, TypedExprKind::Leaf(_) | TypedExprKind::Fn(_))
     }
 
     fn signature(&mut self, callee: &TypedExpr) -> SlotSignature {

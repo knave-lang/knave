@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/clone_of_a_written_borrow_of_an_open_referent_keeps_the_reference.knv
+---
+1 1
+held

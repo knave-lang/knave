@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/two_orderings_of_a_clone_beside_a_viewed_parameter_keep_the_clone.knv
+---
+false

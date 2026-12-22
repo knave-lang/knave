@@ -1,21 +1,21 @@
 use std::rc::Rc;
 
-use super::problems::TypeProblems;
-use super::ty::{GenericParam, Type};
 use crate::core::TypeBinder;
 use crate::diagnostic::Diagnostic;
+use crate::types::problems::TypeProblems;
+use crate::types::ty::{GenericParam, Type};
 
-pub(super) struct FieldParameters<'a> {
+pub(in crate::types) struct FieldParameters<'a> {
     binders: &'a [TypeBinder],
     params: &'a [GenericParam],
 }
 
 impl<'a> FieldParameters<'a> {
-    pub(super) fn new(binders: &'a [TypeBinder], params: &'a [GenericParam]) -> Self {
+    pub(in crate::types) fn new(binders: &'a [TypeBinder], params: &'a [GenericParam]) -> Self {
         Self { binders, params }
     }
 
-    pub(super) fn unused_in(&self, fields: &[(Rc<str>, Type)]) -> Option<Diagnostic> {
+    pub(in crate::types) fn unused_in(&self, fields: &[(Rc<str>, Type)]) -> Option<Diagnostic> {
         let (binder, param) = self
             .binders
             .iter()

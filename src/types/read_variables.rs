@@ -1,4 +1,4 @@
-use super::field_trait_bindings::FieldTraitBindings;
+use super::fields::FieldTraitBindings;
 use super::mentioned_generics::MentionedGenerics;
 use super::ty::{Bound, GenericId, GenericParam, Type, TypeVar};
 use super::unifier::Unifier;
@@ -60,7 +60,7 @@ impl<'r> ReadVariables<'r> {
 mod tests {
     use super::ReadVariables;
     use crate::core::BindingId;
-    use crate::types::field_trait_bindings::FieldTraitBindings;
+    use crate::types::fields::FieldTraitBindings;
     use crate::types::mentioned_generics::MentionedGenerics;
     use crate::types::unifier::Unifier;
     use crate::types::{Bound, GenericId, GenericParam, Type, TypeVar};

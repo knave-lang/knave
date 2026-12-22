@@ -26,6 +26,10 @@ fn describe(is_running: bool, model: &str) -> String {
     format!("{}{}", model, if is_running { " runs" } else { " rests" })
 }
 
+fn leaf_name() -> String {
+    "Leaf".to_string()
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     println!("{}", 40_u16 + 2);
@@ -34,10 +38,7 @@ fn main() {
     println!("{}", 3.0_f32);
     println!("{}", 2.5_f64);
     println!("{}", describe(true, "Leaf"));
-    println!("{}", {
-        let result: String = "Leaf".to_string();
-        result
-    });
+    println!("{}", leaf_name());
     println!("{}", zero());
     println!("{}", pick(false));
     println!("{}", count_down(3));

@@ -246,6 +246,19 @@ impl<'text> RecordedCalls<'text> {
 mod tests {
     use super::*;
 
+    struct ReaderFixture<'a> {
+        command: MeasuredCommand,
+        crate_names: &'a [&'a str],
+        entry_point_check: EntryPointCheck,
+    }
+
+    impl ReaderFixture<'_> {
+        fn read(&self, profile: &str) -> Result<Measurement, TaskFailure> {
+            let crate_names = self.crate_names.iter().map(ToString::to_string).collect();
+            ProfileReader::new(&crate_names, self.entry_point_check, self.command).read(profile)
+        }
+    }
+
     struct ProfileFixture;
 
     impl ProfileFixture {
@@ -327,11 +340,11 @@ mod tests {
             crate_names: &[&str],
             entry_point_check: EntryPointCheck,
         ) -> Result<Measurement, TaskFailure> {
-            let profile = format!(
-                "{profile}{}",
-                Self::thread_entry_call(Self::THREAD_ENTRY_COST)
-            );
-            Self::read(&profile, crate_names, entry_point_check)
+            Self::read(
+                &Self::with_thread_entry(profile),
+                crate_names,
+                entry_point_check,
+            )
         }
 
         fn read(
@@ -339,22 +352,28 @@ mod tests {
             crate_names: &[&str],
             entry_point_check: EntryPointCheck,
         ) -> Result<Measurement, TaskFailure> {
-            let crate_names = crate_names.iter().map(ToString::to_string).collect();
-            ProfileReader::new(&crate_names, entry_point_check, MeasuredCommand::Emit).read(profile)
+            ReaderFixture {
+                command: MeasuredCommand::Emit,
+                crate_names,
+                entry_point_check,
+            }
+            .read(profile)
         }
 
         fn read_lint_run(profile: &str) -> Result<Measurement, TaskFailure> {
-            let profile = format!(
+            ReaderFixture {
+                command: MeasuredCommand::Lint,
+                crate_names: &Self::COMPILER,
+                entry_point_check: EntryPointCheck::Enforced,
+            }
+            .read(&Self::with_thread_entry(profile))
+        }
+
+        fn with_thread_entry(profile: &str) -> String {
+            format!(
                 "{profile}{}",
                 Self::thread_entry_call(Self::THREAD_ENTRY_COST)
-            );
-            let crate_names = BTreeSet::from(Self::COMPILER.map(str::to_string));
-            ProfileReader::new(
-                &crate_names,
-                EntryPointCheck::Enforced,
-                MeasuredCommand::Lint,
             )
-            .read(&profile)
         }
 
         fn thread_entry_failure(profile: &str, entry_point_check: EntryPointCheck) -> String {

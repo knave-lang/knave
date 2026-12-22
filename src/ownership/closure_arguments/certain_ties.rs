@@ -102,7 +102,7 @@ impl<'p> CertainTies<'p> {
         let is_cut = ties.tie_at(COLLECTION) == Some(PositionTie::Lent)
             && whole.tie_at(COLLECTION).is_none();
         if is_cut && MapLookups::lend_from_the_collection(callee) {
-            whole.keeping_outermost(COLLECTION)
+            whole.with_outermost(COLLECTION)
         } else {
             whole
         }

@@ -88,11 +88,10 @@ impl TemplateTies {
         }
     }
 
-    pub fn keeping_outermost(&self, position: usize) -> Self {
-        let without = self.keeping(|other, _| other != position);
+    pub fn with_outermost(self, position: usize) -> Self {
         Self {
-            outermost: without.outermost.union(&TiedPositions::of([position])),
-            ..without
+            outermost: self.outermost.union(&TiedPositions::of([position])),
+            ..self
         }
     }
 

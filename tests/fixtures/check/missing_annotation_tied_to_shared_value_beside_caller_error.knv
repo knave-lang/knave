@@ -1,0 +1,16 @@
+(defstruct pt
+  :x int)
+
+(defstruct qt
+  :x string)
+
+(def cache none)
+
+(defn peek ()
+  (println (:x (unwrap cache))))
+
+(defn main ()
+  (println (+ 1 "s"))
+  (println 0)
+  (peek)
+  (println (:x (unwrap-or cache (->pt 1)))))

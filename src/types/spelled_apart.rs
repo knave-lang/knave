@@ -1,4 +1,4 @@
-use super::display::{TextSpelling, TypeDisplay};
+use super::display::{TypeDisplay, TypeSpelling};
 use super::ty::Type;
 
 pub struct SpelledApart<'d> {
@@ -29,8 +29,8 @@ impl<'d> SpelledApart<'d> {
         compared: &[&Type],
         describe: impl Fn(TypeDisplay<'d>, &Type) -> String,
     ) -> TypeDisplay<'d> {
-        let representation = self.display.with_text(TextSpelling::Representation);
-        let with_kinds = (self.display).with_text(TextSpelling::RepresentationAndClosureKind);
+        let representation = self.display.with_spelling(TypeSpelling::Representation);
+        let with_kinds = (self.display).with_spelling(TypeSpelling::RepresentationAndClosureKind);
         [self.display, representation]
             .into_iter()
             .find(|display| !Self::any_alike(*display, compared, &describe))

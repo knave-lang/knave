@@ -12,11 +12,11 @@ pub struct TypeDisplay<'a> {
     bindings: &'a BindingArena,
     generics: &'a FxHashMap<GenericId, GenericParam>,
     projections: Option<&'a ProjectionTable>,
-    text: TextSpelling,
+    spelling: TypeSpelling,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum TextSpelling {
+pub enum TypeSpelling {
     OneType,
     Representation,
     RepresentationAndClosureKind,
@@ -35,12 +35,12 @@ impl<'a> TypeDisplay<'a> {
             bindings,
             generics,
             projections: None,
-            text: TextSpelling::OneType,
+            spelling: TypeSpelling::OneType,
         }
     }
 
-    pub fn with_text(self, text: TextSpelling) -> Self {
-        Self { text, ..self }
+    pub fn with_spelling(self, spelling: TypeSpelling) -> Self {
+        Self { spelling, ..self }
     }
 
     pub(super) fn of_declarations(
@@ -86,15 +86,15 @@ impl<'a> TypeDisplay<'a> {
     }
 
     fn primitive(&self, primitive: PrimitiveType) -> &'static str {
-        match (primitive, self.text) {
-            (PrimitiveType::String, TextSpelling::OneType) => Self::TEXT,
+        match (primitive, self.spelling) {
+            (PrimitiveType::String, TypeSpelling::OneType) => Self::TEXT,
             (PrimitiveType::String, _) => Self::OWNED_TEXT,
             (other, _) => other.names().shown(),
         }
     }
 
     fn shows_one_text_type(&self, shown: &Type) -> bool {
-        self.text == TextSpelling::OneType
+        self.spelling == TypeSpelling::OneType
             && matches!(
                 shown.innermost_referent(),
                 Type::Primitive(PrimitiveType::Str | PrimitiveType::String)
@@ -127,9 +127,9 @@ impl<'a> TypeDisplay<'a> {
     }
 
     fn closure_keyword(&self, kind: ClosureKind) -> &'static str {
-        match self.text {
-            TextSpelling::RepresentationAndClosureKind => kind.name(),
-            TextSpelling::OneType | TextSpelling::Representation => ClosureKind::Fn.name(),
+        match self.spelling {
+            TypeSpelling::RepresentationAndClosureKind => kind.name(),
+            TypeSpelling::OneType | TypeSpelling::Representation => ClosureKind::Fn.name(),
         }
     }
 

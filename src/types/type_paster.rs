@@ -1,4 +1,4 @@
-use super::display::{TextSpelling, TypeDisplay};
+use super::display::{TypeDisplay, TypeSpelling};
 use super::pasted_type::PastedType;
 use super::ty::{Scheme, Type};
 
@@ -14,6 +14,6 @@ impl TypePaster {
     }
 
     fn representation<'a>(display: &TypeDisplay<'a>) -> TypeDisplay<'a> {
-        display.with_text(TextSpelling::Representation)
+        display.with_spelling(TypeSpelling::Representation)
     }
 }

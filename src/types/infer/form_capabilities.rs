@@ -3,7 +3,7 @@ use std::rc::Rc;
 use crate::core::{BindingId, BindingKind, Expr, RustTemplate, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::TextSpelling;
+use crate::types::TypeSpelling;
 use crate::types::bounds::BoundOrigins;
 use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
@@ -303,7 +303,7 @@ impl GlobalReferences for TypeChecker {
             .schemes
             .get(&binding)
             .expect("a trait method has a scheme before any call");
-        let replacement = (self.display().with_text(TextSpelling::Representation))
+        let replacement = (self.display().with_spelling(TypeSpelling::Representation))
             .scheme(&ReceiverScheme::new(scheme, method.trait_binding()).written());
         Some(TypeProblems::selfless_method_call(
             self.bindings.get(method.trait_binding()).name(),

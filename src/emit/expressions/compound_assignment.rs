@@ -39,8 +39,19 @@ impl ElementRead {
 }
 
 struct Operands<'e> {
+    place: &'e TypedArgument,
     value: &'e TypedArgument,
     place_first: bool,
+}
+
+impl<'e> Operands<'e> {
+    fn in_written_order(&self) -> [&'e TypedArgument; 2] {
+        if self.place_first {
+            [self.place, self.value]
+        } else {
+            [self.value, self.place]
+        }
+    }
 }
 
 impl ExpressionEmitter<'_> {
@@ -70,38 +81,36 @@ impl ExpressionEmitter<'_> {
         }
         let target_text = self.target_text(template, target, places, types, span);
         let operands = self.operands_beside(&target_text, operator, [left, right])?;
+        let first = places.len();
         let operation = value.value.span;
-        let value = format!("{{{}}}", places.len());
-        let rewritten = if Self::leaves_places_alone(&operands.value.value) {
-            format!("{target} {operator}= {value}")
+        let (rewritten, arguments) = if Self::leaves_places_alone(&operands.value.value) {
+            let arguments = vec![operands.place.clone(), operands.value.clone()];
+            (format!("{{0}} {operator}= {{1}}"), arguments)
         } else {
-            let assigned = Self::in_written_order(&operands, &target_text, operator, &value);
-            format!("{target} = {assigned}")
+            let assigned = Self::in_written_order(&operands, operator, first);
+            let read = operands.in_written_order().into_iter();
+            let arguments = places.iter().chain(read).cloned().collect();
+            (format!("{target} = {assigned}"), arguments)
         };
         Some(CompoundAssignment {
             template: RustTemplate {
                 template: rewritten.into(),
                 ..template.clone()
             },
-            arguments: places.iter().chain([operands.value]).cloned().collect(),
+            arguments,
             operation,
         })
     }
 
-    fn in_written_order(
-        operands: &Operands,
-        target_text: &str,
-        operator: &str,
-        value: &str,
-    ) -> String {
-        let place = target_text.replace('{', "{{").replace('}', "}}");
+    fn in_written_order(operands: &Operands, operator: &str, first: usize) -> String {
+        let second = first + 1;
         let (current, computed) = (Self::READ_PLACE, Self::COMPUTED_VALUE);
         let statements = if operands.place_first {
             format!(
-                "let {current} = {place}; let {computed} = {value}; {current} {operator} {computed}"
+                "let {current} = {{{first}}}; let {computed} = {{{second}}}; {current} {operator} {computed}"
             )
         } else {
-            format!("let {computed} = {value}; {computed} {operator} {place}")
+            format!("let {computed} = {{{first}}}; {computed} {operator} {{{second}}}")
         };
         format!("{{{{ {statements} }}}}")
     }
@@ -130,12 +139,14 @@ impl ExpressionEmitter<'_> {
     ) -> Option<Operands<'e>> {
         if self.names_place(left, target_text) {
             return Some(Operands {
+                place: left,
                 value: right,
                 place_first: true,
             });
         }
         let commutes = Self::COMMUTING_OPERATORS.contains(&operator);
         (commutes && self.names_place(right, target_text)).then_some(Operands {
+            place: right,
             value: left,
             place_first: false,
         })

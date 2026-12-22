@@ -85,9 +85,9 @@ impl GuidedChildTyping for ArgumentListFixture {
     fn type_child_guided_by(
         &mut self,
         _child: &Expr,
-        expected: &Type,
+        expectation: &Expectation,
     ) -> Result<TypedExpr, Diagnostic> {
-        self.guiding_types.push(expected.clone());
+        self.guiding_types.push(expectation.expected.clone());
         Ok(Self::typed_argument())
     }
 }

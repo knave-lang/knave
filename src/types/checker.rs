@@ -36,9 +36,11 @@ use super::definition_signatures::DefinitionSignatures;
 use super::discharge_context::DischargeContext;
 use super::display::TypeDisplay;
 use super::entry_success::EntrySuccess;
+use super::expectation::Expectation;
 use super::explanation_sources::ExplanationSources;
 use super::fields::{FieldBoundProblems, StructFieldTraits};
 use super::fixed_types::FixedTypes;
+use super::forms::ExpectedChildTyping;
 use super::generalizable_variables::GeneralizableVariables;
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
@@ -80,7 +82,6 @@ use super::peeling::ReferencePeeling;
 use super::pinnable_variables::PinnableVariables;
 use super::place_types::PlaceTypes;
 use super::prelude_types::PreludeTypes;
-use super::problems::MismatchContext;
 use super::program_end_checks::ProgramEndChecks;
 use super::program_end_sources::ProgramEndSources;
 use super::projection_check::ProjectionCheck;
@@ -790,13 +791,10 @@ impl TypeChecker {
     fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {
         self.scope.locals_mut().clear();
         let expected = self.component[&member.binding].clone();
-        let context = match self.collected.signatures.get(&member.binding) {
-            Some((_, signature)) => MismatchContext::Signature {
-                signature: *signature,
-            },
-            None => MismatchContext::Plain,
-        };
-        self.infer_against(member.value, &expected, context)
+        let signatures = &self.collected.signatures;
+        let signature = signatures.get(&member.binding).map(|(_, span)| *span);
+        let expectation = Expectation::of_definition(&expected, signature);
+        self.type_child_against(member.value, expectation)
     }
 
     fn finish_scheme(

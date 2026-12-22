@@ -165,6 +165,7 @@ pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use reach_search::ReachSearch;
 use regions::RegionRecord;
+pub use subtree::Subtree;
 pub use tail_calls::TailCalls;
 pub use text::TextDecisions;
 use text::TextRewrite;

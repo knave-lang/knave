@@ -95,6 +95,7 @@ mod type_anchor;
 mod type_context;
 mod types;
 mod unlent_parameters;
+mod unnamed_closures;
 mod unsized_parameters;
 mod untied_borrows;
 mod update_argument;

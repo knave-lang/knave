@@ -1368,11 +1368,11 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &binder.with_written_type(value);
-        let binder = &GenericFunctionLocal::new(self.plan).annotated(binder, value);
-        let value = value.let_block_value().unwrap_or(value);
-        let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
-        Code::block(value.bind(&self.local_binding(binder)))
+        let binder = GenericFunctionLocal::new(self.plan).annotated(binder, value);
+        let bound = value.let_block_value().unwrap_or(value);
+        let code = self.preceded(bound, |emitter, value| emitter.let_value(&binder, value));
+        let binder = (self.local_closures).annotated(self.plan, binder, bound);
+        Code::block(code.bind(&self.local_binding(&binder)))
     }
 
     fn preceded<T: EmittedValue>(

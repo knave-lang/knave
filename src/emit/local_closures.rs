@@ -1,6 +1,8 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::function_borrow::FunctionBorrow;
+use super::plan::EmitPlan;
+use super::unnamed_closures::UnnamedClosures;
 use crate::core::BindingId;
 use crate::types::{
     PassedCall, Type, TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
@@ -12,6 +14,7 @@ pub struct LocalClosures<'a> {
     argument_borrows: FxHashMap<BindingId, Vec<Option<FunctionBorrow>>>,
     borrowed_parameters: FxHashMap<BindingId, FunctionBorrow>,
     mutably_borrowed_arguments: FxHashSet<BindingId>,
+    unnamed: UnnamedClosures<'a>,
 }
 
 impl<'a> LocalClosures<'a> {
@@ -21,6 +24,7 @@ impl<'a> LocalClosures<'a> {
             argument_borrows: FxHashMap::default(),
             borrowed_parameters: FxHashMap::default(),
             mutably_borrowed_arguments: FxHashSet::default(),
+            unnamed: UnnamedClosures::new(program),
         }
     }
 
@@ -39,6 +43,15 @@ impl<'a> LocalClosures<'a> {
         if !self.argument_borrows.is_empty() {
             self.expr(value);
         }
+    }
+
+    pub(super) fn annotated(
+        &mut self,
+        plan: &EmitPlan,
+        binder: TypedBinder,
+        value: &TypedExpr,
+    ) -> TypedBinder {
+        self.unnamed.annotated(plan, binder, value)
     }
 
     pub fn borrows_arguments_of(&self, closure: BindingId) -> bool {

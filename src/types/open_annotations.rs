@@ -2,15 +2,16 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::bound_links::BoundLinks;
 use super::bounds::{BoundOrigins, HeldBound};
-use super::error_reach::ErrorReach;
 use super::fields::FieldBoundProblems;
 use super::missing_annotations::MissingAnnotations;
 use super::open_read_facts::OpenReadFacts;
 use super::open_reports::OpenReports;
 use super::open_round_end::OpenRoundEnd;
+use super::round_errors::RoundErrors;
 use super::settled_read::SettledRead;
-use super::ty::{Scheme, Type, TypeVar};
+use super::ty::TypeVar;
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
 use super::unsettled_reads::UnsettledReads;
@@ -68,31 +69,32 @@ impl OpenAnnotations {
     pub(super) fn end_round(
         &mut self,
         unifier: &Unifier,
-        errors: &ErrorReach,
-        schemes: &FxHashMap<BindingId, Scheme>,
+        errors: Option<&RoundErrors>,
     ) -> OpenRoundEnd {
-        let variables = TypeVariables::new(unifier);
         let mut missing = std::mem::take(&mut self.missing);
-        let fixed_later = missing.retire_fixed_later(variables);
-        let opened = self.reads.take_opened();
-        let held = std::mem::take(&mut self.held);
-        let missing = if missing.is_empty() {
-            OpenReports::default()
-        } else {
-            let unsettled = UnsettledReads::new(unifier, opened);
-            let shared = unsettled.tied_to(errors.shared_variables(schemes, variables));
-            missing.retire_explained(|definition, vars| {
-                let mut open = vars
-                    .iter()
-                    .flat_map(|var| variables.free_in(&Type::Var(*var)));
-                errors.covers(definition) || open.any(|root| shared.contains(&root))
-            });
-            unsettled.report(missing)
-        };
+        let fixed_later = missing.retire_fixed_later(TypeVariables::new(unifier));
         OpenRoundEnd {
-            missing,
-            held,
+            missing: self.reports(missing, unifier, errors),
+            held: std::mem::take(&mut self.held),
             fixed_later,
         }
+    }
+
+    fn reports(
+        &mut self,
+        mut missing: MissingAnnotations,
+        unifier: &Unifier,
+        errors: Option<&RoundErrors>,
+    ) -> OpenReports {
+        let opened = self.reads.take_opened();
+        if missing.is_empty() {
+            return OpenReports::default();
+        }
+        let variables = TypeVariables::new(unifier);
+        let links = BoundLinks::of(unifier);
+        if let Some(errors) = errors {
+            missing.retire_explained(&errors.explanation(&links, variables));
+        }
+        UnsettledReads::new(variables, &links, opened).report(missing)
     }
 }

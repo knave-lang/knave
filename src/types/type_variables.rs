@@ -19,6 +19,10 @@ impl<'a> TypeVariables<'a> {
         vars
     }
 
+    pub(super) fn open_roots(&self, var: TypeVar) -> Vec<TypeVar> {
+        self.free_in(&Type::Var(var))
+    }
+
     pub(super) fn free_in_each<'t>(
         &self,
         values: impl IntoIterator<Item = &'t Type>,

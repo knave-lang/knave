@@ -1,7 +1,8 @@
 use rustc_hash::FxHashSet;
 
+use super::error_explanation::ErrorExplanation;
 use super::open_reports::OpenReports;
-use super::ty::{Type, TypeVar};
+use super::ty::TypeVar;
 use super::type_variables::TypeVariables;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
@@ -49,9 +50,9 @@ impl MissingAnnotations {
         self.reports.len() < reported
     }
 
-    pub fn retire_explained(&mut self, explains: impl Fn(BindingId, &[TypeVar]) -> bool) {
+    pub fn retire_explained(&mut self, explanation: &ErrorExplanation) {
         self.reports
-            .retain(|report| !explains(report.definition, &report.open_vars));
+            .retain(|report| !explanation.explains(report.definition, &report.open_vars));
     }
 
     pub fn is_empty(&self) -> bool {
@@ -59,7 +60,7 @@ impl MissingAnnotations {
     }
 
     fn is_open(var: TypeVar, variables: TypeVariables) -> bool {
-        !variables.free_in(&Type::Var(var)).is_empty()
+        !variables.open_roots(var).is_empty()
     }
 
     pub fn roots(&self, roots_of: impl Fn(TypeVar) -> Vec<TypeVar>) -> FxHashSet<TypeVar> {

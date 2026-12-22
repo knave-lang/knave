@@ -1,16 +1,13 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
 use super::dependency_graph::DependencyGraph;
 use super::error_sites::ErrorSites;
-use super::ty::{Scheme, TypeVar};
-use super::type_variables::TypeVariables;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::source::Span;
 
 pub(super) enum ErrorReach<'g> {
-    Nowhere,
     Everywhere,
     Dependents {
         failing: FxHashSet<BindingId>,
@@ -23,26 +20,25 @@ impl<'g> ErrorReach<'g> {
         diagnostics: &Diagnostics,
         program: &Program,
         dependencies: &'g DependencyGraph,
-    ) -> Self {
+    ) -> Option<Self> {
         if !diagnostics.has_errors() {
-            return Self::Nowhere;
+            return None;
         }
         let sites = ErrorSites::of(program);
         let failing: Option<Vec<_>> = Self::error_spans(diagnostics)
             .map(|error| sites.definitions_holding(error))
             .collect();
-        match failing {
+        Some(match failing {
             Some(failing) => Self::Dependents {
                 failing: failing.into_iter().flatten().collect(),
                 dependencies,
             },
             None => Self::Everywhere,
-        }
+        })
     }
 
     pub(super) fn covers(&self, definition: BindingId) -> bool {
         match self {
-            Self::Nowhere => false,
             Self::Everywhere => true,
             Self::Dependents {
                 failing,
@@ -51,24 +47,6 @@ impl<'g> ErrorReach<'g> {
                 .reachable_from(&[definition])
                 .is_disjoint(failing),
         }
-    }
-
-    pub(super) fn shared_variables(
-        &self,
-        schemes: &FxHashMap<BindingId, Scheme>,
-        variables: TypeVariables,
-    ) -> Vec<TypeVar> {
-        let Self::Dependents { dependencies, .. } = self else {
-            return Vec::new();
-        };
-        let open_variables = schemes.iter().flat_map(|(definition, scheme)| {
-            let open = variables.free_in(&scheme.body).into_iter();
-            open.map(|variable| (*definition, variable))
-        });
-        open_variables
-            .filter(|(definition, _)| dependencies.is_shared(*definition))
-            .map(|(_, variable)| variable)
-            .collect()
     }
 
     fn error_spans(diagnostics: &Diagnostics) -> impl Iterator<Item = Span> {
@@ -160,12 +138,12 @@ mod tests {
         fn covers(&self, name: &str) -> bool {
             let graph = DefinitionGraph::of(self.source.program());
             ErrorReach::of(&self.errors, self.source.program(), graph.dependencies())
-                .covers(self.named(name))
+                .is_some_and(|reach| reach.covers(self.named(name)))
         }
     }
 
     #[test]
-    fn no_error_reaches_nowhere() {
+    fn no_error_covers_no_definition() {
         assert!(!CallChain::new().covers("last-step"));
     }
 

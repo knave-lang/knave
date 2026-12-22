@@ -38,7 +38,6 @@ use super::definition_signatures::DefinitionSignatures;
 use super::discharge_context::DischargeContext;
 use super::display::TypeDisplay;
 use super::entry_success::EntrySuccess;
-use super::error_reach::ErrorReach;
 use super::expectation::Expectation;
 use super::explanation_sources::ExplanationSources;
 use super::fields::{FieldBoundProblems, StructFieldTraits};
@@ -61,13 +60,10 @@ use super::literal_state::LiteralState;
 use super::locals::Locals;
 use super::macro_origins::MacroOrigins;
 use super::obligation_discharge::ObligationDischarge;
-use super::obligations::MissingTraitExplanation;
-use super::obligations::ObligationPass;
-use super::obligations::ObligationSolver;
-use super::obligations::OpenItemExplanation;
-use super::obligations::SolverEvent;
-use super::obligations::SolverSources;
-use super::obligations::SolverState;
+use super::obligations::{
+    MissingTraitExplanation, ObligationPass, ObligationSolver, OpenItemExplanation, SolverEvent,
+    SolverSources, SolverState,
+};
 use super::open_annotations::OpenAnnotations;
 use super::open_collections::OpenCollections;
 use super::open_read_settlement::OpenReadSettlement;
@@ -89,8 +85,10 @@ use super::projection_check::ProjectionCheck;
 use super::projection_facts::ProjectionFacts;
 use super::recursive_try_warning::RecursiveTryWarning;
 use super::reopened_positions::ReopenedPositions;
+use super::round_errors::RoundErrors;
 use super::round_facts::RoundFacts;
 use super::row_settlement::RowSettlement;
+use super::shared_definitions::SharedDefinitions;
 use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
 use super::structural::StructuralTraitPass;
@@ -940,8 +938,9 @@ impl TypeChecker {
         }
         ObligationDischarge::new(&mut self).discharge_obligations(ObligationPass::Final);
         self.report_written_projections();
-        let errors = ErrorReach::of(&self.diagnostics, program, graph.dependencies());
-        let open = (self.open_annotations).end_round(&self.unifier, &errors, &self.schemes);
+        let shared = SharedDefinitions::new(&self.schemes, graph.dependencies());
+        let errors = RoundErrors::of(&self.diagnostics, program, shared);
+        let open = (self.open_annotations).end_round(&self.unifier, errors.as_ref());
         FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
         self.program_end_checks().check(program, &definitions);
         let unsettled = self.open_collections().unsettled();

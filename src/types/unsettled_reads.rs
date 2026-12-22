@@ -5,27 +5,26 @@ use super::fields::FieldOwnerProblems;
 use super::missing_annotations::MissingAnnotations;
 use super::open_read_facts::OpenedRead;
 use super::open_reports::OpenReports;
-use super::ty::{Type, TypeVar};
+use super::ty::TypeVar;
 use super::type_variables::TypeVariables;
-use super::unifier::Unifier;
 
 pub(super) struct UnsettledReads<'u> {
     variables: TypeVariables<'u>,
-    links: BoundLinks,
+    links: &'u BoundLinks,
     opened: Vec<OpenedRead>,
 }
 
 impl<'u> UnsettledReads<'u> {
-    pub(super) fn new(unifier: &'u Unifier, opened: Vec<OpenedRead>) -> Self {
+    pub(super) fn new(
+        variables: TypeVariables<'u>,
+        links: &'u BoundLinks,
+        opened: Vec<OpenedRead>,
+    ) -> Self {
         Self {
-            variables: TypeVariables::new(unifier),
-            links: BoundLinks::of(unifier),
+            variables,
+            links,
             opened,
         }
-    }
-
-    pub(super) fn tied_to(&self, vars: Vec<TypeVar>) -> FxHashSet<TypeVar> {
-        self.links.reached_from(vars)
     }
 
     pub(super) fn report(self, missing: MissingAnnotations) -> OpenReports {
@@ -58,7 +57,7 @@ impl<'u> UnsettledReads<'u> {
     }
 
     fn roots(&self, var: TypeVar) -> Vec<TypeVar> {
-        let roots = self.variables.free_in(&Type::Var(var));
+        let roots = self.variables.open_roots(var);
         if roots.is_empty() { vec![var] } else { roots }
     }
 }

@@ -33,10 +33,6 @@ impl CopiedParameters {
         }
     }
 
-    pub fn reader_of(&self, parameter: BindingId) -> Option<BindingId> {
-        self.readers.get(&parameter).copied()
-    }
-
     pub fn copies_of(&self, parameter: BindingId) -> &[BindingId] {
         self.copies.get(&parameter).map_or(&[], Vec::as_slice)
     }

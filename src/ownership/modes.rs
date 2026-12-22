@@ -91,7 +91,6 @@ impl<'a> ModeInference<'a> {
             .params
             .iter()
             .filter(|slot| slot.inferable && !slot.ty.is_held_as_view())
-            .filter(|slot| self.copied.reader_of(slot.binding).is_none())
             .map(|slot| (slot.binding, ValueKind::of(slot, &self.copy)))
             .collect();
         let recurrence = Recurrence::of(binding, function, modes, &self.copy);

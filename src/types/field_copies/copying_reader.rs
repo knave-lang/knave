@@ -58,11 +58,7 @@ impl<'p> CopyingReader<'p> {
     }
 
     pub(super) fn pins_at(&self, site: &Type) -> Substitution {
-        let mut pins = self.bound_at(site).unwrap_or_default();
-        pins.retain(|generic, _| {
-            !self.is_read(*generic) && !self.owners().any(|owner| owner == *generic)
-        });
-        pins
+        self.bound_at(site).unwrap_or_default()
     }
 
     pub(super) fn copy(&self, key: CopyKey, pins: &CopyPins) -> PlannedCopy {
@@ -132,13 +128,13 @@ impl<'p> CopyingReader<'p> {
     }
 
     fn takes_only_whole(&self, owner: GenericId) -> bool {
-        let Type::Function(_, parameters, result) = &self.definition.scheme.body else {
+        let Type::Function(_, parameters, _) = &self.definition.scheme.body else {
             return false;
         };
         let whole = |parameter: &Type| {
             Unborrowed::of(parameter) == &Type::Generic(owner) || !parameter.mentions(owner)
         };
-        !result.mentions(owner) && parameters.iter().all(whole)
+        parameters.iter().all(whole)
     }
 
     fn with_reads(&self, mut known: Substitution) -> Substitution {

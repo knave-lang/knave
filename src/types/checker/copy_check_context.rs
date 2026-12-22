@@ -17,10 +17,7 @@ impl CopyCheckContext for TypeChecker {
     fn check_copy(&mut self, copy: &PlannedCopy, definition: &Definition) -> CheckedCopy {
         let (reported, warned) = (self.diagnostics.len(), self.warnings.len());
         let binding = definition.binding;
-        let starting = match self.schemes.schemes.pinned(copy.key.reader).is_some() {
-            true => copy.pinned.clone(),
-            false => copy.with_inferred_result(|| self.unifier.fresh()),
-        };
+        let starting = copy.with_inferred_result(|| self.unifier.fresh());
         self.schemes.schemes.pin(binding, starting);
         self.collected.copies.enter(copy);
         let mut typed = FxHashMap::from_iter(self.check_component(&[definition]));

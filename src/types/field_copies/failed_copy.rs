@@ -12,7 +12,6 @@ pub(super) struct FailedCopy {
 impl FailedCopy {
     pub(super) fn repeats(&self, other: &Self) -> bool {
         self.reader == other.reader
-            && self.read == other.read
             && self.problem.code() == other.problem.code()
             && self.problem.title() == other.problem.title()
             && self.problem.labels().eq(other.problem.labels())

@@ -206,9 +206,7 @@ impl<'b> CopiedExpr<'b> {
     fn fresh(&mut self, binding: BindingId) -> BindingId {
         let copy = self.bindings.add(self.bindings.get(binding).clone());
         let origin = self.bindings.origin(binding);
-        if origin.is_introduced() || origin.is_named_by_compiler() {
-            self.bindings.set_origin(copy, origin);
-        }
+        self.bindings.set_origin(copy, origin);
         self.renamed.insert(binding, copy);
         copy
     }

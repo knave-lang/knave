@@ -1,0 +1,74 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_beside_generic_struct.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct User<'a> {
+    name: &'a str,
+}
+
+fn make_user(name: &str) -> User<'_> {
+    User { name }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Product {
+    name: i32,
+}
+
+fn make_product(name: i32) -> Product {
+    Product { name }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Boxed<A> {
+    title: A,
+}
+
+fn make_boxed<A>(title: A) -> Boxed<A> {
+    Boxed { title }
+}
+
+fn shown_user(x: &User<'_>) -> String {
+    x.name.to_string()
+}
+
+fn shown_product(x: &Product) -> String {
+    x.name.to_string()
+}
+
+fn title_of<A: std::fmt::Display>(b: &Boxed<A>) -> String {
+    b.title.to_string()
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!(
+        "{} {}",
+        shown_user(&make_user("a")),
+        shown_product(&make_product(1))
+    );
+    println!(
+        "{} {}",
+        title_of(&make_boxed(5_i64)),
+        title_of(&make_boxed("t"))
+    )
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

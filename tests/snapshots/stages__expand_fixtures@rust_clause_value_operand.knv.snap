@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/rust_clause_value_operand.knv
+---
+error[L0247]: a `rust` clause must pass its arguments as its template does
+ --> expand/rust_clause_value_operand.knv:4:10
+  |
+2 |   (rust "std::convert::identity({0})"
+  |         ----------------------------- unlike the template's `{0}` here
+3 |     (where ((value number)) value)
+4 |     (i64 "{0} + 1")))
+  |          ^^^^^^^^^ this clause differs in whether `{0}` is an operator's operand
+  |
+  = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+  = note: run `knave doc L0247` for an explanation

@@ -4,6 +4,7 @@ use super::body_flows::BodyFlows;
 use super::capture_reach::CaptureReach;
 use super::escaping_borrows::EscapingBorrows;
 use super::kept_borrow_rules::KeptBorrowRules;
+use super::lending_parameters::LendingParameters;
 use super::region_rules::RegionRules;
 use crate::core::BindingId;
 use crate::ownership::aliases::LetAliases;
@@ -95,7 +96,12 @@ impl<'a> ClosureTies<'a> {
         if reaching.iter().any(|param| Self::is_function(param)) {
             return FxHashSet::default();
         }
-        reaching.iter().map(|param| param.binding).collect()
+        let tied = reaching.iter().map(|param| param.binding).collect();
+        if LendingParameters::new(captures.rules()).confirm(closure, &tied) {
+            tied
+        } else {
+            FxHashSet::default()
+        }
     }
 
     fn can_infer_generics(&self, closure: &TypedLambda, ty: &Type) -> bool {

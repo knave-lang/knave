@@ -1,0 +1,41 @@
+(rust-type (cell a) "std::cell::Cell<{0}>")
+
+(def cell-of
+  (rust "std::cell::Cell::new({0})"
+    (where (a) (fn (a) (cell a)))))
+
+(def got
+  (rust "{0}.get()"
+    (where ((a copy))
+      (fn ((ref (cell a))) a))))
+
+(def put
+  (rust "{0}.set({1})"
+    (where (a) (fn ((ref (cell a)) a) unit))))
+
+(def newest
+  (rust "{0}.last_mut().unwrap()"
+    (where (a) (fn ((mut (vec a))) (mut a)))))
+
+(defn main ()
+  (local own (str "own"))
+  (local through-an-if
+    (fn ((s (ref str)))
+      (local xs (vec s))
+      (local ys (vec s))
+      (push! (if (empty? s) (mut xs) (mut ys))
+             (as-str own))
+      ys))
+  (println (len (through-an-if "a")))
+  (local through-a-returned-mut
+    (fn ((s (ref str)))
+      (local lists (vec (vec s)))
+      (push! (newest lists) (as-str own))
+      lists))
+  (println (len (through-a-returned-mut "a")))
+  (local through-a-cell
+    (fn ((s (ref str)))
+      (local last (cell-of s))
+      (put last (as-str own))
+      (got last)))
+  (println (through-a-cell "a")))

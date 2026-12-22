@@ -10,6 +10,7 @@ mod escaping_borrows;
 mod kept_borrow_rules;
 mod lambda_flows;
 mod left_out_parameters;
+mod lending_parameters;
 mod local_borrow_calls;
 mod local_mentions;
 mod parameter_joins;
@@ -20,5 +21,8 @@ mod result_borrows;
 mod result_held_parameters;
 mod store_sites;
 mod stored_arguments;
+mod storing_types;
+mod untraced_stores;
+mod user_rust;
 
 pub use region_record::RegionRecord;

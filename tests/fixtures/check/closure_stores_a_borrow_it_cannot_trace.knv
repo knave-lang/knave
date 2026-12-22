@@ -1,0 +1,24 @@
+(rust-type (cell a) "std::cell::Cell<{0}>")
+
+(def cell-of
+  (rust "std::cell::Cell::new({0})"
+    (where (a) (fn (a) (cell a)))))
+
+(def put
+  (rust "{0}.set({1})"
+    (where (a) (fn ((ref (cell a)) a) unit))))
+
+(defn main ()
+  (local name (str "Leaf"))
+  (local xs (vec "x"))
+  (local ys (vec "y"))
+  (local last (cell-of "none"))
+  (local through-an-if
+    (fn ((s (ref str)))
+      (push! (if (empty? s) (mut xs) (mut ys))
+             s)
+      s))
+  (local through-a-cell
+    (fn ((s (ref str))) (put last s) s))
+  (println (through-an-if (as-str name)))
+  (println (through-a-cell (as-str name))))

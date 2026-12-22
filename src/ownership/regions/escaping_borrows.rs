@@ -1,9 +1,11 @@
 use super::body_flows::BodyFlows;
 use super::capture_reach::CaptureReach;
 use super::region_rules::RegionRules;
+use super::storing_types::StoringTypes;
+use super::untraced_stores::UntracedStores;
 use crate::ownership::aliases::LetAliases;
 use crate::types::{
-    Parameterized, PassedCall, Regions, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLambda,
+    ChangedArgument, Parameterized, PassedCall, Regions, TypedExpr, TypedExprKind, TypedLambda,
     TypedLeaf,
 };
 
@@ -12,6 +14,8 @@ pub(super) struct EscapingBorrows<'r> {
     aliases: &'r LetAliases<'r>,
     regions: &'r Regions,
     reach: &'r CaptureReach<'r>,
+    storing: StoringTypes<'r>,
+    untraced: UntracedStores<'r>,
 }
 
 impl<'r> EscapingBorrows<'r> {
@@ -25,6 +29,8 @@ impl<'r> EscapingBorrows<'r> {
             aliases,
             regions,
             reach,
+            storing: StoringTypes::new(reach.rules()),
+            untraced: UntracedStores::new(reach.rules()),
         }
     }
 
@@ -37,6 +43,8 @@ impl<'r> EscapingBorrows<'r> {
 
     fn escapes_in(&self, expr: &TypedExpr, closure: &TypedLambda) -> bool {
         self.uses_an_untied_closure(expr)
+            || self.untraced.may_happen_in(expr)
+            || self.names_a_local_store(expr, closure)
             || PassedCall::of(expr).is_some_and(|call| self.stores_outside(&call, closure))
             || expr
                 .children()
@@ -57,30 +65,26 @@ impl<'r> EscapingBorrows<'r> {
         }
     }
 
-    fn stores_outside(&self, call: &PassedCall, closure: &TypedLambda) -> bool {
-        let is_store = |argument: &TypedArgument| self.is_outside_store(argument, closure);
-        let carries_borrow = |argument: &TypedArgument| {
-            !is_store(argument) && self.rules.carries_borrow(&argument.value.ty)
-        };
-        call.arguments.iter().any(is_store) && call.arguments.iter().any(carries_borrow)
-    }
-
-    fn is_outside_store(&self, argument: &TypedArgument, closure: &TypedLambda) -> bool {
-        let Some(root) = argument.changed_root() else {
+    fn names_a_local_store(&self, expr: &TypedExpr, closure: &TypedLambda) -> bool {
+        let TypedExprKind::Leaf(TypedLeaf::Local(local)) = expr.kind else {
             return false;
         };
-        let is_outside = self.reach.holds_a_capture(root)
-            || closure.parameter_bindings().any(|param| param == root);
-        is_outside
-            && self
-                .rules
-                .carries_borrow(Self::changed_type(&argument.value.ty))
+        let is_parameter = closure.parameter_bindings().any(|param| param == local);
+        !is_parameter && !self.reach.is_captured(local) && self.storing.include(&expr.ty)
     }
 
-    fn changed_type(ty: &Type) -> &Type {
-        match ty {
-            Type::Mut(_, changed) => changed,
-            _ => ty,
-        }
+    fn stores_outside(&self, call: &PassedCall, closure: &TypedLambda) -> bool {
+        call.arguments.iter().enumerate().any(|(target, argument)| {
+            self.storing.may_receive_a_borrow(target, call)
+                && ChangedArgument::of(argument)
+                    .is_some_and(|changed| self.is_outside(&changed, closure))
+        })
+    }
+
+    fn is_outside(&self, changed: &ChangedArgument, closure: &TypedLambda) -> bool {
+        changed.root().is_none_or(|root| {
+            self.reach.holds_a_capture(root)
+                || closure.parameter_bindings().any(|param| param == root)
+        })
     }
 }

@@ -10,8 +10,8 @@ use crate::core::BindingId;
 use crate::ownership::aliases::LetAliases;
 use crate::ownership::definitions::LocalDefinitions;
 use crate::types::{
-    Borrow, PassedCall, Pipelines, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    Borrow, ChangedArgument, PassedCall, Pipelines, Type, TypedArgument, TypedBlock, TypedBodyItem,
+    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
 };
 
 #[derive(Clone, Copy)]
@@ -69,7 +69,7 @@ impl<'r> CaptureReach<'r> {
         !(closure.body.expressions()).any(|expr| captures.appear_in(expr))
     }
 
-    fn is_captured(&self, binding: BindingId) -> bool {
+    pub(super) fn is_captured(&self, binding: BindingId) -> bool {
         !self.owned.contains(&binding)
     }
 
@@ -306,7 +306,10 @@ impl<'r> CaptureHolders<'r> {
         {
             return;
         }
-        let changed = arguments.iter().filter_map(TypedArgument::changed_root);
+        let changed = arguments
+            .iter()
+            .filter_map(ChangedArgument::of)
+            .filter_map(|changed| changed.root());
         self.reach.holders.extend(changed);
     }
 }

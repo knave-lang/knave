@@ -1,0 +1,34 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_stores_a_borrow_it_cannot_trace.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `through-an-if`
+  --> check/closure_stores_a_borrow_it_cannot_trace.knv:23:27
+   |
+12 |   (local name (str "Leaf"))
+   |          ---- this local is dropped when the function returns
+...
+17 |     (fn ((s (ref str)))
+   |          ------------- `through-an-if` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+23 |   (println (through-an-if (as-str name)))
+   |                           ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `through-an-if` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-cell`
+  --> check/closure_stores_a_borrow_it_cannot_trace.knv:24:28
+   |
+12 |   (local name (str "Leaf"))
+   |          ---- this local is dropped when the function returns
+...
+22 |     (fn ((s (ref str))) (put last s) s))
+   |          ------------- `through-a-cell` ties this parameter to its result, so it needs a borrow that outlives the function
+23 |   (println (through-an-if (as-str name)))
+24 |   (println (through-a-cell (as-str name))))
+   |                            ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `through-a-cell` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

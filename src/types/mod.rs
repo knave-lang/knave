@@ -234,6 +234,7 @@ mod round_errors;
 mod round_facts;
 mod round_failure;
 mod row_settlement;
+mod rust_definition;
 mod rust_leaf;
 mod rust_types;
 mod scheme_bindings;

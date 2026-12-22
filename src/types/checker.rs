@@ -88,6 +88,7 @@ use super::reopened_positions::ReopenedPositions;
 use super::round_errors::RoundErrors;
 use super::round_facts::RoundFacts;
 use super::row_settlement::RowSettlement;
+use super::rust_definition::RustDefinition;
 use super::shared_definitions::SharedDefinitions;
 use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
@@ -111,7 +112,7 @@ use super::wrapper::FunctionValueWrapper;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
-use super::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
+use super::{TypedDefinition, TypedExpr, TypedExprKind};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, Expr, ExprKind, Leaf, RustTemplate, TypeExpr,
     TypeExprKind,
@@ -634,7 +635,7 @@ impl TypeChecker {
         results.extend(
             members
                 .iter()
-                .filter_map(|member| self.rust_definition(member)),
+                .filter_map(|member| RustDefinition::new(member).typed(&self.schemes)),
         );
         self.component.clear();
         self.recursive_group.clear();
@@ -711,28 +712,6 @@ impl TypeChecker {
                 .lower_without_generics(target)
                 .map(ClauseTarget::Type),
         }
-    }
-
-    fn rust_definition(&self, member: &Definition) -> Option<(BindingId, TypedDefinition)> {
-        let ExprKind::Leaf(Leaf::Rust(template)) = member.value.kind() else {
-            return None;
-        };
-        let scheme = self.schemes.get(&member.binding)?.clone();
-        let value = TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Rust(template.clone())),
-            ty: scheme.body.clone(),
-            span: member.value.span(),
-        };
-        Some((
-            member.binding,
-            TypedDefinition {
-                binding: member.binding,
-                scheme,
-                value,
-                span: member.span,
-                written_result: false,
-            },
-        ))
     }
 
     fn prepare_member(&mut self, member: &Definition, signatures: &mut ComponentSignatures) {

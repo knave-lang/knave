@@ -3,12 +3,12 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/emit/option_default_copies.knv
 ---
-fn first_or(xs: &[i64], d: i64) -> i64 {
-    xs.get(0).copied().unwrap_or(d)
+fn second_or(xs: &[i64], d: i64) -> i64 {
+    xs.get(1).copied().unwrap_or(d)
 }
 
-fn typed_first_or(xs: &[i64], d: i64) -> i64 {
-    xs.get(0).copied().unwrap_or(d)
+fn typed_second_or(xs: &[i64], d: i64) -> i64 {
+    xs.get(1).copied().unwrap_or(d)
 }
 
 fn last_or_within(xs: &[i64], d: i64) -> i64 {
@@ -36,21 +36,19 @@ fn first_point(points: &[Point], fallback: Point) -> Point {
 
 fn main() {
     crate::rt::restore_default_sigpipe();
-    println!("{}", first_or(&vec![1_i64, 2_i64], 9));
-    println!("{}", typed_first_or(&vec![3_i64, 4_i64], 9));
-    println!("{}", last_or_within(&vec![5_i64, 6_i64], 9));
-    println!("{}", copied_first(&vec![7_i64, 8_i64], 9));
-    println!(
-        "{}",
-        first_point(&vec![make_point(10, 11)], make_point(0, 0)).x
-    );
     {
-        let years: Vec<i64> = vec![1999_i64];
+        let years: Vec<i64> = vec![1_i64, 3_i64];
+        let points = vec![make_point(10, 11)];
         let or_first = |default: i64| years.first().copied().unwrap_or(default);
+        println!("{}", second_or(&years, 9));
+        println!("{}", typed_second_or(&years, 9));
+        println!("{}", last_or_within(&years, 9));
+        println!("{}", copied_first(&years, 9));
+        println!("{}", first_point(&points, make_point(0, 0)).x);
         println!("{}", or_first(5))
     }
     let none_left: Vec<i64> = Vec::new();
-    println!("{}", first_or(&none_left, 12))
+    println!("{}", second_or(&none_left, 12))
 }
 
 mod rt {

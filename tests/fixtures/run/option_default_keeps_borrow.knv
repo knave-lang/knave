@@ -7,7 +7,7 @@
   :held (ref int))
 
 (defn first-name (names default)
-  (unwrap-or (get names 0) default))
+  (unwrap-or (first names) default))
 
 (defn first-wide (boxes default)
   (unwrap-or (first boxes) default))
@@ -82,11 +82,10 @@
   (where (a)
     (fn ((option a) a (vec a)) int)))
 
-(defn count-after (found default others)
-  (let (candidates (vec default))
-    (if (some? found)
-      (+ (len others) (len candidates))
-      (len others))))
+(defn count-after (found _default others)
+  (if (some? found)
+    (+ (len others) 1)
+    (len others)))
 
 (defn count-with-default ((years (ref (vec int)))
                           (default int)
@@ -114,10 +113,10 @@
   (unwrap-or (deref found) default))
 
 (defn main ()
-  (println (first-name (vec (str "Zoe"))
-                       (str "Kona")))
-  (println (:right (first-wide (vec (->wide 1 2 3))
-                               (->wide 0 0 0))))
+  (let (names (vec (str "Zoe"))
+        boxes (vec (->wide 1 2 3)))
+    (println (first-name names (str "Kona")))
+    (println (:right (first-wide boxes (->wide 0 0 0)))))
   (let (years (vec 2020 2021)
         fallback 2000
         captured (fn ()

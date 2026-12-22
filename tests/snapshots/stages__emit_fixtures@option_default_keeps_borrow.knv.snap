@@ -28,7 +28,7 @@ fn make_holder(held: &i64) -> Holder<'_> {
 }
 
 fn first_name<'a>(names: &'a [String], default: &'a String) -> &'a String {
-    names.get(0).unwrap_or(default)
+    names.first().unwrap_or(default)
 }
 
 fn first_wide<'a>(boxes: &'a [Wide], default: &'a Wide) -> &'a Wide {
@@ -108,10 +108,9 @@ fn count_years(years: &[i64], others: Vec<&i64>) -> i64 {
     count_beside(years.first(), others)
 }
 
-fn count_after<A>(found: Option<A>, default: A, others: Vec<A>) -> i64 {
-    let candidates = vec![default];
+fn count_after<A>(found: Option<A>, _default: A, others: Vec<A>) -> i64 {
     if found.is_some() {
-        crate::rt::length(others.len()) + crate::rt::length(candidates.len())
+        crate::rt::length(others.len()) + 1
     } else {
         crate::rt::length(others.len())
     }
@@ -139,14 +138,12 @@ fn read_or(found: &Option<&i64>, default: i64) -> i64 {
 
 fn main() {
     crate::rt::restore_default_sigpipe();
-    println!(
-        "{}",
-        first_name(&vec!["Zoe".to_string()], &"Kona".to_string())
-    );
-    println!(
-        "{}",
-        first_wide(&vec![make_wide(1, 2, 3)], &make_wide(0, 0, 0)).right
-    );
+    {
+        let names = vec!["Zoe".to_string()];
+        let boxes = vec![make_wide(1, 2, 3)];
+        println!("{}", first_name(&names, &"Kona".to_string()));
+        println!("{}", first_wide(&boxes, &make_wide(0, 0, 0)).right)
+    }
     let years: Vec<i64> = vec![2020_i64, 2021_i64];
     let fallback: i64 = 2000;
     let captured = || years.first().unwrap_or(&fallback);

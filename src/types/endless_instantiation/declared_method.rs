@@ -1,7 +1,7 @@
 use crate::core::BindingId;
 use crate::types::scheme_bindings::SchemeBindings;
 use crate::types::ty::Type;
-use crate::types::typed::TypedDefinition;
+use crate::types::typed::{TypedDefinition, TypedProgram};
 use crate::types::typed_trait_method::TypedTraitMethod;
 
 pub(super) struct DeclaredMethod<'p> {
@@ -10,6 +10,11 @@ pub(super) struct DeclaredMethod<'p> {
 }
 
 impl DeclaredMethod<'_> {
+    pub(super) fn bodies(&self, program: &TypedProgram) -> Vec<BindingId> {
+        let name = program.bindings.get(self.declaration.binding).name();
+        program.trait_method_bodies(self.trait_binding, name)
+    }
+
     pub(super) fn implementor(&self, method: &TypedDefinition, called: &Type) -> Option<Type> {
         let mut params = method.scheme.params.iter();
         let implementor = params.find(|param| {

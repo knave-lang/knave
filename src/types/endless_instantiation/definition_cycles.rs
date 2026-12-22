@@ -11,6 +11,7 @@ enum Visit {
 }
 
 pub(super) struct DefinitionCycles<'p> {
+    program: &'p TypedProgram,
     implementations: &'p Implementations<'p>,
     dispatched: DispatchedMethods<'p>,
     visits: FxHashMap<BindingId, Visit>,
@@ -19,6 +20,7 @@ pub(super) struct DefinitionCycles<'p> {
 impl<'p> DefinitionCycles<'p> {
     pub(super) fn new(program: &'p TypedProgram, implementations: &'p Implementations<'p>) -> Self {
         Self {
+            program,
             implementations,
             dispatched: DispatchedMethods::new(program, implementations),
             visits: FxHashMap::default(),
@@ -61,7 +63,7 @@ impl<'p> DefinitionCycles<'p> {
         match target {
             NeedTarget::Definition(binding) => {
                 match self.implementations.declared_method(*binding) {
-                    Some(method) => self.closes_from_any(&self.dispatched.by_method(&method)),
+                    Some(method) => self.closes_from_any(&method.bodies(self.program)),
                     None => self.closes_from(*binding),
                 }
             }

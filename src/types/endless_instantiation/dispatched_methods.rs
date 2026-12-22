@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::{DeclaredMethod, Implementations};
+use super::Implementations;
 use crate::core::BindingId;
 use crate::types::typed::TypedProgram;
 use crate::types::typed_trait_impl::TypedTraitImpl;
@@ -31,26 +31,11 @@ impl<'p> DispatchedMethods<'p> {
         methods
     }
 
-    pub(super) fn by_method(&self, method: &DeclaredMethod<'_>) -> Vec<BindingId> {
-        let name = self.name(method.declaration.binding);
-        let written = self
-            .generic_impls()
-            .filter(|implementation| implementation.trait_binding == method.trait_binding)
-            .flat_map(|implementation| &implementation.methods)
-            .map(|written| written.binding)
-            .filter(|written| self.name(*written) == name);
-        written.chain(method.declaration.default).collect()
-    }
-
     pub(super) fn generically_implemented_traits(
         &self,
     ) -> impl Iterator<Item = BindingId> + use<'p> {
         let impls = self.generic_impls();
         impls.map(|implementation| implementation.trait_binding)
-    }
-
-    fn name(&self, method: BindingId) -> &'p str {
-        self.program.bindings.get(method).name()
     }
 
     fn generic_impls(&self) -> impl Iterator<Item = &'p TypedTraitImpl> + use<'p> {

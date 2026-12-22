@@ -35,24 +35,13 @@ impl<'a> LiteralUses<'a> {
             .any(|(_, ty)| matches!(ty, Type::Generic(_)))
     }
 
-    pub(super) fn one_type(&self, generic: GenericId, default: Type) -> Type {
-        let concrete = || {
-            self.known_types(generic)
-                .map(|(_, ty)| ty)
-                .filter(|ty| ty.is_concrete())
-        };
-        if concrete().any(|ty| *ty == default) {
-            return default;
-        }
-        concrete().next().cloned().unwrap_or(default)
-    }
-
     fn known_types(&self, generic: GenericId) -> impl Iterator<Item = (&'a UseTypes, &'a Type)> {
-        let index = self.entry.params.iter().position(|param| *param == generic);
-        self.entry.traced_uses().filter_map(move |used| {
-            let ty = used.types.get(index?)?.as_ref()?;
-            self.is_known(ty).then_some((used, ty))
-        })
+        let index = self.entry.index_of(generic);
+        let traced =
+            (self.entry.uses.iter()).filter_map(move |used| Some((used, used.traced(index?)?)));
+        traced
+            .flat_map(|(used, types)| types.iter().map(move |ty| (used, ty)))
+            .filter(|(_, ty)| self.is_known(ty))
     }
 
     fn is_known(&self, ty: &Type) -> bool {

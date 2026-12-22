@@ -26,16 +26,14 @@ impl LiteralDefaults {
     pub fn of(report: &InstantiationReport, typed: &TypedProgram) -> Self {
         let display = TypeDisplay::new(&typed.bindings, &typed.generics)
             .with_projections(typed.declarations.traits().table().projections());
-        let program = ProgramUses {
+        let program = ShownProgram {
             report,
-            program: ShownProgram {
-                typed,
-                display: &display,
-            },
+            typed,
+            display: &display,
         };
         let mut defaults = Self::default();
         for definition in typed.modules.iter().flat_map(|module| &module.definitions) {
-            if let Some(signature) = program.signature(definition) {
+            if let Some(signature) = LiteralSignature::of(definition, program) {
                 defaults.collect(&signature);
             }
         }
@@ -85,31 +83,6 @@ impl LiteralDefaults {
     }
 }
 
-struct ProgramUses<'a> {
-    report: &'a InstantiationReport,
-    program: ShownProgram<'a>,
-}
-
-impl<'a> ProgramUses<'a> {
-    fn signature(&self, definition: &'a TypedDefinition) -> Option<LiteralSignature<'a>> {
-        let TypedExprKind::Fn(lambda) = &definition.value.kind else {
-            return None;
-        };
-        let Type::Function(_, parameters, result) = &definition.scheme.body else {
-            return None;
-        };
-        let entry = self.report.uses_of(definition.binding)?;
-        (!entry.written).then_some(LiteralSignature {
-            definition,
-            lambda,
-            parameters,
-            result,
-            uses: LiteralUses::new(entry, self.program),
-            program: self.program,
-        })
-    }
-}
-
 struct LiteralSignature<'a> {
     definition: &'a TypedDefinition,
     lambda: &'a TypedLambda,
@@ -119,7 +92,25 @@ struct LiteralSignature<'a> {
     program: ShownProgram<'a>,
 }
 
-impl LiteralSignature<'_> {
+impl<'a> LiteralSignature<'a> {
+    fn of(definition: &'a TypedDefinition, program: ShownProgram<'a>) -> Option<Self> {
+        let TypedExprKind::Fn(lambda) = &definition.value.kind else {
+            return None;
+        };
+        let Type::Function(_, parameters, result) = &definition.scheme.body else {
+            return None;
+        };
+        let entry = program.report.uses_of(definition.binding)?;
+        (!entry.written).then_some(Self {
+            definition,
+            lambda,
+            parameters,
+            result,
+            uses: LiteralUses::new(entry, program),
+            program,
+        })
+    }
+
     fn parameter_defaults(&self) -> Vec<(usize, LiteralDefault)> {
         let positions = 0..self.parameters.len();
         positions
@@ -180,7 +171,7 @@ impl LiteralSignature<'_> {
     }
 
     fn suggested_signature(&self) -> SuggestedSignature<'_> {
-        SuggestedSignature::new(self.definition, &self.uses, self.program)
+        SuggestedSignature::new(self.definition, self.program)
     }
 
     fn disagreeing_literal(&self, position: &Type) -> Option<(GenericId, LiteralKind)> {

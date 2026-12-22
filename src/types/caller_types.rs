@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
-use super::function_uses::{FunctionUses, SiteUses, UseSite, UseTypes};
+use super::function_uses::{FunctionUses, UseSite, UseTypes};
 use super::ty::{GenericId, Type};
 use crate::core::BindingId;
 
@@ -11,8 +11,7 @@ type Substitution = FxHashMap<GenericId, Type>;
 #[derive(Default)]
 pub(super) struct CallerTypes {
     one_types: FxHashMap<BindingId, Substitution>,
-    open_literals: FxHashMap<BindingId, Rc<[Substitution]>>,
-    uncalled_literals: FxHashSet<GenericId>,
+    open_literals: FxHashMap<GenericId, Rc<[Type]>>,
 }
 
 impl CallerTypes {
@@ -20,83 +19,54 @@ impl CallerTypes {
         self.one_types
     }
 
-    pub(super) fn is_uncalled_literal(&self, ty: &Type) -> bool {
-        matches!(ty, Type::Generic(generic) if self.uncalled_literals.contains(generic))
-    }
-
-    pub(super) fn uses_at(&self, site: &UseSite, entry: &FunctionUses) -> SiteUses {
-        match self.one_types.get(&site.enclosing) {
-            Some(caller) => self.traced(&site.actual.substitute(caller), site, entry),
-            None => self.traced(&site.actual, site, entry),
+    pub(super) fn use_at(&self, site: &UseSite, entry: &FunctionUses) -> UseTypes {
+        let own = match self.one_types.get(&site.enclosing) {
+            Some(caller) => entry.types_given(&site.actual.substitute(caller), site.kind),
+            None => entry.types_given(&site.actual, site.kind),
+        };
+        let through_caller = (entry.params.iter().zip(&own.types).enumerate())
+            .filter(|(_, (param, _))| entry.is_literal(**param))
+            .filter_map(|(index, (_, ty))| Some((index, self.open_types_of(ty.as_ref()?)?)))
+            .collect();
+        UseTypes {
+            through_caller,
+            ..own
         }
     }
 
-    fn traced(&self, actual: &Type, site: &UseSite, entry: &FunctionUses) -> SiteUses {
-        let own = entry.types_given(actual, site.kind);
-        let mut through_caller: Vec<UseTypes> = Vec::new();
-        if Self::passes_undecided_literal(&own, entry) {
-            for caller in self.open_literals_of(site.enclosing) {
-                let traced = entry.types_given(&actual.substitute(caller), site.kind);
-                if !through_caller.contains(&traced) {
-                    through_caller.push(traced);
+    fn open_types_of(&self, passed: &Type) -> Option<Rc<[Type]>> {
+        let Type::Generic(generic) = passed else {
+            return None;
+        };
+        self.open_literals.get(generic).cloned()
+    }
+
+    pub(super) fn record(&mut self, group: &[(BindingId, &FunctionUses)], agreed: &Substitution) {
+        for (member, entry) in group {
+            for (literal, _) in &entry.literal {
+                if !agreed.contains_key(literal) {
+                    let passed = Self::passed_types(group, *literal);
+                    self.open_literals.insert(*literal, passed.into());
                 }
             }
-        }
-        SiteUses {
-            own,
-            through_caller,
-        }
-    }
-
-    fn passes_undecided_literal(own: &UseTypes, entry: &FunctionUses) -> bool {
-        (entry.params.iter().zip(&own.types))
-            .any(|(param, ty)| entry.is_literal(*param) && matches!(ty, Some(Type::Generic(_))))
-    }
-
-    fn open_literals_of(&self, caller: BindingId) -> &[Substitution] {
-        self.open_literals.get(&caller).map_or(&[], Rc::as_ref)
-    }
-
-    pub(super) fn record(&mut self, group: &[(BindingId, &FunctionUses)], agreed: Substitution) {
-        let open: FxHashSet<GenericId> = (group.iter().flat_map(|(_, entry)| &entry.literal))
-            .map(|(literal, _)| *literal)
-            .filter(|literal| !agreed.contains_key(literal))
-            .collect();
-        if !open.is_empty() {
-            self.record_open(group, open);
-        }
-        if !agreed.is_empty() {
-            for (member, _) in group {
+            if !agreed.is_empty() {
                 self.one_types.insert(*member, agreed.clone());
             }
         }
     }
 
-    fn record_open(&mut self, group: &[(BindingId, &FunctionUses)], open: FxHashSet<GenericId>) {
-        let passed = Self::passed_literals(group, &open);
-        if passed.is_empty() {
-            self.uncalled_literals.extend(open);
-            return;
-        }
-        let passed: Rc<[Substitution]> = passed.into();
-        for (member, _) in group {
-            self.open_literals.insert(*member, Rc::clone(&passed));
-        }
-    }
-
-    fn passed_literals(
-        group: &[(BindingId, &FunctionUses)],
-        open: &FxHashSet<GenericId>,
-    ) -> Vec<Substitution> {
-        let mut passed: Vec<Substitution> = Vec::new();
+    fn passed_types(group: &[(BindingId, &FunctionUses)], literal: GenericId) -> Vec<Type> {
+        let mut passed = Vec::new();
+        let unknown = [Type::Generic(literal)];
         for (_, entry) in group {
-            for used in entry.traced_uses() {
-                let literals: Substitution = (entry.params.iter().zip(&used.types))
-                    .filter(|(param, _)| open.contains(param))
-                    .filter_map(|(param, ty)| Some((*param, ty.clone()?)))
-                    .collect();
-                if !passed.contains(&literals) {
-                    passed.push(literals);
+            let Some(index) = entry.index_of(literal) else {
+                continue;
+            };
+            for used in &entry.uses {
+                for ty in used.traced(index).unwrap_or(&unknown) {
+                    if !passed.contains(ty) {
+                        passed.push(ty.clone());
+                    }
                 }
             }
         }

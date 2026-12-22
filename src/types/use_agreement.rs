@@ -2,30 +2,22 @@ use std::collections::hash_map::Entry;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::caller_types::CallerTypes;
 use super::function_uses::{FunctionUses, UseTypes};
 use super::ty::{GenericId, Type};
 use crate::core::BindingId;
 
-pub(super) struct UseAgreement<'c> {
-    callers: &'c CallerTypes,
+#[derive(Default)]
+pub(super) struct UseAgreement {
     agreed: FxHashMap<GenericId, Type>,
     disputed: FxHashSet<GenericId>,
 }
 
-impl<'c> UseAgreement<'c> {
-    pub(super) fn of(
-        group: &[(BindingId, &FunctionUses)],
-        callers: &'c CallerTypes,
-    ) -> FxHashMap<GenericId, Type> {
+impl UseAgreement {
+    pub(super) fn of(group: &[(BindingId, &FunctionUses)]) -> FxHashMap<GenericId, Type> {
         if group.iter().any(|(_, entry)| entry.written) {
             return FxHashMap::default();
         }
-        let mut agreement = Self {
-            callers,
-            agreed: FxHashMap::default(),
-            disputed: FxHashSet::default(),
-        };
+        let mut agreement = Self::default();
         agreement.count(group);
         agreement.settled(group)
     }
@@ -33,7 +25,7 @@ impl<'c> UseAgreement<'c> {
     fn count(&mut self, group: &[(BindingId, &FunctionUses)]) {
         let holds_literal = group.iter().any(|(_, entry)| !entry.literal.is_empty());
         for (_, entry) in group {
-            for used in entry.traced_uses() {
+            for used in &entry.uses {
                 self.count_use(entry, used);
                 if !holds_literal && !self.disputed.is_empty() {
                     return;
@@ -43,10 +35,13 @@ impl<'c> UseAgreement<'c> {
     }
 
     fn count_use(&mut self, entry: &FunctionUses, used: &UseTypes) {
-        for (param, ty) in entry.params.iter().zip(&used.types) {
-            match ty {
-                Some(ty) if used.matched && ty.is_concrete() => self.count_type(*param, ty),
-                Some(ty) if entry.is_literal(*param) && self.callers.is_uncalled_literal(ty) => {}
+        for (index, param) in entry.params.iter().enumerate() {
+            match used.traced(index) {
+                Some(types) if used.matched && types.iter().all(Type::is_concrete) => {
+                    for ty in types {
+                        self.count_type(*param, ty);
+                    }
+                }
                 _ => {
                     self.disputed.insert(*param);
                 }

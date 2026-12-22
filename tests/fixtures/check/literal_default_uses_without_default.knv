@@ -1,5 +1,0 @@
-(defn total (x) (+ 1 2 3 x))
-
-(defn main ()
-  (println (total (the u16 5)))
-  (println (total (the u32 7))))

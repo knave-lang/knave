@@ -51,7 +51,7 @@ impl InstantiationReport {
         let Some((entry, index)) = self.param_of(binding, generic) else {
             return Vec::new();
         };
-        let used = entry.uses.iter().map(|used| used.own.types[index].clone());
+        let used = entry.uses.iter().map(|used| used.types[index].clone());
         let sites = entry.sites.iter().map(|site| site.enclosing);
         sites.zip(used).collect()
     }
@@ -69,7 +69,7 @@ impl InstantiationReport {
 
     fn param_of(&self, binding: BindingId, generic: GenericId) -> Option<(&FunctionUses, usize)> {
         let entry = self.entries.get(&binding)?;
-        let index = entry.params.iter().position(|param| *param == generic)?;
+        let index = entry.index_of(generic)?;
         Some((entry, index))
     }
 

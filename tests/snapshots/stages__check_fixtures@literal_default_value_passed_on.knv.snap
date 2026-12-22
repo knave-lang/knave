@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_value_passed_on.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_value_passed_on.knv:7:38
+  |
+7 |   (println (count (map (iter shorts) raise))))
+  |                                      ^^^^^ expected `i16`, found `int`
+  |
+  = note: `x` defaulted to `int`, because `raise` is called with `int` and passed as a value with `i16`
+  = help: give `raise` one parameter type with a `type` signature, such as `(type raise (fn (int) int))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

@@ -42,7 +42,7 @@ impl<'e> UseResolution<'e> {
         for member in members {
             let entry = (self.entries.get_mut(member)).expect("every member has an entry");
             entry.uses = (entry.sites.iter())
-                .map(|site| self.callers.uses_at(site, entry))
+                .map(|site| self.callers.use_at(site, entry))
                 .collect();
         }
     }
@@ -51,11 +51,11 @@ impl<'e> UseResolution<'e> {
         let group: Vec<(BindingId, &FunctionUses)> = (members.iter())
             .map(|member| (*member, &self.entries[member]))
             .collect();
-        let agreed = UseAgreement::of(&group, &self.callers);
+        let agreed = UseAgreement::of(&group);
         if Self::only_literal_defaults(&group, &agreed) {
-            self.callers.record(&group, FxHashMap::default());
+            self.callers.record(&group, &FxHashMap::default());
         } else {
-            self.callers.record(&group, agreed);
+            self.callers.record(&group, &agreed);
         }
     }
 

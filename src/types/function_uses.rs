@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use rustc_hash::FxHashMap;
 
 use super::ty::{GenericId, Type};
@@ -20,15 +22,11 @@ pub(super) struct FunctionUses {
     pub(super) literal: Vec<(GenericId, PrimitiveType)>,
     pub(super) body: Type,
     pub(super) sites: Vec<UseSite>,
-    pub(super) uses: Vec<SiteUses>,
+    pub(super) uses: Vec<UseTypes>,
     pub(super) written: bool,
 }
 
 impl FunctionUses {
-    pub(super) fn traced_uses(&self) -> impl Iterator<Item = &UseTypes> {
-        self.uses.iter().flat_map(SiteUses::traced)
-    }
-
     pub(super) fn types_given(&self, actual: &Type, kind: UseKind) -> UseTypes {
         let mut bound = FxHashMap::default();
         let matched = UseTypes::bind(&self.body, actual, &mut bound);
@@ -37,39 +35,43 @@ impl FunctionUses {
             .collect();
         UseTypes {
             types,
+            through_caller: Vec::new(),
             matched,
             kind,
         }
     }
 
+    pub(super) fn takes_open_literal(&self, actual: &Type) -> bool {
+        let given = self.types_given(actual, UseKind::Call);
+        (self.params.iter().zip(&given.types))
+            .any(|(param, ty)| self.is_literal(*param) && matches!(ty, Some(Type::Generic(_))))
+    }
+
     pub(super) fn is_literal(&self, generic: GenericId) -> bool {
         self.literal.iter().any(|(literal, _)| *literal == generic)
     }
-}
 
-pub(super) struct SiteUses {
-    pub(super) own: UseTypes,
-    pub(super) through_caller: Vec<UseTypes>,
-}
-
-impl SiteUses {
-    fn traced(&self) -> &[UseTypes] {
-        if self.through_caller.is_empty() {
-            std::slice::from_ref(&self.own)
-        } else {
-            &self.through_caller
-        }
+    pub(super) fn index_of(&self, generic: GenericId) -> Option<usize> {
+        self.params.iter().position(|param| *param == generic)
     }
 }
 
-#[derive(PartialEq)]
 pub(super) struct UseTypes {
     pub(super) types: Vec<Option<Type>>,
+    pub(super) through_caller: Vec<(usize, Rc<[Type]>)>,
     pub(super) matched: bool,
     pub(super) kind: UseKind,
 }
 
 impl UseTypes {
+    pub(super) fn traced(&self, index: usize) -> Option<&[Type]> {
+        let through_caller = (self.through_caller.iter()).find(|(position, _)| *position == index);
+        match through_caller {
+            Some((_, types)) => Some(types),
+            None => self.types[index].as_ref().map(std::slice::from_ref),
+        }
+    }
+
     fn bind(scheme: &Type, actual: &Type, bound: &mut FxHashMap<GenericId, Type>) -> bool {
         match scheme {
             Type::Generic(generic) => {

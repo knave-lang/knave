@@ -56,7 +56,9 @@ impl<'p> WrittenTypeCall<'p> {
     }
 
     fn fixes_its_result(&self, callee: &TypedExpr, definition: &TypedDefinition) -> bool {
-        let parameters = Self::result_parameters(definition);
+        let Some(parameters) = Self::result_parameters(definition) else {
+            return false;
+        };
         match self.emitted_template(callee, definition) {
             Some(template) if parameters.is_empty() => {
                 FixedResultCall::is_whole(&template.template)
@@ -66,16 +68,16 @@ impl<'p> WrittenTypeCall<'p> {
         }
     }
 
-    fn result_parameters(definition: &TypedDefinition) -> Vec<&GenericParam> {
+    fn result_parameters(definition: &TypedDefinition) -> Option<Vec<&GenericParam>> {
         let Type::Function(_, _, result) = &definition.scheme.body else {
-            unreachable!("a called definition has a function type")
+            return None;
         };
-        definition
-            .scheme
-            .params
-            .iter()
-            .filter(|parameter| result.mentions(parameter.id))
-            .collect()
+        let parameters = definition.scheme.params.iter();
+        Some(
+            parameters
+                .filter(|parameter| result.mentions(parameter.id))
+                .collect(),
+        )
     }
 
     fn emitted_template(

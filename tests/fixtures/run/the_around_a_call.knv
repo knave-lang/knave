@@ -38,6 +38,12 @@
 (def third-by-maximum
   (rust "crate::rt::max(1.0 / 3.0, 0.0)" (fn () f32)))
 
+(def unfinished
+  (rust "todo!()" (where (a) a)))
+
+(defn finished-or ((n int))
+  (if (> n 0) (the int (unfinished n)) n))
+
 (deftype counter (rust "std::sync::Mutex<i64>"))
 
 (def new-counter
@@ -141,6 +147,7 @@
                  4)))
   (println (the int (converted-by-inference 4)))
   (println (the f32 (third-by-maximum)))
+  (println (finished-or 0))
   (println (the int
                 ((rust "{0} + 1" (fn (int) int)) 4)))
   (println (chosen-count (vec 1 2)))

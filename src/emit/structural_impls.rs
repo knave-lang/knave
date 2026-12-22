@@ -5,6 +5,7 @@ use knave_expand::mangle::NameMangler;
 
 use super::emitted_types::EmittedTypes;
 use super::fragment::Fragment;
+use super::generic_declarations::GenericDeclarations;
 use super::item_lifetimes::ItemLifetimes;
 use super::items::ItemEmitter;
 use super::plan::EmitPlan;
@@ -278,11 +279,8 @@ impl<'a> StructuralImpls<'a> {
                 ..param.clone()
             })
             .collect();
-        let declared = types.generics(
-            &bounded,
-            &Self::implementor(implemented),
-            &Default::default(),
-        );
+        let declared = GenericDeclarations::new(self.program, self.types, types)
+            .of_implementor(&bounded, &Self::implementor(implemented));
         let lifetimes: Vec<String> = self.implementor_lifetime(implemented).into_iter().collect();
         ItemEmitter::with_lifetimes(&lifetimes, declared)
     }

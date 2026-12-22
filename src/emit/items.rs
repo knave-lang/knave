@@ -11,6 +11,7 @@ use super::field_trait_items::FieldTraitItems;
 use super::fragment::{Code, Fragment};
 use super::fresh_lifetimes::FreshLifetimes;
 use super::generic_callees::GenericCallees;
+use super::generic_declarations::GenericDeclarations;
 use super::item_info::ItemInfo;
 use super::item_kind::ItemKind;
 use super::item_lifetimes::ItemLifetimes;
@@ -541,7 +542,8 @@ impl<'a> ItemEmitter<'a> {
                 let types = RustTypes::new(self.program, self.plan, self.types, module);
                 let scope = LifetimeScope::default().with_elided(lifetime.clone());
                 let type_name = types.show_in(&implementor, TypePosition::Signature, &scope);
-                let declared = types.generics(&params, &implementor, &FxHashSet::default());
+                let declared = GenericDeclarations::new(self.program, self.types, &types)
+                    .of_implementor(&params, &implementor);
                 let lifetimes: Vec<String> = lifetime.iter().cloned().collect();
                 (type_name, Self::with_lifetimes(&lifetimes, declared))
             };
@@ -973,17 +975,14 @@ impl<'a> ItemEmitter<'a> {
             _ => String::new(),
         };
         let literal_generics = LiteralGenerics::of(&definition.value);
+        let declarations = GenericDeclarations::new(self.program, self.types, &types);
         let mut lifetimes = self.declared_lifetimes(inferred.as_deref(), &written);
         lifetimes.extend(opaque_lifetimes.issued());
         let generics = Self::with_lifetimes(
             &lifetimes,
-            types.generics(
-                &definition.scheme.params,
-                &definition.scheme.body,
-                &literal_generics,
-            ),
+            declarations.of_scheme(&definition.scheme, &literal_generics),
         );
-        let where_clause = types.where_clause(&definition.scheme.params);
+        let where_clause = declarations.where_clause(&definition.scheme.params);
         let capture = (result_capture.as_ref())
             .map_or(Ok(String::new()), |capture| {
                 capture.clause(&lifetimes, &definition.scheme.params)

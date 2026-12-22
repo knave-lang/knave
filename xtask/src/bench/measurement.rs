@@ -61,10 +61,10 @@ impl Measurement {
              `--counters {emit}` and `--counters {lint}` on the program's file name from the \
              program's directory, with only `PATH` set. Each counter \
              of that run is recorded. The check fails when a program's {gated} rises more \
-             than {tolerance}% above the base commit, unless a commit of \
+             than {tolerance} above the base commit, unless a commit of \
              the pull request names the program in a `{counter_trailer}` trailer. \
-             It also fails when a stage's instruction count of a program rises more than \
-             {instruction_tolerance}% above the base commit, unless a commit of the pull request \
+             It also fails when a stage's instruction count of a program rises above the \
+             base commit by more than {instruction_tolerance}, unless a commit of the pull request \
              names the program in an `{instruction_trailer}` trailer.\n",
             emit = MeasuredCommand::Emit.name(),
             lint = MeasuredCommand::Lint.name(),
@@ -73,9 +73,9 @@ impl Measurement {
             thread_entry = CollectionToggles::THREAD_ENTRY,
             rust_allocator = CollectionToggles::RUST_ALLOCATOR,
             gated = GatedCounters::listed(),
-            tolerance = GrowthPolicy::COUNTERS.tolerance_percent(),
+            tolerance = GrowthPolicy::COUNTERS.tolerance(),
             counter_trailer = GrowthPolicy::COUNTERS.trailer(),
-            instruction_tolerance = GrowthPolicy::INSTRUCTIONS.tolerance_percent(),
+            instruction_tolerance = GrowthPolicy::INSTRUCTIONS.tolerance(),
             instruction_trailer = GrowthPolicy::INSTRUCTIONS.trailer(),
         )
     }

@@ -17,6 +17,12 @@ pub struct ProgramResult {
     pub counters: Counters,
 }
 
+impl ProgramResult {
+    pub fn total_instructions(&self) -> Option<u64> {
+        self.measurement.as_ref().map(Measurement::total)
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct MalformedLine {
     pub line: String,

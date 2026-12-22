@@ -1,5 +1,6 @@
 use super::change::Change;
 use super::growth_finding::GrowthFinding;
+use super::growth_tolerance::GrowthTolerance;
 
 pub struct GrowthChange<'a> {
     program: &'a str,
@@ -20,8 +21,8 @@ impl<'a> GrowthChange<'a> {
         (self.program, self.subject)
     }
 
-    pub fn exceeds(&self, tolerance_percent: u64) -> bool {
-        self.change.rises_more_than_percent(tolerance_percent)
+    pub fn exceeds(&self, tolerance: &GrowthTolerance, program_total: Option<u64>) -> bool {
+        tolerance.is_exceeded_by(&self.change, program_total)
     }
 }
 

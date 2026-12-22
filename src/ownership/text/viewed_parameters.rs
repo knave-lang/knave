@@ -65,6 +65,7 @@ mod tests {
     use crate::ownership::text::flow_fixture::FlowFixture;
     use crate::ownership::text::need::Need;
     use crate::ownership::text::reaching_text::ReachingText;
+    use crate::ownership::text::representation::Representation;
     use crate::ownership::text::slot_owner::SlotOwner;
     use crate::ownership::text::transfer::Transfer;
 
@@ -88,5 +89,26 @@ mod tests {
             );
         assert_eq!(flows.refused_at(), vec![4]);
         assert!(flows.viewed().contains(&FlowFixture::PARAMETER_BINDING));
+    }
+
+    #[test]
+    fn a_parameter_stored_through_a_local_stays_lent() {
+        let flows = FlowFixture::default()
+            .text(ReachingText::STATIC, (FlowFixture::PARAMETER, 0))
+            .flow(
+                (FlowFixture::PARAMETER, FlowFixture::LOCAL),
+                Transfer::Refer,
+                1,
+            )
+            .flow(
+                (FlowFixture::LOCAL, FlowFixture::field()),
+                Transfer::Refer,
+                2,
+            );
+        assert_eq!(
+            flows.representation(FlowFixture::PARAMETER),
+            Representation::View
+        );
+        assert!(flows.viewed().is_empty());
     }
 }

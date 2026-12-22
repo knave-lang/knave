@@ -1,9 +1,13 @@
+(defstruct badge
+  :label string)
+
 (type label-of
-  (fn ((ref string)) string))
+  (fn ((ref badge)) string))
 
-(defn label-of (badge) (clone badge))
+(defn label-of (worn)
+  (clone (:label worn)))
 
-(type name-of (fn (string) string))
+(type name-of (fn (badge) string))
 
 (def name-of label-of)
 
@@ -16,5 +20,5 @@
 (def speak shout)
 
 (defn main ()
-  (println (name-of (str "a")))
+  (println (name-of (->badge (str "a"))))
   (println (speak (str "abc"))))

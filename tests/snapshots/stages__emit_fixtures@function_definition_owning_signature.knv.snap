@@ -3,12 +3,21 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/emit/function_definition_owning_signature.knv
 ---
-fn label_of(badge: &String) -> String {
-    badge.clone()
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Badge {
+    label: String,
 }
 
-fn name_of(badge: String) -> String {
-    label_of(&badge)
+fn make_badge(label: String) -> Badge {
+    Badge { label }
+}
+
+fn label_of(worn: &Badge) -> String {
+    worn.label.clone()
+}
+
+fn name_of(worn: Badge) -> String {
+    label_of(&worn)
 }
 
 fn shout(text: &String) -> i64 {
@@ -22,7 +31,7 @@ fn speak(text: String) -> i64 {
 
 fn main() {
     crate::rt::restore_default_sigpipe();
-    println!("{}", name_of("a".to_string()));
+    println!("{}", name_of(make_badge("a".to_string())));
     println!("{}", speak("abc".to_string()))
 }
 

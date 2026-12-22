@@ -48,7 +48,8 @@ fn labelled(first: i64, second: String) -> Pair<i64, String> {
 fn main() {
     crate::rt::restore_default_sigpipe();
     let mut items: Vec<i64> = vec![1_i64, 2_i64];
-    let halves = vec![1.5_f64, 2.5_f64];
+    let mut halves = vec![1.5_f64];
+    halves.push(2.5);
     extend(&mut items);
     extend_again(&mut items);
     println!("{}", crate::rt::Shown(&items));

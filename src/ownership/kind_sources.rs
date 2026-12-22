@@ -14,7 +14,7 @@ pub struct KindSources<'a> {
     pub bindings: &'a BindingArena,
     pub template_borrows: &'a TemplateBorrows,
     pub function_parameters: FxHashMap<BindingId, Vec<BindingId>>,
-    pub signatures: CallSignatures<'a>,
+    pub signatures: CallSignatures,
     pub written_parameter_kinds: FxHashMap<BindingId, ClosureKind>,
     pub carried: CarriedClosures,
     pub borrowing_lambdas: &'a FxHashMap<BindingId, FxHashSet<BindingId>>,

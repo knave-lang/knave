@@ -14,7 +14,7 @@ use crate::types::{
 pub(super) struct CarriedSearch<'a> {
     pub(super) program: &'a TypedProgram,
     pub(super) function_parameters: &'a FxHashMap<BindingId, Vec<BindingId>>,
-    pub(super) signatures: &'a CallSignatures<'a>,
+    pub(super) signatures: &'a CallSignatures,
     pub(super) written_kinds: &'a FxHashMap<BindingId, ClosureKind>,
 }
 
@@ -75,7 +75,7 @@ impl<'a> CarriedSearch<'a> {
         let targets = self.parameters_of(callee);
         (arguments.iter().enumerate())
             .filter(|(_, argument)| matches!(argument.value.ty, Type::Function(..)))
-            .filter(|(position, _)| !self.signatures.template_keeps(callee, *position))
+            .filter(|(position, _)| !self.signatures.is_generic(callee, *position))
             .map(|(position, argument)| (&argument.value, targets.get(position).copied()))
             .collect()
     }

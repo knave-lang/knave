@@ -117,7 +117,7 @@ pub struct ClosureKinds<'a> {
     function_parameters: FxHashMap<BindingId, Vec<BindingId>>,
     passes: PassGraph,
     carried: CarriedClosures,
-    signatures: CallSignatures<'a>,
+    signatures: CallSignatures,
     written_parameter_kinds: FxHashMap<BindingId, ClosureKind>,
     results: HeldTypes,
     alias_origins: FxHashMap<BindingId, BindingId>,
@@ -1061,7 +1061,7 @@ impl<'a> ClosureKinds<'a> {
     fn is_never_called(&self, callee: &TypedExpr, position: usize) -> bool {
         let target = self.target(callee, position);
         target.is_some_and(|target| self.carried.contains(target))
-            || self.signatures.template_keeps(callee, position)
+            || self.signatures.is_generic(callee, position)
     }
 
     fn target(&self, callee: &TypedExpr, position: usize) -> Option<BindingId> {
@@ -1229,7 +1229,7 @@ impl<'a> ClosureKinds<'a> {
     ) {
         for (position, argument) in arguments.iter().enumerate() {
             if !Self::is_function(&argument.value.ty)
-                || self.signatures.template_keeps(callee, position)
+                || self.signatures.is_generic(callee, position)
             {
                 continue;
             }
@@ -1525,7 +1525,7 @@ mod tests {
                 bindings: &program.bindings,
                 template_borrows: &program.template_borrows,
                 function_parameters: KindSources::function_parameters(program),
-                signatures: CallSignatures::of(&program.modules, &program.template_borrows),
+                signatures: CallSignatures::of(&program.modules),
                 written_parameter_kinds: KindSources::written_parameter_kinds(program),
                 carried: CarriedClosures::default(),
                 borrowing_lambdas: &program.ownership.borrowing_lambdas,

@@ -19,7 +19,7 @@ pub(super) struct ClosureValues<'k> {
     pub(super) parameters: &'k KindMap,
     pub(super) bindings: &'k BindingClosures,
     pub(super) results: &'k HeldTypes,
-    pub(super) signatures: &'k CallSignatures<'k>,
+    pub(super) signatures: &'k CallSignatures,
     pub(super) parts: HolderParts<'k>,
 }
 

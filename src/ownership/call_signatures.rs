@@ -6,26 +6,21 @@ use super::held_closure_kinds::HeldClosureKinds;
 use super::inline_signature::InlineSignature;
 use crate::core::BindingId;
 use crate::types::{
-    ClosureKind, TemplateBorrows, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedModule,
+    ClosureKind, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedModule,
 };
 
-pub(super) struct CallSignatures<'a> {
+pub(super) struct CallSignatures {
     declared: FxHashMap<BindingId, Type>,
-    templates: &'a TemplateBorrows,
 }
 
-impl<'a> CallSignatures<'a> {
-    pub(super) fn of(modules: &[TypedModule], templates: &'a TemplateBorrows) -> Self {
+impl CallSignatures {
+    pub(super) fn of(modules: &[TypedModule]) -> Self {
         let declared = (modules.iter())
             .flat_map(|module| &module.definitions)
             .filter(|definition| Self::is_generic_or_template(definition))
             .map(|definition| (definition.binding, definition.scheme.body.clone()))
             .collect();
-        Self {
-            declared,
-            templates,
-        }
+        Self { declared }
     }
 
     fn is_generic_or_template(definition: &TypedDefinition) -> bool {
@@ -48,14 +43,13 @@ impl<'a> CallSignatures<'a> {
         }
     }
 
-    pub(super) fn template_keeps(&self, callee: &TypedExpr, position: usize) -> bool {
-        self.templates.is_template(callee)
-            && self.signature(callee).is_some_and(|signature| {
-                matches!(
-                    Self::parameter(&signature, position),
-                    Some(Type::Generic(_))
-                )
-            })
+    pub(super) fn is_generic(&self, callee: &TypedExpr, position: usize) -> bool {
+        self.signature(callee).is_some_and(|signature| {
+            matches!(
+                Self::parameter(&signature, position),
+                Some(Type::Generic(_))
+            )
+        })
     }
 
     pub(super) fn parameter_kind(&self, callee: &TypedExpr, position: usize) -> ClosureKind {

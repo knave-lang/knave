@@ -278,7 +278,7 @@ impl OwnershipChecker {
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
         let function_parameters = KindSources::function_parameters(program);
         let written_parameter_kinds = KindSources::written_parameter_kinds(program);
-        let signatures = CallSignatures::of(&program.modules, &program.template_borrows);
+        let signatures = CallSignatures::of(&program.modules);
         let carried = CarriedSearch {
             program,
             function_parameters: &function_parameters,

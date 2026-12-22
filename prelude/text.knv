@@ -1222,3 +1222,11 @@
 (text-view (ref (own str))
            (ref str)
            "{0}.as_str()")
+
+(text-view (option (ref (own str)))
+           (option (ref str))
+           "{0}.map(String::as_str)")
+
+(text-view (iterator (ref (own str)))
+           (iterator (ref str))
+           "{0}.map(String::as_str)")

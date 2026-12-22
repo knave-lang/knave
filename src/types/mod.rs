@@ -407,6 +407,7 @@ pub use synthetic_template::SyntheticTemplate;
 pub use template_clauses::TemplateClauses;
 pub use template_ties::TemplateTies;
 pub use templates::{TemplateBorrows, TemplateName};
+pub use text_views::{TextViewRow, TextViews};
 pub use traits::{
     CandidateAnswer, GenericAnswer, InferableDerives, LoweredRows, RustTrait, StructuralTrait,
     TraitMethodInfo, TraitTable,
@@ -418,7 +419,7 @@ pub use typed::{
     AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
     TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedConversion, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-    TypedModule, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
+    TypedModule, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, WrappedFunction,
 };
 pub use typed_associated_type::TypedAssociatedType;
 pub use typed_impl_method::TypedImplMethod;

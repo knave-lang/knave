@@ -1,4 +1,5 @@
 mod benchmark_profile;
+mod call_graph;
 mod callgrind;
 mod change;
 mod collection_toggles;
@@ -29,6 +30,7 @@ mod profile;
 mod report_length;
 mod results;
 mod run_outcome;
+mod stage_excess;
 mod table;
 
 use std::fs;

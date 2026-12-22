@@ -134,7 +134,7 @@ impl ResultSet {
     fn parse_measurement(stage_fields: &[&str]) -> Option<Option<Measurement>> {
         let mut stages = Self::parse_fields(stage_fields)?;
         match stages.remove(Measurement::TOTAL) {
-            Some(total) => Some(Some(Measurement::new(stages, total))),
+            Some(total) => Measurement::new(stages, total).ok().map(Some),
             None if stages.is_empty() => Some(None),
             None => None,
         }
@@ -209,7 +209,7 @@ mod tests {
             ResultSet::new(vec![
                 ProgramResult {
                     program: "inventory".to_string(),
-                    measurement: Some(Measurement::new(stages, 100)),
+                    measurement: Some(Measurement::new(stages, 100).unwrap()),
                     counters: Counters::from([("allocator.allocated_bytes".to_string(), 4096)]),
                 },
                 ProgramResult {

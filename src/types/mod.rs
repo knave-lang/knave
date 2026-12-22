@@ -36,6 +36,7 @@ mod collection_assumption;
 mod collection_capabilities;
 mod collection_item;
 mod collection_kind;
+mod component_generalization;
 mod component_signatures;
 mod conditionally_checked;
 mod constant_answers;
@@ -83,6 +84,7 @@ mod function_frame;
 mod function_shape;
 mod generalizable_variables;
 mod generalization;
+mod generalization_context;
 #[cfg(test)]
 mod generalization_fixture;
 mod generalization_rules;

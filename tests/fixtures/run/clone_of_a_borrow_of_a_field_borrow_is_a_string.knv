@@ -1,0 +1,10 @@
+(defstruct tag
+  :label string)
+
+(defn main ()
+  (local t (->tag :label (str "pear")))
+  (local c
+    (the string
+         (clone (ref (ref (:label t))))))
+  (local moved t)
+  (println c " " (:label moved)))

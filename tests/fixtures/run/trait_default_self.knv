@@ -8,7 +8,7 @@
 (defstruct van
   :seats i64)
 
-(trait garage
+(deftrait garage
   (twin (fn (self) self) self)
 
   (scrap (fn (self) i64) 0)

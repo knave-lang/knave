@@ -1,4 +1,4 @@
-(trait ranked
+(deftrait ranked
   (rank (fn ((ref self)) i64)))
 
 (struct ledger

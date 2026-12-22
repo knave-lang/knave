@@ -1,0 +1,20 @@
+{
+  "packages": [
+    {
+      "name": "ledger-lang",
+      "manifest_path": "/ledger/Cargo.toml",
+      "targets": [
+        { "kind": ["lib"], "name": "ledger_lang", "src_path": "/ledger/src/lib.rs" },
+        { "kind": ["bin"], "name": "ledger-lang", "src_path": "/ledger/src/main.rs" }
+      ]
+    },
+    {
+      "name": "counting-compiler",
+      "manifest_path": "/ledger/xtask/counting-compiler/Cargo.toml",
+      "targets": [
+        { "kind": ["bin"], "name": "counting-compiler", "src_path": "/ledger/xtask/counting-compiler/../../src/main.rs" }
+      ]
+    }
+  ],
+  "workspace_root": "/ledger"
+}

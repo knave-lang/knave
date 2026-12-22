@@ -2,7 +2,7 @@
   :model str
   :year i64)
 
-(trait garage
+(deftrait garage
   (type part)
   (twin (fn (self) self))
 

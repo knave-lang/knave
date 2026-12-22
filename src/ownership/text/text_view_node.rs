@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::core::RustTemplate;
+use crate::core::{PrimitiveType, RustTemplate};
 use crate::types::{Borrow, TextViewRow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
 #[derive(Clone, Debug)]
@@ -35,13 +35,21 @@ impl TextViewNode {
             span,
         };
         let lent = TypedArgument {
+            borrow: Self::lent_borrow(&lent),
             value: lent,
-            borrow: Borrow::None,
         };
         TypedExpr {
             kind: TypedExprKind::Call(Box::new(callee), vec![lent]),
             ty: self.view.clone(),
             span,
+        }
+    }
+
+    fn lent_borrow(lent: &TypedExpr) -> Borrow {
+        if lent.ty == Type::Primitive(PrimitiveType::String) {
+            Borrow::Shared
+        } else {
+            Borrow::None
         }
     }
 }

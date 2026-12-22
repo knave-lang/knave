@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/selfless_method_call.knv
 ---
 error[L0456]: cannot choose which implementor of `parking` runs `park`
   --> check/selfless_method_call.knv:15:25
    |
- 7 | (trait parking (park (fn (i64) i64)))
-   |                      -------------- this signature never mentions `self`
+ 7 | (deftrait parking (park (fn (i64) i64)))
+   |                         -------------- this signature never mentions `self`
 ...
 15 | (defn main () (println (park 3)))
    |                         ^^^^ no type here picks an implementor of `parking`

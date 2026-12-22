@@ -1,0 +1,7 @@
+(defn gather (x)
+  (local n (vec x))
+  (local c (clone (ref (ref n))))
+  (for-each c (fn (y) (println y)))
+  (len n))
+
+(defn main () (println (gather 3)))

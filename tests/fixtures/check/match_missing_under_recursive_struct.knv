@@ -1,4 +1,6 @@
-(enum rope (strand knot) frayed)
+(defenum rope
+  (strand knot)
+  frayed)
 
 (defstruct knot
   :value i64

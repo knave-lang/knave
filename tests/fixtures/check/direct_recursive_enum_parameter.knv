@@ -1,1 +1,3 @@
-(enum (chain a) (link (chain a)) end)
+(defenum (chain a)
+  (link (chain a))
+  end)

@@ -4,7 +4,7 @@
 (defstruct crate
   :slots i64)
 
-(trait labeled
+(deftrait labeled
   (label (fn ((own str)) (own str))))
 
 (impl labeled shelf (label (text) text))

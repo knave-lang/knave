@@ -1,4 +1,4 @@
-(enum app-error (both i64 i64))
+(defenum app-error (both i64 i64))
 
 (type source (fn () (result i64 i64)))
 

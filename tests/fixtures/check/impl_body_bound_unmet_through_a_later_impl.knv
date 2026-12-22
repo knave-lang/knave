@@ -1,9 +1,10 @@
 (defstruct (wrapper a)
   :value a)
 
-(trait outer (outer (fn (self) bool)))
+(deftrait outer
+  (outer (fn (self) bool)))
 
-(trait inner
+(deftrait inner
   (inner (fn ((ref self)) bool)))
 
 (impl outer (option a)

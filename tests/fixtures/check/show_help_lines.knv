@@ -3,13 +3,15 @@
 
 (derive ticket clone)
 
-(enum (tree a) leaf (node a))
+(defenum (tree a)
+  leaf
+  (node a))
 
 (show (tree i64) (t) leaf)
 
 (display (tree i64) (t) "tree")
 
-(enum task (run (fn () i64)))
+(defenum task (run (fn () i64)))
 
 (defstruct spare
   :maker (option (fn () i64)))

@@ -1,15 +1,15 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/variant_label_compile_time.knv
 ---
 error[L0316]: enum values only exist at runtime
- --> check/variant_label_compile_time.knv:6:20
+ --> check/variant_label_compile_time.knv:5:20
   |
-6 | (defmacro build () (shape/labeled :text "hi" :size 2.0))
+5 | (defmacro build () (shape/labeled :text "hi" :size 2.0))
   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ used at compile time here
-7 |
-8 | (defn main () (build))
+6 |
+7 | (defn main () (build))
   |               ------- in this macro call
   |
   = note: run `knave doc L0316` for an explanation

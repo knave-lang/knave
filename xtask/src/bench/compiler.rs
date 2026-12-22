@@ -5,6 +5,7 @@ use std::process::Command;
 use serde_json::Value;
 
 use super::benchmark_profile::BenchmarkProfile;
+use super::compiler_variant::CompilerVariant;
 use crate::cargo::Cargo;
 use crate::failure::TaskFailure;
 use crate::workspace::CargoWorkspace;
@@ -18,32 +19,8 @@ pub struct BuiltCompiler {
 pub struct CompilerBuild<'a> {
     workspace: &'a Path,
     target_directory: &'a Path,
-    variant: BuildVariant,
+    variant: CompilerVariant,
     profile: BenchmarkProfile,
-}
-
-#[derive(Clone, Copy)]
-enum BuildVariant {
-    Plain,
-    CountersOverPlain,
-}
-
-impl BuildVariant {
-    const COUNTERS_FEATURE: [&'static str; 2] = ["--features", "counters"];
-
-    fn features(self) -> &'static [&'static str] {
-        match self {
-            Self::Plain => &[],
-            Self::CountersOverPlain => &Self::COUNTERS_FEATURE,
-        }
-    }
-
-    fn cleans_first(self) -> bool {
-        match self {
-            Self::Plain => true,
-            Self::CountersOverPlain => false,
-        }
-    }
 }
 
 impl<'a> CompilerBuild<'a> {
@@ -51,20 +28,19 @@ impl<'a> CompilerBuild<'a> {
     const CLEAN: [&'static str; 2] = ["clean", "--quiet"];
     const PACKAGE_FLAG: &'static str = "--package";
     const TARGET_DIRECTORY_FLAG: &'static str = "--target-dir";
-    const MANIFEST: &'static str = "Cargo.toml";
 
     pub fn new(workspace: &'a Path, target_directory: &'a Path) -> Self {
         Self {
             workspace,
             target_directory,
-            variant: BuildVariant::Plain,
+            variant: CompilerVariant::Plain,
             profile: BenchmarkProfile,
         }
     }
 
-    pub fn with_counters_over_plain_build(self) -> Self {
+    pub fn with_counters_over_plain_build(self, checkout: &CargoWorkspace) -> Self {
         Self {
-            variant: BuildVariant::CountersOverPlain,
+            variant: CompilerVariant::with_counters(checkout),
             ..self
         }
     }
@@ -118,7 +94,7 @@ impl<'a> CompilerBuild<'a> {
 
     fn compiler_build(&self) -> Command {
         let mut build = self.benchmark_cargo(Self::BUILD);
-        build.args(self.variant.features());
+        build.args(self.variant.cargo_arguments());
         build
     }
 
@@ -139,7 +115,7 @@ impl<'a> CompilerBuild<'a> {
     }
 
     fn read_executable(&self, messages: &str) -> Option<PathBuf> {
-        let manifest = self.workspace.join(Self::MANIFEST);
+        let manifest = self.workspace.join(self.variant.manifest());
         messages
             .lines()
             .filter_map(|line| serde_json::from_str(line).ok())
@@ -187,6 +163,8 @@ mod tests {
     use crate::workspace::WorkspaceFixture;
 
     const MESSAGES: &str = include_str!("../../fixtures/bench/cargo-build.json");
+    const COUNTING_MESSAGES: &str =
+        include_str!("../../fixtures/bench/counting-compiler-build.json");
 
     struct ProfileArguments {
         arguments: Vec<String>,
@@ -269,15 +247,46 @@ mod tests {
     }
 
     #[test]
-    fn builds_the_counters_compiler_with_the_counters_feature() {
+    fn builds_the_counters_compiler_of_an_older_checkout_with_the_counters_feature() {
         let build = CompilerBuild::new(Path::new("/checkout"), Path::new("/checkout/target"))
-            .with_counters_over_plain_build()
+            .with_counters_over_plain_build(&WorkspaceFixture::workspace())
             .compiler_build();
         let arguments: Vec<_> = build.get_args().collect();
         assert!(
             arguments
                 .windows(2)
                 .any(|pair| pair == ["--features", "counters"])
+        );
+    }
+
+    #[test]
+    fn builds_the_counters_compiler_from_the_counting_package() {
+        let build = CompilerBuild::new(Path::new("/checkout"), Path::new("/checkout/target"))
+            .with_counters_over_plain_build(&WorkspaceFixture::with_counting_compiler())
+            .compiler_build();
+        let arguments: Vec<_> = build.get_args().collect();
+        assert!(
+            arguments
+                .windows(2)
+                .any(|pair| pair == ["--package", "counting-compiler"])
+        );
+        assert!(
+            arguments
+                .windows(2)
+                .any(|pair| pair == ["--features", "counters"])
+        );
+    }
+
+    #[test]
+    fn takes_the_binary_of_the_counting_package() {
+        let executable = CompilerBuild::new(Path::new("/checkout"), Path::new("/checkout/target"))
+            .with_counters_over_plain_build(&WorkspaceFixture::with_counting_compiler())
+            .read_executable(COUNTING_MESSAGES);
+        assert_eq!(
+            executable,
+            Some(PathBuf::from(
+                "/checkout/target/benchmark/counting-compiler"
+            ))
         );
     }
 
@@ -294,7 +303,7 @@ mod tests {
     fn builds_the_counters_compiler_without_a_clean() {
         let package_names = WorkspaceFixture::workspace().package_names();
         let preparation = CompilerBuild::new(Path::new("/checkout"), Path::new("/checkout/target"))
-            .with_counters_over_plain_build()
+            .with_counters_over_plain_build(&WorkspaceFixture::workspace())
             .preparation(&package_names);
         assert!(preparation.is_none());
     }

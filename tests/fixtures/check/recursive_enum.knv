@@ -1,1 +1,3 @@
-(enum node (leaf i64) (branch node node))
+(defenum node
+  (leaf i64)
+  (branch node node))

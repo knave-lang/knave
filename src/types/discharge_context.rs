@@ -1,19 +1,18 @@
 use super::bounds::BoundOrigins;
 use super::fields::FieldBoundProblems;
+use super::obligation_queue::ObligationQueue;
 use super::obligations::{
     MissingTraitExplanation, ObligationPass, OpenItemExplanation, SolverEvent,
 };
 use super::row_settlement::RowSettlement;
 use super::ty::{Bound, Type};
-use super::unifier::Obligation;
 use super::unproven_bound_sources::UnprovenBoundSources;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
 pub(super) trait DischargeContext {
     fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent>;
-    fn take_obligations(&mut self) -> Vec<Obligation>;
-    fn defer(&mut self, obligation: Obligation);
+    fn obligations(&mut self) -> &mut ObligationQueue;
     fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span);
     fn unproven_bound_sources(&self) -> UnprovenBoundSources<'_>;
     fn row_settlement(&self) -> RowSettlement<'_>;

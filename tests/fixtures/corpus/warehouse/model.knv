@@ -15,24 +15,20 @@
   :delta i64
   :balance u32)
 
-(enum event
+(defenum event
   (receive string u32)
   (ship string u32)
   (adjust string i64)
   (reprice string u64))
 
-(enum ledger-error
+(defenum ledger-error
   (unknown-sku string)
-  (short-stock (struct (sku string)
-                       (wanted u32)
-                       (available u32)))
-  (negative-count (struct (sku string)
-                          (removed u32)
-                          (available u32)))
-  (bad-line (struct (line int) (reason string)))
+  (short-stock :sku string :wanted u32 :available u32)
+  (negative-count :sku string :removed u32 :available u32)
+  (bad-line :line int :reason string)
   (bad-number parse-int-error))
 
-(trait valued
+(deftrait valued
   (value-cents (fn ((ref self)) u64)))
 
 (impl valued item

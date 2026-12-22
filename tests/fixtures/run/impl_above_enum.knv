@@ -1,11 +1,13 @@
-(trait labeled
+(deftrait labeled
   (label (fn ((ref self)) (ref str))))
 
 (impl labeled drive
   (label (d)
     (match d (electric "electric") (petrol "petrol"))))
 
-(enum drive electric petrol)
+(defenum drive
+  electric
+  petrol)
 
 (defn main ()
   (println (label drive/electric))

@@ -1,0 +1,12 @@
+(type compare
+  (fn ((ref string) (ref string)) unit))
+
+(defn compare (first second)
+  (local copied (clone (ref first)))
+  (local before (fn () (< copied second)))
+  (println (before) (before)))
+
+(defn main ()
+  (local pear (str "pear"))
+  (local plum (str "plum"))
+  (compare (ref pear) (ref plum)))

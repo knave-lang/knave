@@ -364,6 +364,40 @@ mod tests {
     }
 
     #[test]
+    fn an_owned_side_of_an_ordering_beside_a_viewed_parameter_takes_a_view() {
+        let mut fixture = ViewFixture::new(
+            "(type before? (fn ((ref string) (ref string)) bool))
+             (defn before? (name other) (< (clone name) other))",
+        );
+        assert_eq!(
+            fixture.templates("before?", &["other"]),
+            vec![ViewFixture::VIEW]
+        );
+    }
+
+    #[test]
+    fn an_owned_side_of_an_equality_beside_a_viewed_parameter_takes_no_view() {
+        let mut fixture = ViewFixture::new(
+            "(type same? (fn ((ref string) (ref string)) bool))
+             (defn same? (name other) (= (clone name) other))",
+        );
+        assert!(fixture.templates("same?", &["other"]).is_empty());
+    }
+
+    #[test]
+    fn an_owned_side_at_one_variable_whose_trait_pairs_owned_text_with_a_view_takes_a_view() {
+        let mut fixture = ViewFixture::new(
+            "(def same? (rust \"{&0} == {&1}\" (where ((a partial-eq)) (fn (a a) bool))))
+             (type matches? (fn ((ref string) (ref string)) bool))
+             (defn matches? (name other) (same? (clone name) other))",
+        );
+        assert_eq!(
+            fixture.templates("matches?", &["other"]),
+            vec![ViewFixture::VIEW]
+        );
+    }
+
+    #[test]
     fn an_owned_place_lent_beside_a_viewed_parameter_takes_a_view() {
         let mut fixture = ViewFixture::new(
             "(type same? (where ((a eq)) (fn ((ref a) (ref a)) bool)))

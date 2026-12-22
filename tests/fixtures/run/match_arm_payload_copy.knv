@@ -1,4 +1,4 @@
-(enum value (number i64))
+(defenum value (number i64))
 
 (type get (fn ((ref value)) i64))
 

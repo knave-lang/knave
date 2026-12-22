@@ -149,6 +149,7 @@ mod missing_read;
 mod needed_trait;
 mod negative_index_literals;
 mod obligation_discharge;
+mod obligation_queue;
 mod obligations;
 mod occurs_check;
 mod opaque_positions;

@@ -1,4 +1,4 @@
-(trait same-ends
+(deftrait same-ends
   (same-ends (fn ((ref self)) bool)))
 
 (impl same-ends (vec a)

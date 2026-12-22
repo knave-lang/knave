@@ -5,7 +5,8 @@
 (defstruct spare
   :maker (option (fn () car)))
 
-(enum line (stations (vec (fn () i64))))
+(defenum line
+  (stations (vec (fn () i64))))
 
 (defn build-leaf () (->car :make "Nissan" :model "Leaf"))
 

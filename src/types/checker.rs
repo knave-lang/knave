@@ -62,6 +62,7 @@ use super::literal_state::LiteralState;
 use super::locals::Locals;
 use super::macro_origins::MacroOrigins;
 use super::obligation_discharge::ObligationDischarge;
+use super::obligation_queue::ObligationQueue;
 use super::obligations::{
     MissingTraitExplanation, ObligationPass, ObligationSolver, OpenItemExplanation, SolverEvent,
     SolverSources, SolverState,
@@ -105,7 +106,7 @@ use super::typed::{CheckWork, TypedProgram};
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unification::Unification;
-use super::unifier::{LiteralKind, Obligation, Unifier};
+use super::unifier::{LiteralKind, Unifier};
 use super::unproven_bound_sources::UnprovenBoundSources;
 use super::variable_linking::VariableLinking;
 use super::variant_candidates::VariantCandidates;
@@ -974,16 +975,12 @@ impl TypeChecker {
 
 impl DischargeContext for TypeChecker {
     fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent> {
-        let obligations = self.unifier.take_obligations();
+        let obligations = self.unifier.obligations().take();
         self.obligation_solver(pass).discharge_all(obligations)
     }
 
-    fn take_obligations(&mut self) -> Vec<Obligation> {
-        self.unifier.take_obligations()
-    }
-
-    fn defer(&mut self, obligation: Obligation) {
-        self.unifier.defer(obligation);
+    fn obligations(&mut self) -> &mut ObligationQueue {
+        self.unifier.obligations()
     }
 
     fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span) {

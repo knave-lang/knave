@@ -43,3 +43,19 @@ impl SourcePass for LinkPass {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{LinkPass, RealPathPass, SourcePass};
+    use crate::cli::source_files::linked_folder::LinkedFolder;
+
+    #[test]
+    fn a_link_to_a_folder_entered_by_its_real_path_is_not_entered() {
+        let linked = LinkedFolder::new();
+        let mut real_paths = RealPathPass::inside(None);
+        real_paths.record_entry(&linked.folder(), linked.canonical());
+        let mut pass = LinkPass::after(real_paths);
+        assert!(!pass.record_entry(&linked.link(), linked.canonical()));
+        assert!(pass.record_entry(&linked.folder(), linked.canonical()));
+    }
+}

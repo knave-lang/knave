@@ -206,6 +206,14 @@ mod tests {
                 "(export twice)\n\n(defn twice (x) (* 2 x))\n",
             ),
         ];
+        const ENTRY_OF_LIBRARY_FILES: [(&str, &str); 3] = [
+            ("project.knv", "(defproject chain)\n"),
+            (
+                "src/main.knv",
+                "(use lib eight)\n\n(defn main () (println (eight)))\n",
+            ),
+            ("src/lib.knv", "(export eight)\n\n(defn eight () 8)\n"),
+        ];
 
         fn new(files: &[(&str, &str)]) -> Self {
             let directory = TemporaryDirectory::create().expect("a scratch directory is created");
@@ -247,6 +255,12 @@ mod tests {
     #[test]
     fn a_library_root_loads_before_the_modules_it_reaches() {
         let fixture = ChainFixture::new(&ChainFixture::LIBRARY_FILES);
+        assert_eq!(fixture.loaded_programs(), 1);
+    }
+
+    #[test]
+    fn a_library_root_that_the_entry_loads_is_not_loaded_again() {
+        let fixture = ChainFixture::new(&ChainFixture::ENTRY_OF_LIBRARY_FILES);
         assert_eq!(fixture.loaded_programs(), 1);
     }
 }

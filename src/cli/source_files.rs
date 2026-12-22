@@ -1,4 +1,6 @@
 mod link_pass;
+#[cfg(test)]
+mod linked_folder;
 mod real_path_pass;
 mod source_pass;
 

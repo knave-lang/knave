@@ -9,7 +9,6 @@ use super::program_file::ProgramFile;
 use super::skipped_directory::SkippedDirectory;
 use super::taken_module_paths::TakenModulePaths;
 use super::terminal::Terminal;
-use super::tree_bounds::TreeBounds;
 use super::tree_file::TreeFile;
 use super::tree_kind::TreeKind;
 use super::tree_modules::TreeModules;
@@ -102,8 +101,7 @@ impl EntryTree {
     }
 
     fn walk(&self) -> Result<(Vec<TreeFile>, TreeWalk<'_>), ExitStatus> {
-        let bounds = self.kind.stays_inside().then(|| TreeBounds::of(&self.path));
-        let walk = TreeWalk::new(&self.path, &self.skipped, bounds)
+        let walk = TreeWalk::new(&self.path, &self.skipped)
             .walk()
             .map_err(|error| {
                 UnreadableFile::new(&self.path, &error).report_to(&StandardErrorMessages)

@@ -1,0 +1,10 @@
+(use code located)
+
+(defmacro define-missing (name place)
+  (template (defmacro (unquote name) ()
+              (located (quote (unquote place))
+                       (quote (if))))))
+
+(define-missing missing-at (the-place))
+
+(def value (missing-at))

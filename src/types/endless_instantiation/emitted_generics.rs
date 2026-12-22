@@ -11,7 +11,20 @@ pub(super) struct EmittedGenerics {
 }
 
 impl EmittedGenerics {
-    pub(super) fn pass(&mut self, declared: &Type, passed: &Type) {
+    pub(super) fn filled_in<'t>(
+        declared: &Type,
+        checked: &Type,
+        passed: impl Iterator<Item = (&'t Type, &'t Type)>,
+    ) -> Type {
+        let mut generics = Self::default();
+        for (declared, passed) in passed {
+            generics.pass(declared, passed);
+        }
+        generics.settle(declared, checked);
+        generics.fill(declared)
+    }
+
+    fn pass(&mut self, declared: &Type, passed: &Type) {
         match (declared, passed) {
             (Type::Generic(generic), _) => {
                 let passed = passed.without_written_lifetimes();
@@ -24,7 +37,7 @@ impl EmittedGenerics {
         }
     }
 
-    pub(super) fn settle(&mut self, declared: &Type, checked: &Type) {
+    fn settle(&mut self, declared: &Type, checked: &Type) {
         let mut settled = Self::default();
         settled.pass(declared, checked);
         let is_as_checked = !self.is_partial && self.agrees_with(&settled);
@@ -48,7 +61,7 @@ impl EmittedGenerics {
         })
     }
 
-    pub(super) fn fill(&self, declared: &Type) -> Type {
+    fn fill(&self, declared: &Type) -> Type {
         declared.without_written_lifetimes().substitute(&self.bound)
     }
 

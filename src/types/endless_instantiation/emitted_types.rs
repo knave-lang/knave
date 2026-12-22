@@ -98,12 +98,7 @@ impl<'p> EmittedTypes<'p> {
     ) -> Type {
         let params = params.iter().map(|param| Type::Generic(param.id));
         let declared = Type::Named(new.binding, params.collect());
-        let mut generics = EmittedGenerics::default();
-        for (field, passed) in passed {
-            generics.pass(field, passed);
-        }
-        generics.settle(&declared, new.checked);
-        generics.fill(&declared)
+        EmittedGenerics::filled_in(&declared, new.checked, passed)
     }
 
     fn variant_info(&self, variant: BindingId) -> Option<VariantInfo> {

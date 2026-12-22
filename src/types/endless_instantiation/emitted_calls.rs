@@ -23,15 +23,11 @@ impl<'p> EmittedCalls<'p> {
             return Self::called_as_checked(&callee.ty, passed);
         };
         let declared = &definition.scheme.body;
-        let mut generics = EmittedGenerics::default();
-        let parameters = declared.parameters().unwrap_or_default();
-        for (parameter, passed) in parameters.iter().zip(passed) {
-            if let Some(passed) = passed {
-                generics.pass(parameter, passed);
-            }
-        }
-        generics.settle(declared, &callee.ty);
-        generics.fill(declared)
+        let parameters = declared.parameters().unwrap_or_default().iter();
+        let passed = parameters
+            .zip(passed)
+            .filter_map(|(parameter, passed)| Some((parameter, passed.as_ref()?)));
+        EmittedGenerics::filled_in(declared, &callee.ty, passed)
     }
 
     pub(super) fn indexes_in_place(&self, callee: &TypedExpr) -> bool {

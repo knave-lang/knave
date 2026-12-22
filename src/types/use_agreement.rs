@@ -94,7 +94,7 @@ mod tests {
                 sites: Vec::new(),
                 uses: vec![UseTypes {
                     types: vec![Some(ty)],
-                    through_caller: Vec::new(),
+                    through_caller: Box::default(),
                     matched,
                     kind: UseKind::Call,
                 }],

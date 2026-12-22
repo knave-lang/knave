@@ -35,7 +35,7 @@ impl FunctionUses {
             .collect();
         UseTypes {
             types,
-            through_caller: Vec::new(),
+            through_caller: Box::default(),
             matched,
             kind,
         }
@@ -69,7 +69,7 @@ impl FunctionUses {
 
 pub(super) struct UseTypes {
     pub(super) types: Vec<Option<Type>>,
-    pub(super) through_caller: Vec<(usize, Rc<[Type]>)>,
+    pub(super) through_caller: Box<[(usize, Rc<[Type]>)]>,
     pub(super) matched: bool,
     pub(super) kind: UseKind,
 }

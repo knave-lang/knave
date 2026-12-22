@@ -171,7 +171,7 @@ impl<'a> LiteralSignature<'a> {
     }
 
     fn suggested_signature(&self) -> SuggestedSignature<'_> {
-        SuggestedSignature::new(self.definition, self.program)
+        SuggestedSignature::new(self.definition, &self.uses, self.program)
     }
 
     fn disagreeing_literal(&self, position: &Type) -> Option<(GenericId, LiteralKind)> {

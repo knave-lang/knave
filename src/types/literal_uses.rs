@@ -18,6 +18,12 @@ impl<'a> LiteralUses<'a> {
         self.distinct(self.known_types(generic).map(|(_, ty)| ty))
     }
 
+    pub(super) fn concrete(&self, generic: GenericId) -> impl Iterator<Item = &'a Type> {
+        self.known_types(generic)
+            .map(|(_, ty)| ty)
+            .filter(|ty| ty.is_concrete())
+    }
+
     pub(super) fn shown_of_kind(&self, generic: GenericId, kind: UseKind) -> Vec<PastedType> {
         let of_kind = self
             .known_types(generic)

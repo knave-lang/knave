@@ -3,6 +3,8 @@ use rustc_hash::FxHashMap;
 use super::admissible::Admissible;
 use super::admissible_types::AdmissibleTypes;
 use super::literal_fit::LiteralFit;
+use super::literal_hold::LiteralHold;
+use super::literal_uses::LiteralUses;
 use super::pasted_type::PastedType;
 use super::shown_program::ShownProgram;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
@@ -13,38 +15,50 @@ use crate::reader::NumberValue;
 
 pub(super) struct SuggestedSignature<'a> {
     definition: &'a TypedDefinition,
+    uses: &'a LiteralUses<'a>,
     program: ShownProgram<'a>,
 }
 
 impl<'a> SuggestedSignature<'a> {
-    pub(super) fn new(definition: &'a TypedDefinition, program: ShownProgram<'a>) -> Self {
+    pub(super) fn new(
+        definition: &'a TypedDefinition,
+        uses: &'a LiteralUses<'a>,
+        program: ShownProgram<'a>,
+    ) -> Self {
         Self {
             definition,
+            uses,
             program,
         }
     }
 
     pub(super) fn with_one_type(&self) -> PastedType {
         let scheme = &self.definition.scheme;
-        let defaults: FxHashMap<GenericId, Type> = (scheme.params.iter())
-            .filter_map(|param| Some((param.id, self.default_type(param.id)?)))
+        let one_types: FxHashMap<GenericId, Type> = (scheme.params.iter())
+            .filter_map(|param| Some((param.id, self.one_type(param.id)?)))
             .collect();
         let params = (scheme.params.iter())
-            .filter(|param| !defaults.contains_key(&param.id))
+            .filter(|param| !one_types.contains_key(&param.id))
             .map(|param| GenericParam {
                 bounds: (param.bounds.iter())
-                    .map(|bound| bound.substituted(&defaults))
+                    .map(|bound| bound.substituted(&one_types))
                     .collect(),
                 ..param.clone()
             })
             .collect();
-        let body = scheme.body.substitute(&defaults);
+        let body = scheme.body.substitute(&one_types);
         self.pasted(params, body)
     }
 
-    fn default_type(&self, generic: GenericId) -> Option<Type> {
+    fn one_type(&self, generic: GenericId) -> Option<Type> {
         let literal = self.program.typed.literal_generics.get(&generic)?;
-        Some(Type::Primitive(literal.default_type()))
+        let default = Type::Primitive(literal.default_type());
+        if self.uses.concrete(generic).any(|used| *used == default) {
+            return Some(default);
+        }
+        let fitting = (self.uses.concrete(generic))
+            .find(|used| LiteralHold::new(self.program, used).fits(self.definition, generic));
+        Some(fitting.cloned().unwrap_or(default))
     }
 
     pub(super) fn with_type_parameters(&self) -> Option<PastedType> {

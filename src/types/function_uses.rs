@@ -47,6 +47,17 @@ impl FunctionUses {
             .any(|(param, ty)| self.is_literal(*param) && matches!(ty, Some(Type::Generic(_))))
     }
 
+    pub(super) fn agrees_outside(&self, caller: BindingId, literal: GenericId, ty: &Type) -> bool {
+        let Some(index) = self.index_of(literal) else {
+            return false;
+        };
+        (self.sites.iter().zip(&self.uses))
+            .filter(|(site, _)| site.enclosing != caller)
+            .all(|(_, used)| {
+                (used.traced(index)).is_some_and(|types| types.iter().all(|other| other == ty))
+            })
+    }
+
     pub(super) fn is_literal(&self, generic: GenericId) -> bool {
         self.literal.iter().any(|(literal, _)| *literal == generic)
     }

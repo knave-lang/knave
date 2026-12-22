@@ -1,0 +1,7 @@
+(defn raise (x) (* x 300))
+
+(defn total (x) (+ (raise x) 1))
+
+(defn main ()
+  (println (total (the u8 5)))
+  (println (total (the u16 7))))

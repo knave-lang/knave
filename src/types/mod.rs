@@ -12,6 +12,7 @@ mod borrowed_items_sources;
 mod borrowing_types;
 mod bound_links;
 mod bounds;
+mod boxed_object_bounds;
 mod boxed_payload;
 mod boxes;
 mod called_function;

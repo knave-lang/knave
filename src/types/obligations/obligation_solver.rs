@@ -6,6 +6,7 @@ use super::solver_sources::SolverSources;
 use super::solver_state::SolverState;
 use crate::source::Span;
 use crate::types::bounds::{BoundProof, GenericBoundCheck, GenericBoundTables, ImpliedBounds};
+use crate::types::boxed_object_bounds::BoxedObjectBounds;
 use crate::types::fields::FieldReadSelection;
 use crate::types::obligation_queue::Obligation;
 use crate::types::row_settlement::RowSettlement;
@@ -73,11 +74,8 @@ impl<'a> ObligationSolver<'a> {
     }
 
     fn select_implementor(&mut self, obligation: Obligation) {
-        let declarations = self.sources.declarations;
-        let boxed_object = declarations.types().boxed_object(&obligation.implementor);
-        let inclusions = declarations.traits().table.inclusions();
-        let binding = obligation.bound.binding;
-        if boxed_object.is_some_and(|object| inclusions.is_met_by(binding, object)) {
+        let boxed_objects = BoxedObjectBounds::of(self.sources.declarations);
+        if boxed_objects.meets(&obligation.implementor, &obligation.bound) {
             return;
         }
         match (self.row_settlement()).select(&obligation.bound, &obligation.implementor) {

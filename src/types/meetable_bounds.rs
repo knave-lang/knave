@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::boxed_object_bounds::BoxedObjectBounds;
 use super::declarations::Declarations;
 use super::examined_bounds::ExaminedBounds;
 use super::fields::FieldReadSelection;
@@ -41,7 +42,9 @@ impl<'c> MeetableBounds<'c> {
     pub(super) fn may_meet(&mut self, bound: &Bound, implementor: &Type) -> bool {
         let traits = self.traits();
         let owner = FieldReadSelection::owner(traits, bound, implementor);
-        if matches!(owner, Type::Var(_)) || self.is_met_by_a_boxed_object(bound, owner) {
+        if matches!(owner, Type::Var(_))
+            || BoxedObjectBounds::of(self.declarations).meets(owner, bound)
+        {
             return true;
         }
         let normalized = traits.projections().normalize_deep(owner);
@@ -145,14 +148,6 @@ impl<'c> MeetableBounds<'c> {
 
     fn unifies(&mut self, expected: &Type, found: &Type) -> bool {
         self.unifier.unify(expected, found, self.span).is_ok()
-    }
-
-    fn is_met_by_a_boxed_object(&self, bound: &Bound, implementor: &Type) -> bool {
-        let inclusions = self.traits().inclusions();
-        self.declarations
-            .types()
-            .boxed_object(implementor)
-            .is_some_and(|object| inclusions.is_met_by(bound.binding, object))
     }
 
     fn traits(&self) -> &'c TraitTable {

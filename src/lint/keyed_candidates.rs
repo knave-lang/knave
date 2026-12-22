@@ -5,17 +5,19 @@ use crate::core::BindingId;
 use crate::expand::Program;
 
 pub struct KeyedCandidates<Candidate> {
-    candidates: Vec<Candidate>,
-    keys: Vec<DeclarationKey>,
+    keyed: Vec<(Candidate, DeclarationKey)>,
 }
 
 impl<Candidate: TrialCandidate> KeyedCandidates<Candidate> {
     pub fn new(candidates: Vec<Candidate>, program: &Program, run: &impl ProgramRun) -> Self {
-        let keys = candidates
-            .iter()
-            .map(|candidate| Self::key(candidate, program, run))
+        let keyed = candidates
+            .into_iter()
+            .map(|candidate| {
+                let key = Self::key(&candidate, program, run);
+                (candidate, key)
+            })
             .collect();
-        Self { candidates, keys }
+        Self { keyed }
     }
 
     fn key(candidate: &Candidate, program: &Program, run: &impl ProgramRun) -> DeclarationKey {
@@ -26,16 +28,19 @@ impl<Candidate: TrialCandidate> KeyedCandidates<Candidate> {
         }
     }
 
-    pub fn candidates(&self) -> &[Candidate] {
-        &self.candidates
+    pub fn iter(&self) -> impl Iterator<Item = &(Candidate, DeclarationKey)> {
+        self.keyed.iter()
     }
 
-    pub fn keyed(&self) -> impl Iterator<Item = (&Candidate, &DeclarationKey)> {
-        self.candidates.iter().zip(&self.keys)
+    pub fn bound_to(&self, bindings: &[BindingId]) -> Vec<&Candidate> {
+        self.iter()
+            .map(|(candidate, _)| candidate)
+            .filter(|candidate| bindings.contains(&candidate.binding()))
+            .collect()
     }
 
     pub fn tried_among(&self, tried: &[DeclarationKey]) -> Vec<BindingId> {
-        self.keyed()
+        self.iter()
             .filter(|(_, key)| tried.contains(key))
             .map(|(candidate, _)| candidate.binding())
             .collect()

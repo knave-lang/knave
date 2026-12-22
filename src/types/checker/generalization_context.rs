@@ -14,12 +14,12 @@ use crate::types::type_variables::TypeVariables;
 use crate::types::variable_linking::VariableLinking;
 
 impl GeneralizationContext for TypeChecker {
-    fn entry_function(&self) -> Option<BindingId> {
-        self.entry_function
+    fn is_entry(&self, binding: BindingId) -> bool {
+        self.schemes.order.is_entry(binding)
     }
 
     fn monomorphic_types(&self) -> &[Type] {
-        &self.monomorphic
+        self.schemes.component.monomorphic()
     }
 
     fn type_variables(&self) -> TypeVariables<'_> {

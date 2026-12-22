@@ -13,8 +13,8 @@ impl LoadedPrograms {
         self.results.push(loaded);
     }
 
-    pub fn fail(&mut self, status: ExitStatus) {
-        self.add(Err(status));
+    pub fn require(&mut self, passed: Result<(), ExitStatus>) {
+        self.results.extend(passed.err().map(Err));
     }
 
     pub fn within_project(&mut self, roles: ProjectRoles) {
@@ -25,7 +25,20 @@ impl LoadedPrograms {
         self.roles.take()
     }
 
-    pub fn into_results(self) -> Vec<Result<ProjectProgram, ExitStatus>> {
-        self.results
+    pub fn passing<Passed>(
+        self,
+        mut check: impl FnMut(ProjectProgram) -> Result<Passed, ExitStatus>,
+    ) -> (Vec<Passed>, Option<ExitStatus>) {
+        let mut first_failure = None;
+        let mut passed = Vec::new();
+        for result in self.results {
+            match result.and_then(&mut check) {
+                Ok(program) => passed.push(program),
+                Err(status) => {
+                    first_failure.get_or_insert(status);
+                }
+            }
+        }
+        (passed, first_failure)
     }
 }

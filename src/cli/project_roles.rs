@@ -4,6 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::located_project::LocatedProject;
 use super::program_file::ProgramFile;
+use super::source_paths::SourcePaths;
 use super::test_runner_program::TestRunnerProgram;
 use crate::lint::{FileRole, ProjectFile, ProjectFiles};
 use crate::modules::{ProjectFolder, SearchScope};
@@ -26,12 +27,13 @@ impl ProjectRoles {
 
     pub fn files(&self, sources: &SourceMap) -> ProjectFiles {
         let mut files = ProjectFiles::default();
+        let paths = SourcePaths::new(sources);
         let mut first_loaded: FxHashMap<PathBuf, SourceId> = FxHashMap::default();
         for source in (0..sources.next_id().index()).map(SourceId::new) {
             let name = sources.file(source).name();
             if name == TestRunnerProgram::RUNNER_SOURCE {
                 files.add(source, Self::test_runner(source));
-            } else if let Some(canonical) = ProgramFile::canonical(Path::new(name)) {
+            } else if let Some(canonical) = paths.canonical(source) {
                 let role = self.role(Path::new(name), &canonical);
                 let first_loaded = *first_loaded.entry(canonical).or_insert(source);
                 files.add(source, ProjectFile { first_loaded, role });

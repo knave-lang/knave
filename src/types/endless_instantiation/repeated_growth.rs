@@ -15,11 +15,13 @@ impl<'p, 's> RepeatedGrowth<'p, 's> {
 
     pub(super) fn is_shown(&self) -> bool {
         let mut lengths = 1..=self.steps.len() / Self::ROUNDS;
-        lengths.any(|length| self.repeats_and_grows(length))
+        lengths.any(|length| {
+            let mut spans = self.steps.windows(length * Self::ROUNDS);
+            spans.any(|rounds| Self::repeats_and_grows(rounds, length))
+        })
     }
 
-    fn repeats_and_grows(&self, length: usize) -> bool {
-        let rounds = &self.steps[self.steps.len() - length * Self::ROUNDS..];
+    fn repeats_and_grows(rounds: &[&InstantiationStep], length: usize) -> bool {
         let repeated = || rounds.iter().zip(&rounds[length..]);
         repeated().all(|(earlier, later)| Self::is_same_call(earlier, later))
             && repeated().all(|(earlier, later)| Self::keeps_every_part(earlier, later))
@@ -97,6 +99,20 @@ mod tests {
             (1, &[3]),
             (0, &[3]),
             (1, &[4]),
+        ];
+        assert!(RoundsFixture::of(&calls).show_growth());
+    }
+
+    #[test]
+    fn a_side_call_after_the_rounds_keeps_the_growth_shown() {
+        let calls: [(usize, &[usize]); 7] = [
+            (0, &[1]),
+            (1, &[2]),
+            (0, &[2]),
+            (1, &[3]),
+            (0, &[3]),
+            (1, &[4]),
+            (2, &[4]),
         ];
         assert!(RoundsFixture::of(&calls).show_growth());
     }

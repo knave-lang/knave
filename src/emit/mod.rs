@@ -5,6 +5,7 @@ mod bound_before;
 mod bound_literal;
 mod bound_value;
 mod call_order;
+mod called_templates;
 mod callee_definitions;
 mod coerced_parameters;
 mod conflicting_arguments;

@@ -1,21 +1,24 @@
 use std::rc::Rc;
 
-use super::callee_definitions::CalleeDefinitions;
+use super::called_templates::CalledTemplates;
 use super::final_turbofish::FinalTurbofish;
 use super::fixed_result_call::FixedResultCall;
 use super::generic_positions::GenericPositions;
 use super::plan::EmitPlan;
 use crate::core::{RustTemplate, TypeExpr};
-use crate::types::{GenericParam, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{
+    GenericParam, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+};
 
 #[derive(Clone, Copy)]
 pub struct WrittenTypeCall<'p> {
+    program: &'p TypedProgram,
     plan: &'p EmitPlan<'p>,
 }
 
 impl<'p> WrittenTypeCall<'p> {
-    pub fn new(plan: &'p EmitPlan<'p>) -> Self {
-        Self { plan }
+    pub fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
+        Self { program, plan }
     }
 
     pub fn with_fixed_type<'e>(&self, block: &'e TypedExpr) -> Option<&'e TypedExpr> {
@@ -80,11 +83,11 @@ impl<'p> WrittenTypeCall<'p> {
         callee: &TypedExpr,
         definition: &TypedDefinition,
     ) -> Option<Rc<RustTemplate>> {
-        let trait_methods = self.plan.program().declarations.traits().methods();
+        let trait_methods = self.program.declarations.traits().methods();
         if trait_methods.get(&definition.binding).is_some() {
             return None;
         }
-        CalleeDefinitions::new(self.plan).called_template(callee)
+        CalledTemplates::new(self.program, self.plan).of(callee)
     }
 
     fn final_turbofish_names(template: &RustTemplate, parameters: &[&GenericParam]) -> bool {

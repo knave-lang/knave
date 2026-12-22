@@ -87,6 +87,10 @@ fn fixed_by_the_written_type() {
         result
     });
     println!("{}", {
+        let result: u8 = crate::rt::max(3_u8, 4_u8);
+        result
+    });
+    println!("{}", {
         let result: u8 = same(3);
         result
     });
@@ -468,6 +472,14 @@ mod rt {
         match result {
             Ok(value) => value,
             Err(error) => panic!("called unwrap-ok on (err {})", Shown(&error)),
+        }
+    }
+
+    pub fn max<T: PartialOrd>(left: T, right: T) -> T {
+        if left > right || right.partial_cmp(&right).is_none() {
+            left
+        } else {
+            right
         }
     }
 

@@ -2,7 +2,6 @@ use std::sync::OnceLock;
 
 use super::{ArgumentRole, ExpressionEmitter};
 use crate::core::{ParsedTemplate, Piece, ReferenceKind, RustTemplate};
-use crate::emit::callee_definitions::CalleeDefinitions;
 use crate::emit::fragment::Code;
 use crate::emit::type_context::TypeContext;
 use crate::source::Span;
@@ -166,8 +165,8 @@ impl ExpressionEmitter<'_> {
         let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = callee.kind else {
             return false;
         };
-        CalleeDefinitions::new(self.plan)
-            .definition_template(binding, &callee.ty)
+        self.called_templates()
+            .of_definition(binding, &callee.ty)
             .is_some_and(|template| ElementRead::matches(&template.template))
     }
 

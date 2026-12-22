@@ -87,7 +87,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         let TypedExprKind::Control(TypedControl::Block(block)) = &value.kind else {
             return None;
         };
-        let is_emitted_alone = WrittenTypeCall::new(self.plan)
+        let is_emitted_alone = WrittenTypeCall::new(self.program, self.plan)
             .with_fixed_type(value)
             .is_some();
         if is_emitted_alone || !self.program.type_holds_borrow(&value.ty) {
@@ -188,7 +188,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             program,
             short_form: ShortForm::new(CalleeDefinitions::new(plan)),
             template_call_layouts: TemplateCallLayouts::new(plan),
-            written_type_calls: WrittenTypeCall::new(plan),
+            written_type_calls: WrittenTypeCall::new(program, plan),
             path: Vec::new(),
             root: Some(0),
             lifted: FxHashSet::default(),

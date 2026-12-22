@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::plan::EmitPlan;
 use crate::core::{BindingId, RustTemplate};
-use crate::types::{ClauseChoice, Type, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
 pub enum CalleeDefinition<'c> {
     Function,
@@ -43,29 +43,6 @@ impl<'p> CalleeDefinitions<'p> {
             }
             _ => CalleeDefinition::Unknown,
         }
-    }
-
-    pub fn called_template(&self, callee: &TypedExpr) -> Option<Rc<RustTemplate>> {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => Some(Rc::clone(template)),
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
-                self.definition_template(*binding, &callee.ty)
-            }
-            _ => None,
-        }
-    }
-
-    pub fn definition_template(
-        &self,
-        binding: BindingId,
-        instantiated: &Type,
-    ) -> Option<Rc<RustTemplate>> {
-        let definition = self.plan.definition(binding)?;
-        let TypedExprKind::Leaf(TypedLeaf::Rust(template)) = &definition.value.kind else {
-            return None;
-        };
-        let clauses = ClauseChoice::new(self.plan.program());
-        Some(clauses.for_call(template, definition, instantiated))
     }
 }
 

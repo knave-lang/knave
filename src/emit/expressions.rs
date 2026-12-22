@@ -4,7 +4,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
-use super::callee_definitions::CalleeDefinitions;
+use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::conflicting_arguments::ConflictingArguments;
 use super::destructured_wrapper::DestructuredWrapper;
@@ -382,7 +382,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn tail_block_contents(&mut self, expr: &TypedExpr) -> Option<Vec<Fragment>> {
-        if BoundValue::new(self.plan).emitted_alone(expr).is_some() {
+        if self.bound_value().emitted_alone(expr).is_some() {
             return None;
         }
         self.inlined_contents(expr)
@@ -457,7 +457,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn value(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
-        if let Some(value) = BoundValue::new(self.plan).emitted_alone(expr) {
+        if let Some(value) = self.bound_value().emitted_alone(expr) {
             return self.expr_in(value, context);
         }
         self.compound_value(expr)
@@ -541,7 +541,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn borrowed_index_template(&self, callee: &TypedExpr) -> Option<RustTemplate> {
-        let template = CalleeDefinitions::new(self.plan).called_template(callee)?;
+        let template = self.called_templates().of(callee)?;
         let place = BorrowedIndex::place(&template.template)?;
         Some(RustTemplate {
             template: Rc::from(place),
@@ -1457,7 +1457,7 @@ impl<'a> ExpressionEmitter<'a> {
             };
             return Code::atom(format!("{path}::{name}"));
         }
-        if let Some(template) = CalleeDefinitions::new(self.plan).definition_template(binding, ty) {
+        if let Some(template) = self.called_templates().of_definition(binding, ty) {
             let types = self.definition_type_arguments(binding, ty);
             return self.rust_value(&template, ty, types, span);
         }
@@ -1562,7 +1562,7 @@ impl<'a> ExpressionEmitter<'a> {
         {
             return self.trait_method_call(*binding, arguments);
         }
-        if let Some(template) = CalleeDefinitions::new(self.plan).called_template(callee) {
+        if let Some(template) = self.called_templates().of(callee) {
             return self.rust_call(callee, &template, arguments, span);
         }
         if let Some(last) = self
@@ -1719,6 +1719,14 @@ impl<'a> ExpressionEmitter<'a> {
         arguments
             .iter()
             .rposition(|argument| argument.value.mentions_local(binding))
+    }
+
+    fn called_templates(&self) -> CalledTemplates<'a> {
+        CalledTemplates::new(self.program, self.plan)
+    }
+
+    fn bound_value(&self) -> BoundValue<'a> {
+        BoundValue::new(self.program, self.plan)
     }
 
     fn callee_type_arguments(&self, callee: &TypedExpr) -> Vec<(String, Code)> {
@@ -2348,7 +2356,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn annotated_binding_value(&mut self, argument: &TypedArgument) -> Code {
-        let Some(value) = BoundValue::new(self.plan).emitted_alone(&argument.value) else {
+        let Some(value) = self.bound_value().emitted_alone(&argument.value) else {
             return self.argument(argument, TypeContext::Known, ArgumentRole::Ordinary);
         };
         let unwrapped = TypedArgument {

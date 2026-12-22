@@ -27,21 +27,24 @@ fn template_in_a_binding() {
     let owner_2;
     let shown = cut(
         {
-            let template_argument_0 = {
-                owner = announced("ef");
-                &owner
-            }
-            .as_str();
-            let template_argument_1 = {
-                owner_2 = announced("g");
-                &owner_2
-            }
-            .as_str();
-            if template_argument_1.len() > template_argument_0.len() {
-                template_argument_1
-            } else {
-                template_argument_0
-            }
+            let result: &str = {
+                let template_argument_0 = {
+                    owner = announced("ef");
+                    &owner
+                }
+                .as_str();
+                let template_argument_1 = {
+                    owner_2 = announced("g");
+                    &owner_2
+                }
+                .as_str();
+                if template_argument_1.len() > template_argument_0.len() {
+                    template_argument_1
+                } else {
+                    template_argument_0
+                }
+            };
+            result
         },
         1,
     );

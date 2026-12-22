@@ -2,8 +2,6 @@ use rustc_hash::FxHashSet;
 
 use super::{ArgumentRole, BoxPosition, ExpressionEmitter, LoopExit};
 use crate::core::BindingId;
-use crate::emit::bound_value::BoundValue;
-use crate::emit::callee_definitions::CalleeDefinitions;
 use crate::emit::fragment::{Code, Fragment};
 use crate::emit::type_context::TypeContext;
 use crate::ownership::TailCalls;
@@ -288,7 +286,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_branch(&mut self, branch: &TypedExpr) -> Vec<Fragment> {
-        if BoundValue::new(self.plan).emitted_alone(branch).is_some() {
+        if self.bound_value().emitted_alone(branch).is_some() {
             return self.loop_return(branch);
         }
         let TypedExprKind::Control(TypedControl::Block(block)) = &branch.kind else {
@@ -446,8 +444,7 @@ impl ExpressionEmitter<'_> {
         if !self.types().is_number(ty) {
             return None;
         }
-        let template =
-            CalleeDefinitions::new(self.plan).definition_template(binding, &callee.ty)?;
+        let template = self.called_templates().of_definition(binding, &callee.ty)?;
         Self::COMPOUND_OPERATORS
             .into_iter()
             .find(|operator| *template.template == *format!("{{0}} {operator} {{1}}"))

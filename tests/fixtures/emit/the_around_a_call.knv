@@ -106,6 +106,10 @@
                 ((rust "Default::default()"
                    (where (a) (fn () a))))))
   (println (the int (made)))
+  (println (the u8
+                ((rust "crate::rt::max({0}, {1})"
+                   (where (a) (fn (a a) a)))
+                 3 4)))
   (println (the u8 (same 3)))
   (println (the string (same (str "Birch"))))
   (println (the (ref str) (name-of (ref word)))))

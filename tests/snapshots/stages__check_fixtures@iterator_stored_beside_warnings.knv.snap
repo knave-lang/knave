@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/iterator_stored_beside_warnings.knv
 ---
 error[L0458]: Rust cannot name the type `(iterator int)` here
@@ -14,19 +14,19 @@ error[L0458]: Rust cannot name the type `(iterator int)` here
   = note: run `knave doc L0458` for an explanation
 
 warning[L0803]: unreachable `match` arm
- --> check/iterator_stored_beside_warnings.knv:8:21
-  |
-8 |   (match s (_ 0.0) (point 1.0)))
-  |             -       ^^^^^ this arm can never match
-  |             |
-  |             this arm covers it
-  |
-  = note: run `knave doc L0803` for an explanation
+  --> check/iterator_stored_beside_warnings.knv:10:21
+   |
+10 |   (match s (_ 0.0) (point 1.0)))
+   |             -       ^^^^^ this arm can never match
+   |             |
+   |             this arm covers it
+   |
+   = note: run `knave doc L0803` for an explanation
 
 warning[L0804]: `add-one` changes an argument, so its name should end with `!`
-  --> check/iterator_stored_beside_warnings.knv:10:7
+  --> check/iterator_stored_beside_warnings.knv:12:7
    |
-10 | (defn add-one (items) (push! items 1))
+12 | (defn add-one (items) (push! items 1))
    |       ^^^^^^^ this function changes an argument
    |
    = help: rename it `add-one!`

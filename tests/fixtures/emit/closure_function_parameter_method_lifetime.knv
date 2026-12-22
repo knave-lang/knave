@@ -5,7 +5,7 @@
 (defstruct depot
   :size u16)
 
-(trait showroom
+(deftrait showroom
   (longer-make
     (fn ((ref str) (ref str) (ref self))
       (ref str))))

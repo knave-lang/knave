@@ -1,0 +1,28 @@
+(def equal-order
+  (rust "{0}.cmp({&1}).is_eq()"
+    (where ((a ord))
+      (fn ((ref a) (ref a)) bool))))
+
+(def same-order
+  (rust "{0}.cmp({1}).is_eq()"
+    (where ((a ord))
+      (fn ((ref a) (ref a)) bool))))
+
+(type numbers-equal
+  (fn ((ref int) (ref int)) bool))
+
+(defn numbers-equal (a b)
+  (equal-order (ref a) (ref b)))
+
+(type words-equal
+  (fn ((ref string) (ref string)) bool))
+
+(defn words-equal (a b)
+  (same-order (ref a) (ref b)))
+
+(defn main ()
+  (local n 3)
+  (local w (str "pear"))
+  (println (numbers-equal (ref n) (ref n))
+           " "
+           (words-equal (ref w) (ref w))))

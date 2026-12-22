@@ -1,0 +1,18 @@
+(type same
+  (where (a)
+    (fn ((ref (vec a))) (ref (vec a)))))
+
+(defn same (r) (clone (ref r)))
+
+(type counted
+  (where (a) (fn ((ref (vec a))) int)))
+
+(defn counted (r)
+  (local c (clone (ref r)))
+  (len c))
+
+(defn main ()
+  (local numbers (vec 3 4))
+  (println (len (same (ref numbers)))
+           " "
+           (counted (ref numbers))))

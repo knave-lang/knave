@@ -1,4 +1,6 @@
-(enum (maybe a) (just a) nothing)
+(defenum (maybe a)
+  (just a)
+  nothing)
 
 (defn inner (m)
   (match m

@@ -1,7 +1,7 @@
 (defstruct depot
   :size int)
 
-(trait counter
+(deftrait counter
   (tally
     (fn ((ref self) (iterator (ref str)))
       int))

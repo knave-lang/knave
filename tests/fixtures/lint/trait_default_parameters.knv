@@ -1,7 +1,7 @@
 (defstruct circle
   :radius i64)
 
-(trait shape
+(deftrait shape
   (area (fn ((ref self)) i64))
 
   (scaled (fn ((ref self) i64) i64) 7))

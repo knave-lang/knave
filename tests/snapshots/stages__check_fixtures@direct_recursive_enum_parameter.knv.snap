@@ -1,13 +1,15 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/direct_recursive_enum_parameter.knv
 ---
 error[L0439]: type parameter `a` is only used recursively
- --> check/direct_recursive_enum_parameter.knv:1:14
+ --> check/direct_recursive_enum_parameter.knv:1:17
   |
-1 | (enum (chain a) (link (chain a)) end)
-  |              ^ declared here - first recursive use
+1 | (defenum (chain a)
+  |                 ^ declared here
+2 |   (link (chain a))
+  |                - first recursive use
   |
   = help: use `a` in a payload outside `chain`, or remove it
   = note: run `knave doc L0439` for an explanation

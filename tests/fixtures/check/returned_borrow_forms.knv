@@ -11,10 +11,12 @@
 
 (struct (holder a) (held a))
 
-(enum badge (titled str u16) plain)
+(defenum badge
+  (titled str u16)
+  plain)
 
-(enum plaque
-  (engraved (struct (text str) (count u16)))
+(defenum plaque
+  (engraved :text str :count u16)
   empty)
 
 (defn grouped (year)

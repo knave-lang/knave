@@ -1,4 +1,4 @@
-(enum app-error (io io-error))
+(defenum app-error (io io-error))
 
 (type read-both
   (fn ((ref str) (ref str))

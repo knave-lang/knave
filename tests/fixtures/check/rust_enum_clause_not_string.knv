@@ -1,3 +1,7 @@
-(enum ordering (rust 1) less equal greater)
+(defenum ordering
+  (rust 1)
+  less
+  equal
+  greater)
 
 (defn main () (do))

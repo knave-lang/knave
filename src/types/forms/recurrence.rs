@@ -3,6 +3,7 @@ use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
+use crate::types::expected_call::ExpectedCall;
 use crate::types::typed::{TypedExpr, TypedExprKind};
 
 pub(in crate::types) struct Recurrence<'e> {
@@ -23,7 +24,8 @@ impl<C: RecurTargets + ArgumentTyping> ExpressionForm<C> for Recurrence<'_> {
         _hint: Option<Expectation>,
     ) -> Result<TypedExpr, Diagnostic> {
         let target = context.recur_target();
-        let arguments = context.type_arguments(None, &target.parameters, self.arguments)?;
+        let expected = ExpectedCall::of_any_result(&target.parameters);
+        let arguments = context.type_arguments(None, &expected, self.arguments)?;
         Ok(TypedExpr {
             kind: TypedExprKind::Recur(arguments),
             ty: target.result,
@@ -37,6 +39,7 @@ mod tests {
     use super::Recurrence;
     use crate::core::{Expr, Literal, PrimitiveType};
     use crate::diagnostic::Diagnostic;
+    use crate::types::expected_call::ExpectedCall;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{ArgumentTyping, ExpressionForm, RecurTargets};
     use crate::types::recur_target::RecurTarget;
@@ -76,10 +79,10 @@ mod tests {
         fn type_arguments(
             &mut self,
             _callee: Option<&TypedExpr>,
-            parameters: &[Type],
+            expected: &ExpectedCall<'_>,
             _arguments: &[Expr],
         ) -> Result<Vec<TypedArgument>, Diagnostic> {
-            self.typed_against.push(parameters.to_vec());
+            self.typed_against.push(expected.parameters().to_vec());
             Ok(Vec::new())
         }
 

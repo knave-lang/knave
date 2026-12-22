@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/rust_template_placeholder.knv
 ---
 error[L0225]: `{1}` names no type parameter
@@ -9,5 +9,5 @@ error[L0225]: `{1}` names no type parameter
 2 |   (rust "({0}, {1})")
   |         ^^^^^^^^^^^^ this type has 1 type parameter
   |
-  = help: declare the type parameters on the name, as in `(enum (pair a b) ...)`
+  = help: declare the type parameters on the name, as in `(defenum (pair a b) ...)`
   = note: run `knave doc L0225` for an explanation

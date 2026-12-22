@@ -5,7 +5,7 @@
 (defstruct depot
   :size u16)
 
-(trait garage
+(deftrait garage
   (build
     (fn ((fn ((ref str) u16) car) (ref self))
       car))

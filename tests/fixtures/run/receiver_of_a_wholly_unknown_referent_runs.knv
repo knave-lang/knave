@@ -1,0 +1,14 @@
+(def owned
+  (rust "{0}.to_owned()"
+    (where ((a clone)) (fn ((ref a)) a))))
+
+(defn hold (x)
+  (local c (owned (ref (ref x))))
+  (println "held"))
+
+(type wrapped
+  (where ((a clone)) (fn (a) unit)))
+
+(defn wrapped (x) (hold x))
+
+(defn main () (wrapped 3))

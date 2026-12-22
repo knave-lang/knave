@@ -12,7 +12,7 @@
 (defn grow! (thing)
   (set! (:size thing) (+ (:size thing) 1)))
 
-(trait grower
+(deftrait grower
   (enlarge! (fn ((mut self)) unit)))
 
 (impl grower sized-thing

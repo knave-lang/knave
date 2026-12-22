@@ -1,4 +1,4 @@
-(enum (container a)
+(defenum (container a)
   (value a)
   (next (container a))
   empty)

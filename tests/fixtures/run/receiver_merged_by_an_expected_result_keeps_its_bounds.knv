@@ -1,0 +1,28 @@
+(def split-copy
+  (rust "(Some({0}.clone()), None)"
+    (where ((a clone) b)
+      (fn ((ref a))
+        (pair (option a) (option b))))))
+
+(type run-it
+  (where (x)
+    (fn ((fn () (pair (option x) (option x))))
+      int)))
+
+(defn run-it (f)
+  (if (some? (first (f))) 1 0))
+
+(type same
+  (where (a) (fn ((ref (vec a))) int)))
+
+(defn same (r)
+  (run-it (fn () (split-copy (ref r)))))
+
+(defn main ()
+  (local v (vec 3 4))
+  (local k 2)
+  (local g (fn (y) (+ (the int y) k)))
+  (local h (ref g))
+  (println (same (ref v))
+           " "
+           (run-it (fn () (split-copy (ref h))))))

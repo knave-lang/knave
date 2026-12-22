@@ -52,6 +52,9 @@ where
         if let Some(passed) = self.context.pass_held_view(site.callee, parameter, value) {
             return passed;
         }
+        if let Some(passed) = self.context.pass_written_receiver(site, parameter, value) {
+            return passed;
+        }
         self.pass_to_callee(site, parameter, value)
     }
 

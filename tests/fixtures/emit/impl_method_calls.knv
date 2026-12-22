@@ -3,7 +3,7 @@
 
 (defn read-counter (c) (field c value))
 
-(trait readable
+(deftrait readable
   (read-value (fn ((ref self)) i64)))
 
 (impl readable counter

@@ -7,12 +7,13 @@ use crate::diagnostic::Diagnostic;
 use crate::types::TextSpelling;
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::generalized_parameters::GeneralizedParameters;
+use crate::types::obligation_queue::Obligation;
 use crate::types::open_item_site::OpenItemSite;
 use crate::types::problems::OpenItemProblems;
 use crate::types::traits::TraitRows;
 use crate::types::ty::{Bound, Type, TypeVar};
 use crate::types::typed::TypedBinder;
-use crate::types::unifier::{Obligation, Unifier};
+use crate::types::unifier::Unifier;
 
 pub(in crate::types) struct OpenItemExplanation<'a> {
     unifier: &'a Unifier,

@@ -1,6 +1,6 @@
 (export append token tokenize)
 
-(enum token
+(defenum token
   (number i64)
   (name string)
   (symbol string))

@@ -1,4 +1,4 @@
-(enum box (value i64))
+(defenum box (value i64))
 
 (defn unbox (b)
   (match b ((value n) (+ n 1))))

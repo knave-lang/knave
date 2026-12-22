@@ -137,7 +137,7 @@ pub struct TypeChecker {
     pub(super) warnings: Diagnostics,
     pub(super) open_annotations: super::open_annotations::OpenAnnotations,
     projection_check: ProjectionCheck,
-    monomorphic: super::monomorphic_values::MonomorphicValues,
+    monomorphic: Vec<Type>,
     pub(super) implied_bounds: ImpliedBounds,
     pub(super) deferred: DeferredDecisions,
     pub(super) vector_bases: FxHashSet<Span>,
@@ -167,7 +167,7 @@ impl TypeChecker {
             warnings: Diagnostics::default(),
             open_annotations: super::open_annotations::OpenAnnotations::default(),
             projection_check: ProjectionCheck::default(),
-            monomorphic: super::monomorphic_values::MonomorphicValues::default(),
+            monomorphic: Vec::new(),
             implied_bounds: ImpliedBounds::default(),
             deferred: DeferredDecisions::default(),
             vector_bases: FxHashSet::default(),
@@ -827,7 +827,7 @@ impl TypeChecker {
                 body: inferred,
             };
         }
-        self.monomorphic.push(binding, inferred.clone());
+        self.monomorphic.push(inferred.clone());
         Scheme::monomorphic(inferred)
     }
 
@@ -941,7 +941,7 @@ impl TypeChecker {
         ObligationDischarge::new(&mut self).discharge_obligations(ObligationPass::Final);
         self.report_written_projections();
         let errors = ErrorReach::of(&self.diagnostics, program, graph.dependencies());
-        let open = (self.open_annotations).end_round(&self.unifier, &errors, &self.monomorphic);
+        let open = (self.open_annotations).end_round(&self.unifier, &errors, &self.schemes);
         FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
         self.program_end_checks().check(program, &definitions);
         let unsettled = self.open_collections().unsettled();

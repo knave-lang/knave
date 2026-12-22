@@ -1,9 +1,9 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::dependency_graph::DependencyGraph;
 use super::error_sites::ErrorSites;
-use super::monomorphic_values::MonomorphicValues;
-use super::ty::Type;
+use super::ty::{Scheme, TypeVar};
+use super::type_variables::TypeVariables;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
@@ -53,11 +53,22 @@ impl<'g> ErrorReach<'g> {
         }
     }
 
-    pub(super) fn shared_types<'m>(&self, values: &'m MonomorphicValues) -> Vec<&'m Type> {
-        match self {
-            Self::Dependents { dependencies, .. } => values.shared_types(dependencies).collect(),
-            Self::Nowhere | Self::Everywhere => Vec::new(),
-        }
+    pub(super) fn shared_variables(
+        &self,
+        schemes: &FxHashMap<BindingId, Scheme>,
+        variables: TypeVariables,
+    ) -> FxHashSet<TypeVar> {
+        let Self::Dependents { dependencies, .. } = self else {
+            return FxHashSet::default();
+        };
+        let open_variables = schemes.iter().flat_map(|(definition, scheme)| {
+            let open = variables.free_in(&scheme.body).into_iter();
+            open.map(|variable| (*definition, variable))
+        });
+        open_variables
+            .filter(|(definition, _)| dependencies.is_shared(*definition))
+            .map(|(_, variable)| variable)
+            .collect()
     }
 
     pub(super) fn is_nowhere(&self) -> bool {

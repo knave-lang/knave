@@ -6,12 +6,11 @@ use super::bounds::{BoundOrigins, HeldBound};
 use super::error_reach::ErrorReach;
 use super::fields::FieldBoundProblems;
 use super::missing_annotations::MissingAnnotations;
-use super::monomorphic_values::MonomorphicValues;
 use super::open_read_facts::OpenReadFacts;
 use super::open_reports::OpenReports;
 use super::open_round_end::OpenRoundEnd;
 use super::settled_read::SettledRead;
-use super::ty::{Type, TypeVar};
+use super::ty::{Scheme, Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
 use super::unsettled_reads::UnsettledReads;
@@ -70,13 +69,13 @@ impl OpenAnnotations {
         &mut self,
         unifier: &Unifier,
         errors: &ErrorReach,
-        monomorphic: &MonomorphicValues,
+        schemes: &FxHashMap<BindingId, Scheme>,
     ) -> OpenRoundEnd {
         let variables = TypeVariables::new(unifier);
         let mut missing = std::mem::take(&mut self.missing);
         let fixed_later = missing.retire_fixed_later(variables);
         if !errors.is_nowhere() {
-            let shared = variables.free_in_each(errors.shared_types(monomorphic));
+            let shared = errors.shared_variables(schemes, variables);
             let is_shared = |var: &TypeVar| {
                 let roots = variables.free_in(&Type::Var(*var));
                 roots.iter().any(|root| shared.contains(root))

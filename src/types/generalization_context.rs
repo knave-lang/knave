@@ -11,7 +11,7 @@ use crate::source::Span;
 
 pub(super) trait GeneralizationContext {
     fn entry_function(&self) -> Option<BindingId>;
-    fn monomorphic_types(&self) -> impl Iterator<Item = &Type>;
+    fn monomorphic_types(&self) -> &[Type];
     fn type_variables(&self) -> TypeVariables<'_>;
     fn generalizable_variables(&self) -> GeneralizableVariables<'_>;
     fn pinnable_variables(&self) -> PinnableVariables<'_>;

@@ -18,8 +18,8 @@ impl GeneralizationContext for TypeChecker {
         self.entry_function
     }
 
-    fn monomorphic_types(&self) -> impl Iterator<Item = &Type> {
-        self.monomorphic.types()
+    fn monomorphic_types(&self) -> &[Type] {
+        &self.monomorphic
     }
 
     fn type_variables(&self) -> TypeVariables<'_> {

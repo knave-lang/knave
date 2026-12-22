@@ -2,10 +2,11 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::argument_adoption::ArgumentAdoption;
 use super::bound_search::BoundSearch;
 use super::declarations::Declarations;
 use super::examined_bounds::ExaminedBounds;
-use super::obligations::Selection;
+use super::obligations::{MissingRowDecision, ObligationPass, Selection};
 use super::row_settlement::RowSettlement;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 use super::unifier::Unifier;
@@ -38,12 +39,16 @@ impl<'c> OpenCall<'c> {
     pub(super) fn choosing(mut self, chooser: &GenericParam, target: &Type) -> Self {
         self.solved.insert(chooser.id, target.clone());
         for bound in &chooser.bounds {
-            self.accepts(bound, target);
+            self.called_may_meet(bound, target);
         }
         self
     }
 
-    pub(super) fn accepts(&mut self, bound: &Bound, target: &Type) -> bool {
+    pub(super) fn accepts(mut self, bound: &Bound, target: &Type) -> bool {
+        self.called_may_meet(bound, target)
+    }
+
+    fn called_may_meet(&mut self, bound: &Bound, target: &Type) -> bool {
         let called = bound.substituted(&self.solved);
         self.resolved_may_meet(&called, target)
     }
@@ -54,11 +59,11 @@ impl<'c> OpenCall<'c> {
         self.may_meet(&bound, &implementor)
     }
 
-    fn admits_argument(&mut self, bound: &Bound, argument: Option<Type>) -> bool {
-        match (&bound.argument, argument) {
-            (Some(wanted), Some(found)) => self.admits(bound, wanted, &found),
-            _ => true,
-        }
+    fn adopts(&mut self, bound: &Bound, argument: &Type) -> bool {
+        let traits = self.traits();
+        ArgumentAdoption::new(&mut self.unifier, traits)
+            .adopt(bound, argument, self.span)
+            .is_ok()
     }
 }
 
@@ -75,23 +80,20 @@ impl<'c> BoundSearch<'c> for OpenCall<'c> {
         &mut self.examined
     }
 
-    fn span(&self) -> Span {
-        self.span
-    }
-
     fn rows_may_meet(&mut self, bound: &Bound, implementor: &Type) -> bool {
         match RowSettlement::new(&self.unifier, self.traits()).select(bound, implementor) {
             Selection::Implemented {
                 requirements,
                 argument,
             } => {
-                self.admits_argument(bound, argument)
+                argument.is_none_or(|argument| self.adopts(bound, &argument))
                     && (requirements.iter()).all(|required| {
                         self.resolved_may_meet(&required.bound, &required.implementor)
                     })
             }
             Selection::Undecided => true,
-            Selection::Missing => implementor.has_vars(),
+            Selection::Missing => !MissingRowDecision::new(&self.unifier, ObligationPass::Final)
+                .is_final(bound, implementor),
         }
     }
 }

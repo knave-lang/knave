@@ -1,10 +1,11 @@
+use super::missing_row_decision::MissingRowDecision;
 use super::obligation_pass::ObligationPass;
-use super::open_item_search::OpenItemSearch;
 use super::selection::{Requirement, Selection};
 use super::solver_event::SolverEvent;
 use super::solver_sources::SolverSources;
 use super::solver_state::SolverState;
 use crate::source::Span;
+use crate::types::argument_adoption::ArgumentAdoption;
 use crate::types::bounds::{BoundProof, GenericBoundCheck, GenericBoundTables, ImpliedBounds};
 use crate::types::boxed_object_bounds::BoxedObjectBounds;
 use crate::types::fields::FieldReadSelection;
@@ -83,22 +84,19 @@ impl<'a> ObligationSolver<'a> {
                 requirements,
                 argument,
             } => self.adopt_selection(obligation, requirements, argument),
-            Selection::Missing if self.decides_missing(&obligation) => self.report_missing_trait(
-                &obligation.bound,
-                &obligation.implementor,
-                obligation.site.span,
-            ),
+            Selection::Missing
+                if self
+                    .missing_row_decision()
+                    .is_final(&obligation.bound, &obligation.implementor) =>
+            {
+                self.report_missing_trait(
+                    &obligation.bound,
+                    &obligation.implementor,
+                    obligation.site.span,
+                )
+            }
             Selection::Undecided | Selection::Missing => self.leave_unresolved(obligation),
         }
-    }
-
-    fn decides_missing(&self, obligation: &Obligation) -> bool {
-        !obligation.implementor.has_vars() && !self.waits_for_item(&obligation.bound)
-    }
-
-    fn waits_for_item(&self, bound: &Bound) -> bool {
-        matches!(self.pass, ObligationPass::Deferring)
-            && OpenItemSearch::new(self.unifier).variable(bound).is_some()
     }
 
     fn adopt_selection(
@@ -113,12 +111,10 @@ impl<'a> ObligationSolver<'a> {
             site,
             ..
         } = obligation;
-        if let (Some(argument), Some(expected)) = (argument, &bound.argument)
-            && self.unifier.unify(expected, &argument, site.span).is_err()
-            && !FieldReadSelection::waits_for_open_read(
-                &self.sources.declarations.traits().table,
-                &bound,
-            )
+        if let Some(argument) = argument
+            && (self.argument_adoption())
+                .adopt(&bound, &argument, site.span)
+                .is_err()
         {
             self.report_missing_trait(&bound, &implementor, site.span);
             return;
@@ -161,6 +157,14 @@ impl<'a> ObligationSolver<'a> {
             generics: self.sources.generics,
         };
         GenericBoundCheck::new(self.unifier, self.implied_bounds, tables)
+    }
+
+    fn argument_adoption(&mut self) -> ArgumentAdoption<'_> {
+        ArgumentAdoption::new(self.unifier, &self.sources.declarations.traits().table)
+    }
+
+    fn missing_row_decision(&self) -> MissingRowDecision<'_> {
+        MissingRowDecision::new(self.unifier, self.pass)
     }
 
     fn row_settlement(&self) -> RowSettlement<'_> {

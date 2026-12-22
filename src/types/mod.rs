@@ -1,5 +1,6 @@
 mod admissible;
 mod admissible_types;
+mod argument_adoption;
 mod associated;
 mod assumed_collections;
 mod binding;

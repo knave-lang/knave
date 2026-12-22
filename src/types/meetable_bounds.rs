@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::argument_adoption::ArgumentAdoption;
 use super::bound_search::BoundSearch;
 use super::declarations::Declarations;
 use super::examined_bounds::ExaminedBounds;
@@ -48,8 +49,19 @@ impl<'c> MeetableBounds<'c> {
             |argument| argument.substitute(&row_parameters),
         );
         self.unifies(&row_body, &implementor)
-            && wanted.is_none_or(|wanted| self.admits(bound, &row_argument, &wanted))
+            && wanted.is_none_or(|wanted| self.adopts(&row_argument, bound, wanted))
             && self.requirements_may_be_met(row, &row_parameters)
+    }
+
+    fn adopts(&mut self, argument: &Type, bound: &Bound, wanted: Type) -> bool {
+        let wanted = Bound {
+            argument: Some(wanted),
+            ..bound.clone()
+        };
+        let traits = self.traits();
+        ArgumentAdoption::new(&mut self.unifier, traits)
+            .adopt(&wanted, argument, self.span)
+            .is_ok()
     }
 
     fn wanted_argument(&self, bound: &Bound, implementor: &Type) -> Option<Type> {
@@ -104,10 +116,6 @@ impl<'c> BoundSearch<'c> for MeetableBounds<'c> {
 
     fn examined(&mut self) -> &mut ExaminedBounds {
         &mut self.examined
-    }
-
-    fn span(&self) -> Span {
-        self.span
     }
 
     fn rows_may_meet(&mut self, bound: &Bound, implementor: &Type) -> bool {

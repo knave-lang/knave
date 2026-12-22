@@ -8,7 +8,6 @@ use super::traits::TraitTable;
 use super::ty::{Bound, Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
-use crate::source::Span;
 
 pub(super) trait BoundSearch<'c> {
     fn declarations(&self) -> &'c Declarations;
@@ -16,8 +15,6 @@ pub(super) trait BoundSearch<'c> {
     fn unifier(&mut self) -> &mut Unifier;
 
     fn examined(&mut self) -> &mut ExaminedBounds;
-
-    fn span(&self) -> Span;
 
     fn rows_may_meet(&mut self, bound: &Bound, implementor: &Type) -> bool;
 
@@ -52,12 +49,6 @@ pub(super) trait BoundSearch<'c> {
             bound.substituted_vars(&numbered),
             implementor.substitute_vars(&numbered),
         )
-    }
-
-    fn admits(&mut self, bound: &Bound, wanted: &Type, found: &Type) -> bool {
-        let span = self.span();
-        self.unifier().unify(wanted, found, span).is_ok()
-            || FieldReadSelection::waits_for_open_read(self.traits(), bound)
     }
 
     fn traits(&self) -> &'c TraitTable {

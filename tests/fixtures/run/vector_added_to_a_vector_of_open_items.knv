@@ -1,0 +1,25 @@
+(def append!
+  (rust "{0}.extend({1})"
+    (where (a)
+      (fn ((mut (vec a)) (iterator a)) unit))))
+
+(defn add-defaults! (years)
+  (append! years (vec 2021 2022)))
+
+(defn main ()
+  (local years (vec))
+  (append! years (vec 2020))
+  (append! years (range 2030 2032))
+  (add-defaults! years)
+  (prn (infer years) (sum years))
+  (local spans (vec))
+  (append! spans
+           (the (vec (pair int bool))
+                (vec (pair 1 true))))
+  (push! spans (pair 2 false))
+  (prn spans)
+  (local names
+    (vec (str "ana") (str "bo")))
+  (local lent-names (vec))
+  (append! lent-names names)
+  (prn (infer lent-names) lent-names names))

@@ -13,6 +13,7 @@ mod closure_literal;
 pub(in crate::types) mod collection_fixtures;
 mod collection_iteration;
 mod conditional;
+mod copied_items;
 mod copied_option;
 mod dereference;
 mod expected_child;
@@ -95,6 +96,7 @@ pub(super) use capabilities::{
 pub(super) use closure_literal::ClosureLiteral;
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;
+pub(super) use copied_items::CopiedItems;
 pub(super) use copied_option::CopiedOption;
 pub(super) use dereference::Dereference;
 pub(super) use expected_child::ExpectedChild;

@@ -1,0 +1,25 @@
+(def append!
+  (rust "{0}.extend({1})"
+    (where (a)
+      (fn ((mut (vec a)) (iterator a)) unit))))
+
+(defn main ()
+  (local scores
+    (the (vec (option int)) (vec (some 1))))
+  (local missing (vec none none))
+  (append! scores missing)
+  (prn scores)
+  (local known-first (vec (some 1)))
+  (append! known-first (vec none))
+  (prn known-first)
+  (local open-first (vec none))
+  (append! open-first (vec (some 1)))
+  (prn open-first)
+  (local both (vec (pair none 1.5)))
+  (append! both
+           (vec (pair (some true) 2)))
+  (prn both)
+  (local years (the (vec int) (vec 2020)))
+  (local no-years (vec))
+  (append! years no-years)
+  (prn years))

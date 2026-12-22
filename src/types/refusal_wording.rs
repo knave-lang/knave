@@ -1,6 +1,4 @@
-use super::field_getter_name::FieldGetterName;
-use super::field_trait::FieldTrait;
-use super::field_traits::FieldTraits;
+use super::fields::{FieldGetterName, FieldTrait, FieldTraits};
 use super::written_refusal::{ReadRefusal, UseRefusal, WrittenRefusal};
 use crate::core::Keyword;
 

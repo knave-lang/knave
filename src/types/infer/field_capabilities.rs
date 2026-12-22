@@ -3,10 +3,8 @@ use std::rc::Rc;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::checker::TypeChecker;
-use crate::types::field_bounds::FieldBounds;
-use crate::types::field_read::FieldRead;
+use crate::types::fields::{FieldBounds, FieldRead, OpenFieldReads};
 use crate::types::forms::{DeclaredFieldReads, FieldReadSources, MacroFieldReads};
-use crate::types::open_field_reads::OpenFieldReads;
 use crate::types::ty::Type;
 
 impl FieldReadSources for TypeChecker {

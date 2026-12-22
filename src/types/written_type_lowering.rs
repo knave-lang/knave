@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::copy::CopyRules;
 use super::declarations::Declarations;
 use super::declarations::GenericDeclarations;
-use super::field_owner_problems::FieldOwnerProblems;
+use super::fields::FieldOwnerProblems;
 use super::lowered_binders::LoweredBinders;
 use super::open_read::OpenRead;
 use super::problems::TypeProblems;

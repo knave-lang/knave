@@ -1,20 +1,20 @@
 use super::field_reader::FieldReader;
-use super::passing::PassedCall;
-use super::ty::Type;
-use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedStructExpr};
-use super::unborrowed::Unborrowed;
 use crate::core::ReferenceKind;
+use crate::types::passing::PassedCall;
+use crate::types::ty::Type;
+use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedStructExpr};
+use crate::types::unborrowed::Unborrowed;
 
-pub(super) struct FieldChanges<'r> {
+pub(in crate::types) struct FieldChanges<'r> {
     reader: &'r FieldReader,
 }
 
 impl<'r> FieldChanges<'r> {
-    pub(super) fn new(reader: &'r FieldReader) -> Self {
+    pub(in crate::types) fn new(reader: &'r FieldReader) -> Self {
         Self { reader }
     }
 
-    pub(super) fn within(&self, expr: &TypedExpr) -> bool {
+    pub(in crate::types) fn within(&self, expr: &TypedExpr) -> bool {
         self.changes_here(expr) || expr.children().into_iter().any(|child| self.within(child))
     }
 

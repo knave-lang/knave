@@ -1,5 +1,5 @@
-use super::read_kind::ReadKind;
-use super::ty::Type;
+use crate::types::read_kind::ReadKind;
+use crate::types::ty::Type;
 
 #[derive(Clone, PartialEq)]
 pub struct FieldRead {

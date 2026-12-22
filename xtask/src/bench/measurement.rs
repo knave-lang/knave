@@ -56,9 +56,10 @@ impl Measurement {
              The compiler runs with glibc's fastbins turned off \
              (`GLIBC_TUNABLES=glibc.malloc.mxfast=0`), so glibc merges freed memory when it is \
              freed, and no stage pays to merge memory that an earlier stage freed.\n\n\
-             The bench then builds each compiler again with the `counters` feature and runs it \
-             once for each command on each corpus program, without valgrind, as `--counters {emit}` and \
-             `--counters {lint}` on the program's file name from the program's directory, with only `PATH` set. Each counter \
+             The bench then builds each compiler's binary again with the `counters` feature and \
+             runs it once for each command on each corpus program, without valgrind, as \
+             `--counters {emit}` and `--counters {lint}` on the program's file name from the \
+             program's directory, with only `PATH` set. Each counter \
              of that run is recorded. The check fails when a program's {gated} rises more \
              than {tolerance}% above the base commit, unless a commit of \
              the pull request names the program in a `{counter_trailer}` trailer. \

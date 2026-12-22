@@ -6,6 +6,7 @@
 (use prelude/macros defrule defrule-with-value document
                     module)
 
+(use prelude/definers deftrait)
 (use prelude/vec iter)
 (use prelude/sequence len)
 
@@ -23,7 +24,8 @@
         max max-by-key min range reduce sum take take-while
         zip)
 
-(rust-trait step "std::ops::Range<{0}>: Iterator<Item = {0}>"
+(deftrait step
+  (rust "std::ops::Range<{0}>: Iterator<Item = {0}>")
   i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize)
 
 (def range

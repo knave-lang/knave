@@ -1,4 +1,4 @@
-(trait labelled
+(deftrait labelled
   (label (fn ((ref self)) string)))
 
 (impl labelled a (label (items) "items"))

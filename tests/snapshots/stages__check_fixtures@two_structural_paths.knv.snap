@@ -1,26 +1,26 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/two_structural_paths.knv
 ---
 error[L0248]: `octal3` binds `std::fmt::Octal`, which `octal` already infers
-  --> check/two_structural_paths/d.knv:11:3
+  --> check/two_structural_paths/d.knv:12:3
    |
-11 | /   (structural :struct "write!({1}, \"{name}\")"
-12 | |               :field ""
-13 | |               :case "write!({1}, \"{name}\")"
-14 | |               :part ""
-15 | |               :bare "write!({1}, \"{name}\")")
+12 | /   (structural :struct "write!({1}, \"{name}\")"
+13 | |               :field ""
+14 | |               :case "write!({1}, \"{name}\")"
+15 | |               :part ""
+16 | |               :bare "write!({1}, \"{name}\")")
    | |______________________________________________^ the two clauses would infer two impls of one Rust trait
    |
-  ::: check/two_structural_paths/a.knv:11:3
+  ::: check/two_structural_paths/a.knv:12:3
    |
-11 | /   (structural :struct "write!({1}, \"{name}\")"
-12 | |               :field ""
-13 | |               :case "write!({1}, \"{name}\")"
-14 | |               :part ""
-15 | |               :bare "write!({1}, \"{name}\")")
+12 | /   (structural :struct "write!({1}, \"{name}\")"
+13 | |               :field ""
+14 | |               :case "write!({1}, \"{name}\")"
+15 | |               :part ""
+16 | |               :bare "write!({1}, \"{name}\")")
    | |______________________________________________- `octal` infers this Rust trait here
    |
-   = help: keep one of the two clauses, or give this `rust-trait` another Rust trait
+   = help: keep one of the two clauses, or give this `deftrait` another Rust trait
    = note: run `knave doc L0248` for an explanation

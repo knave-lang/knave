@@ -1,7 +1,7 @@
 (defstruct car
   :year i64)
 
-(trait fleet
+(deftrait fleet
   (newest
     (fn ((ref self) (vec self)) i64))
 

@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/receiver_bound_on_itself_takes_the_referent.knv
+---
+4
+44
+a!a!

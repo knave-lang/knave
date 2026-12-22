@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/template_binder_in_type_template.knv
 ---
-error[L0222]: a `rust-type` template cannot name `!item`
- --> check/template_binder_in_type_template.knv:1:25
+error[L0222]: a `deftype` template cannot name `!item`
+ --> check/template_binder_in_type_template.knv:1:29
   |
-1 | (rust-type (boxed item) "{!item}")
-  |                         ^^^^^^^^^ `rust-type` templates name their parameters by number
+1 | (deftype (boxed item) (rust "{!item}"))
+  |                             ^^^^^^^^^ `deftype` templates name their parameters by number
   |
   = help: write the placeholder as `{0}`
   = note: run `knave doc L0222` for an explanation

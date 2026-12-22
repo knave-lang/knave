@@ -1,4 +1,6 @@
-(enum shape (circle f64) point)
+(defenum shape
+  (circle f64)
+  point)
 
 (defn rename (value)
   (match value (circle circle)))

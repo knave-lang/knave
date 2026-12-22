@@ -1,6 +1,6 @@
 (struct point (x i64))
 
-(trait sample
+(deftrait sample
   (by-value (fn (self) i64))
 
   (by-ref (fn ((ref self)) i64))

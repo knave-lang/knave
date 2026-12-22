@@ -1,14 +1,14 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/match_missing_under_sibling_variants.knv
 ---
 error[L0433]: non-exhaustive `match`
- --> check/match_missing_under_sibling_variants.knv:6:3
-  |
-6 |   (match h ((hold/front side/left) 1)))
-  |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this `match` does not cover every value
-  |
-  = note: missing 2 patterns: `(front right)`, `(back _)`
-  = help: add an arm for each missing pattern
-  = note: run `knave doc L0433` for an explanation
+  --> check/match_missing_under_sibling_variants.knv:10:3
+   |
+10 |   (match h ((hold/front side/left) 1)))
+   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this `match` does not cover every value
+   |
+   = note: missing 2 patterns: `(front right)`, `(back _)`
+   = help: add an arm for each missing pattern
+   = note: run `knave doc L0433` for an explanation

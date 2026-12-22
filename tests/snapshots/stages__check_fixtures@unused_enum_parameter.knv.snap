@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/unused_enum_parameter.knv
 ---
 error[L0443]: no payload uses the type parameter `b`
- --> check/unused_enum_parameter.knv:1:18
+ --> check/unused_enum_parameter.knv:1:21
   |
-1 | (enum (pair-of a b) (both a a) neither)
-  |                  ^ declared here
+1 | (defenum (pair-of a b)
+  |                     ^ declared here
   |
   = help: use `b` in a case payload, or remove it
   = note: run `knave doc L0443` for an explanation

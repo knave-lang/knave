@@ -1,2 +1,2 @@
-(enum pair-of
+(defenum pair-of
   (where (a) (both a a) neither))

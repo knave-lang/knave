@@ -1,0 +1,6 @@
+(defn show-first (x)
+  (local n (pair x 1))
+  (local c (clone (ref (ref n))))
+  (println (first c) " " (second n)))
+
+(defn main () (show-first 3))

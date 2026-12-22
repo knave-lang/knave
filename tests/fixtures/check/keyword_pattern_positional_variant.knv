@@ -1,4 +1,6 @@
-(enum shape (circle f64) dot)
+(defenum shape
+  (circle f64)
+  dot)
 
 (defn short-head (s)
   (match s

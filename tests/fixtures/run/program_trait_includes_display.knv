@@ -1,4 +1,5 @@
-(rust-trait flag-text "std::fmt::Display"
+(deftrait flag-text
+  (rust "std::fmt::Display")
   (includes display)
   bool)
 

@@ -14,9 +14,9 @@ error[L0458]: Rust cannot name the type `(iterator (ref int))` here
   = note: run `knave doc L0458` for an explanation
 
 warning[L0803]: unreachable `match` arm
- --> check/iterator_function_field_beside_move_and_warning.knv:7:21
+ --> check/iterator_function_field_beside_move_and_warning.knv:9:21
   |
-7 |   (match s (_ 0.0) (point 1.0)))
+9 |   (match s (_ 0.0) (point 1.0)))
   |             -       ^^^^^ this arm can never match
   |             |
   |             this arm covers it
@@ -24,19 +24,19 @@ warning[L0803]: unreachable `match` arm
   = note: run `knave doc L0803` for an explanation
 
 error[L0501]: use of moved value `years`
-  --> check/iterator_function_field_beside_move_and_warning.knv:16:17
+  --> check/iterator_function_field_beside_move_and_warning.knv:18:17
    |
-11 |   items)
+13 |   items)
    |   ----- `consume` owns `items` because of this use
 ...
-15 |   (local moved (consume years))
+17 |   (local moved (consume years))
    |                         ----- value moved here
-16 |   (println (len years)))
+18 |   (println (len years)))
    |                 ^^^^^ value used here after it moved
    |
 help: clone the value if both places need it
    |
-15 -   (local moved (consume years))
-15 +   (local moved (consume (clone years)))
+17 -   (local moved (consume years))
+17 +   (local moved (consume (clone years)))
    |
    = note: run `knave doc L0501` for an explanation

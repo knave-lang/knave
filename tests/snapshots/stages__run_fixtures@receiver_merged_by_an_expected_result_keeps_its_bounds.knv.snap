@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/receiver_merged_by_an_expected_result_keeps_its_bounds.knv
+---
+1 1

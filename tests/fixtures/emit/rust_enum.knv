@@ -1,4 +1,4 @@
-(enum ordering
+(defenum ordering
   (rust "std::cmp::Ordering")
   less
   equal

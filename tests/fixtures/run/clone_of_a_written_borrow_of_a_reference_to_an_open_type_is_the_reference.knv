@@ -1,0 +1,13 @@
+(type takes
+  (fn ((ref (ref string))) int))
+
+(defn takes (v) (len v))
+
+(defn deep (x)
+  (local r (ref x))
+  (local rr (ref r))
+  (local c (clone (ref rr)))
+  (takes c))
+
+(defn main ()
+  (println (deep (str "ab"))))

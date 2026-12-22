@@ -1,0 +1,11 @@
+(type at-least?
+  (fn ((ref string) (ref string)) bool))
+
+(defn at-least? (first second)
+  (>= (clone (ref first)) second))
+
+(defn main ()
+  (local pear (str "pear"))
+  (local plum (str "plum"))
+  (println (at-least? (ref pear) (ref plum))
+           (at-least? (ref plum) (ref pear))))

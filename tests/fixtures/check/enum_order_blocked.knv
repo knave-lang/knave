@@ -1,4 +1,4 @@
-(enum value (number f64))
+(defenum value (number f64))
 
 (defn main ()
   (local values (vec (value/number 1.0)))

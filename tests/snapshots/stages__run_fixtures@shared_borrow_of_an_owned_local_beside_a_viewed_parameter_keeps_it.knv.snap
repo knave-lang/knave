@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/shared_borrow_of_an_owned_local_beside_a_viewed_parameter_keeps_it.knv
+---
+false
+pear

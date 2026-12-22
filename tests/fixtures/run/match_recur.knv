@@ -1,4 +1,6 @@
-(enum tick stop tick)
+(defenum tick
+  stop
+  tick)
 
 (defn countdown (t n)
   (match t

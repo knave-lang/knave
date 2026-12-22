@@ -1,4 +1,5 @@
 (use prelude/macros document module)
+(use prelude/definers deftrait)
 (use prelude/number partial-eq)
 (use prelude/types sequence slice vec)
 
@@ -12,7 +13,8 @@
     (where ((collection sequence))
       (fn ((ref collection)) bool))))
 
-(rust-trait contains "crate::rt::Contains"
+(deftrait contains
+  (rust "crate::rt::Contains")
   (help "`contains?` looks for a `(ref str)` part in text and for an item of the element type in a vector or a slice: write `(as-str part)` to look for a `string` in text, or `(str part)` to look for text in a vector of `string`")
   (with str (ref str))
   (with string (ref str))

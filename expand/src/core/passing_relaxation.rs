@@ -1,6 +1,7 @@
 #[derive(Clone, Copy)]
 pub enum PassingRelaxation {
-    Copied,
+    Operand,
+    OperandSharedReference,
     SharedReference,
     Exact,
 }

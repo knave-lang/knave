@@ -96,6 +96,7 @@ mod returning;
 mod rewrite;
 mod shrinkable_functions;
 mod shrunk_parameters;
+mod signature_ties;
 mod signatures;
 mod slices;
 mod slots;

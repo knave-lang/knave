@@ -34,13 +34,14 @@ impl<'p> CertainTies<'p> {
     }
 
     fn whole_ties(&self, callee: &TypedExpr, ties: TemplateTies) -> TemplateTies {
+        if let Some(named) = self.ties.named_in_the_signature(callee) {
+            return ties.keeping(|position, _| named.include(position));
+        }
         match &callee.ty {
-            Type::Function(_, parameters, result) if !self.ties.are_read_from_a_body(callee) => {
-                ties.keeping(|position, tie| {
-                    self.borrows
-                        .all_fit_in(result, Self::tied_type(&parameters[position], tie))
-                })
-            }
+            Type::Function(_, parameters, result) => ties.keeping(|position, tie| {
+                self.borrows
+                    .all_fit_in(result, Self::tied_type(&parameters[position], tie))
+            }),
             _ => ties,
         }
     }

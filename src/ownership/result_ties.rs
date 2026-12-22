@@ -3,6 +3,7 @@ use std::cell::RefCell;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::call_ties::CallTies;
+use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
@@ -64,8 +65,9 @@ impl<'p> ResultTies<'p> {
         }
     }
 
-    pub fn are_read_from_a_body(&self, callee: &TypedExpr) -> bool {
-        self.called_function(callee).is_some()
+    pub fn named_in_the_signature(&self, callee: &TypedExpr) -> Option<SignatureTies> {
+        let (definition, lambda) = self.called_function(callee)?;
+        Some(SignatureTies::of(self.program, definition, lambda))
     }
 
     fn parameters_beside_an_opaque_result(

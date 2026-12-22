@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_returns_a_call_that_borrows_one_parameter.knv
+---
+sold
+4
+4
+4
+2
+4
+4
+sold
+4
+sold
+4
+sold
+4

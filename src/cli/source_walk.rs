@@ -22,10 +22,10 @@ impl<'p> SourceWalk<'p> {
     pub fn module_paths(&self, terminal: &mut Terminal) -> Result<Vec<String>, ExitStatus> {
         let mut files: Vec<TreeFile> = self
             .files
-            .paths()?
+            .real_paths_first()?
             .into_iter()
             .filter_map(|path| {
-                let module = ModuleNames::of_source(path.strip_prefix(self.files.root()).ok()?)?;
+                let module = ModuleNames::of_source(self.files.relative(&path)?)?;
                 Some(TreeFile::new(module, path))
             })
             .collect();

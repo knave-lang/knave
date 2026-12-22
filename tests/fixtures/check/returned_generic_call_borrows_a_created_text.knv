@@ -1,0 +1,14 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger-of (a b)
+  (if (> a b) (some a) (some b)))
+
+(defn pick-make (c)
+  (larger-of (:make c) (str "Bolt")))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (println (unwrap-or (larger-of 1 2) 0))
+  (println (unwrap-or (pick-make c) (str "none"))))

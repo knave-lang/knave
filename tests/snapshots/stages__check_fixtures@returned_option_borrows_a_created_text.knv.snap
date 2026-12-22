@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_option_borrows_a_created_text.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/returned_option_borrows_a_created_text.knv:9:24
+  |
+9 |   (larger-of (:make c) (str "Bolt")))
+  |    ---------           ^^^^^^^^^^^^ this temporary value is dropped when the function returns
+  |    |
+  |    the result of this call borrows the temporary
+  |
+  = help: pass a copy of each borrowed argument with `(clone ...)`, so the result owns its values
+  = note: run `knave doc L0510` for an explanation

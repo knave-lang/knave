@@ -25,6 +25,18 @@ impl TiedParts {
         sources.len() > 1 && !sources.is_subset(&self.result)
     }
 
+    pub fn generics_shared_with(&self, parameter: &Type) -> Vec<GenericId> {
+        if self.ties_only_part_of(parameter) {
+            return Vec::new();
+        }
+        (Self::sources(parameter).intersection(&self.result))
+            .filter_map(|source| match source {
+                TypeSource::Generic(generic) => Some(*generic),
+                TypeSource::Lifetime(_) => None,
+            })
+            .collect()
+    }
+
     fn sources(ty: &Type) -> FxHashSet<TypeSource> {
         let lifetimes =
             TypeLifetimes::of(ty)

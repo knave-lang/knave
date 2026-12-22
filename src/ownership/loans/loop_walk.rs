@@ -1,6 +1,7 @@
 use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
+use super::loop_heads::LoopHead;
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::types::{TypedArgument, TypedBinder, TypedLambda};
@@ -22,17 +23,23 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
     ) -> Walked {
         let started = self.bound(&lambda.params, arguments, at);
         let head = self.walk.builder().join(&[started]);
-        self.walk.builder().loops().enter(head, &lambda.params);
+        let turn = self.walk.builder().temporaries().start();
+        self.walk.builder().loops().enter(LoopHead {
+            point: head,
+            parameters: &lambda.params,
+            turn,
+        });
         let body = self.walk.block(&lambda.body, head);
         self.walk.builder().loops().leave();
-        body
+        self.walk.builder().temporaries().end_yielding(turn, body)
     }
 
     pub fn recur(mut self, arguments: &'w [TypedArgument], at: PointId) -> Walked {
-        let Some(parameters) = self.walk.builder().loops().innermost_parameters() else {
+        let Some(innermost) = self.walk.builder().loops().innermost() else {
             return Walked::at(at);
         };
-        let again = self.bound(parameters, arguments, at);
+        let bound = self.bound(innermost.parameters, arguments, at);
+        let again = self.walk.builder().temporaries().end(innermost.turn, bound);
         self.walk.builder().loops().return_to_innermost(again);
         Walked::at(again)
     }

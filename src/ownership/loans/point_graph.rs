@@ -59,7 +59,7 @@ impl PointGraph {
         reached
     }
 
-    fn facts(&self, point: PointId) -> PointFacts<'_> {
+    pub fn facts(&self, point: PointId) -> PointFacts<'_> {
         PointFacts::new(&self.facts, point)
     }
 }

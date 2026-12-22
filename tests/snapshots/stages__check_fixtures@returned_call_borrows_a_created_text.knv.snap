@@ -1,0 +1,37 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_call_borrows_a_created_text.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/returned_call_borrows_a_created_text.knv:8:21
+  |
+8 |   (larger (:make c) (str "Bolt")))
+  |    ------           ^^^^^^^^^^^^ this temporary value is dropped when the function returns
+  |    |
+  |    the result of this call borrows the temporary
+  |
+  = help: copy the result of the call with `(clone ...)`, so it owns its value
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_call_borrows_a_created_text.knv:12:23
+   |
+12 |     (larger (:make c) (str (:year c))))
+   |      ------           ^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |      |
+   |      the result of this call borrows the temporary
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_call_borrows_a_created_text.knv:17:13
+   |
+17 |     (larger (str "Bolt") (:make c))
+   |      ------ ^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |      |
+   |      the result of this call borrows the temporary
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0510` for an explanation

@@ -2,11 +2,12 @@ use std::cell::RefCell;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::regions::{Store, StoredArguments};
 use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies, Type,
-    TypeLifetimes, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
+    DefinitionTable, GenericId, ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies,
+    Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -32,6 +33,34 @@ impl<'p> ResultTies<'p> {
                 .template_borrows
                 .read_template(callee, None, |_, ties| ties.cloned()),
         }
+    }
+
+    pub fn stores(&self, callee: &TypedExpr) -> Vec<Store> {
+        match self.called_function(callee) {
+            Some((_, lambda)) => self.stores_of_function(lambda),
+            None => StoredArguments::of(&callee.ty).stores(self.program),
+        }
+    }
+
+    fn stores_of_function(&self, lambda: &TypedLambda) -> Vec<Store> {
+        if !lambda
+            .params
+            .iter()
+            .any(|parameter| matches!(parameter.ty, Type::Mut(..)))
+        {
+            return Vec::new();
+        }
+        let parameters: Vec<&Type> = lambda
+            .params
+            .iter()
+            .map(|parameter| &parameter.ty)
+            .collect();
+        let mut stores = StoredArguments::sharing_a_type_variable(&parameters);
+        stores.retain(|store| {
+            matches!(parameters[store.value], Type::Generic(generic) if self.stays_generic(*generic))
+        });
+        stores.extend(Store::between(&self.regions().stored(lambda), lambda));
+        stores
     }
 
     pub fn opaque_result_captures(
@@ -91,14 +120,14 @@ impl<'p> ResultTies<'p> {
     fn function_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {
         if let Some(written) = Self::written_result(definition) {
             let lent = self.signature_lent(lambda, written);
-            return Self::without_partial_ties(lambda, written, lent);
+            return self.without_partial_ties(lambda, written, lent);
         }
         let Some(result) = lambda.body.tail().map(|tail| &tail.ty) else {
             return TemplateTies::new(&[], &[]);
         };
         let mut lent = self.signature_lent(lambda, result);
         lent.extend(self.sharing_positions(lambda, result));
-        Self::without_partial_ties(lambda, result, lent)
+        self.without_partial_ties(lambda, result, lent)
     }
 
     fn written_result(definition: &TypedDefinition) -> Option<&Type> {
@@ -111,13 +140,33 @@ impl<'p> ResultTies<'p> {
     }
 
     fn without_partial_ties(
+        &self,
         lambda: &TypedLambda,
         result: &Type,
         mut lent: Vec<usize>,
     ) -> TemplateTies {
         let tied = TiedParts::of_result(result);
         lent.retain(|position| !tied.ties_only_part_of(&lambda.params[*position].ty));
-        TemplateTies::new(&lent, &[])
+        let (beneath, held): (Vec<usize>, Vec<usize>) = self
+            .positions_sharing_a_generic(lambda, &tied)
+            .into_iter()
+            .partition(|position| lambda.params[*position].ty.is_reference());
+        TemplateTies::new(&lent, &held).holding_beneath(&beneath)
+    }
+
+    fn positions_sharing_a_generic(&self, lambda: &TypedLambda, tied: &TiedParts) -> Vec<usize> {
+        (lambda.params.iter().enumerate())
+            .filter(|(_, parameter)| {
+                (tied.generics_shared_with(&parameter.ty).into_iter())
+                    .any(|generic| self.stays_generic(generic))
+            })
+            .map(|(position, _)| position)
+            .collect()
+    }
+
+    fn stays_generic(&self, generic: GenericId) -> bool {
+        let instantiations = &self.program.ownership.single_instantiations;
+        instantiations.type_of(generic).is_none()
     }
 
     fn sharing_positions(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {

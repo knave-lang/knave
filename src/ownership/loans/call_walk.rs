@@ -2,7 +2,10 @@ use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
+use super::loan_place::LoanPlace;
+use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
+use super::stored_holdings::StoredHoldings;
 use super::walked::Walked;
 
 pub struct CallWalk<'c, 'w> {
@@ -15,7 +18,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         Self { walk, site }
     }
 
-    pub fn walk(self, at: PointId) -> Walked {
+    pub fn walk(mut self, at: PointId) -> Walked {
         let rules = self.walk.rules();
         let called = self.walk.expr(self.site.callee(), at);
         let passings = self
@@ -31,6 +34,40 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));
+        let passed = self.lend_temporaries(passed, point);
+        self.store(&passed);
         Walked::holding(point, self.site.result_holdings(called.held, passed))
+    }
+
+    fn lend_temporaries(
+        &mut self,
+        passed: Vec<PassedHoldings>,
+        point: PointId,
+    ) -> Vec<PassedHoldings> {
+        let rules = self.walk.rules();
+        let mut lender = self.walk.builder().lender(point);
+        passed
+            .into_iter()
+            .zip(self.site.arguments())
+            .map(
+                |(passed, argument)| match self.site.lent_temporary(argument, rules) {
+                    Some(temporary) => passed.with_lent(lender.lend_temporary(temporary)),
+                    None => passed,
+                },
+            )
+            .collect()
+    }
+
+    fn store(&mut self, passed: &[PassedHoldings]) {
+        let ties = self.walk.rules().result_ties();
+        for store in ties.stores(self.site.callee()) {
+            let target = &self.site.arguments()[store.target].value;
+            if let Some(place) = LoanPlace::of(target) {
+                self.walk.builder().temporaries().store(StoredHoldings {
+                    target: place.root(),
+                    held: passed[store.value].all(),
+                });
+            }
+        }
     }
 }

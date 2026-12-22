@@ -1,17 +1,48 @@
-use crate::types::{Type, TypedProgram};
+use rustc_hash::FxHashSet;
+
+use crate::core::BindingId;
+use crate::types::{StoredFlows, Type, TypedLambda, TypedProgram};
 
 #[derive(Clone)]
-pub(super) struct Store {
+pub struct Store {
     pub target: usize,
     pub value: usize,
 }
 
-pub(super) struct StoredArguments<'t> {
+impl Store {
+    pub fn between(flows: &StoredFlows, lambda: &TypedLambda) -> Vec<Store> {
+        let values = Self::marked(lambda, &flows.values);
+        Self::marked(lambda, &flows.targets)
+            .into_iter()
+            .flat_map(|target| {
+                values
+                    .iter()
+                    .filter(move |value| **value != target)
+                    .map(move |value| Store {
+                        target,
+                        value: *value,
+                    })
+            })
+            .collect()
+    }
+
+    fn marked(lambda: &TypedLambda, bindings: &FxHashSet<BindingId>) -> Vec<usize> {
+        lambda
+            .params
+            .iter()
+            .enumerate()
+            .filter(|(_, param)| bindings.contains(&param.binding))
+            .map(|(position, _)| position)
+            .collect()
+    }
+}
+
+pub struct StoredArguments<'t> {
     parameters: &'t [Type],
 }
 
 impl<'t> StoredArguments<'t> {
-    pub(super) fn of(callee: &'t Type) -> Self {
+    pub fn of(callee: &'t Type) -> Self {
         let parameters = match callee {
             Type::Function(_, parameters, _) => parameters.as_slice(),
             _ => &[],
@@ -19,7 +50,21 @@ impl<'t> StoredArguments<'t> {
         Self { parameters }
     }
 
-    pub(super) fn stores(&self, program: &TypedProgram) -> Vec<Store> {
+    pub fn sharing_a_type_variable(parameters: &[&Type]) -> Vec<Store> {
+        let generics = (parameters.iter().enumerate())
+            .filter(|(_, parameter)| matches!(parameter, Type::Generic(_)));
+        generics
+            .flat_map(|(value, generic)| {
+                (parameters.iter().enumerate())
+                    .filter(move |(_, parameter)| {
+                        matches!(parameter, Type::Mut(_, referent) if referent.contains(generic))
+                    })
+                    .map(move |(target, _)| Store { target, value })
+            })
+            .collect()
+    }
+
+    pub fn stores(&self, program: &TypedProgram) -> Vec<Store> {
         self.parameters
             .iter()
             .enumerate()

@@ -1,5 +1,6 @@
 use super::holdings::Holdings;
 use super::kept_captures::KeptCaptures;
+use super::lent_temporary_value::LentTemporaryValue;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use crate::types::{
@@ -25,9 +26,10 @@ impl<'c> CallSite<'c> {
         Self {
             callee,
             arguments,
-            ties: rules.ties(callee),
+            ties: rules.result_ties().of(callee),
             result_keeps_closures,
-            kept_arguments: rules.opaque_result_captures(callee),
+            kept_arguments: (rules.result_ties())
+                .opaque_result_captures(callee, |ty| rules.can_keep_a_closure(ty)),
         }
     }
 
@@ -36,6 +38,22 @@ impl<'c> CallSite<'c> {
             Type::Function(_, _, result) => Some(result),
             _ => None,
         }
+    }
+
+    pub fn lent_temporary(
+        &self,
+        argument: &TypedArgument,
+        rules: &LoanRules<'_>,
+    ) -> Option<LentTemporaryValue> {
+        let result = Self::result_of(self.callee)?;
+        if self.arguments.len() < 2 || !rules.holds_a_borrow(result) {
+            return None;
+        }
+        Some(LentTemporaryValue {
+            built: rules.temporary_lent_by(argument)?.span,
+            borrower: self.callee.span,
+            result_is_a_reference: result.is_reference(),
+        })
     }
 
     pub fn repeated_lambda(&self) -> Option<&'c TypedLambda> {

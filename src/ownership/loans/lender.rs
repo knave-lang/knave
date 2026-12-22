@@ -2,6 +2,7 @@ use super::access::{Borrowing, Move};
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
+use super::lent_temporary_value::LentTemporaryValue;
 use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
@@ -28,6 +29,10 @@ impl<'l> Lender<'l> {
         let loan = self.loans.record(lending, self.point);
         self.access(access.lending(loan));
         Holdings::from(loan)
+    }
+
+    pub fn lend_temporary(&mut self, temporary: LentTemporaryValue) -> Holdings {
+        Holdings::from(self.loans.record_temporary(temporary, self.point))
     }
 
     pub fn read(&mut self, place: LoanPlace, span: Span) {

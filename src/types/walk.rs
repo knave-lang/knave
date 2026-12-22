@@ -371,6 +371,10 @@ impl TypedBlock {
         self.expressions().any(TypedExpr::repeats)
     }
 
+    pub fn ends_with(&self, value: &TypedExpr) -> bool {
+        self.tail().is_some_and(|tail| std::ptr::eq(tail, value))
+    }
+
     pub fn tail(&self) -> Option<&TypedExpr> {
         match self.items.last() {
             Some(TypedBodyItem::Expr(tail)) => Some(tail),

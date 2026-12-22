@@ -17,6 +17,13 @@ impl PassedHoldings {
         Self { held, lent }
     }
 
+    pub fn with_lent(self, lent: Holdings) -> Self {
+        Self {
+            lent: self.lent.merged(lent),
+            ..self
+        }
+    }
+
     pub fn held(&self) -> &Holdings {
         &self.held
     }

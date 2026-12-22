@@ -24,10 +24,11 @@ impl TemplateTies {
         }
     }
 
-    #[cfg(test)]
-    pub fn beneath(self, positions: &[usize]) -> Self {
+    pub fn holding_beneath(self, positions: &[usize]) -> Self {
+        let beneath = TiedPositions::of(positions.iter().copied());
         Self {
-            beneath: TiedPositions::of(positions.iter().copied()),
+            held: self.held.union(&beneath),
+            beneath,
             ..self
         }
     }
@@ -278,7 +279,10 @@ mod tests {
             vec![TiesFixture::generic(), TiesFixture::generic()],
             TiesFixture::generic(),
         );
-        assert_eq!(pop, Some(TemplateTies::new(&[], &[0]).beneath(&[0])));
+        assert_eq!(
+            pop,
+            Some(TemplateTies::new(&[], &[0]).holding_beneath(&[0]))
+        );
         assert_eq!(either, Some(TemplateTies::new(&[], &[0, 1])));
     }
 
@@ -348,7 +352,7 @@ mod tests {
 
     #[test]
     fn a_widened_tie_reads_beneath_a_reference_only_when_every_type_does() {
-        let behind = Some(TemplateTies::new(&[], &[0]).beneath(&[0]));
+        let behind = Some(TemplateTies::new(&[], &[0]).holding_beneath(&[0]));
         let plain = Some(TemplateTies::new(&[], &[0]));
         let untied = Some(TemplateTies::new(&[], &[]));
         assert_eq!(
@@ -357,7 +361,7 @@ mod tests {
         );
         assert_eq!(
             TemplateTies::widened(behind, untied),
-            Some(TemplateTies::new(&[], &[0]).beneath(&[0]))
+            Some(TemplateTies::new(&[], &[0]).holding_beneath(&[0]))
         );
     }
 }

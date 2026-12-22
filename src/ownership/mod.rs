@@ -7,6 +7,7 @@ mod borrowing_lambdas;
 mod bound_closure_kinds;
 mod bound_field_moves;
 mod bound_locals;
+mod built_temporary;
 mod call_result_sources;
 mod callee_parameters;
 mod callers;
@@ -22,6 +23,7 @@ mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definitions;
 mod dropped_value;
+mod dropped_value_problems;
 mod escaping_lambdas;
 mod field_read_use;
 mod function_value;
@@ -325,8 +327,8 @@ impl OwnershipChecker {
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
         }
         Self::record_regions(program);
-        LoanConflicts::of(program)
-            .check(&LabeledSpans::of(&diagnostics))
+        let mut loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
+        std::mem::take(&mut loans.conflicts)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
@@ -343,6 +345,10 @@ impl OwnershipChecker {
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         DeferredTemporaries::new(program)
             .check()
+            .into_iter()
+            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        loans
+            .unreported_dropped_values(&LabeledSpans::of(&diagnostics))
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         OwnershipFindings {

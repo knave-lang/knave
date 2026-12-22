@@ -68,6 +68,12 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
+    fn statement(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
+        let start = self.builder.temporaries().start();
+        let end = self.expr(value, at).end;
+        Walked::at(self.builder.temporaries().end(start, end))
+    }
+
     fn updated(
         &mut self,
         collection: &'w TypedExpr,
@@ -248,7 +254,10 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
                     self.builder.define(bound.end, binder, &bound.held);
                     Walked::at(bound.end)
                 }
-                TypedBodyItem::Expr(value) => self.expr(value, walked.end),
+                TypedBodyItem::Expr(value) if block.ends_with(value) => {
+                    self.expr(value, walked.end)
+                }
+                TypedBodyItem::Expr(value) => self.statement(value, walked.end),
             })
     }
 

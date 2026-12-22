@@ -1,5 +1,6 @@
 use super::body_builder::BodyBuilder;
 use super::capture_uses::{CaptureUse, CaptureUses};
+use super::held_value::HeldValue;
 use super::holdings::{CaptureLoans, Holdings};
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
@@ -26,7 +27,20 @@ impl<'w> ClosureCaptures<'w> {
             result_captures: Self::lend_all(builder, point, Self::lendings(&kept)),
             others: Self::lend_all(builder, point, Self::lendings(&others)),
         };
-        Walked::holding(point, Holdings::from(loans))
+        let copied = self.copied_references();
+        Walked::holding(point, Holdings::from(loans).merged(copied))
+    }
+
+    fn copied_references(&self) -> Holdings {
+        if !self.is_move_closure() {
+            return Holdings::default();
+        }
+        let own = LocalDefinitions::default().of(self.lambda);
+        (CaptureUses::in_body_of(self.lambda).into_iter())
+            .map(|captured| captured.place.root())
+            .filter(|root| !own.contains(root))
+            .map(|root| Holdings::from(HeldValue::of(root)))
+            .fold(Holdings::default(), Holdings::merged)
     }
 
     fn lend_all(builder: &mut BodyBuilder<'_>, point: PointId, lendings: Vec<Lending>) -> Holdings {

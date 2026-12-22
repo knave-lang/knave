@@ -1,0 +1,75 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_call_borrows_a_temporary_built_by_a_form.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_call_borrows_a_temporary_built_by_a_form.knv:12:11
+   |
+11 |     (larger (:make c)
+   |      ------ the result of this call borrows the temporary
+12 | /           (if (> (:year c) 0)
+13 | |             (str "Bolt")
+14 | |             (str "Mini"))))
+   | |_________________________^ this temporary value is dropped when the function returns
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_call_borrows_a_temporary_built_by_a_form.knv:18:11
+   |
+17 |     (larger (:make c)
+   |      ------ the result of this call borrows the temporary
+18 | /           (match (:year c)
+19 | |             (0 (str "Bolt"))
+20 | |             (_ (str "Mini")))))
+   | |_____________________________^ this temporary value is dropped when the function returns
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_call_borrows_a_temporary_built_by_a_form.knv:24:11
+   |
+23 |   (larger (:make c)
+   |    ------ the result of this call borrows the temporary
+24 |           (do (println "built") (str "Bolt"))))
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_call_borrows_a_temporary_built_by_a_form.knv:29:11
+   |
+28 |   (larger (:make c)
+   |    ------ the result of this call borrows the temporary
+29 |           (do (println "moved") own)))
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_call_borrows_a_temporary_built_by_a_form.knv:32:21
+   |
+32 |   (larger (:make c) (:make (build 1))))
+   |    ------           ^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |    |
+   |    the result of this call borrows the temporary
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_call_borrows_a_temporary_built_by_a_form.knv:37:13
+   |
+35 |   (larger (:make c)
+   |    ------ the result of this call borrows the temporary
+36 |           (if (> (:year c) 0)
+37 |             (:make (build 1))
+   |             ^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0510` for an explanation

@@ -1,4 +1,5 @@
 use super::point_id::PointId;
+use super::temporary_scope::ScopeStart;
 use crate::types::TypedBinder;
 
 #[derive(Default)]
@@ -7,47 +8,55 @@ pub struct LoopHeads<'w> {
 }
 
 #[derive(Clone, Copy)]
-struct LoopHead<'w> {
-    head: PointId,
-    parameters: &'w [TypedBinder],
+pub struct LoopHead<'w> {
+    pub point: PointId,
+    pub parameters: &'w [TypedBinder],
+    pub turn: ScopeStart,
 }
 
 impl<'w> LoopHeads<'w> {
-    pub fn enter(&mut self, head: PointId, parameters: &'w [TypedBinder]) {
-        self.heads.push(LoopHead { head, parameters });
+    pub fn enter(&mut self, head: LoopHead<'w>) {
+        self.heads.push(head);
     }
 
     pub fn leave(&mut self) {
         self.heads.pop();
     }
 
-    pub fn innermost_head(&self) -> Option<PointId> {
-        self.heads.last().map(|innermost| innermost.head)
-    }
-
-    pub fn innermost_parameters(&self) -> Option<&'w [TypedBinder]> {
-        self.heads.last().map(|innermost| innermost.parameters)
+    pub fn innermost(&self) -> Option<LoopHead<'w>> {
+        self.heads.last().copied()
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::LoopHeads;
+    use super::{LoopHead, LoopHeads};
     use crate::ownership::loans::point_id::PointId;
+    use crate::ownership::loans::temporary_scope::ScopeStart;
+
+    struct HeadFixture;
+
+    impl HeadFixture {
+        fn at(point: PointId) -> LoopHead<'static> {
+            LoopHead {
+                point,
+                parameters: &[],
+                turn: ScopeStart::default(),
+            }
+        }
+    }
 
     #[test]
     fn the_innermost_loop_is_the_last_one_entered_and_not_yet_left() {
         let mut loops = LoopHeads::default();
-        let outer = PointId::new(1);
-        let inner = PointId::new(2);
-        loops.enter(outer, &[]);
-        loops.enter(inner, &[]);
-        assert_eq!(loops.innermost_head(), Some(inner));
+        let innermost = |loops: &LoopHeads<'_>| loops.innermost().map(|head| head.point);
+        let (outer, inner) = (PointId::new(1), PointId::new(2));
+        loops.enter(HeadFixture::at(outer));
+        loops.enter(HeadFixture::at(inner));
+        assert_eq!(innermost(&loops), Some(inner));
         loops.leave();
-        assert_eq!(loops.innermost_head(), Some(outer));
-        assert_eq!(loops.innermost_parameters().map(<[_]>::len), Some(0));
+        assert_eq!(innermost(&loops), Some(outer));
         loops.leave();
-        assert!(loops.innermost_head().is_none());
-        assert!(loops.innermost_parameters().is_none());
+        assert!(loops.innermost().is_none());
     }
 }

@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_changes_argument.knv
+---
+warning[L0804]: `extend` changes an argument, so its name should end with `!`
+ --> check/function_definition_changes_argument.knv:3:6
+  |
+3 | (def extend grow!)
+  |      ^^^^^^ this function changes an argument
+  |
+  = help: rename it `extend!`
+  = note: run `knave doc L0804` for an explanation
+
+(type grow! (fn ((mut (vec int))) unit))
+(type extend (fn ((mut (vec int))) unit))
+(type main (fn () unit))

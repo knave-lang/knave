@@ -61,6 +61,7 @@ mod moves;
 mod moving_read;
 mod mutable_reference_passing;
 mod mutation;
+mod named_callee;
 mod names;
 mod needs_ownership_problems;
 mod operand_types;

@@ -1,10 +1,11 @@
 use super::functions::FunctionTable;
 use super::inferred_modes::InferredModes;
+use super::named_callee::NamedCallee;
 use super::tail_calls::TailCalls;
 use super::written_functions::WrittenFunctions;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{TypedExpr, TypedProgram};
 
 pub struct OwningParameter<'p> {
     pub function: &'p str,
@@ -38,12 +39,7 @@ impl<'p> OwningParameters<'p> {
     }
 
     pub fn of_callee(&self, callee: &TypedExpr, position: usize) -> Option<OwningParameter<'p>> {
-        match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function) | TypedLeaf::Local(function)) => {
-                self.of_function(function, position)
-            }
-            _ => None,
-        }
+        self.of_function(NamedCallee::of(callee)?, position)
     }
 
     pub fn of_function(&self, function: BindingId, position: usize) -> Option<OwningParameter<'p>> {

@@ -3,6 +3,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::field_read_use::FieldReadUse;
+use super::named_callee::NamedCallee;
 use super::needs_ownership_problems::{
     LentText, LentTextOrigin, MacroFieldRead, NeedsOwnershipProblems, PlaceRead,
 };
@@ -14,7 +15,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
     Borrow, PassedCall, Pipelines, Type, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram, TypedStructExpr,
+    TypedProgram, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -239,7 +240,7 @@ impl<'a> OwnershipNeeds<'a> {
     fn field_read_use(&self, site: PassingSite<'_>) -> FieldReadUse<'a> {
         let functions = WrittenFunctions::new(&self.program.bindings);
         match site {
-            PassingSite::Call(callee) => Self::function_of(callee)
+            PassingSite::Call(callee) => NamedCallee::of(callee)
                 .and_then(|function| functions.name(function))
                 .map_or(FieldReadUse::Unnamed, FieldReadUse::Call),
             PassingSite::Assignment(assignment) => (PlaceText::new(&self.program.bindings))
@@ -249,18 +250,8 @@ impl<'a> OwnershipNeeds<'a> {
         }
     }
 
-    fn function_of(callee: &TypedExpr) -> Option<BindingId> {
-        match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function) | TypedLeaf::Local(function)) => {
-                Some(function)
-            }
-            _ => None,
-        }
-    }
-
     fn parameters(&self, callee: &TypedExpr) -> Vec<Type> {
-        if let TypedExprKind::Leaf(TypedLeaf::Global(function) | TypedLeaf::Local(function)) =
-            callee.kind
+        if let Some(function) = NamedCallee::of(callee)
             && let Some(parameters) = self.callees.types.get(&function)
         {
             return parameters.clone();

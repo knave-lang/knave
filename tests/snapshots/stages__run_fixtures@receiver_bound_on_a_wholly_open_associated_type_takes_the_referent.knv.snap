@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/receiver_bound_on_a_wholly_open_associated_type_takes_the_referent.knv
+---
+3

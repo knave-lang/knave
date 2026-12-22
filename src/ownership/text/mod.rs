@@ -141,7 +141,7 @@ impl<'p> TextDecisions<'p> {
 
     pub fn report(&self, sources: &SourceMap) -> String {
         let (graph, listing) = TextWalk::of(&self.program);
-        let classes = SlotClasses::new(&graph);
+        let classes = SlotClasses::new(&graph, FxHashSet::default());
         let calls = CallResults::of(&graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(&graph, &classes, &facts);

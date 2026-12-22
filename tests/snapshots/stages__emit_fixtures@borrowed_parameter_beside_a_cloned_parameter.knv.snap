@@ -1,0 +1,38 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/borrowed_parameter_beside_a_cloned_parameter.knv
+---
+fn is_same<A: Eq>(x: &A, y: A) -> bool {
+    *x == y
+}
+
+fn made(text: &str) -> String {
+    text.to_string()
+}
+
+fn f(target: &String, other: &String) -> bool {
+    is_same(target, other.clone())
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", f(&made("a"), &made("a")))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

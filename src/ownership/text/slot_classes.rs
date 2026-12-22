@@ -15,18 +15,20 @@ pub struct SlotClasses<'g> {
     graph: &'g FlowGraph,
     members: &'g FxHashMap<NodeId, Vec<NodeId>>,
     stored: FxHashSet<BindingId>,
+    staying_lent: FxHashSet<BindingId>,
     variables: FxHashSet<NodeId>,
     flows: Vec<&'g Flow>,
 }
 
 impl<'g> SlotClasses<'g> {
-    pub fn new(graph: &'g FlowGraph) -> Self {
+    pub fn new(graph: &'g FlowGraph, staying_lent: FxHashSet<BindingId>) -> Self {
         let members = graph.partition().classes();
         let flows = graph.flows().iter().collect();
         Self {
             graph,
             members,
             stored: StoredParameters::new(graph, members).find(),
+            staying_lent,
             variables: Self::variable_classes(graph, members),
             flows,
         }
@@ -56,10 +58,9 @@ impl<'g> SlotClasses<'g> {
     }
 
     pub fn is_read_only_parameter(&self, node: NodeId) -> bool {
-        self.graph
-            .slot(node)
-            .parameter()
-            .is_some_and(|binding| !self.stored.contains(&binding))
+        self.graph.slot(node).parameter().is_some_and(|binding| {
+            !self.stored.contains(&binding) && !self.staying_lent.contains(&binding)
+        })
     }
 
     fn variable_classes(

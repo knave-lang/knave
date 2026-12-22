@@ -33,17 +33,29 @@ impl<'v> ViewedParameters<'v> {
     }
 
     pub fn decided(&self) -> FxHashSet<BindingId> {
-        let classes = SlotClasses::new(self.graph);
+        let escaping = EscapingParameters::new(self.graph, self.wrapped).found(self.lent);
+        let mut staying_lent = self.lent.intersection(&escaping).copied().collect();
+        loop {
+            let viewed = self.viewed_beside(&staying_lent);
+            let unviewed: FxHashSet<BindingId> = self.lent.difference(&viewed).copied().collect();
+            if unviewed == staying_lent {
+                return viewed;
+            }
+            staying_lent = unviewed;
+        }
+    }
+
+    fn viewed_beside(&self, staying_lent: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
+        let classes = SlotClasses::new(self.graph, staying_lent.clone());
         let calls = CallResults::of(self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(self.graph, &classes, &facts);
         let refused = TextRefusals::new(&classes, &facts, &table).refused_parameters(self.graph);
-        let escaping = EscapingParameters::new(self.graph, self.wrapped).found(self.lent);
         (self.lent.iter().copied())
             .filter(|parameter| {
                 table.of_slot(&Slot::from(SlotOwner::Parameter(*parameter))) == Representation::View
             })
-            .filter(|parameter| !refused.contains(parameter) && !escaping.contains(parameter))
+            .filter(|parameter| !refused.contains(parameter) && !staying_lent.contains(parameter))
             .collect()
     }
 }

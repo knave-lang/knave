@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/ownership_errors.knv
 ---
 error[L0501]: use of moved value `name`
@@ -18,13 +18,16 @@ help: clone the value if both places need it
   |
   = note: run `knave doc L0501` for an explanation
 
-error[L0503]: this value is borrowed, but the call needs to own it
+error[L0503]: `(:name someone)` is a reference to `someone`'s text, but `store` owns `name`
   --> check/ownership_errors.knv:12:10
    |
+ 5 | (defn store (name) (->person name 3))
+   |                              ---- `store` owns `name` because of this use
+...
 12 |   (store (:name someone)))
-   |          ^^^^^^^^^^^^^^^ only a borrow is available here
+   |          ^^^^^^^^^^^^^^^ this needs owned text
    |
-   = help: pass a copy with `(clone ...)`
+   = help: make owned text with `(str (:name someone))`
    = note: run `knave doc L0503` for an explanation
 
 error[L0501]: use of moved value `name`

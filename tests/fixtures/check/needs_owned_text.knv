@@ -1,0 +1,44 @@
+(defstruct user
+  :name (own str))
+
+(type size (fn ((own str)) int))
+
+(defn size (text) (len text))
+
+(defn keep (text) (->user :name text))
+
+(defn keep-through (text) (keep text))
+
+(defn keep-last (count text)
+  (if (= count 0)
+    (->user :name text)
+    (keep-last (- count 1) text)))
+
+(defn swap-in (u text)
+  (if (= (len text) 0)
+    (->user :name text)
+    (recur u (:name u))))
+
+(defn grown (count text)
+  (if (= count 0)
+    (len text)
+    (grown (- count 1) (str text "x"))))
+
+(defmacro keep-name (u)
+  (template (keep (:name (unquote u)))))
+
+(defn main ()
+  (let (ana (->user :name (str "ana"))
+        names (vec (str "bo"))
+        lent (:name ana)
+        built (fn (text) (->user :name text)))
+    (println (:name (keep (:name ana))))
+    (println (:name (keep lent)))
+    (println (:name (keep (at names 0))))
+    (println (:name (keep-through (:name ana))))
+    (println (:name (keep-last 2 (:name ana))))
+    (println (grown 2 (:name ana)))
+    (println (size (:name ana)))
+    (println (:name (built (:name ana))))
+    (println (:name (keep-name ana)))
+    (println (:name (swap-in (ref ana) (str "cy"))))))

@@ -3,9 +3,12 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::field_read_use::FieldReadUse;
-use super::needs_ownership_problems::{MacroFieldRead, NeedsOwnershipProblems};
+use super::needs_ownership_problems::{
+    LentText, MacroFieldRead, NeedsOwnershipProblems, PlaceRead,
+};
+use super::owning_parameters::{OwningParameter, OwningParameters};
 use super::place_text::PlaceText;
-use crate::core::BindingId;
+use crate::core::{BindingId, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
@@ -17,7 +20,18 @@ use crate::types::{
 enum PassingSite<'e> {
     Call(&'e TypedExpr),
     Assignment(&'e TypedAssignment),
-    Recur,
+    Recur(BindingId),
+}
+
+#[derive(Clone, Copy)]
+struct EnclosingFunction<'t> {
+    binding: BindingId,
+    parameters: &'t [Type],
+}
+
+pub struct CalleeParameters<'a> {
+    pub types: &'a FxHashMap<BindingId, Vec<Type>>,
+    pub owners: &'a OwningParameters<'a>,
 }
 
 impl PassingSite<'_> {
@@ -25,14 +39,14 @@ impl PassingSite<'_> {
         match self {
             PassingSite::Call(callee) => Some(callee.span),
             PassingSite::Assignment(assignment) => Some(assignment.template.span),
-            PassingSite::Recur => None,
+            PassingSite::Recur(_) => None,
         }
     }
 }
 
 pub struct OwnershipNeeds<'a> {
     program: &'a TypedProgram,
-    function_params: &'a FxHashMap<BindingId, Vec<Type>>,
+    callees: &'a CalleeParameters<'a>,
     pipelines: Pipelines<'a>,
     diagnostics: Vec<Diagnostic>,
 }
@@ -40,30 +54,33 @@ pub struct OwnershipNeeds<'a> {
 impl<'a> OwnershipNeeds<'a> {
     pub fn new(
         program: &'a TypedProgram,
-        function_params: &'a FxHashMap<BindingId, Vec<Type>>,
+        callees: &'a CalleeParameters<'a>,
         pipelines: Pipelines<'a>,
     ) -> Self {
         Self {
             program,
-            function_params,
+            callees,
             pipelines,
             diagnostics: Vec::new(),
         }
     }
 
     pub fn check(mut self, binding: BindingId, value: &TypedExpr) -> Vec<Diagnostic> {
-        let current = self.function_params.get(&binding).cloned();
+        let current = (self.callees.types.get(&binding)).map(|parameters| EnclosingFunction {
+            binding,
+            parameters,
+        });
         match &value.kind {
             TypedExprKind::Fn(_) => value
                 .children()
                 .into_iter()
-                .for_each(|child| self.value(child, current.as_deref())),
-            _ => self.value(value, current.as_deref()),
+                .for_each(|child| self.value(child, current)),
+            _ => self.value(value, current),
         }
         self.diagnostics
     }
 
-    fn value(&mut self, expr: &TypedExpr, current: Option<&[Type]>) {
+    fn value(&mut self, expr: &TypedExpr, current: Option<EnclosingFunction<'_>>) {
         match &expr.kind {
             TypedExprKind::Assign(assignment) => self.check_assignment(assignment),
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
@@ -92,9 +109,13 @@ impl<'a> OwnershipNeeds<'a> {
         self.check_with_parameters(site, &assignment.arguments, &parameters);
     }
 
-    fn check_recur(&mut self, arguments: &[TypedArgument], parameters: Option<&[Type]>) {
-        if let Some(parameters) = parameters {
-            self.check_with_parameters(PassingSite::Recur, arguments, parameters);
+    fn check_recur(&mut self, arguments: &[TypedArgument], current: Option<EnclosingFunction<'_>>) {
+        if let Some(EnclosingFunction {
+            binding,
+            parameters,
+        }) = current
+        {
+            self.check_with_parameters(PassingSite::Recur(binding), arguments, parameters);
         }
     }
 
@@ -109,19 +130,63 @@ impl<'a> OwnershipNeeds<'a> {
                 .get(position)
                 .is_some_and(|parameter| !parameter.is_reference());
             if argument.borrow == Borrow::Passthrough && owns {
-                let diagnostic = self.needs_ownership(site, &argument.value);
+                let diagnostic = self.needs_ownership(site, (position, &argument.value));
                 self.diagnostics.push(diagnostic);
             }
         }
     }
 
-    fn needs_ownership(&self, site: PassingSite<'_>, value: &TypedExpr) -> Diagnostic {
+    fn needs_ownership(
+        &self,
+        site: PassingSite<'_>,
+        (position, value): (usize, &TypedExpr),
+    ) -> Diagnostic {
         if self.pipelines.is_pipeline(value.ty.referent()) {
             return NeedsOwnershipProblems::needs_pipeline_ownership(value.span);
         }
-        match self.macro_field_read(site, value) {
-            Some(read) => NeedsOwnershipProblems::macro_field_needs_ownership(&read),
-            None => NeedsOwnershipProblems::needs_ownership(value.span),
+        if let Some(read) = self.macro_field_read(site, value) {
+            return NeedsOwnershipProblems::macro_field_needs_ownership(&read);
+        }
+        if Self::is_text(value.ty.referent()) {
+            return NeedsOwnershipProblems::needs_owned_text(
+                &self.lent_text(site, position, value),
+            );
+        }
+        NeedsOwnershipProblems::needs_ownership(value.span)
+    }
+
+    fn lent_text(&self, site: PassingSite<'_>, position: usize, value: &TypedExpr) -> LentText<'a> {
+        let written = (site.span() != Some(value.span)).then_some(value.span);
+        LentText {
+            span: value.span,
+            written,
+            read: written.and_then(|_| self.place_read(value)),
+            owner: self.owner(site, position),
+        }
+    }
+
+    fn is_text(ty: &Type) -> bool {
+        matches!(
+            ty,
+            Type::Primitive(PrimitiveType::String | PrimitiveType::Str)
+        )
+    }
+
+    fn place_read(&self, value: &TypedExpr) -> Option<PlaceRead<'a>> {
+        let place = value.field_place()?;
+        let bindings = &self.program.bindings;
+        Some(PlaceRead {
+            written: place.written(bindings),
+            field_owner: (place.reads_field()).then(|| bindings.get(place.root).name()),
+        })
+    }
+
+    fn owner(&self, site: PassingSite<'_>, position: usize) -> Option<OwningParameter<'a>> {
+        let owners = self.callees.owners;
+        match site {
+            PassingSite::Call(callee) => owners.of_callee(callee, position),
+            PassingSite::Assignment(_) => None,
+            PassingSite::Recur(function) => owners.of_function(function, position),
         }
     }
 
@@ -154,7 +219,7 @@ impl<'a> OwnershipNeeds<'a> {
             PassingSite::Assignment(assignment) => (PlaceText::new(&self.program.bindings))
                 .assigned(assignment)
                 .map_or(FieldReadUse::UnwrittenAssignment, FieldReadUse::Assignment),
-            PassingSite::Recur => FieldReadUse::Unnamed,
+            PassingSite::Recur(_) => FieldReadUse::Unnamed,
         }
     }
 
@@ -170,7 +235,7 @@ impl<'a> OwnershipNeeds<'a> {
     fn parameters(&self, callee: &TypedExpr) -> Vec<Type> {
         if let TypedExprKind::Leaf(TypedLeaf::Global(function) | TypedLeaf::Local(function)) =
             callee.kind
-            && let Some(parameters) = self.function_params.get(&function)
+            && let Some(parameters) = self.callees.types.get(&function)
         {
             return parameters.clone();
         }

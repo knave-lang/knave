@@ -7,6 +7,7 @@ use crate::source::Span;
 pub enum LabelMark {
     MacroCall,
     Definition,
+    Cause,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -27,6 +28,10 @@ impl Label {
 
     pub fn at_macro_call(span: Span, message: impl Into<String>) -> Self {
         Self::new(span, message).marked(LabelMark::MacroCall)
+    }
+
+    pub fn at_cause(span: Span, message: impl Into<String>) -> Self {
+        Self::new(span, message).marked(LabelMark::Cause)
     }
 
     pub fn in_a_definition(self) -> Self {

@@ -62,6 +62,8 @@ mod operand_types;
 mod outer_captures;
 mod owned_parameters;
 mod owned_values;
+mod owning_parameter_problems;
+mod owning_parameters;
 mod parameter_adjustments;
 mod parameter_owner;
 mod parameter_uses;
@@ -122,7 +124,7 @@ use crate::types::{
 };
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
-use checks::OwnershipNeeds;
+use checks::{CalleeParameters, OwnershipNeeds};
 use closure_marks::ClosureMarks;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
@@ -135,6 +137,7 @@ use kinds::{ClosureKinds, KindReport};
 use modes::ModeInference;
 use moves::{MoveChecker, MoveReport};
 use names::ChangingFunctionNames;
+use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
 use program_tables::ProgramTables;
@@ -268,6 +271,11 @@ impl OwnershipChecker {
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let stored_definitions = StoredDefinitions::of(program);
         let returned_borrows = ReturnedBorrows::new(program);
+        let owners = OwningParameters::new(program, &functions, &modes);
+        let callees = CalleeParameters {
+            types: rewrite.function_params(),
+            owners: &owners,
+        };
         for definition in program
             .modules
             .iter()
@@ -293,7 +301,7 @@ impl OwnershipChecker {
                 .diagnostics
                 .into_iter()
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
-            let needs = OwnershipNeeds::new(program, rewrite.function_params(), pipelines)
+            let needs = OwnershipNeeds::new(program, &callees, pipelines)
                 .check(definition.binding, &definition.value);
             needs
                 .into_iter()

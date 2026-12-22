@@ -2,8 +2,10 @@ use std::rc::Rc;
 
 use super::assigned_place::AssignedPlace;
 use super::field_read_use::FieldReadUse;
+use super::owning_parameter_problems::OwningParameterProblems;
+use super::owning_parameters::OwningParameter;
 use super::problems::OwnershipProblems;
-use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
 use crate::source::Span;
 use crate::types::PastedType;
 
@@ -15,6 +17,18 @@ pub struct MacroFieldRead<'n> {
     pub used: FieldReadUse<'n>,
 }
 
+pub struct LentText<'n> {
+    pub span: Span,
+    pub written: Option<Span>,
+    pub read: Option<PlaceRead<'n>>,
+    pub owner: Option<OwningParameter<'n>>,
+}
+
+pub struct PlaceRead<'n> {
+    pub written: String,
+    pub field_owner: Option<&'n str>,
+}
+
 pub struct NeedsOwnershipProblems;
 
 impl NeedsOwnershipProblems {
@@ -24,6 +38,46 @@ impl NeedsOwnershipProblems {
 
     pub fn needs_ownership(span: Span) -> Diagnostic {
         Self::borrowed_argument(span).with_help("pass a copy with `(clone ...)`")
+    }
+
+    pub fn needs_owned_text(text: &LentText<'_>) -> Diagnostic {
+        let owner_label = (text.owner.as_ref()).and_then(OwningParameterProblems::cause_label);
+        let diagnostic = Diagnostic::error(
+            DiagnosticCode::NEEDS_OWNERSHIP,
+            Self::lent_text_title(text),
+            Label::new(text.span, "this needs owned text"),
+        );
+        (owner_label.into_iter())
+            .fold(diagnostic, Diagnostic::with_label)
+            .with_help(Self::owned_text_help(text.written))
+    }
+
+    fn owned_text_help(written: Option<Span>) -> Help {
+        match written {
+            Some(form) => Help::quoting(
+                format!("make owned text with `(str {})`", Help::QUOTED_FORM),
+                form,
+            ),
+            None => Help::new("make owned text with `(str ...)`".to_string()),
+        }
+    }
+
+    fn lent_text_title(text: &LentText<'_>) -> String {
+        let lent = match &text.read {
+            Some(PlaceRead {
+                written,
+                field_owner: Some(owner),
+            }) => format!("`{written}` is a reference to `{owner}`'s text"),
+            Some(PlaceRead { written, .. }) => format!("`{written}` is a reference to text"),
+            None => "this value is a reference to text".to_string(),
+        };
+        match &text.owner {
+            Some(owner) => format!(
+                "{lent}, but `{}` owns `{}`",
+                owner.function, owner.parameter
+            ),
+            None => format!("{lent}, but this use needs owned text"),
+        }
     }
 
     pub fn macro_field_needs_ownership(read: &MacroFieldRead<'_>) -> Diagnostic {

@@ -8,6 +8,7 @@ use super::usage::{Usage, UsageCollector};
 use super::value_kinds::ValueKind;
 use super::worklist::Worklist;
 use crate::core::BindingId;
+use crate::source::Span;
 use crate::types::CopyRules;
 
 pub struct ModeInference<'a> {
@@ -33,6 +34,18 @@ impl<'a> ModeInference<'a> {
             }
         }
         modes
+    }
+
+    pub fn owning_use(
+        &self,
+        function: BindingId,
+        parameter: BindingId,
+        modes: &FxHashMap<BindingId, ParamMode>,
+    ) -> Option<Span> {
+        let mut without_recursion = modes.clone();
+        without_recursion.insert(parameter, ParamMode::Ref);
+        let usage = self.usage(function, &without_recursion);
+        usage.owning_uses.get(&parameter).copied()
     }
 
     fn seed(&self) -> Worklist {

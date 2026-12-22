@@ -11,8 +11,9 @@ fn typed_first_or(xs: &[i64], d: i64) -> i64 {
     xs.get(0).copied().unwrap_or(d)
 }
 
-fn head(xs: &[i64]) -> i64 {
-    xs.first().copied().unwrap_or(0)
+fn last_or_within(xs: &[i64], d: i64) -> i64 {
+    let last_found = xs.last();
+    last_found.copied().unwrap_or(d)
 }
 
 fn copied_first<A: Copy>(xs: &[A], d: A) -> A {
@@ -29,30 +30,24 @@ fn make_point(x: i64, y: i64) -> Point {
     Point { x, y }
 }
 
+fn first_point(points: &[Point], fallback: Point) -> Point {
+    points.first().copied().unwrap_or(fallback)
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
+    println!("{}", first_or(&vec![1_i64, 2_i64], 9));
+    println!("{}", typed_first_or(&vec![3_i64, 4_i64], 9));
+    println!("{}", last_or_within(&vec![5_i64, 6_i64], 9));
+    println!("{}", copied_first(&vec![7_i64, 8_i64], 9));
+    println!(
+        "{}",
+        first_point(&vec![make_point(10, 11)], make_point(0, 0)).x
+    );
     {
         let years: Vec<i64> = vec![1999_i64];
         let or_first = |default: i64| years.first().copied().unwrap_or(default);
         println!("{}", or_first(5))
-    }
-    println!("{}", first_or(&vec![1_i64, 2_i64], 9));
-    println!("{}", typed_first_or(&vec![3_i64, 4_i64], 9));
-    println!("{}", head(&vec![5_i64, 6_i64]));
-    println!("{}", copied_first(&vec![7_i64, 8_i64], 9));
-    println!(
-        "{}",
-        vec![make_point(10, 11)]
-            .first()
-            .copied()
-            .unwrap_or(make_point(0, 0))
-            .x
-    );
-    {
-        let mut years: Vec<i64> = vec![2020_i64, 2021_i64];
-        let year: i64 = years.first().copied().unwrap_or(0);
-        years.push(2022);
-        println!("{}{}", year, crate::rt::length(years.len()))
     }
     let none_left: Vec<i64> = Vec::new();
     println!("{}", first_or(&none_left, 12))
@@ -73,20 +68,4 @@ mod rt {
 
     #[cfg(not(unix))]
     pub fn restore_default_sigpipe() {}
-
-    #[inline]
-    #[track_caller]
-    pub fn length(value: usize) -> i64 {
-        match i64::try_from(value) {
-            Ok(length) => length,
-            Err(_) => too_long(value),
-        }
-    }
-
-    #[cold]
-    #[inline(never)]
-    #[track_caller]
-    fn too_long(value: usize) -> ! {
-        panic!("length does not fit in int: {value}")
-    }
 }

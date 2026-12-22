@@ -129,6 +129,10 @@ impl IteratedArguments for ArgumentListFixture {
 }
 
 impl CopiedOptions for ArgumentListFixture {
+    fn returns_parameter(&self, _argument: &Expr) -> bool {
+        false
+    }
+
     fn default_beside_lent_copy(
         &self,
         _parameters: &[Type],

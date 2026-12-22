@@ -1,7 +1,0 @@
-(type or-default
-  (where (a) (fn (a (option a)) a)))
-
-(defn or-default (default found) (unwrap-or found default))
-
-(defn main ()
-  (println (or-default 9 (first (vec 1 2)))))

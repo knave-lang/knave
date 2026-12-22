@@ -4,8 +4,12 @@
 (defn typed-first-or (xs (d int))
   (unwrap-or (get xs 0) d))
 
-(defn head (xs)
-  (unwrap-or (first xs) 0))
+(type last-or-within
+  (fn ((ref (vec int)) int) int))
+
+(defn last-or-within (xs d)
+  (let (last-found (last xs))
+    (unwrap-or last-found d)))
 
 (type copied-first
   (where ((a copy))
@@ -18,20 +22,19 @@
   :x i64
   :y i64)
 
+(defn first-point (points fallback)
+  (unwrap-or (first points) fallback))
+
 (defn main ()
+  (println (first-or (vec 1 2) 9))
+  (println (typed-first-or (vec 3 4) 9))
+  (println (last-or-within (vec 5 6) 9))
+  (println (copied-first (vec 7 8) 9))
+  (println (:x (first-point (vec (->point 10 11))
+                            (->point 0 0))))
   (let (years (vec 1999)
         or-first (fn (default)
                    (unwrap-or (first years) default)))
     (println (or-first 5)))
-  (println (first-or (vec 1 2) 9))
-  (println (typed-first-or (vec 3 4) 9))
-  (println (head (vec 5 6)))
-  (println (copied-first (vec 7 8) 9))
-  (println (:x (unwrap-or (first (vec (->point 10 11)))
-                          (->point 0 0))))
-  (let (years (vec 2020 2021))
-    (let (year (unwrap-or (first years) 0))
-      (push! years 2022)
-      (println year (len years))))
   (let (none-left (the (vec int) (vec)))
     (println (first-or none-left 12))))

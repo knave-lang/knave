@@ -67,6 +67,10 @@ impl IteratedArguments for TypeChecker {
 }
 
 impl CopiedOptions for TypeChecker {
+    fn returns_parameter(&self, argument: &Expr) -> bool {
+        (self.scope.frame()).is_some_and(|frame| frame.returns_parameter(argument))
+    }
+
     fn default_beside_lent_copy(
         &self,
         parameters: &[Type],

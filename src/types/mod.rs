@@ -219,6 +219,7 @@ mod result_regions;
 mod result_reopening;
 mod result_span;
 mod returned_let;
+mod returned_parameters;
 mod returned_values;
 mod round_facts;
 mod round_failure;

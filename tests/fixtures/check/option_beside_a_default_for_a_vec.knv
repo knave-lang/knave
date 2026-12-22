@@ -5,5 +5,8 @@
   (let (rest items)
     (unwrap-or (pop! rest) default)))
 
+(defn last-year (years (default int))
+  (last-or (first years) default))
+
 (defn main ()
-  (println (last-or (first (vec 1 2)) 9)))
+  (println (last-year (vec 1 2) 9)))

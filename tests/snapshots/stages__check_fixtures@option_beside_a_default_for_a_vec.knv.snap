@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/option_beside_a_default_for_a_vec.knv
 ---
 error[L0401]: mismatched types
- --> check/option_beside_a_default_for_a_vec.knv:9:21
+ --> check/option_beside_a_default_for_a_vec.knv:9:12
   |
-9 |   (println (last-or (first (vec 1 2)) 9)))
-  |                     ^^^^^^^^^^^^^^^^^ expected `(vec _)`, found `(option (ref _))`
+9 |   (last-or (first years) default))
+  |            ^^^^^^^^^^^^^ expected `(vec _)`, found `(option (ref _))`
   |
   = note: run `knave doc L0401` for an explanation

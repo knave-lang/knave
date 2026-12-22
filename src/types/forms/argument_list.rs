@@ -129,7 +129,9 @@ impl<'l, 'a> ArgumentValues<'l, 'a> {
         if expected.expects_borrow(context) {
             return None;
         }
-        context.default_beside_lent_copy(expected.parameters, position, value)
+        context
+            .default_beside_lent_copy(expected.parameters, position, value)
+            .filter(|default| context.returns_parameter(&self.list.arguments[*default]))
     }
 
     fn copy_beside<C: ArgumentListTyping>(

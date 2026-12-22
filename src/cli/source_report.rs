@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use rustc_hash::FxHashSet;
 
@@ -7,7 +7,7 @@ use super::exit_status::ExitStatus;
 use super::leveled_diagnostics::LeveledDiagnostics;
 use super::lint_levels::LintLevels;
 use super::lint_report::LintReport;
-use super::program_file::ProgramFile;
+use super::source_paths::SourcePaths;
 use crate::diagnostic::Diagnostics;
 use crate::source::{SourceId, SourceMap};
 
@@ -35,10 +35,8 @@ impl<'a> SourceReport<'a> {
     }
 
     pub fn canonical_files_from(&self, first_source: usize) -> FxHashSet<PathBuf> {
-        (first_source..self.sources.next_id().index())
-            .filter_map(|index| {
-                ProgramFile::canonical(Path::new(self.sources.file(SourceId::new(index)).name()))
-            })
+        SourcePaths::new(self.sources)
+            .canonical_from(SourceId::new(first_source))
             .collect()
     }
 

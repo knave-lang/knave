@@ -1,8 +1,9 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use super::entry_span::EntrySpan;
 use super::module_alone::ModuleAlone;
 use super::program_file::ProgramFile;
+use super::source_paths::SourcePaths;
 use super::terminal::Terminal;
 use super::trial_stages::TrialStages;
 use crate::core::ModulePath;
@@ -39,6 +40,6 @@ impl ProgramRun for TrialRuns<'_> {
     }
 
     fn source_path(&self, source: SourceId) -> Option<PathBuf> {
-        ProgramFile::canonical(Path::new(self.terminal.source_file(source).name()))
+        SourcePaths::new(self.terminal.source_report().sources()).canonical(source)
     }
 }

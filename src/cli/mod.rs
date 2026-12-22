@@ -140,6 +140,7 @@ mod set_aside_source;
 mod skip_reason;
 mod skipped_directory;
 mod source_files;
+mod source_paths;
 mod source_report;
 mod source_walk;
 mod sources_survey;

@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::program_file::ProgramFile;
+use super::source_paths::SourcePaths;
 use crate::diagnostic::Diagnostics;
 use crate::source::SourceMap;
 
@@ -23,10 +24,11 @@ impl PathScope {
         let Some(path) = &self.path else {
             return diagnostics;
         };
+        let paths = SourcePaths::new(sources);
         let mut kept = diagnostics;
         kept.retain(|diagnostic| {
-            let file = sources.file(diagnostic.primary().span().source());
-            ProgramFile::canonical(Path::new(file.name()))
+            paths
+                .canonical(diagnostic.primary().span().source())
                 .is_some_and(|written| written.starts_with(path))
         });
         kept

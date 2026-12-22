@@ -1,9 +1,9 @@
-use super::fields::FieldTraitBindings;
-use super::generic_registry::GenericRegistry;
 use super::read_variables::ReadVariables;
-use super::ty::{Bound, GenericParam, Type, TypeVar};
-use super::unifier::Unifier;
 use crate::core::BindingId;
+use crate::types::fields::FieldTraitBindings;
+use crate::types::generic_registry::GenericRegistry;
+use crate::types::ty::{Bound, GenericParam, Type, TypeVar};
+use crate::types::unifier::Unifier;
 
 pub(super) struct ReadVariablesFixture {
     field_traits: FieldTraitBindings,

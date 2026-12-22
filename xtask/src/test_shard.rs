@@ -2,36 +2,26 @@ use std::collections::BTreeSet;
 
 use clap::ValueEnum;
 
-use crate::workspace_tests::WorkspaceTests;
-
 #[derive(Clone, Copy, ValueEnum)]
 pub enum TestShard {
-    SavedPreludeExpand,
-    SavedPreludeCheck,
-    SavedPreludeEmit,
-    SavedPreludeRun,
-    CheckAndEmit,
+    Expand,
+    Check,
+    Emit,
     Run,
-    Explanations,
     Stages,
-    KnaveUnitTests,
-    UnitTests,
     Rest,
 }
 
 enum ShardTests {
     NamedStageTests(&'static [&'static str]),
     StageTestsLeft,
-    RootPackageUnitTests,
-    OtherPackageUnitTests,
-    IntegrationTestsBesideStages,
+    TestsBesideStages,
 }
 
 impl TestShard {
     const STAGE_TESTS: &'static str = "stages";
     const TEST_TARGET: &'static str = "--test";
     const UNIT_TESTS: [&'static str; 2] = ["--lib", "--bins"];
-    const EXCLUDE: &'static str = "--exclude-from-test";
     const TEST_ARGUMENTS: &'static str = "--";
     const EXACT_NAMES: &'static str = "--exact";
     const SKIP: &'static str = "--skip";
@@ -41,39 +31,31 @@ impl TestShard {
         format!("{}.info", value.get_name())
     }
 
-    pub fn cargo_arguments(self, workspace: &WorkspaceTests) -> Vec<String> {
-        let mut arguments = self.targets(workspace);
+    pub fn cargo_arguments(self, integration_tests: &BTreeSet<String>) -> Vec<String> {
+        let mut arguments = self.targets(integration_tests);
         arguments.extend([Self::TEST_ARGUMENTS, Self::EXACT_NAMES].map(String::from));
         arguments.extend(self.test_selection().into_iter().map(String::from));
         arguments
     }
 
-    fn targets(self, workspace: &WorkspaceTests) -> Vec<String> {
+    fn targets(self, integration_tests: &BTreeSet<String>) -> Vec<String> {
         match self.tests() {
             ShardTests::NamedStageTests(_) | ShardTests::StageTestsLeft => {
                 Self::integration_test(Self::STAGE_TESTS)
             }
-            ShardTests::RootPackageUnitTests => {
-                Self::unit_tests_of(&BTreeSet::from([workspace.root_package.clone()]), workspace)
-            }
-            ShardTests::OtherPackageUnitTests => {
-                Self::unit_tests_of(&workspace.members_beside_the_root(), workspace)
-            }
-            ShardTests::IntegrationTestsBesideStages => workspace
-                .integration_tests
-                .iter()
-                .filter(|target| *target != Self::STAGE_TESTS)
-                .flat_map(|target| Self::integration_test(target))
-                .collect(),
+            ShardTests::TestsBesideStages => Self::targets_beside_stages(integration_tests),
         }
     }
 
-    fn unit_tests_of(packages: &BTreeSet<String>, workspace: &WorkspaceTests) -> Vec<String> {
-        workspace
-            .members
-            .difference(packages)
-            .flat_map(|package| [Self::EXCLUDE.to_string(), package.clone()])
-            .chain(Self::UNIT_TESTS.map(String::from))
+    fn targets_beside_stages(integration_tests: &BTreeSet<String>) -> Vec<String> {
+        let integration_tests_beside_stages = integration_tests
+            .iter()
+            .filter(|target| *target != Self::STAGE_TESTS)
+            .flat_map(|target| Self::integration_test(target));
+        Self::UNIT_TESTS
+            .map(String::from)
+            .into_iter()
+            .chain(integration_tests_beside_stages)
             .collect()
     }
 
@@ -105,31 +87,22 @@ impl TestShard {
 
     fn tests(self) -> ShardTests {
         match self {
-            Self::SavedPreludeExpand => {
-                ShardTests::NamedStageTests(&["saved_prelude_expand_fixtures", "expand_fixtures"])
+            Self::Expand => {
+                ShardTests::NamedStageTests(&["expand_fixtures", "saved_prelude_expand_fixtures"])
             }
-            Self::SavedPreludeCheck => {
-                ShardTests::NamedStageTests(&["saved_prelude_check_fixtures"])
+            Self::Check => {
+                ShardTests::NamedStageTests(&["check_fixtures", "saved_prelude_check_fixtures"])
             }
-            Self::SavedPreludeEmit => ShardTests::NamedStageTests(&[
+            Self::Emit => ShardTests::NamedStageTests(&[
+                "emit_fixtures",
                 "saved_prelude_emit_fixtures",
                 "saved_prelude_corpus_fixtures",
             ]),
-            Self::SavedPreludeRun => ShardTests::NamedStageTests(&["saved_prelude_run_fixtures"]),
-            Self::CheckAndEmit => ShardTests::NamedStageTests(&["check_fixtures", "emit_fixtures"]),
-            Self::Run => ShardTests::NamedStageTests(&["run_fixtures"]),
-            Self::Explanations => ShardTests::NamedStageTests(&[
-                "each_explanation_erroneous_example_reports_its_code_first",
-                "each_explanation_fix_builds_and_runs",
-                "each_explanation_holds_one_example_heading",
-                "each_explanation_that_describes_holds_no_runnable_example",
-                "each_explanation_example_is_laid_out",
-                "each_explanation_leaves_the_diagnostic_wording_to_its_problems_type",
-            ]),
+            Self::Run => {
+                ShardTests::NamedStageTests(&["run_fixtures", "saved_prelude_run_fixtures"])
+            }
             Self::Stages => ShardTests::StageTestsLeft,
-            Self::KnaveUnitTests => ShardTests::RootPackageUnitTests,
-            Self::UnitTests => ShardTests::OtherPackageUnitTests,
-            Self::Rest => ShardTests::IntegrationTestsBesideStages,
+            Self::Rest => ShardTests::TestsBesideStages,
         }
     }
 }
@@ -141,31 +114,14 @@ mod tests {
     use clap::ValueEnum;
 
     use super::TestShard;
-    use crate::workspace_tests::WorkspaceTests;
 
     struct ShardFixture;
 
     impl ShardFixture {
         const INTEGRATION_TESTS: [&'static str; 3] = ["cli", "diagnostic_codes", "stages"];
-        const STAGE_TESTS_SOURCE: &'static str = include_str!("../../tests/stages.rs");
-        const TEST_FUNCTION: &'static str = "fn ";
-        const EXPLANATION_PREFIX: &'static str = "each_explanation_";
-
-        fn explanation_tests_in_stages() -> BTreeSet<&'static str> {
-            Self::STAGE_TESTS_SOURCE
-                .lines()
-                .filter_map(|line| line.trim_start().strip_prefix(Self::TEST_FUNCTION))
-                .filter(|signature| signature.starts_with(Self::EXPLANATION_PREFIX))
-                .filter_map(|signature| signature.split_once('(').map(|(name, _)| name))
-                .collect()
-        }
 
         fn arguments(shard: TestShard) -> Vec<String> {
-            shard.cargo_arguments(&WorkspaceTests {
-                root_package: "ledger".to_string(),
-                members: BTreeSet::from(["ledger", "ledger-syntax", "xtask"].map(String::from)),
-                integration_tests: BTreeSet::from(Self::INTEGRATION_TESTS.map(String::from)),
-            })
+            shard.cargo_arguments(&BTreeSet::from(Self::INTEGRATION_TESTS.map(String::from)))
         }
     }
 
@@ -173,14 +129,33 @@ mod tests {
     fn a_named_shard_runs_its_stage_tests_by_exact_name() {
         assert_eq!(
             ShardFixture::arguments(TestShard::Run),
-            ["--test", "stages", "--", "--exact", "run_fixtures"]
+            [
+                "--test",
+                "stages",
+                "--",
+                "--exact",
+                "run_fixtures",
+                "saved_prelude_run_fixtures"
+            ]
         );
     }
 
     #[test]
-    fn the_explanations_shard_names_each_explanation_test_of_the_stage_tests() {
-        let named = BTreeSet::from_iter(TestShard::Explanations.named_tests().iter().copied());
-        assert_eq!(named, ShardFixture::explanation_tests_in_stages());
+    fn each_shard_of_one_stage_runs_its_fixture_test_with_its_saved_prelude_test() {
+        for (shard, stage) in [
+            (TestShard::Expand, "expand"),
+            (TestShard::Check, "check"),
+            (TestShard::Emit, "emit"),
+            (TestShard::Run, "run"),
+        ] {
+            let arguments = ShardFixture::arguments(shard);
+            for test in [
+                format!("{stage}_fixtures"),
+                format!("saved_prelude_{stage}_fixtures"),
+            ] {
+                assert!(arguments.contains(&test), "no {stage} shard runs {test}");
+            }
+        }
     }
 
     #[test]
@@ -204,42 +179,12 @@ mod tests {
     }
 
     #[test]
-    fn the_knave_unit_tests_run_the_libraries_and_binaries_of_the_root_package() {
-        assert_eq!(
-            ShardFixture::arguments(TestShard::KnaveUnitTests),
-            [
-                "--exclude-from-test",
-                "ledger-syntax",
-                "--exclude-from-test",
-                "xtask",
-                "--lib",
-                "--bins",
-                "--",
-                "--exact"
-            ]
-        );
-    }
-
-    #[test]
-    fn the_unit_tests_run_the_libraries_and_binaries_of_every_other_package() {
-        assert_eq!(
-            ShardFixture::arguments(TestShard::UnitTests),
-            [
-                "--exclude-from-test",
-                "ledger",
-                "--lib",
-                "--bins",
-                "--",
-                "--exact"
-            ]
-        );
-    }
-
-    #[test]
-    fn the_rest_runs_every_integration_test_target_but_the_stage_tests() {
+    fn the_rest_runs_every_unit_test_and_every_integration_test_target_but_the_stage_tests() {
         assert_eq!(
             ShardFixture::arguments(TestShard::Rest),
             [
+                "--lib",
+                "--bins",
                 "--test",
                 "cli",
                 "--test",
@@ -252,9 +197,6 @@ mod tests {
 
     #[test]
     fn each_shard_writes_its_own_report() {
-        assert_eq!(
-            TestShard::SavedPreludeCheck.report_file(),
-            "saved-prelude-check.info"
-        );
+        assert_eq!(TestShard::Check.report_file(), "check.info");
     }
 }

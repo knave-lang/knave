@@ -1,19 +1,19 @@
 use rustc_hash::FxHashMap;
 
 use super::read_variables::ReadVariables;
-use super::ty::{Type, TypeVar};
-use super::typed::{TypedExpr, TypedExprKind};
 use crate::core::{BindingId, TypeExpr};
 use crate::source::Span;
+use crate::types::ty::{Type, TypeVar};
+use crate::types::typed::{TypedExpr, TypedExprKind};
 
-pub(super) struct GeneralizableVariables<'c> {
+pub(in crate::types) struct GeneralizableVariables<'c> {
     signatures: &'c FxHashMap<BindingId, (TypeExpr, Span)>,
     component: &'c FxHashMap<BindingId, Type>,
     reads: ReadVariables<'c>,
 }
 
 impl<'c> GeneralizableVariables<'c> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         signatures: &'c FxHashMap<BindingId, (TypeExpr, Span)>,
         component: &'c FxHashMap<BindingId, Type>,
         reads: ReadVariables<'c>,
@@ -25,7 +25,7 @@ impl<'c> GeneralizableVariables<'c> {
         }
     }
 
-    pub(super) fn of(&self, members: &[(BindingId, &TypedExpr)]) -> Vec<TypeVar> {
+    pub(in crate::types) fn of(&self, members: &[(BindingId, &TypedExpr)]) -> Vec<TypeVar> {
         let mut vars = Vec::new();
         for (binding, value) in members {
             if self.generalizes(binding, value) {
@@ -48,8 +48,8 @@ mod tests {
     use super::GeneralizableVariables;
     use crate::core::{BindingId, TypeExpr, TypeExprKind};
     use crate::source::Span;
-    use crate::types::generalization_fixture::GeneralizationFixture;
-    use crate::types::read_variables_fixture::ReadVariablesFixture;
+    use crate::types::generalization::generalization_fixture::GeneralizationFixture;
+    use crate::types::generalization::read_variables_fixture::ReadVariablesFixture;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
     use crate::types::{Bound, Type, TypeVar};
 

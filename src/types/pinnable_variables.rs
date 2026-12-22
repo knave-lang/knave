@@ -66,7 +66,7 @@ impl<'a> PinnableVariables<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::generalization_fixture::GeneralizationFixture;
+    use crate::types::generalization::GeneralizationFixture;
     use crate::types::{ClosureKind, Type};
 
     #[test]

@@ -65,7 +65,7 @@ mod tests {
 
     use super::FixedTypes;
     use crate::core::{BindingId, PrimitiveType};
-    use crate::types::generalization_fixture::GeneralizationFixture;
+    use crate::types::generalization::GeneralizationFixture;
     use crate::types::templates::TemplateBorrows;
     use crate::types::ty::{Scheme, TypeVar};
     use crate::types::typed::{

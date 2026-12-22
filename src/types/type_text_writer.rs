@@ -3,9 +3,10 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 
 use super::checker::TypeChecker;
+use super::inferred_text::InferredText;
 use super::passing::ParameterNames;
 use super::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
-use super::typed::TypedExpr;
+use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::BindingId;
 use crate::source::Span;
 
@@ -30,11 +31,18 @@ impl TypeTextWriter {
     pub fn write(&self, checker: &mut TypeChecker, operand: &TypedExpr) -> Rc<str> {
         let scheme = self.generalize(checker, &operand.ty, operand.span);
         let text: Rc<str> = checker.display().scheme(&scheme).into();
-        checker
-            .records
-            .type_texts
-            .record(self.definition, Rc::clone(&text));
+        checker.records.type_texts.record(
+            self.definition,
+            InferredText::new(Rc::clone(&text), scheme, Self::named_definition(operand)),
+        );
         text
+    }
+
+    fn named_definition(operand: &TypedExpr) -> Option<BindingId> {
+        match operand.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(binding),
+            _ => None,
+        }
     }
 
     fn generalize(&self, checker: &mut TypeChecker, operand: &Type, span: Span) -> Scheme {

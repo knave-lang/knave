@@ -1,9 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::entry_success::EntrySuccess;
-use super::generalizable_variables::GeneralizableVariables;
-use super::generalization::Generalization;
-use super::generalization_rules::GeneralizationRules;
+use super::generalization::{GeneralizableVariables, Generalization, GeneralizationRules};
 use super::pinnable_variables::PinnableVariables;
 use super::ty::{Type, TypeVar};
 use super::type_variables::TypeVariables;

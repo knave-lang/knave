@@ -8,7 +8,7 @@ use crate::expand::Program;
 use crate::ownership::{InPlaceChanges, OwnershipGate};
 use crate::types::{
     DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
-    InferredCopies, InstantiationReport, LiteralDefaults, MainResult, Pinning,
+    InferredCopies, InstantiationReport, LiteralDefaults, MainResult, ParameterBorrows, Pinning,
     SingleInstantiations, Type, TypeChecker, TypedProgram,
 };
 
@@ -84,29 +84,30 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn typed(mut self) -> Result<TypedProgram, Diagnostics> {
         let first = self.open_run()?;
         let last = self.finish(first)?;
-        let mut typed = self.with_unpinned_type_texts(last)?;
+        let mut typed = self.with_final_type_texts(last)?;
         typed.checking.inferred_expressions = self.inferred_expressions;
         Ok(typed)
     }
 
-    fn with_unpinned_type_texts(
-        &mut self,
-        last: CheckedProgram,
-    ) -> Result<TypedProgram, Diagnostics> {
+    fn with_final_type_texts(&mut self, last: CheckedProgram) -> Result<TypedProgram, Diagnostics> {
         let mut typed = last.program;
-        if !self.needs_unpinned_type_texts(&typed) {
+        if typed.type_texts.is_empty() {
             return Ok(typed);
         }
-        let unpinned = self.check_types(self.pinning.literal_pins(), last.defaulting)?;
-        self.inferred_expressions += unpinned.checking.inferred_expressions;
-        typed
-            .type_texts
-            .rewrite(&mut typed.modules, &unpinned.type_texts);
+        let borrows = ParameterBorrows::of(&typed);
+        let shown = if self.needs_unpinned_type_texts() {
+            let unpinned = self.check_types(self.pinning.literal_pins(), last.defaulting)?;
+            self.inferred_expressions += unpinned.checking.inferred_expressions;
+            borrows.shown_texts(&unpinned)
+        } else {
+            borrows.shown_texts(&typed)
+        };
+        typed.type_texts.adopt(&mut typed.modules, shown);
         Ok(typed)
     }
 
-    fn needs_unpinned_type_texts(&self, typed: &TypedProgram) -> bool {
-        !typed.type_texts.is_empty() && self.pinning.pins_type_parameters()
+    fn needs_unpinned_type_texts(&self) -> bool {
+        self.pinning.pins_type_parameters()
     }
 
     fn finish(&mut self, first: CheckedProgram) -> Result<CheckedProgram, Diagnostics> {
@@ -377,8 +378,8 @@ mod tests {
         fn needs_unpinned_type_texts(&self) -> bool {
             let mut runs = self.runs();
             let first = self.open_run(&mut runs);
-            let last = runs.finish(first).expect("the source checks");
-            runs.needs_unpinned_type_texts(&last.program)
+            runs.finish(first).expect("the source checks");
+            runs.needs_unpinned_type_texts()
         }
 
         fn inferred_expressions_of_the_unpinned_run(&self) -> usize {
@@ -386,8 +387,7 @@ mod tests {
             let first = self.open_run(&mut runs);
             let last = runs.finish(first).expect("the source checks");
             let before = runs.inferred_expressions;
-            runs.with_unpinned_type_texts(last)
-                .expect("the source checks");
+            runs.with_final_type_texts(last).expect("the source checks");
             runs.inferred_expressions - before
         }
 
@@ -485,9 +485,9 @@ mod tests {
     }
 
     #[test]
-    fn a_pinned_generic_without_a_type_text_needs_no_unpinned_run() {
+    fn a_pinned_generic_without_a_type_text_runs_no_unpinned_check() {
         let fixture = RunsFixture::new(RunsFixture::GENERIC_USED_AT_ONE_TYPE);
-        assert!(!fixture.needs_unpinned_type_texts());
+        assert_eq!(fixture.inferred_expressions_of_the_unpinned_run(), 0);
     }
 
     #[test]

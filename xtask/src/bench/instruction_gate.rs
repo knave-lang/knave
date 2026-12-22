@@ -107,7 +107,9 @@ mod tests {
         fn unstaged_program(program: &str) -> ProgramResult {
             ProgramResult {
                 program: program.to_string(),
-                measurement: Some(Measurement::new(BTreeMap::new(), Self::OTHER_INSTRUCTIONS)),
+                measurement: Some(
+                    Measurement::new(BTreeMap::new(), Self::OTHER_INSTRUCTIONS).unwrap(),
+                ),
                 counters: Counters::new(),
             }
         }
@@ -117,7 +119,7 @@ mod tests {
             let total = Self::OTHER_INSTRUCTIONS + instructions;
             ProgramResult {
                 program: program.to_string(),
-                measurement: Some(Measurement::new(stages, total)),
+                measurement: Some(Measurement::new(stages, total).unwrap()),
                 counters: Counters::new(),
             }
         }

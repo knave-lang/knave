@@ -1,0 +1,15 @@
+(defstruct garage
+  :makes (vec str))
+
+(defn main ()
+  (let (garage (->garage (vec "Leaf" "Ariya"))
+        shared (ref garage)
+        garages (vec (->garage (vec "Micra")))
+        copied (deref (at (:makes (at garages 0)) 0))
+        size (fn (make) (len (make))))
+    (println (size (fn () (deref (at (:makes shared) 0)))))
+    (println (size (fn () (deref (at (:makes garage) 1)))))
+    (println (size (fn ()
+                     (deref (at (:makes (at garages 0)) 0)))))
+    (push! garages (->garage (vec "Zoe")))
+    (println copied (len garages))))

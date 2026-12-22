@@ -151,7 +151,7 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn field_read(&mut self, expr: &'w TypedExpr, owner: &'w TypedExpr, at: PointId) -> Walked {
-        let root = self.expr(Self::path_root(owner), at);
+        let root = self.expr(LoanPlace::owner_at_the_root(owner), at);
         let stored = self.rules().stored_references();
         let read = Walked::holding(root.end, stored.held_by(expr, root.held));
         match LoanPlace::of(expr).filter(|_| expr.ty.is_reference()) {
@@ -169,13 +169,6 @@ impl<'w> BodyWalk<'w> {
         let point = self.builder.join(&[read.end]);
         self.builder.lender(point).read(place, span);
         Walked::holding(point, read.held)
-    }
-
-    fn path_root(owner: &'w TypedExpr) -> &'w TypedExpr {
-        match &owner.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(inner, _)) => Self::path_root(inner),
-            _ => owner,
-        }
     }
 
     fn sequence(&mut self, values: impl Iterator<Item = &'w TypedExpr>, at: PointId) -> Walked {

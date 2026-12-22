@@ -60,6 +60,7 @@ mod point_index;
 mod point_lists;
 mod result_loans;
 mod sorted_set;
+mod stored_parts;
 mod stored_references;
 mod struct_update;
 mod type_memo;

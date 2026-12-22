@@ -1,6 +1,7 @@
 use super::Implementations;
-use crate::core::{BindingId, ModuleId, ParsedTemplate, RustTemplate};
+use crate::core::{BindingId, ModuleId, RustTemplate};
 use crate::modules::ModuleSources;
+use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 #[derive(Clone, Copy)]
@@ -10,6 +11,8 @@ pub(super) struct ProgramTemplates<'p> {
 }
 
 impl<'p> ProgramTemplates<'p> {
+    const MEMBER_OF_A_PLACEHOLDER: &'static str = "}.";
+
     pub(super) fn new(program: &'p TypedProgram, implementations: &'p Implementations<'p>) -> Self {
         Self {
             program,
@@ -43,16 +46,21 @@ impl<'p> ProgramTemplates<'p> {
     }
 
     fn may_drop_a_borrow(written: &TypedExpr, template: &RustTemplate) -> bool {
-        !Self::is_written_by_a_macro(written, template) || Self::receives_any(template)
+        !Self::is_written_by_a_macro(written, template)
+            || Self::reads_a_member(template)
+            || Self::returns_a_borrow(written)
     }
 
     fn is_written_by_a_macro(written: &TypedExpr, template: &RustTemplate) -> bool {
         template.type_expr.span() == written.span
     }
 
-    fn receives_any(template: &RustTemplate) -> bool {
-        ParsedTemplate::parse(&template.template)
-            .is_ok_and(|parsed| parsed.placeholders().any(|index| parsed.receives(index)))
+    fn reads_a_member(template: &RustTemplate) -> bool {
+        template.template.contains(Self::MEMBER_OF_A_PLACEHOLDER)
+    }
+
+    fn returns_a_borrow(written: &TypedExpr) -> bool {
+        matches!(&written.ty, Type::Function(_, _, result) if result.is_reference())
     }
 }
 
@@ -95,7 +103,7 @@ mod tests {
     }
 
     #[test]
-    fn a_template_from_a_macro_is_the_programs_only_if_it_calls_a_method_on_an_argument() {
+    fn a_template_from_a_macro_is_the_programs_if_it_reads_a_member_of_an_argument() {
         assert!(TemplateFixture::includes_an_expanded(
             TemplateFixture::RECEIVING
         ));

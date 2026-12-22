@@ -465,7 +465,7 @@ fn saved_prelude_expand_fixtures() {
     insta::glob!("fixtures/expand/*.knv", |path| paths
         .push(PathBuf::from(path)));
     FixtureGlob::from_environment().assert_kept(&paths);
-    SavedPreludeAgreement::of(paths).assert_loaded_prelude_agrees();
+    SavedPreludeAgreement::of(paths, SharedOutcomes::of_process()).assert_loaded_prelude_agrees();
 }
 
 #[test]
@@ -476,7 +476,7 @@ fn saved_prelude_check_fixtures() {
     insta::glob!("fixtures/check/*.knv", |path| paths
         .push(PathBuf::from(path)));
     glob.assert_kept(&paths);
-    SavedPreludeAgreement::of(paths).assert_loaded_prelude_agrees();
+    SavedPreludeAgreement::of(paths, SharedOutcomes::of_process()).assert_loaded_prelude_agrees();
 }
 
 #[test]
@@ -487,7 +487,7 @@ fn saved_prelude_emit_fixtures() {
     insta::glob!("fixtures/emit/*.knv", |path| paths
         .push(PathBuf::from(path)));
     glob.assert_kept(&paths);
-    SavedPreludeAgreement::of(paths).assert_loaded_prelude_agrees();
+    SavedPreludeAgreement::of(paths, SharedOutcomes::of_process()).assert_loaded_prelude_agrees();
 }
 
 #[test]
@@ -497,7 +497,7 @@ fn saved_prelude_run_fixtures() {
     let mut paths = Vec::new();
     insta::glob!("fixtures/run/*.knv", |path| paths.push(PathBuf::from(path)));
     glob.assert_kept(&paths);
-    SavedPreludeAgreement::of(paths).assert_loaded_prelude_agrees();
+    SavedPreludeAgreement::of(paths, SharedOutcomes::of_process()).assert_loaded_prelude_agrees();
 }
 
 #[test]
@@ -507,18 +507,16 @@ fn saved_prelude_corpus_fixtures() {
     insta::glob!("fixtures/corpus/*.knv", |path| paths
         .push(PathBuf::from(path)));
     FixtureGlob::from_environment().assert_kept(&paths);
-    SavedPreludeAgreement::of(paths).assert_loaded_prelude_agrees();
+    SavedPreludeAgreement::of(paths, SharedOutcomes::of_process()).assert_loaded_prelude_agrees();
 }
-
-const FIXTURE_OF_NO_STAGE_TEST: &str = "read_back/kernel_forms.knv";
 
 #[test]
 #[should_panic(expected = "a loaded prelude changes")]
 fn a_shared_report_that_differs_from_the_loaded_prelude_fails_the_agreement() {
-    let path = Fixture::path_of(FIXTURE_OF_NO_STAGE_TEST);
-    SharedOutcomes::of_process()
-        .get_or_compute(&path, || StageOutcome::Reported("differs".to_string()));
-    SavedPreludeAgreement::of(vec![path]).assert_loaded_prelude_agrees();
+    static DIFFERING: SharedOutcomes = SharedOutcomes::new();
+    let path = Fixture::path_of("check/malformed_enum.knv");
+    DIFFERING.get_or_compute(&path, || StageOutcome::Reported("differs".to_string()));
+    SavedPreludeAgreement::of(vec![path], &DIFFERING).assert_loaded_prelude_agrees();
 }
 
 #[test]

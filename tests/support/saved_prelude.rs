@@ -6,18 +6,19 @@ use super::{Fixture, FixtureReports, SharedOutcomes};
 
 pub struct SavedPreludeAgreement {
     paths: Vec<PathBuf>,
+    outcomes: &'static SharedOutcomes,
 }
 
 impl SavedPreludeAgreement {
-    pub fn of(paths: Vec<PathBuf>) -> Self {
-        Self { paths }
+    pub fn of(paths: Vec<PathBuf>, outcomes: &'static SharedOutcomes) -> Self {
+        Self { paths, outcomes }
     }
 
     pub fn assert_loaded_prelude_agrees(&self) {
         let saved: &'static [u8] = PreludeState::build().save().leak();
-        let built = FixtureReports::compute(self.paths.clone(), |path| {
-            SharedOutcomes::of_process().stage_report(path)
-        });
+        let outcomes = self.outcomes;
+        let built =
+            FixtureReports::compute(self.paths.clone(), move |path| outcomes.stage_report(path));
         let loaded = FixtureReports::compute(self.paths.clone(), move |path| {
             let prelude = PreludeState::load(saved).expect("the saved prelude loads");
             Fixture::load(path)

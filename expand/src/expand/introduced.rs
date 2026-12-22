@@ -1,14 +1,15 @@
 use super::Expander;
-use crate::core::{BinderOrigin, BindingId, BindingKind, ModuleId, Namespace};
+use super::binder_introductions::BinderIntroductions;
+use crate::core::{BindingId, BindingKind, ModuleId, Namespace};
 use crate::reader::Form;
 
 impl Expander<'_> {
     pub(super) fn note_global(&mut self, binding: BindingId, binder: &Form) {
-        if self.tables.scopes.introductions().carried_by_binder(binder) {
-            self.tables
-                .bindings
-                .set_origin(binding, BinderOrigin::Introduced);
-        }
+        BinderIntroductions::new(
+            self.tables.scopes.introductions(),
+            &mut self.tables.bindings,
+        )
+        .note(binding, binder);
         if matches!(self.kind(binding), BindingKind::Macro(_)) {
             self.tables.global_macros.push((binding, binder.clone()));
         }

@@ -13,6 +13,7 @@ mod closure_literal;
 pub(in crate::types) mod collection_fixtures;
 mod collection_iteration;
 mod conditional;
+mod copied_option;
 mod dereference;
 mod expected_child;
 mod expected_function;
@@ -70,17 +71,17 @@ pub(super) use capabilities::{
     Bindings, BodyTyping, BorrowedItemsExplanations, BorrowedStringViews, BoxCoercion, BoxedTypes,
     CalleeFunctions, CalleeParameterFacts, CalleePassings, ChildTyping, ClosureArguments,
     ClosureResultViewing, CollectionAssumptions, CollectionItemLookups, CollectionItems,
-    CollectionIterationTyping, CollectionLookups, CopyDemands, CopyOnlyUnknowns, CopyTypes,
-    DeclaredFieldReads, DeferredCallChecks, ExpectedBorrows, ExpectedChildTyping,
-    FieldAccessTyping, FieldMoves, FieldOwnerTyping, FieldReadSources, FunctionFrames,
-    FunctionValueWrappers, FunctionValues, GlobalReferences, GuidedChildTyping,
-    IteratedArgumentTyping, IteratedArguments, IteratorShapes, KeyBorrows, LiteralChecks,
-    LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults, LiteralUnknowns, LocalScope,
-    LocalTypes, MacroFieldReads, MacroOriginLookups, MapIterationTyping, MapKeys, MapLookupTyping,
-    MapWriteTyping, MatchJudging, MissingTraitReports, Obligations, OpenSetAtSelection,
-    OpenSetAtTyping, OpenUnknowns, OpenWrites, OperandTyping, OptionShapes, PairPartTyping,
-    PairParts, PairShapes, ParameterSharing, PastedTypes, PatternLowering, PipelineShapes,
-    PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, RecursiveTryWarnings,
+    CollectionIterationTyping, CollectionLookups, CopiedOptionTyping, CopiedOptions, CopyDemands,
+    CopyOnlyUnknowns, CopyTypes, CopyValues, DeclaredFieldReads, DeferredCallChecks,
+    ExpectedBorrows, ExpectedChildTyping, FieldAccessTyping, FieldMoves, FieldOwnerTyping,
+    FieldReadSources, FunctionFrames, FunctionValueWrappers, FunctionValues, GlobalReferences,
+    GuidedChildTyping, IteratedArgumentTyping, IteratedArguments, IteratorShapes, KeyBorrows,
+    LiteralChecks, LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults, LiteralUnknowns,
+    LocalScope, LocalTypes, MacroFieldReads, MacroOriginLookups, MapIterationTyping, MapKeys,
+    MapLookupTyping, MapWriteTyping, MatchJudging, MissingTraitReports, Obligations,
+    OpenSetAtSelection, OpenSetAtTyping, OpenUnknowns, OpenWrites, OperandTyping, OptionShapes,
+    PairPartTyping, PairParts, PairShapes, ParameterSharing, PastedTypes, PatternLowering,
+    PipelineShapes, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, RecursiveTryWarnings,
     ReferenceLayers, ReferentCollections, ReportedErrors, SchemeInstantiation, ShallowResolution,
     SharedPassingRules, SliceGetTyping, SliceIterationTyping, SliceShapes, SmallCopies,
     StringPushTyping, StringViewRules, StructBases, StructConstructionTyping, StructDeclarations,
@@ -94,6 +95,7 @@ pub(super) use capabilities::{
 pub(super) use closure_literal::ClosureLiteral;
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;
+pub(super) use copied_option::CopiedOption;
 pub(super) use dereference::Dereference;
 pub(super) use expected_child::ExpectedChild;
 pub(super) use expected_function::ExpectedFunction;

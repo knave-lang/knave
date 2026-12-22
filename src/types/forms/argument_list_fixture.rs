@@ -1,8 +1,8 @@
 use super::form_fixtures::FormFixtures;
 use super::{
-    BorrowedStringViews, CalleePassings, ChildTyping, ClosureArguments, FunctionValues,
-    GuidedChildTyping, IteratedArguments, ParameterSharing, PlaceReads, ShallowResolution,
-    SharedPassingRules, SyntheticCall, TypeFitting, UnknownResolution,
+    BorrowedStringViews, CalleePassings, ChildTyping, ClosureArguments, CopiedOptions,
+    FunctionValues, GuidedChildTyping, IteratedArguments, ParameterSharing, PlaceReads,
+    ShallowResolution, SharedPassingRules, SyntheticCall, TypeFitting, UnknownResolution,
 };
 use crate::core::{Expr, Lambda, Literal};
 use crate::diagnostic::Diagnostic;
@@ -125,6 +125,29 @@ impl IteratedArguments for ArgumentListFixture {
         value: TypedExpr,
     ) -> Result<TypedExpr, Diagnostic> {
         Ok(value)
+    }
+}
+
+impl CopiedOptions for ArgumentListFixture {
+    fn returned_parameter_positions(&self, _arguments: &[Expr]) -> &[usize] {
+        &[]
+    }
+
+    fn default_beside_lent_copy(
+        &self,
+        _parameters: &[Type],
+        _position: usize,
+        _option: &TypedExpr,
+    ) -> Option<usize> {
+        None
+    }
+
+    fn copy_out_if_allowed_beside(
+        &mut self,
+        _default: &TypedExpr,
+        _option: TypedExpr,
+    ) -> Result<TypedExpr, Diagnostic> {
+        unreachable!("the fixture passes no option")
     }
 }
 

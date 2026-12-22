@@ -1,0 +1,10 @@
+(type twice
+  (where ((a copy)) (fn ((ref a)) a)))
+
+(defn twice (r) (clone (ref r)))
+
+(defn main ()
+  (local n 5)
+  (println (twice (ref n))
+           " "
+           (len (vec (twice (ref n))))))

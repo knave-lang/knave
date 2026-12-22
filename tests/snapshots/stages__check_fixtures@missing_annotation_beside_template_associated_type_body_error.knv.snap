@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/missing_annotation_beside_template_associated_type_body_error.knv
+---
+error[L0401]: mismatched types
+  --> check/missing_annotation_beside_template_associated_type_body_error.knv:13:1
+   |
+13 | (mk shelf)
+   | ^^^^^^^^^^ expected an integer, found `str`
+   |
+   = note: run `knave doc L0401` for an explanation

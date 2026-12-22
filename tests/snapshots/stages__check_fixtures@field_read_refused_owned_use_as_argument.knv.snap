@@ -3,11 +3,14 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/field_read_refused_owned_use_as_argument.knv
 ---
-error[L0503]: this value is borrowed, but the call needs to own it
+error[L0503]: `(:title x)` is a reference to `x`'s text, but `size` owns `s`
   --> check/field_read_refused_owned_use_as_argument.knv:11:28
    |
+ 9 | (defn size (s) (len s))
+   |             - `size` takes `s` as owned text
+10 |
 11 | (defn title-size (x) (size (:title x)))
-   |                            ^^^^^^^^^^ only a borrow is available here
+   |                            ^^^^^^^^^^ this needs owned text
    |
-   = help: pass a copy with `(clone ...)`
+   = help: make owned text with `(str (:title x))`
    = note: run `knave doc L0503` for an explanation

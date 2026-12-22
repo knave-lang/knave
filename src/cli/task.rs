@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use super::direct_library::DirectLibrary;
 use super::embedded_prelude::EmbeddedPrelude;
 use super::exit_status::ExitStatus;
@@ -9,11 +7,10 @@ use super::library_tasks::LibraryTasks;
 use super::library_walk::FetchingStore;
 use super::located_project::LocatedProject;
 use super::own_tasks::OwnTasks;
-use super::separated_batches::SeparatedBatches;
+use super::project_output::ProjectOutput;
 use super::standard_error::StandardError;
 use super::standard_output::StandardOutput;
 use super::task_address::TaskAddress;
-use super::task_catalog::TaskCatalog;
 use super::task_invocation::TaskInvocation;
 use super::task_name_lookup::TaskNameLookup;
 use super::terminal::Terminal;
@@ -42,9 +39,7 @@ impl TaskCommand {
     }
 
     pub fn run(self, terminal: &mut Terminal) -> ExitStatus {
-        let separated = Rc::new(SeparatedBatches::new(terminal.diagnostic_output()));
-        let output = TaskCatalog::user_output(separated);
-        terminal.configure(|settings| settings.rerouted_to(output));
+        ProjectOutput::reroute(terminal);
         match self.execute(terminal) {
             Ok(status) | Err(status) => status,
         }

@@ -213,6 +213,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "counting-compiler"
+version = "0.1.0"
+dependencies = [
+ "knave",
+]
+
+[[package]]
 name = "ctrlc"
 version = "3.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

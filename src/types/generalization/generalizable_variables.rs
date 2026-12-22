@@ -3,19 +3,20 @@ use rustc_hash::FxHashMap;
 use super::read_variables::ReadVariables;
 use crate::core::{BindingId, TypeExpr};
 use crate::source::Span;
-use crate::types::ty::{Type, TypeVar};
+use crate::types::component_types::ComponentTypes;
+use crate::types::ty::TypeVar;
 use crate::types::typed::{TypedExpr, TypedExprKind};
 
 pub(in crate::types) struct GeneralizableVariables<'c> {
     signatures: &'c FxHashMap<BindingId, (TypeExpr, Span)>,
-    component: &'c FxHashMap<BindingId, Type>,
+    component: &'c ComponentTypes,
     reads: ReadVariables<'c>,
 }
 
 impl<'c> GeneralizableVariables<'c> {
     pub(in crate::types) fn new(
         signatures: &'c FxHashMap<BindingId, (TypeExpr, Span)>,
-        component: &'c FxHashMap<BindingId, Type>,
+        component: &'c ComponentTypes,
         reads: ReadVariables<'c>,
     ) -> Self {
         Self {
@@ -30,7 +31,7 @@ impl<'c> GeneralizableVariables<'c> {
         for (binding, value) in members {
             if self.generalizes(binding, value) {
                 self.reads
-                    .add_free_vars(&self.component[binding], &mut vars);
+                    .add_free_vars(self.component.expected(*binding), &mut vars);
             }
         }
         vars
@@ -48,6 +49,7 @@ mod tests {
     use super::GeneralizableVariables;
     use crate::core::{BindingId, TypeExpr, TypeExprKind};
     use crate::source::Span;
+    use crate::types::component_types::ComponentTypes;
     use crate::types::generalization::generalization_fixture::GeneralizationFixture;
     use crate::types::generalization::read_variables_fixture::ReadVariablesFixture;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
@@ -59,7 +61,7 @@ mod tests {
     struct GeneralizableVariablesFixture {
         reads: ReadVariablesFixture,
         signatures: FxHashMap<BindingId, (TypeExpr, Span)>,
-        component: FxHashMap<BindingId, Type>,
+        component: ComponentTypes,
     }
 
     impl GeneralizableVariablesFixture {
@@ -67,19 +69,19 @@ mod tests {
             Self {
                 reads: ReadVariablesFixture::new(),
                 signatures: FxHashMap::default(),
-                component: FxHashMap::default(),
+                component: ComponentTypes::default(),
             }
         }
 
         fn function_of(&mut self, binding: BindingId, vars: &[TypeVar]) -> TypedExpr {
             let parameters: Vec<Type> = vars.iter().map(|var| Type::Var(*var)).collect();
             let value = GeneralizationFixture::function(parameters, Type::unit());
-            self.component.insert(binding, value.ty.clone());
+            self.component.expect(binding, value.ty.clone());
             value
         }
 
         fn plain_value_of(&mut self, binding: BindingId, var: TypeVar) -> TypedExpr {
-            self.component.insert(binding, Type::Var(var));
+            self.component.expect(binding, Type::Var(var));
             TypedExpr {
                 kind: TypedExprKind::Leaf(TypedLeaf::Local(binding)),
                 ty: Type::Var(var),

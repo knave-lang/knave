@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
+use crate::source::Span;
 use crate::types::{
     Borrow, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
     TypedLambda, TypedLeaf, TypedStructExpr,
@@ -45,17 +46,17 @@ impl<'e> TailCalls<'e> {
     }
 
     pub fn rebuilt_parameters(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
-        self.calls
-            .iter()
-            .flat_map(|arguments| {
-                lambda
-                    .params
-                    .iter()
-                    .zip(arguments.iter())
-                    .filter(|(_, argument)| self.is_new_value(argument))
-                    .map(|(param, _)| param.binding)
-            })
+        (self.new_values(lambda))
+            .map(|(parameter, _)| parameter)
             .collect()
+    }
+
+    pub fn new_values(&self, lambda: &TypedLambda) -> impl Iterator<Item = (BindingId, Span)> {
+        self.calls.iter().flat_map(move |arguments| {
+            (lambda.params.iter().zip(arguments.iter()))
+                .filter(|(_, argument)| self.is_new_value(argument))
+                .map(|(param, argument)| (param.binding, argument.value.span))
+        })
     }
 
     fn is_new_value(&self, argument: &TypedArgument) -> bool {

@@ -12,7 +12,7 @@ use super::substitution::Substitution;
 use super::template_arguments::TemplateArguments;
 use super::template_error::TemplateError;
 use super::type_arguments::TypeArguments;
-use crate::core::{Access, Conversion, ParsedTemplate, Piece, PieceLiterals};
+use crate::core::{Access, AutoborrowedReceiver, Conversion, ParsedTemplate, Piece, PieceLiterals};
 
 pub(super) mod call_layout;
 mod inlined_call;
@@ -65,11 +65,7 @@ impl Template {
             };
             return Some(role);
         }
-        let mut uses = self
-            .parsed
-            .placeholders()
-            .filter(|index| *index == argument);
-        if argument > 0 || !self.parsed.receives(argument) || uses.nth(1).is_some() {
+        if !AutoborrowedReceiver::of(&self.parsed).is(argument) {
             return None;
         }
         let position = self

@@ -12,6 +12,7 @@ mod held_bound;
 mod impl_bound_seeds;
 mod impl_bounds;
 mod implied_bounds;
+mod unified_bounds;
 
 pub(super) use bound_fit::BoundFit;
 pub(super) use bound_only_problems::{BoundOnlyProblems, NamedUnheld};
@@ -27,3 +28,4 @@ pub(super) use held_bound::HeldBound;
 pub(super) use impl_bound_seeds::ImplBoundSeeds;
 pub(super) use impl_bounds::ImplBounds;
 pub(super) use implied_bounds::ImpliedBounds;
+pub(super) use unified_bounds::UnifiedBounds;

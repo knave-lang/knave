@@ -64,16 +64,13 @@ where
 
     fn monomorphic_vars(&self) -> FxHashSet<TypeVar> {
         let variables = self.context.type_variables();
-        (self.context.monomorphic_types().iter())
-            .flat_map(|monomorphic| variables.free_in(monomorphic))
-            .collect()
+        variables.free_in_each(self.context.monomorphic_types())
     }
 
     fn settle_entry_success(&mut self, members: &[(BindingId, &TypedExpr)], span: Span) {
-        let entry_function = self.context.entry_function();
         let entry = members
             .iter()
-            .find(|(binding, _)| Some(*binding) == entry_function);
+            .find(|(binding, _)| self.context.is_entry(*binding));
         if let Some((_, value)) = entry {
             self.context.entry_success().settle(&value.ty, span);
         }

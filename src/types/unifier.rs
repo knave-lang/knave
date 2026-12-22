@@ -3,6 +3,8 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::link_sources::LinkSources;
+use super::obligation_queue::{Obligation, ObligationQueue, ObligationSite};
 use super::occurs_check::OccursCheck;
 use super::projection::ProjectionTable;
 use super::result_reopening::{DefaultedResult, ResultReopening};
@@ -58,17 +60,6 @@ pub enum UnifyError {
     NotNumeric,
 }
 
-#[derive(Clone, Copy)]
-pub struct ObligationSite {
-    pub span: Span,
-}
-
-pub struct Obligation {
-    pub bound: Bound,
-    pub implementor: Type,
-    pub site: ObligationSite,
-}
-
 pub struct DeferredEquality {
     pub projected: Type,
     pub other: Type,
@@ -87,7 +78,7 @@ struct VarState {
 #[derive(Default)]
 pub struct Unifier {
     vars: Vec<VarState>,
-    obligations: Vec<Obligation>,
+    obligations: ObligationQueue,
     generic_bounds: FxHashMap<GenericId, Vec<Bound>>,
     projections: Rc<ProjectionTable>,
     deferred: Vec<DeferredEquality>,
@@ -127,7 +118,7 @@ impl Unifier {
     }
 
     pub fn bounds(&self, var: TypeVar) -> &[Bound] {
-        &self.vars[var.index()].bounds
+        &self.vars[self.last_var(var).index()].bounds
     }
 
     pub fn add_bound(&mut self, var: TypeVar, bound: Bound) {
@@ -142,12 +133,19 @@ impl Unifier {
         self.vars[var.index()].binding = Some(value);
     }
 
-    pub fn defer(&mut self, obligation: Obligation) {
-        self.obligations.push(obligation);
+    pub fn obligations(&mut self) -> &mut ObligationQueue {
+        &mut self.obligations
     }
 
-    pub fn take_obligations(&mut self) -> Vec<Obligation> {
-        std::mem::take(&mut self.obligations)
+    pub fn resolve_bound(&self, bound: &Bound) -> Bound {
+        Bound {
+            binding: bound.binding,
+            argument: bound
+                .argument
+                .as_ref()
+                .map(|argument| self.resolve(argument)),
+            origins: bound.origins.clone(),
+        }
     }
 
     pub fn resolve(&self, value: &Type) -> Type {
@@ -414,7 +412,7 @@ impl Unifier {
         }
         self.check_literal(var, &value)?;
         for bound in self.vars[var.index()].bounds.clone() {
-            self.obligations.push(Obligation {
+            self.obligations.defer(Obligation {
                 bound,
                 implementor: value.clone(),
                 site: ObligationSite { span },
@@ -436,6 +434,21 @@ impl Unifier {
             (Some(literal), Type::Primitive(primitive)) if literal.accepts(*primitive) => Ok(()),
             (Some(_), _) => Err(UnifyError::NotNumeric),
         }
+    }
+}
+
+impl LinkSources for Unifier {
+    fn variable_bounds(&self) -> impl Iterator<Item = (Type, &Bound)> {
+        let variables = self.vars.iter().enumerate();
+        variables.flat_map(|(index, state)| {
+            let bounds = state.bounds.iter();
+            bounds.map(move |bound| (Type::Var(TypeVar::new(index)), bound))
+        })
+    }
+
+    fn open_equalities(&self) -> impl Iterator<Item = [&Type; 2]> {
+        let deferred = self.deferred.iter();
+        deferred.map(|equality| [&equality.projected, &equality.other])
     }
 }
 
@@ -468,7 +481,46 @@ mod tests {
     use crate::core::{BindingId, ClosureKind, PrimitiveType};
     use crate::source::{SourceId, Span};
     use crate::types::result_reopening::ResultReopening;
-    use crate::types::ty::Type;
+    use crate::types::ty::{Bound, Type, TypeVar};
+
+    struct MergedBoundsFixture {
+        unifier: Unifier,
+        merged: TypeVar,
+        representative: Type,
+    }
+
+    impl MergedBoundsFixture {
+        const CLONE: BindingId = BindingId::from_index(3);
+
+        fn merged_into_another() -> Self {
+            let mut unifier = Unifier::default();
+            let Type::Var(merged) = unifier.fresh() else {
+                panic!("a fresh type is a variable");
+            };
+            unifier.add_bound(merged, Bound::plain(Self::CLONE));
+            let representative = unifier.fresh();
+            let unified = unifier.unify(&Type::Var(merged), &representative, ReopenFixture::span());
+            assert!(unified.is_ok(), "two variables always merge");
+            Self {
+                unifier,
+                merged,
+                representative,
+            }
+        }
+
+        fn bind_representative(&mut self, value: PrimitiveType) {
+            let bound = self.unifier.unify(
+                &self.representative,
+                &Type::Primitive(value),
+                ReopenFixture::span(),
+            );
+            assert!(bound.is_ok(), "an open variable takes a type");
+        }
+
+        fn bounds_of_merged(&self) -> Vec<Bound> {
+            self.unifier.bounds(self.merged).to_vec()
+        }
+    }
 
     struct ReopenFixture {
         unifier: Unifier,
@@ -518,6 +570,21 @@ mod tests {
         fn span() -> Span {
             Span::new(SourceId::new(0), 0..1)
         }
+    }
+
+    #[test]
+    fn a_merged_variable_reads_the_bounds_it_moved() {
+        let fixture = MergedBoundsFixture::merged_into_another();
+        let clone = Bound::plain(MergedBoundsFixture::CLONE);
+        assert_eq!(fixture.bounds_of_merged(), [clone]);
+    }
+
+    #[test]
+    fn a_merged_variable_keeps_its_bounds_after_the_merge_takes_a_type() {
+        let mut fixture = MergedBoundsFixture::merged_into_another();
+        fixture.bind_representative(PrimitiveType::I64);
+        let clone = Bound::plain(MergedBoundsFixture::CLONE);
+        assert_eq!(fixture.bounds_of_merged(), [clone]);
     }
 
     #[test]

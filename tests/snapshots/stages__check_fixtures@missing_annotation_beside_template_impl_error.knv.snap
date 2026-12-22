@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/missing_annotation_beside_template_impl_error.knv
+---
+error[L0401]: mismatched types
+  --> check/missing_annotation_beside_template_impl_error.knv:10:1
+   |
+10 | (mk)
+   | ^^^^ expected an integer, found `str`
+   |
+   = note: run `knave doc L0401` for an explanation

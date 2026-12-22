@@ -71,6 +71,7 @@ mod parameter_uses;
 mod pending_diagnostic;
 mod place_arguments;
 mod place_text;
+mod postponed_errors;
 mod problems;
 mod program_tables;
 mod promoted_constants;
@@ -111,6 +112,7 @@ mod update_order;
 mod usage;
 mod value_kinds;
 mod values;
+mod verdict;
 mod view_passing;
 mod whole_value_changes;
 mod worklist;
@@ -157,6 +159,7 @@ pub use changes::InPlaceChanges;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
+pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
 use regions::RegionRecord;
 pub use signatures::{
@@ -166,23 +169,29 @@ pub use tail_calls::TailCalls;
 pub use text::TextDecisions;
 use text::TextRewrite;
 pub use update_order::StructUpdateOrder;
+pub use verdict::OwnershipVerdict;
 
 pub struct OwnershipChecker;
 
 struct OwnershipFindings {
     inferred_copies: InferredCopies,
     refusals: Diagnostics,
+    postponed: Diagnostics,
     warnings: Diagnostics,
 }
 
 impl OwnershipFindings {
-    fn enforced(mut self, program: &mut TypedProgram) -> Result<InferredCopies, Diagnostics> {
+    fn enforced(mut self, program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
         if self.refusals.has_errors() {
+            self.refusals.extend(self.postponed);
             self.refusals.extend(self.warnings);
-        } else {
-            program.warnings.extend(self.warnings);
+            return Err(self.refusals);
         }
-        self.refusals.into_result(self.inferred_copies)
+        program.warnings.extend(self.warnings);
+        Ok(OwnershipVerdict {
+            inferred_copies: self.inferred_copies,
+            postponed: self.postponed,
+        })
     }
 
     fn waived(self, program: &mut TypedProgram) -> InferredCopies {
@@ -192,7 +201,7 @@ impl OwnershipFindings {
 }
 
 impl OwnershipChecker {
-    pub fn check(program: &mut TypedProgram) -> Result<InferredCopies, Diagnostics> {
+    pub fn check(program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
         Self::findings(program).enforced(program)
     }
 
@@ -313,10 +322,7 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
-        ClosureArguments::of(program, &definitions)
-            .check()
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        let postponed = ClosureArguments::of(program, &definitions).check();
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {
@@ -335,6 +341,7 @@ impl OwnershipChecker {
         OwnershipFindings {
             inferred_copies,
             refusals: diagnostics,
+            postponed: postponed.into_iter().collect(),
             warnings: ChangingFunctionNames::check(program),
         }
     }

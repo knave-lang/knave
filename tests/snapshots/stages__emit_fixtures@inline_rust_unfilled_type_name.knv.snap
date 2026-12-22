@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/inline_rust_unfilled_type_name.knv
+---
+error[L0603]: invalid Rust template: `{name item}` has no matching type argument
+ --> emit/inline_rust_unfilled_type_name.knv:2:12
+  |
+2 |     (println ((rust "({0}, {name item}).1"
+  |  ____________^
+3 | |               (where (item) (fn (item) (ref str))))
+4 | |             1)))
+  | |______________^ in this template
+  |
+  = note: run `knave doc L0603` for an explanation

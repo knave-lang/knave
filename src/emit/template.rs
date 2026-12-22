@@ -158,12 +158,10 @@ impl Template {
         types: &TypeArguments,
         places: &[bool],
     ) -> Result<Code, TemplateError> {
-        if let Some(missing) = self
-            .parsed
-            .placeholders()
-            .find(|index| *index >= arguments.len())
-        {
-            return Err(TemplateError::MissingArgument(missing));
+        if let Some(missing) = self.parsed.pieces().iter().find(
+            |piece| matches!(piece, Piece::Placeholder { index, .. } if *index >= arguments.len()),
+        ) {
+            return Err(TemplateError::MissingArgument(missing.clone()));
         }
         let arguments = if self.binds_arguments(places) {
             arguments.bound()
@@ -483,7 +481,8 @@ mod tests {
                 &[],
             )
             .map(|code| code.text());
-        assert_eq!(unresolved, Err(TemplateError::MissingArgument(0)));
+        let format = Piece::FormatPlaceholder { index: 0 };
+        assert_eq!(unresolved, Err(TemplateError::MissingArgument(format)));
     }
 
     #[test]
@@ -640,7 +639,9 @@ mod tests {
             .map(|code| code.text());
         assert_eq!(
             missing,
-            Err(TemplateError::MissingTypeArgument("target".to_string()))
+            Err(TemplateError::MissingTypeArgument(Piece::TypePlaceholder {
+                name: "target".to_string()
+            }))
         );
     }
 
@@ -655,7 +656,11 @@ mod tests {
             .map(|code| code.text());
         assert_eq!(
             missing,
-            Err(TemplateError::MissingTypeArgument("target".to_string()))
+            Err(TemplateError::MissingTypeArgument(
+                Piece::TypeNamePlaceholder {
+                    name: "target".to_string()
+                }
+            ))
         );
     }
 
@@ -760,7 +765,8 @@ mod tests {
                 &[],
             )
             .map(|code| code.text());
-        assert_eq!(missing, Err(TemplateError::MissingArgument(1)));
+        let second = Template::new("{1}").parsed.pieces()[0].clone();
+        assert_eq!(missing, Err(TemplateError::MissingArgument(second)));
     }
 
     #[test]
@@ -789,7 +795,9 @@ mod tests {
             .map(|code| code.text());
         assert_eq!(
             error,
-            Err(TemplateError::UnresolvedBinder("left".to_string()))
+            Err(TemplateError::UnresolvedBinder(Piece::BinderPlaceholder {
+                name: "left".to_string()
+            }))
         );
     }
 

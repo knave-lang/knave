@@ -1,6 +1,8 @@
+use crate::core::Piece;
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum TemplateError {
-    MissingArgument(usize),
-    MissingTypeArgument(String),
-    UnresolvedBinder(String),
+    MissingArgument(Piece),
+    MissingTypeArgument(Piece),
+    UnresolvedBinder(Piece),
 }

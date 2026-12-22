@@ -33,13 +33,15 @@ impl TypeArguments {
     pub fn code(&self, piece: &Piece) -> Result<Code, TemplateError> {
         match piece {
             Piece::Literal(text) => Ok(Code::atom(text.clone())),
-            Piece::TypePlaceholder { name } => self.found(name, |argument| Some(&argument.rust)),
-            Piece::TypeNamePlaceholder { name } => {
-                self.found(name, |argument| argument.shown.as_ref())
-            }
-            Piece::BinderPlaceholder { name } => Err(TemplateError::UnresolvedBinder(name.clone())),
-            Piece::Placeholder { index, .. } | Piece::FormatPlaceholder { index } => {
-                Err(TemplateError::MissingArgument(*index))
+            Piece::TypePlaceholder { name } => self
+                .found(name, |argument| Some(&argument.rust))
+                .ok_or_else(|| TemplateError::MissingTypeArgument(piece.clone())),
+            Piece::TypeNamePlaceholder { name } => self
+                .found(name, |argument| argument.shown.as_ref())
+                .ok_or_else(|| TemplateError::MissingTypeArgument(piece.clone())),
+            Piece::BinderPlaceholder { .. } => Err(TemplateError::UnresolvedBinder(piece.clone())),
+            Piece::Placeholder { .. } | Piece::FormatPlaceholder { .. } => {
+                Err(TemplateError::MissingArgument(piece.clone()))
             }
         }
     }
@@ -48,13 +50,12 @@ impl TypeArguments {
         &self,
         parameter: &str,
         code: impl Fn(&TypeArgument) -> Option<&Code>,
-    ) -> Result<Code, TemplateError> {
+    ) -> Option<Code> {
         self.arguments
             .iter()
             .find(|argument| argument.parameter == parameter)
             .and_then(code)
             .cloned()
-            .ok_or_else(|| TemplateError::MissingTypeArgument(parameter.to_string()))
     }
 
     pub fn with_shown(mut self, parameter: &str, name: impl Fn(&Type, &Code) -> Code) -> Self {
@@ -115,13 +116,14 @@ mod tests {
 
     #[test]
     fn a_name_needs_its_parameter_and_a_shown_name() {
-        let missing = |name: &str| Err(TemplateError::MissingTypeArgument(name.to_string()));
+        let missing = |piece: &Piece| Err(TemplateError::MissingTypeArgument(piece.clone()));
         let other = ArgumentsFixture::type_name("other");
+        let target = ArgumentsFixture::type_name("target");
         let unshown = ArgumentsFixture::target()
-            .code(&ArgumentsFixture::type_name("target"))
+            .code(&target)
             .map(|code| code.text());
-        assert_eq!(ArgumentsFixture::filled(&other), missing("other"));
-        assert_eq!(unshown, missing("target"));
+        assert_eq!(ArgumentsFixture::filled(&other), missing(&other));
+        assert_eq!(unshown, missing(&target));
     }
 
     #[test]
@@ -137,15 +139,15 @@ mod tests {
         let format = Piece::FormatPlaceholder { index: 2 };
         assert_eq!(
             ArgumentsFixture::filled(&binder),
-            Err(TemplateError::UnresolvedBinder("left".to_string()))
+            Err(TemplateError::UnresolvedBinder(binder.clone()))
         );
         assert_eq!(
             ArgumentsFixture::filled(&argument),
-            Err(TemplateError::MissingArgument(1))
+            Err(TemplateError::MissingArgument(argument.clone()))
         );
         assert_eq!(
             ArgumentsFixture::filled(&format),
-            Err(TemplateError::MissingArgument(2))
+            Err(TemplateError::MissingArgument(format.clone()))
         );
     }
 }

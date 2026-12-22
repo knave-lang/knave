@@ -31,6 +31,6 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));
-        Walked::holding(point, self.site.result_holdings(passed))
+        Walked::holding(point, self.site.result_holdings(called.held, passed))
     }
 }

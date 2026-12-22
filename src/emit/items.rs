@@ -1459,7 +1459,7 @@ impl<'a> ItemEmitter<'a> {
         }
     }
 
-    fn expressions(&self, module: ModuleId, value: &TypedExpr) -> ExpressionEmitter<'a> {
+    fn expressions(&self, module: ModuleId, value: &'a TypedExpr) -> ExpressionEmitter<'a> {
         let reserved = self
             .plan
             .items_of(module)

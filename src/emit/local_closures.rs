@@ -28,8 +28,11 @@ impl<'a> LocalClosures<'a> {
         }
     }
 
-    pub fn of(program: &'a TypedProgram, value: &TypedExpr) -> Self {
-        let mut found = Self::new(program);
+    pub fn of(program: &'a TypedProgram, value: &'a TypedExpr) -> Self {
+        let mut found = Self {
+            unnamed: UnnamedClosures::within(program, value),
+            ..Self::new(program)
+        };
         if !program.ownership.borrowing_lambdas.is_empty() {
             found.find_closures(value);
         }

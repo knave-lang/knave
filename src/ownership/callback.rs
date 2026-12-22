@@ -22,8 +22,4 @@ impl<'e> Callback<'e> {
     pub(super) fn demanded(&self) -> ClosureKind {
         self.demanded
     }
-
-    pub(super) fn runs_as(&self) -> ClosureKind {
-        self.lambda.kind.min(self.demanded)
-    }
 }

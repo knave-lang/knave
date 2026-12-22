@@ -9,7 +9,6 @@ use crate::types::ClosureKind;
 pub(super) struct ParameterUses {
     counts: UseCounts,
     pass_limits: FxHashMap<BindingId, ClosureKind>,
-    required: FxHashMap<BindingId, ClosureKind>,
 }
 
 impl ParameterUses {
@@ -24,11 +23,6 @@ impl ParameterUses {
     pub(super) fn record_pass(&mut self, parameter: BindingId, callee_kind: ClosureKind) {
         self.record_use(parameter);
         self.limit(parameter, callee_kind);
-    }
-
-    pub(super) fn require(&mut self, parameter: BindingId, kind: ClosureKind) {
-        let current = self.required.entry(parameter).or_insert(ClosureKind::Fn);
-        *current = (*current).max(kind);
     }
 
     pub(super) fn add_branches(&mut self, branches: impl IntoIterator<Item = Self>) {
@@ -63,14 +57,8 @@ impl ParameterUses {
     }
 
     pub(super) fn kind(&self, parameter: BindingId) -> ClosureKind {
-        let required = self
-            .required
-            .get(&parameter)
-            .copied()
-            .unwrap_or(ClosureKind::Fn);
         self.weakest_allowed_kind(parameter)
             .unwrap_or(ClosureKind::Fn)
-            .max(required)
     }
 
     fn limit(&mut self, parameter: BindingId, kind: ClosureKind) {
@@ -81,7 +69,6 @@ impl ParameterUses {
     fn combine_with(&mut self, other: Self, combine: fn(usize, usize) -> usize) {
         self.counts.combine_with(other.counts, combine);
         (self.pass_limits).combine_with(other.pass_limits, ClosureKind::min);
-        self.required.combine_with(other.required, ClosureKind::max);
     }
 
     fn weakest_allowed_kind(&self, parameter: BindingId) -> Option<ClosureKind> {

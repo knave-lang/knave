@@ -1,4 +1,5 @@
 mod body_needs;
+mod container_view;
 mod declared_method;
 mod definition_cycles;
 mod dispatched_methods;
@@ -24,6 +25,7 @@ mod template_bounds;
 mod type_shape;
 
 use body_needs::BodyNeeds;
+use container_view::ContainerView;
 use declared_method::DeclaredMethod;
 use definition_cycles::DefinitionCycles;
 use dispatched_methods::DispatchedMethods;

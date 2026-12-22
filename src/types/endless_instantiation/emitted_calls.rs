@@ -1,4 +1,4 @@
-use super::{EmittedGenerics, Implementations, TypeShape};
+use super::{ContainerView, EmittedGenerics, Implementations, TypeShape};
 use crate::types::borrowed_index::BorrowedIndex;
 use crate::types::clause_choice::ClauseChoice;
 use crate::types::ty::Type;
@@ -73,8 +73,12 @@ impl<'p> EmittedCalls<'p> {
             .map(|(parameter, passed)| passed.as_ref().unwrap_or(parameter))
             .map(Type::without_written_lifetimes)
             .collect();
-        let checked = parameters.iter().map(Type::without_written_lifetimes);
-        let result = if checked.eq(emitted.iter().cloned()) {
+        let mut pairs = parameters.iter().zip(&emitted);
+        let is_as_checked = pairs.all(|(parameter, emitted)| {
+            let parameter = parameter.without_written_lifetimes();
+            ContainerView::new(emitted, &parameter).keeps_every_part()
+        });
+        let result = if is_as_checked {
             result.as_ref().clone()
         } else {
             TypeShape::of(result).without_references()

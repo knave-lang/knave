@@ -1588,9 +1588,8 @@ The compiler compares the types that the emitted Rust passes, so a borrow that R
 - The growth starts after the same code ran at a much larger type, or the compiler stops at a limit before it reaches the growth.
 - The type grows only in a value that `main` returns as its error.
 - The type grows only through a `rust` template's use of a trait with several methods, because the template does not say which method it calls.
-- The type grows only by a borrow that passes through a collection literal, such as `(at (vec x) 0)`, or through another `rust` form written at the call.
-- The type grows only by a borrow in the result of a function that takes another function as an argument, such as `(apply-to same x)`.
-- The type grows only by a borrow in the result of a `clone`, or of another `rust` template, whose argument is a written `ref`.
+- The type grows only by a borrow that the program reads back from a vector literal of several items and passes to a function, as in `(again (at (vec x x) 1))`.
+- The type grows only by a borrow in the result of a `clone`, or of a `rust` form written at the call, whose argument is a written `ref`, as in `(->tag (clone (ref (same x))))`.
 
 Rust also stops at 128 nested types, and its count does not start again at a function without type parameters, so a chain that ends can still be too long for Rust, which is `L0604`.
 

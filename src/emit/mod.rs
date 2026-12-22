@@ -51,6 +51,7 @@ mod lifted_value;
 mod literal;
 mod literal_generics;
 mod local_closures;
+mod local_holds;
 mod locals;
 mod macro_call;
 mod map_update_block;

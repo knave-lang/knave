@@ -1,22 +1,21 @@
-use rustc_hash::FxHashMap;
-
 use super::closure_hold::ClosureHold;
 use super::declared_holders::DeclaredHolders;
 use super::held_closures::HeldClosures;
+use super::local_holds::LocalHolds;
 use super::passed_closures::PassedClosures;
 use super::plan::EmitPlan;
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::Subtree;
 use crate::types::{
     ReturnedValues, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedPattern,
-    TypedPatternKind, TypedProgram, TypedStructExpr,
+    TypedProgram, TypedStructExpr,
 };
 
 pub(super) struct ClosureHolds<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
     holders: DeclaredHolders<'a>,
-    locals: FxHashMap<BindingId, HeldClosures>,
+    locals: LocalHolds<'a>,
 }
 
 impl<'a> ClosureHolds<'a> {
@@ -25,35 +24,16 @@ impl<'a> ClosureHolds<'a> {
             program,
             plan,
             holders: DeclaredHolders::new(program),
-            locals: FxHashMap::default(),
+            locals: LocalHolds::new(program),
         }
     }
 
     pub(super) fn record(&mut self, local: BindingId, held: HeldClosures) {
-        self.locals.insert(local, held);
+        self.locals.record(local, held);
     }
 
     pub(super) fn record_pattern(&mut self, pattern: &TypedPattern, held: &HeldClosures) {
-        match &pattern.kind {
-            TypedPatternKind::Bind(binder) => {
-                let bound = HeldClosures::in_parts_of(&binder.ty, held.marked());
-                self.record(binder.binding, bound.taken_out());
-            }
-            TypedPatternKind::Variant(variant, parts) => {
-                self.record_parts(parts, self.holders.payload_of(*variant, held));
-            }
-            TypedPatternKind::Struct(owner, parts) => {
-                self.record_parts(parts, self.holders.fields_of(*owner, held));
-            }
-            TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => {}
-        }
-    }
-
-    fn record_parts(&mut self, patterns: &[TypedPattern], parts: Vec<Type>) {
-        for (pattern, part) in patterns.iter().zip(parts) {
-            let held = HeldClosures::in_parts_of(&part, &part);
-            self.record_pattern(pattern, &held);
-        }
+        self.locals.record_pattern(pattern, held);
     }
 
     pub(super) fn of(&self, value: &TypedExpr) -> HeldClosures {
@@ -72,14 +52,22 @@ impl<'a> ClosureHolds<'a> {
         match &value.kind {
             TypedExprKind::Fn(_) => HeldClosures::all(&value.ty, Self::of_closure(value)),
             TypedExprKind::Leaf(leaf) => self.of_leaf(leaf, &value.ty),
-            TypedExprKind::Call(callee, arguments) => match callee.kind {
-                TypedExprKind::Leaf(TypedLeaf::Rust(_)) => {
-                    self.of_inline_call(&callee.ty, arguments)
-                }
-                _ => self.of_call(callee, arguments).taken_out(),
-            },
+            TypedExprKind::Call(callee, arguments) => self.of_called(callee, arguments),
             TypedExprKind::Variant(variant, payloads, _) => self.of_variant(*variant, payloads),
             TypedExprKind::Struct(built) => self.of_struct(built),
+            _ => self.of_existing(value),
+        }
+    }
+
+    fn of_called(&self, callee: &TypedExpr, arguments: &[TypedArgument]) -> HeldClosures {
+        match callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(_)) => self.of_inline_call(&callee.ty, arguments),
+            _ => self.of_call(callee, arguments).taken_out(),
+        }
+    }
+
+    fn of_existing(&self, value: &TypedExpr) -> HeldClosures {
+        match &value.kind {
             TypedExprKind::Borrow(_, inner) => self.of(inner).borrowed(),
             TypedExprKind::Deref(inner) => self.of(inner),
             TypedExprKind::Assoc(base, ..) => self.of(base).moved_whole(),
@@ -96,24 +84,10 @@ impl<'a> ClosureHolds<'a> {
 
     fn of_leaf(&self, leaf: &TypedLeaf, ty: &Type) -> HeldClosures {
         match (leaf, ty) {
-            (TypedLeaf::Local(local), _) => self.of_local(*local, ty),
+            (TypedLeaf::Local(local), _) => self.locals.of(*local, ty),
             (_, Type::Function(..)) => HeldClosures::all(ty, ClosureHold::Coercible),
             _ => HeldClosures::all(ty, ClosureHold::Unknown),
         }
-    }
-
-    fn of_local(&self, local: BindingId, ty: &Type) -> HeldClosures {
-        match self.locals.get(&local) {
-            Some(held) => held.clone().moved_whole(),
-            None if self.is_parameter(local) => HeldClosures::all(ty, ClosureHold::Settled),
-            None => HeldClosures::all(ty, ClosureHold::Unknown),
-        }
-    }
-
-    fn is_parameter(&self, local: BindingId) -> bool {
-        (self.program.ownership.parameter_modes)
-            .mode(local)
-            .is_some()
     }
 
     fn of_struct(&self, built: &TypedStructExpr) -> HeldClosures {

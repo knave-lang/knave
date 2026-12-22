@@ -19,6 +19,7 @@ mod copied_reads;
 mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definitions;
+mod dropped_temporaries;
 mod dropped_value;
 mod escaping_lambdas;
 mod field_read_use;
@@ -156,6 +157,7 @@ pub struct OwnershipChecker;
 struct OwnershipFindings {
     inferred_copies: InferredCopies,
     refusals: Diagnostics,
+    final_run_refusals: Diagnostics,
     warnings: Diagnostics,
 }
 
@@ -165,6 +167,7 @@ impl OwnershipFindings {
             self.refusals.extend(self.warnings);
         } else {
             program.warnings.extend(self.warnings);
+            program.ownership.final_run_refusals = self.final_run_refusals;
         }
         self.refusals.into_result(self.inferred_copies)
     }
@@ -290,8 +293,9 @@ impl OwnershipChecker {
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
         }
         Self::record_regions(program);
-        LoanConflicts::of(program)
-            .check(&LabeledSpans::of(&diagnostics))
+        let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
+        loans
+            .conflicts
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
@@ -310,9 +314,15 @@ impl OwnershipChecker {
             .check()
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
+        let final_run_refusals = loans
+            .escaped_temporaries
+            .unlabeled(&LabeledSpans::of(&diagnostics))
+            .into_iter()
+            .collect();
         OwnershipFindings {
             inferred_copies,
             refusals: diagnostics,
+            final_run_refusals,
             warnings: ChangingFunctionNames::check(program),
         }
     }

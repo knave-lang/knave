@@ -118,7 +118,7 @@ impl<'w> BodyWalk<'w> {
             }
             None => {
                 let read = self.expr(inner, at);
-                Walked::holding(read.end, read.held.within())
+                self.builder.lend_temporary_after(read, inner)
             }
         }
     }
@@ -130,7 +130,7 @@ impl<'w> BodyWalk<'w> {
 
     fn field_read(&mut self, expr: &'w TypedExpr, owner: &'w TypedExpr, at: PointId) -> Walked {
         let Some(place) = LoanPlace::of(expr) else {
-            return self.expr(owner, at);
+            return self.temporary_field_read(expr, owner, at);
         };
         let read = self.expr(Self::path_root(owner), at);
         if !expr.ty.is_reference() {
@@ -141,6 +141,19 @@ impl<'w> BodyWalk<'w> {
         }
         let shared = <dyn LoanKind>::of(ReferenceKind::Shared);
         self.lend_after(read, Lending::new(place, shared, expr.span))
+    }
+
+    fn temporary_field_read(
+        &mut self,
+        expr: &'w TypedExpr,
+        owner: &'w TypedExpr,
+        at: PointId,
+    ) -> Walked {
+        let read = self.expr(owner, at);
+        if !expr.ty.is_reference() || self.rules().reads_through_a_stored_reference(expr) {
+            return read;
+        }
+        self.builder.lend_temporary_after(read, expr)
     }
 
     fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {

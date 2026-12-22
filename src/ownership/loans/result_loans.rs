@@ -12,11 +12,12 @@ pub struct ResultLoans {
 }
 
 impl ResultLoans {
-    pub fn of(graph: &PointGraph, loans: &LoanTable, returned: &BTreeSet<LoanId>) -> Self {
+    pub fn of(graph: &PointGraph, loans: &LoanTable<'_>, returned: &BTreeSet<LoanId>) -> Self {
         Self {
             reached: returned
                 .iter()
-                .map(|loan| (*loan, graph.reachable_from(loans.loan(*loan).made_at())))
+                .filter_map(|loan| Some((*loan, loans.place_loan(*loan)?)))
+                .map(|(id, loan)| (id, graph.reachable_from(loan.made_at())))
                 .collect(),
         }
     }
@@ -51,7 +52,7 @@ mod tests {
             Span::new(SourceId::new(0), 0..0)
         }
 
-        fn lent_local(loans: &mut LoanTable, point: PointId) -> LoanId {
+        fn lent_local(loans: &mut LoanTable<'_>, point: PointId) -> LoanId {
             let local = TypedExpr {
                 kind: TypedExprKind::Leaf(TypedLeaf::Local(BindingId::from_index(1))),
                 ty: Type::unit(),

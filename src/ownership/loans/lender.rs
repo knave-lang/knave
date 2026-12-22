@@ -7,15 +7,20 @@ use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use crate::source::Span;
+use crate::types::TypedExpr;
 
-pub struct Lender<'l> {
+pub struct Lender<'l, 'w> {
     graph: &'l mut ControlFlowGraph,
-    loans: &'l mut LoanTable,
+    loans: &'l mut LoanTable<'w>,
     point: PointId,
 }
 
-impl<'l> Lender<'l> {
-    pub fn new(graph: &'l mut ControlFlowGraph, loans: &'l mut LoanTable, point: PointId) -> Self {
+impl<'l, 'w> Lender<'l, 'w> {
+    pub fn new(
+        graph: &'l mut ControlFlowGraph,
+        loans: &'l mut LoanTable<'w>,
+        point: PointId,
+    ) -> Self {
         Self {
             graph,
             loans,
@@ -28,6 +33,10 @@ impl<'l> Lender<'l> {
         let loan = self.loans.record(lending, self.point);
         self.access(access.lending(loan));
         Holdings::from(loan)
+    }
+
+    pub fn lend_temporary(&mut self, value: &'w TypedExpr) -> Holdings {
+        Holdings::from(self.loans.record_temporary(value))
     }
 
     pub fn read(&mut self, place: LoanPlace, span: Span) {

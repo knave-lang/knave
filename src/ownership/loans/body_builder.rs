@@ -8,14 +8,15 @@ use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::point_id::PointId;
 use super::value_regions::ValueRegions;
+use super::walked::Walked;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::TypedBinder;
+use crate::types::{TypedBinder, TypedExpr};
 
 #[derive(Default)]
 pub struct BodyBuilder<'w> {
     graph: ControlFlowGraph,
-    loans: LoanTable,
+    loans: LoanTable<'w>,
     regions: ValueRegions,
     loops: LoopHeads<'w>,
 }
@@ -36,8 +37,13 @@ impl<'w> BodyBuilder<'w> {
         self.regions.flow_into(binder.binding, held);
     }
 
-    pub fn lender(&mut self, point: PointId) -> Lender<'_> {
+    pub fn lender(&mut self, point: PointId) -> Lender<'_, 'w> {
         Lender::new(&mut self.graph, &mut self.loans, point)
+    }
+
+    pub fn lend_temporary_after(&mut self, read: Walked, value: &'w TypedExpr) -> Walked {
+        let lent = self.lender(read.end).lend_temporary(value);
+        Walked::holding(read.end, read.held.within().merged(lent))
     }
 
     pub fn loops(&mut self) -> LoopScope<'_, 'w> {

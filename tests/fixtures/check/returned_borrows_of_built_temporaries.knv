@@ -1,0 +1,51 @@
+(defstruct order
+  :id int
+  :lines (vec int))
+
+(defstruct crate-of
+  :order order
+  :size int)
+
+(defenum shape
+  (circle (vec int))
+  dot)
+
+(defn make-order (n)
+  (->order :id n :lines (vec n 4)))
+
+(defn try-order (n)
+  (if (> n 0) (some (make-order n)) none))
+
+(defn lines-of (o) (:lines o))
+
+(defn same (x) (ref x))
+
+(defn from-a-variant (n)
+  (same (shape/circle (vec n 2))))
+
+(defn from-an-update (o)
+  (lines-of (assoc (clone o) :id 3)))
+
+(defn from-an-element-update (v)
+  (same (assoc (clone v) 0 3)))
+
+(defn from-a-try (n)
+  (some (lines-of (try (try-order n)))))
+
+(defn from-a-field (n)
+  (:lines (make-order n)))
+
+(defn from-a-nested-field (n)
+  (:lines (:order (->crate-of :order (make-order n) :size 1))))
+
+(defn from-a-borrowed-field (n)
+  (let (r (ref (:lines (make-order n))))
+    r))
+
+(defn main ()
+  (let (o (make-order 1))
+    (println (len (from-an-update o)))
+    (println (len (from-an-element-update (vec 1 2))))
+    (println (len (from-a-field 1))
+             (len (from-a-nested-field 1)))
+    (println (len (from-a-borrowed-field 1)))))

@@ -20,6 +20,15 @@ impl ProgramChecker {
         CheckRuns::<Gate>::new(program)
             .typed()
             .and_then(MainResult::check)
+            .and_then(Self::check_final_run)
+    }
+
+    fn check_final_run(mut typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+        let mut refusals = std::mem::take(&mut typed.ownership.final_run_refusals);
+        if refusals.has_errors() {
+            refusals.extend(std::mem::take(&mut typed.warnings));
+        }
+        refusals.into_result(typed)
     }
 
     pub fn form_results(

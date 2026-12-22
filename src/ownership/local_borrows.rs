@@ -1,3 +1,4 @@
+use super::dropped_temporaries::DroppedTemporaries;
 use super::dropped_value::DroppedValue;
 use super::owned_values::OwnedValues;
 use super::parameter_owner::ParameterOwner;
@@ -5,8 +6,8 @@ use super::promoted_constants::PromotedConstants;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::{
-    Borrow, FieldOrder, Lifetime, Type, TypedArgument, TypedBinder, TypedBlock, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    Borrow, FieldOrder, Lifetime, Type, TypedArgument, TypedBinder, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 
 pub(super) struct LocalBorrow<'e> {
@@ -35,9 +36,8 @@ pub(super) enum BorrowHolder<'e> {
     Payload(BindingId, usize),
 }
 
-#[derive(Clone, Copy)]
 enum BorrowRoots<'e> {
-    Dropped(OwnedValues<'e>, PromotedConstants<'e>),
+    Dropped(OwnedValues<'e>, DroppedTemporaries<'e>),
     Lent(BindingId),
 }
 
@@ -54,7 +54,10 @@ impl<'e> LocalBorrows<'e> {
     ) -> Self {
         Self {
             lambda,
-            roots: BorrowRoots::Dropped(OwnedValues::new(lambda, owner), constants),
+            roots: BorrowRoots::Dropped(
+                OwnedValues::new(lambda, owner),
+                DroppedTemporaries::new(vec![lambda], constants),
+            ),
         }
     }
 
@@ -145,10 +148,7 @@ impl<'e> LocalBorrows<'e> {
     pub(super) fn borrowed_by(&self, argument: &'e TypedArgument) -> Option<DroppedValue> {
         match argument.borrow {
             Borrow::Shared | Borrow::Mutable if !argument.value.ty.holds_reference() => {
-                if self.yields_borrowed_parameter(&argument.value) {
-                    return None;
-                }
-                self.dropped_root(&argument.value)
+                self.dropped_when_lent(&argument.value)
             }
             _ => self.returned(&argument.value).map(|found| found.dropped),
         }
@@ -190,47 +190,20 @@ impl<'e> LocalBorrows<'e> {
         }
     }
 
+    fn dropped_when_lent(&self, lent: &TypedExpr) -> Option<DroppedValue> {
+        match (&self.roots, lent.place_root()) {
+            (BorrowRoots::Dropped(owned, _), Some(root)) => owned.of(root),
+            (BorrowRoots::Dropped(_, temporaries), None) => temporaries.lent_to_a_call(lent),
+            (BorrowRoots::Lent(_), _) => None,
+        }
+    }
+
     fn dropped_root(&self, borrowed: &TypedExpr) -> Option<DroppedValue> {
-        let BorrowRoots::Dropped(owned, constants) = self.roots else {
-            return None;
-        };
-        match borrowed.place_root() {
-            Some(root) => owned.of(root),
-            None => Self::temporary(borrowed, constants),
+        match (&self.roots, borrowed.place_root()) {
+            (BorrowRoots::Dropped(owned, _), Some(root)) => owned.of(root),
+            (BorrowRoots::Dropped(_, temporaries), None) => temporaries.borrowed(borrowed),
+            (BorrowRoots::Lent(_), _) => None,
         }
-    }
-
-    fn yields_borrowed_parameter(&self, value: &TypedExpr) -> bool {
-        match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self
-                .parameter(*binding)
-                .is_some_and(|parameter| parameter.ty.is_reference()),
-            TypedExprKind::Control(control) => self.branches_yield_borrowed_parameter(control),
-            _ => false,
-        }
-    }
-
-    fn branches_yield_borrowed_parameter(&self, control: &TypedControl) -> bool {
-        match control {
-            TypedControl::Block(block) => self.block_yields_borrowed_parameter(block),
-            TypedControl::If(_, then, otherwise) => {
-                self.yields_borrowed_parameter(then) && self.yields_borrowed_parameter(otherwise)
-            }
-            TypedControl::Match(matched) => matched
-                .arms
-                .iter()
-                .all(|arm| self.block_yields_borrowed_parameter(&arm.body)),
-        }
-    }
-
-    fn block_yields_borrowed_parameter(&self, block: &TypedBlock) -> bool {
-        block
-            .tail()
-            .is_some_and(|tail| self.yields_borrowed_parameter(tail))
-    }
-
-    fn temporary(borrowed: &TypedExpr, constants: PromotedConstants) -> Option<DroppedValue> {
-        constants.dropped_temporary(borrowed)
     }
 
     fn lent_reference(&self, binding: BindingId) -> Option<DroppedValue> {

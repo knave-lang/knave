@@ -1,0 +1,28 @@
+(defstruct order
+  :id int
+  :lines (vec int))
+
+(defn lines-of (o) (:lines o))
+
+(defn owned-lines-of (o)
+  (clone (:lines o)))
+
+(defn fresh-lines ()
+  (let (lines (clone (lines-of (->order :id 7 :lines (vec 3 4)))))
+    lines))
+
+(defn fresh-owned-lines ()
+  (owned-lines-of (->order :id 7 :lines (vec 5 6 7))))
+
+(defn tidy (s) (trim s))
+
+(defn f (n)
+  (str (tidy (as-str (str " a" n)))))
+
+(defn g (n)
+  (vec (str (tidy (as-str (str " a" n))))))
+
+(defn main ()
+  (println (len (fresh-lines))
+           (len (fresh-owned-lines)))
+  (println (f 1) (len (g 1))))

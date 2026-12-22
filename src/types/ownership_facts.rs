@@ -5,6 +5,7 @@ use super::program_reach::ProgramReach;
 use super::regions::Regions;
 use super::single_instantiations::SingleInstantiations;
 use crate::core::BindingId;
+use crate::diagnostic::Diagnostics;
 
 #[derive(Default)]
 pub struct OwnershipFacts {
@@ -16,4 +17,5 @@ pub struct OwnershipFacts {
     pub reach: ProgramReach,
     pub regions: Regions,
     pub single_instantiations: SingleInstantiations,
+    pub final_run_refusals: Diagnostics,
 }

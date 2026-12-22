@@ -42,7 +42,7 @@ impl<'w> ArgumentValues<'w> {
         evaluated
     }
 
-    pub fn pass(&self, held: Vec<Holdings>, lender: &mut Lender<'_>) -> Vec<PassedHoldings> {
+    pub fn pass(&self, held: Vec<Holdings>, lender: &mut Lender<'_, 'w>) -> Vec<PassedHoldings> {
         self.arguments
             .iter()
             .zip(&self.passings)

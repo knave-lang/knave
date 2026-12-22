@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_borrow_through_a_temporary.knv
+---
+ab
+c
+453
+first
+6
+captured
+8

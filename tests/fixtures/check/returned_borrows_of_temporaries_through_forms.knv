@@ -1,0 +1,40 @@
+(defn tidy (s) (trim s))
+
+(defn first-of (v) (at v 0))
+
+(defn bound (n)
+  (let (t (tidy (as-str (str " bound" n))))
+    t))
+
+(defn in-one-branch (n)
+  (if (> n 1)
+    (tidy (as-str (str " branch" n)))
+    "none"))
+
+(defn matched (n)
+  (match (first (vec n 2))
+    ((some x) x)
+    (none (ref 3))))
+
+(defn looped (n)
+  (loop (s (tidy (as-str (str " loop" n)))
+         i 0)
+    (if (< i 2) (recur s (+ i 1)) s)))
+
+(defn one-of-two (s)
+  (if (> (len s) 2)
+    (tidy s)
+    (tidy (as-str (str s "!")))))
+
+(defn written-borrow (n)
+  (let (v (ref (vec n 2))) (first-of v)))
+
+(defn main ()
+  (let (in-a-closure (fn (n)
+                       (tidy (as-str (str " closure" n)))))
+    (println (in-a-closure 1)))
+  (println (bound 1)
+           (in-one-branch 1)
+           (matched 1)
+           (looped 1))
+  (println (one-of-two "ab") (written-borrow 1)))

@@ -239,6 +239,7 @@ mod rust_leaf;
 mod rust_types;
 mod scheme_bindings;
 mod scheme_lowering;
+mod scheme_match;
 mod selfless_method;
 mod selfless_methods;
 mod settled_read;

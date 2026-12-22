@@ -416,12 +416,10 @@ impl PieceFilling<'_> {
                 Ok(code)
             }
             Piece::TypePlaceholder { name } => {
-                let rust = Self::known_type(self.types.rust_type(name), piece)?;
-                Ok(self.type_in_place(rust, position))
+                self.type_code(self.types.rust_type(name), piece, position)
             }
             Piece::TypeNamePlaceholder { name } => {
-                let shown = Self::known_type(self.types.shown_name(name), piece)?;
-                Ok(self.type_in_place(shown, position))
+                self.type_code(self.types.shown_name(name), piece, position)
             }
             Piece::BinderPlaceholder { .. } => Err(TemplateError::UnresolvedBinder(piece.clone())),
             Piece::FormatPlaceholder { .. } => Err(TemplateError::MissingArgument(piece.clone())),
@@ -448,6 +446,16 @@ impl PieceFilling<'_> {
     fn conversion_to_owned(access: Access, argument: &Code) -> Option<Fragment> {
         (access == Access::Owned && argument.is_plain_name())
             .then(|| Fragment::Text(Self::INTO_ITERATOR.to_string()))
+    }
+
+    fn type_code(
+        &self,
+        found: Option<Code>,
+        placeholder: &Piece,
+        position: usize,
+    ) -> Result<Code, TemplateError> {
+        let code = Self::known_type(found, placeholder)?;
+        Ok(self.type_in_place(code, position))
     }
 
     fn known_type(code: Option<Code>, placeholder: &Piece) -> Result<Code, TemplateError> {

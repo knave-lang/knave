@@ -184,3 +184,18 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
    |
    = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `total`
+  --> check/closure_argument_returns_a_local_borrow.knv:98:12
+   |
+96 |     (let (name (str "Leaf Ariya")
+   |           ---- this local is dropped when the function returns
+97 |           total (fn (make) (count (make))))
+   |                      ---- `total` needs a closure whose result outlives the function that calls it
+98 |       (total (fn ()
+   |  ____________^
+99 | |              (take (split (as-str name) " ") 1)))))
+   | |________________________________________________^ this closure returns a borrow of a local value
+   |
+   = help: define `total` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation

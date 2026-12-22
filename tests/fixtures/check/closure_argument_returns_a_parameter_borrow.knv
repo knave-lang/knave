@@ -5,6 +5,20 @@
 (defstruct plate
   :label string)
 
+(defstruct model
+  :name str)
+
+(trait described
+  (described
+    (fn ((ref self) (ref car)) (ref str))))
+
+(impl described model
+  (described (self other)
+    (let (size (fn (make) (len (make))))
+      (println (size (fn () (:name self)))
+               (:make other))
+      (:name self))))
+
 (trait labeled
   (size (fn ((ref self)) int))
 
@@ -69,6 +83,7 @@
   (let (front (->plate (str "K 2019")))
     (println (size front)
              (:year (built front))))
+  (println (described (->model "Leaf") (->car "Ariya" 2022)))
   (println (unshared "Leaf"))
   (println (:year (elided-in-the-result "Leaf")))
   (println (:year (beside-shared-parameters "Leaf" "Ariya" true "Micra")))

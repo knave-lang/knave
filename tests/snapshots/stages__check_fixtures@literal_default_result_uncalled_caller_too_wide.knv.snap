@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_result_uncalled_caller_too_wide.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_result_uncalled_caller_too_wide.knv:6:26
+  |
+6 |   (println (+ (the u8 7) (zero)))
+  |                          ^^^^^^ expected `u8`, found `int`
+  |
+  = note: the result of `zero` defaulted to `int`, because uses of `zero` take its result as `u8` and as `u16`
+  = help: give `zero` one result type with a `type` signature, such as `(type zero (fn () u16))`, and use that type at every call
+  = note: run `knave doc L0401` for an explanation

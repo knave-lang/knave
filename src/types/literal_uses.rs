@@ -75,6 +75,7 @@ mod tests {
     use crate::core::PrimitiveType;
     use crate::types::display::TypeDisplay;
     use crate::types::function_uses::{FunctionUses, UseKind, UseTypes};
+    use crate::types::open_program::OpenProgram;
     use crate::types::pinning::InstantiationReport;
     use crate::types::shown_program::ShownProgram;
     use crate::types::{DefinitionGraph, GenericId, Type, TypeVar, TypedSource};
@@ -87,9 +88,11 @@ mod tests {
             let graph = DefinitionGraph::of(source.program());
             let typed = source.check(&graph);
             let literal = *(typed.literal_generics.keys().next()).expect("`x` is a literal");
+            let report = InstantiationReport::of(source.program(), &graph, &typed);
             let entry = Self::used_with(literal, passed(literal));
             let program = ShownProgram {
-                report: &InstantiationReport::of(source.program(), &graph, &typed),
+                report: &report,
+                unpinned: OpenProgram::new(&report, &typed),
                 typed: &typed,
                 display: &TypeDisplay::new(&typed.bindings, &typed.generics),
             };

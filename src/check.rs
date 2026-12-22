@@ -8,8 +8,8 @@ use crate::expand::Program;
 use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, PostponedErrors};
 use crate::types::{
     DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
-    InferredCopies, InstantiationReport, LiteralDefaults, MainResult, ParameterBorrows, Pinning,
-    SingleInstantiations, Type, TypeChecker, TypedProgram,
+    InferredCopies, InstantiationReport, LiteralDefaults, MainResult, OpenProgram,
+    ParameterBorrows, Pinning, SingleInstantiations, Type, TypeChecker, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -70,6 +70,12 @@ struct CheckedProgram {
     defaulting: DefaultingRule,
 }
 
+impl CheckedProgram {
+    fn open_program(&self) -> OpenProgram<'_> {
+        OpenProgram::new(&self.instantiations, &self.program)
+    }
+}
+
 impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn new(program: &'a Program) -> Self {
         Self {
@@ -128,12 +134,15 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         if self.is_settled(&first) {
             return Ok(first);
         }
-        let latest = match self.pin_open_literals()? {
-            Some(open) if open.program.literal_generics.is_empty() => return Ok(open),
-            Some(open) => open,
-            None => first,
+        let pinned = match self.pin_open_literals()? {
+            Some(pinned) if pinned.program.literal_generics.is_empty() => return Ok(pinned),
+            pinned => pinned,
         };
-        self.pin_until_stable(LiteralDefaults::of(&latest.instantiations, &latest.program))
+        let latest = pinned.as_ref().unwrap_or(&first);
+        self.pin_until_stable(LiteralDefaults::of(
+            latest.open_program(),
+            first.open_program(),
+        ))
     }
 
     fn learn_from(&mut self, first: &CheckedProgram) {
@@ -510,7 +519,7 @@ mod tests {
 
         fn inferred_expressions_of_the_open_and_defaulting_runs(&self) -> [usize; 2] {
             let (mut runs, open) = self.learned_runs();
-            let defaults = LiteralDefaults::of(&open.instantiations, &open.program);
+            let defaults = LiteralDefaults::of(open.open_program(), open.open_program());
             let defaulted = runs.defaulting_run(defaults).expect("the source checks");
             [open, defaulted].map(|run| run.program.checking.inferred_expressions)
         }

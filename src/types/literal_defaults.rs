@@ -4,14 +4,14 @@ use super::display::TypeDisplay;
 use super::function_uses::UseKind;
 use super::literal_default::LiteralDefault;
 use super::literal_uses::LiteralUses;
-use super::pinning::InstantiationReport;
+use super::open_program::OpenProgram;
 use super::problems::ResultLiteralDefaultProblems;
 use super::result_literal_default::ResultLiteralDefault;
 use super::shown_program::ShownProgram;
 use super::signature_advice::SignatureAdvice;
 use super::suggested_signature::SuggestedSignature;
 use super::ty::{GenericId, Type};
-use super::typed::{TypedDefinition, TypedExprKind, TypedLambda, TypedProgram};
+use super::typed::{TypedDefinition, TypedExprKind, TypedLambda};
 use super::unifier::LiteralKind;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
@@ -23,12 +23,14 @@ pub struct LiteralDefaults {
 }
 
 impl LiteralDefaults {
-    pub fn of(report: &InstantiationReport, typed: &TypedProgram) -> Self {
+    pub fn of(latest: OpenProgram<'_>, unpinned: OpenProgram<'_>) -> Self {
+        let OpenProgram { report, typed } = latest;
         let display = TypeDisplay::new(&typed.bindings, &typed.generics)
             .with_projections(typed.declarations.traits().table().projections());
         let program = ShownProgram {
             report,
             typed,
+            unpinned,
             display: &display,
         };
         let mut defaults = Self::default();

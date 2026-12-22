@@ -1,0 +1,9 @@
+(defn double (x) (* x 2))
+
+(defn total (x) (+ 1 (double x)))
+
+(defn other (x) (+ 300 (double x)))
+
+(defn main ()
+  (println (total (the u8 7)))
+  (println (total (the u16 5))))

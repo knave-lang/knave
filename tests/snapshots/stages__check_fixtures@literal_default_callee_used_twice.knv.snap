@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_callee_used_twice.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_callee_used_twice.knv:9:19
+  |
+9 |   (println (total (the u8 7)))
+  |                   ^^^^^^^^^^ expected `int`, found `u8`
+  |
+  = note: `x` defaulted to `int`, because `total` is called with `u8` and with `u16`
+  = help: give `total` one parameter type with a `type` signature, such as `(type total (fn (u8) u8))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

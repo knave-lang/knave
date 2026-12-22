@@ -1,0 +1,11 @@
+(type raise
+  (where ((a number)) (fn (a) a)))
+
+(defn raise (x) (+ x 1))
+
+(defn total (x) (+ (raise x) 1))
+
+(defn main ()
+  (println (raise (the u32 9)))
+  (println (total (the u8 7)))
+  (println (total (the u16 5))))

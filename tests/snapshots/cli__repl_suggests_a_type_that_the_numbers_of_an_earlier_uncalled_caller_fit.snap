@@ -1,0 +1,13 @@
+---
+source: tests/cli.rs
+expression: repl.stderr()
+---
+error[L0401]: mismatched types
+ --> <input 3>:1:31
+  |
+1 | (defn main () (println (total (the u8 7))) (println (total (the u16 5))))
+  |                               ^^^^^^^^^^ expected `int`, found `u8`
+  |
+  = note: `x` defaulted to `int`, because `total` is called with `u8` and with `u16`
+  = help: give `total` one parameter type with a `type` signature, such as `(type total (fn (u16) u16))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

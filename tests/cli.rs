@@ -3367,6 +3367,18 @@ fn repl_explains_a_literal_default_through_an_earlier_function_that_passes_its_p
 }
 
 #[test]
+fn repl_suggests_a_type_that_the_numbers_of_an_earlier_uncalled_caller_fit() {
+    let sandbox = Sandbox::admitted("repl_literal_default_uncalled_caller");
+    let repl = sandbox.compiler_reading(
+        "(defn total (x) (+ x 1))\n\
+         (defn relay (x) (+ 300 (total x)))\n\
+         (defn main () (println (total (the u8 7))) (println (total (the u16 5))))\n",
+        &["repl"],
+    );
+    insta::assert_snapshot!(repl.stderr());
+}
+
+#[test]
 fn repl_warns_at_a_macro_from_an_earlier_input_that_hides_a_kernel_type() {
     let sandbox = Sandbox::admitted("repl_kernel_type_macro");
     let repl = sandbox.compiler_reading(

@@ -232,6 +232,7 @@ mod tests {
     use crate::types::display::TypeDisplay;
     use crate::types::expectation::Expectation;
     use crate::types::literal_defaults::LiteralDefaults;
+    use crate::types::open_program::OpenProgram;
     use crate::types::result_reopening::ResultReopening;
     use crate::types::typed::TypedDefinition;
     use crate::types::unifier::{LiteralKind, Unifier};
@@ -607,7 +608,8 @@ mod tests {
             let mut program = source.typed();
             let graph = DefinitionGraph::of(source.program());
             let report = InstantiationReport::of(source.program(), &graph, &program);
-            let defaults = LiteralDefaults::of(&report, &program);
+            let open = OpenProgram::new(&report, &program);
+            let defaults = LiteralDefaults::of(open, open);
             let types = program.declarations.take_types();
             Self {
                 program,

@@ -1,77 +1,65 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::function_uses::{FunctionUses, UseKind};
 use super::literal_fit::LiteralFit;
-use super::program_definitions::ProgramDefinitions;
-use super::shown_program::ShownProgram;
+use super::literal_flow::LiteralFlow;
+use super::open_program::OpenProgram;
 use super::ty::{GenericId, Type};
-use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{BindingId, Literal};
+use crate::types::GenericAnswer;
 
 pub(super) struct LiteralHold<'a> {
-    program: ShownProgram<'a>,
-    ty: &'a Type,
-    visited: FxHashSet<(BindingId, GenericId)>,
+    program: OpenProgram<'a>,
+    flow: LiteralFlow<'a>,
+    joined: FxHashSet<GenericId>,
+    callers: FxHashSet<GenericId>,
 }
 
 impl<'a> LiteralHold<'a> {
-    pub(super) fn new(program: ShownProgram<'a>, ty: &'a Type) -> Self {
+    pub(super) fn of(literal: GenericId, program: OpenProgram<'a>) -> Self {
+        let flow = LiteralFlow::of(program);
         Self {
             program,
-            ty,
-            visited: FxHashSet::default(),
+            joined: flow.joined_with(literal),
+            callers: flow.callers_of(literal),
+            flow,
         }
     }
 
-    pub(super) fn fits(&mut self, definition: &TypedDefinition, generic: GenericId) -> bool {
-        self.visited.insert((definition.binding, generic));
-        self.fits_in(&definition.value, definition.binding, generic)
+    pub(super) fn fits(&self, ty: &Type) -> bool {
+        self.fits_every_number(ty) && self.meets_every_bound(ty) && self.every_callee_takes(ty)
     }
 
-    fn fits_in(&mut self, expr: &TypedExpr, enclosing: BindingId, generic: GenericId) -> bool {
-        let fits = match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))) => {
-                expr.ty != Type::Generic(generic) || LiteralFit::fits(number.value(), self.ty)
-            }
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
-                let received = self.received(*function, &expr.ty, generic);
-                (received.into_iter())
-                    .all(|literal| self.holds_through(*function, literal, enclosing))
-            }
-            _ => true,
-        };
-        fits && (expr.children().into_iter()).all(|child| self.fits_in(child, enclosing, generic))
+    fn fits_every_number(&self, ty: &Type) -> bool {
+        (self.flow.numbers().iter())
+            .filter(|(generic, _)| self.joined.contains(generic))
+            .all(|(_, number)| LiteralFit::fits(number, ty))
     }
 
-    fn received(&self, function: BindingId, actual: &Type, generic: GenericId) -> Vec<GenericId> {
-        let Some(entry) = self.open_function(function) else {
-            return Vec::new();
-        };
-        let given = entry.types_given(actual, UseKind::Call);
-        (entry.params.iter().zip(&given.types))
-            .filter(|(param, ty)| entry.is_literal(**param) && **ty == Some(Type::Generic(generic)))
-            .map(|(param, _)| *param)
-            .collect()
+    fn meets_every_bound(&self, ty: &Type) -> bool {
+        (self.joined.iter()).all(|generic| self.meets_bounds_of(*generic, ty))
     }
 
-    fn holds_through(
-        &mut self,
-        function: BindingId,
-        literal: GenericId,
-        caller: BindingId,
-    ) -> bool {
-        self.visited.contains(&(function, literal)) || self.fits_callee(function, literal, caller)
+    fn meets_bounds_of(&self, generic: GenericId, ty: &Type) -> bool {
+        let typed = self.program.typed;
+        let traits = typed.declarations.traits().table();
+        let replacement = FxHashMap::from_iter([(generic, ty.clone())]);
+        (typed.generics.get(&generic).into_iter())
+            .flat_map(|param| &param.bounds)
+            .all(|bound| {
+                traits.satisfies(
+                    &bound.substituted(&replacement),
+                    ty,
+                    &GenericAnswer::never(),
+                )
+            })
     }
 
-    fn fits_callee(&mut self, function: BindingId, literal: GenericId, caller: BindingId) -> bool {
-        let agreed = (self.open_function(function))
-            .is_some_and(|entry| entry.agrees_outside(caller, literal, self.ty));
-        agreed
-            && (ProgramDefinitions::new(self.program.typed).find(function))
-                .is_some_and(|definition| self.fits(definition, literal))
+    fn every_callee_takes(&self, ty: &Type) -> bool {
+        (self.flow.passes().iter())
+            .filter(|pass| self.is_callee(pass.receiver))
+            .all(|pass| pass.passed.as_ref() == Some(ty) || pass.passes_one_of(&self.joined))
     }
 
-    fn open_function(&self, function: BindingId) -> Option<&'a FunctionUses> {
-        (self.program.report.uses_of(function)).filter(|entry| !entry.written)
+    fn is_callee(&self, generic: GenericId) -> bool {
+        self.joined.contains(&generic) && !self.callers.contains(&generic)
     }
 }

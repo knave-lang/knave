@@ -56,9 +56,13 @@ impl<'a> SuggestedSignature<'a> {
         if self.uses.concrete(generic).any(|used| *used == default) {
             return Some(default);
         }
-        let fitting = (self.uses.concrete(generic))
-            .find(|used| LiteralHold::new(self.program, used).fits(self.definition, generic));
-        Some(fitting.cloned().unwrap_or(default))
+        Some(self.fitting_use(generic).cloned().unwrap_or(default))
+    }
+
+    fn fitting_use(&self, generic: GenericId) -> Option<&'a Type> {
+        let unpinned = self.program.unpinned;
+        let hold = LiteralHold::of(unpinned.literal_for(generic, self.definition)?, unpinned);
+        (self.uses.concrete(generic)).find(|used| hold.fits(used))
     }
 
     pub(super) fn with_type_parameters(&self) -> Option<PastedType> {

@@ -1,4 +1,5 @@
 use super::display::TypeDisplay;
+use super::open_program::OpenProgram;
 use super::pinning::InstantiationReport;
 use super::typed::TypedProgram;
 
@@ -6,5 +7,6 @@ use super::typed::TypedProgram;
 pub(super) struct ShownProgram<'a> {
     pub(super) report: &'a InstantiationReport,
     pub(super) typed: &'a TypedProgram,
+    pub(super) unpinned: OpenProgram<'a>,
     pub(super) display: &'a TypeDisplay<'a>,
 }

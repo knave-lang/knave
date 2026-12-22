@@ -25,8 +25,8 @@ env:
   TESTED_TREE_PREFIX: tested-tree-
 
 jobs:
-  release-check:
-    name: release check
+  push-scope:
+    name: push scope
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -66,8 +66,8 @@ jobs:
         run: bash .github/ci/repeated-checks.sh
 
   lint:
-    needs: release-check
-    if: ${{ !cancelled() && needs.release-check.outputs.release != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    needs: push-scope
+    if: ${{ !cancelled() && needs.push-scope.outputs.release != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -82,7 +82,7 @@ jobs:
           build-cache: check
           save-build-cache: ${{ env.SAVE_BUILD_CACHE }}
       - name: Skip the checks that the pull request's run passed, unless they must fill the build cache
-        if: needs.release-check.outputs.repeated == 'true' && steps.dev-shell.outputs.build-cache-hit == 'true'
+        if: needs.push-scope.outputs.repeated == 'true' && steps.dev-shell.outputs.build-cache-hit == 'true'
         run: echo "SKIP_CHECKS=true" >> "$GITHUB_ENV"
       - name: Format
         if: env.SKIP_CHECKS != 'true'
@@ -117,12 +117,14 @@ jobs:
 
   coverage-shard:
     name: coverage (${{ matrix.shard }})
-    needs: release-check
-    if: ${{ !cancelled() && needs.release-check.outputs.release != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    needs: push-scope
+    if: ${{ !cancelled() && needs.push-scope.outputs.release != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.release-check.outputs.repeated == 'true' && '["knave-unit-tests"]' || '["saved-prelude-expand", "saved-prelude-check", "saved-prelude-emit", "saved-prelude-run", "check-and-emit", "run", "explanations", "stages", "knave-unit-tests", "unit-tests", "rest"]') }}
+        shard: [knave-unit-tests]
+        saves-build-cache: [true]
+        include: ${{ fromJSON(needs.push-scope.outputs.repeated == 'true' && '[]' || '[{"shard":"saved-prelude-expand"}, {"shard":"saved-prelude-check"}, {"shard":"saved-prelude-emit"}, {"shard":"saved-prelude-run"}, {"shard":"check-and-emit"}, {"shard":"run"}, {"shard":"explanations"}, {"shard":"stages"}, {"shard":"unit-tests"}, {"shard":"rest"}]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -134,9 +136,9 @@ jobs:
         with:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           build-cache: coverage
-          save-build-cache: ${{ env.SAVE_BUILD_CACHE == 'true' && matrix.shard == 'knave-unit-tests' }}
+          save-build-cache: ${{ env.SAVE_BUILD_CACHE == 'true' && matrix.saves-build-cache == true }}
       - name: Skip the tests that the pull request's run passed, unless they must fill the build cache
-        if: needs.release-check.outputs.repeated == 'true' && steps.dev-shell.outputs.build-cache-hit == 'true'
+        if: needs.push-scope.outputs.repeated == 'true' && steps.dev-shell.outputs.build-cache-hit == 'true'
         run: echo "SKIP_CHECKS=true" >> "$GITHUB_ENV"
       - name: Test
         if: env.SKIP_CHECKS != 'true'
@@ -151,8 +153,8 @@ jobs:
 
   emitted-lints:
     name: emitted lints
-    needs: release-check
-    if: ${{ !cancelled() && needs.release-check.outputs.release != 'true' && needs.release-check.outputs.repeated != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    needs: push-scope
+    if: ${{ !cancelled() && needs.push-scope.outputs.release != 'true' && needs.push-scope.outputs.repeated != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -168,8 +170,8 @@ jobs:
 
   agreement:
     name: agreement
-    needs: release-check
-    if: ${{ !cancelled() && needs.release-check.outputs.release != 'true' && needs.release-check.outputs.repeated != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    needs: push-scope
+    if: ${{ !cancelled() && needs.push-scope.outputs.release != 'true' && needs.push-scope.outputs.repeated != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -229,8 +231,8 @@ jobs:
   # A skipped required check counts as passing, so this job runs after a failed need and fails itself.
   cargo-gate:
     name: cargo (ubuntu-latest)
-    needs: [release-check, lint, coverage-shard, emitted-lints]
-    if: ${{ !cancelled() && needs.release-check.outputs.release != 'true' && needs.release-check.outputs.repeated != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    needs: [push-scope, lint, coverage-shard, emitted-lints]
+    if: ${{ !cancelled() && needs.push-scope.outputs.release != 'true' && needs.push-scope.outputs.repeated != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -254,8 +256,8 @@ jobs:
 
   cargo-macos:
     name: cargo (macos-latest)
-    needs: release-check
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.release-check.outputs.release != 'true' }}
+    needs: push-scope
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.push-scope.outputs.release != 'true' }}
     env:
       CARGO_PROFILE_DEV_OPT_LEVEL: 0
     runs-on: macos-latest
@@ -274,8 +276,8 @@ jobs:
 
   test-build-cache:
     name: test build cache
-    needs: release-check
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.release-check.outputs.release != 'true' }}
+    needs: push-scope
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.push-scope.outputs.release != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -291,12 +293,12 @@ jobs:
         run: nix develop .#ci -c cargo test --no-run --test stages --test cli
 
   flake:
-    needs: release-check
-    if: ${{ !cancelled() && needs.release-check.outputs.release != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    needs: push-scope
+    if: ${{ !cancelled() && needs.push-scope.outputs.release != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || needs.release-check.outputs.repeated == 'true' && '["macos-latest"]' || '["ubuntu-latest", "macos-latest"]') }}
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || needs.push-scope.outputs.repeated == 'true' && '["macos-latest"]' || '["ubuntu-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.os == 'macos-latest' && 30 || 15 }}
     steps:
@@ -610,8 +612,8 @@ jobs:
 
   bench-history:
     name: front-end instruction history
-    needs: release-check
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.release-check.outputs.release != 'true' }}
+    needs: push-scope
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.push-scope.outputs.release != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

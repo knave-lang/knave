@@ -82,7 +82,7 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 
 ## Repeated checks on `main`
 
-**If a pull request run already passed on the same tree, the run on `main` skips the Ubuntu checks.** The `release check` job decides this. The run skips the checks when all of these conditions hold:
+**If a pull request run already passed on the same tree, the run on `main` skips the Ubuntu checks.** The `push scope` job decides this. The run skips the checks when all of these conditions hold:
 
 - The pushed commit is a merge commit of two parents.
 - A CI run of the pull request tested a tree equal to the merge commit's tree.
@@ -94,7 +94,7 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 
 **A pull request run tests GitHub's test merge commit and not the head.** The `agreement` job records the tree of that commit as an artifact named `tested-tree-<tree>`. GitHub keeps the artifact for 30 days.
 
-**A skipped check counts as passing on `main`.** The pull request run passed that check on the same tree. The log of the `release check` job names that run. A skipped shard or `flake (ubuntu-latest)` does not appear in the run on `main`.
+**A skipped check counts as passing on `main`.** The pull request run passed that check on the same tree. The log of the `push scope` job names that run. A skipped shard or `flake (ubuntu-latest)` does not appear in the run on `main`.
 
 **These jobs run on `main` in both cases:**
 

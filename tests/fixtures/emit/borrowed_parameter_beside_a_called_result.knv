@@ -5,7 +5,7 @@
 
 (defn made (text) (str text))
 
-(defn f (target) (same? target (made "b")))
+(defn f (target)
+  (same? target (made "b")))
 
-(defn main ()
-  (println (f (made "a"))))
+(defn main () (println (f (made "a"))))

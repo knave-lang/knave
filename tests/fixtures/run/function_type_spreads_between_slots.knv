@@ -1,0 +1,147 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def nine eight)
+
+(def chosen (if (= 1 1) seven eight))
+
+(def kept
+  (if (= 1 1) (some seven) none))
+
+(defn run-it (action) (action))
+
+(defn run-twice (action)
+  (+ (action) (action)))
+
+(defn run-first ((action (fn () int)))
+  (action))
+
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn hold (action)
+  (println (action))
+  (->shelf action 0))
+
+(defn later (action)
+  (fn () (+ 1 (action))))
+
+(defn to-a-let-of-one-function ()
+  (let (both (pair seven eight)
+        action eight)
+    (set! both (pair eight eight))
+    (set! action (second both))
+    (println (action) ((first both)))))
+
+(defn from-an-empty-let ()
+  (let (slot none
+        action eight)
+    (set! slot (some (pair seven eight)))
+    (set! slot (some (pair eight eight)))
+    (set! action (second (unwrap slot)))
+    (println (action))))
+
+(defn between-empty-lets ()
+  (let (slot none
+        other none)
+    (set! slot other)
+    (set! other (some seven))
+    (set! slot (some eight))
+    (println ((unwrap slot)) (some? other)))
+  (let (slot none
+        other none)
+    (set! other (some chosen))
+    (set! slot (some seven))
+    (set! slot other)
+    (println ((unwrap slot)))))
+
+(defn to-another-name ()
+  (let (actions (vec (fn () 7) eight)
+        others actions)
+    (push! others (fn () 7))
+    (println (len others))))
+
+(defn to-an-argument ()
+  (println (len (vec (later seven) (later eight)))))
+
+(defn to-a-function-that-takes-a-function ()
+  (let (action run-it)
+    (println (action seven))
+    (set! action run-twice)
+    (println (action eight)))
+  (let (action run-it
+        other nine
+        count 1)
+    (set! other seven)
+    (println (action other)))
+  (let (action run-it)
+    (println (action chosen)))
+  (let (count 1
+        action run-it)
+    (println (action (fn () count)))))
+
+(defn to-a-holder-that-takes-a-function ()
+  (println (len (vec (some run-first) (some run-it) none)))
+  (println (len (vec (fn ((action (fn () int))) (action))
+                     run-first)))
+  (let (actions (vec (fn ((action (fn () int))) (action))
+                     run-first)
+        others (vec run-first
+                 (fn ((action (fn () int))) (action))))
+    (set! actions others)
+    (println (len actions)))
+  (let (action (unwrap (if (= 1 1)
+                         (some run-first)
+                         (some run-it))))
+    (println (action seven))))
+
+(defn between-calls-that-hide-their-argument ()
+  (let (slot none)
+    (set! slot (some (hold seven)))
+    (set! slot (some (hold eight)))
+    (println (some? slot)))
+  (let (slot none
+        other none)
+    (set! slot (some (hold seven)))
+    (set! slot other)
+    (set! slot (some (hold eight)))
+    (println (some? slot))))
+
+(defn from-a-constant ()
+  (let (slot (some eight)
+        slots (vec (ref kept)))
+    (push! slots (ref slot))
+    (println (len slots))))
+
+(defn not-to-a-closure-that-captures ()
+  (let (count 1
+        action (fn () count)
+        both (pair action (the u8 2))
+        actions (vec (first both)))
+    (push! actions action)
+    (println (len actions))))
+
+(defn through-a-borrowing-template ()
+  (let (actions (vec seven)
+        slot ((rust "Some({0}[0])"
+                (where (a)
+                  (fn ((ref (vec a))) (option a))))
+              actions))
+    (println ((unwrap slot)))
+    (set! slot (some eight))
+    (println ((unwrap slot)))))
+
+(defn main ()
+  (to-a-let-of-one-function)
+  (from-an-empty-let)
+  (between-empty-lets)
+  (to-another-name)
+  (to-an-argument)
+  (to-a-function-that-takes-a-function)
+  (to-a-holder-that-takes-a-function)
+  (between-calls-that-hide-their-argument)
+  (from-a-constant)
+  (not-to-a-closure-that-captures)
+  (through-a-borrowing-template))

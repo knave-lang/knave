@@ -32,10 +32,10 @@ impl<'a> LocalHolds<'a> {
                 self.record(binder.binding, bound.taken_out());
             }
             TypedPatternKind::Variant(variant, parts) => {
-                self.record_parts(parts, self.holders.payload_of(*variant, held));
+                self.record_parts(parts, self.holders.payload_of(*variant, held.marked()));
             }
             TypedPatternKind::Struct(owner, parts) => {
-                self.record_parts(parts, self.holders.fields_of(*owner, held));
+                self.record_parts(parts, self.holders.fields_of(*owner, held.marked()));
             }
             TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => {}
         }

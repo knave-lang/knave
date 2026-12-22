@@ -171,6 +171,7 @@ use values::FunctionValueModes;
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
+pub(crate) use inline_signature::InlineSignature;
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use reach_search::ReachSearch;

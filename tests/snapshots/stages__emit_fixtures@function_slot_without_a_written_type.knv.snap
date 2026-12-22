@@ -1,0 +1,153 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/function_slot_without_a_written_type.knv
+---
+#[derive(Clone, Copy)]
+struct Rack {
+    pick: fn() -> i64,
+}
+
+fn make_rack_2(pick: fn() -> i64) -> Rack {
+    Rack { pick }
+}
+
+const LIMIT: i64 = 3;
+
+fn seven() -> i64 {
+    7
+}
+
+fn eight() -> i64 {
+    8
+}
+
+fn nine() -> i64 {
+    eight()
+}
+
+static CHOSEN: std::sync::LazyLock<fn() -> i64> =
+    std::sync::LazyLock::new(|| if seven() > LIMIT { seven } else { eight });
+
+fn call_beside<A: std::fmt::Display, B>(action: impl FnOnce() -> A, item: B) -> Option<B> {
+    println!("{}", action());
+    Some(item)
+}
+
+fn make_rack(pick: fn() -> i64) -> Rack {
+    make_rack_2(pick)
+}
+
+fn total(actions: Vec<fn() -> i64>) -> i64 {
+    crate::rt::length(actions.len())
+}
+
+fn starts_with_a_pointer() {
+    {
+        let mut actions = vec![*CHOSEN];
+        actions.push(seven);
+        println!("{}", crate::rt::length(actions.len()))
+    }
+    let held: (fn() -> i64, u8) = (nine, 2_u8);
+    let mut action = held.0;
+    println!("{}", action());
+    action = seven;
+    println!("{}", action())
+}
+
+fn receives_one_pointer() {
+    {
+        let mut actions = Vec::new();
+        actions.push(*CHOSEN);
+        println!("{}", crate::rt::length(actions.len()))
+    }
+    {
+        let held: (Vec<fn() -> i64>, u8) = (Vec::new(), 2_u8);
+        let mut actions = held.0;
+        actions.push(seven);
+        actions.push(eight);
+        println!("{}", crate::rt::length(actions.len()))
+    }
+    let mut action = nine;
+    println!("{}", action());
+    action = ({
+        let mut turns: i64 = 0;
+        loop {
+            if turns > 1 {
+                break nine;
+            } else {
+                turns += 1;
+                continue;
+            }
+        }
+    });
+    println!("{}", action())
+}
+
+fn holds_one_function() {
+    {
+        let mut makers = vec![make_rack];
+        makers.push(make_rack);
+        println!(
+            "{}{}",
+            crate::rt::length(makers.len()),
+            (make_rack(seven).pick)()
+        )
+    }
+    {
+        let actions: Vec<fn() -> i64> = vec![nine];
+        println!("{}", total(actions))
+    }
+    let mut actions = vec![nine, seven];
+    actions.push(eight);
+    println!("{}", crate::rt::length(actions.len()))
+}
+
+fn passes_one_function_to_each_call() {
+    println!("{}", call_beside(seven, 1_i64).unwrap());
+    let mut slot = call_beside(nine, eight);
+    println!("{}", slot.unwrap()());
+    slot = call_beside(seven, eight);
+    println!("{}", slot.unwrap()())
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    passes_one_function_to_each_call();
+    starts_with_a_pointer();
+    receives_one_pointer();
+    holds_one_function()
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

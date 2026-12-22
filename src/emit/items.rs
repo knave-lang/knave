@@ -23,7 +23,6 @@ use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::mutable_locals::MutableLocals;
 use super::opaque_borrows::OpaqueBorrows;
-use super::open_literals::OpenLiterals;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
 use super::reused_locals::ReusedLocals;
@@ -33,6 +32,7 @@ use super::structural_impls::StructuralImpls;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unlent_parameters::UnlentParameters;
 use super::untied_borrows::{ShownMethod, UntiedBorrows};
+use super::written_types::WrittenTypes;
 use crate::core::{BindingId, ModuleId, StructDerives};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -1489,7 +1489,7 @@ impl<'a> ItemEmitter<'a> {
         .with_mutable_locals(mutable.into_set())
         .with_local_closures(local_closures)
         .with_reused_locals(reused_locals)
-        .with_open_literals(OpenLiterals::of(self.program, &self.generic_callees, value))
+        .with_written_types(WrittenTypes::of(self.program, &self.generic_callees, value))
     }
 
     fn absorb(&mut self, emitter: ExpressionEmitter) {

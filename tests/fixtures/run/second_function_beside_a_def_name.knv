@@ -1,0 +1,83 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def nine eight)
+
+(def ten seven)
+
+(defn called-local ()
+  (let (action nine)
+    (println (action))
+    (set! action seven)
+    (println (action))))
+
+(defn called-vec ()
+  (let (actions (vec nine))
+    (push! actions seven)
+    (println (len actions)
+             ((unwrap (pop! actions)))
+             ((unwrap (pop! actions))))))
+
+(defn called-vec-with-a-closure ()
+  (let (actions (vec nine))
+    (push! actions (fn () 3))
+    (println (len actions)
+             ((unwrap (pop! actions)))
+             ((unwrap (pop! actions))))))
+
+(defn called-option ()
+  (let (slot (some nine))
+    (set! slot (some seven))
+    (println ((unwrap slot)))))
+
+(defn called-option-of-two-names ()
+  (let (slot (some nine))
+    (set! slot (some ten))
+    (println ((unwrap slot)))))
+
+(defn set-struct ()
+  (let (held (->shelf nine 0))
+    (set! held (->shelf eight 1))
+    (match held
+      ((shelf :item item :size size) (println (item) size)))))
+
+(defn set-number ()
+  (let (held (->shelf 1 0))
+    (set! (:item held) 2)
+    (println (:item held) (:size held))))
+
+(defn set-field ()
+  (let (held (->shelf nine 0))
+    (set! (:item held) seven)
+    (match held
+      ((shelf :item item :size size) (println (item) size)))))
+
+(defn listed-structs ()
+  (let (shelves (vec (->shelf nine 0) (->shelf seven 1)))
+    (match (unwrap (pop! shelves))
+      ((shelf :item item :size size) (println (item) size)))
+    (match (unwrap (pop! shelves))
+      ((shelf :item item :size size) (println (item) size)))))
+
+(defn listed-options ()
+  (let (slots (vec (some nine) (some seven) none))
+    (println (some? (unwrap (pop! slots))))
+    (println ((unwrap (unwrap (pop! slots)))))
+    (println ((unwrap (unwrap (pop! slots)))))))
+
+(defn main ()
+  (called-local)
+  (called-vec)
+  (called-vec-with-a-closure)
+  (called-option)
+  (called-option-of-two-names)
+  (set-struct)
+  (set-number)
+  (set-field)
+  (listed-structs)
+  (listed-options))

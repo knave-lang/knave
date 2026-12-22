@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_with_a_function_or_borrowed_parameter_is_held.knv
+---
+12
+2
+6
+1
+12
+2
+3
+1

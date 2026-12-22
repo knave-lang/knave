@@ -172,7 +172,7 @@ impl<'a> ClosureHolds<'a> {
 
     fn of_field(&self, owner: &TypedExpr, label: &FieldLabel) -> HeldClosures {
         let held = self.of(owner).moved_whole();
-        let field = (self.holders.field_of(label, &held)).unwrap_or_else(Type::unit);
+        let field = (self.holders.field_of(label, held.marked())).unwrap_or_else(Type::unit);
         HeldClosures::in_parts_of(&field, &field)
     }
 

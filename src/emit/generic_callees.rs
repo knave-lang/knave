@@ -19,6 +19,10 @@ impl<'a> GenericCallees<'a> {
         }
     }
 
+    pub(super) fn plan(&self) -> &'a EmitPlan<'a> {
+        self.plan
+    }
+
     pub(super) fn positions_of(&self, callee: BindingId) -> Option<Rc<GenericPositions>> {
         let scheme = &self.plan.definition(callee)?.scheme;
         if scheme.params.is_empty() {

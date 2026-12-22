@@ -12,14 +12,14 @@ impl<'a> DeclaredHolders<'a> {
         Self { program }
     }
 
-    pub(super) fn payload_of(&self, variant: BindingId, held: &HeldClosures) -> Vec<Type> {
+    pub(super) fn payload_of(&self, variant: BindingId, held: &Type) -> Vec<Type> {
         let (_, definition, index) = self.enum_case(variant);
         definition
             .instantiated_payload(index, Self::arguments(held))
             .unwrap_or_default()
     }
 
-    pub(super) fn fields_of(&self, owner: BindingId, held: &HeldClosures) -> Vec<Type> {
+    pub(super) fn fields_of(&self, owner: BindingId, held: &Type) -> Vec<Type> {
         (self
             .structure(owner)
             .instantiated_fields(Self::arguments(held)))
@@ -28,8 +28,8 @@ impl<'a> DeclaredHolders<'a> {
         .collect()
     }
 
-    pub(super) fn field_of(&self, label: &FieldLabel, held: &HeldClosures) -> Option<Type> {
-        match (label.spelling, held.marked().referent()) {
+    pub(super) fn field_of(&self, label: &FieldLabel, held: &Type) -> Option<Type> {
+        match (label.spelling, held.referent()) {
             (FieldSpelling::Pair(position), Type::Named(_, parts)) => {
                 position.part_of(parts).cloned()
             }
@@ -65,8 +65,8 @@ impl<'a> DeclaredHolders<'a> {
         (info.owner, definition, info.index)
     }
 
-    fn arguments(held: &HeldClosures) -> &[Type] {
-        match held.marked().referent() {
+    fn arguments(held: &Type) -> &[Type] {
+        match held.referent() {
             Type::Named(_, arguments) => arguments,
             _ => &[],
         }

@@ -1,12 +1,12 @@
 use crate::core::{BindingId, ReferenceKind, RustTemplate, TypeExpr, TypeExprKind};
 use crate::types::{GenericId, SyntheticTemplate, Type};
 
-pub(super) struct InlineSignature {
+pub(crate) struct InlineSignature {
     variables: Vec<BindingId>,
 }
 
 impl InlineSignature {
-    pub(super) fn of(template: &RustTemplate, instantiated: &Type) -> Option<Type> {
+    pub(crate) fn of(template: &RustTemplate, instantiated: &Type) -> Option<Type> {
         if SyntheticTemplate::stores_item(template) {
             let item = instantiated.parameters()?.last()?;
             return Some(Self::generic_over(item, instantiated));

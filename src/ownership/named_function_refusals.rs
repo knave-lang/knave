@@ -45,13 +45,8 @@ impl NamedFunctionRefusals {
         if diagnostics.is_empty() && !Self::changes_a_lent_argument(&call, taken) {
             return diagnostics;
         }
-        match types.mismatch(program, definition.value.span, taken) {
-            Some(mismatch) => {
-                self.reported.insert(definition.binding);
-                vec![mismatch]
-            }
-            None => diagnostics,
-        }
+        self.reported.insert(definition.binding);
+        vec![types.mismatch(program, definition.value.span, taken)]
     }
 
     fn taken_parameters<'t>(

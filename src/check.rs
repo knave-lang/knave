@@ -199,8 +199,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                     .program
                     .warnings
                     .extend(self.program.warnings.clone());
-                self.postponed
-                    .learn(std::mem::take(&mut checked.ownership.postponed));
+                self.postponed = std::mem::take(&mut self.postponed)
+                    .confirmed_by(std::mem::take(&mut checked.ownership.postponed));
                 Ok(checked)
             }
             Err(mut diagnostics) => {

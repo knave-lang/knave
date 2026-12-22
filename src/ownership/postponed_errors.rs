@@ -2,22 +2,25 @@ use crate::diagnostic::{Diagnostic, Diagnostics};
 
 #[derive(Default)]
 pub struct PostponedErrors {
-    first_reports: Diagnostics,
+    reports: Diagnostics,
 }
 
 impl PostponedErrors {
     pub fn is_empty(&self) -> bool {
-        self.first_reports.is_empty()
+        self.reports.is_empty()
     }
 
-    pub fn learn(&mut self, found: Diagnostics) {
-        let unknown = self.without_known(found);
-        self.first_reports.extend(unknown);
+    pub fn confirmed_by(mut self, found: Diagnostics) -> Self {
+        let later = Self { reports: found };
+        self.reports.retain(|report| later.knows(report));
+        let unknown = self.without_known(later.reports);
+        self.reports.extend(unknown);
+        self
     }
 
     pub fn joined_to(self, found: Diagnostics) -> Diagnostics {
         let mut joined = self.without_known(found);
-        joined.extend(self.first_reports);
+        joined.extend(self.reports);
         joined
     }
 
@@ -27,7 +30,7 @@ impl PostponedErrors {
     }
 
     fn knows(&self, diagnostic: &Diagnostic) -> bool {
-        (self.first_reports.in_source_order().into_iter()).any(|known| {
+        (self.reports.in_source_order().into_iter()).any(|known| {
             known.code() == diagnostic.code()
                 && known.primary().span() == diagnostic.primary().span()
         })
@@ -64,11 +67,11 @@ mod tests {
     }
 
     #[test]
-    fn the_first_report_at_a_span_replaces_each_later_report_of_the_same_code() {
+    fn a_later_run_keeps_the_first_wording_of_each_report_it_confirms() {
         let fixture = ErrorsFixture::new();
-        let mut postponed = PostponedErrors::default();
-        postponed.learn(fixture.error(DiagnosticCode::LENT_LOCAL_BORROW, 0, "first"));
-        postponed.learn(fixture.error(DiagnosticCode::LENT_LOCAL_BORROW, 0, "second"));
+        let postponed = PostponedErrors::default()
+            .confirmed_by(fixture.error(DiagnosticCode::LENT_LOCAL_BORROW, 0, "first"))
+            .confirmed_by(fixture.error(DiagnosticCode::LENT_LOCAL_BORROW, 0, "second"));
         let again = fixture.error(DiagnosticCode::LENT_LOCAL_BORROW, 0, "third");
         assert_eq!(
             ErrorsFixture::titles(&postponed.joined_to(again)),
@@ -77,11 +80,24 @@ mod tests {
     }
 
     #[test]
+    fn a_later_run_drops_each_report_it_does_not_confirm() {
+        let fixture = ErrorsFixture::new();
+        let postponed = PostponedErrors::default()
+            .confirmed_by(fixture.error(DiagnosticCode::LENT_LOCAL_BORROW, 0, "refuted"))
+            .confirmed_by(fixture.error(DiagnosticCode::LENT_LOCAL_BORROW, 1, "found"));
+        let nothing = Diagnostics::default();
+        assert_eq!(
+            ErrorsFixture::titles(&postponed.joined_to(nothing)),
+            ["found"]
+        );
+    }
+
+    #[test]
     fn a_report_of_another_code_or_at_another_span_stays_beside_the_first() {
         let fixture = ErrorsFixture::new();
-        let mut postponed = PostponedErrors::default();
-        postponed.learn(fixture.error(DiagnosticCode::LENT_LOCAL_BORROW, 0, "first"));
-        postponed.learn(fixture.error(DiagnosticCode::LENT_LOCAL_BORROW, 1, "elsewhere"));
+        let mut found = fixture.error(DiagnosticCode::LENT_LOCAL_BORROW, 0, "first");
+        found.extend(fixture.error(DiagnosticCode::LENT_LOCAL_BORROW, 1, "elsewhere"));
+        let postponed = PostponedErrors::default().confirmed_by(found);
         let other = fixture.error(DiagnosticCode::LOCAL_BORROW, 0, "other code");
         let mut titles = postponed.joined_to(other);
         titles.retain(|diagnostic| diagnostic.severity().is_error());

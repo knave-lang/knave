@@ -3,25 +3,25 @@ use knave_expand::mangle::NameMangler;
 use super::field_getter_name::FieldGetterName;
 use super::field_reader::FieldReader;
 use super::field_traits::FieldTraits;
-use super::typed::TypedProgram;
 use crate::core::{CopyTrait, ModulePath};
+use crate::types::typed::TypedProgram;
 
-pub(super) struct FieldTraitNames<'p> {
+pub(in crate::types) struct FieldTraitNames<'p> {
     program: &'p TypedProgram,
 }
 
 impl<'p> FieldTraitNames<'p> {
-    pub(super) fn new(program: &'p TypedProgram) -> Self {
+    pub(in crate::types) fn new(program: &'p TypedProgram) -> Self {
         Self { program }
     }
 
-    pub(super) fn are_free(&self, reader: &FieldReader) -> bool {
+    pub(in crate::types) fn are_free(&self, reader: &FieldReader) -> bool {
         self.trait_path_is_unique(reader)
             && self.module_name_is_free()
             && !self.is_trait_method(&FieldGetterName::of(&reader.field))
     }
 
-    pub(super) fn copy_takes_getter(&self, reader: &FieldReader) -> bool {
+    pub(in crate::types) fn copy_takes_getter(&self, reader: &FieldReader) -> bool {
         CopyTrait::BROUGHT_METHODS.contains(&&*FieldGetterName::of(&reader.field))
     }
 

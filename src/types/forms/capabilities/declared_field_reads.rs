@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::core::BindingId;
-use crate::types::field_read::FieldRead;
+use crate::types::fields::FieldRead;
 use crate::types::ty::Type;
 
 pub(in crate::types) trait DeclaredFieldReads {

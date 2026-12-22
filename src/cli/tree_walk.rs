@@ -13,18 +13,18 @@ use crate::language::Language;
 pub struct TreeWalk<'w> {
     root: &'w Path,
     skipped: &'w SkippedDirectory,
-    bounds: Option<TreeBounds>,
+    bounds: TreeBounds,
     sources: Vec<PathBuf>,
     hidden_folders: Vec<PathBuf>,
     project_files: Vec<PathBuf>,
 }
 
 impl<'w> TreeWalk<'w> {
-    pub fn new(root: &'w Path, skipped: &'w SkippedDirectory, bounds: Option<TreeBounds>) -> Self {
+    pub fn new(root: &'w Path, skipped: &'w SkippedDirectory) -> Self {
         Self {
             root,
             skipped,
-            bounds,
+            bounds: TreeBounds::of(root),
             sources: Vec::new(),
             hidden_folders: Vec::new(),
             project_files: Vec::new(),
@@ -91,8 +91,6 @@ impl<'w> TreeWalk<'w> {
     }
 
     fn leaves_the_tree(&self, folder: &Path) -> bool {
-        self.bounds
-            .as_ref()
-            .is_some_and(|bounds| bounds.inside(folder).is_none())
+        self.bounds.inside(folder).is_none()
     }
 }

@@ -1,7 +1,7 @@
 use super::check_round::CheckRound;
 use super::checked_program_owners::CheckedProgramOwners;
 use super::declarations::DeclaredGenerics;
-use super::field_readers::FieldReaders;
+use super::fields::FieldReaders;
 use super::open_round_end::OpenRoundEnd;
 use super::ownership_facts::OwnershipFacts;
 use super::round_failure::RoundFailure;

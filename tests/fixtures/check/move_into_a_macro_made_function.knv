@@ -1,0 +1,30 @@
+(defstruct garage
+  :cars (vec int))
+
+(defn positional (cars)
+  (println (len (:cars (->garage cars))))
+  (len cars))
+
+(defn threaded (cars)
+  (println (len (:cars (-> cars (->garage)))))
+  (len cars))
+
+(defn keyword (cars)
+  (println (len (:cars (->garage :cars cars))))
+  (len cars))
+
+(defmacro define-keeper (name)
+  (template (defn (unquote name) (items)
+              (->garage :cars items))))
+
+(define-keeper keep)
+
+(defn named-by-the-user (cars)
+  (println (len (:cars (keep cars))))
+  (len cars))
+
+(defn main ()
+  (println (positional (vec 1)))
+  (println (threaded (vec 1)))
+  (println (keyword (vec 1)))
+  (println (named-by-the-user (vec 1))))

@@ -2,6 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::callers::Callers;
 use super::functions::{FunctionInfo, FunctionTable, ParamMode, ParamSlot};
+use super::inferred_modes::InferredModes;
 use super::recurrence::Recurrence;
 use super::tail_calls::TailCalls;
 use super::usage::{Usage, UsageCollector};
@@ -20,19 +21,19 @@ impl<'a> ModeInference<'a> {
         Self { functions, copy }
     }
 
-    pub fn run(&self) -> FxHashMap<BindingId, ParamMode> {
-        let mut modes = self.initial_modes();
+    pub fn run(&self) -> InferredModes {
+        let mut inferred = InferredModes::new(self.initial_modes());
         let mut callers = Callers::default();
         let mut pending = self.seed();
         while let Some(binding) = pending.pop() {
-            let usage = self.usage(binding, &modes);
+            let usage = self.usage(binding, inferred.modes());
             callers.record(binding, &usage.callees);
-            if self.raise_modes(usage, &mut modes) {
+            if inferred.raise(usage) {
                 pending.extend([binding]);
                 pending.extend(callers.of_function(binding).iter().copied());
             }
         }
-        modes
+        inferred
     }
 
     fn seed(&self) -> Worklist {
@@ -83,19 +84,6 @@ impl<'a> ModeInference<'a> {
         let recurrence = Recurrence::of(binding, function, modes, &self.copy);
         UsageCollector::new(self.functions, modes, &self.copy, tracked, recurrence)
             .collect(&function.lambda.body)
-    }
-
-    fn raise_modes(&self, usage: Usage, modes: &mut FxHashMap<BindingId, ParamMode>) -> bool {
-        let mut changed = false;
-        for (param, needed) in usage.required {
-            let current = modes[&param];
-            let stronger = usage.kinds[&param].stronger(current, needed);
-            if stronger != current {
-                modes.insert(param, stronger);
-                changed = true;
-            }
-        }
-        changed
     }
 }
 

@@ -1,0 +1,40 @@
+(defstruct garage
+  :cars (vec int))
+
+(defn pong (count cars)
+  (if (> count 0)
+    (ping (- count 1) cars)
+    (->garage :cars cars)))
+
+(defn ping (count cars)
+  (if (> count 0)
+    (pong (- count 1) cars)
+    (->garage :cars (vec 1))))
+
+(defn moved-into-the-owner (cars)
+  (println (len (:cars (pong 2 cars))))
+  (len cars))
+
+(defn moved-into-its-caller (cars)
+  (println (len (:cars (ping 2 cars))))
+  (len cars))
+
+(defstruct user
+  :name (own str))
+
+(defn rename (count text)
+  (if (> count 0)
+    (retry (- count 1) text)
+    (->user :name text)))
+
+(defn retry (count text)
+  (if (> count 0)
+    (rename (- count 1) text)
+    (->user :name (str "bo"))))
+
+(defn main ()
+  (println (moved-into-the-owner (vec 1)))
+  (println (moved-into-its-caller (vec 1)))
+  (let (ana (->user :name (str "ana")))
+    (println (:name (rename 2 (:name ana))))
+    (println (:name (retry 2 (:name ana))))))

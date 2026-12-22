@@ -3,20 +3,26 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/parsed_group_of_borrowed_strings.knv
 ---
-error[L0503]: this value is borrowed, but the call needs to own it
+error[L0503]: `x` is a reference to text, but `first-parsed` owns `x`
  --> check/parsed_group_of_borrowed_strings.knv:7:17
   |
+4 | (defn first-parsed (x y) x)
+  |                     - `first-parsed` takes `x` as owned text
+...
 7 |   (first-parsed x y))
-  |                 ^ only a borrow is available here
+  |                 ^ this needs owned text
   |
-  = help: pass a copy with `(clone ...)`
+  = help: make owned text with `(str x)`
   = note: run `knave doc L0503` for an explanation
 
-error[L0503]: this value is borrowed, but the call needs to own it
+error[L0503]: `y` is a reference to text, but `first-parsed` owns `y`
  --> check/parsed_group_of_borrowed_strings.knv:7:19
   |
+4 | (defn first-parsed (x y) x)
+  |                       - `first-parsed` takes `y` as owned text
+...
 7 |   (first-parsed x y))
-  |                   ^ only a borrow is available here
+  |                   ^ this needs owned text
   |
-  = help: pass a copy with `(clone ...)`
+  = help: make owned text with `(str y)`
   = note: run `knave doc L0503` for an explanation

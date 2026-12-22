@@ -51,9 +51,9 @@ use crate::source::Span;
 use crate::types::{
     Borrow, BorrowedIndex, ClauseChoice, ClosureKind, Collection, CopiedOut, FieldOrder,
     OwnedPlace, ParameterRole, PassedCall, RecordedClosures, SchemeBindings, SyntheticTemplate,
-    Type, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
-    TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
+    Type, TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem,
+    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern,
+    TypedPatternKind, TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
 mod compound_assignment;
@@ -1481,7 +1481,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &Rc<RustTemplate>,
         ty: &Type,
-        types: TypeArguments,
+        types: TypeArguments<'_>,
         span: Span,
     ) -> Code {
         let parsed = Template::new(&template.template);
@@ -1489,7 +1489,6 @@ impl<'a> ExpressionEmitter<'a> {
             return Code::atom(template.template.to_string());
         }
         self.locals.enter();
-        let types = TypeNames::new(self.program).fill(types, &parsed);
         let parsed = self.with_fresh_template_binders(parsed);
         let code = match ty {
             Type::Function(_, parameters, _) => self.eta_expanded(&parsed, parameters, types, span),
@@ -1503,7 +1502,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &Template,
         parameters: &[Type],
-        types: TypeArguments,
+        types: TypeArguments<'_>,
         span: Span,
     ) -> Code {
         let names: Vec<String> = (0..parameters.len())
@@ -1527,7 +1526,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &Template,
         arguments: TemplateArguments,
-        types: TypeArguments,
+        types: TypeArguments<'_>,
         places: &[bool],
         span: Span,
     ) -> Code {
@@ -1755,7 +1754,7 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn callee_type_arguments(&self, callee: &TypedExpr) -> TypeArguments {
+    fn callee_type_arguments(&self, callee: &TypedExpr) -> TypeArguments<'a> {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
                 self.definition_type_arguments(*binding, &callee.ty)
@@ -1764,10 +1763,20 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn definition_type_arguments(&self, binding: BindingId, instantiated: &Type) -> TypeArguments {
+    fn definition_type_arguments(
+        &self,
+        binding: BindingId,
+        instantiated: &Type,
+    ) -> TypeArguments<'a> {
         let bindings = self.definition_type_bindings(binding, instantiated);
         let types = self.types();
-        TypeArguments::new(bindings, |ty| types.show(ty, TypePosition::Value))
+        let program = self.program;
+        let names = TypeNames::new(TypeDisplay::of_declarations(
+            &program.bindings,
+            &program.generics,
+            &program.declarations,
+        ));
+        TypeArguments::new(bindings, names, |ty| types.show(ty, TypePosition::Value))
     }
 
     fn definition_type_bindings(
@@ -1786,7 +1795,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &RustTemplate,
         arguments: &[TypedArgument],
-        types: TypeArguments,
+        types: TypeArguments<'_>,
         span: Span,
     ) -> Code {
         if template.template.as_ref() == SyntheticTemplate::MAP_UPDATE.text() {
@@ -1806,7 +1815,6 @@ impl<'a> ExpressionEmitter<'a> {
             .templates()
             .template(&template.template)
             .with_literals(&formats);
-        let types = TypeNames::new(self.program).fill(types, &resolved);
         let parsed = self.with_fresh_template_binders(resolved);
         let context = Self::argument_context(arguments);
         let roles: Vec<ArgumentRole> = arguments

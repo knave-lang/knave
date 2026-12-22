@@ -51,7 +51,7 @@ impl ExpressionEmitter<'_> {
         &mut self,
         template: &RustTemplate,
         arguments: &[TypedArgument],
-        types: &TypeArguments,
+        types: &TypeArguments<'_>,
         span: Span,
     ) -> Option<CompoundAssignment> {
         let (value, places) = arguments.split_last()?;
@@ -105,7 +105,7 @@ impl ExpressionEmitter<'_> {
         template: &RustTemplate,
         target: &str,
         places: &[TypedArgument],
-        types: &TypeArguments,
+        types: &TypeArguments<'_>,
         span: Span,
     ) -> String {
         let target_template = RustTemplate {

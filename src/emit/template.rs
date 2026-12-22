@@ -1,6 +1,7 @@
 use std::cell::OnceCell;
 use std::rc::Rc;
 
+use self::inlined_call::InlinedCall;
 use super::argument_role::ArgumentRole;
 use super::converted_argument::ConvertedArgument;
 use super::format_arguments::FormatArguments;
@@ -11,9 +12,10 @@ use super::substitution::Substitution;
 use super::template_arguments::TemplateArguments;
 use super::template_error::TemplateError;
 use super::type_arguments::TypeArguments;
-use crate::core::{Access, ParsedTemplate, Piece, PieceLiterals};
+use crate::core::{Access, Conversion, ParsedTemplate, Piece, PieceLiterals};
 
 pub(super) mod call_layout;
+mod inlined_call;
 pub(super) mod judged_templates;
 pub(super) mod known_call_layouts;
 pub(super) mod plan_templates;
@@ -26,7 +28,6 @@ pub struct Template {
 
 impl Template {
     const TEMPORARY_PREFIX: &str = "template_argument_";
-    const INTO_ITERATOR: &str = ".into_iter()";
     const UNARY_OPERATORS: [char; 4] = ['-', '!', '*', '&'];
     const POSTFIX_OPERATORS: [char; 4] = ['.', '[', '(', '?'];
     const SEPARATORS_BEFORE: [char; 3] = ['(', ',', '['];
@@ -155,7 +156,7 @@ impl Template {
     pub fn inline_with_types(
         &self,
         arguments: TemplateArguments,
-        types: &TypeArguments,
+        types: &TypeArguments<'_>,
         places: &[bool],
     ) -> Result<Code, TemplateError> {
         if let Some(missing) = self.parsed.pieces().iter().find(
@@ -182,8 +183,8 @@ impl Template {
         {
             return Ok(arguments.swap_remove(*index));
         }
-        if let [name @ Piece::TypeNamePlaceholder { .. }] = self.parsed.pieces() {
-            return types.code(name);
+        if let [placeholder @ Piece::TypeNamePlaceholder { name }] = self.parsed.pieces() {
+            return PieceFilling::known_type(types.shown_name(name), placeholder);
         }
         self.substitute(&arguments, types, places)
     }
@@ -191,51 +192,28 @@ impl Template {
     fn substitute(
         &self,
         arguments: &[Code],
-        types: &TypeArguments,
+        types: &TypeArguments<'_>,
         places: &[bool],
     ) -> Result<Code, TemplateError> {
+        let filling = PieceFilling {
+            template: self,
+            arguments,
+            types,
+        };
         let pieces = self.pieces_without_deref(places);
         let mut fragments = Vec::new();
         let mut bare_struct_literal = false;
         for (position, piece) in pieces.iter().enumerate() {
-            match piece {
-                Piece::Literal(literal) => fragments.push(Fragment::Text(literal.clone())),
-                Piece::Placeholder {
-                    index,
-                    access,
-                    conversion,
-                } => {
-                    let converted = conversion.map(|conversion| {
-                        ConvertedArgument::new(conversion).code(&arguments[*index])
-                    });
-                    let written = converted.as_ref().unwrap_or(&arguments[*index]);
-                    let argument = self.argument_in_place(written, position);
-                    bare_struct_literal |= argument.bare_struct_literal
-                        && Self::is_outside_delimiters(&pieces[..position]);
-                    fragments.extend(argument.fragments);
-                    fragments.extend(Self::conversion_to_owned(*access, &arguments[*index]));
-                }
-                filled => {
-                    let code = types.code(filled)?;
-                    let written = if self.keeps_whole(&code, position) {
-                        code
-                    } else {
-                        code.parenthesized()
-                    };
-                    fragments.extend(written.fragments);
-                }
-            }
+            let filled = filling.code(piece, position)?;
+            bare_struct_literal |=
+                filled.bare_struct_literal && Self::is_outside_delimiters(&pieces[..position]);
+            fragments.extend(filled.fragments);
         }
         Ok(Code {
             fragments,
             precedence: self.precedence(),
             bare_struct_literal,
         })
-    }
-
-    fn conversion_to_owned(access: Access, argument: &Code) -> Option<Fragment> {
-        (access == Access::Owned && argument.is_plain_name())
-            .then(|| Fragment::Text(Self::INTO_ITERATOR.to_string()))
     }
 
     fn is_outside_delimiters(preceding: &[Piece]) -> bool {
@@ -271,13 +249,6 @@ impl Template {
             }
         }
         pieces
-    }
-
-    fn argument_in_place(&self, argument: &Code, position: usize) -> Code {
-        if self.keeps_whole(argument, position) || self.keeps_operator(argument, position) {
-            return argument.clone();
-        }
-        argument.clone().parenthesized()
     }
 
     fn keeps_whole(&self, argument: &Code, position: usize) -> bool {
@@ -399,7 +370,7 @@ impl Template {
     fn inline_with_temporaries(
         &self,
         arguments: Vec<PrecededCode>,
-        types: &TypeArguments,
+        types: &TypeArguments<'_>,
     ) -> Result<Code, TemplateError> {
         let mut statements = Vec::new();
         let mut replaced = Vec::new();
@@ -420,15 +391,82 @@ impl Template {
     }
 }
 
+struct PieceFilling<'t> {
+    template: &'t Template,
+    arguments: &'t [Code],
+    types: &'t TypeArguments<'t>,
+}
+
+impl PieceFilling<'_> {
+    const INTO_ITERATOR: &'static str = ".into_iter()";
+
+    fn code(&self, piece: &Piece, position: usize) -> Result<Code, TemplateError> {
+        match piece {
+            Piece::Literal(literal) => Ok(Code::atom(literal.clone())),
+            Piece::Placeholder {
+                index,
+                access,
+                conversion,
+            } => {
+                let argument = &self.arguments[*index];
+                let converted = Self::converted(argument, *conversion);
+                let mut code = self.argument_in_place(converted, position);
+                code.fragments
+                    .extend(Self::conversion_to_owned(*access, argument));
+                Ok(code)
+            }
+            Piece::TypePlaceholder { name } => {
+                let rust = Self::known_type(self.types.rust_type(name), piece)?;
+                Ok(self.type_in_place(rust, position))
+            }
+            Piece::TypeNamePlaceholder { name } => {
+                let shown = Self::known_type(self.types.shown_name(name), piece)?;
+                Ok(self.type_in_place(shown, position))
+            }
+            Piece::BinderPlaceholder { .. } => Err(TemplateError::UnresolvedBinder(piece.clone())),
+            Piece::FormatPlaceholder { .. } => Err(TemplateError::MissingArgument(piece.clone())),
+        }
+    }
+
+    fn converted(argument: &Code, conversion: Option<Conversion>) -> Code {
+        match conversion {
+            Some(conversion) => ConvertedArgument::new(conversion).code(argument),
+            None => argument.clone(),
+        }
+    }
+
+    fn argument_in_place(&self, argument: Code, position: usize) -> Code {
+        let template = self.template;
+        if template.keeps_whole(&argument, position) || template.keeps_operator(&argument, position)
+        {
+            argument
+        } else {
+            argument.parenthesized()
+        }
+    }
+
+    fn conversion_to_owned(access: Access, argument: &Code) -> Option<Fragment> {
+        (access == Access::Owned && argument.is_plain_name())
+            .then(|| Fragment::Text(Self::INTO_ITERATOR.to_string()))
+    }
+
+    fn known_type(code: Option<Code>, placeholder: &Piece) -> Result<Code, TemplateError> {
+        code.ok_or_else(|| TemplateError::MissingTypeArgument(placeholder.clone()))
+    }
+
+    fn type_in_place(&self, code: Code, position: usize) -> Code {
+        if self.template.keeps_whole(&code, position) {
+            code
+        } else {
+            code.parenthesized()
+        }
+    }
+}
+
 pub struct InlinedCalls<'t> {
     written: &'t Template,
     rewritten: Option<Template>,
     calls: Vec<InlinedCall>,
-}
-
-pub struct InlinedCall {
-    position: usize,
-    arguments: Vec<String>,
 }
 
 impl<'t> InlinedCalls<'t> {
@@ -449,28 +487,14 @@ impl<'t> InlinedCalls<'t> {
     }
 }
 
-impl InlinedCall {
-    fn new(position: usize, arguments: &[&str]) -> Self {
-        Self {
-            position,
-            arguments: arguments.iter().map(ToString::to_string).collect(),
-        }
-    }
-
-    pub fn position(&self) -> usize {
-        self.position
-    }
-
-    pub fn arguments(&self) -> Vec<&str> {
-        self.arguments.iter().map(String::as_str).collect()
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use rustc_hash::FxHashMap;
+
+    use super::type_names::TypeNames;
     use super::*;
-    use crate::core::{BinderRenames, PrimitiveType};
-    use crate::types::Type;
+    use crate::core::{BinderRenames, BindingArena};
+    use crate::types::{GenericId, Type, TypeDisplay};
 
     #[test]
     fn a_format_placeholder_needs_the_format_of_its_argument() {
@@ -615,17 +639,10 @@ mod tests {
 
     #[test]
     fn substitutes_a_named_type_placeholder() {
-        let code = Template::new("{0}.parse::<{target}>()")
-            .inline_with_types(
-                TemplateArguments::Written(vec![Code::atom("text")]),
-                &TypeArguments::new(
-                    vec![("target".to_string(), Type::Primitive(PrimitiveType::I64))],
-                    |_| "i64".to_string(),
-                ),
-                &[],
-            )
-            .expect("enough arguments");
-        assert_eq!(code.text(), "text.parse::<i64>()");
+        assert_eq!(
+            ItemType::fills("{0}.parse::<{item}>()"),
+            "x.parse::<Item>()"
+        );
     }
 
     #[test]
@@ -646,58 +663,67 @@ mod tests {
     }
 
     #[test]
-    fn reports_a_type_without_a_shown_name() {
-        let types = TypeArguments::new(
-            vec![("target".to_string(), Type::Primitive(PrimitiveType::I64))],
-            |_| "i64".to_string(),
-        );
-        let missing = Template::new("{name target}")
-            .inline_with_types(TemplateArguments::Written(Vec::new()), &types, &[])
-            .map(|code| code.text());
-        assert_eq!(
-            missing,
-            Err(TemplateError::MissingTypeArgument(
-                Piece::TypeNamePlaceholder {
-                    name: "target".to_string()
-                }
-            ))
-        );
+    fn reports_a_missing_type_name() {
+        for template in ["{name target}", "f({name target})"] {
+            let missing = Template::new(template)
+                .inline_with_types(
+                    TemplateArguments::Written(Vec::new()),
+                    &TypeArguments::default(),
+                    &[],
+                )
+                .map(|code| code.text());
+            assert_eq!(
+                missing,
+                Err(TemplateError::MissingTypeArgument(
+                    Piece::TypeNamePlaceholder {
+                        name: "target".to_string()
+                    }
+                ))
+            );
+        }
     }
 
-    struct MatchedTypeName;
+    struct ItemType;
 
-    impl MatchedTypeName {
+    impl ItemType {
         fn fills(template: &str) -> String {
-            let target = Type::Primitive(PrimitiveType::I64);
-            let types =
-                TypeArguments::new(vec![("target".to_string(), target)], |_| "i64".to_string())
-                    .with_shown("target", |_, _| operator("match name {}"));
+            let (bindings, generics) = (BindingArena::default(), FxHashMap::default());
+            let names = TypeNames::new(TypeDisplay::new(&bindings, &generics));
+            let item = Type::Generic(GenericId::new(0));
+            let types = TypeArguments::new(vec![("item".to_string(), item)], names, |_| {
+                "Item".to_string()
+            });
             Template::new(template)
                 .inline_with_types(
                     TemplateArguments::Written(vec![Code::atom("x")]),
                     &types,
                     &[],
                 )
-                .expect("a shown name")
+                .expect("a known type")
                 .text()
         }
     }
 
     #[test]
     fn parenthesizes_a_type_name_only_beside_an_operator() {
+        let name = ItemType::fills("{name item}");
         assert_eq!(
-            MatchedTypeName::fills("{name target} == {0}"),
-            "(match name {}) == x"
+            ItemType::fills("{name item} == {0}"),
+            format!("({name}) == x")
         );
         assert_eq!(
-            MatchedTypeName::fills("f({0}, {name target})"),
-            "f(x, match name {})"
+            ItemType::fills("f({0}, {name item})"),
+            format!("f(x, {name})")
         );
     }
 
     #[test]
     fn keeps_a_template_that_is_one_type_name() {
-        assert_eq!(MatchedTypeName::fills("{name target}"), "match name {}");
+        let name = ItemType::fills("{name item}");
+        assert!(
+            name.starts_with("match std::any::type_name::<Item>()"),
+            "{name}"
+        );
     }
 
     #[test]

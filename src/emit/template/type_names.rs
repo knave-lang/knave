@@ -27,14 +27,13 @@ impl<'p> TypeNames<'p> {
     }
 
     fn shown(&self, ty: &Type, rust: &Code) -> Code {
-        if ty.is_concrete() {
-            self.known_name(ty)
-        } else {
-            Self::name_at_run_time(&rust.text())
+        match ty {
+            Type::Generic(_) => Self::name_at_run_time(&rust.text()),
+            _ => self.written_name(ty),
         }
     }
 
-    fn known_name(&self, ty: &Type) -> Code {
+    fn written_name(&self, ty: &Type) -> Code {
         let projections = self.program.declarations.traits().table().projections();
         let display = TypeDisplay::new(&self.program.bindings, &self.program.generics)
             .with_projections(projections);

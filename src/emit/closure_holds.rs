@@ -80,9 +80,8 @@ impl<'a> ClosureHolds<'a> {
             },
             TypedExprKind::Variant(variant, payloads, _) => self.of_variant(*variant, payloads),
             TypedExprKind::Struct(built) => self.of_struct(built),
-            TypedExprKind::Infer(inner)
-            | TypedExprKind::Borrow(_, inner)
-            | TypedExprKind::Deref(inner) => self.of(inner),
+            TypedExprKind::Borrow(_, inner) => self.of(inner).borrowed(),
+            TypedExprKind::Deref(inner) => self.of(inner),
             TypedExprKind::Assoc(base, ..) => self.of(base).moved_whole(),
             _ => HeldClosures::all(&value.ty, ClosureHold::Unknown),
         }

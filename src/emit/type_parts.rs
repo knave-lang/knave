@@ -18,11 +18,14 @@ impl TypeParts {
         other: &Type,
         change: fn(&Type, &Type) -> Type,
     ) -> Type {
-        let other = if ty.is_reference() {
-            other
-        } else {
-            other.referent()
-        };
+        match (ty.is_reference(), other.is_reference()) {
+            (true, false) => Self::changed(ty, |referent| change(referent, other)),
+            (false, true) => change(ty, other.referent()),
+            _ => Self::changed_with(ty, other, change),
+        }
+    }
+
+    fn changed_with(ty: &Type, other: &Type, change: fn(&Type, &Type) -> Type) -> Type {
         if !ty.shares_head_with(other) {
             return ty.clone();
         }

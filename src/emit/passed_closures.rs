@@ -1,4 +1,3 @@
-use super::closure_hold::ClosureHold;
 use super::held_closures::HeldClosures;
 use super::type_parts::TypeParts;
 use crate::types::{GenericBinding, Type};
@@ -23,9 +22,6 @@ impl<'t> PassedClosures<'t> {
         if result == self.parameter {
             return self.held.marked().clone();
         }
-        match result {
-            Type::Function(..) => ClosureHold::Unknown.marker(),
-            _ => TypeParts::changed(result, |part| self.wherever_named_in(part)),
-        }
+        TypeParts::changed(result, |part| self.wherever_named_in(part))
     }
 }

@@ -33,8 +33,12 @@ impl HeldClosures {
     pub(super) fn moved_whole(self) -> Self {
         match self.marked {
             Type::Var(_) => self,
-            _ => self.each(ClosureHold::enclosed),
+            _ => self.borrowed(),
         }
+    }
+
+    pub(super) fn borrowed(self) -> Self {
+        self.each(ClosureHold::enclosed)
     }
 
     pub(super) fn taken_out(self) -> Self {

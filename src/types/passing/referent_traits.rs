@@ -1,3 +1,5 @@
+use rustc_hash::FxHashMap;
+
 use crate::types::bounds::UnifiedBounds;
 use crate::types::traits::{CandidateAnswer, TraitTable};
 use crate::types::ty::{Bound, Type, TypeVar};
@@ -14,16 +16,44 @@ impl<'a> ReferentTraits<'a> {
     }
 
     pub(in crate::types) fn has_every_bound_of(&self, variable: TypeVar, referent: &Type) -> bool {
+        let referent_for_receiver = self.referent_for_receiver(variable, referent);
         self.unifier
             .bounds(variable)
             .iter()
-            .map(|bound| self.unified_bounds().resolved(bound))
+            .map(|bound| {
+                self.unified_bounds()
+                    .resolved(bound)
+                    .substituted_vars(&referent_for_receiver)
+            })
             .all(|bound| self.traits.satisfies(&bound, referent, self))
     }
 
+    fn referent_for_receiver(
+        &self,
+        variable: TypeVar,
+        referent: &Type,
+    ) -> FxHashMap<TypeVar, Type> {
+        match self.unifier.shallow(&Type::Var(variable)) {
+            Type::Var(last) => FxHashMap::from_iter([(last, self.literal_defaulted(referent))]),
+            _ => FxHashMap::default(),
+        }
+    }
+
+    fn literal_defaulted(&self, referent: &Type) -> Type {
+        let literal = match referent {
+            Type::Var(variable) => self.unifier.literal_kind(*variable),
+            _ => None,
+        };
+        literal.map_or_else(|| referent.clone(), Self::default_type_of)
+    }
+
     fn literal_has(&self, literal: LiteralKind, required: &Bound) -> bool {
-        let defaulted = Type::Primitive(literal.default_type());
-        self.traits.satisfies(required, &defaulted, self)
+        self.traits
+            .satisfies(required, &Self::default_type_of(literal), self)
+    }
+
+    fn default_type_of(literal: LiteralKind) -> Type {
+        Type::Primitive(literal.default_type())
     }
 
     fn unified_bounds(&self) -> UnifiedBounds<'a> {

@@ -1,0 +1,13 @@
+(defstruct tag
+  :label string)
+
+(def dup
+  (rust "{0}.clone()"
+    (where ((a clone (partial-eq a)))
+      (fn ((ref a)) a))))
+
+(defn main ()
+  (local t (->tag :label (str "a")))
+  (local c (dup (ref (ref (:label t)))))
+  (local moved t)
+  (println c (:label moved)))

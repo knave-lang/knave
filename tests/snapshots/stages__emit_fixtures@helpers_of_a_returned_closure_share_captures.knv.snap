@@ -1,0 +1,165 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/helpers_of_a_returned_closure_share_captures.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Car {
+    make: String,
+    year: i64,
+}
+
+fn sizes(x: &str) -> impl Fn() -> i64 + use<> {
+    let name = x.to_string();
+    move || {
+        let size = || crate::rt::length(name.len());
+        let twice = || 2 * crate::rt::length(name.len());
+        size() + twice()
+    }
+}
+
+fn read_beside_helper(x: &str) -> impl Fn() -> i64 + use<> {
+    let name = x.to_string();
+    move || {
+        let size = || crate::rt::length(name.len());
+        size() + crate::rt::length(name.len())
+    }
+}
+
+fn helper_of_helper(x: &str) -> impl Fn() -> i64 + use<> {
+    let name = x.to_string();
+    let size = move || crate::rt::length(name.len());
+    move || {
+        let twice = || 2 * size();
+        size() + twice()
+    }
+}
+
+fn parameter_of_the_same_name(x: &str) -> impl Fn(&str) -> i64 + use<> {
+    let name = x.to_string();
+    move |name_2: &str| {
+        let size = || crate::rt::length(name.len());
+        let twice = || 2 * crate::rt::length(name.len());
+        size() + twice() + crate::rt::length(name_2.len())
+    }
+}
+
+fn returned_by_name(x: &str) -> impl Fn() -> i64 + use<> {
+    let name = x.to_string();
+    let total = move || {
+        let size = || crate::rt::length(name.len());
+        size() + crate::rt::length(name.len())
+    };
+    total
+}
+
+fn whole_and_field() -> impl Fn() -> String {
+    let c = Car {
+        make: "Leaf".to_string(),
+        year: 2019,
+    };
+    move || {
+        let size = || crate::rt::length(c.make.len());
+        let shown = || c.make.to_string();
+        format!("{} {}", shown(), size())
+    }
+}
+
+fn before_a_loop(x: &str) -> impl Fn() -> i64 + use<> {
+    let name = x.to_string();
+    let mut i: i64 = 0;
+    loop {
+        if i < 3 {
+            i += 1;
+            continue;
+        } else {
+            break move || {
+                let size = || crate::rt::length(name.len());
+                let twice = || 2 * crate::rt::length(name.len());
+                i + size() + twice()
+            };
+        }
+    }
+}
+
+fn in_a_loop(x: &str) -> impl Fn() -> i64 + use<> {
+    let name = x.to_string();
+    let mut i: i64 = 0;
+    loop {
+        if i < 3 {
+            i += 1;
+            continue;
+        } else {
+            break move || {
+                let size = || crate::rt::length(name.len());
+                let later = || i + crate::rt::length(name.len());
+                size() + later()
+            };
+        }
+    }
+}
+
+fn in_a_match_arm(named: (&str, i64)) -> impl Fn() -> i64 {
+    let (x, count) = named;
+    let name = x.to_string();
+    move || {
+        let size = || crate::rt::length(name.len());
+        let twice = || 2 * crate::rt::length(name.len());
+        count + size() + twice()
+    }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", sizes("abc")());
+    println!("{}", read_beside_helper("abc")());
+    println!("{}", helper_of_helper("abc")());
+    println!("{}", parameter_of_the_same_name("abc")("de"));
+    println!("{}", returned_by_name("abc")());
+    println!("{}", whole_and_field()());
+    println!("{}", before_a_loop("abc")());
+    println!("{}", in_a_loop("abc")());
+    println!("{}", in_a_match_arm(("abc", 1_i64))());
+    let made_in_a_closure = |count: i64| {
+        let name = count.to_string();
+        move || {
+            let size = || crate::rt::length(name.len());
+            let twice = || 2 * crate::rt::length(name.len());
+            size() + twice()
+        }
+    };
+    println!("{}", made_in_a_closure(12)())
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

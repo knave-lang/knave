@@ -413,7 +413,7 @@ impl TypedBodyItem {
         }
     }
 
-    fn expr_mut(&mut self) -> &mut TypedExpr {
+    pub fn expr_mut(&mut self) -> &mut TypedExpr {
         match self {
             TypedBodyItem::Let(_, value) | TypedBodyItem::Expr(value) => value,
         }

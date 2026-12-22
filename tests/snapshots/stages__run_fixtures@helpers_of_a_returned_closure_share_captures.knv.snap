@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/helpers_of_a_returned_closure_share_captures.knv
+---
+9
+6
+9
+11
+6
+Leaf 4
+12
+9
+10
+6

@@ -1,0 +1,3 @@
+(enum (either a b) (left a) (right b))
+
+(defn main () (either/right "Ana"))

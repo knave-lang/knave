@@ -206,7 +206,7 @@ impl<'c> Finalizer<'c> {
     }
 
     fn default_literals(&mut self, ty: &Type, span: Span) {
-        for var in self.checker.free_vars(ty) {
+        for var in self.checker.type_variables().free_in(ty) {
             if let Some(kind) = self.checker.unifier.literal_kind(var) {
                 self.default_literal(var, kind, span);
             }
@@ -214,7 +214,7 @@ impl<'c> Finalizer<'c> {
     }
 
     fn finalize_type(&mut self, ty: &mut Type, site: OpenSite) {
-        for var in self.checker.free_vars(ty) {
+        for var in self.checker.type_variables().free_in(ty) {
             self.default_var(var, site, ty);
         }
         *ty = self.checker.unifier.resolve(ty);

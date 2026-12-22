@@ -6,16 +6,6 @@
   (rust "{0}.0"
     (where (a b) (fn ((pair a b)) a))))
 
-(type with-part
-  (where (a b)
-    (fn ((fn (a) unit)
-         (pair a b)
-         (fn ((pair a b)) a))
-      unit)))
-
-(defn with-part (visit parts choose)
-  (visit (choose parts)))
-
 (defn size-beside-a-local (make)
   (let (name (str "Micra"))
     (len (make (as-str name)))))
@@ -52,6 +42,4 @@
     (println (size (fn ()
                      (deref (unwrap (get makes "Ariya"))))))
     (match beside-a-local
-      ((pair text other) (println other (size (fn () text)))))
-    (with-part (fn (text) (show (fn () text)))
-               beside-a-local part)))
+      ((pair text other) (println other (size (fn () text)))))))

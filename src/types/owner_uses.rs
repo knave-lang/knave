@@ -1,4 +1,4 @@
-use super::field_reader::FieldReader;
+use super::fields::FieldReader;
 use super::passing::PassedCall;
 use super::ty::Type;
 use super::typed::{

@@ -1,16 +1,16 @@
-use super::missing_read::MissingRead;
-use super::pasted_type::PastedType;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
+use crate::types::missing_read::MissingRead;
+use crate::types::pasted_type::PastedType;
 
-pub(super) struct FieldBoundProblems {
+pub(in crate::types) struct FieldBoundProblems {
     field_trait: String,
     generic: String,
     span: Span,
 }
 
 impl FieldBoundProblems {
-    pub(super) fn new(field_trait: &str, generic: &str, span: Span) -> Self {
+    pub(in crate::types) fn new(field_trait: &str, generic: &str, span: Span) -> Self {
         Self {
             field_trait: field_trait.to_string(),
             generic: generic.to_string(),
@@ -18,7 +18,7 @@ impl FieldBoundProblems {
         }
     }
 
-    pub(super) fn missing(&self, read: &MissingRead) -> Diagnostic {
+    pub(in crate::types) fn missing(&self, read: &MissingRead) -> Diagnostic {
         match read {
             MissingRead::Open(read) => self.missing_open(read),
             MissingRead::Known(read) => self.missing_known(read),

@@ -1,5 +1,5 @@
 use super::display::TypeDisplay;
-use super::field_reader::FieldReader;
+use super::fields::FieldReader;
 use super::refusal_wording::RefusalWording;
 use super::shown_read_mismatch::ShownReadMismatch;
 use super::type_paster::TypePaster;

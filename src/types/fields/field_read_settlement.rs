@@ -1,27 +1,27 @@
 use rustc_hash::FxHashMap;
 
-use super::declarations::Declarations;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_reader::FieldReader;
 use super::field_readers::FieldReaders;
 use super::field_traits::FieldTraitPlan;
-use super::inferred_bound_problems::InferredBoundProblems;
-use super::inherited_refusals::InheritedRefusals;
-use super::pinning::InstantiationReport;
-use super::reaching_read_set::ReachingReadSet;
-use super::reaching_reads::ReachingReads;
-use super::read_settlements::ReadSettlements;
-use super::reader_shape::ReaderShape;
-use super::refusal_wording::RefusalWording;
-use super::refused_read::RefusedRead;
-use super::ty::Type;
-use super::typed::{TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
-use super::unborrowed::Unborrowed;
-use super::written_refusal::{ReadRefusal, WrittenRefusal};
-use super::written_signatures::WrittenSignatures;
 use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
+use crate::types::declarations::Declarations;
+use crate::types::inferred_bound_problems::InferredBoundProblems;
+use crate::types::inherited_refusals::InheritedRefusals;
+use crate::types::pinning::InstantiationReport;
+use crate::types::reaching_read_set::ReachingReadSet;
+use crate::types::reaching_reads::ReachingReads;
+use crate::types::read_settlements::ReadSettlements;
+use crate::types::reader_shape::ReaderShape;
+use crate::types::refusal_wording::RefusalWording;
+use crate::types::refused_read::RefusedRead;
+use crate::types::ty::Type;
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
+use crate::types::unborrowed::Unborrowed;
+use crate::types::written_refusal::{ReadRefusal, WrittenRefusal};
+use crate::types::written_signatures::WrittenSignatures;
 
 pub struct FieldReadSettlement<'r> {
     report: &'r InstantiationReport,

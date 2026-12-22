@@ -79,6 +79,7 @@ mod tests {
 
     impl CallChain {
         const SOURCE: &str = "(defstruct point :x int)\n\
+                              (display point (shown) \"point\")\n\
                               (defn last-step () 1)\n\
                               (defn middle-step () (last-step))\n\
                               (defn first-step () (middle-step))\n";
@@ -99,13 +100,21 @@ mod tests {
         }
 
         fn failing_in_its_struct() -> Self {
+            Self::failing_in_item(|kind| matches!(kind, ItemKind::Struct(..)))
+        }
+
+        fn failing_in_its_impl() -> Self {
+            Self::failing_in_item(|kind| matches!(kind, ItemKind::Impl(..)))
+        }
+
+        fn failing_in_item(is_failing: impl Fn(&ItemKind) -> bool) -> Self {
             let mut chain = Self::new();
-            let modules = &chain.source.program().modules;
-            let struct_span = (modules.iter().flat_map(|module| &module.items))
-                .find(|item| matches!(item.kind, ItemKind::Struct(..)))
+            let mut items = chain.source.program().entry_module().items.iter();
+            let failing_span = items
+                .find(|item| is_failing(&item.kind))
                 .map(|item| item.span)
-                .expect("the source declares a struct");
-            chain.errors.push(Self::error_at(struct_span));
+                .expect("the source declares the item");
+            chain.errors.push(Self::error_at(failing_span));
             chain
         }
 
@@ -161,6 +170,11 @@ mod tests {
     #[test]
     fn an_error_in_a_type_declaration_covers_every_definition() {
         assert!(CallChain::failing_in_its_struct().covers("last-step"));
+    }
+
+    #[test]
+    fn an_error_at_a_whole_impl_covers_every_definition() {
+        assert!(CallChain::failing_in_its_impl().covers("last-step"));
     }
 
     #[test]

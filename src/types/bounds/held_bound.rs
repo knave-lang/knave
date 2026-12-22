@@ -43,6 +43,10 @@ impl HeldBound {
         }
     }
 
+    pub(in crate::types) fn awaits_any(&self, reads: &[Span]) -> bool {
+        self.reads().iter().any(|read| reads.contains(read))
+    }
+
     fn waits(verdicts: &SettlementVerdicts) -> bool {
         verdicts.failure_kind() == Some(FailureKind::Waiting)
     }

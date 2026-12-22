@@ -1,4 +1,4 @@
-use crate::diagnostic::{Diagnostic, Label};
+use crate::diagnostic::{Diagnostic, Label, LabelMark};
 use crate::source::SourceId;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -61,7 +61,7 @@ impl InputLocator {
     fn calls(diagnostic: &Diagnostic) -> impl Iterator<Item = &Label> {
         diagnostic
             .labels()
-            .filter(|label| label.marks_a_macro_call())
+            .filter(|label| label.marks(LabelMark::MacroCall))
     }
 
     fn buffered_holding(&self, source: SourceId) -> Option<SourceId> {

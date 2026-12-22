@@ -1,0 +1,15 @@
+(defstruct pt
+  :x int)
+
+(defstruct qt
+  :x string)
+
+(type f (fn (_) unit))
+
+(defn f (p)
+  (local s (vec (+ (:x p) (:x p))))
+  (println (len s)))
+
+(defn main ()
+  (println (+ 1 "s"))
+  (f (->pt 1)))

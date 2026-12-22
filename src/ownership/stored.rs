@@ -5,6 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::aliases::LetAliases;
 use super::callers::Callers;
 use super::held::{HeldClosures, RustTemplates};
+use super::named_callee::NamedCallee;
 use super::problems::{FunctionStorage, OwnershipProblems};
 use super::slots::DeclaredSlots;
 use super::subtree::Subtree;
@@ -153,7 +154,7 @@ impl<'e> DefinitionTree<'e> {
         self.expressions
             .iter()
             .filter_map(|expr| PassedCall::of(expr))
-            .filter_map(|call| Store::named_function(call.callee))
+            .filter_map(|call| NamedCallee::of(call.callee))
             .collect()
     }
 
@@ -263,7 +264,7 @@ impl<'e> Store<'e> {
         arguments: &'e [TypedArgument],
         storing: &StoringParameters,
     ) -> Vec<Self> {
-        let Some(function) = Self::named_function(callee) else {
+        let Some(function) = NamedCallee::of(callee) else {
             return Vec::new();
         };
         arguments
@@ -276,15 +277,6 @@ impl<'e> Store<'e> {
                 ))
             })
             .collect()
-    }
-
-    fn named_function(callee: &TypedExpr) -> Option<BindingId> {
-        match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function) | TypedLeaf::Local(function)) => {
-                Some(function)
-            }
-            _ => None,
-        }
     }
 
     fn new(value: &'e TypedExpr, slot: FunctionSlot) -> Self {

@@ -1,0 +1,10 @@
+(defstruct pt
+  :x int)
+
+(display (pt int) (p) (str "point"))
+
+(defn empty ()
+  (local v (vec))
+  0)
+
+(defn main () (println (empty)))

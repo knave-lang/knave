@@ -2495,6 +2495,24 @@ fn lint_exits_one_on_an_unused_import() {
 }
 
 #[test]
+fn lint_of_a_file_outside_a_project_prints_the_warnings_of_its_modules() {
+    let sandbox = Sandbox::admitted("lint_module_of_lone_file")
+        .with_file(
+            "shapes.knv",
+            "(export area)\n\n(defn area (w h) (let (unused 1) (* w h)))\n",
+        )
+        .with_file(
+            "main.knv",
+            "(use shapes area)\n\n(defn main () (println (area 2 3)))\n",
+        );
+    let stderr = sandbox
+        .compiler(&["lint", "main.knv"])
+        .assert_exit_code(1)
+        .stderr();
+    assert_eq!(WholeProject::unused_in(&stderr), ["shapes.knv"]);
+}
+
+#[test]
 fn lint_exits_one_on_a_denied_needless_type_that_check_does_not_print() {
     let sandbox = NeedlessTypeProject::at_level("lint_needless_type_deny", "deny");
     let lint_stderr = sandbox.compiler(&["lint"]).assert_exit_code(1).stderr();
@@ -2785,6 +2803,47 @@ fn lint_names_an_unreached_file_by_its_real_path() {
         WholeProject::unused_in(&lint),
         ["src/shapes.knv", "src/spare.knv"]
     );
+}
+
+#[test]
+fn lint_reads_a_file_link_inside_a_real_subfolder() {
+    let sandbox = WholeProject::shared_module("lint_file_link_in_subfolder")
+        .with_file("src/.hid/spare.knv", WholeProject::UNUSED_FUNCTION);
+    let part = sandbox.directory.join("src/part");
+    fs::create_dir(&part).expect("the sandbox makes a folder");
+    std::os::unix::fs::symlink("../.hid/spare.knv", part.join("linked.knv"))
+        .expect("the sandbox links a file");
+    let lint = sandbox.compiler(&["lint"]).assert_exit_code(1).stderr();
+    assert_eq!(
+        WholeProject::unused_in(&lint),
+        ["src/part/linked.knv", "src/shapes.knv"]
+    );
+}
+
+#[test]
+fn lint_skips_a_link_to_no_file() {
+    let sandbox = WholeProject::shared_module("lint_link_to_no_file");
+    std::os::unix::fs::symlink("missing.knv", sandbox.directory.join("src/gone.knv"))
+        .expect("the sandbox links a file");
+    let lint = sandbox.compiler(&["lint"]).assert_exit_code(1).stderr();
+    assert!(!lint.contains("gone.knv"), "{lint}");
+    assert_eq!(WholeProject::unused_in(&lint), ["src/shapes.knv"]);
+}
+
+#[test]
+fn doc_write_walks_two_links_to_one_folder_once() {
+    let sandbox = WholeProject::shared_module("doc_write_two_folder_links")
+        .with_file("src/.shared/inner/spare.knv", WholeProject::UNUSED_FUNCTION);
+    for link in ["src/first", "src/second"] {
+        std::os::unix::fs::symlink(".shared/inner", sandbox.directory.join(link))
+            .expect("the sandbox links a folder");
+    }
+    sandbox.compiler(&["doc", "--write"]).assert_exit_code(0);
+    let written = ["doc/first/spare.md", "doc/second/spare.md"]
+        .iter()
+        .filter(|page| sandbox.directory.join(page).is_file())
+        .count();
+    assert_eq!(written, 1);
 }
 
 #[test]

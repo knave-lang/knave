@@ -1,0 +1,67 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/move_into_a_macro_made_function.knv
+---
+error[L0501]: use of moved value `cars`
+ --> check/move_into_a_macro_made_function.knv:6:8
+  |
+5 |   (println (len (:cars (->garage cars))))
+  |                                  ---- value moved here
+6 |   (len cars))
+  |        ^^^^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+5 -   (println (len (:cars (->garage cars))))
+5 +   (println (len (:cars (->garage (clone cars)))))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/move_into_a_macro_made_function.knv:10:8
+   |
+ 9 |   (println (len (:cars (-> cars (->garage)))))
+   |                            ---- value moved here
+10 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+ 9 -   (println (len (:cars (-> cars (->garage)))))
+ 9 +   (println (len (:cars (-> (clone cars) (->garage)))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/move_into_a_macro_made_function.knv:14:8
+   |
+13 |   (println (len (:cars (->garage :cars cars))))
+   |                                        ---- value moved here
+14 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+13 -   (println (len (:cars (->garage :cars cars))))
+13 +   (println (len (:cars (->garage :cars (clone cars)))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/move_into_a_macro_made_function.knv:24:8
+   |
+20 | (define-keeper keep)
+   | -------------------- `keep` owns `items` because of this use
+...
+23 |   (println (len (:cars (keep cars))))
+   |                              ---- value moved here
+24 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+23 -   (println (len (:cars (keep cars))))
+23 +   (println (len (:cars (keep (clone cars)))))
+   |
+   = note: run `knave doc L0501` for an explanation

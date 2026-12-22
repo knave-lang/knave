@@ -1,0 +1,64 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/owned_text_in_a_macro_made_function.knv
+---
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but this use needs owned text
+  --> check/owned_text_in_a_macro_made_function.knv:24:29
+   |
+24 |     (println (:name (->user (:name ana))))
+   |                             ^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name ana))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is a reference to text, but this use needs owned text
+  --> check/owned_text_in_a_macro_made_function.knv:25:21
+   |
+25 |     (println (:name (-> ana :name (->user))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str ...)`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is borrowed, but the call needs to own it
+  --> check/owned_text_in_a_macro_made_function.knv:26:45
+   |
+26 |     (println (:name (->user (read-field ana :name))))
+   |                                             ^^^^^ `read-field` passes this field as a borrow
+   |
+   = help: `read-field` passes `:name` as a `(ref (own str))`; annotate the parameter as `(ref (own str))` and clone it before the owning call
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but this use needs owned text
+  --> check/owned_text_in_a_macro_made_function.knv:27:40
+   |
+27 |     (println (:name (keep-in-a-closure (:name ana))))
+   |                                        ^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name ana))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `made` owns `text`
+  --> check/owned_text_in_a_macro_made_function.knv:28:51
+   |
+28 |     (println (:name (keep-in-a-named-closure made (:name ana))))
+   |                     ------------------------------^^^^^^^^^^^-
+   |                     |                             |
+   |                     |                             this needs owned text
+   |                     `made` takes `text` as owned text
+   |
+   = help: make owned text with `(str (:name ana))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `keep` owns `text`
+  --> check/owned_text_in_a_macro_made_function.knv:29:27
+   |
+10 | (define-keeper keep)
+   | -------------------- `keep` owns `text` because of this use
+...
+29 |     (println (:name (keep (:name ana))))))
+   |                           ^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name ana))`
+   = note: run `knave doc L0503` for an explanation

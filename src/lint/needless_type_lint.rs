@@ -38,11 +38,9 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
         let mut warnings = Diagnostics::default();
         for (linted, warned) in programs.iter().zip(agreed.warned_once()) {
             let by_value = warned.kept.unwrap_or_default();
-            warnings.extend(NeedlessTypeWarnings::new(linted.program).of(
-                warned.candidates,
-                &warned.warned,
-                &by_value,
-            ));
+            warnings.extend(
+                NeedlessTypeWarnings::new(linted.program).of(&warned.candidates, &by_value),
+            );
         }
         warnings
     }

@@ -1,29 +1,46 @@
 use rustc_hash::FxHashSet;
 
+use super::move_problem::MoveProblem;
+use super::moving_read::MovingRead;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 
 pub enum PendingDiagnostic {
-    Final(Diagnostic),
+    Final(MoveProblem),
     BorrowOffered {
         offered: Diagnostic,
         owned: Diagnostic,
         bound: BindingId,
+        moved: MovingRead,
     },
 }
 
 impl From<Diagnostic> for PendingDiagnostic {
     fn from(diagnostic: Diagnostic) -> Self {
-        Self::Final(diagnostic)
+        Self::Final(MoveProblem {
+            diagnostic,
+            moved: None,
+        })
     }
 }
 
 impl PendingDiagnostic {
-    pub fn settled(self, moved_names: &FxHashSet<BindingId>) -> Diagnostic {
+    pub fn settled(self, moved_names: &FxHashSet<BindingId>) -> MoveProblem {
         match self {
-            Self::Final(diagnostic) => diagnostic,
-            Self::BorrowOffered { owned, bound, .. } if moved_names.contains(&bound) => owned,
-            Self::BorrowOffered { offered, .. } => offered,
+            Self::Final(problem) => problem,
+            Self::BorrowOffered {
+                offered,
+                owned,
+                bound,
+                moved,
+            } => MoveProblem {
+                diagnostic: if moved_names.contains(&bound) {
+                    owned
+                } else {
+                    offered
+                },
+                moved: Some(moved),
+            },
         }
     }
 }

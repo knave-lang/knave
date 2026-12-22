@@ -74,3 +74,55 @@ impl UseAgreement {
         self.agreed
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::UseAgreement;
+    use crate::core::{BindingId, PrimitiveType};
+    use crate::types::function_uses::{FunctionUses, UseKind, UseTypes};
+    use crate::types::{GenericId, Type};
+
+    struct AgreementFixture;
+
+    impl AgreementFixture {
+        fn agrees_on(ty: Type, matched: bool) -> bool {
+            let literal = GenericId::new(0);
+            let entry = FunctionUses {
+                params: vec![literal],
+                literal: vec![(literal, PrimitiveType::I64)],
+                body: Type::Generic(literal),
+                sites: Vec::new(),
+                uses: vec![UseTypes {
+                    types: vec![Some(ty)],
+                    through_caller: Vec::new(),
+                    matched,
+                    kind: UseKind::Call,
+                }],
+                written: false,
+            };
+            !UseAgreement::of(&[(BindingId::from_index(0), &entry)]).is_empty()
+        }
+    }
+
+    #[test]
+    fn a_matched_use_of_a_concrete_type_agrees() {
+        assert!(AgreementFixture::agrees_on(
+            Type::Primitive(PrimitiveType::U8),
+            true
+        ));
+    }
+
+    #[test]
+    fn an_unmatched_use_does_not_agree() {
+        assert!(!AgreementFixture::agrees_on(
+            Type::Primitive(PrimitiveType::U8),
+            false
+        ));
+    }
+
+    #[test]
+    fn a_use_of_a_type_parameter_does_not_agree() {
+        let type_parameter = Type::Generic(GenericId::new(1));
+        assert!(!AgreementFixture::agrees_on(type_parameter, true));
+    }
+}

@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_without_literal_bound.knv
+---
+error[L0401]: mismatched types
+  --> check/literal_default_without_literal_bound.knv:15:28
+   |
+15 | (defn relay (x) (pick true x))
+   |                            ^ expected `float`, found `a`
+   |
+   = note: `x` defaulted to `float`, because `pick` is called with `a` and with `f32`
+   = help: give `pick` one parameter type with a `type` signature, such as `(type pick (fn (bool f32) f32))`, and pass that type at every call
+   = note: run `knave doc L0401` for an explanation

@@ -1,0 +1,19 @@
+(deftrait scaled
+  (doubled (fn (self) self)))
+
+(impl scaled f32
+  (doubled (size) (+ size size)))
+
+(impl scaled f64
+  (doubled (size) (+ size size)))
+
+(defn pick (first x) (if first x 1.5))
+
+(type relay
+  (where ((a floating)) (fn (a) a)))
+
+(defn relay (x) (pick true x))
+
+(defn main ()
+  (println (relay 2.5))
+  (println (pick true (the f32 2.5))))

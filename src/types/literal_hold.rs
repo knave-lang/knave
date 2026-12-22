@@ -24,8 +24,8 @@ impl<'a> LiteralHold<'a> {
     }
 
     pub(super) fn fits(&mut self, definition: &TypedDefinition, generic: GenericId) -> bool {
-        !self.visited.insert((definition.binding, generic))
-            || self.fits_in(&definition.value, definition.binding, generic)
+        self.visited.insert((definition.binding, generic));
+        self.fits_in(&definition.value, definition.binding, generic)
     }
 
     fn fits_in(&mut self, expr: &TypedExpr, enclosing: BindingId, generic: GenericId) -> bool {
@@ -36,7 +36,7 @@ impl<'a> LiteralHold<'a> {
             TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
                 let received = self.received(*function, &expr.ty, generic);
                 (received.into_iter())
-                    .all(|literal| self.fits_callee(*function, literal, enclosing))
+                    .all(|literal| self.holds_through(*function, literal, enclosing))
             }
             _ => true,
         };
@@ -52,6 +52,15 @@ impl<'a> LiteralHold<'a> {
             .filter(|(param, ty)| entry.is_literal(**param) && **ty == Some(Type::Generic(generic)))
             .map(|(param, _)| *param)
             .collect()
+    }
+
+    fn holds_through(
+        &mut self,
+        function: BindingId,
+        literal: GenericId,
+        caller: BindingId,
+    ) -> bool {
+        self.visited.contains(&(function, literal)) || self.fits_callee(function, literal, caller)
     }
 
     fn fits_callee(&mut self, function: BindingId, literal: GenericId, caller: BindingId) -> bool {

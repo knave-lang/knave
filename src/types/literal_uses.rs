@@ -68,3 +68,67 @@ impl<'a> LiteralUses<'a> {
         distinct
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::LiteralUses;
+    use crate::core::PrimitiveType;
+    use crate::types::display::TypeDisplay;
+    use crate::types::function_uses::{FunctionUses, UseKind, UseTypes};
+    use crate::types::pinning::InstantiationReport;
+    use crate::types::shown_program::ShownProgram;
+    use crate::types::{DefinitionGraph, GenericId, Type, TypeVar, TypedSource};
+
+    struct UsesFixture;
+
+    impl UsesFixture {
+        fn shows_use_of(passed: impl Fn(GenericId) -> Type) -> bool {
+            let source = TypedSource::expand("(defn total (x) (+ x 1))");
+            let graph = DefinitionGraph::of(source.program());
+            let typed = source.check(&graph);
+            let literal = *(typed.literal_generics.keys().next()).expect("`x` is a literal");
+            let entry = Self::used_with(literal, passed(literal));
+            let program = ShownProgram {
+                report: &InstantiationReport::of(source.program(), &graph, &typed),
+                typed: &typed,
+                display: &TypeDisplay::new(&typed.bindings, &typed.generics),
+            };
+            !LiteralUses::new(&entry, program).shown(literal).is_empty()
+        }
+
+        fn used_with(literal: GenericId, ty: Type) -> FunctionUses {
+            FunctionUses {
+                params: vec![literal],
+                literal: vec![(literal, PrimitiveType::I64)],
+                body: Type::Generic(literal),
+                sites: Vec::new(),
+                uses: vec![UseTypes {
+                    types: vec![Some(ty)],
+                    through_caller: Vec::new(),
+                    matched: true,
+                    kind: UseKind::Call,
+                }],
+                written: false,
+            }
+        }
+    }
+
+    #[test]
+    fn a_decided_type_is_shown() {
+        assert!(UsesFixture::shows_use_of(|_| Type::Primitive(
+            PrimitiveType::U8
+        )));
+    }
+
+    #[test]
+    fn an_undecided_literal_is_not_shown() {
+        assert!(!UsesFixture::shows_use_of(Type::Generic));
+    }
+
+    #[test]
+    fn a_type_that_holds_an_undecided_type_is_not_shown() {
+        assert!(!UsesFixture::shows_use_of(|_| Type::shared(Type::Var(
+            TypeVar::new(0)
+        ))));
+    }
+}

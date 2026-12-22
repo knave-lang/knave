@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_mutually_recursive.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_mutually_recursive.knv:8:20
+  |
+8 |   (println (bounce (the u8 5)))
+  |                    ^^^^^^^^^^ expected `int`, found `u8`
+  |
+  = note: `x` defaulted to `int`, because `bounce` is called with `u8` and with `u16`
+  = help: give `bounce` one parameter type with a `type` signature, such as `(type bounce (fn (u8) u8))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

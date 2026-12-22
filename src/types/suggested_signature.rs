@@ -124,7 +124,7 @@ impl<'a> SuggestedSignature<'a> {
 
     fn passes_literal_on(&self, function: BindingId, actual: &Type) -> bool {
         (self.program.report.uses_of(function))
-            .is_some_and(|entry| !entry.written && entry.takes_open_literal(actual))
+            .is_some_and(|entry| entry.takes_open_literal(actual))
     }
 
     fn fits_every_type(number: &NumberValue, admissible: &Admissible) -> bool {

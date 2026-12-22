@@ -1,12 +1,11 @@
 use super::emitted_code::EmittedCode;
-use super::final_turbofish::FinalTurbofish;
 use super::runtime::RuntimeModule;
 use super::runtime_part::RuntimePart;
 use super::runtime_signature::RuntimeSignature;
+use super::written_callee::WrittenCallee;
 
 pub(super) struct RuntimeCallee<'t> {
-    path: &'t str,
-    type_arguments: Vec<&'t str>,
+    written: WrittenCallee<'t>,
 }
 
 impl<'t> RuntimeCallee<'t> {
@@ -14,27 +13,21 @@ impl<'t> RuntimeCallee<'t> {
 
     pub(super) fn of(callee: &'t str) -> Option<Self> {
         let named = callee.strip_prefix(EmittedCode::RUNTIME_PATH)?;
-        let (path, type_arguments) = named
-            .split_once(FinalTurbofish::OPENING)
-            .map_or((named, Vec::new()), |(path, arguments)| {
-                (path, arguments.trim_end_matches('>').split(',').collect())
-            });
         Some(Self {
-            path,
-            type_arguments,
+            written: WrittenCallee::of(named),
         })
     }
 
     pub(super) fn has_one_result_type(&self) -> bool {
         self.signature()
-            .is_some_and(|signature| signature.is_result_fixed_by(&self.type_arguments))
+            .is_some_and(|signature| signature.is_result_fixed_by(&self.written.type_arguments()))
     }
 
     fn signature(&self) -> Option<RuntimeSignature<'static>> {
-        let (item, function) = self
-            .path
+        let path = self.written.path();
+        let (item, function) = path
             .split_once(Self::PATH_SEPARATOR)
-            .unwrap_or((self.path, self.path));
+            .unwrap_or((path, path));
         let source = RuntimeModule::fixed_source(RuntimePart::named(item)?)?;
         RuntimeSignature::of(function, source)
     }
@@ -76,6 +69,14 @@ mod tests {
         assert!(!CalleeFixture::has_one_result_type(
             "crate::rt::convert::<_, usize>"
         ));
+    }
+
+    #[test]
+    fn a_turbofish_that_writes_a_pointer_does_not_give_one_result_type() {
+        for pointer in ["&Vec<{a}>", "Box<{a}>", "std::rc::Rc<{a}>"] {
+            let callee = format!("crate::rt::max::<{pointer}>");
+            assert!(!CalleeFixture::has_one_result_type(&callee), "{callee}");
+        }
     }
 
     #[test]

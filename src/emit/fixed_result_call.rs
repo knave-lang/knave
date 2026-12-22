@@ -1,6 +1,8 @@
 use super::emitted_code::EmittedCode;
 use super::operator::RustText;
 use super::runtime_callee::RuntimeCallee;
+use super::written_callee::WrittenCallee;
+use crate::core::{ParsedTemplate, TemplateExpression};
 
 pub(super) struct FixedResultCall;
 
@@ -16,19 +18,42 @@ impl FixedResultCall {
         "to_uppercase",
         "trim",
     ];
+    const METHODS_WITH_A_WRITTEN_RESULT_TYPE: [&'static str; 4] =
+        ["collect", "parse", "product", "sum"];
 
     pub(super) fn is_whole(template: &str) -> bool {
         Self::is_method_call(template)
+            || Self::is_method_call_with_a_written_result(template)
             || Self::path_callee(template).is_some_and(Self::has_one_result_type)
     }
 
     fn is_method_call(template: &str) -> bool {
-        template
-            .strip_suffix("()")
-            .and_then(|call| call.rsplit_once('.'))
-            .is_some_and(|(receiver, method)| {
-                Self::METHODS_WITH_ONE_RESULT_TYPE.contains(&method) && Self::is_receiver(receiver)
+        Self::receiver_and_method(template).is_some_and(|(receiver, method)| {
+            Self::METHODS_WITH_ONE_RESULT_TYPE.contains(&method) && Self::is_receiver(receiver)
+        })
+    }
+
+    fn is_method_call_with_a_written_result(template: &str) -> bool {
+        Self::receiver_and_method(template)
+            .map(|(_, method)| WrittenCallee::of(method))
+            .is_some_and(|method| {
+                Self::METHODS_WITH_A_WRITTEN_RESULT_TYPE.contains(&method.path())
+                    && method.writes_every_type()
+                    && Self::is_one_method_call(template)
             })
+    }
+
+    fn receiver_and_method(template: &str) -> Option<(&str, &str)> {
+        template.strip_suffix("()")?.rsplit_once('.')
+    }
+
+    fn is_one_method_call(template: &str) -> bool {
+        ParsedTemplate::parse(template).is_ok_and(|parsed| {
+            matches!(
+                parsed.operation().expression(),
+                Ok(TemplateExpression::MethodCall(..))
+            )
+        })
     }
 
     fn is_receiver(text: &str) -> bool {
@@ -78,6 +103,57 @@ mod tests {
     fn a_method_with_an_inferred_result_type_is_not_fixed() {
         assert!(!FixedResultCall::is_whole("{0}.into()"));
         assert!(!FixedResultCall::is_whole("{0}.chars().collect()"));
+    }
+
+    #[test]
+    fn a_method_with_a_written_result_type_is_fixed() {
+        for template in [
+            "{0}.parse::<{target}>()",
+            "{0}.into_iter().map(|each| each + 1).sum::<{a}>()",
+            "std::iter::empty::<{a}>().product::<{a}>()",
+            "{0}.into_iter().collect::<Vec<{a}>>()",
+        ] {
+            assert!(FixedResultCall::is_whole(template), "{template}");
+        }
+    }
+
+    #[test]
+    fn a_method_that_leaves_its_result_type_to_inference_is_not_fixed() {
+        assert!(!FixedResultCall::is_whole("{0}.parse()"));
+        assert!(!FixedResultCall::is_whole("{0}.sum::<_>()"));
+        assert!(!FixedResultCall::is_whole(
+            "{0}.into_iter().collect::<Vec<_>>()"
+        ));
+    }
+
+    #[test]
+    fn a_written_result_type_inside_another_expression_is_not_fixed() {
+        for template in [
+            "|text| text.parse::<{a}>()",
+            "1 << {0}.sum::<{a}>()",
+            "!{0}.sum::<{a}>()",
+            "{0}.parse::<{a}>().ok()",
+        ] {
+            assert!(!FixedResultCall::is_whole(template), "{template}");
+        }
+    }
+
+    #[test]
+    fn a_turbofish_of_an_unknown_callee_is_not_fixed() {
+        assert!(!FixedResultCall::is_whole(
+            "std::panic::panic_any::<{a}>({0})"
+        ));
+        assert!(!FixedResultCall::is_whole("{0}.convert_to::<{a}>()"));
+    }
+
+    #[test]
+    fn a_runtime_call_is_fixed_only_when_its_turbofish_writes_the_result() {
+        assert!(FixedResultCall::is_whole(
+            "crate::rt::convert::<{to}, _>({0})"
+        ));
+        assert!(!FixedResultCall::is_whole(
+            "crate::rt::convert::<_, {a}>({0})"
+        ));
     }
 
     #[test]

@@ -21,7 +21,6 @@ mod expressions;
 mod field_getter;
 mod field_trait_items;
 mod field_trait_path;
-mod final_turbofish;
 mod fixed_result_call;
 mod format_arguments;
 mod format_string;
@@ -106,6 +105,7 @@ mod untied_borrows;
 mod update_argument;
 mod visibility;
 mod writer;
+mod written_callee;
 mod written_type_call;
 
 pub use runtime::RuntimeModule;

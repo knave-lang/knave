@@ -1,14 +1,10 @@
 use std::rc::Rc;
 
 use super::called_templates::CalledTemplates;
-use super::final_turbofish::FinalTurbofish;
 use super::fixed_result_call::FixedResultCall;
-use super::generic_positions::GenericPositions;
 use super::plan::EmitPlan;
-use crate::core::{RustTemplate, TypeExpr};
-use crate::types::{
-    GenericParam, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
-};
+use crate::core::RustTemplate;
+use crate::types::{Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub struct WrittenTypeCall<'p> {
@@ -43,40 +39,16 @@ impl<'p> WrittenTypeCall<'p> {
                 .definition(*binding)
                 .is_some_and(|definition| self.fixes_its_result(callee, definition)),
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                Self::has_concrete_result(&template.type_expr)
-                    && FixedResultCall::is_whole(&template.template)
+                FixedResultCall::is_whole(&template.template)
             }
             _ => false,
         }
     }
 
-    fn has_concrete_result(template_type: &TypeExpr) -> bool {
-        GenericPositions::of_template(template_type)
-            .is_none_or(|positions| !positions.has_generic_result())
-    }
-
     fn fixes_its_result(&self, callee: &TypedExpr, definition: &TypedDefinition) -> bool {
-        let Some(parameters) = Self::result_parameters(definition) else {
-            return false;
-        };
-        match self.emitted_template(callee, definition) {
-            Some(template) if parameters.is_empty() => {
-                FixedResultCall::is_whole(&template.template)
-            }
-            Some(template) => Self::final_turbofish_names(&template, &parameters),
-            None => parameters.is_empty(),
-        }
-    }
-
-    fn result_parameters(definition: &TypedDefinition) -> Option<Vec<&GenericParam>> {
-        let Type::Function(_, _, result) = &definition.scheme.body else {
-            return None;
-        };
-        let parameters = definition.scheme.params.iter();
-        Some(
-            parameters
-                .filter(|parameter| result.mentions(parameter.id))
-                .collect(),
+        self.emitted_template(callee, definition).map_or_else(
+            || Self::has_concrete_result(definition),
+            |template| FixedResultCall::is_whole(&template.template),
         )
     }
 
@@ -92,11 +64,11 @@ impl<'p> WrittenTypeCall<'p> {
         CalledTemplates::new(self.program, self.plan).of(callee)
     }
 
-    fn final_turbofish_names(template: &RustTemplate, parameters: &[&GenericParam]) -> bool {
-        FinalTurbofish::of(&template.template).is_some_and(|turbofish| {
-            parameters
-                .iter()
-                .all(|parameter| turbofish.names(&parameter.name))
-        })
+    fn has_concrete_result(definition: &TypedDefinition) -> bool {
+        let mut parameters = definition.scheme.params.iter();
+        matches!(
+            &definition.scheme.body,
+            Type::Function(_, _, result) if !parameters.any(|parameter| result.mentions(parameter.id))
+        )
     }
 }

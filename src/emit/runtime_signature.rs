@@ -1,4 +1,5 @@
 use super::identifier::Identifier;
+use super::written_callee::WrittenCallee;
 
 pub(super) struct RuntimeSignature<'s> {
     type_parameters: Vec<&'s str>,
@@ -9,6 +10,8 @@ impl<'s> RuntimeSignature<'s> {
     const LIFETIME_MARK: char = '\'';
     const BODY_STARTS: [char; 2] = ['{', ';'];
     const IMPLEMENTING_TYPE: &'static str = "Self";
+    const POINTER_MARKS: [char; 2] = ['&', '*'];
+    const COERCED_POINTERS: [&'static str; 6] = ["Arc", "Box", "NonNull", "Pin", "Rc", "Weak"];
 
     pub(super) fn of(function: &str, source: &'s str) -> Option<Self> {
         let declaration = Self::after_name(function, source)?;
@@ -74,7 +77,13 @@ impl<'s> RuntimeSignature<'s> {
 
     fn is_written(&self, position: usize, type_arguments: &[&str]) -> bool {
         type_arguments.len() == self.type_parameters.len()
-            && Identifier::all_in(type_arguments[position]).all(|identifier| identifier != "_")
+            && WrittenCallee::is_written(type_arguments[position])
+            && !Self::can_coerce(type_arguments[position])
+    }
+
+    fn can_coerce(ty: &str) -> bool {
+        ty.contains(Self::POINTER_MARKS)
+            || Identifier::all_in(ty).any(|name| Self::COERCED_POINTERS.contains(&name))
     }
 }
 
@@ -131,6 +140,14 @@ trait Opened {
     fn an_inferred_type_argument_does_not_fix_the_result() {
         assert!(!SignatureFixture::is_fixed("call", &["_", "usize"]));
         assert!(!SignatureFixture::is_fixed("call", &["Vec<_>", "usize"]));
+    }
+
+    #[test]
+    fn a_pointer_that_the_block_can_coerce_does_not_fix_the_result() {
+        assert!(!SignatureFixture::is_fixed("list", &["&Vec<{a}>"]));
+        assert!(!SignatureFixture::is_fixed("list", &["*const {a}"]));
+        assert!(!SignatureFixture::is_fixed("list", &["Box<{a}>"]));
+        assert!(SignatureFixture::is_fixed("list", &["Vec<{a}>"]));
     }
 
     #[test]

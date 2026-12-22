@@ -6,6 +6,7 @@ use super::bound_closure_kinds::BoundClosureKinds;
 use super::bound_field_moves::BoundFieldMoves;
 use super::deferred_closure_locals::DeferredClosureLocals;
 use super::lambda_parameters::LambdaParameters;
+use super::move_report::MoveReport;
 use super::moved_definition_problems::MovedDefinitionProblems;
 use super::moved_place::MovedPlace;
 use super::moved_value_problems::{CopyBound, MoveSpans, MovedValueProblems};
@@ -38,12 +39,6 @@ impl MovedUse<'_> {
         let (used, moved) = (self.span, self.site.span());
         MoveSpans { used, moved }
     }
-}
-
-#[derive(Default)]
-pub struct MoveReport {
-    pub diagnostics: Vec<Diagnostic>,
-    pub inferred_copies: InferredCopies,
 }
 
 pub struct MoveChecker<'a> {
@@ -113,7 +108,7 @@ impl<'a> MoveChecker<'a> {
 
     fn report(self) -> MoveReport {
         MoveReport {
-            diagnostics: self.bound_field_moves.settle(self.diagnostics),
+            problems: self.bound_field_moves.settle(self.diagnostics),
             inferred_copies: self.inferred_copies,
         }
     }

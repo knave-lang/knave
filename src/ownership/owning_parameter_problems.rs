@@ -8,7 +8,7 @@ impl OwningParameterProblems {
         Self::owning_use_label(owner).or_else(|| Self::declaration_label(owner))
     }
 
-    fn owning_use_label(owner: &OwningParameter<'_>) -> Option<Label> {
+    pub fn owning_use_label(owner: &OwningParameter<'_>) -> Option<Label> {
         let OwnershipCause::Use(span) = owner.cause else {
             return None;
         };

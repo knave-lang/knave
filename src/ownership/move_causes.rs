@@ -1,0 +1,44 @@
+use super::move_problem::MoveProblem;
+use super::owning_parameter_problems::OwningParameterProblems;
+use super::owning_parameters::{OwningParameter, OwningParameters};
+use crate::diagnostic::Diagnostic;
+use crate::source::Span;
+use crate::types::{PassedCall, ReturnedValues, TypedArgument, TypedExpr, TypedProgram};
+
+pub struct MoveCauses<'p> {
+    values: ReturnedValues<'p>,
+    parameters: &'p OwningParameters<'p>,
+}
+
+impl<'p> MoveCauses<'p> {
+    pub fn new(program: &'p TypedProgram, parameters: &'p OwningParameters<'p>) -> Self {
+        Self {
+            values: ReturnedValues::new(program),
+            parameters,
+        }
+    }
+
+    pub fn explained(&self, problem: MoveProblem, body: &TypedExpr) -> Diagnostic {
+        let owner = (problem.moved).and_then(|moved| self.owner_of_moved(body, moved));
+        owner
+            .and_then(|owner| OwningParameterProblems::owning_use_label(&owner))
+            .into_iter()
+            .fold(problem.diagnostic, Diagnostic::with_label)
+    }
+
+    fn owner_of_moved(&self, expr: &TypedExpr, moved: Span) -> Option<OwningParameter<'p>> {
+        self.owner_in_call(expr, moved).or_else(|| {
+            (expr.children().into_iter()).find_map(|child| self.owner_of_moved(child, moved))
+        })
+    }
+
+    fn owner_in_call(&self, expr: &TypedExpr, moved: Span) -> Option<OwningParameter<'p>> {
+        let PassedCall { callee, arguments } = PassedCall::of(expr)?;
+        let position = (arguments.iter()).position(|argument| self.passes(argument, moved))?;
+        self.parameters.of_callee(callee, position)
+    }
+
+    fn passes(&self, argument: &TypedArgument, moved: Span) -> bool {
+        (self.values.of_value(&argument.value).iter()).any(|value| value.span == moved)
+    }
+}

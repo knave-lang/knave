@@ -1,5 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::move_problem::MoveProblem;
 use super::moved_place::MovedPlace;
 use super::moved_values::MoveSite;
 use super::pending_diagnostic::PendingDiagnostic;
@@ -49,13 +50,17 @@ impl BoundFieldMoves {
                     offered,
                     owned,
                     bound,
+                    moved: site.span(),
                 }
             }
-            None => PendingDiagnostic::Final(offered),
+            None => PendingDiagnostic::Final(MoveProblem {
+                diagnostic: offered,
+                moved: Some(site.span()),
+            }),
         }
     }
 
-    pub fn settle(self, pending: Vec<PendingDiagnostic>) -> Vec<Diagnostic> {
+    pub fn settle(self, pending: Vec<PendingDiagnostic>) -> Vec<MoveProblem> {
         let moved_names = &self.moved_names;
         pending
             .into_iter()

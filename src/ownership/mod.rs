@@ -49,6 +49,9 @@ mod loans;
 mod local_borrows;
 mod marked_lambda_walk;
 mod modes;
+mod move_causes;
+mod move_problem;
+mod move_report;
 mod moved_definition_problems;
 mod moved_place;
 mod moved_value_problems;
@@ -135,7 +138,9 @@ use kept_temporaries::KeptTemporaries;
 use kind_sources::KindSources;
 use kinds::{ClosureKinds, KindReport};
 use modes::ModeInference;
-use moves::{MoveChecker, MoveReport};
+use move_causes::MoveCauses;
+use move_report::MoveReport;
+use moves::MoveChecker;
 use names::ChangingFunctionNames;
 use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
@@ -272,6 +277,7 @@ impl OwnershipChecker {
         let stored_definitions = StoredDefinitions::of(program);
         let returned_borrows = ReturnedBorrows::new(program);
         let owners = OwningParameters::new(program, &functions, &modes);
+        let causes = MoveCauses::new(program, &owners);
         let callees = CalleeParameters {
             types: rewrite.function_params(),
             owners: &owners,
@@ -297,9 +303,8 @@ impl OwnershipChecker {
                 _ => MoveReport::default(),
             };
             inferred_copies.extend(report.inferred_copies);
-            report
-                .diagnostics
-                .into_iter()
+            (report.problems.into_iter())
+                .map(|problem| causes.explained(problem, &definition.value))
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
             let needs = OwnershipNeeds::new(program, &callees, pipelines)
                 .check(definition.binding, &definition.value);

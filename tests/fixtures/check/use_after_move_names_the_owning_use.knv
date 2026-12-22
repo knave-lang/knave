@@ -1,0 +1,40 @@
+(defstruct garage
+  :cars (vec int))
+
+(defn open (cars) (->garage :cars cars))
+
+(defn reopen (cars) (open cars))
+
+(type written (fn ((vec int)) garage))
+
+(defn written (cars) (->garage :cars cars))
+
+(defn once (cars)
+  (println (len (:cars (open cars))))
+  (len cars))
+
+(defn through (cars)
+  (println (len (:cars (reopen cars))))
+  (len cars))
+
+(defn chosen (first? cars)
+  (println (len (:cars (open (if first? cars (vec))))))
+  (len cars))
+
+(defn pinned (cars)
+  (println (len (:cars (written cars))))
+  (len cars))
+
+(defn stored (cars)
+  (let (g (->garage :cars cars))
+    (println (len (:cars g)))
+    (len cars)))
+
+(defstruct owner
+  :name (own str))
+
+(defn register (name) (->owner :name name))
+
+(defn registered ((name (own str)))
+  (println (:name (register name)))
+  (println name))

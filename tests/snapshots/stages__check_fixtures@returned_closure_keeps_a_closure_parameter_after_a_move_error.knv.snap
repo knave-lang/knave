@@ -6,6 +6,9 @@ input_file: tests/fixtures/check/returned_closure_keeps_a_closure_parameter_afte
 error[L0501]: use of moved value `xs`
  --> check/returned_closure_keeps_a_closure_parameter_after_a_move_error.knv:9:26
   |
+3 | (defn hand-over (items) items)
+  |                         ----- `hand-over` owns `items` because of this use
+...
 7 |                   (let (kept (hand-over xs))
   |                                         -- value moved here
 8 |                     (println (len kept)))

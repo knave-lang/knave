@@ -6,6 +6,9 @@ input_file: tests/fixtures/check/ownership_errors.knv
 error[L0501]: use of moved value `name`
  --> check/ownership_errors.knv:9:10
   |
+5 | (defn store (name) (->person name 3))
+  |                              ---- `store` owns `name` because of this use
+...
 8 |   (store name)
   |          ---- value moved here
 9 |   (store name))
@@ -33,6 +36,9 @@ error[L0503]: `(:name someone)` is a reference to `someone`'s text, but `store` 
 error[L0501]: use of moved value `name`
   --> check/ownership_errors.knv:19:10
    |
+ 5 | (defn store (name) (->person name 3))
+   |                              ---- `store` owns `name` because of this use
+...
 18 |   (if flag (store name) (store name))
    |                   ---- value moved here
 19 |   (store name))

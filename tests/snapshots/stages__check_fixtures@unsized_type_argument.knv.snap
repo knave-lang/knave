@@ -1,0 +1,67 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/unsized_type_argument.knv
+---
+error[L0474]: `str` has no size, so `vec` cannot hold it here
+ --> check/unsized_type_argument.knv:1:29
+  |
+1 | (type count-names (fn ((vec str)) i64))
+  |                             ^^^ this type has no size of its own
+  |
+  = help: write `string` for owned text, or `(ref str)` for borrowed text
+  = note: run `knave doc L0474` for an explanation
+
+error[L0474]: a slice has no size, so `option` cannot hold it here
+ --> check/unsized_type_argument.knv:6:30
+  |
+6 |   (where (a) (fn (a) (option (slice a)))))
+  |                              ^^^^^^^^^ this type has no size of its own
+  |
+  = help: write `(vec ...)` to own the items, or `(ref (slice ...))` to borrow them
+  = note: run `knave doc L0474` for an explanation
+
+error[L0474]: `str` has no size, so `pair` cannot hold it here
+  --> check/unsized_type_argument.knv:10:42
+   |
+10 | (defn count-pairs ((pairs (vec (pair i64 str))))
+   |                                          ^^^ this type has no size of its own
+   |
+   = help: write `string` for owned text, or `(ref str)` for borrowed text
+   = note: run `knave doc L0474` for an explanation
+
+error[L0474]: `str` has no size, so `vec` cannot hold it here
+  --> check/unsized_type_argument.knv:13:25
+   |
+13 | (def none-yet (the (vec str) (vec)))
+   |                         ^^^ this type has no size of its own
+   |
+   = help: write `string` for owned text, or `(ref str)` for borrowed text
+   = note: run `knave doc L0474` for an explanation
+
+error[L0474]: a slice has no size, so `vec` cannot hold it here
+  --> check/unsized_type_argument.knv:16:25
+   |
+16 |   (let ((rows (ref (vec (slice i64)))) (ref (vec)))
+   |                         ^^^^^^^^^^^ this type has no size of its own
+   |
+   = help: write `(vec ...)` to own the items, or `(ref (slice ...))` to borrow them
+   = note: run `knave doc L0474` for an explanation
+
+error[L0474]: `str` has no size, so `vec` cannot hold it here
+  --> check/unsized_type_argument.knv:20:32
+   |
+20 |   (let (count (fn ((words (vec str))) (len words)))
+   |                                ^^^ this type has no size of its own
+   |
+   = help: write `string` for owned text, or `(ref str)` for borrowed text
+   = note: run `knave doc L0474` for an explanation
+
+error[L0474]: `str` has no size, so `vec` cannot hold it here
+  --> check/unsized_type_argument.knv:24:25
+   |
+24 |   (let (names (the (vec str) (vec)))
+   |                         ^^^ this type has no size of its own
+   |
+   = help: write `string` for owned text, or `(ref str)` for borrowed text
+   = note: run `knave doc L0474` for an explanation

@@ -33,6 +33,7 @@ use crate::types::templates::TemplateName;
 use crate::types::ty::{Scheme, Type};
 use crate::types::typed::{AssignmentPath, TypedAssignment, TypedExpr, TypedExprKind};
 use crate::types::unifier::{LiteralKind, UnifyError};
+use crate::types::unsized_arguments::UnsizedArguments;
 use crate::types::variant_arm_reference::VariantArmReference;
 
 impl ChildTyping for TypeChecker {
@@ -142,7 +143,9 @@ impl TypeTextRecords for TypeChecker {
 
 impl AnnotationLowering for TypeChecker {
     fn lower_annotation(&mut self, annotation: &TypeExpr) -> Result<Type, Diagnostic> {
-        self.written_types().lower_without_generics(annotation)
+        let lowered = self.written_types().lower_without_generics(annotation)?;
+        UnsizedArguments::new(&self.bindings, &self.declarations).check(annotation)?;
+        Ok(lowered)
     }
 }
 

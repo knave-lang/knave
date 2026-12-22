@@ -317,6 +317,8 @@ mod unifier;
 mod unlowered_variant;
 mod unproven_bound_sources;
 mod unsettled_reads;
+mod unsized_argument_problems;
+mod unsized_arguments;
 mod variable_linking;
 mod variant_arm_reference;
 mod variant_candidates;

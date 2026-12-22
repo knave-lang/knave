@@ -235,7 +235,7 @@ mod tests {
         KernelForm, KernelType, Leaf, Literal, Namespace,
     };
     use crate::language::Language;
-    use crate::modules::{EmbeddedModules, ModuleRecord};
+    use crate::modules::{EmbeddedModules, ModuleRecord, PublicPrelude};
     use crate::scope::ImportedCounts;
 
     struct UserProgram {
@@ -336,26 +336,6 @@ mod tests {
 
     impl PreludePages {
         const ENTRY: &str = "kernel-pages";
-        const DOCUMENTED_MODULES: [&str; 18] = [
-            "prelude/number",
-            "prelude/logic",
-            "prelude/text",
-            "prelude/io",
-            "prelude/vec",
-            "prelude/iterator",
-            "prelude/sequence",
-            "prelude/option",
-            "prelude/result",
-            "prelude/types",
-            "prelude/pair",
-            "prelude/ownership",
-            "prelude/map",
-            "prelude/assoc",
-            "prelude/place",
-            "prelude/struct",
-            "prelude/syntax",
-            "prelude/definers",
-        ];
         const ALTERNATIVE: &str = " or ";
         const OPTIONAL_PART_END: &str = ")?";
         const OPTIONAL_PART_START: &str = " (";
@@ -420,8 +400,19 @@ mod tests {
         }
 
         fn exported_names(module: &str) -> Vec<String> {
-            let state = UserProgram::loaded_state();
-            let exports = Self::module(&state, module).exports().entries();
+            let mut sources = SourceMap::default();
+            let entry = sources.add(Self::ENTRY, format!("(use {module})"));
+            let mut expander = Expander::with_prelude(
+                &mut sources,
+                UserProgram::module_sources(),
+                UserProgram::loaded_state(),
+            );
+            expander.load_source_module(ModulePath::new(Self::ENTRY), &[entry]);
+            let loaded = expander
+                .modules
+                .find(&ModulePath::new(module))
+                .expect("the entry loads the module");
+            let exports = expander.modules.get(loaded).exports().entries();
             let names: BTreeSet<String> = exports.map(|(name, _, _)| name.to_string()).collect();
             names.into_iter().collect()
         }
@@ -590,11 +581,11 @@ mod tests {
     }
 
     #[test]
-    fn each_export_of_a_documented_module_has_a_docstring() {
-        for module in PreludePages::DOCUMENTED_MODULES {
-            let names = PreludePages::exported_names(module);
+    fn each_export_of_a_public_module_has_a_docstring() {
+        for module in PublicPrelude::paths() {
+            let names = PreludePages::exported_names(&module);
             let lookups: Vec<&str> = names.iter().map(String::as_str).collect();
-            let pages = PreludePages::of_module_exports(module, &lookups);
+            let pages = PreludePages::of_module_exports(&module, &lookups);
             for (index, name) in names.iter().enumerate() {
                 assert!(pages.documents(index), "{module} {name} has no docstring");
             }

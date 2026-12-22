@@ -185,6 +185,13 @@ impl<'e> LetBindings<'e> {
 }
 
 impl TypedExprKind {
+    pub fn global(&self) -> Option<BindingId> {
+        match self {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(*binding),
+            _ => None,
+        }
+    }
+
     pub fn is_dereference(&self) -> bool {
         matches!(self, TypedExprKind::Deref(_))
     }

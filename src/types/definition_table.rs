@@ -2,9 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::called_function::CalledFunction;
 use super::definition_entry::DefinitionEntry;
-use super::typed::{
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
-};
+use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedProgram};
 use crate::core::BindingId;
 
 pub struct DefinitionTable<'p> {
@@ -43,24 +41,17 @@ impl<'p> DefinitionTable<'p> {
             return None;
         };
         Some(CalledFunction {
-            function: Self::called_global(callee)?,
+            function: callee.kind.global()?,
             lambda: self.called_lambda(callee)?,
             arguments,
         })
     }
 
     pub fn called_definition(&self, callee: &TypedExpr) -> Option<&'p TypedDefinition> {
-        self.definition(Self::called_global(callee)?)
+        self.definition(callee.kind.global()?)
     }
 
     fn called_lambda(&self, callee: &TypedExpr) -> Option<&'p TypedLambda> {
         self.called_definition(callee)?.value.lambda_value()
-    }
-
-    fn called_global(callee: &TypedExpr) -> Option<BindingId> {
-        match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => Some(function),
-            _ => None,
-        }
     }
 }

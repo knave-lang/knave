@@ -1,4 +1,3 @@
-use super::crossed_layers::CrossedLayers;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::lending::Lending;
@@ -14,15 +13,13 @@ use crate::types::{Borrow, ChangedRoot, Type, TypedArgument};
 pub trait Passing {
     fn takes_the_place(&self) -> bool;
 
-    fn pass(&self, argument: PassedArgument, lender: &mut Lender<'_>) -> PassedHoldings;
+    fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings;
 }
 
-pub struct PassedArgument {
-    place: Option<LoanPlace>,
-    span: Span,
+pub struct PassedArgument<'a> {
+    argument: &'a TypedArgument,
     held: Holdings,
-    collapsed_layers: usize,
-    crossed: CrossedLayers,
+    stored: &'a StoredReferences<'a>,
 }
 
 pub struct Lends {
@@ -103,17 +100,42 @@ impl dyn Passing {
     }
 }
 
-impl PassedArgument {
-    pub fn new(argument: &TypedArgument, held: Holdings, stored: &StoredReferences<'_>) -> Self {
+impl<'a> PassedArgument<'a> {
+    pub fn new(
+        argument: &'a TypedArgument,
+        held: Holdings,
+        stored: &'a StoredReferences<'a>,
+    ) -> Self {
         Self {
-            place: LoanPlace::of(&argument.value),
-            span: argument.value.span,
-            held: stored.lent_by(&argument.value, held),
-            collapsed_layers: argument
-                .layers_collapsed_onto_a_shared_reference()
-                .unwrap_or_default(),
-            crossed: stored.layers_crossed_by(&argument.value),
+            argument,
+            held,
+            stored,
         }
+    }
+
+    fn place(&self) -> Option<LoanPlace> {
+        LoanPlace::of(&self.argument.value)
+    }
+
+    fn span(&self) -> Span {
+        self.argument.value.span
+    }
+
+    fn borrowed(self) -> PassedHoldings {
+        self.stored
+            .passed_by_borrow(&self.argument.value, self.held)
+    }
+
+    fn copied(self) -> Holdings {
+        self.stored.copied_from(&self.argument.value, self.held)
+    }
+
+    fn collapsed(self) -> Holdings {
+        let layers = self
+            .argument
+            .layers_collapsed_onto_a_shared_reference()
+            .unwrap_or_default();
+        (0..layers).fold(self.held, |held, _| held.referent())
     }
 }
 
@@ -122,15 +144,12 @@ impl Passing for Lends {
         true
     }
 
-    fn pass(&self, argument: PassedArgument, lender: &mut Lender<'_>) -> PassedHoldings {
-        let passed = match argument.place {
-            Some(place) => {
-                let lent = lender.lend(Lending::new(place, self.kind, argument.span));
-                PassedHoldings::lending(argument.held.within(), lent)
-            }
-            None => PassedHoldings::kept(argument.held.within()),
-        };
-        passed.crossing(argument.crossed)
+    fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
+        let lent = argument
+            .place()
+            .map(|place| lender.lend(Lending::new(place, self.kind, argument.span())))
+            .unwrap_or_default();
+        argument.borrowed().lending(lent)
     }
 }
 
@@ -139,11 +158,11 @@ impl Passing for Moves {
         true
     }
 
-    fn pass(&self, argument: PassedArgument, lender: &mut Lender<'_>) -> PassedHoldings {
-        if let Some(place) = argument.place {
-            lender.move_out(place, argument.span);
+    fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
+        if let Some(place) = argument.place() {
+            lender.move_out(place, argument.span());
         }
-        PassedHoldings::kept(argument.held)
+        PassedHoldings::kept(argument.copied())
     }
 }
 
@@ -152,7 +171,7 @@ impl Passing for Copies {
         false
     }
 
-    fn pass(&self, _argument: PassedArgument, _lender: &mut Lender<'_>) -> PassedHoldings {
+    fn pass(&self, _argument: PassedArgument<'_>, _lender: &mut Lender<'_>) -> PassedHoldings {
         PassedHoldings::kept(Holdings::default())
     }
 }
@@ -162,9 +181,8 @@ impl Passing for Collapses {
         false
     }
 
-    fn pass(&self, argument: PassedArgument, _lender: &mut Lender<'_>) -> PassedHoldings {
-        let layers = 0..argument.collapsed_layers;
-        PassedHoldings::kept(layers.fold(argument.held, |held, _| held.referent()))
+    fn pass(&self, argument: PassedArgument<'_>, _lender: &mut Lender<'_>) -> PassedHoldings {
+        PassedHoldings::kept(argument.collapsed())
     }
 }
 
@@ -173,7 +191,7 @@ impl Passing for Holds {
         false
     }
 
-    fn pass(&self, argument: PassedArgument, _lender: &mut Lender<'_>) -> PassedHoldings {
+    fn pass(&self, argument: PassedArgument<'_>, _lender: &mut Lender<'_>) -> PassedHoldings {
         PassedHoldings::kept(argument.held)
     }
 }

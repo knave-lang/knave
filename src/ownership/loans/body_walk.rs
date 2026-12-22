@@ -123,13 +123,13 @@ impl<'w> BodyWalk<'w> {
 
     fn borrowed(&mut self, kind: ReferenceKind, inner: &'w TypedExpr, at: PointId) -> Walked {
         let read = self.place_root(inner, at);
-        let held = (self.rules().stored_references()).lent_by(inner, read.held);
+        let held = (self.rules().stored_references()).held_by_a_borrow_of(inner, read.held);
         match LoanPlace::of(inner) {
             Some(place) => {
                 let lending = Lending::new(place, <dyn LoanKind>::of(kind), inner.span);
-                self.lend_after(Walked::holding(read.end, held), lending)
+                self.lend(Walked::holding(read.end, held), lending)
             }
-            None => Walked::holding(read.end, held.within()),
+            None => Walked::holding(read.end, held),
         }
     }
 
@@ -146,7 +146,8 @@ impl<'w> BodyWalk<'w> {
             Some(place) if stored.are_read_through(expr) => self.read_after(read, place, expr.span),
             Some(place) => {
                 let shared = <dyn LoanKind>::of(ReferenceKind::Shared);
-                self.lend_after(read, Lending::new(place, shared, expr.span))
+                let within = Walked::holding(read.end, read.held.within());
+                self.lend(within, Lending::new(place, shared, expr.span))
             }
             None => read,
         }
@@ -231,10 +232,10 @@ impl<'w> BodyWalk<'w> {
         )
     }
 
-    fn lend_after(&mut self, read: Walked, lending: Lending) -> Walked {
+    fn lend(&mut self, read: Walked, lending: Lending) -> Walked {
         let point = self.builder.join(&[read.end]);
         let lent = self.builder.lender(point).lend(lending);
-        Walked::holding(point, read.held.within().merged(lent))
+        Walked::holding(point, read.held.merged(lent))
     }
 }
 

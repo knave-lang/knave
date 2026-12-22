@@ -4,68 +4,85 @@ expression: report
 input_file: tests/fixtures/check/closure_argument_borrows_beside_its_arguments.knv
 ---
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `show`
-  --> check/closure_argument_borrows_beside_its_arguments.knv:13:11
+  --> check/closure_argument_borrows_beside_its_arguments.knv:17:11
    |
- 5 | (defn show (make)
+ 9 | (defn show (make)
    |             ---- `show` needs a closure whose result borrows only from its arguments
 ...
-12 |   (let (name (str "Leaf"))
+16 |   (let (name (str "Leaf"))
    |         ---- this local is dropped when the function returns
-13 |     (show (fn (_) (->car (as-str name) 2019)))))
+17 |     (show (fn (_) (->car (as-str name) 2019)))))
    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
    = help: return a value from the closure that borrows nothing it captures
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `show-through`
-  --> check/closure_argument_borrows_beside_its_arguments.knv:17:19
+  --> check/closure_argument_borrows_beside_its_arguments.knv:21:19
    |
- 9 | (defn show-through (make) (show make))
+13 | (defn show-through (make) (show make))
    |                     ---- `show-through` needs a closure whose result borrows only from its arguments
 ...
-16 |   (let (name (str "Leaf"))
+20 |   (let (name (str "Leaf"))
    |         ---- this local is dropped when the function returns
-17 |     (show-through (fn (_) (->car (as-str name) 2019)))))
+21 |     (show-through (fn (_) (->car (as-str name) 2019)))))
    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
    = help: return a value from the closure that borrows nothing it captures
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a parameter to `show`
-  --> check/closure_argument_borrows_beside_its_arguments.knv:20:9
+  --> check/closure_argument_borrows_beside_its_arguments.knv:24:9
    |
- 5 | (defn show (make)
+ 9 | (defn show (make)
    |             ---- `show` needs a closure whose result borrows only from its arguments
 ...
-19 | (defn parameter-to-a-definition (name)
+23 | (defn parameter-to-a-definition (name)
    |                                  ---- the borrow in this parameter may not live long enough
-20 |   (show (fn (_) (->car name 2019))))
+24 |   (show (fn (_) (->car name 2019))))
    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
    |
    = help: return a value from the closure that borrows nothing it captures
    = note: run `knave doc L0512` for an explanation
 
-error[L0512]: cannot pass a closure that returns a borrow of a local value to `year-of`
-  --> check/closure_argument_borrows_beside_its_arguments.knv:25:14
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `show`
+  --> check/closure_argument_borrows_beside_its_arguments.knv:28:11
    |
-23 |   (let (name (str "Leaf")
+ 9 |   (defn show (make)
+   |               ---- `show` needs a closure whose result borrows only from its arguments
+...
+27 |     (let (cars (vec (->tagged (str "Leaf") "new")))
+   |           ---- this local is dropped when the function returns
+28 |       (show (fn (_)
+   |  ___________^
+29 | |             (->car (as-str (:make (at cars 0)))
+30 | |                    2019)))))
+   | |_________________________^ this closure returns a borrow of a local value
+   |
+   = help: return a value from the closure that borrows nothing it captures
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `year-of`
+  --> check/closure_argument_borrows_beside_its_arguments.knv:35:14
+   |
+33 |   (let (name (str "Leaf")
    |         ---- this local is dropped when the function returns
-24 |         year-of (fn (make) (:year (make "Ariya"))))
+34 |         year-of (fn (make) (:year (make "Ariya"))))
    |                      ---- `year-of` needs a closure whose result borrows only from its arguments
-25 |     (year-of (fn (_) (->car (as-str name) 2019)))))
+35 |     (year-of (fn (_) (->car (as-str name) 2019)))))
    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
    = help: return a value from the closure that borrows nothing it captures
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a parameter to `year-of`
-  --> check/closure_argument_borrows_beside_its_arguments.knv:29:23
+  --> check/closure_argument_borrows_beside_its_arguments.knv:39:23
    |
-27 | (defn shared-parameter-to-a-closure (left right flag)
+37 | (defn shared-parameter-to-a-closure (left right flag)
    |                                      ---- the borrow in this parameter may not live long enough
-28 |   (let (year-of (fn (make) (:year (make "Ariya"))))
+38 |   (let (year-of (fn (make) (:year (make "Ariya"))))
    |                      ---- `year-of` needs a closure whose result borrows only from its arguments
-29 |     (println (year-of (fn (_) (->car left 2019))))
+39 |     (println (year-of (fn (_) (->car left 2019))))
    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
    |
    = help: return a value from the closure that borrows nothing it captures

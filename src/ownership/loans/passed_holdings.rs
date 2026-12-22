@@ -1,10 +1,9 @@
-use super::crossed_layers::CrossedLayers;
 use super::holdings::Holdings;
 
 pub struct PassedHoldings {
     held: Holdings,
     lent: Holdings,
-    crossed: CrossedLayers,
+    beneath: Option<Holdings>,
 }
 
 impl PassedHoldings {
@@ -12,24 +11,23 @@ impl PassedHoldings {
         Self {
             held,
             lent: Holdings::default(),
-            crossed: CrossedLayers::default(),
+            beneath: None,
         }
     }
 
-    pub fn lending(held: Holdings, lent: Holdings) -> Self {
+    pub fn lending(self, lent: Holdings) -> Self {
+        Self { lent, ..self }
+    }
+
+    pub fn over(self, beneath: Holdings) -> Self {
         Self {
-            held,
-            lent,
-            crossed: CrossedLayers::default(),
+            beneath: Some(beneath),
+            ..self
         }
-    }
-
-    pub fn crossing(self, crossed: CrossedLayers) -> Self {
-        Self { crossed, ..self }
     }
 
     pub fn beneath(&self) -> Holdings {
-        self.crossed.dropped_from(self.held.referent())
+        self.beneath.clone().unwrap_or_else(|| self.held.referent())
     }
 
     pub fn all(&self) -> Holdings {

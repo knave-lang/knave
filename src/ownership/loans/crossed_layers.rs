@@ -51,6 +51,15 @@ mod tests {
     }
 
     #[test]
+    fn a_reference_to_a_reference_crosses_two_layers() {
+        let twice = CrossedLayers::of(&Type::shared(Type::shared(Type::unit())));
+        let held = Holdings::from(LoanId::new(1))
+            .within()
+            .merged(Holdings::from(LoanId::new(2)));
+        assert_eq!(twice.dropped_from(held), Holdings::default());
+    }
+
+    #[test]
     fn a_value_behind_no_reference_keeps_what_it_holds() {
         let held = Holdings::from(LoanId::new(1));
         assert_eq!(

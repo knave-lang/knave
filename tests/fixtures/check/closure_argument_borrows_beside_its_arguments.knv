@@ -2,6 +2,10 @@
   :make str
   :year int)
 
+(defstruct tagged
+  :make string
+  :tag str)
+
 (defn show (make)
   (let (name (str "Ariya"))
     (:year (make (as-str name)))))
@@ -19,6 +23,12 @@
 (defn parameter-to-a-definition (name)
   (show (fn (_) (->car name 2019))))
 
+(defn field-to-a-definition ()
+  (let (cars (vec (->tagged (str "Leaf") "new")))
+    (show (fn (_)
+            (->car (as-str (:make (at cars 0)))
+                   2019)))))
+
 (defn local-to-a-closure ()
   (let (name (str "Leaf")
         year-of (fn (make) (:year (make "Ariya"))))
@@ -33,5 +43,6 @@
   (println (local-to-a-definition))
   (println (local-through-a-definition))
   (println (parameter-to-a-definition "Leaf"))
+  (println (field-to-a-definition))
   (println (local-to-a-closure))
   (println (:year (shared-parameter-to-a-closure "Leaf" "Micra" true))))

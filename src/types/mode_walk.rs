@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::argument_context::ArgumentContext;
+use super::mode_demands::ModeDemands;
 use super::passing::{ParamMode, PassedCall};
 use super::tail_recurrence::TailRecurrence;
 use super::ty::Type;
@@ -10,16 +11,6 @@ use super::typed::{
 };
 use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;
-
-pub trait ModeDemands {
-    fn callee_modes(&mut self, callee: BindingId) -> Vec<ParamMode>;
-
-    fn tracks(&self, binding: BindingId) -> bool;
-
-    fn require(&mut self, binding: BindingId, mode: ParamMode, span: Span);
-
-    fn moves_when_owned(&self, ty: &Type) -> bool;
-}
 
 pub struct ModeWalk<'d, D> {
     demands: &'d mut D,
@@ -200,11 +191,11 @@ impl<'d, D: ModeDemands> ModeWalk<'d, D> {
 mod tests {
     use rustc_hash::FxHashMap;
 
-    use super::{ModeDemands, ModeWalk};
+    use super::ModeWalk;
     use crate::core::BindingId;
     use crate::source::Span;
     use crate::types::{
-        ParamMode, TailRecurrence, Type, TypedDefinition, TypedProgram, TypedSource,
+        ModeDemands, ParamMode, TailRecurrence, Type, TypedDefinition, TypedProgram, TypedSource,
     };
 
     struct DemandsFixture {

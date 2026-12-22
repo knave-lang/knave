@@ -39,3 +39,36 @@ impl<'s> InstantiationPath<'s> {
             || (depth > 0 && last.instance.size() > Self::TYPE_SIZE_LIMIT)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{InstantiationPath, InstantiationStep};
+    use crate::core::{BindingId, ClosureKind};
+    use crate::source::{SourceId, Span};
+    use crate::types::endless_instantiation::Instance;
+    use crate::types::ty::Type;
+
+    struct LargeStepFixture;
+
+    impl LargeStepFixture {
+        fn called_by(caller: Option<usize>) -> InstantiationStep {
+            InstantiationStep {
+                instance: Instance::of_method(BindingId::from_index(0), &[Self::large_type()]),
+                site: Span::new(SourceId::new(0), 0..0),
+                caller,
+            }
+        }
+
+        fn large_type() -> Type {
+            let parameters = vec![Type::unit(); InstantiationPath::TYPE_SIZE_LIMIT];
+            Type::Function(ClosureKind::Fn, parameters, Box::new(Type::unit()))
+        }
+    }
+
+    #[test]
+    fn a_large_type_is_endless_only_inside_its_own_definition() {
+        let steps = [None, Some(0)].map(LargeStepFixture::called_by);
+        assert!(!InstantiationPath::to(0, &steps).is_endless());
+        assert!(InstantiationPath::to(1, &steps).is_endless());
+    }
+}

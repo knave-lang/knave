@@ -113,7 +113,7 @@ mod tests {
             depths
                 .map(|(position, depth)| InstantiationStep {
                     instance: Instance::of_method(Self::DEFINITION, &[Self::reference(*depth)]),
-                    site: Span::new(SourceId::new(0), 0..0),
+                    site: Span::new(SourceId::new(0), position..position),
                     caller: position.checked_sub(1),
                 })
                 .collect()
@@ -133,5 +133,12 @@ mod tests {
             .map(|round| round.instance.arguments()[0].clone());
         let expected = [3, 4].map(StepsFixture::reference);
         assert_eq!(rounds, expected);
+    }
+
+    #[test]
+    fn the_growing_call_is_found_before_a_call_whose_type_shrinks() {
+        let steps = StepsFixture::nested_by(&[1, 4, 3]);
+        let cycle = GrowingCycle::of(&InstantiationPath::to(2, &steps)).expect("the type grows");
+        assert_eq!(cycle.growing_site(), steps[1].site);
     }
 }

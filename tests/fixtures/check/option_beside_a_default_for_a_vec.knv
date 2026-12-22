@@ -1,0 +1,12 @@
+(type last-or
+  (where (a) (fn ((vec a) a) a)))
+
+(defn last-or (items default)
+  (let (rest items)
+    (unwrap-or (pop! rest) default)))
+
+(defn last-year (years (default int))
+  (last-or (first years) default))
+
+(defn main ()
+  (println (last-year (vec 1 2) 9)))

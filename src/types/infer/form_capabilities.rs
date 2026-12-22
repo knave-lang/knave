@@ -9,7 +9,6 @@ use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
 use crate::types::collection_assumption::CollectionAssumption;
 use crate::types::collection_item::CollectionItem;
-use crate::types::destructor_problems::DestructorProblems;
 use crate::types::expectation::Expectation;
 use crate::types::form_selection::FormSelection;
 use crate::types::forms::{
@@ -26,7 +25,7 @@ use crate::types::forms::{
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::InferredSpan;
 use crate::types::positional_read::{PairPart, PositionalRead};
-use crate::types::problems::TypeProblems;
+use crate::types::problems::{DestructorProblems, TypeProblems};
 use crate::types::recur_target::RecurTarget;
 use crate::types::result_reopening::ResultReopening;
 use crate::types::templates::TemplateName;
@@ -274,7 +273,7 @@ impl VariantArms for TypeChecker {
 
 impl GlobalReferences for TypeChecker {
     fn is_unchecked(&self, binding: BindingId) -> bool {
-        self.unchecked.contains(&binding)
+        self.schemes.order.is_unchecked(binding)
     }
 
     fn uncallable_method_problem(
@@ -295,7 +294,8 @@ impl GlobalReferences for TypeChecker {
             .get(binding)?;
         let scheme = self
             .schemes
-            .get(&binding)
+            .schemes
+            .scheme(binding)
             .expect("a trait method has a scheme before any call");
         let replacement = (self.display().with_text(TextSpelling::Representation))
             .scheme(&ReceiverScheme::new(scheme, method.trait_binding()).written());
@@ -309,7 +309,7 @@ impl GlobalReferences for TypeChecker {
     }
 
     fn global_type(&mut self, binding: BindingId) -> Type {
-        let instantiated = TypeChecker::global_type(self, binding);
+        let instantiated = self.global_types().of(binding);
         if !(self.collected.literals.literal_defaults()).defaults_result_of(binding) {
             return instantiated;
         }

@@ -1,12 +1,12 @@
 use std::rc::Rc;
 
-use super::implementor_list::ImplementorList;
-use super::needed_trait::NeededTrait;
-use super::parameter_call::ParameterCall;
-use super::pasted_type::PastedType;
 use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label, Suggestion};
 use crate::source::Span;
+use crate::types::implementor_list::ImplementorList;
+use crate::types::needed_trait::NeededTrait;
+use crate::types::parameter_call::ParameterCall;
+use crate::types::pasted_type::PastedType;
 
 #[derive(Clone)]
 pub enum MismatchContext {
@@ -796,7 +796,7 @@ impl TypeProblems {
         )
     }
 
-    pub(super) fn with_similar_field(
+    pub(in crate::types) fn with_similar_field(
         diagnostic: Diagnostic,
         label: &FieldLabel,
         similar: Option<Rc<str>>,

@@ -10,6 +10,7 @@ pub struct SyntheticTemplate {
 impl SyntheticTemplate {
     pub const ITERATE: Self = Self::borrowing("{0}.iter()");
     pub const ITERATE_COPIED: Self = Self::borrowing("{0}.iter().copied()");
+    pub const COPY_OUT_OF_OPTION: Self = Self::holding("{0}.copied()");
     pub const LOOK_UP: Self = Self::borrowing("{0}.get({1})");
     pub const SLICE_LOOK_UP: Self = Self::borrowing("{0}.get({index? 1})");
     pub const KEYS: Self = Self::borrowing("{0}.keys()");
@@ -24,9 +25,10 @@ impl SyntheticTemplate {
         held: &[0, 1],
     };
 
-    pub const ALL: [&'static Self; 9] = [
+    pub const ALL: [&'static Self; 10] = [
         &Self::ITERATE,
         &Self::ITERATE_COPIED,
+        &Self::COPY_OUT_OF_OPTION,
         &Self::LOOK_UP,
         &Self::SLICE_LOOK_UP,
         &Self::KEYS,
@@ -41,6 +43,14 @@ impl SyntheticTemplate {
             text,
             lifetime: &[0],
             held: &[],
+        }
+    }
+
+    const fn holding(text: &'static str) -> Self {
+        Self {
+            text,
+            lifetime: &[],
+            held: &[0],
         }
     }
 

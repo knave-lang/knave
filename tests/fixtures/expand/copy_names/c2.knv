@@ -1,3 +1,3 @@
 (export copy2)
 
-(rust-trait copy2 "Copy")
+(deftrait copy2 (rust "Copy"))

@@ -1,4 +1,4 @@
-(rust-type file "std::fs::File")
+(deftype file (rust "std::fs::File"))
 
 (defenum value
   (file file)

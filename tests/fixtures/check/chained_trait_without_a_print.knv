@@ -1,14 +1,16 @@
-(rust-type label "String")
+(deftype label (rust "String"))
 
 (def make-label
   (rust "{0}.to_string()"
     (fn ((ref str)) label)))
 
-(rust-trait middle-text "std::fmt::Display"
+(deftrait middle-text
+  (rust "std::fmt::Display")
   (includes display)
   char)
 
-(rust-trait outer-text "std::fmt::Display"
+(deftrait outer-text
+  (rust "std::fmt::Display")
   (includes middle-text)
   bool label)
 

@@ -2,9 +2,12 @@
   :x f64
   :y f64)
 
-(rust-trait point-sum "std::ops::Add" (with point point))
+(deftrait point-sum
+  (rust "std::ops::Add")
+  (with point point))
 
-(rust-trait point-safe "std::panic::UnwindSafe"
+(deftrait point-safe
+  (rust "std::panic::UnwindSafe")
   (where () point))
 
 (defn main () (do))

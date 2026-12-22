@@ -9,10 +9,10 @@ error[L0468]: a `mismatch-help` already states the help for these two types
   1 |   (mismatch-help int usize "mine: {value}")
     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ second row for the same types
     |
-   ::: prelude/number.knv:231:1
+   ::: prelude/number.knv:240:1
     |
-231 | / (mismatch-help int usize
-232 | |                "convert it with `(convert {value})`, which panics when the value does not fit")
+240 | / (mismatch-help int usize
+241 | |                "convert it with `(convert {value})`, which panics when the value does not fit")
     | |_______________________________________________________________________________________________- first row
     |
     = help: remove this row

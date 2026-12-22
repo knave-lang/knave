@@ -1,7 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::generalization::MentionedGenerics;
 use super::generic_registry::GenericRegistry;
-use super::mentioned_generics::MentionedGenerics;
 use super::ty::{GenericId, Scheme, Type};
 use crate::core::BindingId;
 

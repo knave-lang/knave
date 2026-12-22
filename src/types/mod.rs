@@ -33,9 +33,12 @@ mod closure_facts;
 mod collected_facts;
 mod collection;
 mod collection_assumption;
+mod collection_call;
+mod collection_call_selection;
 mod collection_capabilities;
 mod collection_item;
 mod collection_kind;
+mod component_generalization;
 mod component_signatures;
 mod conditionally_checked;
 mod constant_answers;
@@ -78,13 +81,12 @@ mod finalize;
 mod first_positions;
 mod fixed_types;
 mod form_results;
+mod form_selection;
 mod forms;
 mod function_frame;
 mod function_shape;
 mod generalization;
-#[cfg(test)]
-mod generalization_fixture;
-mod generalization_rules;
+mod generalization_context;
 mod generalized_parameters;
 mod generic_registry;
 mod given_holders;
@@ -110,6 +112,7 @@ mod inferred_at;
 mod inferred_bound_problems;
 mod inferred_read;
 mod inferred_span;
+mod inferred_text;
 mod inferring_checker;
 mod inherited_refusals;
 mod inline_scheme;
@@ -131,10 +134,11 @@ mod lowered_associated_value;
 mod lowered_binders;
 mod lowered_impl;
 mod lowered_payload;
+#[cfg(test)]
+mod macro_call_sites;
 mod macro_origins;
 mod main_result;
 mod map_type;
-mod mentioned_generics;
 mod method_receivers;
 mod method_signature;
 mod mismatch_helps;
@@ -160,6 +164,7 @@ mod owned_place;
 mod owner_uses;
 pub mod owners;
 mod ownership_facts;
+mod parameter_borrows;
 mod parameter_call;
 mod parameterized;
 mod passing;
@@ -199,7 +204,6 @@ mod reaching_reads;
 mod reaching_structs;
 mod read_kind;
 mod read_settlements;
-mod read_variables;
 mod reader_shape;
 mod receiver_kind;
 mod recorded_closures;
@@ -373,6 +377,7 @@ pub use map_type::MapType;
 pub use obligations::Implementor;
 pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
+pub use parameter_borrows::ParameterBorrows;
 pub use parameterized::Parameterized;
 pub use passing::{
     ParamMode, ParameterCopy, ParameterModes, ParameterRole, PassedCall, PassedCallMut,
@@ -403,6 +408,7 @@ pub use synthetic_template::SyntheticTemplate;
 pub use template_clauses::TemplateClauses;
 pub use template_ties::TemplateTies;
 pub use templates::{TemplateBorrows, TemplateName};
+pub use text_views::{TextViewRow, TextViews};
 pub use traits::{
     CandidateAnswer, GenericAnswer, InferableDerives, LoweredRows, RustTrait, StructuralTrait,
     TraitMethodInfo, TraitTable,
@@ -414,7 +420,7 @@ pub use typed::{
     AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
     TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedConversion, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-    TypedModule, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
+    TypedModule, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, WrappedFunction,
 };
 pub use typed_associated_type::TypedAssociatedType;
 pub use typed_impl_method::TypedImplMethod;

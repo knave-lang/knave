@@ -46,6 +46,7 @@ impl<'p> Linter<'p> {
         Self { step_limit, ..self }
     }
 
+    #[inline(never)]
     pub fn lint(&self, rules: &mut RuleProgram) -> Result<Diagnostics, RuleFailure> {
         let mut read_back = rules.read_back(&self.program.bindings);
         let modules: Vec<LintedModule<'_>> = self

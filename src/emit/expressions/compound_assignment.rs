@@ -165,7 +165,8 @@ impl ExpressionEmitter<'_> {
         let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = callee.kind else {
             return false;
         };
-        self.definition_template(binding, &callee.ty)
+        self.called_templates()
+            .of_definition(binding, &callee.ty)
             .is_some_and(|template| ElementRead::matches(&template.template))
     }
 

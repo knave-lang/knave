@@ -1,20 +1,20 @@
-use super::declarations::GenericDeclarations;
 use super::generalization_rules::GeneralizationRules;
-use super::generic_registry::GenericRegistry;
-use super::passing::ParameterNames;
-use super::ty::{GenericParam, Type, TypeVar};
-use super::type_variables::TypeVariables;
-use super::unifier::{LiteralKind, Unifier};
 use crate::source::Span;
+use crate::types::declarations::GenericDeclarations;
+use crate::types::generic_registry::GenericRegistry;
+use crate::types::passing::ParameterNames;
+use crate::types::ty::{GenericParam, Type, TypeVar};
+use crate::types::type_variables::TypeVariables;
+use crate::types::unifier::{LiteralKind, Unifier};
 
-pub(super) struct Generalization<'a> {
+pub(in crate::types) struct Generalization<'a> {
     unifier: &'a mut Unifier,
     generics: &'a mut GenericRegistry,
     span: Span,
 }
 
 impl<'a> Generalization<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         unifier: &'a mut Unifier,
         generics: &'a mut GenericRegistry,
         span: Span,
@@ -26,7 +26,7 @@ impl<'a> Generalization<'a> {
         }
     }
 
-    pub(super) fn generalize(
+    pub(in crate::types) fn generalize(
         &mut self,
         vars: Vec<TypeVar>,
         start: usize,
@@ -40,7 +40,7 @@ impl<'a> Generalization<'a> {
         }
     }
 
-    pub(super) fn default_literal(&mut self, var: TypeVar, literal: LiteralKind) {
+    pub(in crate::types) fn default_literal(&mut self, var: TypeVar, literal: LiteralKind) {
         let defaulted = self.unifier.unify(
             &Type::Var(var),
             &Type::Primitive(literal.default_type()),
@@ -89,7 +89,7 @@ impl<'a> Generalization<'a> {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::generalization_fixture::GeneralizationFixture;
+    use crate::types::generalization::generalization_fixture::GeneralizationFixture;
     use crate::types::literal_parameters::LiteralParameters;
     use crate::types::unifier::LiteralKind;
 

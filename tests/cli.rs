@@ -2182,7 +2182,7 @@ fn fmt_reports_why_a_project_does_not_load_before_the_load_warning() {
 }
 
 #[test]
-fn fmt_reports_an_unreadable_project_file_it_formats_once() {
+fn fmt_warns_once_of_an_unreadable_project_file_it_formats_and_exits_0() {
     let sandbox =
         Sandbox::admitted("fmt_unreadable_project_file_once").with_file("src/main.knv", FORMATTED);
     fs::write(
@@ -2191,8 +2191,14 @@ fn fmt_reports_an_unreadable_project_file_it_formats_once() {
     )
     .expect("the sandbox accepts a project file");
     let fmt = sandbox.compiler(&["fmt", "."]);
-    let stderr = fmt.assert_exit_code(2).stderr();
+    let stderr = fmt.assert_exit_code(0).stderr();
+    let unreadable = format!("warning: cannot read `./{}`", Language::project_file_name());
     assert_eq!(stderr.matches("cannot read").count(), 1, "{stderr}");
+    assert!(
+        stderr.lines().any(|line| line.starts_with(&unreadable)),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("error:"), "{stderr}");
 }
 
 #[test]
@@ -13748,7 +13754,7 @@ fn check_keeps_an_open_local_outside_tasks_an_error() {
     insta::assert_snapshot!(check.assert_exit_code(1).stderr());
 }
 
-const TRAIT_MODULE: &str = "(export greet-text loud loud-text)
+const TRAIT_MODULE: &str = "(export greet-text loud loud-text louder louden!)
 
 (defn greet-text ((name (ref str))) (println name))
 
@@ -13756,9 +13762,13 @@ const TRAIT_MODULE: &str = "(export greet-text loud loud-text)
 
 (impl loud string (loud-text (s) (str s \"!\")))
 
+(deftrait louder (louden! (fn ((mut self)) unit)))
+
+(impl louder string (louden! (s) (push! s \"!\")))
+
 (defn main () (println \"main\"))
 ";
-const ONE_TASK_CHOICES: &str = "(use main greet-text loud-text)
+const ONE_TASK_CHOICES: &str = "(use main greet-text loud-text louden!)
 
 (defn square (x) (* x x))
 
@@ -13777,6 +13787,10 @@ const ONE_TASK_CHOICES: &str = "(use main greet-text loud-text)
 (deftask shout (who) (println (loud-text who)))
 
 (deftask mixed (who :times 2) (println who \" \" (+ times 1)))
+
+(deftask echo (who) (println who) (println who))
+
+(deftask cheer (who) (louden! who) (println who))
 ";
 const STRAY_TASK_MODULE: &str = "(export x)\n\n(def x 1)\n\n(deftask sneaky () (println \"s\"))\n";
 const STRAY_TASK_USER: &str = "(use stray x)\n\n(deftask t () (println x))\n";
@@ -13823,6 +13837,24 @@ fn task_string_parameter_reaches_a_user_trait_that_string_implements() {
     let task =
         Sandbox::with_one_task("task_user_trait", "shout").compiler(&["task", "shout", "ana"]);
     assert_eq!(task.assert_exit_code(0).stdout(), "ana!\n");
+}
+
+#[test]
+fn task_open_parameter_that_the_task_borrows_takes_a_string() {
+    let task =
+        Sandbox::with_one_task("task_borrowed_open", "echo").compiler(&["task", "echo", "bo"]);
+    assert_eq!(task.assert_exit_code(0).stdout(), "bo\nbo\n");
+}
+
+#[test]
+fn task_open_parameter_that_the_task_changes_takes_a_string() {
+    let task =
+        Sandbox::with_one_task("task_changed_open", "cheer").compiler(&["task", "cheer", "bo"]);
+    let report = task.assert_exit_code(1).stderr();
+    assert!(
+        report.contains("L0514") && !report.contains("L0407"),
+        "{report}"
+    );
 }
 
 #[test]

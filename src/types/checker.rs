@@ -1,5 +1,6 @@
 mod collection_capabilities;
 mod discharge_rechecks;
+mod generalization_context;
 mod structural_use_records;
 
 use std::ops::ControlFlow;
@@ -18,6 +19,7 @@ use super::checked_program_assembly::CheckedProgramAssembly;
 use super::checked_program_owners::CheckedProgramOwners;
 use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
+use super::component_generalization::ComponentGeneralization;
 use super::component_signatures::ComponentSignatures;
 use super::copy::InferredCopies;
 use super::copy_requirement::CopyRequirement;
@@ -36,12 +38,14 @@ use super::definition_signatures::DefinitionSignatures;
 use super::discharge_context::DischargeContext;
 use super::display::TypeDisplay;
 use super::entry_success::EntrySuccess;
+use super::expectation::Expectation;
 use super::explanation_sources::ExplanationSources;
 use super::fields::{FieldBoundProblems, StructFieldTraits};
 use super::fixed_types::FixedTypes;
-use super::generalization::Generalization;
-use super::generalization_rules::GeneralizationRules;
-use super::generalized_parameters::GeneralizedParameters;
+use super::forms::ExpectedChildTyping;
+use super::generalization::{
+    GeneralizableVariables, Generalization, MentionedGenerics, ReadVariables, SchemeGenerics,
+};
 use super::generic_registry::GenericRegistry;
 use super::graph::{Definition, DefinitionGraph};
 use super::impl_absorption::ImplAbsorption;
@@ -55,7 +59,6 @@ use super::literal_parameters::LiteralParameters;
 use super::literal_state::LiteralState;
 use super::locals::Locals;
 use super::macro_origins::MacroOrigins;
-use super::mentioned_generics::MentionedGenerics;
 use super::obligation_discharge::ObligationDischarge;
 use super::obligations::MissingTraitExplanation;
 use super::obligations::ObligationPass;
@@ -79,7 +82,6 @@ use super::peeling::ReferencePeeling;
 use super::pinnable_variables::PinnableVariables;
 use super::place_types::PlaceTypes;
 use super::prelude_types::PreludeTypes;
-use super::problems::MismatchContext;
 use super::program_end_checks::ProgramEndChecks;
 use super::program_end_sources::ProgramEndSources;
 use super::projection_check::ProjectionCheck;
@@ -95,7 +97,7 @@ use super::template_clauses::ClauseTarget;
 use super::trait_claim_check::TraitClaimCheck;
 use super::traits::{DerivePass, DerivePassSources, DeriveRules};
 use super::try_conversion::TryConversion;
-use super::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
+use super::ty::{Bound, Scheme, Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::typed::{CheckWork, TypedProgram};
 use super::typed_module_builder::TypedModuleBuilder;
@@ -458,6 +460,18 @@ impl TypeChecker {
         Generalization::new(&mut self.unifier, &mut self.generics, span)
     }
 
+    fn generalizable_variables(&self) -> GeneralizableVariables<'_> {
+        GeneralizableVariables::new(
+            &self.collected.signatures,
+            &self.component,
+            self.read_variables(),
+        )
+    }
+
+    fn scheme_generics(&self) -> SchemeGenerics<'_> {
+        SchemeGenerics::new(self.read_variables(), &self.generics)
+    }
+
     pub(super) fn generic_declarations(&mut self) -> GenericDeclarations<'_> {
         GenericDeclarations::new(&mut self.generics, &mut self.unifier)
     }
@@ -596,7 +610,8 @@ impl TypeChecker {
             .iter()
             .map(|(binding, value)| (*binding, value))
             .collect();
-        self.generalize_component(&generics, signatures.most_params());
+        ComponentGeneralization::new(self)
+            .generalize_component(&generics, signatures.most_params());
         let mut results = Vec::new();
         for (binding, value) in typed {
             let signature = signatures.get(binding);
@@ -775,13 +790,10 @@ impl TypeChecker {
     fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {
         self.scope.locals_mut().clear();
         let expected = self.component[&member.binding].clone();
-        let context = match self.collected.signatures.get(&member.binding) {
-            Some((_, signature)) => MismatchContext::Signature {
-                signature: *signature,
-            },
-            None => MismatchContext::Plain,
-        };
-        self.infer_against(member.value, &expected, context)
+        let signatures = &self.collected.signatures;
+        let signature = signatures.get(&member.binding).map(|(_, span)| *span);
+        let expectation = Expectation::of_definition(&expected, signature);
+        self.type_child_against(member.value, expectation)
     }
 
     fn finish_scheme(
@@ -799,7 +811,7 @@ impl TypeChecker {
             };
         }
         if matches!(value.kind, TypedExprKind::Fn(_)) {
-            let mut params = self.mentioned_generics(&inferred);
+            let mut params = self.scheme_generics().mentioned_in(&inferred);
             for param in &mut params {
                 for bound in &mut param.bounds {
                     bound.argument = bound
@@ -818,90 +830,13 @@ impl TypeChecker {
         Scheme::monomorphic(inferred)
     }
 
-    fn generalize_component(&mut self, members: &[(BindingId, &TypedExpr)], start: usize) {
-        let Some((_, first)) = members.first() else {
-            return;
-        };
-        let span = first.span;
-        let vars = self.component_vars(members);
-        self.variable_linking().link(&vars, span);
-        self.settle_entry_success(members, span);
-        let pinnable = self.pinnable_variables().of(members);
-        let inclusions = Rc::clone(self.declarations.traits().table.inclusions());
-        let rules = GeneralizationRules::new(
-            pinnable,
-            self.collected.literals.literal_parameters(),
-            inclusions,
-        );
-        let parameters = GeneralizedParameters::new(members, &vars);
-        ObligationDischarge::new(self).report_open_items(&parameters);
-        self.generalization(span).generalize(vars, start, &rules);
-        ObligationDischarge::new(self).discharge_obligations(ObligationPass::Deferring);
-    }
-
-    fn settle_entry_success(&mut self, members: &[(BindingId, &TypedExpr)], span: Span) {
-        let entry = members
-            .iter()
-            .find(|(binding, _)| Some(*binding) == self.entry_function);
-        if let Some((_, value)) = entry {
-            self.entry_success().settle(&value.ty, span);
-        }
-    }
-
     fn entry_success(&mut self) -> EntrySuccess<'_> {
         EntrySuccess::new(&mut self.unifier, &self.declarations.types().enums)
     }
 
-    fn component_vars(&self, members: &[(BindingId, &TypedExpr)]) -> Vec<TypeVar> {
-        let candidates = self.generalizable_vars(members);
-        if candidates.is_empty() {
-            return candidates;
-        }
-        let excluded = self.monomorphic_vars();
-        candidates
-            .into_iter()
-            .filter(|var| !excluded.contains(var))
-            .collect()
-    }
-
-    fn generalizable_vars(&self, members: &[(BindingId, &TypedExpr)]) -> Vec<TypeVar> {
-        let mut vars = Vec::new();
-        for (binding, value) in members {
-            if self.generalizes(binding, value) {
-                self.add_free_vars(binding, &mut vars);
-            }
-        }
-        vars
-    }
-
-    fn generalizes(&self, binding: &BindingId, value: &TypedExpr) -> bool {
-        !self.collected.signatures.contains_key(binding)
-            && matches!(value.kind, TypedExprKind::Fn(_))
-    }
-
-    fn add_free_vars(&self, binding: &BindingId, vars: &mut Vec<TypeVar>) {
-        for var in self.free_vars(&self.component[binding]) {
-            if !vars.contains(&var) {
-                vars.push(var);
-            }
-        }
-        self.read_variables()
-            .add_vars(vars, |read| self.free_vars(read));
-    }
-
-    fn read_variables(&self) -> super::read_variables::ReadVariables<'_> {
+    fn read_variables(&self) -> ReadVariables<'_> {
         let fields = self.declarations.traits().rust_paths().field_traits();
-        super::read_variables::ReadVariables::new(fields.bindings(), &self.unifier)
-    }
-
-    fn mentioned_generics(&self, inferred: &Type) -> Vec<GenericParam> {
-        let mut mentioned = MentionedGenerics::of(inferred);
-        (self.read_variables()).add_generics(&mut mentioned, |id| self.generics.param(id));
-        mentioned
-            .into_ids()
-            .into_iter()
-            .filter_map(|id| self.generics.param(id).cloned())
-            .collect()
+        ReadVariables::new(fields.bindings(), &self.unifier, &self.generics)
     }
 
     pub(super) fn default_literal(&mut self, var: TypeVar, literal: LiteralKind, span: Span) {
@@ -909,7 +844,7 @@ impl TypeChecker {
     }
 
     pub(super) fn self_plain_bounds(&self, var: TypeVar) -> Vec<Bound> {
-        let bounds = TypeVariables::new(&self.unifier).self_plain_bounds(var);
+        let bounds = self.type_variables().self_plain_bounds(var);
         self.declarations
             .traits()
             .table
@@ -917,15 +852,8 @@ impl TypeChecker {
             .generic_bounds(bounds)
     }
 
-    fn monomorphic_vars(&self) -> FxHashSet<TypeVar> {
-        self.monomorphic
-            .iter()
-            .flat_map(|monomorphic| self.free_vars(monomorphic))
-            .collect()
-    }
-
-    pub(super) fn free_vars(&self, value: &Type) -> Vec<TypeVar> {
-        TypeVariables::new(&self.unifier).free_in(value)
+    pub(super) fn type_variables(&self) -> TypeVariables<'_> {
+        TypeVariables::new(&self.unifier)
     }
 
     fn implementation_check(&self) -> ImplementationCheck<'_> {
@@ -1106,59 +1034,35 @@ mod tests {
 
     use super::TypeChecker;
     use crate::core::{BindingArena, FieldLabel, FieldSpelling};
-    use crate::expand::{MacroCallLookup, MacroOrigin};
-    use crate::source::{SourceId, Span};
     use crate::types::DroppedInlineSchemes;
+    use crate::types::macro_call_sites::MacroCallSites;
     use crate::types::macro_origins::MacroOrigins;
-
-    struct MacroCalls;
-
-    impl MacroCalls {
-        const MACRO: &str = "read-field";
-        const MACRO_CALL: usize = 10;
-        const KEY_MACRO_CALL: usize = 20;
-        const WRITTEN: usize = 30;
-
-        fn span(start: usize) -> Span {
-            Span::new(SourceId::new(0), start..start + 1)
-        }
-    }
-
-    impl MacroCallLookup for MacroCalls {
-        fn introducing_macro(&self, span: Span) -> Option<MacroOrigin> {
-            let calls = [Self::MACRO_CALL, Self::KEY_MACRO_CALL].map(Self::span);
-            calls.contains(&span).then(|| MacroOrigin {
-                name: Rc::from(Self::MACRO),
-                defined: Self::span(0),
-                call_site: span,
-                through_prelude: false,
-                in_project: true,
-            })
-        }
-
-        fn enclosing(&self, _span: Span) -> Option<MacroOrigin> {
-            None
-        }
-    }
 
     struct FieldReadFixture {
         checker: TypeChecker,
     }
 
     impl FieldReadFixture {
+        const MACRO: &str = "read-field";
+        const MACRO_CALL: usize = 10;
+        const KEY_MACRO_CALL: usize = 20;
+        const WRITTEN: usize = 30;
+
         fn new() -> Self {
+            let call_sites = [Self::MACRO_CALL, Self::KEY_MACRO_CALL].map(MacroCallSites::span);
+            let calls = MacroCallSites::new(Self::MACRO, call_sites.to_vec());
             let mut checker = TypeChecker::new::<DroppedInlineSchemes>(BindingArena::default());
-            checker.collected.call_origins = MacroOrigins::new(Rc::new(MacroCalls));
+            checker.collected.call_origins = MacroOrigins::new(Rc::new(calls));
             Self { checker }
         }
 
         fn read(&mut self, label: usize, read: usize) -> Option<Rc<str>> {
             let label = FieldLabel {
                 name: Rc::from("name"),
-                span: MacroCalls::span(label),
+                span: MacroCallSites::span(label),
                 spelling: FieldSpelling::Keyword,
             };
-            let span = MacroCalls::span(read);
+            let span = MacroCallSites::span(read);
             self.checker.record_macro_field_read(&label, span);
             self.checker.records.macro_field_reads.get(&span).cloned()
         }
@@ -1166,19 +1070,24 @@ mod tests {
 
     #[test]
     fn a_macro_that_reads_a_written_field_is_recorded() {
-        let read = FieldReadFixture::new().read(MacroCalls::WRITTEN, MacroCalls::MACRO_CALL);
-        assert_eq!(read.as_deref(), Some(MacroCalls::MACRO));
+        let read =
+            FieldReadFixture::new().read(FieldReadFixture::WRITTEN, FieldReadFixture::MACRO_CALL);
+        assert_eq!(read.as_deref(), Some(FieldReadFixture::MACRO));
     }
 
     #[test]
     fn a_macro_that_reads_a_field_a_macro_names_is_not_recorded() {
-        let read = FieldReadFixture::new().read(MacroCalls::KEY_MACRO_CALL, MacroCalls::MACRO_CALL);
+        let read = FieldReadFixture::new().read(
+            FieldReadFixture::KEY_MACRO_CALL,
+            FieldReadFixture::MACRO_CALL,
+        );
         assert!(read.is_none());
     }
 
     #[test]
     fn a_written_read_is_not_recorded() {
-        let read = FieldReadFixture::new().read(MacroCalls::WRITTEN, MacroCalls::WRITTEN);
+        let read =
+            FieldReadFixture::new().read(FieldReadFixture::WRITTEN, FieldReadFixture::WRITTEN);
         assert!(read.is_none());
     }
 }

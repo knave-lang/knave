@@ -12,6 +12,11 @@ inputs:
     description: Saves the Rust build cache after the job.
     default: "false"
 
+outputs:
+  build-cache-hit:
+    description: Whether the restored Rust build cache matches exactly, so that the job saves none.
+    value: ${{ steps.build-cache.outputs.cache-hit }}
+
 runs:
   using: composite
   steps:
@@ -30,6 +35,7 @@ runs:
       shell: bash
       run: nix develop .#ci -c bash -c 'dirname "$(command -v cargo)"; dirname "$(command -v rustc)"' >> "$GITHUB_PATH"
     - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      id: build-cache
       if: inputs.build-cache != ''
       with:
         shared-key: ${{ inputs.build-cache }}

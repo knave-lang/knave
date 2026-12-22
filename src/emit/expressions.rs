@@ -4,8 +4,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
-use super::bound_literal::BoundLiteral;
-use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
+use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::conflicting_arguments::ConflictingArguments;
 use super::destructured_wrapper::DestructuredWrapper;
@@ -39,6 +38,7 @@ use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
+use super::{bound_literal::BoundLiteral, bound_value::BoundValue};
 use super::{generic_function_local::GenericFunctionLocal, global_paths::GlobalPaths};
 use crate::core::{
     BinderRenames, BindingId, BindingKind, FieldLabel, Literal, ModuleId, ParsedTemplate,
@@ -49,11 +49,11 @@ use crate::ownership::StructUpdateOrder;
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
-    Borrow, BorrowedIndex, ClauseChoice, ClosureKind, Collection, CopiedOut, FieldOrder,
-    OwnedPlace, ParameterRole, PassedCall, RecordedClosures, SchemeBindings, SyntheticTemplate,
-    Type, TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem,
-    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern,
-    TypedPatternKind, TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
+    Borrow, BorrowedIndex, ClosureKind, Collection, CopiedOut, FieldOrder, OwnedPlace,
+    ParameterRole, PassedCall, RecordedClosures, SchemeBindings, SyntheticTemplate, Type,
+    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
+    TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
 mod compound_assignment;
@@ -385,7 +385,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn tail_block_contents(&mut self, expr: &TypedExpr) -> Option<Vec<Fragment>> {
-        if BoundLiteral::of(expr).is_some() {
+        if self.bound_value().emitted_alone(expr).is_some() {
             return None;
         }
         self.inlined_contents(expr)
@@ -462,8 +462,8 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn value(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
-        if let Some(literal) = BoundLiteral::of(expr) {
-            return self.expr_in(literal, context);
+        if let Some(value) = self.bound_value().emitted_alone(expr) {
+            return self.expr_in(value, context);
         }
         self.compound_value(expr)
     }
@@ -546,7 +546,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn borrowed_index_template(&self, callee: &TypedExpr) -> Option<RustTemplate> {
-        let template = self.called_template(callee)?;
+        let template = self.called_templates().of(callee)?;
         let place = BorrowedIndex::place(&template.template)?;
         Some(RustTemplate {
             template: Rc::from(place),
@@ -1466,7 +1466,7 @@ impl<'a> ExpressionEmitter<'a> {
             };
             return Code::atom(format!("{path}::{name}"));
         }
-        if let Some(template) = self.definition_template(binding, ty) {
+        if let Some(template) = self.called_templates().of_definition(binding, ty) {
             let types = self.definition_type_arguments(binding, ty);
             return self.rust_value(&template, ty, types, span);
         }
@@ -1559,7 +1559,7 @@ impl<'a> ExpressionEmitter<'a> {
         {
             return self.trait_method_call(*binding, arguments);
         }
-        if let Some(template) = self.called_template(callee) {
+        if let Some(template) = self.called_templates().of(callee) {
             return self.rust_call(callee, &template, arguments, span);
         }
         if let Some(last) = self
@@ -1718,40 +1718,12 @@ impl<'a> ExpressionEmitter<'a> {
             .rposition(|argument| argument.value.mentions_local(binding))
     }
 
-    fn called_template(&self, callee: &TypedExpr) -> Option<Rc<RustTemplate>> {
-        match CalleeDefinitions::new(self.plan).of(callee) {
-            CalleeDefinition::Template { template, binding } => {
-                Some(self.with_chosen_clause(binding, template, &callee.ty))
-            }
-            _ => None,
-        }
+    fn called_templates(&self) -> CalledTemplates<'a> {
+        CalledTemplates::new(self.program, self.plan)
     }
 
-    fn definition_template(
-        &self,
-        binding: BindingId,
-        instantiated: &Type,
-    ) -> Option<Rc<RustTemplate>> {
-        match CalleeDefinitions::new(self.plan).of_definition(binding) {
-            CalleeDefinition::Template { template, .. } => {
-                Some(self.with_chosen_clause(Some(binding), template, instantiated))
-            }
-            _ => None,
-        }
-    }
-
-    fn with_chosen_clause(
-        &self,
-        binding: Option<BindingId>,
-        template: &Rc<RustTemplate>,
-        instantiated: &Type,
-    ) -> Rc<RustTemplate> {
-        match binding.and_then(|binding| self.plan.definition(binding)) {
-            Some(definition) => {
-                ClauseChoice::new(self.program).for_call(template, definition, instantiated)
-            }
-            None => Rc::clone(template),
-        }
+    fn bound_value(&self) -> BoundValue<'a> {
+        BoundValue::new(self.program, self.plan)
     }
 
     fn callee_type_arguments(&self, callee: &TypedExpr) -> TypeArguments<'a> {
@@ -2381,11 +2353,11 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn annotated_binding_value(&mut self, argument: &TypedArgument) -> Code {
-        let Some(literal) = BoundLiteral::of(&argument.value) else {
+        let Some(value) = self.bound_value().emitted_alone(&argument.value) else {
             return self.argument(argument, TypeContext::Known, ArgumentRole::Ordinary);
         };
         let unwrapped = TypedArgument {
-            value: literal.clone(),
+            value: value.clone(),
             borrow: argument.borrow,
         };
         self.argument(&unwrapped, TypeContext::Known, ArgumentRole::Ordinary)

@@ -12,16 +12,26 @@ use super::slot_owner::SlotOwner;
 use super::text_decision_table::TextDecisionTable;
 use super::text_facts::TextFacts;
 use super::text_refusals::TextRefusals;
+use super::wrapped_text_slots::WrappedTextSlots;
 use crate::core::BindingId;
 
 pub struct ViewedParameters<'v> {
     graph: &'v FlowGraph,
     lent: &'v FxHashSet<BindingId>,
+    wrapped: &'v WrappedTextSlots,
 }
 
 impl<'v> ViewedParameters<'v> {
-    pub fn new(graph: &'v FlowGraph, lent: &'v FxHashSet<BindingId>) -> Self {
-        Self { graph, lent }
+    pub fn new(
+        graph: &'v FlowGraph,
+        lent: &'v FxHashSet<BindingId>,
+        wrapped: &'v WrappedTextSlots,
+    ) -> Self {
+        Self {
+            graph,
+            lent,
+            wrapped,
+        }
     }
 
     pub fn decided(&self) -> FxHashSet<BindingId> {
@@ -35,7 +45,7 @@ impl<'v> ViewedParameters<'v> {
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(self.graph, &classes, &facts);
         let refused = TextRefusals::new(&classes, &facts, &table).refused_parameters(self.graph);
-        let escaping = EscapingParameters::new(self.graph).found(self.lent);
+        let escaping = EscapingParameters::new(self.graph, self.wrapped).found(self.lent);
         (self.lent.iter().copied())
             .filter(|parameter| {
                 table.of_slot(&Slot::from(SlotOwner::Parameter(*parameter))) == Representation::View

@@ -1,0 +1,117 @@
+# RFC 0097: A template states that a method borrows its receiver
+
+**Status:** Proposed
+**Date:** 2026-12-22
+
+## Problem
+
+A method call on an indexed element emits a borrow that Rust adds by itself:
+
+```lisp
+(as-str (at (:tags p) 0))
+```
+
+```rust
+(&p.tags[0]).as_str()
+```
+
+Clippy's `needless_borrow` rejects it, and hand-written Rust leaves it out. No emit fixture holds the shape, so CI's lint of emitted Rust passes only because the fixtures avoid it.
+
+Dropping the `&` from every such receiver is unsound. This template type checks, because its argument is a borrow:
+
+```lisp
+(def count-items
+  (rust "{0}.into_iter().count()"
+    (fn ((ref (vec i64))) usize)))
+```
+
+`(&rows[0]).into_iter()` iterates the borrow. `rows[0].into_iter()` picks the by-value method of `Vec` and fails rustc with `E0508`. The two templates have the same shape and the same `(ref ...)` parameter, so the emitter cannot tell them apart from the text or from the type. The fixture `by_value_template_on_indexed_element` pins the second one.
+
+The emitter needs a source that says which methods borrow their receiver.
+
+## Options
+
+### A receiver marker in the template
+
+`{&0}` already means "Rust borrows this argument by itself, so no `&` is written". The comparison operators use it, as in `"{&0} < {&1}"`. A method that takes `&self` borrows its receiver in the same way, so its template writes the same marker.
+
+```lisp
+(def as-str
+  (rust "{&0}.as_str()"
+    (fn ((ref string)) (ref str))))
+```
+
+```rust
+p.tags[0].as_str()
+```
+
+A template that writes `{0}` before a method claims nothing, and its indexed element keeps the `&`. A trait method needs no marker, because its signature already states `self`, `(ref self)` or `(mut self)`.
+
+### A receiver kind that the prelude states
+
+The `rust` form gains a clause that names the receiver's kind.
+
+```lisp
+(def as-str
+  (rust "{0}.as_str()"
+    (fn ((ref string)) (ref str))
+    (receiver ref)))
+```
+
+```rust
+p.tags[0].as_str()
+```
+
+### Accept the borrow
+
+The emitter keeps `(&p.tags[0]).as_str()`, and `xtask/src/emitted_lints.rs` allows `clippy::needless_borrow`.
+
+```rust
+(&p.tags[0]).as_str()
+```
+
+## Recommendation
+
+Use the receiver marker, for three reasons:
+
+- It adds no syntax and no rule. The language already defines `{&0}`, and `main` already accepts `"{&0}.as_str()"` and emits `p.tags[0].as_str()` for it.
+- A user template can state it as well as the prelude can.
+- The default is safe. A template without the marker emits what it emits today.
+
+The build marks each prelude template whose method takes `&self`, and the templates in `src/types/synthetic_template.rs` that read a map or a vector. It gives a marked receiver its own `ArgumentRole`, so that a receiver that names a static still emits `ADA.as_str()` and not `(*ADA).as_str()`. It chooses the same role for a trait method from the method's `ReceiverKind`.
+
+### Probes
+
+Each probe ran on `main` at `47c45fd50` and on the prototype. "Lints" counts the `needless_borrow` warnings.
+
+| Probe | `main` | Prototype | Lints |
+| --- | --- | --- | --- |
+| `(as-str (at (:tags p) 0))` | `(&p.tags[0]).as_str()` | `p.tags[0].as_str()` | 1 to 0 |
+| `by_value_template_on_indexed_element`, the user template `"{0}.into_iter().count()"` on `(at rows 0)` | `(&rows[0]).into_iter().count()`, prints 3 | the same | 0 to 0 |
+| the trait method `(size (at crates 0))` with a `(ref self)` receiver | `(&crates[0]).size()` | `crates[0].size()` | 2 to 0 |
+| 12 prelude calls on an indexed element | `(&rows[0]).trim()` | `rows[0].trim()` | 12 to 1 |
+| `(clone (at items 0))` in a generic function, called with `(ref string)`, `int` and `string` elements | `(&items[0]).clone()` | `items[0].clone()`, the same output | 1 to 0 |
+| the user template `"{0}.len()"` with no marker | `(&names[0]).len()` | the same | 1 to 1 |
+
+### Limits
+
+- **A wrong marker fails in rustc.** `"{&0}.into_iter().count()"` on `(at rows 0)` fails with `E0508`, as it does on `main` today. The marker is a claim by the template's author, as the template's type is.
+- **`split` keeps its borrow.** A clause must borrow each argument as its template does (`L0247`). The template of `split` passes `{0}` to a function and its clauses call a method on `{0}`, so `(split (at rows 0) "d")` still emits `(&rows[0]).split("d")`.
+- **A user template with no marker keeps the lint.** Its author adds the marker to remove the borrow.
+- **A by-value template on a field or a local is a separate bug.** `(count-items (:items s))` emits `s.items.into_iter().count()` and fails with `E0507`, on `main` and on the prototype. The marker makes a fix possible, because a receiver without it could keep its `&` there too.
+
+## Decision
+
+Pending. The project owner decides.
+
+## Rejected options and why
+
+- **A receiver kind that the prelude states:** it says what `{&0}` already says, in a second place and with a new clause that every template author must learn.
+- **Accept the borrow:** the emitted Rust stays unlike hand-written Rust, and each user who runs Clippy on it sees the warning.
+- **Drop the `&` from every indexed receiver:** `by_value_template_on_indexed_element` fails with `E0508`.
+- **Read the receiver from the template's `(ref ...)` parameter:** `count-items` has that parameter and calls a by-value method.
+- **List Rust's borrowing methods in the compiler:** the list restates in Rust what the prelude knows, and it cannot cover a user's crate.
+
+## Rule
+
+[docs/language.md: Call sites](../docs/language.md#ownership)

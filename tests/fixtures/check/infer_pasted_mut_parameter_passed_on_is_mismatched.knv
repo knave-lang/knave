@@ -1,0 +1,23 @@
+(defstruct counter
+  :count int)
+
+(defn bump! (c)
+  (set! (:count c) (+ (:count c) 1)))
+
+(defn peek (c) (:count c))
+
+(type twice! (fn ((mut counter)) unit))
+
+(defn twice! (c)
+  (bump! c)
+  (bump! c))
+
+(type reset! (fn ((mut counter)) unit))
+
+(defn reset! (c)
+  (set! (:count c) 0)
+  (prn (peek c)))
+
+(defn main ()
+  (let (tally (->counter :count 0))
+    (do (twice! tally) (reset! tally))))

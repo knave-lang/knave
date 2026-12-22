@@ -84,17 +84,8 @@ mod tests {
                 .expect("the module is expanded")
         }
 
-        fn definition(&self, name: &str) -> BindingId {
-            let bindings = &self.program().bindings;
-            self.module()
-                .definitions()
-                .map(|(binding, _)| binding)
-                .find(|binding| bindings.get(*binding).name() == name)
-                .expect("the module defines the name")
-        }
-
         fn defers(&self, name: &str) -> bool {
-            self.defers_binding(self.definition(name))
+            self.defers_binding(self.source.binding_named(name))
         }
 
         fn defers_binding(&self, binding: BindingId) -> bool {
@@ -132,12 +123,7 @@ mod tests {
     fn a_written_definition_never_waits() {
         let source = TypedSource::expand("(defn helper () 1) (defn main ())");
         let program = source.program();
-        let helper = program
-            .entry_module()
-            .definitions()
-            .map(|(binding, _)| binding)
-            .next()
-            .expect("the module defines a function");
+        let helper = source.binding_named("helper");
         assert!(
             !DeferredDefinitions::of(program, &WrittenBodies::of(&program.modules))
                 .contains(&helper)
@@ -155,7 +141,7 @@ mod tests {
     #[test]
     fn a_checked_root_never_waits() {
         let mut fixture = PreludeModuleFixture::new();
-        let helper = fixture.definition("helper");
+        let helper = fixture.source.binding_named("helper");
         fixture.source.check_also(helper);
         assert!(!fixture.defers("helper"));
     }

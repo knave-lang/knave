@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use super::field_owner_problems::FieldOwnerProblems;
+use super::fields::FieldOwnerProblems;
 use super::missing_annotations::MissingAnnotations;
 use super::open_read_facts::OpenedRead;
 use super::ty::{Type, TypeVar};

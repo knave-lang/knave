@@ -15,7 +15,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::enum_item::EnumItem;
 use crate::types::enums::{EnumDefinition, VariantDefinition, VariantPayload};
-use crate::types::field_parameters::FieldParameters;
+use crate::types::fields::FieldParameters;
 use crate::types::lowered_payload::LoweredPayload;
 use crate::types::mismatch_helps::MismatchHelpRow;
 use crate::types::passing::ParameterUsage;
@@ -62,12 +62,12 @@ impl<'c> TypeDeclarationCollector<'c> {
                 found: self.lowering.lower_without_generics(&help.found)?,
                 text: help.text.clone(),
             })),
-            ItemKind::TextView(view) => Ok(DeclaredRow::TextView(TextViewRow {
-                lent: self.lowering.lower_without_generics(view.lent())?,
-                template: view.template.clone(),
-                span: item.span,
-                lent_span: view.lent().span(),
-            })),
+            ItemKind::TextView(view) => Ok(DeclaredRow::TextView(TextViewRow::new(
+                self.lowering
+                    .lower_without_generics(&view.template.type_expr)?,
+                view,
+                item.span,
+            ))),
             _ => unreachable!("only a row item declares a row"),
         }
     }

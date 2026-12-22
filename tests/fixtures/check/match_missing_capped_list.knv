@@ -1,0 +1,52 @@
+(defstruct switches
+  :a bool
+  :b bool
+  :c bool
+  :d bool
+  :e bool
+  :f bool
+  :g bool
+  :h bool
+  :i bool
+  :j bool
+  :k bool
+  :l bool
+  :m bool
+  :n bool
+  :o bool
+  :p bool
+  :q bool
+  :r bool
+  :s bool
+  :t bool)
+
+(defn any-with-last (s)
+  (match s
+    ((switches true _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ true) 0)
+    ((switches _ true _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ true) 1)
+    ((switches _ _ true _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ true) 2)
+    ((switches _ _ _ true _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ true) 3)
+    ((switches _ _ _ _ true _ _ _ _ _ _ _ _ _ _ _ _ _ _ true) 4)
+    ((switches _ _ _ _ _ true _ _ _ _ _ _ _ _ _ _ _ _ _ true) 5)
+    ((switches _ _ _ _ _ _ true _ _ _ _ _ _ _ _ _ _ _ _ true) 6)
+    ((switches _ _ _ _ _ _ _ true _ _ _ _ _ _ _ _ _ _ _ true) 7)
+    ((switches _ _ _ _ _ _ _ _ true _ _ _ _ _ _ _ _ _ _ true) 8)
+    ((switches _ _ _ _ _ _ _ _ _ true _ _ _ _ _ _ _ _ _ true) 9)
+    ((switches _ _ _ _ _ _ _ _ _ _ true _ _ _ _ _ _ _ _ true)
+     10)
+    ((switches _ _ _ _ _ _ _ _ _ _ _ true _ _ _ _ _ _ _ true)
+     11)
+    ((switches _ _ _ _ _ _ _ _ _ _ _ _ true _ _ _ _ _ _ true)
+     12)
+    ((switches _ _ _ _ _ _ _ _ _ _ _ _ _ true _ _ _ _ _ true)
+     13)
+    ((switches _ _ _ _ _ _ _ _ _ _ _ _ _ _ true _ _ _ _ true)
+     14)
+    ((switches _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ true _ _ _ true)
+     15)
+    ((switches _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ true _ _ true)
+     16)
+    ((switches _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ true _ true)
+     17)
+    ((switches _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ true true)
+     18)))

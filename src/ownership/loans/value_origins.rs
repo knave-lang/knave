@@ -1,6 +1,7 @@
 use super::borrow_origin::BorrowOrigin;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
+use super::kept_captures::KeptCaptures;
 use super::lent_place::LentPlace;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
@@ -36,9 +37,10 @@ impl<'b> ValueOrigins<'b> {
         origins
     }
 
-    pub fn of_binding(&self, binding: BindingId) -> Vec<BorrowOrigin> {
-        let mut origins = self.lent(&Holdings::from(HeldValue::of(binding)));
-        origins.extend(self.regions.sources(binding).map(BorrowOrigin::Held));
+    pub fn of_binding(&self, binding: BindingId, kept: KeptCaptures) -> Vec<BorrowOrigin> {
+        let mut origins = self.lent(&Holdings::from(HeldValue::of(binding).narrowed(kept)));
+        let sources = self.regions.sources(binding);
+        origins.extend(sources.map(|source| BorrowOrigin::Held(source.narrowed(kept))));
         origins
     }
 

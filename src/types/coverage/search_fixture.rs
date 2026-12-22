@@ -5,10 +5,10 @@ use crate::types::coverage::constructor_catalog::ConstructorCatalog;
 use crate::types::coverage::constructor_tag::ConstructorTag;
 use crate::types::coverage::cover_pattern::CoverPattern;
 use crate::types::coverage::missing_case_search::MissingCaseSearch;
+use crate::types::coverage::missing_cases::MissingCases;
 use crate::types::coverage::pattern_matrix::PatternMatrix;
 use crate::types::coverage::query::Query;
 use crate::types::coverage::usefulness::Usefulness;
-use crate::types::coverage::witness::Witness;
 use crate::types::declarations::TypeDeclarations;
 use crate::types::enum_table::EnumTable;
 use crate::types::enums::{EnumDefinition, VariantDefinition, VariantPayload};
@@ -29,6 +29,8 @@ impl SearchFixture {
     const CHAIN: u32 = 2;
     const WIDE: u32 = 3;
     const WIDE_FIELDS: usize = 8;
+    const FLAGS: u32 = 4;
+    pub(super) const FLAG_FIELDS: usize = 20;
 
     pub(super) fn new() -> Self {
         let mut enums = EnumTable::default();
@@ -55,6 +57,10 @@ impl SearchFixture {
         structs.add(
             Self::binding(Self::WIDE),
             Self::structure(vec![Self::named(Self::CHAIN); Self::WIDE_FIELDS]),
+        );
+        structs.add(
+            Self::binding(Self::FLAGS),
+            Self::structure(vec![Self::boolean(); Self::FLAG_FIELDS]),
         );
         Self {
             unifier: Unifier::default(),
@@ -91,6 +97,25 @@ impl SearchFixture {
         let mut fields = vec![CoverPattern::wild(); Self::WIDE_FIELDS];
         fields[field] = pattern;
         CoverPattern::constructed(ConstructorTag::Struct(Self::binding(Self::WIDE)), fields)
+    }
+
+    pub(super) fn flags_type() -> Type {
+        Self::named(Self::FLAGS)
+    }
+
+    pub(super) fn flags_each_with_the_last_flag() -> Vec<CoverPattern> {
+        let last = Self::FLAG_FIELDS - 1;
+        (0..last)
+            .map(|field| {
+                let mut fields = vec![CoverPattern::wild(); Self::FLAG_FIELDS];
+                fields[field] = Self::flag(true);
+                fields[last] = Self::flag(true);
+                CoverPattern::constructed(
+                    ConstructorTag::Struct(Self::binding(Self::FLAGS)),
+                    fields,
+                )
+            })
+            .collect()
     }
 
     pub(super) fn chain_type() -> Type {
@@ -242,11 +267,7 @@ impl SearchFixture {
             .map(|constructors| constructors.len())
     }
 
-    pub(super) fn missing_cases(
-        &self,
-        arms: Vec<CoverPattern>,
-        scrutinee: Type,
-    ) -> Vec<Vec<Witness>> {
+    pub(super) fn missing_cases(&self, arms: Vec<CoverPattern>, scrutinee: Type) -> MissingCases {
         self.missing_cases_in(arms, &[scrutinee])
     }
 
@@ -254,17 +275,17 @@ impl SearchFixture {
         &self,
         arms: Vec<CoverPattern>,
         columns: &[Type],
-    ) -> Vec<Vec<Witness>> {
+    ) -> MissingCases {
         let catalog = self.catalog();
         let matrix: PatternMatrix = arms.into_iter().collect();
-        MissingCaseSearch::new(&catalog).witnesses(&matrix, columns)
+        MissingCaseSearch::new(&catalog).missing_cases(&matrix, columns)
     }
 
     pub(super) fn visited_matrices(&self, arms: Vec<CoverPattern>, scrutinee: Type) -> usize {
         let catalog = self.catalog();
         let matrix: PatternMatrix = arms.into_iter().collect();
         let search = MissingCaseSearch::new(&catalog);
-        search.witnesses(&matrix, &[scrutinee]);
+        search.missing_cases(&matrix, &[scrutinee]);
         search.visited_matrices()
     }
 }

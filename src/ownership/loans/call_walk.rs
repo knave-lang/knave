@@ -17,11 +17,11 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     }
 
     pub fn walk(mut self, at: PointId) -> Walked {
-        let (point, passed) = self.passed(at);
-        Walked::holding(point, self.site.result_holdings(passed))
+        let (called, passed) = self.passed(at);
+        Walked::holding(called.end, self.site.result_holdings(called.held, passed))
     }
 
-    pub fn passed(&mut self, at: PointId) -> (PointId, Vec<PassedHoldings>) {
+    pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
         let rules = self.walk.rules();
         let called = self.walk.expr(self.site.callee(), at);
         let passings = self
@@ -37,6 +37,6 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));
-        (point, passed)
+        (Walked::holding(point, called.held), passed)
     }
 }

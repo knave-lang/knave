@@ -4,7 +4,7 @@ use super::binding_source::BindingSource;
 use super::body_entry::BodyEntry;
 use crate::core::BindingId;
 use crate::ownership::dropped_value::DroppedValue;
-use crate::ownership::loans::{BodyFacts, BodyWalk, BorrowOrigin, LoanRules};
+use crate::ownership::loans::{BodyFacts, BodyWalk, BorrowOrigin, HeldValue, LoanRules};
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
 use crate::types::{TypedBinder, TypedLambda};
@@ -61,7 +61,8 @@ impl<'w> EnclosingBodies<'w> {
         self.bodies.iter().find_map(|body| body.dropped(binding))
     }
 
-    pub fn source(&self, binding: BindingId) -> BindingSource {
+    pub fn source(&self, value: HeldValue) -> BindingSource {
+        let binding = value.binding();
         let found = self
             .bodies
             .iter()
@@ -75,15 +76,17 @@ impl<'w> EnclosingBodies<'w> {
                     .origins()
                     .of_result(),
             ),
-            Some((BodyEntry::Loop, _)) | None => BindingSource::Origins(self.origins_of(binding)),
+            Some((BodyEntry::Loop, _)) | None => BindingSource::Origins(self.origins_of(value)),
         }
     }
 
-    fn origins_of(&self, binding: BindingId) -> Vec<BorrowOrigin> {
+    fn origins_of(&self, value: HeldValue) -> Vec<BorrowOrigin> {
         self.bodies
             .iter()
             .filter(|body| !body.shares_the_facts_around_it())
-            .flat_map(|body| self.facts(body).origins().of_binding(binding))
+            .flat_map(|body| {
+                (self.facts(body).origins()).of_binding(value.binding(), value.kept_captures())
+            })
             .collect()
     }
 

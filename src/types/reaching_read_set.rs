@@ -68,7 +68,7 @@ impl ReachingReadSet {
 #[cfg(test)]
 mod tests {
     use super::super::TypedSource;
-    use super::super::field_read::FieldRead;
+    use super::super::fields::FieldRead;
     use super::super::read_kind::ReadKind;
     use super::super::ty::TypeVar;
     use super::*;

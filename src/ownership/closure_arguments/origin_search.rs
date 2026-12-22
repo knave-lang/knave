@@ -46,7 +46,7 @@ impl<'s, 'w> OriginSearch<'s, 'w> {
         if !self.visited.insert(binding) {
             return None;
         }
-        match self.bodies.source(binding) {
+        match self.bodies.source(value) {
             BindingSource::Parameter(span) => {
                 (!self.lasting.contains(&binding)).then_some(ShortBorrow::Parameter(span))
             }

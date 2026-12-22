@@ -3,7 +3,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bounds::{BoundOrigins, HeldBound};
-use super::field_bound_problems::FieldBoundProblems;
+use super::fields::FieldBoundProblems;
 use super::missing_annotations::MissingAnnotations;
 use super::open_read_facts::OpenReadFacts;
 use super::open_round_end::OpenRoundEnd;

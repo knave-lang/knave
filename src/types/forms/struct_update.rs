@@ -4,7 +4,7 @@ use crate::core::{BindingId, Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
-use crate::types::field_owner_problems::FieldOwnerProblems;
+use crate::types::fields::FieldOwnerProblems;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedStructExpr};
@@ -87,7 +87,7 @@ impl<C: StructUpdateTyping> ExpressionForm<C> for StructUpdate<'_> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::field_owner_problems::FieldOwnerProblems;
+    use crate::types::fields::FieldOwnerProblems;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::struct_fixture::StructFixture;
     use crate::types::problems::TypeProblems;

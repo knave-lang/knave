@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/main_returns_an_open_enum_that_is_no_result.knv
+---
+error[L0455]: `main` returns a value of type `(either a str)`
+ --> check/main_returns_an_open_enum_that_is_no_result.knv:3:15
+  |
+3 | (defn main () (either/right "Ana"))
+  |               ^^^^^^^^^^^^^^^^^^^^ this `(either a str)` is returned from `main`
+  |
+  = note: `main` returns `unit` or a `result`
+  = help: end the body of `main` with a print, such as `(println value)`, or return a `result`
+  = note: run `knave doc L0455` for an explanation

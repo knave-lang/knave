@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use super::literal_primitives::LiteralPrimitives;
 use super::program_definitions::ProgramDefinitions;
 use super::scheme_bindings::SchemeBindings;
 use super::ty::{Bound, GenericId, Type};
@@ -75,14 +76,9 @@ impl<'p> ClauseChoice<'p> {
     }
 
     fn decided(&self, binder: Type) -> Type {
-        let literal = match &binder {
-            Type::Generic(generic) => self.program.literal_generics.get(generic),
-            _ => None,
-        };
-        match literal {
-            Some(literal) => Type::Primitive(literal.default_type()),
-            None => binder,
-        }
+        LiteralPrimitives::new(self.program)
+            .primitive(&binder)
+            .map_or(binder, Type::Primitive)
     }
 
     fn satisfies(&self, bound: &Bound, parameter: &Type) -> bool {

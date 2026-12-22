@@ -1,0 +1,9 @@
+(defn main ()
+  (local bonus 100)
+  (local g
+    (loop (i 0)
+      (if (< i 3)
+        (recur (+ i 1))
+        (fn (y) (+ y i bonus)))))
+  (set! bonus 5)
+  (println (g 2)))

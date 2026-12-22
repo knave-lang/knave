@@ -30,6 +30,8 @@ impl<'a> InstrumentedTests<'a> {
     const WRITE_REPORT: [&'static str; 3] = ["llvm-cov", "report", "--lcov"];
     const PACKAGE: &'static str = "--package";
     const OUTPUT_PATH: &'static str = "--output-path";
+    const OPTIMIZATION_VARIABLE: &'static str = "CARGO_PROFILE_DEV_OPT_LEVEL";
+    const OPTIMIZATION_LEVEL: &'static str = "1";
 
     pub fn new(root: &'a Path) -> Self {
         Self { root }
@@ -161,9 +163,7 @@ impl<'a> InstrumentedTests<'a> {
         &self,
         arguments: impl FnOnce(&mut Command) -> &mut Command,
     ) -> Result<Output, TaskFailure> {
-        let mut command = Cargo::command();
-        command.current_dir(self.root);
-        let output = arguments(&mut command)
+        let output = arguments(&mut self.optimized_cargo())
             .output()
             .map_err(|error| TaskFailure::tool_missing("cargo llvm-cov", error))?;
         if output.status.success() {
@@ -171,6 +171,14 @@ impl<'a> InstrumentedTests<'a> {
         } else {
             Err(TaskFailure::tests_failed(&output))
         }
+    }
+
+    fn optimized_cargo(&self) -> Command {
+        let mut command = Cargo::command();
+        command
+            .current_dir(self.root)
+            .env(Self::OPTIMIZATION_VARIABLE, Self::OPTIMIZATION_LEVEL);
+        command
     }
 }
 
@@ -254,6 +262,16 @@ mod tests {
             })
             .unwrap();
         assert_eq!(checkout.saved_text(), ShardCheckout::expected_text());
+    }
+
+    #[test]
+    fn the_instrumented_tests_compile_at_optimization_level_one() {
+        let command = InstrumentedTests::new(Path::new("/checkout")).optimized_cargo();
+        let level = command
+            .get_envs()
+            .find(|(variable, _)| *variable == OsStr::new("CARGO_PROFILE_DEV_OPT_LEVEL"))
+            .and_then(|(_, level)| level);
+        assert_eq!(level, Some(OsStr::new("1")));
     }
 
     #[test]

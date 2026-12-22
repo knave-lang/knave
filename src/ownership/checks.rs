@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::field_read_use::FieldReadUse;
 use super::needs_ownership_problems::{
-    LentText, MacroFieldRead, NeedsOwnershipProblems, PlaceRead,
+    LentText, LentTextOrigin, MacroFieldRead, NeedsOwnershipProblems, PlaceRead,
 };
 use super::owning_parameters::{OwningParameter, OwningParameters};
 use super::place_text::PlaceText;
@@ -181,11 +181,14 @@ impl<'a> OwnershipNeeds<'a> {
 
     fn lent_text(&self, site: PassingSite<'_>, passed: PassedValue<'_>) -> LentText<'a> {
         let PassedValue { position, value } = passed;
-        let written = site.takes_value_the_user_wrote(value).then_some(value.span);
+        let origin = if site.takes_value_the_user_wrote(value) {
+            LentTextOrigin::User(self.place_read(value))
+        } else {
+            LentTextOrigin::Macro
+        };
         LentText {
             span: value.span,
-            written,
-            read: written.and_then(|_| self.place_read(value)),
+            origin,
             owner: self.owner(site, position),
         }
     }

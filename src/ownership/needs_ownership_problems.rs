@@ -19,9 +19,13 @@ pub struct MacroFieldRead<'n> {
 
 pub struct LentText<'n> {
     pub span: Span,
-    pub written: Option<Span>,
-    pub read: Option<PlaceRead<'n>>,
+    pub origin: LentTextOrigin<'n>,
     pub owner: Option<OwningParameter<'n>>,
+}
+
+pub enum LentTextOrigin<'n> {
+    Macro,
+    User(Option<PlaceRead<'n>>),
 }
 
 pub struct PlaceRead<'n> {
@@ -46,8 +50,7 @@ impl NeedsOwnershipProblems {
             Self::lent_text_title(text),
             Label::new(text.span, "this needs owned text"),
         );
-        Self::with_owner(diagnostic, text.owner.as_ref())
-            .with_help(Self::owned_text_help(text.written))
+        Self::with_owner(diagnostic, text.owner.as_ref()).with_help(Self::owned_text_help(text))
     }
 
     pub fn with_owner(diagnostic: Diagnostic, owner: Option<&OwningParameter<'_>>) -> Diagnostic {
@@ -55,24 +58,28 @@ impl NeedsOwnershipProblems {
             .fold(diagnostic, Diagnostic::with_label)
     }
 
-    fn owned_text_help(written: Option<Span>) -> Help {
-        match written {
-            Some(form) => Help::quoting(
+    fn owned_text_help(text: &LentText<'_>) -> Help {
+        match text.origin {
+            LentTextOrigin::User(_) => Help::quoting(
                 format!("make owned text with `(str {})`", Help::QUOTED_FORM),
-                form,
+                text.span,
             ),
-            None => Help::new("make owned text with `(str ...)`".to_string()),
+            LentTextOrigin::Macro => Help::new("make owned text with `(str ...)`".to_string()),
         }
     }
 
     fn lent_text_title(text: &LentText<'_>) -> String {
-        let lent = match &text.read {
-            Some(PlaceRead {
+        let lent = match &text.origin {
+            LentTextOrigin::User(Some(PlaceRead {
                 written,
                 field_owner: Some(owner),
-            }) => format!("`{written}` is a reference to `{owner}`'s text"),
-            Some(PlaceRead { written, .. }) => format!("`{written}` is a reference to text"),
-            None => "this value is a reference to text".to_string(),
+            })) => format!("`{written}` is a reference to `{owner}`'s text"),
+            LentTextOrigin::User(Some(PlaceRead { written, .. })) => {
+                format!("`{written}` is a reference to text")
+            }
+            LentTextOrigin::User(None) | LentTextOrigin::Macro => {
+                "this value is a reference to text".to_string()
+            }
         };
         match &text.owner {
             Some(owner) => format!(

@@ -65,7 +65,7 @@ impl<'f> InferredBoundProblems<'f> {
             ),
         )
         .with_label(Label::new(self.read, self.read_label()))
-        .with_note(format!("the function uses this read as `{bound}`"))
+        .with_note(format!("this read is used as `{bound}`"))
     }
 
     pub(in crate::types) fn lacking_field(&self, owner: &str, call: Span) -> Diagnostic {

@@ -23,6 +23,10 @@ impl CopyPlan {
         &self.copies
     }
 
+    pub(in crate::types) fn serves(&self, reader: BindingId) -> bool {
+        (self.copies.iter()).any(|copy| copy.key.reader == reader)
+    }
+
     pub(in crate::types) fn extends(&self, known: &Self) -> bool {
         let keys: FxHashSet<&CopyKey> = known.copies.iter().map(|copy| &copy.key).collect();
         let adds_a_copy = (self.copies.iter()).any(|copy| !keys.contains(&copy.key));

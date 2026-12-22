@@ -64,6 +64,14 @@ impl BoundOrigins {
         }
     }
 
+    pub fn settle(&mut self) {
+        for origin in &mut self.0 {
+            if let BoundOrigin::InferredRead(read) = *origin {
+                *origin = BoundOrigin::InferredRead(InferredRead::settled(read.read()));
+            }
+        }
+    }
+
     pub fn as_slice(&self) -> &[BoundOrigin] {
         &self.0
     }

@@ -50,6 +50,7 @@ struct ReaderSurvey<'s> {
     typed: &'s TypedProgram,
     misfits: FxHashSet<BindingId>,
     definitions: &'s CopyingDefinitions,
+    plan: &'s CopyPlan,
 }
 
 enum ReaderRead {
@@ -83,7 +84,7 @@ impl<'p> OpenReadSettlement<'p> {
     }
 
     fn round(&self, typed: Box<TypedProgram>) -> CheckRound {
-        match self.settle(&typed) {
+        match self.settle(&typed, CopyFit::new(&typed).misfits()) {
             OpenReadOutcome::Settled(reads) => {
                 Self::grown(&typed, RoundGrowth::SettledReads(reads))
             }
@@ -98,7 +99,7 @@ impl<'p> OpenReadSettlement<'p> {
     }
 
     fn after_failure(&self, typed: Box<TypedProgram>, failure: RoundFailure) -> CheckRound {
-        match self.settle(&typed) {
+        match self.settle(&typed, CopyFit::new(&typed).undecided()) {
             OpenReadOutcome::Settled(reads) => {
                 Self::grown(&typed, RoundGrowth::SettledReads(reads))
             }
@@ -111,7 +112,7 @@ impl<'p> OpenReadSettlement<'p> {
         CheckRound::Grown(growth, typed.checking)
     }
 
-    fn settle(&self, typed: &TypedProgram) -> OpenReadOutcome {
+    fn settle(&self, typed: &TypedProgram, misfits: FxHashSet<BindingId>) -> OpenReadOutcome {
         let readers = FieldReaders::of(typed);
         let open = self.open_readers(typed);
         if open.is_empty() && self.facts.copies().copies().is_empty() {
@@ -122,11 +123,13 @@ impl<'p> OpenReadSettlement<'p> {
         let definitions = CopyingReaders::new(&report, typed, self.graph).of(&readers, |reader| {
             pinned.contains_key(&PinnedOwners::key(reader))
         });
+        let plan = CopyPlanner::new(&report, typed, &definitions.copying).plan();
         let survey = ReaderSurvey {
             report: &report,
             typed,
-            misfits: CopyFit::new(typed).misfits(),
+            misfits,
             definitions: &definitions,
+            plan: &plan,
         };
         let mut tally = ReadTally::new(self.facts.settled_reads().as_ref().clone());
         for reader in open {
@@ -135,10 +138,7 @@ impl<'p> OpenReadSettlement<'p> {
         }
         let display = TypeDisplay::new(&typed.bindings, &typed.generics);
         match tally.outcome(self.facts.settled_reads().len(), &display) {
-            OpenReadOutcome::Unsettled(verdicts) => {
-                let plan = CopyPlanner::new(&report, typed, &definitions.copying).plan();
-                self.copied(plan, verdicts)
-            }
+            OpenReadOutcome::Unsettled(verdicts) => self.copied(plan, verdicts),
             settled => settled,
         }
     }
@@ -176,8 +176,7 @@ impl ReaderSurvey<'_> {
     }
 
     fn is_copied(&self, reader: &FieldReader) -> bool {
-        self.definitions.copying.contains(&reader.binding)
-            && !self.misfits.contains(&reader.binding)
+        self.plan.serves(reader.binding) && !self.misfits.contains(&reader.binding)
     }
 
     fn reaching_read(&self, reader: &FieldReader) -> ReaderRead {

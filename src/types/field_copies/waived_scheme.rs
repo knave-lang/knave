@@ -1,24 +1,45 @@
 use super::super::fields::FieldTraitBindings;
-use super::super::ty::{GenericId, Scheme, Type};
+use super::super::generic_registry::GenericRegistry;
+use super::super::ty::{Bound, GenericId, Scheme, Type};
 
 pub(super) struct WaivedScheme<'s> {
     scheme: &'s Scheme,
     bindings: &'s FieldTraitBindings,
+    generics: &'s GenericRegistry,
 }
 
 impl<'s> WaivedScheme<'s> {
-    pub(super) fn new(scheme: &'s Scheme, bindings: &'s FieldTraitBindings) -> Self {
-        Self { scheme, bindings }
+    pub(super) fn new(
+        scheme: &'s Scheme,
+        bindings: &'s FieldTraitBindings,
+        generics: &'s GenericRegistry,
+    ) -> Self {
+        Self {
+            scheme,
+            bindings,
+            generics,
+        }
     }
 
-    pub(super) fn without_bounds_on_reads(&self) -> Scheme {
+    pub(super) fn waived(&self) -> Scheme {
         let mut waived = self.scheme.clone();
         for param in &mut waived.params {
             if self.is_read(param.id) {
                 param.bounds.retain(|bound| bound.argument.is_some());
             }
+            for bound in &mut param.bounds {
+                self.settle_chosen_read(bound);
+            }
         }
         waived
+    }
+
+    fn settle_chosen_read(&self, bound: &mut Bound) {
+        if let Some(Type::Generic(read)) = bound.argument
+            && self.generics.literal(read).is_none()
+        {
+            bound.origins.settle();
+        }
     }
 
     fn is_read(&self, generic: GenericId) -> bool {

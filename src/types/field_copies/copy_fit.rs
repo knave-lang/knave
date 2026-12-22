@@ -27,13 +27,27 @@ impl<'p> CopyFit<'p> {
     }
 
     pub(in crate::types) fn misfits(&self) -> FxHashSet<BindingId> {
+        self.refused(|reader, site| {
+            Self::is_undecided(reader, site) || self.gives_another_type(reader, site)
+        })
+    }
+
+    pub(in crate::types) fn undecided(&self) -> FxHashSet<BindingId> {
+        self.refused(Self::is_undecided)
+    }
+
+    fn refused(&self, refuses: impl Fn(&CopyingReader, &Type) -> bool) -> FxHashSet<BindingId> {
         if self.definitions.is_empty() {
             return FxHashSet::default();
         }
         (ProgramDefinitions::new(self.program).iter())
             .filter(|caller| self.reader(caller.binding).is_none())
             .flat_map(|caller| CopySites::of(&caller.value))
-            .filter(|(callee, site)| self.is_misfit(*callee, site))
+            .filter(|(callee, site)| {
+                (self.reader(*callee)).is_some_and(|definition| {
+                    refuses(&CopyingReader::new(self.program, definition), site)
+                })
+            })
             .map(|(callee, _)| callee)
             .collect()
     }
@@ -49,29 +63,21 @@ impl<'p> CopyFit<'p> {
         copies.is_copied(binding).then_some(definition)
     }
 
-    fn is_misfit(&self, callee: BindingId, site: &Type) -> bool {
-        let Some(definition) = self.reader(callee) else {
-            return false;
-        };
-        let reader = CopyingReader::new(self.program, definition);
-        match reader.key_at(site) {
-            Some(key) => {
-                let copy = self.program.ownership.field_copies.find(&key);
-                let checked = copy.and_then(|copy| self.definitions.get(&copy));
-                checked.is_some_and(|copy| !Self::fits(copy, reader.type_at(site)))
-            }
+    fn is_undecided(reader: &CopyingReader, site: &Type) -> bool {
+        match reader.type_at(site) {
+            Some(wanted) => Self::leaves_result_open(&wanted),
             None => !reader.lacks_field_at(site),
         }
     }
 
-    fn fits(copy: &TypedDefinition, wanted: Option<Type>) -> bool {
-        wanted.is_some_and(|wanted| {
-            if wanted.is_concrete() {
-                Fitting::default().fits(&copy.scheme.body, &wanted)
-            } else {
-                !Self::leaves_result_open(&wanted)
-            }
-        })
+    fn gives_another_type(&self, reader: &CopyingReader, site: &Type) -> bool {
+        let copies = &self.program.ownership.field_copies;
+        let copy = (reader.key_at(site))
+            .and_then(|key| copies.find(&key))
+            .and_then(|copy| self.definitions.get(&copy));
+        let wanted = reader.type_at(site).filter(Type::is_concrete);
+        copy.zip(wanted)
+            .is_some_and(|(copy, wanted)| !Fitting::default().fits(&copy.scheme.body, &wanted))
     }
 
     fn leaves_result_open(wanted: &Type) -> bool {

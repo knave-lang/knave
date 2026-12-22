@@ -559,7 +559,7 @@ impl TypeChecker {
         let implied = &self.schemes.implied_bounds;
         let instantiation = Instantiation::new(&self.generics, implied, &mut self.unifier);
         let fields = (self.declarations.traits().rust_paths()).field_traits();
-        let waiver = BoundWaiver::new(&self.collected.copies, fields.bindings());
+        let waiver = BoundWaiver::new(&self.collected.copies, fields.bindings(), &self.generics);
         GlobalTypes::new(&self.schemes, &self.bindings, instantiation).waiving(waiver)
     }
 

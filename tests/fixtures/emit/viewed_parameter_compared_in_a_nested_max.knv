@@ -1,0 +1,27 @@
+(defstruct fruit
+  :name string)
+
+(type longest
+  (fn ((ref string) (ref fruit) (ref fruit))
+    int))
+
+(defn longest (name f g)
+  (len (max name (:name f) (:name g))))
+
+(type longest-after
+  (fn ((ref string) (ref fruit) (ref fruit))
+    int))
+
+(defn longest-after (name f g)
+  (len (max (:name f) name (:name g))))
+
+(defn main ()
+  (let (fig (->fruit :name (str "fig"))
+        plum (->fruit :name (str "plum"))
+        kiwi (str "kiwi"))
+    (println (longest (ref kiwi)
+                      (ref fig)
+                      (ref plum)))
+    (println (longest-after (ref kiwi)
+                            (ref fig)
+                            (ref plum)))))

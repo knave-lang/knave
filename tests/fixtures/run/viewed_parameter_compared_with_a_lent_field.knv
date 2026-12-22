@@ -1,0 +1,20 @@
+(defstruct fruit
+  :name string)
+
+(type before?
+  (fn ((ref string) (ref fruit)) bool))
+
+(defn before? (name f)
+  (< name (:name f)))
+
+(type after?
+  (fn ((ref string) (ref fruit)) bool))
+
+(defn after? (name f)
+  (> name (:name f)))
+
+(defn main ()
+  (let (plum (->fruit :name (str "plum"))
+        apple (str "apple"))
+    (println (before? (ref apple) (ref plum)))
+    (println (after? (ref apple) (ref plum)))))

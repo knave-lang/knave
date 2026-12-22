@@ -35,6 +35,8 @@ mod closure_facts;
 mod collected_facts;
 mod collection;
 mod collection_assumption;
+mod collection_call;
+mod collection_call_selection;
 mod collection_capabilities;
 mod collection_item;
 mod collection_kind;
@@ -80,6 +82,7 @@ mod finalize;
 mod first_positions;
 mod fixed_types;
 mod form_results;
+mod form_selection;
 mod forms;
 mod function_aliases;
 mod function_frame;
@@ -114,6 +117,7 @@ mod inferred_at;
 mod inferred_bound_problems;
 mod inferred_read;
 mod inferred_span;
+mod inferred_text;
 mod inferring_checker;
 mod inherited_refusals;
 mod inline_scheme;
@@ -135,6 +139,8 @@ mod lowered_associated_value;
 mod lowered_binders;
 mod lowered_impl;
 mod lowered_payload;
+#[cfg(test)]
+mod macro_call_sites;
 mod macro_origins;
 mod main_result;
 mod main_result_problems;
@@ -168,6 +174,7 @@ mod owned_place;
 mod owner_uses;
 pub mod owners;
 mod ownership_facts;
+mod parameter_borrows;
 mod parameter_call;
 mod parameterized;
 mod passing;
@@ -387,6 +394,7 @@ pub use named_function_types::NamedFunctionTypes;
 pub use obligations::Implementor;
 pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
+pub use parameter_borrows::ParameterBorrows;
 pub use parameterized::Parameterized;
 pub use passing::{
     ParamMode, ParameterCopy, ParameterModes, ParameterRole, PassedCall, PassedCallMut,
@@ -417,6 +425,7 @@ pub use synthetic_template::SyntheticTemplate;
 pub use template_clauses::TemplateClauses;
 pub use template_ties::TemplateTies;
 pub use templates::{TemplateBorrows, TemplateName};
+pub use text_views::{TextViewRow, TextViews};
 pub use traits::{
     CandidateAnswer, GenericAnswer, InferableDerives, LoweredRows, RustTrait, StructuralTrait,
     TraitMethodInfo, TraitTable,
@@ -442,5 +451,6 @@ pub use typed_trait_method::TypedTraitMethod;
 pub use unborrowed::Unborrowed;
 pub use view_coercion::ViewCoercion;
 pub use whole_write::WholeWrite;
+pub use wrapped_function::WrappedFunction;
 pub use wrapper::{FunctionValueWrapper, PreparedFunctionValue};
 pub use written_borrows::WrittenBorrows;

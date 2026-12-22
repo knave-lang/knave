@@ -23,7 +23,7 @@ use super::walk_context::WalkContext;
 use crate::core::{BindingId, FieldLabel, Literal, ReferenceKind};
 use crate::types::{
     PassedCall, TryErrorConversion, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr, WrappedFunction,
 };
 
 pub struct BodyFlows<'b, 'p> {
@@ -191,6 +191,9 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         expr: &TypedExpr,
         closure_use: ClosureUse,
     ) -> TextValue {
+        if let Some(wrapped) = lambda.origin.wrapped() {
+            return self.wrapped_function(wrapped, expr);
+        }
         let slots = ClosureSlots::new(lambda, expr, closure_use);
         slots.list(self.listing);
         self.owners.add_closure_parameters(slots.free_parameters());
@@ -201,6 +204,15 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         let body = self.block(&lambda.body);
         self.returns.leave();
         slots.close(&mut self.context, &body)
+    }
+
+    fn wrapped_function(&mut self, wrapped: &WrappedFunction, wrapper: &TypedExpr) -> TextValue {
+        let function = TypedExpr {
+            kind: TypedExprKind::Leaf(TypedLeaf::Global(wrapped.binding)),
+            ty: wrapped.ty.clone(),
+            span: wrapper.span,
+        };
+        GlobalReads::new(&mut self.context, &function).value(wrapped.binding)
     }
 
     fn recur<'e>(&mut self, arguments: impl Iterator<Item = &'e TypedExpr>) -> TextValue {

@@ -1,0 +1,14 @@
+(def byte-count
+  (rust "{0}.len()"
+    (fn ((ref str)) usize)))
+
+(type twice (fn (int) int))
+
+(defn twice (n) (* n 2))
+
+(type doubled-length (fn () int))
+
+(defn doubled-length () (-> "pear" byte-count twice))
+
+(defn main ()
+  (println (doubled-length)))

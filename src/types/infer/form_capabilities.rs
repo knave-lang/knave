@@ -10,17 +10,20 @@ use crate::types::collection::Collection;
 use crate::types::collection_assumption::CollectionAssumption;
 use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
+use crate::types::form_selection::FormSelection;
 use crate::types::forms::{
     AnnotationLowering, Bindings, ChildTyping, CollectionAssumptions, CollectionItems,
-    CollectionLookups, ExpectedChildTyping, FieldMoves, FunctionFrames, GlobalReferences,
-    IteratedArgument, IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
-    LocalTypes, MacroOriginLookups, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
-    OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
-    ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCall,
-    SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
-    TypeUnification, UnexplainedFitting, UnknownResolution, Unknowns, VariantArms, VectorShapes,
+    CollectionLookups, ExpectedBorrows, ExpectedChild, ExpectedChildTyping, FieldMoves,
+    FunctionFrames, GlobalReferences, GuidedChildTyping, IteratedArgument, IteratorShapes,
+    KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope, LocalTypes, MacroOriginLookups,
+    MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes, PairParts,
+    PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections,
+    SchemeInstantiation, SliceShapes, StructBases, SyntheticCall, SyntheticCalls, TemplateSchemes,
+    TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnexplainedFitting,
+    UnknownResolution, Unknowns, VariantArms, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
+use crate::types::inferred_span::InferredSpan;
 use crate::types::literal_defaults::LiteralDefaults;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
@@ -34,7 +37,23 @@ use crate::types::variant_arm_reference::VariantArmReference;
 
 impl ChildTyping for TypeChecker {
     fn type_child(&mut self, child: &Expr) -> Result<TypedExpr, Diagnostic> {
-        self.infer(child)
+        self.checking.inferred_expressions += 1;
+        InferredSpan::around(self, child.span(), |checker| {
+            FormSelection::of(child).type_in(checker)
+        })
+    }
+}
+
+impl GuidedChildTyping for TypeChecker {
+    fn type_child_guided_by(
+        &mut self,
+        child: &Expr,
+        expectation: &Expectation,
+    ) -> Result<TypedExpr, Diagnostic> {
+        self.checking.inferred_expressions += 1;
+        InferredSpan::around(self, child.span(), |checker| {
+            FormSelection::of_expected(child, expectation).type_in(checker)
+        })
     }
 }
 
@@ -44,7 +63,13 @@ impl ExpectedChildTyping for TypeChecker {
         child: &Expr,
         expectation: Expectation,
     ) -> Result<TypedExpr, Diagnostic> {
-        self.infer_against(child, expectation.expected, expectation.context)
+        ExpectedChild::new(child, expectation).type_with(self)
+    }
+}
+
+impl ExpectedBorrows for TypeChecker {
+    fn fit_borrow(&self, value: TypedExpr, expected: &Type) -> TypedExpr {
+        self.expected_borrow().fit(value, expected)
     }
 }
 
@@ -116,7 +141,7 @@ impl Obligations for TypeChecker {
 
 impl OperandTyping for TypeChecker {
     fn type_operand(&mut self, operand: &Expr) -> Result<TypedExpr, Diagnostic> {
-        self.infer(operand)
+        self.type_child(operand)
     }
 }
 

@@ -3,7 +3,7 @@ use super::constructor_tag::ConstructorTag;
 use super::cover_pattern::CoverPattern;
 use crate::core::Literal;
 
-#[derive(Default)]
+#[derive(Clone, Default, PartialEq, Eq, Hash)]
 pub(super) struct PatternMatrix {
     rows: Vec<Vec<CoverPattern>>,
 }

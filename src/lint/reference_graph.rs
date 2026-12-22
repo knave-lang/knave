@@ -24,7 +24,8 @@ impl<D: Clone + Eq + Hash, M: Eq> ReferenceGraph<D, M> {
             let readers = self.readers.entry(read.clone()).or_default();
             readers.push(definition.clone());
         }
-        self.reads.insert(definition.clone(), reads);
+        let known = self.reads.entry(definition.clone()).or_default();
+        known.extend(reads);
         self.homes.insert(definition, home);
     }
 
@@ -39,10 +40,18 @@ impl<D: Clone + Eq + Hash, M: Eq> ReferenceGraph<D, M> {
     }
 
     pub fn reached_from(&self, roots: impl Iterator<Item = D>) -> FxHashSet<D> {
+        self.reached_around(&FxHashSet::default(), roots)
+    }
+
+    pub fn reached_around(
+        &self,
+        left_out: &FxHashSet<D>,
+        roots: impl Iterator<Item = D>,
+    ) -> FxHashSet<D> {
         let mut reached: FxHashSet<D> = FxHashSet::default();
         let mut waiting: Vec<D> = roots.collect();
         while let Some(definition) = waiting.pop() {
-            if !reached.contains(&definition) {
+            if !left_out.contains(&definition) && !reached.contains(&definition) {
                 waiting.extend(self.reads.get(&definition).into_iter().flatten().cloned());
                 reached.insert(definition);
             }

@@ -10,6 +10,7 @@ use super::located_program::LocatedProgram;
 use super::located_project::LocatedProject;
 use super::program_file::ProgramFile;
 use super::project_program::ProjectProgram;
+use super::project_roles::ProjectRoles;
 use super::source_files::SourceFiles;
 use super::task_catalog::TaskCatalog;
 use super::task_runners::TaskRunners;
@@ -66,6 +67,7 @@ impl ProjectPrograms {
         project: LocatedProject,
         loaded: &mut LoadedPrograms,
     ) -> FxHashSet<PathBuf> {
+        loaded.within_project(ProjectRoles::of(&project));
         let entry_and_library_root = Self::load_entry_and_library_root(terminal, &project, loaded);
         let project = Self::tests(terminal, project, loaded);
         let project = Self::tasks(terminal, project, loaded);

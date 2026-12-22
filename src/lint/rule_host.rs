@@ -48,7 +48,14 @@ impl<'h> RuleHost<'h> {
 
     pub fn rule_names(&mut self, span: Span) -> Result<Vec<Form>, Diagnostic> {
         let names = self.global_value(self.rules.entries().names, span)?;
-        RuleNames::of(&names, span)
+        RuleNames::listed_by(RuleProgram::RULES, &names, span)
+    }
+
+    pub fn test_functions(&mut self, notes: Value, span: Span) -> Result<Vec<Form>, Diagnostic> {
+        let tests = self.global_value(self.rules.entries().tests, span)?;
+        let functions =
+            Interpreter::new(self, span, StepBudget::full()).call(&tests, vec![notes], span)?;
+        RuleNames::listed_by(RuleProgram::TESTS, &functions, span)
     }
 
     pub fn check_rule(&mut self, call: RuleCall) -> Result<(), Diagnostic> {
@@ -372,7 +379,8 @@ mod tests {
                 "unused-binding",
                 "unused-parameter",
                 "unreachable-definition",
-                "unused-import"
+                "unused-import",
+                "exported-for-tests"
             ]
         );
     }

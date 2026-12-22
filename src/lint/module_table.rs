@@ -1,11 +1,14 @@
 use super::definition_reach::{DefinitionReach, UnreachedDefinition};
 use super::linted_module::LintedModule;
+use super::note_forms::NoteForms;
 use super::rule_target::RuleTarget;
 use super::spanned_forms::SpannedForms;
+use super::test_only_exports::{ExportUse, TestOnlyExports};
 use std::rc::Rc;
 
 use crate::core::{
-    BindingId, BindingKind, DefinitionForm, Import, ImportedName, KernelForm, Provenance,
+    BindingId, BindingKind, CoreModule, DefinitionForm, Import, ImportedName, KernelForm,
+    Provenance,
 };
 use crate::diagnostic::Diagnostic;
 use crate::expand::Program;
@@ -16,7 +19,12 @@ use crate::source::{SourceMap, Span};
 pub struct ModuleTable<'p> {
     program: &'p Program,
     sources: &'p SourceMap,
-    reach: DefinitionReach,
+    findings: ModuleFindings<'p>,
+}
+
+pub struct ModuleFindings<'p> {
+    pub reach: DefinitionReach,
+    pub test_only: Option<&'p TestOnlyExports<'p>>,
 }
 
 impl<'p> ModuleTable<'p> {
@@ -24,39 +32,35 @@ impl<'p> ModuleTable<'p> {
     const MODULE_READ: &'static str = "module-read";
     const MACRO_CALL: &'static str = "macro-call";
     const MEMBERS: &'static str = "members";
+    const USED_IN_MODULE: &'static str = "used-in-module";
 
-    pub fn new(program: &'p Program, sources: &'p SourceMap, reach: DefinitionReach) -> Self {
+    pub fn new(program: &'p Program, sources: &'p SourceMap, findings: ModuleFindings<'p>) -> Self {
         Self {
             program,
             sources,
-            reach,
+            findings,
         }
     }
 
     pub fn target(&self, linted: &LintedModule) -> Result<Option<RuleTarget>, Diagnostic> {
         let module = linted.module();
-        let first_item = module.items.first().map(|item| item.span);
         let recorded = module.lint_facts.imports();
-        let Some(span) = first_item.or_else(|| recorded.first().map(|import| import.span)) else {
+        let Some(span) = module.first_form() else {
             return Ok(None);
         };
         let definitions = self
+            .findings
             .reach
             .unreached_in(module.id)
             .iter()
             .map(|definition| self.definition(definition, span))
             .collect();
         let imports = recorded.iter().map(|import| self.import(import)).collect();
-        let notes = module
-            .lint_facts
-            .notes()
-            .iter()
-            .map(|(key, notes)| Self::notes(key, notes, span))
-            .collect();
         let parts = vec![
             SpannedForms::list(definitions, span),
             SpannedForms::list(imports, span),
-            SpannedForms::list(notes, span),
+            SpannedForms::list(NoteForms::of(module, span), span),
+            SpannedForms::list(self.test_only_exports(module, span), span),
         ];
         let table = ListNesting::form_list(parts, span).map_err(|deep| deep.at(span))?;
         Ok(Some(RuleTarget::for_module(
@@ -66,9 +70,24 @@ impl<'p> ModuleTable<'p> {
         )))
     }
 
-    fn notes(key: &str, notes: &[Form], span: Span) -> Form {
-        let mut parts = vec![SpannedForms::symbol(key, span)];
-        parts.extend(notes.iter().cloned());
+    fn test_only_exports(&self, module: &CoreModule, span: Span) -> Vec<Form> {
+        let Some(test_only) = self.findings.test_only else {
+            return Vec::new();
+        };
+        module
+            .definitions()
+            .filter_map(|(binding, _)| {
+                let used = test_only.use_of(binding, &self.program.bindings)?;
+                Some(self.test_only_export(binding, used, span))
+            })
+            .collect()
+    }
+
+    fn test_only_export(&self, binding: BindingId, used: ExportUse, span: Span) -> Form {
+        let mut parts = vec![self.binder(binding, span)];
+        if used == ExportUse::ItsModuleAndTests {
+            parts.push(SpannedForms::symbol(Self::USED_IN_MODULE, span));
+        }
         SpannedForms::list(parts, span)
     }
 

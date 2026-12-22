@@ -1,0 +1,8 @@
+(use util ->box ->lid)
+(use measure first-measure second-measure)
+
+(deftest doubles-a-side
+  (assert (= (first-measure (->box 1)) 2)))
+
+(deftest triples-a-side
+  (assert (= (second-measure (->lid 1)) 3)))

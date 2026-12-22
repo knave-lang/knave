@@ -274,6 +274,11 @@ impl CoreModule {
         }
     }
 
+    pub fn first_form(&self) -> Option<Span> {
+        let first_item = self.items.first().map(|item| item.span);
+        first_item.or_else(|| self.lint_facts.imports().first().map(|import| import.span))
+    }
+
     pub fn is_embedded(&self) -> bool {
         self.origin == TextOrigin::Embedded
     }

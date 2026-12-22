@@ -2,7 +2,7 @@ use super::bound_names::BoundNames;
 use super::definition_reach::DefinitionReach;
 use super::linted_module::LintedModule;
 use super::linted_modules::LintedModules;
-use super::module_table::ModuleTable;
+use super::module_table::{ModuleFindings, ModuleTable};
 use super::problems::LintProblems;
 use super::read_back_definition::ReadBackDefinition;
 use super::rule_failure::RuleFailure;
@@ -10,6 +10,7 @@ use super::rule_host::{ProgramFacts, RuleHost};
 use super::rule_program::RuleProgram;
 use super::rule_target::RuleTarget;
 use super::spanned_forms::SpannedForms;
+use super::test_only_exports::TestOnlyExports;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics};
 use crate::expand::Program;
@@ -20,6 +21,7 @@ pub struct Linter<'p> {
     program: &'p Program,
     sources: &'p SourceMap,
     linted: LintedModules<'p>,
+    test_only: Option<&'p TestOnlyExports<'p>>,
     step_limit: u64,
 }
 
@@ -29,8 +31,13 @@ impl<'p> Linter<'p> {
             program,
             sources,
             linted: LintedModules::of_project(program),
+            test_only: None,
             step_limit: StepBudget::DEFAULT_LIMIT,
         }
+    }
+
+    pub fn with_test_only(self, test_only: Option<&'p TestOnlyExports<'p>>) -> Self {
+        Self { test_only, ..self }
     }
 
     #[cfg(test)]
@@ -57,8 +64,11 @@ impl<'p> Linter<'p> {
         let names = read_back.into_names();
         let rules = &*rules;
         let mut host = RuleHost::new(rules, self.facts(&names));
-        let reach = self.reach(rules, &mut host)?;
-        let table = ModuleTable::new(self.program, self.sources, reach);
+        let findings = ModuleFindings {
+            reach: self.reach(rules, &mut host)?,
+            test_only: self.test_only,
+        };
+        let table = ModuleTable::new(self.program, self.sources, findings);
         for linted in modules {
             let target = table
                 .target(&linted)

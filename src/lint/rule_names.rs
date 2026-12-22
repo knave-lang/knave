@@ -1,5 +1,4 @@
 use super::problems::LintProblems;
-use super::rule_program::RuleProgram;
 use crate::diagnostic::Diagnostic;
 use crate::interpret::Value;
 use crate::reader::Form;
@@ -8,14 +7,14 @@ use crate::source::Span;
 pub struct RuleNames;
 
 impl RuleNames {
-    pub fn of(value: &Value, span: Span) -> Result<Vec<Form>, Diagnostic> {
+    pub fn listed_by(entry: &str, value: &Value, span: Span) -> Result<Vec<Form>, Diagnostic> {
         let names = value
             .to_form()
             .ok()
             .flatten()
             .and_then(|list| list.as_list().map(<[Form]>::to_vec))
             .filter(|names| names.iter().all(|name| name.as_symbol().is_some()));
-        names.ok_or_else(|| LintProblems::malformed_rule_names(RuleProgram::RULES, span))
+        names.ok_or_else(|| LintProblems::malformed_names(entry, span))
     }
 }
 
@@ -30,6 +29,8 @@ mod tests {
     struct NamesFixture;
 
     impl NamesFixture {
+        const ENTRY: &str = "rule-names";
+
         fn span() -> Span {
             Span::new(SourceId::new(0), 0..0)
         }
@@ -50,21 +51,22 @@ mod tests {
     #[test]
     fn a_list_of_symbols_names_the_rules() {
         let value = NamesFixture::names(vec![NamesFixture::symbol("unused-binding")]);
-        let names = RuleNames::of(&value, NamesFixture::span()).expect("the names read");
+        let names = RuleNames::listed_by(NamesFixture::ENTRY, &value, NamesFixture::span())
+            .expect("the names read");
         assert_eq!(names.len(), 1);
     }
 
     #[test]
     fn a_name_that_is_no_symbol_is_reported() {
         let value = NamesFixture::names(vec![NamesFixture::form(FormKind::String("x".into()))]);
-        let failure =
-            RuleNames::of(&value, NamesFixture::span()).expect_err("a string names no rule");
+        let failure = RuleNames::listed_by(NamesFixture::ENTRY, &value, NamesFixture::span())
+            .expect_err("a string names no rule");
         assert_eq!(failure.code(), Some(&DiagnosticCode::COMPILE_TIME_ERROR));
     }
 
     #[test]
     fn a_value_that_is_no_list_is_reported() {
         let value = Value::Form(NamesFixture::symbol("unused-binding"));
-        assert!(RuleNames::of(&value, NamesFixture::span()).is_err());
+        assert!(RuleNames::listed_by(NamesFixture::ENTRY, &value, NamesFixture::span()).is_err());
     }
 }

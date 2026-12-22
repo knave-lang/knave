@@ -1,0 +1,20 @@
+(use coins coin-count)
+(use main)
+
+(use price _kept discounted quoted round-up scaled spare
+           tasked total trimmed)
+
+(use support/prices sample-price)
+
+(deftest rounds-up-to-five-cents
+  (assert (= (round-up (sample-price)) 15)))
+
+(deftest prices-each-way
+  (assert (= (total 5 (coin-count)) 15))
+  (assert (= (spare 1) 2))
+  (assert (= (quoted 1) 7))
+  (assert (= (_kept 1) 9))
+  (assert (= (tasked 1) 3))
+  (assert (= (discounted 3) 1))
+  (assert (= (trimmed 4) 1))
+  (assert (= (scaled 1) 100)))

@@ -120,6 +120,7 @@ mod project_file_edit;
 mod project_inspection;
 mod project_program;
 mod project_programs;
+mod project_roles;
 mod project_task;
 mod prompt_diagnostics;
 mod prompt_history;

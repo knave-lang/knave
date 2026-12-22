@@ -1,0 +1,12 @@
+(use util box lid)
+
+(export first-measure second-measure)
+
+(type first-measure (fn (box) i64))
+
+(defn first-measure (b) (* 2 (:side b)))
+
+(type second-measure (fn (lid) i64))
+
+(defn second-measure (b)
+  (* 3 (:side b)))

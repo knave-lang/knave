@@ -200,7 +200,7 @@ pub struct ExpansionWork {
 }
 
 impl Program {
-    pub(super) const WRITTEN_ENTRY_FUNCTION: &str = "main";
+    pub const WRITTEN_ENTRY_FUNCTION: &str = "main";
 
     pub fn project_modules(&self) -> impl Iterator<Item = &CoreModule> {
         self.modules.iter().filter(|module| {

@@ -30,7 +30,7 @@
 (def chosen
   (rust "{0}.len()"
     (where (a) (fn ((vec a)) usize))
-    (int "{0}.iter().count()")))
+    (int "{0}.iter().filter(|each| each.is_positive()).count()")))
 
 (deftype counter (rust "std::sync::Mutex<i64>"))
 
@@ -77,14 +77,23 @@
 
 (def limit (the int (twice 50)))
 
+(defn leaf-name ()
+  (the string (str "Leaf")))
+
+(defn numbered-leaf ((number usize))
+  (the string (str "Leaf) " number)))
+
+(defn chosen-count ((numbers (vec int)))
+  (the usize (chosen numbers)))
+
 (defn fixed-by-the-call ()
   (local x (the usize 4))
   (println (the int (convert x)))
   (println (the usize (size-of "ab")))
   (println (the int (twice 3)))
   (println (+ 1 (the int (twice 3))))
-  (println (the string (str "Leaf")))
-  (println (the string (str "Leaf) " x)))
+  (println (leaf-name))
+  (println (numbered-leaf x))
   (println (the usize
                 ((rust "{0}.len()"
                    (fn ((ref str)) usize))
@@ -120,7 +129,7 @@
   (println (the f32 (third)))
   (println (the int
                 ((rust "{0} + 1" (fn (int) int)) 4)))
-  (println (the usize (chosen (vec 1 2))))
+  (println (chosen-count (vec 1 2)))
   (println (the int (peek (ref visits)))
            (the int (peek (ref visits)))))
 

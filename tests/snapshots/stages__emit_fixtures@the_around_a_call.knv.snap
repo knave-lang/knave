@@ -50,14 +50,27 @@ fn applied(f: impl FnOnce(i64) -> i64) -> i64 {
 
 static LIMIT: std::sync::LazyLock<i64> = std::sync::LazyLock::new(|| twice(50));
 
+fn leaf_name() -> String {
+    "Leaf".to_string()
+}
+
+fn numbered_leaf(number: usize) -> String {
+    format!("Leaf) {}", number)
+}
+
+fn chosen_count(numbers: Vec<i64>) -> usize {
+    let result: usize = numbers.iter().filter(|each| each.is_positive()).count();
+    result
+}
+
 fn fixed_by_the_call() {
     let x: usize = 4;
     println!("{}", crate::rt::convert::<i64, _>(x));
     println!("{}", "ab".len());
     println!("{}", twice(3));
     println!("{}", 1 + twice(3));
-    println!("{}", "Leaf".to_string());
-    println!("{}", format!("Leaf) {}", x));
+    println!("{}", leaf_name());
+    println!("{}", numbered_leaf(x));
     println!("{}", "abc".len());
     println!("{}", crate::rt::length("pear".len()));
     println!("{}", Garage { spots: 5 }.size());
@@ -118,10 +131,7 @@ fn fixed_by_the_written_type_of_a_template() {
         let result: i64 = 4_i64 + 1;
         result
     });
-    println!("{}", {
-        let result: usize = vec![1_i64, 2_i64].iter().count();
-        result
-    });
+    println!("{}", chosen_count(vec![1_i64, 2_i64]));
     println!(
         "{}{}",
         {

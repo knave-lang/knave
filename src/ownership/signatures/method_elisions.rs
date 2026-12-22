@@ -107,6 +107,17 @@ impl<'r, 'a> MethodElisions<'r, 'a> {
         }
     }
 
+    pub fn is_method(&self, definition: BindingId) -> bool {
+        self.trait_of(definition).is_some()
+    }
+
+    pub fn has_receiver(&self, method: BindingId) -> bool {
+        let name = self.program.bindings.get(method).name();
+        self.trait_of(method)
+            .and_then(|trait_binding| self.receiver_of(trait_binding, name))
+            .is_some()
+    }
+
     pub fn lifetimes(&self, method: BindingId) -> Rc<MethodLifetimes> {
         let Some(trait_binding) = self.trait_of(method) else {
             return Rc::default();

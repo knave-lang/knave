@@ -41,6 +41,18 @@ impl<'w> BodyWalk<'w> {
         self.builder.into_facts(tail.held, self.closures)
     }
 
+    pub fn walk_beside(mut self, call: PassedCall<'w>, closure: usize) -> BodyFacts<'w> {
+        let site = CallSite::new(call.callee, call.arguments, self.rules);
+        let (_, passed) = CallWalk::new(&mut self, site).passed(PointId::ENTRY);
+        let beside = passed
+            .iter()
+            .enumerate()
+            .filter(|(position, _)| *position != closure)
+            .map(|(_, passed)| passed.all())
+            .fold(Holdings::default(), Holdings::merged);
+        self.builder.into_facts(beside, self.closures)
+    }
+
     fn expr_holding(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
             TypedExprKind::Leaf(_) | TypedExprKind::Fn(_) => self.value(expr, at),

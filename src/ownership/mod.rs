@@ -13,6 +13,7 @@ mod captured_move;
 mod changed_locals;
 mod changes;
 mod checks;
+mod closure_arguments;
 mod closure_value;
 mod constant_values;
 mod copied_reads;
@@ -20,6 +21,7 @@ mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definitions;
 mod dropped_value;
+mod dropped_value_problems;
 mod escaping_lambdas;
 mod field_read_use;
 mod function_value;
@@ -116,6 +118,7 @@ use crate::types::{
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
 use checks::OwnershipNeeds;
+use closure_arguments::ClosureArguments;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
 use escaping_lambdas::EscapingLambdas;
@@ -299,6 +302,10 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
+        ClosureArguments::of(program, &definitions)
+            .check()
+            .into_iter()
+            .for_each(|diagnostic| diagnostics.push(diagnostic));
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {

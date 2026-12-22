@@ -1,0 +1,5 @@
+(defn borrowed-quotient ()
+  (ref (/ 5 0)))
+
+(defn main ()
+  (println (the f64 (deref (borrowed-quotient)))))

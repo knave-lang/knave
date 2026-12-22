@@ -52,7 +52,7 @@ impl<'c> MeetableBounds<'c> {
         if self.examined.repeats(&examined, &implementor) {
             return false;
         }
-        if self.examined.is_at_its_maximum_depth() {
+        if self.examined.reaches_a_limit() {
             return true;
         }
         self.examined.enter(examined, implementor);

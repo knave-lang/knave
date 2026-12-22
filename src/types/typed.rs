@@ -11,9 +11,9 @@ use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
 pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
+use super::typed_lambda_origin::TypedLambdaOrigin;
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
-use super::wrapped_function::WrappedFunction;
 use super::{Declarations, StructuralUses};
 use super::{pasted_type::PastedType, type_paster::TypePaster};
 use crate::core::{
@@ -39,8 +39,8 @@ impl TypedExpr {
         match &self.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some((*binding, &self.ty)),
             TypedExprKind::Fn(lambda) => lambda
-                .wraps
-                .as_ref()
+                .origin
+                .wrapped()
                 .map(|wrapped| (wrapped.binding, &wrapped.ty)),
             _ => None,
         }
@@ -200,8 +200,7 @@ pub struct TypedBinder {
 pub struct TypedLambda {
     pub params: Vec<TypedBinder>,
     pub body: TypedBlock,
-    pub wraps: Option<WrappedFunction>,
-    pub named_function: Option<BindingId>,
+    pub origin: TypedLambdaOrigin,
     pub kind: ClosureKind,
     pub facts: ClosureFacts,
 }

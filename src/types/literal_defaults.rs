@@ -4,8 +4,8 @@ use super::display::TypeDisplay;
 use super::literal_default::LiteralDefault;
 use super::pasted_type::PastedType;
 use super::pinning::{FunctionUses, InstantiationReport, UseKind, UseTypes};
-use super::result_explanation::ResultExplanation;
 use super::result_literal_default::ResultLiteralDefault;
+use super::result_literal_default_problems::ResultLiteralDefaultProblems;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 use super::type_paster::TypePaster;
 use super::typed::{TypedDefinition, TypedExprKind, TypedLambda, TypedProgram};
@@ -60,20 +60,9 @@ impl LiteralDefaults {
         let default = function.and_then(|function| self.results.get(&function));
         match default {
             Some(default) if diagnostic.code() == Some(&DiagnosticCode::MISMATCHED_TYPES) => {
-                ResultExplanation::of(default).added_to(diagnostic)
-            }
-            _ => diagnostic,
-        }
-    }
-
-    pub fn without_result_explanation(
-        &self,
-        function: BindingId,
-        diagnostic: Diagnostic,
-    ) -> Diagnostic {
-        match self.results.get(&function) {
-            Some(default) if diagnostic.code() == Some(&DiagnosticCode::MISMATCHED_TYPES) => {
-                ResultExplanation::of(default).removed_from(&diagnostic)
+                diagnostic
+                    .with_note(ResultLiteralDefaultProblems::note(default))
+                    .with_help(ResultLiteralDefaultProblems::help(default))
             }
             _ => diagnostic,
         }

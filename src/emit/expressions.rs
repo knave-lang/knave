@@ -2001,7 +2001,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn inlines_call(lambda: &TypedLambda, call_arguments: &[&str]) -> bool {
         lambda.kind == ClosureKind::Fn
             && lambda.facts.moved_captures.is_empty()
-            && lambda.wraps.is_none()
+            && lambda.origin.wrapped().is_none()
             && !lambda.body.contains_try()
             && matches!(lambda.body.items.as_slice(), [TypedBodyItem::Expr(_)])
             && lambda.params.len() == call_arguments.len()

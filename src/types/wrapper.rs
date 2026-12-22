@@ -5,31 +5,20 @@ use super::typed::{
     Borrow, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind,
     TypedLambda, TypedLeaf,
 };
+use super::typed_lambda_origin::TypedLambdaOrigin;
 use super::wrapped_function::WrappedFunction;
 use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind};
 use crate::source::Span;
 
 pub struct FunctionValueWrapper<'a> {
     bindings: &'a mut BindingArena,
-    named_after: &'a [BindingId],
 }
 
 impl<'a> FunctionValueWrapper<'a> {
-    const IGNORED_PARAMETER: &'static str = "_";
-    const UNNAMED_PARAMETER: &'static str = "argument";
+    pub(super) const UNNAMED_PARAMETER: &'static str = "argument";
 
     pub fn new(bindings: &'a mut BindingArena) -> Self {
-        Self {
-            bindings,
-            named_after: &[],
-        }
-    }
-
-    pub(super) fn naming_after(self, named_after: &'a [BindingId]) -> Self {
-        Self {
-            named_after,
-            ..self
-        }
+        Self { bindings }
     }
 
     pub fn prepare(
@@ -45,9 +34,12 @@ impl<'a> FunctionValueWrapper<'a> {
         };
         let mut params = Vec::new();
         let mut arguments = Vec::new();
-        for (position, expected) in expected_parameters.iter().enumerate() {
-            let name = self.parameter_name(position);
-            let binding = (self.bindings).add(BindingInfo::new(name, BindingKind::Local, None));
+        for expected in expected_parameters {
+            let binding = self.bindings.add(BindingInfo::new(
+                Self::UNNAMED_PARAMETER.into(),
+                BindingKind::Local,
+                None,
+            ));
             let local = TypedExpr {
                 kind: TypedExprKind::Leaf(TypedLeaf::Local(binding)),
                 ty: expected.clone(),
@@ -73,13 +65,6 @@ impl<'a> FunctionValueWrapper<'a> {
             wraps,
         }
     }
-
-    fn parameter_name(&self, position: usize) -> Rc<str> {
-        (self.named_after.get(position))
-            .map(|parameter| self.bindings.get(*parameter).shared_name())
-            .filter(|name| name.as_ref() != Self::IGNORED_PARAMETER)
-            .unwrap_or_else(|| Self::UNNAMED_PARAMETER.into())
-    }
 }
 
 pub struct PreparedFunctionValue {
@@ -95,15 +80,6 @@ impl PreparedFunctionValue {
         self.span
     }
 
-    pub(super) fn finish_definition(self, result: &Type) -> TypedExpr {
-        let mut definition = self.finish(result, result);
-        if let TypedExprKind::Fn(lambda) = &mut definition.kind {
-            let lambda = Rc::make_mut(lambda);
-            lambda.named_function = lambda.wraps.take().map(|wrapped| wrapped.binding);
-        }
-        definition
-    }
-
     pub fn finish(self, expected_result: &Type, found_result: &Type) -> TypedExpr {
         let parameters: Vec<Type> = self.params.iter().map(|param| param.ty.clone()).collect();
         let call = TypedExpr {
@@ -116,8 +92,7 @@ impl PreparedFunctionValue {
             body: TypedBlock {
                 items: vec![TypedBodyItem::Expr(call)],
             },
-            wraps: Some(self.wraps),
-            named_function: None,
+            origin: TypedLambdaOrigin::WrapsFunction(self.wraps),
             kind: crate::types::ClosureKind::Fn,
             facts: crate::types::ClosureFacts::default(),
         };

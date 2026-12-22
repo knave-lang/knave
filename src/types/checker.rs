@@ -8,6 +8,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::admissible_types::AdmissibleTypes;
+use super::alias_lambda::{AliasLambda, AliasSources};
 use super::body_scope::BodyScope;
 use super::borrowed_items::BorrowedItemsHelp;
 use super::borrowed_items_sources::BorrowedItemsSources;
@@ -36,10 +37,11 @@ use super::definition_signatures::DefinitionSignatures;
 use super::discharge_context::DischargeContext;
 use super::display::TypeDisplay;
 use super::entry_success::EntrySuccess;
+use super::expectation::Expectation;
 use super::explanation_sources::ExplanationSources;
 use super::fields::{FieldBoundProblems, StructFieldTraits};
 use super::fixed_types::FixedTypes;
-use super::function_alias::FunctionAlias;
+use super::forms::FunctionAlias;
 use super::function_aliases::FunctionAliases;
 use super::generalizable_variables::GeneralizableVariables;
 use super::generalization::Generalization;
@@ -70,20 +72,15 @@ use super::obligations::SolverState;
 use super::open_annotations::OpenAnnotations;
 use super::open_collections::OpenCollections;
 use super::open_read_settlement::OpenReadSettlement;
-use super::passing::ArgumentPassing;
-use super::passing::CalleePassing;
-use super::passing::PassingFacts;
-use super::passing::PassingTables;
-use super::passing::SharedCall;
-use super::passing::SharedGroup;
-use super::passing::SharedMemberPassing;
-use super::passing::SharedVariableGroup;
+use super::passing::{
+    ArgumentPassing, PassingFacts, PassingTables, SharedCall, SharedGroup, SharedMemberPassing,
+    SharedVariableGroup,
+};
 use super::pattern_typing::PatternTyping;
 use super::peeling::ReferencePeeling;
 use super::pinnable_variables::PinnableVariables;
 use super::place_types::PlaceTypes;
 use super::prelude_types::PreludeTypes;
-use super::problems::MismatchContext;
 use super::program_end_checks::ProgramEndChecks;
 use super::program_end_sources::ProgramEndSources;
 use super::projection_check::ProjectionCheck;
@@ -298,6 +295,16 @@ impl TypeChecker {
 
     pub(super) fn function_value_wrapper(&mut self) -> FunctionValueWrapper<'_> {
         FunctionValueWrapper::new(&mut self.bindings)
+    }
+
+    fn alias_lambda(&mut self, alias: BindingId) -> AliasLambda<'_> {
+        AliasLambda::new(AliasSources {
+            bindings: &mut self.bindings,
+            named_after: (self.collected.checking_facts.alias_parameters).of(alias),
+            component: &self.component,
+            schemes: &self.schemes,
+            unifier: &self.unifier,
+        })
     }
 
     pub(super) fn place_types(&self) -> PlaceTypes<'_> {
@@ -782,19 +789,13 @@ impl TypeChecker {
     fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {
         self.scope.locals_mut().clear();
         let expected = self.component[&member.binding].clone();
-        let context = match self.collected.signatures.get(&member.binding) {
-            Some((_, signature)) => MismatchContext::Signature {
-                signature: *signature,
-            },
-            None => MismatchContext::Plain,
-        };
-        let value = (self.infer_against(member.value, &expected, context)).map_err(|problem| {
-            CalleePassing::new(self).explain_named_function(member.value, &expected, problem)
-        })?;
-        let parameters = &self.collected.checking_facts.alias_parameters;
-        let wrapper = FunctionValueWrapper::new(&mut self.bindings)
-            .naming_after(parameters.of(member.binding));
-        Ok(FunctionAlias::new(&self.unifier, wrapper).define(value))
+        let context = self.collected.signature_context(member.binding);
+        let lambda = (self.alias_lambda(member.binding)).calling(member.value, &expected);
+        let expectation = Expectation::new(&expected, context);
+        match &lambda {
+            Some(lambda) => FunctionAlias::new(member.value, lambda, expectation).type_with(self),
+            None => self.infer_against(member.value, &expected, expectation.context),
+        }
     }
 
     fn finish_scheme(

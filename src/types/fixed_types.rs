@@ -71,6 +71,7 @@ mod tests {
     use crate::types::typed::{
         ClosureType, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
     };
+    use crate::types::typed_lambda_origin::TypedLambdaOrigin;
     use crate::types::typing_records::TypingRecords;
     use crate::types::unifier::Unifier;
     use crate::types::wrapped_function::WrappedFunction;
@@ -114,11 +115,10 @@ mod tests {
             let lambda = TypedLambda {
                 params: Vec::new(),
                 body: TypedBlock { items: Vec::new() },
-                wraps: Some(WrappedFunction {
+                origin: TypedLambdaOrigin::WrapsFunction(WrappedFunction {
                     binding: GeneralizationFixture::named_binding(),
                     ty: self.open_function(),
                 }),
-                named_function: None,
                 kind: ClosureKind::Fn,
                 facts: ClosureFacts::default(),
             };

@@ -303,7 +303,7 @@ impl TypedLambda {
     }
 
     pub fn wrapped_call(&self) -> Option<(&TypedExpr, &[TypedArgument])> {
-        self.wraps.as_ref()?;
+        self.origin.wrapped()?;
         match self.body.items.as_slice() {
             [
                 TypedBodyItem::Expr(TypedExpr {
@@ -316,7 +316,7 @@ impl TypedLambda {
     }
 
     pub fn wrapped_arguments_mut(&mut self) -> Option<&mut [TypedArgument]> {
-        self.wraps.as_ref()?;
+        self.origin.wrapped()?;
         match self.body.items.as_mut_slice() {
             [
                 TypedBodyItem::Expr(TypedExpr {

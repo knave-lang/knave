@@ -1,13 +1,11 @@
 use super::{ParameterCallRequest, ParameterSlot};
-use crate::core::{BindingId, Expr, ExprKind, Leaf};
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
 use crate::types::assumed_collection_problems::AssumedCollectionProblems;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
     ArgumentPassings, Bindings, BorrowedItemsExplanations, CalleeParameterFacts,
-    DeferredCallChecks, GlobalReferences, PastedTypes, ShallowResolution, TypeFitting,
-    UnknownResolution,
+    DeferredCallChecks, PastedTypes, ShallowResolution, TypeFitting, UnknownResolution,
 };
 use crate::types::literal_default_problems::LiteralDefaultProblems;
 use crate::types::pasted_type::PastedType;
@@ -28,8 +26,7 @@ where
         + Bindings
         + ShallowResolution
         + UnknownResolution
-        + PastedTypes
-        + GlobalReferences,
+        + PastedTypes,
 {
     pub(in crate::types) fn new(context: &'c mut C) -> Self {
         Self { context }
@@ -124,41 +121,6 @@ where
         let count = self.context.written_parameter_count(slot.function);
         let parameter = self.context.pasted(&self.context.resolve(found));
         parameter.signature_with_only_parameter(count, slot.position)
-    }
-
-    pub(in crate::types) fn explain_named_function(
-        &mut self,
-        value: &Expr,
-        expected: &Type,
-        diagnostic: Diagnostic,
-    ) -> Diagnostic {
-        let ExprKind::Leaf(Leaf::Var(function)) = value.kind() else {
-            return diagnostic;
-        };
-        let function = *function;
-        let mismatched = (self.mismatched_parameters(function, expected).into_iter())
-            .map(|position| ParameterSlot { function, position })
-            .find(|slot| (self.context.literal_default(slot.function, slot.position)).is_some());
-        match mismatched {
-            Some(slot) => {
-                let unexplained = (self.context).without_result_explanation(function, diagnostic);
-                self.explain_literal_default(slot, unexplained)
-            }
-            None => diagnostic,
-        }
-    }
-
-    fn mismatched_parameters(&mut self, function: BindingId, expected: &Type) -> Vec<usize> {
-        let found = self.context.global_type(function);
-        let (Type::Function(_, expected, _), Type::Function(_, found, _)) =
-            (self.context.resolve(expected), self.context.resolve(&found))
-        else {
-            return Vec::new();
-        };
-        (expected.iter().zip(&found).enumerate())
-            .filter(|(_, (expected, found))| expected != found)
-            .map(|(position, _)| position)
-            .collect()
     }
 
     pub(in crate::types) fn explain_literal_default(

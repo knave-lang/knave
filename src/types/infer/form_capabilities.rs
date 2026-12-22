@@ -18,9 +18,10 @@ use crate::types::forms::{
     OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
     ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCall,
     SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
-    TypeUnification, UnknownResolution, Unknowns, VariantArms, VectorShapes,
+    TypeUnification, UnexplainedFitting, UnknownResolution, Unknowns, VariantArms, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
+use crate::types::literal_defaults::LiteralDefaults;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
 use crate::types::recur_target::RecurTarget;
@@ -55,6 +56,17 @@ impl TypeFitting for TypeChecker {
         span: Span,
     ) -> Result<(), Diagnostic> {
         self.unification().expect(expectation, found, span)
+    }
+}
+
+impl UnexplainedFitting for TypeChecker {
+    fn fit_unexplained(
+        &mut self,
+        expectation: Expectation,
+        found: &Type,
+        span: Span,
+    ) -> Result<(), Diagnostic> {
+        (self.unification().within(None, LiteralDefaults::none())).expect(expectation, found, span)
     }
 }
 

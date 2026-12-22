@@ -11,6 +11,7 @@ use super::pinnable_variables::PinnableVariables;
 use super::ty::{Bound, GenericParam, Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::typed::{TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLambda};
+use super::typed_lambda_origin::TypedLambdaOrigin;
 use super::unifier::{LiteralKind, Unifier};
 use super::variable_linking::VariableLinking;
 use super::{ClosureFacts, ClosureKind};
@@ -118,8 +119,7 @@ impl GeneralizationFixture {
         let lambda = TypedLambda {
             params,
             body: TypedBlock { items: Vec::new() },
-            wraps: None,
-            named_function: None,
+            origin: TypedLambdaOrigin::Written,
             kind: ClosureKind::Fn,
             facts: ClosureFacts::default(),
         };

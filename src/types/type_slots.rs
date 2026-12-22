@@ -19,7 +19,7 @@ impl<'e> TypeSlots<'e> {
         }
         visit(TypeSlot::Value, &mut self.expr.ty);
         if let TypedExprKind::Fn(lambda) = &mut self.expr.kind
-            && let Some(wrapped) = &mut Rc::make_mut(lambda).wraps
+            && let Some(wrapped) = Rc::make_mut(lambda).origin.wrapped_mut()
         {
             visit(TypeSlot::WrappedFunction, &mut wrapped.ty);
         }

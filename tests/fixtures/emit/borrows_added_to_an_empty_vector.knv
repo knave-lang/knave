@@ -1,0 +1,17 @@
+(def append!
+  (rust "{0}.extend({1})"
+    (where (a)
+      (fn ((mut (vec a)) (iterator a)) unit))))
+
+(defn main ()
+  (local years (vec 2020 2021))
+  (local lent-years (vec))
+  (append! lent-years (iter years))
+  (println (len lent-years))
+  (local words (vec))
+  (append! words (split "a b" " "))
+  (println (len words))
+  (local steps (vec inc dec))
+  (local lent-steps (vec))
+  (append! lent-steps steps)
+  (println (len lent-steps)))

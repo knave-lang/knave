@@ -2,7 +2,6 @@ use super::Expander;
 use super::clause_chooser_problems::ClauseChooserProblems;
 use super::clause_passing_problems::ClausePassingProblems;
 use super::conversion_problems::ConversionProblems;
-use super::copy_implementors::CopyImplementors;
 use super::problems::ExpandProblems;
 use super::shape::Shape;
 use super::unknown_type_parameter::UnknownTypeParameter;
@@ -20,7 +19,7 @@ pub(super) struct ClausedTemplate<'t> {
     type_expr: &'t TypeExpr,
     type_span: Span,
     shared_references: ArgumentPositions,
-    chooser_arguments: ArgumentPositions,
+    parameters: ArgumentPositions,
 }
 
 impl<'t> ClausedTemplate<'t> {
@@ -31,7 +30,7 @@ impl<'t> ClausedTemplate<'t> {
             type_expr,
             type_span: items[2].span(),
             shared_references: Self::parameter_positions(type_expr, Self::is_shared_reference),
-            chooser_arguments: Self::chooser_arguments(type_expr),
+            parameters: Self::parameter_positions(type_expr, |_| true),
         }
     }
 
@@ -59,28 +58,14 @@ impl<'t> ClausedTemplate<'t> {
         parameters.iter().chain(result)
     }
 
-    fn passing_allowance(&self, target: &TypeExpr, copy: &CopyImplementors) -> PassingAllowance {
-        let copied = if copy.lists_primitive(target) {
-            self.chooser_arguments.clone()
-        } else {
-            ArgumentPositions::default()
-        };
-        PassingAllowance::new(self.shared_references.clone(), copied)
+    fn passing_allowance(&self) -> PassingAllowance {
+        PassingAllowance::new(self.shared_references.clone(), self.parameters.clone())
     }
 
     fn chooser_of(type_expr: &TypeExpr) -> Option<&TypeBinder> {
         Expander::where_binders(type_expr)
             .iter()
             .find(|binder| !binder.lifetime)
-    }
-
-    fn chooser_arguments(type_expr: &TypeExpr) -> ArgumentPositions {
-        Self::chooser_of(type_expr).map_or_else(ArgumentPositions::default, |chooser| {
-            Self::parameter_positions(type_expr, |parameter| {
-                matches!(parameter.kind(), TypeExprKind::Named(variable, _)
-                    if *variable == chooser.variable)
-            })
-        })
     }
 
     fn is_shared_reference(parameter: &TypeExpr) -> bool {
@@ -108,11 +93,6 @@ impl<'t> ClausedTemplate<'t> {
     }
 }
 
-struct ClauseLowering<'c, 't> {
-    template: &'c ClausedTemplate<'t>,
-    copy: CopyImplementors,
-}
-
 impl Expander<'_> {
     pub(super) const RUST_PARTS: usize = 3;
 
@@ -132,13 +112,9 @@ impl Expander<'_> {
         if let Some(problem) = template.chooser_problem() {
             return Err(problem);
         }
-        let lowering = ClauseLowering {
-            template,
-            copy: CopyImplementors::in_modules(self.tables.expanded.values()),
-        };
         pairs
             .into_iter()
-            .map(|pair| self.lower_rust_clause(shape, &lowering, pair))
+            .map(|pair| self.lower_rust_clause(shape, template, pair))
             .collect()
     }
 
@@ -152,19 +128,18 @@ impl Expander<'_> {
     fn lower_rust_clause(
         &mut self,
         shape: &Shape,
-        lowering: &ClauseLowering,
+        template: &ClausedTemplate,
         [target, text]: [&Form; 2],
     ) -> Result<RustClause, Diagnostic> {
-        let template = lowering.template;
         let parsed = Self::parse_rust_template(shape.string(text)?, text.span())?;
         if Piece::conversions_in(parsed.pieces()).next().is_some() {
             return Err(ConversionProblems::in_clause_template(text.span()));
         }
         self.check_template_type_placeholders(&parsed, template.type_expr, text.span())?;
         let target = self.lower_type(target)?;
-        let allowance = template.passing_allowance(&target, &lowering.copy);
-        let dropped_borrows = ClauseComparison::new(template.parsed, &parsed, &allowance)
-            .dropped_borrows()
+        let allowance = template.passing_allowance();
+        let passing = ClauseComparison::new(template.parsed, &parsed, &allowance)
+            .passing()
             .map_err(|difference| {
                 ClausePassingProblems::arguments_unlike_template(
                     difference,
@@ -175,7 +150,7 @@ impl Expander<'_> {
         Ok(RustClause {
             target,
             template: parsed.text().into(),
-            dropped_borrows,
+            passing,
         })
     }
 

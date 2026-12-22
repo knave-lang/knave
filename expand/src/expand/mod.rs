@@ -12,7 +12,6 @@ mod clause_passing_problems;
 mod compile_time_check;
 mod context;
 mod conversion_problems;
-mod copy_implementors;
 mod declared_rows;
 mod declared_trait;
 mod def_parts;

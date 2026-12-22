@@ -9,11 +9,11 @@ mod binding;
 mod bound_field;
 mod builtin;
 mod clause_comparison;
+mod clause_passing;
 mod consulted_traits;
 mod conversion;
 mod deferred_arguments;
 mod deferred_placeholders;
-mod dropped_borrows;
 mod expr;
 mod expression_operators;
 mod expression_tree;
@@ -81,13 +81,13 @@ pub use binding::{
 pub use bound_field::BoundField;
 pub use builtin::{Builtin, BuiltinModule};
 pub use clause_comparison::ClauseComparison;
+pub use clause_passing::ClausePassing;
 pub use consulted_traits::{
     BorrowTrait, ConsultedTraits, CopyTrait, EqualityTrait, HashTrait, OrderTrait,
 };
 pub use conversion::Conversion;
 pub use deferred_arguments::DeferredArguments;
 pub use deferred_placeholders::DeferredPlaceholders;
-pub use dropped_borrows::DroppedBorrows;
 pub use expr::{
     Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, Literal,
     Pattern, PatternArguments, PatternKind, PatternPart, Push, RustClause, RustTemplate,

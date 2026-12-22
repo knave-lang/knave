@@ -280,7 +280,7 @@ impl TypeChecker {
 
     fn clause_check(&mut self) -> ClauseCheck<'_> {
         let open = self.unifier.fresh();
-        ClauseCheck::new(&self.declarations.traits().table, self.display(), open)
+        ClauseCheck::new(&self.declarations, self.display(), open)
     }
 
     pub(super) fn index_checks(&self) -> IndexChecks<'_> {

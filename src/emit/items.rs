@@ -18,27 +18,27 @@ use super::lender_lifetimes::LenderLifetimes;
 use super::literal_generics::LiteralGenerics;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
-use super::method_elisions::{MethodElisions, MethodLifetimes, TraitMethodElisions};
 use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::mutable_locals::MutableLocals;
-use super::opaque_borrows::OpaqueBorrows;
 use super::open_literals::OpenLiterals;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
 use super::reused_locals::ReusedLocals;
 use super::runtime::RuntimeModule;
-use super::signature_borrows::SignatureBorrows;
 use super::structural_impls::StructuralImpls;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unlent_parameters::UnlentParameters;
 use super::untied_borrows::{ShownMethod, UntiedBorrows};
 use crate::core::{BindingId, ModuleId, StructDerives};
 use crate::diagnostic::Diagnostic;
+use crate::ownership::{
+    MethodElisions, MethodLifetimes, OpaqueBorrows, SharedLifetimes, TraitMethodElisions,
+};
 use crate::source::Span;
 use crate::types::{
     Bound, GenericId, GenericParam, Lifetime, ParameterRole, Pipelines, ReceiverKind,
-    ResultRegions, Scheme, StoredFlows, Type, TypedAssociatedType, TypedBinder, TypedConversion,
+    ResultRegions, Scheme, Type, TypedAssociatedType, TypedBinder, TypedConversion,
     TypedDefinition, TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda, TypedProgram,
     TypedTraitMethod, VariantDefinition,
 };
@@ -648,7 +648,7 @@ impl<'a> ItemEmitter<'a> {
         let types = emitter.types();
         let scope = self.lifetime_scope(&definition.scheme.lifetimes, inferred.as_deref());
         let used = self.used_written_lifetimes(&definition.value);
-        let flowing = self.flowing_parameters(lambda, &lifetimes);
+        let flowing = self.method_elisions().shared_parameters(lambda, &lifetimes);
         let mut declared =
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes);
         let mut reserved = declared.clone();
@@ -850,27 +850,6 @@ impl<'a> ItemEmitter<'a> {
         scope.clone()
     }
 
-    fn flowing_parameters(
-        &self,
-        lambda: &TypedLambda,
-        lifetimes: &MethodLifetimes,
-    ) -> FxHashSet<BindingId> {
-        if !lifetimes.shares_lifetime() {
-            return self
-                .program
-                .ownership
-                .regions
-                .of(ParameterRole::FlowsToResult, lambda);
-        }
-        lambda
-            .params
-            .iter()
-            .enumerate()
-            .filter(|(position, _)| lifetimes.takes_shared_lifetime(*position))
-            .map(|(_, param)| param.binding)
-            .collect()
-    }
-
     fn store_target_scope(
         scope: LifetimeScope,
         store_targets: &FxHashSet<BindingId>,
@@ -906,9 +885,7 @@ impl<'a> ItemEmitter<'a> {
         };
         let used = self.used_written_lifetimes(&definition.value);
         let regions = &self.program.ownership.regions;
-        let stored = regions.stored(lambda.as_ref());
-        let shared = stored.with_values(regions.of(ParameterRole::Reassigned, lambda.as_ref()));
-        let inferred = self.function_lifetime(definition, &shared);
+        let inferred = self.function_lifetime(definition, lambda);
         let mut emitter = self
             .expressions(info.module, &definition.value)
             .with_enclosing_lifetime(inferred.clone());
@@ -1260,43 +1237,14 @@ impl<'a> ItemEmitter<'a> {
         }
     }
 
-    fn needs_shared_lifetime(&self, signature: &Type, value: &TypedExpr) -> bool {
-        let Type::Function(_, parameters, result) = signature else {
-            return false;
-        };
-        self.program
-            .function_type_needs_shared_lifetime(parameters, result)
-            || (self.program.borrow_lifetimes(result) > 0 && self.result_flows_past_elision(value))
-    }
-
     fn function_lifetime(
         &self,
         definition: &TypedDefinition,
-        stored: &StoredFlows,
+        lambda: &TypedLambda,
     ) -> Option<String> {
-        if stored.is_empty() {
-            return self.inferred_lifetime(definition);
-        }
-        Some(self.unused_lifetime_avoiding(&definition.scheme.lifetimes, None))
-    }
-
-    fn result_flows_past_elision(&self, value: &TypedExpr) -> bool {
-        let TypedExprKind::Fn(lambda) = &value.kind else {
-            return false;
-        };
-        let flowing = self
-            .program
-            .ownership
-            .regions
-            .of(ParameterRole::FlowsToResult, lambda.as_ref());
-        lambda.params.iter().any(|param| {
-            flowing.contains(&param.binding)
-                && SignatureBorrows::new(self.program).hides_borrow_from_elision(&param.ty)
-        })
-    }
-
-    fn inferred_lifetime(&self, definition: &TypedDefinition) -> Option<String> {
-        self.signature_lifetime(definition, &definition.value.ty, None)
+        SharedLifetimes::new(self.program)
+            .is_named_by_function(definition, lambda)
+            .then(|| self.unused_lifetime_avoiding(&definition.scheme.lifetimes, None))
     }
 
     fn inferred_lifetime_for_method(
@@ -1337,7 +1285,8 @@ impl<'a> ItemEmitter<'a> {
         signature: &Type,
         reserved: Option<&str>,
     ) -> Option<String> {
-        self.needs_shared_lifetime(signature, &definition.value)
+        SharedLifetimes::new(self.program)
+            .is_named_by_signature(signature, &definition.value)
             .then(|| self.unused_lifetime_avoiding(&definition.scheme.lifetimes, reserved))
     }
 

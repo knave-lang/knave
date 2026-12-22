@@ -3,11 +3,11 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::plan::EmitPlan;
 use super::signature_borrows::SignatureBorrows;
 use crate::core::BindingId;
 use crate::types::{
-    ParameterRole, ReceiverKind, Type, TypedExprKind, TypedLambda, TypedProgram, TypedTraitMethod,
+    DefinitionLookup, ParameterRole, ReceiverKind, Type, TypedExprKind, TypedLambda, TypedProgram,
+    TypedTraitMethod,
 };
 
 type TraitMethodKey = (BindingId, String);
@@ -90,19 +90,19 @@ impl TraitMethodElisions {
 
 pub struct MethodElisions<'r, 'a> {
     program: &'a TypedProgram,
-    plan: &'a EmitPlan<'a>,
+    definitions: &'r dyn DefinitionLookup<'a>,
     trait_method_elisions: &'r TraitMethodElisions,
 }
 
 impl<'r, 'a> MethodElisions<'r, 'a> {
     pub fn new(
         program: &'a TypedProgram,
-        plan: &'a EmitPlan<'a>,
+        definitions: &'r dyn DefinitionLookup<'a>,
         trait_method_elisions: &'r TraitMethodElisions,
     ) -> Self {
         Self {
             program,
-            plan,
+            definitions,
             trait_method_elisions,
         }
     }
@@ -123,6 +123,27 @@ impl<'r, 'a> MethodElisions<'r, 'a> {
             return Rc::default();
         }
         self.cached_lifetimes(trait_binding, name)
+    }
+
+    pub fn shared_parameters(
+        &self,
+        lambda: &TypedLambda,
+        lifetimes: &MethodLifetimes,
+    ) -> FxHashSet<BindingId> {
+        if !lifetimes.shares_lifetime() {
+            return self
+                .program
+                .ownership
+                .regions
+                .of(ParameterRole::FlowsToResult, lambda);
+        }
+        lambda
+            .params
+            .iter()
+            .enumerate()
+            .filter(|(position, _)| lifetimes.takes_shared_lifetime(*position))
+            .map(|(_, param)| param.binding)
+            .collect()
     }
 
     fn cached_lifetimes(&self, trait_binding: BindingId, name: &str) -> Rc<MethodLifetimes> {
@@ -215,7 +236,7 @@ impl<'r, 'a> MethodElisions<'r, 'a> {
             Some(ReceiverKind::Shared | ReceiverKind::Mutable)
         );
         match self
-            .plan
+            .definitions
             .definition(declared.declaration())
             .map(|definition| &definition.scheme.body)
         {
@@ -256,7 +277,7 @@ impl<'r, 'a> MethodElisions<'r, 'a> {
     }
 
     fn lambda(&self, binding: BindingId) -> Option<&'a TypedLambda> {
-        match &self.plan.definition(binding)?.value.kind {
+        match &self.definitions.definition(binding)?.value.kind {
             TypedExprKind::Fn(lambda) => Some(lambda),
             _ => None,
         }

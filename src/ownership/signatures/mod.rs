@@ -1,0 +1,8 @@
+mod method_elisions;
+mod opaque_borrows;
+mod shared_lifetimes;
+mod signature_borrows;
+
+pub use method_elisions::{MethodElisions, MethodLifetimes, TraitMethodElisions};
+pub use opaque_borrows::OpaqueBorrows;
+pub use shared_lifetimes::SharedLifetimes;

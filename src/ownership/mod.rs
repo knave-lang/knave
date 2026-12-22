@@ -84,6 +84,7 @@ mod returned_lambdas;
 mod rewrite;
 mod shrinkable_functions;
 mod shrunk_parameters;
+mod signatures;
 mod slices;
 mod slots;
 mod stored;
@@ -146,6 +147,9 @@ pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use reach_search::ReachSearch;
 use regions::RegionRecord;
+pub use signatures::{
+    MethodElisions, MethodLifetimes, OpaqueBorrows, SharedLifetimes, TraitMethodElisions,
+};
 pub use tail_calls::TailCalls;
 pub use text::TextDecisions;
 use text::TextRewrite;

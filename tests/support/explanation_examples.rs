@@ -1,12 +1,14 @@
 use std::path::PathBuf;
-use std::thread;
 
 use knave::diagnostic::{CodeStage, Explanation};
+use knave_agree::ParallelMap;
 
 use super::Fixture;
 use super::example_folder::ExampleFolder;
 use super::example_layout::ExampleLayout;
+use super::held_panic::HeldPanic;
 use super::project_example::ProjectExample;
+use super::reports::FixtureReports;
 
 pub struct ExplanationExamples {
     code: String,
@@ -40,7 +42,6 @@ impl ExplanationExamples {
     const ERROR_PAGES_FOLDER: &str = "doc/errors";
     const PAGE_BREAK: &str = "\n\n";
     const EXAMPLE_FILE: &str = "example.knv";
-    const MAXIMUM_PARALLEL_FIX_BUILDS: usize = 4;
     const ERRONEOUS_PLACE: &str = "erroneous example";
     const FIX_PLACE: &str = "fix";
 
@@ -54,7 +55,29 @@ impl ExplanationExamples {
         Self { code, text, source }
     }
 
-    pub fn written() -> Vec<Self> {
+    pub fn check_written<Outcome: Send>(
+        check: impl Fn(&Self) -> Outcome + Sync,
+    ) -> impl Iterator<Item = (Self, Outcome)> {
+        Self::check_each(Self::written(), check)
+    }
+
+    pub fn check_each<Outcome: Send>(
+        explanations: Vec<Self>,
+        check: impl Fn(&Self) -> Outcome + Sync,
+    ) -> impl Iterator<Item = (Self, Outcome)> {
+        let outcomes = ParallelMap::on_workers(FixtureReports::workers())
+            .outcomes_in_order(&explanations, |explanation| {
+                HeldPanic::catch(|| check(explanation))
+            });
+        explanations
+            .into_iter()
+            .zip(outcomes)
+            .map(|(explanation, outcome)| {
+                (explanation, outcome.unwrap_or_else(|held| held.raise()))
+            })
+    }
+
+    fn written() -> Vec<Self> {
         let pages = ExampleFolder::holding([]);
         pages.run(&Self::ERROR_PAGES_COMMAND.map(String::from), "");
         Explanation::all()
@@ -133,32 +156,16 @@ impl ExplanationExamples {
     }
 
     pub fn fix_failures(&self) -> Vec<String> {
-        let fixes: Vec<(usize, &str)> = self
-            .examples_under(Self::FIXES_HEADING)
+        self.examples_under(Self::FIXES_HEADING)
             .enumerate()
-            .collect();
-        fixes
-            .chunks(Self::MAXIMUM_PARALLEL_FIX_BUILDS)
-            .flat_map(|batch| self.failures_of_batch(batch))
+            .filter_map(|(index, fix)| self.failure_of_fix(index, fix))
             .collect()
     }
 
     pub fn layouts(&self) -> ExampleLayouts {
-        let examples = self.placed_examples();
-        let outcomes: Vec<(&String, &str, Result<String, String>)> = thread::scope(|scope| {
-            let runs: Vec<_> = examples
-                .iter()
-                .map(|(place, example)| {
-                    scope.spawn(move || (place, *example, self.layout_of(example).laid_out()))
-                })
-                .collect();
-            runs.into_iter()
-                .map(|run| run.join().expect("a layout run ends"))
-                .collect()
-        });
         let mut layouts = ExampleLayouts::default();
-        for (place, example, outcome) in outcomes {
-            layouts.record(place, example, outcome);
+        for (place, example) in self.placed_examples() {
+            layouts.record(&place, example, self.layout_of(example).laid_out());
         }
         layouts
     }
@@ -185,18 +192,6 @@ impl ExplanationExamples {
             (ExplanationSource::MarkdownFile, Some(project)) => project.layout(),
             _ => ExampleLayout::of_single_file(example),
         }
-    }
-
-    fn failures_of_batch(&self, batch: &[(usize, &str)]) -> Vec<String> {
-        thread::scope(|scope| {
-            let runs: Vec<_> = batch
-                .iter()
-                .map(|&(index, fix)| scope.spawn(move || self.failure_of_fix(index, fix)))
-                .collect();
-            runs.into_iter()
-                .filter_map(|run| run.join().expect("a fix run ends"))
-                .collect()
-        })
     }
 
     fn failure_of_fix(&self, index: usize, fix: &str) -> Option<String> {

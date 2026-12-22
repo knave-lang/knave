@@ -1,7 +1,11 @@
+use std::rc::Rc;
+
+use super::callee_definitions::CalleeDefinitions;
 use super::final_turbofish::FinalTurbofish;
+use super::fixed_result_call::FixedResultCall;
 use super::generic_positions::GenericPositions;
 use super::plan::EmitPlan;
-use crate::core::{RustTemplate, TypeExpr, TypeExprKind};
+use crate::core::{RustTemplate, TypeExpr};
 use crate::types::{GenericParam, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 
 #[derive(Clone, Copy)]
@@ -34,22 +38,32 @@ impl<'p> WrittenTypeCall<'p> {
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self
                 .plan
                 .definition(*binding)
-                .is_some_and(Self::fixes_its_result),
+                .is_some_and(|definition| self.fixes_its_result(callee, definition)),
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
                 Self::has_concrete_result(&template.type_expr)
+                    && FixedResultCall::is_whole(&template.template)
             }
             _ => false,
         }
     }
 
     fn has_concrete_result(template_type: &TypeExpr) -> bool {
-        match GenericPositions::of_template(template_type) {
-            Some(positions) => !positions.has_generic_result(),
-            None => matches!(template_type.kind(), TypeExprKind::Function(..)),
+        GenericPositions::of_template(template_type)
+            .is_none_or(|positions| !positions.has_generic_result())
+    }
+
+    fn fixes_its_result(&self, callee: &TypedExpr, definition: &TypedDefinition) -> bool {
+        let parameters = Self::result_parameters(definition);
+        match self.emitted_template(callee, definition) {
+            Some(template) if parameters.is_empty() => {
+                FixedResultCall::is_whole(&template.template)
+            }
+            Some(template) => Self::final_turbofish_names(&template, &parameters),
+            None => parameters.is_empty(),
         }
     }
 
-    fn fixes_its_result(definition: &TypedDefinition) -> bool {
+    fn result_parameters(definition: &TypedDefinition) -> Vec<&GenericParam> {
         let Type::Function(_, _, result) = &definition.scheme.body else {
             unreachable!("a called definition has a function type")
         };
@@ -58,21 +72,26 @@ impl<'p> WrittenTypeCall<'p> {
             .params
             .iter()
             .filter(|parameter| result.mentions(parameter.id))
-            .all(|parameter| Self::writes_type_argument(definition, parameter))
+            .collect()
     }
 
-    fn writes_type_argument(definition: &TypedDefinition, parameter: &GenericParam) -> bool {
-        match &definition.value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                Self::final_turbofish_names(template, parameter)
-            }
-            _ => false,
+    fn emitted_template(
+        &self,
+        callee: &TypedExpr,
+        definition: &TypedDefinition,
+    ) -> Option<Rc<RustTemplate>> {
+        let trait_methods = self.plan.program().declarations.traits().methods();
+        if trait_methods.get(&definition.binding).is_some() {
+            return None;
         }
+        CalleeDefinitions::new(self.plan).called_template(callee)
     }
 
-    fn final_turbofish_names(template: &RustTemplate, parameter: &GenericParam) -> bool {
-        template.clauses.is_empty()
-            && FinalTurbofish::of(&template.template)
-                .is_some_and(|turbofish| turbofish.names(&parameter.name))
+    fn final_turbofish_names(template: &RustTemplate, parameters: &[&GenericParam]) -> bool {
+        FinalTurbofish::of(&template.template).is_some_and(|turbofish| {
+            parameters
+                .iter()
+                .all(|parameter| turbofish.names(&parameter.name))
+        })
     }
 }

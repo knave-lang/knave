@@ -20,6 +20,27 @@
     (where (a) (fn () a))
     (int "Default::default()")))
 
+(def owned
+  (rust "{0}.into()"
+    (fn ((ref str)) string)))
+
+(def third
+  (rust "1.0 / 3.0" (fn () f32)))
+
+(def chosen
+  (rust "{0}.len()"
+    (where (a) (fn ((vec a)) usize))
+    (int "{0}.iter().count()")))
+
+(deftype counter (rust "std::sync::Mutex<i64>"))
+
+(def new-counter
+  (rust "std::sync::Mutex::new({0})" (fn (int) counter)))
+
+(def peek
+  (rust "*{0}.lock().unwrap()"
+    (fn ((ref counter)) int)))
+
 (type twice (fn (int) int))
 
 (defn twice (x) (* 2 x))
@@ -63,8 +84,12 @@
   (println (the int (twice 3)))
   (println (+ 1 (the int (twice 3))))
   (println (the string (str "Leaf")))
-  (println (the int
-                ((rust "{0} + 1" (fn (int) int)) 4)))
+  (println (the string (str "Leaf) " x)))
+  (println (the usize
+                ((rust "{0}.len()"
+                   (fn ((ref str)) usize))
+                 "abc")))
+  (println (the int (len "pear")))
   (println (the usize (size (->garage :spots 5))))
   (println ((the (fn (int) int) (adder)) 3))
   (println (unwrap (the (option int) (half 3))))
@@ -85,12 +110,23 @@
   (println (the string (same (str "Birch"))))
   (println (the (ref str) (name-of (ref word)))))
 
+(defn fixed-by-the-written-type-of-a-template ()
+  (local visits (new-counter 1))
+  (println (the string (owned "Cedar")))
+  (println (the f32 (third)))
+  (println (the int
+                ((rust "{0} + 1" (fn (int) int)) 4)))
+  (println (the usize (chosen (vec 1 2))))
+  (println (the int (peek (ref visits)))
+           (the int (peek (ref visits)))))
+
 (defn bound-without-a-written-type ()
   (println (let (doubled (twice 6)) doubled)))
 
 (defn main ()
   (fixed-by-the-call)
   (fixed-by-the-written-type)
+  (fixed-by-the-written-type-of-a-template)
   (bound-without-a-written-type)
   (println (converted 9))
   (println (count-down 2))

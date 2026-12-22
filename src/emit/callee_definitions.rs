@@ -2,14 +2,11 @@ use std::rc::Rc;
 
 use super::plan::EmitPlan;
 use crate::core::{BindingId, RustTemplate};
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{ClauseChoice, Type, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub enum CalleeDefinition<'c> {
     Function,
-    Template {
-        template: &'c Rc<RustTemplate>,
-        binding: Option<BindingId>,
-    },
+    Template(&'c Rc<RustTemplate>),
     Unknown,
 }
 
@@ -28,10 +25,7 @@ impl<'p> CalleeDefinitions<'p> {
         'p: 'c,
     {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => CalleeDefinition::Template {
-                template,
-                binding: None,
-            },
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => CalleeDefinition::Template(template),
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.of_definition(*binding),
             _ => CalleeDefinition::Unknown,
         }
@@ -44,12 +38,34 @@ impl<'p> CalleeDefinitions<'p> {
             .map(|definition| &definition.value.kind)
         {
             Some(TypedExprKind::Fn(_)) => CalleeDefinition::Function,
-            Some(TypedExprKind::Leaf(TypedLeaf::Rust(template))) => CalleeDefinition::Template {
-                template,
-                binding: Some(binding),
-            },
+            Some(TypedExprKind::Leaf(TypedLeaf::Rust(template))) => {
+                CalleeDefinition::Template(template)
+            }
             _ => CalleeDefinition::Unknown,
         }
+    }
+
+    pub fn called_template(&self, callee: &TypedExpr) -> Option<Rc<RustTemplate>> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => Some(Rc::clone(template)),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+                self.definition_template(*binding, &callee.ty)
+            }
+            _ => None,
+        }
+    }
+
+    pub fn definition_template(
+        &self,
+        binding: BindingId,
+        instantiated: &Type,
+    ) -> Option<Rc<RustTemplate>> {
+        let definition = self.plan.definition(binding)?;
+        let TypedExprKind::Leaf(TypedLeaf::Rust(template)) = &definition.value.kind else {
+            return None;
+        };
+        let clauses = ClauseChoice::new(self.plan.program());
+        Some(clauses.for_call(template, definition, instantiated))
     }
 }
 
@@ -86,7 +102,7 @@ mod tests {
             let callee = TestProgram::callee(self.program.last_let_value(function));
             match CalleeDefinitions::new(&plan).of(callee) {
                 CalleeDefinition::Function => "function",
-                CalleeDefinition::Template { .. } => "template",
+                CalleeDefinition::Template(_) => "template",
                 CalleeDefinition::Unknown => "unknown",
             }
         }

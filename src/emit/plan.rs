@@ -107,6 +107,10 @@ impl<'p> EmitPlan<'p> {
         Some(name)
     }
 
+    pub fn program(&self) -> &'p TypedProgram {
+        self.program
+    }
+
     pub fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
         self.definitions.definition(binding)
     }

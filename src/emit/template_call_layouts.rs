@@ -32,7 +32,7 @@ impl<'p> TemplateCallLayouts<'p> {
 
     fn callee_layout(&self, binding: BindingId) -> TemplateCallLayout {
         match CalleeDefinitions::new(self.plan).of_definition(binding) {
-            CalleeDefinition::Template { template, .. } => self.template_layout(template),
+            CalleeDefinition::Template(template) => self.template_layout(template),
             CalleeDefinition::Function | CalleeDefinition::Unknown => TemplateCallLayout::default(),
         }
     }

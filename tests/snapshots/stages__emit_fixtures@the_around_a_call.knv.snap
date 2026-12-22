@@ -57,7 +57,9 @@ fn fixed_by_the_call() {
     println!("{}", twice(3));
     println!("{}", 1 + twice(3));
     println!("{}", "Leaf".to_string());
-    println!("{}", 4_i64 + 1);
+    println!("{}", format!("Leaf) {}", x));
+    println!("{}", "abc".len());
+    println!("{}", crate::rt::length("pear".len()));
     println!("{}", Garage { spots: 5 }.size());
     println!("{}", adder()(3));
     println!("{}", half(3).unwrap());
@@ -98,6 +100,37 @@ fn fixed_by_the_written_type() {
     })
 }
 
+fn fixed_by_the_written_type_of_a_template() {
+    let visits = std::sync::Mutex::new(1_i64);
+    println!("{}", {
+        let result: String = "Cedar".into();
+        result
+    });
+    println!("{}", {
+        let result: f32 = 1.0 / 3.0;
+        result
+    });
+    println!("{}", {
+        let result: i64 = 4_i64 + 1;
+        result
+    });
+    println!("{}", {
+        let result: usize = vec![1_i64, 2_i64].iter().count();
+        result
+    });
+    println!(
+        "{}{}",
+        {
+            let result: i64 = *visits.lock().unwrap();
+            result
+        },
+        {
+            let result: i64 = *visits.lock().unwrap();
+            result
+        }
+    )
+}
+
 fn bound_without_a_written_type() {
     println!("{}", {
         let doubled: i64 = twice(6);
@@ -109,6 +142,7 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     fixed_by_the_call();
     fixed_by_the_written_type();
+    fixed_by_the_written_type_of_a_template();
     bound_without_a_written_type();
     println!("{}", converted(9));
     println!("{}", count_down(2));
@@ -464,5 +498,21 @@ mod rt {
             "attempt to convert {value} to `{}` with overflow",
             std::any::type_name::<To>()
         )
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
     }
 }

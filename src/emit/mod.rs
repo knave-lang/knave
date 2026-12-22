@@ -21,6 +21,7 @@ mod field_getter;
 mod field_trait_items;
 mod field_trait_path;
 mod final_turbofish;
+mod fixed_result_call;
 mod format_arguments;
 mod format_string;
 mod fragment;

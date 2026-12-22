@@ -8,7 +8,9 @@ input_file: tests/fixtures/run/the_around_a_call.knv
 6
 7
 Leaf
-5
+Leaf) 4
+3
+4
 5
 4
 1
@@ -21,6 +23,11 @@ Leaf
 3
 Birch
 pear
+Cedar
+0.33333334
+5
+2
+11
 12
 9
 14

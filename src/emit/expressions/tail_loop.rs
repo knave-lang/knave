@@ -3,6 +3,7 @@ use rustc_hash::FxHashSet;
 use super::{ArgumentRole, BoxPosition, ExpressionEmitter, LoopExit};
 use crate::core::BindingId;
 use crate::emit::bound_value::BoundValue;
+use crate::emit::callee_definitions::CalleeDefinitions;
 use crate::emit::fragment::{Code, Fragment};
 use crate::emit::type_context::TypeContext;
 use crate::ownership::TailCalls;
@@ -445,7 +446,8 @@ impl ExpressionEmitter<'_> {
         if !self.types().is_number(ty) {
             return None;
         }
-        let template = self.definition_template(binding, &callee.ty)?;
+        let template =
+            CalleeDefinitions::new(self.plan).definition_template(binding, &callee.ty)?;
         Self::COMPOUND_OPERATORS
             .into_iter()
             .find(|operator| *template.template == *format!("{{0}} {operator} {{1}}"))

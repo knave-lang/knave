@@ -4,7 +4,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
-use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
+use super::callee_definitions::CalleeDefinitions;
 use super::coerced_parameters::CoercedParameters;
 use super::conflicting_arguments::ConflictingArguments;
 use super::destructured_wrapper::DestructuredWrapper;
@@ -46,9 +46,9 @@ use crate::ownership::StructUpdateOrder;
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
-    Borrow, BorrowedIndex, ClauseChoice, ClosureKind, Collection, CopiedOut, FieldOrder,
-    OwnedPlace, ParameterRole, PassedCall, RecordedClosures, SchemeBindings, SyntheticTemplate,
-    Type, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    Borrow, BorrowedIndex, ClosureKind, Collection, CopiedOut, FieldOrder, OwnedPlace,
+    ParameterRole, PassedCall, RecordedClosures, SchemeBindings, SyntheticTemplate, Type,
+    TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
@@ -541,7 +541,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn borrowed_index_template(&self, callee: &TypedExpr) -> Option<RustTemplate> {
-        let template = self.called_template(callee)?;
+        let template = CalleeDefinitions::new(self.plan).called_template(callee)?;
         let place = BorrowedIndex::place(&template.template)?;
         Some(RustTemplate {
             template: Rc::from(place),
@@ -1457,7 +1457,7 @@ impl<'a> ExpressionEmitter<'a> {
             };
             return Code::atom(format!("{path}::{name}"));
         }
-        if let Some(template) = self.definition_template(binding, ty) {
+        if let Some(template) = CalleeDefinitions::new(self.plan).definition_template(binding, ty) {
             let types = self.definition_type_arguments(binding, ty);
             return self.rust_value(&template, ty, types, span);
         }
@@ -1562,7 +1562,7 @@ impl<'a> ExpressionEmitter<'a> {
         {
             return self.trait_method_call(*binding, arguments);
         }
-        if let Some(template) = self.called_template(callee) {
+        if let Some(template) = CalleeDefinitions::new(self.plan).called_template(callee) {
             return self.rust_call(callee, &template, arguments, span);
         }
         if let Some(last) = self
@@ -1719,42 +1719,6 @@ impl<'a> ExpressionEmitter<'a> {
         arguments
             .iter()
             .rposition(|argument| argument.value.mentions_local(binding))
-    }
-
-    fn called_template(&self, callee: &TypedExpr) -> Option<Rc<RustTemplate>> {
-        match CalleeDefinitions::new(self.plan).of(callee) {
-            CalleeDefinition::Template { template, binding } => {
-                Some(self.with_chosen_clause(binding, template, &callee.ty))
-            }
-            _ => None,
-        }
-    }
-
-    fn definition_template(
-        &self,
-        binding: BindingId,
-        instantiated: &Type,
-    ) -> Option<Rc<RustTemplate>> {
-        match CalleeDefinitions::new(self.plan).of_definition(binding) {
-            CalleeDefinition::Template { template, .. } => {
-                Some(self.with_chosen_clause(Some(binding), template, instantiated))
-            }
-            _ => None,
-        }
-    }
-
-    fn with_chosen_clause(
-        &self,
-        binding: Option<BindingId>,
-        template: &Rc<RustTemplate>,
-        instantiated: &Type,
-    ) -> Rc<RustTemplate> {
-        match binding.and_then(|binding| self.plan.definition(binding)) {
-            Some(definition) => {
-                ClauseChoice::new(self.program).for_call(template, definition, instantiated)
-            }
-            None => Rc::clone(template),
-        }
     }
 
     fn callee_type_arguments(&self, callee: &TypedExpr) -> Vec<(String, Code)> {

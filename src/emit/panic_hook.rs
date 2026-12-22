@@ -4,7 +4,14 @@ use super::runtime_source::RuntimeSource;
 pub struct PanicHook;
 
 impl PanicHook {
-    const RUNTIME_END: &'static str = "}\n";
+    const RUNTIME_END: char = '}';
+    const MODULE: [&'static str; 5] = [
+        "\n    mod panic_hook {\n",
+        Self::MESSAGE,
+        "\n",
+        Self::SOURCE,
+        "    }\n}\n\n",
+    ];
     const SOURCE: &'static str = Self::utf8(&IndentedSource::of::<
         { IndentedSource::length_of(RuntimeSource::PANIC_HOOK) },
     >(RuntimeSource::PANIC_HOOK));
@@ -13,19 +20,20 @@ impl PanicHook {
     >(RuntimeSource::PANIC_MESSAGE));
 
     pub fn write_at_the_end_of_the_runtime(code: &mut String) {
+        let ends_lines_as_windows_does = code.ends_with("\r\n");
         let runtime = code
+            .trim_end()
             .strip_suffix(Self::RUNTIME_END)
             .expect("the runtime ends the emitted Rust");
         code.truncate(runtime.len());
-        code.extend([
-            "\n    mod panic_hook {\n",
-            Self::MESSAGE,
-            "\n",
-            Self::SOURCE,
-            "    }\n",
-            Self::RUNTIME_END,
-            "\n",
-        ]);
+        code.reserve(Self::MODULE.iter().map(|part| part.len()).sum());
+        for part in Self::MODULE {
+            if ends_lines_as_windows_does {
+                code.push_str(&part.replace('\n', "\r\n"));
+            } else {
+                code.push_str(part);
+            }
+        }
     }
 
     const fn utf8(source: &'static [u8]) -> &'static str {
@@ -46,6 +54,14 @@ mod tests {
         PanicHook::write_at_the_end_of_the_runtime(&mut code);
         assert!(code.starts_with("mod rt {\n    struct PanicReport;\n\n    mod panic_hook {\n"));
         assert!(code.ends_with("\n        }\n    }\n}\n\n"));
+    }
+
+    #[test]
+    fn the_hook_ends_its_lines_as_the_formatted_rust_does() {
+        let mut code = "mod rt {\r\n    struct PanicReport;\r\n}\r\n".to_string();
+        PanicHook::write_at_the_end_of_the_runtime(&mut code);
+        assert_eq!(code.matches("\r\n").count(), code.matches('\n').count());
+        assert!(code.ends_with("}\r\n}\r\n\r\n"));
     }
 
     #[test]

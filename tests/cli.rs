@@ -5388,6 +5388,18 @@ fn a_release_build_panics_at_the_source_location() {
 }
 
 #[test]
+fn a_panic_prints_its_source_location_when_rustfmt_writes_windows_line_ends() {
+    let mut program = PanickingProgram::new("windows_line_ends");
+    program.sandbox = program
+        .sandbox
+        .with_file("rustfmt.toml", "newline_style = \"Windows\"\n");
+    assert_eq!(
+        program.stderr_without_backtrace_variable(),
+        PanickingProgram::REPORT
+    );
+}
+
+#[test]
 fn a_module_may_have_the_name_of_the_runtime() {
     let sandbox = Sandbox::admitted("module_named_rt")
         .with_file(

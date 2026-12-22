@@ -47,7 +47,7 @@ Name the innermost form everywhere. It is one rule for every panic, and the loca
 
 ## Decision
 
-The project owner chose the innermost form on 2026-12-21 (decision rm-15ac). This RFC replaces the sentence "A panic while a global's value is computed names the global's definition" in RFC 0063's section on panic output. The rule holds for the interpreter and for compiled programs, and the span table has no special case for globals. When a global's value calls a function that panics, the location is the form in that function, as before.
+The project owner chose the innermost form on 2026-12-21 (decision rm-15ac). This RFC replaces the sentence "A panic while a global's value is computed names the global's definition" in RFC 0063's section on panic output. It is also the later design that decision 7 of RFC 0063 leaves open: a compiled program prints the source location in place of Rust's panic line. The rule holds for the interpreter and for compiled programs, and the span table has no special case for globals. When a global's value calls a function that panics, the location is the form in that function, as before.
 
 ## Rejected options and why
 

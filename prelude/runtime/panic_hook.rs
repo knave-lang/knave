@@ -1,5 +1,5 @@
 struct PanicSpan {
-    is_arithmetic: bool,
+    kinds: usize,
     start: (usize, usize),
     end: (usize, usize),
     file: &'static str,
@@ -10,6 +10,10 @@ impl super::PanicReport {
     const PAYLOAD_BITS: usize = 5;
     const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
     const FIRST_SYMBOL: u8 = b'#';
+    const ARITHMETIC: usize = 1;
+    const INDEX: usize = 2;
+    const CALL: usize = 4;
+    const INDEX_PANIC: &'static str = "index out of bounds: ";
     const ARITHMETIC_PANICS: [&'static str; 6] = [
         "attempt to add ",
         "attempt to subtract ",
@@ -49,10 +53,7 @@ impl super::PanicReport {
         if location.file() != file!() {
             return location.to_string();
         }
-        let is_arithmetic = Self::ARITHMETIC_PANICS
-            .iter()
-            .any(|panic| message.starts_with(panic));
-        match Self::span_at(position, is_arithmetic) {
+        match Self::span_at(position, Self::kind_of(message)) {
             Some(PanicSpan {
                 file,
                 source: (line, column),
@@ -62,23 +63,40 @@ impl super::PanicReport {
         }
     }
 
-    fn span_at(position: (usize, usize), is_arithmetic: bool) -> Option<PanicSpan> {
+    fn kind_of(message: &str) -> usize {
+        if message.starts_with(Self::INDEX_PANIC) {
+            Self::INDEX
+        } else if Self::ARITHMETIC_PANICS
+            .iter()
+            .any(|panic| message.starts_with(panic))
+        {
+            Self::ARITHMETIC
+        } else {
+            Self::CALL
+        }
+    }
+
+    fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
         let starting = || Self::spans().filter(|span| span.start == position);
-        starting()
-            .filter(|span| span.is_arithmetic == is_arithmetic)
-            .last()
-            .or_else(|| starting().last())
+        let mut able = starting().filter(|span| span.kinds & kind != 0);
+        let named = if kind == Self::INDEX {
+            able.next()
+        } else {
+            able.last()
+        };
+        named
             .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+            .or_else(|| starting().last())
     }
 
     fn spans() -> impl Iterator<Item = PanicSpan> {
         let mut numbers = Self::numbers();
         let mut end_line = 1;
         std::iter::from_fn(move || {
-            let is_arithmetic = numbers.next()? == 1;
+            let kinds = numbers.next()?;
             end_line += numbers.next()?;
             Some(PanicSpan {
-                is_arithmetic,
+                kinds,
                 start: (end_line - numbers.next()?, numbers.next()?),
                 end: (end_line, numbers.next()?),
                 file: Self::FILES[numbers.next()?],

@@ -1,26 +1,21 @@
 use std::ops::Range;
 
+use super::form_scan::FormScan;
+use super::identifier::Identifier;
+use super::panic_kinds::PanicKinds;
+
 pub struct PanicLocations<'a> {
     code: &'a str,
     finished: Vec<Range<usize>>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PanicKind {
-    Arithmetic,
-    Other,
-}
-
 #[derive(Debug, PartialEq, Eq)]
 pub struct PanicRange {
     pub range: Range<usize>,
-    pub kind: PanicKind,
+    pub kinds: PanicKinds,
 }
 
 impl<'a> PanicLocations<'a> {
-    const ARITHMETIC_OPERATORS: &'static [u8] = b"+-*/%<>";
-    const CALL: u8 = b'(';
-
     pub fn new(code: &'a str) -> Self {
         Self {
             code,
@@ -28,38 +23,25 @@ impl<'a> PanicLocations<'a> {
         }
     }
 
-    pub fn own_range(&mut self, written: Range<usize>) -> Option<PanicRange> {
-        let grouped = self.with_grouping_parentheses(self.without_leading_whitespace(written));
-        let own = match self.take_leading_operand(&grouped) {
-            Some(operand) => self.range_beside(&operand, &grouped),
-            None => PanicRange {
-                range: grouped.clone(),
-                kind: PanicKind::Other,
-            },
-        };
-        self.finished.push(grouped);
-        (!own.range.is_empty()).then_some(own)
+    pub fn range_of(&mut self, written: Range<usize>) -> Option<PanicRange> {
+        let range = self.with_grouping_parentheses(self.without_leading_whitespace(written));
+        let operands_start = self.operands_start(&range);
+        let operands = &self.finished[operands_start..];
+        if range.is_empty() || operands == std::slice::from_ref(&range) {
+            return None;
+        }
+        let kinds = FormScan::new(self.code, range.clone(), operands).panic_kinds();
+        self.finished.truncate(operands_start);
+        self.finished.push(range.clone());
+        Some(PanicRange { range, kinds })
     }
 
-    fn range_beside(&self, operand: &Range<usize>, whole: &Range<usize>) -> PanicRange {
-        let following = self.code.as_bytes()[operand.end..whole.end].trim_ascii_start();
-        let next = following.first();
-        if next.is_some_and(|next| Self::ARITHMETIC_OPERATORS.contains(next)) {
-            PanicRange {
-                range: whole.clone(),
-                kind: PanicKind::Arithmetic,
-            }
-        } else if next == Some(&Self::CALL) {
-            PanicRange {
-                range: whole.clone(),
-                kind: PanicKind::Other,
-            }
-        } else {
-            PanicRange {
-                range: operand.end..whole.end,
-                kind: PanicKind::Other,
-            }
-        }
+    fn operands_start(&self, range: &Range<usize>) -> usize {
+        let operands = self.finished.iter().rev();
+        self.finished.len()
+            - operands
+                .take_while(|operand| operand.start >= range.start)
+                .count()
     }
 
     fn without_leading_whitespace(&self, range: Range<usize>) -> Range<usize> {
@@ -79,19 +61,15 @@ impl<'a> PanicLocations<'a> {
         bytes.get(range.end) == Some(&b')')
             && bytes[..range.start]
                 .strip_suffix(b"(")
-                .is_some_and(|before| !before.last().is_some_and(|byte| Self::ends_callee(*byte)))
+                .is_some_and(|before| !Self::ends_a_callee(before))
     }
 
-    fn ends_callee(byte: u8) -> bool {
-        !byte.is_ascii() || byte.is_ascii_alphanumeric() || b"_>)]}!?".contains(&byte)
-    }
-
-    fn take_leading_operand(&mut self, range: &Range<usize>) -> Option<Range<usize>> {
-        let mut leading = None;
-        while let Some(child) = self.finished.pop_if(|child| child.start >= range.start) {
-            leading = Some(child);
+    fn ends_a_callee(before: &[u8]) -> bool {
+        match before {
+            [.., name, b'!'] => Identifier::is_part(*name),
+            [.., last] => Identifier::is_part(*last) || b">)]}?".contains(last),
+            [] => false,
         }
-        leading.filter(|child| child.start == range.start)
     }
 }
 
@@ -99,29 +77,32 @@ impl<'a> PanicLocations<'a> {
 mod tests {
     use std::ops::Range;
 
-    use super::{PanicKind, PanicLocations};
+    use super::PanicLocations;
+    use crate::emit::panic_kinds::PanicKinds;
 
-    struct OwnText;
+    struct FinishedForms;
 
-    impl OwnText {
-        fn of(code: &str, written: &[&str]) -> Vec<Option<String>> {
+    impl FinishedForms {
+        fn texts(code: &str, written: &[&str]) -> Vec<Option<String>> {
             let mut locations = PanicLocations::new(code);
             written
                 .iter()
-                .map(|text| locations.own_range(Self::range_of(code, text)))
-                .map(|own| own.map(|own| code[own.range].to_string()))
+                .map(|text| locations.range_of(Self::range(code, text)))
+                .map(|panic| panic.map(|panic| code[panic.range].to_string()))
                 .collect()
         }
 
-        fn kind_beside(operand: &str, code: &str) -> Option<PanicKind> {
+        fn last_kinds(code: &str, written: &[&str]) -> Option<PanicKinds> {
             let mut locations = PanicLocations::new(code);
-            locations.own_range(Self::range_of(code, operand));
-            locations
-                .own_range(Self::range_of(code, code))
-                .map(|own| own.kind)
+            written
+                .iter()
+                .map(|text| locations.range_of(Self::range(code, text)))
+                .last()
+                .flatten()
+                .map(|panic| panic.kinds)
         }
 
-        fn range_of(code: &str, text: &str) -> Range<usize> {
+        fn range(code: &str, text: &str) -> Range<usize> {
             let start = code.find(text).expect("the code holds the text");
             start..start + text.len()
         }
@@ -132,48 +113,24 @@ mod tests {
     }
 
     #[test]
-    fn an_operation_starts_where_its_left_operand_starts() {
-        for operation in [
-            "a + b", "a - b", "a * b", "a / b", "a % b", "a << b", "a(b)",
+    fn a_form_owns_only_the_text_outside_its_operands() {
+        for (code, written, kinds) in [
+            ("a / b < c", ["a / b", "a / b < c"], PanicKinds::NONE),
+            ("a / b - c", ["a / b", "a / b - c"], PanicKinds::ARITHMETIC),
+            ("f(a - b)", ["a - b", "f(a - b)"], PanicKinds::CALL),
         ] {
             assert_eq!(
-                OwnText::of(operation, &["a", "b", operation]),
-                OwnText::some(&["a", "b", operation])
+                FinishedForms::last_kinds(code, &written),
+                Some(kinds),
+                "{code}"
             );
         }
     }
 
     #[test]
-    fn only_an_operator_makes_a_range_arithmetic() {
-        assert_eq!(
-            OwnText::kind_beside("a", "a + b"),
-            Some(PanicKind::Arithmetic)
-        );
-        assert_eq!(OwnText::kind_beside("a", "a(b)"), Some(PanicKind::Other));
-        assert_eq!(OwnText::kind_beside("a", "a[b]"), Some(PanicKind::Other));
-        assert_eq!(OwnText::kind_beside("b", "a + b"), Some(PanicKind::Other));
-    }
-
-    #[test]
-    fn a_method_call_starts_after_its_receiver() {
-        assert_eq!(
-            OwnText::of("v[9].len()", &["v", "9", "v[9]", "v[9].len()"]),
-            OwnText::some(&["v", "9", "[9]", ".len()"])
-        );
-    }
-
-    #[test]
-    fn a_statement_list_starts_after_its_first_statement() {
-        assert_eq!(
-            OwnText::of("f(x); g()", &["f(x)", "f(x); g()"]),
-            OwnText::some(&["f(x)", "; g()"])
-        );
-    }
-
-    #[test]
     fn a_form_that_emits_only_its_inner_form_has_no_range() {
         assert_eq!(
-            OwnText::of("a / b", &["a / b", "a / b"]),
+            FinishedForms::texts("a / b", &["a / b", "a / b"]),
             [Some("a / b".to_string()), None]
         );
     }
@@ -181,17 +138,23 @@ mod tests {
     #[test]
     fn a_range_starts_after_its_indentation() {
         assert_eq!(
-            OwnText::of("{\n    a / b", &["\n    a / b"]),
-            OwnText::some(&["a / b"])
+            FinishedForms::texts("{\n    a / b", &["\n    a / b"]),
+            FinishedForms::some(&["a / b"])
         );
     }
 
     #[test]
     fn grouping_parentheses_belong_to_the_operand_they_hold() {
-        assert_eq!(
-            OwnText::of("((a + b)).to_string()", &["a + b", "((a + b)).to_string()"]),
-            OwnText::some(&["((a + b))", ".to_string()"])
-        );
+        for (code, grouped) in [
+            ("((a + b)).to_string()", "((a + b))"),
+            ("!(a + b)", "(a + b)"),
+            ("c && !(a + b)", "(a + b)"),
+        ] {
+            assert_eq!(
+                FinishedForms::texts(code, &["a + b"]),
+                FinishedForms::some(&[grouped])
+            );
+        }
     }
 
     #[test]
@@ -202,8 +165,12 @@ mod tests {
             "f()(a + b)",
             "v[0](a + b)",
             "g_(a + b)",
+            "m!(a + b)",
         ] {
-            assert_eq!(OwnText::of(code, &["a + b"]), OwnText::some(&["a + b"]));
+            assert_eq!(
+                FinishedForms::texts(code, &["a + b"]),
+                FinishedForms::some(&["a + b"])
+            );
         }
     }
 }

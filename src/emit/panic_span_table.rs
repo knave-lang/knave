@@ -1,5 +1,5 @@
 use super::emitted_code::EmittedCode;
-use super::panic_locations::{PanicKind, PanicLocations, PanicRange};
+use super::panic_locations::{PanicLocations, PanicRange};
 use super::rust_positions::RustPositions;
 use super::writer::SpanMap;
 use crate::source::{LineStarts, SourceId, SourceMap, Span};
@@ -38,20 +38,20 @@ impl<'a> PanicSpanTable<'a> {
     pub fn line_of(mut self, span_map: &SpanMap) -> String {
         let mut locations = PanicLocations::new(self.code);
         for (written, span) in span_map.in_order_of_end() {
-            if let Some(own) = locations.own_range(written) {
-                self.push(&own, span);
+            if let Some(panic) = locations.range_of(written) {
+                self.push(&panic, span);
             }
         }
         self.line()
     }
 
-    fn push(&mut self, PanicRange { range, kind }: &PanicRange, span: Span) {
+    fn push(&mut self, PanicRange { range, kinds }: &PanicRange, span: Span) {
         let end = self.positions.end(range.end);
         let start = self.positions.start_before_end(range.start);
         let file = self.file(span.source());
         let source = self.files[file].line_starts.position(span.range().start);
         for number in [
-            Self::kind_number(*kind),
+            kinds.number(),
             end.line() - self.last_line,
             end.line() - start.line(),
             start.column(),
@@ -63,13 +63,6 @@ impl<'a> PanicSpanTable<'a> {
             self.push_number(number);
         }
         self.last_line = end.line();
-    }
-
-    fn kind_number(kind: PanicKind) -> usize {
-        match kind {
-            PanicKind::Other => 0,
-            PanicKind::Arithmetic => 1,
-        }
     }
 
     fn file(&mut self, id: SourceId) -> usize {
@@ -164,7 +157,7 @@ mod tests {
         let fixture = TableFixture::new().writing("a / b", "main.knv", "x\n(/ a b)", "(/ a b)");
         assert_eq!(
             fixture.table(),
-            TableFixture::line("\"main.knv\"", &[0, 0, 0, 1, 6, 0, 2, 1])
+            TableFixture::line("\"main.knv\"", &[5, 0, 0, 1, 6, 0, 2, 1])
         );
     }
 
@@ -174,7 +167,7 @@ mod tests {
         let fixture = TableFixture::new().writing("a / b", "main.knv", &source, "(/ a b)");
         assert_eq!(
             fixture.table(),
-            TableFixture::line("\"main.knv\"", &[0, 0, 0, 1, 6, 0, 1, 34, 1])
+            TableFixture::line("\"main.knv\"", &[5, 0, 0, 1, 6, 0, 1, 34, 1])
         );
     }
 
@@ -183,7 +176,7 @@ mod tests {
         let fixture = TableFixture::new().writing("\"é\"", "main.knv", "\"é\" (str a)", "(str a)");
         assert_eq!(
             fixture.table(),
-            TableFixture::line("\"main.knv\"", &[0, 0, 0, 1, 4, 0, 1, 6])
+            TableFixture::line("\"main.knv\"", &[4, 0, 0, 1, 4, 0, 1, 6])
         );
     }
 
@@ -199,9 +192,9 @@ mod tests {
             TableFixture::line(
                 "\"main.knv\", \"shapes.knv\"",
                 &[
-                    [0, 1, 1, 1, 1, 0, 1, 1],
-                    [0, 0, 0, 1, 4, 1, 1, 1],
-                    [0, 1, 1, 4, 1, 0, 1, 1],
+                    [4, 1, 1, 1, 1, 0, 1, 1],
+                    [4, 0, 0, 1, 4, 1, 1, 1],
+                    [4, 1, 1, 4, 1, 0, 1, 1],
                 ]
                 .concat()
             )

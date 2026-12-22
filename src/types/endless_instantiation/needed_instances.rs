@@ -33,8 +33,9 @@ impl<'p> NeededInstances<'p> {
             NeedTarget::Definition(binding) => self.of_definition(*binding, need),
             NeedTarget::Template(template) => self.of_template(template, need),
             NeedTarget::Trait(binding) => {
-                let boxed = self.unboxed(&need.ty);
-                Self::at(need.site, self.required().of_object(*binding, boxed))
+                let boxed = need.ty.parts().into_iter();
+                let instances = boxed.flat_map(|held| self.required().of_object(*binding, held));
+                Self::at(need.site, instances.collect())
             }
         }
     }
@@ -88,12 +89,5 @@ impl<'p> NeededInstances<'p> {
         needed
             .map(|instance| NeededInstance { instance, site })
             .collect()
-    }
-
-    fn unboxed<'t>(&self, boxed: &'t Type) -> &'t Type {
-        match boxed {
-            Type::Named(_, arguments) if self.program.is_box(boxed) => &arguments[0],
-            _ => boxed,
-        }
     }
 }

@@ -119,6 +119,7 @@ impl ModeDemands for VectorModeDemands<'_> {
 #[cfg(test)]
 mod tests {
     use super::{VectorModes, VectorParameters};
+    use crate::types::generic_registry::GenericRegistry;
     use crate::types::unifier::Unifier;
     use crate::types::{ParamMode, TypedProgram, TypedSource};
 
@@ -133,7 +134,8 @@ mod tests {
             let mut modes = VectorModes::default();
             let unifier = Unifier::default();
             let rust_types = program.declarations.types().rust_types();
-            let vectors = VectorParameters::new(rust_types, &unifier);
+            let generics = GenericRegistry::default();
+            let vectors = VectorParameters::new(rust_types, &generics, &unifier);
             let modules = program.modules.iter();
             modes.record_group(modules.flat_map(|module| &module.definitions), &vectors);
             Self { program, modes }

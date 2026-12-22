@@ -648,7 +648,7 @@ impl TypeChecker {
 
     fn group_recording(&mut self) -> GroupRecording<'_> {
         let rust_types = self.declarations.types().rust_types();
-        let vectors = VectorParameters::new(rust_types, &self.unifier);
+        let vectors = VectorParameters::new(rust_types, &self.generics, &self.unifier);
         GroupRecording::new(&mut self.collected, vectors, &self.unifier)
     }
 

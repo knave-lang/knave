@@ -1,3 +1,4 @@
+use super::generic_registry::GenericRegistry;
 use super::rust_types::RustTypeTable;
 use super::ty::Type;
 use super::typed::{TypedBinder, TypedDefinition, TypedLambda};
@@ -6,13 +7,19 @@ use crate::core::BindingId;
 
 pub(super) struct VectorParameters<'a> {
     rust_types: &'a RustTypeTable,
+    generics: &'a GenericRegistry,
     unifier: &'a Unifier,
 }
 
 impl<'a> VectorParameters<'a> {
-    pub(super) fn new(rust_types: &'a RustTypeTable, unifier: &'a Unifier) -> Self {
+    pub(super) fn new(
+        rust_types: &'a RustTypeTable,
+        generics: &'a GenericRegistry,
+        unifier: &'a Unifier,
+    ) -> Self {
         Self {
             rust_types,
+            generics,
             unifier,
         }
     }
@@ -30,7 +37,8 @@ impl<'a> VectorParameters<'a> {
 
     pub(super) fn may_be_a_vector(&self, ty: &Type) -> bool {
         match self.unifier.resolve(ty) {
-            Type::Var(_) | Type::Generic(_) => true,
+            Type::Var(open) => self.unifier.literal_kind(open).is_none(),
+            Type::Generic(generic) => self.generics.literal(generic).is_none(),
             Type::Named(binding, _) => self.rust_types.is_vector(binding),
             _ => false,
         }
@@ -44,8 +52,10 @@ impl<'a> VectorParameters<'a> {
 #[cfg(test)]
 mod tests {
     use super::VectorParameters;
+    use crate::types::generic_registry::GenericRegistry;
+    use crate::types::rust_types::RustTypeTable;
     use crate::types::ty::Type;
-    use crate::types::unifier::Unifier;
+    use crate::types::unifier::{LiteralKind, Unifier};
     use crate::types::{TypedProgram, TypedSource};
 
     struct ParametersFixture {
@@ -61,12 +71,34 @@ mod tests {
         fn infers_a_mode(&self, name: &str) -> bool {
             let unifier = Unifier::default();
             let rust_types = self.program.declarations.types().rust_types();
-            let vectors = VectorParameters::new(rust_types, &unifier);
+            let generics = GenericRegistry::default();
+            let vectors = VectorParameters::new(rust_types, &generics, &unifier);
             let modules = self.program.modules.iter();
             modules
                 .flat_map(|module| &module.definitions)
                 .filter(|definition| self.program.bindings.get(definition.binding).name() == name)
                 .any(|definition| vectors.function_inferring_a_mode(definition).is_some())
+        }
+    }
+
+    struct OpenTypesFixture {
+        rust_types: RustTypeTable,
+        generics: GenericRegistry,
+        unifier: Unifier,
+    }
+
+    impl OpenTypesFixture {
+        fn new(unifier: Unifier) -> Self {
+            Self {
+                rust_types: RustTypeTable::default(),
+                generics: GenericRegistry::default(),
+                unifier,
+            }
+        }
+
+        fn may_be_a_vector(&self, ty: &Type) -> bool {
+            VectorParameters::new(&self.rust_types, &self.generics, &self.unifier)
+                .may_be_a_vector(ty)
         }
     }
 
@@ -104,12 +136,32 @@ mod tests {
 
     #[test]
     fn a_type_variable_may_be_a_vector() {
-        let fixture = ParametersFixture::new("(defn probe (year) (+ year 1))");
         let mut unifier = Unifier::default();
         let open = unifier.fresh();
-        let rust_types = fixture.program.declarations.types().rust_types();
-        let vectors = VectorParameters::new(rust_types, &unifier);
+        let vectors = OpenTypesFixture::new(unifier);
         assert!(vectors.may_be_a_vector(&open));
         assert!(!vectors.may_be_a_vector(&Type::bool()));
+    }
+
+    #[test]
+    fn the_open_type_of_a_number_literal_is_no_vector() {
+        let mut unifier = Unifier::default();
+        let literal = unifier.fresh_literal(LiteralKind::Integer);
+        assert!(!OpenTypesFixture::new(unifier).may_be_a_vector(&literal));
+    }
+
+    #[test]
+    fn a_type_parameter_may_be_a_vector() {
+        let mut fixture = OpenTypesFixture::new(Unifier::default());
+        let item = fixture.generics.declare("item", Vec::new()).id;
+        assert!(fixture.may_be_a_vector(&Type::Generic(item)));
+    }
+
+    #[test]
+    fn the_type_parameter_of_a_number_literal_is_no_vector() {
+        let mut fixture = OpenTypesFixture::new(Unifier::default());
+        let year = fixture.generics.declare("year", Vec::new()).id;
+        fixture.generics.mark_literal(year, LiteralKind::Integer);
+        assert!(!fixture.may_be_a_vector(&Type::Generic(year)));
     }
 }

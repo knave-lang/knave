@@ -1,0 +1,24 @@
+(trait growing
+  (grow (fn ((ref self) int) int)))
+
+(rust-trait measured "crate::Growing"
+  (where ((item growing)) (vec item)))
+
+(def measure
+  (rust "{0}.len()"
+    (where ((items measured))
+      (fn ((ref items)) usize))))
+
+(defstruct (tag a)
+  :value a)
+
+(impl growing (tag a)
+  (grow (t depth)
+    (if (= depth 0)
+      0
+      (do
+        (measure (vec (->tag :value (vec (clone (:value t))))))
+        1))))
+
+(defn main ()
+  (println (grow (->tag :value 1) 2)))

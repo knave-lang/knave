@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/impl_grows_its_type_through_a_row_bound.knv
+---
+error[L0473]: this call needs `growing` for infinitely many types
+  --> check/impl_grows_its_type_through_a_row_bound.knv:20:18
+   |
+20 |         (measure (vec (->tag :value (vec (clone (:value t))))))
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
+   |
+   = note: `growing` is compiled once for each type it is used with: `(tag (vec int))`, then `(tag (vec (vec int)))`, and so on without end
+   = help: keep the type the same each time, such as by passing the value without wrapping it again
+   = note: run `knave doc L0473` for an explanation

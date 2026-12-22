@@ -1,0 +1,23 @@
+(defstruct (tag a)
+  :value a)
+
+(trait named
+  (name-length
+    (fn ((ref self) int) int)))
+
+(trait (growing (named))
+  (depth (fn ((ref self)) int)))
+
+(impl growing (tag a) (depth (t) 1))
+
+(defn boxed-depth ((item (box growing)))
+  (depth item))
+
+(impl named (tag a)
+  (name-length (t limit)
+    (if (= limit 0)
+      0
+      (boxed-depth (box (->tag :value (vec (clone (:value t)))))))))
+
+(defn main ()
+  (println (name-length (->tag :value 1) 2)))

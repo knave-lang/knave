@@ -1,12 +1,10 @@
-use rustc_hash::FxHashMap;
-
-use super::functions::{FunctionTable, ParamMode};
-use super::modes::ModeInference;
+use super::functions::FunctionTable;
+use super::inferred_modes::InferredModes;
 use super::tail_calls::TailCalls;
 use super::written_functions::WrittenFunctions;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{CopyRules, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub struct OwningParameter<'p> {
     pub function: &'p str,
@@ -23,19 +21,19 @@ pub enum OwnershipCause {
 pub struct OwningParameters<'p> {
     program: &'p TypedProgram,
     functions: &'p FunctionTable,
-    modes: &'p FxHashMap<BindingId, ParamMode>,
+    inferred: &'p InferredModes,
 }
 
 impl<'p> OwningParameters<'p> {
     pub fn new(
         program: &'p TypedProgram,
         functions: &'p FunctionTable,
-        modes: &'p FxHashMap<BindingId, ParamMode>,
+        inferred: &'p InferredModes,
     ) -> Self {
         Self {
             program,
             functions,
-            modes,
+            inferred,
         }
     }
 
@@ -65,9 +63,8 @@ impl<'p> OwningParameters<'p> {
     }
 
     fn inferred_cause(&self, function: BindingId, parameter: BindingId) -> Option<OwnershipCause> {
-        let copy = CopyRules::new(&self.program.declarations, &self.program.generics);
-        ModeInference::new(self.functions, copy)
-            .owning_use(function, parameter, self.modes)
+        self.inferred
+            .first_owning_use(parameter)
             .map(OwnershipCause::Use)
             .or_else(|| self.new_value(function, parameter))
     }

@@ -29,6 +29,7 @@ mod functions;
 mod gate;
 mod held;
 mod held_view_arguments;
+mod inferred_modes;
 mod kept_call;
 mod kept_temporaries;
 mod kept_temporary_problems;
@@ -212,32 +213,33 @@ impl OwnershipChecker {
 
     fn findings(program: &mut TypedProgram) -> OwnershipFindings {
         let functions = FunctionTable::collect(program);
-        let modes = ModeInference::new(
+        let inferred = ModeInference::new(
             &functions,
             CopyRules::new(&program.declarations, &program.generics),
         )
         .run();
+        let modes = inferred.modes();
         program.ownership.parameter_modes = ParameterModes::new(modes.clone());
         let mut diagnostics = Diagnostics::default();
         Self::check_written_modes(
             &program.pending_mode_checks,
             &functions,
-            &modes,
+            modes,
             &program.bindings,
             &mut diagnostics,
         );
-        let slices = ShrinkSelection::of(program, &functions, &modes)
+        let slices = ShrinkSelection::of(program, &functions, modes)
             .map(|selection| selection.run())
             .unwrap_or_default();
         let copy = CopyRules::new(&program.declarations, &program.generics);
         let mut rewrite = ModeRewrite::new(
             &functions,
-            &modes,
+            modes,
             slices.parameters(),
             &copy,
             UncoercedMethodParameters::of(program),
         );
-        let copied_reads = CopiedMutReads::new(&functions, &modes, &copy);
+        let copied_reads = CopiedMutReads::new(&functions, modes, &copy);
         rewrite.apply(program);
         copied_reads.apply(program, rewrite.function_params());
         if rewrite.views().passed_any() {
@@ -278,7 +280,7 @@ impl OwnershipChecker {
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let stored_definitions = StoredDefinitions::of(program);
         let returned_borrows = ReturnedBorrows::new(program);
-        let owners = OwningParameters::new(program, &functions, &modes);
+        let owners = OwningParameters::new(program, &functions, &inferred);
         let causes = MoveCauses::new(program, &owners);
         let callees = CalleeParameters {
             types: rewrite.function_params(),

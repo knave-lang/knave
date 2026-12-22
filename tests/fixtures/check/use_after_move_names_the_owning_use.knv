@@ -69,6 +69,15 @@
   (println (countdown 2 cars))
   (len cars))
 
+(defn restock (count cars)
+  (if (> count 0)
+    (restock (- count 1) (vec count))
+    (->garage :cars cars)))
+
+(defn rebuilt-and-stored (cars)
+  (println (len (:cars (restock 2 cars))))
+  (len cars))
+
 (defn keep-all (cars) (vec cars))
 
 (defmacro bind-kept (p)

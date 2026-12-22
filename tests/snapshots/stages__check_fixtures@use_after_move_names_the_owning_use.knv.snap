@@ -155,25 +155,43 @@ help: clone the value if both places need it
    |
    = note: run `knave doc L0501` for an explanation
 
-error[L0501]: use of moved value `(first p)`
-  --> check/use_after_move_names_the_owning_use.knv:81:26
+error[L0501]: use of moved value `cars`
+  --> check/use_after_move_names_the_owning_use.knv:79:8
    |
-72 | (defn keep-all (cars) (vec cars))
+74 |     (restock (- count 1) (vec count))
+   |                          ----------- `restock` owns `cars` because this gives it a new value
+...
+78 |   (println (len (:cars (restock 2 cars))))
+   |                                   ---- value moved here
+79 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+78 -   (println (len (:cars (restock 2 cars))))
+78 +   (println (len (:cars (restock 2 (clone cars)))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `(first p)`
+  --> check/use_after_move_names_the_owning_use.knv:90:26
+   |
+81 | (defn keep-all (cars) (vec cars))
    |                            ---- `keep-all` owns `cars` because of this use
 ...
-80 |     (bind-kept p)
+89 |     (bind-kept p)
    |     ------------- value moved here
-81 |     (println (len (first p)))))
+90 |     (println (len (first p)))))
    |                          ^ value used here after it moved
    |
 help: borrow the part if the first place only reads it
    |
-80 -     (bind-kept p)
-80 +     (first (ref p))
+89 -     (bind-kept p)
+89 +     (first (ref p))
    |
 help: clone the value if both places need it
    |
-80 -     (bind-kept p)
-80 +     (clone (first p))
+89 -     (bind-kept p)
+89 +     (clone (first p))
    |
    = note: run `knave doc L0501` for an explanation

@@ -29,13 +29,13 @@ impl<'p> NeededInstances<'p> {
     }
 
     pub(super) fn by(&self, need: &Need) -> Vec<NeededInstance> {
-        match &need.target {
+        match need.target() {
             NeedTarget::Definition(binding) => self.of_definition(*binding, need),
             NeedTarget::Template(template) => self.of_template(template, need),
             NeedTarget::Trait(binding) => {
-                let boxed = need.ty.parts().into_iter();
+                let boxed = need.ty().parts().into_iter();
                 let instances = boxed.flat_map(|held| self.required().of_object(*binding, held));
-                Self::at(need.site, instances.collect())
+                Self::at(need.site(), instances.collect())
             }
         }
     }
@@ -45,12 +45,12 @@ impl<'p> NeededInstances<'p> {
             return Vec::new();
         };
         if let Some(method) = self.implementations.declared_method(binding) {
-            let compiled = self.of_method(&method, definition, &need.ty);
-            return Self::at(need.site, compiled.into_iter().collect());
+            let compiled = self.of_method(&method, definition, need.ty());
+            return Self::at(need.site(), compiled.into_iter().collect());
         }
         match &definition.value.kind {
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self.of_template(template, need),
-            _ => Self::at(need.site, vec![Instance::of(definition, &need.ty)]),
+            _ => Self::at(need.site(), vec![Instance::of(definition, need.ty())]),
         }
     }
 
@@ -62,15 +62,15 @@ impl<'p> NeededInstances<'p> {
     ) -> Option<Instance> {
         let implementor = method.implementor(definition, called)?;
         let implementations = self.implementations;
-        let selected = implementations.selected(method.trait_binding, &implementor)?;
-        selected.compiled(method.declaration)
+        let selected = implementations.selected(method.trait_binding(), &implementor)?;
+        selected.compiled(method.declaration())
     }
 
     fn of_template(&self, template: &RustTemplate, need: &Need) -> Vec<NeededInstance> {
         let Some(bounds) = TemplateBounds::of(template) else {
             return Vec::new();
         };
-        let met = bounds.met_by(need.ty.parameters().unwrap_or_default());
+        let met = bounds.met_by(need.ty().parameters().unwrap_or_default());
         met.iter()
             .flat_map(|bound| {
                 let required = self.required();

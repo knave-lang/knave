@@ -60,10 +60,7 @@ impl<'p> Implementations<'p> {
         let mut declared = declaring.methods.iter();
         let declaration = declared
             .find(|declared| declared.binding == method || declared.default == Some(method))?;
-        Some(DeclaredMethod {
-            trait_binding: declaring.binding,
-            declaration,
-        })
+        Some(DeclaredMethod::new(declaring.binding, declaration))
     }
 
     pub(super) fn supertraits(&self, trait_binding: BindingId) -> &'p [Bound] {

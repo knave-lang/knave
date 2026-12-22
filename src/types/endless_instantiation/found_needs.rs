@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use super::{Need, NeedTarget};
 use crate::source::Span;
 use crate::types::passing::PassedCall;
@@ -17,27 +15,28 @@ impl FoundNeeds {
     }
 
     pub(super) fn add_call(&mut self, call: &PassedCall<'_>, site: Span) -> Option<usize> {
-        let position = self.add(call.callee, site)?;
         let arguments = call.arguments.iter();
-        self.needs[position].argument_sites =
-            arguments.map(|argument| argument.value.span).collect();
-        Some(position)
+        let argument_sites = arguments.map(|argument| argument.value.span).collect();
+        let need = Self::need_of(call.callee, site)?;
+        Some(self.push(need.with_argument_sites(argument_sites)))
     }
 
     pub(super) fn add(&mut self, used: &TypedExpr, site: Span) -> Option<usize> {
-        let target = NeedTarget::named_by(used)?;
-        self.needs.push(Need {
-            target,
-            ty: used.ty.clone(),
-            site,
-            argument_sites: Rc::default(),
-        });
-        Some(self.needs.len() - 1)
+        Some(self.push(Self::need_of(used, site)?))
+    }
+
+    fn need_of(used: &TypedExpr, site: Span) -> Option<Need> {
+        Some(Need::at(site, NeedTarget::named_by(used)?, used.ty.clone()))
+    }
+
+    fn push(&mut self, need: Need) -> usize {
+        self.needs.push(need);
+        self.needs.len() - 1
     }
 
     pub(super) fn give_type(&mut self, position: Option<usize>, ty: Type) {
         if let Some(position) = position {
-            self.needs[position].ty = ty;
+            self.needs[position].give_type(ty);
         }
     }
 }

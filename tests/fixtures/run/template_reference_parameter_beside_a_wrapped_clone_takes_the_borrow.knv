@@ -1,0 +1,21 @@
+(def held
+  (rust "{&0}.contains({1})"
+    (where ((a partial-eq))
+      (fn ((vec a) (ref a)) bool))))
+
+(defstruct tag
+  :n int)
+
+(derive tag clone partial-eq)
+
+(type held-clone?
+  (fn ((ref tag) (ref tag)) bool))
+
+(defn held-clone? (r q)
+  (held (vec (clone (ref r))) q))
+
+(defn main ()
+  (local x (->tag :n 1))
+  (local y (->tag :n 2))
+  (println (held-clone? (ref x) (ref y)))
+  (println (held-clone? (ref x) (ref x))))

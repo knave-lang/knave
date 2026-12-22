@@ -20,6 +20,7 @@ mod copying_reader;
 mod copying_readers;
 mod failed_copy;
 mod field_copies;
+mod literal_reads;
 mod placed_copies;
 mod planned_copy;
 mod shared_parameters;

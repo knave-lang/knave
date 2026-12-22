@@ -361,8 +361,9 @@ A field read names its struct only through the value's type. When that type is s
 - `infer` and `knave types` print the one inferred type, as `(where ((a (has :name b)) (b display)) (fn ((ref a)) str))`.
 - An error inside a copy is reported once, at the form in the function, with a note that names the structs whose copies fail and their read: `` `show-name` is called with `badge` and `medal`, whose `:name` reads as `(fn () int)` ``.
 - Every copy takes its parameters as the function's own body does, by borrow, by change or by value.
-- A copy's Rust name is the function's name and the struct's, with the struct's type arguments, as `size_boxed_int` for `(boxed int)`. Copies whose names spell alike take a number each, as `size_boxed_int_1` and `size_boxed_int_2`, and a copy whose name the program uses takes the next free number.
-- Structs whose reads differ are still `L0407` at the read, whose note names each struct and its read, when a struct reaches the function with an open type argument, or when a call's type cannot be told from the struct it passes, as for a function that returns `(first (:items x))`.
+- A copy's Rust name is the function's name and the struct's, with the struct's type arguments, as `size_boxed_int` for `(boxed int)`. Copies of one function whose names spell alike take a number each, as `size_boxed_int_1` and `size_boxed_int_2`, and a copy whose name the program uses takes the next free number.
+- Structs whose reads differ are still `L0407` at the read, whose note names each struct and its read, in these cases: a struct reaches the function with an open type argument, a struct reaches it as a borrow inside another type, as in `(vec (ref user))`, a call's type cannot be told from the struct it passes, as for a function that returns `(first (:items x))`, or the function returns a number that a literal meets, as `(+ (:age x) 1)`, and the structs store different number types.
+- A call whose result is the read itself takes exactly the read's type. A use as another type is `L0401` at the call, even where a value of the read's type would convert, as a `string` read passed as a `str`.
 
 The expander carries keyword reads because a prelude macro per field would clash between two structs that share a field name.
 

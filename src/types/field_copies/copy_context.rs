@@ -37,10 +37,6 @@ impl CopyContext {
         self.open_reads.contains(&read)
     }
 
-    pub(in crate::types) fn copies_any(&self, definitions: &[BindingId]) -> bool {
-        self.plan.copies_any(definitions)
-    }
-
     pub(super) fn waives_bounds(&self, callee: BindingId, callers: &[BindingId]) -> bool {
         self.plan.waives_bounds(callee, callers)
     }

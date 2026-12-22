@@ -4,8 +4,8 @@
 (defstruct px
   :x u8)
 
-(defn total (p) (+ (:x p) 1))
+(defn shown (p) (str (:x p)))
 
 (defn main ()
-  (println (total (->pt 1)))
-  (println (total (->px 2))))
+  (println (shown (->pt 1)))
+  (println (shown (->px 2))))

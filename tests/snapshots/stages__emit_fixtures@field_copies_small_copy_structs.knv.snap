@@ -21,18 +21,18 @@ fn make_px(x: u8) -> Px {
     Px { x }
 }
 
-fn total_pt(p: &Pt) -> i64 {
-    p.x + 1
+fn shown_pt(p: &Pt) -> String {
+    p.x.to_string()
 }
 
-fn total_px(p: &Px) -> u8 {
-    p.x + 1
+fn shown_px(p: &Px) -> String {
+    p.x.to_string()
 }
 
 fn main() {
     crate::rt::restore_default_sigpipe();
-    println!("{}", total_pt(&make_pt(1)));
-    println!("{}", total_px(&make_px(2)))
+    println!("{}", shown_pt(&make_pt(1)));
+    println!("{}", shown_px(&make_px(2)))
 }
 
 mod rt {

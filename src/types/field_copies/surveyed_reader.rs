@@ -17,6 +17,13 @@ impl SurveyedReader<'_> {
         self.may_choose() && matches!(&self.reads, SurveyedReads::Known(reads) if reads.len() > 1)
     }
 
+    pub(super) fn known_reads(&self) -> &[FieldRead] {
+        match &self.reads {
+            SurveyedReads::Known(reads) => reads,
+            SurveyedReads::OpenStruct | SurveyedReads::ReadFromOwner => &[],
+        }
+    }
+
     pub(super) fn agreed(&self) -> Option<&FieldRead> {
         match &self.reads {
             SurveyedReads::Known(reads) if !self.pinned => match reads.as_slice() {

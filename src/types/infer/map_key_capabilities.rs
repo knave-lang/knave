@@ -16,6 +16,13 @@ impl TraitSatisfaction for TypeChecker {
         let table = &self.declarations.traits().table;
         table.satisfies(bound, implementor, &GenericAnswer::never())
     }
+
+    fn fitting_arguments(&self, bound: &Bound, implementor: &Type) -> Vec<Type> {
+        let rows = self.declarations.traits().table.rows(bound.binding);
+        (rows.fitting_rows(bound, implementor).into_iter())
+            .map(|row| row.argument)
+            .collect()
+    }
 }
 
 impl MissingTraitReports for TypeChecker {

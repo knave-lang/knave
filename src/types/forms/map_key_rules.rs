@@ -1,6 +1,6 @@
 use super::{
     DeferredKeyBorrows, MissingTraitReports, OpenUnknowns, PlainTypeDisplays, ReferentCollections,
-    TraitSatisfaction, TypeUnification, UnknownResolution,
+    TraitSatisfaction, TypeUnification, UnknownResolution, Unknowns,
 };
 use crate::core::{BorrowTrait, EqualityTrait, HashTrait, OrderTrait};
 use crate::diagnostic::Diagnostic;
@@ -26,6 +26,7 @@ where
         + MissingTraitReports
         + OpenUnknowns
         + TypeUnification
+        + Unknowns
         + DeferredKeyBorrows,
 {
     pub(in crate::types) fn new(context: &'c mut C) -> Self {
@@ -83,6 +84,7 @@ where
         if self.waits_for_a_type(&resolved) {
             self.context.defer_key_borrow(resolved);
         } else if !self.is_borrowed(&resolved) {
+            self.settle_literals_beside_text(&resolved);
             self.refuse(resolved);
         }
     }
@@ -98,7 +100,8 @@ where
             || matches!(key, Type::Generic(_))
             || matches!(query, Type::Generic(_))
             || self.settles_open_parts(lent, query, *span)
-            || self.context.satisfies(&self.borrow_of(query), key)
+            || self.lends_through_a_row(borrow)
+            || self.dereferences_to_the_key(borrow)
     }
 
     fn lent_key<'k>(key: &'k Type, query: &Type) -> &'k Type {
@@ -109,15 +112,40 @@ where
         }
     }
 
-    fn settles_open_parts(&mut self, key: &Type, query: &Type, span: Span) -> bool {
-        (key.has_vars() || query.has_vars())
-            && (self.context.unify(key, query, span).is_ok()
-                || self.differs_only_in_text(key, query, span))
+    fn settles_open_parts(&mut self, lent: &Type, query: &Type, span: Span) -> bool {
+        (lent.has_vars() || query.has_vars()) && self.context.unify(lent, query, span).is_ok()
     }
 
-    fn differs_only_in_text(&mut self, key: &Type, query: &Type, span: Span) -> bool {
-        let (key, query) = (ErasedText::of(key), ErasedText::of(query));
-        self.context.unify(&key, &query, span).is_ok()
+    fn lends_through_a_row(&mut self, borrow: &KeyBorrow) -> bool {
+        let KeyBorrow { key, query, span } = borrow;
+        self.types_lent_by(key)
+            .iter()
+            .any(|lent| self.context.unify(lent, query, *span).is_ok() && self.lends(key, query))
+    }
+
+    fn types_lent_by(&mut self, lender: &Type) -> Vec<Type> {
+        if matches!(lender, Type::Var(_) | Type::Generic(_)) {
+            return Vec::new();
+        }
+        let any = self.context.fresh();
+        self.context
+            .fitting_arguments(&self.borrow_of(&any), lender)
+    }
+
+    fn lends(&self, key: &Type, query: &Type) -> bool {
+        let bound = self.borrow_of(&self.context.resolve(query));
+        self.context.satisfies(&bound, &self.context.resolve(key))
+    }
+
+    fn dereferences_to_the_key(&mut self, borrow: &KeyBorrow) -> bool {
+        let KeyBorrow { key, query, span } = borrow;
+        self.types_lent_by(key).is_empty() && self.dereferences_to(query, key, *span)
+    }
+
+    fn dereferences_to(&mut self, holder: &Type, key: &Type, span: Span) -> bool {
+        self.types_lent_by(holder).iter().any(|held| {
+            self.context.unify(held, key, span).is_ok() || self.dereferences_to(held, key, span)
+        })
     }
 
     fn borrow_of(&self, query: &Type) -> Bound {
@@ -126,6 +154,12 @@ where
             .trait_at_path(BorrowTrait::PATH)
             .expect("the prelude defines borrow");
         Bound::with_argument(binding, query.clone())
+    }
+
+    fn settle_literals_beside_text(&mut self, borrow: &KeyBorrow) {
+        let lent = ErasedText::of(Self::lent_key(&borrow.key, &borrow.query));
+        let query = ErasedText::of(&borrow.query);
+        let _only_text_differs = self.context.unify(&lent, &query, borrow.span).is_ok();
     }
 
     fn refuse(&mut self, borrow: KeyBorrow) {

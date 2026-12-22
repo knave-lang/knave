@@ -4,19 +4,23 @@ use crate::core::PrimitiveType;
 pub(super) struct ErasedText;
 
 impl ErasedText {
-    const ERASED: Type = Type::Primitive(PrimitiveType::Str);
-
     pub(super) fn of(written: &Type) -> Type {
         match written {
-            Type::Primitive(PrimitiveType::String) => Self::ERASED,
-            Type::Ref(lifetime, inner) => match Self::of(inner) {
-                Self::ERASED => Self::ERASED,
-                referent => Type::Ref(*lifetime, Box::new(referent)),
-            },
+            Type::Primitive(PrimitiveType::String | PrimitiveType::Str) => Type::str_ref(),
+            Type::Ref(_, inner) if Self::is_text(inner) => Type::str_ref(),
+            Type::Ref(lifetime, inner) => Type::Ref(*lifetime, Box::new(Self::of(inner))),
             Type::Named(binding, arguments) => {
                 Type::Named(*binding, arguments.iter().map(Self::of).collect())
             }
             other => other.clone(),
+        }
+    }
+
+    fn is_text(written: &Type) -> bool {
+        match written {
+            Type::Primitive(PrimitiveType::String | PrimitiveType::Str) => true,
+            Type::Ref(_, inner) => Self::is_text(inner),
+            _ => false,
         }
     }
 }
@@ -46,6 +50,12 @@ mod tests {
         let owned = ErasedText::of(&TextFixture::pair(TextFixture::owned()));
         let view = ErasedText::of(&TextFixture::pair(Type::str_ref()));
         assert!(owned == view);
+    }
+
+    #[test]
+    fn a_view_behind_another_layer_erases_to_the_view() {
+        let layered = Type::shared(Type::str_ref());
+        assert!(ErasedText::of(&layered) == Type::str_ref());
     }
 
     #[test]

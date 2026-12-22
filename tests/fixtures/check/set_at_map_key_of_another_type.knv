@@ -1,4 +1,9 @@
 (defn main ()
   (local ages (hash-map (str "ada") 36))
   (set! (at ages 1) 37)
-  (println (len ages)))
+  (println (len ages))
+  (local seats
+    (the (hash-map (pair string i64) i64)
+         (hash-map)))
+  (set! (at seats (pair "a" 1)) 3)
+  (println (len seats)))

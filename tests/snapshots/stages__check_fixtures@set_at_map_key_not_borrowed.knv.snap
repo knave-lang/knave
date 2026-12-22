@@ -9,5 +9,5 @@ error[L0404]: `(own str)` does not implement `(borrow int)`
 3 |   (set! (at m (len m)) 2)
   |               ^^^^^^^ this needs `(borrow int)`
   |
-  = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str)
+  = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
   = note: run `knave doc L0404` for an explanation

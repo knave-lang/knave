@@ -11,6 +11,7 @@ struct TypeArgument {
     parameter: String,
     ty: Type,
     rust: Code,
+    shown: Option<Code>,
 }
 
 impl TypeArguments {
@@ -21,6 +22,7 @@ impl TypeArguments {
                 parameter,
                 rust: Code::atom(spelling(&ty)),
                 ty,
+                shown: None,
             })
             .collect();
         Self { arguments }
@@ -30,9 +32,17 @@ impl TypeArguments {
         self.argument(parameter).map(|argument| &argument.rust)
     }
 
-    pub fn typed(&self, parameter: &str) -> Option<(&Type, &Code)> {
-        self.argument(parameter)
-            .map(|argument| (&argument.ty, &argument.rust))
+    pub fn shown(&self, parameter: &str) -> Option<&Code> {
+        self.argument(parameter)?.shown.as_ref()
+    }
+
+    pub fn with_shown(mut self, parameter: &str, name: impl Fn(&Type, &Code) -> Code) -> Self {
+        for argument in &mut self.arguments {
+            if argument.parameter == parameter {
+                argument.shown = Some(name(&argument.ty, &argument.rust));
+            }
+        }
+        self
     }
 
     fn argument(&self, parameter: &str) -> Option<&TypeArgument> {

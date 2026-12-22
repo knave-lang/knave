@@ -16,6 +16,7 @@ pub(super) mod call_layout;
 pub(super) mod judged_templates;
 pub(super) mod known_call_layouts;
 pub(super) mod plan_templates;
+pub(super) mod type_names;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum TemplateError {
@@ -196,6 +197,11 @@ impl Template {
         {
             return Ok(arguments.swap_remove(*index));
         }
+        if let [Piece::TypeNamePlaceholder { name }] = self.parsed.pieces()
+            && let Some(shown) = types.shown(name)
+        {
+            return Ok(shown.clone());
+        }
         self.substitute(&arguments, types, places)
     }
 
@@ -233,7 +239,15 @@ impl Template {
                     fragments.push(Fragment::Text(code.text()));
                 }
                 Piece::TypeNamePlaceholder { name } => {
-                    return Err(TemplateError::MissingTypeArgument(name.clone()));
+                    let shown = types
+                        .shown(name)
+                        .ok_or_else(|| TemplateError::MissingTypeArgument(name.clone()))?;
+                    let written = if self.keeps_whole(shown, position) {
+                        shown.clone()
+                    } else {
+                        shown.clone().parenthesized()
+                    };
+                    fragments.extend(written.fragments);
                 }
                 Piece::BinderPlaceholder { name } => {
                     return Err(TemplateError::UnresolvedBinder(name.clone()));
@@ -660,13 +674,13 @@ mod tests {
     }
 
     #[test]
-    fn reports_a_missing_type_name() {
+    fn reports_a_type_without_a_shown_name() {
+        let types = TypeArguments::new(
+            vec![("target".to_string(), Type::Primitive(PrimitiveType::I64))],
+            |_| "i64".to_string(),
+        );
         let missing = Template::new("{name target}")
-            .inline_with_types(
-                TemplateArguments::Written(Vec::new()),
-                &TypeArguments::default(),
-                &[],
-            )
+            .inline_with_types(TemplateArguments::Written(Vec::new()), &types, &[])
             .map(|code| code.text());
         assert_eq!(
             missing,

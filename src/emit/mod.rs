@@ -94,7 +94,6 @@ mod try_scope;
 mod type_anchor;
 mod type_arguments;
 mod type_context;
-mod type_names;
 mod types;
 mod unlent_parameters;
 mod unsized_parameters;

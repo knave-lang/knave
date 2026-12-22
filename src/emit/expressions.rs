@@ -31,11 +31,11 @@ use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::reused_locals::ReusedLocals;
 use super::stored_functions::StoredFunctions;
+use super::template::type_names::TypeNames;
 use super::template::{Template, TemplateError};
 use super::template_arguments::TemplateArguments;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
-use super::type_names::TypeNames;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{generic_function_local::GenericFunctionLocal, global_paths::GlobalPaths};
@@ -1488,8 +1488,8 @@ impl<'a> ExpressionEmitter<'a> {
             return Code::atom(template.template.to_string());
         }
         self.locals.enter();
-        let named = parsed.with_literals(&TypeNames::new(self.program, &types));
-        let parsed = self.with_fresh_template_binders(named);
+        let types = TypeNames::new(self.program).fill(types, &parsed);
+        let parsed = self.with_fresh_template_binders(parsed);
         let code = match ty {
             Type::Function(_, parameters, _) => self.eta_expanded(&parsed, parameters, types, span),
             _ => self.inline_with_places(&parsed, TemplateArguments::none(), types, &[], span),
@@ -1816,8 +1816,8 @@ impl<'a> ExpressionEmitter<'a> {
             .plan
             .templates()
             .template(&template.template)
-            .with_literals(&formats)
-            .with_literals(&TypeNames::new(self.program, &types));
+            .with_literals(&formats);
+        let types = TypeNames::new(self.program).fill(types, &resolved);
         let parsed = self.with_fresh_template_binders(resolved);
         let context = Self::argument_context(arguments);
         let roles: Vec<ArgumentRole> = arguments

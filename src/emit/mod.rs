@@ -1,6 +1,7 @@
 mod argument_role;
 mod argument_start;
 mod assigned_in_place;
+mod atomic_code;
 mod bound_before;
 mod bound_literal;
 mod call_order;

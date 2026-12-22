@@ -4,6 +4,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
+use super::atomic_code::AtomicCode;
 use super::bound_literal::BoundLiteral;
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::coerced_parameters::CoercedParameters;
@@ -439,11 +440,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn propagate(&mut self, value: &TypedExpr) -> Code {
         let value = self.expr_in(value, TypeContext::Known);
-        let value = if value.is_atomic() {
-            value
-        } else {
-            value.parenthesized()
-        };
+        let value = AtomicCode::of(value);
         Code::joined_outside_delimiters(vec![value, Code::atom("?")], Precedence::Atom)
     }
 
@@ -1629,11 +1626,7 @@ impl<'a> ExpressionEmitter<'a> {
                 .split_first()
                 .expect("a receiver method has a receiver argument");
             let receiver = self.argument(receiver, TypeContext::Unknown, kind.into());
-            let receiver = if receiver.is_atomic() {
-                receiver
-            } else {
-                receiver.parenthesized()
-            };
+            let receiver = AtomicCode::of(receiver);
             let rest: Vec<Code> = rest
                 .iter()
                 .map(|argument| self.argument(argument, TypeContext::Known, ArgumentRole::Coerced))
@@ -2614,11 +2607,7 @@ impl<'a> ExpressionEmitter<'a> {
             return FieldGetter::new(self.program, self.module).call(value, receiver, label);
         }
         let value = self.field_owner(value);
-        let value = if value.is_atomic() {
-            value
-        } else {
-            value.parenthesized()
-        };
+        let value = AtomicCode::of(value);
         Code::joined_outside_delimiters(
             vec![value, Code::atom(format!(".{}", label.rust_name()))],
             Precedence::Atom,

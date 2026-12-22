@@ -100,7 +100,7 @@ help: a function with a similar name exists
 - An error lies in its definition, or in a definition that its definition reaches.
 - An error lies in a type or trait declaration, in the implementor or an associated type of an `impl`, or outside every definition. An `impl` method is a definition of its own, so an error in its body falls under the first case.
 - Its open type is part of a `def` value that other definitions share, and the program has an error.
-- Its open type comes from a field read that a reported `L0440` asks the signature to declare.
+- Its open type comes from a field read that an `L0440` asks the signature to declare, whether that `L0440` is reported or held back behind another error.
 - Its open type comes from an inferred field read that the check has not settled, and the check refuses a read. A refusal keeps every other read of that check from settling.
 
 Every other missing annotation is reported beside the program's other errors.

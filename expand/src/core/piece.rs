@@ -1,5 +1,6 @@
 use super::access::Access;
 use super::conversion::Conversion;
+use super::print_format::PrintFormat;
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Piece {
@@ -12,6 +13,9 @@ pub enum Piece {
     TypePlaceholder {
         name: String,
     },
+    TypeNamePlaceholder {
+        name: String,
+    },
     BinderPlaceholder {
         name: String,
     },
@@ -21,6 +25,8 @@ pub enum Piece {
 }
 
 impl Piece {
+    pub(super) const TYPE_NAME_WORD: &'static str = "name ";
+
     pub fn conversions_in(pieces: &[Self]) -> impl Iterator<Item = (usize, Conversion)> + '_ {
         pieces.iter().filter_map(Self::conversion)
     }
@@ -44,6 +50,36 @@ impl Piece {
                 conversion: None,
             },
             other => other.clone(),
+        }
+    }
+
+    pub fn type_parameter(&self) -> Option<&str> {
+        match self {
+            Self::TypePlaceholder { name } | Self::TypeNamePlaceholder { name } => Some(name),
+            Self::Literal(_)
+            | Self::Placeholder { .. }
+            | Self::BinderPlaceholder { .. }
+            | Self::FormatPlaceholder { .. } => None,
+        }
+    }
+
+    pub fn written(&self) -> String {
+        match self {
+            Self::Literal(literal) => literal.replace('{', "{{").replace('}', "}}"),
+            Self::Placeholder {
+                index,
+                conversion: Some(conversion),
+                ..
+            } => conversion.placeholder(*index),
+            Self::Placeholder {
+                index,
+                access,
+                conversion: None,
+            } => format!("{{{}{index}}}", access.marker()),
+            Self::TypePlaceholder { name } => format!("{{{name}}}"),
+            Self::TypeNamePlaceholder { name } => format!("{{{}{name}}}", Self::TYPE_NAME_WORD),
+            Self::BinderPlaceholder { name } => format!("{{!{name}}}"),
+            Self::FormatPlaceholder { index } => PrintFormat::written(*index),
         }
     }
 

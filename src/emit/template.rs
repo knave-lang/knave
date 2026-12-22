@@ -9,6 +9,7 @@ use super::operator::{RustOperator, RustText, Side};
 use super::preceded_code::PrecededCode;
 use super::substitution::Substitution;
 use super::template_arguments::TemplateArguments;
+use super::type_arguments::TypeArguments;
 use crate::core::{Access, ParsedTemplate, Piece, PieceLiterals};
 
 pub(super) mod call_layout;
@@ -159,7 +160,7 @@ impl Template {
     pub fn inline_with_types(
         &self,
         arguments: TemplateArguments,
-        types: &[(String, Code)],
+        types: &TypeArguments,
         places: &[bool],
     ) -> Result<Code, TemplateError> {
         if let Some(missing) = self
@@ -172,7 +173,7 @@ impl Template {
         if let Some(missing) = self
             .parsed
             .type_placeholders()
-            .find(|name| !types.iter().any(|(binder, _)| binder.as_str() == *name))
+            .find(|name| types.rust(name).is_none())
         {
             return Err(TemplateError::MissingTypeArgument(missing.to_string()));
         }
@@ -201,7 +202,7 @@ impl Template {
     fn substitute(
         &self,
         arguments: &[Code],
-        types: &[(String, Code)],
+        types: &TypeArguments,
         places: &[bool],
     ) -> Result<Code, TemplateError> {
         let pieces = self.pieces_without_deref(places);
@@ -226,11 +227,13 @@ impl Template {
                     fragments.extend(Self::conversion_to_owned(*access, &arguments[*index]));
                 }
                 Piece::TypePlaceholder { name } => {
-                    let (_, code) = types
-                        .iter()
-                        .find(|(binder, _)| binder.as_str() == name)
+                    let code = types
+                        .rust(name)
                         .expect("the expansion stage checked the type placeholder");
                     fragments.push(Fragment::Text(code.text()));
+                }
+                Piece::TypeNamePlaceholder { name } => {
+                    return Err(TemplateError::MissingTypeArgument(name.clone()));
                 }
                 Piece::BinderPlaceholder { name } => {
                     return Err(TemplateError::UnresolvedBinder(name.clone()));
@@ -259,6 +262,7 @@ impl Template {
                 Piece::Literal(literal) => Some(literal.as_str()),
                 Piece::Placeholder { .. }
                 | Piece::TypePlaceholder { .. }
+                | Piece::TypeNamePlaceholder { .. }
                 | Piece::BinderPlaceholder { .. }
                 | Piece::FormatPlaceholder { .. } => None,
             })
@@ -351,6 +355,7 @@ impl Template {
         match piece {
             Piece::Placeholder { .. }
             | Piece::TypePlaceholder { .. }
+            | Piece::TypeNamePlaceholder { .. }
             | Piece::BinderPlaceholder { .. }
             | Piece::FormatPlaceholder { .. } => true,
             Piece::Literal(literal) => !literal.trim().is_empty(),
@@ -381,6 +386,7 @@ impl Template {
             Piece::Literal(literal) => Some(literal),
             Piece::Placeholder { .. }
             | Piece::TypePlaceholder { .. }
+            | Piece::TypeNamePlaceholder { .. }
             | Piece::BinderPlaceholder { .. }
             | Piece::FormatPlaceholder { .. } => None,
         }
@@ -410,7 +416,7 @@ impl Template {
     fn inline_with_temporaries(
         &self,
         arguments: Vec<PrecededCode>,
-        types: &[(String, Code)],
+        types: &TypeArguments,
     ) -> Result<Code, TemplateError> {
         let mut statements = Vec::new();
         let mut replaced = Vec::new();
@@ -480,12 +486,17 @@ impl InlinedCall {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::BinderRenames;
+    use crate::core::{BinderRenames, PrimitiveType};
+    use crate::types::Type;
 
     #[test]
     fn a_format_placeholder_needs_the_format_of_its_argument() {
         let unresolved = Template::new("println!(\"{format 0}\", {0})")
-            .inline_with_types(TemplateArguments::Written(vec![Code::atom("x")]), &[], &[])
+            .inline_with_types(
+                TemplateArguments::Written(vec![Code::atom("x")]),
+                &TypeArguments::default(),
+                &[],
+            )
             .map(|code| code.text());
         assert_eq!(unresolved, Err(TemplateError::MissingArgument(0)));
     }
@@ -496,7 +507,11 @@ mod tests {
         let resolved = template.with_literals(&DebugFormats);
         assert_eq!(
             Template::new(resolved.text())
-                .inline_with_types(TemplateArguments::Written(vec![Code::atom("x")]), &[], &[])
+                .inline_with_types(
+                    TemplateArguments::Written(vec![Code::atom("x")]),
+                    &TypeArguments::default(),
+                    &[]
+                )
                 .map(|code| code.text()),
             Ok("println!(\"{format 0} {:?}\", x)".to_string())
         );
@@ -513,7 +528,11 @@ mod tests {
 
     fn inline(template: &str, arguments: Vec<Code>) -> String {
         Template::new(template)
-            .inline_with_types(TemplateArguments::Written(arguments), &[], &[])
+            .inline_with_types(
+                TemplateArguments::Written(arguments),
+                &TypeArguments::default(),
+                &[],
+            )
             .expect("enough arguments")
             .text()
     }
@@ -603,7 +622,7 @@ mod tests {
         let code = Template::new("{0}")
             .inline_with_types(
                 TemplateArguments::Written(vec![operator("a + b")]),
-                &[],
+                &TypeArguments::default(),
                 &[],
             )
             .expect("enough arguments");
@@ -615,7 +634,10 @@ mod tests {
         let code = Template::new("{0}.parse::<{target}>()")
             .inline_with_types(
                 TemplateArguments::Written(vec![Code::atom("text")]),
-                &[("target".to_string(), Code::atom("i64"))],
+                &TypeArguments::new(
+                    vec![("target".to_string(), Type::Primitive(PrimitiveType::I64))],
+                    |_| "i64".to_string(),
+                ),
                 &[],
             )
             .expect("enough arguments");
@@ -625,7 +647,26 @@ mod tests {
     #[test]
     fn reports_a_missing_type_argument() {
         let missing = Template::new("{target}")
-            .inline_with_types(TemplateArguments::Written(Vec::new()), &[], &[])
+            .inline_with_types(
+                TemplateArguments::Written(Vec::new()),
+                &TypeArguments::default(),
+                &[],
+            )
+            .map(|code| code.text());
+        assert_eq!(
+            missing,
+            Err(TemplateError::MissingTypeArgument("target".to_string()))
+        );
+    }
+
+    #[test]
+    fn reports_a_missing_type_name() {
+        let missing = Template::new("{name target}")
+            .inline_with_types(
+                TemplateArguments::Written(Vec::new()),
+                &TypeArguments::default(),
+                &[],
+            )
             .map(|code| code.text());
         assert_eq!(
             missing,
@@ -654,7 +695,7 @@ mod tests {
         let code = Template::new("{0} * {0}")
             .inline_with_types(
                 TemplateArguments::Written(vec![Code::atom("next()")]),
-                &[],
+                &TypeArguments::default(),
                 &[],
             )
             .unwrap();
@@ -692,7 +733,11 @@ mod tests {
     #[test]
     fn reports_a_missing_argument() {
         let missing = Template::new("{0} + {1}")
-            .inline_with_types(TemplateArguments::Written(vec![Code::atom("x")]), &[], &[])
+            .inline_with_types(
+                TemplateArguments::Written(vec![Code::atom("x")]),
+                &TypeArguments::default(),
+                &[],
+            )
             .map(|code| code.text());
         assert_eq!(missing, Err(TemplateError::MissingArgument(1)));
     }
@@ -715,7 +760,11 @@ mod tests {
     #[test]
     fn reports_an_unresolved_binder() {
         let error = Template::new("|{!left}| {!left}")
-            .inline_with_types(TemplateArguments::Written(Vec::new()), &[], &[])
+            .inline_with_types(
+                TemplateArguments::Written(Vec::new()),
+                &TypeArguments::default(),
+                &[],
+            )
             .map(|code| code.text());
         assert_eq!(
             error,
@@ -762,7 +811,11 @@ mod tests {
         let statements = vec![Fragment::Text("let owner = make();".to_string())];
         let argument = PrecededCode::new(statements, Code::atom("owner.get()"));
         let text = Template::new("{0} * {0}")
-            .inline_with_types(TemplateArguments::Bound(vec![argument]), &[], &[])
+            .inline_with_types(
+                TemplateArguments::Bound(vec![argument]),
+                &TypeArguments::default(),
+                &[],
+            )
             .expect("enough arguments")
             .text();
         let owner = text.find("let owner = make();").expect("the statement");
@@ -784,7 +837,7 @@ mod tests {
     fn binds_every_argument_when_one_needs_a_binding() {
         let arguments = TemplateArguments::Written(vec![Code::atom("x"), Code::atom("next()")]);
         let text = Template::new("{1} + {0} + {0}")
-            .inline_with_types(arguments, &[], &[])
+            .inline_with_types(arguments, &TypeArguments::default(), &[])
             .expect("enough arguments")
             .text();
         assert!(text.contains("let template_argument_1 = next();"));

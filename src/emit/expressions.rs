@@ -34,6 +34,8 @@ use super::stored_functions::StoredFunctions;
 use super::template::{Template, TemplateError};
 use super::template_arguments::TemplateArguments;
 use super::try_scope::TryScope;
+use super::type_arguments::TypeArguments;
+use super::type_names::TypeNames;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{generic_function_local::GenericFunctionLocal, global_paths::GlobalPaths};
@@ -433,7 +435,9 @@ impl<'a> ExpressionEmitter<'a> {
             TypedLeaf::Rust(template) if !template.clauses.is_empty() => {
                 self.report_inline_clauses(expr.span)
             }
-            TypedLeaf::Rust(template) => self.rust_value(template, &expr.ty, Vec::new(), expr.span),
+            TypedLeaf::Rust(template) => {
+                self.rust_value(template, &expr.ty, TypeArguments::default(), expr.span)
+            }
         }
     }
 
@@ -1190,7 +1194,11 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn fill_enum_template(&mut self, template: &ParsedTemplate, arguments: Vec<Code>) -> Code {
         Template::new(template.text())
-            .inline_with_types(TemplateArguments::Written(arguments), &[], &[])
+            .inline_with_types(
+                TemplateArguments::Written(arguments),
+                &TypeArguments::default(),
+                &[],
+            )
             .expect("the expansion checked the template")
     }
 
@@ -1472,7 +1480,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &Rc<RustTemplate>,
         ty: &Type,
-        types: Vec<(String, Code)>,
+        types: TypeArguments,
         span: Span,
     ) -> Code {
         let parsed = Template::new(&template.template);
@@ -1480,7 +1488,8 @@ impl<'a> ExpressionEmitter<'a> {
             return Code::atom(template.template.to_string());
         }
         self.locals.enter();
-        let parsed = self.with_fresh_template_binders(parsed);
+        let named = parsed.with_literals(&TypeNames::new(self.program, &types));
+        let parsed = self.with_fresh_template_binders(named);
         let code = match ty {
             Type::Function(_, parameters, _) => self.eta_expanded(&parsed, parameters, types, span),
             _ => self.inline_with_places(&parsed, TemplateArguments::none(), types, &[], span),
@@ -1493,7 +1502,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &Template,
         parameters: &[Type],
-        types: Vec<(String, Code)>,
+        types: TypeArguments,
         span: Span,
     ) -> Code {
         let names: Vec<String> = (0..parameters.len())
@@ -1517,7 +1526,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &Template,
         arguments: TemplateArguments,
-        types: Vec<(String, Code)>,
+        types: TypeArguments,
         places: &[bool],
         span: Span,
     ) -> Code {
@@ -1757,29 +1766,19 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn callee_type_arguments(&self, callee: &TypedExpr) -> Vec<(String, Code)> {
+    fn callee_type_arguments(&self, callee: &TypedExpr) -> TypeArguments {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
                 self.definition_type_arguments(*binding, &callee.ty)
             }
-            _ => Vec::new(),
+            _ => TypeArguments::default(),
         }
     }
 
-    fn definition_type_arguments(
-        &self,
-        binding: BindingId,
-        instantiated: &Type,
-    ) -> Vec<(String, Code)> {
-        self.definition_type_bindings(binding, instantiated)
-            .into_iter()
-            .map(|(name, ty)| {
-                (
-                    name,
-                    Code::atom(self.types().show(&ty, TypePosition::Value)),
-                )
-            })
-            .collect()
+    fn definition_type_arguments(&self, binding: BindingId, instantiated: &Type) -> TypeArguments {
+        let bindings = self.definition_type_bindings(binding, instantiated);
+        let types = self.types();
+        TypeArguments::new(bindings, |ty| types.show(ty, TypePosition::Value))
     }
 
     fn definition_type_bindings(
@@ -1798,7 +1797,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &RustTemplate,
         arguments: &[TypedArgument],
-        types: Vec<(String, Code)>,
+        types: TypeArguments,
         span: Span,
     ) -> Code {
         if template.template.as_ref() == SyntheticTemplate::MAP_UPDATE.text() {
@@ -1817,7 +1816,8 @@ impl<'a> ExpressionEmitter<'a> {
             .plan
             .templates()
             .template(&template.template)
-            .with_literals(&formats);
+            .with_literals(&formats)
+            .with_literals(&TypeNames::new(self.program, &types));
         let parsed = self.with_fresh_template_binders(resolved);
         let context = Self::argument_context(arguments);
         let roles: Vec<ArgumentRole> = arguments

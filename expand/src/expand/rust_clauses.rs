@@ -5,6 +5,7 @@ use super::conversion_problems::ConversionProblems;
 use super::copy_implementors::CopyImplementors;
 use super::problems::ExpandProblems;
 use super::shape::Shape;
+use super::unknown_type_parameter::UnknownTypeParameter;
 use crate::core::{
     ArgumentPositions, ClauseComparison, ParsedTemplate, PassingAllowance, Piece, ReferenceKind,
     RustClause, TypeBinder, TypeExpr, TypeExprKind,
@@ -195,16 +196,10 @@ impl Expander<'_> {
             .iter()
             .map(|binder| self.tables.bindings.get(binder.variable).name().to_string())
             .collect();
-        for name in template.type_placeholders() {
-            if !parameters.iter().any(|parameter| parameter == name) {
-                return Err(ExpandProblems::unknown_type_placeholder(
-                    name,
-                    &parameters,
-                    span,
-                ));
-            }
+        match UnknownTypeParameter::first_in(template, &parameters) {
+            Some(unknown) => Err(unknown.at(span)),
+            None => Ok(()),
         }
-        Ok(())
     }
 
     fn where_binders(type_expr: &TypeExpr) -> &[TypeBinder] {

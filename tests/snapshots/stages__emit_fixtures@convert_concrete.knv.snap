@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/convert_concrete.knv
 ---
 fn main() {
     crate::rt::restore_default_sigpipe();
     let size: usize = "pear".len();
     println!("{}", {
-        let result: i64 = crate::rt::convert::<i64, _>(size);
+        let result: i64 = crate::rt::convert::<i64, _>(size, "int");
         result
     })
 }
@@ -79,7 +79,7 @@ mod rt {
 
     #[inline]
     #[track_caller]
-    pub fn convert<To: Integer, From: Integer>(value: From) -> To {
+    pub fn convert<To: Integer, From: Integer>(value: From, shown_target: &str) -> To {
         let signed = From::try_from(-1_i128).is_ok();
         let converted = if signed {
             TryInto::<i128>::try_into(value)
@@ -92,17 +92,14 @@ mod rt {
         };
         match converted {
             Some(converted) => converted,
-            None => conversion_overflow::<To, From>(value),
+            None => conversion_overflow(value, shown_target),
         }
     }
 
     #[cold]
     #[inline(never)]
     #[track_caller]
-    fn conversion_overflow<To: Integer, From: Integer>(value: From) -> ! {
-        panic!(
-            "attempt to convert {value} to `{}` with overflow",
-            std::any::type_name::<To>()
-        )
+    fn conversion_overflow<From: Integer>(value: From, shown_target: &str) -> ! {
+        panic!("attempt to convert {value} to `{shown_target}` with overflow")
     }
 }

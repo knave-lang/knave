@@ -1,0 +1,23 @@
+(def type-name-of
+  (rust "({0}, {name item}).1"
+    (where (item)
+      (fn ((ref item)) (ref str)))))
+
+(defstruct point
+  :x int)
+
+(type generic-name-of
+  (where (item)
+    (fn ((ref item)) (ref str))))
+
+(defn generic-name-of (item) (type-name-of item))
+
+(defn main ()
+  (println (type-name-of (ref 1)))
+  (println (type-name-of (ref 1.5)))
+  (println (type-name-of (ref true)))
+  (println (type-name-of (ref (vec 1 2))))
+  (println (type-name-of (ref (->point :x 1))))
+  (println (generic-name-of (ref 1)))
+  (println (generic-name-of (ref 1.5)))
+  (println (generic-name-of (ref true))))

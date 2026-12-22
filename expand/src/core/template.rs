@@ -22,6 +22,9 @@ impl WrittenPlaceholder {
         if let Some(index) = written.strip_prefix(PrintFormat::PLACEHOLDER_WORD) {
             return Self::format_placeholder(borrow_marker, index);
         }
+        if let Some(parameter) = written.strip_prefix(Piece::TYPE_NAME_WORD) {
+            return Self::type_name_placeholder(borrow_marker, parameter);
+        }
         let (conversion, unconverted) = Conversion::split(&written);
         let (access, name) = Self::access(borrow_marker, unconverted);
         let marks = PlaceholderMarks { access, conversion };
@@ -42,6 +45,18 @@ impl WrittenPlaceholder {
             (None, Ok(index)) => Ok(Piece::FormatPlaceholder { index }),
             _ => Err(MalformedPlaceholder),
         }
+    }
+
+    fn type_name_placeholder(
+        borrow_marker: Option<char>,
+        parameter: &str,
+    ) -> Result<Piece, MalformedPlaceholder> {
+        if borrow_marker.is_some() || parameter.is_empty() {
+            return Err(MalformedPlaceholder);
+        }
+        Ok(Piece::TypeNamePlaceholder {
+            name: parameter.to_string(),
+        })
     }
 
     fn binder_placeholder(
@@ -167,19 +182,14 @@ impl ParsedTemplate {
             Piece::Placeholder { index, .. } => Some(*index),
             Piece::Literal(_)
             | Piece::TypePlaceholder { .. }
+            | Piece::TypeNamePlaceholder { .. }
             | Piece::BinderPlaceholder { .. }
             | Piece::FormatPlaceholder { .. } => None,
         })
     }
 
     pub fn type_placeholders(&self) -> impl Iterator<Item = &str> + '_ {
-        self.pieces.iter().filter_map(|piece| match piece {
-            Piece::TypePlaceholder { name } => Some(name.as_str()),
-            Piece::Literal(_)
-            | Piece::Placeholder { .. }
-            | Piece::BinderPlaceholder { .. }
-            | Piece::FormatPlaceholder { .. } => None,
-        })
+        self.pieces.iter().filter_map(Piece::type_parameter)
     }
 
     pub fn binder_names(&self) -> Vec<&str> {
@@ -245,29 +255,10 @@ impl ParsedTemplate {
                 merged.push(piece);
             }
         }
-        let text = merged.iter().map(Self::rendered_piece).collect();
+        let text = merged.iter().map(Piece::written).collect();
         Self {
             pieces: merged,
             text,
-        }
-    }
-
-    fn rendered_piece(piece: &Piece) -> String {
-        match piece {
-            Piece::Literal(literal) => literal.replace('{', "{{").replace('}', "}}"),
-            Piece::Placeholder {
-                index,
-                conversion: Some(conversion),
-                ..
-            } => conversion.placeholder(*index),
-            Piece::Placeholder {
-                index,
-                access,
-                conversion: None,
-            } => format!("{{{}{index}}}", access.marker()),
-            Piece::TypePlaceholder { name } => format!("{{{name}}}"),
-            Piece::BinderPlaceholder { name } => format!("{{!{name}}}"),
-            Piece::FormatPlaceholder { index } => PrintFormat::written(*index),
         }
     }
 
@@ -327,6 +318,7 @@ impl ParsedTemplate {
             Piece::Literal(literal) => Some(literal),
             Piece::Placeholder { .. }
             | Piece::TypePlaceholder { .. }
+            | Piece::TypeNamePlaceholder { .. }
             | Piece::BinderPlaceholder { .. }
             | Piece::FormatPlaceholder { .. } => None,
         }
@@ -373,6 +365,7 @@ impl ParsedTemplate {
                     Piece::Literal(literal) => Some(Self::unary_deref(literal)),
                     Piece::Placeholder { .. }
                     | Piece::TypePlaceholder { .. }
+                    | Piece::TypeNamePlaceholder { .. }
                     | Piece::BinderPlaceholder { .. }
                     | Piece::FormatPlaceholder { .. } => None,
                 })
@@ -430,6 +423,24 @@ mod tests {
     #[test]
     fn a_format_placeholder_takes_no_borrow_and_a_number() {
         for text in ["{&format 0}", "{format x}"] {
+            assert_eq!(
+                ParsedTemplate::parse(text).err(),
+                Some(MalformedPlaceholder),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_type_name_placeholder_names_its_type_parameter() {
+        let parsed = ParsedTemplate::parse("f({0}, {name to})").expect("a template");
+        assert_eq!(parsed.type_placeholders().collect::<Vec<_>>(), ["to"]);
+        assert_eq!(parsed.pieces()[3].written(), "{name to}");
+    }
+
+    #[test]
+    fn a_type_name_placeholder_takes_no_borrow_and_a_name() {
+        for text in ["{&name to}", "{name }"] {
             assert_eq!(
                 ParsedTemplate::parse(text).err(),
                 Some(MalformedPlaceholder),

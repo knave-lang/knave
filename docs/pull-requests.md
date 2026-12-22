@@ -33,6 +33,8 @@
 
 **The `front-end instruction counts` job posts a comparison of instruction counts and counters.** The job also fails when a corpus program's `allocator.allocated_bytes`, `allocator.allocations` or `allocator.peak_live_bytes` rises more than 1% and no `Counters-Accepted:` trailer in a commit of the pull request names the program. The instruction counts leave out the allocator's own work, and the method text in the job's run summary, linked as `Every stage` from the counts comment, says what else they leave out, so those three counters are what show allocation growth. The job starts after the `front-end base counts` job and reads the base counts from it. The job's gate steps are `Check allocation growth` and `Check instruction growth`. If either job fails in another step, its tooling broke: treat the failure as a CI failure.
 
+**The job measures two commands on each corpus program, and gates each one as a program of its own.** `<program>` names the counts of `knave emit`. `<program>:lint` names the counts of `knave lint`. A trailer that names `<program>` accepts nothing for `<program>:lint`. A trailer that names `<program>:lint` accepts nothing for `<program>`.
+
 **If the job fails on allocation growth, stop and report the programs and counters it names to the project owner.** NEVER add a `Counters-Accepted:` trailer before the project owner approves the rise.
 
 **The job fails when any stage of any corpus program rises more than 1% in instructions against the base counts.** The job's message names each program, stage and percentage, one per line. The job also fails when the pull request's counts lack a stage that the base counts measured. An `Instructions-Accepted: <program>` trailer in a commit of the pull request lets each program it names pass. The trailer accepts a rise and a removed stage. One trailer MAY list several programs. A `Counters-Accepted:` trailer accepts no instruction rise. An `Instructions-Accepted:` trailer accepts no counter rise.
@@ -176,7 +178,7 @@ run=$(gh run list --branch <branch> --workflow CI --event pull_request --limit 1
 gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 ```
 
-**Read a downloaded profile with `callgrind_annotate <profile>`.**
+**Read a downloaded profile with `callgrind_annotate <profile>`.** The profiles of `knave lint` are in the `lint` directory of the artifact.
 
 **If `gh run download` finds no artifact, run `gh pr checks <number> --watch --interval 60`, then rerun the block.** If the second run finds no artifact, stop and report the pull request to the project owner.
 

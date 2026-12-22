@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::collection_toggles::CollectionToggles;
+use super::measured_command::MeasuredCommand;
 use super::measurement::Measurement;
 use crate::failure::TaskFailure;
 
@@ -13,21 +14,21 @@ pub enum EntryPointCheck {
 pub struct ProfileReader<'a> {
     crate_names: &'a BTreeSet<String>,
     entry_point_check: EntryPointCheck,
+    command: MeasuredCommand,
 }
 
 impl<'a> ProfileReader<'a> {
     const ENTRY_MODULE: &'static str = "cli";
-    const STAGE_ENTRY_POINTS: [&'static str; 4] = [
-        "expand::Expander::expand",
-        "check::ProgramChecker::check",
-        "emit::RustEmitter::emit",
-        "build::formatting::EmittedFormatting::apply",
-    ];
 
-    pub fn new(crate_names: &'a BTreeSet<String>, entry_point_check: EntryPointCheck) -> Self {
+    pub fn new(
+        crate_names: &'a BTreeSet<String>,
+        entry_point_check: EntryPointCheck,
+        command: MeasuredCommand,
+    ) -> Self {
         Self {
             crate_names,
             entry_point_check,
+            command,
         }
     }
 
@@ -41,7 +42,8 @@ impl<'a> ProfileReader<'a> {
         if self.entry_point_check == EntryPointCheck::Skipped {
             return None;
         }
-        Self::STAGE_ENTRY_POINTS
+        self.command
+            .stage_entry_points()
             .iter()
             .map(|entry_point| self.in_each_crate(entry_point))
             .find(|candidates| {
@@ -60,9 +62,21 @@ impl<'a> ProfileReader<'a> {
 
     fn stage_of_call(&self, caller: &str, callee: &str) -> Option<String> {
         let callee_module = self.module_of(callee)?;
-        let leaves_entry = self.module_of(caller) == Some(Self::ENTRY_MODULE)
-            && callee_module != Self::ENTRY_MODULE;
-        leaves_entry.then(|| callee_module.to_string())
+        let enters_stage = match self.module_of(caller) {
+            Some(caller_module) => {
+                caller_module == Self::ENTRY_MODULE && callee_module != Self::ENTRY_MODULE
+            }
+            None => self.is_stage_entry(callee),
+        };
+        enters_stage.then(|| callee_module.to_string())
+    }
+
+    fn is_stage_entry(&self, function: &str) -> bool {
+        self.command
+            .stage_entry_points()
+            .iter()
+            .flat_map(|entry_point| self.in_each_crate(entry_point))
+            .any(|candidate| candidate == function)
     }
 
     fn module_of<'name>(&self, function: &'name str) -> Option<&'name str> {
@@ -244,6 +258,14 @@ mod tests {
              cfn=compiler::emit::RustEmitter::emit\n\
              calls=1 0\n\
              0 7\n";
+        const LINT_CALLS_OF_AN_ITERATOR: &'static str = "\n\
+             fn=<core::iter::adapters::GenericShunt<I,R> as core::iter::traits::iterator::Iterator>::next\n\
+             cfn=compiler::lint::linter::Linter::lint\n\
+             calls=1 0\n\
+             0 70\n\
+             cfn=compiler::lint::core_forms::CoreForms::expr\n\
+             calls=1 0\n\
+             0 9\n";
         const RENAMED_THREAD_ENTRY: &'static str = "events: Ir\n\
              summary: 900\n\
              fn=compiler::cli::Terminal::emit\n\
@@ -318,7 +340,21 @@ mod tests {
             entry_point_check: EntryPointCheck,
         ) -> Result<Measurement, TaskFailure> {
             let crate_names = crate_names.iter().map(ToString::to_string).collect();
-            ProfileReader::new(&crate_names, entry_point_check).read(profile)
+            ProfileReader::new(&crate_names, entry_point_check, MeasuredCommand::Emit).read(profile)
+        }
+
+        fn read_lint_run(profile: &str) -> Result<Measurement, TaskFailure> {
+            let profile = format!(
+                "{profile}{}",
+                Self::thread_entry_call(Self::THREAD_ENTRY_COST)
+            );
+            let crate_names = BTreeSet::from(Self::COMPILER.map(str::to_string));
+            ProfileReader::new(
+                &crate_names,
+                EntryPointCheck::Enforced,
+                MeasuredCommand::Lint,
+            )
+            .read(&profile)
         }
 
         fn thread_entry_failure(profile: &str, entry_point_check: EntryPointCheck) -> String {
@@ -429,6 +465,27 @@ mod tests {
         assert!(failure.to_string().contains(
             "into `compiler::emit::RustEmitter::emit` or `compiler_front::emit::RustEmitter::emit`,"
         ));
+    }
+
+    #[test]
+    fn requires_the_lint_entry_point_of_a_lint_run() {
+        let read = ProfileFixture::read_lint_run(ProfileFixture::ONE_CRATE);
+        let failure = ProfileFixture::failure_text(read);
+        assert!(
+            failure.contains("into `compiler::lint::linter::Linter::lint`,"),
+            "{failure}"
+        );
+    }
+
+    #[test]
+    fn charges_an_entry_point_that_an_iterator_of_the_standard_library_calls() {
+        let profile = format!(
+            "{}{}",
+            ProfileFixture::ONE_CRATE,
+            ProfileFixture::LINT_CALLS_OF_AN_ITERATOR
+        );
+        let measurement = ProfileFixture::read_lint_run(&profile).unwrap();
+        assert_eq!(measurement.instructions_of("lint"), Some(70));
     }
 
     #[test]

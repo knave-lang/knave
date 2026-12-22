@@ -25,11 +25,4 @@ impl SignatureTies {
     pub fn are_named(&self) -> bool {
         matches!(self, Self::Named(_))
     }
-
-    pub fn include(&self, position: usize) -> bool {
-        match self {
-            Self::Named(positions) => positions.contains(&position),
-            Self::Elided => true,
-        }
-    }
 }

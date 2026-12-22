@@ -1,11 +1,14 @@
 use super::coerced_reads::CoercedReads;
+use super::elided_ties::ElidedTies;
 use super::held_borrows::HeldBorrows;
 use super::iterated_items::IteratedItems;
 use super::let_values::LetValues;
 use super::map_lookups::MapLookups;
+use super::variable_ties::VariableTies;
 use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
+use crate::ownership::signature_ties::SignatureTies;
 use crate::types::{
     PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
     TypedProgram,
@@ -60,8 +63,9 @@ impl<'p> CertainTies<'p> {
         arguments: &[TypedArgument],
         ties: TemplateTies,
     ) -> TemplateTies {
-        if let Some(named) = self.ties.named_in_the_signature(callee) {
-            return ties.keeping(|position, _| named.include(position));
+        if let Some((signature, declared)) = self.ties.signature(callee) {
+            return self.ties_by_lifetime(&signature, declared, ties)
+                | VariableTies::of(self.program, declared, &callee.ty);
         }
         match &callee.ty {
             Type::Function(_, parameters, result) => {
@@ -73,6 +77,20 @@ impl<'p> CertainTies<'p> {
                 Self::with_borrow_of_the_collection(callee, &ties, whole)
             }
             _ => ties,
+        }
+    }
+
+    fn ties_by_lifetime(
+        &self,
+        signature: &SignatureTies,
+        declared: &Type,
+        ties: TemplateTies,
+    ) -> TemplateTies {
+        match signature {
+            SignatureTies::Named(positions) => {
+                ties.keeping(|position, _| positions.contains(&position))
+            }
+            SignatureTies::Elided => ties | ElidedTies::of(self.program, declared),
         }
     }
 

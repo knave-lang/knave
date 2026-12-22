@@ -7,8 +7,8 @@ use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies, Type,
-    TypeLifetimes, TypedArgument, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    DefinitionTable, LifetimeTies, ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies,
+    Type, TypeLifetimes, TypedArgument, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
     TypedProgram, TypedStructExpr,
 };
 
@@ -82,9 +82,10 @@ impl<'p> ResultTies<'p> {
         }
     }
 
-    pub fn named_in_the_signature(&self, callee: &TypedExpr) -> Option<SignatureTies> {
+    pub fn signature(&self, callee: &TypedExpr) -> Option<(SignatureTies, &'p Type)> {
         let (definition, lambda) = self.called_function(callee)?;
-        Some(SignatureTies::of(self.program, definition, lambda))
+        let ties = SignatureTies::of(self.program, definition, lambda);
+        Some((ties, &definition.value.ty))
     }
 
     fn structs_with_a_named_signature(&self) -> FxHashSet<BindingId> {
@@ -201,7 +202,7 @@ impl<'p> ResultTies<'p> {
     fn signature_lent(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {
         let lending = self.lending_parameters(lambda);
         let types: Vec<&Type> = lending.iter().map(|(_, ty)| *ty).collect();
-        TemplateTies::lent_positions(&types, result)
+        LifetimeTies::lent_positions(&types, result)
             .unwrap_or_default()
             .into_iter()
             .map(|index| lending[index].0)

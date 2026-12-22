@@ -5,6 +5,7 @@ mod checker;
 mod closure_results;
 mod closure_tie;
 mod coerced_reads;
+mod elided_ties;
 mod enclosing_bodies;
 mod held_borrows;
 mod held_path;
@@ -17,5 +18,6 @@ mod problems;
 mod returned_borrows;
 mod short_borrow;
 mod tying_functions;
+mod variable_ties;
 
 pub use checker::ClosureArguments;

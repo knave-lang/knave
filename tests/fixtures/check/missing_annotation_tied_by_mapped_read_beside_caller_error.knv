@@ -1,0 +1,14 @@
+(defstruct pt
+  :x int)
+
+(defstruct qt
+  :x string)
+
+(type f (fn ((vec _)) int))
+
+(defn f (ps)
+  (len (collect (map (iter ps) (fn (p) (:x p))))))
+
+(defn main ()
+  (println (+ 1 "s"))
+  (println (f (vec (->pt 1)))))

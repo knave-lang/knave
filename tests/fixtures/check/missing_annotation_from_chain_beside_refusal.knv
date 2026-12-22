@@ -1,0 +1,35 @@
+(defstruct book
+  :items (vec int)
+  :age int)
+
+(defstruct sack
+  :items (vec int)
+  :age string)
+
+(defstruct shelf
+  :inner book
+  :size int)
+
+(defstruct crate
+  :inner book
+  :size string)
+
+(defn first-item (x) (first (:items x)))
+
+(defn age (x) (:age x))
+
+(defn size (x) (:size x))
+
+(defn deep (x) (first-item (:inner x)))
+
+(defn search ()
+  (local seen (vec))
+  (push! seen
+         (deep (->shelf (->book (vec 3) 1) 1)))
+  (println (len seen)))
+
+(defn main ()
+  (search)
+  (prn (deep (->crate (->book (vec 3) 1) (str "x"))))
+  (prn (age (->book (vec 3) 1)))
+  (prn (age (->sack (vec 4) (str "c")))))

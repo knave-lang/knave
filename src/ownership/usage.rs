@@ -5,6 +5,7 @@ use super::functions::{FunctionTable, ParamMode};
 use super::recurrence::Recurrence;
 use super::value_kinds::ValueKind;
 use crate::core::{BindingId, ReferenceKind};
+use crate::source::Span;
 use crate::types::{
     CopyRules, PassedCall, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLambda, TypedLeaf, TypedPattern, TypedStructExpr,
@@ -20,12 +21,14 @@ pub struct UsageCollector<'a> {
     required: FxHashMap<BindingId, ParamMode>,
     pattern_required: FxHashMap<BindingId, ParamMode>,
     callees: FxHashSet<BindingId>,
+    owning_uses: FxHashMap<BindingId, Span>,
 }
 
 pub struct Usage {
     pub required: FxHashMap<BindingId, ParamMode>,
     pub kinds: FxHashMap<BindingId, ValueKind>,
     pub callees: FxHashSet<BindingId>,
+    pub owning_uses: FxHashMap<BindingId, Span>,
 }
 
 impl<'a> UsageCollector<'a> {
@@ -46,6 +49,7 @@ impl<'a> UsageCollector<'a> {
             required: FxHashMap::default(),
             pattern_required: FxHashMap::default(),
             callees: FxHashSet::default(),
+            owning_uses: FxHashMap::default(),
         }
     }
 
@@ -55,12 +59,16 @@ impl<'a> UsageCollector<'a> {
             required: self.required,
             kinds: self.tracked,
             callees: self.callees,
+            owning_uses: self.owning_uses,
         }
     }
 
     fn expr(&mut self, expr: &TypedExpr, context: ParamMode) {
         match &expr.kind {
-            TypedExprKind::Leaf(leaf) => self.leaf(leaf, context),
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
+                self.require(*binding, context, expr.span)
+            }
+            TypedExprKind::Leaf(_) => {}
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
                 self.call(callee, arguments)
             }
@@ -100,12 +108,6 @@ impl<'a> UsageCollector<'a> {
         self.expr(value, ParamMode::Own);
         self.expressions(keys);
         self.expr(item, ParamMode::Own);
-    }
-
-    fn leaf(&mut self, leaf: &TypedLeaf, context: ParamMode) {
-        if let TypedLeaf::Local(binding) = leaf {
-            self.require(*binding, context);
-        }
     }
 
     fn written(&mut self, expr: &TypedExpr) {
@@ -269,10 +271,14 @@ impl<'a> UsageCollector<'a> {
         }
     }
 
-    fn require(&mut self, binding: BindingId, mode: ParamMode) {
+    fn require(&mut self, binding: BindingId, mode: ParamMode, span: Span) {
         if let Some(kind) = self.tracked.get(&binding) {
             let required = self.required.entry(binding).or_insert(ParamMode::Copy);
-            *required = kind.stronger(*required, kind.need(mode));
+            let needed = kind.need(mode);
+            *required = kind.stronger(*required, needed);
+            if needed == ParamMode::Own {
+                self.owning_uses.entry(binding).or_insert(span);
+            }
         } else if self.pattern_bindings.contains(&binding) {
             let required = self
                 .pattern_required

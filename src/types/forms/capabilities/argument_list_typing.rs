@@ -1,7 +1,7 @@
 use super::{
-    BorrowedStringViews, CalleePassings, ChildTyping, ClosureArguments, FunctionValues,
-    GuidedChildTyping, IteratedArguments, ParameterSharing, PlaceReads, ShallowResolution,
-    SharedPassingRules, TypeFitting, UnknownResolution,
+    BorrowedStringViews, CalleePassings, ChildTyping, ClosureArguments, CopiedOptions,
+    FunctionValues, GuidedChildTyping, IteratedArguments, ParameterSharing, PlaceReads,
+    ShallowResolution, SharedPassingRules, TypeFitting, UnknownResolution,
 };
 
 pub(in crate::types) trait ArgumentListTyping:
@@ -10,6 +10,7 @@ pub(in crate::types) trait ArgumentListTyping:
     + ClosureArguments
     + FunctionValues
     + IteratedArguments
+    + CopiedOptions
     + CalleePassings
     + ParameterSharing
     + SharedPassingRules
@@ -27,6 +28,7 @@ impl<C> ArgumentListTyping for C where
         + ClosureArguments
         + FunctionValues
         + IteratedArguments
+        + CopiedOptions
         + CalleePassings
         + ParameterSharing
         + SharedPassingRules

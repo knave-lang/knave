@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/option_default_repeated_by_a_macro.knv
+---
+10
+10
+9
+1
+10
+10
+1

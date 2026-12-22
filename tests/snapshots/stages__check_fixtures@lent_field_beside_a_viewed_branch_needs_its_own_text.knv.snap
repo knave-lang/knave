@@ -3,11 +3,14 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/lent_field_beside_a_viewed_branch_needs_its_own_text.knv
 ---
-error[L0503]: this value is borrowed, but the call needs to own it
+error[L0503]: `(:file p)` is a reference to `p`'s text, but `same?` owns `y`
   --> check/lent_field_beside_a_viewed_branch_needs_its_own_text.knv:11:10
    |
+ 4 | (defn same? (x y) (= x y))
+   |                - `same?` takes `y` as owned text
+...
 11 |          (:file p)))
-   |          ^^^^^^^^^ only a borrow is available here
+   |          ^^^^^^^^^ this needs owned text
    |
-   = help: pass a copy with `(clone ...)`
+   = help: make owned text with `(str (:file p))`
    = note: run `knave doc L0503` for an explanation

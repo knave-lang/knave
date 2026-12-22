@@ -6,6 +6,9 @@ input_file: tests/fixtures/check/set_on_one_branch_does_not_refill_the_other.knv
 error[L0501]: use of moved value `kinds`
  --> check/set_on_one_branch_does_not_refill_the_other.knv:8:17
   |
+1 | (defn consume (xs) xs)
+  |                    -- `consume` owns `xs` because of this use
+...
 6 |   (println (len (consume kinds)))
   |                          ----- value moved here
 7 |   (if flag (set! kinds (vec 2)) (do))

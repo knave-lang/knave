@@ -1,4 +1,4 @@
-use super::index_problems::IndexProblems;
+use super::problems::IndexProblems;
 use super::returned_let::ReturnedLet;
 use super::typed::{TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{Conversion, Literal};

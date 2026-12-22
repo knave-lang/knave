@@ -34,9 +34,12 @@ impl<'p> TypeNames<'p> {
     }
 
     fn written_name(&self, ty: &Type) -> Code {
-        let projections = self.program.declarations.traits().table().projections();
-        let display = TypeDisplay::new(&self.program.bindings, &self.program.generics)
-            .with_projections(projections);
+        let program = self.program;
+        let display = TypeDisplay::of_declarations(
+            &program.bindings,
+            &program.generics,
+            &program.declarations,
+        );
         Code::atom(format!("{:?}", display.show(ty)))
     }
 

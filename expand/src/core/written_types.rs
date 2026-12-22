@@ -46,7 +46,7 @@ mod tests {
 
     use crate::core::References;
     use crate::core::{
-        Arm, Binder, BindingArena, BindingId, Block, BodyItem, Control, DroppedBorrows, Expr,
+        Arm, Binder, BindingArena, BindingId, Block, BodyItem, ClausePassing, Control, Expr,
         ExprKind, Lambda, Leaf, Literal, Pattern, PatternKind, RustClause, RustTemplate, TypeExpr,
         TypeExprKind,
     };
@@ -152,7 +152,7 @@ mod tests {
             clauses: vec![RustClause {
                 target: WrittenTypesFixture::named(3),
                 template: "{0}.size()".into(),
-                dropped_borrows: DroppedBorrows::default(),
+                passing: ClausePassing::default(),
             }],
         };
         let value = WrittenTypesFixture::expr(ExprKind::Leaf(Leaf::Rust(Rc::new(template))));

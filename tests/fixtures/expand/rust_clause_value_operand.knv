@@ -1,0 +1,4 @@
+(def next-value
+  (rust "std::convert::identity({0})"
+    (where ((value number)) value)
+    (i64 "{0} + 1")))

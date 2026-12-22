@@ -14,3 +14,9 @@
   (rust "crate::rt::is_even({0})"
     (where ((n integer)) (fn (n) bool))
     (i64 "match {0} {{ 0 => true, _ => false }}")))
+
+(def first-of
+  (rust "crate::rt::first_of({0})"
+    (where ((a clone))
+      (fn ((ref (pair a a))) a))
+    (i64 "{0}.0")))

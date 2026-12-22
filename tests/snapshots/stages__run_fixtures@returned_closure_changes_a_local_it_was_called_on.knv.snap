@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closure_changes_a_local_it_was_called_on.knv
+---
+0
+2
+3

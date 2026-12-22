@@ -111,6 +111,7 @@ mod inferred_at;
 mod inferred_bound_problems;
 mod inferred_read;
 mod inferred_span;
+mod inferred_text;
 mod inferring_checker;
 mod inherited_refusals;
 mod inline_scheme;
@@ -163,6 +164,7 @@ mod owned_place;
 mod owner_uses;
 pub mod owners;
 mod ownership_facts;
+mod parameter_borrows;
 mod parameter_call;
 mod parameterized;
 mod passing;
@@ -379,6 +381,7 @@ pub use map_type::MapType;
 pub use obligations::Implementor;
 pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
+pub use parameter_borrows::ParameterBorrows;
 pub use parameterized::Parameterized;
 pub use passing::{
     ParamMode, ParameterCopy, ParameterModes, ParameterRole, PassedCall, PassedCallMut,

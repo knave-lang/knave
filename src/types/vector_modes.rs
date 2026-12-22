@@ -40,7 +40,7 @@ impl VectorModes {
         while self.raise_modes(&functions, vectors) {}
     }
 
-    pub(super) fn changes_vector_at(&self, callee: &TypedExpr, position: usize) -> bool {
+    pub(super) fn changes_argument_at(&self, callee: &TypedExpr, position: usize) -> bool {
         let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
             return false;
         };

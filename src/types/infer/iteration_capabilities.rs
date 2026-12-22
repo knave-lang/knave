@@ -32,9 +32,9 @@ impl CopyOnlyUnknowns for TypeChecker {
 }
 
 impl ChangedArguments for TypeChecker {
-    fn changes_vector_at(&self, callee: &TypedExpr, position: usize) -> bool {
+    fn changes_argument_at(&self, callee: &TypedExpr, position: usize) -> bool {
         let modes = &self.collected.checking_facts.vector_modes;
-        modes.changes_vector_at(callee, position)
+        modes.changes_argument_at(callee, position)
     }
 }
 

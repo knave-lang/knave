@@ -53,7 +53,7 @@ impl<'a> CopiedItems<'a> {
         parameters.any(|(position, parameter)| match parameter {
             Type::Mut(_, changed) => Self::is_vector_of(context, changed, item),
             inferred => {
-                context.changes_vector_at(callee, position)
+                context.changes_argument_at(callee, position)
                     && Self::is_vector_of(context, inferred, item)
             }
         })

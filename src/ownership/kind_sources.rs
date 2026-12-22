@@ -1,5 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::carried_closures::CarriedClosures;
 use crate::core::{BindingArena, BindingId};
 use crate::types::{
     ClosureKind, Declarations, GenericId, GenericParam, TemplateBorrows, Type, TypedExprKind,
@@ -14,6 +15,7 @@ pub struct KindSources<'a> {
     pub function_parameters: FxHashMap<BindingId, Vec<BindingId>>,
     pub rust_parameter_kinds: FxHashMap<BindingId, Vec<ClosureKind>>,
     pub written_parameter_kinds: FxHashMap<BindingId, ClosureKind>,
+    pub carried: CarriedClosures,
     pub borrowing_lambdas: &'a FxHashMap<BindingId, FxHashSet<BindingId>>,
 }
 

@@ -1,0 +1,8 @@
+(defn same (value) value)
+
+(defn main ()
+  (local name (str "pear"))
+  (local first (same (fn () name)))
+  (println (same 3))
+  (println (first))
+  (println (first)))

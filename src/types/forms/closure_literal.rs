@@ -134,6 +134,7 @@ impl ClosureLiteral<'_> {
             params,
             body,
             wraps: None,
+            named_function: None,
             kind: ClosureKind::Fn,
             facts: ClosureFacts::default(),
         };

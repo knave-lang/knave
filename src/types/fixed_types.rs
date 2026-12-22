@@ -70,10 +70,10 @@ mod tests {
     use crate::types::ty::{Scheme, TypeVar};
     use crate::types::typed::{
         ClosureType, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
-        WrappedFunction,
     };
     use crate::types::typing_records::TypingRecords;
     use crate::types::unifier::Unifier;
+    use crate::types::wrapped_function::WrappedFunction;
     use crate::types::{ClosureFacts, ClosureKind, Type};
 
     struct FixedTypesFixture {
@@ -118,6 +118,7 @@ mod tests {
                     binding: GeneralizationFixture::named_binding(),
                     ty: self.open_function(),
                 }),
+                named_function: None,
                 kind: ClosureKind::Fn,
                 facts: ClosureFacts::default(),
             };

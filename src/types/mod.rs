@@ -325,6 +325,7 @@ mod variant_target;
 mod view_coercion;
 mod walk;
 mod whole_write;
+mod wrapped_function;
 mod wrapper;
 mod written_argument;
 mod written_bodies;

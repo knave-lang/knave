@@ -119,6 +119,7 @@ impl GeneralizationFixture {
             params,
             body: TypedBlock { items: Vec::new() },
             wraps: None,
+            named_function: None,
             kind: ClosureKind::Fn,
             facts: ClosureFacts::default(),
         };

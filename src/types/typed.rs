@@ -13,6 +13,7 @@ pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
+use super::wrapped_function::WrappedFunction;
 use super::{Declarations, StructuralUses};
 use super::{pasted_type::PastedType, type_paster::TypePaster};
 use crate::core::{
@@ -200,14 +201,9 @@ pub struct TypedLambda {
     pub params: Vec<TypedBinder>,
     pub body: TypedBlock,
     pub wraps: Option<WrappedFunction>,
+    pub named_function: Option<BindingId>,
     pub kind: ClosureKind,
     pub facts: ClosureFacts,
-}
-
-#[derive(Clone, Debug)]
-pub struct WrappedFunction {
-    pub binding: BindingId,
-    pub ty: Type,
 }
 
 #[derive(Clone, Debug, Default)]

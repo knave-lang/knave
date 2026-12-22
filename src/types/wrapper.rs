@@ -3,8 +3,9 @@ use std::rc::Rc;
 use super::ty::Type;
 use super::typed::{
     Borrow, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, WrappedFunction,
+    TypedLambda, TypedLeaf,
 };
+use super::wrapped_function::WrappedFunction;
 use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind};
 use crate::source::Span;
 
@@ -97,7 +98,8 @@ impl PreparedFunctionValue {
     pub(super) fn finish_definition(self, result: &Type) -> TypedExpr {
         let mut definition = self.finish(result, result);
         if let TypedExprKind::Fn(lambda) = &mut definition.kind {
-            Rc::make_mut(lambda).wraps = None;
+            let lambda = Rc::make_mut(lambda);
+            lambda.named_function = lambda.wraps.take().map(|wrapped| wrapped.binding);
         }
         definition
     }
@@ -115,6 +117,7 @@ impl PreparedFunctionValue {
                 items: vec![TypedBodyItem::Expr(call)],
             },
             wraps: Some(self.wraps),
+            named_function: None,
             kind: crate::types::ClosureKind::Fn,
             facts: crate::types::ClosureFacts::default(),
         };

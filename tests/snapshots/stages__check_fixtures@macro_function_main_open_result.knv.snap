@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/macro_function_main_open_result.knv
+---
+error[L0407]: type annotations needed
+ --> check/macro_function_main_open_result.knv:6:1
+  |
+6 | (program main)
+  | ^^^^^^^^^^^^^^ cannot infer the type `(result unit _)` of this value
+  |
+help: write the type with `the`, and replace each `_` with a type
+  |
+6 | (the (result unit _) (program main))
+  | ++++++++++++++++++++               +
+  = note: run `knave doc L0407` for an explanation

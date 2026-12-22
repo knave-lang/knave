@@ -1,11 +1,15 @@
-use super::changed_operand::{ChangedOperand, OperandChange};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
+use crate::types::changed_operand::{ChangedOperand, OperandChange};
 
-pub(super) struct ClauseProblems;
+pub(in crate::types) struct ClauseProblems;
 
 impl ClauseProblems {
-    pub(super) fn clause_drops_a_borrow(argument: usize, passed: &str, clause: Span) -> Diagnostic {
+    pub(in crate::types) fn clause_drops_a_borrow(
+        argument: usize,
+        passed: &str,
+        clause: Span,
+    ) -> Diagnostic {
         Self::dropped_borrow(
             clause,
             format!(
@@ -14,7 +18,7 @@ impl ClauseProblems {
         )
     }
 
-    pub(super) fn clause_type_unsettled(argument: usize, clause: Span) -> Diagnostic {
+    pub(in crate::types) fn clause_type_unsettled(argument: usize, clause: Span) -> Diagnostic {
         Self::dropped_borrow(
             clause,
             format!(
@@ -23,7 +27,10 @@ impl ClauseProblems {
         )
     }
 
-    pub(super) fn trait_clause_drops_a_borrow(argument: usize, clause: Span) -> Diagnostic {
+    pub(in crate::types) fn trait_clause_drops_a_borrow(
+        argument: usize,
+        clause: Span,
+    ) -> Diagnostic {
         Self::dropped_borrow(
             clause,
             format!(
@@ -41,7 +48,7 @@ impl ClauseProblems {
         .with_help("borrow the placeholder as the template does")
     }
 
-    pub(super) fn uncopied_operand(
+    pub(in crate::types) fn uncopied_operand(
         changed: ChangedOperand,
         passed: &str,
         copy: &str,
@@ -68,12 +75,12 @@ impl ClauseProblems {
         .with_help("pass the placeholder as the template does")
     }
 
-    pub(super) fn covered_clause(clause: Span, earlier: Span) -> Diagnostic {
+    pub(in crate::types) fn covered_clause(clause: Span, earlier: Span) -> Diagnostic {
         Self::unreachable_clause(clause, earlier, "an earlier clause covers this target")
             .with_help("move the narrower clause first")
     }
 
-    pub(super) fn repeated_clause(clause: Span, earlier: Span) -> Diagnostic {
+    pub(in crate::types) fn repeated_clause(clause: Span, earlier: Span) -> Diagnostic {
         Self::unreachable_clause(clause, earlier, "an earlier clause has this target")
             .with_help("remove the repeated clause")
     }

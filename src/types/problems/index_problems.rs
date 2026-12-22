@@ -1,7 +1,7 @@
-use super::placeholder_site::PlaceholderSite;
 use crate::core::Conversion;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
+use crate::types::placeholder_site::PlaceholderSite;
 
 pub struct IndexProblems;
 

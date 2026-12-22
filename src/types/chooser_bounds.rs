@@ -28,14 +28,16 @@ impl<'c> ChooserBounds<'c> {
         let mut meetable = MeetableBounds::new(self.declarations, clause);
         let mut call = meetable.opened(&scheme.params);
         call.insert(chooser.id, target.clone());
-        let is_left_open = |bound: &Bound| {
-            Self::outlives_a_call(scheme, bound)
-                && OpenCall::new(self.declarations, scheme, clause)
+        let is_accepted_by_a_call = || {
+            (0..=OpenCall::DEFERRING_PASSES_OF_A_COMPONENT).any(|deferring_passes| {
+                OpenCall::new(self.declarations, scheme, clause)
                     .choosing(chooser, target)
-                    .accepts(bound, target)
+                    .is_accepted_after(deferring_passes)
+            })
         };
         chooser.bounds.iter().find(|bound| {
-            !meetable.may_meet(&bound.substituted(&call), target) && !is_left_open(bound)
+            !meetable.may_meet(&bound.substituted(&call), target)
+                && !(Self::outlives_a_call(scheme, bound) && is_accepted_by_a_call())
         })
     }
 

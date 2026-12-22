@@ -81,8 +81,8 @@
 (def settled
   (rust "settled({0})"
     (where ((a (has :count (option b))
-               (twins (pair b b))
-               (settles b))
+               (settles b)
+               (twins (pair b b)))
             b)
       (fn (a) i64))
     ((ref tick) "first({0})")))

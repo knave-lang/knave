@@ -1,0 +1,89 @@
+(defstruct tick
+  :count i64
+  :size i64)
+
+(defstruct tock
+  :count string
+  :size string)
+
+(rust-trait twins "crate::Twins"
+  (with (ref tick) (pair i64 str))
+  (with (ref tick) (pair bool str)))
+
+(rust-trait link "crate::Link"
+  (with (ref tick) (pair i64 bool))
+  (with (ref tick) (pair bool i64)))
+
+(rust-trait settles "crate::Settles" (with (ref tick) i64))
+
+(rust-trait gives "crate::Gives"
+  (with (ref tick) (ref tick)))
+
+(def give
+  (rust "std::convert::identity({0})"
+    (where ((given (gives result)) result)
+      (fn (given) result))))
+
+(def settled-last
+  (rust "std::mem::size_of_val(&{0}) as i64"
+    (where ((a (has :count (option b))
+               (has :size (option c))
+               (twins (pair b b))
+               (link (pair c b))
+               (settles c))
+            b c)
+      (fn (a) i64))
+    ((ref tick) "std::mem::size_of_val(&{0}) as i64 + 1000")))
+
+(def settled-before-the-link
+  (rust "std::mem::size_of_val(&{0}) as i64"
+    (where ((a (has :count (option b))
+               (has :size (option c))
+               (twins (pair b b))
+               (settles c)
+               (link (pair c b)))
+            b c)
+      (fn (a) i64))
+    ((ref tick) "std::mem::size_of_val(&{0}) as i64 + 1000")))
+
+(def settled-in-the-middle
+  (rust "std::mem::size_of_val(&{0}) as i64"
+    (where ((a (has :count (option b))
+               (has :size (option c))
+               (link (pair c b))
+               (settles c)
+               (twins (pair b b)))
+            b c)
+      (fn (a) i64))
+    ((ref tick) "std::mem::size_of_val(&{0}) as i64 + 1000")))
+
+(def settled-after-the-twins
+  (rust "std::mem::size_of_val(&{0}) as i64"
+    (where ((a (has :count (option b))
+               (has :size (option c))
+               (twins (pair b b))
+               (settles b))
+            b c)
+      (fn (a) i64))
+    ((ref tick) "std::mem::size_of_val(&{0}) as i64 + 1000")))
+
+(def linked-twice
+  (rust "std::mem::size_of_val(&{0}) as i64"
+    (where ((a (has :count (option b))
+               (has :size (option c))
+               (link (pair c b))
+               (twins (pair b b))
+               (settles c)
+               (link (pair c b)))
+            b c)
+      (fn (a) i64))
+    ((ref tick) "std::mem::size_of_val(&{0}) as i64 + 1000")))
+
+(defn main ()
+  (let (counted (->tick :count 1 :size 2))
+    (println (settled-last (give (ref counted))))
+    (println (settled-last (give (give (ref counted)))))
+    (println (settled-before-the-link (give (give (ref counted)))))
+    (println (settled-in-the-middle (give (give (ref counted)))))
+    (println (settled-after-the-twins (give (give (ref counted)))))
+    (println (linked-twice (give (give (ref counted)))))))

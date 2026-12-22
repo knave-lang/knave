@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/rust_clause_bound_search_cut_short_once_settled.knv
+---
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_bound_search_cut_short_once_settled.knv:58:6
+   |
+58 |     ((ref tick) "first({0})")))
+   |      ^^^^^^^^^^ this type does not implement `(twins (pair b b))`
+   |
+   = note: a call chooses a clause by the type of `a`, which must implement `(twins (pair b b))`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation

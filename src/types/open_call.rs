@@ -6,9 +6,9 @@ use super::argument_adoption::ArgumentAdoption;
 use super::bound_search::BoundSearch;
 use super::declarations::Declarations;
 use super::examined_bounds::ExaminedBounds;
-use super::obligations::{MissingRowDecision, ObligationPass, Selection};
+use super::obligations::{MissingRowDecision, ObligationPass, Requirement, Selection};
 use super::row_settlement::RowSettlement;
-use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
+use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
 use super::unifier::Unifier;
 use crate::source::Span;
 
@@ -17,11 +17,12 @@ pub(super) struct OpenCall<'c> {
     unifier: Unifier,
     examined: ExaminedBounds,
     solved: FxHashMap<GenericId, Type>,
+    required: Rc<[Requirement]>,
     span: Span,
 }
 
 impl<'c> OpenCall<'c> {
-    const DEFERRING_PASSES_OF_EVERY_CALL: usize = 2;
+    pub(super) const DEFERRING_PASSES_OF_A_COMPONENT: usize = 2;
 
     pub(super) fn new(declarations: &'c Declarations, scheme: &Scheme, span: Span) -> Self {
         let mut unifier = Unifier::default();
@@ -34,37 +35,53 @@ impl<'c> OpenCall<'c> {
             unifier,
             examined: ExaminedBounds::default(),
             solved,
+            required: Rc::default(),
             span,
         }
     }
 
     pub(super) fn choosing(mut self, chooser: &GenericParam, target: &Type) -> Self {
-        self.solved.insert(chooser.id, target.clone());
-        self.settle_parameters(chooser, target);
+        if let Type::Var(chosen) = self.solved[&chooser.id] {
+            for bound in &chooser.bounds {
+                (self.unifier).add_bound(chosen, bound.substituted(&self.solved));
+            }
+            self.unifier.bind(chosen, target.clone());
+            self.required = self.requirements(chosen, target);
+        }
         self
     }
 
-    pub(super) fn accepts(mut self, bound: &Bound, target: &Type) -> bool {
-        self.start_pass();
-        self.called_may_meet(bound, target)
+    fn requirements(&self, chosen: TypeVar, target: &Type) -> Rc<[Requirement]> {
+        (self.unifier.bounds(chosen).iter())
+            .map(|bound| Requirement {
+                bound: bound.clone(),
+                implementor: target.clone(),
+            })
+            .collect()
     }
 
-    fn settle_parameters(&mut self, chooser: &GenericParam, target: &Type) {
-        for _ in 0..Self::DEFERRING_PASSES_OF_EVERY_CALL {
-            self.start_pass();
-            for bound in &chooser.bounds {
-                self.called_may_meet(bound, target);
-            }
+    pub(super) fn is_accepted_after(mut self, deferring_passes: usize) -> bool {
+        for _ in 0..deferring_passes {
+            self.settle_parameters();
         }
+        self.run_final_pass()
+    }
+
+    fn settle_parameters(&mut self) {
+        self.start_pass();
+        for required in Rc::clone(&self.required).iter() {
+            self.resolved_may_meet(&required.bound, &required.implementor);
+        }
+    }
+
+    fn run_final_pass(&mut self) -> bool {
+        self.start_pass();
+        (Rc::clone(&self.required).iter())
+            .all(|required| self.resolved_may_meet(&required.bound, &required.implementor))
     }
 
     fn start_pass(&mut self) {
         self.examined = ExaminedBounds::default();
-    }
-
-    fn called_may_meet(&mut self, bound: &Bound, target: &Type) -> bool {
-        let called = bound.substituted(&self.solved);
-        self.resolved_may_meet(&called, target)
     }
 
     fn resolved_may_meet(&mut self, bound: &Bound, implementor: &Type) -> bool {

@@ -1,0 +1,42 @@
+(defstruct page
+  :file string
+  :other (option string))
+
+(defn made (text) (str text))
+
+(defn through-if (t p)
+  (< (if (empty? t) t (:file p)) t))
+
+(defn through-match (t p)
+  (< (match (:other p)
+       ((some other) other)
+       (none t))
+     t))
+
+(defn through-each-arm (t p)
+  (< (match (:other p) ((some _) t) (none t))
+     (:file p)))
+
+(defn through-do (t p)
+  (< (do (println "compared") t)
+     (:file p)))
+
+(defn through-max (t p)
+  (< (max t (:file p)) (:file p)))
+
+(defn through-a-local (t p)
+  (let (picked (if (empty? t) t (:file p)))
+    (< picked t)))
+
+(defn main ()
+  (let (p (->page (made "b") (some (made "c")))
+        lent (made "a"))
+    (println (through-if (made "a") p))
+    (println (through-match (made "a") p))
+    (println (through-each-arm (made "a") p))
+    (println (through-do (made "a") p))
+    (println (through-max (made "a") p))
+    (println (through-a-local (made "a") p))
+    (println (through-if (ref lent) p))
+    (println (through-match (ref lent) p))
+    (println (through-max (ref lent) p))))

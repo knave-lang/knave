@@ -1,5 +1,3 @@
-use rustc_hash::FxHashSet;
-
 use super::argument_view::ArgumentView;
 use super::call_views::CallViews;
 use super::group_borrows::GroupBorrows;
@@ -7,16 +5,16 @@ use super::group_views::GroupViews;
 use super::tied_argument::TiedArgument;
 use super::tied_call::TiedCall;
 use super::tied_parameter::TiedParameter;
-use crate::core::BindingId;
+use super::viewed_values::ViewedValues;
 use crate::types::{GenericId, TextViews, Type, TypedArgument};
 
-pub struct TiedViews<'v> {
-    viewed: &'v FxHashSet<BindingId>,
-    rows: &'v TextViews,
+pub struct TiedViews<'t, 'v> {
+    viewed: &'t ViewedValues<'v>,
+    rows: &'t TextViews,
 }
 
-impl<'v> TiedViews<'v> {
-    pub fn new(viewed: &'v FxHashSet<BindingId>, rows: &'v TextViews) -> Self {
+impl<'t, 'v> TiedViews<'t, 'v> {
+    pub fn new(viewed: &'t ViewedValues<'v>, rows: &'t TextViews) -> Self {
         Self { viewed, rows }
     }
 

@@ -9,11 +9,11 @@ struct Fruit {
 }
 
 fn longest(name: &str, f: &Fruit, g: &Fruit) -> i64 {
-    crate::rt::length(std::cmp::max(std::cmp::max(name, f.name.as_str()), &g.name).len())
+    crate::rt::length(std::cmp::max(std::cmp::max(name, f.name.as_str()), g.name.as_str()).len())
 }
 
 fn longest_after(name: &str, f: &Fruit, g: &Fruit) -> i64 {
-    crate::rt::length(std::cmp::max(std::cmp::max(f.name.as_str(), name), &g.name).len())
+    crate::rt::length(std::cmp::max(std::cmp::max(f.name.as_str(), name), g.name.as_str()).len())
 }
 
 fn main() {

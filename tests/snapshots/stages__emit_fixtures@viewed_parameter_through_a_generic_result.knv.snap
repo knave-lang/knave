@@ -1,0 +1,45 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/viewed_parameter_through_a_generic_result.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Page {
+    file: String,
+    other: Option<String>,
+}
+
+fn make_page(file: String, other: Option<String>) -> Page {
+    Page { file, other }
+}
+
+fn made(text: &str) -> String {
+    text.to_string()
+}
+
+fn f(t: &str, p: &Page) -> bool {
+    std::cmp::max(t, p.file.as_str()) < p.file.as_str()
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let p = make_page(made("b"), Some(made("c")));
+    println!("{}", f(&made("a"), &p))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

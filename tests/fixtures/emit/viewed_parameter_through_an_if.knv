@@ -1,0 +1,12 @@
+(defstruct page
+  :file string
+  :other (option string))
+
+(defn made (text) (str text))
+
+(defn f (t p)
+  (< (if (empty? t) t (:file p)) t))
+
+(defn main ()
+  (let (p (->page (made "b") (some (made "c"))))
+    (println (f (made "a") p))))

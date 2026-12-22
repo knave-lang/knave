@@ -10,8 +10,8 @@ use crate::core::BindingId;
 use crate::ownership::aliases::LetAliases;
 use crate::ownership::definitions::LocalDefinitions;
 use crate::types::{
-    Borrow, ChangedArgument, PassedCall, Pipelines, Type, TypedArgument, TypedBlock, TypedBodyItem,
-    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    Borrow, ChangedArgument, Parameterized, PassedCall, Pipelines, Type, TypedArgument, TypedBlock,
+    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
 };
 
 #[derive(Clone, Copy)]
@@ -42,7 +42,7 @@ impl<'r> CaptureReach<'r> {
             owned: LocalDefinitions::default().of(closure),
             holders: FxHashSet::default(),
         };
-        CaptureHolders { reach }.found_in(closure)
+        CaptureHolders::new(reach).found_in(closure)
     }
 
     pub(super) fn tracing_parameter(&self, closure: &TypedLambda, parameter: BindingId) -> Self {
@@ -54,7 +54,7 @@ impl<'r> CaptureReach<'r> {
             holders: FxHashSet::default(),
             ..self.clone()
         };
-        CaptureHolders { reach }.found_in(closure)
+        CaptureHolders::new(reach).found_in(closure)
     }
 
     pub(super) fn result_may_borrow_a_capture(&self, closure: &TypedLambda) -> bool {
@@ -202,9 +202,17 @@ impl<'r> CaptureReach<'r> {
 
 struct CaptureHolders<'r> {
     reach: CaptureReach<'r>,
+    recurring: Vec<BindingId>,
 }
 
 impl<'r> CaptureHolders<'r> {
+    fn new(reach: CaptureReach<'r>) -> Self {
+        Self {
+            reach,
+            recurring: Vec::new(),
+        }
+    }
+
     fn found_in(mut self, closure: &TypedLambda) -> CaptureReach<'r> {
         while self.finds_more(closure) {}
         self.reach
@@ -212,8 +220,15 @@ impl<'r> CaptureHolders<'r> {
 
     fn finds_more(&mut self, closure: &TypedLambda) -> bool {
         let known = self.reach.holders.len();
-        self.block(&closure.body);
+        self.function(closure);
         self.reach.holders.len() > known
+    }
+
+    fn function(&mut self, function: &TypedLambda) {
+        let recurring = function.parameter_bindings().collect();
+        let enclosing = std::mem::replace(&mut self.recurring, recurring);
+        self.block(&function.body);
+        self.recurring = enclosing;
     }
 
     fn block(&mut self, block: &TypedBlock) {
@@ -232,7 +247,7 @@ impl<'r> CaptureHolders<'r> {
 
     fn expr(&mut self, expr: &TypedExpr) {
         match &expr.kind {
-            TypedExprKind::Fn(lambda) => self.block(&lambda.body),
+            TypedExprKind::Fn(lambda) => self.function(lambda),
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
             TypedExprKind::Recur(arguments) => self.recur(arguments),
@@ -265,11 +280,10 @@ impl<'r> CaptureHolders<'r> {
     }
 
     fn recur(&mut self, arguments: &[TypedArgument]) {
-        if arguments
-            .iter()
-            .any(|argument| self.reach.argument_lends(argument))
-        {
-            self.reach.holders.extend(self.reach.owned.iter().copied());
+        for (parameter, argument) in self.recurring.iter().zip(arguments) {
+            if self.reach.argument_lends(argument) {
+                self.reach.holders.insert(*parameter);
+            }
         }
     }
 

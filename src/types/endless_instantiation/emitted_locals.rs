@@ -4,6 +4,7 @@ use super::EmittedTypes;
 use crate::core::BindingId;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedPattern, TypedPatternKind};
+use crate::types::unborrowed::Unborrowed;
 
 pub(super) struct EmittedLocals<'p> {
     types: EmittedTypes<'p>,
@@ -27,17 +28,27 @@ impl<'p> EmittedLocals<'p> {
     }
 
     pub(super) fn bind_pattern(&mut self, pattern: &TypedPattern, matched: &Type) {
+        let matched = Self::unboxed(pattern, matched);
         match &pattern.kind {
-            TypedPatternKind::Bind(binder) => self.bind(binder.binding, matched.clone()),
+            TypedPatternKind::Bind(binder) => self.bind(binder.binding, matched),
             TypedPatternKind::Variant(variant, parts) => {
-                let held = self.types.payload_of(*variant, matched);
-                self.bind_parts(parts, held, matched);
+                let held = self.types.payload_of(*variant, &matched);
+                self.bind_parts(parts, held, &matched);
             }
             TypedPatternKind::Struct(structure, parts) => {
-                let held = self.types.fields_of(*structure, matched);
-                self.bind_parts(parts, held, matched);
+                let held = self.types.fields_of(*structure, &matched);
+                self.bind_parts(parts, held, &matched);
             }
             TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => {}
+        }
+    }
+
+    fn unboxed(pattern: &TypedPattern, matched: &Type) -> Type {
+        match Unborrowed::of(matched) {
+            Type::Named(_, arguments) if pattern.boxed => {
+                Self::reached_through(matched, arguments[0].clone())
+            }
+            _ => matched.clone(),
         }
     }
 

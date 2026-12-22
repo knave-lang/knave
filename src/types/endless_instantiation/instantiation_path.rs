@@ -19,6 +19,10 @@ impl<'s> InstantiationPath<'s> {
         &self.steps
     }
 
+    pub(super) fn last(&self) -> &'s InstantiationStep {
+        self.steps[self.steps.len() - 1]
+    }
+
     pub(super) fn reaches_a_limit(&self) -> bool {
         let Some((last, earlier)) = self.steps.split_last() else {
             return false;

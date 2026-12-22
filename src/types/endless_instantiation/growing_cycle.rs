@@ -10,38 +10,41 @@ pub(super) struct GrowingCycle<'s> {
 
 impl<'s> GrowingCycle<'s> {
     pub(super) fn of(path: &InstantiationPath<'s>) -> Option<Self> {
-        let steps = path.steps();
-        let cycle = Self::last_cycle(steps)?;
-        let growths = cycle.windows(2).map(|pair| Self::growth(pair[0], pair[1]));
-        let largest = growths.enumerate().max_by_key(|(_, growth)| *growth)?.0;
+        let cycle = Self::last_cycle(path)?;
         let calls = &cycle[1..];
+        let largest = Self::largest_growth(cycle);
         let growing = calls[largest];
         Some(Self {
             growing,
             returning: calls[(largest + 1) % calls.len()],
-            rounds: Self::first_rounds(steps, growing)?,
+            rounds: Self::first_rounds(path.steps(), growing)?,
         })
+    }
+
+    fn largest_growth(cycle: &[&InstantiationStep]) -> usize {
+        let growths = cycle.windows(2).map(|pair| Self::growth(pair[0], pair[1]));
+        let largest = growths.enumerate().max_by_key(|(_, growth)| *growth);
+        largest.expect("a cycle holds a call").0
     }
 
     fn first_rounds(
         steps: &[&'s InstantiationStep],
         growing: &InstantiationStep,
     ) -> Option<[&'s InstantiationStep; 2]> {
-        let same_definition = steps
-            .iter()
-            .copied()
-            .filter(|step| step.instance.definition() == growing.instance.definition());
-        let same_call = same_definition
-            .clone()
-            .filter(|step| step.site == growing.site);
-        Self::first_growth(same_call).or_else(|| Self::first_growth(same_definition))
+        let steps = steps.iter().copied();
+        let same_definition: Vec<&InstantiationStep> = steps
+            .filter(|step| step.instance.definition() == growing.instance.definition())
+            .collect();
+        let same_call = same_definition.iter().copied();
+        let same_call: Vec<&InstantiationStep> =
+            same_call.filter(|step| step.site == growing.site).collect();
+        Self::first_growth(&same_call).or_else(|| Self::first_growth(&same_definition))
     }
 
-    fn first_growth(
-        mut rounds: impl Iterator<Item = &'s InstantiationStep>,
-    ) -> Option<[&'s InstantiationStep; 2]> {
-        let first = rounds.next()?;
-        let larger = rounds.find(|round| round.instance.size() > first.instance.size())?;
+    fn first_growth(rounds: &[&'s InstantiationStep]) -> Option<[&'s InstantiationStep; 2]> {
+        let first = rounds[0];
+        let mut later = rounds.iter().copied();
+        let larger = later.find(|round| round.instance.size() > first.instance.size())?;
         Some([first, larger])
     }
 
@@ -58,10 +61,12 @@ impl<'s> GrowingCycle<'s> {
         self.rounds
     }
 
-    pub(super) fn grown_argument(&self) -> Option<usize> {
-        self.argument_pairs().position(|(earlier, later)| {
-            TypeShape::of(later).size() > TypeShape::of(earlier).size()
-        })
+    pub(super) fn grown_argument(&self) -> usize {
+        self.argument_pairs()
+            .position(|(earlier, later)| {
+                TypeShape::of(later).size() > TypeShape::of(earlier).size()
+            })
+            .expect("a larger round has a larger argument")
     }
 
     pub(super) fn grows_by_references(&self) -> bool {
@@ -80,9 +85,9 @@ impl<'s> GrowingCycle<'s> {
         earlier.zip(later.instance.arguments())
     }
 
-    fn last_cycle<'p>(steps: &'p [&'s InstantiationStep]) -> Option<&'p [&'s InstantiationStep]> {
-        let (last, earlier) = steps.split_last()?;
-        let start = earlier.iter().rposition(|step| {
+    fn last_cycle<'p>(path: &'p InstantiationPath<'s>) -> Option<&'p [&'s InstantiationStep]> {
+        let (steps, last) = (path.steps(), path.last());
+        let start = steps.iter().rposition(|step| {
             step.instance.definition() == last.instance.definition()
                 && step.instance.size() < last.instance.size()
         })?;
@@ -113,10 +118,28 @@ mod tests {
             depths
                 .map(|(position, depth)| InstantiationStep {
                     instance: Instance::of_method(Self::DEFINITION, &[Self::reference(*depth)]),
-                    site: Span::new(SourceId::new(0), position..position),
+                    site: Self::site(position),
                     caller: position.checked_sub(1),
                 })
                 .collect()
+        }
+
+        fn at_one_call(depths: &[usize]) -> Vec<InstantiationStep> {
+            let steps = Self::nested_by(depths).into_iter();
+            steps
+                .map(|step| InstantiationStep {
+                    site: Self::site(0),
+                    ..step
+                })
+                .collect()
+        }
+
+        fn show_a_cycle(steps: &[InstantiationStep]) -> bool {
+            GrowingCycle::of(&InstantiationPath::to(steps.len() - 1, steps)).is_some()
+        }
+
+        fn site(position: usize) -> Span {
+            Span::new(SourceId::new(0), position..position)
         }
 
         fn reference(depth: usize) -> Type {
@@ -140,5 +163,22 @@ mod tests {
         let steps = StepsFixture::nested_by(&[1, 4, 3]);
         let cycle = GrowingCycle::of(&InstantiationPath::to(2, &steps)).expect("the type grows");
         assert_eq!(cycle.growing_site(), steps[1].site);
+    }
+
+    #[test]
+    fn a_path_that_ends_at_its_smallest_type_has_no_growing_cycle() {
+        assert!(!StepsFixture::show_a_cycle(&StepsFixture::nested_by(&[
+            3, 4, 2
+        ])));
+    }
+
+    #[test]
+    fn growth_after_the_same_call_at_a_larger_type_has_no_rounds_to_show() {
+        assert!(StepsFixture::show_a_cycle(&StepsFixture::at_one_call(&[
+            1, 2, 3
+        ])));
+        assert!(!StepsFixture::show_a_cycle(&StepsFixture::at_one_call(&[
+            9, 1, 2, 3
+        ])));
     }
 }

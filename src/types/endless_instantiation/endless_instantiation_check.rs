@@ -43,7 +43,10 @@ impl<'p> EndlessInstantiationCheck<'p> {
     }
 
     fn problem(&self) -> Option<Diagnostic> {
-        let entry = ProgramDefinitions::new(self.program).find(self.program.entry_function?)?;
+        let entry_function = self.program.entry_function?;
+        let entry = ProgramDefinitions::new(self.program)
+            .find(entry_function)
+            .expect("the entry function is a definition of the program");
         let mut search = InstantiationSearch::from(entry, self.program, &self.implementations);
         let path = search.run()?;
         if !RepeatedGrowth::of(&path).is_shown() {
@@ -52,7 +55,78 @@ impl<'p> EndlessInstantiationCheck<'p> {
         let cycle = GrowingCycle::of(&path)?;
         let description = CycleDescription::new(self.program, &self.implementations);
         Some(EndlessInstantiationProblems::growing_call(
-            &description.growing_call(&cycle)?,
+            &description.growing_call(&cycle),
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::EndlessInstantiationCheck;
+    use crate::types::typed_program_fixture::TypedProgramFixture;
+
+    struct CheckFixture;
+
+    impl CheckFixture {
+        const NESTED_WRAPS: usize = 140;
+
+        fn reports_growing(called: &str) -> bool {
+            Self::reports(&format!(
+                "{}\n(defn main () (println (depth {called})))",
+                Self::declarations()
+            ))
+        }
+
+        fn reports(source: &str) -> bool {
+            let typed = TypedProgramFixture::new(source);
+            EndlessInstantiationCheck::problem_in(typed.program()).is_some()
+        }
+
+        fn declarations() -> String {
+            let nested =
+                (0..Self::NESTED_WRAPS).fold("1".to_string(), |held, _| format!("(->wrap {held})"));
+            format!(
+                "(trait growing (depth (fn ((ref self)) int)))
+                 (defstruct start :size int)
+                 (defstruct (wrap a) :inner a)
+                 (defstruct (tag a) :value a)
+                 (defstruct (twin a b) :left a :right b)
+                 (impl growing int (depth (n) n))
+                 (impl growing (wrap a) (depth (w) (depth (:inner w))))
+                 (impl growing start (depth (s) (depth {nested})))
+                 (impl growing (tag a)
+                   (depth (t) (depth-again (->tag (vec (clone (:value t)))))))
+                 (defn depth-again (value) (+ (restart) (depth value)))
+                 (defn restart () (depth (->tag 1)))
+                 (defn twice (value) (->twin (clone value) value))"
+            )
+        }
+    }
+
+    #[test]
+    fn a_program_without_a_main_reports_nothing() {
+        assert!(!CheckFixture::reports(&CheckFixture::declarations()));
+    }
+
+    #[test]
+    fn a_walk_that_ends_reports_nothing() {
+        assert!(!CheckFixture::reports_growing("(->wrap (->wrap 1))"));
+    }
+
+    #[test]
+    fn a_long_chain_of_shrinking_types_reports_nothing() {
+        assert!(!CheckFixture::reports_growing("(->wrap (->start 1))"));
+    }
+
+    #[test]
+    fn growth_is_reported() {
+        assert!(CheckFixture::reports_growing("(->tag 1)"));
+    }
+
+    #[test]
+    fn growth_after_the_same_code_ran_at_a_larger_type_reports_nothing() {
+        let small = "(twice (twice (twice (twice 1))))";
+        let large = format!("(twice (twice (twice (twice {small}))))");
+        assert!(!CheckFixture::reports_growing(&format!("(->tag {large})")));
     }
 }

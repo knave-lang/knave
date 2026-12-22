@@ -15,16 +15,16 @@ impl<'p> CycleDescription<'p> {
         }
     }
 
-    pub(super) fn growing_call(&self, cycle: &GrowingCycle<'_>) -> Option<GrowingCall> {
-        let grown = cycle.grown_argument()?;
+    pub(super) fn growing_call(&self, cycle: &GrowingCycle<'_>) -> GrowingCall {
+        let grown = cycle.grown_argument();
         let [first, second] = cycle.rounds();
-        Some(GrowingCall {
+        GrowingCall {
             subject: self.subject(first),
             types: [self.used_type(first, grown), self.used_type(second, grown)],
             site: cycle.growing_site(),
             returning_site: cycle.returning_site(),
             grows_by_references: cycle.grows_by_references(),
-        })
+        }
     }
 
     fn subject(&self, step: &InstantiationStep) -> String {

@@ -40,7 +40,7 @@ use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
-use super::{bound_literal::BoundLiteral, bound_value::BoundValue};
+use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
 use crate::core::{
     BinderRenames, BindingId, BindingKind, FieldLabel, Literal, ModuleId, ParsedTemplate,
     PrimitiveType, ReferenceKind, RustTemplate, VariantInfo,
@@ -444,12 +444,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn propagate(&mut self, value: &TypedExpr) -> Code {
-        let value = self.expr_in(value, TypeContext::Known);
-        let value = if value.is_atomic() {
-            value
-        } else {
-            value.parenthesized()
-        };
+        let value = WrappedCall::located_atom(value, self.expr_in(value, TypeContext::Known));
         Code::joined_outside_delimiters(vec![value, Code::atom("?")], Precedence::Atom)
     }
 
@@ -464,7 +459,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn value(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         if let Some(value) = self.bound_value().emitted_alone(expr) {
-            return self.expr_in(value, context);
+            return WrappedCall::located(value, self.expr_in(value, context));
         }
         self.compound_value(expr)
     }
@@ -518,7 +513,10 @@ impl<'a> ExpressionEmitter<'a> {
             TypedExprKind::Call(callee, _) if self.borrowed_index_template(callee).is_some() => {
                 self.place(value, TypeContext::Known)
             }
-            _ => Self::prefixed("*", self.expr_in(value, TypeContext::Known)),
+            _ => {
+                let value = WrappedCall::located(value, self.expr_in(value, TypeContext::Known));
+                Self::prefixed("*", value)
+            }
         }
     }
 
@@ -541,7 +539,7 @@ impl<'a> ExpressionEmitter<'a> {
                     self.template_call(&template, arguments, types, value.span)
                         .spanned(value.span)
                 }
-                None => self.expr_in(value, context),
+                None => WrappedCall::located(value, self.expr_in(value, context)),
             },
             _ => self.expr_in(value, context),
         }

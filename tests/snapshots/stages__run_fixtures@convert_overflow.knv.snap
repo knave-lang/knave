@@ -4,6 +4,6 @@ expression: report
 input_file: tests/fixtures/run/convert_overflow.knv
 ---
 stderr:
-thread 'main' panicked at run/convert_overflow.knv:3:14:
+thread 'main' panicked at run/convert_overflow.knv:3:22:
 attempt to convert 300 to `u8` with overflow
 exit code: 101

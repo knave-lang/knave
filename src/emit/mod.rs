@@ -119,6 +119,7 @@ mod unsized_parameters;
 mod untied_borrows;
 mod update_argument;
 mod visibility;
+mod wrapped_call;
 mod writer;
 mod written_callee;
 mod written_type_call;

@@ -92,6 +92,7 @@ mod generalization_context;
 mod generalized_parameters;
 mod generic_registry;
 mod given_holders;
+mod global_types;
 mod graph;
 mod group_depths;
 mod held_binders;

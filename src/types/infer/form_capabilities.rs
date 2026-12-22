@@ -304,7 +304,7 @@ impl GlobalReferences for TypeChecker {
     }
 
     fn global_type(&mut self, binding: BindingId) -> Type {
-        let instantiated = TypeChecker::global_type(self, binding);
+        let instantiated = self.global_types().of(binding);
         if !(self.collected.literals.literal_defaults()).defaults_result_of(binding) {
             return instantiated;
         }

@@ -48,6 +48,7 @@ use super::generalization::{
     GeneralizableVariables, Generalization, MentionedGenerics, ReadVariables, SchemeGenerics,
 };
 use super::generic_registry::GenericRegistry;
+use super::global_types::GlobalTypes;
 use super::graph::{Definition, DefinitionGraph};
 use super::impl_absorption::ImplAbsorption;
 use super::impl_position::ImplPosition;
@@ -550,6 +551,12 @@ impl TypeChecker {
     pub(super) fn instantiation(&mut self) -> Instantiation<'_> {
         let implied = &self.schemes.implied_bounds;
         Instantiation::new(&self.generics, implied, &mut self.unifier)
+    }
+
+    pub(super) fn global_types(&mut self) -> GlobalTypes<'_> {
+        let implied = &self.schemes.implied_bounds;
+        let instantiation = Instantiation::new(&self.generics, implied, &mut self.unifier);
+        GlobalTypes::new(&self.schemes, &self.bindings, instantiation)
     }
 
     fn obligation_solver(&mut self, pass: ObligationPass) -> ObligationSolver<'_> {

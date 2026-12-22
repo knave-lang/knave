@@ -60,7 +60,7 @@ impl<'c> OpenCall<'c> {
             .collect()
     }
 
-    pub(super) fn is_accepted_after(mut self, deferring_passes: usize) -> bool {
+    pub(super) fn accepts_after(mut self, deferring_passes: usize) -> bool {
         for _ in 0..deferring_passes {
             self.settle_parameters();
         }

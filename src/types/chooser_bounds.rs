@@ -32,12 +32,13 @@ impl<'c> ChooserBounds<'c> {
             (0..=OpenCall::DEFERRING_PASSES_OF_A_COMPONENT).any(|deferring_passes| {
                 OpenCall::new(self.declarations, scheme, clause)
                     .choosing(chooser, target)
-                    .is_accepted_after(deferring_passes)
+                    .accepts_after(deferring_passes)
             })
         };
         chooser.bounds.iter().find(|bound| {
-            !meetable.may_meet(&bound.substituted(&call), target)
-                && !(Self::outlives_a_call(scheme, bound) && is_accepted_by_a_call())
+            let may_be_met = meetable.may_meet(&bound.substituted(&call), target)
+                || (Self::outlives_a_call(scheme, bound) && is_accepted_by_a_call());
+            !may_be_met
         })
     }
 

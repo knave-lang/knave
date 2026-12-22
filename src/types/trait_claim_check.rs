@@ -1,10 +1,12 @@
 use super::passing::PassingTables;
-use super::problems::TypeProblems;
+use super::program_type::ProgramType;
 use super::reached_traits::{ReachedDeclaration, ReachedTraits};
+use super::trait_claim_problems::TraitClaimProblems;
 use super::traits::SupertraitCheck;
 use super::unifier::Unifier;
 use crate::core::{CoreModule, DefinitionForm, KernelForm, StructDerives, TypeExpr, TypeExprKind};
-use crate::diagnostic::Diagnostics;
+use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::modules::ModuleSources;
 
 pub(super) struct TraitClaimCheck<'a> {
     tables: PassingTables<'a>,
@@ -18,7 +20,7 @@ impl<'a> TraitClaimCheck<'a> {
 
     pub(super) fn problems(&self, modules: &[CoreModule], reached: &ReachedTraits) -> Diagnostics {
         let mut problems = self.missing_supertraits();
-        problems.extend(self.claims_on_structs(modules, reached));
+        problems.extend(self.claims_on_program_types(modules, reached));
         problems
     }
 
@@ -28,41 +30,54 @@ impl<'a> TraitClaimCheck<'a> {
         check.missing(&self.tables.display())
     }
 
-    fn claims_on_structs(&self, modules: &[CoreModule], reached: &ReachedTraits) -> Diagnostics {
-        let mut problems = Diagnostics::default();
-        for ReachedDeclaration { span, declaration } in reached.declarations(modules) {
-            let trait_binding = &declaration.binding;
-            let path = &declaration.path;
-            for implementor in declaration.implementors.get() {
-                let implementor = Self::implemented_type(&implementor.implementor);
-                let TypeExprKind::Named(binding, _) = implementor.kind() else {
-                    continue;
-                };
-                let Some(definition) = self.tables.declarations.types().structs.get(*binding)
-                else {
-                    continue;
-                };
-                if definition
-                    .derives
-                    .iter()
-                    .any(|derived| *derived == StructDerives::derive_name(path))
-                {
-                    continue;
-                }
-                let struct_name = self.tables.bindings.get(*binding).name().to_string();
-                let trait_name = self.tables.bindings.get(*trait_binding).name().to_string();
-                let definer = self.tables.collected.call_origins.macro_name(span);
-                problems.push(TypeProblems::trait_claim_on_struct(
-                    definer
-                        .as_deref()
-                        .unwrap_or(KernelForm::Definition(DefinitionForm::RustTrait).name()),
-                    &struct_name,
-                    &trait_name,
-                    implementor.span(),
-                ));
-            }
+    fn claims_on_program_types(
+        &self,
+        modules: &[CoreModule],
+        reached: &ReachedTraits,
+    ) -> Diagnostics {
+        let written_modules = modules
+            .iter()
+            .filter(|module| !ModuleSources::is_prelude(&module.path));
+        reached
+            .declarations(written_modules)
+            .flat_map(|reached| self.unmet_claims(reached))
+            .collect()
+    }
+
+    fn unmet_claims(&self, reached: ReachedDeclaration<'_>) -> Vec<Diagnostic> {
+        let ReachedDeclaration { span, declaration } = reached;
+        let trait_name = self.tables.bindings.get(declaration.binding).name();
+        let derive_name = StructDerives::derive_name(&declaration.path);
+        let definer = self.tables.collected.call_origins.macro_name(span);
+        let problems = TraitClaimProblems::new(
+            definer
+                .as_deref()
+                .unwrap_or(KernelForm::Definition(DefinitionForm::RustTrait).name()),
+            trait_name,
+        );
+        let implementors = declaration.implementors.get().iter();
+        implementors
+            .map(|row| Self::implemented_type(&row.implementor))
+            .filter_map(|implementor| {
+                let types = self.tables.declarations.types();
+                let claimed = ProgramType::first_without_derive(implementor, types, derive_name)?;
+                Some(self.unmet_claim(&problems, implementor, &claimed))
+            })
+            .collect()
+    }
+
+    fn unmet_claim(
+        &self,
+        problems: &TraitClaimProblems<'_>,
+        implementor: &TypeExpr,
+        claimed: &ProgramType<'_>,
+    ) -> Diagnostic {
+        let name = self.tables.bindings.get(claimed.binding()).name();
+        if claimed.is_all_of(implementor) {
+            problems.on_program_type(name, claimed.form(), claimed.span())
+        } else {
+            problems.inside_another_type(name, claimed.form(), claimed.span())
         }
-        problems
     }
 
     fn implemented_type(implementor: &TypeExpr) -> &TypeExpr {

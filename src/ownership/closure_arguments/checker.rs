@@ -12,7 +12,6 @@ use super::tying_functions::TyingFunctions;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
 use crate::ownership::loans::LoanRules;
-use crate::ownership::result_ties::ResultTies;
 use crate::types::{
     DefinitionTable, PassedCall, Pipelines, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram,
 };
@@ -50,11 +49,7 @@ impl<'p> ClosureArguments<'p> {
         let items = IteratedItems::new(Pipelines::new(
             self.program.declarations.types().rust_types(),
         ));
-        let ties = CertainTies::new(
-            ResultTies::new(self.program),
-            items,
-            HeldBorrows::new(self.program),
-        );
+        let ties = CertainTies::new(self.program, items);
         let rules = LoanRules::new(self.program, ties);
         let results = ClosureResults::new(self.program, &rules, &lets);
         let lasting = LastingParameters::new(self.program, self.definitions, &lets);

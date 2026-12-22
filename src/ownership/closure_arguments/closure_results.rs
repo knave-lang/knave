@@ -48,14 +48,15 @@ impl<'w> ClosureResults<'w> {
     }
 
     fn returned_by_called_closure(&self, tail: &'w TypedExpr) -> ReturnedBorrows<'w> {
-        match &tail.kind {
+        let returned = match &tail.kind {
             TypedExprKind::Call(callee, _) => self.returned(callee),
             TypedExprKind::Control(control) => Self::tails(control)
                 .into_iter()
                 .map(|tail| self.returned_by_called_closure(tail))
                 .fold(ReturnedBorrows::default(), ReturnedBorrows::merged),
             _ => ReturnedBorrows::default(),
-        }
+        };
+        returned.beneath(self.rules.ties().layers_coerced_away(tail))
     }
 
     fn returned_by_local(&self, binding: BindingId, ty: &Type) -> ReturnedBorrows<'w> {

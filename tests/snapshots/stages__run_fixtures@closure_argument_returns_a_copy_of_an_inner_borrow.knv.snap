@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_returns_a_copy_of_an_inner_borrow.knv
+---
+4
+4
+4
+4
+4
+4
+5
+4
+4
+4
+5
+5
+5
+4
+4
+4

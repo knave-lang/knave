@@ -17,6 +17,18 @@ impl<'w> ReturnedBorrows<'w> {
         })
     }
 
+    pub fn beneath(self, layers: usize) -> Self {
+        Self {
+            origins: (0..layers).fold(self.origins, |origins, _| {
+                origins
+                    .into_iter()
+                    .filter_map(BorrowOrigin::referent)
+                    .collect()
+            }),
+            ..self
+        }
+    }
+
     pub fn merged(mut self, other: Self) -> Self {
         self.origins.extend(other.origins);
         self.bodies.extend(other.bodies);

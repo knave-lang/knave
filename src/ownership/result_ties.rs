@@ -54,6 +54,10 @@ impl CallTies for ResultTies<'_> {
     fn part_keeps_every_borrow(&self, _part: &Type, _whole: &Type) -> bool {
         true
     }
+
+    fn layers_coerced_away(&self, _read: &TypedExpr) -> usize {
+        0
+    }
 }
 
 impl<'p> ResultTies<'p> {

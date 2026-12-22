@@ -1,21 +1,24 @@
+use super::coerced_reads::CoercedReads;
 use super::held_borrows::HeldBorrows;
 use super::iterated_items::IteratedItems;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
-use crate::types::{PositionTie, TemplateTies, Type, TypedExpr};
+use crate::types::{PositionTie, TemplateTies, Type, TypedExpr, TypedProgram};
 
 pub struct CertainTies<'p> {
     ties: ResultTies<'p>,
     items: IteratedItems<'p>,
     borrows: HeldBorrows<'p>,
+    coerced: CoercedReads<'p>,
 }
 
 impl<'p> CertainTies<'p> {
-    pub fn new(ties: ResultTies<'p>, items: IteratedItems<'p>, borrows: HeldBorrows<'p>) -> Self {
+    pub fn new(program: &'p TypedProgram, items: IteratedItems<'p>) -> Self {
         Self {
-            ties,
+            ties: ResultTies::new(program),
             items,
-            borrows,
+            borrows: HeldBorrows::new(program),
+            coerced: CoercedReads::new(program),
         }
     }
 
@@ -72,5 +75,9 @@ impl CallTies for CertainTies<'_> {
 
     fn part_keeps_every_borrow(&self, part: &Type, whole: &Type) -> bool {
         self.borrows.all_fit_in(part, whole)
+    }
+
+    fn layers_coerced_away(&self, read: &TypedExpr) -> usize {
+        self.coerced.layers_coerced_away(read)
     }
 }

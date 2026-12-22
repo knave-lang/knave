@@ -120,7 +120,18 @@ impl<'a> ClosureHolds<'a> {
                 (returned.into_iter()).chain([PassedClosures::new(parameter, held)])
             },
         );
-        Self::built(&HeldClosures::all(result, ClosureHold::Settled), passed)
+        let result = HeldClosures::all(result, self.of_result(callee, arguments));
+        Self::built(&result, passed)
+    }
+
+    fn of_result(&self, callee: &TypedExpr, arguments: &[TypedArgument]) -> ClosureHold {
+        let captures =
+            (arguments.iter()).any(|argument| Subtree::first_capture(&argument.value).is_some());
+        if captures || !self.program.template_borrows.is_template(callee) {
+            ClosureHold::Settled
+        } else {
+            ClosureHold::Unknown
+        }
     }
 
     fn signature(&self, callee: &TypedExpr) -> Option<&Type> {

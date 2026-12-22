@@ -1,0 +1,190 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/needs_owned_text.knv
+---
+error[L0503]: `(:name u)` is a reference to `u`'s text, but `swap-in` owns `text`
+  --> check/needs_owned_text.knv:20:14
+   |
+19 |     (->user :name text)
+   |                   ---- `swap-in` owns `text` because of this use
+20 |     (recur u (:name u))))
+   |              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name u))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is a reference to text, but `swap-by-macro` owns `text`
+  --> check/needs_owned_text.knv:43:5
+   |
+42 |     (->user :name text)
+   |                   ---- `swap-by-macro` owns `text` because of this use
+43 |     (recur-with-name u)))
+   |     ^^^^^^^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str ...)`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name u)` is a reference to `u`'s text, but `swap-threaded` owns `text`
+  --> check/needs_owned_text.knv:48:14
+   |
+47 |     (->user :name text)
+   |                   ---- `swap-threaded` owns `text` because of this use
+48 |     (recur u (-> u :name))))
+   |              ^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (-> u :name))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `keep` owns `text`
+  --> check/needs_owned_text.knv:61:27
+   |
+ 8 | (defn keep (text) (->user :name text))
+   |                                 ---- `keep` owns `text` because of this use
+...
+61 |     (println (:name (keep (:name ana))))
+   |                           ^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name ana))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `lent` is a reference to text, but `keep` owns `text`
+  --> check/needs_owned_text.knv:62:27
+   |
+ 8 | (defn keep (text) (->user :name text))
+   |                                 ---- `keep` owns `text` because of this use
+...
+62 |     (println (:name (keep lent)))
+   |                           ^^^^ this needs owned text
+   |
+   = help: make owned text with `(str lent)`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is a reference to text, but `keep` owns `text`
+  --> check/needs_owned_text.knv:63:27
+   |
+ 8 | (defn keep (text) (->user :name text))
+   |                                 ---- `keep` owns `text` because of this use
+...
+63 |     (println (:name (keep (at names 0))))
+   |                           ^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (at names 0))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `keep-through` owns `text`
+  --> check/needs_owned_text.knv:64:35
+   |
+10 | (defn keep-through (text) (keep text))
+   |                                 ---- `keep-through` owns `text` because of this use
+...
+64 |     (println (:name (keep-through (:name ana))))
+   |                                   ^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name ana))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `keep-last` owns `text`
+  --> check/needs_owned_text.knv:65:34
+   |
+15 |     (->user :name text)))
+   |                   ---- `keep-last` owns `text` because of this use
+...
+65 |     (println (:name (keep-last 2 (:name ana))))
+   |                                  ^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name ana))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `grown` owns `text`
+  --> check/needs_owned_text.knv:66:23
+   |
+25 |     (grown (- count 1) (str text "x"))))
+   |                        -------------- `grown` owns `text` because this gives it a new value
+...
+66 |     (println (grown 2 (:name ana)))
+   |                       ^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name ana))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `size` owns `text`
+  --> check/needs_owned_text.knv:67:20
+   |
+ 6 | (defn size (text) (len text))
+   |             ---- `size` takes `text` as owned text
+...
+67 |     (println (size (:name ana)))
+   |                    ^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name ana))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `built` owns `text`
+  --> check/needs_owned_text.knv:68:28
+   |
+60 |         built (fn (text) (->user :name text)))
+   |                    ---- `built` takes `text` as owned text
+...
+68 |     (println (:name (built (:name ana))))
+   |                            ^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name ana))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is a reference to text, but `keep` owns `text`
+  --> check/needs_owned_text.knv:69:21
+   |
+ 8 | (defn keep (text) (->user :name text))
+   |                                 ---- `keep` owns `text` because of this use
+...
+69 |     (println (:name (keep-name ana)))
+   |                     ^^^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str ...)`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is a reference to text, but `keep` owns `text`
+  --> check/needs_owned_text.knv:70:21
+   |
+ 8 | (defn keep (text) (->user :name text))
+   |                                 ---- `keep` owns `text` because of this use
+...
+70 |     (println (:name (apply-to-name keep ana)))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str ...)`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is a reference to text, but `keep` owns `text`
+  --> check/needs_owned_text.knv:71:21
+   |
+ 8 | (defn keep (text) (->user :name text))
+   |                                 ---- `keep` owns `text` because of this use
+...
+71 |     (println (:name (through-a-local keep (:name ana))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str ...)`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is borrowed, but the call needs to own it
+  --> check/needs_owned_text.knv:72:29
+   |
+ 8 | (defn keep (text) (->user :name text))
+   |                                 ---- `keep` owns `text` because of this use
+...
+72 |     (println (:name (-> ana :name keep)))
+   |                             ^^^^^ `->` passes this field as a borrow
+   |
+   = help: `->` passes `:name` as a `(ref (own str))`; take a borrow and clone it, as in `(fn ((name (ref (own str)))) (keep (clone name)))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is borrowed, but the call needs to own it
+  --> check/needs_owned_text.knv:73:39
+   |
+73 |     (println (len (:lengths (-> songs :lengths keep-lengths))))
+   |                                       ^^^^^^^^ `->` passes this field as a borrow
+   |
+   = help: `->` passes `:lengths` as a `(ref (vec int))`; take a borrow and clone it, as in `(fn ((lengths (ref (vec int)))) (keep-lengths (clone lengths)))`
+   = note: run `knave doc L0503` for an explanation

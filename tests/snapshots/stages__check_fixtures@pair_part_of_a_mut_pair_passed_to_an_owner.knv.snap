@@ -1,13 +1,16 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/pair_part_of_a_mut_pair_passed_to_an_owner.knv
 ---
-error[L0503]: this value is borrowed, but the call needs to own it
+error[L0503]: `(first p)` is a reference to `p`'s text, but `takes` owns `s`
  --> check/pair_part_of_a_mut_pair_passed_to_an_owner.knv:4:10
   |
+1 | (defn takes ((s string)) (println s))
+  |              ---------- `takes` takes `s` as owned text
+...
 4 |   (takes (first p)))
-  |          ^^^^^^^^^ only a borrow is available here
+  |          ^^^^^^^^^ this needs owned text
   |
-  = help: pass a copy with `(clone ...)`
+  = help: make owned text with `(str (first p))`
   = note: run `knave doc L0503` for an explanation

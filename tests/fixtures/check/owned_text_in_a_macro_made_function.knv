@@ -1,0 +1,29 @@
+(use code list)
+
+(defstruct user
+  :name (own str))
+
+(defmacro define-keeper (name)
+  (template (defn (unquote name) (text)
+              (->user :name text))))
+
+(define-keeper keep)
+
+(defmacro keep-in-a-closure (value)
+  (template (let (build (fn (text) (->user :name text)))
+              (build (unquote value)))))
+
+(defmacro keep-in-a-named-closure (build value)
+  (template (let ((unquote build) (fn (text) (->user :name text)))
+              ((unquote build) (unquote value)))))
+
+(defmacro read-field (source field) (list field source))
+
+(defn main ()
+  (let (ana (->user :name (str "ana")))
+    (println (:name (->user (:name ana))))
+    (println (:name (-> ana :name (->user))))
+    (println (:name (->user (read-field ana :name))))
+    (println (:name (keep-in-a-closure (:name ana))))
+    (println (:name (keep-in-a-named-closure made (:name ana))))
+    (println (:name (keep (:name ana))))))

@@ -26,6 +26,9 @@ warning[L0803]: unreachable `match` arm
 error[L0501]: use of moved value `years`
   --> check/iterator_function_field_beside_move_and_warning.knv:18:17
    |
+13 |   items)
+   |   ----- `consume` owns `items` because of this use
+...
 17 |   (local moved (consume years))
    |                         ----- value moved here
 18 |   (println (len years)))

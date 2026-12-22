@@ -142,4 +142,11 @@ mod tests {
         let fixture = DropClauseFixture::in_a_program(source);
         assert_eq!(fixture.printed(), Ok(format!("{source}\n")));
     }
+
+    #[test]
+    fn a_type_head_that_reads_like_the_clause_stays_the_head() {
+        let source = "(rust-type (drop none) \"Vec<{0}>\")";
+        let fixture = DropClauseFixture::in_a_program(source);
+        assert_eq!(fixture.printed(), Ok(format!("{source}\n")));
+    }
 }

@@ -1,8 +1,10 @@
+mod link_pass;
+mod real_path_pass;
+mod source_pass;
+
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-
-use rustc_hash::FxHashSet;
 
 use super::diagnostic_output::StandardErrorMessages;
 use super::exit_status::ExitStatus;
@@ -14,26 +16,15 @@ use super::unreadable_file::UnreadableFile;
 use super::working_directory::WorkingDirectory;
 use crate::language::Language;
 use crate::modules::ProjectTree;
+use link_pass::LinkPass;
+use real_path_pass::RealPathPass;
+use source_pass::SourcePass;
 
 pub struct SourceFiles {
     root: PathBuf,
     bounds: TreeBounds,
     skipped: SkippedDirectory,
     left_out: Vec<PathBuf>,
-}
-
-#[derive(Default)]
-struct Visit {
-    real_folders: FxHashSet<PathBuf>,
-    walked_folders: FxHashSet<PathBuf>,
-    seen: FxHashSet<PathBuf>,
-    found: Vec<PathBuf>,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Pass {
-    RealPaths,
-    Links,
 }
 
 impl SourceFiles {
@@ -52,21 +43,16 @@ impl SourceFiles {
         }
     }
 
-    pub fn root(&self) -> &Path {
-        &self.root
+    pub fn real_paths_first(&self) -> Result<Vec<PathBuf>, ExitStatus> {
+        let mut real_paths = RealPathPass::inside(ProgramFile::canonical(&self.root));
+        self.walk(&self.root, &mut real_paths)?;
+        let mut links = LinkPass::after(real_paths);
+        self.walk(&self.root, &mut links)?;
+        Ok(links.into_files_real_paths_first())
     }
 
-    pub fn paths(&self) -> Result<Vec<PathBuf>, ExitStatus> {
-        let mut visit = Visit::default();
-        visit
-            .real_folders
-            .extend(ProgramFile::canonical(&self.root));
-        self.collect(&self.root, &mut visit, Pass::RealPaths)?;
-        visit.found.sort();
-        let real_paths = visit.found.len();
-        self.collect(&self.root, &mut visit, Pass::Links)?;
-        visit.found[real_paths..].sort();
-        Ok(visit.found)
+    pub fn relative<'f>(&self, file: &'f Path) -> Option<&'f Path> {
+        file.strip_prefix(&self.root).ok()
     }
 
     fn walked_root(root: PathBuf) -> PathBuf {
@@ -77,47 +63,32 @@ impl SourceFiles {
         }
     }
 
-    fn collect(&self, directory: &Path, visit: &mut Visit, pass: Pass) -> Result<(), ExitStatus> {
+    fn walk(&self, directory: &Path, pass: &mut impl SourcePass) -> Result<(), ExitStatus> {
         let unreadable = |error: io::Error| {
             UnreadableFile::new(directory, &error).report_to(&StandardErrorMessages)
         };
         for entry in fs::read_dir(directory).map_err(unreadable)? {
-            self.take(entry.map_err(unreadable)?.path(), visit, pass)?;
+            self.visit_entry(entry.map_err(unreadable)?.path(), pass)?;
         }
         Ok(())
     }
 
-    fn take(&self, path: PathBuf, visit: &mut Visit, pass: Pass) -> Result<(), ExitStatus> {
-        if pass == Pass::RealPaths && path.is_symlink() {
-            return Ok(());
-        }
+    fn visit_entry(&self, path: PathBuf, pass: &mut impl SourcePass) -> Result<(), ExitStatus> {
         if path.is_dir() {
-            return self.collect_inside(&path, visit, pass);
+            return self.walk_inside(&path, pass);
         }
-        if Self::is_source(&path) && visit.seen.insert(path.clone()) {
-            visit.found.push(path);
+        if Self::is_source(&path) {
+            pass.keep(path);
         }
         Ok(())
     }
 
-    fn collect_inside(
-        &self,
-        directory: &Path,
-        visit: &mut Visit,
-        pass: Pass,
-    ) -> Result<(), ExitStatus> {
-        let Some(canonical) = self.walked_folder(directory) else {
-            return Ok(());
-        };
-        let first_walk = match pass {
-            Pass::RealPaths => visit.real_folders.insert(canonical),
-            Pass::Links => {
-                !(directory.is_symlink() && visit.real_folders.contains(&canonical))
-                    && visit.walked_folders.insert(canonical)
-            }
-        };
-        if first_walk {
-            self.collect(directory, visit, pass)?;
+    fn walk_inside(&self, folder: &Path, pass: &mut impl SourcePass) -> Result<(), ExitStatus> {
+        let first_entry = self
+            .walked_folder(folder)
+            .is_some_and(|canonical| pass.enters_first(folder, canonical));
+        if first_entry {
+            self.walk(folder, pass)?;
         }
         Ok(())
     }

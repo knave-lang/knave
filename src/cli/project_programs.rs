@@ -187,13 +187,14 @@ impl<'p> UnreachedWalk<'p> {
 
     fn load(mut self, terminal: &mut Terminal, loaded: &mut LoadedPrograms) -> FxHashSet<PathBuf> {
         let project = self.project;
-        let paths = match SourceFiles::under(project.root().to_path_buf(), project).paths() {
-            Ok(paths) => paths,
-            Err(status) => {
-                loaded.fail(status);
-                return self.tried;
-            }
-        };
+        let paths =
+            match SourceFiles::under(project.root().to_path_buf(), project).real_paths_first() {
+                Ok(paths) => paths,
+                Err(status) => {
+                    loaded.fail(status);
+                    return self.tried;
+                }
+            };
         for path in paths.into_iter().map(Self::without_current_folder) {
             if ProgramFile::canonical(&path).is_some_and(|canonical| self.tried.insert(canonical)) {
                 let first_source = terminal.source_report().sources().next_id().index();

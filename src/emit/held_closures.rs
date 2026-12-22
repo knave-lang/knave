@@ -48,10 +48,6 @@ impl HeldClosures {
         }
     }
 
-    pub(super) fn written_in(&self, ty: &Type) -> Type {
-        Self::write(ty, &self.marked)
-    }
-
     fn each(&self, change: fn(ClosureHold) -> ClosureHold) -> Self {
         Self {
             marked: Self::change(&self.marked, change),
@@ -72,17 +68,6 @@ impl HeldClosures {
                 .marker(),
             (Type::Generic(_), _) => found.clone(),
             _ => TypeParts::changed_beside(known, found, Self::join),
-        }
-    }
-
-    fn write(ty: &Type, marked: &Type) -> Type {
-        match (ty, marked) {
-            (Type::Function(..), Type::Var(marker))
-                if !ClosureHold::marked(*marker).needs_written_type() =>
-            {
-                marked.clone()
-            }
-            _ => TypeParts::changed_beside(ty, marked, Self::write),
         }
     }
 }

@@ -107,6 +107,7 @@ mod untied_borrows;
 mod update_argument;
 mod visibility;
 mod writer;
+mod written_closures;
 
 pub use runtime::RuntimeModule;
 pub use writer::SpanMap;

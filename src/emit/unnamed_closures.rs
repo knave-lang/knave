@@ -4,6 +4,7 @@ use super::generic_function_local::GenericFunctionLocal;
 use super::held_closures::HeldClosures;
 use super::let_annotation::LetAnnotation;
 use super::plan::EmitPlan;
+use super::written_closures::WrittenClosures;
 use crate::types::{
     TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
     TypedProgram,
@@ -41,7 +42,7 @@ impl<'a> UnnamedClosures<'a> {
             self.record_locals(definition);
         }
         TypedBinder {
-            ty: self.holds.of(value).written_in(&binder.ty),
+            ty: WrittenClosures::new(self.holds.of(value)).in_type(&binder.ty),
             ..binder
         }
     }

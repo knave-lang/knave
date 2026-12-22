@@ -1,5 +1,8 @@
+use super::super::bounds::{BoundOrigin, BoundOrigins};
 use super::super::fields::FieldTraitBindings;
 use super::super::generic_registry::GenericRegistry;
+use super::super::inferred_at::InferredAt;
+use super::super::inferred_read::InferredRead;
 use super::super::ty::{Bound, GenericId, Scheme, Type};
 
 pub(super) struct WaivedScheme<'s> {
@@ -38,8 +41,16 @@ impl<'s> WaivedScheme<'s> {
         if let Some(Type::Generic(read)) = bound.argument
             && self.generics.literal(read).is_none()
         {
-            bound.origins.settle();
+            bound.origins = Self::settled(&bound.origins);
         }
+    }
+
+    fn settled(origins: &BoundOrigins) -> BoundOrigins {
+        let mut settled = BoundOrigins::none();
+        for read in InferredAt::of(origins).spans() {
+            settled.add(BoundOrigin::InferredRead(InferredRead::settled(read)));
+        }
+        settled
     }
 
     fn is_read(&self, generic: GenericId) -> bool {

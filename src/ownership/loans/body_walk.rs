@@ -123,12 +123,13 @@ impl<'w> BodyWalk<'w> {
 
     fn borrowed(&mut self, kind: ReferenceKind, inner: &'w TypedExpr, at: PointId) -> Walked {
         let read = self.place_root(inner, at);
+        let held = (self.rules().stored_references()).lent_by(inner, read.held);
         match LoanPlace::of(inner) {
             Some(place) => {
                 let lending = Lending::new(place, <dyn LoanKind>::of(kind), inner.span);
-                self.lend_after(read, lending)
+                self.lend_after(Walked::holding(read.end, held), lending)
             }
-            None => Walked::holding(read.end, read.held.within()),
+            None => Walked::holding(read.end, held.within()),
         }
     }
 
@@ -188,6 +189,7 @@ impl<'w> BodyWalk<'w> {
 
     fn matched(&mut self, matched: &'w TypedMatch, at: PointId) -> Walked {
         let value = self.expr(&matched.value, at);
+        let stored = self.rules().stored_references();
         let arms: Vec<Walked> = matched
             .arms
             .iter()
@@ -199,7 +201,8 @@ impl<'w> BodyWalk<'w> {
                         .move_out(place, matched.value.span);
                 }
                 for binder in arm.pattern.binders() {
-                    self.builder.define(bound, binder, &value.held);
+                    let held = stored.held_by_part(&binder.ty, &matched.value.ty, &value.held);
+                    self.builder.define(bound, binder, &held);
                 }
                 self.block(&arm.body, bound)
             })

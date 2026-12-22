@@ -8,4 +8,6 @@ pub trait CallTies {
         callee: &TypedExpr,
         can_keep_a_closure: &dyn Fn(&Type) -> bool,
     ) -> Vec<usize>;
+
+    fn part_keeps_every_borrow(&self, part: &Type, whole: &Type) -> bool;
 }

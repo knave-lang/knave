@@ -2,12 +2,13 @@ use std::cell::OnceCell;
 
 use super::binding_source::BindingSource;
 use super::body_entry::BodyEntry;
+use super::held_borrows::HeldBorrows;
 use crate::core::BindingId;
 use crate::ownership::dropped_value::DroppedValue;
 use crate::ownership::loans::{BodyFacts, BodyWalk, BorrowOrigin, HeldValue, LoanRules};
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
-use crate::types::{TypedBinder, TypedLambda};
+use crate::types::{PassedCall, TypedBinder, TypedLambda};
 
 struct EnclosingBody<'w> {
     lambda: &'w TypedLambda,
@@ -17,6 +18,7 @@ struct EnclosingBody<'w> {
 
 pub struct EnclosingBodies<'w> {
     rules: &'w LoanRules<'w>,
+    borrows: HeldBorrows<'w>,
     bodies: Vec<EnclosingBody<'w>>,
 }
 
@@ -38,9 +40,10 @@ impl EnclosingBody<'_> {
 }
 
 impl<'w> EnclosingBodies<'w> {
-    pub fn new(rules: &'w LoanRules<'w>) -> Self {
+    pub fn new(rules: &'w LoanRules<'w>, borrows: HeldBorrows<'w>) -> Self {
         Self {
             rules,
+            borrows,
             bodies: Vec::new(),
         }
     }
@@ -70,13 +73,27 @@ impl<'w> EnclosingBodies<'w> {
         match found {
             Some((BodyEntry::Named, parameter)) => BindingSource::Parameter(parameter.span),
             Some((BodyEntry::Unnamed, _)) => BindingSource::Unknown,
-            Some((BodyEntry::Passed(call, position), _)) => BindingSource::Origins(
-                BodyWalk::new(self.rules)
-                    .walk_beside(call, position)
-                    .origins()
-                    .of_result(),
-            ),
+            Some((BodyEntry::Passed(call, position), parameter)) => {
+                self.source_beside(call, position, parameter)
+            }
             Some((BodyEntry::Loop, _)) | None => BindingSource::Origins(self.origins_of(value)),
+        }
+    }
+
+    fn source_beside(
+        &self,
+        call: PassedCall<'w>,
+        closure: usize,
+        parameter: &TypedBinder,
+    ) -> BindingSource {
+        let takes_every_borrow = (call.arguments.iter().enumerate())
+            .filter(|(position, _)| *position != closure)
+            .all(|(_, passed)| self.borrows.all_fit_in(&parameter.ty, &passed.value.ty));
+        if takes_every_borrow {
+            let facts = BodyWalk::new(self.rules).walk_beside(call, closure);
+            BindingSource::Origins(facts.origins().of_result())
+        } else {
+            BindingSource::Unknown
         }
     }
 

@@ -68,6 +68,20 @@ impl TemplateTies {
         })
     }
 
+    pub fn keeping(&self, keeps: impl Fn(usize, PositionTie) -> bool) -> Self {
+        let kept = |positions: &TiedPositions| {
+            TiedPositions::of(positions.positions().filter(|position| {
+                self.tie_at(*position)
+                    .is_some_and(|tie| keeps(*position, tie))
+            }))
+        };
+        Self {
+            lifetime: kept(&self.lifetime),
+            held: kept(&self.held),
+            beneath: kept(&self.beneath),
+        }
+    }
+
     pub fn tie_at(&self, position: usize) -> Option<PositionTie> {
         if self.lifetime.contains(position) {
             Some(PositionTie::Lent)

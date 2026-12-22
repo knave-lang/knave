@@ -2,6 +2,7 @@ use super::body_entry::BodyEntry;
 use super::certain_ties::CertainTies;
 use super::closure_results::ClosureResults;
 use super::enclosing_bodies::EnclosingBodies;
+use super::held_borrows::HeldBorrows;
 use super::iterated_items::IteratedItems;
 use super::lasting_parameters::LastingParameters;
 use super::let_values::LetValues;
@@ -49,7 +50,11 @@ impl<'p> ClosureArguments<'p> {
         let items = IteratedItems::new(Pipelines::new(
             self.program.declarations.types().rust_types(),
         ));
-        let ties = CertainTies::new(ResultTies::new(self.program), items);
+        let ties = CertainTies::new(
+            ResultTies::new(self.program),
+            items,
+            HeldBorrows::new(self.program),
+        );
         let rules = LoanRules::new(self.program, ties);
         let results = ClosureResults::new(self.program, &rules, &lets);
         let lasting = LastingParameters::new(self.program, self.definitions, &lets);
@@ -63,7 +68,7 @@ impl<'p> ClosureArguments<'p> {
                     tying: TyingFunctions::new(self.program, self.definitions, &lets),
                     results: &results,
                     lasting: &lasting,
-                    bodies: EnclosingBodies::new(&rules),
+                    bodies: EnclosingBodies::new(&rules, HeldBorrows::new(self.program)),
                     diagnostics: Vec::new(),
                 }
                 .diagnostics()

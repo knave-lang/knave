@@ -108,7 +108,7 @@ impl PassedArgument {
         Self {
             place: LoanPlace::of(&argument.value),
             span: argument.value.span,
-            held,
+            held: stored.lent_by(&argument.value, held),
             collapsed_layers: argument
                 .layers_collapsed_onto_a_shared_reference()
                 .unwrap_or_default(),

@@ -5,6 +5,7 @@ mod checker;
 mod closure_results;
 mod closure_tie;
 mod enclosing_bodies;
+mod held_borrows;
 mod held_path;
 mod iterated_items;
 mod lasting_parameters;

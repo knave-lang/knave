@@ -49,6 +49,10 @@ impl CallTies for ResultTies<'_> {
             .map(|(position, _)| position)
             .collect()
     }
+
+    fn part_keeps_every_borrow(&self, _part: &Type, _whole: &Type) -> bool {
+        true
+    }
 }
 
 impl<'p> ResultTies<'p> {
@@ -58,6 +62,10 @@ impl<'p> ResultTies<'p> {
             definitions: DefinitionTable::of(program),
             ties_by_function: RefCell::default(),
         }
+    }
+
+    pub fn are_read_from_a_body(&self, callee: &TypedExpr) -> bool {
+        self.called_function(callee).is_some()
     }
 
     fn parameters_beside_an_opaque_result(

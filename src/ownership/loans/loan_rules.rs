@@ -40,7 +40,7 @@ impl<'p> LoanRules<'p> {
     }
 
     pub fn stored_references(&self) -> StoredReferences<'_> {
-        StoredReferences::new(self.program)
+        StoredReferences::new(self.program, self.ties.as_ref())
     }
 
     pub fn holds_a_borrow(&self, ty: &Type) -> bool {

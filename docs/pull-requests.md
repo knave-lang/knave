@@ -27,7 +27,12 @@
 
 **If a fix changes emitted Rust that rustc refused, leave the label off.** That fix is a patch.
 
-**The person who merges the pull request applies the release label.** NEVER apply a release label to a pull request you do not merge.
+**The behavior reviewer sets the release label for each head it reviews.** The behavior reviewer is the reviewer that judges what a head's change does. The design reviewer is the reviewer that judges a head's design.
+
+- If the head's change takes `release:minor` by the table above, the behavior reviewer adds `release:minor`.
+- Otherwise, the behavior reviewer removes `release:minor`.
+
+**Each behavior review overwrites the release label that the last behavior review set.** The behavior reviewer NEVER applies `release:major`. The design reviewer NEVER adds or removes a release label.
 
 ## CI failures
 
@@ -65,6 +70,8 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 
 **If the `source-format` flake check fails, lay out each file it names with `cargo run --quiet -- fmt <file>`.** The check names each file by its Nix store path. Run the command on the same path in the repository.
 
+**If the `lint-clean` flake check fails, run `cargo run --quiet -- lint <file>` on each file it names and clear each warning.** The check names each file by its Nix store path. Run the command on the same path in the repository.
+
 **If the `commit builds` job fails, rewrite the commit that its error names:** a later fix commit leaves that commit broken.
 
 **If the same failure survives three fixes, stop and show the failing output to the project owner.**
@@ -76,9 +83,38 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 3. Run `gh run view <id> --json jobs --jq '.jobs[] | {name, conclusion}'` on that run.
 4. If the job that failed on the pull request shows `failure` there, `main` fails the same check.
 
+If the job is missing there or shows `skipped`, read the section "Repeated checks on `main`". If the job is `lint` or `coverage (knave-unit-tests)`, read that section too.
+
+## Repeated checks on `main`
+
+**If a pull request run already passed on the same tree, the run on `main` skips the Ubuntu checks.** The `push scope` job decides this. The run skips the checks when all of these conditions hold:
+
+- The pushed commit is a merge commit of two parents.
+- A CI run of the pull request tested a tree equal to the merge commit's tree.
+- That run tested the head that the merge commit merged.
+- That run ended in success.
+- The pull request does not come from a fork.
+
+**If a condition fails or the job cannot check it, the run on `main` runs every check.**
+
+**A pull request run tests GitHub's test merge commit and not the head.** The `agreement` job records the tree of that commit as an artifact named `tested-tree-<tree>`. GitHub keeps the artifact for 30 days.
+
+**A skipped check counts as passing on `main`.** The pull request run passed that check on the same tree. The log of the `push scope` job names that run. A skipped shard or `flake (ubuntu-latest)` does not appear in the run on `main`.
+
+**These jobs run on `main` in both cases:**
+
+- the macOS jobs
+- `front-end instruction history`
+- `test build cache`
+- `lint` and `coverage (knave-unit-tests)`, which save the build caches
+
+**On a repeat, `lint` and `coverage (knave-unit-tests)` skip their check steps when their build cache is already saved.** Both jobs still show `success`. Otherwise, they run every step and save the cache.
+
+**The `File sizes` and `Design rules` steps of `lint` run on `main` in both cases.** A pull request run measures them on the head and not on the merged tree.
+
 ## Probe binaries
 
-**The `flake` job pushes the compiler of each ready pull request and each `main` commit except a release commit to the project's Cachix.** A pull request's binary holds the pull request merged into its base. A release commit changes only the version, so the block below takes a release's first parent as the base.
+**The `flake` job pushes the compiler of each ready pull request and each `main` commit except a release commit to the project's Cachix.** If a run on `main` skips the repeated checks, the pull request run already pushed the same binary. A pull request's binary holds the pull request merged into its base. A release commit changes only the version, so the block below takes a release's first parent as the base.
 
 **If you probe a pull request's unedited code, download the binaries of the pull request and its base with this block:**
 

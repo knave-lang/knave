@@ -4,16 +4,18 @@ use super::flow_graph::FlowGraph;
 use super::node_id::NodeId;
 use super::slot_owner::SlotOwner;
 use super::source::Source;
+use super::wrapped_text_slots::WrappedTextSlots;
 use crate::core::BindingId;
 
 pub struct EscapingParameters<'g> {
     graph: &'g FlowGraph,
+    wrapped: &'g WrappedTextSlots,
     members: &'g FxHashMap<NodeId, Vec<NodeId>>,
     targets: FxHashMap<NodeId, Vec<NodeId>>,
 }
 
 impl<'g> EscapingParameters<'g> {
-    pub fn new(graph: &'g FlowGraph) -> Self {
+    pub fn new(graph: &'g FlowGraph, wrapped: &'g WrappedTextSlots) -> Self {
         let mut targets: FxHashMap<NodeId, Vec<NodeId>> = FxHashMap::default();
         for flow in graph.flows() {
             if let Source::Slot(node) = flow.source {
@@ -24,6 +26,7 @@ impl<'g> EscapingParameters<'g> {
         }
         Self {
             graph,
+            wrapped,
             members: graph.partition().classes(),
             targets,
         }
@@ -58,21 +61,24 @@ impl<'g> EscapingParameters<'g> {
     }
 
     fn shares_a_slot(&self, class: NodeId) -> bool {
-        self.members[&class]
-            .iter()
-            .any(|member| self.graph.slot(*member).parameter().is_none())
+        self.members[&class].iter().any(|member| {
+            let slot = self.graph.slot(*member);
+            slot.parameter().is_none() && !self.wrapped.wraps(slot)
+        })
     }
 
     fn holds_a_place(&self, class: NodeId) -> bool {
         self.members[&class].iter().any(|member| {
-            !matches!(
-                self.graph.slot(*member).owner(),
-                SlotOwner::Variable(..)
-                    | SlotOwner::Query(_)
-                    | SlotOwner::Argument(_)
-                    | SlotOwner::CallResult(_)
-                    | SlotOwner::Written(_)
-            )
+            let slot = self.graph.slot(*member);
+            !self.wrapped.wraps(slot)
+                && !matches!(
+                    slot.owner(),
+                    SlotOwner::Variable(..)
+                        | SlotOwner::Query(_)
+                        | SlotOwner::Argument(_)
+                        | SlotOwner::CallResult(_)
+                        | SlotOwner::Written(_)
+                )
         })
     }
 

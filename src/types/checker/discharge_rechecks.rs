@@ -2,6 +2,7 @@ use super::TypeChecker;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::discharge_rechecks::DischargeRechecks;
+use crate::types::forms::MapKeyRules;
 use crate::types::ty::Type;
 use crate::types::unifier::DeferredEquality;
 
@@ -12,5 +13,11 @@ impl DischargeRechecks for TypeChecker {
 
     fn plain_mismatch(&mut self, expected: &Type, found: &Type, span: Span) -> Diagnostic {
         self.unification().plain_mismatch(expected, found, span)
+    }
+
+    fn recheck_key_borrows(&mut self) {
+        for borrow in std::mem::take(&mut self.deferred.key_borrows) {
+            MapKeyRules::new(self).check_borrow(&borrow);
+        }
     }
 }

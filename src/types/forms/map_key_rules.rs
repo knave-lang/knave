@@ -1,12 +1,14 @@
 use super::{
-    MissingTraitReports, PlainTypeDisplays, ReferentCollections, TraitSatisfaction,
-    UnknownResolution,
+    DeferredKeyBorrows, MissingTraitReports, OpenUnknowns, PlainTypeDisplays, ReferentCollections,
+    TraitSatisfaction, TypeUnification, UnknownResolution,
 };
 use crate::core::{BorrowTrait, EqualityTrait, HashTrait, OrderTrait};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::collection::Collection;
 use crate::types::collection_kind::CollectionKind;
+use crate::types::erased_text::ErasedText;
+use crate::types::key_borrow::KeyBorrow;
 use crate::types::problems::{MismatchContext, TypeProblems};
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::TypedExpr;
@@ -21,7 +23,10 @@ where
         + ReferentCollections
         + PlainTypeDisplays
         + TraitSatisfaction
-        + MissingTraitReports,
+        + MissingTraitReports
+        + OpenUnknowns
+        + TypeUnification
+        + DeferredKeyBorrows,
 {
     pub(in crate::types) fn new(context: &'c mut C) -> Self {
         Self { context }
@@ -67,24 +72,68 @@ where
         }
     }
 
-    pub(in crate::types) fn check_borrow(
-        &mut self,
-        collection: &Collection,
-        query: &Type,
-        span: Span,
-    ) {
-        let key = self.context.resolve(collection.key());
-        let query = self.context.resolve(query).without_reference();
-        if key.is_unknown() || query.is_unknown() || key == query {
-            return;
+    pub(in crate::types) fn check_borrow(&mut self, borrow: &KeyBorrow) {
+        let key = self.context.resolve(&borrow.key);
+        let query = self.context.resolve(&borrow.query).without_reference();
+        let resolved = KeyBorrow {
+            key,
+            query,
+            span: borrow.span,
+        };
+        if self.waits_for_a_type(&resolved) {
+            self.context.defer_key_borrow(resolved);
+        } else if !self.is_borrowed(&resolved) {
+            self.refuse(resolved);
         }
+    }
+
+    fn waits_for_a_type(&self, borrow: &KeyBorrow) -> bool {
+        self.context.is_open(&borrow.key) || self.context.is_open(&borrow.query)
+    }
+
+    fn is_borrowed(&mut self, borrow: &KeyBorrow) -> bool {
+        let KeyBorrow { key, query, span } = borrow;
+        let lent = Self::lent_key(key, query);
+        lent == query
+            || matches!(key, Type::Generic(_))
+            || matches!(query, Type::Generic(_))
+            || self.settles_open_parts(lent, query, *span)
+            || self.context.satisfies(&self.borrow_of(query), key)
+    }
+
+    fn lent_key<'k>(key: &'k Type, query: &Type) -> &'k Type {
+        if query.is_reference() {
+            key
+        } else {
+            key.referent()
+        }
+    }
+
+    fn settles_open_parts(&mut self, key: &Type, query: &Type, span: Span) -> bool {
+        (key.has_vars() || query.has_vars())
+            && (self.context.unify(key, query, span).is_ok()
+                || self.differs_only_in_text(key, query, span))
+    }
+
+    fn differs_only_in_text(&mut self, key: &Type, query: &Type, span: Span) -> bool {
+        let (key, query) = (ErasedText::of(key), ErasedText::of(query));
+        self.context.unify(&key, &query, span).is_ok()
+    }
+
+    fn borrow_of(&self, query: &Type) -> Bound {
         let binding = self
             .context
             .trait_at_path(BorrowTrait::PATH)
             .expect("the prelude defines borrow");
-        let bound = Bound::with_argument(binding, query);
-        if !self.context.satisfies(&bound, &key) {
-            self.context.report_missing_trait(&bound, &key, span);
+        Bound::with_argument(binding, query.clone())
+    }
+
+    fn refuse(&mut self, borrow: KeyBorrow) {
+        if borrow.key.has_vars() {
+            return self.context.defer_key_borrow(borrow);
         }
+        let bound = self.borrow_of(&borrow.query);
+        self.context
+            .report_missing_trait(&bound, &borrow.key, borrow.span);
     }
 }

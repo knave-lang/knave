@@ -13,17 +13,18 @@ use crate::types::expectation::Expectation;
 use crate::types::form_selection::FormSelection;
 use crate::types::forms::{
     AnnotationLowering, Bindings, ChildTyping, CollectionAssumptions, CollectionItems,
-    CollectionLookups, ExpectedBorrows, ExpectedChild, ExpectedChildTyping, FieldMoves,
-    FunctionFrames, GlobalReferences, GuidedChildTyping, IteratedArgument, IteratorShapes,
-    KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope, LocalTypes, MacroOriginLookups,
-    MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes, PairParts,
-    PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections,
-    SchemeInstantiation, SliceShapes, StructBases, SyntheticCall, SyntheticCalls, TemplateSchemes,
-    TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution,
-    Unknowns, VariantArms, VectorShapes,
+    CollectionLookups, DeferredKeyBorrows, ExpectedBorrows, ExpectedChild, ExpectedChildTyping,
+    FieldMoves, FunctionFrames, GlobalReferences, GuidedChildTyping, IteratedArgument,
+    IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope, LocalTypes,
+    MacroOriginLookups, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
+    OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
+    ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCall,
+    SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
+    TypeUnification, UnknownResolution, Unknowns, VariantArms, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::InferredSpan;
+use crate::types::key_borrow::KeyBorrow;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
 use crate::types::recur_target::RecurTarget;
@@ -207,7 +208,17 @@ impl MapKeys for TypeChecker {
 
 impl KeyBorrows for TypeChecker {
     fn require_key_borrow(&mut self, map: &Collection, query: &Type, span: Span) {
-        MapKeyRules::new(self).check_borrow(map, query, span);
+        MapKeyRules::new(self).check_borrow(&KeyBorrow {
+            key: map.key().clone(),
+            query: query.clone(),
+            span,
+        });
+    }
+}
+
+impl DeferredKeyBorrows for TypeChecker {
+    fn defer_key_borrow(&mut self, borrow: KeyBorrow) {
+        self.deferred.key_borrows.push(borrow);
     }
 }
 

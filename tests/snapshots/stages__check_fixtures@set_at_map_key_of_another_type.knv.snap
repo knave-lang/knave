@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/set_at_map_key_of_another_type.knv
+---
+error[L0404]: `(own str)` does not implement `(borrow int)`
+ --> check/set_at_map_key_of_another_type.knv:3:18
+  |
+3 |   (set! (at ages 1) 37)
+  |                  ^ this needs `(borrow int)`
+  |
+  = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str)
+  = note: run `knave doc L0404` for an explanation

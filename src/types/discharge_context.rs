@@ -1,5 +1,5 @@
 use super::bounds::BoundOrigins;
-use super::field_bound_problems::FieldBoundProblems;
+use super::fields::FieldBoundProblems;
 use super::obligations::{
     MissingTraitExplanation, ObligationPass, OpenItemExplanation, SolverEvent,
 };

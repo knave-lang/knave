@@ -1,20 +1,20 @@
-use super::inferred_at::InferredAt;
-use super::obligations::Selection;
-use super::traits::TraitTable;
-use super::ty::{Bound, Type};
-use super::unborrowed::Unborrowed;
-use super::unifier::Unifier;
+use crate::types::inferred_at::InferredAt;
+use crate::types::obligations::Selection;
+use crate::types::traits::TraitTable;
+use crate::types::ty::{Bound, Type};
+use crate::types::unborrowed::Unborrowed;
+use crate::types::unifier::Unifier;
 
-pub(super) struct FieldReadSelection<'u> {
+pub(in crate::types) struct FieldReadSelection<'u> {
     unifier: &'u Unifier,
 }
 
 impl<'u> FieldReadSelection<'u> {
-    pub(super) fn new(unifier: &'u Unifier) -> Self {
+    pub(in crate::types) fn new(unifier: &'u Unifier) -> Self {
         Self { unifier }
     }
 
-    pub(super) fn select(
+    pub(in crate::types) fn select(
         &self,
         traits: &TraitTable,
         bound: &Bound,
@@ -35,7 +35,7 @@ impl<'u> FieldReadSelection<'u> {
         }
     }
 
-    pub(super) fn open_selection(
+    pub(in crate::types) fn open_selection(
         traits: &TraitTable,
         bound: &Bound,
         implementor: &Type,
@@ -49,7 +49,11 @@ impl<'u> FieldReadSelection<'u> {
             .select(&open, Unborrowed::of(implementor))
     }
 
-    pub(super) fn owner<'t>(traits: &TraitTable, bound: &Bound, implementor: &'t Type) -> &'t Type {
+    pub(in crate::types) fn owner<'t>(
+        traits: &TraitTable,
+        bound: &Bound,
+        implementor: &'t Type,
+    ) -> &'t Type {
         if Self::reads_field(traits, bound) {
             Unborrowed::of(implementor)
         } else {
@@ -73,14 +77,14 @@ impl<'u> FieldReadSelection<'u> {
             .then_some(expected)
     }
 
-    pub(super) fn waits_for_open_read(traits: &TraitTable, bound: &Bound) -> bool {
+    pub(in crate::types) fn waits_for_open_read(traits: &TraitTable, bound: &Bound) -> bool {
         let open = (bound.argument.as_ref()).is_some_and(Type::has_vars);
         let inferred = InferredAt::of(&bound.origins);
         let checked_later = !inferred.is_inferred() || inferred.waits_to_settle();
         Self::reads_field(traits, bound) && open && checked_later
     }
 
-    pub(super) fn reads_field(traits: &TraitTable, bound: &Bound) -> bool {
+    pub(in crate::types) fn reads_field(traits: &TraitTable, bound: &Bound) -> bool {
         (traits.get(bound.binding)).is_some_and(|known| known.reads_field)
     }
 }

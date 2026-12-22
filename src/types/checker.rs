@@ -37,7 +37,7 @@ use super::discharge_context::DischargeContext;
 use super::display::TypeDisplay;
 use super::entry_success::EntrySuccess;
 use super::explanation_sources::ExplanationSources;
-use super::field_bound_problems::FieldBoundProblems;
+use super::fields::{FieldBoundProblems, StructFieldTraits};
 use super::fixed_types::FixedTypes;
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
@@ -90,7 +90,6 @@ use super::round_facts::RoundFacts;
 use super::row_settlement::RowSettlement;
 use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
-use super::struct_field_traits::StructFieldTraits;
 use super::structural::StructuralTraitPass;
 use super::template_clauses::ClauseTarget;
 use super::trait_claim_check::TraitClaimCheck;
@@ -241,13 +240,13 @@ impl TypeChecker {
         super::open_read::OpenRead::new(self.copy_rules())
     }
 
-    pub(super) fn field_bounds(&self) -> super::field_bounds::FieldBounds<'_> {
-        super::field_bounds::FieldBounds::new(&self.unifier, &self.declarations, &self.bindings)
+    pub(super) fn field_bounds(&self) -> super::fields::FieldBounds<'_> {
+        super::fields::FieldBounds::new(&self.unifier, &self.declarations, &self.bindings)
     }
 
-    pub(super) fn open_field_reads(&mut self) -> super::open_field_reads::OpenFieldReads<'_> {
+    pub(super) fn open_field_reads(&mut self) -> super::fields::OpenFieldReads<'_> {
         let reads = self.open_annotations.reads_mut();
-        super::open_field_reads::OpenFieldReads::new(&mut self.unifier, reads, &self.declarations)
+        super::fields::OpenFieldReads::new(&mut self.unifier, reads, &self.declarations)
     }
 
     pub(super) fn declared_types(&self) -> DeclaredTypes<'_> {

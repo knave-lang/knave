@@ -1,5 +1,5 @@
 use super::copy::CopyRules;
-use super::field_read::FieldRead;
+use super::fields::FieldRead;
 use super::read_kind::ReadKind;
 use super::structs::StructDefinition;
 use super::ty::Type;

@@ -2,22 +2,22 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::copy::CopyRules;
-use super::declarations::Declarations;
 use super::field_trait::FieldTrait;
-use super::obligations::Implementor;
-use super::open_read::OpenRead;
-use super::structs::{StructDefinition, StructTable};
-use super::ty::{GenericId, GenericParam, Scheme, Type};
 use crate::core::BindingId;
+use crate::types::copy::CopyRules;
+use crate::types::declarations::Declarations;
+use crate::types::obligations::Implementor;
+use crate::types::open_read::OpenRead;
+use crate::types::structs::{StructDefinition, StructTable};
+use crate::types::ty::{GenericId, GenericParam, Scheme, Type};
 
-pub(super) struct StructFieldTraits<'a> {
+pub(in crate::types) struct StructFieldTraits<'a> {
     structs: &'a StructTable,
     reads: OpenRead<'a>,
 }
 
 impl<'a> StructFieldTraits<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         declarations: &'a Declarations,
         generics: &'a FxHashMap<GenericId, GenericParam>,
     ) -> Self {
@@ -27,7 +27,7 @@ impl<'a> StructFieldTraits<'a> {
         }
     }
 
-    pub(super) fn traits(
+    pub(in crate::types) fn traits(
         &self,
         written: &FxHashSet<Rc<str>>,
         read: &FxHashSet<Rc<str>>,

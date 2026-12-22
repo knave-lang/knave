@@ -38,6 +38,7 @@ mod read_back;
 mod read_back_definition;
 mod read_back_table;
 mod read_back_writer;
+mod reference_graph;
 mod removal;
 mod removal_search;
 mod removal_trial;

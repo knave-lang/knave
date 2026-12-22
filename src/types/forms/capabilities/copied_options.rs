@@ -13,7 +13,7 @@ pub(in crate::types) trait CopiedOptions {
         option: &TypedExpr,
     ) -> Option<usize>;
 
-    fn copy_out_beside(
+    fn copy_out_if_allowed_beside(
         &mut self,
         default: &TypedExpr,
         option: TypedExpr,

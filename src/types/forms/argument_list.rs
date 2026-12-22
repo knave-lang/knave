@@ -113,10 +113,11 @@ impl<'l, 'a> ArgumentValues<'l, 'a> {
             return Ok(default);
         }
         let value = self.list.passed_at(position).infer(context)?;
-        match self.default_beside(context, position, &value) {
-            Some(default) => self.copy_beside(context, default, value),
-            None => Ok(value),
-        }
+        let Some(default_position) = self.default_beside(context, position, &value) else {
+            return Ok(value);
+        };
+        self.infer_and_record_default_early(context, default_position)?;
+        context.copy_out_if_allowed_beside(&self.inferred_defaults[&default_position], value)
     }
 
     fn default_beside<C: ArgumentListTyping>(
@@ -137,16 +138,14 @@ impl<'l, 'a> ArgumentValues<'l, 'a> {
             .filter(|default| returned_parameters.contains(default))
     }
 
-    fn copy_beside<C: ArgumentListTyping>(
+    fn infer_and_record_default_early<C: ArgumentListTyping>(
         &mut self,
         context: &mut C,
         default_position: usize,
-        option: TypedExpr,
-    ) -> Result<TypedExpr, Diagnostic> {
+    ) -> Result<(), Diagnostic> {
         let default = self.list.passed_at(default_position).infer(context)?;
-        let value = context.copy_out_beside(&default, option)?;
         self.inferred_defaults.insert(default_position, default);
-        Ok(value)
+        Ok(())
     }
 }
 

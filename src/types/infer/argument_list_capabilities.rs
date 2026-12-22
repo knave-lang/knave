@@ -70,7 +70,7 @@ impl CopiedOptions for TypeChecker {
         CopiedOption::of(self, option)?.default_position(self, parameters, position)
     }
 
-    fn copy_out_beside(
+    fn copy_out_if_allowed_beside(
         &mut self,
         default: &TypedExpr,
         option: TypedExpr,

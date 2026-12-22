@@ -142,7 +142,7 @@ impl CopiedOptions for ArgumentListFixture {
         None
     }
 
-    fn copy_out_beside(
+    fn copy_out_if_allowed_beside(
         &mut self,
         _default: &TypedExpr,
         _option: TypedExpr,

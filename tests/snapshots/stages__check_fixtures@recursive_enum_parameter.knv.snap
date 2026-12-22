@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/recursive_enum_parameter.knv
 ---
 error[L0439]: type parameter `a` is only used recursively
- --> check/recursive_enum_parameter.knv:1:16
+ --> check/recursive_enum_parameter.knv:1:19
   |
-1 | (enum (wrapped a)
-  |                ^ declared here
+1 | (defenum (wrapped a)
+  |                   ^ declared here
 2 |   (holds (option (wrapped a)))
   |                           - first recursive use
   |

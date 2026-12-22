@@ -42,7 +42,7 @@
   (show-octal (->closed 1))
   (show-octal (->op twice)))
 
-(enum (wrap a) (wrapped a))
+(defenum (wrap a) (wrapped a))
 
 (def write-wrap
   (rust "write!({0}, \"wrap\")"

@@ -1,4 +1,4 @@
-(enum app-error
+(defenum app-error
   (flags (result bool i64))
   (numbers (result i64 i64)))
 

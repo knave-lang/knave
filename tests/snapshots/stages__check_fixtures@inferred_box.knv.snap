@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: "Fixture::load(path).check_report()"
+expression: report
 input_file: tests/fixtures/check/inferred_box.knv
 ---
 (derive holder clone copy partial-eq eq hash show)
@@ -11,11 +11,11 @@ input_file: tests/fixtures/check/inferred_box.knv
 (derive left clone partial-eq eq hash show)
 (derive right clone partial-eq eq hash show)
 (derive vector-tree clone partial-eq eq hash show)
-(enum (tree a) (node (box (tree a)) a (box (tree a))) leaf)
-(enum (named-tree a) (node (struct (left (box (named-tree a))) (value a))) leaf)
-(enum (wrapped a) (holds (box (option (wrapped a))) a) empty)
-(enum (boxed-tree a) (branch (box (holder (boxed-tree a))) a) tip)
-(enum (right a) (make-right (box (left a))) (stop-right a))
+(defenum (tree a) (node (box (tree a)) a (box (tree a))) leaf)
+(defenum (named-tree a) (node :left (box (named-tree a)) :value a) leaf)
+(defenum (wrapped a) (holds (box (option (wrapped a))) a) empty)
+(defenum (boxed-tree a) (branch (box (holder (boxed-tree a))) a) tip)
+(defenum (right a) (make-right (box (left a))) (stop-right a))
 (type total (fn ((ref (tree int))) int))
 (type holder-value (fn ((ref (boxed-tree int))) int))
 (type main (fn () unit))

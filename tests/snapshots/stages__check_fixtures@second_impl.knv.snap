@@ -16,24 +16,24 @@ error[L0459]: `p` already implements `display`
    = note: run `knave doc L0459` for an explanation
 
 error[L0459]: `(tree int)` already implements `display`
-  --> check/second_impl.knv:27:10
+  --> check/second_impl.knv:29:10
    |
-25 | (display (tree a) (value) "tree")
+27 | (display (tree a) (value) "tree")
    |          -------- first implemented here
-26 |
-27 | (display (tree i64) (value) "tree of i64")
+28 |
+29 | (display (tree i64) (value) "tree of i64")
    |          ^^^^^^^^^^ this implements `display` again
    |
    = help: remove one of the two
    = note: run `knave doc L0459` for an explanation
 
 error[L0459]: `listed` already implements `octal`
-  --> check/second_impl.knv:44:13
+  --> check/second_impl.knv:46:13
    |
-38 | (derive listed clone octal)
+40 | (derive listed clone octal)
    |                      ----- this `derive` lists `octal`
 ...
-44 | (impl octal listed
+46 | (impl octal listed
    |             ^^^^^^ this implements `octal` again
    |
    = help: remove one of the two

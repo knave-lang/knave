@@ -9,7 +9,7 @@ use super::operator::{RustOperator, RustText, Side};
 use super::preceded_code::PrecededCode;
 use super::substitution::Substitution;
 use super::template_arguments::TemplateArguments;
-use crate::core::{Access, ParsedTemplate, Piece, PieceLiterals};
+use crate::core::{Access, AutoborrowedReceiver, ParsedTemplate, Piece, PieceLiterals};
 
 pub(super) mod call_layout;
 pub(super) mod judged_templates;
@@ -68,11 +68,7 @@ impl Template {
             };
             return Some(role);
         }
-        let mut uses = self
-            .parsed
-            .placeholders()
-            .filter(|index| *index == argument);
-        if argument > 0 || !self.parsed.receives(argument) || uses.nth(1).is_some() {
+        if !AutoborrowedReceiver::of(&self.parsed).is(argument) {
             return None;
         }
         let position = self

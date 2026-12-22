@@ -1,4 +1,6 @@
-(enum reply (some i64) none)
+(defenum reply
+  (some i64)
+  none)
 
 (type reply-value (fn (reply) i64))
 

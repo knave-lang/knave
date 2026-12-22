@@ -11,7 +11,7 @@
   (circle i64)
   dot)
 
-(trait sized
+(deftrait sized
   (size (fn ((ref self)) i64)))
 
 (deftype (boxed item) (rust "Box<{0}>"))

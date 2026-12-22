@@ -25,23 +25,6 @@ use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 
 impl TypeChecker {
-    pub(super) fn global_type(&mut self, binding: BindingId) -> Type {
-        if let Some(current) = self.component.get(&binding) {
-            return current.clone();
-        }
-        match self.schemes.get(&binding).cloned() {
-            Some(scheme) => self.instantiation().instantiate(&scheme),
-            None => {
-                assert!(
-                    !self.outcomes.is_unreached(binding),
-                    "the definition graph missed a reference to the prelude's `{}`",
-                    self.bindings.get(binding).name()
-                );
-                self.unifier.fresh()
-            }
-        }
-    }
-
     pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {
         let pending = std::mem::take(&mut self.deferred.borrows);
         let mut decided = FxHashMap::default();
@@ -97,15 +80,12 @@ impl TypeChecker {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
     use rustc_hash::FxHashSet;
 
     use super::TypeChecker;
     use crate::core::{BindingArena, BindingInfo, BindingKind, ModuleId};
     use crate::source::{SourceId, Span};
-    use crate::types::Type;
-    use crate::types::definition_outcomes::DefinitionOutcomes;
+    use crate::types::definition_order::DefinitionOrder;
     use crate::types::forms::{ExpressionForm, VariableReference};
 
     struct PlaceTypeFixture {
@@ -123,49 +103,18 @@ mod tests {
             }
         }
 
-        fn global_without_a_scheme(&mut self) -> Type {
-            let binding = self.checker.bindings.add(BindingInfo::new(
-                "missing".into(),
-                BindingKind::Global(ModuleId::new(0)),
-                None,
-            ));
-            self.checker.global_type(binding)
-        }
-
-        fn type_of_an_unreached_prelude_definition(&mut self) -> Type {
-            let binding = self.checker.bindings.add(BindingInfo::new(
-                "missed".into(),
-                BindingKind::Global(ModuleId::new(0)),
-                None,
-            ));
-            self.checker.outcomes =
-                DefinitionOutcomes::new(Rc::new(FxHashSet::from_iter([binding])));
-            self.checker.global_type(binding)
-        }
-
         fn rejects_a_compile_time_only_global(&mut self) -> bool {
             let binding = self.checker.bindings.add(BindingInfo::new(
                 "hidden".into(),
                 BindingKind::Global(ModuleId::new(0)),
                 None,
             ));
-            self.checker.unchecked.insert(binding);
+            self.checker.schemes.order =
+                DefinitionOrder::new(FxHashSet::from_iter([binding]), None);
             VariableReference::new(binding, self.span)
                 .type_against(&mut self.checker, None)
                 .is_err()
         }
-    }
-
-    #[test]
-    fn a_global_without_a_scheme_gets_a_fresh_type() {
-        let mut fixture = PlaceTypeFixture::new();
-        assert!(matches!(fixture.global_without_a_scheme(), Type::Var(_)));
-    }
-
-    #[test]
-    #[should_panic(expected = "the definition graph missed a reference")]
-    fn a_reference_to_an_unreached_prelude_definition_panics() {
-        PlaceTypeFixture::new().type_of_an_unreached_prelude_definition();
     }
 
     #[test]

@@ -1,6 +1,7 @@
 use super::bound_proof::BoundProof;
 use super::generic_bound_tables::GenericBoundTables;
 use super::implied_bounds::ImpliedBounds;
+use super::unified_bounds::UnifiedBounds;
 use crate::source::Span;
 use crate::types::admissible_types::AdmissibleTypes;
 use crate::types::ty::{Bound, GenericId, Type};
@@ -85,10 +86,7 @@ impl<'a> GenericBoundCheck<'a> {
     }
 
     fn declared_bound_implies(&self, generic: GenericId, bound: &Bound) -> bool {
-        self.unifier
-            .generic_bounds(generic)
-            .iter()
-            .any(|declared| self.tables.traits.implies(declared, bound, generic))
+        UnifiedBounds::new(self.unifier, self.tables.traits).declared_bound_implies(generic, bound)
     }
 
     fn admissible_types(&self) -> AdmissibleTypes<'a> {

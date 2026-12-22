@@ -1,6 +1,6 @@
-(enum value (number i64))
+(defenum value (number i64))
 
-(trait read
+(deftrait read
   (read
     (fn ((ref self)) (result i64 string))))
 

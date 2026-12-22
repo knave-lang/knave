@@ -1,4 +1,4 @@
-(enum (pair a b)
+(defenum (pair a b)
   (rust "({0}, {1})")
   (of a b)
   (other a b))

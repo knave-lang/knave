@@ -1,0 +1,5 @@
+(defn main ()
+  (local n 3)
+  (local r (ref n))
+  (local (c i64) (clone (ref r)))
+  (println (+ (clone (ref r)) 1) " " c))

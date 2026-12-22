@@ -524,7 +524,7 @@
   `impl`.
 
   ```
-  (trait greet
+  (deftrait greet
     (hello (fn ((ref self)) string)))
 
   (struct dog (name string))

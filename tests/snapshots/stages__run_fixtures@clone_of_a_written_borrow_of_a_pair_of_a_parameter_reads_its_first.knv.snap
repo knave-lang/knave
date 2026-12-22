@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/clone_of_a_written_borrow_of_a_pair_of_a_parameter_reads_its_first.knv
+---
+3 1

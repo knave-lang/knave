@@ -1,4 +1,4 @@
-(enum app-error
+(defenum app-error
   (io io-error)
   (parse (parse-error i64)))
 

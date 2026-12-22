@@ -14,7 +14,7 @@ impl StructuralUseRecords for TypeChecker {
 
     fn record_recursive_group_use(&mut self, used: StructuralUse) {
         let uses = &mut self.records.structural_uses;
-        uses.record(&self.recursive_group, used);
+        uses.record(self.schemes.order.recursive_group(), used);
     }
 
     fn mark_path_clash_reported(&mut self, clash: StructuralUse) -> bool {

@@ -1,4 +1,6 @@
-(enum chain (link chain bool) end)
+(defenum chain
+  (link chain bool)
+  end)
 
 (defstruct wide
   :f0 chain

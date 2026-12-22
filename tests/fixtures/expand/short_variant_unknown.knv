@@ -1,4 +1,6 @@
-(enum shape (circle f64) point)
+(defenum shape
+  (circle f64)
+  point)
 
 (def unknown-payload
   (match (shape/circle 1.0)

@@ -1,7 +1,7 @@
-(trait (shape (display))
+(deftrait (shape (display))
   (area (fn ((ref self)) f64)))
 
-(trait (plain clone)
+(deftrait (plain clone)
   (value (fn ((ref self)) i64)))
 
 (struct circle (radius f64))

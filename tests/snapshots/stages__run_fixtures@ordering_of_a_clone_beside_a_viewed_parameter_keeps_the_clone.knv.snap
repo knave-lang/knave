@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/ordering_of_a_clone_beside_a_viewed_parameter_keeps_the_clone.knv
+---
+true
+pear

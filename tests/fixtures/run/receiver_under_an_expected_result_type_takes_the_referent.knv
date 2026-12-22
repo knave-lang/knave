@@ -1,0 +1,18 @@
+(def copy-out
+  (rust "{0}.clone().into()"
+    (where ((a clone))
+      (fn ((ref a)) (option a)))))
+
+(type first-of
+  (fn ((ref string)) (option string)))
+
+(defn first-of (r) (copy-out (ref r)))
+
+(defn main ()
+  (local s (str "a"))
+  (local r (ref s))
+  (local (c (option string))
+    (copy-out (ref r)))
+  (println (unwrap c)
+           " "
+           (unwrap (first-of (ref s)))))

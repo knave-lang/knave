@@ -7,7 +7,7 @@
   (circle i64)
   (square i64))
 
-(trait sized
+(deftrait sized
   (size (fn ((ref self)) i64)))
 
 (impl sized point (size (p) (:x p)))

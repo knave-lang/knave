@@ -3,11 +3,11 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::changed_operand::{ChangedOperand, OperandChange};
-use super::clause_problems::ClauseProblems;
 use super::copy::CopyRules;
 use super::declarations::Declarations;
 use super::display::TypeDisplay;
 use super::obligations::Selection;
+use super::problems::ClauseProblems;
 use super::template_clauses::ClauseTarget;
 use super::traits::TraitTable;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};

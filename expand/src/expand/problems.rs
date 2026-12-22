@@ -43,10 +43,14 @@ impl ExpandProblems {
         .with_help("write a literal brace as `{{` or `}}`")
     }
 
-    pub fn type_placeholder_in_type_template(definer: &str, name: &str, span: Span) -> Diagnostic {
+    pub fn type_placeholder_in_type_template(
+        definer: &str,
+        placeholder: &str,
+        span: Span,
+    ) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::TYPE_PLACEHOLDER_IN_RUST_TYPE,
-            format!("a `{definer}` template cannot name `{name}`"),
+            format!("a `{definer}` template cannot name `{placeholder}`"),
             Label::new(
                 span,
                 format!("`{definer}` templates name their parameters by number"),

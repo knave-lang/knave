@@ -1,6 +1,6 @@
 (struct odometer (offset i64))
 
-(trait mileage
+(deftrait mileage
   (reset-first!
     (fn ((ref self) (mut (vec i64))) unit)))
 

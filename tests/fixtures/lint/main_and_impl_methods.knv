@@ -1,7 +1,7 @@
 (defstruct box
   :side i64)
 
-(trait measured
+(deftrait measured
   (measure (fn ((ref self)) i64)))
 
 (impl measured box

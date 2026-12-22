@@ -1,6 +1,10 @@
-(enum sign (good) (bad))
+(defenum sign
+  (good)
+  (bad))
 
-(enum choice (number i64) (status sign))
+(defenum choice
+  (number i64)
+  (status sign))
 
 (display choice (c)
   (match c

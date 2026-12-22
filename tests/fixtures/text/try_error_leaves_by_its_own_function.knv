@@ -1,4 +1,4 @@
-(enum label-error (text str))
+(defenum label-error (text str))
 
 (defn checked (count)
   (if (> count 0)

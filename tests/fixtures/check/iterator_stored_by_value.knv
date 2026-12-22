@@ -5,7 +5,9 @@
 (defstruct survey
   :answers (option (iterator i64)))
 
-(enum source (stream (iterator i64)) empty)
+(defenum source
+  (stream (iterator i64))
+  empty)
 
 (defn main ()
   (local leaf

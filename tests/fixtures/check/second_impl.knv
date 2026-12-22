@@ -19,13 +19,15 @@
 
 (display p (value) "again")
 
-(enum (tree a) leaf (node a))
+(defenum (tree a)
+  leaf
+  (node a))
 
 (display (tree a) (value) "tree")
 
 (display (tree i64) (value) "tree of i64")
 
-(enum (wrap a) (wrapped a))
+(defenum (wrap a) (wrapped a))
 
 (display (wrap i64) (value) "wrap of i64")
 

@@ -1,4 +1,4 @@
-(enum value (number f64))
+(defenum value (number f64))
 
 (derive value debug)
 

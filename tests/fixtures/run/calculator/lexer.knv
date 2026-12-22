@@ -2,7 +2,9 @@
 
 (export token tokenize)
 
-(enum token (symbol string) (number string))
+(defenum token
+  (symbol string)
+  (number string))
 
 (type tokenize
   (fn ((ref str))

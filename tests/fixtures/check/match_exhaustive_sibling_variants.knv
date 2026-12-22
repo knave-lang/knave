@@ -1,6 +1,10 @@
-(enum side left right)
+(defenum side
+  left
+  right)
 
-(enum move (step side bool) (jump side bool))
+(defenum move
+  (step side bool)
+  (jump side bool))
 
 (defn cost (m)
   (match m

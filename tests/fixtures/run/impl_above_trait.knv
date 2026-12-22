@@ -2,7 +2,7 @@
 
 (struct point (x i64) (y i64))
 
-(trait sized
+(deftrait sized
   (size (fn ((ref self)) i64)))
 
 (defn main ()

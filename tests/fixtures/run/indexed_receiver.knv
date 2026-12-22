@@ -5,7 +5,7 @@
 (defstruct garage
   :models (vec string))
 
-(trait labeled
+(deftrait labeled
   (label (fn ((ref self)) string)))
 
 (impl labeled car

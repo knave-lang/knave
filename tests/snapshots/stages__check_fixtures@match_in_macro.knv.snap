@@ -1,23 +1,23 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/match_in_macro.knv
 ---
 error[L0317]: a `match` only exists at runtime
- --> check/match_in_macro.knv:5:5
+ --> check/match_in_macro.knv:7:5
   |
-5 |     (match form ((on) 1) (off 0))))
+7 |     (match form ((on) 1) (off 0))))
   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ used at compile time here
   |
   = note: run `knave doc L0317` for an explanation
 
 error[L0316]: enum values only exist at runtime
- --> check/match_in_macro.knv:7:30
-  |
-7 | (def make-flag (macro (form) flag/on))
-  |                              ^^^^^^^ used at compile time here
-8 |
-9 | (def first (make-flag 1))
-  |            ------------- in this macro call
-  |
-  = note: run `knave doc L0316` for an explanation
+  --> check/match_in_macro.knv:9:30
+   |
+ 9 | (def make-flag (macro (form) flag/on))
+   |                              ^^^^^^^ used at compile time here
+10 |
+11 | (def first (make-flag 1))
+   |            ------------- in this macro call
+   |
+   = note: run `knave doc L0316` for an explanation

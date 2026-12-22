@@ -1,4 +1,4 @@
-(trait picker
+(deftrait picker
   (pick
     (where (a) (fn ((ref self) a) i64))))
 

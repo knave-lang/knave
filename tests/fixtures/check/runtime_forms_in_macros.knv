@@ -1,6 +1,8 @@
 (struct point (x i64) (y i64))
 
-(enum flag on off)
+(defenum flag
+  on
+  off)
 
 (def make-point
   (macro (form) (new point (x 1) (y 2))))

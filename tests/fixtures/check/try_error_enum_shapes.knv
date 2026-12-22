@@ -1,10 +1,10 @@
-(enum (generic-error a) (cause a))
+(defenum (generic-error a) (cause a))
 
-(enum shaped-error
+(defenum shaped-error
   (io io-error)
   (unknown)
   (pair io-error io-error)
-  (named (struct (detail string))))
+  (named :detail string))
 
 (type source
   (fn () (result i64 string)))

@@ -42,21 +42,16 @@ pub struct CalleeParameters<'a> {
 }
 
 impl PassingSite<'_> {
-    fn span(&self) -> Option<Span> {
+    fn span(&self) -> Span {
         match self {
-            PassingSite::Call(callee) => Some(callee.span),
-            PassingSite::Assignment(assignment) => Some(assignment.template.span),
-            PassingSite::Recur { .. } => None,
-        }
-    }
-
-    fn is_written_beside(&self, value: &TypedExpr) -> bool {
-        let written = match self {
             PassingSite::Call(callee) => callee.span,
             PassingSite::Assignment(assignment) => assignment.template.span,
             PassingSite::Recur { span, .. } => *span,
-        };
-        !value.span.contains(written)
+        }
+    }
+
+    fn takes_value_the_user_wrote(&self, value: &TypedExpr) -> bool {
+        !value.span.contains(self.span())
     }
 }
 
@@ -186,7 +181,7 @@ impl<'a> OwnershipNeeds<'a> {
 
     fn lent_text(&self, site: PassingSite<'_>, passed: PassedValue<'_>) -> LentText<'a> {
         let PassedValue { position, value } = passed;
-        let written = site.is_written_beside(value).then_some(value.span);
+        let written = site.takes_value_the_user_wrote(value).then_some(value.span);
         LentText {
             span: value.span,
             written,
@@ -225,7 +220,9 @@ impl<'a> OwnershipNeeds<'a> {
         let TypedExprKind::Struct(TypedStructExpr::Field(_, label)) = &value.kind else {
             return None;
         };
-        site.span().filter(|span| *span != value.span)?;
+        if matches!(site, PassingSite::Recur { .. }) || site.span() == value.span {
+            return None;
+        }
         let macro_name = self.program.macro_field_reads.get(&value.span)?;
         Some(MacroFieldRead {
             macro_name: Rc::clone(macro_name),

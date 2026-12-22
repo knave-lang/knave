@@ -42,6 +42,11 @@
     (->user :name text)
     (recur-with-name u)))
 
+(defn swap-threaded (u text)
+  (if (= (len text) 0)
+    (->user :name text)
+    (recur u (-> u :name))))
+
 (defstruct playlist
   :lengths (vec int))
 
@@ -67,4 +72,5 @@
     (println (:name (-> ana :name keep)))
     (println (len (:lengths (-> songs :lengths keep-lengths))))
     (println (:name (swap-by-macro (ref ana) (str "di"))))
-    (println (:name (swap-in (ref ana) (str "cy"))))))
+    (println (:name (swap-in (ref ana) (str "cy"))))
+    (println (:name (swap-threaded (ref ana) (str "ed"))))))

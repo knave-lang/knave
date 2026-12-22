@@ -89,11 +89,49 @@ impl<'s> GrowingCycle<'s> {
         Some(&steps[start..])
     }
 
-    fn growth(caller: &InstantiationStep, called: &InstantiationStep) -> isize {
-        called
-            .instance
-            .size()
-            .checked_signed_diff(caller.instance.size())
-            .unwrap_or(isize::MAX)
+    fn growth(caller: &InstantiationStep, called: &InstantiationStep) -> usize {
+        let called_size = called.instance.size();
+        called_size.saturating_sub(caller.instance.size())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::GrowingCycle;
+    use crate::core::BindingId;
+    use crate::source::{SourceId, Span};
+    use crate::types::endless_instantiation::{Instance, InstantiationPath, InstantiationStep};
+    use crate::types::ty::Type;
+
+    struct StepsFixture;
+
+    impl StepsFixture {
+        const DEFINITION: BindingId = BindingId::from_index(0);
+
+        fn nested_by(depths: &[usize]) -> Vec<InstantiationStep> {
+            let depths = depths.iter().enumerate();
+            depths
+                .map(|(position, depth)| InstantiationStep {
+                    instance: Instance::of_method(Self::DEFINITION, &[Self::reference(*depth)]),
+                    site: Span::new(SourceId::new(0), 0..0),
+                    caller: position.checked_sub(1),
+                })
+                .collect()
+        }
+
+        fn reference(depth: usize) -> Type {
+            (0..depth).fold(Type::unit(), |ty, _| Type::shared(ty))
+        }
+    }
+
+    #[test]
+    fn the_rounds_skip_a_call_whose_type_shrinks() {
+        let steps = StepsFixture::nested_by(&[3, 1, 4]);
+        let cycle = GrowingCycle::of(&InstantiationPath::to(2, &steps)).expect("the type grows");
+        let rounds = cycle
+            .rounds()
+            .map(|round| round.instance.arguments()[0].clone());
+        let expected = [3, 4].map(StepsFixture::reference);
+        assert_eq!(rounds, expected);
     }
 }

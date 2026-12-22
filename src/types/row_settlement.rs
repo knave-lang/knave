@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::field_read_selection::FieldReadSelection;
+use super::fields::FieldReadSelection;
 use super::obligations::{OpenItemSearch, Selection};
 use super::traits::TraitTable;
 use super::ty::{Bound, Type, TypeVar};

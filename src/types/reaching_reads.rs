@@ -1,5 +1,5 @@
 use super::copy::CopyRules;
-use super::field_reader::FieldReader;
+use super::fields::FieldReader;
 use super::open_read::OpenRead;
 use super::pinning::InstantiationReport;
 use super::reaching_read::ReachingRead;

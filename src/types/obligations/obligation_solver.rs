@@ -6,7 +6,7 @@ use super::solver_sources::SolverSources;
 use super::solver_state::SolverState;
 use crate::source::Span;
 use crate::types::bounds::{BoundProof, GenericBoundCheck, GenericBoundTables, ImpliedBounds};
-use crate::types::field_read_selection::FieldReadSelection;
+use crate::types::fields::FieldReadSelection;
 use crate::types::row_settlement::RowSettlement;
 use crate::types::ty::{Bound, GenericId, Type};
 use crate::types::unifier::{Obligation, Unifier};

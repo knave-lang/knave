@@ -1,0 +1,17 @@
+(defstruct bag
+  :item (option str))
+
+(defn item-of-a-local ()
+  (let (bags (vec (->bag (some "Leaf"))))
+    (:item (at bags 0))))
+
+(defn main ()
+  (let (bags (vec (->bag (some "Ariya")))
+        item (:item (at bags 0))
+        pairs (vec (pair "Micra" 1))
+        make (first (at pairs 0)))
+    (push! bags (->bag none))
+    (push! pairs (pair "Versa" 2))
+    (println (unwrap (item-of-a-local)))
+    (println (unwrap item) (len bags))
+    (println make (len pairs))))

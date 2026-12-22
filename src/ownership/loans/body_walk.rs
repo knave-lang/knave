@@ -122,16 +122,13 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn borrowed(&mut self, kind: ReferenceKind, inner: &'w TypedExpr, at: PointId) -> Walked {
+        let read = self.place_root(inner, at);
         match LoanPlace::of(inner) {
             Some(place) => {
-                let read = self.place_root(inner, at);
                 let lending = Lending::new(place, <dyn LoanKind>::of(kind), inner.span);
                 self.lend_after(read, lending)
             }
-            None => {
-                let read = self.expr(inner, at);
-                Walked::holding(read.end, read.held.within())
-            }
+            None => Walked::holding(read.end, read.held.within()),
         }
     }
 
@@ -141,21 +138,17 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn field_read(&mut self, expr: &'w TypedExpr, owner: &'w TypedExpr, at: PointId) -> Walked {
-        let root = Self::path_root(owner);
-        let read = self.expr(root, at);
+        let root = self.expr(Self::path_root(owner), at);
         let stored = self.rules().stored_references();
-        let Some(place) = LoanPlace::of(expr) else {
-            return Walked::holding(read.end, stored.held_by(expr, root, read.held));
-        };
-        if !expr.ty.is_reference() {
-            return read;
+        let read = Walked::holding(root.end, stored.held_by(expr, root.held));
+        match LoanPlace::of(expr).filter(|_| expr.ty.is_reference()) {
+            Some(place) if stored.are_read_through(expr) => self.read_after(read, place, expr.span),
+            Some(place) => {
+                let shared = <dyn LoanKind>::of(ReferenceKind::Shared);
+                self.lend_after(read, Lending::new(place, shared, expr.span))
+            }
+            None => read,
         }
-        if stored.are_read_through(expr) {
-            let held = stored.held_by(expr, root, read.held);
-            return self.read_after(Walked::holding(read.end, held), place, expr.span);
-        }
-        let shared = <dyn LoanKind>::of(ReferenceKind::Shared);
-        self.lend_after(read, Lending::new(place, shared, expr.span))
     }
 
     fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {

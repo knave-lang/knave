@@ -15,6 +15,7 @@ mod closure_captures;
 mod conflict_parts;
 mod conflict_wording;
 mod control_flow_graph;
+mod crossed_layers;
 mod escaping_loans;
 mod expression_walk;
 mod held_value;

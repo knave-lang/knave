@@ -68,7 +68,7 @@ impl<'c> CallSite<'c> {
                 .fold(Holdings::default(), |held, (position, passed)| {
                     match self.tie_at(position) {
                         Some(PositionTie::Lent) => held.merged(passed.all()),
-                        Some(PositionTie::HeldBeneath) => held.merged(passed.held().referent()),
+                        Some(PositionTie::HeldBeneath) => held.merged(passed.beneath()),
                         Some(PositionTie::Held) => held.merged(passed.all()),
                         None => held,
                     }

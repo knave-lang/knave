@@ -39,7 +39,7 @@ impl<'p> LoanRules<'p> {
             .opaque_result_captures(callee, &|ty| self.can_keep_a_closure(ty))
     }
 
-    pub fn stored_references(&self) -> StoredReferences<'p> {
+    pub fn stored_references(&self) -> StoredReferences<'_> {
         StoredReferences::new(self.program)
     }
 

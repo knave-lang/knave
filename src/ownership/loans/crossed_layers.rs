@@ -16,12 +16,6 @@ impl CrossedLayers {
         }
     }
 
-    pub fn joined(self, other: Self) -> Self {
-        Self {
-            count: self.count + other.count,
-        }
-    }
-
     pub fn dropped_from(self, held: Holdings) -> Holdings {
         (0..self.count).fold(held, |held, _| held.referent())
     }
@@ -38,14 +32,13 @@ mod tests {
 
     #[test]
     fn each_crossed_reference_drops_the_loan_it_holds() {
-        let shared = CrossedLayers::of(&Type::shared(Type::unit()));
-        let changing = CrossedLayers::of(&Type::mutable(Type::unit()));
+        let shared_behind_a_mut = CrossedLayers::of(&Type::mutable(Type::shared(Type::unit())));
         let inner = Holdings::from(HeldValue::of(BindingId::from_index(1)));
         let held = (inner.clone().within())
             .merged(Holdings::from(LoanId::new(1)))
             .within()
             .merged(Holdings::from(LoanId::new(2)));
-        let left = shared.joined(changing).dropped_from(held);
+        let left = shared_behind_a_mut.dropped_from(held);
         assert_eq!(left.loans().count(), 0);
         assert_eq!(left, inner);
     }

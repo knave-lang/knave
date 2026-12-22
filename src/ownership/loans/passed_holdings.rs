@@ -3,7 +3,6 @@ use super::holdings::Holdings;
 pub struct PassedHoldings {
     held: Holdings,
     lent: Holdings,
-    beneath: Option<Holdings>,
 }
 
 impl PassedHoldings {
@@ -11,7 +10,6 @@ impl PassedHoldings {
         Self {
             held,
             lent: Holdings::default(),
-            beneath: None,
         }
     }
 
@@ -19,15 +17,8 @@ impl PassedHoldings {
         Self { lent, ..self }
     }
 
-    pub fn over(self, beneath: Holdings) -> Self {
-        Self {
-            beneath: Some(beneath),
-            ..self
-        }
-    }
-
     pub fn beneath(&self) -> Holdings {
-        self.beneath.clone().unwrap_or_else(|| self.held.referent())
+        self.held.referent()
     }
 
     pub fn all(&self) -> Holdings {

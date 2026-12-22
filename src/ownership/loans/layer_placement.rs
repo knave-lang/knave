@@ -1,14 +1,18 @@
+use std::cmp::Reverse;
+
 use super::loan_depth::LoanDepth;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct LayerPlacement {
     offset: isize,
+    shallowest: LoanDepth,
     deepest: LoanDepth,
 }
 
 impl LayerPlacement {
     pub const UNMOVED: Self = Self {
         offset: 0,
+        shallowest: LoanDepth::TOP,
         deepest: LoanDepth::DEEPEST,
     };
 
@@ -20,8 +24,10 @@ impl LayerPlacement {
     }
 
     pub fn referent(self) -> Self {
+        let offset = self.offset - 1;
         Self {
-            offset: self.offset - 1,
+            offset,
+            shallowest: self.shallowest.max(LoanDepth::first_kept_by(offset)),
             ..self
         }
     }
@@ -33,9 +39,13 @@ impl LayerPlacement {
         })
     }
 
+    pub fn reach(self) -> impl Ord {
+        (self.offset, Reverse(self.shallowest), self.deepest)
+    }
+
     pub fn placed(self, layer: LoanDepth) -> Option<LoanDepth> {
         Some(layer)
-            .filter(|layer| *layer <= self.deepest)
+            .filter(|layer| (self.shallowest..=self.deepest).contains(layer))
             .and_then(|layer| layer.shifted(self.offset))
     }
 }
@@ -68,6 +78,24 @@ mod tests {
         assert_eq!(outermost.placed(LoanDepth::TOP), None);
         assert_eq!(outermost.placed(LoanDepth::at(1)), Some(LoanDepth::TOP));
         assert_eq!(outermost.placed(LoanDepth::at(2)), None);
+    }
+
+    #[test]
+    fn a_layer_that_a_referent_drops_stays_dropped_when_the_value_is_held_within() {
+        let placement = LayerPlacement::UNMOVED.referent().within();
+        assert_eq!(placement.placed(LoanDepth::TOP), None);
+        assert_eq!(placement.placed(LoanDepth::at(1)), Some(LoanDepth::at(1)));
+        assert_eq!(
+            LayerPlacement::UNMOVED.within().referent(),
+            LayerPlacement::UNMOVED
+        );
+    }
+
+    #[test]
+    fn a_placement_that_drops_fewer_layers_reaches_further() {
+        let unmoved = LayerPlacement::UNMOVED;
+        assert!(unmoved.reach() > unmoved.referent().reach());
+        assert!(unmoved.reach() > unmoved.referent().within().reach());
     }
 
     #[test]

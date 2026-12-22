@@ -1,0 +1,31 @@
+(defstruct garage
+  :makes (vec str))
+
+(defstruct (kept a)
+  :value (ref a))
+
+(defn makes-behind-a-pair ()
+  (let (garage (->garage (vec "Leaf"))
+        parked (pair (ref garage) 1)
+        shared (ref parked))
+    (clone (:makes (first shared)))))
+
+(defn makes-behind-two-references ()
+  (let (garage (->garage (vec "Ariya" "Micra"))
+        shared (ref garage)
+        twice (ref shared))
+    (clone (:makes twice))))
+
+(defn main ()
+  (println (len (makes-behind-a-pair))
+           (len (makes-behind-two-references)))
+  (let (name (str "Leaf")
+        makes (pair (vec "Leaf") (as-str name))
+        shared (ref makes)
+        numbers (vec 1)
+        kept-numbers (->kept (ref numbers))
+        kept-makes (->kept (ref makes))
+        size (fn (make) (len (make))))
+    (println (size (fn () (deref (at (first shared) 0)))))
+    (println (len (:value kept-numbers))
+             (second (:value kept-makes)))))

@@ -3,14 +3,14 @@ use std::borrow::Cow;
 use super::crossed_layers::CrossedLayers;
 use super::holdings::Holdings;
 use super::lent_owner::LentOwner;
-use super::passed_holdings::PassedHoldings;
+use super::shared_layers::SharedLayers;
 use super::stored_parts::StoredParts;
-use crate::core::{FieldLabel, FieldSpelling};
 use crate::ownership::call_ties::CallTies;
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
 
 pub struct StoredReferences<'r> {
     parts: StoredParts<'r>,
+    shared: SharedLayers<'r>,
     ties: &'r dyn CallTies,
 }
 
@@ -18,6 +18,7 @@ impl<'r> StoredReferences<'r> {
     pub fn new(program: &'r TypedProgram, ties: &'r dyn CallTies) -> Self {
         Self {
             parts: StoredParts::new(program.declarations.types().structs()),
+            shared: SharedLayers::new(program),
             ties,
         }
     }
@@ -39,16 +40,6 @@ impl<'r> StoredReferences<'r> {
         }
     }
 
-    pub fn passed_by_borrow(&self, place: &TypedExpr, held: Holdings) -> PassedHoldings {
-        match place.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
-                PassedHoldings::kept(self.held_by_a_borrow_of(place, held.clone()))
-                    .over(self.copied_from(place, held))
-            }
-            _ => PassedHoldings::kept(held.within()),
-        }
-    }
-
     pub fn held_by_a_borrow_of(&self, place: &TypedExpr, held: Holdings) -> Holdings {
         match place.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
@@ -60,7 +51,7 @@ impl<'r> StoredReferences<'r> {
 
     pub fn copied_from(&self, place: &TypedExpr, held: Holdings) -> Holdings {
         if self.keep_every_borrow_along(place) {
-            self.layers_crossed_by(place).dropped_from(held)
+            self.reached_through(place, held)
         } else {
             Holdings::default()
         }
@@ -105,26 +96,28 @@ impl<'r> StoredReferences<'r> {
         ) && !self.are_borrowed_by(owner)
     }
 
-    fn layers_crossed_by(&self, read: &TypedExpr) -> CrossedLayers {
-        match &read.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.layers_above(owner),
-            _ => CrossedLayers::default(),
+    fn reached_through(&self, read: &TypedExpr, held: Holdings) -> Holdings {
+        let TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) = &read.kind else {
+            return held;
+        };
+        let behind = (self.layers_of(owner)).dropped_from(self.reached_through(owner, held));
+        if !self.are_borrowed_by(read) && self.share_one_lifetime_in(&owner.ty) {
+            self.shared.each_holding(&read.ty, behind)
+        } else {
+            behind
         }
     }
 
-    fn layers_above(&self, owner: &TypedExpr) -> CrossedLayers {
-        match &owner.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(_, label)) => self
-                .layers_crossed_by(owner)
-                .joined(self.layers_of_a_pair_part(owner, label)),
-            _ => CrossedLayers::of(&owner.ty),
-        }
+    fn share_one_lifetime_in(&self, owner: &Type) -> bool {
+        (self.parts.struct_behind(owner))
+            .is_some_and(|structure| self.ties.is_built_with_one_lifetime(structure))
     }
 
-    fn layers_of_a_pair_part(&self, part: &TypedExpr, label: &FieldLabel) -> CrossedLayers {
-        match label.spelling {
-            FieldSpelling::Pair(_) if !self.are_borrowed_by(part) => CrossedLayers::of(&part.ty),
-            _ => CrossedLayers::default(),
+    fn layers_of(&self, value: &TypedExpr) -> CrossedLayers {
+        if self.are_borrowed_by(value) {
+            CrossedLayers::default()
+        } else {
+            CrossedLayers::of(&value.ty)
         }
     }
 

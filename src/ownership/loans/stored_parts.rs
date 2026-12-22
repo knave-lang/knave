@@ -1,4 +1,4 @@
-use crate::core::{FieldLabel, FieldSpelling};
+use crate::core::{BindingId, FieldLabel, FieldSpelling};
 use crate::types::{StructTable, Type};
 
 pub struct StoredParts<'r> {
@@ -17,6 +17,10 @@ impl<'r> StoredParts<'r> {
 
     pub fn are_shared_in(&self, owner: &Type, label: &FieldLabel) -> bool {
         matches!(self.stored_part(owner, label), Some(Type::Ref(..)))
+    }
+
+    pub fn struct_behind(&self, owner: &Type) -> Option<BindingId> {
+        self.structs.behind(owner).map(|found| found.binding)
     }
 
     pub fn behind_references(ty: &Type) -> &Type {

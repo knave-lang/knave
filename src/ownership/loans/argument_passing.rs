@@ -122,8 +122,10 @@ impl<'a> PassedArgument<'a> {
     }
 
     fn borrowed(self) -> PassedHoldings {
-        self.stored
-            .passed_by_borrow(&self.argument.value, self.held)
+        PassedHoldings::kept(
+            self.stored
+                .held_by_a_borrow_of(&self.argument.value, self.held),
+        )
     }
 
     fn copied(self) -> Holdings {

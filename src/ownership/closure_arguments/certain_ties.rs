@@ -132,6 +132,10 @@ impl CallTies for CertainTies<'_> {
         Vec::new()
     }
 
+    fn is_built_with_one_lifetime(&self, structure: BindingId) -> bool {
+        self.ties.is_built_with_one_lifetime(structure)
+    }
+
     fn part_keeps_every_borrow(&self, part: &Type, whole: &Type) -> bool {
         self.borrows.all_fit_in(part, whole)
     }

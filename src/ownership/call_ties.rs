@@ -12,6 +12,8 @@ pub trait CallTies {
         can_keep_a_closure: &dyn Fn(&Type) -> bool,
     ) -> Vec<usize>;
 
+    fn is_built_with_one_lifetime(&self, structure: BindingId) -> bool;
+
     fn part_keeps_every_borrow(&self, part: &Type, whole: &Type) -> bool;
 
     fn layers_coerced_away(&self, read: &TypedExpr) -> usize;

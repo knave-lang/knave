@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use super::borrow_origin::BorrowOrigin;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
@@ -33,15 +35,21 @@ impl<'b> ValueOrigins<'b> {
 
     pub fn of_result(&self) -> Vec<BorrowOrigin> {
         let mut origins = self.lent(self.returned);
-        origins.extend(self.returned.values().map(BorrowOrigin::Held));
+        origins.extend(Self::widest_first(self.returned.values()).map(BorrowOrigin::Held));
         origins
     }
 
     pub fn of_binding(&self, binding: BindingId, kept: KeptCaptures) -> Vec<BorrowOrigin> {
         let mut origins = self.lent(&Holdings::from(HeldValue::of(binding).narrowed(kept)));
-        let sources = self.regions.sources(binding);
+        let sources = Self::widest_first(self.regions.sources(binding));
         origins.extend(sources.map(|source| BorrowOrigin::Held(source.narrowed(kept))));
         origins
+    }
+
+    fn widest_first(values: impl Iterator<Item = HeldValue>) -> impl Iterator<Item = HeldValue> {
+        let mut values: Vec<HeldValue> = values.collect();
+        values.sort_by_key(|value| Reverse(value.placement().reach()));
+        values.into_iter()
     }
 
     fn lent(&self, held: &Holdings) -> Vec<BorrowOrigin> {

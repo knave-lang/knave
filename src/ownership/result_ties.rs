@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -8,13 +8,15 @@ use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
     DefinitionTable, ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies, Type,
-    TypeLifetimes, TypedArgument, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
+    TypeLifetimes, TypedArgument, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedProgram, TypedStructExpr,
 };
 
 pub struct ResultTies<'p> {
     program: &'p TypedProgram,
     definitions: DefinitionTable<'p>,
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
+    structs_built_with_one_lifetime: OnceCell<FxHashSet<BindingId>>,
 }
 
 impl CallTies for ResultTies<'_> {
@@ -55,6 +57,12 @@ impl CallTies for ResultTies<'_> {
             .collect()
     }
 
+    fn is_built_with_one_lifetime(&self, structure: BindingId) -> bool {
+        self.structs_built_with_one_lifetime
+            .get_or_init(|| self.structs_with_a_named_signature())
+            .contains(&structure)
+    }
+
     fn part_keeps_every_borrow(&self, _part: &Type, _whole: &Type) -> bool {
         true
     }
@@ -70,12 +78,33 @@ impl<'p> ResultTies<'p> {
             program,
             definitions: DefinitionTable::of(program),
             ties_by_function: RefCell::default(),
+            structs_built_with_one_lifetime: OnceCell::new(),
         }
     }
 
     pub fn named_in_the_signature(&self, callee: &TypedExpr) -> Option<SignatureTies> {
         let (definition, lambda) = self.called_function(callee)?;
         Some(SignatureTies::of(self.program, definition, lambda))
+    }
+
+    fn structs_with_a_named_signature(&self) -> FxHashSet<BindingId> {
+        (self.program.modules.iter())
+            .flat_map(|module| &module.definitions)
+            .filter_map(|definition| {
+                let lambda = definition.value.lambda_value()?;
+                let built = Self::struct_built_by(lambda)?;
+                SignatureTies::of(self.program, definition, lambda)
+                    .are_named()
+                    .then_some(built)
+            })
+            .collect()
+    }
+
+    fn struct_built_by(lambda: &TypedLambda) -> Option<BindingId> {
+        match lambda.body.tail()?.kind {
+            TypedExprKind::Struct(TypedStructExpr::New(structure, _)) => Some(structure),
+            _ => None,
+        }
     }
 
     fn parameters_beside_an_opaque_result(

@@ -28,16 +28,11 @@ impl ErrorSites {
     }
 
     pub(super) fn definitions_holding(&self, error: Span) -> Option<Vec<BindingId>> {
-        if self.touches_declaration(error) {
+        if self.declarations.iter().any(|site| site.contains(error)) {
             return None;
         }
         let holding = (self.definitions.iter()).filter(|(_, site)| site.contains(error));
         let bindings: Vec<BindingId> = holding.map(|(binding, _)| *binding).collect();
         (!bindings.is_empty()).then_some(bindings)
-    }
-
-    fn touches_declaration(&self, error: Span) -> bool {
-        let mut declarations = self.declarations.iter();
-        declarations.any(|site| site.contains(error) || error.contains(*site))
     }
 }

@@ -2,6 +2,8 @@ use rustc_hash::FxHashSet;
 
 use super::dependency_graph::DependencyGraph;
 use super::error_sites::ErrorSites;
+use super::monomorphic_values::MonomorphicValues;
+use super::ty::Type;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
@@ -48,6 +50,13 @@ impl<'g> ErrorReach<'g> {
             } => !dependencies
                 .reachable_from(&[definition])
                 .is_disjoint(failing),
+        }
+    }
+
+    pub(super) fn shared_types<'m>(&self, values: &'m MonomorphicValues) -> Vec<&'m Type> {
+        match self {
+            Self::Dependents { dependencies, .. } => values.shared_types(dependencies).collect(),
+            Self::Nowhere | Self::Everywhere => Vec::new(),
         }
     }
 

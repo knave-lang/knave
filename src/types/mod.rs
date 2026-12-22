@@ -147,6 +147,7 @@ mod method_signature;
 mod mismatch_helps;
 mod missing_annotations;
 mod missing_read;
+mod monomorphic_values;
 mod mut_borrow_problems;
 mod needed_trait;
 mod negative_index_literals;

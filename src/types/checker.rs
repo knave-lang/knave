@@ -137,7 +137,7 @@ pub struct TypeChecker {
     pub(super) warnings: Diagnostics,
     pub(super) open_annotations: super::open_annotations::OpenAnnotations,
     projection_check: ProjectionCheck,
-    monomorphic: Vec<Type>,
+    monomorphic: super::monomorphic_values::MonomorphicValues,
     pub(super) implied_bounds: ImpliedBounds,
     pub(super) deferred: DeferredDecisions,
     pub(super) vector_bases: FxHashSet<Span>,
@@ -167,7 +167,7 @@ impl TypeChecker {
             warnings: Diagnostics::default(),
             open_annotations: super::open_annotations::OpenAnnotations::default(),
             projection_check: ProjectionCheck::default(),
-            monomorphic: Vec::new(),
+            monomorphic: super::monomorphic_values::MonomorphicValues::default(),
             implied_bounds: ImpliedBounds::default(),
             deferred: DeferredDecisions::default(),
             vector_bases: FxHashSet::default(),
@@ -827,7 +827,7 @@ impl TypeChecker {
                 body: inferred,
             };
         }
-        self.monomorphic.push(inferred.clone());
+        self.monomorphic.push(binding, inferred.clone());
         Scheme::monomorphic(inferred)
     }
 

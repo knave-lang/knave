@@ -36,7 +36,7 @@ impl<'a> WrittenReceiver<'a> {
         };
         if !self
             .referent_traits()
-            .is_known_with_bounds_of(receiver, referent)
+            .has_every_bound_of(receiver, referent)
         {
             return None;
         }

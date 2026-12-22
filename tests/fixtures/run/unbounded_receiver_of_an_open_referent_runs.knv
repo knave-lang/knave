@@ -1,0 +1,35 @@
+(def size
+  (rust "{0}.len()"
+    (where (a) (fn ((ref a)) usize))))
+
+(def owned
+  (rust "{0}.to_owned()"
+    (where (a) (fn ((ref a)) a))))
+
+(type takes (fn ((ref string)) int))
+
+(defn takes (v) (len v))
+
+(defn measured (x)
+  (local n (size (ref (ref x))))
+  (takes x)
+  n)
+
+(defn copied (x)
+  (local c (owned (ref (ref x))))
+  (takes x)
+  c)
+
+(defn hold (x)
+  (local c (owned (ref (ref x))))
+  (println "held"))
+
+(type wrapped (where (a) (fn (a) unit)))
+
+(defn wrapped (x) (hold x))
+
+(defn main ()
+  (println (measured (str "abc"))
+           " "
+           (copied (str "pear")))
+  (wrapped 3))

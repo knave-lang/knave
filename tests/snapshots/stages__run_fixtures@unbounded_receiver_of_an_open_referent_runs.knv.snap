@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/unbounded_receiver_of_an_open_referent_runs.knv
+---
+3 pear
+held

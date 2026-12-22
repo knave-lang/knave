@@ -12,24 +12,11 @@ impl<'a> ReferentTraits<'a> {
         Self { unifier, traits }
     }
 
-    pub(in crate::types) fn is_known_with_bounds_of(
-        &self,
-        variable: TypeVar,
-        referent: &Type,
-    ) -> bool {
-        !self.is_open(referent)
-            && self
-                .unifier
-                .bounds(variable)
-                .iter()
-                .all(|bound| self.traits.satisfies(bound, referent, self))
-    }
-
-    fn is_open(&self, referent: &Type) -> bool {
-        match referent {
-            Type::Var(variable) => self.unifier.literal_kind(*variable).is_none(),
-            other => other.parts().into_iter().any(|part| self.is_open(part)),
-        }
+    pub(in crate::types) fn has_every_bound_of(&self, variable: TypeVar, referent: &Type) -> bool {
+        self.unifier
+            .bounds(variable)
+            .iter()
+            .all(|bound| self.traits.satisfies(bound, referent, self))
     }
 
     fn generic_has(&self, generic: GenericId, required: &Bound) -> bool {

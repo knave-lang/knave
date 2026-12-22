@@ -660,6 +660,34 @@ mod tests {
     }
 
     #[test]
+    fn parenthesizes_a_type_name_only_beside_an_operator() {
+        let filled = |template: &str| {
+            let types = TypeArguments::new(
+                vec![("target".to_string(), Type::Primitive(PrimitiveType::I64))],
+                |_| "i64".to_string(),
+            )
+            .with_shown("target", |_, _| {
+                Code::with("match name {}", Precedence::Block)
+            });
+            Template::new(template)
+                .inline_with_types(
+                    TemplateArguments::Written(vec![Code::atom("x")]),
+                    &types,
+                    &[],
+                )
+                .map(|code| code.text())
+        };
+        assert_eq!(
+            filled("{name target} == {0}"),
+            Ok("(match name {}) == x".to_string())
+        );
+        assert_eq!(
+            filled("f({0}, {name target})"),
+            Ok("f(x, match name {})".to_string())
+        );
+    }
+
+    #[test]
     fn parenthesizes_operator_arguments_before_a_method() {
         assert_eq!(
             inline("{0}.sqrt()", vec![operator("a - b")]),

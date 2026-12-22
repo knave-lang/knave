@@ -24,7 +24,12 @@ impl<'g> TextDecisionTable<'g> {
         let roles = classes.roles();
         let mut by_class: FxHashMap<NodeId, Representation> = roles
             .iter()
-            .map(|(class, role)| (*class, role.decide(facts.at(*class), |tied| facts.at(tied))))
+            .map(|(class, role)| {
+                (
+                    *class,
+                    role.decide(facts.at(*class), |tied| facts.tied_at(tied)),
+                )
+            })
             .collect();
         let elements: Vec<NodeId> = roles
             .iter()

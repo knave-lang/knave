@@ -92,7 +92,7 @@ impl FlowFixture {
     }
 
     pub fn representation(&self, owner: SlotOwner) -> Representation {
-        let classes = SlotClasses::new(&self.graph, FxHashSet::default());
+        let classes = SlotClasses::whole_program(&self.graph);
         let calls = CallResults::of(&self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         TextDecisionTable::decide(&self.graph, &classes, &facts).of_slot(&Slot::from(owner))
@@ -113,7 +113,7 @@ impl FlowFixture {
     }
 
     fn refusals_where(&self, wanted: impl Fn(RefusalCause) -> bool) -> Vec<usize> {
-        let classes = SlotClasses::new(&self.graph, FxHashSet::default());
+        let classes = SlotClasses::whole_program(&self.graph);
         let calls = CallResults::of(&self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(&self.graph, &classes, &facts);

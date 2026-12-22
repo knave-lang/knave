@@ -46,7 +46,7 @@ impl<'v> ViewedParameters<'v> {
     }
 
     fn viewed_beside(&self, staying_lent: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
-        let classes = SlotClasses::new(self.graph, staying_lent.clone());
+        let classes = SlotClasses::per_function(self.graph, self.settled_beside(staying_lent));
         let calls = CallResults::of(self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(self.graph, &classes, &facts);
@@ -56,6 +56,14 @@ impl<'v> ViewedParameters<'v> {
                 table.of_slot(&Slot::from(SlotOwner::Parameter(*parameter))) == Representation::View
             })
             .filter(|parameter| !refused.contains(parameter) && !staying_lent.contains(parameter))
+            .collect()
+    }
+
+    fn settled_beside(&self, staying_lent: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
+        (self.graph.partition().classes().values())
+            .flatten()
+            .filter_map(|node| self.graph.slot(*node).parameter())
+            .filter(|parameter| !self.lent.contains(parameter) || staying_lent.contains(parameter))
             .collect()
     }
 }

@@ -1,0 +1,100 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/written_borrowed_parameter_beside_owned_text.knv
+---
+fn is_same<A: Eq>(x: &A, y: A) -> bool {
+    *x == y
+}
+
+fn made(text: &str) -> String {
+    text.to_string()
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Label {
+    Named(String),
+    Blank,
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Tag {
+    text: String,
+}
+
+fn make_tag(text: String) -> Tag {
+    Tag { text }
+}
+
+fn beside_parameter(target: &String, w: String) -> bool {
+    is_same(target, w)
+}
+
+fn beside_result(target: &String) -> bool {
+    is_same(target, made("a"))
+}
+
+fn beside_local(target: &String) -> bool {
+    let created = made("a");
+    is_same(target, created)
+}
+
+fn beside_clone(target: &String, other: &String) -> bool {
+    is_same(target, other.clone())
+}
+
+fn beside_payload(target: &String, w: Label) -> bool {
+    match w {
+        Label::Named(text) => is_same(target, text),
+        Label::Blank => false,
+    }
+}
+
+fn beside_ok(target: &String, w: Result<String, String>) -> bool {
+    match w {
+        Ok(text) => is_same(target, text),
+        Err(_) => false,
+    }
+}
+
+fn beside_method(target: &String, t: Tag) -> bool {
+    is_same(target, t.title())
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", beside_parameter(&made("a"), made("a")));
+    println!("{}", beside_result(&made("a")));
+    println!("{}", beside_local(&made("a")));
+    println!("{}", beside_clone(&made("a"), &made("a")));
+    println!("{}", beside_payload(&made("a"), Label::Named(made("a"))));
+    println!("{}", beside_ok(&made("a"), Ok(made("a"))));
+    println!("{}", beside_method(&made("a"), make_tag(made("a"))))
+}
+
+trait Titled {
+    fn title(self) -> String;
+}
+
+impl Titled for Tag {
+    fn title(self) -> String {
+        self.text.clone()
+    }
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

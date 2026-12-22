@@ -1,0 +1,47 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/borrowed_parameter_beside_owned_text_through_a_generic_result.knv
+---
+fn is_same<A: Eq>(x: &A, y: A) -> bool {
+    *x == y
+}
+
+fn made(text: &str) -> String {
+    text.to_string()
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Page {
+    file: String,
+}
+
+fn make_page(file: String) -> Page {
+    Page { file }
+}
+
+fn f(t: &String, p: &Page) -> bool {
+    is_same(std::cmp::max(t, &p.file), made("a"))
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", f(&made("a"), &make_page(made("b"))))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

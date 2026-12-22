@@ -40,6 +40,7 @@ mod need;
 mod node_id;
 mod node_partition;
 mod parameter_pins;
+mod parameter_rule;
 mod pattern_flows;
 mod place_writes;
 mod reaching_text;
@@ -141,7 +142,7 @@ impl<'p> TextDecisions<'p> {
 
     pub fn report(&self, sources: &SourceMap) -> String {
         let (graph, listing) = TextWalk::of(&self.program);
-        let classes = SlotClasses::new(&graph, FxHashSet::default());
+        let classes = SlotClasses::whole_program(&graph);
         let calls = CallResults::of(&graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(&graph, &classes, &facts);

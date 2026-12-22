@@ -91,6 +91,10 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit_lambda(&mut self, lambda: &TypedLambda, checked: &Type) -> Type {
         let result = self.visit_block(&lambda.body);
+        Self::returning(result, checked)
+    }
+
+    fn returning(result: Type, checked: &Type) -> Type {
         match checked {
             Type::Function(kind, parameters, _) => {
                 Type::Function(*kind, parameters.clone(), Box::new(result))
@@ -101,32 +105,37 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit_call(&mut self, call: &PassedCall<'_>, site: Span) -> Type {
         let need = self.found.add_call(call, site);
-        let fills_a_template = self.types.calls().fills_a_template(call.callee);
         let mut passed = Vec::new();
         let mut function_values = Vec::new();
-        for argument in call.arguments {
+        for (position, argument) in call.arguments.iter().enumerate() {
             function_values.push(self.found.next_position());
             let emitted = EmittedArgument::new(argument, self.visit(&argument.value));
             passed.push(if NeedTarget::names_a_function(&argument.value) {
                 None
-            } else if fills_a_template {
-                Some(emitted.passed_to_a_template())
+            } else if self.types.calls().reads_a_member_of(position, call.callee) {
+                Some(emitted.passed_for_a_member())
             } else {
                 Some(emitted.passed())
             });
         }
         let called = self.visit_callee(call.callee, &passed);
         self.found.give_type(need, called.clone());
-        let Type::Function(_, parameters, result) = called else {
-            return called;
-        };
+        let parameters = called.parameters().unwrap_or_default();
         let named = passed.iter().zip(function_values).zip(parameters);
         for ((passed, function_value), parameter) in named {
             if passed.is_none() {
-                self.found.give_type(Some(function_value), parameter);
+                self.found
+                    .give_type(Some(function_value), parameter.clone());
             }
         }
-        *result
+        Self::result_of(called)
+    }
+
+    fn result_of(called: Type) -> Type {
+        match called {
+            Type::Function(_, _, result) => *result,
+            other => other,
+        }
     }
 
     fn visit_callee(&mut self, callee: &TypedExpr, passed: &[Option<Type>]) -> Type {
@@ -255,6 +264,7 @@ impl<'p> BodyNeeds<'p> {
 #[cfg(test)]
 mod tests {
     use super::BodyNeeds;
+    use crate::types::ClosureKind;
     use crate::types::ty::Type;
 
     #[test]
@@ -263,5 +273,25 @@ mod tests {
         let lent = Type::shared(unit.clone());
         assert_eq!(BodyNeeds::agreed(vec![lent.clone(), unit.clone()]), unit);
         assert_eq!(BodyNeeds::agreed(vec![unit.clone(), lent]), unit);
+    }
+
+    #[test]
+    fn a_lambda_returns_the_type_that_its_body_emits() {
+        let (unit, lent) = (Type::unit(), Type::shared(Type::unit()));
+        let returning = |result| Type::Function(ClosureKind::Fn, Vec::new(), Box::new(result));
+        let checked = returning(lent.clone());
+        assert_eq!(
+            BodyNeeds::returning(unit.clone(), &checked),
+            returning(unit.clone())
+        );
+        assert_eq!(BodyNeeds::returning(unit, &lent), lent);
+    }
+
+    #[test]
+    fn a_call_has_the_result_of_the_called_function() {
+        let (unit, lent) = (Type::unit(), Type::shared(Type::unit()));
+        let called = Type::Function(ClosureKind::Fn, vec![unit], Box::new(lent.clone()));
+        assert_eq!(BodyNeeds::result_of(called), lent);
+        assert_eq!(BodyNeeds::result_of(lent.clone()), lent);
     }
 }

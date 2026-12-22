@@ -1,4 +1,5 @@
 use super::{ContainerView, EmittedGenerics, Implementations, TypeShape};
+use crate::core::{AutoborrowedReceiver, ParsedTemplate};
 use crate::types::borrowed_index::BorrowedIndex;
 use crate::types::clause_choice::ClauseChoice;
 use crate::types::ty::Type;
@@ -34,24 +35,19 @@ impl<'p> EmittedCalls<'p> {
     }
 
     pub(super) fn indexes_in_place(&self, callee: &TypedExpr) -> bool {
-        let template = match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => Some(template.clone()),
-            _ => self.called_definition(callee).and_then(|definition| {
-                let TypedExprKind::Leaf(TypedLeaf::Rust(template)) = &definition.value.kind else {
-                    return None;
-                };
-                let choice = ClauseChoice::new(self.program);
-                Some(choice.for_call(template, definition, &callee.ty))
-            }),
-        };
-        template.is_some_and(|template| BorrowedIndex::place(&template.template).is_some())
+        self.reads_template(callee, |template| {
+            BorrowedIndex::place(template.text()).is_some()
+        })
     }
 
-    pub(super) fn fills_a_template(&self, callee: &TypedExpr) -> bool {
-        let written = self
-            .called_definition(callee)
-            .map_or(callee, |definition| &definition.value);
-        matches!(written.kind, TypedExprKind::Leaf(TypedLeaf::Rust(_)))
+    pub(super) fn reads_a_member_of(&self, argument: usize, callee: &TypedExpr) -> bool {
+        self.reads_template(callee, |template| {
+            AutoborrowedReceiver::of(template).is(argument)
+        })
+    }
+
+    fn reads_template(&self, callee: &TypedExpr, reads: impl Fn(&ParsedTemplate) -> bool) -> bool {
+        ClauseChoice::new(self.program).read_selected_template(callee, false, reads)
     }
 
     fn called_definition(&self, callee: &TypedExpr) -> Option<&'p TypedDefinition> {
@@ -84,5 +80,45 @@ impl<'p> EmittedCalls<'p> {
             TypeShape::of(result).without_references()
         };
         Type::Function(*kind, emitted, Box::new(result))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::EmittedCalls;
+    use crate::types::ClosureKind;
+    use crate::types::ty::Type;
+
+    struct CallFixture;
+
+    impl CallFixture {
+        fn of(parameter: Type, result: Type) -> Type {
+            Type::Function(ClosureKind::Fn, vec![parameter], Box::new(result))
+        }
+    }
+
+    #[test]
+    fn a_call_with_the_checked_types_keeps_the_checked_result() {
+        let lent = Type::shared(Type::unit());
+        let checked = CallFixture::of(lent.clone(), lent.clone());
+        assert_eq!(
+            EmittedCalls::called_as_checked(&checked, &[Some(lent)]),
+            checked
+        );
+        assert_eq!(EmittedCalls::called_as_checked(&checked, &[None]), checked);
+    }
+
+    #[test]
+    fn a_call_with_another_type_loses_the_references_of_its_result() {
+        let (unit, lent) = (Type::unit(), Type::shared(Type::unit()));
+        let checked = CallFixture::of(unit.clone(), lent.clone());
+        let called = EmittedCalls::called_as_checked(&checked, &[Some(lent.clone())]);
+        assert_eq!(called, CallFixture::of(lent, unit));
+    }
+
+    #[test]
+    fn a_callee_that_is_no_function_keeps_its_type() {
+        let unit = Type::unit();
+        assert_eq!(EmittedCalls::called_as_checked(&unit, &[]), unit);
     }
 }

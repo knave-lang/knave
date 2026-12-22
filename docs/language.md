@@ -1583,13 +1583,14 @@ An `impl` writes each method like `defn`. Its parameter types come from the trai
 
 A generic function or `impl` compiles once for each type a program uses it with. An `impl` body that uses its own trait on a larger type each time, directly or through a function, would need infinitely many types, so it is `L0473` at the call whose type grows, as `(str (->tag (:value t)))` is in the `display` of `(tag a)`: the field read lends the field, so `(tag int)` needs `(tag (ref int))`, which needs `(tag (ref (ref int)))`. `(str (->tag (clone (:value t))))` keeps the type. The compiler follows the types from `main`, so a definition that `main` does not reach reports nothing. The compiler stops following the types when a function is nested in itself through more than 128 types, or when a nested function's types hold more than 65,536 parts. A function without type parameters compiles once, so the count starts again after one. Both limits only bound the search. The compiler reports `L0473` there only if three rounds in a row make the same calls, no type argument loses a part from one round to the next, and the types grow. Otherwise it reports nothing, so a chain of ever larger types that ends compiles.
 
-The compiler compares the types that the emitted Rust passes, so a borrow that Rust receives once counts once: `(again (ref (at (:cells r) 0)))` keeps its type when `again` takes a borrow of its argument. An endless program still reaches Rust, which refuses it as `L0604`, in these cases:
+The compiler compares the types that the emitted Rust passes, so a borrow that Rust receives once counts once: `(again (ref (at (:cells r) 0)))` keeps its type when `again` takes a borrow of its argument. The compiler reports the growth that it can show. An endless program whose growth it cannot follow still reaches Rust, which refuses it as `L0604`. For example, the compiler does not follow the growth in these programs:
 
 - The growth starts after the same code ran at a much larger type, or the compiler stops at a limit before it reaches the growth.
-- The type grows only in a value that `main` returns as its error.
-- The type grows only through a `rust` template's use of a trait with several methods, because the template does not say which method it calls.
-- The type grows only by the borrow of a field that is written as an item of a vector literal of several items, as in `(again (at (vec (:value t) (:value t)) 1))`.
-- The type grows only by a borrow in the result of a `clone`, or of a `rust` form written at the call, whose argument is a written `ref`, as in `(->tag (clone (ref (same x))))`.
+- The type grows in a value that `main` returns as its error.
+- The type grows through a `rust` template's use of a trait with several methods, because the template does not say which method it calls.
+- The type grows through a call of a function that a local holds, as in `(let (f again) (f (ref x) 1))`.
+- The type grows by the borrow of a field that is written as an item of a vector literal of several items, as in `(again (at (vec (:value t) (:value t)) 1))`.
+- The type grows by a borrow in the result of a template that calls a method on a written `ref`, as in `(->tag (clone (ref (same (:value t)))))`.
 
 Rust also stops at 128 nested types, and its count does not start again at a function without type parameters, so a chain that ends can still be too long for Rust, which is `L0604`.
 

@@ -24,7 +24,7 @@ impl<'e> EmittedArgument<'e> {
         }
     }
 
-    pub(super) fn passed_to_a_template(&self) -> Type {
+    pub(super) fn passed_for_a_member(&self) -> Type {
         (0..self.written_borrows()).fold(self.passed(), |passed, _| match passed {
             Type::Ref(_, lent) | Type::Mut(_, lent) if lent.is_reference() => *lent,
             passed => passed,
@@ -57,14 +57,14 @@ mod tests {
             EmittedArgument::new(&TypedArgument { value, borrow }, emitted).passed()
         }
 
-        fn written_borrow_passed_to_a_template(emitted: Type) -> Type {
+        fn written_borrow_passed_for_a_member(emitted: Type) -> Type {
             let lent = Box::new(Self::value(Type::unit()));
             let value = TypedExpr {
                 kind: TypedExprKind::Borrow(ReferenceKind::Shared, lent),
                 ..Self::value(Type::shared(Type::unit()))
             };
             let borrow = Borrow::None;
-            EmittedArgument::new(&TypedArgument { value, borrow }, emitted).passed_to_a_template()
+            EmittedArgument::new(&TypedArgument { value, borrow }, emitted).passed_for_a_member()
         }
 
         fn value(ty: Type) -> TypedExpr {
@@ -104,10 +104,10 @@ mod tests {
     }
 
     #[test]
-    fn a_template_receives_a_written_borrow_of_a_reference_once() {
+    fn a_member_read_drops_a_written_borrow_of_a_reference() {
         let once = Type::shared(Type::unit());
         let twice = Type::shared(once.clone());
-        let passed = ArgumentFixture::written_borrow_passed_to_a_template;
+        let passed = ArgumentFixture::written_borrow_passed_for_a_member;
         assert_eq!(passed(twice), once);
         assert_eq!(passed(once.clone()), once);
     }

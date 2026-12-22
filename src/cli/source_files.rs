@@ -86,7 +86,7 @@ impl SourceFiles {
     fn walk_inside(&self, folder: &Path, pass: &mut impl SourcePass) -> Result<(), ExitStatus> {
         let first_entry = self
             .walked_folder(folder)
-            .is_some_and(|canonical| pass.enters_first(folder, canonical));
+            .is_some_and(|canonical| pass.record_entry(folder, canonical));
         if first_entry {
             self.walk(folder, pass)?;
         }

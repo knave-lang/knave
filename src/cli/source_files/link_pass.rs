@@ -33,7 +33,7 @@ impl LinkPass {
 }
 
 impl SourcePass for LinkPass {
-    fn enters_first(&mut self, folder: &Path, canonical: PathBuf) -> bool {
+    fn record_entry(&mut self, folder: &Path, canonical: PathBuf) -> bool {
         !self.links_to_an_entered_folder(folder, &canonical) && self.entered.insert(canonical)
     }
 

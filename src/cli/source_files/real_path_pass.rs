@@ -33,7 +33,7 @@ impl RealPathPass {
 }
 
 impl SourcePass for RealPathPass {
-    fn enters_first(&mut self, folder: &Path, canonical: PathBuf) -> bool {
+    fn record_entry(&mut self, folder: &Path, canonical: PathBuf) -> bool {
         !folder.is_symlink() && self.entered.insert(canonical)
     }
 

@@ -31,7 +31,7 @@ struct ProgramRemoval<'k, Candidate, Kept> {
 }
 
 pub struct WarnedRemoval<'k, Candidate, Kept> {
-    pub warned: Vec<&'k Candidate>,
+    pub candidates: Vec<&'k Candidate>,
     pub kept: Option<Kept>,
 }
 
@@ -71,7 +71,7 @@ impl<'k, Candidate: TrialCandidate, Kept> AgreedRemovals<'k, Candidate, Kept> {
                     .map(|(candidate, _)| candidate.binding())
                     .collect();
                 WarnedRemoval {
-                    warned: program.keyed.bound_to(&warned),
+                    candidates: program.keyed.bound_to(&warned),
                     kept: program.removal.kept,
                 }
             })

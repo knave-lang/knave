@@ -50,6 +50,7 @@ mod printer;
 mod promoted_calls;
 mod qualified_name;
 mod references;
+mod rust_drop;
 mod saved_bindings;
 mod saved_value;
 mod structural;
@@ -135,6 +136,7 @@ pub use printer::CorePrinter;
 pub use promoted_calls::{PromotedCalls, PromotedValue};
 pub use qualified_name::QualifiedName;
 pub use references::References;
+pub use rust_drop::RustDrop;
 pub use saved_bindings::{BindingTables, SavedBindings};
 pub use saved_value::SavedValue;
 pub use structural::{

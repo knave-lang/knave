@@ -11,8 +11,8 @@
 (use prelude/internal/syntax declared-name type-missing?)
 
 (use code concat declare-definition drop empty? fail first
-          keyword? len list nth prepend rest string symbol
-          symbol-name value-eq)
+          keyword? len list nth number-sub prepend rest
+          string symbol symbol-name take value-eq)
 
 (export enum-definition)
 
@@ -39,11 +39,19 @@
 
 (def enum-clause?
   (fn (clause)
-    (if (value-eq (len clause) 2)
+    (local parts (without-drop-clause clause))
+    (if (value-eq (len parts) 2)
       true
-      (if (value-eq (len clause) 3)
-        (bare-word? (nth clause 2))
+      (if (value-eq (len parts) 3)
+        (bare-word? (nth parts 2))
         false))))
+
+(def without-drop-clause
+  (fn (clause)
+    (local last-index (number-sub (len clause) 1))
+    (if (headed-by? (nth clause last-index) "drop")
+      (take clause last-index)
+      clause)))
 
 (def declare-variants
   (fn (enum-name variants)

@@ -1,5 +1,9 @@
+mod drop_clause;
+mod drop_clause_problems;
+
 use std::rc::Rc;
 
+use self::drop_clause::DropClause;
 use super::Expander;
 use super::conversion_problems::ConversionProblems;
 use super::namespace_problems::NamespaceProblems;
@@ -15,9 +19,8 @@ use crate::reader::{Form, FormKind};
 
 impl Expander<'_> {
     const RUST_TYPE_PARTS: usize = 3;
+    const RUST_CLAUSE_PARTS: usize = 2;
     const CLAUSE_TYPE_PARAMETERS: usize = 1;
-    const RUST_CLAUSE: &'static str = "rust";
-    const BARE_WORD: &'static str = "bare";
     const RUST_CLAUSE_HELP: &'static str =
         "write it as `(rust \"Path\")` or `(rust \"Path\" bare)`";
 
@@ -29,6 +32,8 @@ impl Expander<'_> {
     ) -> Result<(), Diagnostic> {
         let shape = self.definition_shape(DefinitionForm::RustType, form);
         let (format, items) = PrintFormatClause::split(&shape, Self::RUST_TYPE_PARTS)?;
+        let (drop, items) = DropClause::split(&shape, &items, Self::RUST_TYPE_PARTS)?;
+        let drop = drop.stated_in(self.current_module, &self.modules)?;
         let items = items.as_slice();
         self.reject_misplaced_where(&shape, items)?;
         let body = vec![items[2].clone()];
@@ -60,6 +65,7 @@ impl Expander<'_> {
                 template: Rc::new(template),
                 clauses,
                 format,
+                drop,
             }),
             span: form.span(),
             hidden: false,
@@ -157,10 +163,11 @@ impl Expander<'_> {
         form.as_list()
             .and_then(<[Form]>::first)
             .and_then(Form::as_symbol)
-            .is_some_and(|symbol| symbol.name() == Self::RUST_CLAUSE)
+            .is_some_and(|symbol| symbol.name() == EnumRust::CLAUSE)
     }
 
     pub(super) fn enum_rust(
+        &self,
         shape: &Shape,
         clause: &Form,
         parameters: usize,
@@ -171,7 +178,9 @@ impl Expander<'_> {
         let path = items
             .get(1)
             .ok_or_else(|| Self::malformed_rust_clause(shape, clause))?;
-        let bare = Self::bare_clause(shape, clause, &items[2..])?;
+        let (drop, items) = DropClause::split(shape, items, Self::RUST_CLAUSE_PARTS)?;
+        let drop = drop.stated_in(self.current_module, &self.modules)?;
+        let bare = Self::bare_clause(shape, clause, &items[Self::RUST_CLAUSE_PARTS..])?;
         let FormKind::String(text) = path.kind() else {
             return Err(Self::malformed_rust_clause(shape, clause));
         };
@@ -185,6 +194,7 @@ impl Expander<'_> {
                 template: Rc::new(template),
                 template_clause: true,
                 bare: false,
+                drop,
             });
         }
         let template = Self::enum_rust_template(text, parameters);
@@ -193,6 +203,7 @@ impl Expander<'_> {
             template: Rc::new(template),
             template_clause: false,
             bare,
+            drop,
         })
     }
 
@@ -202,7 +213,7 @@ impl Expander<'_> {
             [word]
                 if word
                     .as_symbol()
-                    .is_some_and(|symbol| symbol.name() == Self::BARE_WORD) =>
+                    .is_some_and(|symbol| symbol.name() == EnumRust::BARE_WORD) =>
             {
                 Ok(true)
             }

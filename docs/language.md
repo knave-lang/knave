@@ -1111,6 +1111,8 @@ A program names a Rust type with the prelude's `deftype` and a Rust trait with t
 
 A `rust-type` may write `(format debug)` after its template, anywhere among its clauses. A `{format N}` placeholder in a `rust` template then writes `{:?}` for an argument of that type, through any number of references, and `{}` for every other argument. The print forms write `{format N}` in their format strings, so a value of a prelude type that writes the clause, such as `duration`, prints with Rust's `Debug`. A printed part also takes the prelude's `printable`, which a program cannot extend, so a program's own type that writes `(format debug)` prints with `{:?}` only through a `rust` template the program writes, and a print form refuses it as `L0404` unless it implements `display`. `debug` is the only format a `rust-type` names: any other word is `L0210`.
 
+A `rust-type` may write `(drop none)` after its template, anywhere among its clauses, and an `enum` or a `defenum` may write it inside its `(rust ...)` clause, after the string and `bare`. The clause states that the Rust type adds no drop of its own: it has no `Drop`, or its `Drop` never reads its type arguments. Only the prelude writes it, for a type whose Rust drop the test `each_drop_none_row_has_a_rustc_probe` checks. In any other module the clause is `L0264`, because the compiler cannot see what a program's Rust type does when dropped. Any word but `none` is `L0210`.
+
 ```lisp
 (deftype (boxed item) (rust "Box<{0}>"))
 (def box-new (rust "Box::new({0})" (where (a) (fn (a) (boxed a)))))

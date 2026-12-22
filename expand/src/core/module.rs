@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::{
     BindingArena, BindingId, Expr, FieldLabel, ImplementorRow, ImplementorRows, Lambda, LintFacts,
-    MismatchHelp, ModuleId, ModulePath, ParsedTemplate, PrimitiveType, PrintFormat,
+    MismatchHelp, ModuleId, ModulePath, ParsedTemplate, PrimitiveType, PrintFormat, RustDrop,
     StructuralClause, TextOrigin, TextView, TypeBinder, TypeBound, TypeExpr, TypeExprKind,
 };
 use crate::rust_trait_path::RustTraitPath;
@@ -139,6 +139,7 @@ pub struct RustTypeDeclaration {
     pub template: Rc<ParsedTemplate>,
     pub clauses: Vec<(TypeExpr, Rc<ParsedTemplate>)>,
     pub format: PrintFormat,
+    pub drop: RustDrop,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -179,6 +180,22 @@ pub struct EnumRust {
     pub template: Rc<ParsedTemplate>,
     pub template_clause: bool,
     pub bare: bool,
+    pub drop: RustDrop,
+}
+
+impl EnumRust {
+    pub const CLAUSE: &'static str = "rust";
+    pub const BARE_WORD: &'static str = "bare";
+
+    pub fn clause(&self) -> String {
+        let bare = self.bare.then(|| Self::BARE_WORD.to_string());
+        let parts: Vec<String> = [Self::CLAUSE.to_string(), format!("{:?}", self.path)]
+            .into_iter()
+            .chain(bare)
+            .chain(self.drop.clause())
+            .collect();
+        format!("({})", parts.join(" "))
+    }
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]

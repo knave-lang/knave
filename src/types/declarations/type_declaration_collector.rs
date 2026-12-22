@@ -155,6 +155,7 @@ impl<'c> TypeDeclarationCollector<'c> {
             params: params.iter().map(|param| Rc::clone(&param.name)).collect(),
             unsized_parameters: Vec::new(),
             format: PrintFormat::Display,
+            drop: rust.drop,
         });
         let definition = EnumDefinition {
             lifetimes,
@@ -180,6 +181,7 @@ impl<'c> TypeDeclarationCollector<'c> {
             template,
             clauses,
             format,
+            drop,
             ..
         } = declaration;
         self.reject_bounds(binders)?;
@@ -202,6 +204,7 @@ impl<'c> TypeDeclarationCollector<'c> {
                 .collect(),
             unsized_parameters: unsized_parameters.to_vec(),
             format: *format,
+            drop: *drop,
         };
         Ok(rust_type)
     }
@@ -391,7 +394,9 @@ impl<'c> TypeDeclarationCollector<'c> {
 mod tests {
     use std::rc::Rc;
 
-    use crate::core::{EnumRust, ParsedTemplate, PrintFormat, RustTypeDeclaration, VariantPayload};
+    use crate::core::{
+        EnumRust, ParsedTemplate, PrintFormat, RustDrop, RustTypeDeclaration, VariantPayload,
+    };
     use crate::types::enum_item::EnumItem;
     use crate::types::ty::Type;
     use crate::types::written_type_fixture::WrittenTypeFixture as Fixture;
@@ -492,6 +497,7 @@ mod tests {
             template: Rc::new(ParsedTemplate::parse("Shape").expect("a template")),
             template_clause: false,
             bare: false,
+            drop: RustDrop::Unstated,
         });
         let collected = fixture
             .checker
@@ -560,6 +566,7 @@ mod tests {
             template,
             clauses: clauses.to_vec(),
             format: PrintFormat::Debug,
+            drop: RustDrop::Unstated,
         };
         let rust_type = fixture
             .checker

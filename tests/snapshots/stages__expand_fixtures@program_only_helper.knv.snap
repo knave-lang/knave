@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/expand/program_only_helper.knv
 ---
 error[L0306]: `print` belongs to the program, so macro code cannot run it
@@ -12,9 +12,9 @@ error[L0306]: `print` belongs to the program, so macro code cannot run it
   4 |   (macro (form) (say-unused)))
     |                  ---------- macro code reaches it through this
     |
-   ::: prelude/text.knv:536:11
+   ::: prelude/text.knv:544:11
     |
-536 | (defmacro print (parts ...)
+544 | (defmacro print (parts ...)
     |           ----- `print` expands to Rust code that runs in the program
     |
     = help: to compute this in the program, return it as code from the macro, for example with `quote`

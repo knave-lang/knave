@@ -144,7 +144,7 @@ pub struct TypeChecker {
 }
 
 impl TypeChecker {
-    pub(super) fn new<Schemes: super::InlineSchemes>(bindings: BindingArena) -> Self {
+    pub(super) fn new<Inline: super::InlineSchemes>(bindings: BindingArena) -> Self {
         Self {
             bindings,
             unifier: Unifier::default(),
@@ -159,7 +159,7 @@ impl TypeChecker {
             projection_check: ProjectionCheck::default(),
             deferred: DeferredDecisions::default(),
             vector_bases: FxHashSet::default(),
-            records: TypingRecords::new(Schemes::template_borrows()),
+            records: TypingRecords::new(Inline::template_borrows()),
             reported_unknown_try_groups: FxHashSet::default(),
             checking: CheckWork::default(),
             inferring: super::inferred_span::InferredSpan::default(),
@@ -882,7 +882,7 @@ impl TypeChecker {
 }
 
 impl TypeChecker {
-    pub fn check<Schemes: super::InlineSchemes>(
+    pub fn check<Inline: super::InlineSchemes>(
         program: &crate::expand::Program,
         graph: &DefinitionGraph,
         changed_structs: &FxHashSet<BindingId>,
@@ -897,7 +897,7 @@ impl TypeChecker {
             LiteralParameters::KeepOpen
         };
         let configured = |facts: &RoundFacts| {
-            let mut checker = Self::new::<Schemes>(program.bindings.clone());
+            let mut checker = Self::new::<Inline>(program.bindings.clone());
             checker.checking = facts.checking();
             checker.records.changed_structs = changed_structs.clone();
             checker.schemes = SchemeEnvironment::new(pinned.clone());

@@ -3,7 +3,7 @@ use super::bound_origins::BoundOrigins;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 use crate::types::failure_kind::FailureKind;
-use crate::types::field_bound_problems::FieldBoundProblems;
+use crate::types::fields::FieldBoundProblems;
 use crate::types::inferred_at::InferredAt;
 use crate::types::missing_read::MissingRead;
 use crate::types::settlement_verdicts::SettlementVerdicts;

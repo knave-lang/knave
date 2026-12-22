@@ -1,23 +1,23 @@
 use std::rc::Rc;
 
-use super::bounds::BoundOrigin;
-use super::declarations::Declarations;
-use super::inferred_read::InferredRead;
-use super::open_read_facts::{OpenReadFacts, OpenedRead};
-use super::settled_read::SettledRead;
-use super::ty::{Bound, Type, TypeVar};
-use super::unifier::Unifier;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
+use crate::types::bounds::BoundOrigin;
+use crate::types::declarations::Declarations;
+use crate::types::inferred_read::InferredRead;
+use crate::types::open_read_facts::{OpenReadFacts, OpenedRead};
+use crate::types::settled_read::SettledRead;
+use crate::types::ty::{Bound, Type, TypeVar};
+use crate::types::unifier::Unifier;
 
-pub(super) struct OpenFieldReads<'c> {
+pub(in crate::types) struct OpenFieldReads<'c> {
     unifier: &'c mut Unifier,
     reads: &'c mut OpenReadFacts,
     declarations: &'c Declarations,
 }
 
 impl<'c> OpenFieldReads<'c> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         unifier: &'c mut Unifier,
         reads: &'c mut OpenReadFacts,
         declarations: &'c Declarations,
@@ -29,21 +29,21 @@ impl<'c> OpenFieldReads<'c> {
         }
     }
 
-    pub(super) fn infer(&mut self, owner: &Type, label: &FieldLabel) -> Option<Type> {
+    pub(in crate::types) fn infer(&mut self, owner: &Type, label: &FieldLabel) -> Option<Type> {
         let field_traits = self.declarations.traits().rust_paths().field_traits();
         let binding = field_traits.bindings().trait_of(&label.name)?;
         let owner = self.open_owner(owner, label)?;
         Some(self.open(owner, binding, label))
     }
 
-    pub(super) fn candidates(&self, label: &FieldLabel) -> Vec<BindingId> {
+    pub(in crate::types) fn candidates(&self, label: &FieldLabel) -> Vec<BindingId> {
         match self.pinned_owner(label.span) {
             Some(owner) => vec![owner],
             None => self.declarations.types().structs.with_field(&label.name),
         }
     }
 
-    pub(super) fn request(&mut self, field: &Rc<str>) {
+    pub(in crate::types) fn request(&mut self, field: &Rc<str>) {
         self.reads.request(field);
     }
 

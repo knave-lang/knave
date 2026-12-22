@@ -1,5 +1,5 @@
-use super::ty::Type;
 use crate::core::{BindingArena, BindingId, FieldLabel, FieldSpelling};
+use crate::types::ty::Type;
 
 pub struct FieldPlace<'a> {
     pub root: BindingId,

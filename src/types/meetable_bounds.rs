@@ -7,7 +7,7 @@ use super::declarations::Declarations;
 use super::examined_bounds::ExaminedBounds;
 use super::fields::FieldReadSelection;
 use super::obligations::Implementor;
-use super::traits::TraitTable;
+use super::traits::{TraitArguments, TraitTable};
 use super::ty::{Bound, GenericId, GenericParam, Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
@@ -96,13 +96,9 @@ impl<'c> MeetableBounds<'c> {
     }
 
     fn wanted_argument(&self, bound: &Bound, implementor: &Type) -> Option<Type> {
-        let associated = self
-            .traits()
-            .get(bound.binding)
-            .is_some_and(|known| known.associated.is_some());
         match &bound.argument {
             Some(argument) => Some(argument.clone()),
-            None if associated => None,
+            None if TraitArguments::of(self.traits()).fixes(bound.binding) => None,
             None => Some(implementor.clone()),
         }
     }

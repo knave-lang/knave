@@ -1,0 +1,24 @@
+(deftrait shape
+  (area (fn ((ref self)) i64)))
+
+(defstruct tick
+  :count i64)
+
+(defstruct tock
+  :count string)
+
+(rust-trait pairs "crate::Pairs"
+  (where ((other shape))
+    (with (ref tick) other)))
+
+(def size-of
+  (rust "std::mem::size_of_val(&{0}) as i64"
+    (where ((a (has :count (option b))
+               (pairs (option b)))
+            b)
+      (fn (a) i64))
+    ((ref tick) "std::mem::size_of_val(&{0}) as i64 + 1000")))
+
+(defn main ()
+  (let (counted (->tick :count 1))
+    (println (size-of (ref counted)))))

@@ -1,8 +1,10 @@
 use rustc_hash::FxHashMap;
 
+use super::bound_search::BoundSearch;
 use super::declarations::Declarations;
 use super::meetable_bounds::MeetableBounds;
 use super::obligations::Selection;
+use super::open_call::OpenCall;
 use super::ty::{Bound, GenericId, Scheme, Type};
 use crate::source::Span;
 
@@ -26,10 +28,23 @@ impl<'c> ChooserBounds<'c> {
         let mut meetable = MeetableBounds::new(self.declarations, clause);
         let mut call = meetable.opened(&scheme.params);
         call.insert(chooser.id, target.clone());
-        chooser
-            .bounds
-            .iter()
-            .find(|bound| !meetable.may_meet(&bound.substituted(&call), target))
+        let is_left_open = |bound: &Bound| {
+            Self::outlives_a_call(scheme, bound)
+                && OpenCall::new(self.declarations, scheme, clause)
+                    .choosing(chooser, target)
+                    .accepts(bound, target)
+        };
+        chooser.bounds.iter().find(|bound| {
+            !meetable.may_meet(&bound.substituted(&call), target) && !is_left_open(bound)
+        })
+    }
+
+    fn outlives_a_call(scheme: &Scheme, bound: &Bound) -> bool {
+        let Some(argument) = &bound.argument else {
+            return false;
+        };
+        (scheme.params.iter())
+            .any(|param| argument.mentions(param.id) && !scheme.body.mentions(param.id))
     }
 
     pub(super) fn settled_parameters(

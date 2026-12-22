@@ -2,12 +2,11 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::boxed_object_bounds::BoxedObjectBounds;
+use super::bound_search::BoundSearch;
 use super::declarations::Declarations;
 use super::examined_bounds::ExaminedBounds;
-use super::fields::FieldReadSelection;
 use super::obligations::Implementor;
-use super::traits::{TraitArguments, TraitTable};
+use super::traits::TraitArguments;
 use super::ty::{Bound, GenericId, GenericParam, Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
@@ -39,48 +38,6 @@ impl<'c> MeetableBounds<'c> {
             .collect()
     }
 
-    pub(super) fn may_meet(&mut self, bound: &Bound, implementor: &Type) -> bool {
-        let traits = self.traits();
-        let owner = FieldReadSelection::owner(traits, bound, implementor);
-        if matches!(owner, Type::Var(_))
-            || BoxedObjectBounds::of(self.declarations).meets(owner, bound)
-        {
-            return true;
-        }
-        let normalized = traits.projections().normalize_deep(owner);
-        let (examined, implementor) = self.canonical(bound, &normalized);
-        if self.examined.repeats(&examined, &implementor) {
-            return false;
-        }
-        if self.examined.reaches_a_limit() {
-            return true;
-        }
-        self.examined.enter(examined, implementor);
-        let met = self.a_row_may_meet(bound, &normalized);
-        self.examined.leave();
-        met
-    }
-
-    fn canonical(&self, bound: &Bound, implementor: &Type) -> (Bound, Type) {
-        let numbered: FxHashMap<TypeVar, Type> = self
-            .open_variables(bound.argument.as_ref(), implementor)
-            .into_iter()
-            .enumerate()
-            .map(|(position, var)| (var, Type::Var(TypeVar::new(position))))
-            .collect();
-        (
-            bound.substituted_vars(&numbered),
-            implementor.substitute_vars(&numbered),
-        )
-    }
-
-    fn a_row_may_meet(&mut self, bound: &Bound, implementor: &Type) -> bool {
-        self.traits()
-            .rows(bound.binding)
-            .candidate_rows(implementor)
-            .any(|row| self.row_may_meet(row, bound, implementor))
-    }
-
     fn row_may_meet(&mut self, row: &Implementor, bound: &Bound, implementor: &Type) -> bool {
         let (wanted, implementor) =
             self.renamed(self.wanted_argument(bound, implementor), implementor);
@@ -91,8 +48,7 @@ impl<'c> MeetableBounds<'c> {
             |argument| argument.substitute(&row_parameters),
         );
         self.unifies(&row_body, &implementor)
-            && (wanted.is_none_or(|wanted| self.unifies(&row_argument, &wanted))
-                || FieldReadSelection::waits_for_open_read(self.traits(), bound))
+            && wanted.is_none_or(|wanted| self.admits(bound, &row_argument, &wanted))
             && self.requirements_may_be_met(row, &row_parameters)
     }
 
@@ -105,8 +61,8 @@ impl<'c> MeetableBounds<'c> {
     }
 
     fn renamed(&mut self, wanted: Option<Type>, implementor: &Type) -> (Option<Type>, Type) {
-        let fresh: FxHashMap<TypeVar, Type> = self
-            .open_variables(wanted.as_ref(), implementor)
+        let fresh: FxHashMap<TypeVar, Type> = TypeVariables::new(&self.unifier)
+            .free_in_each(wanted.iter().chain([implementor]))
             .into_iter()
             .map(|var| (var, self.unifier.fresh()))
             .collect();
@@ -114,17 +70,6 @@ impl<'c> MeetableBounds<'c> {
             wanted.map(|wanted| wanted.substitute_vars(&fresh)),
             implementor.substitute_vars(&fresh),
         )
-    }
-
-    fn open_variables(&self, argument: Option<&Type>, implementor: &Type) -> Vec<TypeVar> {
-        let variables = TypeVariables::new(&self.unifier);
-        let mut open = variables.free_in(implementor);
-        open.extend(
-            argument
-                .into_iter()
-                .flat_map(|argument| variables.free_in(argument)),
-        );
-        open
     }
 
     fn requirements_may_be_met(
@@ -146,8 +91,29 @@ impl<'c> MeetableBounds<'c> {
     fn unifies(&mut self, expected: &Type, found: &Type) -> bool {
         self.unifier.unify(expected, found, self.span).is_ok()
     }
+}
 
-    fn traits(&self) -> &'c TraitTable {
-        &self.declarations.traits().table
+impl<'c> BoundSearch<'c> for MeetableBounds<'c> {
+    fn declarations(&self) -> &'c Declarations {
+        self.declarations
+    }
+
+    fn unifier(&mut self) -> &mut Unifier {
+        &mut self.unifier
+    }
+
+    fn examined(&mut self) -> &mut ExaminedBounds {
+        &mut self.examined
+    }
+
+    fn span(&self) -> Span {
+        self.span
+    }
+
+    fn rows_may_meet(&mut self, bound: &Bound, implementor: &Type) -> bool {
+        self.traits()
+            .rows(bound.binding)
+            .candidate_rows(implementor)
+            .any(|row| self.row_may_meet(row, bound, implementor))
     }
 }

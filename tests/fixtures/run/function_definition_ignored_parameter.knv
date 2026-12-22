@@ -2,5 +2,4 @@
 
 (def pick first-of)
 
-(defn main ()
-  (println (pick 1 2)))
+(defn main () (println (pick 1 2)))

@@ -44,19 +44,22 @@ impl<'a> CopiedItems<'a> {
         let Some(callee) = self.site.callee else {
             return false;
         };
-        let callee = context.resolve(&callee.ty);
-        let mut parameters = callee.parameters().unwrap_or_default().iter();
-        parameters.any(|parameter| Self::changes_vector_of(context, parameter, item))
+        let callee_type = context.resolve(&callee.ty);
+        let mut parameters = callee_type
+            .parameters()
+            .unwrap_or_default()
+            .iter()
+            .enumerate();
+        parameters.any(|(position, parameter)| match parameter {
+            Type::Mut(_, changed) => Self::is_vector_of(context, changed, item),
+            inferred => {
+                context.changes_vector_at(callee, position)
+                    && Self::is_vector_of(context, inferred, item)
+            }
+        })
     }
 
-    fn changes_vector_of<C: IteratedArgumentTyping>(
-        context: &C,
-        parameter: &Type,
-        item: TypeVar,
-    ) -> bool {
-        let Type::Mut(_, changed) = parameter else {
-            return false;
-        };
+    fn is_vector_of<C: IteratedArgumentTyping>(context: &C, changed: &Type, item: TypeVar) -> bool {
         context.collection_of(changed).is_some_and(|collection| {
             collection.kind() == CollectionKind::Vector && *collection.value() == Type::Var(item)
         })

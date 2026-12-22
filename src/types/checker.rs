@@ -631,9 +631,9 @@ impl TypeChecker {
                 span,
                 written_result,
             };
-            (self.collected.body_held_types).record(&definition, &self.unifier);
             results.push((binding, definition));
         }
+        (self.collected).record_group(&results, &self.declarations, &self.unifier);
         results.extend(
             members
                 .iter()

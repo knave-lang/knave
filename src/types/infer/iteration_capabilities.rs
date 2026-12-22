@@ -1,7 +1,10 @@
 use crate::types::TypeVar;
 use crate::types::checker::TypeChecker;
-use crate::types::forms::{CopyOnlyUnknowns, CopyTypes, LiteralKinds, PairShapes, PipelineShapes};
+use crate::types::forms::{
+    ChangedArguments, CopyOnlyUnknowns, CopyTypes, LiteralKinds, PairShapes, PipelineShapes,
+};
 use crate::types::ty::Type;
+use crate::types::typed::TypedExpr;
 use crate::types::unifier::LiteralKind;
 
 impl PipelineShapes for TypeChecker {
@@ -25,6 +28,13 @@ impl CopyTypes for TypeChecker {
 impl CopyOnlyUnknowns for TypeChecker {
     fn allows_only_copy_values(&self, var: TypeVar) -> bool {
         self.passing_facts().allows_only_copy_values(var)
+    }
+}
+
+impl ChangedArguments for TypeChecker {
+    fn changes_vector_at(&self, callee: &TypedExpr, position: usize) -> bool {
+        let modes = &self.collected.checking_facts.vector_modes;
+        modes.changes_vector_at(callee, position)
     }
 }
 

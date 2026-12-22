@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/copies_added_by_a_helper_of_a_helper.knv
+---
+recording
+(vec 2020 2021)

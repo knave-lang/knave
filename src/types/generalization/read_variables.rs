@@ -1,18 +1,18 @@
-use super::fields::FieldTraitBindings;
-use super::generic_registry::GenericRegistry;
 use super::mentioned_generics::MentionedGenerics;
-use super::ty::{Bound, Type, TypeVar};
-use super::type_variables::TypeVariables;
-use super::unifier::Unifier;
+use crate::types::fields::FieldTraitBindings;
+use crate::types::generic_registry::GenericRegistry;
+use crate::types::ty::{Bound, Type, TypeVar};
+use crate::types::type_variables::TypeVariables;
+use crate::types::unifier::Unifier;
 
-pub(super) struct ReadVariables<'r> {
+pub(in crate::types) struct ReadVariables<'r> {
     bindings: &'r FieldTraitBindings,
     unifier: &'r Unifier,
     generics: &'r GenericRegistry,
 }
 
 impl<'r> ReadVariables<'r> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         bindings: &'r FieldTraitBindings,
         unifier: &'r Unifier,
         generics: &'r GenericRegistry,
@@ -24,7 +24,7 @@ impl<'r> ReadVariables<'r> {
         }
     }
 
-    pub(super) fn add_free_vars(&self, value: &Type, vars: &mut Vec<TypeVar>) {
+    pub(in crate::types) fn add_free_vars(&self, value: &Type, vars: &mut Vec<TypeVar>) {
         let variables = TypeVariables::new(self.unifier);
         for var in variables.free_in(value) {
             if !vars.contains(&var) {
@@ -50,7 +50,7 @@ impl<'r> ReadVariables<'r> {
         }
     }
 
-    pub(super) fn add_generics(&self, mentioned: &mut MentionedGenerics) {
+    pub(in crate::types) fn add_generics(&self, mentioned: &mut MentionedGenerics) {
         if self.bindings.is_empty() {
             return;
         }
@@ -76,8 +76,8 @@ impl<'r> ReadVariables<'r> {
 #[cfg(test)]
 mod tests {
     use crate::core::BindingId;
-    use crate::types::mentioned_generics::MentionedGenerics;
-    use crate::types::read_variables_fixture::ReadVariablesFixture;
+    use crate::types::generalization::mentioned_generics::MentionedGenerics;
+    use crate::types::generalization::read_variables_fixture::ReadVariablesFixture;
     use crate::types::{Bound, Type};
 
     const DISPLAY: BindingId = BindingId::from_index(1);

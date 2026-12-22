@@ -1,7 +1,7 @@
+use super::moving_read::MovingRead;
 use crate::diagnostic::Diagnostic;
-use crate::source::Span;
 
 pub struct MoveProblem {
     pub diagnostic: Diagnostic,
-    pub moved: Option<Span>,
+    pub moved: Option<MovingRead>,
 }

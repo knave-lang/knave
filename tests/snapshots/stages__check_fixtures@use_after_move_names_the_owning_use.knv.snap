@@ -105,3 +105,34 @@ help: clone the value if both places need it
 39 +   (println (:name (register (clone name))))
    |
    = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/use_after_move_names_the_owning_use.knv:51:8
+   |
+ 4 | (defn open (cars) (->garage :cars cars))
+   |                                   ---- `open` owns `cars` because of this use
+...
+50 |   (peek-then-open cars)
+   |                   ---- value moved here
+51 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+50 -   (peek-then-open cars)
+50 +   (peek-then-open (clone cars))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/use_after_move_names_the_owning_use.knv:61:22
+   |
+61 |     (store-then-open cars)))
+   |                      ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+61 -     (store-then-open cars)))
+61 +     (store-then-open (clone cars))))
+   |
+   = note: run `knave doc L0501` for an explanation

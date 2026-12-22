@@ -3,6 +3,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::move_problem::MoveProblem;
 use super::moved_place::MovedPlace;
 use super::moved_values::MoveSite;
+use super::moving_read::MovingRead;
 use super::pending_diagnostic::PendingDiagnostic;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
@@ -28,13 +29,13 @@ impl BoundFieldMoves {
         self.moved_names.extend(bound);
     }
 
-    pub fn field_site(&self, span: Span, moved: MovedPlace) -> MoveSite {
-        let place = if self.bound_names.contains_key(&span) {
+    pub fn field_site(&self, read: MovingRead, moved: MovedPlace) -> MoveSite {
+        let place = if self.bound_names.contains_key(&read.span()) {
             moved
         } else {
             moved.owned()
         };
-        MoveSite::Field { span, place }
+        MoveSite::Field { read, place }
     }
 
     pub fn offer(
@@ -50,12 +51,12 @@ impl BoundFieldMoves {
                     offered,
                     owned,
                     bound,
-                    moved: site.span(),
+                    moved: site.read(),
                 }
             }
             None => PendingDiagnostic::Final(MoveProblem {
                 diagnostic: offered,
-                moved: Some(site.span()),
+                moved: Some(site.read()),
             }),
         }
     }
@@ -69,11 +70,11 @@ impl BoundFieldMoves {
     }
 
     fn owned_site(&self, site: &MoveSite) -> Option<(BindingId, MoveSite)> {
-        let MoveSite::Field { span, place } = site else {
+        let MoveSite::Field { read, place } = site else {
             return None;
         };
-        let bound = *self.bound_names.get(span)?;
+        let bound = *self.bound_names.get(&read.span())?;
         let place = place.clone().owned();
-        Some((bound, MoveSite::Field { span: *span, place }))
+        Some((bound, MoveSite::Field { read: *read, place }))
     }
 }

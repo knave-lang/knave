@@ -1,9 +1,9 @@
 use rustc_hash::FxHashSet;
 
 use super::move_problem::MoveProblem;
+use super::moving_read::MovingRead;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
-use crate::source::Span;
 
 pub enum PendingDiagnostic {
     Final(MoveProblem),
@@ -11,7 +11,7 @@ pub enum PendingDiagnostic {
         offered: Diagnostic,
         owned: Diagnostic,
         bound: BindingId,
-        moved: Span,
+        moved: MovingRead,
     },
 }
 

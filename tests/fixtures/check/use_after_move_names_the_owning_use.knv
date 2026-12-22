@@ -38,3 +38,24 @@
 (defn registered ((name (own str)))
   (println (:name (register name)))
   (println name))
+
+(defn peek (cars) (+ 1 (len cars)))
+
+(defmacro peek-then-open (cars)
+  (template (do
+              (println (peek (unquote cars)))
+              (println (len (:cars (open (unquote cars))))))))
+
+(defn moved-by-the-second-call (cars)
+  (peek-then-open cars)
+  (len cars))
+
+(defmacro store-then-open (cars)
+  (template (do
+              (let (g (->garage :cars (unquote cars)))
+                (println (len (:cars g))))
+              (println (len (:cars (open (unquote cars))))))))
+
+(defn moved-by-the-store ()
+  (let (cars (vec 1))
+    (store-then-open cars)))

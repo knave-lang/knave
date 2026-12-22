@@ -21,6 +21,8 @@ pub(super) struct OpenCall<'c> {
 }
 
 impl<'c> OpenCall<'c> {
+    const DEFERRING_PASSES_OF_EVERY_CALL: usize = 2;
+
     pub(super) fn new(declarations: &'c Declarations, scheme: &Scheme, span: Span) -> Self {
         let mut unifier = Unifier::default();
         unifier.adopt_projections(Rc::clone(declarations.traits().table.projections()));
@@ -38,14 +40,26 @@ impl<'c> OpenCall<'c> {
 
     pub(super) fn choosing(mut self, chooser: &GenericParam, target: &Type) -> Self {
         self.solved.insert(chooser.id, target.clone());
-        for bound in &chooser.bounds {
-            self.called_may_meet(bound, target);
-        }
+        self.settle_parameters(chooser, target);
         self
     }
 
     pub(super) fn accepts(mut self, bound: &Bound, target: &Type) -> bool {
+        self.start_pass();
         self.called_may_meet(bound, target)
+    }
+
+    fn settle_parameters(&mut self, chooser: &GenericParam, target: &Type) {
+        for _ in 0..Self::DEFERRING_PASSES_OF_EVERY_CALL {
+            self.start_pass();
+            for bound in &chooser.bounds {
+                self.called_may_meet(bound, target);
+            }
+        }
+    }
+
+    fn start_pass(&mut self) {
+        self.examined = ExaminedBounds::default();
     }
 
     fn called_may_meet(&mut self, bound: &Bound, target: &Type) -> bool {

@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/rust_clause_unmet_bound_beside_a_wide_search.knv
+---
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_bound_beside_a_wide_search.knv:50:6
+   |
+50 |     ((ref tick) "first({0})")))
+   |      ^^^^^^^^^^ this type does not implement `(twins (pair b b))`
+   |
+   = note: a call chooses a clause by the type of `a`, which must implement `(twins (pair b b))`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation

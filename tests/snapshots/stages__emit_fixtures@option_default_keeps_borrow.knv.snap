@@ -120,6 +120,18 @@ fn count_with_default(years: &[i64], default: i64, others: Vec<&i64>) -> i64 {
     count_after(years.first(), &default, others)
 }
 
+fn found_or<A>(found: Option<A>, default: A, _attempts: i64) -> A {
+    found.unwrap_or(default)
+}
+
+fn first_attempted(years: &[i64], attempts: i64) -> &i64 {
+    found_or(years.first(), &0, attempts)
+}
+
+fn default_or<A>(default: A, found: Option<A>, _attempts: i64) -> A {
+    found.unwrap_or(default)
+}
+
 fn or_default<A>(default: A, found: Option<A>) -> A {
     found.unwrap_or(default)
 }
@@ -158,12 +170,18 @@ fn main() {
     println!("{}", last_year(&fallback, 9));
     println!("{}", count_years(&years, vec![&fallback]));
     println!("{}", count_with_default(&years, 9, vec![&fallback]));
+    println!("{}", first_attempted(&years, 3));
     println!("{}", lent_year(&years, 9));
     {
         let found = years.first();
         println!("{}", read_or(&found, 9))
     }
     println!("{}", captured());
+    {
+        let or_attempted =
+            |default: &'static i64, attempts: i64| default_or(default, years.first(), attempts);
+        println!("{}", or_attempted(&9, 3))
+    }
     let or_first = |default: &'static i64| or_default(default, years.first());
     println!("{}", or_first(&9))
 }

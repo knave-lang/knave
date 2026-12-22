@@ -92,6 +92,21 @@
                           (others (vec (ref int))))
   (count-after (first years) default others))
 
+(type found-or
+  (where (a) (fn ((option a) a int) a)))
+
+(defn found-or (found default _attempts)
+  (unwrap-or found default))
+
+(defn first-attempted ((years (ref (vec int))) (attempts int))
+  (found-or (first years) 0 attempts))
+
+(type default-or
+  (where (a) (fn (a (option a) int) a)))
+
+(defn default-or (default found _attempts)
+  (unwrap-or found default))
+
 (type or-default
   (where (a) (fn (a (option a)) a)))
 
@@ -132,10 +147,14 @@
     (println (last-year (ref fallback) 9))
     (println (count-years years (vec (ref fallback))))
     (println (count-with-default years 9 (vec (ref fallback))))
+    (println (first-attempted years 3))
     (println (lent-year years 9))
     (let (found (first years))
       (println (read-or found 9)))
     (println (captured))
+    (let (or-attempted (fn (default attempts)
+                         (default-or default (first years) attempts)))
+      (println (or-attempted 9 3)))
     (let (or-first (fn (default)
                      (or-default default (first years))))
       (println (or-first 9)))))

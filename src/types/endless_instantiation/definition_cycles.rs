@@ -45,8 +45,9 @@ impl<'p> DefinitionCycles<'p> {
     }
 
     fn closes_through(&mut self, binding: BindingId) -> bool {
-        let definition = self.implementations.definition(binding);
-        definition
+        let entry = self.implementations.entry(binding);
+        entry
+            .map(|entry| entry.definition)
             .filter(|definition| !definition.scheme.params.is_empty())
             .is_some_and(|definition| self.closes_within(&definition.value))
     }

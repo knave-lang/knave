@@ -3,6 +3,7 @@ use super::{
 };
 use crate::core::{BindingId, RustTemplate};
 use crate::source::Span;
+use crate::types::definition_entry::DefinitionEntry;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedDefinition, TypedExprKind, TypedLeaf, TypedProgram};
 
@@ -37,7 +38,7 @@ impl<'p> NeededInstances<'p> {
     }
 
     fn of_definition(&self, binding: BindingId, need: &Need) -> Vec<NeededInstance> {
-        let Some(definition) = self.implementations.definition(binding) else {
+        let Some(DefinitionEntry { definition, .. }) = self.implementations.entry(binding) else {
             return Vec::new();
         };
         if let Some(method) = self.implementations.declared_method(binding) {

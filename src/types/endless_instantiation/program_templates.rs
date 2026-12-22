@@ -1,0 +1,111 @@
+use super::Implementations;
+use crate::core::{BindingId, ModuleId, ParsedTemplate, RustTemplate};
+use crate::modules::ModuleSources;
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+
+#[derive(Clone, Copy)]
+pub(super) struct ProgramTemplates<'p> {
+    program: &'p TypedProgram,
+    implementations: &'p Implementations<'p>,
+}
+
+impl<'p> ProgramTemplates<'p> {
+    pub(super) fn new(program: &'p TypedProgram, implementations: &'p Implementations<'p>) -> Self {
+        Self {
+            program,
+            implementations,
+        }
+    }
+
+    pub(super) fn include(&self, function: &TypedExpr) -> bool {
+        match &function.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.define(*binding),
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
+                template.has_written_type() && Self::may_drop_a_borrow(function, template)
+            }
+            _ => false,
+        }
+    }
+
+    fn define(&self, binding: BindingId) -> bool {
+        let entry = self.implementations.entry(binding);
+        entry.is_some_and(|entry| {
+            let value = &entry.definition.value.kind;
+            matches!(value, TypedExprKind::Leaf(TypedLeaf::Rust(_)))
+                && !self.is_in_the_prelude(entry.module)
+        })
+    }
+
+    fn is_in_the_prelude(&self, module: ModuleId) -> bool {
+        let mut modules = self.program.modules.iter();
+        let declaring = modules.find(|declaring| declaring.id == module);
+        declaring.is_some_and(|declaring| ModuleSources::is_prelude(&declaring.path))
+    }
+
+    fn may_drop_a_borrow(written: &TypedExpr, template: &RustTemplate) -> bool {
+        !Self::is_written_by_a_macro(written, template) || Self::receives_any(template)
+    }
+
+    fn is_written_by_a_macro(written: &TypedExpr, template: &RustTemplate) -> bool {
+        template.type_expr.span() == written.span
+    }
+
+    fn receives_any(template: &RustTemplate) -> bool {
+        ParsedTemplate::parse(&template.template)
+            .is_ok_and(|parsed| parsed.placeholders().any(|index| parsed.receives(index)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ProgramTemplates;
+    use crate::types::endless_instantiation::Implementations;
+    use crate::types::typed_program_fixture::TypedProgramFixture;
+
+    struct TemplateFixture;
+
+    impl TemplateFixture {
+        const RECEIVING: &str = r#"(rust "{0}.clone()" (where ((a clone)) (fn (a) a)))"#;
+        const MOVING: &str = r#"(rust "Some({0})" (where (a) (fn (a) (option a))))"#;
+
+        fn includes_a_written(template: &str) -> bool {
+            Self::includes_kept(&format!("(def kept {template})"))
+        }
+
+        fn includes_an_expanded(template: &str) -> bool {
+            Self::includes_kept(&format!(
+                "(defrule expanded (() {template})) (def kept (expanded))"
+            ))
+        }
+
+        fn includes_kept(source: &str) -> bool {
+            let typed = TypedProgramFixture::new(source);
+            let implementations = Implementations::new(typed.program());
+            ProgramTemplates::new(typed.program(), &implementations)
+                .include(typed.definition_value("kept"))
+        }
+    }
+
+    #[test]
+    fn a_template_that_the_program_writes_is_its_own() {
+        assert!(TemplateFixture::includes_a_written(
+            TemplateFixture::RECEIVING
+        ));
+        assert!(TemplateFixture::includes_a_written(TemplateFixture::MOVING));
+    }
+
+    #[test]
+    fn a_template_from_a_macro_is_the_programs_only_if_it_calls_a_method_on_an_argument() {
+        assert!(TemplateFixture::includes_an_expanded(
+            TemplateFixture::RECEIVING
+        ));
+        assert!(!TemplateFixture::includes_an_expanded(
+            TemplateFixture::MOVING
+        ));
+    }
+
+    #[test]
+    fn a_function_is_no_template() {
+        assert!(!TemplateFixture::includes_kept("(defn kept (x) x)"));
+    }
+}

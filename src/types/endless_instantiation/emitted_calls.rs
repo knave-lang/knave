@@ -1,5 +1,6 @@
 use super::{
-    ContainerView, EmittedGenerics, Implementations, PassedType, TemplateBounds, TypeShape,
+    ContainerView, EmittedGenerics, EmittedResult, Implementations, PassedType, ProgramTemplates,
+    TypeShape,
 };
 use crate::core::{AutoborrowedReceiver, ParsedTemplate};
 use crate::types::borrowed_index::BorrowedIndex;
@@ -22,15 +23,27 @@ impl<'p> EmittedCalls<'p> {
     }
 
     pub(super) fn called(&self, callee: &TypedExpr, passed: &[PassedType]) -> Type {
-        let Some(definition) = self.called_definition(callee) else {
-            return Self::called_as_checked(&callee.ty, passed);
+        let called = match self.called_definition(callee) {
+            Some(definition) => Self::called_as_declared(definition, &callee.ty, passed),
+            None => Self::called_as_checked(&callee.ty, passed),
         };
-        let declared = &definition.scheme.body;
-        let parameters = declared.parameters().unwrap_or_default().iter();
-        let passed = parameters
-            .zip(passed)
-            .filter_map(|(parameter, passed)| Some((parameter, passed.emitted()?)));
-        EmittedGenerics::filled_in(declared, &callee.ty, passed)
+        self.with_a_shown_result(callee, called)
+    }
+
+    pub(super) fn held_as_a_value(&self, function: &TypedExpr) -> Type {
+        self.with_a_shown_result(function, function.ty.clone())
+    }
+
+    pub(super) fn fills_a_program_template(&self, function: &TypedExpr) -> bool {
+        ProgramTemplates::new(self.program, self.implementations).include(function)
+    }
+
+    fn with_a_shown_result(&self, function: &TypedExpr, called: Type) -> Type {
+        if self.fills_a_program_template(function) {
+            EmittedResult::without_references(called)
+        } else {
+            called
+        }
     }
 
     pub(super) fn indexes_in_place(&self, callee: &TypedExpr) -> bool {
@@ -45,30 +58,34 @@ impl<'p> EmittedCalls<'p> {
         })
     }
 
-    pub(super) fn takes_any_type_at(&self, position: usize, callee: &TypedExpr) -> bool {
-        let written = self
-            .called_definition(callee)
-            .map_or(callee, |definition| &definition.value);
-        let TypedExprKind::Leaf(TypedLeaf::Rust(template)) = &written.kind else {
-            return false;
-        };
-        TemplateBounds::of(template).is_some_and(|bounds| bounds.takes_a_variable_at(position))
-    }
-
     fn reads_template(&self, callee: &TypedExpr, reads: impl Fn(&ParsedTemplate) -> bool) -> bool {
         ClauseChoice::new(self.program).read_selected_template(callee, false, reads)
     }
 
     fn called_definition(&self, callee: &TypedExpr) -> Option<&'p TypedDefinition> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
-                self.implementations.definition(*binding)
-            }
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self
+                .implementations
+                .entry(*binding)
+                .map(|entry| entry.definition),
             _ => None,
         }
     }
 
-    fn called_as_checked(checked: &Type, passed: &[PassedType]) -> Type {
+    fn called_as_declared(
+        definition: &TypedDefinition,
+        checked: &Type,
+        passed: &[PassedType],
+    ) -> Type {
+        let declared = &definition.scheme.body;
+        let parameters = declared.parameters().unwrap_or_default().iter();
+        let passed = parameters
+            .zip(passed)
+            .filter_map(|(parameter, passed)| Some((parameter, passed.emitted()?)));
+        EmittedGenerics::filled_in(declared, checked, passed)
+    }
+
+    pub(super) fn called_as_checked(checked: &Type, passed: &[PassedType]) -> Type {
         let Type::Function(kind, parameters, result) = checked else {
             return checked.clone();
         };
@@ -94,23 +111,15 @@ impl<'p> EmittedCalls<'p> {
 
 #[cfg(test)]
 mod tests {
-    use super::{EmittedCalls, Implementations, PassedType};
+    use super::{EmittedCalls, PassedType};
     use crate::types::ClosureKind;
     use crate::types::ty::Type;
-    use crate::types::typed_program_fixture::TypedProgramFixture;
 
     struct CallFixture;
 
     impl CallFixture {
         fn of(parameter: Type, result: Type) -> Type {
             Type::Function(ClosureKind::Fn, vec![parameter], Box::new(result))
-        }
-
-        fn takes_any_type(name: &str, source: &str) -> bool {
-            let typed = TypedProgramFixture::new(source);
-            let implementations = Implementations::new(typed.program());
-            let calls = EmittedCalls::new(typed.program(), &implementations);
-            calls.takes_any_type_at(0, typed.definition_value(name))
         }
     }
 
@@ -135,20 +144,6 @@ mod tests {
         let called =
             EmittedCalls::called_as_checked(&checked, &[PassedType::Emitted(lent.clone())]);
         assert_eq!(called, CallFixture::of(lent, unit));
-    }
-
-    #[test]
-    fn a_template_takes_any_type_only_at_a_type_variable() {
-        let variable = r#"(def keep (rust "{0}.clone()" (where ((a clone)) (fn (a) a))))"#;
-        let number = r#"(def keep (rust "{0}.abs()" (fn (int) int)))"#;
-        assert!(CallFixture::takes_any_type("keep", variable));
-        assert!(!CallFixture::takes_any_type("keep", number));
-    }
-
-    #[test]
-    fn a_callee_that_is_no_template_takes_no_type() {
-        let source = "(defn main () (println 1))";
-        assert!(!CallFixture::takes_any_type("main", source));
     }
 
     #[test]

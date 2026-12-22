@@ -96,7 +96,7 @@ impl<'p> BodyNeeds<'p> {
             return self.locals.get(*local).unwrap_or(&expr.ty).clone();
         }
         self.found.add_leaf(expr);
-        expr.ty.clone()
+        self.calls.held_as_a_value(expr)
     }
 
     fn visit_lambda(&mut self, lambda: &TypedLambda, checked: &Type) -> Type {
@@ -122,16 +122,18 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit_argument(&mut self, call: &PassedCall<'_>, position: usize) -> PassedType {
         let argument = &call.arguments[position];
-        if let Some(need) = self.found.add_named_function(&argument.value) {
+        let fills_a_program_template = self.calls.fills_a_program_template(&argument.value);
+        if !fills_a_program_template
+            && let Some(need) = self.found.add_named_function(&argument.value)
+        {
             return PassedType::OfUnfinishedNeed(need);
         }
         let emitted = EmittedArgument::new(argument, self.visit(&argument.value));
-        PassedType::Emitted(if !self.calls.reads_a_member_of(position, call.callee) {
-            emitted.passed()
-        } else if self.calls.takes_any_type_at(position, call.callee) {
-            emitted.passed_without_references()
-        } else {
+        let reads_a_member = self.calls.reads_a_member_of(position, call.callee);
+        PassedType::Emitted(if reads_a_member {
             emitted.passed_for_a_member()
+        } else {
+            emitted.passed()
         })
     }
 
@@ -140,6 +142,7 @@ impl<'p> BodyNeeds<'p> {
         let visited = (!is_named).then(|| self.visit(callee));
         match (&callee.kind, visited) {
             (TypedExprKind::Fn(_), Some(lambda)) => lambda,
+            (_, Some(held)) => EmittedCalls::called_as_checked(&held, passed),
             _ => self.calls.called(callee, passed),
         }
     }

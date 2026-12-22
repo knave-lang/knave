@@ -2,7 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::function_slot::FunctionSlot;
 use super::slot_arena::SlotArena;
-use super::slot_entry::{SlotEntry, SlotSource};
+use super::slot_entry::{SlotEntry, SlotSource, TypeReach};
 use super::slot_type::SlotType;
 use super::written_sites::WrittenSites;
 use crate::types::{Type, TypeVar};
@@ -44,7 +44,7 @@ impl<'s> HeldTypes<'s> {
     }
 
     fn joined(&self, id: TypeVar, slot: &FunctionSlot) -> Option<SlotType> {
-        if self.sites.types_slot(slot) {
+        if self.is_typed_by_a_let(slot) {
             return Some(SlotType::Pointer);
         }
         if slot.entries.is_empty() {
@@ -59,6 +59,10 @@ impl<'s> HeldTypes<'s> {
             }
             _ => held,
         })
+    }
+
+    fn is_typed_by_a_let(&self, slot: &FunctionSlot) -> bool {
+        (slot.empty_lets.iter()).any(|local| self.sites.has_let(*local))
     }
 
     fn functions_with_known_parameters(&self) -> FxHashSet<TypeVar> {
@@ -113,11 +117,19 @@ impl<'s> HeldTypes<'s> {
             SlotSource::Known(held) => held,
             SlotSource::Slot(value) => self.get(value)?,
         };
-        Some(if self.sites.types_reach(entry.reach) {
+        Some(if self.is_typed(entry.reach) {
             SlotType::Pointer
         } else {
             held
         })
+    }
+
+    fn is_typed(&self, reach: TypeReach) -> bool {
+        match reach {
+            TypeReach::Let(local) => self.sites.has_let(local),
+            TypeReach::Written => true,
+            TypeReach::Open | TypeReach::AfterSibling => false,
+        }
     }
 
     fn get(&self, slot: TypeVar) -> Option<SlotType> {

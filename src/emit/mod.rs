@@ -97,6 +97,7 @@ mod runtime_function;
 mod runtime_part;
 mod runtime_signature;
 mod runtime_source;
+mod runtime_traits;
 mod rust_fallback;
 mod scanned_part;
 mod shared_functions;

@@ -1,7 +1,5 @@
 use rustc_hash::FxHashSet;
 
-use super::function_slot::FunctionSlot;
-use super::slot_entry::TypeReach;
 use super::written_value::WrittenValue;
 use crate::core::BindingId;
 
@@ -39,17 +37,5 @@ impl WrittenSites {
 
     pub(super) fn has_value(&self, value: &WrittenValue) -> bool {
         self.values.contains(value)
-    }
-
-    pub(super) fn types_slot(&self, slot: &FunctionSlot) -> bool {
-        (slot.empty_lets.iter()).any(|local| self.has_let(*local))
-    }
-
-    pub(super) fn types_reach(&self, reach: TypeReach) -> bool {
-        match reach {
-            TypeReach::Let(local) => self.has_let(local),
-            TypeReach::Written => true,
-            TypeReach::Open | TypeReach::AfterSibling => false,
-        }
     }
 }

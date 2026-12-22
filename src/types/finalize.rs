@@ -4,13 +4,11 @@ use super::admissible::Admissible;
 use super::checker::TypeChecker;
 use super::definition_records::DefinitionRecords;
 use super::literal_fit::LiteralFit;
-use super::named_function_problems::NamedFunctionProblems;
+use super::open_site::OpenSite;
 use super::passing::PassedCallMut;
-use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
 use super::ty::{GenericId, Type, TypeVar};
 use super::type_paster::TypePaster;
-use super::type_slot::TypeSlot;
 use super::type_slots::TypeSlots;
 use super::type_text_writer::TypeTextWriter;
 use super::typed::{LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
@@ -19,28 +17,6 @@ use crate::core::{BindingId, Literal, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::reader::Number;
 use crate::source::Span;
-
-#[derive(Clone, Copy)]
-enum OpenSite {
-    NamedFunction(BindingId, Span),
-    WrittenValue(Span),
-    Elsewhere(Span),
-}
-
-impl OpenSite {
-    fn span(self) -> Span {
-        match self {
-            Self::NamedFunction(_, span) | Self::WrittenValue(span) | Self::Elsewhere(span) => span,
-        }
-    }
-
-    fn of_slot(self, slot: TypeSlot) -> Self {
-        match slot {
-            TypeSlot::Binder(binder_span) => Self::Elsewhere(binder_span),
-            TypeSlot::Value | TypeSlot::WrappedFunction => self,
-        }
-    }
-}
 
 #[derive(Clone, Copy)]
 enum Enclosure {
@@ -258,27 +234,11 @@ impl<'c> Finalizer<'c> {
 
     fn report_unresolved(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
         if !self.inside_operand && self.reported.insert(var) {
-            let problem = self.missing_annotation(site, ty);
+            let open = self.checker.unifier.resolve(ty);
+            let open_type = TypePaster::paste(&self.checker.display(), &open);
+            let problem = site.missing_annotation(&open_type, &self.checker.bindings);
             self.unresolved.push((var, problem));
         }
-    }
-
-    fn missing_annotation(&self, site: OpenSite, ty: &Type) -> Diagnostic {
-        match site {
-            OpenSite::NamedFunction(definition, span) => {
-                let name = self.checker.bindings.get(definition).name();
-                NamedFunctionProblems::cannot_infer(name, &self.open_type(ty), span)
-            }
-            OpenSite::WrittenValue(span) => {
-                TypeProblems::cannot_infer_value(&self.open_type(ty), span)
-            }
-            OpenSite::Elsewhere(span) => TypeProblems::cannot_infer(span),
-        }
-    }
-
-    fn open_type(&self, ty: &Type) -> PastedType {
-        let open = self.checker.unifier.resolve(ty);
-        TypePaster::paste(&self.checker.display(), &open)
     }
 
     fn check_range(&mut self, number: &Number, ty: &Type, span: Span) {

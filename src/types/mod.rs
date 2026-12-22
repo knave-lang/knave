@@ -172,6 +172,7 @@ mod open_read_facts;
 mod open_read_settlement;
 mod open_reports;
 mod open_round_end;
+mod open_site;
 mod open_write;
 mod owned_place;
 mod owner_uses;

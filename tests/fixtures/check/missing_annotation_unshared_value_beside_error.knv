@@ -1,0 +1,5 @@
+(def cache none)
+
+(defn other () (+ 1 "s"))
+
+(defn main () (println 1))

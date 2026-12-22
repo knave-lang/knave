@@ -1,0 +1,14 @@
+(defstruct pt
+  :x int)
+
+(defn f ()
+  (do
+    (local v (vec))
+    (println (->pt 1))
+    0))
+
+(defn g ()
+  (local v (vec))
+  0)
+
+(defn main () (println (+ (f) (g))))

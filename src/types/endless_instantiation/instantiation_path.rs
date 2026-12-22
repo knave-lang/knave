@@ -31,8 +31,11 @@ impl<'s> InstantiationPath<'s> {
             return false;
         };
         let definition = last.instance.definition();
-        let around = earlier
+        let since_a_definition_without_parameters = earlier
             .iter()
+            .rev()
+            .take_while(|step| !step.instance.arguments().is_empty());
+        let around = since_a_definition_without_parameters
             .filter(|step| step.instance.definition() == definition);
         let depth = around.count();
         depth > Self::RUST_RECURSION_LIMIT
@@ -59,6 +62,13 @@ mod tests {
             }
         }
 
+        fn without_parameters_called_by(caller: usize) -> InstantiationStep {
+            InstantiationStep {
+                instance: Instance::of_method(BindingId::from_index(1), &[]),
+                ..Self::called_by(Some(caller))
+            }
+        }
+
         fn large_type() -> Type {
             let parameters = vec![Type::unit(); InstantiationPath::TYPE_SIZE_LIMIT];
             Type::Function(ClosureKind::Fn, parameters, Box::new(Type::unit()))
@@ -70,5 +80,15 @@ mod tests {
         let steps = [None, Some(0)].map(LargeStepFixture::called_by);
         assert!(!InstantiationPath::to(0, &steps).is_endless());
         assert!(InstantiationPath::to(1, &steps).is_endless());
+    }
+
+    #[test]
+    fn a_definition_without_parameters_ends_the_nesting() {
+        let steps = [
+            LargeStepFixture::called_by(None),
+            LargeStepFixture::without_parameters_called_by(0),
+            LargeStepFixture::called_by(Some(1)),
+        ];
+        assert!(!InstantiationPath::to(2, &steps).is_endless());
     }
 }

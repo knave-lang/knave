@@ -1,0 +1,34 @@
+(defn grow! ((items (mut (vec int))))
+  (push! items 3))
+
+(type again!
+  (fn ((mut (vec int))) unit))
+
+(def again! grow!)
+
+(def once-more! again!)
+
+(defn count-of ((items (ref (vec int))))
+  (len items))
+
+(type size (fn ((ref (vec int))) int))
+
+(def size count-of)
+
+(def also-size size)
+
+(type append!
+  (fn ((mut (vec int)) int) unit))
+
+(def append! push!)
+
+(def also-append! append!)
+
+(defn main ()
+  (let (numbers (vec 1))
+    (again! (mut numbers))
+    (once-more! (mut numbers))
+    (append! (mut numbers) 4)
+    (also-append! (mut numbers) 5)
+    (println (size (ref numbers)))
+    (println (also-size (ref numbers)))))

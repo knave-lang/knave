@@ -1,0 +1,12 @@
+(defstruct basket
+  :items (vec int))
+
+(defn grow! ((items (mut (vec int))))
+  (push! items 3))
+
+(def again! grow!)
+
+(defn main ()
+  (let (shopping (->basket (vec 1)))
+    (again! (mut (:items shopping)))
+    (println (len (:items shopping)))))

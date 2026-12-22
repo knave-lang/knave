@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_definition_of_template_passed_mut.knv
+---
+2

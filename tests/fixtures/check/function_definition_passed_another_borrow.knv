@@ -1,0 +1,13 @@
+(defn count-of ((items (ref (vec int))))
+  (len items))
+
+(def size count-of)
+
+(defn keep ((items (vec int))) items)
+
+(def hold keep)
+
+(defn main ()
+  (let (numbers (vec 1))
+    (println (size (mut numbers)))
+    (println (len (hold (ref numbers))))))

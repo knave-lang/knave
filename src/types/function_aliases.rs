@@ -10,8 +10,7 @@ pub(super) struct FunctionAliases<'d> {
 
 pub(super) struct AliasedFunction<'d> {
     pub(super) alias: BindingId,
-    pub(super) function: BindingId,
-    pub(super) lambda: &'d Lambda,
+    pub(super) lambda: Option<&'d Lambda>,
 }
 
 impl<'d> FunctionAliases<'d> {
@@ -28,11 +27,9 @@ impl<'d> FunctionAliases<'d> {
 
     pub(super) fn aliased(&self) -> impl Iterator<Item = AliasedFunction<'d>> {
         self.targets.keys().filter_map(|alias| {
-            let function = self.end_of_chain(*alias)?;
             Some(AliasedFunction {
                 alias: *alias,
-                function,
-                lambda: self.lambda(function)?,
+                lambda: self.lambda(self.end_of_chain(*alias)?),
             })
         })
     }
@@ -88,39 +85,40 @@ mod tests {
             }
         }
 
-        fn function_of(&self, alias: &str) -> Option<String> {
+        fn parameters_of(&self, alias: &str) -> Option<Vec<&str>> {
             let program = self.source.program();
             let graph = DefinitionGraph::of(program);
-            let name = |binding| program.bindings.get(binding).name().to_string();
-            FunctionAliases::among(graph.definitions().iter())
+            let name = |binding| program.bindings.get(binding).name();
+            let lambda = FunctionAliases::among(graph.definitions().iter())
                 .aliased()
-                .find(|aliased| name(aliased.alias) == alias)
-                .map(|aliased| name(aliased.function))
+                .find(|aliased| name(aliased.alias) == alias)?
+                .lambda?;
+            Some((lambda.params.iter().map(|param| name(param.binding))).collect())
         }
     }
 
     #[test]
     fn a_name_of_a_function_is_an_alias_of_it() {
         let fixture = AliasFixture::new("(defn twice (x) (* 2 x))\n(def pick twice)\n");
-        assert_eq!(fixture.function_of("pick").as_deref(), Some("twice"));
+        assert_eq!(fixture.parameters_of("pick"), Some(vec!["x"]));
     }
 
     #[test]
     fn an_alias_of_an_alias_reaches_the_function() {
         let fixture =
             AliasFixture::new("(def last pick)\n(def pick twice)\n(defn twice (x) (* 2 x))\n");
-        assert_eq!(fixture.function_of("last").as_deref(), Some("twice"));
+        assert_eq!(fixture.parameters_of("last"), Some(vec!["x"]));
     }
 
     #[test]
     fn a_name_of_a_value_is_no_function_alias() {
         let fixture = AliasFixture::new("(def limit 3)\n(def also limit)\n");
-        assert_eq!(fixture.function_of("also"), None);
+        assert_eq!(fixture.parameters_of("also"), None);
     }
 
     #[test]
     fn aliases_of_each_other_name_no_function() {
         let fixture = AliasFixture::new("(def ping pong)\n(def pong ping)\n");
-        assert_eq!(fixture.function_of("ping"), None);
+        assert_eq!(fixture.parameters_of("ping"), None);
     }
 }

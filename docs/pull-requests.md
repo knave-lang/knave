@@ -60,7 +60,7 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 
 **Run `git fetch origin` before `cargo xtask file-sizes`, `cargo xtask design-rules` or `cargo xtask prepush`.** Each of them measures against the merge base with `origin/main`.
 
-**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 15 minutes.** The `knave-unit-tests` shard runs the unit tests of the `knave` package, and the `unit-tests` shard runs those of every other package. The `explanations` shard runs the `each_explanation_` tests, and the `stages` shard runs each test of `tests/stages.rs` that no shard names. The `rest` shard runs every other integration test target, such as `tests/cli.rs`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
+**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 25 minutes.** The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli.rs`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
 
 **If CI fails, run these steps:**
 
@@ -85,7 +85,7 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 3. Run `gh run view <id> --json jobs --jq '.jobs[] | {name, conclusion}'` on that run.
 4. If the job that failed on the pull request shows `failure` there, `main` fails the same check.
 
-If the job is missing there or shows `skipped`, read the section "Repeated checks on `main`". If the job is `lint` or `coverage (knave-unit-tests)`, read that section too.
+If the job is missing there or shows `skipped`, read the section "Repeated checks on `main`". If the job is `lint` or `coverage (rest)`, read that section too.
 
 ## Repeated checks on `main`
 
@@ -108,9 +108,9 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 - the macOS jobs
 - `front-end instruction history`
 - `test build cache`
-- `lint` and `coverage (knave-unit-tests)`, which save the build caches
+- `lint` and `coverage (rest)`, which save the build caches
 
-**On a repeat, `lint` and `coverage (knave-unit-tests)` skip their check steps when their build cache is already saved.** Both jobs still show `success`. Otherwise, they run every step and save the cache.
+**On a repeat, `lint` and `coverage (rest)` skip their check steps when their build cache is already saved.** Both jobs still show `success`. Otherwise, they run every step and save the cache.
 
 **The `File sizes` and `Design rules` steps of `lint` run on `main` in both cases.** A pull request run measures them on the head and not on the merged tree.
 

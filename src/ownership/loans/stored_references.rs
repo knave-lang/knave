@@ -21,9 +21,18 @@ impl<'p> StoredReferences<'p> {
 
     pub fn held_by(&self, read: &TypedExpr, root: &TypedExpr, held: Holdings) -> Holdings {
         if self.are_copied_by(read) {
-            (0..root.ty.reference_depth()).fold(held, |held, _| held.referent())
+            Self::beneath_references(&root.ty, held)
         } else {
             held
+        }
+    }
+
+    fn beneath_references(ty: &Type, held: Holdings) -> Holdings {
+        match ty {
+            Type::Ref(_, inner) | Type::Mut(_, inner) => {
+                Self::beneath_references(inner, held.referent())
+            }
+            _ => held,
         }
     }
 

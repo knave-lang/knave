@@ -141,15 +141,15 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn field_read(&mut self, expr: &'w TypedExpr, owner: &'w TypedExpr, at: PointId) -> Walked {
-        let Some(place) = LoanPlace::of(expr) else {
-            return self.expr(owner, at);
-        };
         let root = Self::path_root(owner);
         let read = self.expr(root, at);
+        let stored = self.rules().stored_references();
+        let Some(place) = LoanPlace::of(expr) else {
+            return Walked::holding(read.end, stored.held_by(expr, root, read.held));
+        };
         if !expr.ty.is_reference() {
             return read;
         }
-        let stored = self.rules().stored_references();
         if stored.are_read_through(expr) {
             let held = stored.held_by(expr, root, read.held);
             return self.read_after(Walked::holding(read.end, held), place, expr.span);

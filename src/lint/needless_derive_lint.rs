@@ -35,10 +35,8 @@ impl<'r, Run: ProgramRun> NeedlessDeriveLint<'r, Run> {
         let agreed = AgreedRemovals::settle(self, programs, &keyed);
         let mut warnings = Diagnostics::default();
         for (linted, warned) in programs.iter().zip(agreed.warned_once()) {
-            for form in warned.candidates {
-                if warned.warned.contains(&form.target) {
-                    warnings.push(Self::warning(linted.program, form));
-                }
+            for form in warned.warned {
+                warnings.push(Self::warning(linted.program, form));
             }
         }
         warnings

@@ -395,14 +395,7 @@ impl<'a> MoveChecker<'a> {
     }
 
     fn callee_usage(&self, callee: &TypedExpr) -> ReadUsage {
-        let runs_once = match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.closure_kinds.is_once(*binding),
-            TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
-                BoundClosureKinds::of_taken_value(&callee.ty) == Some(ClosureKind::FnOnce)
-            }
-            _ => false,
-        };
-        if runs_once {
+        if self.closure_kinds.is_moved_by_call(callee) {
             ReadUsage::Move
         } else {
             ReadUsage::Borrow

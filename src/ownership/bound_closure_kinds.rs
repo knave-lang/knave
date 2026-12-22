@@ -1,7 +1,9 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::types::{ClosureKind, Type, TypedPattern};
+use crate::types::{
+    ClosureKind, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedPattern, TypedStructExpr,
+};
 
 #[derive(Default)]
 pub(super) struct BoundClosureKinds {
@@ -31,6 +33,16 @@ impl BoundClosureKinds {
         }
     }
 
+    pub(super) fn is_moved_by_call(&self, callee: &TypedExpr) -> bool {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.is_once(*binding),
+            TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
+                Self::of_taken_value(&callee.ty) == Some(ClosureKind::FnOnce)
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn kind_of(&self, binding: BindingId) -> Option<ClosureKind> {
         if self.is_copied(binding) {
             Some(ClosureKind::Fn)
@@ -45,7 +57,7 @@ impl BoundClosureKinds {
         self.copied.contains(&binding)
     }
 
-    pub(super) fn is_once(&self, binding: BindingId) -> bool {
+    fn is_once(&self, binding: BindingId) -> bool {
         self.once.contains(&binding)
     }
 }

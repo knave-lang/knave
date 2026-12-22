@@ -14,13 +14,13 @@ use crate::types::form_selection::FormSelection;
 use crate::types::forms::{
     AnnotationLowering, Bindings, ChildTyping, CollectionAssumptions, CollectionItems,
     CollectionLookups, ExpectedBorrows, ExpectedChild, ExpectedChildTyping, FieldMoves,
-    FunctionFrames, GlobalReferences, IteratedArgument, IteratorShapes, KeyBorrows, LiteralChecks,
-    LiteralUnknowns, LocalScope, LocalTypes, MacroOriginLookups, MapKeyRules, MapKeys, Obligations,
-    OpenUnknowns, OperandTyping, OptionShapes, PairParts, PlaceReads, PlaceWrites,
-    PlainTypeDisplays, RecurTargets, ReferentCollections, SchemeInstantiation, SliceShapes,
-    StructBases, SyntheticCall, SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays,
-    TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution, Unknowns, VariantArms,
-    VectorShapes,
+    FunctionFrames, GlobalReferences, GuidedChildTyping, IteratedArgument, IteratorShapes,
+    KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope, LocalTypes, MacroOriginLookups,
+    MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes, PairParts,
+    PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections,
+    SchemeInstantiation, SliceShapes, StructBases, SyntheticCall, SyntheticCalls, TemplateSchemes,
+    TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution,
+    Unknowns, VariantArms, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::InferredSpan;
@@ -39,6 +39,19 @@ impl ChildTyping for TypeChecker {
         self.checking.inferred_expressions += 1;
         InferredSpan::around(self, child.span(), |checker| {
             FormSelection::of(child).type_in(checker)
+        })
+    }
+}
+
+impl GuidedChildTyping for TypeChecker {
+    fn type_child_guided_by(
+        &mut self,
+        child: &Expr,
+        expectation: &Expectation,
+    ) -> Result<TypedExpr, Diagnostic> {
+        self.checking.inferred_expressions += 1;
+        InferredSpan::around(self, child.span(), |checker| {
+            FormSelection::of_expected(child, expectation).type_in(checker)
         })
     }
 }

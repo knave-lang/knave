@@ -33,6 +33,7 @@ mod closure_facts;
 mod collected_facts;
 mod collection;
 mod collection_assumption;
+mod collection_call;
 mod collection_call_selection;
 mod collection_capabilities;
 mod collection_item;

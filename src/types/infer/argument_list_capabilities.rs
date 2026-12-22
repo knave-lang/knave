@@ -1,32 +1,17 @@
-use crate::core::{Expr, Lambda};
+use crate::core::Lambda;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
-use crate::types::expectation::Expectation;
-use crate::types::form_selection::FormSelection;
 use crate::types::forms::{
     ClosureArguments, ClosureLiteral, ExpectedFunction, ExpressionForm, FunctionValueWrapping,
-    FunctionValues, GuidedChildTyping, IteratedArgument, IteratedArguments, ParameterSharing,
+    FunctionValues, IteratedArgument, IteratedArguments, ParameterSharing,
 };
 use crate::types::function_shape::FunctionShape;
-use crate::types::inferred_span::InferredSpan;
 use crate::types::passing::SharedVariables;
 use crate::types::problems::MismatchContext;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
-
-impl GuidedChildTyping for TypeChecker {
-    fn type_child_guided_by(
-        &mut self,
-        child: &Expr,
-        expectation: &Expectation,
-    ) -> Result<TypedExpr, Diagnostic> {
-        InferredSpan::around(self, child.span(), |checker| {
-            FormSelection::of_expected(child, expectation).type_in(checker)
-        })
-    }
-}
 
 impl ClosureArguments for TypeChecker {
     fn type_closure_argument(

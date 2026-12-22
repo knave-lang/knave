@@ -1,12 +1,12 @@
 use super::checker::TypeChecker;
+use super::collection_call::CollectionCall;
 use super::collection_call_selection::CollectionCallSelection;
 use super::expectation::Expectation;
 use super::forms::{
-    Application, Borrowing, ChildTyping, ClosureLiteral, Conditional, Dereference,
-    ExpectedFunction, ExpressionForm, FieldAccess, IfOperands, InlineRust,
-    LabeledVariantConstruction, LiteralValue, PatternMatch, Propagation, Recurrence, Sequence,
-    ShallowResolution, StructConstruction, StructUpdate, TypeTextRequest, VariableReference,
-    VariantConstruction,
+    Application, Borrowing, ClosureLiteral, Conditional, Dereference, ExpectedFunction,
+    ExpressionForm, FieldAccess, IfOperands, InlineRust, LabeledVariantConstruction, LiteralValue,
+    PatternMatch, Propagation, Recurrence, Sequence, ShallowResolution, StructConstruction,
+    StructUpdate, TypeTextRequest, VariableReference, VariantConstruction,
 };
 use super::problems::{MismatchContext, TypeProblems};
 use super::ty::Type;
@@ -35,71 +35,23 @@ impl<'e> FormSelection<'e> {
     }
 
     pub(super) fn type_in(&self, checker: &mut TypeChecker) -> Result<TypedExpr, Diagnostic> {
-        match self.expectation {
-            Some(expectation) => self.type_expected(checker, expectation),
-            None => self.type_without_expectation(checker),
-        }
-    }
-
-    fn type_expected(
-        &self,
-        checker: &mut TypeChecker,
-        expectation: &Expectation,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let span = self.expr.span();
-        let hint = Some(Expectation::plain(expectation.expected));
-        match self.expr.kind() {
-            ExprKind::Fn(lambda) => self.type_expected_closure(checker, lambda, expectation),
-            ExprKind::Call(callee, arguments) => {
-                Application::new(callee, arguments, span).type_against(checker, hint)
-            }
-            ExprKind::Control(Control::Match(value, arms)) => {
-                PatternMatch::new(value, arms, span).type_against(checker, hint)
-            }
-            ExprKind::Variant(binding, arguments) => {
-                VariantConstruction::new(*binding, arguments, span).type_against(checker, hint)
-            }
-            ExprKind::LabeledVariant(binding, fields) => {
-                LabeledVariantConstruction::new(*binding, fields, span).type_against(checker, hint)
-            }
-            _ => checker.type_child(self.expr),
-        }
-    }
-
-    fn type_expected_closure(
-        &self,
-        checker: &mut TypeChecker,
-        lambda: &Lambda,
-        expectation: &Expectation,
-    ) -> Result<TypedExpr, Diagnostic> {
-        match checker.shallow(expectation.expected) {
-            Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
-                let context = &expectation.context;
-                let expected = ExpectedFunction {
-                    parameters: &parameters,
-                    result: &result,
-                    context: context.clone(),
-                    written: matches!(context, MismatchContext::Signature { .. }),
-                };
-                ClosureLiteral::new(lambda, self.expr.span(), Some(expected))
-                    .type_against(checker, None)
-            }
-            _ => checker.type_child(self.expr),
-        }
-    }
-
-    fn type_without_expectation(&self, checker: &mut TypeChecker) -> Result<TypedExpr, Diagnostic> {
-        let span = self.expr.span();
         match self.expr.kind() {
             ExprKind::Leaf(leaf) => self.type_leaf(checker, leaf),
-            ExprKind::Fn(lambda) => {
-                ClosureLiteral::new(lambda, span, None).type_against(checker, None)
-            }
-            ExprKind::Call(callee, arguments) => {
-                Application::new(callee, arguments, span).type_against(checker, None)
-            }
+            ExprKind::Fn(lambda) => self.type_closure(checker, lambda),
             ExprKind::Control(control) => self.type_control(checker, control),
-            _ => self.type_nested(checker),
+            ExprKind::Struct(form) => self.type_struct(checker, form),
+            ExprKind::Call(..) | ExprKind::Variant(..) | ExprKind::LabeledVariant(..) => {
+                self.type_application(checker)
+            }
+            ExprKind::Recur(_)
+            | ExprKind::Try(_)
+            | ExprKind::Infer(_)
+            | ExprKind::Borrow(..)
+            | ExprKind::Deref(_) => self.type_operation(checker),
+            ExprKind::Assoc(_) | ExprKind::MapAt(..) | ExprKind::PushAt(_) | ExprKind::SetAt(_) => {
+                CollectionCallSelection::new(self.collection_call(), self.expr.span())
+                    .type_in(checker)
+            }
         }
     }
 
@@ -112,6 +64,35 @@ impl<'e> FormSelection<'e> {
             }
             Leaf::Quote(_) => Err(TypeProblems::quote_at_runtime(span)),
             Leaf::Rust(template) => InlineRust::new(template, span).type_against(checker, None),
+        }
+    }
+
+    fn type_closure(
+        &self,
+        checker: &mut TypeChecker,
+        lambda: &Lambda,
+    ) -> Result<TypedExpr, Diagnostic> {
+        let shape = (self.expectation).map(|expectation| checker.shallow(expectation.expected));
+        let expected = (shape.as_ref()).and_then(|shape| self.expected_function(lambda, shape));
+        ClosureLiteral::new(lambda, self.expr.span(), expected).type_against(checker, None)
+    }
+
+    fn expected_function<'s>(
+        &self,
+        lambda: &Lambda,
+        shape: &'s Type,
+    ) -> Option<ExpectedFunction<'s>> {
+        let context = self.expectation?.context.clone();
+        match shape {
+            Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
+                Some(ExpectedFunction {
+                    parameters,
+                    result,
+                    written: matches!(context, MismatchContext::Signature { .. }),
+                    context,
+                })
+            }
+            _ => None,
         }
     }
 
@@ -132,27 +113,8 @@ impl<'e> FormSelection<'e> {
                 Conditional::new(operands, span).type_against(checker, None)
             }
             Control::Match(value, arms) => {
-                PatternMatch::new(value, arms, span).type_against(checker, None)
+                PatternMatch::new(value, arms, span).type_against(checker, self.hint())
             }
-        }
-    }
-
-    fn type_nested(&self, checker: &mut TypeChecker) -> Result<TypedExpr, Diagnostic> {
-        let span = self.expr.span();
-        match self.expr.kind() {
-            ExprKind::Recur(arguments) => {
-                Recurrence::new(arguments, span).type_against(checker, None)
-            }
-            ExprKind::Try(value) => Propagation::new(value, span).type_against(checker, None),
-            ExprKind::Infer(operand) => {
-                TypeTextRequest::new(operand, span).type_against(checker, None)
-            }
-            ExprKind::Borrow(kind, value) => {
-                Borrowing::new(*kind, value, span).type_against(checker, None)
-            }
-            ExprKind::Deref(value) => Dereference::new(value, span).type_against(checker, None),
-            ExprKind::Struct(form) => self.type_struct(checker, form),
-            _ => self.type_composite(checker),
         }
     }
 
@@ -175,16 +137,56 @@ impl<'e> FormSelection<'e> {
         }
     }
 
-    fn type_composite(&self, checker: &mut TypeChecker) -> Result<TypedExpr, Diagnostic> {
+    fn type_application(&self, checker: &mut TypeChecker) -> Result<TypedExpr, Diagnostic> {
         let span = self.expr.span();
         match self.expr.kind() {
+            ExprKind::Call(callee, arguments) => {
+                Application::new(callee, arguments, span).type_against(checker, self.hint())
+            }
             ExprKind::Variant(binding, arguments) => {
-                VariantConstruction::new(*binding, arguments, span).type_against(checker, None)
+                VariantConstruction::new(*binding, arguments, span)
+                    .type_against(checker, self.hint())
             }
             ExprKind::LabeledVariant(binding, fields) => {
-                LabeledVariantConstruction::new(*binding, fields, span).type_against(checker, None)
+                LabeledVariantConstruction::new(*binding, fields, span)
+                    .type_against(checker, self.hint())
             }
-            _ => CollectionCallSelection::of(self.expr).type_in(checker),
+            _ => unreachable!("`type_in` passes only applications"),
+        }
+    }
+
+    fn hint(&self) -> Option<Expectation<'e>> {
+        self.expectation
+            .map(|expectation| Expectation::plain(expectation.expected))
+    }
+
+    fn type_operation(&self, checker: &mut TypeChecker) -> Result<TypedExpr, Diagnostic> {
+        let span = self.expr.span();
+        match self.expr.kind() {
+            ExprKind::Recur(arguments) => {
+                Recurrence::new(arguments, span).type_against(checker, None)
+            }
+            ExprKind::Try(value) => Propagation::new(value, span).type_against(checker, None),
+            ExprKind::Infer(operand) => {
+                TypeTextRequest::new(operand, span).type_against(checker, None)
+            }
+            ExprKind::Borrow(kind, value) => {
+                Borrowing::new(*kind, value, span).type_against(checker, None)
+            }
+            ExprKind::Deref(value) => Dereference::new(value, span).type_against(checker, None),
+            _ => unreachable!("`type_in` passes only operations"),
+        }
+    }
+
+    fn collection_call(&self) -> CollectionCall<'e> {
+        match self.expr.kind() {
+            ExprKind::Assoc(path) => CollectionCall::Assoc(path),
+            ExprKind::MapAt(operation, value, arguments) => {
+                CollectionCall::MapAt(*operation, value, arguments)
+            }
+            ExprKind::PushAt(push) => CollectionCall::PushAt(push),
+            ExprKind::SetAt(path) => CollectionCall::SetAt(path),
+            _ => unreachable!("`type_in` passes only collection calls"),
         }
     }
 }

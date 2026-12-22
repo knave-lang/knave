@@ -1,5 +1,6 @@
 use super::checker::TypeChecker;
 use super::collection::Collection;
+use super::collection_call::CollectionCall;
 use super::forms::{
     Association, ChildTyping, CollectionIteration, ExpressionForm, MapIteration, MapKeyRules,
     MapLookup, MapUpdate, MapWrite, OpenSetAt, PairPartRead, ReferentCollections, SliceGet,
@@ -7,38 +8,36 @@ use super::forms::{
 };
 use super::positional_read::PositionalRead;
 use super::typed::TypedExpr;
-use crate::core::{Expr, ExprKind, KeyedPath, MapOperation, Push};
+use crate::core::{Expr, KeyedPath, MapOperation, Push};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
 pub(super) struct CollectionCallSelection<'e> {
-    kind: &'e ExprKind,
+    call: CollectionCall<'e>,
     span: Span,
 }
 
 impl<'e> CollectionCallSelection<'e> {
-    pub(super) fn of(expr: &'e Expr) -> Self {
-        Self {
-            kind: expr.kind(),
-            span: expr.span(),
-        }
+    pub(super) fn new(call: CollectionCall<'e>, span: Span) -> Self {
+        Self { call, span }
     }
 
     pub(super) fn type_in(&self, checker: &mut TypeChecker) -> Result<TypedExpr, Diagnostic> {
-        match self.kind {
-            ExprKind::Assoc(path) => Association::new(path, self.span).type_against(checker, None),
-            ExprKind::MapAt(operation, value, arguments) => {
+        match self.call {
+            CollectionCall::Assoc(path) => {
+                Association::new(path, self.span).type_against(checker, None)
+            }
+            CollectionCall::MapAt(operation, value, arguments) => {
                 let value = checker.type_child(value)?;
                 CollectionReadSelection {
-                    operation: *operation,
+                    operation,
                     arguments,
                     span: self.span,
                 }
                 .type_with(checker, value)
             }
-            ExprKind::PushAt(push) => self.type_push(checker, push),
-            ExprKind::SetAt(path) => self.type_write(checker, path),
-            _ => unreachable!("`FormSelection` selects every other expression's form"),
+            CollectionCall::PushAt(push) => self.type_push(checker, push),
+            CollectionCall::SetAt(path) => self.type_write(checker, path),
         }
     }
 

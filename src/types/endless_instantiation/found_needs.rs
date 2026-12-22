@@ -16,10 +16,6 @@ impl FoundNeeds {
         self.needs
     }
 
-    pub(super) fn next_position(&self) -> usize {
-        self.needs.len()
-    }
-
     pub(super) fn add_call(&mut self, call: &PassedCall<'_>, site: Span) -> Option<usize> {
         let position = self.add(call.callee, site)?;
         let arguments = call.arguments.iter();

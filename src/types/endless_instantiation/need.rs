@@ -25,10 +25,6 @@ impl NeedTarget {
             _ => None,
         }
     }
-
-    pub(super) fn names_a_function(expr: &TypedExpr) -> bool {
-        expr.function_value().is_some() && Self::named_by(expr).is_some()
-    }
 }
 
 #[derive(Clone)]

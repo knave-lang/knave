@@ -1,6 +1,7 @@
 use super::emitted_types::Constructed;
 use super::{
-    EmittedArgument, EmittedLocals, EmittedTypes, FoundNeeds, Need, NeedTarget, TypeShape,
+    EmittedArgument, EmittedLocals, EmittedTypes, FoundNeeds, Need, NeedTarget, PassedType,
+    TypeShape,
 };
 use crate::core::ReferenceKind;
 use crate::source::Span;
@@ -83,10 +84,15 @@ impl<'p> BodyNeeds<'p> {
         if let TypedLeaf::Local(local) = leaf {
             return self.locals.get(*local).unwrap_or(&expr.ty).clone();
         }
-        let need = self.found.add(expr, expr.span);
-        self.found
-            .give_type(need, TypeShape::of(&expr.ty).without_nested_references());
+        self.add_leaf(expr);
         expr.ty.clone()
+    }
+
+    fn add_leaf(&mut self, leaf: &TypedExpr) -> Option<usize> {
+        let need = self.found.add(leaf, leaf.span);
+        self.found
+            .give_type(need, TypeShape::of(&leaf.ty).without_nested_references());
+        need
     }
 
     fn visit_lambda(&mut self, lambda: &TypedLambda, checked: &Type) -> Type {
@@ -105,30 +111,48 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit_call(&mut self, call: &PassedCall<'_>, site: Span) -> Type {
         let need = self.found.add_call(call, site);
-        let mut passed = Vec::new();
-        let mut function_values = Vec::new();
-        for (position, argument) in call.arguments.iter().enumerate() {
-            function_values.push(self.found.next_position());
-            let emitted = EmittedArgument::new(argument, self.visit(&argument.value));
-            passed.push(if NeedTarget::names_a_function(&argument.value) {
-                None
-            } else if self.types.calls().reads_a_member_of(position, call.callee) {
-                Some(emitted.passed_for_a_member())
-            } else {
-                Some(emitted.passed())
-            });
-        }
+        let passed = self.visit_arguments(call);
         let called = self.visit_callee(call.callee, &passed);
         self.found.give_type(need, called.clone());
+        self.finish_named_functions(&passed, &called);
+        Self::result_of(called)
+    }
+
+    fn visit_arguments(&mut self, call: &PassedCall<'_>) -> Vec<PassedType> {
+        let positions = 0..call.arguments.len();
+        positions
+            .map(|position| self.visit_argument(call, position))
+            .collect()
+    }
+
+    fn visit_argument(&mut self, call: &PassedCall<'_>, position: usize) -> PassedType {
+        let argument = &call.arguments[position];
+        if let Some(need) = self.visit_named_function(&argument.value) {
+            return PassedType::OfUnfinishedNeed(need);
+        }
+        let emitted = EmittedArgument::new(argument, self.visit(&argument.value));
+        let reads_a_member = self.types.calls().reads_a_member_of(position, call.callee);
+        PassedType::Emitted(if reads_a_member {
+            emitted.passed_for_a_member()
+        } else {
+            emitted.passed()
+        })
+    }
+
+    fn visit_named_function(&mut self, value: &TypedExpr) -> Option<usize> {
+        match &value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(_)) => self.add_leaf(value),
+            _ => None,
+        }
+    }
+
+    fn finish_named_functions(&mut self, passed: &[PassedType], called: &Type) {
         let parameters = called.parameters().unwrap_or_default();
-        let named = passed.iter().zip(function_values).zip(parameters);
-        for ((passed, function_value), parameter) in named {
-            if passed.is_none() {
-                self.found
-                    .give_type(Some(function_value), parameter.clone());
+        for (passed, parameter) in passed.iter().zip(parameters) {
+            if let PassedType::OfUnfinishedNeed(need) = passed {
+                self.found.give_type(Some(*need), parameter.clone());
             }
         }
-        Self::result_of(called)
     }
 
     fn result_of(called: Type) -> Type {
@@ -138,7 +162,7 @@ impl<'p> BodyNeeds<'p> {
         }
     }
 
-    fn visit_callee(&mut self, callee: &TypedExpr, passed: &[Option<Type>]) -> Type {
+    fn visit_callee(&mut self, callee: &TypedExpr, passed: &[PassedType]) -> Type {
         let is_named = NeedTarget::named_by(callee).is_some();
         let visited = (!is_named).then(|| self.visit(callee));
         match (&callee.kind, visited) {

@@ -1,4 +1,4 @@
-use super::{ContainerView, EmittedGenerics, Implementations, TypeShape};
+use super::{ContainerView, EmittedGenerics, Implementations, PassedType, TypeShape};
 use crate::core::{AutoborrowedReceiver, ParsedTemplate};
 use crate::types::borrowed_index::BorrowedIndex;
 use crate::types::clause_choice::ClauseChoice;
@@ -18,7 +18,7 @@ impl<'p> EmittedCalls<'p> {
         }
     }
 
-    pub(super) fn called(&self, callee: &TypedExpr, passed: &[Option<Type>]) -> Type {
+    pub(super) fn called(&self, callee: &TypedExpr, passed: &[PassedType]) -> Type {
         let Some(definition) = self.called_definition(callee) else {
             return Self::called_as_checked(&callee.ty, passed);
         };
@@ -26,7 +26,7 @@ impl<'p> EmittedCalls<'p> {
         let parameters = declared.parameters().unwrap_or_default().iter();
         let passed = parameters
             .zip(passed)
-            .filter_map(|(parameter, passed)| Some((parameter, passed.as_ref()?)));
+            .filter_map(|(parameter, passed)| Some((parameter, passed.emitted()?)));
         EmittedGenerics::filled_in(declared, &callee.ty, passed)
     }
 
@@ -55,14 +55,14 @@ impl<'p> EmittedCalls<'p> {
         }
     }
 
-    fn called_as_checked(checked: &Type, passed: &[Option<Type>]) -> Type {
+    fn called_as_checked(checked: &Type, passed: &[PassedType]) -> Type {
         let Type::Function(kind, parameters, result) = checked else {
             return checked.clone();
         };
         let emitted: Vec<Type> = parameters
             .iter()
             .zip(passed)
-            .map(|(parameter, passed)| passed.as_ref().unwrap_or(parameter))
+            .map(|(parameter, passed)| passed.emitted().unwrap_or(parameter))
             .map(Type::without_written_lifetimes)
             .collect();
         let mut pairs = parameters.iter().zip(&emitted);
@@ -81,7 +81,7 @@ impl<'p> EmittedCalls<'p> {
 
 #[cfg(test)]
 mod tests {
-    use super::EmittedCalls;
+    use super::{EmittedCalls, PassedType};
     use crate::types::ClosureKind;
     use crate::types::ty::Type;
 
@@ -98,17 +98,21 @@ mod tests {
         let lent = Type::shared(Type::unit());
         let checked = CallFixture::of(lent.clone(), lent.clone());
         assert_eq!(
-            EmittedCalls::called_as_checked(&checked, &[Some(lent)]),
+            EmittedCalls::called_as_checked(&checked, &[PassedType::Emitted(lent)]),
             checked
         );
-        assert_eq!(EmittedCalls::called_as_checked(&checked, &[None]), checked);
+        assert_eq!(
+            EmittedCalls::called_as_checked(&checked, &[PassedType::OfUnfinishedNeed(0)]),
+            checked
+        );
     }
 
     #[test]
     fn a_call_with_another_type_loses_the_references_of_its_result() {
         let (unit, lent) = (Type::unit(), Type::shared(Type::unit()));
         let checked = CallFixture::of(unit.clone(), lent.clone());
-        let called = EmittedCalls::called_as_checked(&checked, &[Some(lent.clone())]);
+        let called =
+            EmittedCalls::called_as_checked(&checked, &[PassedType::Emitted(lent.clone())]);
         assert_eq!(called, CallFixture::of(lent, unit));
     }
 

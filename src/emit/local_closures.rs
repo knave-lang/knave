@@ -18,20 +18,20 @@ pub struct LocalClosures<'a> {
 }
 
 impl<'a> LocalClosures<'a> {
-    pub fn new(program: &'a TypedProgram) -> Self {
+    pub fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
         Self {
             program,
             argument_borrows: FxHashMap::default(),
             borrowed_parameters: FxHashMap::default(),
             mutably_borrowed_arguments: FxHashSet::default(),
-            unnamed: UnnamedClosures::new(program),
+            unnamed: UnnamedClosures::new(program, plan),
         }
     }
 
-    pub fn of(program: &'a TypedProgram, value: &'a TypedExpr) -> Self {
+    pub fn of(program: &'a TypedProgram, plan: &'a EmitPlan<'a>, value: &'a TypedExpr) -> Self {
         let mut found = Self {
-            unnamed: UnnamedClosures::within(program, value),
-            ..Self::new(program)
+            unnamed: UnnamedClosures::new(program, plan).within(value),
+            ..Self::new(program, plan)
         };
         if !program.ownership.borrowing_lambdas.is_empty() {
             found.find_closures(value);
@@ -48,13 +48,8 @@ impl<'a> LocalClosures<'a> {
         }
     }
 
-    pub(super) fn annotated(
-        &mut self,
-        plan: &EmitPlan,
-        binder: TypedBinder,
-        value: &TypedExpr,
-    ) -> TypedBinder {
-        self.unnamed.annotated(plan, binder, value)
+    pub(super) fn annotated(&mut self, binder: TypedBinder, value: &TypedExpr) -> TypedBinder {
+        self.unnamed.annotated(binder, value)
     }
 
     pub fn borrows_arguments_of(&self, closure: BindingId) -> bool {

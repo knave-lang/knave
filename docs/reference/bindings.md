@@ -127,7 +127,7 @@ A `def` whose value is a function defines a function. `defn` is the short way to
 20
 ```
 
-A `def` whose value is the name of a function also defines a function. It works wherever the named function does, so a generic function stays generic under the new name.
+A `def` whose value is the name of a function also defines a function. Its type is inferred as for a `defn` that calls the named function, so a generic function stays generic under the new name.
 
 ```knave
 (defstruct (tagged a)

@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_two_literal_types.knv
+---
+error[L0401]: mismatched types
+ --> check/function_definition_two_literal_types.knv:7:19
+  |
+7 |   (println (twice 2.5)))
+  |                   ^^^ expected `int`, found a float
+  |
+  = note: `value` defaulted to `int`, because `twice` is called with `int` and with `float`
+  = help: give `twice` one parameter type with a `type` signature, such as `(type twice (fn (int) int))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

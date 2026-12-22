@@ -14,6 +14,9 @@ pub struct FunctionValueWrapper<'a> {
 }
 
 impl<'a> FunctionValueWrapper<'a> {
+    const IGNORED_PARAMETER: &'static str = "_";
+    const UNNAMED_PARAMETER: &'static str = "argument";
+
     pub fn new(bindings: &'a mut BindingArena) -> Self {
         Self {
             bindings,
@@ -71,10 +74,10 @@ impl<'a> FunctionValueWrapper<'a> {
     }
 
     fn parameter_name(&self, position: usize) -> Rc<str> {
-        match self.named_after.get(position) {
-            Some(parameter) => self.bindings.get(*parameter).shared_name(),
-            None => "argument".into(),
-        }
+        (self.named_after.get(position))
+            .map(|parameter| self.bindings.get(*parameter).shared_name())
+            .filter(|name| name.as_ref() != Self::IGNORED_PARAMETER)
+            .unwrap_or_else(|| Self::UNNAMED_PARAMETER.into())
     }
 }
 

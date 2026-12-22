@@ -70,6 +70,7 @@ use super::open_annotations::OpenAnnotations;
 use super::open_collections::OpenCollections;
 use super::open_read_settlement::OpenReadSettlement;
 use super::passing::ArgumentPassing;
+use super::passing::CalleePassing;
 use super::passing::PassingFacts;
 use super::passing::PassingTables;
 use super::passing::SharedCall;
@@ -789,7 +790,9 @@ impl TypeChecker {
             },
             None => MismatchContext::Plain,
         };
-        let value = self.infer_against(member.value, &expected, context)?;
+        let value = (self.infer_against(member.value, &expected, context)).map_err(|problem| {
+            CalleePassing::new(self).explain_named_function(member.value, problem)
+        })?;
         let parameters = &self.collected.checking_facts.alias_parameters;
         let wrapper = FunctionValueWrapper::new(&mut self.bindings)
             .naming_after(parameters.of(member.binding));

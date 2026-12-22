@@ -1,4 +1,5 @@
 use super::{ParameterCallRequest, ParameterSlot};
+use crate::core::{Expr, ExprKind, Leaf};
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
 use crate::types::assumed_collection_problems::AssumedCollectionProblems;
 use crate::types::borrowed_items::ArgumentSite;
@@ -121,6 +122,24 @@ where
         let count = self.context.written_parameter_count(slot.function);
         let parameter = self.context.pasted(&self.context.resolve(found));
         parameter.signature_with_only_parameter(count, slot.position)
+    }
+
+    pub(in crate::types) fn explain_named_function(
+        &self,
+        value: &Expr,
+        diagnostic: Diagnostic,
+    ) -> Diagnostic {
+        let ExprKind::Leaf(Leaf::Var(function)) = value.kind() else {
+            return diagnostic;
+        };
+        let function = *function;
+        let defaulted = (0..self.context.written_parameter_count(function))
+            .map(|position| ParameterSlot { function, position })
+            .find(|slot| (self.context.literal_default(slot.function, slot.position)).is_some());
+        match defaulted {
+            Some(slot) => self.explain_literal_default(slot, diagnostic),
+            None => diagnostic,
+        }
     }
 
     pub(in crate::types) fn explain_literal_default(

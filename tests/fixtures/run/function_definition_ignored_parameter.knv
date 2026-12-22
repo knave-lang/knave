@@ -1,0 +1,6 @@
+(defn first-of (value _) value)
+
+(def pick first-of)
+
+(defn main ()
+  (println (pick 1 2)))

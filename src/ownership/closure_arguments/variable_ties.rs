@@ -33,7 +33,7 @@ impl<'p> VariableTies<'p> {
     fn tied_positions(&self, parameters: &[Type], passed: &[Type]) -> Vec<usize> {
         (parameters.iter().zip(passed).enumerate())
             .filter(|(_, (parameter, passed))| {
-                self.returns_every_borrow(parameter.referent(), Self::beneath(parameter, passed))
+                self.ties_every_borrow(parameter.referent(), Self::beneath(parameter, passed))
             })
             .map(|(position, _)| position)
             .collect()
@@ -45,6 +45,10 @@ impl<'p> VariableTies<'p> {
         } else {
             passed
         }
+    }
+
+    fn ties_every_borrow(&self, parameter: &Type, passed: &Type) -> bool {
+        self.program.type_holds_borrow(passed) && self.returns_every_borrow(parameter, passed)
     }
 
     fn returns_every_borrow(&self, parameter: &Type, passed: &Type) -> bool {

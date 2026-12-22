@@ -72,7 +72,7 @@ impl TypeTextWriter {
     }
 
     fn vars_with_their_bounds(checker: &TypeChecker, operand: &Type) -> Vec<TypeVar> {
-        let mut vars = checker.free_vars(operand);
+        let mut vars = checker.type_variables().free_in(operand);
         let mut position = 0;
         while let Some(var) = vars.get(position).copied() {
             for named in Self::vars_in_bounds(checker, var) {
@@ -90,7 +90,7 @@ impl TypeTextWriter {
             .self_plain_bounds(var)
             .iter()
             .filter_map(|bound| bound.argument.as_ref())
-            .flat_map(|argument| checker.free_vars(argument))
+            .flat_map(|argument| checker.type_variables().free_in(argument))
             .collect()
     }
 

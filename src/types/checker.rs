@@ -889,7 +889,7 @@ impl TypeChecker {
     }
 
     pub(super) fn self_plain_bounds(&self, var: TypeVar) -> Vec<Bound> {
-        let bounds = TypeVariables::new(&self.unifier).self_plain_bounds(var);
+        let bounds = self.type_variables().self_plain_bounds(var);
         self.declarations
             .traits()
             .table
@@ -900,12 +900,12 @@ impl TypeChecker {
     fn monomorphic_vars(&self) -> FxHashSet<TypeVar> {
         self.monomorphic
             .iter()
-            .flat_map(|monomorphic| self.free_vars(monomorphic))
+            .flat_map(|monomorphic| self.type_variables().free_in(monomorphic))
             .collect()
     }
 
-    pub(super) fn free_vars(&self, value: &Type) -> Vec<TypeVar> {
-        TypeVariables::new(&self.unifier).free_in(value)
+    pub(super) fn type_variables(&self) -> TypeVariables<'_> {
+        TypeVariables::new(&self.unifier)
     }
 
     fn implementation_check(&self) -> ImplementationCheck<'_> {

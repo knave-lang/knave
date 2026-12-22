@@ -1,3 +1,4 @@
+use super::kept_captures::KeptCaptures;
 use super::loan_depth::LoanDepth;
 use crate::core::BindingId;
 
@@ -5,7 +6,7 @@ use crate::core::BindingId;
 pub struct HeldValue {
     binding: BindingId,
     depth: isize,
-    keeps_captures: bool,
+    kept_captures: KeptCaptures,
 }
 
 impl HeldValue {
@@ -13,7 +14,7 @@ impl HeldValue {
         Self {
             binding,
             depth: 0,
-            keeps_captures: true,
+            kept_captures: KeptCaptures::All,
         }
     }
 
@@ -21,13 +22,13 @@ impl HeldValue {
         self.binding
     }
 
-    pub fn keeps_captures(&self) -> bool {
-        self.keeps_captures
+    pub fn kept_captures(&self) -> KeptCaptures {
+        self.kept_captures
     }
 
-    pub fn without_captures(self) -> Self {
+    pub fn narrowed(self, kept: KeptCaptures) -> Self {
         Self {
-            keeps_captures: false,
+            kept_captures: self.kept_captures.narrowed(kept),
             ..self
         }
     }

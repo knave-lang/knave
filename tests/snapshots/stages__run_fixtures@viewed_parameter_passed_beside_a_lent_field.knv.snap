@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/viewed_parameter_passed_beside_a_lent_field.knv
+---
+false
+3

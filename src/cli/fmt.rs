@@ -25,6 +25,7 @@ use super::working_directory::WorkingDirectory;
 use crate::format::{FormatFailure, ModuleLookup, SourceFormatter};
 use crate::language::Language;
 use crate::modules::ModuleSources;
+use crate::source::SourceId;
 use compared_roots::ComparedRoots;
 use file_lookup::FileLookup;
 use formatted_files::FormattedFiles;
@@ -106,7 +107,8 @@ impl FmtCommand {
         }
         let mut lookups = NearbyProjects::new(FormattedFiles::none());
         let lookup = lookups.lookup_for(&name, terminal);
-        match self.formatted(terminal, &name, text.clone(), &lookup) {
+        let source = terminal.sources().add(name.display(), text.clone());
+        match self.formatted(terminal, &name, source, &lookup) {
             Ok(formatted) => self.answer_standard_input(&name, &text, &formatted),
             Err(status) => status,
         }
@@ -183,29 +185,37 @@ impl FmtCommand {
         path: &Path,
         lookups: &mut NearbyProjects,
     ) -> ExitStatus {
-        let text = match ModuleSources::read_file(path) {
-            Ok(text) => text,
-            Err(error) => {
-                let output = terminal.diagnostic_output();
-                return UnreadableFile::new(path, &error).report_to(&*output);
-            }
+        let source = match terminal.sources().load_unreported(path) {
+            Ok(source) => source,
+            Err(error) => return Self::report_unreadable(terminal, path, &error),
         };
         let lookup = lookups.lookup_for(path, terminal);
-        match self.formatted(terminal, path, text.clone(), &lookup) {
-            Ok(formatted) if formatted == text => ExitStatus::Success,
+        match self.formatted(terminal, path, source, &lookup) {
+            Ok(formatted) if formatted == terminal.source_file(source).text() => {
+                ExitStatus::Success
+            }
             Ok(formatted) => self.apply(path, &formatted),
             Err(status) => status,
         }
+    }
+
+    fn report_unreadable(terminal: &Terminal, path: &Path, error: &io::Error) -> ExitStatus {
+        let output = terminal.diagnostic_output();
+        let unreadable = UnreadableFile::new(path, error);
+        if ProgramFile::is_project_file(path) {
+            unreadable.warn_to(&*output);
+            return ExitStatus::Success;
+        }
+        unreadable.report_to(&*output)
     }
 
     fn formatted(
         &mut self,
         terminal: &mut Terminal,
         path: &Path,
-        text: String,
+        source: SourceId,
         lookup: &FileLookup,
     ) -> Result<String, ExitStatus> {
-        let source = terminal.sources().add(path.display(), text);
         let formatted = self
             .formatter
             .format(terminal.source_file(source), lookup.modules())

@@ -19,6 +19,7 @@ use super::text_refusals::TextRefusals;
 use super::text_value::TextValue;
 use super::transfer::Transfer;
 use super::viewed_parameters::ViewedParameters;
+use super::wrapped_text_slots::WrappedTextSlots;
 use crate::core::BindingId;
 use crate::source::{SourceId, Span};
 use crate::types::GenericId;
@@ -99,7 +100,8 @@ impl FlowFixture {
 
     pub fn viewed(&self) -> FxHashSet<BindingId> {
         let lent = [Self::PARAMETER_BINDING].into_iter().collect();
-        ViewedParameters::new(&self.graph, &lent).decided()
+        let wrapped = WrappedTextSlots::default();
+        ViewedParameters::new(&self.graph, &lent, &wrapped).decided()
     }
 
     pub fn refused_at(&self) -> Vec<usize> {

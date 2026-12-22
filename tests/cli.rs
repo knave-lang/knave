@@ -2182,7 +2182,7 @@ fn fmt_reports_why_a_project_does_not_load_before_the_load_warning() {
 }
 
 #[test]
-fn fmt_reports_an_unreadable_project_file_it_formats_once() {
+fn fmt_warns_once_of_an_unreadable_project_file_it_formats_and_exits_0() {
     let sandbox =
         Sandbox::admitted("fmt_unreadable_project_file_once").with_file("src/main.knv", FORMATTED);
     fs::write(
@@ -2191,8 +2191,14 @@ fn fmt_reports_an_unreadable_project_file_it_formats_once() {
     )
     .expect("the sandbox accepts a project file");
     let fmt = sandbox.compiler(&["fmt", "."]);
-    let stderr = fmt.assert_exit_code(2).stderr();
+    let stderr = fmt.assert_exit_code(0).stderr();
+    let unreadable = format!("warning: cannot read `./{}`", Language::project_file_name());
     assert_eq!(stderr.matches("cannot read").count(), 1, "{stderr}");
+    assert!(
+        stderr.lines().any(|line| line.starts_with(&unreadable)),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("error:"), "{stderr}");
 }
 
 #[test]

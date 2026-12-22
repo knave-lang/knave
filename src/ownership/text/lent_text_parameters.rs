@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::viewed_text::ViewedText;
 use crate::core::{BindingId, PrimitiveType};
 use crate::types::{Type, TypedExprKind, TypedProgram};
 
@@ -20,10 +21,9 @@ impl LentTextParameters {
     }
 
     pub fn view_of(lent: &Type) -> Option<Type> {
-        let Type::Ref(lifetime, inner) = lent else {
+        let Type::Ref(_, inner) = lent else {
             return None;
         };
-        (**inner == Type::Primitive(PrimitiveType::String))
-            .then(|| Type::Ref(*lifetime, Box::new(Type::Primitive(PrimitiveType::Str))))
+        (**inner == Type::Primitive(PrimitiveType::String)).then(|| ViewedText::of(lent))
     }
 }

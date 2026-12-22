@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/borrowed_parameter_beside_a_result.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -25,7 +25,7 @@ static NAMES: std::sync::LazyLock<Vec<String>> =
     std::sync::LazyLock::new(|| vec!["a".to_string(), "b".to_string()]);
 
 fn is_after_file(p: &Page, target: &str) -> bool {
-    target < file_of(p)
+    target < file_of(p).as_str()
 }
 
 fn is_after_first_tag(p: &Page, target: &String) -> bool {

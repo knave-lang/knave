@@ -1,5 +1,6 @@
 mod access;
 mod argument_flows;
+mod argument_view;
 mod assoc_flows;
 mod binding_owners;
 mod body_flows;
@@ -7,6 +8,7 @@ mod call_flows;
 mod call_result_reads;
 mod call_results;
 mod call_target;
+mod call_views;
 mod callee;
 mod callee_scheme;
 mod class_role;
@@ -25,6 +27,8 @@ mod function_slots;
 mod function_value;
 mod function_value_uses;
 mod global_reads;
+mod group_borrows;
+mod group_views;
 mod inline_flows;
 mod inline_rust;
 mod instantiation;
@@ -68,15 +72,22 @@ mod text_traits;
 mod text_types;
 mod text_value;
 mod text_walk;
+mod tied_argument;
+mod tied_call;
+mod tied_parameter;
+mod tied_views;
 mod trait_method_slots;
 mod transfer;
 mod try_flows;
 mod type_path;
 mod user_function;
 mod value_parts;
+mod view_nodes;
 mod viewed_literal_arguments;
 mod viewed_parameters;
+mod viewed_text;
 mod walk_context;
+mod wrapped_text_slots;
 mod written_bindings;
 
 use call_results::CallResults;
@@ -91,6 +102,7 @@ use text_report::TextReport;
 pub use text_rewrite::TextRewrite;
 use text_walk::TextWalk;
 use viewed_parameters::ViewedParameters;
+use wrapped_text_slots::WrappedTextSlots;
 
 use rustc_hash::FxHashSet;
 
@@ -109,33 +121,22 @@ impl<'p> TextDecisions<'p> {
         }
     }
 
-    pub fn viewed_parameters(&self, lent: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
-        let type_walk = TextWalk::of_types(&self.program);
+    pub fn viewed_parameters(
+        &self,
+        lent: &FxHashSet<BindingId>,
+        wrapped: &WrappedTextSlots,
+    ) -> FxHashSet<BindingId> {
+        let views = LentParameterViews {
+            type_walk: TextWalk::of_types(&self.program),
+            lent,
+            wrapped,
+        };
         let used_as_values = FunctionValueUses::in_program(&self.program);
         (self.program.written_modules())
             .flat_map(|module| &module.definitions)
             .filter(|definition| !used_as_values.contains(&definition.binding))
-            .flat_map(|definition| Self::viewed_in(&type_walk, definition, lent))
+            .flat_map(|definition| views.viewed_in(definition))
             .collect()
-    }
-
-    fn viewed_in(
-        type_walk: &TextWalk<'_, 'p>,
-        definition: &TypedDefinition,
-        lent: &FxHashSet<BindingId>,
-    ) -> FxHashSet<BindingId> {
-        let TypedExprKind::Fn(lambda) = &definition.value.kind else {
-            return FxHashSet::default();
-        };
-        let lent_parameters: FxHashSet<BindingId> = (lambda.params.iter())
-            .map(|parameter| parameter.binding)
-            .filter(|binding| lent.contains(binding))
-            .collect();
-        if lent_parameters.is_empty() {
-            return lent_parameters;
-        }
-        let graph = type_walk.function_graph(definition, lambda);
-        ViewedParameters::new(&graph, &lent_parameters).decided()
     }
 
     pub fn report(&self, sources: &SourceMap) -> String {
@@ -147,5 +148,28 @@ impl<'p> TextDecisions<'p> {
         let found = TextRefusals::new(&classes, &facts, &table).found();
         let refusals = RefusalSites::new(&classes, &facts).placed(found);
         TextReport::new(&self.program, &table, &refusals).written(&listing, sources)
+    }
+}
+
+struct LentParameterViews<'v, 'p> {
+    type_walk: TextWalk<'v, 'p>,
+    lent: &'v FxHashSet<BindingId>,
+    wrapped: &'v WrappedTextSlots,
+}
+
+impl LentParameterViews<'_, '_> {
+    fn viewed_in(&self, definition: &TypedDefinition) -> FxHashSet<BindingId> {
+        let TypedExprKind::Fn(lambda) = &definition.value.kind else {
+            return FxHashSet::default();
+        };
+        let lent_parameters: FxHashSet<BindingId> = (lambda.params.iter())
+            .map(|parameter| parameter.binding)
+            .filter(|binding| self.lent.contains(binding))
+            .collect();
+        if lent_parameters.is_empty() {
+            return lent_parameters;
+        }
+        let graph = self.type_walk.function_graph(definition, lambda);
+        ViewedParameters::new(&graph, &lent_parameters, self.wrapped).decided()
     }
 }

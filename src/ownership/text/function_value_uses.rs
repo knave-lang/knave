@@ -2,16 +2,19 @@ use rustc_hash::FxHashSet;
 
 use super::text_program::TextProgram;
 use crate::core::BindingId;
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
-#[derive(Default)]
-pub struct FunctionValueUses {
+pub struct FunctionValueUses<'u, 'p> {
+    program: &'u TextProgram<'p>,
     used: FxHashSet<BindingId>,
 }
 
-impl FunctionValueUses {
-    pub fn in_program(program: &TextProgram<'_>) -> FxHashSet<BindingId> {
-        let mut uses = Self::default();
+impl<'u, 'p> FunctionValueUses<'u, 'p> {
+    pub fn in_program(program: &'u TextProgram<'p>) -> FxHashSet<BindingId> {
+        let mut uses = Self {
+            program,
+            used: FxHashSet::default(),
+        };
         for definition in program
             .written_modules()
             .flat_map(|module| &module.definitions)
@@ -23,13 +26,35 @@ impl FunctionValueUses {
 
     fn expr(&mut self, expr: &TypedExpr) {
         match &expr.kind {
-            TypedExprKind::Call(callee, arguments) if Self::names_a_global(callee) => {
-                for argument in arguments {
-                    self.expr(&argument.value);
+            TypedExprKind::Call(callee, arguments) => {
+                if let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind {
+                    self.arguments_of(function, arguments);
+                } else {
+                    self.value(expr);
                 }
             }
             _ => self.value(expr),
         }
+    }
+
+    fn arguments_of(&mut self, function: BindingId, arguments: &[TypedArgument]) {
+        for (position, argument) in arguments.iter().enumerate() {
+            let wrapped = argument.value.function_value().is_some()
+                && self.takes_a_function_at(function, position);
+            if !wrapped {
+                self.expr(&argument.value);
+            }
+        }
+    }
+
+    fn takes_a_function_at(&self, function: BindingId, position: usize) -> bool {
+        let Some(definition) = self.program.definition(function) else {
+            return false;
+        };
+        let TypedExprKind::Fn(lambda) = &definition.value.kind else {
+            return false;
+        };
+        (lambda.params.get(position)).is_some_and(|parameter| parameter.ty.holds_function())
     }
 
     fn value(&mut self, expr: &TypedExpr) {
@@ -39,9 +64,5 @@ impl FunctionValueUses {
         for child in expr.children() {
             self.expr(child);
         }
-    }
-
-    fn names_a_global(callee: &TypedExpr) -> bool {
-        matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(_)))
     }
 }

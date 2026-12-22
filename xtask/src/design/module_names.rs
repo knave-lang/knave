@@ -22,11 +22,15 @@ impl ModuleNames {
     }
 
     pub fn offers(&self, name: &str) -> bool {
-        self.defines(name) || self.bindings.path_of(name).is_some()
+        self.defines(name) || self.bound_path(name).is_some()
     }
 
-    pub fn bindings(&self) -> &UseBindings {
-        &self.bindings
+    pub fn bound_path(&self, name: &str) -> Option<&[String]> {
+        self.bindings.path_of(name)
+    }
+
+    pub fn globs(&self) -> &[Vec<String>] {
+        self.bindings.globs()
     }
 
     fn name_of(item: &Item) -> Option<String> {

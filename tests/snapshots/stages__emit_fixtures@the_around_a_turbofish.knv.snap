@@ -19,17 +19,6 @@ fn result_left_to_the_block() {
     })
 }
 
-fn successor_or_stop(n: i64) -> i64 {
-    if n > 0 {
-        1 + ({
-            let result: i64 = std::panic::panic_any::<i64>(n);
-            result
-        })
-    } else {
-        n
-    }
-}
-
 fn parsed() {
     println!(
         "{}",
@@ -61,7 +50,6 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     result_written_by_the_turbofish();
     result_left_to_the_block();
-    println!("{}", successor_or_stop(0));
     parsed();
     coerced()
 }

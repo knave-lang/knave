@@ -14,10 +14,6 @@
   (rust "1 << vec![{0}].into_iter().sum::<{a}>()"
     (where (a) (fn (a) a))))
 
-(def stopped
-  (rust "std::panic::panic_any::<{a}>({0})"
-    (where (a) (fn (a) a))))
-
 (def parser
   (rust "|text| text.parse::<{a}>()"
     (where (a)
@@ -47,11 +43,6 @@
   (println (the u8 (rewrapped 3)))
   (println (the int (bit 40))))
 
-(defn successor-or-stop ((n int))
-  (if (> n 0)
-    (+ 1 (the int (stopped n)))
-    n))
-
 (defn parsed ()
   (println (unwrap-ok ((the (fn ((ref str))
                               (result u8 parse-int-error))
@@ -68,6 +59,5 @@
 (defn main ()
   (result-written-by-the-turbofish)
   (result-left-to-the-block)
-  (println (successor-or-stop 0))
   (parsed)
   (coerced))

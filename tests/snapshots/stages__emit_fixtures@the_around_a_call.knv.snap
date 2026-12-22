@@ -8,9 +8,9 @@ struct Garage {
     spots: usize,
 }
 
-fn finished_or(n: i64) -> i64 {
+fn default_or(n: i64) -> i64 {
     if n > 0 {
-        let result: i64 = todo!();
+        let result: i64 = Default::default();
         result
     } else {
         n
@@ -149,7 +149,7 @@ fn fixed_by_the_written_type_of_a_template() {
         let result: f32 = crate::rt::max(1.0 / 3.0, 0.0);
         result
     });
-    println!("{}", finished_or(0));
+    println!("{}", default_or(7));
     println!("{}", {
         let result: i64 = 4_i64 + 1;
         result

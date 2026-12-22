@@ -5,7 +5,7 @@ use std::rc::Rc;
 use super::problems::ExpandProblems;
 use super::recur_check::RecurCheck;
 use super::rest_of_body::RestOfBody;
-use super::rust_clauses::ClausedTemplate;
+use super::rust_form::RustForm;
 use super::shape::Shape;
 use super::try_check::TryCheck;
 use super::type_note::TypeNote;
@@ -15,7 +15,7 @@ use crate::core::{
     Arm, Binder, BindingId, BindingKind, Block, Control, ControlForm, Expr, ExprKind,
     ExpressionForm, FieldLabel, FieldSpelling, KernelForm, Keyword, Lambda, Leaf, LeafForm,
     Literal, Namespace, Pattern, PatternArguments, PatternKind, PatternPart, ReferenceKind,
-    RustTemplate, StructExpr, StructForm, VariantInfo,
+    StructExpr, StructForm, VariantInfo,
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, FormKind, Symbol};
@@ -425,7 +425,7 @@ impl Expander<'_> {
     fn lower_leaf_form(&mut self, form: LeafForm, shape: &Shape) -> Result<ExprKind, Diagnostic> {
         match form {
             LeafForm::Quote => self.lower_quote(shape),
-            LeafForm::Rust => self.lower_rust(shape),
+            LeafForm::Rust => RustForm::new(self, shape).lower(),
         }
     }
 
@@ -796,21 +796,6 @@ impl Expander<'_> {
             }
             _ => Ok((PatternPart::Labeled(label, None), rest)),
         }
-    }
-
-    fn lower_rust(&mut self, shape: &Shape) -> Result<ExprKind, Diagnostic> {
-        let items = shape.at_least(Self::RUST_PARTS)?;
-        let text = shape.string(&items[1])?;
-        let template = Self::parse_rust_template(text, items[1].span())?;
-        let type_expr = self.lower_type(&items[2])?;
-        self.check_template_type_placeholders(&template, &type_expr, items[1].span())?;
-        let claused = ClausedTemplate::of(&template, &type_expr, items);
-        let clauses = self.lower_rust_clauses(shape, &claused, &items[Self::RUST_PARTS..])?;
-        Ok(ExprKind::Leaf(Leaf::Rust(Rc::new(RustTemplate {
-            template: text.into(),
-            type_expr,
-            clauses,
-        }))))
     }
 
     fn lower_recur(&mut self, shape: &Shape) -> Result<ExprKind, Diagnostic> {

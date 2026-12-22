@@ -537,6 +537,7 @@ impl<'a> ExpressionEmitter<'a> {
             template: Rc::from(place),
             type_expr: template.type_expr.clone(),
             clauses: Vec::new(),
+            origin: template.origin,
         })
     }
 

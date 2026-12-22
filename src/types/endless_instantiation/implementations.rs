@@ -1,9 +1,8 @@
 use super::{DeclaredMethod, ImplSource, Instance, SelectedImpl};
 use crate::core::BindingId;
-use crate::types::definition_entry::DefinitionEntry;
 use crate::types::definition_table::DefinitionTable;
 use crate::types::ty::{Bound, Type};
-use crate::types::typed::TypedProgram;
+use crate::types::typed::{TypedDefinition, TypedProgram};
 use crate::types::typed_trait::TypedTrait;
 use crate::types::typed_trait_impl::TypedTraitImpl;
 use crate::types::typed_trait_method::TypedTraitMethod;
@@ -21,8 +20,8 @@ impl<'p> Implementations<'p> {
         }
     }
 
-    pub(super) fn entry(&self, binding: BindingId) -> Option<DefinitionEntry<'p>> {
-        self.definitions.entry(binding)
+    pub(super) fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
+        self.definitions.definition(binding)
     }
 
     pub(super) fn implementing(&self, method: BindingId) -> Option<&'p TypedTraitImpl> {

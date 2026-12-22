@@ -1,8 +1,7 @@
 use super::{
-    ContainerView, EmittedGenerics, EmittedResult, Implementations, PassedType, ProgramTemplates,
-    TypeShape,
+    ContainerView, EmittedGenerics, EmittedResult, Implementations, PassedType, TypeShape,
 };
-use crate::core::{AutoborrowedReceiver, ParsedTemplate};
+use crate::core::{AutoborrowedReceiver, ParsedTemplate, TextOrigin};
 use crate::types::borrowed_index::BorrowedIndex;
 use crate::types::clause_choice::ClauseChoice;
 use crate::types::ty::Type;
@@ -35,7 +34,12 @@ impl<'p> EmittedCalls<'p> {
     }
 
     pub(super) fn fills_a_program_template(&self, function: &TypedExpr) -> bool {
-        ProgramTemplates::new(self.program, self.implementations).include(function)
+        let definition = self.called_definition(function);
+        let written = definition.map_or(function, |definition| &definition.value);
+        matches!(
+            &written.kind,
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) if template.origin == TextOrigin::Written
+        )
     }
 
     fn with_a_shown_result(&self, function: &TypedExpr, called: Type) -> Type {
@@ -64,10 +68,9 @@ impl<'p> EmittedCalls<'p> {
 
     fn called_definition(&self, callee: &TypedExpr) -> Option<&'p TypedDefinition> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self
-                .implementations
-                .entry(*binding)
-                .map(|entry| entry.definition),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+                self.implementations.definition(*binding)
+            }
             _ => None,
         }
     }
@@ -111,15 +114,23 @@ impl<'p> EmittedCalls<'p> {
 
 #[cfg(test)]
 mod tests {
-    use super::{EmittedCalls, PassedType};
+    use super::{EmittedCalls, Implementations, PassedType};
     use crate::types::ClosureKind;
     use crate::types::ty::Type;
+    use crate::types::typed_program_fixture::TypedProgramFixture;
 
     struct CallFixture;
 
     impl CallFixture {
         fn of(parameter: Type, result: Type) -> Type {
             Type::Function(ClosureKind::Fn, vec![parameter], Box::new(result))
+        }
+
+        fn fills_a_program_template(name: &str, source: &str) -> bool {
+            let typed = TypedProgramFixture::new(source);
+            let implementations = Implementations::new(typed.program());
+            let calls = EmittedCalls::new(typed.program(), &implementations);
+            calls.fills_a_program_template(typed.definition_value(name))
         }
     }
 
@@ -144,6 +155,25 @@ mod tests {
         let called =
             EmittedCalls::called_as_checked(&checked, &[PassedType::Emitted(lent.clone())]);
         assert_eq!(called, CallFixture::of(lent, unit));
+    }
+
+    #[test]
+    fn a_template_is_the_programs_unless_the_prelude_writes_it() {
+        let template = r#"(rust "vec![{0}]" (where (a) (fn (a) (vec a))))"#;
+        let written = format!("(def kept {template})");
+        let expanded = format!("(defrule expanded (() {template})) (def kept (expanded))");
+        assert!(CallFixture::fills_a_program_template("kept", &written));
+        assert!(CallFixture::fills_a_program_template("kept", &expanded));
+        assert!(!CallFixture::fills_a_program_template(
+            "clone",
+            "(defn main () (println (clone 1)))"
+        ));
+    }
+
+    #[test]
+    fn a_function_fills_no_template() {
+        let source = "(defn kept (x) x)";
+        assert!(!CallFixture::fills_a_program_template("kept", source));
     }
 
     #[test]

@@ -7,7 +7,6 @@ use super::{
     InstantiationStep, Need, NeededInstances,
 };
 use crate::core::BindingId;
-use crate::types::definition_entry::DefinitionEntry;
 use crate::types::lent_places::LentPlaces;
 use crate::types::typed::{TypedDefinition, TypedProgram};
 
@@ -68,9 +67,7 @@ impl<'p> InstantiationSearch<'p> {
 
     fn enter(&mut self, caller: usize) {
         let instance = &self.steps[caller].instance;
-        let Some(DefinitionEntry { definition, .. }) =
-            self.implementations.entry(instance.definition())
-        else {
+        let Some(definition) = self.implementations.definition(instance.definition()) else {
             return;
         };
         let replacements = instance.replacements(&definition.scheme.params);

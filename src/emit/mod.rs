@@ -76,6 +76,7 @@ mod runtime;
 mod runtime_function;
 mod runtime_part;
 mod runtime_source;
+mod runtime_supertraits;
 mod rust_fallback;
 mod scanned_part;
 mod short_form;

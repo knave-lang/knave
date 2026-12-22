@@ -271,9 +271,8 @@ mod tests {
         }
 
         fn loaded_entry(&self) -> String {
-            let (mut sources, entry) = self.sources();
-            let expander =
-                Expander::with_prelude(&mut sources, Self::module_sources(), Self::loaded_state());
+            let mut sources = SourceMap::default();
+            let (expander, entry) = Self::expander_over_entry(&mut sources, self.name, self.text);
             self.entry_module(expander, entry)
         }
 

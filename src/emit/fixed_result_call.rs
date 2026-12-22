@@ -167,6 +167,7 @@ mod tests {
         assert!(!FixedResultCall::is_whole("{0}.lock().unwrap().len()"));
         assert!(!FixedResultCall::is_whole(r#""a" + "b".to_string()"#));
         assert!(!FixedResultCall::is_whole("&{0}.to_string()"));
+        assert!(!FixedResultCall::is_whole("Default::default().to_string()"));
     }
 
     #[test]

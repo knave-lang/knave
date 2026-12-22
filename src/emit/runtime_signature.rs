@@ -98,6 +98,7 @@ mod tests {
 fn call_all(run: impl Fn(&str) -> bool) {}
 pub fn call<To: Integer, From>(value: From) -> To {}
 pub fn check<A>(left: A, equal: impl Fn(&A) -> bool) -> bool {}
+pub fn parses<A>(text: &str, parse: impl Fn(&str) -> A) -> bool {}
 pub fn list<'a, T>(items: &'a [T]) -> Vec<T> {}
 trait Opened {
     fn open(&self) -> Self;
@@ -117,6 +118,7 @@ trait Opened {
         assert!(SignatureFixture::is_fixed("read", &[]));
         assert!(SignatureFixture::is_fixed("check", &[]));
         assert!(SignatureFixture::is_fixed("call_all", &[]));
+        assert!(SignatureFixture::is_fixed("parses", &[]));
     }
 
     #[test]

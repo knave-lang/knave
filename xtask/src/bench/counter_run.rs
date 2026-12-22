@@ -31,7 +31,7 @@ impl CounterRun {
 
     fn count(&self, program: &Path) -> Result<Counters, TaskFailure> {
         let output = self.run(program)?;
-        match RunOutcome::of(output.status) {
+        match RunOutcome::of(&output) {
             RunOutcome::Accepted | RunOutcome::Rejected => {
                 Self::read_report(program, &output.stderr)
             }

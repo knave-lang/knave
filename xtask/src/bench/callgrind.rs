@@ -60,7 +60,7 @@ impl Callgrind {
         let profile = self.profile_path(program);
         Self::remove_stale(&profile)?;
         let output = self.run(program, &profile)?;
-        let measurement = match RunOutcome::of(output.status) {
+        let measurement = match RunOutcome::of(&output) {
             RunOutcome::Accepted => Some(self.read_profile(program, &profile, &output.stderr)?),
             RunOutcome::Rejected => {
                 Self::require_profile(program, &profile, &output.stderr)?;

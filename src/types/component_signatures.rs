@@ -23,19 +23,21 @@ impl ComponentSignatures {
         self.lowered.get(&binding)
     }
 
+    pub(super) fn writes_function_result(&self, binding: BindingId) -> bool {
+        self.get(binding).is_some_and(|signature| {
+            matches!(
+                &signature.body,
+                Type::Function(_, _, result)
+                    if matches!(result.as_ref(), Type::Function(kind, _, _) if *kind != ClosureKind::Fn)
+            )
+        })
+    }
+
     pub(super) fn most_params(&self) -> usize {
         (self.lowered.values())
             .map(|scheme| scheme.params.len())
             .max()
             .unwrap_or_default()
-    }
-
-    pub(super) fn writes_function_result(&self, binding: BindingId) -> bool {
-        matches!(
-            self.get(binding).map(|signature| &signature.body),
-            Some(Type::Function(_, _, result))
-                if matches!(result.as_ref(), Type::Function(kind, _, _) if *kind != ClosureKind::Fn)
-        )
     }
 
     pub(super) fn unrepeated(&self, binding: BindingId, problem: Diagnostic) -> Option<Diagnostic> {
@@ -55,15 +57,15 @@ mod tests {
     use crate::core::{BindingId, ClosureKind};
     use crate::types::ty::{Scheme, Type};
 
-    struct SignatureFixture;
+    const MEMBER: BindingId = BindingId::from_index(0);
 
-    impl SignatureFixture {
-        const MAKER: BindingId = BindingId::from_index(0);
+    struct WrittenSignature;
 
+    impl WrittenSignature {
         fn returning(result: Type) -> ComponentSignatures {
-            let signature = Self::function(ClosureKind::Fn, result);
             let mut signatures = ComponentSignatures::default();
-            signatures.record_lowered(Self::MAKER, Scheme::monomorphic(signature));
+            let body = Self::function(ClosureKind::Fn, result);
+            signatures.record_lowered(MEMBER, Scheme::monomorphic(body));
             signatures
         }
 
@@ -73,16 +75,24 @@ mod tests {
     }
 
     #[test]
-    fn a_signature_that_returns_a_changing_closure_writes_a_function_result() {
-        let closure = SignatureFixture::function(ClosureKind::FnMut, Type::unit());
-        let signatures = SignatureFixture::returning(closure);
-        assert!(signatures.writes_function_result(SignatureFixture::MAKER));
+    fn a_written_result_of_another_closure_kind_is_a_function_result() {
+        let result = WrittenSignature::function(ClosureKind::FnMut, Type::unit());
+        assert!(WrittenSignature::returning(result).writes_function_result(MEMBER));
     }
 
     #[test]
-    fn a_signature_that_returns_a_plain_function_writes_no_function_result() {
-        let function = SignatureFixture::function(ClosureKind::Fn, Type::unit());
-        let signatures = SignatureFixture::returning(function);
-        assert!(!signatures.writes_function_result(SignatureFixture::MAKER));
+    fn a_written_result_of_the_plain_closure_kind_is_no_function_result() {
+        let result = WrittenSignature::function(ClosureKind::Fn, Type::unit());
+        assert!(!WrittenSignature::returning(result).writes_function_result(MEMBER));
+    }
+
+    #[test]
+    fn a_written_result_that_is_no_function_is_no_function_result() {
+        assert!(!WrittenSignature::returning(Type::unit()).writes_function_result(MEMBER));
+    }
+
+    #[test]
+    fn an_unwritten_signature_has_no_function_result() {
+        assert!(!ComponentSignatures::default().writes_function_result(MEMBER));
     }
 }

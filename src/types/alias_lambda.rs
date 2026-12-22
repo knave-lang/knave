@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
-use rustc_hash::FxHashMap;
-
-use super::ty::{Scheme, Type};
+use super::component_types::ComponentTypes;
+use super::schemes::Schemes;
+use super::ty::Type;
 use super::unifier::Unifier;
 use super::wrapper::FunctionValueWrapper;
 use crate::core::{
@@ -15,8 +15,8 @@ pub(super) struct AliasSources<'a> {
     pub(super) bindings: &'a mut BindingArena,
     pub(super) named_after: &'a [BindingId],
     pub(super) signature: Option<Span>,
-    pub(super) component: &'a FxHashMap<BindingId, Type>,
-    pub(super) schemes: &'a FxHashMap<BindingId, Scheme>,
+    pub(super) component: &'a ComponentTypes,
+    pub(super) schemes: &'a Schemes,
     pub(super) unifier: &'a Unifier,
 }
 
@@ -40,8 +40,9 @@ impl<'a> AliasLambda<'a> {
     }
 
     fn arity(&self, function: BindingId) -> Option<usize> {
-        let scheme = self.sources.schemes.get(&function);
-        let ty = (self.sources.component.get(&function)).or(scheme.map(|scheme| &scheme.body))?;
+        let scheme = self.sources.schemes.scheme(function);
+        let ty = (self.sources.component.expected_if_member(function))
+            .or(scheme.map(|scheme| &scheme.body))?;
         match self.sources.unifier.resolve(ty) {
             Type::Function(_, parameters, _) => Some(parameters.len()),
             _ => None,

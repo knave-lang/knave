@@ -1,7 +1,7 @@
 use super::display::TypeDisplay;
 use super::main_result_problems::MainResultProblems;
-use super::named_function_problems::NamedFunctionProblems;
 use super::pasted_type::PastedType;
+use super::problems::NamedFunctionProblems;
 use super::problems::TypeProblems;
 use rustc_hash::FxHashMap;
 

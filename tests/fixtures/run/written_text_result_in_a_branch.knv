@@ -1,0 +1,6 @@
+(type shown-name (fn (str) str))
+
+(defn shown-name (name) name)
+
+(defn main ()
+  (println (if true (shown-name "ana") "nobody")))

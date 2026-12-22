@@ -285,7 +285,7 @@ impl VariantArms for TypeChecker {
 
 impl GlobalReferences for TypeChecker {
     fn is_unchecked(&self, binding: BindingId) -> bool {
-        self.unchecked.contains(&binding)
+        self.schemes.order.is_unchecked(binding)
     }
 
     fn selfless_method_problem(
@@ -301,7 +301,8 @@ impl GlobalReferences for TypeChecker {
             .get(binding)?;
         let scheme = self
             .schemes
-            .get(&binding)
+            .schemes
+            .scheme(binding)
             .expect("a trait method has a scheme before any call");
         let replacement = (self.display().with_spelling(TypeSpelling::Representation))
             .scheme(&ReceiverScheme::new(scheme, method.trait_binding()).written());
@@ -315,7 +316,7 @@ impl GlobalReferences for TypeChecker {
     }
 
     fn global_type(&mut self, binding: BindingId) -> Type {
-        let instantiated = TypeChecker::global_type(self, binding);
+        let instantiated = self.global_types().of(binding);
         if !(self.collected.literals.literal_defaults()).defaults_result_of(binding) {
             return instantiated;
         }

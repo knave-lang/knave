@@ -1,6 +1,6 @@
-use super::pasted_type::PastedType;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
+use crate::types::pasted_type::PastedType;
 
 pub struct NamedFunctionProblems;
 

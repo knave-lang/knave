@@ -1,0 +1,40 @@
+(defn second-or (xs d)
+  (unwrap-or (get xs 1) d))
+
+(defn typed-second-or (xs (d int))
+  (unwrap-or (get xs 1) d))
+
+(type last-or-within
+  (fn ((ref (vec int)) int) int))
+
+(defn last-or-within (xs d)
+  (let (last-found (last xs))
+    (unwrap-or last-found d)))
+
+(type copied-first
+  (where ((a copy))
+    (fn ((ref (vec a)) a) a)))
+
+(defn copied-first (xs d)
+  (unwrap-or (first xs) d))
+
+(defstruct point
+  :x i64
+  :y i64)
+
+(defn first-point (points fallback)
+  (unwrap-or (first points) fallback))
+
+(defn main ()
+  (let (years (vec 1 3)
+        points (vec (->point 10 11))
+        or-first (fn (default)
+                   (unwrap-or (first years) default)))
+    (println (second-or years 9))
+    (println (typed-second-or years 9))
+    (println (last-or-within years 9))
+    (println (copied-first years 9))
+    (println (:x (first-point points (->point 0 0))))
+    (println (or-first 5)))
+  (let (none-left (the (vec int) (vec)))
+    (println (second-or none-left 12))))

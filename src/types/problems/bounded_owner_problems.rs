@@ -4,13 +4,13 @@ use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
 
-pub(super) struct BoundedOwnerProblems<'b> {
+pub(in crate::types) struct BoundedOwnerProblems<'b> {
     owner: &'b str,
     bound_fields: String,
 }
 
 impl<'b> BoundedOwnerProblems<'b> {
-    pub(super) fn new(owner: &'b str, fields: &[Rc<str>]) -> Self {
+    pub(in crate::types) fn new(owner: &'b str, fields: &[Rc<str>]) -> Self {
         let marked: Vec<String> = (fields.iter())
             .map(|field| format!("`{}{field}`", Keyword::MARKER))
             .collect();
@@ -20,7 +20,7 @@ impl<'b> BoundedOwnerProblems<'b> {
         }
     }
 
-    pub(super) fn unbound_read(&self, label: &FieldLabel, span: Span) -> Diagnostic {
+    pub(in crate::types) fn unbound_read(&self, label: &FieldLabel, span: Span) -> Diagnostic {
         let owner = self.owner;
         let field = &label.name;
         Diagnostic::error(
@@ -40,7 +40,7 @@ impl<'b> BoundedOwnerProblems<'b> {
         ))
     }
 
-    pub(super) fn sole_declarer_read(
+    pub(in crate::types) fn sole_declarer_read(
         &self,
         label: &FieldLabel,
         declarer: &str,
@@ -58,7 +58,7 @@ impl<'b> BoundedOwnerProblems<'b> {
         ))
     }
 
-    pub(super) fn update(&self, span: Span) -> Diagnostic {
+    pub(in crate::types) fn update(&self, span: Span) -> Diagnostic {
         let owner = self.owner;
         Diagnostic::error(
             DiagnosticCode::NO_FIELDS,

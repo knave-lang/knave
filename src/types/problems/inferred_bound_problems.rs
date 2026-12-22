@@ -1,15 +1,15 @@
-use super::display::TypeDisplay;
-use super::fields::FieldReader;
-use super::refusal_wording::RefusalWording;
-use super::shown_read_mismatch::ShownReadMismatch;
-use super::type_paster::TypePaster;
-use super::typed::TypedProgram;
-use super::written_refusal::WrittenRefusal;
 use crate::core::Keyword;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
+use crate::types::display::TypeDisplay;
+use crate::types::fields::FieldReader;
+use crate::types::refusal_wording::RefusalWording;
+use crate::types::shown_read_mismatch::ShownReadMismatch;
+use crate::types::type_paster::TypePaster;
+use crate::types::typed::TypedProgram;
+use crate::types::written_refusal::WrittenRefusal;
 
-pub(super) struct InferredBoundProblems<'f> {
+pub(in crate::types) struct InferredBoundProblems<'f> {
     field: &'f str,
     read: Span,
 }
@@ -18,11 +18,15 @@ impl<'f> InferredBoundProblems<'f> {
     const TITLE: &'static str = "type annotations needed";
     const MISMATCH_TITLE: &'static str = "mismatched types";
 
-    pub(super) fn new(field: &'f str, read: Span) -> Self {
+    pub(in crate::types) fn new(field: &'f str, read: Span) -> Self {
         Self { field, read }
     }
 
-    pub(super) fn unkept(&self, refusal: WrittenRefusal, bound: Option<&str>) -> Diagnostic {
+    pub(in crate::types) fn unkept(
+        &self,
+        refusal: WrittenRefusal,
+        bound: Option<&str>,
+    ) -> Diagnostic {
         let (cause, help) = RefusalWording::inferred().of(refusal, self.field);
         let inferred = match bound {
             Some(bound) => format!("the bound `{bound}`"),
@@ -32,18 +36,18 @@ impl<'f> InferredBoundProblems<'f> {
         self.cannot_infer(note).with_help(help)
     }
 
-    pub(super) fn shown_bound(reader: &FieldReader, program: &TypedProgram) -> String {
+    pub(in crate::types) fn shown_bound(reader: &FieldReader, program: &TypedProgram) -> String {
         let display = TypeDisplay::new(&program.bindings, &program.generics);
         let read = TypePaster::paste(&display, &reader.read);
         format!("(has {}{} {read})", Keyword::MARKER, reader.field)
     }
 
-    pub(super) fn differing_reads(&self, reads: &[(String, String)]) -> Diagnostic {
+    pub(in crate::types) fn differing_reads(&self, reads: &[(String, String)]) -> Diagnostic {
         (self.cannot_infer(RefusalWording::differing_reads(self.field, reads)))
             .with_help(RefusalWording::ONE_READ_PER_FUNCTION)
     }
 
-    pub(super) fn read_mismatch(
+    pub(in crate::types) fn read_mismatch(
         &self,
         mismatch: &ShownReadMismatch,
         owner_fixed: Span,
@@ -64,7 +68,7 @@ impl<'f> InferredBoundProblems<'f> {
         .with_note(format!("the function uses this read as `{bound}`"))
     }
 
-    pub(super) fn lacking_field(&self, owner: &str, call: Span) -> Diagnostic {
+    pub(in crate::types) fn lacking_field(&self, owner: &str, call: Span) -> Diagnostic {
         let field = self.marked();
         Diagnostic::error(
             DiagnosticCode::UNKNOWN_FIELD,
@@ -74,7 +78,7 @@ impl<'f> InferredBoundProblems<'f> {
         .with_label(Label::new(self.read, self.read_label()))
     }
 
-    pub(super) fn no_fields(&self, owner: &str, call: Span) -> Diagnostic {
+    pub(in crate::types) fn no_fields(&self, owner: &str, call: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::NO_FIELDS,
             format!("`{owner}` has no fields"),

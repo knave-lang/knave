@@ -1,5 +1,5 @@
-use super::named_function_problems::NamedFunctionProblems;
 use super::pasted_type::PastedType;
+use super::problems::NamedFunctionProblems;
 use super::problems::TypeProblems;
 use super::type_slot::TypeSlot;
 use crate::core::{BindingArena, BindingId};

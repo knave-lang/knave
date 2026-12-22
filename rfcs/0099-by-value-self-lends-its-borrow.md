@@ -127,7 +127,7 @@ The user writes nothing for any row. The Knave signature stays `(where ((a garag
     (echo (->car (ref m)) name)))
 ```
 
-When `car` returns `name`, this runs. When any implementor of `garage` lends `self`, it is an error, because one Rust signature serves every implementor. The caller of a type that holds no borrow, such as `van`, never sees this. A program with an implementor that lends `self` does not compile today, so this error reaches almost no program that compiles today. The exception comes from the last row of the table. An impl may pass `self` to a function value whose result borrows nothing from it. That method gains a bound that it does not need, and a caller such as `keep` stops compiling. No fixture has this shape.
+When `car` returns `name`, this runs. When any implementor of `garage` lends `self`, it is an error, because one Rust signature serves every implementor. The caller of a type that holds no borrow, such as `van`, never sees this. A program with an implementor that lends `self` does not compile today, so this error reaches almost no program that compiles today. The exception comes from the last row of the table. An impl may pass `self` to a function value whose result borrows nothing from it. That method gains a bound that it does not need, and a caller such as `keep` stops compiling. The build should look for this shape in the fixtures, because the prototype did not implement that row.
 
 ### B. Write the bound on every method of this shape
 

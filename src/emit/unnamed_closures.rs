@@ -1,7 +1,6 @@
 use rustc_hash::FxHashSet;
 
 use super::plan::EmitPlan;
-use super::stored_functions::StoredFunctions;
 use crate::core::BindingId;
 use crate::ownership::Subtree;
 use crate::types::{
@@ -48,7 +47,7 @@ impl<'a> UnnamedClosures<'a> {
     fn are_held_by_chosen(&self, plan: &EmitPlan, value: &TypedExpr) -> bool {
         match &value.kind {
             TypedExprKind::Fn(_) => Subtree::first_capture(value).is_some(),
-            TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.is_unnamed(*local, &value.ty),
+            TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.is_unnamed(*local),
             TypedExprKind::Call(callee, arguments) => {
                 Self::returns_unnamed(plan, callee) || self.are_passed_in(plan, arguments)
             }
@@ -60,26 +59,24 @@ impl<'a> UnnamedClosures<'a> {
         }
     }
 
-    fn is_unnamed(&self, local: BindingId, ty: &Type) -> bool {
-        self.locals.contains(&local) || self.is_function_parameter(local, ty)
+    fn is_unnamed(&self, local: BindingId) -> bool {
+        self.locals.contains(&local) || self.is_parameter(local)
     }
 
-    fn is_function_parameter(&self, local: BindingId, ty: &Type) -> bool {
-        matches!(ty, Type::Function(..))
-            && self.program.ownership.parameter_modes.mode(local).is_some()
-            && !StoredFunctions::new(self.program).stores(local)
+    fn is_parameter(&self, local: BindingId) -> bool {
+        (self.program.ownership.parameter_modes)
+            .mode(local)
+            .is_some()
     }
 
     fn returns_unnamed(plan: &EmitPlan, callee: &TypedExpr) -> bool {
         let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &callee.kind else {
             return false;
         };
-        (plan.definition(*function))
-            .filter(|definition| definition.value.lambda_value().is_some())
-            .is_some_and(|definition| match &definition.scheme.body {
-                Type::Function(_, _, result) => result.holds_function(),
-                _ => false,
-            })
+        (plan.definition(*function)).is_some_and(|definition| match &definition.scheme.body {
+            Type::Function(_, _, result) => result.holds_function(),
+            _ => false,
+        })
     }
 
     fn are_passed_in(&self, plan: &EmitPlan, arguments: &[TypedArgument]) -> bool {

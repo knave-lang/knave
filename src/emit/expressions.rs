@@ -31,9 +31,10 @@ use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::reused_locals::ReusedLocals;
 use super::stored_functions::StoredFunctions;
+use super::template::Template;
 use super::template::type_names::TypeNames;
-use super::template::{Template, TemplateError};
 use super::template_arguments::TemplateArguments;
+use super::template_problems::TemplateProblems;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
@@ -1530,22 +1531,10 @@ impl<'a> ExpressionEmitter<'a> {
         places: &[bool],
         span: Span,
     ) -> Code {
-        let error = match template.inline_with_types(arguments, &types, places) {
-            Ok(code) => return code,
-            Err(error) => error,
-        };
-        let message = match error {
-            TemplateError::MissingArgument(index) => {
-                format!("`{{{index}}}` has no matching argument")
-            }
-            TemplateError::MissingTypeArgument(name) => {
-                format!("`{{{name}}}` has no matching type argument")
-            }
-            TemplateError::UnresolvedBinder(name) => {
-                format!("`{{!{name}}}` has no fresh name")
-            }
-        };
-        self.report_bad_template(&message, span)
+        match template.inline_with_types(arguments, &types, places) {
+            Ok(code) => code,
+            Err(error) => self.report_bad_template(&TemplateProblems::unfilled(&error), span),
+        }
     }
 
     fn report_inline_clauses(&mut self, span: Span) -> Code {

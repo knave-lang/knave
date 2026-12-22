@@ -94,3 +94,16 @@ impl Piece {
         matches!(self, Self::Placeholder { index, .. } if *index == argument)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::core::ParsedTemplate;
+
+    #[test]
+    fn each_piece_is_written_as_the_template_writes_it() {
+        let text = "{{{0}}} {&1} {owned 2} {index 3} {target} {name target} {!left} {format 4}";
+        let parsed = ParsedTemplate::parse(text).expect("a valid template");
+        let written: String = parsed.pieces().iter().map(super::Piece::written).collect();
+        assert_eq!(written, text);
+    }
+}

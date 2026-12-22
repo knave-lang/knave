@@ -86,6 +86,8 @@ mod substitution;
 mod template;
 mod template_arguments;
 mod template_call_layouts;
+mod template_error;
+mod template_problems;
 #[cfg(test)]
 mod test_program;
 mod trait_use_search;

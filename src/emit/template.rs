@@ -9,6 +9,7 @@ use super::operator::{RustOperator, RustText, Side};
 use super::preceded_code::PrecededCode;
 use super::substitution::Substitution;
 use super::template_arguments::TemplateArguments;
+use super::template_error::TemplateError;
 use super::type_arguments::TypeArguments;
 use crate::core::{Access, ParsedTemplate, Piece, PieceLiterals};
 
@@ -17,13 +18,6 @@ pub(super) mod judged_templates;
 pub(super) mod known_call_layouts;
 pub(super) mod plan_templates;
 pub(super) mod type_names;
-
-#[derive(Debug, PartialEq, Eq)]
-pub enum TemplateError {
-    MissingArgument(usize),
-    MissingTypeArgument(String),
-    UnresolvedBinder(String),
-}
 
 pub struct Template {
     parsed: ParsedTemplate,
@@ -171,13 +165,6 @@ impl Template {
         {
             return Err(TemplateError::MissingArgument(missing));
         }
-        if let Some(missing) = self
-            .parsed
-            .type_placeholders()
-            .find(|name| types.rust(name).is_none())
-        {
-            return Err(TemplateError::MissingTypeArgument(missing.to_string()));
-        }
         let arguments = if self.binds_arguments(places) {
             arguments.bound()
         } else {
@@ -197,10 +184,8 @@ impl Template {
         {
             return Ok(arguments.swap_remove(*index));
         }
-        if let [Piece::TypeNamePlaceholder { name }] = self.parsed.pieces()
-            && let Some(shown) = types.shown(name)
-        {
-            return Ok(shown.clone());
+        if let [name @ Piece::TypeNamePlaceholder { .. }] = self.parsed.pieces() {
+            return types.code(name);
         }
         self.substitute(&arguments, types, places)
     }
@@ -232,28 +217,14 @@ impl Template {
                     fragments.extend(argument.fragments);
                     fragments.extend(Self::conversion_to_owned(*access, &arguments[*index]));
                 }
-                Piece::TypePlaceholder { name } => {
-                    let code = types
-                        .rust(name)
-                        .expect("the expansion stage checked the type placeholder");
-                    fragments.push(Fragment::Text(code.text()));
-                }
-                Piece::TypeNamePlaceholder { name } => {
-                    let shown = types
-                        .shown(name)
-                        .ok_or_else(|| TemplateError::MissingTypeArgument(name.clone()))?;
-                    let written = if self.keeps_whole(shown, position) {
-                        shown.clone()
+                filled => {
+                    let code = types.code(filled)?;
+                    let written = if self.keeps_whole(&code, position) {
+                        code
                     } else {
-                        shown.clone().parenthesized()
+                        code.parenthesized()
                     };
                     fragments.extend(written.fragments);
-                }
-                Piece::BinderPlaceholder { name } => {
-                    return Err(TemplateError::UnresolvedBinder(name.clone()));
-                }
-                Piece::FormatPlaceholder { index } => {
-                    return Err(TemplateError::MissingArgument(*index));
                 }
             }
         }

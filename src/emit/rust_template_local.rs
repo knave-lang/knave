@@ -1,10 +1,10 @@
 use crate::types::{Type, TypeVar, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
-pub(super) struct EmptyVectorLocal<'a> {
+pub(super) struct RustTemplateLocal<'a> {
     program: &'a TypedProgram,
 }
 
-impl<'a> EmptyVectorLocal<'a> {
+impl<'a> RustTemplateLocal<'a> {
     pub(super) fn new(program: &'a TypedProgram) -> Self {
         Self { program }
     }
@@ -14,7 +14,7 @@ impl<'a> EmptyVectorLocal<'a> {
             return binder;
         }
         match self.written_type(&binder.ty) {
-            Some(ty) if Self::ends_in_empty_vector(value) => TypedBinder {
+            Some(ty) if Self::ends_in_rust_template(value) => TypedBinder {
                 annotated: true,
                 ty,
                 ..binder
@@ -23,13 +23,13 @@ impl<'a> EmptyVectorLocal<'a> {
         }
     }
 
-    fn ends_in_empty_vector(value: &TypedExpr) -> bool {
+    fn ends_in_rust_template(value: &TypedExpr) -> bool {
         match &value.let_block_value().unwrap_or(value).kind {
             TypedExprKind::Leaf(TypedLeaf::Rust(_)) => true,
             TypedExprKind::Control(control) => control
                 .results()
                 .into_iter()
-                .any(Self::ends_in_empty_vector),
+                .any(Self::ends_in_rust_template),
             _ => false,
         }
     }

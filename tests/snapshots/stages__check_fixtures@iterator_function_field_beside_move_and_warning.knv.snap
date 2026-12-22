@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/iterator_function_field_beside_move_and_warning.knv
 ---
 error[L0458]: Rust cannot name the type `(iterator (ref int))` here
@@ -26,6 +26,9 @@ warning[L0803]: unreachable `match` arm
 error[L0501]: use of moved value `years`
   --> check/iterator_function_field_beside_move_and_warning.knv:16:17
    |
+11 |   items)
+   |   ----- `consume` owns `items` because of this use
+...
 15 |   (local moved (consume years))
    |                         ----- value moved here
 16 |   (println (len years)))

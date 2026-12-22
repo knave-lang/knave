@@ -1,12 +1,10 @@
 use std::path::{Path, PathBuf};
 
-use rustc_hash::FxHashSet;
-
 use super::entry_tree::EntryTree;
 use super::exit_status::ExitStatus;
+use super::held_files::HeldFiles;
 use super::library_tasks::LibraryTasks;
 use super::loaded_programs::LoadedPrograms;
-use super::located_program::LocatedProgram;
 use super::located_project::LocatedProject;
 use super::program_file::ProgramFile;
 use super::project_program::ProjectProgram;
@@ -17,108 +15,76 @@ use super::terminal::Terminal;
 use super::test_entries::TestEntries;
 use super::test_runner_program::TestRunnerProgram;
 
-pub struct ProjectPrograms {
-    scope: Scope,
+pub struct ProjectPrograms<'t> {
+    terminal: &'t mut Terminal,
+    held: HeldFiles,
+    loaded: LoadedPrograms,
 }
 
-enum Scope {
-    File(Box<LocatedProgram>),
-    Project(Box<LocatedProject>),
-}
+impl<'t> ProjectPrograms<'t> {
+    const CURRENT_FOLDER: &'static str = ".";
 
-impl ProjectPrograms {
-    pub fn of_file(located: LocatedProgram) -> Self {
+    pub fn new(terminal: &'t mut Terminal) -> Self {
         Self {
-            scope: Scope::File(Box::new(located)),
+            held: HeldFiles::default(),
+            terminal,
+            loaded: LoadedPrograms::default(),
         }
     }
 
-    pub fn of_project(project: LocatedProject) -> Self {
-        Self {
-            scope: Scope::Project(Box::new(project)),
-        }
+    pub fn with_project(mut self, project: LocatedProject) -> Self {
+        self.load_entry_and_library_root(&project);
+        let project = self.load_tests(project);
+        let project = self.load_tasks(project);
+        self.load_unreached(&project);
+        self
     }
 
-    pub fn load(self, terminal: &mut Terminal) -> LoadedPrograms {
-        let mut loaded = LoadedPrograms::default();
-        match self.scope {
-            Scope::Project(project) => {
-                Self::every(terminal, *project, &mut loaded);
-            }
-            Scope::File(located) => {
-                let file = located.file().clone();
-                match (*located).into_project() {
-                    Some(project) => {
-                        let tried = Self::every(terminal, project, &mut loaded);
-                        if !Self::holds(&tried, &file) {
-                            loaded.add(Self::entry(terminal, file));
-                        }
-                    }
-                    None => loaded.add(Self::entry(terminal, file)),
-                }
-            }
-        }
-        loaded
+    pub fn with_file(mut self, file: ProgramFile) -> Self {
+        self.load_unheld(file);
+        self
     }
 
-    fn every(
-        terminal: &mut Terminal,
-        project: LocatedProject,
-        loaded: &mut LoadedPrograms,
-    ) -> FxHashSet<PathBuf> {
-        let entry_and_library_root = Self::load_entry_and_library_root(terminal, &project, loaded);
-        let project = Self::tests(terminal, project, loaded);
-        let project = Self::tasks(terminal, project, loaded);
-        UnreachedWalk::new(terminal, &project, entry_and_library_root).load(terminal, loaded)
+    pub fn with_lone_file(mut self, file: ProgramFile) -> Self {
+        let program = self.entry(file);
+        self.loaded.add(program);
+        self
     }
 
-    fn load_entry_and_library_root(
-        terminal: &mut Terminal,
-        project: &LocatedProject,
-        loaded: &mut LoadedPrograms,
-    ) -> FxHashSet<PathBuf> {
+    pub fn into_loaded(self) -> LoadedPrograms {
+        self.loaded
+    }
+
+    fn load_entry_and_library_root(&mut self, project: &LocatedProject) {
         let layout = project.entry_layout();
-        let mut tried = FxHashSet::default();
         if !layout.skips_entry() {
-            tried.extend(Self::load_canonical(terminal, layout.entry(), loaded));
+            self.load_entry(layout.entry());
         }
-        let held = terminal.source_report().canonical_files_from(0);
-        if let Some(library_root) = layout.library_root_outside(&held) {
-            tried.extend(Self::load_canonical(terminal, library_root, loaded));
+        self.hold_new_sources();
+        if let Some(library_root) = layout.library_root_outside(&self.held) {
+            self.load_entry(library_root);
         }
-        tried
     }
 
-    fn load_canonical(
-        terminal: &mut Terminal,
-        file: ProgramFile,
-        loaded: &mut LoadedPrograms,
-    ) -> Option<PathBuf> {
-        let canonical = ProgramFile::canonical(file.path());
-        loaded.add(Self::entry(terminal, file));
-        canonical
+    fn load_entry(&mut self, file: ProgramFile) {
+        self.held.hold(file.path());
+        let program = self.entry(file);
+        self.loaded.add(program);
     }
 
-    fn entry(terminal: &mut Terminal, file: ProgramFile) -> Result<ProjectProgram, ExitStatus> {
-        let source = terminal.sources().load(file.path())?;
-        let program = terminal.expansion().expand(&file, source)?;
+    fn entry(&mut self, file: ProgramFile) -> Result<ProjectProgram, ExitStatus> {
+        let source = self.terminal.sources().load(file.path())?;
+        let program = self.terminal.expansion().expand(&file, source)?;
         Ok(ProjectProgram { file, program })
     }
 
-    fn tests(
-        terminal: &mut Terminal,
-        project: LocatedProject,
-        loaded: &mut LoadedPrograms,
-    ) -> LocatedProject {
+    fn load_tests(&mut self, project: LocatedProject) -> LocatedProject {
         if Self::would_build_an_empty_test_program(&project) {
             return project;
         }
         let tree = TestEntries::project_tree(project);
-        loaded.add(tree.load(terminal).and_then(|module| {
-            let file = module.file.clone();
-            let program = TestRunnerProgram::new(None).program(terminal, module)?;
-            Ok(ProjectProgram { file, program })
-        }));
+        let program = self.test_program(&tree);
+        self.loaded.add(program);
         Self::project_of(tree)
     }
 
@@ -126,32 +92,32 @@ impl ProjectPrograms {
         !project.placement().tests_directory().is_dir()
     }
 
-    fn tasks(
-        terminal: &mut Terminal,
-        project: LocatedProject,
-        loaded: &mut LoadedPrograms,
-    ) -> LocatedProject {
+    fn test_program(&mut self, tree: &EntryTree) -> Result<ProjectProgram, ExitStatus> {
+        let module = tree.load(self.terminal)?;
+        let file = module.file.clone();
+        let program = TestRunnerProgram::new(None).program(self.terminal, module)?;
+        Ok(ProjectProgram { file, program })
+    }
+
+    fn load_tasks(&mut self, project: LocatedProject) -> LocatedProject {
         let tree = EntryTree::of_tasks(project);
         if tree.holds_tasks() {
-            match TaskCatalog::load(&tree, terminal, "") {
-                Ok(catalog) => Self::task_program(terminal, &catalog, loaded),
-                Err(status) => loaded.fail(status),
+            match TaskCatalog::load(&tree, self.terminal, "") {
+                Ok(catalog) => self.load_task_program(&catalog),
+                Err(status) => self.loaded.add(Err(status)),
             }
         }
         let project = Self::project_of(tree);
-        if let Err(status) = LibraryTasks::check_lenders(terminal, project.task_layout().lending())
-        {
-            loaded.fail(status);
-        }
+        let lending = project.task_layout().lending();
+        let lent = LibraryTasks::check_lenders(self.terminal, lending);
+        self.loaded.require(lent);
         project
     }
 
-    fn task_program(terminal: &mut Terminal, catalog: &TaskCatalog, loaded: &mut LoadedPrograms) {
-        if let Err(status) = catalog.exports() {
-            loaded.fail(status);
-        }
-        let program = TaskRunners::new(catalog).program(terminal);
-        loaded.add(program.map(|entered| ProjectProgram {
+    fn load_task_program(&mut self, catalog: &TaskCatalog) {
+        self.loaded.require(catalog.exports());
+        let program = TaskRunners::new(catalog).program(self.terminal);
+        self.loaded.add(program.map(|entered| ProjectProgram {
             file: entered.file,
             program: entered.program,
         }));
@@ -162,54 +128,33 @@ impl ProjectPrograms {
             .expect("a tree of a project keeps its project")
     }
 
-    fn holds(tried: &FxHashSet<PathBuf>, file: &ProgramFile) -> bool {
-        ProgramFile::canonical(file.path()).is_some_and(|named| tried.contains(&named))
-    }
-}
-
-struct UnreachedWalk<'p> {
-    project: &'p LocatedProject,
-    tried: FxHashSet<PathBuf>,
-}
-
-impl<'p> UnreachedWalk<'p> {
-    const CURRENT_FOLDER: &'static str = ".";
-
-    fn new(
-        terminal: &Terminal,
-        project: &'p LocatedProject,
-        first_tried: FxHashSet<PathBuf>,
-    ) -> Self {
-        let mut tried = terminal.source_report().canonical_files_from(0);
-        tried.extend(first_tried);
-        Self { project, tried }
-    }
-
-    fn load(mut self, terminal: &mut Terminal, loaded: &mut LoadedPrograms) -> FxHashSet<PathBuf> {
-        let project = self.project;
-        let paths = match SourceFiles::under(project.root().to_path_buf(), project).paths() {
-            Ok(paths) => paths,
-            Err(status) => {
-                loaded.fail(status);
-                return self.tried;
-            }
-        };
-        for path in paths.into_iter().map(Self::without_current_folder) {
-            if ProgramFile::canonical(&path).is_some_and(|canonical| self.tried.insert(canonical)) {
-                let first_source = terminal.source_report().sources().next_id().index();
-                let file = project.placement().file_within(path);
-                loaded.add(ProjectPrograms::entry(terminal, file));
-                self.tried
-                    .extend(terminal.source_report().canonical_files_from(first_source));
-            }
+    fn load_unreached(&mut self, project: &LocatedProject) {
+        match SourceFiles::under(project.root().to_path_buf(), project).real_paths_first() {
+            Ok(paths) => paths
+                .into_iter()
+                .map(Self::without_current_folder)
+                .filter(|path| ProgramFile::canonical(path).is_some())
+                .for_each(|path| self.load_unheld(project.placement().file_within(path))),
+            Err(status) => self.loaded.add(Err(status)),
         }
-        self.tried
     }
 
     fn without_current_folder(path: PathBuf) -> PathBuf {
         path.strip_prefix(Self::CURRENT_FOLDER)
             .map(Path::to_path_buf)
             .unwrap_or(path)
+    }
+
+    fn load_unheld(&mut self, file: ProgramFile) {
+        self.hold_new_sources();
+        if !self.held.holds(file.path()) {
+            self.load_entry(file);
+        }
+    }
+
+    fn hold_new_sources(&mut self) {
+        self.held
+            .hold_new_sources(self.terminal.source_report().sources());
     }
 }
 
@@ -259,6 +204,14 @@ mod tests {
                 "(export twice)\n\n(defn twice (x) (* 2 x))\n",
             ),
         ];
+        const ENTRY_OF_LIBRARY_FILES: [(&str, &str); 3] = [
+            ("project.knv", "(defproject chain)\n"),
+            (
+                "src/main.knv",
+                "(use lib eight)\n\n(defn main () (println (eight)))\n",
+            ),
+            ("src/lib.knv", "(export eight)\n\n(defn eight () 8)\n"),
+        ];
 
         fn new(files: &[(&str, &str)]) -> Self {
             let directory = TemporaryDirectory::create().expect("a scratch directory is created");
@@ -279,11 +232,12 @@ mod tests {
                 LocatedProject::enter_from(self.root(), &mut terminal, FetchingStore::default())
                     .expect("the project reads")
                     .expect("the folder is a project");
-            let results = ProjectPrograms::of_project(project)
-                .load(&mut terminal)
-                .into_results();
-            assert!(results.iter().all(Result::is_ok));
-            results.len()
+            let (programs, failure) = ProjectPrograms::new(&mut terminal)
+                .with_project(project)
+                .into_loaded()
+                .passing(Ok);
+            assert!(failure.is_none());
+            programs.len()
         }
 
         fn root(&self) -> &Path {
@@ -299,6 +253,12 @@ mod tests {
     #[test]
     fn a_library_root_loads_before_the_modules_it_reaches() {
         let fixture = ChainFixture::new(&ChainFixture::LIBRARY_FILES);
+        assert_eq!(fixture.loaded_programs(), 1);
+    }
+
+    #[test]
+    fn a_library_root_that_the_entry_loads_is_not_loaded_again() {
+        let fixture = ChainFixture::new(&ChainFixture::ENTRY_OF_LIBRARY_FILES);
         assert_eq!(fixture.loaded_programs(), 1);
     }
 }

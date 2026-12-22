@@ -11,6 +11,9 @@
 (defn describe (running? model)
   (str model (if running? " runs" " rests")))
 
+(defn leaf-name ()
+  (the string (str "Leaf")))
+
 (defn main ()
   (println (+ (the u16 40) 2))
   (println (the i8 -1))
@@ -19,7 +22,7 @@
   (println (the f64 2.5))
   (println (describe (the bool true)
                      (the (ref str) "Leaf")))
-  (println (the string (str "Leaf")))
+  (println (leaf-name))
   (println (zero))
   (println (pick false))
   (println (count-down 3))

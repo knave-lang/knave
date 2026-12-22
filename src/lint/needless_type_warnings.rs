@@ -14,17 +14,10 @@ impl<'p> NeedlessTypeWarnings<'p> {
         Self { program }
     }
 
-    pub fn of(
-        &self,
-        declarations: &[FunctionDeclaration],
-        removable: &[BindingId],
-        by_value: &ByValueRewrites,
-    ) -> Diagnostics {
+    pub fn of(&self, needless: &[&FunctionDeclaration], by_value: &ByValueRewrites) -> Diagnostics {
         let mut warnings = Diagnostics::default();
-        for declaration in declarations {
-            if removable.contains(&declaration.function) {
-                warnings.push(self.warning(declaration, by_value));
-            }
+        for declaration in needless {
+            warnings.push(self.warning(declaration, by_value));
         }
         warnings
     }

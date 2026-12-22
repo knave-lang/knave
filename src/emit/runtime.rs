@@ -91,6 +91,13 @@ impl RuntimeModule {
         (!parts.is_empty()).then_some(RuntimeModule { parts })
     }
 
+    pub fn fixed_source(part: RuntimePart) -> Option<&'static str> {
+        Self::FIXED_PARTS
+            .iter()
+            .find(|(fixed, _)| *fixed == part)
+            .map(|(_, source)| *source)
+    }
+
     fn with_required(mut parts: BTreeSet<RuntimePart>) -> BTreeSet<RuntimePart> {
         let mut unchecked: Vec<RuntimePart> = parts.iter().copied().collect();
         while let Some(part) = unchecked.pop() {

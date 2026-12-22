@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::link_sources::LinkSources;
 use super::occurs_check::OccursCheck;
 use super::projection::ProjectionTable;
 use super::result_reopening::{DefaultedResult, ResultReopening};
@@ -436,6 +437,21 @@ impl Unifier {
             (Some(literal), Type::Primitive(primitive)) if literal.accepts(*primitive) => Ok(()),
             (Some(_), _) => Err(UnifyError::NotNumeric),
         }
+    }
+}
+
+impl LinkSources for Unifier {
+    fn variable_bounds(&self) -> impl Iterator<Item = (Type, &Bound)> {
+        let variables = self.vars.iter().enumerate();
+        variables.flat_map(|(index, state)| {
+            let bounds = state.bounds.iter();
+            bounds.map(move |bound| (Type::Var(TypeVar::new(index)), bound))
+        })
+    }
+
+    fn open_equalities(&self) -> impl Iterator<Item = [&Type; 2]> {
+        let deferred = self.deferred.iter();
+        deferred.map(|equality| [&equality.projected, &equality.other])
     }
 }
 

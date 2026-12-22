@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/missing_annotation_beside_unrelated_error.knv
+---
+error[L0407]: type annotations needed
+  --> check/missing_annotation_beside_unrelated_error.knv:19:12
+   |
+19 |   (local v (vec))
+   |            ^^^^^ cannot infer the type `(vec _)` of this value
+   |
+help: write the type with `the`, and replace each `_` with a type
+   |
+19 |   (local v (the (vec _) (vec)))
+   |            ++++++++++++      +
+   = note: run `knave doc L0407` for an explanation
+
+error[L0401]: mismatched types
+  --> check/missing_annotation_beside_unrelated_error.knv:24:17
+   |
+24 |   (println (+ 1 "s"))
+   |                 ^^^ expected an integer, found `str`
+   |
+   = note: run `knave doc L0401` for an explanation

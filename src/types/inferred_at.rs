@@ -28,6 +28,11 @@ impl InferredAt {
         self.0.iter().map(InferredRead::read)
     }
 
+    pub(super) fn unsettled_spans(&self) -> impl Iterator<Item = Span> + '_ {
+        let unsettled = self.0.iter().filter(|read| !read.is_settled());
+        unsettled.map(InferredRead::read)
+    }
+
     pub(super) fn waits_to_settle(&self) -> bool {
         self.0.iter().any(InferredRead::waits_to_settle)
     }

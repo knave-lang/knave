@@ -10,7 +10,7 @@ pub struct PathScope {
 }
 
 impl PathScope {
-    pub fn whole_project() -> Self {
+    pub fn everything() -> Self {
         Self { path: None }
     }
 

@@ -3,6 +3,7 @@ use std::rc::Rc;
 use super::entry_argument::EntryArgument;
 use super::entry_tree::EntryTree;
 use super::exit_status::ExitStatus;
+use super::held_files::HeldFiles;
 use super::library_tasks::LibraryTasks;
 use super::located_program::LocatedProgram;
 use super::located_project::LocatedProject;
@@ -66,7 +67,7 @@ impl ProjectInspection {
         project: Option<&LocatedProject>,
     ) -> Option<ProgramFile> {
         let layout = project?.entry_layout();
-        let checked = terminal.source_report().canonical_files_from(0);
+        let checked = HeldFiles::of(terminal.source_report().sources());
         layout.library_root_outside(&checked)
     }
 

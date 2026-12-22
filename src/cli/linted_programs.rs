@@ -14,12 +14,12 @@ use crate::lint::{
 use crate::types::TypedProgram;
 
 pub struct LintedPrograms {
-    files: Vec<ProgramFile>,
     checked: Vec<CheckedProgram>,
     failure: Option<ExitStatus>,
 }
 
 struct CheckedProgram {
+    file: ProgramFile,
     program: Program,
     typed: TypedProgram,
     warnings: Diagnostics,
@@ -27,33 +27,22 @@ struct CheckedProgram {
 
 impl LintedPrograms {
     pub fn checked(terminal: &mut Terminal, loaded: LoadedPrograms) -> Self {
-        let mut linted = Self {
-            files: Vec::new(),
-            checked: Vec::new(),
-            failure: None,
-        };
-        for result in loaded.into_results() {
-            if let Err(status) = result.and_then(|program| linted.add_checked(terminal, program)) {
-                linted.failure.get_or_insert(status);
-            }
-        }
-        linted
+        let (checked, failure) = loaded.passing(|program| Self::check(terminal, program));
+        Self { checked, failure }
     }
 
-    fn add_checked(
-        &mut self,
+    fn check(
         terminal: &mut Terminal,
         ProjectProgram { file, program }: ProjectProgram,
-    ) -> Result<(), ExitStatus> {
+    ) -> Result<CheckedProgram, ExitStatus> {
         let mut typed = terminal.checking().check_keeping_warnings(&program)?;
         let warnings = std::mem::take(&mut typed.warnings);
-        self.files.push(file);
-        self.checked.push(CheckedProgram {
+        Ok(CheckedProgram {
+            file,
             program,
             typed,
             warnings,
-        });
-        Ok(())
+        })
     }
 
     pub fn failure(&self) -> Option<ExitStatus> {
@@ -104,15 +93,18 @@ impl LintedPrograms {
     fn needless_forms(&mut self, terminal: &mut Terminal) -> Diagnostics {
         let lints = terminal.source_report().lints();
         let levels = TrialLintLevels::read(|code| lints.level_of(code));
-        let mut linted: Vec<LintedProgram<'_>> = self
+        let (files, mut linted): (Vec<&ProgramFile>, Vec<LintedProgram<'_>>) = self
             .checked
             .iter_mut()
-            .map(|checked| LintedProgram {
-                program: &mut checked.program,
-                declared: &checked.typed,
+            .map(|checked| {
+                let linted = LintedProgram {
+                    program: &mut checked.program,
+                    declared: &checked.typed,
+                };
+                (&checked.file, linted)
             })
-            .collect();
-        let mut runs = TrialRuns::new(terminal, &self.files);
+            .unzip();
+        let mut runs = TrialRuns::new(terminal, files);
         TrialLints::new(&mut runs, levels).warnings(&mut linted)
     }
 }

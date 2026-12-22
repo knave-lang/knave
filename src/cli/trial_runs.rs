@@ -15,11 +15,11 @@ use crate::types::TypedProgram;
 
 pub struct TrialRuns<'t> {
     terminal: &'t mut Terminal,
-    files: &'t [ProgramFile],
+    files: Vec<&'t ProgramFile>,
 }
 
 impl<'t> TrialRuns<'t> {
-    pub fn new(terminal: &'t mut Terminal, files: &'t [ProgramFile]) -> Self {
+    pub fn new(terminal: &'t mut Terminal, files: Vec<&'t ProgramFile>) -> Self {
         Self { terminal, files }
     }
 }
@@ -34,7 +34,7 @@ impl ProgramRun for TrialRuns<'_> {
     }
 
     fn module_alone(&mut self, beside: ProgramPosition, module: &ModulePath) -> Option<Program> {
-        ModuleAlone::new(&self.files[beside.index()])
+        ModuleAlone::new(self.files[beside.index()])
             .within_silently(self.terminal, module.as_str(), |session| session.finish())
             .ok()
     }

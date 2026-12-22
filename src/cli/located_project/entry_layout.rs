@@ -1,10 +1,9 @@
-use std::path::{Path, PathBuf};
-
-use rustc_hash::FxHashSet;
+use std::path::Path;
 
 use super::file_placement::FilePlacement;
 use super::layout_paths::LayoutPaths;
 use super::project_start::ProjectStart;
+use crate::cli::held_files::HeldFiles;
 use crate::cli::program_file::ProgramFile;
 use crate::project::ProjectModules;
 
@@ -64,10 +63,9 @@ impl<'p> EntryLayout<'p> {
         }
     }
 
-    pub fn library_root_outside(&self, loaded: &FxHashSet<PathBuf>) -> Option<ProgramFile> {
-        self.library_root().filter(|library_root| {
-            ProgramFile::canonical(library_root.path()).is_none_or(|path| !loaded.contains(&path))
-        })
+    pub fn library_root_outside(&self, held: &HeldFiles) -> Option<ProgramFile> {
+        self.library_root()
+            .filter(|library_root| !held.holds(library_root.path()))
     }
 
     fn library_root(&self) -> Option<ProgramFile> {

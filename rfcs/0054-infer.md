@@ -1,6 +1,6 @@
 # RFC 0054: `infer`, the inferred type of an expression
 
-**Status:** Accepted
+**Status:** Superseded by 0089 in part: decision 5, for a text that names a definition
 **Date:** 2026-11-05
 
 ## Problem

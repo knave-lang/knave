@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/match_missing_capped_list.knv
+---
+error[L0433]: non-exhaustive `match`
+  --> check/match_missing_capped_list.knv:24:3
+   |
+24 | /   (match s
+25 | |     ((switches true _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ true) 0)
+26 | |     ((switches _ true _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ true) 1)
+27 | |     ((switches _ _ true _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ true) 2)
+...  |
+51 | |     ((switches _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ true true)
+52 | |      18)))
+   | |_________^ this `match` does not cover every value
+   |
+   = note: missing 524288 patterns: `(switches false false false false false false false false false false false false false false false false false false false _)`, `(switches false false false false false false false false false false false false false false false false false false true false)`, `(switches false false false false false false false false false false false false false false false false false true false false)` and 524285 more
+   = help: add an arm for each missing pattern
+   = note: run `knave doc L0433` for an explanation

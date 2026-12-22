@@ -362,7 +362,7 @@
   (fn (types fallbacks)
     (map-list fallbacks
       (fn (index)
-        (symbol-name (nth types index))))))
+        (symbol-name (passed-type (nth types index)))))))
 
 (def binders-without
   (fn (binders names)
@@ -481,9 +481,9 @@
 
   `knave task name` builds a program whose entry is this call. `signature`
   is the text that `(task-signature name)` gave, or `\"\"`. A parameter whose
-  type in it is a type variable of its [where] takes a [string], because the
-  command line gives text, and every other parameter keeps the type that
-  inference gave it.")
+  type in it is a type variable of its [where], or a `ref` or `mut` of one,
+  takes a [string], because the command line gives text, and every other
+  parameter keeps the type that inference gave it.")
 
 (def task-signature
   (macro (form)
@@ -528,10 +528,21 @@
   (fn (types variables index)
     (if (empty? types)
       (list)
-      (if (type-variable? (first types) variables)
+      (if (type-variable? (passed-type (first types)) variables)
         (prepend index
                  (open-positions (rest types) variables (number-add index 1)))
         (open-positions (rest types) variables (number-add index 1))))))
+
+(def passed-type
+  (fn (type)
+    (if (borrowed-type? type) (nth type 1) type)))
+
+(def borrowed-type?
+  (fn (type)
+    (if (list? type)
+      (one-of? (symbol-name (first type))
+               (list "ref" "mut"))
+      false)))
 
 (def type-variable?
   (fn (type variables)

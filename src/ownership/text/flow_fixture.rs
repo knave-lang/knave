@@ -21,6 +21,7 @@ use super::text_refusals::TextRefusals;
 use super::text_value::TextValue;
 use super::transfer::Transfer;
 use super::viewed_parameters::ViewedParameters;
+use super::wrapped_text_slots::WrappedTextSlots;
 use crate::core::BindingId;
 use crate::source::{SourceId, Span};
 use crate::types::GenericId;
@@ -108,7 +109,8 @@ impl FlowFixture {
 
     pub fn viewed_in_each_scope(&self) -> (FxHashSet<BindingId>, FxHashSet<BindingId>) {
         let lent = [Self::PARAMETER_BINDING].into_iter().collect();
-        let viewed = ViewedParameters::new(&self.graph, &lent);
+        let wrapped = WrappedTextSlots::default();
+        let viewed = ViewedParameters::new(&self.graph, &lent, &wrapped);
         (viewed.decided_within(ClassScope::Whole), viewed.decided())
     }
 

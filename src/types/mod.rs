@@ -82,6 +82,7 @@ mod form_results;
 mod forms;
 mod function_frame;
 mod function_shape;
+mod generalizable_variables;
 mod generalization;
 #[cfg(test)]
 mod generalization_fixture;
@@ -111,6 +112,7 @@ mod inferred_at;
 mod inferred_bound_problems;
 mod inferred_read;
 mod inferred_span;
+mod inferred_text;
 mod inferring_checker;
 mod inherited_refusals;
 mod inline_scheme;
@@ -125,12 +127,15 @@ mod literal_default_problems;
 mod literal_defaults;
 mod literal_fit;
 mod literal_parameters;
+mod literal_primitives;
 mod literal_state;
 mod locals;
 mod lowered_associated_value;
 mod lowered_binders;
 mod lowered_impl;
 mod lowered_payload;
+#[cfg(test)]
+mod macro_call_sites;
 mod macro_origins;
 mod main_result;
 mod map_type;
@@ -160,6 +165,7 @@ mod owned_place;
 mod owner_uses;
 pub mod owners;
 mod ownership_facts;
+mod parameter_borrows;
 mod parameter_call;
 mod parameterized;
 mod passing;
@@ -200,6 +206,8 @@ mod reaching_structs;
 mod read_kind;
 mod read_settlements;
 mod read_variables;
+#[cfg(test)]
+mod read_variables_fixture;
 mod reader_shape;
 mod receiver_kind;
 mod recorded_closures;
@@ -227,6 +235,7 @@ mod row_settlement;
 mod rust_leaf;
 mod rust_types;
 mod scheme_bindings;
+mod scheme_generics;
 mod scheme_lowering;
 mod selfless_method;
 mod selfless_methods;
@@ -368,11 +377,13 @@ pub use held_generics::{CheckedParameters, HeldGenerics};
 pub use held_view_borrow::{HeldViewBorrow, PassedReference};
 pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes};
 pub use literal_defaults::LiteralDefaults;
+pub use literal_primitives::LiteralPrimitives;
 pub use main_result::MainResult;
 pub use map_type::MapType;
 pub use obligations::Implementor;
 pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
+pub use parameter_borrows::ParameterBorrows;
 pub use parameterized::Parameterized;
 pub use passing::{
     ParamMode, ParameterCopy, ParameterModes, ParameterRole, PassedCall, PassedCallMut,
@@ -403,6 +414,7 @@ pub use synthetic_template::SyntheticTemplate;
 pub use template_clauses::TemplateClauses;
 pub use template_ties::TemplateTies;
 pub use templates::{TemplateBorrows, TemplateName};
+pub use text_views::{TextViewRow, TextViews};
 pub use traits::{
     CandidateAnswer, GenericAnswer, InferableDerives, LoweredRows, RustTrait, StructuralTrait,
     TraitMethodInfo, TraitTable,
@@ -414,7 +426,7 @@ pub use typed::{
     AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
     TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedConversion, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-    TypedModule, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
+    TypedModule, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, WrappedFunction,
 };
 pub use typed_associated_type::TypedAssociatedType;
 pub use typed_impl_method::TypedImplMethod;

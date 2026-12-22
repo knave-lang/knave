@@ -22,7 +22,7 @@ pub use definition_errors::DefinitionErrors;
 pub use distinct::DistinctDiagnostics;
 pub use explanation::Explanation;
 pub use fallback_help::FallbackHelp;
-pub use label::{Help, Label, Suggestion};
+pub use label::{Help, Label, LabelMark, Suggestion};
 pub use render::DiagnosticRenderer;
 pub use rule_name::RuleName;
 pub use severity::Severity;

@@ -1,9 +1,8 @@
 use super::{
-    DefinitionCycles, EndlessInstantiationProblems, GrowingCall, GrowingCycle, Implementations,
-    InstantiationSearch, InstantiationStep, RepeatedGrowth,
+    CycleDescription, DefinitionCycles, EndlessInstantiationProblems, GrowingCycle,
+    Implementations, InstantiationSearch, RepeatedGrowth,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::types::display::TypeDisplay;
 use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::typed::TypedProgram;
 
@@ -51,42 +50,9 @@ impl<'p> EndlessInstantiationCheck<'p> {
             return None;
         }
         let cycle = GrowingCycle::of(&path)?;
+        let description = CycleDescription::new(self.program, &self.implementations);
         Some(EndlessInstantiationProblems::growing_call(
-            &self.growing_call(&cycle)?,
+            &description.growing_call(&cycle)?,
         ))
-    }
-
-    fn growing_call(&self, cycle: &GrowingCycle<'_>) -> Option<GrowingCall> {
-        let grown = cycle.grown_argument()?;
-        let [first, second] = cycle.rounds();
-        Some(GrowingCall {
-            subject: self.subject(first),
-            types: [self.used_type(first, grown), self.used_type(second, grown)],
-            site: cycle.growing_site(),
-            returning_site: cycle.returning_site(),
-            grows_by_references: cycle.grows_by_references(),
-        })
-    }
-
-    fn subject(&self, step: &InstantiationStep) -> String {
-        let definition = step.instance.definition();
-        let implementation = self.implementations.implementing(definition);
-        let named = implementation.map_or(definition, |found| found.trait_binding);
-        self.program.bindings.get(named).name().to_string()
-    }
-
-    fn used_type(&self, step: &InstantiationStep, grown: usize) -> String {
-        let arguments = step.instance.arguments();
-        let definition = step.instance.definition();
-        let display = TypeDisplay::new(&self.program.bindings, &self.program.generics)
-            .with_projections(self.program.declarations.traits().table().projections());
-        match self.implementations.implementing(definition) {
-            Some(implementation) => {
-                let params = implementation.params.iter().map(|param| param.id);
-                let replacements = params.zip(arguments.iter().cloned()).collect();
-                display.show(&implementation.implementor.substitute(&replacements))
-            }
-            None => display.show(&arguments[grown]),
-        }
     }
 }

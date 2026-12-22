@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::TypeShape;
 use crate::core::BindingId;
 use crate::types::scheme_bindings::SchemeBindings;
-use crate::types::ty::{GenericId, Type};
+use crate::types::ty::{GenericId, GenericParam, Type};
 use crate::types::typed::TypedDefinition;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -42,8 +42,8 @@ impl Instance {
         &self.arguments
     }
 
-    pub(super) fn replacements(&self, definition: &TypedDefinition) -> FxHashMap<GenericId, Type> {
-        let params = definition.scheme.params.iter().map(|param| param.id);
+    pub(super) fn replacements(&self, params: &[GenericParam]) -> FxHashMap<GenericId, Type> {
+        let params = params.iter().map(|param| param.id);
         params.zip(self.arguments.iter().cloned()).collect()
     }
 

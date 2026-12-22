@@ -70,7 +70,7 @@ impl<'p> InstantiationSearch<'p> {
         let Some(definition) = self.implementations.definition(instance.definition()) else {
             return;
         };
-        let replacements = instance.replacements(definition);
+        let replacements = instance.replacements(&definition.scheme.params);
         for need in self.body_needs(definition).iter().rev() {
             let need = need.substituted(&replacements);
             let needed = self.needed().by(&need).into_iter();

@@ -46,14 +46,12 @@ impl<'a> EmptyVectorLocal<'a> {
     }
 
     fn written_borrow(item: &Type) -> Option<Type> {
-        if !item.is_reference() || item.referent().is_held_as_view() {
-            return None;
+        match item {
+            Type::Ref(_, referent) if referent.is_held_as_view() => None,
+            Type::Ref(..) if item.holds_function() => Some(Self::borrow_of_unnamed_type()),
+            Type::Ref(..) => Some(item.clone()),
+            _ => None,
         }
-        Some(if item.holds_function() {
-            Self::borrow_of_unnamed_type()
-        } else {
-            item.clone()
-        })
     }
 
     fn borrow_of_unnamed_type() -> Type {

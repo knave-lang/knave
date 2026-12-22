@@ -885,7 +885,13 @@ impl<'a> ClosureKinds<'a> {
         lambda: &TypedLambda,
         kinds: &mut FxHashMap<BindingId, ClosureKind>,
     ) {
-        let params: Vec<BindingId> = lambda.params.iter().map(|param| param.binding).collect();
+        let params: Vec<BindingId> = (lambda.params.iter())
+            .filter(|param| param.ty.holds_function())
+            .map(|param| param.binding)
+            .collect();
+        if params.is_empty() {
+            return;
+        }
         let mut uses = ParameterUses::default();
         self.require_block(&lambda.body, &params, &mut uses);
         if lambda.body.repeats() {

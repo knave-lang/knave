@@ -9,9 +9,10 @@ use crate::types::bounds::{
     BoundProof, GenericBoundCheck, GenericBoundTables, ImpliedBounds, UnifiedBounds,
 };
 use crate::types::fields::FieldReadSelection;
+use crate::types::obligation_queue::Obligation;
 use crate::types::row_settlement::RowSettlement;
 use crate::types::ty::{Bound, GenericId, Type};
-use crate::types::unifier::{Obligation, Unifier};
+use crate::types::unifier::Unifier;
 
 pub(in crate::types) struct ObligationSolver<'a> {
     unifier: &'a mut Unifier,
@@ -158,7 +159,7 @@ impl<'a> ObligationSolver<'a> {
 
     fn leave_unresolved(&mut self, obligation: Obligation) {
         match self.pass {
-            ObligationPass::Deferring => self.unifier.defer(obligation),
+            ObligationPass::Deferring => self.unifier.obligations().defer(obligation),
             ObligationPass::Final => {}
         }
     }

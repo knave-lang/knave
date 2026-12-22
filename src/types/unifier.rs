@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::obligation_queue::{Obligation, ObligationQueue, ObligationSite};
 use super::occurs_check::OccursCheck;
 use super::projection::ProjectionTable;
 use super::result_reopening::{DefaultedResult, ResultReopening};
@@ -58,17 +59,6 @@ pub enum UnifyError {
     NotNumeric,
 }
 
-#[derive(Clone, Copy)]
-pub struct ObligationSite {
-    pub span: Span,
-}
-
-pub struct Obligation {
-    pub bound: Bound,
-    pub implementor: Type,
-    pub site: ObligationSite,
-}
-
 pub struct DeferredEquality {
     pub projected: Type,
     pub other: Type,
@@ -87,7 +77,7 @@ struct VarState {
 #[derive(Default)]
 pub struct Unifier {
     vars: Vec<VarState>,
-    obligations: Vec<Obligation>,
+    obligations: ObligationQueue,
     generic_bounds: FxHashMap<GenericId, Vec<Bound>>,
     projections: Rc<ProjectionTable>,
     deferred: Vec<DeferredEquality>,
@@ -142,12 +132,8 @@ impl Unifier {
         self.vars[var.index()].binding = Some(value);
     }
 
-    pub fn defer(&mut self, obligation: Obligation) {
-        self.obligations.push(obligation);
-    }
-
-    pub fn take_obligations(&mut self) -> Vec<Obligation> {
-        std::mem::take(&mut self.obligations)
+    pub fn obligations(&mut self) -> &mut ObligationQueue {
+        &mut self.obligations
     }
 
     pub fn resolve(&self, value: &Type) -> Type {
@@ -414,7 +400,7 @@ impl Unifier {
         }
         self.check_literal(var, &value)?;
         for bound in self.vars[var.index()].bounds.clone() {
-            self.obligations.push(Obligation {
+            self.obligations.defer(Obligation {
                 bound,
                 implementor: value.clone(),
                 site: ObligationSite { span },

@@ -9,8 +9,9 @@ use crate::core::PrimitiveType;
 use crate::source::{SourceId, Span};
 use crate::types::bounds::ImpliedBounds;
 use crate::types::declarations::DeclarationsFixture;
+use crate::types::obligation_queue::{Obligation, ObligationSite};
 use crate::types::ty::{Bound, GenericId, GenericParam, Type};
-use crate::types::unifier::{Obligation, ObligationSite, Unifier};
+use crate::types::unifier::Unifier;
 
 pub(in crate::types) struct ObligationSolverFixture {
     declarations: DeclarationsFixture,
@@ -127,7 +128,7 @@ impl ObligationSolverFixture {
     }
 
     pub(in crate::types) fn deferred_count(&mut self) -> usize {
-        self.unifier.take_obligations().len()
+        self.unifier.obligations().take().len()
     }
 
     pub(in crate::types) fn structural_argument(events: &[SolverEvent]) -> Option<Type> {

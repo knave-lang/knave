@@ -39,7 +39,7 @@ note_merged_pull_request_counts() {
   download=$(mktemp -d)
   for run in $(ci_runs_of "$head"); do
     if download_counts "$run" "$commit" "$download"; then
-      git_as_bot notes --ref="$REUSED_NOTES" add -f -F "$download/candidate.tsv" "$commit"
+      git notes --ref="$REUSED_NOTES" add -f -F "$download/candidate.tsv" "$commit"
       return
     fi
   done
@@ -64,10 +64,6 @@ download_counts() {
   local run=$1 commit=$2 directory=$3 tree
   tree=$(git rev-parse "$commit^{tree}")
   gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "$TREE_COUNTS-$tree" --dir "$directory"
-}
-
-git_as_bot() {
-  git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' "$@"
 }
 
 is_release() {

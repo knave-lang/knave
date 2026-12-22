@@ -75,8 +75,8 @@ jobs:
           }
           fetch_when_present "$NOTES"
           fetch_when_present "refs/tags/$ACCEPTED_TAG" --depth=1
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Write notes as the bot
+        run: bash .github/bot/configure-identity.sh
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false

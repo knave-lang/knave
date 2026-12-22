@@ -373,6 +373,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-bench-${{ hashFiles('flake.lock') }}-${{ hashFiles('xtask/src/bench/compiler.rs') }}-
             ${{ runner.os }}-cargo-bench-${{ hashFiles('flake.lock') }}-
+      - name: Write notes as the bot
+        run: bash .github/bot/configure-identity.sh
       - name: Recall the counts of the base branch
         id: recall-base
         env:

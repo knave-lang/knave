@@ -1,5 +1,6 @@
 mod collection_capabilities;
 mod discharge_rechecks;
+mod generalization_context;
 mod structural_use_records;
 
 use std::ops::ControlFlow;
@@ -18,6 +19,7 @@ use super::checked_program_assembly::CheckedProgramAssembly;
 use super::checked_program_owners::CheckedProgramOwners;
 use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
+use super::component_generalization::ComponentGeneralization;
 use super::component_signatures::ComponentSignatures;
 use super::copy::InferredCopies;
 use super::copy_requirement::CopyRequirement;
@@ -41,10 +43,9 @@ use super::explanation_sources::ExplanationSources;
 use super::fields::{FieldBoundProblems, StructFieldTraits};
 use super::fixed_types::FixedTypes;
 use super::forms::ExpectedChildTyping;
-use super::generalizable_variables::GeneralizableVariables;
-use super::generalization::Generalization;
-use super::generalization_rules::GeneralizationRules;
-use super::generalized_parameters::GeneralizedParameters;
+use super::generalization::{
+    GeneralizableVariables, Generalization, MentionedGenerics, ReadVariables, SchemeGenerics,
+};
 use super::generic_registry::GenericRegistry;
 use super::graph::{Definition, DefinitionGraph};
 use super::impl_absorption::ImplAbsorption;
@@ -58,15 +59,11 @@ use super::literal_parameters::LiteralParameters;
 use super::literal_state::LiteralState;
 use super::locals::Locals;
 use super::macro_origins::MacroOrigins;
-use super::mentioned_generics::MentionedGenerics;
 use super::obligation_discharge::ObligationDischarge;
-use super::obligations::MissingTraitExplanation;
-use super::obligations::ObligationPass;
-use super::obligations::ObligationSolver;
-use super::obligations::OpenItemExplanation;
-use super::obligations::SolverEvent;
-use super::obligations::SolverSources;
-use super::obligations::SolverState;
+use super::obligations::{
+    MissingTraitExplanation, ObligationPass, ObligationSolver, OpenItemExplanation, SolverEvent,
+    SolverSources, SolverState,
+};
 use super::open_annotations::OpenAnnotations;
 use super::open_collections::OpenCollections;
 use super::open_read_settlement::OpenReadSettlement;
@@ -86,12 +83,12 @@ use super::program_end_checks::ProgramEndChecks;
 use super::program_end_sources::ProgramEndSources;
 use super::projection_check::ProjectionCheck;
 use super::projection_facts::ProjectionFacts;
-use super::read_variables::ReadVariables;
 use super::recursive_try_warning::RecursiveTryWarning;
 use super::reopened_positions::ReopenedPositions;
+use super::round_errors::RoundErrors;
 use super::round_facts::RoundFacts;
 use super::row_settlement::RowSettlement;
-use super::scheme_generics::SchemeGenerics;
+use super::shared_definitions::SharedDefinitions;
 use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
 use super::structural::StructuralTraitPass;
@@ -612,7 +609,8 @@ impl TypeChecker {
             .iter()
             .map(|(binding, value)| (*binding, value))
             .collect();
-        self.generalize_component(&generics, signatures.most_params());
+        ComponentGeneralization::new(self)
+            .generalize_component(&generics, signatures.most_params());
         let mut results = Vec::new();
         for (binding, value) in typed {
             let signature = signatures.get(binding);
@@ -831,50 +829,8 @@ impl TypeChecker {
         Scheme::monomorphic(inferred)
     }
 
-    fn generalize_component(&mut self, members: &[(BindingId, &TypedExpr)], start: usize) {
-        let Some((_, first)) = members.first() else {
-            return;
-        };
-        let span = first.span;
-        let vars = self.component_vars(members);
-        self.variable_linking().link(&vars, span);
-        self.settle_entry_success(members, span);
-        let pinnable = self.pinnable_variables().of(members);
-        let inclusions = Rc::clone(self.declarations.traits().table.inclusions());
-        let rules = GeneralizationRules::new(
-            pinnable,
-            self.collected.literals.literal_parameters(),
-            inclusions,
-        );
-        let parameters = GeneralizedParameters::new(members, &vars);
-        ObligationDischarge::new(self).report_open_items(&parameters);
-        self.generalization(span).generalize(vars, start, &rules);
-        ObligationDischarge::new(self).discharge_obligations(ObligationPass::Deferring);
-    }
-
-    fn settle_entry_success(&mut self, members: &[(BindingId, &TypedExpr)], span: Span) {
-        let entry = members
-            .iter()
-            .find(|(binding, _)| Some(*binding) == self.entry_function);
-        if let Some((_, value)) = entry {
-            self.entry_success().settle(&value.ty, span);
-        }
-    }
-
     fn entry_success(&mut self) -> EntrySuccess<'_> {
         EntrySuccess::new(&mut self.unifier, &self.declarations.types().enums)
-    }
-
-    fn component_vars(&self, members: &[(BindingId, &TypedExpr)]) -> Vec<TypeVar> {
-        let candidates = self.generalizable_variables().of(members);
-        if candidates.is_empty() {
-            return candidates;
-        }
-        let excluded = self.monomorphic_vars();
-        candidates
-            .into_iter()
-            .filter(|var| !excluded.contains(var))
-            .collect()
     }
 
     fn read_variables(&self) -> ReadVariables<'_> {
@@ -887,7 +843,7 @@ impl TypeChecker {
     }
 
     pub(super) fn self_plain_bounds(&self, var: TypeVar) -> Vec<Bound> {
-        let bounds = TypeVariables::new(&self.unifier).self_plain_bounds(var);
+        let bounds = self.type_variables().self_plain_bounds(var);
         self.declarations
             .traits()
             .table
@@ -895,15 +851,8 @@ impl TypeChecker {
             .generic_bounds(bounds)
     }
 
-    fn monomorphic_vars(&self) -> FxHashSet<TypeVar> {
-        self.monomorphic
-            .iter()
-            .flat_map(|monomorphic| self.free_vars(monomorphic))
-            .collect()
-    }
-
-    pub(super) fn free_vars(&self, value: &Type) -> Vec<TypeVar> {
-        TypeVariables::new(&self.unifier).free_in(value)
+    pub(super) fn type_variables(&self) -> TypeVariables<'_> {
+        TypeVariables::new(&self.unifier)
     }
 
     fn implementation_check(&self) -> ImplementationCheck<'_> {
@@ -979,8 +928,6 @@ impl TypeChecker {
         let mut round = ImplAbsorption::new(self.declarations.traits().impls());
         let mut definitions = self.check_definitions(program.entry.function, graph, &mut round);
         super::finalize::Finalizer::new(&mut self).definitions(graph.order(), &mut definitions);
-        self.open_annotations
-            .note_open_after_finalizer(&self.unifier);
         self.absorb_impls(&round.every_impl(), &definitions, &mut round);
         if let Some(grown) = round.into_rerun() {
             return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.checking);
@@ -991,7 +938,9 @@ impl TypeChecker {
         }
         ObligationDischarge::new(&mut self).discharge_obligations(ObligationPass::Final);
         self.report_written_projections();
-        let open = (self.open_annotations).end_round(&self.unifier, &self.diagnostics);
+        let shared = SharedDefinitions::new(&self.schemes, graph.dependencies());
+        let errors = RoundErrors::of(&self.diagnostics, program, shared);
+        let open = (self.open_annotations).end_round(&self.unifier, errors.as_ref());
         FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
         self.program_end_checks().check(program, &definitions);
         let unsettled = self.open_collections().unsettled();

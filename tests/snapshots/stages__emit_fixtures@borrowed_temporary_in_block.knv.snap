@@ -51,10 +51,7 @@ fn named_reorder_after_a_call() {
 
 fn typed_value() {
     let owner = "the-f".to_string();
-    let letter = first_letter({
-        let result: &str = owner.as_str();
-        result
-    });
+    let letter = first_letter(owner.as_str());
     println!("{}", letter)
 }
 

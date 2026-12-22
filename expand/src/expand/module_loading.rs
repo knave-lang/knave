@@ -115,13 +115,11 @@ impl Expander<'_> {
         let id = self.register_source_module(path.clone());
         let forms = self.read_sources(sources);
         self.import_base(id, &path, Self::module_start(sources));
-        let record = self.modules.get(id);
-        let scopes = record.scopes();
+        let scopes = self.modules.get(id).scopes().set();
         let scoped = forms
             .into_iter()
             .map(|mut form| {
-                form.add_scope(scopes.base());
-                form.add_scope(scopes.body());
+                form.set_scopes(&scopes);
                 form
             })
             .collect();

@@ -17,12 +17,6 @@ impl<'a> VectorParameters<'a> {
         }
     }
 
-    fn has_inferred_mode(&self, parameter: &TypedBinder) -> bool {
-        let ty = self.unifier.resolve(&parameter.ty);
-        !parameter.annotated
-            && matches!(ty, Type::Named(binding, _) if self.rust_types.is_vector(binding))
-    }
-
     pub(super) fn function_inferring_a_mode<'d>(
         &self,
         definition: &'d TypedDefinition,
@@ -32,5 +26,90 @@ impl<'a> VectorParameters<'a> {
         parameters
             .any(|parameter| self.has_inferred_mode(parameter))
             .then_some((definition.binding, lambda))
+    }
+
+    pub(super) fn may_be_a_vector(&self, ty: &Type) -> bool {
+        match self.unifier.resolve(ty) {
+            Type::Var(_) | Type::Generic(_) => true,
+            Type::Named(binding, _) => self.rust_types.is_vector(binding),
+            _ => false,
+        }
+    }
+
+    fn has_inferred_mode(&self, parameter: &TypedBinder) -> bool {
+        !parameter.annotated && self.may_be_a_vector(&parameter.ty)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::VectorParameters;
+    use crate::types::ty::Type;
+    use crate::types::unifier::Unifier;
+    use crate::types::{TypedProgram, TypedSource};
+
+    struct ParametersFixture {
+        program: TypedProgram,
+    }
+
+    impl ParametersFixture {
+        fn new(text: &str) -> Self {
+            let program = TypedSource::expand(text).typed();
+            Self { program }
+        }
+
+        fn infers_a_mode(&self, name: &str) -> bool {
+            let unifier = Unifier::default();
+            let rust_types = self.program.declarations.types().rust_types();
+            let vectors = VectorParameters::new(rust_types, &unifier);
+            let modules = self.program.modules.iter();
+            modules
+                .flat_map(|module| &module.definitions)
+                .filter(|definition| self.program.bindings.get(definition.binding).name() == name)
+                .any(|definition| vectors.function_inferring_a_mode(definition).is_some())
+        }
+    }
+
+    #[test]
+    fn an_unwritten_vector_parameter_has_an_inferred_mode() {
+        let fixture = ParametersFixture::new("(defn probe (years) (push! years 1))");
+        assert!(fixture.infers_a_mode("probe"));
+    }
+
+    #[test]
+    fn an_unwritten_parameter_of_any_type_has_an_inferred_mode() {
+        let fixture = ParametersFixture::new("(defn probe (kept) (println 1))");
+        assert!(fixture.infers_a_mode("probe"));
+    }
+
+    #[test]
+    fn an_unwritten_parameter_that_is_no_vector_has_no_vector_mode() {
+        let fixture = ParametersFixture::new("(defn probe (year) (println (+ year (the int 1))))");
+        assert!(!fixture.infers_a_mode("probe"));
+    }
+
+    #[test]
+    fn an_unwritten_parameter_of_another_named_type_has_no_vector_mode() {
+        let fixture = ParametersFixture::new(
+            "(defstruct log :size int)\n(defn probe (log) (= (the (ref log) log) (new log (:size 1))))",
+        );
+        assert!(!fixture.infers_a_mode("probe"));
+    }
+
+    #[test]
+    fn a_written_vector_parameter_has_no_inferred_mode() {
+        let fixture = ParametersFixture::new("(defn probe ((years (vec int))) (len years))");
+        assert!(!fixture.infers_a_mode("probe"));
+    }
+
+    #[test]
+    fn a_type_variable_may_be_a_vector() {
+        let fixture = ParametersFixture::new("(defn probe (year) (+ year 1))");
+        let mut unifier = Unifier::default();
+        let open = unifier.fresh();
+        let rust_types = fixture.program.declarations.types().rust_types();
+        let vectors = VectorParameters::new(rust_types, &unifier);
+        assert!(vectors.may_be_a_vector(&open));
+        assert!(!vectors.may_be_a_vector(&Type::bool()));
     }
 }

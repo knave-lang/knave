@@ -1,24 +1,17 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::functions::{FunctionTable, ParamMode};
-use super::recurrence::Recurrence;
 use super::value_kinds::ValueKind;
-use crate::core::{BindingId, ReferenceKind};
+use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{
-    ArgumentContext, CopyRules, PassedCall, Type, TypedArgument, TypedBlock, TypedBodyItem,
-    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedPattern, TypedStructExpr,
-};
+use crate::types::{CopyRules, ModeDemands, ModeWalk, TailRecurrence, Type, TypedBlock};
 
 pub struct UsageCollector<'a> {
     functions: &'a FunctionTable,
     modes: &'a FxHashMap<BindingId, ParamMode>,
     copy: &'a CopyRules<'a>,
     tracked: FxHashMap<BindingId, ValueKind>,
-    pattern_bindings: FxHashSet<BindingId>,
-    recurrence: Recurrence,
     required: FxHashMap<BindingId, ParamMode>,
-    pattern_required: FxHashMap<BindingId, ParamMode>,
     callees: FxHashSet<BindingId>,
     owning_uses: FxHashMap<BindingId, Span>,
 }
@@ -36,24 +29,20 @@ impl<'a> UsageCollector<'a> {
         modes: &'a FxHashMap<BindingId, ParamMode>,
         copy: &'a CopyRules<'a>,
         tracked: FxHashMap<BindingId, ValueKind>,
-        recurrence: Recurrence,
     ) -> Self {
         Self {
             functions,
             modes,
             copy,
             tracked,
-            pattern_bindings: FxHashSet::default(),
-            recurrence,
             required: FxHashMap::default(),
-            pattern_required: FxHashMap::default(),
             callees: FxHashSet::default(),
             owning_uses: FxHashMap::default(),
         }
     }
 
-    pub fn collect(mut self, body: &TypedBlock) -> Usage {
-        self.block(body, ParamMode::Own);
+    pub fn collect(mut self, body: &TypedBlock, recurrence: TailRecurrence) -> Usage {
+        ModeWalk::new(&mut self, recurrence).body(body);
         Usage {
             required: self.required,
             kinds: self.tracked,
@@ -61,229 +50,37 @@ impl<'a> UsageCollector<'a> {
             owning_uses: self.owning_uses,
         }
     }
+}
 
-    fn expr(&mut self, expr: &TypedExpr, context: ParamMode) {
-        match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
-                self.require(*binding, context, expr.span)
-            }
-            TypedExprKind::Leaf(_) => {}
-            _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
-                self.call(callee, arguments)
-            }
-            TypedExprKind::Control(control) => self.control(control, context),
-            other => self.nested_expr(expr, other, context),
-        }
-    }
-
-    fn nested_expr(&mut self, expr: &TypedExpr, kind: &TypedExprKind, context: ParamMode) {
-        match kind {
-            TypedExprKind::Recur(arguments) => self.recur(arguments),
-            TypedExprKind::Struct(structure) => self.structure(structure, context),
-            TypedExprKind::Variant(_, arguments, _) => self.expressions(arguments),
-            TypedExprKind::Assoc(value, keys, item) => self.assoc(value, keys, item),
-            TypedExprKind::TraitObject(value, _) => self.expr(value, context),
-            _ => self.value_kind(expr, kind),
-        }
-    }
-
-    fn value_kind(&mut self, expr: &TypedExpr, kind: &TypedExprKind) {
-        match kind {
-            TypedExprKind::Try { .. } | TypedExprKind::Borrow(..) | TypedExprKind::Deref(..) => {
-                self.written(expr)
-            }
-            TypedExprKind::Fn(lambda) => self.closure_body(lambda),
-            _ => unreachable!("the caller matches a nested expression"),
-        }
-    }
-
-    fn expressions(&mut self, arguments: &[TypedExpr]) {
-        arguments
-            .iter()
-            .for_each(|argument| self.expr(argument, ParamMode::Own));
-    }
-
-    fn assoc(&mut self, value: &TypedExpr, keys: &[TypedExpr], item: &TypedExpr) {
-        self.expr(value, ParamMode::Own);
-        self.expressions(keys);
-        self.expr(item, ParamMode::Own);
-    }
-
-    fn written(&mut self, expr: &TypedExpr) {
-        match &expr.kind {
-            TypedExprKind::Borrow(ReferenceKind::Shared, value) => self.expr(value, ParamMode::Ref),
-            TypedExprKind::Borrow(ReferenceKind::Mutable, value) => {
-                self.expr(value, ParamMode::Mut)
-            }
-            TypedExprKind::Deref(value) => self.expr(value, ParamMode::Ref),
-            TypedExprKind::Try { value, .. } => self.expr(value, ParamMode::Own),
-            _ => unreachable!("the caller matches a written form"),
-        }
-    }
-
-    fn closure_body(&mut self, lambda: &TypedLambda) {
-        let outer = std::mem::take(&mut self.recurrence);
-        self.block(&lambda.body, ParamMode::Own);
-        self.recurrence = outer;
-    }
-
-    fn structure(&mut self, structure: &TypedStructExpr, context: ParamMode) {
-        match structure {
-            TypedStructExpr::Field(value, _) => self.expr(value, Self::field_context(context)),
-            TypedStructExpr::New(_, fields) => fields
-                .iter()
-                .for_each(|(_, value)| self.expr(value, ParamMode::Own)),
-            TypedStructExpr::Update(_, base, fields) => {
-                self.update_base(base);
-                fields
-                    .iter()
-                    .for_each(|(_, value)| self.expr(value, ParamMode::Own));
-            }
-        }
-    }
-
-    fn update_base(&mut self, base: &TypedExpr) {
-        match &base.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.update_base(owner),
-            _ => self.expr(base, ParamMode::Own),
-        }
-    }
-
-    fn field_context(context: ParamMode) -> ParamMode {
-        match context {
-            ParamMode::Mut => ParamMode::Mut,
-            ParamMode::Copy | ParamMode::Ref | ParamMode::Own => ParamMode::Ref,
-        }
-    }
-
-    fn control(&mut self, control: &TypedControl, context: ParamMode) {
-        match control {
-            TypedControl::Block(block) => self.block(block, context),
-            TypedControl::If(test, then, otherwise) => {
-                self.expr(test, ParamMode::Copy);
-                self.expr(then, context);
-                self.expr(otherwise, context);
-            }
-            TypedControl::Match(matched) => {
-                let binders: FxHashMap<BindingId, Type> = matched
-                    .arms
-                    .iter()
-                    .flat_map(|arm| Self::pattern_bindings(&arm.pattern))
-                    .collect();
-                self.pattern_bindings.extend(binders.keys().copied());
-                for arm in &matched.arms {
-                    self.block(&arm.body, context);
-                }
-                let moves = binders
-                    .iter()
-                    .any(|(binding, ty)| self.binding_needs_move(*binding, ty));
-                self.expr(
-                    &matched.value,
-                    if moves {
-                        ParamMode::Own
-                    } else {
-                        ParamMode::Ref
-                    },
-                );
-            }
-        }
-    }
-
-    fn block(&mut self, block: &TypedBlock, context: ParamMode) {
-        let last = block.items.len().checked_sub(1);
-        for (position, item) in block.items.iter().enumerate() {
-            match item {
-                TypedBodyItem::Let(_, value) => self.expr(value, ParamMode::Own),
-                TypedBodyItem::Expr(expr) if Some(position) == last => self.expr(expr, context),
-                TypedBodyItem::Expr(expr) => self.expr(expr, ParamMode::Own),
-            }
-        }
-    }
-
-    fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
-        let callee_modes = self.callee_modes(callee);
-        if !matches!(
-            callee.kind,
-            TypedExprKind::Leaf(TypedLeaf::Global(_)) | TypedExprKind::Leaf(TypedLeaf::Rust(_))
-        ) {
-            self.expr(callee, ParamMode::Ref);
-        }
-        if self.recurrence.is_tail_call(arguments) {
-            self.recur(arguments);
-        } else {
-            self.arguments(arguments, &callee_modes);
-        }
-    }
-
-    fn recur(&mut self, arguments: &[TypedArgument]) {
-        let modes = self.recurrence.next_value_modes().to_vec();
-        self.arguments(arguments, &modes);
-    }
-
-    fn arguments(&mut self, arguments: &[TypedArgument], modes: &[ParamMode]) {
-        for (position, argument) in arguments.iter().enumerate() {
-            let context = ArgumentContext::new(argument, modes.get(position).copied());
-            self.expr(&argument.value, context.mode());
-        }
-    }
-
-    fn callee_modes(&mut self, callee: &TypedExpr) -> Vec<ParamMode> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = callee.kind else {
-            return Vec::new();
-        };
-        self.callees.insert(binding);
-        self.functions
-            .get(binding)
-            .map(|function| {
-                function
-                    .params
-                    .iter()
-                    .map(|slot| {
-                        self.modes
-                            .get(&slot.binding)
-                            .copied()
-                            .unwrap_or(ParamMode::Own)
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
-    }
-
-    fn pattern_bindings(pattern: &TypedPattern) -> Vec<(BindingId, Type)> {
-        pattern
-            .binders()
+impl ModeDemands for UsageCollector<'_> {
+    fn callee_modes(&mut self, callee: BindingId) -> Vec<ParamMode> {
+        self.callees.insert(callee);
+        let parameters = self.functions.get(callee).map(|function| &function.params);
+        parameters
             .into_iter()
-            .map(|binder| (binder.binding, binder.ty.clone()))
+            .flatten()
+            .map(|slot| {
+                let mode = self.modes.get(&slot.binding).copied();
+                mode.unwrap_or(ParamMode::Own)
+            })
             .collect()
     }
 
-    fn binding_needs_move(&self, binding: BindingId, ty: &Type) -> bool {
-        match self
-            .pattern_required
-            .get(&binding)
-            .copied()
-            .unwrap_or(ParamMode::Copy)
-        {
-            ParamMode::Copy | ParamMode::Ref => false,
-            ParamMode::Mut => true,
-            ParamMode::Own => !self.copy.is_copy(ty),
-        }
+    fn tracks(&self, binding: BindingId) -> bool {
+        self.tracked.contains_key(&binding)
     }
 
     fn require(&mut self, binding: BindingId, mode: ParamMode, span: Span) {
-        if let Some(kind) = self.tracked.get(&binding) {
-            let required = self.required.entry(binding).or_insert(ParamMode::Copy);
-            let needed = kind.need(mode);
-            *required = kind.stronger(*required, needed);
-            if needed == ParamMode::Own {
-                self.owning_uses.entry(binding).or_insert(span);
-            }
-        } else if self.pattern_bindings.contains(&binding) {
-            let required = self
-                .pattern_required
-                .entry(binding)
-                .or_insert(ParamMode::Copy);
-            *required = (*required).max(mode);
+        let kind = self.tracked[&binding];
+        let needed = kind.need(mode);
+        let required = self.required.entry(binding).or_insert(ParamMode::Copy);
+        *required = kind.stronger(*required, needed);
+        if needed == ParamMode::Own {
+            self.owning_uses.entry(binding).or_insert(span);
         }
+    }
+
+    fn moves_when_owned(&self, ty: &Type) -> bool {
+        !self.copy.is_copy(ty)
     }
 }

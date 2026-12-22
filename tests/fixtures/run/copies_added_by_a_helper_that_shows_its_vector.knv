@@ -1,0 +1,18 @@
+(def append!
+  (rust "{0}.extend({1})"
+    (where (a)
+      (fn ((mut (vec a)) (iterator a)) unit))))
+
+(defn show-size (items)
+  (println (len items)))
+
+(defn add-years! (years more)
+  (append! years more)
+  (show-size years))
+
+(defn main ()
+  (local years (vec))
+  (local more (vec 2020 2021))
+  (add-years! years more)
+  (add-years! years (range 1 3))
+  (prn years (infer years)))

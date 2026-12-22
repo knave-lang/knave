@@ -88,7 +88,6 @@ mod promoted_definitions;
 mod promoted_divisions;
 mod reach_search;
 mod read_usage;
-mod recurrence;
 mod reference_param_at_value;
 mod refusals;
 mod regions;

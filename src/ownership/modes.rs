@@ -3,12 +3,11 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::callers::Callers;
 use super::functions::{FunctionInfo, FunctionTable, ParamMode, ParamSlot};
 use super::inferred_modes::InferredModes;
-use super::recurrence::Recurrence;
 use super::usage::{Usage, UsageCollector};
 use super::value_kinds::ValueKind;
 use super::worklist::Worklist;
 use crate::core::BindingId;
-use crate::types::{CopyRules, TailCalls};
+use crate::types::{CopyRules, TailCalls, TailRecurrence};
 
 pub struct ModeInference<'a> {
     functions: &'a FunctionTable,
@@ -80,9 +79,32 @@ impl<'a> ModeInference<'a> {
             .filter(|slot| slot.inferable && !slot.ty.is_held_as_view())
             .map(|slot| (slot.binding, ValueKind::of(slot, &self.copy)))
             .collect();
-        let recurrence = Recurrence::of(binding, function, modes, &self.copy);
-        UsageCollector::new(self.functions, modes, &self.copy, tracked, recurrence)
-            .collect(&function.lambda.body)
+        let next_values = self.next_value_modes(function, modes);
+        let recurrence = TailRecurrence::of(binding, &function.lambda, next_values);
+        UsageCollector::new(self.functions, modes, &self.copy, tracked)
+            .collect(&function.lambda.body, recurrence)
+    }
+
+    fn next_value_modes(
+        &self,
+        function: &FunctionInfo,
+        modes: &FxHashMap<BindingId, ParamMode>,
+    ) -> Vec<ParamMode> {
+        let parameters = function.params.iter();
+        parameters
+            .map(|slot| self.next_value_mode(slot, modes[&slot.binding]))
+            .collect()
+    }
+
+    fn next_value_mode(&self, slot: &ParamSlot, mode: ParamMode) -> ParamMode {
+        let written_through = mode == ParamMode::Mut
+            && slot.inferable
+            && ValueKind::of(slot, &self.copy) != ValueKind::Moving;
+        if written_through {
+            ParamMode::Copy
+        } else {
+            mode
+        }
     }
 }
 

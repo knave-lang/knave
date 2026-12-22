@@ -5,8 +5,9 @@ use std::process::{Command, Output, Stdio};
 
 use serde_json::{Map, Value};
 
-use super::callgrind::{Callgrind, RunOutcome};
+use super::callgrind::Callgrind;
 use super::results::Counters;
+use super::run_outcome::RunOutcome;
 use crate::failure::TaskFailure;
 
 pub struct CounterRun {

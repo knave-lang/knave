@@ -26,6 +26,7 @@ mod output_file;
 mod profile;
 mod report_length;
 mod results;
+mod run_outcome;
 mod table;
 
 use std::fs;

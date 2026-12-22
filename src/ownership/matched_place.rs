@@ -1,44 +1,73 @@
-use rustc_hash::FxHashSet;
+use std::rc::Rc;
 
-use crate::core::BindingId;
-use crate::types::{TypedMatch, TypedPattern, TypedPatternKind};
+use super::held_types::HeldTypes;
+use super::moved_values::FieldPath;
+use crate::types::{CopyRules, Type, TypeDeclarations, TypedMatch, TypedPattern, TypedPatternKind};
 
-pub struct MatchedPlace<'m> {
-    matched: &'m TypedMatch,
+pub struct MatchedPlace<'a> {
+    types: &'a TypeDeclarations,
+    copy: &'a CopyRules<'a>,
+    tested: Vec<FieldPath>,
 }
 
-impl<'m> MatchedPlace<'m> {
-    pub fn of(matched: &'m TypedMatch) -> Self {
-        Self { matched }
+impl<'a> MatchedPlace<'a> {
+    pub fn new(types: &'a TypeDeclarations, copy: &'a CopyRules<'a>) -> Self {
+        Self {
+            types,
+            copy,
+            tested: Vec::new(),
+        }
     }
 
-    pub fn tests_the_variant(&self) -> bool {
-        let variants: FxHashSet<BindingId> = self.patterns().filter_map(Self::variant).collect();
-        variants.len() > 1 || self.tries_another_arm_after_a_whole_variant()
+    pub fn tested_by(mut self, matched: &TypedMatch) -> Vec<FieldPath> {
+        for arm in &matched.arms {
+            self.pattern(&arm.pattern, &matched.value.ty, &FieldPath::new());
+        }
+        self.tested
     }
 
-    fn tries_another_arm_after_a_whole_variant(&self) -> bool {
-        let last = self.matched.arms.len().saturating_sub(1);
-        self.patterns().take(last).any(|pattern| {
-            matches!(&pattern.kind, TypedPatternKind::Variant(_, parts) if parts.iter().all(Self::accepts_any_value))
-        })
+    fn pattern(&mut self, pattern: &TypedPattern, place_type: &Type, path: &FieldPath) {
+        if self.copy.is_copy(place_type) {
+            return;
+        }
+        match &pattern.kind {
+            TypedPatternKind::Wildcard | TypedPatternKind::Bind(_) => {}
+            TypedPatternKind::Literal(..) => self.tested.push(path.clone()),
+            TypedPatternKind::Variant(_, parts) => self.variant(parts, place_type, path),
+            TypedPatternKind::Struct(_, parts) => self.fields(parts, place_type, path),
+        }
     }
 
-    fn patterns(&self) -> impl Iterator<Item = &'m TypedPattern> + use<'m> {
-        self.matched.arms.iter().map(|arm| &arm.pattern)
+    fn variant(&mut self, parts: &[TypedPattern], place_type: &Type, path: &FieldPath) {
+        if self.has_several_variants(place_type) || !parts.iter().all(Self::accepts_any_value) {
+            self.tested.push(path.clone());
+        }
     }
 
-    fn variant(pattern: &TypedPattern) -> Option<BindingId> {
-        match pattern.kind {
-            TypedPatternKind::Variant(variant, _) => Some(variant),
-            _ => None,
+    fn has_several_variants(&self, place_type: &Type) -> bool {
+        let Type::Named(owner, _) = place_type else {
+            return false;
+        };
+        (self.types.enums().get(*owner)).is_some_and(|definition| definition.variants.len() > 1)
+    }
+
+    fn fields(&mut self, parts: &[TypedPattern], place_type: &Type, path: &FieldPath) {
+        let types = self.types;
+        for ((name, field_type), part) in HeldTypes::new(types.structs())
+            .all(place_type)
+            .iter()
+            .zip(parts)
+        {
+            let field = path.iter().cloned().chain([Rc::clone(name)]).collect();
+            self.pattern(part, field_type, &field);
         }
     }
 
     fn accepts_any_value(part: &TypedPattern) -> bool {
-        matches!(
-            part.kind,
-            TypedPatternKind::Wildcard | TypedPatternKind::Bind(_)
-        )
+        match &part.kind {
+            TypedPatternKind::Wildcard | TypedPatternKind::Bind(_) => true,
+            TypedPatternKind::Struct(_, parts) => parts.iter().all(Self::accepts_any_value),
+            TypedPatternKind::Variant(..) | TypedPatternKind::Literal(..) => false,
+        }
     }
 }

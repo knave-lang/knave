@@ -34,6 +34,7 @@ mod function_values;
 mod functions;
 mod gate;
 mod held;
+mod held_types;
 mod held_view_arguments;
 mod helper_closure;
 mod helper_closures;

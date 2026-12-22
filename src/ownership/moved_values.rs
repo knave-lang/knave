@@ -34,8 +34,8 @@ impl MoveSite {
 
     pub fn borrowed_place(&self) -> Option<&str> {
         match self {
-            Self::Whole(_) | Self::Captured { .. } => None,
-            Self::Field { place, .. } => place.borrowed(),
+            Self::Whole(_) => None,
+            Self::Field { place, .. } | Self::Captured { place, .. } => place.borrowed(),
         }
     }
 }

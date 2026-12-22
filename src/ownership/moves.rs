@@ -28,14 +28,14 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
     ClosureKind, CopyRules, FieldPlace, GenericId, GenericParam, InferredCopies, PassedCall,
-    Pipelines, StructTable, TemplateBorrows, Type, TypedArgument, TypedAssignment, TypedBlock,
+    Pipelines, TemplateBorrows, Type, TypeDeclarations, TypedArgument, TypedAssignment, TypedBlock,
     TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
     TypedStructExpr,
 };
 
 pub struct MoveChecker<'a> {
     copy: CopyRules<'a>,
-    structs: &'a StructTable,
+    types: &'a TypeDeclarations,
     bindings: &'a BindingArena,
     template_borrows: &'a TemplateBorrows,
     generics: &'a FxHashMap<GenericId, GenericParam>,
@@ -59,7 +59,7 @@ impl<'a> MoveChecker<'a> {
         let types = program.declarations.types();
         Self {
             copy: CopyRules::new(&program.declarations, &program.generics),
-            structs: types.structs(),
+            types,
             bindings: &program.bindings,
             template_borrows: &program.template_borrows,
             generics: &program.generics,
@@ -205,7 +205,7 @@ impl<'a> MoveChecker<'a> {
         match StructUpdateOrder::of(base) {
             StructUpdateOrder::FieldsBeforePlace(place) => {
                 self.field_values(fields);
-                let bases = UpdateBases::new(self.structs, &self.copy);
+                let bases = UpdateBases::new(self.types.structs(), &self.copy);
                 let unlisted = bases.unlisted_fields(update, fields);
                 let moved = bases.moved_fields(&unlisted);
                 self.unlisted_read(&place, Self::root_span(base), &unlisted);
@@ -328,7 +328,7 @@ impl<'a> MoveChecker<'a> {
         self.bound_field_moves.bind(value.span, binding);
         let kind = self.bound_function_kind(value);
         self.closure_kinds.record(binding, kind);
-        if MovedCaptures::new(&self.copy, self.structs).is_owned(value, &self.closure_kinds) {
+        if MovedCaptures::new(&self.copy, self.types).is_owned(value, &self.closure_kinds) {
             self.closure_kinds.record_owned(binding);
         }
     }
@@ -363,7 +363,7 @@ impl<'a> MoveChecker<'a> {
         self.closure(lambda);
         self.deferred_locals.leave(enclosing);
         for captured in
-            MovedCaptures::new(&self.copy, self.structs).when_made(lambda, &self.closure_kinds)
+            MovedCaptures::new(&self.copy, self.types).when_made(lambda, &self.closure_kinds)
         {
             let site = captured.site(self.bindings);
             self.moved

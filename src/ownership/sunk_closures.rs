@@ -24,7 +24,7 @@ impl SunkClosures {
         program: &TypedProgram,
     ) -> Self {
         let copy = CopyRules::new(&program.declarations, &program.generics);
-        let captures = MovedCaptures::new(&copy, program.declarations.types().structs());
+        let captures = MovedCaptures::new(&copy, program.declarations.types());
         let hosts: FxHashMap<_, _> = returned
             .iter()
             .filter(|returned| returned.closures.len() > 1)

@@ -44,15 +44,6 @@ fn parameter_of_the_same_name(x: &str) -> impl Fn(&str) -> i64 + use<> {
     }
 }
 
-fn returned_by_name(x: &str) -> impl Fn() -> i64 + use<> {
-    let name = x.to_string();
-    let total = move || {
-        let size = || crate::rt::length(name.len());
-        size() + crate::rt::length(name.len())
-    };
-    total
-}
-
 fn whole_and_field() -> impl Fn() -> String {
     let c = Car {
         make: "Leaf".to_string(),
@@ -109,13 +100,65 @@ fn in_a_match_arm(named: (&str, i64)) -> impl Fn() -> i64 {
     }
 }
 
+fn helper_beside_its_caller(x: &str) -> impl Fn() -> i64 + use<> {
+    let name = x.to_string();
+    move || {
+        let size = || crate::rt::length(name.len());
+        let more = || size() + crate::rt::length(name.len());
+        size() + more()
+    }
+}
+
+fn read_after_its_helper(x: &str) -> impl Fn() -> i64 + use<> {
+    let name = x.to_string();
+    println!("{}", name);
+    move || {
+        let size = || crate::rt::length(name.len());
+        2 * size()
+    }
+}
+
+fn in_a_called_closure(x: &str) -> impl Fn() -> i64 + use<> {
+    let name = x.to_string();
+    let extra: i64 = 1;
+    move || {
+        let size = || crate::rt::length(name.len());
+        let twice = || 2 * crate::rt::length(name.len());
+        extra + size() + twice()
+    }
+}
+
+fn beside_a_closure_that_stays(x: &str) -> impl Fn() -> i64 + use<> {
+    let name = x.to_string();
+    let size = || crate::rt::length(name.len());
+    let more = || size() + crate::rt::length(name.len());
+    let total: i64 = more();
+    let one = move || 1_i64;
+    move || total + one()
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
+    println!("{}", helper_beside_its_caller("abc")());
+    println!("{}", read_after_its_helper("abc")());
+    println!("{}", in_a_called_closure("abc")());
+    println!("{}", beside_a_closure_that_stays("abc")());
+    println!("{}", {
+        let made = {
+            let count: i64 = 123;
+            let name = count.to_string();
+            move || {
+                let size = || crate::rt::length(name.len());
+                let twice = || 2 * crate::rt::length(name.len());
+                size() + twice()
+            }
+        };
+        made()
+    });
     println!("{}", sizes("abc")());
     println!("{}", read_beside_helper("abc")());
     println!("{}", helper_of_helper("abc")());
     println!("{}", parameter_of_the_same_name("abc")("de"));
-    println!("{}", returned_by_name("abc")());
     println!("{}", whole_and_field()());
     println!("{}", before_a_loop("abc")());
     println!("{}", in_a_loop("abc")());

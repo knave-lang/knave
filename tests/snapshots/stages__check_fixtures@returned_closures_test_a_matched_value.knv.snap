@@ -1,0 +1,53 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closures_test_a_matched_value.knv
+---
+error[L0501]: use of moved value `c`
+  --> check/returned_closures_test_a_matched_value.knv:18:21
+   |
+17 |         unit (fn () (match c ((circle 1) 1) (_ 3))))
+   |                            - value moved here
+18 |     (println (match c ((circle n) n) (_ 0)))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `c` first leaves the function with its result, so it takes `c` when it is made
+   = help: bind `(clone c)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `c`
+  --> check/returned_closures_test_a_matched_value.knv:25:26
+   |
+24 |                 (match c ((car :make "Leaf") 1) (_ 2))))
+   |                        - value moved here
+25 |     (println (len (:make c)))
+   |                          ^ value used here after it moved
+   |
+   = note: the closure that uses `c` first leaves the function with its result, so it takes `c` when it is made
+   = help: bind `(clone c)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `c`
+  --> check/returned_closures_test_a_matched_value.knv:34:29
+   |
+31 |                (match c
+   |                       - value moved here
+...
+34 |     (println (match (:shape c) ((circle n) n) (_ 0)))
+   |                             ^ value used here after it moved
+   |
+   = note: the closure that uses `c` first leaves the function with its result, so it takes `c` when it is made
+   = help: bind `(clone c)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `c`
+  --> check/returned_closures_test_a_matched_value.knv:40:21
+   |
+39 |         known (fn () (match c ((only "a" n) n) (_ 0))))
+   |                             - value moved here
+40 |     (println (match c ((only _ n) n)))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `c` first leaves the function with its result, so it takes `c` when it is made
+   = help: bind `(clone c)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation

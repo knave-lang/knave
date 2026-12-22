@@ -1,3 +1,17 @@
+(defstruct badge
+  :label (ref str)
+  :year int)
+
+(defenum shape
+  (circle int)
+  (square string))
+
+(defenum label (only string int))
+
+(defstruct sign
+  :shape shape
+  :tag string)
+
 (defstruct car
   :make string
   :year int)
@@ -21,7 +35,56 @@
     (println (:make c))
     renamed))
 
+(defn tested-copy-field ()
+  (let (c (->car :make (str "Leaf") :year 2019)
+        recent (fn ()
+                 (match c ((car :year 2019) 1) (_ 0))))
+    (println (:make c))
+    recent))
+
+(defn tested-nested-variant ()
+  (let (c (->sign :shape (shape/circle 7) :tag (str "Stop"))
+        size (fn ()
+               (match c
+                 ((sign :shape (circle n)) n)
+                 (_ 0))))
+    (println (:tag c))
+    size))
+
+(defn only-variant ()
+  (let (c (label/only (str "Leaf") 3)
+        count (fn () (match c ((only _ n) n))))
+    (println (match c ((only text _) (len text))))
+    count))
+
+(defenum parked (space car))
+
+(defn struct-in-the-only-variant ()
+  (let (c (parked/space (->car :make (str "Leaf") :year 2019))
+        year (fn ()
+               (match c ((space (car :year y)) y))))
+    (println (match c
+               ((space (car :make make)) (len make))))
+    year))
+
+(defn borrowed-struct ((c (ref car)))
+  (let (size (fn () (len (:make c))))
+    (println (:make c))
+    size))
+
+(defn text-view ()
+  (let (c (->badge :label "Zoe" :year 1)
+        size (fn () (len (:label c))))
+    (println (:label c))
+    size))
+
 (defn main ()
   (println ((matched-field)))
   (println ((ignored-match)))
-  (println (:make ((replaced-field)))))
+  (println (:make ((replaced-field))))
+  (println ((tested-copy-field)))
+  (println ((tested-nested-variant)))
+  (println ((only-variant)))
+  (println ((struct-in-the-only-variant)))
+  (println ((borrowed-struct (->car :make (str "Leaf") :year 2019))))
+  (println ((text-view))))

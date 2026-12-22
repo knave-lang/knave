@@ -178,4 +178,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/reduce_arities.knv"]; const ENCODED: &'static str = r"'(#-2#%>'##49#%@'##,:#%7'##@B#%C$'##Y$^$#&B'##a$b$#&H$$##Y$b$#&?'##D$b$#&1#$$,(#%/'#&()#%&'&#-2#'I$'##49#'K$'##,:#'B'$#O$V$#(O$'##Y$Z$#(W$$##O$Z$#(L$'##8Z$#(<#$%,0#':'##;<#):#$&,(#'/'#(()#'&'&#-2#*E$'##49#*G$'##,:#*>'$#8R%#*J$#$%,0#*6#$&,(#*/'#(()#*&'$6$%#$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/reduce_arities.knv"]; const ENCODED: &'static str = r"'(#-2#%>'##49#%@###,:#%7'##@B#%C$'##Y$^$#&B'##a$b$#&H$$##Y$b$#&?'##D$b$#&1#$$,(#%/'#&()#%&'&#-2#'I$'##49#'K$###,:#'B'$#O$V$#(O$'##Y$Z$#(W$$##O$Z$#(L$'##8Z$#(<#$%,0#':'##;<#):#$&,(#'/'#(()#'&'&#-2#*E$'##49#*G$###,:#*>'$#8R%#*J$#$%,0#*6#$&,(#*/'#(()#*&'$6$%#$$"; }

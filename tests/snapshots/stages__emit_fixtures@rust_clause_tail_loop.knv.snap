@@ -174,4 +174,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/rust_clause_tail_loop.knv"]; const ENCODED: &'static str = r"'%#/4#*-'##78#*3###/8#**'$#7<#+('%#9:#,;'',$%#)$'(#7<#.<'##=>#.B'##7?#.;'##(@#.2'$'$%#.$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/rust_clause_tail_loop.knv"]; const ENCODED: &'static str = r"'%#/4#*-'##78#*3###/8#**'$#7<#+('%#9:#,;(##0:#,/'',$%#)$'(#7<#.<'##=>#.B'##7?#.;'##(@#.2'$'$%#.$"; }

@@ -165,4 +165,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/associated_two_values.knv"]; const ENCODED: &'static str = r"'&#<A#>H$'##C$H$#>J$'##7I$#>C$###7\$#>7###7E%#>/'##(F%#>&'$#Q$V$#?@'##X$]$#?B'##_$D%#?D$'##L$E%#?;###L$Q%#?2'$#7;#@:###7A#@/'##(B#@&'$)$%#=$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/associated_two_values.knv"]; const ENCODED: &'static str = r"'&#<A#@H$'##C$H$#@J$'##7I$#@C$###7\$#@7###7E%#@/'##(F%#@&'$#Q$V$#A@'##X$]$#AB'##_$D%#AD$'##L$E%#A;###L$Q%#A2'$#7;#B:###7A#B/'##(B#B&'$)$%#?$"; }

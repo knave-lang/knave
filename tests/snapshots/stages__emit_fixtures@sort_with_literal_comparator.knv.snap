@@ -176,4 +176,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/sort_with_literal_comparator.knv"]; const ENCODED: &'static str = r"'$#I$N$#%:'##P$U$#%<'##W$\$#%>'##D$]$#%5'$#(/#&-'##H$M$#&B'##G$M$#&B'##Q$U$#&D$'##P$U$#&D$'##F$V$#&?###(_$#&&'$#(/#'-'%#G$H$#)?'##F$H$#)?'##L$M$#)A'##K$M$#)A$##F$M$#)<'$#0:#*-'##=G$#*8$##0G$#**'$&,.#((#%)(*#'&'$#7>#+>###7F$#+7###7O$#+/'##(P$#+&'$.$%#$$'(#(/#-3'##01#-;'##(2#-2'$'$%#-$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/sort_with_literal_comparator.knv"]; const ENCODED: &'static str = r"'$#I$N$#%:'##P$U$#%<'##W$\$#%>'##D$]$#%5'$#(/#&-'##H$M$#&B'##G$M$#&B'##Q$U$#&D$'##P$U$#&D$$##F$V$#&?###(_$#&&'$#(/#'-'%#G$H$#)?'##F$H$#)?'##L$M$#)A'##K$M$#)A$##F$M$#)<'$#0:#*-'##=G$#*8$##0G$#**'$&,.#((#%)(*#'&'$#7>#+>###7F$#+7###7O$#+/'##(P$#+&'$.$%#$$'(#(/#-3'##01#-;'##(2#-2'$'$%#-$"; }

@@ -175,4 +175,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/empty_block_statement.knv"]; const ENCODED: &'static str = r"'%#/0#&-'##34#&/###/4#&*'$#56#&B'&#78#&F$'&,$%#$$'(#7@#*0'##AB#*:'##7C$#*/'##(D$#*&'$#(8#,&'$($%#($"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/empty_block_statement.knv"]; const ENCODED: &'static str = r"'%#/0#&-'##34#&/###/4#&*'$#56#&B(##06#&='&#78#&F$'&,$%#$$'(#7@#*0'##AB#*:'##7C$#*/'##(D$#*&'$#(8#,&'$($%#($"; }

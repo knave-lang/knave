@@ -424,4 +424,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/try_in_tail_loop.knv"]; const ENCODED: &'static str = r"'+#;B#&C$'##E$F$#&K$###;F$#&@'$#G$H$#'P$'&#M$P$#)_$###M$_$#)X$###M$`$#)S$'$#F$K$#*D$'##C$L$#*@'&-02#%:'##34#%I$'$.0,#%:'$0,(#%/'#2()#%&'$6$%#$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/try_in_tail_loop.knv"]; const ENCODED: &'static str = r"'+#;B#&C$'##E$F$#&K$###;F$#&@'$#G$H$#'P$(##<H$#'E$'&#M$P$#)_$###M$_$#)X$###M$`$#)S$'$#F$K$#*D$'##C$L$#*@'&-02#%:'##34#%I$'$.0,#%:'$0,(#%/'#2()#%&'$6$%#$$"; }

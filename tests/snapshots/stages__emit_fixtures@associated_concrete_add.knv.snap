@@ -167,4 +167,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/associated_concrete_add.knv"]; const ENCODED: &'static str = r"'$#(,#/I$'##/4#/N$$##(4#/='$%$%#/$'(#7<#1<'##=>#1B'##@A#1D$'##7B#1;'##(C$#12'$'$%#1$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/associated_concrete_add.knv"]; const ENCODED: &'static str = r"'$#(,#0I$'##/4#0N$$##(4#0='$%$%#0$'(#7<#2<'##=>#2B'##@A#2D$'##7B#2;'##(C$#22'$'$%#2$"; }

@@ -167,4 +167,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_arguments.knv"]; const ENCODED: &'static str = r"'$#*+#07'##/0#09'##)1#0+'##(1#0&'$%$%#/$'(#7@#2<'##AF$#2D$'##H$I$#2F$'##7J$#2;'##(K$#22'$'$%#2$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_arguments.knv"]; const ENCODED: &'static str = r"'$#*+#37'##/0#39###)1#3+'##(1#3&'$%$%#2$'(#7@#5<'##AF$#5D$'##H$I$#5F$'##7J$#5;'##(K$#52'$'$%#5$"; }

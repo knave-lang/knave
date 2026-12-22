@@ -183,4 +183,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/inferred_copy_beside_a_pin.knv"]; const ENCODED: &'static str = r"'$#)*#$:'##,-#$<'##(.#$4'$%$%#$$'&#(,#&2'$%$%#&$'&#()#(;'$%$%#($')#@E$#+E$'##F$K$#+K$'##@L$#+D$'$#=A#,1'##C$H$#,6'##,I$#,('$&()#+&'%#@E$#-E$'##F$I$#-K$'##@J$#-D$'$#=A#.1'##C$H$#.6'##,I$#.('$&()#-&'$#7=#/0'##>B#/8'##>D$#/7'##7E$#//'##(F$#/&'$/$%#*$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/inferred_copy_beside_a_pin.knv"]; const ENCODED: &'static str = r"'$#)*#$:'##,-#$<###(.#$4'$%$%#$$'&#(,#&2'$%$%#&$'&#()#(;'$%$%#($')#@E$#+E$'##F$K$#+K$'##@L$#+D$'$#=A#,1'##C$H$#,6'##,I$#,('$&()#+&'%#@E$#-E$'##F$I$#-K$'##@J$#-D$'$#=A#.1'##C$H$#.6'##,I$#.('$&()#-&'$#7=#/0'##>B#/8'##>D$#/7'##7E$#//'##(F$#/&'$/$%#*$"; }

@@ -156,4 +156,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/rust_trait_impl.knv"]; const ENCODED: &'static str = r"'$#$0#$,''#5=#34'$&$%#2$''#,D$#0('$%()#/&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/rust_trait_impl.knv"]; const ENCODED: &'static str = r"'$#$0#$,''#5=#44'$&$%#3$''#,D$#1('$%()#0&"; }

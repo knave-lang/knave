@@ -412,4 +412,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/local_lambda_passed_as_value.knv"]; const ENCODED: &'static str = r"'$#(-#(''##78#(8'##;<#(:$##7<#(5'##.<#(-'##(=#(&'$%$%#'$'(#8<#+2'$#M$S$#-6'##T$X$#-='##M$Y$#-5'##4Y$#-('$#7D$#.0'##E$J$#.>'##7K$#./'##(L$#.&'$#=>#/>'##AE$#/@$##=E$#/;'##4E$#/3'&#?D$#0@'##F$K$#0B'##>L$#09'##Q$V$#0E$###>W$#04###>K%#0+'##=K%#0+'$&()#0&'$.$%#*$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/local_lambda_passed_as_value.knv"]; const ENCODED: &'static str = r"'$#(-#(''##78#(8'##;<#(:$##7<#(5'##.<#(-'##(=#(&'$%$%#'$'(#8<#+2'$#M$S$#-6'##T$X$#-='##M$Y$#-5'##4Y$#-('$#7D$#.0'##E$J$#.>'##7K$#./'##(L$#.&'$#=>#/>'##AE$#/@$##=E$#/;'##4E$#/3'&#?D$#0@'##F$K$#0B###>L$#09'##Q$V$#0E$###>W$#04###>K%#0+'##=K%#0+'$&()#0&'$.$%#*$"; }

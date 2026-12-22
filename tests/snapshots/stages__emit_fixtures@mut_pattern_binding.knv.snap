@@ -183,4 +183,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/mut_pattern_binding.knv"]; const ENCODED: &'static str = r"'&#Q$V$#%?'##L$W$#%:'##^$C%#%G$'##Y$D%#%B'##K$E%#%4'$#@F$#&D$'$#(,#'/'##23#'4###(4#'('$#I$M$#(6'##7T$#(1'##(U$#(('$#I$N$#)6'##7U$#)1'##(V$#)('$+$%#$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/mut_pattern_binding.knv"]; const ENCODED: &'static str = r"'&#Q$V$#%?'##L$W$#%:'##^$C%#%G$'##Y$D%#%B###K$E%#%4'$#@F$#&D$'$#(,#'/'##23#'4###(4#'('$#I$M$#(6'##7T$#(1'##(U$#(('$#I$N$#)6'##7U$#)1'##(V$#)('$+$%#$$"; }

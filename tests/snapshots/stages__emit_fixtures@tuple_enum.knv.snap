@@ -175,4 +175,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/tuple_enum.knv"]; const ENCODED: &'static str = r"'$#)*#(C$'##,-#(E$'##(.#(5'$%$%#($'&#56#+-'$#()#+C$'$&$%#*$'(#?C$#.0'##D$V$#.5'##X$Y$#.B'##?Z$#./'$#7?#/0'##@A#/9'##7B#//'##(C$#/&'$#8<#0.'##=B#03'##D$W$#05'##8X$#0-'$#9:#1M$'##<@#1O$'##(A#1?'$*$%#-$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/tuple_enum.knv"]; const ENCODED: &'static str = r"'$#)*#(C$'##,-#(E$###(.#(5'$%$%#($'&#56#+-'$#()#+C$'$&$%#*$'(#?C$#.0'##D$V$#.5'##X$Y$#.B'##?Z$#./'$#7?#/0'##@A#/9'##7B#//'##(C$#/&'$#8<#0.'##=B#03'##D$W$#05'##8X$#0-'$#9:#1M$'##<@#1O$'##(A#1?'$*$%#-$"; }

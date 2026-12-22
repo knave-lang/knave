@@ -167,4 +167,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/lifetime_template_operand.knv"]; const ENCODED: &'static str = r"'$#()#(6'##,D%#(8$##(D%#(3'$%$%#($'(#7<#*<'##7>#*;'##(?#*2'$'$%#*$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/lifetime_template_operand.knv"]; const ENCODED: &'static str = r"'$#()#(6(##,D%#(8$##(D%#(3'$%$%#($'(#7<#*<'##7>#*;'##(?#*2'$'$%#*$"; }

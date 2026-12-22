@@ -64,7 +64,6 @@ impl InlineSignature {
                 Type::mutable(self.ty(inner))
             }
             TypeExprKind::Reference(_, _, inner) => Type::shared(self.ty(inner)),
-            TypeExprKind::Primitive(primitive) => Type::Primitive(*primitive),
             _ => Type::unit(),
         }
     }

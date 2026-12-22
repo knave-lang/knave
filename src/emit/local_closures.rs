@@ -1,6 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::function_borrow::FunctionBorrow;
+use super::types::RustTypes;
 use crate::core::BindingId;
 use crate::types::{
     PassedCall, Type, TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
@@ -47,6 +48,19 @@ impl<'a> LocalClosures<'a> {
 
     pub fn parameter_borrow(&self, parameter: BindingId) -> Option<FunctionBorrow> {
         self.borrowed_parameters.get(&parameter).copied()
+    }
+
+    pub fn borrowed_function_type(
+        &self,
+        parameter: &TypedBinder,
+        types: &RustTypes,
+        outer_lifetime: Option<&str>,
+    ) -> Option<String> {
+        let borrow = self.parameter_borrow(parameter.binding)?;
+        let Type::Function(_, parameters, result) = &parameter.ty else {
+            return None;
+        };
+        Some(types.borrowed_function(borrow, parameters, result, outer_lifetime))
     }
 
     pub fn argument_borrow(

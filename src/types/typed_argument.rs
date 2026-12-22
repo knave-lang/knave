@@ -18,6 +18,16 @@ impl TypedArgument {
         matches!(layer, Type::Ref(..)).then_some(levels)
     }
 
+    pub fn changed_root(&self) -> Option<BindingId> {
+        if self.borrow != Borrow::Mutable && !matches!(self.value.ty, Type::Mut(..)) {
+            return None;
+        }
+        match &self.value.kind {
+            TypedExprKind::Borrow(_, place) => place.place_root(),
+            _ => self.value.place_root(),
+        }
+    }
+
     pub fn lends_field_place_to(&self, mode: Option<ParamMode>) -> bool {
         mode == Some(ParamMode::Mut) && self.lends_its_place() && self.passes_field_place()
     }

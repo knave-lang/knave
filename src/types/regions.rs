@@ -8,6 +8,8 @@ use crate::core::BindingId;
 #[derive(Default)]
 pub struct Regions {
     parameters: FxHashMap<ParameterRole, FxHashSet<BindingId>>,
+    tied: FxHashSet<BindingId>,
+    lent_by_closure: FxHashMap<BindingId, Vec<usize>>,
     #[cfg(debug_assertions)]
     analysed: FxHashMap<ParameterRole, FxHashSet<BindingId>>,
 }
@@ -32,6 +34,33 @@ impl Regions {
             .parameter_bindings()
             .filter(|binding| recorded.contains(binding))
             .collect()
+    }
+
+    pub fn record_tied(&mut self, parameters: FxHashSet<BindingId>) {
+        self.tied.extend(parameters);
+    }
+
+    pub fn tied(&self, closure: &impl Parameterized) -> FxHashSet<BindingId> {
+        closure
+            .parameter_bindings()
+            .filter(|binding| self.tied.contains(binding))
+            .collect()
+    }
+
+    pub fn record_bound_closure(&mut self, name: BindingId, closure: &impl Parameterized) {
+        let lent: Vec<usize> = closure
+            .parameter_bindings()
+            .enumerate()
+            .filter(|(_, binding)| self.tied.contains(binding))
+            .map(|(position, _)| position)
+            .collect();
+        if !lent.is_empty() {
+            self.lent_by_closure.insert(name, lent);
+        }
+    }
+
+    pub fn lent_by_closure(&self, closure: BindingId) -> Option<&[usize]> {
+        self.lent_by_closure.get(&closure).map(Vec::as_slice)
     }
 
     pub fn stored(&self, lambda: &impl Parameterized) -> StoredFlows {

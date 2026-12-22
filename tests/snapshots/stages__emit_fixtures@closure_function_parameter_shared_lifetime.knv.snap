@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/closure_function_parameter_shared_lifetime.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -10,7 +10,10 @@ struct Car<'a> {
 }
 
 fn longer_make<'a>(first: &'a str, second: &'a str) -> &'a str {
-    let pick = |build: &mut dyn FnMut() -> Car<'a>| build().make;
+    fn pick_signature<F: for<'a> Fn(&mut dyn FnMut() -> Car<'a>) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let pick = pick_signature(|build| build().make);
     pick(&mut || Car {
         make: if crate::rt::length(first.len()) > crate::rt::length(second.len()) {
             first

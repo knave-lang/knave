@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/closure_borrowed_parameter_shared_lifetime.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -14,7 +14,10 @@ fn make_car(make: &str, year: i64) -> Car<'_> {
 }
 
 fn pick<'a>(a: &'a str, b: &'a str) -> Car<'a> {
-    let first = |s: &'a str| s;
+    fn first_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let first = first_signature(|s| s);
     make_car(
         if crate::rt::length(a.len()) > crate::rt::length(b.len()) {
             first(a)

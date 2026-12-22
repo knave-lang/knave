@@ -8,7 +8,8 @@ use super::promoted_constants::PromotedConstants;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    TypedArgument, TypedBinder, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    TypedArgument, TypedBinder, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedProgram,
 };
 
 pub struct LentBorrows<'p> {
@@ -37,7 +38,7 @@ impl<'p> LentBorrows<'p> {
         let TypedExprKind::Fn(function) = &definition.value.kind else {
             return Vec::new();
         };
-        let closures = Self::lending_closures(&definition.value);
+        let closures = self.lending_closures(&definition.value);
         let constants = PromotedConstants::new(self.program);
         let borrows = LocalBorrows::dropped_in(function, ParameterOwner::Function, constants);
         Self::local_calls(&definition.value)
@@ -49,24 +50,30 @@ impl<'p> LentBorrows<'p> {
             .collect()
     }
 
-    fn lending_closures(value: &TypedExpr) -> FxHashMap<BindingId, LendingClosure<'_>> {
+    fn lending_closures<'d>(
+        &self,
+        value: &'d TypedExpr,
+    ) -> FxHashMap<BindingId, LendingClosure<'d>> {
         let aliases = LetAliases::unannotated_in(value);
         aliases
             .entries()
             .map(|(binding, bound)| {
                 let closure = LendingClosure {
                     links: aliases.links(binding),
-                    parameters: Self::lent_parameters(aliases.resolve(bound)),
+                    parameters: self.lent_parameters(aliases.resolve(bound)),
                 };
                 (binding, closure)
             })
             .collect()
     }
 
-    fn lent_parameters(value: &TypedExpr) -> Vec<Option<&TypedBinder>> {
+    fn lent_parameters<'d>(&self, value: &'d TypedExpr) -> Vec<Option<&'d TypedBinder>> {
         let TypedExprKind::Fn(lambda) = &value.kind else {
             return Vec::new();
         };
+        if self.ties_its_result(lambda) {
+            return Vec::new();
+        }
         let Some(tail) = LocalBorrows::tail_of(&lambda.body) else {
             return Vec::new();
         };
@@ -79,6 +86,10 @@ impl<'p> LentBorrows<'p> {
                     .map(|_| param)
             })
             .collect()
+    }
+
+    fn ties_its_result(&self, closure: &TypedLambda) -> bool {
+        !self.program.ownership.regions.tied(closure).is_empty()
     }
 
     fn local_calls(expr: &TypedExpr) -> Vec<LocalCall<'_>> {

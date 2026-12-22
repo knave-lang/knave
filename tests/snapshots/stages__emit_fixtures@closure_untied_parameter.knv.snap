@@ -1,0 +1,45 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/closure_untied_parameter.knv
+---
+static FALLBACK_YEARS: std::sync::LazyLock<Vec<i64>> = std::sync::LazyLock::new(|| vec![1999_i64]);
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let spare: Vec<i64> = vec![1998_i64];
+    let through_inlined = |items: &'static [i64]| {
+        if items.is_empty() {
+            let kept: &i64 = &spare[0];
+            kept
+        } else {
+            &items[0]
+        }
+    };
+    let through_inner = |items: &'static [i64]| {
+        items
+            .iter()
+            .map(|item: &i64| if *item > 0 { &spare[0] } else { item })
+            .max()
+            .unwrap_or(&items[0])
+    };
+    println!("{}", through_inlined(&FALLBACK_YEARS));
+    println!("{}", through_inner(&FALLBACK_YEARS))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

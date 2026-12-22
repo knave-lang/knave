@@ -280,6 +280,7 @@ impl OwnershipChecker {
         });
         let report = kinds.run(&mut program.modules);
         Self::apply_kinds(program, report, &mut diagnostics);
+        Self::record_regions(program);
         let mut inferred_copies = InferredCopies::default();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let stored_definitions = StoredDefinitions::of(program);
@@ -320,7 +321,6 @@ impl OwnershipChecker {
                 .into_iter()
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
         }
-        Self::record_regions(program);
         LoanConflicts::of(program)
             .check(&LabeledSpans::of(&diagnostics))
             .into_iter()

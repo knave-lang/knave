@@ -6,7 +6,7 @@ use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
     DefinitionTable, ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies, Type,
-    TypeLifetimes, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
+    TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -25,6 +25,10 @@ impl<'p> ResultTies<'p> {
     }
 
     pub fn of(&self, callee: &TypedExpr) -> Option<TemplateTies> {
+        if let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = callee.kind {
+            let lent = self.regions().lent_by_closure(closure)?;
+            return Some(TemplateTies::new(lent, &[]));
+        }
         match self.called_function(callee) {
             Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
             None => self

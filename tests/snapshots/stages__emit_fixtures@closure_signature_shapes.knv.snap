@@ -1,0 +1,213 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/closure_signature_shapes.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Car<'a> {
+    make: &'a str,
+    year: i64,
+}
+
+fn make_car(make: &str, year: i64) -> Car<'_> {
+    Car { make, year }
+}
+
+fn eat(name: String) -> i64 {
+    crate::rt::length(name.len())
+}
+
+fn count_in(total: &mut i64, items: &[i64]) {
+    *total += crate::rt::length(items.len())
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let leaf = "Leaf".to_string();
+    let ariya = "Ariya".to_string();
+    let mut years: Vec<i64> = vec![2019_i64, 2021_i64, 2024_i64];
+    let position: i64 = 1;
+    let mut calls: i64 = 0;
+    let mut total: i64 = 0;
+    let owned = "gone".to_string();
+    fn at_position_signature<F: for<'a> Fn(&'a [i64]) -> &'a i64>(closure: F) -> F {
+        closure
+    }
+    let at_position = at_position_signature(|items| &items[crate::rt::index(position)]);
+    fn through_another_signature<F: for<'a> Fn(&'a [i64]) -> &'a i64>(closure: F) -> F {
+        closure
+    }
+    let through_another = through_another_signature(|items| at_position(items));
+    fn counting_signature<F: for<'a> FnMut(&'a [i64]) -> &'a i64>(closure: F) -> F {
+        closure
+    }
+    let mut counting = counting_signature(|items| {
+        calls += 1;
+        &items[0]
+    });
+    let mut seen = vec!["first", "second"];
+    let next_of = |n: i64| n + 1;
+    fn tallied_signature<F: for<'a> FnMut(&'a [i64]) -> &'a i64>(closure: F) -> F {
+        closure
+    }
+    let mut tallied = tallied_signature(|items| {
+        count_in(&mut total, items);
+        seen.pop();
+        &items[crate::rt::index(next_of(0))]
+    });
+    fn once_signature<F: for<'a> FnOnce(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let once = once_signature(|name| {
+        println!("{}", eat(owned));
+        name
+    });
+    fn grow_signature<F: for<'a> Fn(&'a mut Vec<i64>) -> &'a mut Vec<i64>>(closure: F) -> F {
+        closure
+    }
+    let grow = grow_signature(|items| {
+        items.push(2025);
+        items
+    });
+    fn longer_signature<F: for<'a> Fn(&'a str, &'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let longer = longer_signature(|a, b| {
+        if crate::rt::length(a.len()) > crate::rt::length(b.len()) {
+            a
+        } else {
+            b
+        }
+    });
+    fn labelled_signature<F: for<'a> Fn(&'a [i64], &str) -> &'a i64>(closure: F) -> F {
+        closure
+    }
+    let labelled = labelled_signature(|items, label| {
+        println!("{}", label);
+        &items[0]
+    });
+    fn maybe_first_signature<F: for<'a> Fn(&'a [i64]) -> Option<&'a i64>>(closure: F) -> F {
+        closure
+    }
+    let maybe_first = maybe_first_signature(|items| {
+        let found = items.get(usize::try_from(position).unwrap_or(usize::MAX))?;
+        Some(found)
+    });
+    fn build_signature<F: for<'a> Fn(&'a str) -> Car<'a>>(closure: F) -> F {
+        closure
+    }
+    let build = build_signature(|make| make_car(make, 2025));
+    fn show_signature<F: for<'a> Fn(&mut dyn FnMut() -> Car<'a>) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let show = show_signature(|make_car_2| make_car_2().make);
+    fn newer_signature<F: for<'a, 'b> Fn(&'a str, &mut dyn FnMut() -> Car<'b>) -> &'a str>(
+        closure: F,
+    ) -> F {
+        closure
+    }
+    let newer = newer_signature(|name, make_car_2| {
+        if make_car_2().year > 2020 {
+            name
+        } else {
+            "old"
+        }
+    });
+    fn paired_chars(a: &str, b: &str) -> impl Iterator<Item = (char, char)> {
+        a.chars().zip(b.chars())
+    }
+    println!("{}{}", at_position(&years), through_another(&years));
+    println!("{}{}", counting(&years), counting(&years));
+    println!("{}", tallied(&years));
+    println!("{}{}{}", calls, total, crate::rt::length(seen.len()));
+    println!("{}", once(leaf.as_str()));
+    println!("{}", crate::rt::length(grow(&mut years).len()));
+    println!("{}", longer(leaf.as_str(), ariya.as_str()));
+    println!("{}", {
+        let label = "first".to_string();
+        labelled(&years, label.as_str())
+    });
+    println!("{}", maybe_first(&years).unwrap_or(&0));
+    println!("{}", build(ariya.as_str()).make);
+    println!("{}", show(&mut || make_car(leaf.as_str(), 2024)));
+    println!(
+        "{}",
+        newer(ariya.as_str(), &mut || make_car(leaf.as_str(), 2024))
+    );
+    println!(
+        "{}",
+        crate::rt::count(paired_chars(leaf.as_str(), ariya.as_str()))
+    );
+    let owner;
+    let kept = at_position({
+        owner = vec![1, crate::rt::length(leaf.len())];
+        &owner
+    });
+    println!("{}", kept)
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn index(value: i64) -> usize {
+        match usize::try_from(value) {
+            Ok(index) => index,
+            Err(_) => negative(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn negative(value: i64) -> ! {
+        panic!("attempt to use a negative value as an index or a size: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn count(items: impl Iterator) -> i64 {
+        let counted = items.count();
+        match i64::try_from(counted) {
+            Ok(count) => count,
+            Err(_) => count_overflow(counted),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn count_overflow(counted: usize) -> ! {
+        panic!("attempt to count with overflow: the count is {counted}")
+    }
+}

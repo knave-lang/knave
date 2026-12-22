@@ -1,9 +1,13 @@
 mod body_flows;
 mod callee_parameters;
 mod callee_visit;
+mod capture_reach;
 #[cfg(test)]
 mod checked_program;
+mod closure_ties;
 mod definition_stores;
+mod escaping_borrows;
+mod kept_borrow_rules;
 mod lambda_flows;
 mod left_out_parameters;
 mod local_borrow_calls;

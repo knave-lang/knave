@@ -37,8 +37,9 @@ use super::reused_locals::ReusedLocals;
 use super::stored_functions::StoredFunctions;
 use super::template::{Template, TemplateError};
 use super::template_arguments::TemplateArguments;
+use super::tied_signature::{TiedSignature, TiedSignatures};
 use super::try_scope::TryScope;
-use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::types::{LifetimeScope, RustTypes, SelfNames, TypePosition};
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{bound_literal::BoundLiteral, bound_value::BoundValue};
 use crate::core::{
@@ -89,7 +90,7 @@ pub struct ExpressionEmitter<'a> {
     reused_locals: ReusedLocals,
     open_literals: OpenLiterals,
     enclosing_lifetime: Option<String>,
-    result_parameters: FxHashSet<BindingId>,
+    self_names: SelfNames,
     tail_loop: Option<TailLoop>,
     loop_exit: LoopExit,
     emission: EmissionWork,
@@ -138,7 +139,7 @@ impl<'a> ExpressionEmitter<'a> {
             reused_locals: ReusedLocals::empty(),
             open_literals: OpenLiterals::default(),
             enclosing_lifetime: None,
-            result_parameters: FxHashSet::default(),
+            self_names: SelfNames::Keyword,
             tail_loop: None,
             loop_exit: LoopExit::Return,
             emission: EmissionWork::default(),
@@ -180,6 +181,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     pub fn types(&self) -> RustTypes<'a> {
         RustTypes::new(self.program, self.plan, self.types, self.module)
+            .naming_self(self.self_names)
     }
 
     pub fn bind_parameter(&mut self, param: &TypedBinder, position: TypePosition) -> String {
@@ -198,46 +200,34 @@ impl<'a> ExpressionEmitter<'a> {
             position
         };
         let ty = self.types().show_in(&param.ty, position, lifetimes);
-        let mutable = self.is_reassigned(param) || self.changes_in_place(param);
-        let binding = format!("{}{}", Self::mutability(mutable), self.bind_name(param));
+        let binding = self.bind_untyped_parameter(param);
         match ty.as_str() {
             RustTypes::INFERRED => binding,
             _ => format!("{binding}: {ty}"),
         }
     }
 
-    fn bind_closure_parameter(&mut self, param: &TypedBinder) -> String {
-        let (Some(borrow), Type::Function(_, parameters, result)) = (
-            self.local_closures.parameter_borrow(param.binding),
-            &param.ty,
-        ) else {
-            return self.bind_value_closure_parameter(param);
-        };
-        let ty = self.types().borrowed_function(
-            borrow,
-            parameters,
-            result,
-            self.enclosing_lifetime.as_deref(),
-        );
-        let mutable = self.is_reassigned(param);
-        format!(
-            "{}{}: {ty}",
-            Self::mutability(mutable),
-            self.bind_name(param)
-        )
-    }
-
-    fn bind_value_closure_parameter(&mut self, param: &TypedBinder) -> String {
-        if self.result_parameters.contains(&param.binding) {
-            return self.bind_result_parameter(param);
+    fn bind_closure_parameter(
+        &mut self,
+        param: &TypedBinder,
+        lending: &FxHashSet<BindingId>,
+    ) -> String {
+        let enclosing = self.enclosing_lifetime.as_deref();
+        let borrowed =
+            (self.local_closures).borrowed_function_type(param, &self.types(), enclosing);
+        if let Some(ty) = borrowed {
+            return format!("{}: {ty}", self.bind_untyped_parameter(param));
+        }
+        if lending.contains(&param.binding) {
+            let (position, scope) = RustTypes::closure_parameter_scope(enclosing);
+            return self.bind_parameter_in(param, position, &scope);
         }
         self.bind_parameter(param, TypePosition::Value)
     }
 
-    fn bind_result_parameter(&mut self, param: &TypedBinder) -> String {
-        let (position, scope) =
-            RustTypes::closure_parameter_scope(self.enclosing_lifetime.as_deref());
-        self.bind_parameter_in(param, position, &scope)
+    fn bind_untyped_parameter(&mut self, param: &TypedBinder) -> String {
+        let mutable = self.is_reassigned(param) || self.changes_in_place(param);
+        format!("{}{}", Self::mutability(mutable), self.bind_name(param))
     }
 
     fn bind_name(&mut self, param: &TypedBinder) -> String {
@@ -254,7 +244,12 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn changes_in_place(&self, param: &TypedBinder) -> bool {
-        self.mutable_locals.contains(&param.binding) && !param.ty.is_reference()
+        self.mutable_locals.contains(&param.binding)
+            && !param.ty.is_reference()
+            && self
+                .local_closures
+                .parameter_borrow(param.binding)
+                .is_none()
     }
 
     fn mutability(mutable: bool) -> &'static str {
@@ -1268,8 +1263,74 @@ impl<'a> ExpressionEmitter<'a> {
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
         let binder = &LetBinder::new(self.program, self.plan).annotated(binder, value);
         let value = value.let_block_value().unwrap_or(value);
+        if let Some(signature) = self.tied_signature(binder, value) {
+            return self.tied_closure(binder, value, &signature);
+        }
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
         Code::block(value.bind(&self.local_binding(binder)))
+    }
+
+    fn tied_signature(&self, binder: &TypedBinder, value: &TypedExpr) -> Option<TiedSignature> {
+        if binder.annotated {
+            return None;
+        }
+        TiedSignatures::new(self.program, self.types, self.types()).of(value, &self.local_closures)
+    }
+
+    fn tied_closure(
+        &mut self,
+        binder: &TypedBinder,
+        value: &TypedExpr,
+        signature: &TiedSignature,
+    ) -> Code {
+        let TypedExprKind::Fn(lambda) = &value.kind else {
+            unreachable!("only a function literal has a tied signature")
+        };
+        if signature.has_opaque_result() {
+            return self
+                .local_function(binder, lambda, signature)
+                .spanned(value.span);
+        }
+        let name = self.program.bindings.get(binder.binding).name();
+        let helper = self.locals.temporary(&TiedSignature::helper_name(name));
+        let item = Fragment::Text(signature.helper(&helper));
+        let closure = self
+            .closure_code(lambda, None, Self::bind_untyped_parameter)
+            .spanned(value.span);
+        let call = vec![
+            Code::atom(signature.call_head(&helper)),
+            closure,
+            Code::atom(")"),
+        ];
+        let value = PrecededCode::new(
+            vec![item, Fragment::Newline],
+            Code::joined(call, Precedence::Atom),
+        );
+        Code::block(value.bind(&self.local_binding(binder)))
+    }
+
+    fn local_function(
+        &mut self,
+        binder: &TypedBinder,
+        lambda: &TypedLambda,
+        signature: &TiedSignature,
+    ) -> Code {
+        let name = self.bind_name(binder);
+        let tail_loop = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
+        let self_names = std::mem::replace(&mut self.self_names, SelfNames::Redeclared);
+        let enclosing_lifetime = self.enclosing_lifetime.take();
+        self.locals.enter();
+        let params: Vec<String> = (lambda.params.iter())
+            .map(|param| self.bind_untyped_parameter(param))
+            .collect();
+        let body = self.function_body(&lambda.body);
+        self.locals.leave();
+        self.tail_loop = tail_loop;
+        self.self_names = self_names;
+        self.enclosing_lifetime = enclosing_lifetime;
+        let mut function = vec![Fragment::Text(signature.function_header(&name, &params))];
+        function.extend(Fragment::braced(body));
+        Code::block(function)
     }
 
     fn preceded<T: EmittedValue>(
@@ -1302,9 +1363,10 @@ impl<'a> ExpressionEmitter<'a> {
         {
             return self.expr(value);
         }
-        self.result_parameters.extend(result_parameters);
-        self.closure_binding(lambda, &value.ty, Self::bind_closure_parameter)
-            .spanned(value.span)
+        self.closure_binding(lambda, &value.ty, |emitter, param| {
+            emitter.bind_closure_parameter(param, &result_parameters)
+        })
+        .spanned(value.span)
     }
 
     fn result_parameters_of(&self, lambda: &TypedLambda, ty: &Type) -> FxHashSet<BindingId> {
@@ -2132,7 +2194,17 @@ impl<'a> ExpressionEmitter<'a> {
         ty: &Type,
         bind: impl Fn(&mut Self, &TypedBinder) -> String,
     ) -> Code {
-        let scope = TryScope::of(lambda, ty, &self.types());
+        let annotation =
+            TryScope::of(lambda, ty, &self.types()).map(|scope| scope.result_annotation());
+        self.closure_code(lambda, annotation, bind)
+    }
+
+    fn closure_code(
+        &mut self,
+        lambda: &TypedLambda,
+        result_annotation: Option<String>,
+        bind: impl Fn(&mut Self, &TypedBinder) -> String,
+    ) -> Code {
         let previous = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
         self.locals.enter();
         let inferred = lambda
@@ -2153,13 +2225,11 @@ impl<'a> ExpressionEmitter<'a> {
                 }
             })
             .collect();
-        let body = self.closure_body(lambda, scope.is_some());
+        let body = self.closure_body(lambda, result_annotation.is_some());
         self.locals.leave();
         self.tail_loop = previous;
         let capture = if lambda.facts.is_move { "move " } else { "" };
-        let result = scope
-            .map(|scope| scope.result_annotation())
-            .unwrap_or_default();
+        let result = result_annotation.unwrap_or_default();
         let head = Code::atom(format!("{capture}|{}| {result}", params.join(", ")));
         Code::joined(vec![head, body], Precedence::Operator)
     }

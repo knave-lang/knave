@@ -72,18 +72,27 @@ impl<'t, 'a> GenericDeclarations<'t, 'a> {
         if params.is_empty() {
             return String::new();
         }
-        let declared: Vec<String> = params
+        let declared = self.each(params, signature, literal_generics);
+        format!("<{}>", declared.join(", "))
+    }
+
+    pub(super) fn each(
+        &self,
+        params: &[GenericParam],
+        signature: &Type,
+        literal_generics: &FxHashSet<GenericId>,
+    ) -> Vec<String> {
+        params
             .iter()
             .map(|param| self.generic_declaration(param, signature, literal_generics))
-            .collect();
-        format!("<{}>", declared.join(", "))
+            .collect()
     }
 
     pub(super) fn where_clause(&self, params: &[GenericParam]) -> String {
         let predicates: Vec<String> = params
             .iter()
             .flat_map(|param| {
-                let name = RustTypes::generic_name(param);
+                let name = self.types.name_of(param);
                 self.bound_paths(param)
                     .into_iter()
                     .filter(|path| Self::is_predicate(path))
@@ -102,7 +111,7 @@ impl<'t, 'a> GenericDeclarations<'t, 'a> {
         signature: &Type,
         literal_generics: &FxHashSet<GenericId>,
     ) -> String {
-        let name = RustTypes::generic_name(param);
+        let name = self.types.name_of(param);
         let converts_literals = literal_generics.contains(&param.id);
         let mut bounds = self.bound_paths(param);
         bounds.retain(|path| !Self::is_predicate(path));
@@ -125,8 +134,12 @@ impl<'t, 'a> GenericDeclarations<'t, 'a> {
 
     fn needs_maybe_unsized(&self, param: &GenericParam, signature: &Type) -> bool {
         !Self::holds_by_value(signature, param.id)
-            && self.emitted.is_unsized(param.id)
+            && (self.emitted.is_unsized(param.id) || self.redeclares_self(param))
             && !self.requires_sized(param)
+    }
+
+    fn redeclares_self(&self, param: &GenericParam) -> bool {
+        self.types.name_of(param) != RustTypes::generic_name(param)
     }
 
     fn requires_sized(&self, param: &GenericParam) -> bool {

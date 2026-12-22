@@ -1,0 +1,155 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/closure_signature_generics.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Garage {
+    years: Vec<i64>,
+}
+
+fn f<F>(xs: &[F]) -> i64 {
+    fn first_signature<F, F_: for<'a> Fn(&'a [F]) -> &'a F>(closure: F_) -> F_ {
+        closure
+    }
+    let first = first_signature::<F, _>(|ys| &ys[0]);
+    fn each<F>(ys: &[F]) -> impl Iterator<Item = &F> {
+        ys.iter()
+    }
+    let mut held = Vec::new();
+    held.push(first(xs));
+    crate::rt::count(each(xs)) + crate::rt::length(held.len())
+}
+
+fn is_filled<B: Bag<Item = Item>, Item>(held: &B) -> bool {
+    fn same_signature<B: Bag<Item = Item>, Item, F: for<'a> Fn(&'a B) -> &'a B>(closure: F) -> F {
+        closure
+    }
+    let same = same_signature::<B, Item, _>(|bag| bag);
+    crate::rt::length(same(held).items().len()) > 0
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let lot = Garage {
+        years: vec![2019_i64, 2021_i64],
+    };
+    println!("{}", lot.first_item());
+    println!("{}", lot.last_item());
+    println!("{}", lot.item_count());
+    println!("{}", is_filled(&lot));
+    println!("{}", f(&lot.years))
+}
+
+trait Bag {
+    type Item;
+    fn items(&self) -> &Vec<Self::Item>;
+    fn first_item(&self) -> &Self::Item {
+        fn first_signature<
+            Self_: Bag + ?Sized,
+            F: for<'a> Fn(&Self_, &'a [Self_::Item]) -> &'a Self_::Item,
+        >(
+            closure: F,
+        ) -> F {
+            closure
+        }
+        let first = first_signature::<Self, _>(|bag, held| {
+            println!("{}", crate::rt::length(bag.items().len()));
+            &held[0]
+        });
+        first(self, self.items())
+    }
+    fn last_item(&self) -> &Self::Item {
+        fn last_signature<
+            Self_: Bag + ?Sized,
+            F: for<'a> Fn(&'a [Self_::Item]) -> &'a Self_::Item,
+        >(
+            closure: F,
+        ) -> F {
+            closure
+        }
+        let last = last_signature::<Self, _>(|held| {
+            &held[crate::rt::index(crate::rt::length(held.len()) - 1)]
+        });
+        last(self.items())
+    }
+    fn item_count(&self) -> i64 {
+        fn each<Self_: Bag + ?Sized>(bag: &Self_) -> impl Iterator<Item = &Self_::Item> {
+            bag.items().iter()
+        }
+        crate::rt::count(each(self))
+    }
+}
+
+impl Bag for Garage {
+    type Item = i64;
+    fn items(&self) -> &Vec<i64> {
+        &self.years
+    }
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn index(value: i64) -> usize {
+        match usize::try_from(value) {
+            Ok(index) => index,
+            Err(_) => negative(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn negative(value: i64) -> ! {
+        panic!("attempt to use a negative value as an index or a size: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn count(items: impl Iterator) -> i64 {
+        let counted = items.count();
+        match i64::try_from(counted) {
+            Ok(count) => count,
+            Err(_) => count_overflow(counted),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn count_overflow(counted: usize) -> ! {
+        panic!("attempt to count with overflow: the count is {counted}")
+    }
+}

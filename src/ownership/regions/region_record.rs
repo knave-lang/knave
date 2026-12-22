@@ -1,14 +1,16 @@
 use rustc_hash::FxHashSet;
 
+use super::closure_ties::ClosureTies;
 use super::lambda_flows::{FunctionFlows, LambdaFlows};
 use super::left_out_parameters::LeftOutParameters;
 use super::region_rules::RegionRules;
 use super::result_borrows::ResultBorrows;
 use super::result_held_parameters::ResultHeldParameters;
 use crate::core::BindingId;
+use crate::ownership::aliases::LetAliases;
 use crate::types::{
-    DefinitionTable, ParameterRole, RecordedClosures, Regions, ResultRegions, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedProgram,
+    BorrowingTypes, DefinitionTable, ParameterRole, RecordedClosures, Regions, ResultRegions, Type,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedProgram,
 };
 
 pub struct RegionRecord<'a> {
@@ -17,6 +19,11 @@ pub struct RegionRecord<'a> {
     held: ResultHeldParameters<'a>,
     left_out: LeftOutParameters<'a>,
     regions: Regions,
+}
+
+struct BorrowingClosure<'e> {
+    lambda: &'e TypedLambda,
+    ty: &'e Type,
 }
 
 impl RegionRecord<'_> {
@@ -47,20 +54,56 @@ impl RegionRecord<'_> {
         {
             self.function(definition.binding, lambda);
         }
+        let mut closures = Vec::new();
         for child in definition.value.children() {
-            self.borrowing_closures(child);
+            self.collect_borrowing_closures(child, &mut closures);
+        }
+        if !closures.is_empty() {
+            self.closures(&definition.value, &closures);
         }
     }
 
-    fn borrowing_closures(&mut self, expr: &TypedExpr) {
+    fn collect_borrowing_closures<'e>(
+        &self,
+        expr: &'e TypedExpr,
+        closures: &mut Vec<BorrowingClosure<'e>>,
+    ) {
+        for child in expr.children() {
+            self.collect_borrowing_closures(child, closures);
+        }
         if let TypedExprKind::Fn(lambda) = &expr.kind
             && !lambda.params.is_empty()
-            && RecordedClosures::new(self.program).includes(&expr.ty)
+            && self.may_return_borrow(&expr.ty)
         {
-            self.lambda(lambda, self.analysis.analyse(lambda));
+            closures.push(BorrowingClosure {
+                lambda,
+                ty: &expr.ty,
+            });
         }
-        for child in expr.children() {
-            self.borrowing_closures(child);
+    }
+
+    fn may_return_borrow(&self, closure: &Type) -> bool {
+        matches!(closure, Type::Function(_, _, result)
+            if BorrowingTypes::of(self.program).keeps_borrow(result))
+            || RecordedClosures::new(self.program).includes(closure)
+    }
+
+    fn closures(&mut self, definition: &TypedExpr, closures: &[BorrowingClosure<'_>]) {
+        for closure in closures {
+            if RecordedClosures::new(self.program).includes(closure.ty) {
+                self.lambda(closure.lambda, self.analysis.analyse(closure.lambda));
+            }
+        }
+        let aliases = LetAliases::unannotated_in(definition);
+        let ties = ClosureTies::new(&self.analysis, &self.held, &aliases);
+        for closure in closures {
+            let tied = ties.of(closure.lambda, closure.ty, &self.regions);
+            self.regions.record_tied(tied);
+        }
+        for (name, bound) in aliases.entries() {
+            if let TypedExprKind::Fn(closure) = &aliases.resolve(bound).kind {
+                self.regions.record_bound_closure(name, closure.as_ref());
+            }
         }
     }
 

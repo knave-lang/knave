@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/closure_unannotated_string_parameter.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -15,7 +15,10 @@ fn make_car(make: &str, year: i64) -> Car<'_> {
 
 fn main() {
     crate::rt::restore_default_sigpipe();
-    let build = |make: &'static str| make_car(make, 2025);
+    fn build_signature<F: for<'a> Fn(&'a str) -> Car<'a>>(closure: F) -> F {
+        closure
+    }
+    let build = build_signature(|make| make_car(make, 2025));
     let leaf = build("Nissan");
     println!("{} {}", leaf.make, leaf.year)
 }

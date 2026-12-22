@@ -131,18 +131,27 @@ impl LifetimeScope {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum SelfNames {
+    Keyword,
+    Redeclared,
+}
+
 pub struct RustTypes<'a> {
     program: &'a TypedProgram,
     traits: &'a TraitTable,
     plan: &'a EmitPlan<'a>,
     types: EmittedTypes<'a>,
     module: ModuleId,
+    self_names: SelfNames,
 }
 
 impl<'a> RustTypes<'a> {
     pub const INFERRED: &'static str = "_";
     const ELIDED_LIFETIME_ARGUMENT: &'static str = "'_";
     const STATIC_LIFETIME: &'static str = "'static";
+    const SELF: &'static str = "Self";
+    const REDECLARED_SELF: &'static str = "Self_";
 
     pub fn new(
         program: &'a TypedProgram,
@@ -156,6 +165,14 @@ impl<'a> RustTypes<'a> {
             plan,
             types,
             module,
+            self_names: SelfNames::Keyword,
+        }
+    }
+
+    pub(super) fn naming_self(&self, self_names: SelfNames) -> Self {
+        Self {
+            self_names,
+            ..*self
         }
     }
 
@@ -165,12 +182,29 @@ impl<'a> RustTypes<'a> {
 
     fn generic(&self, generic: GenericId) -> String {
         if let Some(name) = self.program.associated_generics.get(&generic) {
-            return format!("Self::{}", NameMangler::type_name(name));
+            let name = NameMangler::type_name(name);
+            return format!("{}::{name}", self.self_name());
         }
         self.program
             .generics
             .get(&generic)
-            .map_or_else(|| "_".to_string(), Self::generic_name)
+            .map_or_else(|| "_".to_string(), |param| self.name_of(param))
+    }
+
+    pub(super) fn name_of(&self, param: &GenericParam) -> String {
+        let name = Self::generic_name(param);
+        if name == Self::SELF {
+            self.self_name().to_string()
+        } else {
+            name
+        }
+    }
+
+    fn self_name(&self) -> &'static str {
+        match self.self_names {
+            SelfNames::Keyword => Self::SELF,
+            SelfNames::Redeclared => Self::REDECLARED_SELF,
+        }
     }
 
     pub fn show_in(&self, shown: &Type, position: TypePosition, scope: &LifetimeScope) -> String {
@@ -245,6 +279,7 @@ impl<'a> RustTypes<'a> {
         }
         let path = rust_trait.path.to_string();
         Some(match (&bound.argument, &rust_trait.associated) {
+            (Some(Type::Generic(argument)), Some(_)) if self.is_associated(*argument) => path,
             (Some(argument), Some(associated)) => format!(
                 "{path}<{} = {}>",
                 NameMangler::type_name(associated),
@@ -255,6 +290,10 @@ impl<'a> RustTypes<'a> {
             }
             (None, _) => path,
         })
+    }
+
+    fn is_associated(&self, generic: GenericId) -> bool {
+        self.program.associated_generics.contains_key(&generic)
     }
 
     fn named(

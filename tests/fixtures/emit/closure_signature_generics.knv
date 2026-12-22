@@ -1,0 +1,57 @@
+(trait bag
+  (type item)
+  (items
+    (fn ((ref self)) (ref (vec item))))
+
+  (first-item (fn ((ref self)) (ref item))
+    (local first
+      (fn ((bag (ref _)) (held (ref (vec _))))
+        (println (len (items bag)))
+        (at held 0)))
+    (first self (items self)))
+
+  (last-item (fn ((ref self)) (ref item))
+    (local last
+      (fn ((held (ref (vec _))))
+        (at held (- (len held) 1))))
+    (last (items self)))
+
+  (item-count (fn ((ref self)) int)
+    (local each
+      (fn ((bag (ref _))) (iter (items bag))))
+    (count (each self))))
+
+(struct garage (years (vec i64)))
+
+(impl bag garage
+  (type item i64)
+  (items (self) (ref (field self years))))
+
+(type f
+  (where (f) (fn ((ref (vec f))) int)))
+
+(defn f (xs)
+  (local first
+    (fn ((ys (ref (vec _)))) (at ys 0)))
+  (local each
+    (fn ((ys (ref (vec _)))) (iter ys)))
+  (local held (vec))
+  (push! held (first xs))
+  (+ (count (each xs)) (len held)))
+
+(type is-filled
+  (where ((b (bag item)) item)
+    (fn ((ref b)) bool)))
+
+(defn is-filled (held)
+  (local same (fn ((bag (ref _))) bag))
+  (> (len (items (same held))) 0))
+
+(defn main ()
+  (local lot
+    (new garage (years (vec 2019 2021))))
+  (println (first-item lot))
+  (println (last-item lot))
+  (println (item-count lot))
+  (println (is-filled (ref lot)))
+  (println (f (ref (field lot years)))))

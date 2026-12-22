@@ -1,0 +1,25 @@
+(defstruct f
+  :name string)
+
+(trait labelled
+  (label (fn ((ref self)) (ref str)))
+
+  (labels (fn ((ref self)) int)
+    (local each
+      (fn ((held (ref _)))
+        (local size
+          (fn ((other (ref _)))
+            (len (label other))))
+        (println (size held))
+        (filter (chars (label held))
+          (fn (c) true))))
+    (count (each self))))
+
+(impl labelled f
+  (label (self) (as-str (:name self))))
+
+(defn main ()
+  (local leaf (->f (str "Leaf")))
+  (local same (fn ((x (ref f))) x))
+  (println (:name (same leaf)))
+  (println (labels leaf)))

@@ -82,7 +82,7 @@ pub use bound_field::BoundField;
 pub use builtin::{Builtin, BuiltinModule};
 pub use clause_comparison::ClauseComparison;
 pub use consulted_traits::{
-    BorrowTrait, ConsultedTraits, CopyTrait, EqualityTrait, HashTrait, OrderTrait,
+    BorrowTrait, CloneTrait, ConsultedTraits, CopyTrait, EqualityTrait, HashTrait, OrderTrait,
 };
 pub use conversion::Conversion;
 pub use deferred_arguments::DeferredArguments;

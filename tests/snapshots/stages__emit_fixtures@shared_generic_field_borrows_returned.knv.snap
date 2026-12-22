@@ -1,0 +1,52 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/shared_generic_field_borrows_returned.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Car {
+    make: String,
+    year: i64,
+}
+
+fn larger<A: PartialOrd>(a: A, b: A) -> A {
+    if a > b { a } else { b }
+}
+
+fn larger_make<'a>(c: &'a Car, d: &'a Car, k: i64) -> &'a String {
+    if larger(k, 0) > 0 {
+        larger(&c.make, &d.make)
+    } else {
+        larger(&d.make, &c.make)
+    }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let d = Car {
+        make: "Leaf".to_string(),
+        year: 2020,
+    };
+    let c = Car {
+        make: "Bolt".to_string(),
+        year: 2020,
+    };
+    println!("{}", larger_make(&d, &c, 1))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

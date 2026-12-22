@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/shared_generic_fields_cloned.knv
+---
+2
+Leaf

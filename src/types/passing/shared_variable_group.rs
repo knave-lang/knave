@@ -2,17 +2,16 @@ use rustc_hash::FxHashMap;
 
 use super::passing_facts::PassingFacts;
 use super::passing_tables::PassingTables;
+use super::shared_argument_depths::SharedArgumentDepths;
 use super::shared_call::SharedCall;
 use super::shared_group::SharedGroup;
 use crate::types::bounds::DeclaredGenericBounds;
 use crate::types::callee_borrows::CalleeBorrows;
 use crate::types::group_depths::GroupDepths;
-use crate::types::place_types::PlaceTypes;
 use crate::types::reference_depth::ReferenceDepth;
 use crate::types::ty::{Bound, Type, TypeVar};
 use crate::types::typed::TypedArgument;
 use crate::types::unifier::Unifier;
-use crate::types::written_argument::WrittenArgument;
 
 pub(in crate::types) struct SharedVariableGroup<'a> {
     group: &'a SharedGroup,
@@ -52,16 +51,11 @@ impl<'a> SharedVariableGroup<'a> {
     }
 
     pub(in crate::types) fn depths(&self, arguments: &[TypedArgument]) -> GroupDepths {
-        let places = self.places();
-        let written = (self.group.positions()).map(|position| {
-            let value = &arguments[position].value;
-            WrittenArgument {
-                position,
-                resolved: self.unifier.resolve(&value.ty),
-                depth: places.reference_depth_as_written(value),
-            }
-        });
-        GroupDepths::new(written.collect())
+        let call = SharedCall {
+            group: self.group,
+            callee: self.callee,
+        };
+        SharedArgumentDepths::new(call, self.tables, self.unifier).of(arguments)
     }
 
     pub(in crate::types) fn leaves_referent_to_each(&self, depths: &GroupDepths) -> bool {
@@ -193,10 +187,6 @@ impl<'a> SharedVariableGroup<'a> {
 
     fn facts(&self) -> PassingFacts<'a> {
         PassingFacts::new(self.tables, self.unifier)
-    }
-
-    fn places(&self) -> PlaceTypes<'a> {
-        PlaceTypes::new(self.unifier, self.tables.declared_types())
     }
 }
 

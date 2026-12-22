@@ -1,0 +1,17 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(type copy-of-first
+  (where ((a clone)) (fn (bool a a) a)))
+
+(defn copy-of-first (wanted a b)
+  (if wanted (clone a) b))
+
+(defn first-make (c d)
+  (copy-of-first true (:make c) (:make d)))
+
+(defn main ()
+  (local d (->car :make (str "Leaf") :year 2020))
+  (local c (->car :make (str "Bolt") :year 2020))
+  (println (first-make d c)))

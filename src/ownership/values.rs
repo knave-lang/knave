@@ -334,11 +334,12 @@ impl<'a> FunctionValueModes<'a> {
             return false;
         };
         let expected = &self.adjustments.with_lent_views(expected);
-        let Type::Function(_, expected_parameters, expected_result) = expected else {
-            return false;
-        };
         let (binding, actual) = (function.binding(), function.ty());
-        let Type::Function(_, actual_parameters, actual_result) = actual else {
+        let (
+            Type::Function(_, expected_parameters, expected_result),
+            Type::Function(_, actual_parameters, actual_result),
+        ) = (expected, actual)
+        else {
             return false;
         };
         let adjustments = match self

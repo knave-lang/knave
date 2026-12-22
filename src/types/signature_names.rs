@@ -49,3 +49,96 @@ impl<'c> SignatureNames<'c> {
             .into_ids()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use rustc_hash::{FxHashMap, FxHashSet};
+
+    use super::SignatureNames;
+    use crate::core::{BindingId, ClosureKind};
+    use crate::types::generic_registry::GenericRegistry;
+    use crate::types::ty::{GenericParam, Scheme, Type};
+
+    struct SignatureNamesFixture {
+        schemes: FxHashMap<BindingId, Scheme>,
+        component: FxHashMap<BindingId, Type>,
+        generics: GenericRegistry,
+    }
+
+    impl SignatureNamesFixture {
+        const SETTLED: BindingId = BindingId::from_index(0);
+        const OPEN: BindingId = BindingId::from_index(1);
+
+        fn new() -> Self {
+            Self {
+                schemes: FxHashMap::default(),
+                component: FxHashMap::default(),
+                generics: GenericRegistry::default(),
+            }
+        }
+
+        fn declare(&mut self, name: &str) -> GenericParam {
+            self.generics.declare(name, Vec::new())
+        }
+
+        fn settle(&mut self, params: &[&GenericParam]) {
+            let scheme = Scheme {
+                lifetimes: Vec::new(),
+                params: params.iter().map(|param| (*param).clone()).collect(),
+                body: Type::unit(),
+            };
+            self.schemes.insert(Self::SETTLED, scheme);
+        }
+
+        fn check(&mut self, params: &[&GenericParam]) {
+            let parameters = params.iter().map(|param| Type::Generic(param.id)).collect();
+            let body = Type::Function(ClosureKind::Fn, parameters, Box::new(Type::unit()));
+            self.component.insert(Self::OPEN, body);
+        }
+
+        fn names_beside(&self, param: &GenericParam) -> FxHashSet<&str> {
+            SignatureNames::new(&self.schemes, &self.component, &self.generics).of(param.id)
+        }
+    }
+
+    #[test]
+    fn a_generic_of_a_settled_scheme_takes_the_names_of_that_scheme() {
+        let mut fixture = SignatureNamesFixture::new();
+        let (item, key, other) = (
+            fixture.declare("item"),
+            fixture.declare("key"),
+            fixture.declare("other"),
+        );
+        fixture.settle(&[&item, &key]);
+        fixture.check(&[&item, &other]);
+        assert_eq!(
+            fixture.names_beside(&item),
+            FxHashSet::from_iter(["item", "key"])
+        );
+    }
+
+    #[test]
+    fn a_generic_of_a_definition_under_check_takes_the_names_of_its_body() {
+        let mut fixture = SignatureNamesFixture::new();
+        let (item, key, other) = (
+            fixture.declare("item"),
+            fixture.declare("key"),
+            fixture.declare("other"),
+        );
+        fixture.settle(&[&other]);
+        fixture.check(&[&item, &key]);
+        assert_eq!(
+            fixture.names_beside(&item),
+            FxHashSet::from_iter(["item", "key"])
+        );
+    }
+
+    #[test]
+    fn a_generic_of_no_signature_takes_its_own_name_alone() {
+        let mut fixture = SignatureNamesFixture::new();
+        let (item, other) = (fixture.declare("item"), fixture.declare("other"));
+        fixture.settle(&[&other]);
+        fixture.check(&[&other]);
+        assert_eq!(fixture.names_beside(&item), FxHashSet::from_iter(["item"]));
+    }
+}

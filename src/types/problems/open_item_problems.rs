@@ -1,17 +1,17 @@
-use super::implementor_list::ImplementorList;
-use super::open_item_site::OpenItemSite;
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label};
+use crate::types::implementor_list::ImplementorList;
+use crate::types::open_item_site::OpenItemSite;
 
-pub(super) struct OpenItemProblems<'a> {
+pub(in crate::types) struct OpenItemProblems<'a> {
     site: OpenItemSite<'a>,
 }
 
 impl<'a> OpenItemProblems<'a> {
-    pub(super) fn new(site: OpenItemSite<'a>) -> Self {
+    pub(in crate::types) fn new(site: OpenItemSite<'a>) -> Self {
         Self { site }
     }
 
-    pub(super) fn no_row(&self, implementors: &ImplementorList) -> Diagnostic {
+    pub(in crate::types) fn no_row(&self, implementors: &ImplementorList) -> Diagnostic {
         let (trait_name, subject, parameter) =
             (self.site.trait_name, self.site.subject, self.site.parameter);
         let diagnostic =
@@ -23,7 +23,11 @@ impl<'a> OpenItemProblems<'a> {
             ))
     }
 
-    pub(super) fn several_rows(&self, rows: &[String], parameter_types: &[String]) -> Diagnostic {
+    pub(in crate::types) fn several_rows(
+        &self,
+        rows: &[String],
+        parameter_types: &[String],
+    ) -> Diagnostic {
         let (trait_name, subject, parameter) =
             (self.site.trait_name, self.site.subject, self.site.parameter);
         let implementations = Counted::noun(rows.len(), "implementation");

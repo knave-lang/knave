@@ -68,10 +68,9 @@ where
     }
 
     fn settle_entry_success(&mut self, members: &[(BindingId, &TypedExpr)], span: Span) {
-        let entry_function = self.context.entry_function();
         let entry = members
             .iter()
-            .find(|(binding, _)| Some(*binding) == entry_function);
+            .find(|(binding, _)| self.context.is_entry(*binding));
         if let Some((_, value)) = entry {
             self.context.entry_success().settle(&value.ty, span);
         }

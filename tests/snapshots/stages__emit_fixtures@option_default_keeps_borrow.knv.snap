@@ -1,0 +1,236 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/option_default_keeps_borrow.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Wide {
+    left: i64,
+    middle: i64,
+    right: i64,
+}
+
+fn make_wide(left: i64, middle: i64, right: i64) -> Wide {
+    Wide {
+        left,
+        middle,
+        right,
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Holder<'a> {
+    held: &'a i64,
+}
+
+fn make_holder(held: &i64) -> Holder<'_> {
+    Holder { held }
+}
+
+fn first_name<'a>(names: &'a [String], default: &'a String) -> &'a String {
+    names.first().unwrap_or(default)
+}
+
+fn first_wide<'a>(boxes: &'a [Wide], default: &'a Wide) -> &'a Wide {
+    boxes.first().unwrap_or(default)
+}
+
+fn first_borrow<'a>(years: &'a [i64], default: &'a i64) -> &'a i64 {
+    years.first().unwrap_or(default)
+}
+
+fn head(years: &[i64]) -> &i64 {
+    years.first().unwrap_or(&0)
+}
+
+fn hold(years: &[i64]) -> Holder<'_> {
+    make_holder(years.first().unwrap_or(&0))
+}
+
+fn pick(years: &[i64], early: bool) -> &i64 {
+    if early {
+        years.first().unwrap_or(&0)
+    } else {
+        &years[1]
+    }
+}
+
+fn largest(years: &[i64]) -> &i64 {
+    let mut i: i64 = 0;
+    let mut best: &i64 = years.first().unwrap_or(&0);
+    loop {
+        if i == crate::rt::length(years.len()) {
+            break best;
+        } else {
+            (i, best) = (
+                i + 1,
+                if years[crate::rt::index(i)] > *best {
+                    &years[crate::rt::index(i)]
+                } else {
+                    best
+                },
+            );
+            continue;
+        }
+    }
+}
+
+fn print_first(years: &[i64], default: i64) {
+    println!("{}", years.first().unwrap_or(&default))
+}
+
+fn either<A>(left: Option<A>, right: Option<A>, default: A) -> A {
+    left.unwrap_or(right.unwrap_or(default))
+}
+
+fn either_year(years: &[i64], default: i64) -> i64 {
+    *either(years.first(), years.last(), &default)
+}
+
+fn last_or<A>(items: Vec<A>, default: A) -> A {
+    let mut rest = items;
+    rest.pop().unwrap_or(default)
+}
+
+fn last_year(year: &i64, default: i64) -> i64 {
+    *last_or(vec![year], &default)
+}
+
+fn count_beside<A>(found: Option<A>, others: Vec<A>) -> i64 {
+    if found.is_some() {
+        crate::rt::length(others.len()) + 1
+    } else {
+        crate::rt::length(others.len())
+    }
+}
+
+fn count_years(years: &[i64], others: Vec<&i64>) -> i64 {
+    count_beside(years.first(), others)
+}
+
+fn count_after<A>(found: Option<A>, _default: A, others: Vec<A>) -> i64 {
+    if found.is_some() {
+        crate::rt::length(others.len()) + 1
+    } else {
+        crate::rt::length(others.len())
+    }
+}
+
+fn count_with_default(years: &[i64], default: i64, others: Vec<&i64>) -> i64 {
+    count_after(years.first(), &default, others)
+}
+
+fn found_or<A>(found: Option<A>, default: A, _attempts: i64) -> A {
+    found.unwrap_or(default)
+}
+
+fn first_attempted(years: &[i64], attempts: i64) -> &i64 {
+    found_or(years.first(), &0, attempts)
+}
+
+fn default_or<A>(default: A, found: Option<A>, _attempts: i64) -> A {
+    found.unwrap_or(default)
+}
+
+fn or_default<A>(default: A, found: Option<A>) -> A {
+    found.unwrap_or(default)
+}
+
+fn lent_or(found: Option<&i64>, default: &i64) -> i64 {
+    *found.unwrap_or(default)
+}
+
+fn lent_year(years: &[i64], default: i64) -> i64 {
+    lent_or(years.first(), &default)
+}
+
+fn read_or(found: &Option<&i64>, default: i64) -> i64 {
+    *(*found).unwrap_or(&default)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    {
+        let names = vec!["Zoe".to_string()];
+        let boxes = vec![make_wide(1, 2, 3)];
+        println!("{}", first_name(&names, &"Kona".to_string()));
+        println!("{}", first_wide(&boxes, &make_wide(0, 0, 0)).right)
+    }
+    let years: Vec<i64> = vec![2020_i64, 2021_i64];
+    let fallback: i64 = 2000;
+    let captured = || years.first().unwrap_or(&fallback);
+    println!("{}", first_borrow(&years, &fallback));
+    println!("{}", head(&years));
+    println!("{}", *head(&years));
+    println!("{}", hold(&years).held);
+    println!("{}", pick(&years, true));
+    println!("{}", largest(&years));
+    print_first(&years, 9);
+    println!("{}", either_year(&years, 9));
+    println!("{}", last_year(&fallback, 9));
+    println!("{}", count_years(&years, vec![&fallback]));
+    println!("{}", count_with_default(&years, 9, vec![&fallback]));
+    println!("{}", first_attempted(&years, 3));
+    println!("{}", lent_year(&years, 9));
+    {
+        let found = years.first();
+        println!("{}", read_or(&found, 9))
+    }
+    println!("{}", captured());
+    {
+        let or_attempted =
+            |default: &'static i64, attempts: i64| default_or(default, years.first(), attempts);
+        println!("{}", or_attempted(&9, 3))
+    }
+    let or_first = |default: &'static i64| or_default(default, years.first());
+    println!("{}", or_first(&9))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn index(value: i64) -> usize {
+        match usize::try_from(value) {
+            Ok(index) => index,
+            Err(_) => negative(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn negative(value: i64) -> ! {
+        panic!("attempt to use a negative value as an index or a size: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

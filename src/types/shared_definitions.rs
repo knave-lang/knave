@@ -1,21 +1,18 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
 use super::bound_links::BoundLinks;
 use super::dependency_graph::DependencyGraph;
-use super::ty::{Scheme, TypeVar};
+use super::schemes::Schemes;
+use super::ty::TypeVar;
 use super::type_variables::TypeVariables;
-use crate::core::BindingId;
 
 pub(super) struct SharedDefinitions<'d> {
-    schemes: &'d FxHashMap<BindingId, Scheme>,
+    schemes: &'d Schemes,
     dependencies: &'d DependencyGraph,
 }
 
 impl<'d> SharedDefinitions<'d> {
-    pub(super) fn new(
-        schemes: &'d FxHashMap<BindingId, Scheme>,
-        dependencies: &'d DependencyGraph,
-    ) -> Self {
+    pub(super) fn new(schemes: &'d Schemes, dependencies: &'d DependencyGraph) -> Self {
         Self {
             schemes,
             dependencies,
@@ -35,9 +32,9 @@ impl<'d> SharedDefinitions<'d> {
     }
 
     fn open_variables(&self, variables: TypeVariables) -> Vec<TypeVar> {
-        let open_variables = self.schemes.iter().flat_map(|(definition, scheme)| {
+        let open_variables = self.schemes.settled().flat_map(|(definition, scheme)| {
             let open = variables.free_in(&scheme.body).into_iter();
-            open.map(|variable| (*definition, variable))
+            open.map(move |variable| (definition, variable))
         });
         open_variables
             .filter(|(definition, _)| self.dependencies.is_shared(*definition))

@@ -366,9 +366,9 @@ impl<'a> MoveChecker<'a> {
         for captured in
             MovedCaptures::new(&self.copy, self.structs).when_made(lambda, &self.closure_kinds)
         {
-            let (place, site) = (&captured.place, captured.move_site(self.bindings));
+            let site = captured.site(self.bindings);
             self.moved
-                .move_field(place.root, Self::field_path(place), site);
+                .move_field(captured.place.root, captured.path, site);
         }
     }
 

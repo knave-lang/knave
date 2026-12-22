@@ -1,5 +1,11 @@
+use std::rc::Rc;
+
 use super::bound_closure_kinds::BoundClosureKinds;
+use super::captured_extent::CapturedExtent;
 use super::captured_reads::{CapturedRead, CapturedReads};
+use super::moved_capture::MovedCapture;
+use super::moved_values::FieldPath;
+use super::update_bases::UpdateBases;
 use crate::core::{FieldLabel, FieldSpelling};
 use crate::types::{
     CopyRules, StructTable, Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
@@ -20,7 +26,7 @@ impl<'a> MovedCaptures<'a> {
         &self,
         closure: &'l TypedLambda,
         bound: &BoundClosureKinds,
-    ) -> Vec<CapturedRead<'l>> {
+    ) -> Vec<MovedCapture<'l>> {
         if closure.facts.is_move {
             self.when_moved_into(closure, bound)
         } else {
@@ -32,13 +38,47 @@ impl<'a> MovedCaptures<'a> {
         &self,
         closure: &'l TypedLambda,
         bound: &BoundClosureKinds,
-    ) -> Vec<CapturedRead<'l>> {
+    ) -> Vec<MovedCapture<'l>> {
         CapturedReads::of(closure)
             .into_iter()
             .filter_map(|captured| self.captured_part(captured))
             .filter(|(captured, part)| self.moves(captured, part, bound))
-            .map(|(captured, _)| captured)
+            .flat_map(|(captured, _)| self.moved_parts(captured))
             .collect()
+    }
+
+    fn moved_parts<'l>(&self, captured: CapturedRead<'l>) -> Vec<MovedCapture<'l>> {
+        let CapturedRead {
+            place,
+            read,
+            extent,
+        } = captured;
+        let path: FieldPath = place.path.iter().map(|label| label.name.clone()).collect();
+        let place = Rc::new(place);
+        self.moved_fields(&extent)
+            .into_iter()
+            .map(|field| MovedCapture {
+                place: Rc::clone(&place),
+                read,
+                path: path.iter().cloned().chain(field).collect(),
+            })
+            .collect()
+    }
+
+    fn moved_fields(&self, extent: &CapturedExtent) -> Vec<Option<Rc<str>>> {
+        match extent {
+            CapturedExtent::Unlisted { update, fields } => {
+                let bases = UpdateBases::new(self.structs, self.copy);
+                let unlisted = bases.unlisted_fields(update, fields);
+                bases
+                    .moved_fields(&unlisted)
+                    .into_iter()
+                    .map(Some)
+                    .collect()
+            }
+            CapturedExtent::Matched(matched) if !matched.tests_the_variant() => Vec::new(),
+            CapturedExtent::Matched(_) | CapturedExtent::Whole => vec![None],
+        }
     }
 
     pub(super) fn is_owned(&self, value: &TypedExpr, bound: &BoundClosureKinds) -> bool {

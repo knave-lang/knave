@@ -1,0 +1,27 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defn matched-field ()
+  (let (c (->car :make (str "Leaf") :year 2019)
+        year (fn () (match c ((car :year y) y)))
+        size (fn () (len (:make c))))
+    (println (size))
+    (fn () (+ (year) (size)))))
+
+(defn ignored-match ()
+  (let (c (->car :make (str "Leaf") :year 2019)
+        one (fn () (match c (_ 1))))
+    (println (:make c))
+    one))
+
+(defn replaced-field ()
+  (let (c (->car :make (str "Leaf") :year 2019)
+        renamed (fn () (assoc c :make (str "Zoe"))))
+    (println (:make c))
+    renamed))
+
+(defn main ()
+  (println ((matched-field)))
+  (println ((ignored-match)))
+  (println (:make ((replaced-field)))))

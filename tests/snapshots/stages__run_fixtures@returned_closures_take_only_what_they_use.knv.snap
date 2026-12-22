@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closures_take_only_what_they_use.knv
+---
+4
+2023
+Leaf
+1
+Leaf
+Zoe

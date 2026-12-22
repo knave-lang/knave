@@ -1,0 +1,11 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn latest-make (c d)
+  (max (:make c) (:make d)))
+
+(defn main ()
+  (local d (->car :make (str "Leaf") :year 2020))
+  (local c (->car :make (str "Bolt") :year 2020))
+  (println (latest-make d c)))

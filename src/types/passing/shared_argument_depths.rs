@@ -28,14 +28,13 @@ impl<'a> SharedArgumentDepths<'a> {
     }
 
     pub(super) fn of(&self, arguments: &[TypedArgument]) -> GroupDepths {
-        let clones_places = self.clones_places();
+        let reads_places = self.reads_places();
         let written = (self.call.group.positions()).map(|position| {
             let value = &arguments[position].value;
-            let reads_place = clones_places || self.call.callee.borrows_at(position);
             WrittenArgument {
                 position,
                 resolved: self.unifier.resolve(&value.ty),
-                depth: if reads_place {
+                depth: if reads_places {
                     self.place_depth(value)
                 } else {
                     self.value_depth(value)
@@ -43,6 +42,14 @@ impl<'a> SharedArgumentDepths<'a> {
             }
         });
         GroupDepths::new(written.collect())
+    }
+
+    fn reads_places(&self) -> bool {
+        self.reads_a_place() || self.clones_places()
+    }
+
+    fn reads_a_place(&self) -> bool {
+        (self.call.group.positions()).any(|position| self.call.callee.reads_place_at(position))
     }
 
     fn place_depth(&self, value: &TypedExpr) -> usize {
@@ -54,7 +61,11 @@ impl<'a> SharedArgumentDepths<'a> {
     }
 
     fn clones_places(&self) -> bool {
-        self.infers_a_parameter() && self.requires_clone()
+        self.may_clone() && self.requires_clone()
+    }
+
+    fn may_clone(&self) -> bool {
+        self.call.callee.is_template() || self.infers_a_parameter()
     }
 
     fn infers_a_parameter(&self) -> bool {

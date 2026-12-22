@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/shared_template_field_receivers.knv
+---
+Leaf

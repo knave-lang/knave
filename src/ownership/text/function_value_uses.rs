@@ -48,13 +48,14 @@ impl<'u, 'p> FunctionValueUses<'u, 'p> {
     }
 
     fn takes_a_function_at(&self, function: BindingId, position: usize) -> bool {
-        let Some(definition) = self.program.definition(function) else {
-            return false;
-        };
-        let TypedExprKind::Fn(lambda) = &definition.value.kind else {
-            return false;
-        };
-        (lambda.params.get(position)).is_some_and(|parameter| parameter.ty.holds_function())
+        let parameter =
+            (self.program.definition(function)).and_then(|definition| {
+                match &definition.value.kind {
+                    TypedExprKind::Fn(lambda) => lambda.params.get(position),
+                    _ => None,
+                }
+            });
+        parameter.is_some_and(|parameter| parameter.ty.holds_function())
     }
 
     fn value(&mut self, expr: &TypedExpr) {

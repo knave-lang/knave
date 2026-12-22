@@ -19,7 +19,12 @@
 
 (defn beside-a-branch ()
   (println (len (vec nine (if (= 1 1) seven eight))))
-  (println (len (vec nine seven))))
+  (println (len (vec nine seven)))
+  (println (len (vec nine (fn () 3))))
+  (println (len (vec (if (= 1 1) nine nine) seven)))
+  (println (len (vec (some (if (= 1 1) nine nine))
+                     (some seven)
+                     none))))
 
 (defn beside-a-branch-in-a-let ()
   (let (actions (vec nine (if (= 1 1) seven eight)))

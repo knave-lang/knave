@@ -12,6 +12,12 @@
 (defn add-eight ((action (fn () int)))
   (+ 8 (action)))
 
+(defn run-seven ((run (fn ((fn () int)) int)))
+  (+ 7 (run seven)))
+
+(defn run-zero ((run (fn ((fn () int)) int)))
+  (run zero))
+
 (defn closure-out-of-a-call ()
   (println (len (vec (some (unwrap (some (fn () 4))))
                      (some seven)
@@ -73,6 +79,21 @@
     (println (action zero))
     (println (len (vec (some action) (some add-eight) none)))))
 
+(defn called-with-a-closure ()
+  (let (action add-seven)
+    (println (action (fn () 3)))
+    (println (len (vec (some add-eight) (some action) none)))))
+
+(defn called-with-a-function-that-takes-one ()
+  (let (action run-seven)
+    (println (action add-seven))
+    (println (len (vec (some run-zero) (some action) none)))))
+
+(defn out-of-an-option-of-each-branch ()
+  (println (len (vec (some (unwrap (if (= 1 1) (some seven) (some seven))))
+                     (some zero)
+                     none))))
+
 (defn main ()
   (closure-out-of-a-call)
   (closure-out-of-a-call-in-a-struct)
@@ -82,4 +103,7 @@
   (called-after-a-first-option)
   (called-before-a-vec)
   (called-through-another-local)
-  (in-a-loop))
+  (in-a-loop)
+  (called-with-a-closure)
+  (called-with-a-function-that-takes-one)
+  (out-of-an-option-of-each-branch))

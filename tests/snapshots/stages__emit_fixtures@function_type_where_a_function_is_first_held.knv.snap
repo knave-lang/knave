@@ -46,7 +46,27 @@ fn beside_a_branch() {
             .len()
         )
     );
-    println!("{}", crate::rt::length(vec![nine, seven].len()))
+    println!("{}", crate::rt::length(vec![nine, seven].len()));
+    println!("{}", crate::rt::length(vec![nine, || 3].len()));
+    println!(
+        "{}",
+        crate::rt::length(vec![if 1_i64 == 1_i64 { nine } else { nine }, seven].len())
+    );
+    println!(
+        "{}",
+        crate::rt::length(
+            vec![
+                Some(if 1_i64 == 1_i64 {
+                    nine as fn() -> i64
+                } else {
+                    nine
+                }),
+                Some(seven),
+                None
+            ]
+            .len()
+        )
+    )
 }
 
 fn beside_a_branch_in_a_let() {

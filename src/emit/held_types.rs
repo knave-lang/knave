@@ -96,7 +96,7 @@ impl<'s> HeldTypes<'s> {
         parameters.iter().any(|parameter| {
             matches!(parameter, Type::Var(parameter) if matches!(
                 self.get(*parameter),
-                Some(SlotType::Named(_) | SlotType::TakesFunction(_) | SlotType::Unnamed(_))
+                Some(SlotType::Named(_) | SlotType::Unnamed(_))
             ))
         })
     }

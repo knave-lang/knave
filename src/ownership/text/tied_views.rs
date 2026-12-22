@@ -57,6 +57,26 @@ impl<'v> TiedViews<'v> {
         call: TiedCall<'_>,
         viewing_owned_text: &[GenericId],
     ) -> Option<GroupViews> {
+        let members = self.members(generic, call, viewing_owned_text);
+        if !Self::views_its_members(&members) {
+            return None;
+        }
+        let borrows = GroupBorrows::new(&members, call, generic);
+        let nodes = self.lent_views(&members, &borrows)?;
+        let passed = if nodes.is_empty() {
+            Vec::new()
+        } else {
+            borrows.passed()
+        };
+        Some(GroupViews { nodes, passed })
+    }
+
+    fn members(
+        &self,
+        generic: GenericId,
+        call: TiedCall<'_>,
+        viewing_owned_text: &[GenericId],
+    ) -> Vec<(usize, TiedArgument)> {
         let TiedCall {
             arguments,
             declared,
@@ -72,16 +92,24 @@ impl<'v> TiedViews<'v> {
         if viewing_owned_text.contains(&generic) && Self::share_one_type(&members, declared) {
             Self::lend_owned_text(&mut members, arguments);
         }
+        members
+    }
+
+    fn views_its_members(members: &[(usize, TiedArgument)]) -> bool {
         let viewed = members
             .iter()
             .any(|(_, member)| *member == TiedArgument::Viewed);
         let held = (members.iter())
             .any(|(_, member)| matches!(member, TiedArgument::Owned | TiedArgument::Untied));
-        if !viewed || held {
-            return None;
-        }
-        let borrows = GroupBorrows::new(&members, call, generic);
-        let nodes = (members.iter())
+        viewed && !held
+    }
+
+    fn lent_views(
+        &self,
+        members: &[(usize, TiedArgument)],
+        borrows: &GroupBorrows,
+    ) -> Option<Vec<ArgumentView>> {
+        (members.iter())
             .filter_map(|(position, member)| match member {
                 TiedArgument::Lent(lent) => Some((*position, lent)),
                 _ => None,
@@ -90,13 +118,7 @@ impl<'v> TiedViews<'v> {
                 let row = self.rows.viewing(lent)?;
                 Some(ArgumentView::new(position, row, borrows.of(position)))
             })
-            .collect::<Option<Vec<_>>>()?;
-        let passed = if nodes.is_empty() {
-            Vec::new()
-        } else {
-            borrows.passed()
-        };
-        Some(GroupViews { nodes, passed })
+            .collect()
     }
 
     fn share_one_type(members: &[(usize, TiedArgument)], declared: &[Type]) -> bool {

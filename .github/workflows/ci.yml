@@ -122,11 +122,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [knave-unit-tests]
+        shard: [rest]
         saves-build-cache: [true]
-        include: ${{ fromJSON(needs.push-scope.outputs.repeated == 'true' && '[]' || '[{"shard":"saved-prelude-expand"}, {"shard":"saved-prelude-check"}, {"shard":"saved-prelude-emit"}, {"shard":"saved-prelude-run"}, {"shard":"check-and-emit"}, {"shard":"run"}, {"shard":"explanations"}, {"shard":"stages"}, {"shard":"unit-tests"}, {"shard":"rest"}]') }}
+        include: ${{ fromJSON(needs.push-scope.outputs.repeated == 'true' && '[]' || '[{"shard":"expand"}, {"shard":"check"}, {"shard":"emit"}, {"shard":"run"}, {"shard":"stages"}]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

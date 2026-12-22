@@ -1,12 +1,14 @@
 use std::env;
 use std::os::unix::process::CommandExt;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
 use serde_json::{Map, Value};
 
-use super::callgrind::{Callgrind, RunOutcome};
+use super::callgrind::Callgrind;
+use super::measured_run::MeasuredRun;
 use super::results::Counters;
+use super::run_outcome::RunOutcome;
 use crate::failure::TaskFailure;
 
 pub struct CounterRun {
@@ -24,31 +26,27 @@ impl CounterRun {
         }
     }
 
-    pub fn count_all(&self, programs: &[PathBuf]) -> Result<Vec<Counters>, TaskFailure> {
-        programs.iter().map(|program| self.count(program)).collect()
+    pub fn count_all(&self, runs: &[MeasuredRun]) -> Result<Vec<Counters>, TaskFailure> {
+        runs.iter().map(|run| self.count(run)).collect()
     }
 
-    fn count(&self, program: &Path) -> Result<Counters, TaskFailure> {
-        let output = self.run(program)?;
-        match RunOutcome::of(output.status) {
-            RunOutcome::Accepted | RunOutcome::Rejected => {
-                Self::read_report(program, &output.stderr)
+    fn count(&self, run: &MeasuredRun) -> Result<Counters, TaskFailure> {
+        let output = self.run(run)?;
+        match RunOutcome::of(&output) {
+            RunOutcome::Accepted | RunOutcome::Rejected => Self::read_report(run, &output.stderr),
+            RunOutcome::Crashed => {
+                Err(TaskFailure::run_crashed(run, output.status, &output.stderr))
             }
-            RunOutcome::Crashed => Err(TaskFailure::run_crashed(
-                program,
-                output.status,
-                &output.stderr,
-            )),
         }
     }
 
-    fn run(&self, program: &Path) -> Result<Output, TaskFailure> {
-        self.command(program)
+    fn run(&self, run: &MeasuredRun) -> Result<Output, TaskFailure> {
+        self.command(run)
             .output()
             .map_err(|error| TaskFailure::tool_missing(&self.executable.to_string_lossy(), error))
     }
 
-    fn command(&self, program: &Path) -> Command {
+    fn command(&self, run: &MeasuredRun) -> Command {
         let mut command = Command::new(&self.executable);
         command
             .arg0(&self.language_name)
@@ -58,19 +56,19 @@ impl CounterRun {
                 env::var_os(Callgrind::SEARCH_PATH).unwrap_or_default(),
             )
             .arg(Self::COUNTERS_FLAG)
-            .arg(Callgrind::FRONT_END_COMMAND)
-            .arg(program.file_name().unwrap_or_default())
-            .current_dir(program.parent().unwrap_or(Path::new(".")))
+            .arg(run.command().name())
+            .arg(run.program().file_name().unwrap_or_default())
+            .current_dir(run.directory())
             .stdout(Stdio::null());
         command
     }
 
-    fn read_report(program: &Path, stderr: &[u8]) -> Result<Counters, TaskFailure> {
+    fn read_report(run: &MeasuredRun, stderr: &[u8]) -> Result<Counters, TaskFailure> {
         String::from_utf8_lossy(stderr)
             .lines()
             .last()
             .and_then(Self::parse_report)
-            .ok_or_else(|| TaskFailure::counters_malformed(program, stderr))
+            .ok_or_else(|| TaskFailure::counters_malformed(run, stderr))
     }
 
     fn parse_report(line: &str) -> Option<Counters> {
@@ -85,8 +83,10 @@ impl CounterRun {
 #[cfg(test)]
 mod tests {
     use std::ffi::OsStr;
+    use std::path::Path;
 
     use super::*;
+    use crate::bench::measured_command::MeasuredCommand;
 
     struct CounterRunFixture;
 
@@ -94,15 +94,24 @@ mod tests {
         const PROGRAM: &'static str = "/checkout/corpus/inventory.knv";
 
         fn command() -> Command {
+            Self::command_of(MeasuredCommand::Emit)
+        }
+
+        fn command_of(command: MeasuredCommand) -> Command {
             let run = CounterRun::new(
                 PathBuf::from("/checkout/target/benchmark/compiler"),
                 "ledger-lang".to_string(),
             );
-            run.command(Path::new(Self::PROGRAM))
+            run.command(&Self::measured(command))
+        }
+
+        fn measured(command: MeasuredCommand) -> MeasuredRun {
+            MeasuredRun::new(command, PathBuf::from(Self::PROGRAM))
         }
 
         fn read(stderr: &str) -> Result<Counters, TaskFailure> {
-            CounterRun::read_report(Path::new(Self::PROGRAM), stderr.as_bytes())
+            let run = Self::measured(MeasuredCommand::Emit);
+            CounterRun::read_report(&run, stderr.as_bytes())
         }
     }
 
@@ -127,6 +136,13 @@ mod tests {
         let command = CounterRunFixture::command();
         let arguments: Vec<&OsStr> = command.get_args().collect();
         assert_eq!(arguments, ["--counters", "emit", "inventory.knv"]);
+    }
+
+    #[test]
+    fn lints_the_bare_file_name_with_the_counters_flag() {
+        let command = CounterRunFixture::command_of(MeasuredCommand::Lint);
+        let arguments: Vec<&OsStr> = command.get_args().collect();
+        assert_eq!(arguments, ["--counters", "lint", "inventory.knv"]);
     }
 
     #[test]

@@ -1,19 +1,19 @@
-use super::generic_registry::GenericRegistry;
 use super::mentioned_generics::MentionedGenerics;
 use super::read_variables::ReadVariables;
-use super::ty::{GenericParam, Type};
+use crate::types::generic_registry::GenericRegistry;
+use crate::types::ty::{GenericParam, Type};
 
-pub(super) struct SchemeGenerics<'c> {
+pub(in crate::types) struct SchemeGenerics<'c> {
     reads: ReadVariables<'c>,
     generics: &'c GenericRegistry,
 }
 
 impl<'c> SchemeGenerics<'c> {
-    pub(super) fn new(reads: ReadVariables<'c>, generics: &'c GenericRegistry) -> Self {
+    pub(in crate::types) fn new(reads: ReadVariables<'c>, generics: &'c GenericRegistry) -> Self {
         Self { reads, generics }
     }
 
-    pub(super) fn mentioned_in(&self, inferred: &Type) -> Vec<GenericParam> {
+    pub(in crate::types) fn mentioned_in(&self, inferred: &Type) -> Vec<GenericParam> {
         let mut mentioned = MentionedGenerics::of(inferred);
         self.reads.add_generics(&mut mentioned);
         mentioned
@@ -27,7 +27,7 @@ impl<'c> SchemeGenerics<'c> {
 #[cfg(test)]
 mod tests {
     use super::SchemeGenerics;
-    use crate::types::read_variables_fixture::ReadVariablesFixture;
+    use crate::types::generalization::read_variables_fixture::ReadVariablesFixture;
     use crate::types::{Bound, Type};
 
     struct SchemeGenericsFixture {

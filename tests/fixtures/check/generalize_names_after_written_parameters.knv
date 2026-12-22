@@ -1,0 +1,8 @@
+(type ping (where (a) (fn (bool a) a)))
+
+(defn ping (stop value)
+  (if stop value (pong stop value none)))
+
+(defn pong (stop value extra) (ping true value))
+
+(defn main () (println (ping true 1)))

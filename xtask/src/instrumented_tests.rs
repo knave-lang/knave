@@ -92,8 +92,8 @@ impl<'a> InstrumentedTests<'a> {
     }
 
     pub fn run_shard(&self, shard: TestShard) -> Result<TestTimings, TaskFailure> {
-        let workspace = CargoWorkspace::read(self.root)?.tests()?;
-        let selection = shard.cargo_arguments(&workspace);
+        let integration_tests = CargoWorkspace::read(self.root)?.integration_test_names();
+        let selection = shard.cargo_arguments(&integration_tests);
         let output = self.save_shard_report(&self.shard_report(shard), |report| {
             self.measure(report, &selection)
         })?;

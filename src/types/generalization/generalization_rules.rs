@@ -2,18 +2,18 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
-use super::literal_parameters::LiteralParameters;
-use super::traits::TraitInclusions;
-use super::ty::{Bound, TypeVar};
+use crate::types::literal_parameters::LiteralParameters;
+use crate::types::traits::TraitInclusions;
+use crate::types::ty::{Bound, TypeVar};
 
-pub(super) struct GeneralizationRules {
+pub(in crate::types) struct GeneralizationRules {
     pinnable: FxHashSet<TypeVar>,
     literal_parameters: LiteralParameters,
     inclusions: Rc<TraitInclusions>,
 }
 
 impl GeneralizationRules {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         pinnable: FxHashSet<TypeVar>,
         literal_parameters: LiteralParameters,
         inclusions: Rc<TraitInclusions>,
@@ -25,18 +25,18 @@ impl GeneralizationRules {
         }
     }
 
-    pub(super) fn generic_bounds(&self, bounds: Vec<Bound>) -> Vec<Bound> {
+    pub(in crate::types) fn generic_bounds(&self, bounds: Vec<Bound>) -> Vec<Bound> {
         self.inclusions.generic_bounds(bounds)
     }
 
-    pub(super) fn defaults_literal(&self, var: TypeVar) -> bool {
+    pub(in crate::types) fn defaults_literal(&self, var: TypeVar) -> bool {
         self.literal_parameters == LiteralParameters::Default || !self.pinnable.contains(&var)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::types::generalization_fixture::GeneralizationFixture;
+    use crate::types::generalization::generalization_fixture::GeneralizationFixture;
     use crate::types::literal_parameters::LiteralParameters;
 
     #[test]

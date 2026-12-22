@@ -25,13 +25,4 @@ impl PatternShape {
             prologue: Vec::new(),
         }
     }
-
-    pub(super) fn matches_guard(&self, expression: &str) -> Code {
-        let conditions: Vec<String> = self.guards.iter().map(Code::text).collect();
-        let guard = match conditions.is_empty() {
-            true => self.guard.text(),
-            false => format!("{} if {}", self.guard.text(), conditions.join(" && ")),
-        };
-        Code::atom(format!("matches!({expression}, {guard})"))
-    }
 }

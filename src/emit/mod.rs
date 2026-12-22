@@ -72,6 +72,7 @@ mod open_calls;
 mod open_delimiter;
 mod open_literals;
 mod operator;
+mod pattern_guard;
 mod pattern_shape;
 mod plan;
 mod planned_definitions;

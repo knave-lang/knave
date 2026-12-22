@@ -36,13 +36,12 @@ impl TiedSignature {
 
     pub(super) fn helper(&self, name: &str) -> String {
         let closure = Self::CLOSURE;
-        let closure_type = self.generics.closure_type(&self.bound());
-        let mut declared = self.generics.declarations.clone();
-        declared.push(format!("{closure_type}: {}", self.bound()));
+        let bound = self.bound();
+        let closure_type = self.generics.closure_type(&bound);
+        let declared = self.generics.before_closure_type(closure_type, &bound);
         format!(
-            "fn {name}<{}>({closure}: {closure_type}) -> {closure_type}{} {{ {closure} }}",
-            declared.join(", "),
-            self.generics.where_clause
+            "fn {name}{declared}({closure}: {closure_type}) -> {closure_type}{} {{ {closure} }}",
+            self.generics.where_clause()
         )
     }
 
@@ -61,7 +60,7 @@ impl TiedSignature {
             "fn {name}{declared}({}) -> {}{} ",
             parameters.join(", "),
             self.result,
-            self.generics.where_clause
+            self.generics.where_clause()
         )
     }
 
@@ -224,10 +223,10 @@ impl<'a> TiedSignatures<'a> {
         let params = NestedGenerics::of(self.program, &closure.ty);
         let bounds = GenericDeclarations::new(self.program, self.emitted, &self.helper_types);
         let names = |types: &RustTypes| params.iter().map(|param| types.name_of(param)).collect();
-        HelperGenerics {
-            declarations: bounds.each(&params, &closure.ty, &LiteralGenerics::of(closure)),
-            arguments: names(&self.outer_types),
-            where_clause: bounds.where_clause(&params),
-        }
+        HelperGenerics::new(
+            bounds.each(&params, &closure.ty, &LiteralGenerics::of(closure)),
+            names(&self.outer_types),
+            bounds.where_clause(&params),
+        )
     }
 }

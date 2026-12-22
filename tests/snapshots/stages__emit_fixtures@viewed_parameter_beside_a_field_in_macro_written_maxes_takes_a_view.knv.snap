@@ -1,0 +1,50 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/viewed_parameter_beside_a_field_in_macro_written_maxes_takes_a_view.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Page {
+    file: String,
+}
+
+fn make_page(file: String) -> Page {
+    Page { file }
+}
+
+fn made(text: &str) -> String {
+    text.to_string()
+}
+
+fn print_beside_file(t: &str, p: &Page) {
+    println!(
+        "{}",
+        std::cmp::max(std::cmp::max(t, p.file.as_str()), p.file.as_str())
+    );
+    println!(
+        "{}",
+        std::cmp::max(std::cmp::max(&p.file, &p.file), &p.file)
+    )
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    print_beside_file(&made("a"), &make_page(made("b")))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

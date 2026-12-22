@@ -15,6 +15,7 @@ use super::transfer::Transfer;
 use super::type_path::TypePath;
 use super::value_parts::ValueParts;
 use super::walk_context::WalkContext;
+use crate::core::PrimitiveType;
 use crate::types::{GenericId, PassedCall, Type, TypedExpr};
 
 pub struct ArgumentFlows<'c, 'w, 'p> {
@@ -45,7 +46,7 @@ impl<'c, 'w, 'p> ArgumentFlows<'c, 'w, 'p> {
         let values = self.values;
         let value = &values[index];
         if let Some(whole) = instantiation.whole_generic() {
-            self.whole_generic_argument(target, whole, value);
+            self.whole_generic_argument(target, whole, index);
         } else if let Some(parameter) = target.parameter(index) {
             self.hand_to_parameter(&parameter, (instantiation.instantiated(), index));
         }
@@ -97,8 +98,10 @@ impl<'c, 'w, 'p> ArgumentFlows<'c, 'w, 'p> {
         &mut self,
         target: &dyn CallTarget<'_>,
         (generic, access): (GenericId, Access),
-        value: &TextValue,
+        index: usize,
     ) {
+        let values = self.values;
+        let value = &values[index];
         let variable = Slot::from(SlotOwner::Variable(self.call.span, generic));
         let traits = self.context.program().traits();
         if !value.sources().is_empty() && target.scheme().needs_owned_text(generic, traits) {
@@ -109,11 +112,25 @@ impl<'c, 'w, 'p> ArgumentFlows<'c, 'w, 'p> {
             Access::Mutable => {
                 PlaceWrites::new(self.context, self.call).through_variable(variable, value)
             }
+            Access::Direct
+                if target.scheme().shares_one_type(generic) && self.passes_owned_text(index) =>
+            {
+                self.pour(&variable, &value.clone().transferred(Transfer::View))
+            }
             Access::Direct | Access::Referenced => self.pour(
                 &variable,
                 &value.clone().transferred(Transfer::lending(access)),
             ),
         }
+    }
+
+    fn passes_owned_text(&self, index: usize) -> bool {
+        let Some(PassedCall { arguments, .. }) = PassedCall::of(self.call) else {
+            return false;
+        };
+        arguments
+            .get(index)
+            .is_some_and(|argument| argument.value.ty == Type::Primitive(PrimitiveType::String))
     }
 
     fn argument_position(

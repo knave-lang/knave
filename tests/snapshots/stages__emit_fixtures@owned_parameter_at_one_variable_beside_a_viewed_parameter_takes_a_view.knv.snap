@@ -1,0 +1,32 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/owned_parameter_at_one_variable_beside_a_viewed_parameter_takes_a_view.knv
+---
+fn counted(name: String, other: &str) -> usize {
+    println!("{}", name);
+    [name.as_str(), other].len()
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let plum = "plum".to_string();
+    println!("{}", counted("pear".to_string(), &plum))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

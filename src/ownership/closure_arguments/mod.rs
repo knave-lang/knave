@@ -11,6 +11,7 @@ mod held_path;
 mod iterated_items;
 mod lasting_parameters;
 mod let_values;
+mod map_lookups;
 mod origin_search;
 mod problems;
 mod returned_borrows;

@@ -13,6 +13,7 @@ pub struct TemplateTies {
     lifetime: TiedPositions,
     held: TiedPositions,
     beneath: TiedPositions,
+    outermost: TiedPositions,
 }
 
 impl TemplateTies {
@@ -20,7 +21,7 @@ impl TemplateTies {
         Self {
             lifetime: TiedPositions::of(lifetime.iter().copied()),
             held: TiedPositions::of(held.iter().copied()),
-            beneath: TiedPositions::default(),
+            ..Self::default()
         }
     }
 
@@ -51,6 +52,7 @@ impl TemplateTies {
             lifetime,
             held,
             beneath,
+            outermost: TiedPositions::default(),
         })
     }
 
@@ -65,6 +67,7 @@ impl TemplateTies {
             lifetime: known.lifetime.union(&other.lifetime),
             held,
             beneath,
+            outermost: TiedPositions::default(),
         })
     }
 
@@ -79,12 +82,23 @@ impl TemplateTies {
             lifetime: kept(&self.lifetime),
             held: kept(&self.held),
             beneath: kept(&self.beneath),
+            outermost: kept(&self.outermost),
+        }
+    }
+
+    pub fn keeping_outermost(&self, position: usize) -> Self {
+        let without = self.keeping(|other, _| other != position);
+        Self {
+            outermost: without.outermost.union(&TiedPositions::of([position])),
+            ..without
         }
     }
 
     pub fn tie_at(&self, position: usize) -> Option<PositionTie> {
         if self.lifetime.contains(position) {
             Some(PositionTie::Lent)
+        } else if self.outermost.contains(position) {
+            Some(PositionTie::LentOutermost)
         } else if self.beneath.contains(position) {
             Some(PositionTie::HeldBeneath)
         } else if self.held.contains(position) {

@@ -1,5 +1,5 @@
 use super::held_value::HeldRole;
-use super::holdings::Holdings;
+use super::holdings::{Holdings, OutermostLayer};
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
@@ -28,7 +28,7 @@ impl<'c> CallSite<'c> {
         Self {
             callee,
             arguments,
-            ties: rules.ties().of(callee),
+            ties: rules.ties().of(callee, arguments),
             result_keeps_closures,
             kept_arguments: (rules.ties())
                 .opaque_result_captures(callee, &|ty| rules.can_keep_a_closure(ty)),
@@ -76,6 +76,9 @@ impl<'c> CallSite<'c> {
                 .fold(traced, |held, (position, passed)| {
                     match self.tie_at(position) {
                         Some(PositionTie::Lent) => held.merged(passed.all()),
+                        Some(PositionTie::LentOutermost) => {
+                            held.merged(Holdings::from(OutermostLayer(&passed.all())))
+                        }
                         Some(PositionTie::HeldBeneath) => held.merged(passed.beneath()),
                         Some(PositionTie::Held) => held.merged(passed.all()),
                         None => held,

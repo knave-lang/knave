@@ -2,12 +2,16 @@ use super::coerced_reads::CoercedReads;
 use super::held_borrows::HeldBorrows;
 use super::iterated_items::IteratedItems;
 use super::let_values::LetValues;
+use super::map_lookups::MapLookups;
 use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{
-    PositionTie, TemplateTies, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram,
 };
+
+const COLLECTION: usize = 0;
 
 pub struct CertainTies<'p> {
     ties: ResultTies<'p>,
@@ -16,6 +20,7 @@ pub struct CertainTies<'p> {
     coerced: CoercedReads<'p>,
     program: &'p TypedProgram,
     lets: &'p LetValues<'p>,
+    lookups: MapLookups<'p>,
 }
 
 impl<'p> CertainTies<'p> {
@@ -31,6 +36,7 @@ impl<'p> CertainTies<'p> {
             coerced: CoercedReads::new(program),
             program,
             lets,
+            lookups: MapLookups::new(lets),
         }
     }
 
@@ -48,16 +54,39 @@ impl<'p> CertainTies<'p> {
         !takes_a_function && keeps_what_it_takes
     }
 
-    fn whole_ties(&self, callee: &TypedExpr, ties: TemplateTies) -> TemplateTies {
+    fn whole_ties(
+        &self,
+        callee: &TypedExpr,
+        arguments: &[TypedArgument],
+        ties: TemplateTies,
+    ) -> TemplateTies {
         if let Some(named) = self.ties.named_in_the_signature(callee) {
             return ties.keeping(|position, _| named.include(position));
         }
         match &callee.ty {
-            Type::Function(_, parameters, result) => ties.keeping(|position, tie| {
-                self.borrows
-                    .all_fit_in(result, Self::tied_type(&parameters[position], tie))
-            }),
+            Type::Function(_, parameters, result) => {
+                let whole = ties.keeping(|position, tie| {
+                    self.borrows
+                        .all_fit_in(result, Self::tied_type(&parameters[position], tie))
+                        || self.lookups.take_every_borrow(callee, &arguments[position])
+                });
+                Self::with_borrow_of_the_collection(callee, &ties, whole)
+            }
             _ => ties,
+        }
+    }
+
+    fn with_borrow_of_the_collection(
+        callee: &TypedExpr,
+        ties: &TemplateTies,
+        whole: TemplateTies,
+    ) -> TemplateTies {
+        let is_cut = ties.tie_at(COLLECTION) == Some(PositionTie::Lent)
+            && whole.tie_at(COLLECTION).is_none();
+        if is_cut && MapLookups::lend_from_the_collection(callee) {
+            whole.keeping_outermost(COLLECTION)
+        } else {
+            whole
         }
     }
 
@@ -88,11 +117,11 @@ impl CallTies for CertainTies<'_> {
         }
     }
 
-    fn of(&self, callee: &TypedExpr) -> Option<TemplateTies> {
+    fn of(&self, callee: &TypedExpr, arguments: &[TypedArgument]) -> Option<TemplateTies> {
         self.result_surely_holds_its_ties(callee)
-            .then(|| self.ties.of(callee))
+            .then(|| self.ties.of(callee, arguments))
             .flatten()
-            .map(|ties| self.whole_ties(callee, ties))
+            .map(|ties| self.whole_ties(callee, arguments, ties))
     }
 
     fn opaque_result_captures(

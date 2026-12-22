@@ -8,7 +8,7 @@ use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
     DefinitionTable, ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies, Type,
-    TypeLifetimes, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
+    TypeLifetimes, TypedArgument, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -18,7 +18,7 @@ pub struct ResultTies<'p> {
 }
 
 impl CallTies for ResultTies<'_> {
-    fn of(&self, callee: &TypedExpr) -> Option<TemplateTies> {
+    fn of(&self, callee: &TypedExpr, _arguments: &[TypedArgument]) -> Option<TemplateTies> {
         match self.called_function(callee) {
             Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
             None => self

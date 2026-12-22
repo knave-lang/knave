@@ -1,8 +1,8 @@
 use crate::core::BindingId;
-use crate::types::{TemplateTies, Type, TypedExpr};
+use crate::types::{TemplateTies, Type, TypedArgument, TypedExpr};
 
 pub trait CallTies {
-    fn of(&self, callee: &TypedExpr) -> Option<TemplateTies>;
+    fn of(&self, callee: &TypedExpr, arguments: &[TypedArgument]) -> Option<TemplateTies>;
 
     fn closures_traced_through(&self, callee: &TypedExpr) -> Vec<BindingId>;
 

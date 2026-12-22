@@ -127,6 +127,24 @@ A `def` whose value is a function defines a function. `defn` is the short way to
 20
 ```
 
+A `def` whose value is the name of a function also defines a function. It works wherever the named function does, so a generic function stays generic under the new name.
+
+```knave
+(defstruct (tagged a)
+  :value a)
+
+(def tag ->tagged)
+
+(defn main ()
+  (println (:value (tag 1)))
+  (println (:value (tag "one"))))
+```
+
+```text
+1
+one
+```
+
 See [def](/docs/prelude/#def) and [defn](/docs/prelude/syntax/#defn).
 
 ### What may sit below its use

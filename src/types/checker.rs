@@ -39,6 +39,7 @@ use super::entry_success::EntrySuccess;
 use super::explanation_sources::ExplanationSources;
 use super::fields::{FieldBoundProblems, StructFieldTraits};
 use super::fixed_types::FixedTypes;
+use super::function_alias::FunctionAlias;
 use super::generalizable_variables::GeneralizableVariables;
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
@@ -788,7 +789,11 @@ impl TypeChecker {
             },
             None => MismatchContext::Plain,
         };
-        self.infer_against(member.value, &expected, context)
+        let value = self.infer_against(member.value, &expected, context)?;
+        let parameters = &self.collected.checking_facts.alias_parameters;
+        let wrapper = FunctionValueWrapper::new(&mut self.bindings)
+            .naming_after(parameters.of(member.binding));
+        Ok(FunctionAlias::new(&self.unifier, wrapper).define(value))
     }
 
     fn finish_scheme(

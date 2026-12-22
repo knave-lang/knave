@@ -1,5 +1,6 @@
 mod admissible;
 mod admissible_types;
+mod alias_parameters;
 mod associated;
 mod assumed_collection_problems;
 mod assumed_collections;
@@ -79,6 +80,8 @@ mod first_positions;
 mod fixed_types;
 mod form_results;
 mod forms;
+mod function_alias;
+mod function_aliases;
 mod function_frame;
 mod function_shape;
 mod generalizable_variables;

@@ -10,11 +10,22 @@ use crate::source::Span;
 
 pub struct FunctionValueWrapper<'a> {
     bindings: &'a mut BindingArena,
+    named_after: &'a [BindingId],
 }
 
 impl<'a> FunctionValueWrapper<'a> {
     pub fn new(bindings: &'a mut BindingArena) -> Self {
-        Self { bindings }
+        Self {
+            bindings,
+            named_after: &[],
+        }
+    }
+
+    pub(super) fn naming_after(self, named_after: &'a [BindingId]) -> Self {
+        Self {
+            named_after,
+            ..self
+        }
     }
 
     pub fn prepare(
@@ -30,12 +41,9 @@ impl<'a> FunctionValueWrapper<'a> {
         };
         let mut params = Vec::new();
         let mut arguments = Vec::new();
-        for expected in expected_parameters {
-            let binding = self.bindings.add(BindingInfo::new(
-                "argument".into(),
-                BindingKind::Local,
-                None,
-            ));
+        for (position, expected) in expected_parameters.iter().enumerate() {
+            let name = self.parameter_name(position);
+            let binding = (self.bindings).add(BindingInfo::new(name, BindingKind::Local, None));
             let local = TypedExpr {
                 kind: TypedExprKind::Leaf(TypedLeaf::Local(binding)),
                 ty: expected.clone(),
@@ -61,6 +69,13 @@ impl<'a> FunctionValueWrapper<'a> {
             wraps,
         }
     }
+
+    fn parameter_name(&self, position: usize) -> Rc<str> {
+        match self.named_after.get(position) {
+            Some(parameter) => self.bindings.get(*parameter).shared_name(),
+            None => "argument".into(),
+        }
+    }
 }
 
 pub struct PreparedFunctionValue {
@@ -74,6 +89,14 @@ pub struct PreparedFunctionValue {
 impl PreparedFunctionValue {
     pub fn span(&self) -> Span {
         self.span
+    }
+
+    pub(super) fn finish_definition(self, result: &Type) -> TypedExpr {
+        let mut definition = self.finish(result, result);
+        if let TypedExprKind::Fn(lambda) = &mut definition.kind {
+            Rc::make_mut(lambda).wraps = None;
+        }
+        definition
     }
 
     pub fn finish(self, expected_result: &Type, found_result: &Type) -> TypedExpr {

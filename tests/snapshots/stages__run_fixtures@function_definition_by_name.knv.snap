@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_definition_by_name.knv
+---
+(vec 1 2 3 3)
+8.0
+"a" 2
+"c"

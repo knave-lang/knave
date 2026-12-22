@@ -122,6 +122,8 @@ A module body is expanded in two passes:
 
 [Bindings](reference/bindings.md#what-may-sit-below-its-use) states what these passes let sit below its use. An `impl` resolves its trait and its implementor in the second pass, so it may sit above the trait, the type or the `use` that it names.
 
+A top-level `def` whose value is the name of a function is a function: `(def maker ->pair)` emits `fn maker<A, B>(first: A, second: B) -> Pair<A, B>`, which calls `make_pair`. Its parameters take the names of the function's, and inference generalizes it and picks its parameter modes as it does for a `defn`.
+
 A top-level `def` that is not a function emits a `const` when its value is a literal, a `def` of such a value, or a call whose callee and arguments are such values, and a `std::sync::LazyLock` `static` otherwise. A `rust` template counts when the text that the call uses, the clause that the call selects or else the template, calls no function, method or macro, so `(def flag (even? 4))` emits `const FLAG: bool = 4_i64 % 2 == 0;`, while an `even?` of a `u8`, whose clause calls `is_multiple_of`, emits a `static`. A use of a `static` emits `*NAME`, and a method receiver or a field owner emits `NAME`. A call of a function, a closure or a function value that borrows a `static` as a shared argument emits `&NAME` when the parameter's type names no type parameter, and Rust's deref coercion reaches the value, so `(first-year fallback-years)` emits `first_year(&FALLBACK_YEARS)`. Every other borrow of a `static` emits `&*NAME`, because Rust infers a type parameter from the argument as written.
 
 ### Bodies

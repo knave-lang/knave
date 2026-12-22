@@ -56,9 +56,14 @@ impl<'p> BodyNeeds<'p> {
             TypedExprKind::Try { value, .. } => self.visit_tried(value),
             TypedExprKind::Control(control) => self.visit_control(control),
             TypedExprKind::TraitObject(boxed, _) => self.visit_trait_object(expr, boxed),
+            TypedExprKind::Assoc(collection, keys, item) => {
+                let collection = self.visit(collection);
+                self.visit_all(keys.iter().chain([item.as_ref()]));
+                Unborrowed::of(&collection).clone()
+            }
             _ => {
                 self.visit_all(expr.children());
-                TypeShape::of(&expr.ty).without_references()
+                expr.ty.clone()
             }
         }
     }

@@ -1,0 +1,154 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/rust_clause_unmet_bound.knv
+---
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_bound.knv:13:6
+   |
+13 |     (i64 "first({0}, &{1})")
+   |      ^^^ this type does not implement `(holds part)`
+   |
+   = note: a call chooses a clause by the type of `whole`, which must implement `(holds part)`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_bound.knv:17:6
+   |
+17 |     ((ref i64) "fifth({0}, &{1})")
+   |      ^^^^^^^^^ this type does not implement `(holds part)`
+   |
+   = note: a call chooses a clause by the type of `whole`, which must implement `(holds part)`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_bound.knv:18:6
+   |
+18 |     ((vec (fn () i64)) "sixth({0}, &{1})")))
+   |      ^^^^^^^^^^^^^^^^^ this type does not implement `(holds part)`
+   |
+   = note: a call chooses a clause by the type of `whole`, which must implement `(holds part)`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_bound.knv:28:6
+   |
+28 |     (bool "second({0}, &{1})")))
+   |      ^^^^ this type does not implement `(pairs right)`
+   |
+   = note: a call chooses a clause by the type of `left`, which must implement `(pairs right)`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_bound.knv:35:6
+   |
+35 |     ((vec bool) "second({0}, &{1})")))
+   |      ^^^^^^^^^^ this type does not implement `(holds int)`
+   |
+   = note: a call chooses a clause by the type of `whole`, which must implement `(holds int)`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_bound.knv:41:6
+   |
+41 |     ((vec i64) "first({0}, &{1})")
+   |      ^^^^^^^^^ this type does not implement `(holds whole)`
+   |
+   = note: a call chooses a clause by the type of `whole`, which must implement `(holds whole)`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_bound.knv:59:6
+   |
+59 |     (ticket "second({0})")
+   |      ^^^^^^ this type does not implement `ord`
+   |
+   = note: a call chooses a clause by the type of `a`, which must implement `ord`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_bound.knv:68:6
+   |
+68 |     (badge "third({0})")))
+   |      ^^^^^ this type does not implement `(has :number int)`
+   |
+   = note: a call chooses a clause by the type of `a`, which must implement `(has :number int)`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_bound.knv:77:6
+   |
+77 |     (ticket "second({0})")))
+   |      ^^^^^^ this type does not implement `shape`
+   |
+   = note: a call chooses a clause by the type of `a`, which must implement `shape`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_bound.knv:82:6
+   |
+82 |     ((box ticket) "first({0})")))
+   |      ^^^^^^^^^^^^ this type does not implement `shape`
+   |
+   = note: a call chooses a clause by the type of `a`, which must implement `shape`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_bound.knv:87:6
+   |
+87 |     (ticket "first({0})")
+   |      ^^^^^^ this type does not implement `ord`
+   |
+   = note: a call chooses a clause by the type of `a`, which must implement `ord`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_bound.knv:88:6
+   |
+88 |     (ticket "second({0})")))
+   |      ^^^^^^ this type does not implement `ord`
+   |
+   = note: a call chooses a clause by the type of `a`, which must implement `ord`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_bound.knv:93:6
+   |
+93 |     (ticket "first({0})")))
+   |      ^^^^^^ this type does not implement `ord`
+   |
+   = note: a call chooses a clause by the type of `a`, which must implement `ord`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+   --> check/rust_clause_unmet_bound.knv:102:6
+    |
+102 |     ((vec i64) "second({0}, &{1})")))
+    |      ^^^^^^^^^ this type does not implement `(labels int)`
+    |
+    = note: a call chooses a clause by the type of `a`, which must implement `(labels int)`
+    = help: remove the clause
+    = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+   --> check/rust_clause_unmet_bound.knv:107:6
+    |
+107 |     ((vec string) "first({0})")))
+    |      ^^^^^^^^^^^^ this type does not implement `labels`
+    |
+    = note: a call chooses a clause by the type of `a`, which must implement `labels`
+    = help: remove the clause
+    = note: run `knave doc L0472` for an explanation

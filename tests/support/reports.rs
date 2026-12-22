@@ -87,7 +87,7 @@ impl FixtureReports {
         }
     }
 
-    fn workers() -> usize {
+    pub fn workers() -> usize {
         env::var(Self::JOB_LIMIT)
             .ok()
             .and_then(|limit| limit.parse().ok())

@@ -426,4 +426,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/try_in_inline_function.knv"]; const ENCODED: &'static str = r"'+#=A#&X$###=Q$#&L$'$#=B#'X$###=R$#'L$'$#34#(D$'##78#(F$$##38#(A'##09#(='$)A.#%;'##/2#);'##47#)?'#)A8#%:'$*,(#%/'#,()#%&''#AE$#+W$###AU$#+K$'$#38#,<'##09#,8'$&,.#*6'##/2#-6'$',,#*5#$(,(#*/'#*()#*&'$8$%#$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/try_in_inline_function.knv"]; const ENCODED: &'static str = r"'+#=A#&X$###=P$#&Q$###=Q$#&L$'$#=B#'X$###=Q$#'Q$###=R$#'L$'$#34#(D$'##78#(F$$##38#(A'##09#(='$)A.#%;'##/2#);'##47#)?'#)A8#%:'$*,(#%/'#,()#%&''#AE$#+W$###AT$#+P$###AU$#+K$'$#38#,<'##09#,8'$&,.#*6'##/2#-6'$',,#*5#$(,(#*/'#*()#*&'$8$%#$$"; }

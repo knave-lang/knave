@@ -198,4 +198,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/try_conversion_used_twice.knv"]; const ENCODED: &'static str = r"'##$1#$*'$#+9#$8''#K$P$#+>'##3R$#+2'$#K$Q$#,>'##3S$#,2'$#=A#-2'##+H$#--'##]$a$#-='##K$H%#-8$##+H%#-*'##(I%#-&'$'$%#*$'(#.7#0.'##8?#08'##AH$#0@'##.I$#0-'$#G$K$#1<'##8L$#13'$#J$a$#2F$'$&()#0&'$*$%#/$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/try_conversion_used_twice.knv"]; const ENCODED: &'static str = r"'##$1#$*'$#+9#$8''#K$P$#+>'##3Q$#+7###3R$#+2'$#K$Q$#,>'##3R$#,7###3S$#,2'$#=A#-2'##+H$#--'##]$a$#-='##K$H%#-8$##+H%#-*'##(I%#-&'$'$%#*$'(#.7#0.'##8?#08'##AH$#0@'##.I$#0-'$#G$K$#1<'##8L$#13'$#J$a$#2F$'$&()#0&'$*$%#/$"; }

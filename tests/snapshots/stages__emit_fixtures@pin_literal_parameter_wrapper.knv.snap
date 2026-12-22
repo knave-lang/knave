@@ -180,4 +180,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/pin_literal_parameter_wrapper.knv"]; const ENCODED: &'static str = r"'$#$2#$/'$#.5#%,'$#.1#&,'(#2:#(D$'$#,0#(S$'$&()#(7'$($%#($'&#(-#*4'##./#*:'##(0#*3'$%$%#*$'(#7;#-7'##<@#-<'##7F$#-/'##(G$#-&'$'$%#,$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/pin_literal_parameter_wrapper.knv"]; const ENCODED: &'static str = r"'$#$2#$/'$#.5#%,'$#.1#&,'(#2:#(D$'$#,0#(S$'$&()#(7'$($%#($'&#(-#*4'##./#*:'##(0#*3'$%$%#*$'(#7;#-7'##<@#-<'##7A#-6###7F$#-/'##(G$#-&'$'$%#,$"; }

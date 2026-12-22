@@ -174,4 +174,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_clause_of_a_pinned_literal.knv"]; const ENCODED: &'static str = r"'$#*/#*2'##(4#*&'$%$%#)$'&#(7#,='##(9#,<'$%$%#,$')#>L$#/?'##=N$#/7'$#,2#//'$&7)#//'#&(*#/&'$*$%#.$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_clause_of_a_pinned_literal.knv"]; const ENCODED: &'static str = r"'$#*/#*2'##)4#*+'##(4#*&'$%$%#)$'&#(7#,='##(9#,<'$%$%#,$')#>L$#/?'##>N$#/>'##=N$#/7'$#,2#//'$&7)#//'#&(*#/&'$*$%#.$"; }

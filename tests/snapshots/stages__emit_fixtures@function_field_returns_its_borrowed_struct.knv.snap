@@ -181,4 +181,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_field_returns_its_borrowed_struct.knv"]; const ENCODED: &'static str = r"'$#$3#$/'$#.>#%,'$#/6#&-'(#26#(@'$#39#(L$'$&()#(2'$($%#($')#59#,>'##5;#,='##2;#,6'$#39#-7'$&3)#,('$#7A#./'##(B#.&'$#7B#/8'##7J$#//'##(K$#/&'$,$%#*$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_field_returns_its_borrowed_struct.knv"]; const ENCODED: &'static str = r"'$#$3#$/'$#.>#%,'$#/6#&-'(#26#(@'$#39#(L$'$&()#(2'$($%#($')#59#,>'##5;#,='##2;#,6'$#39#-7'$&3)#,('$#7A#./'##(B#.&'$#7B#/8'##7D$#/7###7J$#//'##(K$#/&'$,$%#*$"; }

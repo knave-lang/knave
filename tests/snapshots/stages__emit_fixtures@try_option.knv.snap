@@ -169,4 +169,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/try_option.knv"]; const ENCODED: &'static str = r"'$#9@#);###9P$#)3'##a$b$#*?'##`$b$#*?'##E%F%#*A$##`$F%#*:'##J%K%#*D$###`$K%#*7'##V$K%#*/###9M%#)('$#-2#+/'##56#+5$##-6#+,'##(7#+&'$&$%#'$'(#7H$#.8'##N$S$#.O$'##U$Z$#.Q$'##\$a$#.S$'##I$b$#.J$'##7C%#.7###7L%#./'##(M%#.&'$#7H$#/7'##N$S$#/N$'##U$Z$#/P$'##\$a$#/R$'##I$b$#/I$'##7C%#/6###7M%#//'##(N%#/&'$($%#-$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/try_option.knv"]; const ENCODED: &'static str = r"'$#9@#);###9P$#)3'##a$b$#*?'##`$b$#*?'##E%F%#*A$##`$F%#*:'##J%K%#*D$###`$K%#*7'##V$K%#*/###9L%#)-###9M%#)('$#-2#+/'##56#+5$##-6#+,'##(7#+&'$&$%#'$'(#7H$#.8'##N$S$#.O$'##U$Z$#.Q$'##\$a$#.S$'##I$b$#.J$'##7C%#.7###7L%#./'##(M%#.&'$#7H$#/7'##N$S$#/N$'##U$Z$#/P$'##\$a$#/R$'##I$b$#/I$'##7C%#/6###7M%#//'##(N%#/&'$($%#-$"; }

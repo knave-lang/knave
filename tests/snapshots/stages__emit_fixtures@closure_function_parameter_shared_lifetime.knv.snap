@@ -197,4 +197,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/closure_function_parameter_shared_lifetime.knv"]; const ENCODED: &'static str = r"'$#$2#$/'$#.5#%,'$#/6#&-''#X$]$#*<'##X$D%#*4'##3D%#*('$#(,#+''$#G$L$#,G$'##5S$#,B'##H%N%#,S$'##V$U%#,N$###5U%#,?'$#05#-='%#06#-C$'$'2-#,;'$#39#.<'$*5)#,.'#*2)#+,'#*(*#+&'$-$%#($'(#7B#10'##C$K$#1<'##M$Y$#1E$'##7Z$#1/'##([$#1&'$'$%#0$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/closure_function_parameter_shared_lifetime.knv"]; const ENCODED: &'static str = r"'$#$2#$/'$#.5#%,'$#/6#&-''#X$]$#*<'##X$_$#*;###X$D%#*4'##3D%#*('$#(,#+''$#G$L$#,G$'##5S$#,B'##H%N%#,S$'##V$U%#,N$###5U%#,?'$#05#-='%#06#-C$'$'2-#,;'$#39#.<'$*5)#,.'#*2)#+,'#*(*#+&'$-$%#($'(#7B#10'##C$K$#1<'##M$Y$#1E$'##7Z$#1/'##([$#1&'$'$%#0$"; }

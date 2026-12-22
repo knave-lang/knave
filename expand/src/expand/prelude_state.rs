@@ -235,7 +235,9 @@ mod tests {
         KernelForm, KernelType, Leaf, Literal, Namespace,
     };
     use crate::language::Language;
-    use crate::modules::{EmbeddedModules, ModuleRecord, PublicPrelude};
+    use crate::modules::{
+        EmbeddedModules, ExportTable, ModuleRecord, ModuleRegistry, PublicPrelude,
+    };
     use crate::scope::ImportedCounts;
 
     struct UserProgram {
@@ -289,18 +291,14 @@ mod tests {
         }
 
         fn decodes_no_prelude_note(&self) -> bool {
-            let (mut sources, entry) = self.sources();
-            let mut expander =
-                Expander::with_prelude(&mut sources, Self::module_sources(), Self::loaded_state());
-            expander.load_source_module(ModulePath::new(self.name), &[entry]);
+            let mut sources = SourceMap::default();
+            let expander = Self::expander_with_loaded_entry(&mut sources, self.name, self.text);
             expander.tables.module_notes.decoded_no_saved_note()
         }
 
         fn installed_paths(&self) -> Vec<(ModulePath, Option<ModulePath>)> {
-            let (mut sources, entry) = self.sources();
-            let mut expander =
-                Expander::with_prelude(&mut sources, Self::module_sources(), Self::loaded_state());
-            expander.load_source_module(ModulePath::new(self.name), &[entry]);
+            let mut sources = SourceMap::default();
+            let expander = Self::expander_with_loaded_entry(&mut sources, self.name, self.text);
             let registry = &expander.modules;
             registry
                 .records()
@@ -313,11 +311,30 @@ mod tests {
         }
 
         fn imported_prelude(&self) -> ImportedCounts {
-            let (mut sources, entry) = self.sources();
-            let mut expander =
-                Expander::with_prelude(&mut sources, Self::module_sources(), Self::loaded_state());
-            expander.load_source_module(ModulePath::new(self.name), &[entry]);
+            let mut sources = SourceMap::default();
+            let expander = Self::expander_with_loaded_entry(&mut sources, self.name, self.text);
             expander.tables.table.imported_prelude_counts()
+        }
+
+        fn expander_with_loaded_entry<'s>(
+            sources: &'s mut SourceMap,
+            name: &'static str,
+            text: &str,
+        ) -> Expander<'s> {
+            let (mut expander, entry) = Self::expander_over_entry(sources, name, text);
+            expander.load_source_module(ModulePath::new(name), &[entry]);
+            expander
+        }
+
+        fn expander_over_entry<'s>(
+            sources: &'s mut SourceMap,
+            name: &'static str,
+            text: &str,
+        ) -> (Expander<'s>, SourceId) {
+            let entry = sources.add(name, text);
+            let expander =
+                Expander::with_prelude(sources, Self::module_sources(), Self::loaded_state());
+            (expander, entry)
         }
 
         fn loaded_state() -> PreludeState {
@@ -353,12 +370,8 @@ mod tests {
 
         fn of_entry(text: String) -> Self {
             let mut sources = SourceMap::default();
-            let entry = sources.add(Self::ENTRY, text);
-            let expander = Expander::with_prelude(
-                &mut sources,
-                UserProgram::module_sources(),
-                UserProgram::loaded_state(),
-            );
+            let (expander, entry) =
+                UserProgram::expander_over_entry(&mut sources, Self::ENTRY, &text);
             let program = expander
                 .expand(ModulePath::new(Self::ENTRY), entry)
                 .unwrap_or_else(|_| panic!("the kernel lookups expand"));
@@ -400,21 +413,23 @@ mod tests {
         }
 
         fn exported_names(module: &str) -> Vec<String> {
-            let mut sources = SourceMap::default();
-            let entry = sources.add(Self::ENTRY, format!("(use {module})"));
-            let mut expander = Expander::with_prelude(
-                &mut sources,
-                UserProgram::module_sources(),
-                UserProgram::loaded_state(),
-            );
-            expander.load_source_module(ModulePath::new(Self::ENTRY), &[entry]);
-            let loaded = expander
-                .modules
-                .find(&ModulePath::new(module))
-                .expect("the entry loads the module");
-            let exports = expander.modules.get(loaded).exports().entries();
+            let modules = Self::modules_after_use_of(module);
+            let exports = Self::exports_of(&modules, module).entries();
             let names: BTreeSet<String> = exports.map(|(name, _, _)| name.to_string()).collect();
             names.into_iter().collect()
+        }
+
+        fn modules_after_use_of(module: &str) -> ModuleRegistry {
+            let mut sources = SourceMap::default();
+            let text = format!("(use {module})");
+            UserProgram::expander_with_loaded_entry(&mut sources, Self::ENTRY, &text).modules
+        }
+
+        fn exports_of<'a>(modules: &'a ModuleRegistry, module: &str) -> &'a ExportTable {
+            let loaded = modules
+                .find(&ModulePath::new(module))
+                .expect("the entry loads the module");
+            modules.get(loaded).exports()
         }
 
         fn lookups(names: &[&str]) -> String {

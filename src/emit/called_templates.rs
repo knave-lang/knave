@@ -1,8 +1,9 @@
 use std::rc::Rc;
 
+use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::plan::EmitPlan;
 use crate::core::{BindingId, RustTemplate};
-use crate::types::{ClauseChoice, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{ClauseChoice, Type, TypedExpr, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub(super) struct CalledTemplates<'p> {
@@ -16,13 +17,7 @@ impl<'p> CalledTemplates<'p> {
     }
 
     pub(super) fn of(&self, callee: &TypedExpr) -> Option<Rc<RustTemplate>> {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => Some(Rc::clone(template)),
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
-                self.of_definition(*binding, &callee.ty)
-            }
-            _ => None,
-        }
+        self.with_chosen_clause(CalleeDefinitions::new(self.plan).of(callee), &callee.ty)
     }
 
     pub(super) fn of_definition(
@@ -30,11 +25,24 @@ impl<'p> CalledTemplates<'p> {
         binding: BindingId,
         instantiated: &Type,
     ) -> Option<Rc<RustTemplate>> {
-        let definition = self.plan.definition(binding)?;
-        let TypedExprKind::Leaf(TypedLeaf::Rust(template)) = &definition.value.kind else {
+        let definition = CalleeDefinitions::new(self.plan).of_definition(binding);
+        self.with_chosen_clause(definition, instantiated)
+    }
+
+    fn with_chosen_clause(
+        &self,
+        callee: CalleeDefinition<'_>,
+        instantiated: &Type,
+    ) -> Option<Rc<RustTemplate>> {
+        let CalleeDefinition::Template { template, binding } = callee else {
             return None;
         };
-        let clauses = ClauseChoice::new(self.program);
-        Some(clauses.for_call(template, definition, instantiated))
+        let definition = binding.and_then(|binding| self.plan.definition(binding));
+        Some(definition.map_or_else(
+            || Rc::clone(template),
+            |definition| {
+                ClauseChoice::new(self.program).for_call(template, definition, instantiated)
+            },
+        ))
     }
 }

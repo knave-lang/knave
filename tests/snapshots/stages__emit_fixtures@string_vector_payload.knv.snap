@@ -188,4 +188,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/string_vector_payload.knv"]; const ENCODED: &'static str = r"'$#$3#$*'$#/;#$9')#I$O$#'H$'##Q$X$#'O$'##D$Y$#'C$'##5Z$#'4'%#H$N$#(6'$#>C$#)M$'##,J$#)H$'$&7)#(/'#&(*#(&'$+$%#&$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/string_vector_payload.knv"]; const ENCODED: &'static str = r"'$#$3#$-'$#/;#$<')#I$O$#'H$'##Q$X$#'O$'##D$Y$#'C$'##5Z$#'4'%#H$N$#(6'$#>C$#)M$'##,J$#)H$'$&7)#(/'#&(*#(&'$+$%#&$"; }

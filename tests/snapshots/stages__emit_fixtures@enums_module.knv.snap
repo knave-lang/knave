@@ -454,4 +454,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/enums_module.knv", "emit/enums_module/shape.knv"]; const ENCODED: &'static str = r"'(#H%K%#'9'##>L%#'+'##=L%#'+'$&()#'&'&#F%I%#(7'##K%N%#(;'##>O%#(+'##=O%#(+'$&()#(&''#6G$#):'$#69#)F$'$&>-#)+'#&=-#)+'$)()#)&'&#>F%#*+'##=F%#*+'$&()#*&'$9$%#&$')#,:$&*'$#7:$'.'$#58$(,'##:=$(0'$#@F$$)='##N$Q$$)K$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/enums_module.knv", "emit/enums_module/shape.knv"]; const ENCODED: &'static str = r"'(#H%K%#'9'##>L%#'+'##=L%#'+'$&()#'&'&#F%I%#(7'##K%N%#(;'##>O%#(+'##=O%#(+'$&()#(&''#6G$#):'$#69#)F$'$&>-#)+'#&=-#)+'$)()#)&'&#>F%#*+'##=F%#*+'$&()#*&'$9$%#&$')#,:$&-'$#7:$'.'$#58$(,'##:=$(0'$#@F$$)5'##N$Q$$)B"; }

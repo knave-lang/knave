@@ -1,5 +1,5 @@
 use super::declarations::TraitDeclarations;
-use super::lifetime_problems::LifetimeProblems;
+use super::problems::LifetimeProblems;
 use crate::core::{BindingId, TypeExpr, TypeExprKind};
 use crate::diagnostic::Diagnostic;
 

@@ -498,7 +498,7 @@ impl Expander<'_> {
 mod tests {
     use super::MacroTable;
     use crate::core::BindingId;
-    use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+    use crate::diagnostic::{Diagnostic, DiagnosticCode, Label, LabelMark};
     use crate::expand::Expander;
     use crate::reader::{Form, FormKind};
     use crate::source::{SourceId, Span};
@@ -543,7 +543,7 @@ mod tests {
         let pointed =
             Expander::point_at_call(CallFixture::error_at(20..21), CallFixture::span(0..5));
         let call = pointed.labels().last().expect("the call is labeled");
-        assert!(call.marks_a_macro_call());
+        assert!(call.marks(LabelMark::MacroCall));
         assert_eq!(call.span(), CallFixture::span(0..5));
     }
 

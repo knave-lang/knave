@@ -1,14 +1,13 @@
 use super::{ParameterCallRequest, ParameterSlot};
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
-use crate::types::assumed_collection_problems::AssumedCollectionProblems;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
     ArgumentPassings, Bindings, BorrowedItemsExplanations, CalleeParameterFacts,
     DeferredCallChecks, PastedTypes, ShallowResolution, TypeFitting, UnknownResolution,
 };
-use crate::types::literal_default_problems::LiteralDefaultProblems;
 use crate::types::pasted_type::PastedType;
+use crate::types::problems::{AssumedCollectionProblems, LiteralDefaultProblems};
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, PendingModeCheck, TypedExpr, TypedExprKind, TypedLeaf};
 

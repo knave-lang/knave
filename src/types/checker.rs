@@ -12,7 +12,7 @@ use super::admissible_types::AdmissibleTypes;
 use super::body_scope::BodyScope;
 use super::borrowed_items::BorrowedItemsHelp;
 use super::borrowed_items_sources::BorrowedItemsSources;
-use super::bounds::{BoundOrigins, ImplBounds, ImpliedBounds};
+use super::bounds::{BoundOrigins, ImplBounds};
 use super::callee_borrows::CalleeBorrows;
 use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
@@ -33,6 +33,7 @@ use super::declarations::TraitDeclarationCollector;
 use super::declarations::TypeDeclarationCollector;
 use super::deferred_decisions::DeferredDecisions;
 use super::definition_facts::DefinitionFacts;
+use super::definition_order::DefinitionOrder;
 use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
 use super::discharge_context::DischargeContext;
@@ -47,6 +48,7 @@ use super::generalization::{
     GeneralizableVariables, Generalization, MentionedGenerics, ReadVariables, SchemeGenerics,
 };
 use super::generic_registry::GenericRegistry;
+use super::global_types::GlobalTypes;
 use super::graph::{Definition, DefinitionGraph};
 use super::impl_absorption::ImplAbsorption;
 use super::impl_position::ImplPosition;
@@ -89,6 +91,7 @@ use super::reopened_positions::ReopenedPositions;
 use super::round_errors::RoundErrors;
 use super::round_facts::RoundFacts;
 use super::row_settlement::RowSettlement;
+use super::scheme_environment::SchemeEnvironment;
 use super::shared_definitions::SharedDefinitions;
 use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
@@ -126,53 +129,37 @@ pub struct TypeChecker {
     pub(super) declarations: Declarations,
     pub(super) collected: CollectedFacts,
     pub(super) generics: GenericRegistry,
-    pub(super) schemes: FxHashMap<BindingId, Scheme>,
-    pub(super) component: FxHashMap<BindingId, Type>,
+    pub(super) schemes: SchemeEnvironment,
     pub(super) scope: BodyScope,
-    pub(super) unchecked: FxHashSet<BindingId>,
-    entry_function: Option<BindingId>,
-    pub(super) outcomes: DefinitionOutcomes,
     pub(super) diagnostics: Diagnostics,
     pub(super) warnings: Diagnostics,
     pub(super) open_annotations: super::open_annotations::OpenAnnotations,
     projection_check: ProjectionCheck,
-    monomorphic: Vec<Type>,
-    pub(super) implied_bounds: ImpliedBounds,
     pub(super) deferred: DeferredDecisions,
     pub(super) vector_bases: FxHashSet<Span>,
     pub(super) records: TypingRecords,
-    pub(super) pinned: FxHashMap<BindingId, Type>,
-    pub(super) recursive_group: Vec<BindingId>,
     reported_unknown_try_groups: FxHashSet<BindingId>,
     pub(super) checking: CheckWork,
     pub(super) inferring: super::inferred_span::InferredSpan,
 }
 
 impl TypeChecker {
-    pub(super) fn new<Schemes: super::InlineSchemes>(bindings: BindingArena) -> Self {
+    pub(super) fn new<Inline: super::InlineSchemes>(bindings: BindingArena) -> Self {
         Self {
             bindings,
             unifier: Unifier::default(),
             declarations: Declarations::default(),
             collected: CollectedFacts::default(),
             generics: GenericRegistry::default(),
-            schemes: FxHashMap::default(),
-            component: FxHashMap::default(),
+            schemes: SchemeEnvironment::default(),
             scope: BodyScope::default(),
-            unchecked: FxHashSet::default(),
-            entry_function: None,
-            outcomes: DefinitionOutcomes::default(),
             diagnostics: Diagnostics::default(),
             warnings: Diagnostics::default(),
             open_annotations: super::open_annotations::OpenAnnotations::default(),
             projection_check: ProjectionCheck::default(),
-            monomorphic: Vec::new(),
-            implied_bounds: ImpliedBounds::default(),
             deferred: DeferredDecisions::default(),
             vector_bases: FxHashSet::default(),
-            records: TypingRecords::new(Schemes::template_borrows()),
-            pinned: FxHashMap::default(),
-            recursive_group: Vec::new(),
+            records: TypingRecords::new(Inline::template_borrows()),
             reported_unknown_try_groups: FxHashSet::default(),
             checking: CheckWork::default(),
             inferring: super::inferred_span::InferredSpan::default(),
@@ -186,8 +173,8 @@ impl TypeChecker {
         absorption: &mut ImplAbsorption,
     ) -> FxHashMap<BindingId, TypedDefinition> {
         let dependencies = graph.dependencies();
-        self.unchecked = dependencies.unchecked(entry_function.as_slice());
-        self.entry_function = entry_function;
+        let unchecked = dependencies.unchecked(entry_function.as_slice());
+        self.schemes.order = DefinitionOrder::new(unchecked, entry_function);
         let by_binding: FxHashMap<BindingId, &Definition> = graph
             .definitions()
             .iter()
@@ -197,17 +184,19 @@ impl TypeChecker {
         for component in graph.components() {
             let members: Vec<&Definition> = component
                 .iter()
-                .filter(|binding| !self.unchecked.contains(binding))
+                .filter(|binding| !self.schemes.order.is_unchecked(**binding))
                 .map(|binding| by_binding[binding])
                 .collect();
             let bindings: Vec<BindingId> = members.iter().map(|member| member.binding).collect();
-            if self.outcomes.fail_when_blocked(dependencies, &bindings) {
+            let outcomes = &mut self.schemes.outcomes;
+            if outcomes.fail_when_blocked(dependencies, &bindings) {
                 continue;
             }
             let reported_before = self.diagnostics.len();
             typed.extend(self.check_component(&members));
             let reported_errors = self.diagnostics.len() - reported_before;
-            self.outcomes
+            self.schemes
+                .outcomes
                 .finish_group(dependencies, &bindings, reported_errors);
             let finished = absorption.finish_methods(&bindings);
             self.absorb_impls(&finished, &typed, absorption);
@@ -405,7 +394,8 @@ impl TypeChecker {
         span: Span,
     ) -> Option<Result<(), Diagnostic>> {
         let prelude = &self.collected.checking_facts.prelude_definitions;
-        let warning = RecursiveTryWarning::new(&self.recursive_group, &self.bindings, prelude);
+        let group = self.schemes.order.recursive_group();
+        let warning = RecursiveTryWarning::new(group, &self.bindings, prelude);
         warning.report_once(value, span, &mut self.reported_unknown_try_groups)
     }
 
@@ -424,7 +414,8 @@ impl TypeChecker {
     }
 
     fn signature_names(&self) -> SignatureNames<'_> {
-        SignatureNames::new(&self.schemes, &self.component, &self.generics)
+        let environment = &self.schemes;
+        SignatureNames::new(&environment.schemes, &environment.component, &self.generics)
     }
 
     pub(super) fn borrowing_help(&self) -> BorrowedItemsHelp<'_> {
@@ -463,7 +454,7 @@ impl TypeChecker {
     fn generalizable_variables(&self) -> GeneralizableVariables<'_> {
         GeneralizableVariables::new(
             &self.collected.signatures,
-            &self.component,
+            &self.schemes.component,
             self.read_variables(),
         )
     }
@@ -478,7 +469,8 @@ impl TypeChecker {
 
     fn impl_bounds(&mut self) -> ImplBounds<'_> {
         let generics = GenericDeclarations::new(&mut self.generics, &mut self.unifier);
-        ImplBounds::new(&mut self.declarations, &self.implied_bounds, generics)
+        let implied = &self.schemes.implied_bounds;
+        ImplBounds::new(&mut self.declarations, implied, generics)
     }
 
     fn written_type_parts(&mut self) -> (WrittenTypeLowering<'_>, WrittenTypeFacts<'_>) {
@@ -557,13 +549,20 @@ impl TypeChecker {
     }
 
     pub(super) fn instantiation(&mut self) -> Instantiation<'_> {
-        Instantiation::new(&self.generics, &self.implied_bounds, &mut self.unifier)
+        let implied = &self.schemes.implied_bounds;
+        Instantiation::new(&self.generics, implied, &mut self.unifier)
+    }
+
+    pub(super) fn global_types(&mut self) -> GlobalTypes<'_> {
+        let implied = &self.schemes.implied_bounds;
+        let instantiation = Instantiation::new(&self.generics, implied, &mut self.unifier);
+        GlobalTypes::new(&self.schemes, &self.bindings, instantiation)
     }
 
     fn obligation_solver(&mut self, pass: ObligationPass) -> ObligationSolver<'_> {
         let state = SolverState {
             unifier: &mut self.unifier,
-            implied_bounds: &mut self.implied_bounds,
+            implied_bounds: &mut self.schemes.implied_bounds,
         };
         let sources = SolverSources {
             declarations: &self.declarations,
@@ -582,7 +581,8 @@ impl TypeChecker {
         for member in &inferred {
             self.prepare_member(member, &mut signatures);
         }
-        self.recursive_group = members.iter().map(|member| member.binding).collect();
+        let group = members.iter().map(|member| member.binding);
+        self.schemes.order.open_component(group);
         let mut typed: Vec<(BindingId, TypedExpr)> = Vec::new();
         for member in &inferred {
             match self.infer_member(member) {
@@ -591,9 +591,9 @@ impl TypeChecker {
                     if let Some(reported) = signatures.unrepeated(member.binding, diagnostic) {
                         self.diagnostics.push(reported);
                     }
-                    self.outcomes.fail([member.binding]);
+                    self.schemes.outcomes.fail([member.binding]);
                     let failed = self.generic_declarations().failed_scheme();
-                    self.schemes.insert(member.binding, failed);
+                    self.schemes.schemes.settle(member.binding, failed);
                 }
             }
         }
@@ -615,9 +615,9 @@ impl TypeChecker {
         let mut results = Vec::new();
         for (binding, value) in typed {
             let signature = signatures.get(binding);
-            let written_result = signature.is_some_and(Self::writes_function_result);
+            let written_result = signatures.writes_function_result(binding);
             let scheme = self.finish_scheme(binding, &value, signature);
-            self.schemes.insert(binding, scheme.clone());
+            self.schemes.schemes.settle(binding, scheme.clone());
             let span = members
                 .iter()
                 .find(|member| member.binding == binding)
@@ -637,17 +637,9 @@ impl TypeChecker {
                 .iter()
                 .filter_map(|member| self.rust_definition(member)),
         );
-        self.component.clear();
-        self.recursive_group.clear();
+        self.schemes.component.clear();
+        self.schemes.order.close_component();
         results
-    }
-
-    fn writes_function_result(signature: &Scheme) -> bool {
-        matches!(
-            &signature.body,
-            Type::Function(_, _, result)
-                if matches!(result.as_ref(), Type::Function(kind, _, _) if *kind != ClosureKind::Fn)
-        )
     }
 
     fn borrow_viewed_result(&mut self, binding: BindingId, value: &mut TypedExpr) {
@@ -659,7 +651,7 @@ impl TypeChecker {
         }
         let borrowed = Type::Function(kind, parameters, Box::new(Type::shared(*result)));
         value.ty = borrowed.clone();
-        self.component.insert(binding, borrowed);
+        self.schemes.component.expect(binding, borrowed);
     }
 
     fn assign_rust_scheme(&mut self, member: &Definition) -> bool {
@@ -680,7 +672,7 @@ impl TypeChecker {
         self.records
             .template_borrows
             .register(name, &scheme, rust_types);
-        self.schemes.insert(member.binding, scheme);
+        self.schemes.schemes.settle(member.binding, scheme);
         true
     }
 
@@ -718,7 +710,7 @@ impl TypeChecker {
         let ExprKind::Leaf(Leaf::Rust(template)) = member.value.kind() else {
             return None;
         };
-        let scheme = self.schemes.get(&member.binding)?.clone();
+        let scheme = self.schemes.schemes.scheme(member.binding)?.clone();
         let value = TypedExpr {
             kind: TypedExprKind::Leaf(TypedLeaf::Rust(template.clone())),
             ty: scheme.body.clone(),
@@ -747,27 +739,33 @@ impl TypeChecker {
                         .impl_methods
                         .contains_key(&member.binding)
                     {
-                        self.implied_bounds.mark_impl_generics(&scheme.params);
+                        self.schemes
+                            .implied_bounds
+                            .mark_impl_generics(&scheme.params);
                     }
-                    self.component.insert(member.binding, scheme.body.clone());
+                    self.schemes
+                        .component
+                        .expect(member.binding, scheme.body.clone());
                     signatures.record_lowered(member.binding, scheme);
                 }
                 Err(diagnostic) => {
                     signatures.record_refusal(member.binding, &diagnostic);
                     self.diagnostics.push(diagnostic);
-                    self.component.insert(member.binding, self.unifier.fresh());
+                    self.schemes
+                        .component
+                        .expect(member.binding, self.unifier.fresh());
                 }
             }
             return;
         }
-        if let Some(pinned) = self.pinned.get(&member.binding).cloned() {
+        if let Some(pinned) = self.schemes.schemes.pinned(member.binding).cloned() {
             let pinned = self.open_unpinned_parameters(&pinned);
             let reopened = (self.reopened_positions()).reopen_borrowed_copies(pinned, member.span);
-            self.component.insert(member.binding, reopened);
+            self.schemes.component.expect(member.binding, reopened);
             return;
         }
         let shape = self.unwritten_shape(member.value);
-        self.component.insert(member.binding, shape);
+        self.schemes.component.expect(member.binding, shape);
     }
 
     fn open_unpinned_parameters(&mut self, pinned: &Type) -> Type {
@@ -789,7 +787,7 @@ impl TypeChecker {
 
     fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {
         self.scope.locals_mut().clear();
-        let expected = self.component[&member.binding].clone();
+        let expected = self.schemes.component.expected(member.binding).clone();
         let signatures = &self.collected.signatures;
         let signature = signatures.get(&member.binding).map(|(_, span)| *span);
         let expectation = Expectation::of_definition(&expected, signature);
@@ -802,7 +800,9 @@ impl TypeChecker {
         value: &TypedExpr,
         signature: Option<&Scheme>,
     ) -> Scheme {
-        let inferred = self.unifier.resolve(&self.component[&binding]);
+        let inferred = self
+            .unifier
+            .resolve(self.schemes.component.expected(binding));
         if let Some(signature) = signature {
             return Scheme {
                 lifetimes: signature.lifetimes.clone(),
@@ -826,7 +826,7 @@ impl TypeChecker {
                 body: inferred,
             };
         }
-        self.monomorphic.push(inferred.clone());
+        self.schemes.component.hold_monomorphic(inferred.clone());
         Scheme::monomorphic(inferred)
     }
 
@@ -874,7 +874,7 @@ impl TypeChecker {
 }
 
 impl TypeChecker {
-    pub fn check<Schemes: super::InlineSchemes>(
+    pub fn check<Inline: super::InlineSchemes>(
         program: &crate::expand::Program,
         graph: &DefinitionGraph,
         changed_structs: &FxHashSet<BindingId>,
@@ -889,10 +889,10 @@ impl TypeChecker {
             LiteralParameters::KeepOpen
         };
         let configured = |facts: &RoundFacts| {
-            let mut checker = Self::new::<Schemes>(program.bindings.clone());
+            let mut checker = Self::new::<Inline>(program.bindings.clone());
             checker.checking = facts.checking();
             checker.records.changed_structs = changed_structs.clone();
-            checker.pinned = pinned.clone();
+            checker.schemes = SchemeEnvironment::new(pinned.clone());
             checker.collected.literals = LiteralState::new(
                 literal_defaults.clone(),
                 inferred_copies.clone(),
@@ -921,7 +921,7 @@ impl TypeChecker {
         graph: &DefinitionGraph,
         facts: &RoundFacts,
     ) -> CheckRound {
-        self.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
+        self.schemes.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
         let prelude = &mut self.collected.checking_facts.prelude_definitions;
         prelude.record_prelude(&program.modules, &program.pending_definitions);
         DeclarationCollection::new(&mut self).collect(&program.modules, graph, facts);
@@ -939,7 +939,7 @@ impl TypeChecker {
         }
         ObligationDischarge::new(&mut self).discharge_obligations(ObligationPass::Final);
         self.report_written_projections();
-        let shared = SharedDefinitions::new(&self.schemes, graph.dependencies());
+        let shared = SharedDefinitions::new(&self.schemes.schemes, graph.dependencies());
         let errors = RoundErrors::of(&self.diagnostics, program, shared);
         let open = (self.open_annotations).end_round(&self.unifier, errors.as_ref());
         FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
@@ -963,7 +963,7 @@ impl TypeChecker {
             declarations: self.declarations,
             collected: self.collected,
             generics: self.generics,
-            implied_bounds: self.implied_bounds,
+            implied_bounds: self.schemes.implied_bounds,
             deferred: self.deferred,
             records: self.records,
             diagnostics: self.diagnostics,
@@ -1029,8 +1029,11 @@ mod tests {
     use std::rc::Rc;
 
     use super::TypeChecker;
-    use crate::core::{BindingArena, FieldLabel, FieldSpelling};
+    use crate::core::{
+        BindingArena, BindingId, Expr, ExprKind, FieldLabel, FieldSpelling, Leaf, Literal,
+    };
     use crate::types::DroppedInlineSchemes;
+    use crate::types::graph::Definition;
     use crate::types::macro_call_sites::MacroCallSites;
     use crate::types::macro_origins::MacroOrigins;
 
@@ -1085,5 +1088,20 @@ mod tests {
         let read =
             FieldReadFixture::new().read(FieldReadFixture::WRITTEN, FieldReadFixture::WRITTEN);
         assert!(read.is_none());
+    }
+
+    #[test]
+    fn a_checked_component_is_no_longer_the_recursive_group() {
+        let mut checker = TypeChecker::new::<DroppedInlineSchemes>(BindingArena::default());
+        let span = MacroCallSites::span(0);
+        let value = Expr::new(ExprKind::Leaf(Leaf::Literal(Literal::Bool(true))), span);
+        let member = Definition {
+            binding: BindingId::from_index(0),
+            value: &value,
+            span,
+        };
+        let checked = checker.check_component(&[&member]);
+        assert_eq!(checked.len(), 1);
+        assert!(checker.schemes.order.recursive_group().is_empty());
     }
 }

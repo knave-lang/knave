@@ -40,6 +40,13 @@
 
 **The job measures two commands on each corpus program, and gates each one as a program of its own.** `<program>` names the counts of `knave emit`. `<program>:lint` names the counts of `knave lint`. A trailer that names `<program>` accepts nothing for `<program>:lint`. A trailer that names `<program>:lint` accepts nothing for `<program>`.
 
+**The `front-end base counts` job measures the base only when it finds no saved counts of the base commit.** It looks in this order:
+
+1. The history in `refs/notes/bench`. The `Front-end instruction history` workflow saves the counts of each `main` commit there, except a release commit's.
+2. The `front-end-counts-<tree>` artifact of the pull request that merged as the base commit. `<tree>` is the hash of the tree that the pull request's run measured, so the job finds the artifact only if the base commit has the same tree. The job takes no counts from a fork.
+
+If the base commit is a release commit with no saved counts, the job looks for its parent's counts in the same way. The job refuses counts that another method measured. The counts comment says where the base counts come from.
+
 **If the job fails on allocation growth, stop and report the programs and counters it names to the project owner.** NEVER add a `Counters-Accepted:` trailer before the project owner approves the rise.
 
 **The job fails when any stage of any corpus program rises more than 1% in instructions against the base counts.** The job's message names each program, stage and percentage, one per line. The job also fails when the pull request's counts lack a stage that the base counts measured. An `Instructions-Accepted: <program>` trailer in a commit of the pull request lets each program it names pass. The trailer accepts a rise and a removed stage. One trailer MAY list several programs. A `Counters-Accepted:` trailer accepts no instruction rise. An `Instructions-Accepted:` trailer accepts no counter rise.

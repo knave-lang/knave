@@ -1,9 +1,5 @@
-use std::rc::Rc;
-
 use rustc_hash::FxHashMap;
 
-use super::diagnostic_output::DiagnosticOutput;
-use super::distinct_output::DistinctOutput;
 use super::entry_tree::EntryTree;
 use super::evaluation_request::EvaluationRequest;
 use super::exit_status::ExitStatus;
@@ -15,7 +11,6 @@ use super::task_lookup_call::TaskLookupCall;
 use super::task_name::TaskName;
 use super::terminal::Terminal;
 use super::tree_modules::TreeModules;
-use super::user_label_output::UserLabelOutput;
 use crate::core::{Expr, ExprKind, Leaf, Literal, ModulePath};
 use crate::diagnostic::Diagnostics;
 use crate::expand::{ExpansionSession, Program};
@@ -44,19 +39,14 @@ pub struct EnteredProgram {
 impl TaskCatalog {
     pub const LOOKUP_SOURCE: &'static str = "<task lookup>";
     pub const RUNNER_SOURCE: &'static str = "<task runner>";
+    pub const GENERATED_SOURCES: [&'static str; 3] = [
+        EntryTree::TASKS_ENTRY,
+        Self::LOOKUP_SOURCE,
+        Self::RUNNER_SOURCE,
+    ];
     const SEPARATOR: &'static str = " ";
     const HIDDEN_FOLDER: &'static str = ":hidden-folder";
     const PROJECT_FILE: &'static str = ":project-file";
-
-    pub fn user_output(inner: Rc<dyn DiagnosticOutput>) -> Rc<dyn DiagnosticOutput> {
-        let distinct = Rc::new(DistinctOutput::new(inner));
-        let generated = vec![
-            EntryTree::TASKS_ENTRY,
-            Self::LOOKUP_SOURCE,
-            Self::RUNNER_SOURCE,
-        ];
-        Rc::new(UserLabelOutput::new(distinct, generated))
-    }
 
     pub fn load(
         tree: &EntryTree,

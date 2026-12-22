@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 
 use super::field_trait_bindings::FieldTraitBindings;
-use super::read_kind::ReadKind;
-use super::ty::Type;
 use crate::core::BindingId;
+use crate::types::read_kind::ReadKind;
+use crate::types::ty::Type;
 
 #[derive(Default)]
 pub struct FieldTraits {
@@ -25,11 +25,11 @@ impl FieldTraits {
         &self.bindings
     }
 
-    pub(super) fn bindings_mut(&mut self) -> &mut FieldTraitBindings {
+    pub(in crate::types) fn bindings_mut(&mut self) -> &mut FieldTraitBindings {
         &mut self.bindings
     }
 
-    pub(super) fn settle(&mut self, binding: BindingId, plan: FieldTraitPlan) {
+    pub(in crate::types) fn settle(&mut self, binding: BindingId, plan: FieldTraitPlan) {
         self.plans.insert(binding, plan);
     }
 

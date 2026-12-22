@@ -1,28 +1,28 @@
-use super::TextSpelling;
-use super::explanation_sources::ExplanationSources;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_selection::FieldReadSelection;
-use super::inferred_at::InferredAt;
-use super::inferred_bound_problems::InferredBoundProblems;
-use super::obligations::MissingTrait;
-use super::obligations::Selection;
-use super::shown_read_mismatch::ShownReadMismatch;
-use super::ty::Type;
-use super::type_paster::TypePaster;
-use super::unborrowed::Unborrowed;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::TextSpelling;
+use crate::types::explanation_sources::ExplanationSources;
+use crate::types::inferred_at::InferredAt;
+use crate::types::inferred_bound_problems::InferredBoundProblems;
+use crate::types::obligations::MissingTrait;
+use crate::types::obligations::Selection;
+use crate::types::shown_read_mismatch::ShownReadMismatch;
+use crate::types::ty::Type;
+use crate::types::type_paster::TypePaster;
+use crate::types::unborrowed::Unborrowed;
 
-pub(super) struct FieldReadMismatch<'s, 'a> {
+pub(in crate::types) struct FieldReadMismatch<'s, 'a> {
     sources: &'s ExplanationSources<'a>,
 }
 
 impl<'s, 'a> FieldReadMismatch<'s, 'a> {
-    pub(super) fn new(sources: &'s ExplanationSources<'a>) -> Self {
+    pub(in crate::types) fn new(sources: &'s ExplanationSources<'a>) -> Self {
         Self { sources }
     }
 
-    pub(super) fn explain(&self, missing: &MissingTrait<'_>) -> Option<Diagnostic> {
+    pub(in crate::types) fn explain(&self, missing: &MissingTrait<'_>) -> Option<Diagnostic> {
         let traits = self.sources.declarations.traits();
         let field_traits = traits.rust_paths().field_traits();
         let field = field_traits.bindings().field_of(missing.bound.binding)?;

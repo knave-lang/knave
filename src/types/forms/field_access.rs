@@ -1,10 +1,9 @@
-use super::field_owner::FieldOwner;
 use super::{ExpressionForm, FieldAccessTyping};
 use crate::core::{Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
-use crate::types::field_read_expr::FieldReadExpr;
+use crate::types::fields::{FieldOwner, FieldReadExpr};
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
@@ -68,7 +67,7 @@ impl<C: FieldAccessTyping> ExpressionForm<C> for FieldAccess<'_> {
 mod tests {
     use std::rc::Rc;
 
-    use crate::types::field_owner_problems::FieldOwnerProblems;
+    use crate::types::fields::FieldOwnerProblems;
     use crate::types::forms::field_fixture::FieldFixture;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::problems::TypeProblems;

@@ -5,15 +5,13 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::declarations::Declarations;
 use crate::types::expectation::Expectation;
-use crate::types::field_bounds::FieldBounds;
-use crate::types::field_read::FieldRead;
+use crate::types::fields::{FieldBounds, FieldRead, OpenFieldReads};
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
     Bindings, ChildTyping, DeclaredFieldReads, ExpressionForm, FieldAccess, FieldReadSources,
     LiteralKinds, MacroFieldReads, PlainTypeDisplays, ShallowResolution, StructDeclarations,
     TypeArguments, TypeFitting,
 };
-use crate::types::open_field_reads::OpenFieldReads;
 use crate::types::open_read_facts::OpenReadFacts;
 use crate::types::read_kind::ReadKind;
 use crate::types::ty::{Type, TypeVar};

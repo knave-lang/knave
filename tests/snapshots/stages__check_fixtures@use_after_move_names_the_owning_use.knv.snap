@@ -154,3 +154,26 @@ help: clone the value if both places need it
 69 +   (println (countdown 2 (clone cars)))
    |
    = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `(first p)`
+  --> check/use_after_move_names_the_owning_use.knv:81:26
+   |
+72 | (defn keep-all (cars) (vec cars))
+   |                            ---- `keep-all` owns `cars` because of this use
+...
+80 |     (bind-kept p)
+   |     ------------- value moved here
+81 |     (println (len (first p)))))
+   |                          ^ value used here after it moved
+   |
+help: borrow the part if the first place only reads it
+   |
+80 -     (bind-kept p)
+80 +     (first (ref p))
+   |
+help: clone the value if both places need it
+   |
+80 -     (bind-kept p)
+80 +     (clone (first p))
+   |
+   = note: run `knave doc L0501` for an explanation

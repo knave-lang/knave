@@ -76,7 +76,7 @@ error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `keep-through` o
 error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `keep-last` owns `text`
   --> check/needs_owned_text.knv:60:34
    |
-14 |     (->user :name text)
+15 |     (->user :name text)))
    |                   ---- `keep-last` owns `text` because of this use
 ...
 60 |     (println (:name (keep-last 2 (:name ana))))

@@ -10,9 +10,9 @@
 (defn keep-through (text) (keep text))
 
 (defn keep-last (count text)
-  (if (= count 0)
-    (->user :name text)
-    (keep-last (- count 1) text)))
+  (if (> count 0)
+    (keep-last (- count 1) text)
+    (->user :name text)))
 
 (defn swap-in (u text)
   (if (= (len text) 0)

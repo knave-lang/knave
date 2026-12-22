@@ -68,3 +68,14 @@
 (defn rebuilt (cars)
   (println (countdown 2 cars))
   (len cars))
+
+(defn keep-all (cars) (vec cars))
+
+(defmacro bind-kept (p)
+  (template (let (kept (keep-all (first (unquote p))))
+              (println (len kept)))))
+
+(defn moved-in-a-bound-call ()
+  (let (p (pair (vec 1) (vec 2)))
+    (bind-kept p)
+    (println (len (first p)))))

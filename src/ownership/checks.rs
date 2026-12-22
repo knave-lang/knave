@@ -195,10 +195,7 @@ impl<'a> OwnershipNeeds<'a> {
     }
 
     fn is_text(ty: &Type) -> bool {
-        matches!(
-            ty,
-            Type::Primitive(PrimitiveType::String | PrimitiveType::Str)
-        )
+        matches!(ty, Type::Primitive(PrimitiveType::String))
     }
 
     fn place_read(&self, value: &TypedExpr) -> Option<PlaceRead<'a>> {

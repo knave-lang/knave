@@ -1,54 +1,52 @@
-use std::rc::Rc;
+use rustc_hash::FxHashMap;
 
-use rustc_hash::FxHashSet;
-
+use super::definitions::LocalDefinitions;
 use super::lambda_address::LambdaAddress;
-use crate::types::{ReturnedValues, TypedExpr, TypedExprKind, TypedProgram};
+use super::outer_captures::OuterCaptures;
+use super::returned_closures::{ClosuresReturnedBy, ReturnedClosures};
+use crate::core::BindingId;
+use crate::types::{ClosureFacts, CopyRules, TypedProgram};
 
 pub struct ReturnedLambdas {
-    lambdas: FxHashSet<LambdaAddress>,
+    copied: FxHashMap<LambdaAddress, Vec<BindingId>>,
 }
 
 impl ReturnedLambdas {
-    pub fn mark(program: &mut TypedProgram) {
-        let returned = Self::of(program);
-        if returned.lambdas.is_empty() {
-            return;
+    pub fn of(returned: &ReturnedClosures<'_>, program: &TypedProgram) -> Self {
+        let copy = CopyRules::new(&program.declarations, &program.generics);
+        let mut definitions = LocalDefinitions::default();
+        let mut lambdas = Self {
+            copied: FxHashMap::default(),
+        };
+        for closures in returned.iter() {
+            let owned = definitions.of(closures.returning.lambda());
+            lambdas.record_copied(closures, &OuterCaptures::new(&owned, &copy));
         }
-        for definition in program
-            .modules
-            .iter_mut()
-            .flat_map(|module| &mut module.definitions)
-        {
-            returned.mark_expr(&mut definition.value);
+        lambdas
+    }
+
+    pub fn marked(&self) -> impl Iterator<Item = LambdaAddress> + '_ {
+        self.copied.keys().copied()
+    }
+
+    pub fn write(&self, lambda: LambdaAddress, facts: &mut ClosureFacts) {
+        if let Some(copied) = self.copied.get(&lambda) {
+            facts.is_move = true;
+            facts.captures_mut().copied.clone_from(copied);
         }
     }
 
-    fn of(program: &TypedProgram) -> Self {
-        let values = ReturnedValues::new(program);
-        let lambdas = program
-            .modules
+    fn record_copied(&mut self, returned: &ClosuresReturnedBy<'_>, outer: &OuterCaptures<'_>) {
+        let copying = returned
+            .closures
             .iter()
-            .flat_map(|module| &module.definitions)
-            .filter_map(|definition| match &definition.value.kind {
-                TypedExprKind::Fn(function) => Some(function),
-                _ => None,
-            })
-            .flat_map(|function| values.closures(function))
-            .filter_map(TypedExpr::lambda_value)
-            .map(LambdaAddress::of)
-            .collect();
-        Self { lambdas }
-    }
-
-    fn mark_expr(&self, expr: &mut TypedExpr) {
-        if let TypedExprKind::Fn(lambda) = &mut expr.kind
-            && self.lambdas.contains(&LambdaAddress::of(lambda))
-        {
-            Rc::make_mut(lambda).facts.returned = true;
-        }
-        for child in expr.children_mut() {
-            self.mark_expr(child);
+            .filter_map(|value| Some((value.lambda_value()?, value.span)))
+            .filter(|&(closure, made)| !returned.returning.reads_a_change_of(closure, made))
+            .map(|(closure, _)| closure)
+            .filter(|closure| outer.may_be_copied_by(closure));
+        for closure in copying {
+            self.copied
+                .insert(LambdaAddress::of(closure), outer.copied_by(closure));
         }
     }
 }

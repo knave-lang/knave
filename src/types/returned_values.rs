@@ -18,9 +18,19 @@ impl<'p> ReturnedValues<'p> {
     }
 
     pub fn closures<'e>(&self, lambda: &'e TypedLambda) -> Vec<&'e TypedExpr> {
+        if !self.may_return_a_closure(lambda) {
+            return Vec::new();
+        }
         let mut values = self.function_values(lambda);
         values.retain(|value| matches!(value.kind, TypedExprKind::Fn(_)));
         values
+    }
+
+    fn may_return_a_closure(&self, lambda: &TypedLambda) -> bool {
+        lambda
+            .body
+            .tail()
+            .is_some_and(|tail| self.may_hold_closure(&tail.ty))
     }
 
     fn function_values<'e>(&self, lambda: &'e TypedLambda) -> Vec<&'e TypedExpr> {

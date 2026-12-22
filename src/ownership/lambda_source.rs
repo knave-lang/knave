@@ -20,6 +20,10 @@ impl LambdaSource {
         &self.program
     }
 
+    pub fn program_mut(&mut self) -> &mut TypedProgram {
+        &mut self.program
+    }
+
     pub fn modules_mut(&mut self) -> &mut [TypedModule] {
         &mut self.program.modules
     }

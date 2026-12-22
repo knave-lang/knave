@@ -26,7 +26,7 @@ impl<'t> ProjectPrograms<'t> {
 
     pub fn new(terminal: &'t mut Terminal) -> Self {
         Self {
-            held: HeldFiles::of(terminal.source_report().sources()),
+            held: HeldFiles::default(),
             terminal,
             loaded: LoadedPrograms::default(),
         }
@@ -45,6 +45,12 @@ impl<'t> ProjectPrograms<'t> {
         self
     }
 
+    pub fn with_lone_file(mut self, file: ProgramFile) -> Self {
+        let program = self.entry(file);
+        self.loaded.add(program);
+        self
+    }
+
     pub fn into_loaded(self) -> LoadedPrograms {
         self.loaded
     }
@@ -54,6 +60,7 @@ impl<'t> ProjectPrograms<'t> {
         if !layout.skips_entry() {
             self.load_entry(layout.entry());
         }
+        self.hold_new_sources();
         if let Some(library_root) = layout.library_root_outside(&self.held) {
             self.load_entry(library_root);
         }
@@ -62,7 +69,7 @@ impl<'t> ProjectPrograms<'t> {
     fn load_entry(&mut self, file: ProgramFile) {
         self.held.hold(file.path());
         let program = self.entry(file);
-        self.add(program);
+        self.loaded.add(program);
     }
 
     fn entry(&mut self, file: ProgramFile) -> Result<ProjectProgram, ExitStatus> {
@@ -77,7 +84,7 @@ impl<'t> ProjectPrograms<'t> {
         }
         let tree = TestEntries::project_tree(project);
         let program = self.test_program(&tree);
-        self.add(program);
+        self.loaded.add(program);
         Self::project_of(tree)
     }
 
@@ -97,20 +104,20 @@ impl<'t> ProjectPrograms<'t> {
         if tree.holds_tasks() {
             match TaskCatalog::load(&tree, self.terminal, "") {
                 Ok(catalog) => self.load_task_program(&catalog),
-                Err(status) => self.add(Err(status)),
+                Err(status) => self.loaded.add(Err(status)),
             }
         }
         let project = Self::project_of(tree);
         let lending = project.task_layout().lending();
         let lent = LibraryTasks::check_lenders(self.terminal, lending);
-        self.require(lent);
+        self.loaded.require(lent);
         project
     }
 
     fn load_task_program(&mut self, catalog: &TaskCatalog) {
-        self.require(catalog.exports());
+        self.loaded.require(catalog.exports());
         let program = TaskRunners::new(catalog).program(self.terminal);
-        self.add(program.map(|entered| ProjectProgram {
+        self.loaded.add(program.map(|entered| ProjectProgram {
             file: entered.file,
             program: entered.program,
         }));
@@ -128,7 +135,7 @@ impl<'t> ProjectPrograms<'t> {
                 .map(Self::without_current_folder)
                 .filter(|path| ProgramFile::canonical(path).is_some())
                 .for_each(|path| self.load_unheld(project.placement().file_within(path))),
-            Err(status) => self.add(Err(status)),
+            Err(status) => self.loaded.add(Err(status)),
         }
     }
 
@@ -139,19 +146,10 @@ impl<'t> ProjectPrograms<'t> {
     }
 
     fn load_unheld(&mut self, file: ProgramFile) {
+        self.hold_new_sources();
         if !self.held.holds(file.path()) {
             self.load_entry(file);
         }
-    }
-
-    fn add(&mut self, program: Result<ProjectProgram, ExitStatus>) {
-        self.loaded.add(program);
-        self.hold_new_sources();
-    }
-
-    fn require(&mut self, passed: Result<(), ExitStatus>) {
-        self.loaded.require(passed);
-        self.hold_new_sources();
     }
 
     fn hold_new_sources(&mut self) {

@@ -87,10 +87,13 @@ impl LintCommand {
         let file = located.file().clone();
         let programs = ProjectPrograms::new(terminal);
         let (programs, scope) = match located.into_project() {
-            Some(project) => (programs.with_project(project), PathScope::under(path)),
-            None => (programs, PathScope::everything()),
+            Some(project) => (
+                programs.with_project(project).with_file(file),
+                PathScope::under(path),
+            ),
+            None => (programs.with_lone_file(file), PathScope::everything()),
         };
-        Ok((programs.with_file(file).into_loaded(), scope))
+        Ok((programs.into_loaded(), scope))
     }
 
     fn report_no_project(directory: &Path) -> ExitStatus {

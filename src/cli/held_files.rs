@@ -4,19 +4,17 @@ use rustc_hash::FxHashSet;
 
 use super::program_file::ProgramFile;
 use super::source_paths::SourcePaths;
-use crate::source::{SourceId, SourceMap};
+use crate::source::SourceMap;
 
+#[derive(Default)]
 pub struct HeldFiles {
     canonical: FxHashSet<PathBuf>,
-    next_source: SourceId,
+    seen_sources: usize,
 }
 
 impl HeldFiles {
     pub fn of(sources: &SourceMap) -> Self {
-        let mut held = Self {
-            canonical: FxHashSet::default(),
-            next_source: SourceId::new(0),
-        };
+        let mut held = Self::default();
         held.hold_new_sources(sources);
         held
     }
@@ -31,7 +29,7 @@ impl HeldFiles {
 
     pub fn hold_new_sources(&mut self, sources: &SourceMap) {
         self.canonical
-            .extend(SourcePaths::new(sources).canonical_from(self.next_source));
-        self.next_source = sources.next_id();
+            .extend(SourcePaths::new(sources).canonical_from(self.seen_sources));
+        self.seen_sources = sources.next_id().index();
     }
 }

@@ -16,8 +16,8 @@ impl<'s> SourcePaths<'s> {
         ProgramFile::canonical(Path::new(self.sources.file(source).name()))
     }
 
-    pub fn canonical_from(&self, first: SourceId) -> impl Iterator<Item = PathBuf> {
-        (first.index()..self.sources.next_id().index())
+    pub fn canonical_from(&self, first: usize) -> impl Iterator<Item = PathBuf> {
+        (first..self.sources.next_id().index())
             .filter_map(|index| self.canonical(SourceId::new(index)))
     }
 }

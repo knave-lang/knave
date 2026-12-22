@@ -20,10 +20,19 @@ impl<'v> TiedViews<'v> {
         Self { viewed, rows }
     }
 
-    pub fn planned(&self, arguments: &[TypedArgument], declared: &[Type]) -> Option<CallViews> {
+    pub fn planned(
+        &self,
+        arguments: &[TypedArgument],
+        declared: &[Type],
+        viewing_owned_text: &[GenericId],
+    ) -> Option<CallViews> {
+        let call = TiedCall {
+            arguments,
+            declared,
+        };
         let mut views = CallViews::default();
         for generic in Self::generics_of(declared) {
-            if let Some(group) = self.group_views(generic, arguments, declared) {
+            if let Some(group) = self.group_views(generic, call, viewing_owned_text) {
                 views.add(generic, group);
             }
         }
@@ -45,10 +54,14 @@ impl<'v> TiedViews<'v> {
     fn group_views(
         &self,
         generic: GenericId,
-        arguments: &[TypedArgument],
-        declared: &[Type],
+        call: TiedCall<'_>,
+        viewing_owned_text: &[GenericId],
     ) -> Option<GroupViews> {
-        let members: Vec<(usize, TiedArgument)> = (declared.iter().zip(arguments).enumerate())
+        let TiedCall {
+            arguments,
+            declared,
+        } = call;
+        let mut members: Vec<(usize, TiedArgument)> = (declared.iter().zip(arguments).enumerate())
             .filter(|(_, (parameter, _))| parameter.mentions(generic))
             .map(|(position, (parameter, argument))| {
                 let parameter = TiedParameter::new(parameter, generic);
@@ -56,6 +69,9 @@ impl<'v> TiedViews<'v> {
                 (position, member)
             })
             .collect();
+        if viewing_owned_text.contains(&generic) && Self::share_one_type(&members, declared) {
+            Self::lend_owned_text(&mut members, arguments);
+        }
         let viewed = members
             .iter()
             .any(|(_, member)| *member == TiedArgument::Viewed);
@@ -64,10 +80,6 @@ impl<'v> TiedViews<'v> {
         if !viewed || held {
             return None;
         }
-        let call = TiedCall {
-            arguments,
-            declared,
-        };
         let borrows = GroupBorrows::new(&members, call, generic);
         let nodes = (members.iter())
             .filter_map(|(position, member)| match member {
@@ -85,5 +97,20 @@ impl<'v> TiedViews<'v> {
             borrows.passed()
         };
         Some(GroupViews { nodes, passed })
+    }
+
+    fn share_one_type(members: &[(usize, TiedArgument)], declared: &[Type]) -> bool {
+        let mut types = members.iter().map(|(position, _)| &declared[*position]);
+        types
+            .next()
+            .is_some_and(|first| types.all(|other| other == first))
+    }
+
+    fn lend_owned_text(members: &mut [(usize, TiedArgument)], arguments: &[TypedArgument]) {
+        for (position, member) in members.iter_mut() {
+            if *member == TiedArgument::Owned {
+                *member = TiedArgument::Lent(Type::shared(arguments[*position].value.ty.clone()));
+            }
+        }
     }
 }

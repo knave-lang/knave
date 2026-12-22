@@ -3,16 +3,17 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::argument_view::ArgumentView;
 use super::callee::Callee;
 use super::text_program::TextProgram;
+use super::text_traits::TextTraits;
 use super::tied_views::TiedViews;
 use crate::core::{BindingId, ClosureKind};
 use crate::types::{
-    RustTypeTable, Scheme, TemplateBorrows, TemplateName, TextViews, Type, TypedExpr,
+    GenericId, RustTypeTable, Scheme, TemplateBorrows, TemplateName, TextViews, Type, TypedExpr,
     TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 #[derive(Default)]
 pub struct ViewNodes {
-    signatures: FxHashMap<CalleeKey, Type>,
+    signatures: FxHashMap<CalleeKey, TiedSignature>,
 }
 
 impl ViewNodes {
@@ -20,6 +21,7 @@ impl ViewNodes {
         let text = TextProgram::of(program);
         let mut signatures = Signatures {
             callee: Callee::new(&text),
+            traits: text.traits(),
             found: FxHashMap::default(),
         };
         (program.modules.iter())
@@ -55,9 +57,15 @@ impl CalleeKey {
     }
 }
 
+struct TiedSignature {
+    declared: Type,
+    viewing_owned_text: Vec<GenericId>,
+}
+
 struct Signatures<'c, 't> {
     callee: Callee<'c, 't>,
-    found: FxHashMap<CalleeKey, Type>,
+    traits: TextTraits<'t>,
+    found: FxHashMap<CalleeKey, TiedSignature>,
 }
 
 impl<'c, 't> Signatures<'c, 't> {
@@ -69,9 +77,15 @@ impl<'c, 't> Signatures<'c, 't> {
             && let Some((declared, result)) = target.scheme().signature()
             && declared.iter().any(|parameter| !parameter.is_concrete())
         {
-            let scheme =
-                Type::Function(ClosureKind::Fn, declared.to_vec(), Box::new(result.clone()));
-            self.found.insert(key, scheme);
+            let signature = TiedSignature {
+                declared: Type::Function(
+                    ClosureKind::Fn,
+                    declared.to_vec(),
+                    Box::new(result.clone()),
+                ),
+                viewing_owned_text: target.scheme().generics_viewing_owned_text(self.traits),
+            };
+            self.found.insert(key, signature);
         }
         for child in expr.children() {
             self.visit(child);
@@ -80,7 +94,7 @@ impl<'c, 't> Signatures<'c, 't> {
 }
 
 pub struct ViewPlacement<'v> {
-    signatures: &'v FxHashMap<CalleeKey, Type>,
+    signatures: &'v FxHashMap<CalleeKey, TiedSignature>,
     tied: TiedViews<'v>,
     placed: Vec<ArgumentView>,
 }
@@ -92,9 +106,11 @@ impl ViewPlacement<'_> {
         }
         if let TypedExprKind::Call(callee, arguments) = &mut expr.kind
             && let Some(key) = CalleeKey::of(callee)
-            && let Some(declared) = self.signatures.get(&key)
+            && let Some(signature) = self.signatures.get(&key)
+            && let declared = &signature.declared
             && let Type::Function(_, parameters, _) = declared
-            && let Some(views) = self.tied.planned(arguments, parameters)
+            && let Some(views) =
+                (self.tied).planned(arguments, parameters, &signature.viewing_owned_text)
         {
             views.place(declared, callee, arguments);
             expr.ty = views.viewed_result(declared, &expr.ty);
@@ -348,6 +364,27 @@ mod tests {
              (defn label (name) (tagged name (str \"x\")))",
         );
         assert_eq!(fixture.retyped_calls("label", &["name"]), 0);
+    }
+
+    #[test]
+    fn an_owned_side_of_an_ordering_beside_a_viewed_parameter_takes_a_view() {
+        let mut fixture = ViewFixture::new(
+            "(type before? (fn ((ref string) (ref string)) bool))
+             (defn before? (name other) (< (clone name) other))",
+        );
+        assert_eq!(
+            fixture.templates("before?", &["other"]),
+            vec![ViewFixture::VIEW]
+        );
+    }
+
+    #[test]
+    fn an_owned_side_of_an_equality_beside_a_viewed_parameter_takes_no_view() {
+        let mut fixture = ViewFixture::new(
+            "(type same? (fn ((ref string) (ref string)) bool))
+             (defn same? (name other) (= (clone name) other))",
+        );
+        assert!(fixture.templates("same?", &["other"]).is_empty());
     }
 
     #[test]

@@ -18,14 +18,7 @@ impl<'a> ReferentTraits<'a> {
             .bounds(variable)
             .iter()
             .map(|bound| self.unified_bounds().resolved(bound))
-            .all(|bound| self.is_decided(&bound) && self.traits.satisfies(&bound, referent, self))
-    }
-
-    fn is_decided(&self, bound: &Bound) -> bool {
-        bound
-            .argument
-            .as_ref()
-            .is_none_or(|argument| !argument.has_vars())
+            .all(|bound| self.traits.satisfies(&bound, referent, self))
     }
 
     fn literal_has(&self, literal: LiteralKind, required: &Bound) -> bool {

@@ -127,7 +127,7 @@ impl Unifier {
     }
 
     pub fn bounds(&self, var: TypeVar) -> &[Bound] {
-        &self.vars[var.index()].bounds
+        &self.vars[self.last_var(var).index()].bounds
     }
 
     pub fn add_bound(&mut self, var: TypeVar, bound: Bound) {
@@ -468,7 +468,46 @@ mod tests {
     use crate::core::{BindingId, ClosureKind, PrimitiveType};
     use crate::source::{SourceId, Span};
     use crate::types::result_reopening::ResultReopening;
-    use crate::types::ty::Type;
+    use crate::types::ty::{Bound, Type, TypeVar};
+
+    struct MergedBoundsFixture {
+        unifier: Unifier,
+        merged: TypeVar,
+        representative: Type,
+    }
+
+    impl MergedBoundsFixture {
+        const CLONE: BindingId = BindingId::from_index(3);
+
+        fn merged_into_another() -> Self {
+            let mut unifier = Unifier::default();
+            let Type::Var(merged) = unifier.fresh() else {
+                panic!("a fresh type is a variable");
+            };
+            unifier.add_bound(merged, Bound::plain(Self::CLONE));
+            let representative = unifier.fresh();
+            let unified = unifier.unify(&Type::Var(merged), &representative, ReopenFixture::span());
+            assert!(unified.is_ok(), "two variables always merge");
+            Self {
+                unifier,
+                merged,
+                representative,
+            }
+        }
+
+        fn bind_representative(&mut self, value: PrimitiveType) {
+            let bound = self.unifier.unify(
+                &self.representative,
+                &Type::Primitive(value),
+                ReopenFixture::span(),
+            );
+            assert!(bound.is_ok(), "an open variable takes a type");
+        }
+
+        fn bounds_of_merged(&self) -> Vec<Bound> {
+            self.unifier.bounds(self.merged).to_vec()
+        }
+    }
 
     struct ReopenFixture {
         unifier: Unifier,
@@ -518,6 +557,21 @@ mod tests {
         fn span() -> Span {
             Span::new(SourceId::new(0), 0..1)
         }
+    }
+
+    #[test]
+    fn a_merged_variable_reads_the_bounds_it_moved() {
+        let fixture = MergedBoundsFixture::merged_into_another();
+        let clone = Bound::plain(MergedBoundsFixture::CLONE);
+        assert_eq!(fixture.bounds_of_merged(), [clone]);
+    }
+
+    #[test]
+    fn a_merged_variable_keeps_its_bounds_after_the_merge_takes_a_type() {
+        let mut fixture = MergedBoundsFixture::merged_into_another();
+        fixture.bind_representative(PrimitiveType::I64);
+        let clone = Bound::plain(MergedBoundsFixture::CLONE);
+        assert_eq!(fixture.bounds_of_merged(), [clone]);
     }
 
     #[test]

@@ -15,4 +15,5 @@
     (label/blank false)))
 
 (defn main ()
-  (println (f (made "a") (label/named (made "a")))))
+  (println (f (made "a") (label/named (made "a"))))
+  (println (f (made "a") label/blank)))

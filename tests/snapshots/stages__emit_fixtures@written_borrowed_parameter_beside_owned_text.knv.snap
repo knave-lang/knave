@@ -68,6 +68,7 @@ fn main() {
     println!("{}", beside_local(&made("a")));
     println!("{}", beside_clone(&made("a"), &made("a")));
     println!("{}", beside_payload(&made("a"), Label::Named(made("a"))));
+    println!("{}", beside_payload(&made("a"), Label::Blank));
     println!("{}", beside_ok(&made("a"), Ok(made("a"))));
     println!("{}", beside_method(&made("a"), make_tag(made("a"))))
 }

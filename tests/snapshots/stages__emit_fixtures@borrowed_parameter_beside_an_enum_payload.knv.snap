@@ -26,7 +26,8 @@ fn f(target: &String, w: Label) -> bool {
 
 fn main() {
     crate::rt::restore_default_sigpipe();
-    println!("{}", f(&made("a"), Label::Named(made("a"))))
+    println!("{}", f(&made("a"), Label::Named(made("a"))));
+    println!("{}", f(&made("a"), Label::Blank))
 }
 
 mod rt {

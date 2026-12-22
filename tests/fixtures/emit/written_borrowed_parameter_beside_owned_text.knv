@@ -72,6 +72,7 @@
   (println (beside-clone (made "a") (made "a")))
   (println (beside-payload (made "a")
                            (label/named (made "a"))))
+  (println (beside-payload (made "a") label/blank))
   (println (beside-ok (made "a") (ok (made "a"))))
   (println (beside-method (made "a")
                           (->tag (made "a")))))

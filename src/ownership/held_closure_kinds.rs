@@ -41,20 +41,20 @@ impl<'t> HeldClosureKinds<'t> {
     fn raise(holder: &mut Type, source: &Type) {
         match holder {
             Type::Ref(_, inner) | Type::Mut(_, inner) => Self::raise(inner, source.referent()),
-            Type::Function(kind, _, _) => {
-                if let Type::Function(held, _, _) = source.referent() {
-                    *kind = (*kind).max(*held);
-                }
-            }
+            Type::Function(kind, _, _) => *kind = (*kind).max(Self::outermost(source.referent())),
             Type::Named(name, parts) => match source.referent() {
                 Type::Named(source_name, source_parts) if name == source_name => {
-                    for (part, source_part) in parts.iter_mut().zip(source_parts) {
-                        Self::raise(part, source_part);
-                    }
+                    Self::raise_parts(parts, source_parts);
                 }
                 _ => {}
             },
             _ => {}
+        }
+    }
+
+    fn raise_parts(parts: &mut [Type], source_parts: &[Type]) {
+        for (part, source_part) in parts.iter_mut().zip(source_parts) {
+            Self::raise(part, source_part);
         }
     }
 

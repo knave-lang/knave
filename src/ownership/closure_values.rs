@@ -10,8 +10,8 @@ use super::holder_parts::HolderParts;
 use super::kind_map::KindMap;
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
-    ClosureKind, Type, TypedArgument, TypedBlock, TypedControl, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, TypedStructExpr,
+    ClosureKind, FieldOrder, Type, TypedArgument, TypedBlock, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -147,25 +147,37 @@ impl HeldValues<'_> {
     }
 
     fn raise(&self, held: &mut Type, value: &TypedExpr) {
+        match held {
+            Type::Function(kind, _, _) => *kind = self.closures.kind(value),
+            _ => self.raise_holder(held, value),
+        }
+    }
+
+    fn raise_holder(&self, held: &mut Type, value: &TypedExpr) {
         match &value.kind {
-            _ if let Type::Function(kind, _, _) = held => *kind = self.closures.kind(value),
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
-                if let Some(known) = self.closures.bindings.held_by(*binding) {
-                    HeldClosureKinds::of(known).raise_in(held);
-                }
-            }
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.raise_from_local(held, *binding),
             TypedExprKind::Call(callee, arguments) => self.raise_from_call(held, callee, arguments),
             TypedExprKind::Control(control) => self.raise_from_control(held, control),
             TypedExprKind::Variant(variant, payloads, order) => {
-                let payloads: Vec<Type> = (order.in_field_order(payloads).into_iter())
-                    .map(|payload| self.ty(payload))
-                    .collect();
+                let payloads = self.payload_types(payloads, order);
                 (self.closures.parts).raise_from_payloads(held, *variant, &payloads);
             }
             TypedExprKind::Struct(structure) => self.raise_from_structure(held, structure),
             TypedExprKind::Borrow(_, inner) => self.raise_from(held, inner),
             _ => {}
         }
+    }
+
+    fn raise_from_local(&self, held: &mut Type, binding: BindingId) {
+        if let Some(known) = self.closures.bindings.held_by(binding) {
+            HeldClosureKinds::of(known).raise_in(held);
+        }
+    }
+
+    fn payload_types(&self, payloads: &[TypedExpr], order: &FieldOrder) -> Vec<Type> {
+        (order.in_field_order(payloads).into_iter())
+            .map(|payload| self.ty(payload))
+            .collect()
     }
 
     fn raise_from(&self, held: &mut Type, value: &TypedExpr) {

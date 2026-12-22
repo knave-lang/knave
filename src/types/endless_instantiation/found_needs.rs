@@ -59,3 +59,26 @@ impl FoundNeeds {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::FoundNeeds;
+    use crate::core::BindingId;
+    use crate::source::{SourceId, Span};
+    use crate::types::ty::Type;
+    use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
+
+    #[test]
+    fn a_leaf_is_needed_at_a_type_without_nested_references() {
+        let lent = Type::shared(Type::unit());
+        let leaf = TypedExpr {
+            kind: TypedExprKind::Leaf(TypedLeaf::Global(BindingId::from_index(0))),
+            ty: Type::shared(lent.clone()),
+            span: Span::new(SourceId::new(0), 0..0),
+        };
+        let mut found = FoundNeeds::default();
+        found.add_leaf(&leaf);
+        let needs = found.into_needs();
+        assert_eq!(needs[0].ty(), &lent);
+    }
+}

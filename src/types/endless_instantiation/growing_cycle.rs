@@ -134,6 +134,19 @@ mod tests {
                 .collect()
         }
 
+        fn beside_a_constant_argument(depths: &[usize]) -> Vec<InstantiationStep> {
+            let steps = Self::nested_by(depths).into_iter().zip(depths);
+            steps
+                .map(|(step, depth)| InstantiationStep {
+                    instance: Instance::of_method(
+                        Self::DEFINITION,
+                        &[Type::unit(), Self::reference(*depth)],
+                    ),
+                    ..step
+                })
+                .collect()
+        }
+
         fn show_a_cycle(steps: &[InstantiationStep]) -> bool {
             GrowingCycle::of(&InstantiationPath::to(steps.len() - 1, steps)).is_some()
         }
@@ -163,6 +176,13 @@ mod tests {
         let steps = StepsFixture::nested_by(&[1, 4, 3]);
         let cycle = GrowingCycle::of(&InstantiationPath::to(2, &steps)).expect("the type grows");
         assert_eq!(cycle.growing_site(), steps[1].site);
+    }
+
+    #[test]
+    fn the_grown_argument_is_found_after_one_that_keeps_its_size() {
+        let steps = StepsFixture::beside_a_constant_argument(&[1, 2]);
+        let cycle = GrowingCycle::of(&InstantiationPath::to(1, &steps)).expect("the type grows");
+        assert_eq!(cycle.grown_argument(), 1);
     }
 
     #[test]

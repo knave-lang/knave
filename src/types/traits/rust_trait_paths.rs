@@ -38,6 +38,13 @@ impl RustTraitPaths {
             .is_some_and(RecordedPath::is_destructor)
     }
 
+    pub fn destructors(&self) -> impl Iterator<Item = BindingId> {
+        self.recorded
+            .iter()
+            .filter(|(_, path)| path.is_destructor())
+            .map(|(binding, _)| *binding)
+    }
+
     pub(in crate::types) fn recorded(&self, binding: BindingId) -> Option<&RecordedPath> {
         self.recorded.get(&binding)
     }

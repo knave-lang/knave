@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/text_view_for_a_type_the_prelude_views.knv
 ---
 error[L0470]: a `text-view` already views this lent type
@@ -11,11 +11,11 @@ error[L0470]: a `text-view` already views this lent type
    3 | |            "{0}.as_ref()")
      | |__________________________^ second row for the same lent type
      |
-    ::: prelude/text.knv:1222:1
+    ::: prelude/text.knv:1234:1
      |
-1222 | / (text-view (ref (own str))
-1223 | |            (ref str)
-1224 | |            "{0}.as_str()")
+1234 | / (text-view (ref (own str))
+1235 | |            (ref str)
+1236 | |            "{0}.as_str()")
      | |__________________________- first row
      |
      = help: remove this row

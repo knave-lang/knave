@@ -1,6 +1,6 @@
 use super::{
-    AggregateTypes, Constructed, EmittedArgument, EmittedCalls, EmittedLocals, FoundNeeds, Need,
-    NeedTarget, PassedType, TypeShape,
+    AggregateTypes, Constructed, EmittedArgument, EmittedCalls, EmittedLocals, EmittedResult,
+    FoundNeeds, Need, NeedTarget, PassedType,
 };
 use crate::core::ReferenceKind;
 use crate::source::Span;
@@ -81,7 +81,7 @@ impl<'p> BodyNeeds<'p> {
     }
 
     fn visit_trait_object(&mut self, object: &TypedExpr, boxed: &TypedExpr) -> Type {
-        let need = self.found.add(object, object.span);
+        let need = self.found.add(object);
         let boxed = self.visit(boxed);
         self.found.give_type(need, boxed);
         object.ty.clone()
@@ -95,29 +95,13 @@ impl<'p> BodyNeeds<'p> {
         if let TypedLeaf::Local(local) = leaf {
             return self.locals.get(*local).unwrap_or(&expr.ty).clone();
         }
-        self.add_leaf(expr);
+        self.found.add_leaf(expr);
         expr.ty.clone()
-    }
-
-    fn add_leaf(&mut self, leaf: &TypedExpr) -> Option<usize> {
-        let need = self.found.add(leaf, leaf.span);
-        self.found
-            .give_type(need, TypeShape::of(&leaf.ty).without_nested_references());
-        need
     }
 
     fn visit_lambda(&mut self, lambda: &TypedLambda, checked: &Type) -> Type {
         let result = self.visit_block(&lambda.body);
-        Self::returning(result, checked)
-    }
-
-    fn returning(result: Type, checked: &Type) -> Type {
-        match checked {
-            Type::Function(kind, parameters, _) => {
-                Type::Function(*kind, parameters.clone(), Box::new(result))
-            }
-            _ => checked.clone(),
-        }
+        EmittedResult::of_lambda(result, checked)
     }
 
     fn visit_call(&mut self, call: &PassedCall<'_>, site: Span) -> Type {
@@ -125,8 +109,8 @@ impl<'p> BodyNeeds<'p> {
         let passed = self.visit_arguments(call);
         let called = self.visit_callee(call.callee, &passed);
         self.found.give_type(need, called.clone());
-        self.finish_named_functions(&passed, &called);
-        Self::result_of(called)
+        self.found.finish_named_functions(&passed, &called);
+        EmittedResult::of_call(called)
     }
 
     fn visit_arguments(&mut self, call: &PassedCall<'_>) -> Vec<PassedType> {
@@ -138,7 +122,7 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit_argument(&mut self, call: &PassedCall<'_>, position: usize) -> PassedType {
         let argument = &call.arguments[position];
-        if let Some(need) = self.visit_named_function(&argument.value) {
+        if let Some(need) = self.found.add_named_function(&argument.value) {
             return PassedType::OfUnfinishedNeed(need);
         }
         let emitted = EmittedArgument::new(argument, self.visit(&argument.value));
@@ -148,29 +132,6 @@ impl<'p> BodyNeeds<'p> {
         } else {
             emitted.passed()
         })
-    }
-
-    fn visit_named_function(&mut self, value: &TypedExpr) -> Option<usize> {
-        match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(_)) => self.add_leaf(value),
-            _ => None,
-        }
-    }
-
-    fn finish_named_functions(&mut self, passed: &[PassedType], called: &Type) {
-        let parameters = called.parameters().unwrap_or_default();
-        for (passed, parameter) in passed.iter().zip(parameters) {
-            if let PassedType::OfUnfinishedNeed(need) = passed {
-                self.found.give_type(Some(*need), parameter.clone());
-            }
-        }
-    }
-
-    fn result_of(called: Type) -> Type {
-        match called {
-            Type::Function(_, _, result) => *result,
-            other => other,
-        }
     }
 
     fn visit_callee(&mut self, callee: &TypedExpr, passed: &[PassedType]) -> Type {
@@ -230,7 +191,7 @@ impl<'p> BodyNeeds<'p> {
             TypedControl::If(test, then, otherwise) => {
                 self.visit(test);
                 let branches = self.visit_all([then.as_ref(), otherwise.as_ref()]);
-                Self::agreed(branches)
+                EmittedResult::of_branches(branches)
             }
             TypedControl::Match(matched) => {
                 let value = self.visit(&matched.value);
@@ -238,16 +199,9 @@ impl<'p> BodyNeeds<'p> {
                     self.locals.bind_pattern(&arm.pattern, &value);
                     self.visit_block(&arm.body)
                 });
-                Self::agreed(arms.collect())
+                EmittedResult::of_branches(arms.collect())
             }
         }
-    }
-
-    fn agreed(branches: Vec<Type>) -> Type {
-        let smallest = branches
-            .into_iter()
-            .min_by_key(|branch| TypeShape::of(branch).size());
-        smallest.unwrap_or_else(Type::unit)
     }
 
     fn visit_block(&mut self, block: &TypedBlock) -> Type {
@@ -292,40 +246,5 @@ impl<'p> BodyNeeds<'p> {
                 }
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::BodyNeeds;
-    use crate::types::ClosureKind;
-    use crate::types::ty::Type;
-
-    #[test]
-    fn branches_agree_on_the_type_with_the_fewest_references() {
-        let unit = Type::unit();
-        let lent = Type::shared(unit.clone());
-        assert_eq!(BodyNeeds::agreed(vec![lent.clone(), unit.clone()]), unit);
-        assert_eq!(BodyNeeds::agreed(vec![unit.clone(), lent]), unit);
-    }
-
-    #[test]
-    fn a_lambda_returns_the_type_that_its_body_emits() {
-        let (unit, lent) = (Type::unit(), Type::shared(Type::unit()));
-        let returning = |result| Type::Function(ClosureKind::Fn, Vec::new(), Box::new(result));
-        let checked = returning(lent.clone());
-        assert_eq!(
-            BodyNeeds::returning(unit.clone(), &checked),
-            returning(unit.clone())
-        );
-        assert_eq!(BodyNeeds::returning(unit, &lent), lent);
-    }
-
-    #[test]
-    fn a_call_has_the_result_of_the_called_function() {
-        let (unit, lent) = (Type::unit(), Type::shared(Type::unit()));
-        let called = Type::Function(ClosureKind::Fn, vec![unit], Box::new(lent.clone()));
-        assert_eq!(BodyNeeds::result_of(called), lent);
-        assert_eq!(BodyNeeds::result_of(lent.clone()), lent);
     }
 }

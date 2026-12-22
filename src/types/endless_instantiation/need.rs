@@ -5,6 +5,7 @@ use rustc_hash::FxHashMap;
 use super::NeedTarget;
 use crate::source::Span;
 use crate::types::ty::{GenericId, Type};
+use crate::types::typed::TypedExpr;
 
 #[derive(Clone)]
 pub(super) struct Need {
@@ -15,20 +16,13 @@ pub(super) struct Need {
 }
 
 impl Need {
-    pub(super) fn at(site: Span, target: NeedTarget, ty: Type) -> Self {
-        Self {
-            target,
-            ty,
+    pub(super) fn of(used: &TypedExpr, site: Span, argument_sites: Rc<[Span]>) -> Option<Self> {
+        Some(Self {
+            target: NeedTarget::named_by(used)?,
+            ty: used.ty.clone(),
             site,
-            argument_sites: Rc::default(),
-        }
-    }
-
-    pub(super) fn with_argument_sites(self, argument_sites: Rc<[Span]>) -> Self {
-        Self {
             argument_sites,
-            ..self
-        }
+        })
     }
 
     pub(super) fn give_type(&mut self, ty: Type) {

@@ -19,14 +19,6 @@ impl<'t> CalleeScheme<'t> {
         }
     }
 
-    pub fn generics_viewing_owned_text(&self, traits: TextTraits<'_>) -> Vec<GenericId> {
-        self.generics
-            .iter()
-            .filter(|param| (param.bounds.iter()).any(|bound| !traits.meets_owned_with_view(bound)))
-            .map(|param| param.id)
-            .collect()
-    }
-
     pub fn needs_owned_text(&self, generic: GenericId, traits: TextTraits<'_>) -> bool {
         self.generics
             .iter()

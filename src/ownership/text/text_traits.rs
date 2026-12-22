@@ -20,21 +20,6 @@ impl<'p> TextTraits<'p> {
         holds(Type::Primitive(PrimitiveType::String)) && !views_hold
     }
 
-    pub fn meets_owned_with_view(&self, bound: &Bound) -> bool {
-        let owned = Type::Primitive(PrimitiveType::String);
-        let view = Type::Primitive(PrimitiveType::Str);
-        self.holds_between(bound, &owned, &view) && self.holds_between(bound, &view, &owned)
-    }
-
-    fn holds_between(&self, bound: &Bound, implementor: &Type, other: &Type) -> bool {
-        let paired = Bound {
-            argument: Some(other.clone()),
-            ..bound.clone()
-        };
-        let anything = GenericAnswer::new(|_: GenericId, _: &Bound| true);
-        self.table.satisfies(&paired, implementor, &anything)
-    }
-
     fn function_type() -> Type {
         Type::Function(ClosureKind::Fn, Vec::new(), Box::new(Type::unit()))
     }

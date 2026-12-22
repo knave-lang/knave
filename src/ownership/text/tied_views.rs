@@ -20,19 +20,14 @@ impl<'v> TiedViews<'v> {
         Self { viewed, rows }
     }
 
-    pub fn planned(
-        &self,
-        arguments: &[TypedArgument],
-        declared: &[Type],
-        viewing_owned_text: &[GenericId],
-    ) -> Option<CallViews> {
+    pub fn planned(&self, arguments: &[TypedArgument], declared: &[Type]) -> Option<CallViews> {
         let call = TiedCall {
             arguments,
             declared,
         };
         let mut views = CallViews::default();
         for generic in Self::generics_of(declared) {
-            if let Some(group) = self.group_views(generic, call, viewing_owned_text) {
+            if let Some(group) = self.group_views(generic, call) {
                 views.add(generic, group);
             }
         }
@@ -51,13 +46,8 @@ impl<'v> TiedViews<'v> {
         generics
     }
 
-    fn group_views(
-        &self,
-        generic: GenericId,
-        call: TiedCall<'_>,
-        viewing_owned_text: &[GenericId],
-    ) -> Option<GroupViews> {
-        let members = self.members(generic, call, viewing_owned_text);
+    fn group_views(&self, generic: GenericId, call: TiedCall<'_>) -> Option<GroupViews> {
+        let members = self.members(generic, call);
         if !Self::views_its_members(&members) {
             return None;
         }
@@ -71,12 +61,7 @@ impl<'v> TiedViews<'v> {
         Some(GroupViews { nodes, passed })
     }
 
-    fn members(
-        &self,
-        generic: GenericId,
-        call: TiedCall<'_>,
-        viewing_owned_text: &[GenericId],
-    ) -> Vec<(usize, TiedArgument)> {
+    fn members(&self, generic: GenericId, call: TiedCall<'_>) -> Vec<(usize, TiedArgument)> {
         let TiedCall {
             arguments,
             declared,
@@ -89,7 +74,7 @@ impl<'v> TiedViews<'v> {
                 (position, member)
             })
             .collect();
-        if viewing_owned_text.contains(&generic) && Self::share_one_type(&members, declared) {
+        if Self::share_one_type(&members, declared) {
             Self::lend_owned_text(&mut members, arguments);
         }
         members

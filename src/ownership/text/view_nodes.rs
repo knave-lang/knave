@@ -3,17 +3,16 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::argument_view::ArgumentView;
 use super::callee::Callee;
 use super::text_program::TextProgram;
-use super::text_traits::TextTraits;
 use super::tied_views::TiedViews;
 use crate::core::{BindingId, ClosureKind};
 use crate::types::{
-    GenericId, RustTypeTable, Scheme, TemplateBorrows, TemplateName, TextViews, Type, TypedExpr,
+    RustTypeTable, Scheme, TemplateBorrows, TemplateName, TextViews, Type, TypedExpr,
     TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 #[derive(Default)]
 pub struct ViewNodes {
-    signatures: FxHashMap<CalleeKey, TiedSignature>,
+    signatures: FxHashMap<CalleeKey, Type>,
 }
 
 impl ViewNodes {
@@ -21,7 +20,6 @@ impl ViewNodes {
         let text = TextProgram::of(program);
         let mut signatures = Signatures {
             callee: Callee::new(&text),
-            traits: text.traits(),
             found: FxHashMap::default(),
         };
         (program.modules.iter())
@@ -57,15 +55,9 @@ impl CalleeKey {
     }
 }
 
-struct TiedSignature {
-    declared: Type,
-    viewing_owned_text: Vec<GenericId>,
-}
-
 struct Signatures<'c, 't> {
     callee: Callee<'c, 't>,
-    traits: TextTraits<'t>,
-    found: FxHashMap<CalleeKey, TiedSignature>,
+    found: FxHashMap<CalleeKey, Type>,
 }
 
 impl<'c, 't> Signatures<'c, 't> {
@@ -77,15 +69,9 @@ impl<'c, 't> Signatures<'c, 't> {
             && let Some((declared, result)) = target.scheme().signature()
             && declared.iter().any(|parameter| !parameter.is_concrete())
         {
-            let signature = TiedSignature {
-                declared: Type::Function(
-                    ClosureKind::Fn,
-                    declared.to_vec(),
-                    Box::new(result.clone()),
-                ),
-                viewing_owned_text: target.scheme().generics_viewing_owned_text(self.traits),
-            };
-            self.found.insert(key, signature);
+            let scheme =
+                Type::Function(ClosureKind::Fn, declared.to_vec(), Box::new(result.clone()));
+            self.found.insert(key, scheme);
         }
         for child in expr.children() {
             self.visit(child);
@@ -94,7 +80,7 @@ impl<'c, 't> Signatures<'c, 't> {
 }
 
 pub struct ViewPlacement<'v> {
-    signatures: &'v FxHashMap<CalleeKey, TiedSignature>,
+    signatures: &'v FxHashMap<CalleeKey, Type>,
     tied: TiedViews<'v>,
     placed: Vec<ArgumentView>,
 }
@@ -106,11 +92,9 @@ impl ViewPlacement<'_> {
         }
         if let TypedExprKind::Call(callee, arguments) = &mut expr.kind
             && let Some(key) = CalleeKey::of(callee)
-            && let Some(signature) = self.signatures.get(&key)
-            && let declared = &signature.declared
+            && let Some(declared) = self.signatures.get(&key)
             && let Type::Function(_, parameters, _) = declared
-            && let Some(views) =
-                (self.tied).planned(arguments, parameters, &signature.viewing_owned_text)
+            && let Some(views) = self.tied.planned(arguments, parameters)
         {
             views.place(declared, callee, arguments);
             expr.ty = views.viewed_result(declared, &expr.ty);
@@ -388,13 +372,16 @@ mod tests {
     }
 
     #[test]
-    fn an_owned_side_at_one_variable_whose_trait_pairs_owned_text_with_a_view_takes_no_view() {
+    fn an_owned_side_at_one_variable_whose_trait_pairs_owned_text_with_a_view_takes_a_view() {
         let mut fixture = ViewFixture::new(
             "(def same? (rust \"{&0} == {&1}\" (where ((a partial-eq)) (fn (a a) bool))))
              (type matches? (fn ((ref string) (ref string)) bool))
              (defn matches? (name other) (same? (clone name) other))",
         );
-        assert!(fixture.templates("matches?", &["other"]).is_empty());
+        assert_eq!(
+            fixture.templates("matches?", &["other"]),
+            vec![ViewFixture::VIEW]
+        );
     }
 
     #[test]

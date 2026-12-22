@@ -1,4 +1,4 @@
-(enum (parts a b) (two a b))
+(defenum (parts a b) (two a b))
 
 (defn greeter (name)
   (fn () (println (str "hi " name))))

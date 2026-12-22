@@ -1,20 +1,19 @@
-(enum shape
+(defenum shape
   (circle f64)
-  (labeled (struct (text string) (size f64)))
+  (labeled :text string :size f64)
   dot)
 
-(enum (tagged item)
-  (entry (struct (key str) (value item))))
+(defenum (tagged item) (entry :key str :value item))
 
-(enum tree
-  (leaf (struct (value i64)))
-  (branch (struct (left tree) (right tree))))
+(defenum tree
+  (leaf :value i64)
+  (branch :left tree :right tree))
 
 (defstruct ruler
   :length f64)
 
-(enum action
-  (named (struct (reader (fn ((ref ruler)) f64))))
+(defenum action
+  (named :reader (fn ((ref ruler)) f64))
   (by (fn ((ref ruler)) f64)))
 
 (defn announce (word)
@@ -55,9 +54,9 @@
     ((job/step run (some seed)) (println (run seed)))
     (_ (println "other"))))
 
-(enum (job item)
-  (step (struct (run (fn (item) f64))
-                (seed (option item)))))
+(defenum (job item)
+  (step :run (fn (item) f64)
+        :seed (option item)))
 
 (type next-job (fn () (job ruler)))
 

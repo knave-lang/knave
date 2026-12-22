@@ -1,4 +1,6 @@
-(enum app-error (parse string) (read string))
+(defenum app-error
+  (parse string)
+  (read string))
 
 (type source
   (fn () (result i64 string)))

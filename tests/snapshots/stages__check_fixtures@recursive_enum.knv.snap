@@ -1,7 +1,7 @@
 ---
 source: tests/stages.rs
-expression: "Fixture::load(path).check_report()"
+expression: report
 input_file: tests/fixtures/check/recursive_enum.knv
 ---
 (derive node clone partial-eq eq hash show)
-(enum node (leaf int) (branch (box node) (box node)))
+(defenum node (leaf int) (branch (box node) (box node)))

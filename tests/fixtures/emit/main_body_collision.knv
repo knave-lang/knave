@@ -1,4 +1,4 @@
-(enum app-error (missing))
+(defenum app-error (missing))
 
 (display app-error (error) "missing")
 

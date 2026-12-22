@@ -1,4 +1,4 @@
-(trait container
+(deftrait container
   (type item)
   (top
     (fn ((ref self)) (option item))))

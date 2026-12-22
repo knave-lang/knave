@@ -1,4 +1,4 @@
-(enum garage (models (vec str)))
+(defenum garage (models (vec str)))
 
 (defn main ()
   (local garage (garage/models (vec "Leaf" "Ariya")))

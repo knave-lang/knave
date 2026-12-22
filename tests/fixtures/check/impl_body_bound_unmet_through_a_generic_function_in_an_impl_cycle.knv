@@ -6,10 +6,10 @@
   :value a
   :depth int)
 
-(trait go-left
+(deftrait go-left
   (go-left (fn ((ref self)) bool)))
 
-(trait go-right
+(deftrait go-right
   (go-right (fn ((ref self)) bool)))
 
 (defn hop (value depth)

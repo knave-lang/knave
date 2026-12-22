@@ -3,7 +3,7 @@
 
 (defn ordered (left right) (<= left right))
 
-(trait (ranked (ord))
+(deftrait (ranked (ord))
   (label (fn ((ref self)) (ref str))))
 
 (type through-supertrait

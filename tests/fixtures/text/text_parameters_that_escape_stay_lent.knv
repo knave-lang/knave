@@ -23,7 +23,7 @@
 
 (defn apply-to (f x) (f x))
 
-(trait greeter
+(deftrait greeter
   (greets?
     (fn ((ref self) (ref string)) bool)))
 

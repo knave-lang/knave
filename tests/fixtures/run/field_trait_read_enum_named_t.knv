@@ -1,4 +1,6 @@
-(enum t on off)
+(defenum t
+  on
+  off)
 
 (defstruct user
   :state t)

@@ -2,8 +2,8 @@
   :x i64
   :y i64)
 
-(enum shape
-  (labeled (struct (text string) (size f64)))
+(defenum shape
+  (labeled :text string :size f64)
   dot)
 
 (defn struct-position-first (p)
@@ -22,7 +22,9 @@
     ((shape/labeled :text t z) z)
     (dot 0.0)))
 
-(enum reading (measured f64) idle)
+(defenum reading
+  (measured f64)
+  idle)
 
 (defn positional-variant (r)
   (match r

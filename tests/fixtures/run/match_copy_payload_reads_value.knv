@@ -1,4 +1,6 @@
-(enum failure (message string usize) (empty usize))
+(defenum failure
+  (message string usize)
+  (empty usize))
 
 (defn column (failure)
   (match failure

@@ -47,7 +47,21 @@ Name the innermost form everywhere. It is one rule for every panic, and the loca
 
 ## Decision
 
-The project owner chose the innermost form on 2026-12-21 (decision rm-15ac). This RFC replaces the sentence "A panic while a global's value is computed names the global's definition" in RFC 0063's section on panic output. It is also the later design that decision 7 of RFC 0063 leaves open: a compiled program prints the source location in place of Rust's panic line. The rule holds for the interpreter and for compiled programs, and the span table has no special case for globals. When a global's value calls a function that panics, the location is the form in that function, as before.
+The project owner chose the innermost form on 2026-12-21 (decision rm-15ac). This RFC replaces the sentence "A panic while a global's value is computed names the global's definition" in RFC 0063's section on panic output. It is also the later design that decision 7 of RFC 0063 leaves open: a compiled program prints the source location in place of Rust's panic line. When a global's value calls a function that panics, the location is the form in that function, as before.
+
+The first line of a panic is `thread '<name>' panicked at <file>.knv:<line>:<column>:`, and the message follows. The location is the innermost form in a user's module that failed, so a panic inside a native or a prelude function names the user's call that reached it. This rule holds for both ways to run a program:
+
+- **A compiled program** maps the Rust location of the panic to a form through its span table. The table has no special case for globals.
+- **The interpreter** names the form it was computing. It has no special case for globals either.
+
+A compiled program differs from the rule in these places:
+
+- A chain of `+`, `-`, `*`, `/` or `rem` that nests on the left names the outer form, because Rust gives the whole chain one location (decision rm-657d). The interpreter names the inner form.
+- An index into an element of a slice, such as `(at (at rows 0) 9)`, names the inner form when the outer read fails, because Rust gives both reads one location.
+- A panic whose Rust location is outside `main.rs`, such as one inside a crate, keeps that location (ruling rm-71dc).
+- An overflow in `sum` names a line of `prelude/iterator.knv`. This is a limit to remove, not part of the rule (decision rm-6141).
+
+The interpreter is not built yet, so compiled programs follow the rule first (decision rm-d8a9). The agreement harness of RFC 0065 keeps the first line of a compiled panic in the run's outcome. Once the interpreter runs programs, the harness compares that line too, where RFC 0063 and RFC 0065 say that it ignores the line.
 
 ## Rejected options and why
 

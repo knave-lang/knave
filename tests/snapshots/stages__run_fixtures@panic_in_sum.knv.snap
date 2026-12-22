@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_sum.knv
+---
+stderr:
+thread 'main' panicked at prelude/iterator.knv:95:20:
+attempt to add with overflow
+exit code: 101

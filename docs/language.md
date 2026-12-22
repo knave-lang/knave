@@ -1196,7 +1196,7 @@ attempt to divide by zero
 - `main` starts with a call that installs the panic hook, the last module of `mod rt`. The hook reads a table of spans, the last line of the emitted `main.rs`. A library crate has no `main`, so it carries neither.
 - A chain of `+`, `-`, `*`, `/` or `rem` that nests on the left, such as `(+ (+ big big) 1)`, emits as `big + big + 1`. Rust gives both additions one location, so a panic in the inner form names the outer form.
 - An index into an element of a slice, such as `(at (at rows 0) 9)` over a slice of slices, emits as `rows[0][9]`. Rust gives both reads one location, so a panic in the outer form names the inner form.
-- A panic in a prelude function that is written in the language, such as an overflow in `sum`, names the form in the prelude's own file.
+- A panic inside a prelude function names the user's call that reached it. A known limit is `sum`: an overflow in `(sum (vec 9223372036854775807 1))` names a line of `prelude/iterator.knv`, because `sum` emits as a `fold` whose closure adds the numbers.
 - A panic whose Rust location is outside `main.rs`, such as one inside a crate, keeps that Rust location.
 
 ### Formatting

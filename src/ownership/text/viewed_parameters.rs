@@ -3,7 +3,6 @@ use rustc_hash::FxHashSet;
 use super::call_results::CallResults;
 use super::escaping_parameters::EscapingParameters;
 use super::flow_graph::FlowGraph;
-use super::reaching_text::ReachingText;
 use super::representation::Representation;
 use super::slot::Slot;
 use super::slot_classes::SlotClasses;
@@ -21,8 +20,6 @@ pub struct ViewedParameters<'v> {
 }
 
 impl<'v> ViewedParameters<'v> {
-    const LENT_TEXT: ReachingText = ReachingText::LENT.with(ReachingText::LENT_MIXED);
-
     pub fn new(
         graph: &'v FlowGraph,
         lent: &'v FxHashSet<BindingId>,
@@ -42,25 +39,11 @@ impl<'v> ViewedParameters<'v> {
         let table = TextDecisionTable::decide(self.graph, &classes, &facts);
         let refused = TextRefusals::new(&classes, &facts, &table).refused_parameters(self.graph);
         let escaping = EscapingParameters::new(self.graph, self.wrapped).found(self.lent);
-        let tied_to_loans = self.tied_to_lent_text(&classes, &facts);
         (self.lent.iter().copied())
             .filter(|parameter| {
                 table.of_slot(&Slot::from(SlotOwner::Parameter(*parameter))) == Representation::View
             })
             .filter(|parameter| !refused.contains(parameter) && !escaping.contains(parameter))
-            .filter(|parameter| !tied_to_loans.contains(parameter))
-            .collect()
-    }
-
-    fn tied_to_lent_text(&self, classes: &SlotClasses, facts: &TextFacts) -> FxHashSet<BindingId> {
-        let members = self.graph.partition().classes();
-        (classes.roles().into_iter())
-            .filter(|(_, role)| {
-                (role.tied_variable())
-                    .is_some_and(|variable| facts.at(variable).holds(Self::LENT_TEXT))
-            })
-            .flat_map(|(class, _)| &members[&class])
-            .filter_map(|member| self.graph.slot(*member).parameter())
             .collect()
     }
 }

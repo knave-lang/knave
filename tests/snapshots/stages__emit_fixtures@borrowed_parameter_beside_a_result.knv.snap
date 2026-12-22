@@ -28,12 +28,12 @@ fn is_after_file(p: &Page, target: &str) -> bool {
     target < file_of(p).as_str()
 }
 
-fn is_after_first_tag(p: &Page, target: &String) -> bool {
-    *target < tags_of(p)[0]
+fn is_after_first_tag(p: &Page, target: &str) -> bool {
+    target < (&tags_of(p)[0]).as_str()
 }
 
-fn is_after_first_name(target: &String) -> bool {
-    *target < (*NAMES)[0]
+fn is_after_first_name(target: &str) -> bool {
+    target < (&(*NAMES)[0]).as_str()
 }
 
 fn made(text: &str) -> String {
@@ -44,8 +44,8 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     let page = make_page("a".to_string(), vec!["t".to_string()]);
     println!("{}", is_after_file(&page, &made("b")));
-    println!("{}", is_after_first_tag(&page, &"b".to_string()));
-    println!("{}", is_after_first_name(&"b".to_string()))
+    println!("{}", is_after_first_tag(&page, "b"));
+    println!("{}", is_after_first_name("b"))
 }
 
 mod rt {

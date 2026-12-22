@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/borrowed_parameter_beside_a_field.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -38,8 +38,8 @@ fn is_reversed(p: &Page, target: &str) -> bool {
     target == p.file
 }
 
-fn is_before(p: &Page, target: &String) -> bool {
-    *target < p.file
+fn is_before(p: &Page, target: &str) -> bool {
+    target < p.file.as_str()
 }
 
 fn is_first_is(names: &[String], target: &str) -> bool {
@@ -141,7 +141,7 @@ fn main() {
     println!("{}", labeled(&items[0], "x"));
     println!("{}", is_printed(&items[0], "a"));
     println!("{}", is_reversed(&items[0], &made("a")));
-    println!("{}", is_before(&items[0], &"0".to_string()));
+    println!("{}", is_before(&items[0], "0"));
     println!("{}", is_first_is(&items[0].tags, &made("t")));
     println!("{}", is_tag_first(&items[0], &made("t")));
     println!("{}", is_any_tag(&items, &made("u")));

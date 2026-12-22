@@ -1,8 +1,8 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::bounded_variables::BoundedVariables;
 use super::inferred_at::InferredAt;
-use super::ty::{Bound, Type, TypeVar};
+use super::link_sources::LinkSources;
+use super::ty::TypeVar;
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
 use crate::source::Span;
@@ -14,56 +14,57 @@ struct LinkedVariable {
 }
 
 #[derive(Default)]
-pub(super) struct ReadLinks {
+pub(super) struct BoundLinks {
     linked: FxHashMap<TypeVar, LinkedVariable>,
 }
 
-impl ReadLinks {
+impl BoundLinks {
     pub(super) fn of(unifier: &Unifier) -> Self {
         let variables = TypeVariables::new(unifier);
         let mut links = Self::default();
-        for var in unifier.bounded_variables() {
-            let implementor = variables.free_in(&Type::Var(var));
-            for bound in unifier.bounds(var) {
-                links.link(&implementor, bound, variables);
+        for (implementor, bound) in unifier.variable_bounds() {
+            if let Some(argument) = &bound.argument {
+                let reads: Vec<Span> = InferredAt::of(&bound.origins).unsettled_spans().collect();
+                links.link(&variables.free_in_each([&implementor, argument]), &reads);
             }
+        }
+        for sides in unifier.open_equalities() {
+            links.link(&variables.free_in_each(sides), &[]);
         }
         links
     }
 
     pub(super) fn reads_of(&self, vars: &[TypeVar]) -> Vec<Span> {
-        let mut reads = Vec::new();
+        let reached = self.reached_from(vars.to_vec());
+        let linked = reached.iter().filter_map(|var| self.linked.get(var));
+        linked.flat_map(|linked| &linked.reads).copied().collect()
+    }
+
+    pub(super) fn reached_from(&self, vars: Vec<TypeVar>) -> FxHashSet<TypeVar> {
         let mut reached = FxHashSet::default();
-        let mut pending = vars.to_vec();
+        let mut pending = vars;
         while let Some(var) = pending.pop() {
-            if let Some(linked) = self.linked.get(&var)
-                && reached.insert(var)
+            if reached.insert(var)
+                && let Some(linked) = self.linked.get(&var)
             {
-                reads.extend(&linked.reads);
                 pending.extend(&linked.neighbors);
             }
         }
-        reads
+        reached
     }
 
-    fn link(&mut self, implementor: &[TypeVar], bound: &Bound, variables: TypeVariables) {
-        let Some(argument) = &bound.argument else {
-            return;
-        };
-        let mut open = implementor.to_vec();
-        open.extend(variables.free_in(argument));
-        let reads: Vec<Span> = InferredAt::of(&bound.origins).unsettled_spans().collect();
-        for var in &open {
+    fn link(&mut self, tied: &FxHashSet<TypeVar>, reads: &[Span]) {
+        for var in tied {
             let linked = self.linked.entry(*var).or_default();
-            linked.neighbors.extend(&open);
-            linked.reads.extend(&reads);
+            linked.neighbors.extend(tied);
+            linked.reads.extend(reads);
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ReadLinks;
+    use super::BoundLinks;
     use crate::core::{BindingId, PrimitiveType};
     use crate::source::{SourceId, Span};
     use crate::types::bounds::BoundOrigin;
@@ -108,8 +109,14 @@ mod tests {
             self.unifier.add_bound(implementor, bound);
         }
 
+        fn reaches(&self, from: TypeVar, to: TypeVar) -> bool {
+            BoundLinks::of(&self.unifier)
+                .reached_from(vec![from])
+                .contains(&to)
+        }
+
         fn reads_of(&self, var: TypeVar) -> Vec<Span> {
-            let mut reads = ReadLinks::of(&self.unifier).reads_of(&[var]);
+            let mut reads = BoundLinks::of(&self.unifier).reads_of(&[var]);
             reads.dedup();
             reads
         }
@@ -156,5 +163,38 @@ mod tests {
         linked.read_of(owner);
         linked.contains(unrelated, item);
         assert!(linked.reads_of(unrelated).is_empty());
+    }
+
+    #[test]
+    fn a_type_reaches_itself_without_a_bound() {
+        let mut linked = LinkedReads::default();
+        let alone = linked.var();
+        assert!(linked.reaches(alone, alone));
+    }
+
+    #[test]
+    fn a_chain_of_bounds_reaches_from_the_first_type_to_the_last() {
+        let mut linked = LinkedReads::default();
+        let (owner, item, last) = (linked.var(), linked.var(), linked.var());
+        linked.contains(owner, item);
+        linked.contains(item, last);
+        assert!(linked.reaches(owner, last));
+    }
+
+    #[test]
+    fn a_bound_reaches_from_an_open_part_of_the_type_that_fixed_its_variable() {
+        let mut linked = LinkedReads::default();
+        let (part, owner, item) = (linked.var(), linked.var(), linked.var());
+        linked.contains(owner, item);
+        (linked.unifier).bind(owner, Type::shared(Type::Var(part)));
+        assert!(linked.reaches(part, item));
+    }
+
+    #[test]
+    fn a_type_does_not_reach_an_unrelated_type() {
+        let mut linked = LinkedReads::default();
+        let (owner, item, unrelated) = (linked.var(), linked.var(), linked.var());
+        linked.contains(owner, item);
+        assert!(!linked.reaches(owner, unrelated));
     }
 }

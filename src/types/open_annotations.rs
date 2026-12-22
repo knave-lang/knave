@@ -74,28 +74,25 @@ impl OpenAnnotations {
         let variables = TypeVariables::new(unifier);
         let mut missing = std::mem::take(&mut self.missing);
         let fixed_later = missing.retire_fixed_later(variables);
-        if !errors.is_nowhere() {
-            let shared = errors.shared_variables(schemes, variables);
-            let is_shared = |var: &TypeVar| {
-                let roots = variables.free_in(&Type::Var(*var));
-                roots.iter().any(|root| shared.contains(root))
-            };
+        let opened = self.reads.take_opened();
+        let held = std::mem::take(&mut self.held);
+        let missing = if missing.is_empty() {
+            OpenReports::default()
+        } else {
+            let unsettled = UnsettledReads::new(unifier, opened);
+            let shared = unsettled.tied_to(errors.shared_variables(schemes, variables));
             missing.retire_explained(|definition, vars| {
-                errors.covers(definition) || vars.iter().any(is_shared)
+                let mut open = vars
+                    .iter()
+                    .flat_map(|var| variables.free_in(&Type::Var(*var)));
+                errors.covers(definition) || open.any(|root| shared.contains(&root))
             });
-        }
+            unsettled.report(missing)
+        };
         OpenRoundEnd {
-            missing: self.reports(missing, unifier),
-            held: std::mem::take(&mut self.held),
+            missing,
+            held,
             fixed_later,
         }
-    }
-
-    fn reports(&mut self, missing: MissingAnnotations, unifier: &Unifier) -> OpenReports {
-        let opened = self.reads.take_opened();
-        if missing.is_empty() {
-            return OpenReports::default();
-        }
-        UnsettledReads::new(unifier, opened).report(missing)
     }
 }

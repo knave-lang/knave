@@ -1,0 +1,19 @@
+(defstruct pt
+  :x int)
+
+(defstruct qt
+  :x string)
+
+(defstruct outer
+  :in pt)
+
+(defstruct outer2
+  :in qt)
+
+(type f (fn (_) unit))
+
+(defn f (p) (println (:x (:in p))))
+
+(defn main ()
+  (println (+ 1 "s"))
+  (f (->outer (->pt 1))))

@@ -1,17 +1,17 @@
 use rustc_hash::FxHashSet;
 
+use super::bound_links::BoundLinks;
 use super::fields::FieldOwnerProblems;
 use super::missing_annotations::MissingAnnotations;
 use super::open_read_facts::OpenedRead;
 use super::open_reports::OpenReports;
-use super::read_links::ReadLinks;
 use super::ty::{Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
 
 pub(super) struct UnsettledReads<'u> {
     variables: TypeVariables<'u>,
-    links: ReadLinks,
+    links: BoundLinks,
     opened: Vec<OpenedRead>,
 }
 
@@ -19,9 +19,13 @@ impl<'u> UnsettledReads<'u> {
     pub(super) fn new(unifier: &'u Unifier, opened: Vec<OpenedRead>) -> Self {
         Self {
             variables: TypeVariables::new(unifier),
-            links: ReadLinks::of(unifier),
+            links: BoundLinks::of(unifier),
             opened,
         }
+    }
+
+    pub(super) fn tied_to(&self, vars: Vec<TypeVar>) -> FxHashSet<TypeVar> {
+        self.links.reached_from(vars)
     }
 
     pub(super) fn report(self, missing: MissingAnnotations) -> OpenReports {

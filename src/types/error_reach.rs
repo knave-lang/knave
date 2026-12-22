@@ -57,9 +57,9 @@ impl<'g> ErrorReach<'g> {
         &self,
         schemes: &FxHashMap<BindingId, Scheme>,
         variables: TypeVariables,
-    ) -> FxHashSet<TypeVar> {
+    ) -> Vec<TypeVar> {
         let Self::Dependents { dependencies, .. } = self else {
-            return FxHashSet::default();
+            return Vec::new();
         };
         let open_variables = schemes.iter().flat_map(|(definition, scheme)| {
             let open = variables.free_in(&scheme.body).into_iter();
@@ -69,10 +69,6 @@ impl<'g> ErrorReach<'g> {
             .filter(|(definition, _)| dependencies.is_shared(*definition))
             .map(|(_, variable)| variable)
             .collect()
-    }
-
-    pub(super) fn is_nowhere(&self) -> bool {
-        matches!(self, Self::Nowhere)
     }
 
     fn error_spans(diagnostics: &Diagnostics) -> impl Iterator<Item = Span> {

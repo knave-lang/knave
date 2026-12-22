@@ -27,7 +27,12 @@
 
 **If a fix changes emitted Rust that rustc refused, leave the label off.** That fix is a patch.
 
-**The person who merges the pull request applies the release label.** NEVER apply a release label to a pull request you do not merge.
+**The behavior reviewer sets the release label for each head it reviews.** The behavior reviewer is the reviewer that judges what a head's change does. The design reviewer is the reviewer that judges a head's design.
+
+- If the head's change takes `release:minor` by the table above, the behavior reviewer adds `release:minor`.
+- Otherwise, the behavior reviewer removes `release:minor`.
+
+**Each behavior review overwrites the release label that the last behavior review set.** The behavior reviewer NEVER applies `release:major`. The design reviewer NEVER adds or removes a release label.
 
 ## CI failures
 

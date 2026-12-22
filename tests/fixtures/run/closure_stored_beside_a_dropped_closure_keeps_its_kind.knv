@@ -1,0 +1,8 @@
+(defn first-of (a b)
+  (let (gone b) (some a)))
+
+(defn main ()
+  (local n (str "n"))
+  (match (first-of (fn () (str "q")) (fn () n))
+    ((some f) (println (f)) (println (f)))
+    (none (println 0))))

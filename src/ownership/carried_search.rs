@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::aliases::LetAliases;
+use super::call_signatures::CallSignatures;
 use super::carried_closures::CarriedClosures;
 use super::closure_uses::{ClosurePass, ClosureUses};
 use super::subtree::Subtree;
@@ -13,6 +14,7 @@ use crate::types::{
 pub(super) struct CarriedSearch<'a> {
     pub(super) program: &'a TypedProgram,
     pub(super) function_parameters: &'a FxHashMap<BindingId, Vec<BindingId>>,
+    pub(super) signatures: &'a CallSignatures<'a>,
     pub(super) written_kinds: &'a FxHashMap<BindingId, ClosureKind>,
 }
 
@@ -26,7 +28,7 @@ impl<'a> CarriedSearch<'a> {
             return CarriedClosures::default();
         }
         let parameters = uses.carried_among(self.parameters_of_inferred_kind());
-        CarriedClosures::new(parameters, uses.callers).returned_by(self.definitions())
+        CarriedClosures::new(parameters, uses.callers)
     }
 
     fn definitions(&self) -> impl Iterator<Item = &'a TypedDefinition> + use<'a> {
@@ -42,7 +44,6 @@ impl<'a> CarriedSearch<'a> {
         let expressions = Subtree::of(&definition.value);
         let aliases = LetAliases::in_expressions(&expressions);
         for expr in expressions {
-            uses.used.extend(Self::local(expr, &aliases));
             uses.called
                 .extend(Self::callee(expr).and_then(|callee| Self::local(callee, &aliases)));
             for (argument, target) in self.passes(expr) {
@@ -74,6 +75,7 @@ impl<'a> CarriedSearch<'a> {
         let targets = self.parameters_of(callee);
         (arguments.iter().enumerate())
             .filter(|(_, argument)| matches!(argument.value.ty, Type::Function(..)))
+            .filter(|(position, _)| !self.signatures.template_keeps(callee, *position))
             .map(|(position, argument)| (&argument.value, targets.get(position).copied()))
             .collect()
     }

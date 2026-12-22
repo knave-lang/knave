@@ -9,7 +9,6 @@ pub(super) struct ClosurePass {
 
 #[derive(Default)]
 pub(super) struct ClosureUses {
-    pub(super) used: FxHashSet<BindingId>,
     pub(super) called: FxHashSet<BindingId>,
     pub(super) passes: Vec<ClosurePass>,
     pub(super) callers: FxHashSet<BindingId>,
@@ -21,7 +20,7 @@ impl ClosureUses {
         parameters: impl Iterator<Item = BindingId>,
     ) -> FxHashSet<BindingId> {
         let mut carried: FxHashSet<BindingId> = parameters
-            .filter(|parameter| self.used.contains(parameter) && !self.called.contains(parameter))
+            .filter(|parameter| !self.called.contains(parameter))
             .collect();
         while let Some(passed) = self.passed_out_of(&carried) {
             carried.remove(&passed);

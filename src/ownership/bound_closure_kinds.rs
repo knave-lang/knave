@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::types::{ClosureKind, Type};
+use crate::types::{ClosureKind, Type, TypedPattern};
 
 #[derive(Default)]
 pub(super) struct BoundClosureKinds {
@@ -10,7 +10,7 @@ pub(super) struct BoundClosureKinds {
 }
 
 impl BoundClosureKinds {
-    pub(super) fn of_call_result(ty: &Type) -> Option<ClosureKind> {
+    pub(super) fn of_taken_value(ty: &Type) -> Option<ClosureKind> {
         match ty {
             Type::Function(ClosureKind::FnOnce, _, _) => Some(ClosureKind::FnOnce),
             _ => None,
@@ -23,6 +23,12 @@ impl BoundClosureKinds {
             Some(ClosureKind::FnOnce) => self.once.insert(binding),
             _ => false,
         };
+    }
+
+    pub(super) fn record_taken(&mut self, pattern: &TypedPattern) {
+        for binder in pattern.binders() {
+            self.record(binder.binding, Self::of_taken_value(&binder.ty));
+        }
     }
 
     pub(super) fn kind_of(&self, binding: BindingId) -> Option<ClosureKind> {

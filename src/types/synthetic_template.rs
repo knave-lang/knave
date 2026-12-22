@@ -65,6 +65,10 @@ impl SyntheticTemplate {
             && (Self::named(text).is_some() || text == Self::set_at(text.matches('[').count()))
     }
 
+    pub fn stores_item(template: &RustTemplate) -> bool {
+        !template.has_written_type() && *template.template == *Self::PUSH.text
+    }
+
     pub fn named(text: &str) -> Option<&'static Self> {
         Self::ALL.into_iter().find(|template| template.text == text)
     }

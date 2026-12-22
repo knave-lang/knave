@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closures_of_one_function_share_the_strongest_kind.knv
+---
+error[L0501]: use of moved value `plain`
+ --> check/returned_closures_of_one_function_share_the_strongest_kind.knv:9:13
+  |
+8 |   (println (plain))
+  |             ----- value moved here
+9 |   (println (plain)))
+  |             ^^^^^ value used here after it moved
+  |
+  = help: this closure moves a captured value, so it cannot be copied
+  = note: run `knave doc L0501` for an explanation

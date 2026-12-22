@@ -311,6 +311,7 @@ impl<'a> MoveChecker<'a> {
                 let mut arm_moves = Vec::new();
                 for arm in &matched.arms {
                     self.moved.clone_from(&before);
+                    self.closure_kinds.record_taken(&arm.pattern);
                     self.block(&arm.body, usage);
                     arm_moves.push(self.moved.clone());
                 }
@@ -363,7 +364,7 @@ impl<'a> MoveChecker<'a> {
             }
             TypedExprKind::Call(..) => {
                 self.expr(value, ReadUsage::Move);
-                BoundClosureKinds::of_call_result(&value.ty)
+                BoundClosureKinds::of_taken_value(&value.ty)
             }
             _ => {
                 self.expr(value, ReadUsage::Move);
@@ -381,8 +382,7 @@ impl<'a> MoveChecker<'a> {
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
         match &callee.kind {
             TypedExprKind::Fn(lambda) => self.closure(lambda),
-            TypedExprKind::Leaf(TypedLeaf::Global(_)) | TypedExprKind::Leaf(TypedLeaf::Rust(_)) => {
-            }
+            TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_)) => {}
             _ => {
                 let usage = self.callee_usage(callee);
                 self.expr(callee, usage);

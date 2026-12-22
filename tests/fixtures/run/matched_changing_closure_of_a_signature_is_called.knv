@@ -1,0 +1,15 @@
+(defn wrap (value) (some value))
+
+(type wrap-mut
+  (fn ((fn-mut () int))
+    (option (fn-mut () int))))
+
+(def wrap-mut wrap)
+
+(defn main ()
+  (match (wrap 3)
+    ((some n) (println n))
+    (none (println 0)))
+  (match (wrap-mut (fn () 3))
+    ((some f) (println (f)))
+    (none (println 0))))

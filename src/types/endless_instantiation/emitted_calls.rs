@@ -1,4 +1,6 @@
-use super::{ContainerView, EmittedGenerics, Implementations, PassedType, TypeShape};
+use super::{
+    ContainerView, EmittedGenerics, Implementations, PassedType, TemplateBounds, TypeShape,
+};
 use crate::core::{AutoborrowedReceiver, ParsedTemplate};
 use crate::types::borrowed_index::BorrowedIndex;
 use crate::types::clause_choice::ClauseChoice;
@@ -43,6 +45,16 @@ impl<'p> EmittedCalls<'p> {
         })
     }
 
+    pub(super) fn takes_any_type_at(&self, position: usize, callee: &TypedExpr) -> bool {
+        let written = self
+            .called_definition(callee)
+            .map_or(callee, |definition| &definition.value);
+        let TypedExprKind::Leaf(TypedLeaf::Rust(template)) = &written.kind else {
+            return false;
+        };
+        TemplateBounds::of(template).is_some_and(|bounds| bounds.takes_a_variable_at(position))
+    }
+
     fn reads_template(&self, callee: &TypedExpr, reads: impl Fn(&ParsedTemplate) -> bool) -> bool {
         ClauseChoice::new(self.program).read_selected_template(callee, false, reads)
     }
@@ -82,15 +94,23 @@ impl<'p> EmittedCalls<'p> {
 
 #[cfg(test)]
 mod tests {
-    use super::{EmittedCalls, PassedType};
+    use super::{EmittedCalls, Implementations, PassedType};
     use crate::types::ClosureKind;
     use crate::types::ty::Type;
+    use crate::types::typed_program_fixture::TypedProgramFixture;
 
     struct CallFixture;
 
     impl CallFixture {
         fn of(parameter: Type, result: Type) -> Type {
             Type::Function(ClosureKind::Fn, vec![parameter], Box::new(result))
+        }
+
+        fn takes_any_type(name: &str, source: &str) -> bool {
+            let typed = TypedProgramFixture::new(source);
+            let implementations = Implementations::new(typed.program());
+            let calls = EmittedCalls::new(typed.program(), &implementations);
+            calls.takes_any_type_at(0, typed.definition_value(name))
         }
     }
 
@@ -115,6 +135,20 @@ mod tests {
         let called =
             EmittedCalls::called_as_checked(&checked, &[PassedType::Emitted(lent.clone())]);
         assert_eq!(called, CallFixture::of(lent, unit));
+    }
+
+    #[test]
+    fn a_template_takes_any_type_only_at_a_type_variable() {
+        let variable = r#"(def keep (rust "{0}.clone()" (where ((a clone)) (fn (a) a))))"#;
+        let number = r#"(def keep (rust "{0}.abs()" (fn (int) int)))"#;
+        assert!(CallFixture::takes_any_type("keep", variable));
+        assert!(!CallFixture::takes_any_type("keep", number));
+    }
+
+    #[test]
+    fn a_callee_that_is_no_template_takes_no_type() {
+        let source = "(defn main () (println 1))";
+        assert!(!CallFixture::takes_any_type("main", source));
     }
 
     #[test]

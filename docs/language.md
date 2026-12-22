@@ -1591,6 +1591,7 @@ The compiler compares the types that the emitted Rust passes, so a borrow that R
 - The type grows through a call of a function that a local holds, as in `(let (f again) (f (ref x) 1))`.
 - The type grows by the borrow of a field that is written as an item of a vector literal of several items, as in `(again (at (vec (:value t) (:value t)) 1))`.
 - The type grows by a borrow in the result of a template that calls a method on a written `ref`, as in `(->tag (clone (ref (same (:value t)))))`.
+- The type grows by a borrow in the result of a template that calls a method on its first argument and takes that argument by value, because the template does not say whether the method keeps the borrow. An example is `(->tag (keep (same (:value t))))`, where `keep` is `(rust "{0}.clone()" (where ((a clone)) (fn (a) a)))` and nothing else in the `impl` clones an `a`.
 
 Rust also stops at 128 nested types, and its count does not start again at a function without type parameters, so a chain that ends can still be too long for Rust, which is `L0604`.
 

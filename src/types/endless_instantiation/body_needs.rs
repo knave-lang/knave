@@ -126,11 +126,12 @@ impl<'p> BodyNeeds<'p> {
             return PassedType::OfUnfinishedNeed(need);
         }
         let emitted = EmittedArgument::new(argument, self.visit(&argument.value));
-        let reads_a_member = self.calls.reads_a_member_of(position, call.callee);
-        PassedType::Emitted(if reads_a_member {
-            emitted.passed_for_a_member()
-        } else {
+        PassedType::Emitted(if !self.calls.reads_a_member_of(position, call.callee) {
             emitted.passed()
+        } else if self.calls.takes_any_type_at(position, call.callee) {
+            emitted.passed_without_references()
+        } else {
+            emitted.passed_for_a_member()
         })
     }
 

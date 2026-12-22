@@ -1,6 +1,7 @@
 use super::TypeShape;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedArgument, TypedExprKind};
+use crate::types::unborrowed::Unborrowed;
 
 pub(super) struct EmittedArgument<'e> {
     argument: &'e TypedArgument,
@@ -31,6 +32,10 @@ impl<'e> EmittedArgument<'e> {
         })
     }
 
+    pub(super) fn passed_without_references(&self) -> Type {
+        Unborrowed::of(&self.passed()).clone()
+    }
+
     fn written_borrows(&self) -> usize {
         let borrowed =
             std::iter::successors(Some(&self.argument.value), |value| match &value.kind {
@@ -44,7 +49,7 @@ impl<'e> EmittedArgument<'e> {
 #[cfg(test)]
 mod tests {
     use super::EmittedArgument;
-    use crate::core::{Literal, ReferenceKind};
+    use crate::core::{ClosureKind, Literal, ReferenceKind};
     use crate::source::{SourceId, Span};
     use crate::types::ty::Type;
     use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
@@ -101,6 +106,23 @@ mod tests {
         let passed = |borrow| ArgumentFixture::passed(nested.clone(), nested.clone(), borrow);
         assert_eq!(passed(Borrow::Deref(2)), Type::unit());
         assert_eq!(passed(Borrow::Collapse(1)), Type::shared(Type::unit()));
+    }
+
+    #[test]
+    fn an_argument_passed_without_references_keeps_the_references_inside_its_value() {
+        let returning_a_reference = Type::Function(
+            ClosureKind::Fn,
+            vec![],
+            Box::new(Type::shared(Type::unit())),
+        );
+        let value = ArgumentFixture::value(returning_a_reference.clone());
+        let argument = TypedArgument {
+            value,
+            borrow: Borrow::Shared,
+        };
+        let emitted = Type::mutable(returning_a_reference.clone());
+        let passed = EmittedArgument::new(&argument, emitted).passed_without_references();
+        assert_eq!(passed, returning_a_reference);
     }
 
     #[test]

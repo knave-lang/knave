@@ -33,9 +33,10 @@ impl PanicReport {
             .any(|line| line.contains(Self::OVERFLOWED_STACK));
         let exit = match (status.code(), panic_line) {
             _ if overflowed => ExitKind::StackOverflow,
-            (Some(Self::PANIC_CODE), Some(position)) => {
-                ExitKind::Panic(lines[position + 1..].join("\n"))
-            }
+            (Some(Self::PANIC_CODE), Some(position)) => ExitKind::Panic {
+                first_line: lines[position].to_string(),
+                message: lines[position + 1..].join("\n"),
+            },
             (Some(code), _) => ExitKind::Code(code),
             (None, _) => ExitKind::Signal(Self::signal(status)),
         };
@@ -103,7 +104,7 @@ mod tests {
     }
 
     #[test]
-    fn keeps_the_panic_message_and_only_what_the_program_wrote() {
+    fn keeps_the_first_panic_line_the_message_and_only_what_the_program_wrote() {
         let outcome = PanicReport::outcome(Finished {
             status: PanicFixture::exited(101),
             stdout: b"1\n".to_vec(),
@@ -114,7 +115,10 @@ mod tests {
             RunOutcome {
                 stdout: b"1\n".to_vec(),
                 stderr: b"reading\n\n".to_vec(),
-                exit: ExitKind::Panic("index out of bounds\nthe len is 2".to_string()),
+                exit: ExitKind::Panic {
+                    first_line: "thread 'main' panicked at main.knv:5:25:".to_string(),
+                    message: "index out of bounds\nthe len is 2".to_string(),
+                },
             }
         );
     }

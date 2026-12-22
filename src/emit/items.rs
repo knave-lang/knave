@@ -1459,7 +1459,7 @@ impl<'a> ItemEmitter<'a> {
         }
     }
 
-    fn expressions(&self, module: ModuleId, value: &TypedExpr) -> ExpressionEmitter<'a> {
+    fn expressions(&self, module: ModuleId, value: &'a TypedExpr) -> ExpressionEmitter<'a> {
         let reserved = self
             .plan
             .items_of(module)
@@ -1474,7 +1474,7 @@ impl<'a> ItemEmitter<'a> {
                 .iter()
                 .copied(),
         );
-        let local_closures = LocalClosures::of(self.program, value);
+        let local_closures = LocalClosures::of(self.program, self.plan, value);
         mutable.extend(local_closures.mutably_borrowed_arguments());
         let reused_locals = ReusedLocals::of(self.program, value);
         let changed = reused_locals.changed_locals(|parameter| mutable.contains(parameter));

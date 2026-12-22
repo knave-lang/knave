@@ -13,9 +13,10 @@ impl<'a> GenericFunctionLocal<'a> {
     }
 
     pub(super) fn annotated(&self, binder: &TypedBinder, value: &TypedExpr) -> TypedBinder {
+        let binder = binder.with_written_type(value);
         TypedBinder {
             annotated: binder.annotated || self.needs_function_type(value),
-            ..binder.clone()
+            ..binder
         }
     }
 

@@ -81,6 +81,7 @@ mod form_results;
 mod forms;
 mod function_frame;
 mod function_shape;
+mod generalizable_variables;
 mod generalization;
 #[cfg(test)]
 mod generalization_fixture;
@@ -200,6 +201,8 @@ mod reaching_structs;
 mod read_kind;
 mod read_settlements;
 mod read_variables;
+#[cfg(test)]
+mod read_variables_fixture;
 mod reader_shape;
 mod receiver_kind;
 mod recorded_closures;
@@ -226,6 +229,7 @@ mod row_settlement;
 mod rust_leaf;
 mod rust_types;
 mod scheme_bindings;
+mod scheme_generics;
 mod scheme_lowering;
 mod selfless_method;
 mod selfless_methods;

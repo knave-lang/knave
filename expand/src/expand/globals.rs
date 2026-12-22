@@ -5,6 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::Expander;
 use super::budget_arena::BudgetId;
 use super::problems::ExpandProblems;
+use super::program_only_problems::ProgramOnlyProblems;
 use super::top_level_check::TopLevelCheck;
 use crate::core::{BindingId, Declaration, Expr};
 use crate::diagnostic::Diagnostic;
@@ -162,6 +163,10 @@ impl Expander<'_> {
         span: Span,
     ) -> Result<Rc<Expr>, Diagnostic> {
         self.decode_saved_global(binding);
+        if !self.tables.globals.states.contains_key(&binding) {
+            let method = self.tables.bindings.get(binding);
+            return Err(ProgramOnlyProblems::trait_method(method, span));
+        }
         match self
             .tables
             .globals

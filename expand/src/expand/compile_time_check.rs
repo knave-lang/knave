@@ -2,6 +2,7 @@ use super::Expander;
 use super::globals::CompileTimeCheck;
 use super::macro_call_lookup::MacroCallLookup;
 use super::problems::ExpandProblems;
+use super::program_only_problems::ProgramOnlyProblems;
 use crate::core::{
     BindingId, BindingKind, CollectionForm, Control, Expr, ExprKind, ExpressionForm, KernelForm,
     Lambda, Leaf,
@@ -53,7 +54,7 @@ impl Expander<'_> {
 
     fn macro_program_only(&self, span: Span) -> Option<Diagnostic> {
         let origin = self.tables.macro_origins.calls.introducing_macro(span)?;
-        Some(ExpandProblems::macro_program_only(
+        Some(ProgramOnlyProblems::expansion(
             &origin.name,
             span,
             origin.defined,
@@ -99,7 +100,7 @@ impl Expander<'_> {
         if let ExprKind::Leaf(Leaf::Rust(_)) = value.kind() {
             let problem = self
                 .macro_program_only(span)
-                .unwrap_or_else(|| ExpandProblems::program_only(&name, span, value.span()));
+                .unwrap_or_else(|| ProgramOnlyProblems::definition(&name, span, value.span()));
             return Err(Self::routed(problem, through));
         }
         match self.tables.globals.compile_time_check(binding) {

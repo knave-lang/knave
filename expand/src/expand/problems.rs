@@ -4,7 +4,6 @@ use std::rc::Rc;
 use super::module_path_problems::ModulePathProblems;
 use crate::core::{KernelForm, KernelType, Keyword, ModulePath, Namespace};
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label, MissingName, Suggestion};
-use crate::interpret::InterpretProblems;
 use crate::language::Language;
 use crate::modules::UnlistedLibrary;
 use crate::modules::{HiddenSourceModule, LocalModuleClash};
@@ -22,18 +21,6 @@ pub struct ExpandProblems;
 impl ExpandProblems {
     const QUOTE_SHORTHAND: char = '\'';
     const SIMILAR_SPELLING_HELP: &'static str = "a name with a similar spelling exists";
-    const CODE_REPLACEMENTS: [(&'static str, &'static str, &'static str); 9] = [
-        ("+", "number-add", "code"),
-        ("-", "number-sub", "code"),
-        ("<", "number-lt", "code"),
-        ("<=", "number-le", "code"),
-        (">", "number-gt", "code"),
-        (">=", "number-ge", "code"),
-        ("=", "value-eq", "code"),
-        ("not", "bool-not", "code"),
-        ("map", "map-list", "prelude/macros"),
-    ];
-
     pub fn malformed_type_template(span: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::BAD_TYPE_TEMPLATE,
@@ -991,50 +978,6 @@ impl ExpandProblems {
             format!("`{name}` has errors, so macro code cannot use it"),
             Label::new(span, "used by macro code here"),
         )
-    }
-
-    pub fn program_only(name: &str, used: Span, defined: Span) -> Diagnostic {
-        let diagnostic = Diagnostic::error(
-            DiagnosticCode::PROGRAM_ONLY,
-            format!("`{name}` belongs to the program, so macro code cannot run it"),
-            Label::new(used, "macro code runs this"),
-        )
-        .with_label(Label::new(
-            defined,
-            format!("`{name}` is Rust code that runs in the program"),
-        ))
-        .with_help(InterpretProblems::RETURN_AS_CODE_HELP);
-        Self::with_code_replacement(diagnostic, name)
-    }
-
-    fn with_code_replacement(diagnostic: Diagnostic, name: &str) -> Diagnostic {
-        match Self::code_replacement(name) {
-            Some((replacement, module)) => diagnostic.with_help(format!(
-                "in macro code, use `{replacement}` from `{module}` instead"
-            )),
-            None => diagnostic,
-        }
-    }
-
-    pub fn macro_program_only(name: &str, used: Span, defined: Span) -> Diagnostic {
-        let diagnostic = Diagnostic::error(
-            DiagnosticCode::PROGRAM_ONLY,
-            format!("`{name}` belongs to the program, so macro code cannot run it"),
-            Label::new(used, "macro code runs this"),
-        )
-        .with_label(Label::new(
-            defined,
-            format!("`{name}` expands to Rust code that runs in the program"),
-        ))
-        .with_help(InterpretProblems::RETURN_AS_CODE_HELP);
-        Self::with_code_replacement(diagnostic, name)
-    }
-
-    fn code_replacement(name: &str) -> Option<(&'static str, &'static str)> {
-        Self::CODE_REPLACEMENTS
-            .iter()
-            .find(|(program, _, _)| *program == name)
-            .map(|(_, replacement, module)| (*replacement, *module))
     }
 
     pub fn broken_macro(name: &str, span: Span) -> Diagnostic {

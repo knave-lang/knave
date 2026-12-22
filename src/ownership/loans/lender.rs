@@ -2,6 +2,7 @@ use super::access::{Borrowing, Move};
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
+use super::loan_id::LoanId;
 use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
@@ -37,6 +38,10 @@ impl<'l, 'w> Lender<'l, 'w> {
 
     pub fn lend_temporary(&mut self, value: &'w TypedExpr) -> Holdings {
         Holdings::from(self.loans.record_temporary(value))
+    }
+
+    pub fn lend_probe(&mut self) -> LoanId {
+        self.loans.record_probe()
     }
 
     pub fn read(&mut self, place: LoanPlace, span: Span) {

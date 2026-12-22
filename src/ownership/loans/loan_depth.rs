@@ -3,7 +3,8 @@ pub struct LoanDepth(usize);
 
 impl LoanDepth {
     pub const TOP: Self = Self(0);
-    pub const DEEPEST: Self = Self(15);
+    pub const LAYERS: usize = 16;
+    pub const DEEPEST: Self = Self(Self::LAYERS - 1);
 
     pub fn at(index: usize) -> Self {
         Self(index.min(Self::DEEPEST.0))
@@ -14,6 +15,10 @@ impl LoanDepth {
             Self::DEEPEST => Some(self),
             _ => self.0.checked_add_signed(offset).map(Self::at),
         }
+    }
+
+    pub fn offset_from(self, other: Self) -> isize {
+        self.0 as isize - other.0 as isize
     }
 
     #[cfg(test)]

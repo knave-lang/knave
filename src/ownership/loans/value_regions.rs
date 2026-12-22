@@ -39,10 +39,17 @@ impl ValueRegions {
     }
 
     pub fn of_holdings(&self, held: &Holdings) -> BTreeSet<LoanId> {
-        held.loans()
-            .chain(held.values().flat_map(|value| self.placed(value)))
+        self.layers_of_holdings(held)
             .map(|(_, loan)| loan)
             .collect()
+    }
+
+    pub fn layers_of_holdings<'h>(
+        &'h self,
+        held: &'h Holdings,
+    ) -> impl Iterator<Item = (LoanDepth, LoanId)> + 'h {
+        held.loans()
+            .chain(held.values().flat_map(|value| self.placed(value)))
     }
 
     fn layers_of(&self, binding: BindingId) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {

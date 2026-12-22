@@ -1,13 +1,21 @@
+use super::shared_lifetimes::SharedLifetimes;
+use super::stored_references::StoredReferences;
 use super::type_memo::TypeMemo;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{
-    BorrowingTypes, CopyRules, Pipelines, TemplateTies, Type, TypedExpr, TypedExprKind,
-    TypedProgram, TypedStructExpr,
+    BorrowingTypes, CopyRules, Pipelines, TemplateTies, Type, TypedExpr, TypedProgram,
 };
+
+pub enum HeldLayers {
+    Nothing,
+    Separate,
+    OneLifetime,
+}
 
 pub struct LoanRules<'p> {
     program: &'p TypedProgram,
     ties: ResultTies<'p>,
+    shared_lifetimes: SharedLifetimes<'p>,
     copy: CopyRules<'p>,
     pipelines: Pipelines<'p>,
     moved: TypeMemo,
@@ -19,6 +27,7 @@ impl<'p> LoanRules<'p> {
         Self {
             program,
             ties: ResultTies::new(program),
+            shared_lifetimes: SharedLifetimes::new(program),
             copy: CopyRules::new(&program.declarations, &program.generics),
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
             moved: TypeMemo::default(),
@@ -39,26 +48,21 @@ impl<'p> LoanRules<'p> {
             .opaque_result_captures(callee, |ty| self.can_keep_a_closure(ty))
     }
 
-    pub fn reads_through_a_stored_reference(&self, read: &TypedExpr) -> bool {
-        match &read.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                self.stores_reference(&owner.ty, &label.name)
-                    || self.reads_through_a_stored_reference(owner)
-            }
-            _ => read.ty.is_reference(),
+    pub fn stored_references(&self) -> StoredReferences<'p> {
+        StoredReferences::new(self.program)
+    }
+
+    pub fn held_layers(&self, value: &TypedExpr) -> HeldLayers {
+        if !self.holds_a_borrow(&value.ty) {
+            HeldLayers::Nothing
+        } else if self.shared_lifetimes.span_the_layers_of(value, &self.ties) {
+            HeldLayers::OneLifetime
+        } else {
+            HeldLayers::Separate
         }
     }
 
-    fn stores_reference(&self, owner: &Type, field: &str) -> bool {
-        self.program
-            .declarations
-            .types()
-            .structs()
-            .behind(owner)
-            .is_some_and(|found| found.definition.holds_reference_in(field, found.arguments))
-    }
-
-    pub fn holds_a_borrow(&self, ty: &Type) -> bool {
+    fn holds_a_borrow(&self, ty: &Type) -> bool {
         self.can_keep_a_closure(ty)
             || self
                 .borrowing

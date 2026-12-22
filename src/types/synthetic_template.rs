@@ -5,12 +5,13 @@ pub struct SyntheticTemplate {
     text: &'static str,
     lifetime: &'static [usize],
     held: &'static [usize],
+    beneath: &'static [usize],
 }
 
 impl SyntheticTemplate {
     pub const ITERATE: Self = Self::borrowing("{0}.iter()");
     pub const ITERATE_COPIED: Self = Self::borrowing("{0}.iter().copied()");
-    pub const COPY_OUT_OF_OPTION: Self = Self::holding("{0}.copied()");
+    pub const COPY_OUT_OF_OPTION: Self = Self::copying_out("{0}.copied()");
     pub const LOOK_UP: Self = Self::borrowing("{0}.get({1})");
     pub const SLICE_LOOK_UP: Self = Self::borrowing("{0}.get({index? 1})");
     pub const KEYS: Self = Self::borrowing("{0}.keys()");
@@ -23,6 +24,7 @@ impl SyntheticTemplate {
         text: "@map-update",
         lifetime: &[],
         held: &[0, 1],
+        beneath: &[],
     };
 
     pub const ALL: [&'static Self; 10] = [
@@ -43,14 +45,16 @@ impl SyntheticTemplate {
             text,
             lifetime: &[0],
             held: &[],
+            beneath: &[],
         }
     }
 
-    const fn holding(text: &'static str) -> Self {
+    const fn copying_out(text: &'static str) -> Self {
         Self {
             text,
             lifetime: &[],
             held: &[0],
+            beneath: &[0],
         }
     }
 
@@ -59,6 +63,7 @@ impl SyntheticTemplate {
             text,
             lifetime: &[],
             held: &[],
+            beneath: &[],
         }
     }
 
@@ -84,6 +89,6 @@ impl SyntheticTemplate {
     }
 
     pub fn ties(&self) -> TemplateTies {
-        TemplateTies::new(self.lifetime, self.held)
+        TemplateTies::new(self.lifetime, self.held).beneath(self.beneath)
     }
 }

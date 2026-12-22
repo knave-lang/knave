@@ -13,6 +13,7 @@ pub struct TemplateTies {
     lifetime: TiedPositions,
     held: TiedPositions,
     beneath: TiedPositions,
+    through_callbacks: TiedPositions,
 }
 
 impl TemplateTies {
@@ -21,10 +22,10 @@ impl TemplateTies {
             lifetime: TiedPositions::of(lifetime.iter().copied()),
             held: TiedPositions::of(held.iter().copied()),
             beneath: TiedPositions::default(),
+            through_callbacks: TiedPositions::default(),
         }
     }
 
-    #[cfg(test)]
     pub fn beneath(self, positions: &[usize]) -> Self {
         Self {
             beneath: TiedPositions::of(positions.iter().copied()),
@@ -41,8 +42,13 @@ impl TemplateTies {
         let lifetime = TiedPositions::of(Self::lifetime_ties(parameters, result)?).union(
             &TiedPositions::of(iterators.kept_references(parameters, result)),
         );
-        let held = TiedPositions::of(Self::held_ties(parameters, result, &generics))
-            .union(&TiedPositions::of(iterators.adapted(parameters, result)));
+        let shared = TiedPositions::of(Self::held_ties(parameters, result, &generics));
+        let adapted = TiedPositions::of(iterators.adapted(parameters, result));
+        let held = shared.union(&adapted);
+        let through_callbacks =
+            TiedPositions::of(adapted.positions().filter(|position| {
+                !shared.contains(*position) && Self::take_a_callback(parameters)
+            }));
         let beneath = TiedPositions::of(held.positions().filter(|position| {
             !lifetime.contains(*position)
                 && matches!(parameters[*position], Type::Ref(..) | Type::Mut(..))
@@ -51,7 +57,14 @@ impl TemplateTies {
             lifetime,
             held,
             beneath,
+            through_callbacks,
         })
+    }
+
+    fn take_a_callback(parameters: &[Type]) -> bool {
+        parameters
+            .iter()
+            .any(|parameter| matches!(parameter, Type::Function(..)))
     }
 
     pub fn widened(known: Option<Self>, other: Option<Self>) -> Option<Self> {
@@ -61,10 +74,15 @@ impl TemplateTies {
             TiedPositions::of(held.positions().filter(|position| {
                 known.reads_beneath(*position) && other.reads_beneath(*position)
             }));
+        let through_callbacks = TiedPositions::of(held.positions().filter(|position| {
+            known.holds_only_through_callbacks(*position)
+                && other.holds_only_through_callbacks(*position)
+        }));
         Some(Self {
             lifetime: known.lifetime.union(&other.lifetime),
             held,
             beneath,
+            through_callbacks,
         })
     }
 
@@ -73,6 +91,8 @@ impl TemplateTies {
             Some(PositionTie::Lent)
         } else if self.beneath.contains(position) {
             Some(PositionTie::HeldBeneath)
+        } else if self.through_callbacks.contains(position) {
+            Some(PositionTie::HeldThroughCallbacks)
         } else if self.held.contains(position) {
             Some(PositionTie::Held)
         } else {
@@ -82,6 +102,10 @@ impl TemplateTies {
 
     fn reads_beneath(&self, position: usize) -> bool {
         !self.held.contains(position) || self.beneath.contains(position)
+    }
+
+    fn holds_only_through_callbacks(&self, position: usize) -> bool {
+        !self.held.contains(position) || self.through_callbacks.contains(position)
     }
 
     fn held_ties(parameters: &[Type], result: &Type, generics: &[GenericId]) -> Vec<usize> {
@@ -205,6 +229,7 @@ mod tests {
     use crate::types::pipelines::Pipelines;
     use crate::types::rust_types::RustTypeTable;
     use crate::types::template_author::TemplateAuthor;
+    use crate::types::tied_positions::TiedPositions;
     use crate::types::ty::{GenericId, GenericParam, Lifetime, Scheme, Type};
 
     struct TiesFixture;
@@ -328,6 +353,25 @@ mod tests {
         );
         let ties = TiesFixture::ties(vec![Type::str_ref(), callback], Type::str_ref());
         assert_eq!(ties, Some(TemplateTies::new(&[0], &[])));
+    }
+
+    #[test]
+    fn a_widened_tie_reads_through_callbacks_only_when_every_type_does() {
+        let mapped = TemplateTies {
+            through_callbacks: TiedPositions::of([0]),
+            ..TemplateTies::new(&[], &[0])
+        };
+        let plain = TemplateTies::new(&[], &[0]);
+        let untied = TemplateTies::new(&[], &[]);
+        assert_eq!(mapped.tie_at(0), Some(PositionTie::HeldThroughCallbacks));
+        assert_eq!(
+            TemplateTies::widened(Some(mapped.clone()), Some(plain.clone())),
+            Some(plain)
+        );
+        assert_eq!(
+            TemplateTies::widened(Some(mapped.clone()), Some(untied)),
+            Some(mapped)
+        );
     }
 
     #[test]

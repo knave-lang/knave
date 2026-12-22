@@ -1,0 +1,31 @@
+(defn whole (s) (as-str s))
+
+(defn read-by-a-closure (n)
+  (collect (map (vec (str n)) (fn (x) (as-str x)))))
+
+(defn read-through-a-local (n)
+  (collect (map (vec (str " a" n))
+             (fn (x)
+               (let (text (as-str x)) (trim text))))))
+
+(defn read-by-a-function (n)
+  (collect (map (vec (str " b" n)) whole)))
+
+(defn read-in-two-steps (n)
+  (collect (map (map (vec (str " c" n))
+                  (fn (x) (as-str x)))
+                (fn (y) (trim y)))))
+
+(defn still-lazy (n)
+  (map (vec n 4) (fn (x) (+ x 1))))
+
+(defn main ()
+  (println (len (the (vec (ref str))
+                     (read-by-a-closure 1))))
+  (println (len (the (vec (ref str))
+                     (read-through-a-local 1))))
+  (println (len (the (vec (ref str))
+                     (read-by-a-function 1))))
+  (println (len (the (vec (ref str))
+                     (read-in-two-steps 1))))
+  (println (count (still-lazy 1))))

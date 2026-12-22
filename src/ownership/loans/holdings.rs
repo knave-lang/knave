@@ -19,6 +19,11 @@ pub struct CaptureLoans {
     pub others: Holdings,
 }
 
+pub struct LazyItems {
+    pub source: Holdings,
+    pub items: Holdings,
+}
+
 impl Holdings {
     pub fn narrowed(self, kept: KeptCaptures) -> Self {
         if self.captures.is_empty() && self.values.is_empty() {
@@ -105,6 +110,22 @@ impl From<CaptureLoans> for Holdings {
             captures: CaptureSets::new(all, result_captures),
             ..held
         }
+    }
+}
+
+impl From<LazyItems> for Holdings {
+    fn from(lazy: LazyItems) -> Self {
+        let kept_by_items: SortedSet<LoanId> = lazy.items.loans().map(|(_, loan)| loan).collect();
+        let kept_until_read: SortedSet<LoanId> = lazy
+            .source
+            .loans()
+            .map(|(_, loan)| loan)
+            .filter(|loan| !kept_by_items.contains(loan))
+            .collect();
+        let mut held = lazy.source.merged(lazy.items);
+        held.captures
+            .extend(&CaptureSets::new(kept_until_read.clone(), kept_until_read));
+        held
     }
 }
 

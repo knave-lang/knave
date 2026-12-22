@@ -7,12 +7,15 @@ use super::closure_captures::ClosureCaptures;
 use super::expression_walk::ExpressionWalk;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
+use super::item_callback::ItemCallback;
+use super::item_reads::ItemReads;
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
-use super::loan_rules::LoanRules;
+use super::loan_rules::{HeldLayers, LoanRules};
 use super::loop_walk::LoopWalk;
 use super::point_id::PointId;
+use super::stored_references::StoredReferences;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::source::Span;
@@ -132,11 +135,15 @@ impl<'w> BodyWalk<'w> {
         let Some(place) = LoanPlace::of(expr) else {
             return self.temporary_field_read(expr, owner, at);
         };
-        let read = self.expr(Self::path_root(owner), at);
+        let root = StoredReferences::path_root(owner);
+        let read = self.expr(root, at);
         if !expr.ty.is_reference() {
-            return read;
+            return Self::copied_out_of(root, read);
         }
-        if self.rules().reads_through_a_stored_reference(expr) {
+        if self.rules.stored_references().lie_on(expr) {
+            return self.read_after(Self::copied_out_of(root, read), place, expr.span);
+        }
+        if root.ty.is_reference() {
             return self.read_after(read, place, expr.span);
         }
         let shared = <dyn LoanKind>::of(ReferenceKind::Shared);
@@ -150,23 +157,27 @@ impl<'w> BodyWalk<'w> {
         at: PointId,
     ) -> Walked {
         let read = self.expr(owner, at);
-        if !expr.ty.is_reference() || self.rules().reads_through_a_stored_reference(expr) {
+        if !expr.ty.is_reference() || self.rules.stored_references().are_read_by(expr) {
+            return Self::copied_out_of(owner, read);
+        }
+        if owner.ty.is_reference() || self.rules.stored_references().lie_on(owner) {
             return read;
         }
         self.builder.lend_temporary_after(read, expr)
+    }
+
+    fn copied_out_of(owner: &TypedExpr, read: Walked) -> Walked {
+        if owner.ty.is_reference() {
+            Walked::holding(read.end, read.held.referent())
+        } else {
+            read
+        }
     }
 
     fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {
         let point = self.builder.join(&[read.end]);
         self.builder.lender(point).read(place, span);
         Walked::holding(point, read.held)
-    }
-
-    fn path_root(owner: &'w TypedExpr) -> &'w TypedExpr {
-        match &owner.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(inner, _)) => Self::path_root(inner),
-            _ => owner,
-        }
     }
 
     fn sequence(&mut self, values: impl Iterator<Item = &'w TypedExpr>, at: PointId) -> Walked {
@@ -243,10 +254,10 @@ impl<'w> BodyWalk<'w> {
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.expr_holding(expr, at);
-        if self.rules.holds_a_borrow(&expr.ty) {
-            walked
-        } else {
-            Walked::at(walked.end)
+        match self.rules.held_layers(expr) {
+            HeldLayers::Nothing => Walked::at(walked.end),
+            HeldLayers::Separate => walked,
+            HeldLayers::OneLifetime => walked.held_at_every_layer(),
         }
     }
 
@@ -271,6 +282,23 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
 
     fn builder(&mut self) -> &mut BodyBuilder<'w> {
         &mut self.builder
+    }
+
+    fn item_reads(&self, callback: &'w TypedLambda) -> ItemReads {
+        let result = callback
+            .body
+            .tail()
+            .map(|tail| self.rules.held_layers(tail));
+        if matches!(result, None | Some(HeldLayers::Nothing)) {
+            return ItemReads::default();
+        }
+        let mut walk = Self::new(self.rules);
+        let item = ItemReads::probing(walk.builder.lender(PointId::ENTRY).lend_probe());
+        for parameter in &callback.params {
+            walk.builder.define(PointId::ENTRY, parameter, &item);
+        }
+        let coerced_layers = ItemCallback::new(callback).coerced_layers();
+        ItemReads::of_probe(&walk.walk(callback)).beneath(coerced_layers)
     }
 }
 

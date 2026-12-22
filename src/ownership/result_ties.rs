@@ -69,7 +69,7 @@ impl<'p> ResultTies<'p> {
         can_keep_a_closure(result).then_some(parameters.as_slice())
     }
 
-    fn called_function(
+    pub fn called_function(
         &self,
         callee: &TypedExpr,
     ) -> Option<(&'p TypedDefinition, &'p TypedLambda)> {

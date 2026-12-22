@@ -1,4 +1,5 @@
-use super::holdings::Holdings;
+use super::holdings::{Holdings, LazyItems};
+use super::item_reads::ItemReads;
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
@@ -60,7 +61,21 @@ impl<'c> CallSite<'c> {
         }
     }
 
-    pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
+    pub fn item_callbacks(&self) -> impl Iterator<Item = &'c TypedExpr> + '_ {
+        let reads_items = (0..self.arguments.len())
+            .any(|position| self.tie_at(position) == Some(PositionTie::HeldThroughCallbacks));
+        self.arguments
+            .iter()
+            .map(|argument| &argument.value)
+            .filter(move |value| reads_items && matches!(value.ty, Type::Function(..)))
+    }
+
+    pub fn result_holdings(
+        &self,
+        called: Holdings,
+        passed: Vec<PassedHoldings>,
+        items: &ItemReads,
+    ) -> Holdings {
         let held =
             passed
                 .into_iter()
@@ -70,6 +85,11 @@ impl<'c> CallSite<'c> {
                         Some(PositionTie::Lent) => held.merged(passed.all()),
                         Some(PositionTie::HeldBeneath) => held.merged(passed.held().referent()),
                         Some(PositionTie::Held) => held.merged(passed.all()),
+                        Some(PositionTie::HeldThroughCallbacks) => {
+                            let source = passed.all();
+                            let items = items.of(&source);
+                            held.merged(Holdings::from(LazyItems { source, items }))
+                        }
                         None => held,
                     }
                 });
@@ -81,10 +101,12 @@ impl<'c> CallSite<'c> {
     }
 
     fn tie_at(&self, position: usize) -> Option<PositionTie> {
-        if self.kept_arguments.contains(&position) {
+        let tie = self.ties.as_ref().and_then(|ties| ties.tie_at(position));
+        if self.kept_arguments.contains(&position) && tie != Some(PositionTie::HeldThroughCallbacks)
+        {
             return Some(PositionTie::Held);
         }
-        self.ties.as_ref()?.tie_at(position)
+        tie
     }
 }
 

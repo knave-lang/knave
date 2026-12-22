@@ -5,6 +5,7 @@ use super::holdings::Holdings;
 use super::live_loan::LiveLoan;
 use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
+use super::loan_depth::LoanDepth;
 use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
@@ -60,11 +61,10 @@ impl<'w> BodyFacts<'w> {
         self.each_access(|facts, access| self.every_live_loan(facts, access, &finder))
     }
 
-    pub fn escapes(&self) -> Vec<&RecordedLoan<'w>> {
+    pub fn escapes(&self) -> Vec<(LoanDepth, &RecordedLoan<'w>)> {
         self.regions
-            .of_holdings(&self.returned)
-            .into_iter()
-            .map(|loan| self.loans.recorded(loan))
+            .layers_of_holdings(&self.returned)
+            .map(|(depth, loan)| (depth, self.loans.recorded(loan)))
             .collect()
     }
 

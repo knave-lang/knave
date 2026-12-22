@@ -1,0 +1,46 @@
+(defenum color
+  red
+  blue)
+
+(defn name-of (c)
+  (match c (color/red "red") (color/blue "blue")))
+
+(defn tidy (s) (trim s))
+
+(defn named ()
+  (collect (map (vec color/red color/blue) name-of)))
+
+(defn trimmed (s)
+  (collect (map (vec (trim s) "b ")
+             (fn (x) (trim x)))))
+
+(defn tidied (s)
+  (collect (map (vec (trim s) "c ") tidy)))
+
+(defn captured (s)
+  (collect (map (vec 1 2) (fn (x) (trim s)))))
+
+(defn unwrapped (s)
+  (collect (map (vec (some (trim s)))
+             (fn (x) (unwrap x)))))
+
+(defn from-a-local (s)
+  (let (parts (vec (trim s)))
+    (collect (map parts (fn (x) (trim x))))))
+
+(defn show-all ((names (vec (ref str))))
+  (for-each names
+    (fn (name) (println name))))
+
+(defn main ()
+  (show-all (named))
+  (show-all (trimmed " a"))
+  (show-all (tidied " a"))
+  (show-all (captured " d"))
+  (show-all (unwrapped " e"))
+  (show-all (from-a-local " f"))
+  (let (colors (vec color/red)
+        names (collect (map colors
+                         (fn (c) (name-of (deref c))))))
+    (push! colors color/blue)
+    (println (len names) (len colors))))

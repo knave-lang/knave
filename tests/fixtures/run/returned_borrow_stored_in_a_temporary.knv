@@ -1,0 +1,58 @@
+(defstruct view
+  :text (ref str)
+  :tags (vec int))
+
+(defstruct holder
+  :view view)
+
+(defstruct crate-of
+  :holder holder)
+
+(defstruct (box t)
+  :value t)
+
+(defn view-of-text (s)
+  (->view :text (trim s) :tags (vec 1)))
+
+(defn hold (s)
+  (->holder :view (view-of-text s)))
+
+(defn nested (s)
+  (:text (:view (hold s))))
+
+(defn nested-twice (s)
+  (:text (:view (:holder (->crate-of :holder (hold s))))))
+
+(defn generic (s)
+  (:value (:value (->box (->box (trim s))))))
+
+(defn updated (s)
+  (:text (:view (assoc (hold s) :view (view-of-text s)))))
+
+(defn indexed (s)
+  (:text (at (vec (view-of-text s)) 0)))
+
+(defn matched (s)
+  (match (first (vec (view-of-text s)))
+    ((some v) (:text v))
+    (none "none")))
+
+(defn through-a-local (s)
+  (let (v (view-of-text s)
+        borrowed (ref v))
+    (:text borrowed)))
+
+(defn first-part (s fallback)
+  (unwrap-or (first (the (vec (ref str))
+                         (collect (split s ","))))
+             fallback))
+
+(defn main ()
+  (println (nested " a"))
+  (println (nested-twice " b"))
+  (println (generic " c"))
+  (println (updated " d"))
+  (println (indexed " e"))
+  (println (matched " f"))
+  (println (through-a-local " g"))
+  (println (first-part "h,i" "none")))

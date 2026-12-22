@@ -2,6 +2,7 @@ use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
+use super::item_reads::ItemReads;
 use super::point_id::PointId;
 use super::walked::Walked;
 
@@ -31,6 +32,20 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));
-        Walked::holding(point, self.site.result_holdings(called.held, passed))
+        let items = self.item_reads();
+        Walked::holding(
+            point,
+            self.site.result_holdings(called.held, passed, &items),
+        )
+    }
+
+    fn item_reads(&self) -> ItemReads {
+        self.site
+            .item_callbacks()
+            .map(|callback| match callback.lambda_value() {
+                Some(lambda) => self.walk.item_reads(lambda),
+                None => ItemReads::whole(),
+            })
+            .fold(ItemReads::default(), ItemReads::merged)
     }
 }

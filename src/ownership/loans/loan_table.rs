@@ -20,6 +20,10 @@ impl<'w> LoanTable<'w> {
         self.push(RecordedLoan::Temporary(value))
     }
 
+    pub fn record_probe(&mut self) -> LoanId {
+        self.push(RecordedLoan::Probe)
+    }
+
     fn push(&mut self, loan: RecordedLoan<'w>) -> LoanId {
         let id = LoanId::new(self.loans.len());
         self.loans.push(loan);

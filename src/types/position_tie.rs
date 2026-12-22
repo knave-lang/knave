@@ -3,4 +3,5 @@ pub enum PositionTie {
     Lent,
     Held,
     HeldBeneath,
+    HeldThroughCallbacks,
 }

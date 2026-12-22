@@ -12,7 +12,8 @@ fn main() {
     let mut words = Vec::new();
     words.extend("a b".split(" "));
     println!("{}", crate::rt::length(words.len()));
-    let steps = vec![|x: i64| x + 1, |x: i64| x - 1];
+    let mut steps = vec![|x: i64| x + 1, |x: i64| x - 1];
+    steps.push(|x: i64| x + 1);
     let mut lent_steps: Vec<&_> = Vec::new();
     lent_steps.extend(steps.iter());
     println!("{}", crate::rt::length(lent_steps.len()))

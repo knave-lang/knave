@@ -12,6 +12,7 @@
   (append! words (split "a b" " "))
   (println (len words))
   (local steps (vec inc dec))
+  (push! steps inc)
   (local lent-steps (vec))
   (append! lent-steps steps)
   (println (len lent-steps)))

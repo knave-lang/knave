@@ -2574,7 +2574,9 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn field_place(&mut self, value: &TypedExpr, label: &FieldLabel) -> Code {
         if FieldGetter::reads_generic_owner(&value.ty) {
-            let receiver = self.expr_in(FieldGetter::receiver_of(value), TypeContext::Known);
+            let receiver = FieldGetter::receiver_of(value);
+            let receiver =
+                WrappedCall::located(receiver, self.expr_in(receiver, TypeContext::Known));
             return FieldGetter::new(self.program, self.module).call(value, receiver, label);
         }
         let value = self.field_owner(value);

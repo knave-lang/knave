@@ -273,7 +273,7 @@ impl VariantArms for TypeChecker {
 
 impl GlobalReferences for TypeChecker {
     fn is_unchecked(&self, binding: BindingId) -> bool {
-        self.unchecked.contains(&binding)
+        self.schemes.order.is_unchecked(binding)
     }
 
     fn selfless_method_problem(
@@ -289,7 +289,8 @@ impl GlobalReferences for TypeChecker {
             .get(binding)?;
         let scheme = self
             .schemes
-            .get(&binding)
+            .schemes
+            .scheme(binding)
             .expect("a trait method has a scheme before any call");
         let replacement = (self.display().with_text(TextSpelling::Representation))
             .scheme(&ReceiverScheme::new(scheme, method.trait_binding()).written());

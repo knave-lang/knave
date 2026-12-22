@@ -26,14 +26,14 @@ use crate::diagnostic::Diagnostic;
 
 impl TypeChecker {
     pub(super) fn global_type(&mut self, binding: BindingId) -> Type {
-        if let Some(current) = self.component.get(&binding) {
+        if let Some(current) = self.schemes.component.current(binding) {
             return current.clone();
         }
-        match self.schemes.get(&binding).cloned() {
+        match self.schemes.schemes.scheme(binding).cloned() {
             Some(scheme) => self.instantiation().instantiate(&scheme),
             None => {
                 assert!(
-                    !self.outcomes.is_unreached(binding),
+                    !self.schemes.outcomes.is_unreached(binding),
                     "the definition graph missed a reference to the prelude's `{}`",
                     self.bindings.get(binding).name()
                 );
@@ -105,6 +105,7 @@ mod tests {
     use crate::core::{BindingArena, BindingInfo, BindingKind, ModuleId};
     use crate::source::{SourceId, Span};
     use crate::types::Type;
+    use crate::types::definition_order::DefinitionOrder;
     use crate::types::definition_outcomes::DefinitionOutcomes;
     use crate::types::forms::{ExpressionForm, VariableReference};
 
@@ -138,7 +139,7 @@ mod tests {
                 BindingKind::Global(ModuleId::new(0)),
                 None,
             ));
-            self.checker.outcomes =
+            self.checker.schemes.outcomes =
                 DefinitionOutcomes::new(Rc::new(FxHashSet::from_iter([binding])));
             self.checker.global_type(binding)
         }
@@ -149,7 +150,8 @@ mod tests {
                 BindingKind::Global(ModuleId::new(0)),
                 None,
             ));
-            self.checker.unchecked.insert(binding);
+            self.checker.schemes.order =
+                DefinitionOrder::new(FxHashSet::from_iter([binding]), None);
             VariableReference::new(binding, self.span)
                 .type_against(&mut self.checker, None)
                 .is_err()

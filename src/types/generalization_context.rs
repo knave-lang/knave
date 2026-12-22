@@ -10,7 +10,7 @@ use crate::core::BindingId;
 use crate::source::Span;
 
 pub(super) trait GeneralizationContext {
-    fn entry_function(&self) -> Option<BindingId>;
+    fn is_entry(&self, binding: BindingId) -> bool;
     fn monomorphic_types(&self) -> &[Type];
     fn type_variables(&self) -> TypeVariables<'_>;
     fn generalizable_variables(&self) -> GeneralizableVariables<'_>;

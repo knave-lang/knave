@@ -1,20 +1,21 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
+use super::component_types::ComponentTypes;
 use super::generalization::MentionedGenerics;
 use super::generic_registry::GenericRegistry;
-use super::ty::{GenericId, Scheme, Type};
-use crate::core::BindingId;
+use super::schemes::Schemes;
+use super::ty::{GenericId, Type};
 
 pub(super) struct SignatureNames<'c> {
-    schemes: &'c FxHashMap<BindingId, Scheme>,
-    component: &'c FxHashMap<BindingId, Type>,
+    schemes: &'c Schemes,
+    component: &'c ComponentTypes,
     generics: &'c GenericRegistry,
 }
 
 impl<'c> SignatureNames<'c> {
     pub(super) fn new(
-        schemes: &'c FxHashMap<BindingId, Scheme>,
-        component: &'c FxHashMap<BindingId, Type>,
+        schemes: &'c Schemes,
+        component: &'c ComponentTypes,
         generics: &'c GenericRegistry,
     ) -> Self {
         Self {
@@ -33,11 +34,11 @@ impl<'c> SignatureNames<'c> {
     }
 
     fn signature_of(&self, generic: GenericId) -> Option<Vec<GenericId>> {
-        let scheme = (self.schemes.values())
+        let scheme = (self.schemes.settled())
             .find(|scheme| scheme.params.iter().any(|param| param.id == generic));
         match scheme {
             Some(scheme) => Some(scheme.params.iter().map(|param| param.id).collect()),
-            None => (self.component.values())
+            None => (self.component.bodies())
                 .map(|body| self.generics_in(body))
                 .find(|found| found.contains(&generic)),
         }
@@ -52,16 +53,18 @@ impl<'c> SignatureNames<'c> {
 
 #[cfg(test)]
 mod tests {
-    use rustc_hash::{FxHashMap, FxHashSet};
+    use rustc_hash::FxHashSet;
 
     use super::SignatureNames;
     use crate::core::{BindingId, ClosureKind};
+    use crate::types::component_types::ComponentTypes;
     use crate::types::generic_registry::GenericRegistry;
+    use crate::types::schemes::Schemes;
     use crate::types::ty::{GenericParam, Scheme, Type};
 
     struct SignatureNamesFixture {
-        schemes: FxHashMap<BindingId, Scheme>,
-        component: FxHashMap<BindingId, Type>,
+        schemes: Schemes,
+        component: ComponentTypes,
         generics: GenericRegistry,
     }
 
@@ -71,8 +74,8 @@ mod tests {
 
         fn new() -> Self {
             Self {
-                schemes: FxHashMap::default(),
-                component: FxHashMap::default(),
+                schemes: Schemes::default(),
+                component: ComponentTypes::default(),
                 generics: GenericRegistry::default(),
             }
         }
@@ -87,13 +90,13 @@ mod tests {
                 params: params.iter().map(|param| (*param).clone()).collect(),
                 body: Type::unit(),
             };
-            self.schemes.insert(Self::SETTLED, scheme);
+            self.schemes.settle(Self::SETTLED, scheme);
         }
 
         fn check(&mut self, params: &[&GenericParam]) {
             let parameters = params.iter().map(|param| Type::Generic(param.id)).collect();
             let body = Type::Function(ClosureKind::Fn, parameters, Box::new(Type::unit()));
-            self.component.insert(Self::OPEN, body);
+            self.component.expect(Self::OPEN, body);
         }
 
         fn names_beside(&self, param: &GenericParam) -> FxHashSet<&str> {

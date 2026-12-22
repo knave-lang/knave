@@ -1,24 +1,20 @@
-(trait growing
-  (grow (fn ((ref self) int) int)))
+(rust-trait texted "std::string::ToString"
+  (where ((item display)) (box item)))
 
-(rust-trait measured "crate::Growing"
-  (where ((item growing)) (vec item)))
+(def text-of
+  (rust "{0}.to_string()"
+    (where ((a texted))
+      (fn ((ref a)) string))))
 
-(def measure
-  (rust "{0}.len()"
-    (where ((items measured))
-      (fn ((ref items)) usize))))
+(def finish
+  (rust "Ok(drop({0}))"
+    (where (outcome) (fn (string) outcome))))
 
 (defstruct (tag a)
   :value a)
 
-(impl growing (tag a)
-  (grow (t depth)
-    (if (= depth 0)
-      0
-      (do
-        (measure (vec (->tag :value (vec (clone (:value t))))))
-        1))))
+(impl display (tag a)
+  (fmt (t formatter)
+    (finish (text-of (box (->tag (vec (clone (:value t)))))))))
 
-(defn main ()
-  (println (grow (->tag :value 1) 2)))
+(defn main () (println (->tag 1)))

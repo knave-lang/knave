@@ -64,17 +64,21 @@ impl<'b, 'p> FunctionBoundaries<'b, 'p> {
 
     fn emitted_type(&self, owner: &SlotOwner) -> Option<Type> {
         match owner {
-            SlotOwner::Result(callee) if *callee != self.function.binding => {
-                self.callee_result(*callee)
-            }
+            SlotOwner::Result(callee) => self.callee_result(*callee),
             SlotOwner::Parameter(parameter) => self.own_parameter(*parameter),
-            SlotOwner::Global(global) => Some(self.program.definition(*global)?.value.ty.clone()),
+            SlotOwner::Global(global) => self.global(*global),
             SlotOwner::Field(owner, name) => self.field(*owner, name),
-            SlotOwner::TraitMethod(declared) => {
-                Some(self.program.definition(*declared)?.scheme.body.clone())
-            }
+            SlotOwner::TraitMethod(declared) => self.trait_method_result(*declared),
             _ => None,
         }
+    }
+
+    fn global(&self, global: BindingId) -> Option<Type> {
+        Some(self.program.definition(global)?.value.ty.clone())
+    }
+
+    fn trait_method_result(&self, declared: BindingId) -> Option<Type> {
+        Some(self.program.definition(declared)?.scheme.body.clone())
     }
 
     fn own_parameter(&self, parameter: BindingId) -> Option<Type> {
@@ -84,6 +88,9 @@ impl<'b, 'p> FunctionBoundaries<'b, 'p> {
     }
 
     fn callee_result(&self, callee: BindingId) -> Option<Type> {
+        if callee == self.function.binding {
+            return None;
+        }
         match &self.program.definition(callee)?.value.ty {
             Type::Function(_, _, result) => Some((**result).clone()),
             _ => None,

@@ -1,8 +1,9 @@
 use super::call_slots::CallSlots;
+use super::callee_hold::CalleeHold;
 use super::callee_slots::CalleeSlots;
 use super::holder_slots::HolderSlots;
 use super::local_slots::LocalSlots;
-use super::plan::EmitPlan;
+use super::planned_program::PlannedProgram;
 use super::slot_arena::SlotArena;
 use super::slot_entry::TypeReach;
 use super::slot_flows::SlotFlows;
@@ -10,14 +11,15 @@ use super::slot_search::SlotSearch;
 use super::slot_shapes::SlotShapes;
 use super::slot_signature::SlotSignature;
 use super::slot_type::SlotType;
+use super::slot_view::SlotView;
 use crate::core::BindingId;
 use crate::types::{
     PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
 };
 
 pub(super) struct FunctionSlotSearch<'a> {
-    callees: CalleeSlots<'a>,
+    planned: PlannedProgram<'a>,
     slots: SlotArena,
     locals: LocalSlots<'a>,
     loops: Vec<Vec<Type>>,
@@ -25,15 +27,11 @@ pub(super) struct FunctionSlotSearch<'a> {
 }
 
 impl<'a> FunctionSlotSearch<'a> {
-    pub(super) fn of(
-        program: &'a TypedProgram,
-        plan: &'a EmitPlan<'a>,
-        definition: &TypedExpr,
-    ) -> SlotArena {
+    pub(super) fn of(planned: PlannedProgram<'a>, definition: &TypedDefinition) -> SlotArena {
         let mut search = Self {
-            callees: CalleeSlots::new(program, plan),
+            planned,
             slots: SlotArena::default(),
-            locals: LocalSlots::new(program, plan),
+            locals: LocalSlots::new(planned.program, planned.plan),
             loops: Vec::new(),
             unnamed: 0,
         };
@@ -41,16 +39,38 @@ impl<'a> FunctionSlotSearch<'a> {
         search.slots
     }
 
-    fn definition(&mut self, definition: &TypedExpr) {
-        let TypedExprKind::Fn(lambda) = &definition.kind else {
-            self.expr(definition, TypeReach::Written);
+    fn definition(&mut self, definition: &TypedDefinition) {
+        let TypedExprKind::Fn(lambda) = &definition.value.kind else {
+            self.expr(&definition.value, TypeReach::Written);
             return;
         };
+        let function = definition.binding;
         let parameters: Vec<Type> = (lambda.params.iter())
-            .map(|param| self.shapes().holding(&param.ty, SlotType::Captured))
+            .map(|param| self.parameter(function, param))
             .collect();
         self.bind_params(lambda, &parameters);
-        self.looping(parameters, &lambda.body, TypeReach::Open);
+        if self.planned.pointers.returned_by(function) {
+            let tail = self.looping(parameters, &lambda.body, TypeReach::AfterSibling);
+            let result = self.returned(&definition.value.ty, &tail);
+            self.write_pointers(&result, function);
+        } else {
+            self.looping(parameters, &lambda.body, TypeReach::Open);
+        }
+    }
+
+    fn parameter(&mut self, function: BindingId, param: &TypedBinder) -> Type {
+        let held = if self.callees().takes_pointer(function, param.binding) {
+            SlotType::Pointer
+        } else {
+            SlotType::Captured
+        };
+        self.shapes().holding(&param.ty, held)
+    }
+
+    fn write_pointers(&mut self, result: &Type, function: BindingId) {
+        for slot in SlotView::slots_in(result) {
+            self.slots.get_mut(slot).pointer_of.push(function);
+        }
     }
 
     fn call(&mut self, call: &PassedCall, expr: &TypedExpr, reach: TypeReach) -> Type {
@@ -123,7 +143,7 @@ impl<'a> FunctionSlotSearch<'a> {
 
     fn global(&mut self, name: &TypedExpr) -> Type {
         self.unnamed += 1;
-        let held = self.callees.held_by_name(name, self.unnamed);
+        let held = self.callees().held_by_name(name, self.unnamed);
         match &name.ty {
             Type::Function(..) => {
                 let signature = self.callees().signature(name, self.shapes());
@@ -136,19 +156,30 @@ impl<'a> FunctionSlotSearch<'a> {
 
     fn closure(&mut self, lambda: &TypedLambda, expr: &TypedExpr) -> Type {
         let Some(SlotSignature { parameters, .. }) =
-            self.shapes().signature(&expr.ty, &expr.ty, &[])
+            (self.shapes()).signature(&expr.ty, &expr.ty, &CalleeHold::hiding(Vec::new()))
         else {
             unreachable!("a closure has a function type");
         };
         self.bind_params(lambda, &parameters);
+        self.borrow_params(lambda);
         let tail = self.looping(parameters.clone(), &lambda.body, TypeReach::Open);
         let result = self.returned(&expr.ty, &tail);
         self.unnamed += 1;
-        let held = CalleeSlots::held_by_closure(expr, self.unnamed);
+        let held = SlotType::of_closure(expr, self.unnamed);
         let holder = self
             .shapes()
             .function(held, Some(SlotSignature { parameters, result }));
         self.shapes().value(holder, expr)
+    }
+
+    fn borrow_params(&mut self, lambda: &TypedLambda) {
+        let borrowing = &self.planned.program.ownership.borrowing_lambdas;
+        for param in &lambda.params {
+            if (borrowing.values()).any(|borrowed| borrowed.contains(&param.binding)) {
+                let borrowed = self.shapes().holding(&param.ty, SlotType::Captured);
+                self.locals.bind(param, &borrowed);
+            }
+        }
     }
 
     fn returned(&mut self, closure: &Type, tail: &Type) -> Type {
@@ -234,7 +265,7 @@ impl<'a> SlotSearch<'a> for FunctionSlotSearch<'a> {
     }
 
     fn callees(&self) -> CalleeSlots<'a> {
-        self.callees
+        CalleeSlots::new(self.planned)
     }
 
     fn shapes(&mut self) -> SlotShapes<'_> {

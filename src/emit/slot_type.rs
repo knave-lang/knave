@@ -1,4 +1,6 @@
 use crate::core::BindingId;
+use crate::ownership::Subtree;
+use crate::types::TypedExpr;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum SlotType {
@@ -11,6 +13,14 @@ pub(super) enum SlotType {
 }
 
 impl SlotType {
+    pub(super) fn of_closure(closure: &TypedExpr, unnamed: usize) -> Self {
+        if Subtree::first_capture(closure).is_some() {
+            Self::Captured
+        } else {
+            Self::Unnamed(unnamed)
+        }
+    }
+
     pub(super) fn joined(self, other: Self) -> Self {
         match (self, other) {
             (Self::Captured, _) | (_, Self::Captured) => Self::Captured,

@@ -1,0 +1,33 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(def make ->shelf)
+
+(def paired pair)
+
+(def through paired)
+
+(def by-value pair)
+
+(def lent pair)
+
+(defn main ()
+  (let (count 3
+        shelf (make (fn () count) 1)
+        slot (through (fn () count) 1)
+        plain (paired seven 2)
+        build by-value)
+    (println (:size shelf)
+             ((first slot))
+             ((first plain))
+             ((first (build (fn () count) 5)))))
+  (local use
+    (fn (action)
+      (println ((first (lent action 1))))))
+  (use seven)
+  (use eight))

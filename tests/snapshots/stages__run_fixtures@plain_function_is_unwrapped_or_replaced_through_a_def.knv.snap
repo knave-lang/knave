@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/plain_function_is_unwrapped_or_replaced_through_a_def.knv
+---
+7
+8
+7
+8

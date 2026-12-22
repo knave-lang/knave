@@ -11,6 +11,7 @@ pub(super) struct FunctionSlot {
     pub(super) takes_any: bool,
     pub(super) signature: Option<Type>,
     pub(super) origin: Option<Vec<Type>>,
+    pub(super) pointer_of: Vec<BindingId>,
     pub(super) holder: Option<TypeVar>,
     pub(super) joined: Option<TypeVar>,
 }

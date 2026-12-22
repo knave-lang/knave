@@ -1238,6 +1238,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn trait_object(&mut self, value: &TypedExpr, trait_binding: BindingId) -> Code {
         let box_binding = self
             .types
+            .rust_types()
             .box_binding()
             .expect("a trait object names the prelude's box type");
         let value = self.expr_in(value, TypeContext::Known);
@@ -1248,6 +1249,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn box_new(&self, argument: Code) -> Code {
         let binding = self
             .types
+            .rust_types()
             .box_binding()
             .expect("an inferred box names the prelude's box type");
         let rust_type = self

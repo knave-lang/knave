@@ -1,0 +1,11 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def taken unwrap)
+
+(defn main ()
+  (let (action (taken (some seven)))
+    (println (action))
+    (set! action eight)
+    (println (action))))

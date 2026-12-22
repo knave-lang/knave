@@ -1,0 +1,22 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def add! push!)
+
+(def paired pair)
+
+(def held pair)
+
+(def run-first map-some)
+
+(defn main ()
+  (let (count 3
+        actions (vec)
+        slot (paired seven 1))
+    (add! actions seven)
+    (set! slot (pair eight 2))
+    (println (len actions) (second slot))
+    (println (second (held (fn () count) 1)))
+    (println (unwrap (run-first (some seven)
+                       (fn (action) (action)))))))

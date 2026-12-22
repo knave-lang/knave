@@ -1,7 +1,7 @@
 use super::fresh_lifetimes::FreshLifetimes;
-use super::types::RustTypes;
+use super::types::{LifetimeScope, RustTypes};
 use crate::core::BindingId;
-use crate::types::{Type, TypedProgram};
+use crate::types::{Lifetime, Type, TypedBinder, TypedProgram};
 
 pub(super) struct ItemLifetimes<'a> {
     program: &'a TypedProgram,
@@ -23,6 +23,13 @@ impl<'a> ItemLifetimes<'a> {
             || self.unused_name(&[]),
             |lifetime| RustTypes::binding_lifetime(self.program, lifetime),
         ))
+    }
+
+    pub(super) fn of_receiver(receiver: &TypedBinder, scope: &LifetimeScope) -> Option<String> {
+        match receiver.ty.reference_lifetime() {
+            Some(Lifetime::Elided) => scope.elided().map(str::to_string),
+            _ => None,
+        }
     }
 
     pub(super) fn unused_name(&self, lifetimes: &[BindingId]) -> String {

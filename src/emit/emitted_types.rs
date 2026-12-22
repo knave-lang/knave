@@ -1,5 +1,5 @@
+use super::function_pointers::FunctionPointers;
 use super::unsized_parameters::UnsizedParameters;
-use crate::core::BindingId;
 use crate::types::{
     BoxedPayload, EnumTable, GenericId, RustTypeTable, StructTable, TypeDeclarations,
 };
@@ -8,14 +8,24 @@ use crate::types::{
 pub struct EmittedTypes<'a> {
     declared: &'a TypeDeclarations,
     unsized_parameters: &'a UnsizedParameters,
+    pointers: &'a FunctionPointers,
 }
 
 impl<'a> EmittedTypes<'a> {
-    pub fn new(declared: &'a TypeDeclarations, unsized_parameters: &'a UnsizedParameters) -> Self {
+    pub fn new(
+        declared: &'a TypeDeclarations,
+        unsized_parameters: &'a UnsizedParameters,
+        pointers: &'a FunctionPointers,
+    ) -> Self {
         Self {
             declared,
             unsized_parameters,
+            pointers,
         }
+    }
+
+    pub fn pointers(&self) -> &'a FunctionPointers {
+        self.pointers
     }
 
     pub fn structs(&self) -> &'a StructTable {
@@ -30,10 +40,6 @@ impl<'a> EmittedTypes<'a> {
         self.declared.rust_types()
     }
 
-    pub fn box_binding(&self) -> Option<BindingId> {
-        self.declared.rust_types().box_binding()
-    }
-
     pub fn boxes(&self, payload: &BoxedPayload) -> bool {
         self.declared.boxes(payload)
     }
@@ -46,6 +52,7 @@ impl<'a> EmittedTypes<'a> {
 #[cfg(test)]
 mod tests {
     use super::EmittedTypes;
+    use crate::emit::function_pointers::FunctionPointers;
     use crate::emit::plan::EmitPlan;
     use crate::emit::unsized_parameters::UnsizedParameters;
     use crate::ownership::OwnershipChecker;
@@ -115,8 +122,12 @@ mod tests {
             };
             let plan = self.plan();
             let unsized_parameters = UnsizedParameters::of(&self.program, &plan);
-            EmittedTypes::new(self.program.declarations.types(), &unsized_parameters)
-                .boxes(&BoxedPayload::at(chain, link))
+            EmittedTypes::new(
+                self.program.declarations.types(),
+                &unsized_parameters,
+                &FunctionPointers::default(),
+            )
+            .boxes(&BoxedPayload::at(chain, link))
         }
 
         fn plan(&self) -> EmitPlan<'_> {
@@ -128,8 +139,12 @@ mod tests {
         fn measured_generic_is_unsized(&self) -> bool {
             let plan = self.plan();
             let unsized_parameters = UnsizedParameters::of(&self.program, &plan);
-            EmittedTypes::new(self.program.declarations.types(), &unsized_parameters)
-                .is_unsized(self.measured_generic())
+            EmittedTypes::new(
+                self.program.declarations.types(),
+                &unsized_parameters,
+                &FunctionPointers::default(),
+            )
+            .is_unsized(self.measured_generic())
         }
     }
 

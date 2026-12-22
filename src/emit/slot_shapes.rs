@@ -1,5 +1,6 @@
 use rustc_hash::FxHashMap;
 
+use super::callee_hold::CalleeHold;
 use super::function_slot::FunctionSlot;
 use super::slot_arena::SlotArena;
 use super::slot_entry::{SlotSource, TypeReach};
@@ -8,6 +9,7 @@ use super::slot_type::SlotType;
 use super::slot_view::SlotView;
 use super::type_parts::TypeParts;
 use super::written_value::WrittenValue;
+use crate::core::BindingId;
 use crate::types::{GenericBinding, GenericId, Type, TypedExpr};
 
 pub(super) struct SlotShapes<'s> {
@@ -67,14 +69,14 @@ impl<'s> SlotShapes<'s> {
                 result: result.as_ref().clone(),
             });
         }
-        self.signature(ty, ty, &[])
+        self.signature(ty, ty, &CalleeHold::hiding(Vec::new()))
     }
 
     pub(super) fn signature(
         &mut self,
         declared: &Type,
         used: &Type,
-        hidden_params: &[usize],
+        hold: &CalleeHold,
     ) -> Option<SlotSignature> {
         let Type::Function(_, parameters, result) = declared else {
             return None;
@@ -83,13 +85,28 @@ impl<'s> SlotShapes<'s> {
             .map(|(generic, ty)| (generic, self.open(&ty)))
             .collect();
         let signature = SlotSignature {
-            parameters: (parameters.iter())
-                .map(|parameter| self.parameter(parameter, &bound))
+            parameters: (parameters.iter().enumerate())
+                .map(|(position, parameter)| {
+                    if hold.pointer_params.contains(&position) {
+                        self.pointer(hold.pointer_of)
+                    } else {
+                        self.parameter(parameter, &bound)
+                    }
+                })
                 .collect(),
-            result: self.written(result, &bound, SlotType::Captured),
+            result: self.written(result, &bound, hold.result),
         };
-        self.keep_origin(&signature, hidden_params);
+        self.keep_origin(&signature, &hold.hidden_params);
         Some(signature)
+    }
+
+    fn pointer(&mut self, pointer_of: Option<BindingId>) -> Type {
+        let slot = self.slots.add(FunctionSlot {
+            pointer_of: pointer_of.into_iter().collect(),
+            ..FunctionSlot::default()
+        });
+        (self.slots).enter(slot, SlotSource::Known(SlotType::Pointer), TypeReach::Open);
+        Type::Var(slot)
     }
 
     fn keep_origin(&mut self, signature: &SlotSignature, hidden_params: &[usize]) {

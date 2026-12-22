@@ -81,7 +81,7 @@ impl<'s> HeldTypes<'s> {
     }
 
     fn is_known(&self, parameter: TypeVar) -> bool {
-        match self.get(parameter) {
+        match self.of_slot(parameter) {
             Some(SlotType::Unknown) => false,
             Some(SlotType::Pointer) => {
                 (self.slots.get(parameter).entries.iter()).all(|entry| self.is_settled(entry))
@@ -95,7 +95,7 @@ impl<'s> HeldTypes<'s> {
         let parameters = signature.and_then(Type::parameters).unwrap_or_default();
         parameters.iter().any(|parameter| {
             matches!(parameter, Type::Var(parameter) if matches!(
-                self.get(*parameter),
+                self.of_slot(*parameter),
                 Some(SlotType::Named(_) | SlotType::Unnamed(_))
             ))
         })
@@ -103,7 +103,7 @@ impl<'s> HeldTypes<'s> {
 
     pub(super) fn needs_type(&self, slot: TypeVar) -> bool {
         matches!(
-            self.get(slot),
+            self.of_slot(slot),
             Some(SlotType::Pointer | SlotType::TakesFunction(_))
         )
     }
@@ -115,7 +115,7 @@ impl<'s> HeldTypes<'s> {
     fn entered(&self, entry: &SlotEntry) -> Option<SlotType> {
         let held = match entry.source {
             SlotSource::Known(held) => held,
-            SlotSource::Slot(value) => self.get(value)?,
+            SlotSource::Slot(value) => self.of_slot(value)?,
         };
         Some(if self.is_typed(entry.reach) {
             SlotType::Pointer
@@ -132,7 +132,7 @@ impl<'s> HeldTypes<'s> {
         }
     }
 
-    fn get(&self, slot: TypeVar) -> Option<SlotType> {
+    pub(super) fn of_slot(&self, slot: TypeVar) -> Option<SlotType> {
         self.held.get(&self.slots.find(slot)).copied()
     }
 }

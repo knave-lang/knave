@@ -1,8 +1,9 @@
 use super::fragment::{Code, Precedence};
 use super::generic_callees::GenericCallees;
 use super::open_literals::OpenLiterals;
+use super::planned_program::PlannedProgram;
 use super::shared_functions::SharedFunctions;
-use crate::types::{TypedBinder, TypedExpr, TypedProgram};
+use crate::types::{TypedBinder, TypedDefinition, TypedExpr};
 
 #[derive(Default)]
 pub(super) struct WrittenTypes<'a> {
@@ -12,13 +13,13 @@ pub(super) struct WrittenTypes<'a> {
 
 impl<'a> WrittenTypes<'a> {
     pub(super) fn of(
-        program: &'a TypedProgram,
+        planned: PlannedProgram<'a>,
         callees: &GenericCallees<'a>,
-        definition: &'a TypedExpr,
+        definition: &'a TypedDefinition,
     ) -> Self {
         Self {
-            literals: OpenLiterals::of(program, callees, definition),
-            functions: SharedFunctions::of(program, callees.plan(), definition),
+            literals: OpenLiterals::of(planned.program, callees, &definition.value),
+            functions: SharedFunctions::of(planned, definition),
         }
     }
 

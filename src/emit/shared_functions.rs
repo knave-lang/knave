@@ -1,21 +1,20 @@
 use std::cell::OnceCell;
 
 use super::function_slot_search::FunctionSlotSearch;
-use super::plan::EmitPlan;
+use super::planned_program::PlannedProgram;
 use super::slot_types::SlotTypes;
 use super::written_sites::WrittenSites;
 use super::written_value::WrittenValue;
-use crate::types::{Type, TypedBinder, TypedExpr, TypedProgram};
+use crate::types::{Type, TypedBinder, TypedDefinition, TypedExpr};
 
 struct SearchedDefinition<'a> {
-    program: &'a TypedProgram,
-    plan: &'a EmitPlan<'a>,
-    value: &'a TypedExpr,
+    planned: PlannedProgram<'a>,
+    definition: &'a TypedDefinition,
 }
 
 impl SearchedDefinition<'_> {
     fn written_sites(&self) -> WrittenSites {
-        let slots = FunctionSlotSearch::of(self.program, self.plan, self.value);
+        let slots = FunctionSlotSearch::of(self.planned, self.definition);
         SlotTypes::written_for(&slots)
     }
 }
@@ -27,16 +26,11 @@ pub(super) struct SharedFunctions<'a> {
 }
 
 impl<'a> SharedFunctions<'a> {
-    pub(super) fn of(
-        program: &'a TypedProgram,
-        plan: &'a EmitPlan<'a>,
-        value: &'a TypedExpr,
-    ) -> Self {
+    pub(super) fn of(planned: PlannedProgram<'a>, definition: &'a TypedDefinition) -> Self {
         Self {
             definition: Some(SearchedDefinition {
-                program,
-                plan,
-                value,
+                planned,
+                definition,
             }),
             written: OnceCell::new(),
         }

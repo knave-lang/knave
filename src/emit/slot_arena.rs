@@ -27,6 +27,7 @@ impl SlotArena {
         let kept = self.get_mut(kept);
         kept.entries.extend(slot.entries);
         kept.empty_lets.extend(slot.empty_lets);
+        kept.pointer_of.extend(slot.pointer_of);
         kept.signature = kept.signature.take().or(slot.signature);
         kept.origin = kept.origin.take().or(slot.origin);
     }

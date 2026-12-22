@@ -1,0 +1,17 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def make ->shelf)
+
+(defn main ()
+  (let (whole (make seven 1)
+        part (make seven 3))
+    (set! whole (->shelf eight 2))
+    (println (:size whole))
+    (set! (:item part) eight)
+    (println (:size part))))

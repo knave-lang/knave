@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/capturing_closure_is_held_through_a_def.knv
+---
+1373
+7
+8

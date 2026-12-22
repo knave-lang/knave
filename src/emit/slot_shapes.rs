@@ -7,8 +7,8 @@ use super::slot_signature::SlotSignature;
 use super::slot_type::SlotType;
 use super::slot_view::SlotView;
 use super::type_parts::TypeParts;
-use crate::source::Span;
-use crate::types::{GenericBinding, GenericId, Type};
+use super::written_value::WrittenValue;
+use crate::types::{GenericBinding, GenericId, Type, TypedExpr};
 
 pub(super) struct SlotShapes<'s> {
     slots: &'s mut SlotArena,
@@ -42,12 +42,12 @@ impl<'s> SlotShapes<'s> {
         Type::Var(slot)
     }
 
-    pub(super) fn value(&mut self, holder: Type, span: Span) -> Type {
+    pub(super) fn value(&mut self, holder: Type, written: &TypedExpr) -> Type {
         let Type::Var(slot) = holder else {
             return holder;
         };
         let value = FunctionSlot {
-            written_at: Some(span),
+            written_at: Some(WrittenValue::of(written)),
             holder: Some(slot),
             signature: self.slots.get(slot).signature.clone(),
             origin: self.slots.get(slot).origin.clone(),

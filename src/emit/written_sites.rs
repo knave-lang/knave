@@ -2,13 +2,13 @@ use rustc_hash::FxHashSet;
 
 use super::function_slot::FunctionSlot;
 use super::slot_entry::TypeReach;
+use super::written_value::WrittenValue;
 use crate::core::BindingId;
-use crate::source::Span;
 
 #[derive(Default)]
 pub(super) struct WrittenSites {
     lets: FxHashSet<BindingId>,
-    values: FxHashSet<Span>,
+    values: FxHashSet<WrittenValue>,
 }
 
 impl WrittenSites {
@@ -20,7 +20,7 @@ impl WrittenSites {
         self.lets.extend(lets);
     }
 
-    pub(super) fn add_value(&mut self, value: Option<Span>) {
+    pub(super) fn add_value(&mut self, value: Option<WrittenValue>) {
         self.values.extend(value);
     }
 
@@ -28,8 +28,8 @@ impl WrittenSites {
         self.lets.contains(&local)
     }
 
-    pub(super) fn has_value(&self, value: Span) -> bool {
-        self.values.contains(&value)
+    pub(super) fn has_value(&self, value: &WrittenValue) -> bool {
+        self.values.contains(value)
     }
 
     pub(super) fn types_slot(&self, slot: &FunctionSlot) -> bool {

@@ -88,12 +88,59 @@ fn typed_by_a_loop() {
     )
 }
 
+fn of_a_loop() {
+    let slot = {
+        let mut held: Option<fn() -> i64> = Some(nine);
+        let mut turns: i64 = 0;
+        loop {
+            if turns == 2 {
+                break held;
+            } else {
+                (held, turns) = (Some(seven as fn() -> i64), turns + 1);
+                continue;
+            }
+        }
+    };
+    println!("{}", slot.is_some())
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Badge {
+    label: String,
+}
+
+fn make_badge(label: String) -> Badge {
+    Badge { label }
+}
+
+fn size_of(worn: &Badge) -> i64 {
+    crate::rt::length(worn.label.len())
+}
+
+fn double_size_of(worn: &Badge) -> i64 {
+    2 * crate::rt::length(worn.label.len())
+}
+
+fn of_functions_that_borrow(is_doubles: bool) {
+    println!(
+        "{}",
+        (if is_doubles {
+            Some((|argument: Badge| double_size_of(&argument)) as fn(Badge) -> i64)
+        } else {
+            Some((|argument: Badge| size_of(&argument)) as fn(Badge) -> i64)
+        })
+        .unwrap()(make_badge("ab".to_string()))
+    )
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     only_one_function();
     typed_by_the_let();
     typed_at_the_first_function();
-    typed_by_a_loop()
+    typed_by_a_loop();
+    of_a_loop();
+    of_functions_that_borrow(true)
 }
 
 mod rt {

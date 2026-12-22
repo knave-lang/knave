@@ -75,7 +75,7 @@ impl<'s, 'a, S: SlotSearch<'a>> HolderSlots<'s, 'a, S> {
         let owner = self.search.expr(owner, TypeReach::Open);
         let field = (self.holders.field_of(label, &owner))
             .unwrap_or_else(|| self.search.shapes().open(&expr.ty));
-        self.search.shapes().value(field, expr.span)
+        self.search.shapes().value(field, expr)
     }
 
     fn put<'e>(

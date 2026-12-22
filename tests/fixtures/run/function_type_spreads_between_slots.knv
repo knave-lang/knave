@@ -133,6 +133,19 @@
     (set! slot (some eight))
     (println ((unwrap slot)))))
 
+(defn between-borrowed-fields ()
+  (let (left (->shelf nine 1)
+        items (vec (ref (:item left)))
+        right (->shelf seven 2))
+    (push! items (ref (:item right)))
+    (println (len items))))
+
+(defn between-branches-of-one-local ()
+  (let (slot (some seven)
+        chosen (if (= 0 1) slot slot)
+        again (if (= 1 1) chosen chosen))
+    (println (some? again))))
+
 (defn main ()
   (to-a-let-of-one-function)
   (from-an-empty-let)
@@ -144,4 +157,6 @@
   (between-calls-that-hide-their-argument)
   (from-a-constant)
   (not-to-a-closure-that-captures)
-  (through-a-borrowing-template))
+  (through-a-borrowing-template)
+  (between-borrowed-fields)
+  (between-branches-of-one-local))

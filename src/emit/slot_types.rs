@@ -54,7 +54,8 @@ impl<'s> SlotTypes<'s> {
         match (entry.reach, entry.source) {
             (TypeReach::Let(local), _) => self.sites.add_lets([local]),
             (TypeReach::Open, SlotSource::Slot(value)) => {
-                self.sites.add_value(self.slots.get(value).written_at);
+                self.sites
+                    .add_value(self.slots.get(value).written_at.clone());
             }
             _ => {}
         }

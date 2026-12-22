@@ -96,7 +96,7 @@ impl<'s> SlotFlows<'s> {
         };
         let merged = Type::Var(self.slots.add(FunctionSlot {
             takes_any: true,
-            written_at: self.slots.get(slot).written_at,
+            written_at: self.slots.get(slot).written_at.clone(),
             ..FunctionSlot::default()
         }));
         self.flow(&first, &merged, reach);

@@ -111,7 +111,7 @@ impl<'a> FunctionSlotSearch<'a> {
             TypedLeaf::Local(local) => self.local(*local, &expr.ty),
             _ => self.global(expr),
         };
-        self.shapes().value(holder, expr.span)
+        self.shapes().value(holder, expr)
     }
 
     fn local(&mut self, local: BindingId, ty: &Type) -> Type {
@@ -148,7 +148,7 @@ impl<'a> FunctionSlotSearch<'a> {
         let holder = self
             .shapes()
             .function(held, Some(SlotSignature { parameters, result }));
-        self.shapes().value(holder, expr.span)
+        self.shapes().value(holder, expr)
     }
 
     fn returned(&mut self, closure: &Type, tail: &Type) -> Type {

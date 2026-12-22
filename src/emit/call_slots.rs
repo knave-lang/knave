@@ -25,7 +25,7 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
             ([element @ Type::Var(_), ..], true) => self.listed(element, call.arguments, reach),
             _ => self.passed(&signature, call, reach),
         }
-        self.search.shapes().value(signature.result, expr.span)
+        self.search.shapes().value(signature.result, expr)
     }
 
     fn signature(&mut self, callee: &TypedExpr) -> SlotSignature {

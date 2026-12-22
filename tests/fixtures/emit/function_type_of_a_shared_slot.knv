@@ -45,8 +45,31 @@
                         held
                         (recur (some seven) (+ turns 1))))))))
 
+(defn of-a-loop ()
+  (let (slot (loop (held (some nine)
+                    turns 0)
+               (if (= turns 2)
+                 held
+                 (recur (some seven) (+ turns 1)))))
+    (println (some? slot))))
+
+(defstruct badge
+  :label string)
+
+(defn size-of (worn)
+  (len (:label worn)))
+
+(defn double-size-of (worn)
+  (* 2 (len (:label worn))))
+
+(defn of-functions-that-borrow (doubles?)
+  (println ((unwrap (if doubles? (some double-size-of) (some size-of)))
+            (->badge (str "ab")))))
+
 (defn main ()
   (only-one-function)
   (typed-by-the-let)
   (typed-at-the-first-function)
-  (typed-by-a-loop))
+  (typed-by-a-loop)
+  (of-a-loop)
+  (of-functions-that-borrow true))

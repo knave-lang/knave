@@ -137,6 +137,7 @@ mod written_closures;
 mod written_sites;
 mod written_type_call;
 mod written_types;
+mod written_value;
 
 pub use runtime::RuntimeModule;
 pub use writer::SpanMap;

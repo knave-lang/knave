@@ -98,6 +98,11 @@ fn holds_one_function() {
         let actions: Vec<fn() -> i64> = vec![nine];
         println!("{}", total(actions))
     }
+    {
+        let mut slots = vec![Some(nine), Some(nine)];
+        slots.push(None);
+        println!("{}", crate::rt::length(slots.len()))
+    }
     let mut actions = vec![nine, seven];
     actions.push(eight);
     println!("{}", crate::rt::length(actions.len()))

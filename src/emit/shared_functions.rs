@@ -4,6 +4,7 @@ use super::function_slot_search::FunctionSlotSearch;
 use super::plan::EmitPlan;
 use super::slot_types::SlotTypes;
 use super::written_sites::WrittenSites;
+use super::written_value::WrittenValue;
 use crate::types::{Type, TypedBinder, TypedExpr, TypedProgram};
 
 struct SearchedDefinition<'a> {
@@ -50,7 +51,7 @@ impl<'a> SharedFunctions<'a> {
     }
 
     pub(super) fn needs_type(&self, value: &TypedExpr) -> bool {
-        matches!(value.ty, Type::Function(..)) && self.written().has_value(value.span)
+        matches!(value.ty, Type::Function(..)) && self.written().has_value(&WrittenValue::of(value))
     }
 
     fn written(&self) -> &WrittenSites {

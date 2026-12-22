@@ -3,7 +3,7 @@ pub(super) struct FinalTurbofish<'t> {
 }
 
 impl<'t> FinalTurbofish<'t> {
-    const OPENING: &'static str = "::<";
+    pub(super) const OPENING: &'static str = "::<";
     const CLOSING: &'static str = ">(";
 
     pub(super) fn of(template: &'t str) -> Option<Self> {

@@ -10,6 +10,11 @@ impl<'a> Identifier<'a> {
         }
     }
 
+    pub fn all_in(text: &'a str) -> impl Iterator<Item = &'a str> {
+        text.split(|character: char| character.is_ascii() && !Self::is_part(character as u8))
+            .filter(|identifier| !identifier.is_empty())
+    }
+
     pub fn text(&self) -> &'a str {
         self.text
     }
@@ -42,6 +47,12 @@ impl<'a> Identifier<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_identifier_of_a_text_is_listed_in_order() {
+        let identifiers: Vec<&str> = Identifier::all_in(" -> Vec<(To, é_1)> ").collect();
+        assert_eq!(identifiers, ["Vec", "To", "é_1"]);
+    }
 
     #[test]
     fn an_identifier_ends_a_path() {

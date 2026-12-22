@@ -32,6 +32,12 @@
     (where (a) (fn ((vec a)) usize))
     (int "{0}.iter().filter(|each| each.is_positive()).count()")))
 
+(def converted-by-inference
+  (rust "crate::rt::convert({0})" (fn (usize) int)))
+
+(def third-by-maximum
+  (rust "crate::rt::max(1.0 / 3.0, 0.0)" (fn () f32)))
+
 (deftype counter (rust "std::sync::Mutex<i64>"))
 
 (def new-counter
@@ -99,6 +105,9 @@
                    (fn ((ref str)) usize))
                  "abc")))
   (println (the int (len "pear")))
+  (println (the int
+                ((rust "crate::rt::convert::<i64, _>({0})" (fn (usize) int))
+                 4)))
   (println (the usize (size (->garage :spots 5))))
   (println ((the (fn (int) int) (adder)) 3))
   (println (unwrap (the (option int) (half 3))))
@@ -127,6 +136,11 @@
   (local visits (new-counter 1))
   (println (the string (owned "Cedar")))
   (println (the f32 (third)))
+  (println (the int
+                ((rust "crate::rt::convert({0})" (fn (usize) int))
+                 4)))
+  (println (the int (converted-by-inference 4)))
+  (println (the f32 (third-by-maximum)))
   (println (the int
                 ((rust "{0} + 1" (fn (int) int)) 4)))
   (println (chosen-count (vec 1 2)))

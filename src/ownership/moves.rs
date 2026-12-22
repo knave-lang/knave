@@ -362,13 +362,9 @@ impl<'a> MoveChecker<'a> {
                 self.expr(value, ReadUsage::Move);
                 kind
             }
-            TypedExprKind::Call(..) => {
-                self.expr(value, ReadUsage::Move);
-                BoundClosureKinds::of_taken_value(&value.ty)
-            }
             _ => {
                 self.expr(value, ReadUsage::Move);
-                None
+                BoundClosureKinds::of_taken_value(&value.ty)
             }
         }
     }

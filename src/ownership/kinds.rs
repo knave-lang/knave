@@ -1431,7 +1431,9 @@ impl<'a> ClosureKinds<'a> {
     fn patch_taken_type(&self, expr: &mut TypedExpr) {
         if matches!(
             expr.kind,
-            TypedExprKind::Call(..) | TypedExprKind::Struct(TypedStructExpr::Field(..))
+            TypedExprKind::Call(..)
+                | TypedExprKind::Control(_)
+                | TypedExprKind::Struct(TypedStructExpr::Field(..))
         ) {
             let taken = self.values().kind(expr);
             if let Type::Function(kind, _, _) = &mut expr.ty {

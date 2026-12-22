@@ -80,4 +80,17 @@
       (fn (a) i64))
     ((ref tick) "first({0})")))
 
+(def cut-short-after-only-one-pass
+  (rust "cut-short-after-only-one-pass({0})"
+    (where ((a (twins (pair c c))
+               (link (pair b c))
+               (wide b)
+               (settles b)
+               (twins (pair b b))
+               (has :count (option b))
+               (has :size (option c)))
+            b c)
+      (fn (a) i64))
+    ((ref tick) "first({0})")))
+
 (defn main () (println "unreachable"))

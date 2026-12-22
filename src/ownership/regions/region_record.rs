@@ -95,7 +95,7 @@ impl RegionRecord<'_> {
             }
         }
         let aliases = LetAliases::unannotated_in(definition);
-        let ties = ClosureTies::new(&self.analysis, &self.held, &aliases);
+        let ties = ClosureTies::new(&self.analysis, &aliases);
         for closure in closures {
             let tied = ties.of(closure.lambda, closure.ty, &self.regions);
             self.regions.record_tied(tied);

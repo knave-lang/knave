@@ -21,6 +21,7 @@ pub(super) struct TiedSignature {
     parameters: Vec<String>,
     result: String,
     has_opaque_result: bool,
+    precise_capture: String,
 }
 
 impl TiedSignature {
@@ -57,9 +58,10 @@ impl TiedSignature {
             .map(|(parameter, ty)| format!("{parameter}: {ty}"))
             .collect();
         format!(
-            "fn {name}{declared}({}) -> {}{} ",
+            "fn {name}{declared}({}) -> {}{}{} ",
             parameters.join(", "),
             self.result,
+            self.precise_capture,
             self.generics.where_clause()
         )
     }
@@ -126,7 +128,10 @@ impl<'a> TiedSignatures<'a> {
             fresh: FreshLifetimes::new(Vec::new()),
         };
         let position = self.result_position(result);
-        if position == TypePosition::Value || self.elision_cannot_tie(&closure) {
+        if position == TypePosition::Value
+            || self.leaves_out_a_borrow(&closure)
+            || self.elision_cannot_tie(&closure)
+        {
             closure.tied_lifetime = Some(closure.fresh.issue());
         }
         Some(self.signature(&closure, *kind, position))
@@ -145,6 +150,14 @@ impl<'a> TiedSignatures<'a> {
         }
     }
 
+    fn leaves_out_a_borrow(&self, closure: &TiedClosure) -> bool {
+        let tied = self.tied(closure.lambda);
+        (closure.lambda.params.iter()).any(|parameter| {
+            !tied.contains(&parameter.binding)
+                && self.lifetime_positions_of(parameter, closure.local_closures) > 0
+        })
+    }
+
     fn elision_cannot_tie(&self, closure: &TiedClosure) -> bool {
         self.program.function_type_returns_borrow(closure.result)
             && self.lifetime_positions(closure) > 1
@@ -152,13 +165,19 @@ impl<'a> TiedSignatures<'a> {
 
     fn lifetime_positions(&self, closure: &TiedClosure) -> usize {
         (closure.lambda.params.iter())
-            .map(
-                |parameter| match closure.local_closures.parameter_borrow(parameter.binding) {
-                    Some(_) => 1,
-                    None => self.program.borrow_lifetimes(&parameter.ty),
-                },
-            )
+            .map(|parameter| self.lifetime_positions_of(parameter, closure.local_closures))
             .sum()
+    }
+
+    fn lifetime_positions_of(
+        &self,
+        parameter: &TypedBinder,
+        local_closures: &LocalClosures,
+    ) -> usize {
+        match local_closures.parameter_borrow(parameter.binding) {
+            Some(_) => 1,
+            None => self.program.borrow_lifetimes(&parameter.ty),
+        }
     }
 
     fn signature(
@@ -175,7 +194,19 @@ impl<'a> TiedSignatures<'a> {
             lifetimes: closure.fresh.issued(),
             generics: self.generics(closure.value),
             has_opaque_result: position == TypePosition::Signature,
+            precise_capture: self.precise_capture(closure),
         }
+    }
+
+    fn precise_capture(&self, closure: &TiedClosure) -> String {
+        if !self.leaves_out_a_borrow(closure) {
+            return String::new();
+        }
+        let generics = NestedGenerics::of(self.program, &closure.value.ty);
+        let captured: Vec<String> = (closure.tied_lifetime.iter().cloned())
+            .chain((generics.iter()).map(|generic| self.helper_types.name_of(generic)))
+            .collect();
+        format!(" + use<{}>", captured.join(", "))
     }
 
     fn parameter_types(&self, closure: &TiedClosure) -> Vec<String> {

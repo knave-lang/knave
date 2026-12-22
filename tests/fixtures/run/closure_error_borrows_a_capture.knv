@@ -58,6 +58,25 @@
         ((ok found) (println found))
         ((err problem) (println problem)))
       (at items 0)))
+  (local through-an-inline-closure
+    (fn ((items (ref (vec i64))))
+      (local found
+        (try ((fn ()
+                (local inner
+                  (try (check (as-str name))))
+                (ok inner)))))
+      (println found)
+      (ok (at items 0))))
+  (local with-an-option-tried-inside
+    (fn ((items (ref (vec i64))))
+      (local first-spare
+        (fn ()
+          (local found (try (get spare 0)))
+          (some (+ (deref found) 1))))
+      (println (unwrap-or (first-spare) 0))
+      (local found (try (check "static")))
+      (println found)
+      (ok (at items 0))))
   (match (in-a-statement fallback)
     ((ok year) (println year))
     ((err problem) (println problem)))
@@ -76,4 +95,10 @@
   (match (with-a-borrowed-value (ref years))
     ((some year) (println year))
     (none (println "none")))
-  (println (with-an-inner-error (ref years))))
+  (println (with-an-inner-error (ref years)))
+  (match (through-an-inline-closure fallback)
+    ((ok year) (println year))
+    ((err problem) (println problem)))
+  (match (with-an-option-tried-inside (ref years))
+    ((ok year) (println year))
+    ((err problem) (println problem))))

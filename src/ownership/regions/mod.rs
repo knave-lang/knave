@@ -11,6 +11,7 @@ mod kept_borrow_rules;
 mod lambda_flows;
 mod left_out_parameters;
 mod local_borrow_calls;
+mod local_mentions;
 mod parameter_joins;
 mod propagated_errors;
 mod region_record;

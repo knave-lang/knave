@@ -5,30 +5,21 @@ use super::capture_reach::CaptureReach;
 use super::escaping_borrows::EscapingBorrows;
 use super::kept_borrow_rules::KeptBorrowRules;
 use super::region_rules::RegionRules;
-use super::result_held_parameters::ResultHeldParameters;
 use crate::core::BindingId;
 use crate::ownership::aliases::LetAliases;
 use crate::types::{
-    GenericId, MentionedGenerics, OpaqueTypes, Regions, Type, TypeLifetimes, TypedExpr, TypedLambda,
+    GenericId, MentionedGenerics, OpaqueTypes, Regions, Type, TypeLifetimes, TypedBinder,
+    TypedExpr, TypedLambda,
 };
 
 pub(super) struct ClosureTies<'a> {
     rules: &'a dyn RegionRules,
-    held: &'a ResultHeldParameters<'a>,
     aliases: &'a LetAliases<'a>,
 }
 
 impl<'a> ClosureTies<'a> {
-    pub(super) fn new(
-        rules: &'a dyn RegionRules,
-        held: &'a ResultHeldParameters<'a>,
-        aliases: &'a LetAliases<'a>,
-    ) -> Self {
-        Self {
-            rules,
-            held,
-            aliases,
-        }
+    pub(super) fn new(rules: &'a dyn RegionRules, aliases: &'a LetAliases<'a>) -> Self {
+        Self { rules, aliases }
     }
 
     pub(super) fn of(
@@ -91,17 +82,20 @@ impl<'a> ClosureTies<'a> {
         ty: &Type,
         captures: &CaptureReach,
     ) -> FxHashSet<BindingId> {
-        let rules = captures.rules();
         if !captures.captures_nothing(closure) || !self.can_infer_generics(closure, ty) {
             return FxHashSet::default();
         }
-        let borrowing = self.borrowing_parameters(closure);
-        let mut lending = BodyFlows::of(rules, closure, None).flows;
-        lending.extend(self.held.of(closure));
-        if lending.is_disjoint(&borrowing) {
+        let reaching: Vec<&TypedBinder> = (closure.params.iter())
+            .filter(|param| Self::is_function(param) || self.rules.carries_borrow(&param.ty))
+            .filter(|param| {
+                (captures.tracing_parameter(closure, param.binding))
+                    .result_may_borrow_a_capture(closure)
+            })
+            .collect();
+        if reaching.iter().any(|param| Self::is_function(param)) {
             return FxHashSet::default();
         }
-        borrowing
+        reaching.iter().map(|param| param.binding).collect()
     }
 
     fn can_infer_generics(&self, closure: &TypedLambda, ty: &Type) -> bool {
@@ -123,13 +117,8 @@ impl<'a> ClosureTies<'a> {
                 .all(|child| Self::mentions_only(child, is_inferred))
     }
 
-    fn borrowing_parameters(&self, closure: &TypedLambda) -> FxHashSet<BindingId> {
-        closure
-            .params
-            .iter()
-            .filter(|param| self.rules.carries_borrow(&param.ty))
-            .map(|param| param.binding)
-            .collect()
+    fn is_function(param: &TypedBinder) -> bool {
+        matches!(param.ty, Type::Function(..))
     }
 
     fn opaque_types(&self) -> OpaqueTypes<'_> {

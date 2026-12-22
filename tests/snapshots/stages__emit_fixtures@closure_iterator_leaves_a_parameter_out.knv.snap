@@ -1,0 +1,171 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/closure_iterator_leaves_a_parameter_out.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Car<'a> {
+    make: &'a str,
+    year: i64,
+}
+
+fn make_car(make: &str, year: i64) -> Car<'_> {
+    Car { make, year }
+}
+
+fn grow_beside_parts(names: &str, years: &mut Vec<f64>) {
+    fn parts<'a>(s: &'a str, items: &[f64]) -> impl Iterator<Item = &'a str> + use<'a> {
+        println!("{}", crate::rt::length(items.len()));
+        s.split(",")
+    }
+    let walk = parts(names, years);
+    years.push(years[0]);
+    println!(
+        "{}{}",
+        crate::rt::count(walk),
+        crate::rt::length(years.len())
+    )
+}
+
+fn count_beside_sizes<A>(values: &[A]) -> i64 {
+    let mut sizes: Vec<i64> = vec![1_i64];
+    fn walk_of<'a, A>(items: &'a [A], sizes_2: &[i64]) -> impl Iterator<Item = &'a A> + use<'a, A> {
+        println!("{}", crate::rt::length(sizes_2.len()));
+        items.iter()
+    }
+    let walk = walk_of(values, &sizes);
+    sizes.push(2);
+    println!("{}", crate::rt::length(sizes.len()));
+    crate::rt::count(walk)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let mut years: Vec<i64> = vec![1_i64, 2_i64];
+    fn parts<'a>(s: &'a str, items: &[i64]) -> impl Iterator<Item = &'a str> + use<'a> {
+        println!("{}", crate::rt::length(items.len()));
+        s.split(",")
+    }
+    let walk = parts("a,b", &years);
+    years.push(3);
+    println!(
+        "{}{}",
+        crate::rt::count(walk),
+        crate::rt::length(years.len())
+    );
+    let label = "label".to_string();
+    fn parts_beside<'a>(s: &'a str, note: &str) -> impl Iterator<Item = &'a str> + use<'a> {
+        println!("{}", note);
+        s.split(",")
+    }
+    let walk_beside = parts_beside("a,b,c", label.as_str());
+    let moved = label;
+    println!("{}{}", crate::rt::count(walk_beside), moved);
+    fn parts_after_a_callback<'a>(
+        s: &'a str,
+        items: &[i64],
+    ) -> impl Iterator<Item = &'a str> + use<'a> {
+        let largest = items
+            .iter()
+            .filter(|item: &&i64| **item < crate::rt::length(items.len()))
+            .max();
+        println!("{}", largest.unwrap_or(&items[0]));
+        s.split(",")
+    }
+    let walk_after = parts_after_a_callback("a", &years);
+    years.push(4);
+    println!(
+        "{}{}",
+        crate::rt::count(walk_after),
+        crate::rt::length(years.len())
+    );
+    let parts_of_a_make = |s: &'static str, make: &mut dyn FnMut() -> Car<'static>| {
+        let owner;
+        (if s.is_empty() {
+            s
+        } else {
+            {
+                owner = make();
+                &owner
+            }
+            .make
+        })
+        .split(",")
+    };
+    let walk_of_a_make = parts_of_a_make("a", &mut || make_car("b,c", years[0]));
+    years.push(5);
+    println!(
+        "{}{}",
+        crate::rt::count(walk_of_a_make),
+        crate::rt::length(years.len())
+    );
+    let mut weights = vec![1.5_f64];
+    grow_beside_parts("a,b", &mut weights);
+    println!("{}", count_beside_sizes(&years));
+    fn next_years<'a>(items: &'a [i64], note: &str) -> impl Iterator<Item = i64> + use<'a> {
+        println!("{}", note);
+        items.iter().map(move |item: &i64| *item + 1)
+    }
+    let own_note = "own".to_string();
+    let walk_next = next_years(&years, own_note.as_str());
+    let moved_note = own_note;
+    println!("{}{}", crate::rt::count(walk_next), moved_note);
+    fn parts_with_a_number(s: &str, number: i64) -> impl Iterator<Item = &str> {
+        println!("{}", number);
+        s.split(",")
+    }
+    println!(
+        "{}",
+        crate::rt::count(parts_with_a_number(moved_note.as_str(), 7))
+    )
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn count(items: impl Iterator) -> i64 {
+        let counted = items.count();
+        match i64::try_from(counted) {
+            Ok(count) => count,
+            Err(_) => count_overflow(counted),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn count_overflow(counted: usize) -> ! {
+        panic!("attempt to count with overflow: the count is {counted}")
+    }
+}

@@ -1,20 +1,30 @@
+use std::borrow::Cow;
 use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
+use super::local_mentions::LocalMentions;
 use super::propagated_errors::PropagatedErrors;
 use super::region_rules::RegionRules;
 use crate::core::BindingId;
 use crate::ownership::aliases::LetAliases;
 use crate::ownership::definitions::LocalDefinitions;
 use crate::types::{
-    Borrow, PassedCall, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    Borrow, PassedCall, Pipelines, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
 };
 
+#[derive(Clone, Copy)]
+enum FunctionReach {
+    ThroughItsResult,
+    ThroughItsCaptures,
+}
+
+#[derive(Clone)]
 pub(super) struct CaptureReach<'r> {
     rules: &'r dyn RegionRules,
     aliases: &'r LetAliases<'r>,
+    functions: FunctionReach,
     owned: Rc<FxHashSet<BindingId>>,
     holders: FxHashSet<BindingId>,
 }
@@ -28,8 +38,21 @@ impl<'r> CaptureReach<'r> {
         let reach = Self {
             rules,
             aliases,
+            functions: FunctionReach::ThroughItsResult,
             owned: LocalDefinitions::default().of(closure),
             holders: FxHashSet::default(),
+        };
+        CaptureHolders { reach }.found_in(closure)
+    }
+
+    pub(super) fn tracing_parameter(&self, closure: &TypedLambda, parameter: BindingId) -> Self {
+        let mut owned = FxHashSet::clone(&self.owned);
+        owned.remove(&parameter);
+        let reach = Self {
+            functions: FunctionReach::ThroughItsCaptures,
+            owned: Rc::new(owned),
+            holders: FxHashSet::default(),
+            ..self.clone()
         };
         CaptureHolders { reach }.found_in(closure)
     }
@@ -42,17 +65,8 @@ impl<'r> CaptureReach<'r> {
     }
 
     pub(super) fn captures_nothing(&self, closure: &TypedLambda) -> bool {
-        !closure.body.expressions().any(|expr| self.captures(expr))
-    }
-
-    fn captures(&self, expr: &TypedExpr) -> bool {
-        match expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.is_captured(binding),
-            _ => expr
-                .children()
-                .into_iter()
-                .any(|child| self.captures(child)),
-        }
+        let captures = LocalMentions::of(|binding| self.is_captured(binding));
+        !(closure.body.expressions()).any(|expr| captures.appear_in(expr))
     }
 
     fn is_captured(&self, binding: BindingId) -> bool {
@@ -69,9 +83,30 @@ impl<'r> CaptureReach<'r> {
 
     fn lends(&self, value: &TypedExpr) -> bool {
         if matches!(value.ty, Type::Function(..)) {
-            return self.function_lends(value);
+            return self.function_value_lends(value);
         }
-        self.rules.carries_borrow(&value.ty) && self.borrow_lends(value)
+        self.rules.carries_borrow(&value.ty) && self.reaching_into(&value.ty).borrow_lends(value)
+    }
+
+    fn function_value_lends(&self, function: &TypedExpr) -> bool {
+        match self.functions {
+            FunctionReach::ThroughItsResult => self.function_lends(function),
+            FunctionReach::ThroughItsCaptures => {
+                LocalMentions::of(|binding| self.holds_a_capture(binding)).appear_in(function)
+            }
+        }
+    }
+
+    fn reaching_into(&self, ty: &Type) -> Cow<'_, Self> {
+        let pipelines = Pipelines::new(self.rules.program().declarations.types().rust_types());
+        if pipelines.may_hold_a_closure(ty) {
+            Cow::Borrowed(self)
+        } else {
+            Cow::Owned(Self {
+                functions: FunctionReach::ThroughItsResult,
+                ..self.clone()
+            })
+        }
     }
 
     fn borrow_lends(&self, value: &TypedExpr) -> bool {
@@ -81,7 +116,7 @@ impl<'r> CaptureReach<'r> {
             _ if value.place_root().is_some() => self.root_lends(value),
             _ => match PassedCall::of(value) {
                 Some(call) => self.call_lends(&call),
-                None => self.any_child_lends(value),
+                None => (value.children().into_iter()).any(|child| self.lends(child)),
             },
         }
     }
@@ -97,10 +132,6 @@ impl<'r> CaptureReach<'r> {
         place
             .place_root()
             .is_some_and(|root| self.holds_a_capture(root))
-    }
-
-    fn any_child_lends(&self, value: &TypedExpr) -> bool {
-        value.children().into_iter().any(|child| self.lends(child))
     }
 
     fn control_lends(&self, control: &TypedControl) -> bool {

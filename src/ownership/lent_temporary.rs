@@ -42,7 +42,6 @@ impl<'p> LentTemporary<'p> {
         result: ResultScope,
     ) -> ArgumentScope<'_, 'p, 'e> {
         ArgumentScope {
-            callee: call.callee,
             argument: call.argument,
             argument_locals: BoundLocals::in_value(call.argument, self.parts),
             outliving_locals: result
@@ -107,7 +106,6 @@ impl<'p> LentTemporary<'p> {
         let value = walk.first_temporary([scope.kept_by(parameter)])?;
         let search = OwnedParameterSearch {
             lent: self,
-            callee: scope.callee,
             bound: function_locals,
             owned_parameters: &owned_parameters,
             result,
@@ -164,7 +162,6 @@ impl<'p> LentTemporary<'p> {
 
 struct OwnedParameterSearch<'w, 'b, 'p, 'e, 'o> {
     lent: &'w LentTemporary<'p>,
-    callee: BindingId,
     bound: &'w BoundLocals<'b, 'p, 'e>,
     owned_parameters: &'w OwnedParameters,
     result: ResultScope<'o, 'p>,
@@ -186,7 +183,7 @@ impl OwnedParameterSearch<'_, '_, '_, '_, '_> {
         };
         let instantiations = &self.lent.program.ownership.single_instantiations;
         instantiations
-            .type_of(self.callee, *generic)
+            .type_of(*generic)
             .is_some_and(|pinned| !pinned.is_reference() && self.lent.copy.is_small_copy(pinned))
     }
 
@@ -246,7 +243,6 @@ impl OwnedParameterSearch<'_, '_, '_, '_, '_> {
 }
 
 pub struct ArgumentScope<'b, 'p, 'e> {
-    callee: BindingId,
     argument: &'e TypedExpr,
     argument_locals: BoundLocals<'b, 'p, 'e>,
     outliving_locals: Option<BoundLocals<'b, 'p, 'e>>,

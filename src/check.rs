@@ -218,12 +218,11 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         typed: &TypedProgram,
     ) -> SingleInstantiations {
         let definitions = typed.modules.iter().flat_map(|module| &module.definitions);
-        let substitutions = definitions
-            .filter_map(|definition| {
-                Some((definition.binding, report.one_type(definition.binding)?))
-            })
+        let substitution = definitions
+            .filter_map(|definition| report.one_type(definition.binding))
+            .flatten()
             .collect();
-        SingleInstantiations::new(substitutions)
+        SingleInstantiations::new(substitution)
     }
 
     fn check_types(

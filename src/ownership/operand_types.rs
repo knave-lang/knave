@@ -1,18 +1,20 @@
 use crate::core::{
     PrimitiveType, PromotedCalls, PromotedValue, TemplateExpression, TemplateLiteral,
 };
-use crate::types::{Type, TypedArgument, TypedProgram};
+use crate::types::{LiteralPrimitives, Type, TypedArgument, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub(super) struct OperandTypes<'p> {
-    program: &'p TypedProgram,
+    literals: LiteralPrimitives<'p>,
 }
 
 impl<'p> OperandTypes<'p> {
     const BOOLEANS: [&'static str; 2] = ["true", "false"];
 
     pub fn new(program: &'p TypedProgram) -> Self {
-        Self { program }
+        Self {
+            literals: LiteralPrimitives::new(program),
+        }
     }
 
     pub fn is_builtin(&self, ty: &Type) -> bool {
@@ -66,16 +68,8 @@ impl<'p> OperandTypes<'p> {
             .is_some_and(|primitive| primitive.is_float())
     }
 
-    pub fn primitive(&self, ty: &Type) -> Option<PrimitiveType> {
-        match ty {
-            Type::Primitive(primitive) => Some(*primitive),
-            Type::Generic(generic) => self
-                .program
-                .literal_generics
-                .get(generic)
-                .map(|literal| literal.default_type()),
-            _ => None,
-        }
+    fn primitive(&self, ty: &Type) -> Option<PrimitiveType> {
+        self.literals.primitive(ty)
     }
 }
 

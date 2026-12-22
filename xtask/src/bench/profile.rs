@@ -1,6 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::call_graph::{CallGraph, RecordedCall};
 use super::collection_toggles::CollectionToggles;
+use super::measured_command::MeasuredCommand;
 use super::measurement::Measurement;
 use crate::failure::TaskFailure;
 
@@ -13,21 +15,21 @@ pub enum EntryPointCheck {
 pub struct ProfileReader<'a> {
     crate_names: &'a BTreeSet<String>,
     entry_point_check: EntryPointCheck,
+    command: MeasuredCommand,
 }
 
 impl<'a> ProfileReader<'a> {
     const ENTRY_MODULE: &'static str = "cli";
-    const STAGE_ENTRY_POINTS: [&'static str; 4] = [
-        "expand::Expander::expand",
-        "check::ProgramChecker::check",
-        "emit::RustEmitter::emit",
-        "build::formatting::EmittedFormatting::apply",
-    ];
 
-    pub fn new(crate_names: &'a BTreeSet<String>, entry_point_check: EntryPointCheck) -> Self {
+    pub fn new(
+        crate_names: &'a BTreeSet<String>,
+        entry_point_check: EntryPointCheck,
+        command: MeasuredCommand,
+    ) -> Self {
         Self {
             crate_names,
             entry_point_check,
+            command,
         }
     }
 
@@ -41,7 +43,8 @@ impl<'a> ProfileReader<'a> {
         if self.entry_point_check == EntryPointCheck::Skipped {
             return None;
         }
-        Self::STAGE_ENTRY_POINTS
+        self.command
+            .stage_entry_points()
             .iter()
             .map(|entry_point| self.in_each_crate(entry_point))
             .find(|candidates| {
@@ -58,11 +61,38 @@ impl<'a> ProfileReader<'a> {
             .collect()
     }
 
-    fn stage_of_call(&self, caller: &str, callee: &str) -> Option<String> {
-        let callee_module = self.module_of(callee)?;
-        let leaves_entry = self.module_of(caller) == Some(Self::ENTRY_MODULE)
-            && callee_module != Self::ENTRY_MODULE;
-        leaves_entry.then(|| callee_module.to_string())
+    fn costs_of_stages<'text>(&self, calls: &CallGraph<'text>) -> StageCosts<'text> {
+        let mut costs = StageCosts::default();
+        for call in calls.calls_made_outside(|function| self.is_in_stage(function)) {
+            if let Some(stage) = self.stage_of_call(&call) {
+                costs.charge(stage, &call);
+            }
+        }
+        costs
+    }
+
+    fn is_in_stage(&self, function: &str) -> bool {
+        self.module_of(function)
+            .is_some_and(|module| module != Self::ENTRY_MODULE)
+    }
+
+    fn stage_of_call(&self, call: &RecordedCall) -> Option<String> {
+        let callee_module = self.module_of(call.callee)?;
+        let enters_stage = match self.module_of(call.caller) {
+            Some(caller_module) => {
+                caller_module == Self::ENTRY_MODULE && callee_module != Self::ENTRY_MODULE
+            }
+            None => self.is_stage_entry(call.callee),
+        };
+        enters_stage.then(|| callee_module.to_string())
+    }
+
+    fn is_stage_entry(&self, function: &str) -> bool {
+        self.command
+            .stage_entry_points()
+            .iter()
+            .flat_map(|entry_point| self.in_each_crate(entry_point))
+            .any(|candidate| candidate == function)
     }
 
     fn module_of<'name>(&self, function: &'name str) -> Option<&'name str> {
@@ -74,9 +104,8 @@ impl<'a> ProfileReader<'a> {
 
     fn module_within<'name>(item: &'name str, crate_name: &str) -> Option<&'name str> {
         let path = item.strip_prefix(crate_name)?.strip_prefix("::")?;
-        let length = path
-            .find(|character: char| !character.is_alphanumeric() && character != '_')
-            .unwrap_or(path.len());
+        let length =
+            path.find(|character: char| !character.is_alphanumeric() && character != '_')?;
         (length > 0).then(|| &path[..length])
     }
 }
@@ -115,7 +144,7 @@ struct ProfileScan<'reader, 'text> {
     caller: &'text str,
     callee: &'text str,
     call_cost_follows: bool,
-    calls: RecordedCalls<'text>,
+    calls: CallGraph<'text>,
 }
 
 impl<'reader, 'text> ProfileScan<'reader, 'text> {
@@ -129,7 +158,7 @@ impl<'reader, 'text> ProfileScan<'reader, 'text> {
             caller: "",
             callee: "",
             call_cost_follows: false,
-            calls: RecordedCalls::default(),
+            calls: CallGraph::default(),
         }
     }
 
@@ -155,8 +184,11 @@ impl<'reader, 'text> ProfileScan<'reader, 'text> {
         };
         let counts = Self::counts(cost_line.split_once(' ').map_or("", |(_, counts)| counts));
         let cost = Self::count_at(&counts, column);
-        let stage = self.reader.stage_of_call(self.caller, self.callee);
-        self.calls.record(self.callee, stage, cost);
+        self.calls.record(RecordedCall {
+            caller: self.caller,
+            callee: self.callee,
+            cost,
+        });
     }
 
     fn finish(self) -> Result<Measurement, TaskFailure> {
@@ -166,16 +198,15 @@ impl<'reader, 'text> ProfileScan<'reader, 'text> {
         let summary = self
             .summary
             .ok_or(TaskFailure::malformed_profile("summary"))?;
-        if self.calls.collected_nothing_in_a_thread_entry() {
+        if self.calls.cost_into(CollectionToggles::THREAD_ENTRY) == 0 {
             return Err(CollectionToggles::nothing_collected());
         }
-        if let Some(candidates) = self.reader.missing_entry_point(self.calls.entered()) {
+        let costs = self.reader.costs_of_stages(&self.calls);
+        if let Some(candidates) = self.reader.missing_entry_point(&costs.entered) {
             return Err(TaskFailure::stage_entry_missing(&candidates));
         }
-        Ok(Measurement::new(
-            self.calls.into_stages(),
-            Self::count_at(&summary, column),
-        ))
+        Measurement::new(costs.stages, Self::count_at(&summary, column))
+            .map_err(|excess| TaskFailure::new(excess.to_string()))
     }
 
     fn column_of(header: &str) -> Option<usize> {
@@ -197,40 +228,34 @@ impl<'reader, 'text> ProfileScan<'reader, 'text> {
 }
 
 #[derive(Default)]
-struct RecordedCalls<'text> {
+struct StageCosts<'text> {
     stages: BTreeMap<String, u64>,
     entered: BTreeSet<&'text str>,
-    thread_entry_cost: u64,
 }
 
-impl<'text> RecordedCalls<'text> {
-    fn record(&mut self, callee: &'text str, stage: Option<String>, cost: u64) {
-        if callee == CollectionToggles::THREAD_ENTRY {
-            self.thread_entry_cost += cost;
-        }
-        let Some(stage) = stage else {
-            return;
-        };
-        *self.stages.entry(stage).or_default() += cost;
-        self.entered.insert(callee);
-    }
-
-    fn collected_nothing_in_a_thread_entry(&self) -> bool {
-        self.thread_entry_cost == 0
-    }
-
-    fn entered(&self) -> &BTreeSet<&'text str> {
-        &self.entered
-    }
-
-    fn into_stages(self) -> BTreeMap<String, u64> {
-        self.stages
+impl<'text> StageCosts<'text> {
+    fn charge(&mut self, stage: String, call: &RecordedCall<'text>) {
+        *self.stages.entry(stage).or_default() += call.cost;
+        self.entered.insert(call.callee);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct ReaderFixture<'a> {
+        command: MeasuredCommand,
+        crate_names: &'a [&'a str],
+        entry_point_check: EntryPointCheck,
+    }
+
+    impl ReaderFixture<'_> {
+        fn read(&self, profile: &str) -> Result<Measurement, TaskFailure> {
+            let crate_names = self.crate_names.iter().map(ToString::to_string).collect();
+            ProfileReader::new(&crate_names, self.entry_point_check, self.command).read(profile)
+        }
+    }
 
     struct ProfileFixture;
 
@@ -244,6 +269,40 @@ mod tests {
              cfn=compiler::emit::RustEmitter::emit\n\
              calls=1 0\n\
              0 7\n";
+        const LINT_CALLS_OF_AN_ITERATOR: &'static str = "\n\
+             fn=<core::iter::adapters::GenericShunt<I,R> as core::iter::traits::iterator::Iterator>::next\n\
+             cfn=compiler::lint::linter::Linter::lint\n\
+             calls=1 0\n\
+             0 70\n\
+             cfn=compiler::lint::core_forms::CoreForms::expr\n\
+             calls=1 0\n\
+             0 9\n";
+        const TRIAL_UNDER_LINT: &'static str = "\n\
+             fn=compiler::lint::linter::Linter::lint\n\
+             cfn=compiler::cli::trial_stages::TrialStages::check\n\
+             calls=1 0\n\
+             0 40\n\
+             cfn=compiler::cli::trial_stages::TrialStages::emit\n\
+             calls=1 0\n\
+             0 25\n";
+        const TRIAL_OUTSIDE_LINT: &'static str = "\n\
+             fn=compiler::cli::Terminal::emit\n\
+             cfn=compiler::cli::trial_stages::TrialStages::check\n\
+             calls=1 0\n\
+             0 40\n\
+             cfn=compiler::cli::trial_stages::TrialStages::emit\n\
+             calls=1 0\n\
+             0 25\n";
+        const TRIAL_STAGES: &'static str = "\n\
+             fn=compiler::cli::trial_stages::TrialStages::check\n\
+             cfn=compiler::check::ProgramChecker::check\n\
+             calls=1 0\n\
+             0 38\n\
+             \n\
+             fn=compiler::cli::trial_stages::TrialStages::emit\n\
+             cfn=compiler::emit::RustEmitter::emit\n\
+             calls=1 0\n\
+             0 20\n";
         const RENAMED_THREAD_ENTRY: &'static str = "events: Ir\n\
              summary: 900\n\
              fn=compiler::cli::Terminal::emit\n\
@@ -305,11 +364,11 @@ mod tests {
             crate_names: &[&str],
             entry_point_check: EntryPointCheck,
         ) -> Result<Measurement, TaskFailure> {
-            let profile = format!(
-                "{profile}{}",
-                Self::thread_entry_call(Self::THREAD_ENTRY_COST)
-            );
-            Self::read(&profile, crate_names, entry_point_check)
+            Self::read(
+                &Self::with_thread_entry(profile),
+                crate_names,
+                entry_point_check,
+            )
         }
 
         fn read(
@@ -317,8 +376,38 @@ mod tests {
             crate_names: &[&str],
             entry_point_check: EntryPointCheck,
         ) -> Result<Measurement, TaskFailure> {
-            let crate_names = crate_names.iter().map(ToString::to_string).collect();
-            ProfileReader::new(&crate_names, entry_point_check).read(profile)
+            ReaderFixture {
+                command: MeasuredCommand::Emit,
+                crate_names,
+                entry_point_check,
+            }
+            .read(profile)
+        }
+
+        fn read_lint_run(profile: &str) -> Result<Measurement, TaskFailure> {
+            ReaderFixture {
+                command: MeasuredCommand::Lint,
+                crate_names: &Self::COMPILER,
+                entry_point_check: EntryPointCheck::Enforced,
+            }
+            .read(&Self::with_thread_entry(profile))
+        }
+
+        fn lint_run_rows(trial: &str) -> Vec<(String, u64)> {
+            let profile = format!(
+                "{}{}{trial}{}",
+                Self::ONE_CRATE,
+                Self::LINT_CALLS_OF_AN_ITERATOR,
+                Self::TRIAL_STAGES
+            );
+            Self::rows(&Self::read_lint_run(&profile).unwrap())
+        }
+
+        fn with_thread_entry(profile: &str) -> String {
+            format!(
+                "{profile}{}",
+                Self::thread_entry_call(Self::THREAD_ENTRY_COST)
+            )
         }
 
         fn thread_entry_failure(profile: &str, entry_point_check: EntryPointCheck) -> String {
@@ -349,8 +438,11 @@ mod tests {
         }
 
         fn stage_rows() -> Vec<(String, u64)> {
-            Self::STAGE_ROWS
-                .iter()
+            Self::owned_rows(&Self::STAGE_ROWS)
+        }
+
+        fn owned_rows(rows: &[(&str, u64)]) -> Vec<(String, u64)> {
+            rows.iter()
                 .map(|(stage, instructions)| (stage.to_string(), *instructions))
                 .collect()
         }
@@ -429,6 +521,87 @@ mod tests {
         assert!(failure.to_string().contains(
             "into `compiler::emit::RustEmitter::emit` or `compiler_front::emit::RustEmitter::emit`,"
         ));
+    }
+
+    #[test]
+    fn requires_the_lint_entry_point_of_a_lint_run() {
+        let read = ProfileFixture::read_lint_run(ProfileFixture::ONE_CRATE);
+        let failure = ProfileFixture::failure_text(read);
+        assert!(
+            failure.contains("into `compiler::lint::linter::Linter::lint`,"),
+            "{failure}"
+        );
+    }
+
+    #[test]
+    fn charges_an_entry_point_that_an_iterator_of_the_standard_library_calls() {
+        let profile = format!(
+            "{}{}",
+            ProfileFixture::ONE_CRATE,
+            ProfileFixture::LINT_CALLS_OF_AN_ITERATOR
+        );
+        let measurement = ProfileFixture::read_lint_run(&profile).unwrap();
+        assert_eq!(measurement.instructions_of("lint"), Some(70));
+    }
+
+    #[test]
+    fn charges_a_stage_that_runs_inside_lint_to_lint_alone() {
+        assert_eq!(
+            ProfileFixture::lint_run_rows(ProfileFixture::TRIAL_UNDER_LINT),
+            ProfileFixture::owned_rows(&[
+                ("build", 20),
+                ("check", 300),
+                ("emit", 50),
+                ("expand", 500),
+                ("lint", 70),
+                ("other", 60),
+                ("total", 1000),
+            ])
+        );
+    }
+
+    #[test]
+    fn charges_the_same_calls_outside_lint_to_their_own_stages() {
+        assert_eq!(
+            ProfileFixture::lint_run_rows(ProfileFixture::TRIAL_OUTSIDE_LINT),
+            ProfileFixture::owned_rows(&[
+                ("build", 20),
+                ("check", 338),
+                ("emit", 70),
+                ("expand", 500),
+                ("lint", 70),
+                ("other", 2),
+                ("total", 1000),
+            ])
+        );
+    }
+
+    #[test]
+    fn follows_the_calls_of_a_program_whose_main_is_at_the_root_of_the_crate() {
+        let calls = "\nfn=compiler::main\n\
+             cfn=compiler::cli::Terminal::emit\n\
+             calls=1 0\n\
+             0 1000\n";
+        let measurement = ProfileFixture::with_calls(calls);
+        assert_eq!(
+            ProfileFixture::rows(&measurement),
+            ProfileFixture::stage_rows()
+        );
+    }
+
+    #[test]
+    fn rejects_a_profile_whose_stage_rows_exceed_the_whole_run() {
+        let profile = ProfileFixture::ONE_CRATE.replace("summary: 1000", "summary: 800");
+        let failure = ProfileFixture::failure_text(ProfileFixture::read_with_thread_entry(
+            &profile,
+            &ProfileFixture::COMPILER,
+            EntryPointCheck::Skipped,
+        ));
+        assert_eq!(
+            failure,
+            "the stage rows add up to 870 instructions, more than the 800 of the whole run, so \
+             two rows count the same work: `build` 20, `check` 300, `emit` 50, `expand` 500"
+        );
     }
 
     #[test]

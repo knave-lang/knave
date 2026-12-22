@@ -43,9 +43,10 @@ use super::fields::{FieldBoundProblems, StructFieldTraits};
 use super::fixed_types::FixedTypes;
 use super::forms::{ExpectedChildTyping, FunctionAlias};
 use super::function_aliases::FunctionAliases;
-use super::generalizable_variables::GeneralizableVariables;
-use super::generalization::Generalization;
-use super::generalization_rules::GeneralizationRules;
+use super::generalization::{
+    GeneralizableVariables, Generalization, GeneralizationRules, MentionedGenerics, ReadVariables,
+    SchemeGenerics,
+};
 use super::generalized_parameters::GeneralizedParameters;
 use super::generic_registry::GenericRegistry;
 use super::graph::{Definition, DefinitionGraph};
@@ -60,7 +61,6 @@ use super::literal_parameters::LiteralParameters;
 use super::literal_state::LiteralState;
 use super::locals::Locals;
 use super::macro_origins::MacroOrigins;
-use super::mentioned_generics::MentionedGenerics;
 use super::obligation_discharge::ObligationDischarge;
 use super::obligations::MissingTraitExplanation;
 use super::obligations::ObligationPass;
@@ -85,12 +85,10 @@ use super::program_end_checks::ProgramEndChecks;
 use super::program_end_sources::ProgramEndSources;
 use super::projection_check::ProjectionCheck;
 use super::projection_facts::ProjectionFacts;
-use super::read_variables::ReadVariables;
 use super::recursive_try_warning::RecursiveTryWarning;
 use super::reopened_positions::ReopenedPositions;
 use super::round_facts::RoundFacts;
 use super::row_settlement::RowSettlement;
-use super::scheme_generics::SchemeGenerics;
 use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
 use super::structural::StructuralTraitPass;

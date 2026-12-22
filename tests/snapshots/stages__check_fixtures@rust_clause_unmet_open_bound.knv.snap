@@ -44,29 +44,29 @@ error[L0472]: this clause can never be chosen
    = note: run `knave doc L0472` for an explanation
 
 error[L0472]: this clause can never be chosen
-  --> check/rust_clause_unmet_open_bound.knv:62:6
+  --> check/rust_clause_unmet_open_bound.knv:65:6
    |
-62 |     (crate-of "first({0}, {1})")
-   |      ^^^^^^^^ this type does not implement `(has :count (option b))`
-   |
-   = note: a call chooses a clause by the type of `a`, which must implement `(has :count (option b))`
-   = help: remove the clause
-   = note: run `knave doc L0472` for an explanation
-
-error[L0472]: this clause can never be chosen
-  --> check/rust_clause_unmet_open_bound.knv:63:6
-   |
-63 |     (ticket "second({0}, {1})")))
-   |      ^^^^^^ this type does not implement `(has :count (option b))`
+65 |     (cell "fourth({0}, {1})")))
+   |      ^^^^ this type does not implement `(has :count (option b))`
    |
    = note: a call chooses a clause by the type of `a`, which must implement `(has :count (option b))`
    = help: remove the clause
    = note: run `knave doc L0472` for an explanation
 
 error[L0472]: this clause can never be chosen
-  --> check/rust_clause_unmet_open_bound.knv:75:6
+  --> check/rust_clause_unmet_open_bound.knv:72:6
    |
-75 |     ((vec i64) "second({0})")
+72 |     (ticket "second({0})")))
+   |      ^^^^^^ this type does not implement `(has :count (ref (option str)))`
+   |
+   = note: a call chooses a clause by the type of `a`, which must implement `(has :count (ref (option str)))`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_unmet_open_bound.knv:84:6
+   |
+84 |     ((vec i64) "second({0})")
    |      ^^^^^^^^^ this type does not implement `(twins (option b))`
    |
    = note: a call chooses a clause by the type of `a`, which must implement `(twins (option b))`
@@ -74,9 +74,9 @@ error[L0472]: this clause can never be chosen
    = note: run `knave doc L0472` for an explanation
 
 error[L0472]: this clause can never be chosen
-  --> check/rust_clause_unmet_open_bound.knv:76:6
+  --> check/rust_clause_unmet_open_bound.knv:85:6
    |
-76 |     ((option i64) "third({0})")))
+85 |     ((option i64) "third({0})")))
    |      ^^^^^^^^^^^^ this type does not implement `(twins (option b))`
    |
    = note: a call chooses a clause by the type of `a`, which must implement `(twins (option b))`

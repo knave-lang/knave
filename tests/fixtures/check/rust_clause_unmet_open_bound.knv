@@ -60,7 +60,16 @@
     (where ((a (has :count (option b))) b)
       (fn (a b) i64))
     (crate-of "first({0}, {1})")
-    (ticket "second({0}, {1})")))
+    (ticket "second({0}, {1})")
+    ((ref ticket) "third({0}, {1})")
+    (cell "fourth({0}, {1})")))
+
+(def described
+  (rust "describe({0})"
+    (where ((a (has :count (option string))))
+      (fn (a) i64))
+    (crate-of "first({0})")
+    (ticket "second({0})")))
 
 (rust-trait twins "crate::Twins"
   (where (item) (with (vec item) item))

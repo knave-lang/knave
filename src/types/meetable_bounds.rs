@@ -91,7 +91,8 @@ impl<'c> MeetableBounds<'c> {
             |argument| argument.substitute(&row_parameters),
         );
         self.unifies(&row_body, &implementor)
-            && wanted.is_none_or(|wanted| self.unifies(&row_argument, &wanted))
+            && (wanted.is_none_or(|wanted| self.unifies(&row_argument, &wanted))
+                || FieldReadSelection::waits_for_open_read(self.traits(), bound))
             && self.requirements_may_be_met(row, &row_parameters)
     }
 

@@ -23,28 +23,38 @@ impl<'a> WrittenReceiver<'a> {
         other_parameters: &[Type],
         value: &TypedExpr,
     ) -> Option<Result<Borrow, Diagnostic>> {
-        let TypedExprKind::Borrow(ReferenceKind::Shared, written) = &value.kind else {
-            return None;
-        };
-        let receiver = self.receiver_variable(parameter)?;
-        if Self::is_shared(receiver, other_parameters) {
-            return None;
-        }
-        let reference = self.unifier.resolve(&written.ty);
-        let Type::Ref(_, referent) = &reference else {
-            return None;
-        };
-        if !self
-            .referent_traits()
-            .has_every_bound_of(receiver, referent)
-        {
-            return None;
-        }
+        let reference = self.passed_reference(parameter, other_parameters, value)?;
         Some(
             BorrowRules::new(self.tables, self.unifier)
                 .fit(parameter, &reference, value.span)
                 .map(|()| Borrow::None),
         )
+    }
+
+    fn passed_reference(
+        &self,
+        parameter: &Type,
+        other_parameters: &[Type],
+        value: &TypedExpr,
+    ) -> Option<Type> {
+        let receiver = self.receiver_variable(parameter)?;
+        if Self::is_shared(receiver, other_parameters) {
+            return None;
+        }
+        let reference = self.written_reference(value)?;
+        let referent = reference.referent();
+        let traits = self.referent_traits();
+        traits
+            .has_every_bound_of(receiver, referent)
+            .then_some(reference)
+    }
+
+    fn written_reference(&self, value: &TypedExpr) -> Option<Type> {
+        let TypedExprKind::Borrow(ReferenceKind::Shared, written) = &value.kind else {
+            return None;
+        };
+        let reference = self.unifier.resolve(&written.ty);
+        matches!(reference, Type::Ref(..)).then_some(reference)
     }
 
     fn receiver_variable(&self, parameter: &Type) -> Option<TypeVar> {

@@ -12,10 +12,6 @@ impl TreeKind {
     const TESTS_ENTRY: &'static str = "<tests>";
     pub const TASKS_ENTRY: &'static str = "<tasks>";
 
-    pub fn stays_inside(self) -> bool {
-        matches!(self, Self::Tasks)
-    }
-
     pub fn allows_absent_folder(self) -> bool {
         matches!(self, Self::DefaultProjectTests | Self::Tasks)
     }

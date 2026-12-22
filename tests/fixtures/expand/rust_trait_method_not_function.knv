@@ -1,1 +1,3 @@
-(rust-trait shown "std::fmt::Debug" (method show i64))
+(deftrait shown
+  (rust "std::fmt::Debug")
+  (method show i64))

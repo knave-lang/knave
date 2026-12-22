@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/expand/structural_clause_on_a_receiver_of_another_type.knv
 ---
 error[L0248]: a `structural` clause needs one method that takes `(ref self)`
- --> expand/structural_clause_on_a_receiver_of_another_type.knv:8:3
+ --> expand/structural_clause_on_a_receiver_of_another_type.knv:9:3
   |
-8 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
+9 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause fills the body of one method
   |
-  = help: declare one `(method name (fn ((ref self) ...) result))` in this `rust-trait`
+  = help: declare one `(method name (fn ((ref self) ...) result))` in this `deftrait`
   = note: run `knave doc L0248` for an explanation

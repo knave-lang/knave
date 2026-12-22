@@ -1,7 +1,7 @@
-(rust-type (boxed item) "Box<{0}>")
+(deftype (boxed item) (rust "Box<{0}>"))
 
-(rust-type (sorted-set (item partial-ord))
-  "std::collections::BTreeSet<{0}>")
+(deftype (sorted-set (item partial-ord))
+  (rust "std::collections::BTreeSet<{0}>"))
 
 (def box-new
   (rust "Box::new({0})"

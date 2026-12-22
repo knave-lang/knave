@@ -1,4 +1,4 @@
-(rust-type file "std::fs::File")
+(deftype file (rust "std::fs::File"))
 
 (enum value (file file) (number f64))
 

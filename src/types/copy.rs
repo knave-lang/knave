@@ -55,11 +55,14 @@ impl<'a> CopyRules<'a> {
     }
 
     pub fn copy_trait_name<'b>(&self, bindings: &'b BindingArena) -> &'b str {
-        let binding = self
+        bindings.get(self.copy_trait()).name()
+    }
+
+    pub fn copy_trait(&self) -> BindingId {
+        *self
             .copy_traits
             .first()
-            .expect("the prelude defines a copy trait");
-        bindings.get(*binding).name()
+            .expect("the prelude defines a copy trait")
     }
 
     pub fn is_copy(&self, value: &Type) -> bool {

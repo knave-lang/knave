@@ -4,7 +4,7 @@ use crate::source::Span;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
 use crate::types::forms::{
-    ClosureArguments, ClosureLiteral, CopiedOption, CopiedOptions, ExpectedFunction,
+    ClosureArguments, ClosureLiteral, CopiedOption, CopiedOptions, CopyValues, ExpectedFunction,
     ExpressionForm, FunctionValueWrapping, FunctionValues, IteratedArgument, IteratedArguments,
     ParameterSharing,
 };
@@ -79,6 +79,12 @@ impl CopiedOptions for TypeChecker {
             Some(copied) if copied.copies_beside(self, default) => copied.copy_out(self, option),
             _ => Ok(option),
         }
+    }
+}
+
+impl CopyValues for TypeChecker {
+    fn holds_copy_value(&self, value: &Type) -> bool {
+        self.passing_facts().holds_copy_value(value)
     }
 }
 

@@ -25,7 +25,7 @@ impl CopiedOption {
         };
         let may_copy = !option.is_written_form()
             && lent.shares_head_with(&context.option_of(Type::unit()))
-            && (matches!(**element, Type::Var(_)) || Self::holds_copy_value(context, element));
+            && (matches!(**element, Type::Var(_)) || context.holds_copy_value(element));
         may_copy.then(|| Self {
             copied: Type::Named(*binding, vec![element.as_ref().clone()]),
             element: element.as_ref().clone(),
@@ -59,7 +59,7 @@ impl CopiedOption {
         !default.is_reference()
             && [&self.element, &default]
                 .into_iter()
-                .any(|value| Self::holds_copy_value(context, value))
+                .any(|value| context.holds_copy_value(value))
     }
 
     pub(in crate::types) fn copy_out<C: CopiedOptionTyping>(
@@ -78,13 +78,6 @@ impl CopiedOption {
             arguments: &[],
             span,
         })
-    }
-
-    fn holds_copy_value<C: CopiedOptionTyping>(context: &C, value: &Type) -> bool {
-        match value {
-            Type::Var(var) => context.literal_kind(*var).is_some(),
-            value => context.is_small_copy(value),
-        }
     }
 
     fn open_item<'p>(&self, parameter: &'p Type) -> Option<&'p Type> {

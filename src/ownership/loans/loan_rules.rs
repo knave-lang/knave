@@ -1,7 +1,8 @@
 use super::stored_references::StoredReferences;
 use super::type_memo::TypeMemo;
 use crate::ownership::call_ties::CallTies;
-use crate::types::{BorrowingTypes, CopyRules, Pipelines, Type, TypedExpr, TypedProgram};
+use crate::ownership::update_bases::UpdateBases;
+use crate::types::{BorrowingTypes, CopyRules, Pipelines, Type, TypedProgram};
 
 pub struct LoanRules<'p> {
     program: &'p TypedProgram,
@@ -32,9 +33,8 @@ impl<'p> LoanRules<'p> {
         self.ties.as_ref()
     }
 
-    pub fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
-        self.ties
-            .opaque_result_captures(callee, &|ty| self.can_keep_a_closure(ty))
+    pub fn update_bases(&self) -> UpdateBases<'_> {
+        UpdateBases::new(self.program.declarations.types().structs(), &self.copy)
     }
 
     pub fn stored_references(&self) -> StoredReferences<'_> {

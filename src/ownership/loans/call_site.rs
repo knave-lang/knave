@@ -27,7 +27,8 @@ impl<'c> CallSite<'c> {
             arguments,
             ties: rules.ties().of(callee),
             result_keeps_closures,
-            kept_arguments: rules.opaque_result_captures(callee),
+            kept_arguments: (rules.ties())
+                .opaque_result_captures(callee, &|ty| rules.can_keep_a_closure(ty)),
         }
     }
 

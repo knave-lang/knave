@@ -61,6 +61,7 @@ mod point_lists;
 mod result_loans;
 mod sorted_set;
 mod stored_references;
+mod struct_update;
 mod type_memo;
 mod value_origins;
 mod value_regions;

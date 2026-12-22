@@ -13,6 +13,7 @@ use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::point_id::PointId;
+use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::source::Span;
@@ -70,6 +71,7 @@ impl<'w> BodyWalk<'w> {
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
                 self.call(CallSite::new(callee, arguments, self.rules()), at)
             }
+            _ if let Some(update) = StructUpdate::of(expr) => self.struct_updated(&update, at),
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
             TypedExprKind::Control(control) => self.control(control, at),
             TypedExprKind::Assoc(collection, keys, item) => {
@@ -77,6 +79,16 @@ impl<'w> BodyWalk<'w> {
                 self.updated(collection, written, at)
             }
             _ => self.sequence(expr.children().into_iter(), at),
+        }
+    }
+
+    fn struct_updated(&mut self, update: &StructUpdate<'w>, at: PointId) -> Walked {
+        let read = self.expr(update.base(), at);
+        let written = self.sequence(update.written(), read.end);
+        if update.keeps_borrows_of_its_base(self.rules) {
+            Walked::holding(written.end, read.held.merged(written.held))
+        } else {
+            written
         }
     }
 

@@ -51,10 +51,21 @@
                (as-str (announced "no")))))
   (println (unwrap held)))
 
+(defn local-of-a-block ()
+  (local shown
+    (do
+      (local inner
+        (the (ref str)
+             (cut (as-str (announced "pq")) 2)))
+      (println inner)
+      inner))
+  (println shown))
+
 (defn main ()
   (argument-of-a-statement)
   (argument-of-a-binding)
   (template-in-a-binding)
   (template-in-a-statement)
   (arguments-of-a-template)
-  (payload))
+  (payload)
+  (local-of-a-block))

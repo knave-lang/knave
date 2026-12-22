@@ -107,6 +107,17 @@ fn payload() {
     println!("{}", held.unwrap())
 }
 
+fn local_of_a_block() {
+    let owner;
+    let shown = {
+        owner = announced("pq");
+        let inner: &str = cut(owner.as_str(), 2);
+        println!("{}", inner);
+        inner
+    };
+    println!("{}", shown)
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     argument_of_a_statement();
@@ -114,7 +125,8 @@ fn main() {
     template_in_a_binding();
     template_in_a_statement();
     arguments_of_a_template();
-    payload()
+    payload();
+    local_of_a_block()
 }
 
 mod rt {

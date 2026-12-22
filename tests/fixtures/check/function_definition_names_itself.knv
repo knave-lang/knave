@@ -1,0 +1,3 @@
+(def itself itself)
+
+(defn main () (println 1))

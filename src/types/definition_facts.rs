@@ -18,7 +18,7 @@ impl<'a> DefinitionFacts<'a> {
             self.record_written_parameters(definition.binding, definition.value);
             (self.collected.literals).record_parameters(definition.binding, definition.value);
         }
-        for aliased in FunctionAliases::among(definitions).aliased() {
+        for aliased in FunctionAliases::among(definitions.iter()).aliased() {
             self.record_alias_parameters(&aliased);
         }
     }

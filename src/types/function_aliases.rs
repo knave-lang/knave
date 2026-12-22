@@ -4,7 +4,7 @@ use super::graph::Definition;
 use crate::core::{BindingId, ExprKind, Lambda, Leaf};
 
 pub(super) struct FunctionAliases<'d> {
-    definitions: &'d [Definition<'d>],
+    definitions: Vec<&'d Definition<'d>>,
     targets: FxHashMap<BindingId, BindingId>,
 }
 
@@ -15,7 +15,8 @@ pub(super) struct AliasedFunction<'d> {
 }
 
 impl<'d> FunctionAliases<'d> {
-    pub(super) fn among(definitions: &'d [Definition<'d>]) -> Self {
+    pub(super) fn among(definitions: impl Iterator<Item = &'d Definition<'d>>) -> Self {
+        let definitions: Vec<_> = definitions.collect();
         let targets = (definitions.iter())
             .filter_map(|definition| Some((definition.binding, Self::target(definition)?)))
             .collect();
@@ -36,6 +37,12 @@ impl<'d> FunctionAliases<'d> {
         })
     }
 
+    pub(super) fn after_what_they_name(mut self) -> Vec<&'d Definition<'d>> {
+        let mut ordered = std::mem::take(&mut self.definitions);
+        ordered.sort_by_key(|definition| self.chain(definition.binding).count());
+        ordered
+    }
+
     fn target(definition: &Definition) -> Option<BindingId> {
         match definition.value.kind() {
             ExprKind::Leaf(Leaf::Var(target)) => Some(*target),
@@ -44,10 +51,14 @@ impl<'d> FunctionAliases<'d> {
     }
 
     fn end_of_chain(&self, alias: BindingId) -> Option<BindingId> {
-        let longest_chain = self.targets.len() + 1;
-        std::iter::successors(Some(alias), |link| self.targets.get(link).copied())
-            .take(longest_chain)
+        self.chain(alias)
             .find(|link| !self.targets.contains_key(link))
+    }
+
+    fn chain(&self, start: BindingId) -> impl Iterator<Item = BindingId> {
+        let longest_chain = self.targets.len() + 1;
+        std::iter::successors(Some(start), |link| self.targets.get(link).copied())
+            .take(longest_chain)
     }
 
     fn lambda(&self, function: BindingId) -> Option<&'d Lambda> {
@@ -81,7 +92,7 @@ mod tests {
             let program = self.source.program();
             let graph = DefinitionGraph::of(program);
             let name = |binding| program.bindings.get(binding).name().to_string();
-            FunctionAliases::among(graph.definitions())
+            FunctionAliases::among(graph.definitions().iter())
                 .aliased()
                 .find(|aliased| name(aliased.alias) == alias)
                 .map(|aliased| name(aliased.function))

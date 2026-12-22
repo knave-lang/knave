@@ -40,6 +40,7 @@ use super::explanation_sources::ExplanationSources;
 use super::fields::{FieldBoundProblems, StructFieldTraits};
 use super::fixed_types::FixedTypes;
 use super::function_alias::FunctionAlias;
+use super::function_aliases::FunctionAliases;
 use super::generalizable_variables::GeneralizableVariables;
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
@@ -117,8 +118,7 @@ use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{
-    BindingArena, BindingId, ClosureKind, Expr, ExprKind, Leaf, RustTemplate, TypeExpr,
-    TypeExprKind,
+    BindingArena, BindingId, ClosureKind, ExprKind, Leaf, RustTemplate, TypeExpr, TypeExprKind,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
@@ -576,11 +576,8 @@ impl TypeChecker {
     }
 
     fn check_component(&mut self, members: &[&Definition]) -> Vec<(BindingId, TypedDefinition)> {
-        let inferred: Vec<&Definition> = members
-            .iter()
-            .copied()
-            .filter(|member| !self.assign_rust_scheme(member))
-            .collect();
+        let inferred = (members.iter().copied()).filter(|member| !self.assign_rust_scheme(member));
+        let inferred = FunctionAliases::among(inferred).after_what_they_name();
         let mut signatures = ComponentSignatures::default();
         for member in &inferred {
             self.prepare_member(member, &mut signatures);
@@ -760,7 +757,7 @@ impl TypeChecker {
             self.component.insert(member.binding, reopened);
             return;
         }
-        let shape = self.unwritten_shape(member.value);
+        let shape = self.unwritten_shape(member);
         self.component.insert(member.binding, shape);
     }
 
@@ -773,11 +770,12 @@ impl TypeChecker {
         pinned.substitute(&fresh)
     }
 
-    fn unwritten_shape(&mut self, value: &Expr) -> Type {
-        let ExprKind::Fn(lambda) = value.kind() else {
+    fn unwritten_shape(&mut self, member: &Definition) -> Type {
+        let parameters = &self.collected.checking_facts.alias_parameters;
+        let Some(parameter_count) = parameters.count_of(member) else {
             return self.unifier.fresh();
         };
-        let parameters = lambda.params.iter().map(|_| self.unifier.fresh()).collect();
+        let parameters = (0..parameter_count).map(|_| self.unifier.fresh()).collect();
         Type::Function(ClosureKind::Fn, parameters, Box::new(self.unifier.fresh()))
     }
 

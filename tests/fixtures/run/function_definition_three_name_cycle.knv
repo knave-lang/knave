@@ -1,0 +1,14 @@
+(def again-once again-twice)
+
+(def again again-once)
+
+(def again-twice looper)
+
+(defn looper (count value)
+  (if (= count 0)
+    value
+    (again (- count 1) value)))
+
+(defn main ()
+  (println (looper 3 "a"))
+  (println (looper 3 1)))

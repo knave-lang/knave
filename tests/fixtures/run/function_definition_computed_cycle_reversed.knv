@@ -1,0 +1,12 @@
+(def chosen (if true looper other))
+
+(def again-once chosen)
+
+(def again again-once)
+
+(defn other (count) (+ count 1))
+
+(defn looper (count)
+  (if (= count 0) 0 (again (- count 1))))
+
+(defn main () (println (again 5)))

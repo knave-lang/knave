@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_names_itself.knv
+---
+error[L0407]: type annotations needed
+ --> check/function_definition_names_itself.knv:1:13
+  |
+1 | (def itself itself)
+  |             ^^^^^^ cannot infer the type `_` of this value
+  |
+help: write the type with `the`, and replace each `_` with a type
+  |
+1 | (def itself (the _ itself))
+  |             ++++++       +
+  = note: run `knave doc L0407` for an explanation

@@ -1,0 +1,13 @@
+(def again! again-once!)
+
+(def again-once! looper!)
+
+(defn looper! (items count)
+  (if (= count 0)
+    (push! items 9)
+    (again! items (- count 1))))
+
+(defn main ()
+  (let (items (vec 1))
+    (again! items 2)
+    (println (len items))))

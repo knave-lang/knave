@@ -10,7 +10,7 @@ use super::macro_origins::MacroOrigins;
 use super::type_arities::TypeArities;
 use super::typed::TypedDefinition;
 use super::unifier::Unifier;
-use super::vector_modes::VectorParameters;
+use super::vector_parameters::VectorParameters;
 use crate::core::{BindingId, TypeExpr};
 use crate::source::Span;
 

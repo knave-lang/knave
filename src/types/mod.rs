@@ -331,6 +331,7 @@ mod variant_shape;
 mod variant_site;
 mod variant_target;
 mod vector_modes;
+mod vector_parameters;
 mod view_coercion;
 mod walk;
 mod whole_write;

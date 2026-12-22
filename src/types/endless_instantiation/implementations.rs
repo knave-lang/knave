@@ -1,5 +1,4 @@
-use super::selected_impl::ImplSource;
-use super::{DeclaredMethod, Instance, SelectedImpl};
+use super::{DeclaredMethod, ImplSource, Instance, SelectedImpl};
 use crate::core::BindingId;
 use crate::types::definition_table::DefinitionTable;
 use crate::types::ty::{Bound, Type};

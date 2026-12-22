@@ -1,7 +1,6 @@
-use super::emitted_types::Constructed;
 use super::{
-    EmittedArgument, EmittedLocals, EmittedTypes, FoundNeeds, Need, NeedTarget, PassedType,
-    TypeShape,
+    Constructed, EmittedArgument, EmittedLocals, EmittedTypes, FoundNeeds, Need, NeedTarget,
+    PassedType, TypeShape,
 };
 use crate::core::ReferenceKind;
 use crate::source::Span;

@@ -1,11 +1,4 @@
-use super::Instance;
-use crate::source::Span;
-
-pub(super) struct InstantiationStep {
-    pub(super) instance: Instance,
-    pub(super) site: Span,
-    pub(super) caller: Option<usize>,
-}
+use super::InstantiationStep;
 
 pub(super) struct InstantiationPath<'s> {
     steps: Vec<&'s InstantiationStep>,
@@ -45,10 +38,10 @@ impl<'s> InstantiationPath<'s> {
 
 #[cfg(test)]
 mod tests {
-    use super::{InstantiationPath, InstantiationStep};
+    use super::InstantiationPath;
     use crate::core::{BindingId, ClosureKind};
     use crate::source::{SourceId, Span};
-    use crate::types::endless_instantiation::Instance;
+    use crate::types::endless_instantiation::{Instance, InstantiationStep};
     use crate::types::ty::Type;
 
     struct LargeStepFixture;

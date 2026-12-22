@@ -1,17 +1,9 @@
-use super::Instance;
-use crate::core::{BindingArena, BindingId};
+use super::{ImplSource, Instance};
+use crate::core::BindingId;
 use crate::types::obligations::{Implementor, ImplementorMatch, PatternMatch};
 use crate::types::ty::{Scheme, Type};
 use crate::types::typed_trait::TypedTrait;
-use crate::types::typed_trait_impl::TypedTraitImpl;
 use crate::types::typed_trait_method::TypedTraitMethod;
-
-#[derive(Clone, Copy)]
-pub(super) struct ImplSource<'p> {
-    pub(super) implementation: &'p TypedTraitImpl,
-    pub(super) declaring: Option<&'p TypedTrait>,
-    pub(super) bindings: &'p BindingArena,
-}
 
 pub(super) struct SelectedImpl<'p> {
     source: ImplSource<'p>,

@@ -1,13 +1,5 @@
+use super::GrowingCall;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
-use crate::source::Span;
-
-pub(super) struct GrowingCall {
-    pub(super) subject: String,
-    pub(super) types: [String; 2],
-    pub(super) site: Span,
-    pub(super) returning_site: Option<Span>,
-    pub(super) grows_by_references: bool,
-}
 
 pub(super) struct EndlessInstantiationProblems;
 

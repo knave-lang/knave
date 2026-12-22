@@ -1,4 +1,4 @@
-use super::{EmittedCalls, EmittedGenerics, Implementations, TypeShape};
+use super::{Constructed, EmittedCalls, EmittedGenerics, Implementations, TypeShape};
 use crate::core::{BindingId, BindingKind, VariantInfo};
 use crate::types::fields::FieldOrder;
 use crate::types::lent_places::LentPlaces;
@@ -10,11 +10,6 @@ use crate::types::unborrowed::Unborrowed;
 pub(super) struct EmittedTypes<'p> {
     program: &'p TypedProgram,
     implementations: &'p Implementations<'p>,
-}
-
-pub(super) struct Constructed<'e> {
-    pub(super) binding: BindingId,
-    pub(super) checked: &'e Type,
 }
 
 impl<'p> EmittedTypes<'p> {

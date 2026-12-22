@@ -29,11 +29,13 @@ fn is_after_file(p: &Page, target: &str) -> bool {
 }
 
 fn is_after_first_tag(p: &Page, target: &str) -> bool {
-    target < (&tags_of(p)[0]).as_str()
+    let tag = &tags_of(p)[0];
+    target < tag.as_str()
 }
 
 fn is_after_first_name(target: &str) -> bool {
-    target < (&(*NAMES)[0]).as_str()
+    let name = &(*NAMES)[0];
+    target < name.as_str()
 }
 
 fn made(text: &str) -> String {

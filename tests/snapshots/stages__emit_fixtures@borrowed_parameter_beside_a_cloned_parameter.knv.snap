@@ -12,7 +12,7 @@ fn made(text: &str) -> String {
 }
 
 fn f(target: &String, other: &String) -> bool {
-    is_same(target, other.clone())
+    is_same(target, other.clone()) && is_same(other, made("a"))
 }
 
 fn main() {

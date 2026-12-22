@@ -40,7 +40,8 @@
   (fn ((ref string) (ref string)) bool))
 
 (defn beside-clone (target other)
-  (same? target (clone other)))
+  (and (same? target (clone other))
+       (same? other (made "a"))))
 
 (type beside-payload
   (fn ((ref string) label) bool))

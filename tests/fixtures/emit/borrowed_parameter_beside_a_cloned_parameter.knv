@@ -6,7 +6,8 @@
 (defn made (text) (str text))
 
 (defn f (target other)
-  (same? target (clone other)))
+  (and (same? target (clone other))
+       (same? other (made "a"))))
 
 (defn main ()
   (println (f (made "a") (made "a"))))

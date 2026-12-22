@@ -15,10 +15,12 @@
   (< target (file-of p)))
 
 (defn after-first-tag? (p target)
-  (< target (at (tags-of p) 0)))
+  (let (tag (at (tags-of p) 0))
+    (< target tag)))
 
 (defn after-first-name? (target)
-  (< target (at names 0)))
+  (let (name (at names 0))
+    (< target name)))
 
 (defn made (text) (str text))
 

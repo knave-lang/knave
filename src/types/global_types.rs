@@ -23,8 +23,8 @@ impl<'a> GlobalTypes<'a> {
     }
 
     pub(super) fn of(&mut self, binding: BindingId) -> Type {
-        if let Some(current) = self.environment.component.current(binding) {
-            return current.clone();
+        if let Some(expected) = self.environment.component.expected_if_member(binding) {
+            return expected.clone();
         }
         match self.environment.schemes.scheme(binding) {
             Some(scheme) => self.instantiation.instantiate(scheme),

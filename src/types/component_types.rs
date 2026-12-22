@@ -18,7 +18,7 @@ impl ComponentTypes {
         &self.members[&member]
     }
 
-    pub(super) fn current(&self, binding: BindingId) -> Option<&Type> {
+    pub(super) fn expected_if_member(&self, binding: BindingId) -> Option<&Type> {
         self.members.get(&binding)
     }
 
@@ -52,9 +52,9 @@ mod tests {
         let mut component = ComponentTypes::default();
         component.expect(MEMBER, Type::unit());
         assert_eq!(component.expected(MEMBER), &Type::unit());
-        assert_eq!(component.current(MEMBER), Some(&Type::unit()));
+        assert_eq!(component.expected_if_member(MEMBER), Some(&Type::unit()));
         component.clear();
-        assert_eq!(component.current(MEMBER), None);
+        assert_eq!(component.expected_if_member(MEMBER), None);
         assert_eq!(component.bodies().count(), 0);
     }
 

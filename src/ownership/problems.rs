@@ -145,7 +145,7 @@ impl OwnershipProblems {
     }
 
     pub fn closure_move_help(diagnostic: Diagnostic) -> Diagnostic {
-        diagnostic.with_help("this closure moves a captured value, so it cannot be copied")
+        diagnostic.with_help("this closure owns a captured value, so it cannot be copied")
     }
 
     pub fn capturing_function_field(

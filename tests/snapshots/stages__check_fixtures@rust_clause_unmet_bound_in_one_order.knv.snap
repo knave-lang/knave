@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/rust_clause_unmet_bound_in_one_order.knv
 ---
 error[L0472]: this clause can never be chosen
-  --> check/rust_clause_unmet_bound_in_one_order.knv:23:6
+  --> check/rust_clause_unmet_bound_in_one_order.knv:27:6
    |
-23 |     ((ref tick) "std::mem::size_of_val(&{0}) as i64 + 1000")))
+27 |     ((ref tick) "std::mem::size_of_val(&{0}) as i64 + 1000")))
    |      ^^^^^^^^^^ this type does not implement `(twins (pair b b))`
    |
    = note: a call chooses a clause by the type of `a`, which must implement `(twins (pair b b))`

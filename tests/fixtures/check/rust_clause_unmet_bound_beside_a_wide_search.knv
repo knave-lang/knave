@@ -4,38 +4,46 @@
 (defstruct tock
   :count string)
 
-(rust-trait first "crate::First"
+(deftrait first
+  (rust "crate::First")
   (with i64 bool)
   (where ((item (first bool)
                 (second bool)
                 (third bool)))
     (with (vec item) bool)))
 
-(rust-trait second "crate::Second"
+(deftrait second
+  (rust "crate::Second")
   (with i64 bool)
   (where ((item (first bool)
                 (second bool)
                 (third bool)))
     (with (vec item) bool)))
 
-(rust-trait third "crate::Third"
+(deftrait third
+  (rust "crate::Third")
   (with i64 bool)
   (where ((item (first bool)
                 (second bool)
                 (third bool)))
     (with (vec item) bool)))
 
-(rust-trait wide "crate::Wide"
+(deftrait wide
+  (rust "crate::Wide")
   (where ((item (first bool)
                 (second bool)
                 (third bool)))
     (with (ref tick) item)))
 
-(rust-trait twins "crate::Twins"
+(deftrait twins
+  (rust "crate::Twins")
   (with (ref tick) (pair i64 str))
+
   (with (ref tick) (pair bool str)))
 
-(rust-trait settles "crate::Settles" (with (ref tick) i64))
+(deftrait settles
+  (rust "crate::Settles")
+  (with (ref tick) i64))
 
 (def searched
   (rust "searched({0})"

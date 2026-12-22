@@ -1,4 +1,5 @@
-(rust-trait nested "crate::Nested"
+(deftrait nested
+  (rust "crate::Nested")
   (where ((other (nested (vec other))) item)
     (with (vec item) other)))
 

@@ -4,7 +4,8 @@
 (defstruct tock
   :count string)
 
-(rust-trait joins "crate::Joins"
+(deftrait joins
+  (rust "crate::Joins")
   (where ((left display) right)
     (with (ref tick) (pair left right))))
 

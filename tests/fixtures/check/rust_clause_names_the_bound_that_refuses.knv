@@ -6,15 +6,23 @@
   :count string
   :size string)
 
-(rust-trait twins "crate::Twins"
+(deftrait twins
+  (rust "crate::Twins")
   (with (ref tick) (pair i64 str))
+
   (with (ref tick) (pair bool str)))
 
-(rust-trait absent "crate::Absent" (with (ref tock) i64))
+(deftrait absent
+  (rust "crate::Absent")
+  (with (ref tock) i64))
 
-(rust-trait settles "crate::Settles" (with (ref tick) i64))
+(deftrait settles
+  (rust "crate::Settles")
+  (with (ref tick) i64))
 
-(rust-trait clashes "crate::Clashes" (with (ref tick) str))
+(deftrait clashes
+  (rust "crate::Clashes")
+  (with (ref tick) str))
 
 (def closed-after-the-twins
   (rust "closed-after-the-twins({0})"

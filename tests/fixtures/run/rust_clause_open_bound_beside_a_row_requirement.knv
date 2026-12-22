@@ -7,7 +7,8 @@
 (defstruct tock
   :count string)
 
-(rust-trait pairs "crate::Pairs"
+(deftrait pairs
+  (rust "crate::Pairs")
   (where ((other shape))
     (with (ref tick) other)))
 

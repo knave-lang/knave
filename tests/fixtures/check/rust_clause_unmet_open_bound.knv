@@ -40,7 +40,8 @@
 (deftrait shape
   (area (fn ((ref self)) i64)))
 
-(rust-trait pairs "crate::Pairs"
+(deftrait pairs
+  (rust "crate::Pairs")
   (where ((other shape)) (with i64 other)))
 
 (def pairs?
@@ -71,9 +72,11 @@
     (crate-of "first({0})")
     (ticket "second({0})")))
 
-(rust-trait twins "crate::Twins"
+(deftrait twins
+  (rust "crate::Twins")
   (where (item) (with (vec item) item))
   (with (option i64) str)
+
   (with (option i64) bool))
 
 (def twins?
@@ -84,7 +87,8 @@
     ((vec i64) "second({0})")
     ((option i64) "third({0})")))
 
-(rust-trait splits "crate::Splits"
+(deftrait splits
+  (rust "crate::Splits")
   (with i64 (result str bool))
   (with i64 (result bool i64)))
 

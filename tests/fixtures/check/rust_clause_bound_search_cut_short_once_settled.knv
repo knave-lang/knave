@@ -6,46 +6,55 @@
   :count string
   :size string)
 
-(rust-trait first "crate::First"
+(deftrait first
+  (rust "crate::First")
   (with i64 bool)
   (where ((item (first bool)
                 (second bool)
                 (third bool)))
     (with (vec item) bool)))
 
-(rust-trait second "crate::Second"
+(deftrait second
+  (rust "crate::Second")
   (with i64 bool)
   (where ((item (first bool)
                 (second bool)
                 (third bool)))
     (with (vec item) bool)))
 
-(rust-trait third "crate::Third"
+(deftrait third
+  (rust "crate::Third")
   (with i64 bool)
   (where ((item (first bool)
                 (second bool)
                 (third bool)))
     (with (vec item) bool)))
 
-(rust-trait wide "crate::Wide"
+(deftrait wide
+  (rust "crate::Wide")
   (where ((item (first bool)
                 (second bool)
                 (third bool)))
     (with (ref tick) item)))
 
-(rust-trait twins "crate::Twins"
+(deftrait twins
+  (rust "crate::Twins")
   (with (ref tick) (pair i64 str))
+
   (with (ref tick) (pair bool str)))
 
-(rust-trait link "crate::Link"
+(deftrait link
+  (rust "crate::Link")
   (with (ref tick)
-        (pair (vec (vec (vec (vec (vec i64)))))
-              (vec (vec (vec (vec (vec i64)))))))
+    (pair (vec (vec (vec (vec (vec i64)))))
+          (vec (vec (vec (vec (vec i64)))))))
+
   (with (ref tick) (pair bool i64)))
 
-(rust-trait settles "crate::Settles"
+(deftrait settles
+  (rust "crate::Settles")
   (with (ref tick)
-        (vec (vec (vec (vec (vec i64)))))))
+    (vec (vec (vec (vec (vec i64)))))))
 
 (def never-cut-short
   (rust "never-cut-short({0})"

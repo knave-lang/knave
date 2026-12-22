@@ -7,7 +7,8 @@
 (defstruct tock
   :count string)
 
-(rust-trait pairs "crate::Pairs"
+(deftrait pairs
+  (rust "crate::Pairs")
   (where ((other shape))
     (with (ref tick) other)))
 
@@ -19,8 +20,10 @@
       (fn (a (option b)) i64))
     ((ref tick) "first({0}, {1})")))
 
-(rust-trait twins "crate::Twins"
+(deftrait twins
+  (rust "crate::Twins")
   (with (ref tick) (pair i64 str))
+
   (with (ref tick) (pair bool str)))
 
 (def twinned
@@ -31,7 +34,8 @@
       (fn (a (option b)) i64))
     ((ref tick) "first({0}, {1})")))
 
-(rust-trait joins "crate::Joins"
+(deftrait joins
+  (rust "crate::Joins")
   (where ((left display) right)
     (with (ref tick) (pair left right))))
 
@@ -43,7 +47,9 @@
       (fn (a (option b)) i64))
     ((ref tick) "first({0}, {1})")))
 
-(rust-trait lone "crate::Lone" (with i64 (option i64)))
+(deftrait lone
+  (rust "crate::Lone")
+  (with i64 (option i64)))
 
 (def rowless
   (rust "rowless({0})"
@@ -53,7 +59,8 @@
       (fn (a) i64))
     ((ref tick) "first({0})")))
 
-(rust-trait single "crate::Single"
+(deftrait single
+  (rust "crate::Single")
   (with (ref tick) (pair i64 str)))
 
 (def contradicted
@@ -64,7 +71,8 @@
       (fn (a) i64))
     ((ref tick) "first({0})")))
 
-(rust-trait covers "crate::Covers"
+(deftrait covers
+  (rust "crate::Covers")
   (where ((inner shape) part)
     (with (ref inner) (option part))))
 
@@ -76,7 +84,9 @@
       (fn (a) i64))
     ((ref tick) "first({0})")))
 
-(rust-trait settles "crate::Settles" (with (ref tick) i64))
+(deftrait settles
+  (rust "crate::Settles")
+  (with (ref tick) i64))
 
 (def settled
   (rust "settled({0})"

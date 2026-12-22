@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/trait_row_contradicts_a_repeated_parameter.knv
 ---
 error[L0404]: `(ref tick)` does not implement `(single (pair int int))`
-  --> check/trait_row_contradicts_a_repeated_parameter.knv:19:28
+  --> check/trait_row_contradicts_a_repeated_parameter.knv:20:28
    |
-19 |     (println (contradicted (ref counted)))))
+20 |     (println (contradicted (ref counted)))))
    |                            ^^^^^^^^^^^^^ this needs `(single (pair int int))`
    |
    = note: `single` is implemented for: (with (ref tick) (pair int str))

@@ -1,8 +1,10 @@
-(rust-trait sender "crate::Sender"
+(deftrait sender
+  (rust "crate::Sender")
   (where ((other (receiver i64)))
     (with i64 other)))
 
-(rust-trait receiver "crate::Receiver"
+(deftrait receiver
+  (rust "crate::Receiver")
   (where ((other (sender i64)))
     (with i64 other)))
 

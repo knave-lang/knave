@@ -1,4 +1,5 @@
-(rust-trait wider "crate::Wider"
+(deftrait wider
+  (rust "crate::Wider")
   (where ((other (wider i64)))
     (with i64 other))
   (with i64 i64))

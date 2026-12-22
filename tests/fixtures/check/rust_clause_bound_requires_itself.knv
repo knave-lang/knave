@@ -1,4 +1,5 @@
-(rust-trait wider "crate::Wider"
+(deftrait wider
+  (rust "crate::Wider")
   (with i32 i64)
   (where ((other (wider i64)))
     (with i64 other)))
@@ -9,7 +10,8 @@
       (fn (a i64) bool))
     (i64 "same({0}, {1})")))
 
-(rust-trait paired "crate::Paired"
+(deftrait paired
+  (rust "crate::Paired")
   (where ((left (paired (pair i64 right))) right)
     (with i64 (pair left right))))
 

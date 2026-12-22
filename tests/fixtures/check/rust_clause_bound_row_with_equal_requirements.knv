@@ -1,6 +1,9 @@
-(rust-trait ready "crate::Ready" (with i64 bool))
+(deftrait ready
+  (rust "crate::Ready")
+  (with i64 bool))
 
-(rust-trait joined "crate::Joined"
+(deftrait joined
+  (rust "crate::Joined")
   (where ((left (ready bool))
           (right (ready bool)))
     (with (pair left right) i64)))

@@ -1,4 +1,5 @@
-(rust-trait holds "crate::Holds"
+(deftrait holds
+  (rust "crate::Holds")
   (with str (ref str))
   (with string (ref str))
   (where ((item partial-eq))
@@ -17,7 +18,8 @@
     ((ref i64) "fifth({0}, &{1})")
     ((vec (fn () i64)) "sixth({0}, &{1})")))
 
-(rust-trait pairs "crate::Pairs"
+(deftrait pairs
+  (rust "crate::Pairs")
   (where ((other ord)) (with i64 other)))
 
 (def pairs?
@@ -92,7 +94,9 @@
     (where ((a ord)) (fn (a) i64))
     (ticket "first({0})")))
 
-(rust-trait labels "crate::Labels" (with (vec string) i64))
+(deftrait labels
+  (rust "crate::Labels")
+  (with (vec string) i64))
 
 (def labels-an-integer?
   (rust "measure({0}, &{1})"

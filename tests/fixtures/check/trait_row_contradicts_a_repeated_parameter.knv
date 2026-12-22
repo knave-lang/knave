@@ -4,7 +4,8 @@
 (defstruct tock
   :count string)
 
-(rust-trait single "crate::Single"
+(deftrait single
+  (rust "crate::Single")
   (with (ref tick) (pair i64 str)))
 
 (def contradicted

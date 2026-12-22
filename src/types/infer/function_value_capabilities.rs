@@ -28,7 +28,7 @@ impl ReferenceLayers for TypeChecker {
 
 impl ReportedErrors for TypeChecker {
     fn follows_reported_error(&self, function: BindingId) -> bool {
-        self.outcomes.follows_reported_error(function)
+        self.schemes.outcomes.follows_reported_error(function)
     }
 }
 

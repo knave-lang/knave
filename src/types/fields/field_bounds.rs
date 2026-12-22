@@ -1,24 +1,24 @@
 use std::rc::Rc;
 
-use super::bounded_owner_problems::BoundedOwnerProblems;
-use super::declarations::Declarations;
 use super::field_owner_problems::FieldOwnerProblems;
-use super::problems::TypeProblems;
-use super::ty::{GenericId, Type};
-use super::typed::TypedExpr;
-use super::unifier::Unifier;
 use crate::core::{BindingArena, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::bounded_owner_problems::BoundedOwnerProblems;
+use crate::types::declarations::Declarations;
+use crate::types::problems::TypeProblems;
+use crate::types::ty::{GenericId, Type};
+use crate::types::typed::TypedExpr;
+use crate::types::unifier::Unifier;
 
-pub(super) struct FieldBounds<'c> {
+pub(in crate::types) struct FieldBounds<'c> {
     unifier: &'c Unifier,
     declarations: &'c Declarations,
     bindings: &'c BindingArena,
 }
 
 impl<'c> FieldBounds<'c> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         unifier: &'c Unifier,
         declarations: &'c Declarations,
         bindings: &'c BindingArena,
@@ -30,7 +30,7 @@ impl<'c> FieldBounds<'c> {
         }
     }
 
-    pub(super) fn read(&self, owner: &Type, field: &str) -> Option<Type> {
+    pub(in crate::types) fn read(&self, owner: &Type, field: &str) -> Option<Type> {
         let field_traits = self.declarations.traits().rust_paths().field_traits();
         let binding = field_traits.bindings().trait_of(field)?;
         let generic = self.generic_owner(owner)?;
@@ -40,7 +40,7 @@ impl<'c> FieldBounds<'c> {
             .find_map(|bound| bound.argument.clone())
     }
 
-    pub(super) fn unbound_read(
+    pub(in crate::types) fn unbound_read(
         &self,
         shown: &str,
         value: &TypedExpr,
@@ -68,7 +68,12 @@ impl<'c> FieldBounds<'c> {
         }
     }
 
-    pub(super) fn unbound_update(&self, shown: &str, owner: &Type, span: Span) -> Diagnostic {
+    pub(in crate::types) fn unbound_update(
+        &self,
+        shown: &str,
+        owner: &Type,
+        span: Span,
+    ) -> Diagnostic {
         match self.bound_fields(owner) {
             Some(fields) => BoundedOwnerProblems::new(shown, &fields).update(span),
             None => TypeProblems::no_fields(shown, span),

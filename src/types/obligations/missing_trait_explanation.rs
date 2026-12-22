@@ -9,7 +9,7 @@ use crate::types::declarations::DeclaredTraits;
 use crate::types::declarations::DeclaredTypes;
 use crate::types::enum_trait_help::EnumTraitHelp;
 use crate::types::explanation_sources::ExplanationSources;
-use crate::types::field_read_mismatch::FieldReadMismatch;
+use crate::types::fields::FieldReadMismatch;
 use crate::types::problems::TypeProblems;
 use crate::types::struct_trait_help::StructTraitHelp;
 use crate::types::traits::DerivableTraits;

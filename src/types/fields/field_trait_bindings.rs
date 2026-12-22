@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::ty::Bound;
 use crate::core::BindingId;
+use crate::types::ty::Bound;
 
 #[derive(Default)]
 pub struct FieldTraitBindings {

@@ -1,6 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::field_reader::FieldReader;
+use super::fields::FieldReader;
 use super::graph::DefinitionGraph;
 use super::inferred_at::InferredAt;
 use super::pinning::InstantiationReport;

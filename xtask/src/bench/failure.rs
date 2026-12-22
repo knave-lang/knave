@@ -2,6 +2,7 @@ use std::io;
 use std::path::Path;
 use std::process::ExitStatus;
 
+use super::measured_run::MeasuredRun;
 use crate::failure::TaskFailure;
 
 impl TaskFailure {
@@ -25,26 +26,23 @@ impl TaskFailure {
         ))
     }
 
-    pub fn profile_missing(program: &Path, stderr: &[u8]) -> Self {
+    pub fn profile_missing(run: &MeasuredRun, stderr: &[u8]) -> Self {
         Self::new(format!(
-            "callgrind wrote no profile for `{}`\n{}",
-            program.display(),
+            "callgrind wrote no profile for {run}\n{}",
             String::from_utf8_lossy(stderr)
         ))
     }
 
-    pub fn run_crashed(program: &Path, status: ExitStatus, stderr: &[u8]) -> Self {
+    pub fn run_crashed(run: &MeasuredRun, status: ExitStatus, stderr: &[u8]) -> Self {
         Self::new(format!(
-            "measuring `{}` crashed with {status}\n{}",
-            program.display(),
+            "measuring {run} crashed with {status}\n{}",
             String::from_utf8_lossy(stderr)
         ))
     }
 
-    pub fn counters_malformed(program: &Path, stderr: &[u8]) -> Self {
+    pub fn counters_malformed(run: &MeasuredRun, stderr: &[u8]) -> Self {
         Self::new(format!(
-            "the counters build of the compiler ended its run on `{}` without a JSON object of counts\n{}",
-            program.display(),
+            "the counters build of the compiler ended {run} without a JSON object of counts\n{}",
             String::from_utf8_lossy(stderr)
         ))
     }
@@ -61,8 +59,8 @@ impl TaskFailure {
         ))
     }
 
-    pub fn while_measuring(self, program: &Path) -> Self {
-        Self::new(format!("while measuring `{}`: {self}", program.display()))
+    pub fn while_measuring(self, run: &MeasuredRun) -> Self {
+        Self::new(format!("while measuring {run}: {self}"))
     }
 
     pub fn malformed_profile(missing: &str) -> Self {

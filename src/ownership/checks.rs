@@ -8,6 +8,7 @@ use super::needs_ownership_problems::{
 };
 use super::owning_parameters::{OwningParameter, OwningParameters};
 use super::place_text::PlaceText;
+use super::written_functions::WrittenFunctions;
 use crate::core::{BindingId, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -236,12 +237,11 @@ impl<'a> OwnershipNeeds<'a> {
     }
 
     fn field_read_use(&self, site: PassingSite<'_>) -> FieldReadUse<'a> {
-        let named =
-            |binding: Option<BindingId>| binding.map(|it| self.program.bindings.get(it).name());
+        let functions = WrittenFunctions::new(&self.program.bindings);
         match site {
-            PassingSite::Call(callee) => {
-                named(Self::function_of(callee)).map_or(FieldReadUse::Unnamed, FieldReadUse::Call)
-            }
+            PassingSite::Call(callee) => Self::function_of(callee)
+                .and_then(|function| functions.name(function))
+                .map_or(FieldReadUse::Unnamed, FieldReadUse::Call),
             PassingSite::Assignment(assignment) => (PlaceText::new(&self.program.bindings))
                 .assigned(assignment)
                 .map_or(FieldReadUse::UnwrittenAssignment, FieldReadUse::Assignment),

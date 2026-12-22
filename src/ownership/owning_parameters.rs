@@ -3,6 +3,7 @@ use rustc_hash::FxHashMap;
 use super::functions::{FunctionTable, ParamMode};
 use super::modes::ModeInference;
 use super::tail_calls::TailCalls;
+use super::written_functions::WrittenFunctions;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::{CopyRules, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
@@ -48,6 +49,7 @@ impl<'p> OwningParameters<'p> {
     }
 
     pub fn of_function(&self, function: BindingId, position: usize) -> Option<OwningParameter<'p>> {
+        let function_name = WrittenFunctions::new(&self.program.bindings).name(function)?;
         let info = self.functions.get(function)?;
         let slot = info.params.get(position)?;
         let cause = if slot.inferable {
@@ -56,8 +58,8 @@ impl<'p> OwningParameters<'p> {
             OwnershipCause::Declaration(info.lambda.params[position].span)
         };
         Some(OwningParameter {
-            function: self.name(function),
-            parameter: self.name(slot.binding),
+            function: function_name,
+            parameter: self.program.bindings.get(slot.binding).name(),
             cause,
         })
     }
@@ -76,9 +78,5 @@ impl<'p> OwningParameters<'p> {
             .new_values(lambda)
             .find(|(rebuilt, _)| *rebuilt == parameter)
             .map(|(_, value)| OwnershipCause::NewValue(value))
-    }
-
-    fn name(&self, binding: BindingId) -> &'p str {
-        self.program.bindings.get(binding).name()
     }
 }

@@ -113,7 +113,8 @@ impl<'c, 'w, 'p> ArgumentFlows<'c, 'w, 'p> {
                 PlaceWrites::new(self.context, self.call).through_variable(variable, value)
             }
             Access::Direct
-                if target.scheme().shares_one_type(generic) && self.passes_owned_text(index) =>
+                if target.scheme().ties_parameters_at_one_type(generic)
+                    && self.passes_owned_text_beside_a_reference(index) =>
             {
                 self.pour(&variable, &value.clone().transferred(Transfer::View))
             }
@@ -124,13 +125,15 @@ impl<'c, 'w, 'p> ArgumentFlows<'c, 'w, 'p> {
         }
     }
 
-    fn passes_owned_text(&self, index: usize) -> bool {
+    fn passes_owned_text_beside_a_reference(&self, index: usize) -> bool {
         let Some(PassedCall { arguments, .. }) = PassedCall::of(self.call) else {
             return false;
         };
-        arguments
-            .get(index)
-            .is_some_and(|argument| argument.value.ty == Type::Primitive(PrimitiveType::String))
+        let owned_text = (arguments.get(index))
+            .is_some_and(|argument| argument.value.ty == Type::Primitive(PrimitiveType::String));
+        let reference_beside = (arguments.iter().enumerate())
+            .any(|(other, argument)| other != index && argument.value.ty.is_reference());
+        owned_text && reference_beside
     }
 
     fn argument_position(

@@ -77,6 +77,9 @@ error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `keep-last` owns
 error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `grown` owns `text`
   --> check/needs_owned_text.knv:40:23
    |
+25 |     (grown (- count 1) (str text "x"))))
+   |                        -------------- `grown` owns `text` because this gives it a new value
+...
 40 |     (println (grown 2 (:name ana)))
    |                       ^^^^^^^^^^^ this needs owned text
    |

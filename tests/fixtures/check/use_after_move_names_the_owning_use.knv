@@ -59,3 +59,12 @@
 (defn moved-by-the-store ()
   (let (cars (vec 1))
     (store-then-open cars)))
+
+(defn countdown (count cars)
+  (if (= count 0)
+    (len cars)
+    (countdown (- count 1) (vec (len cars)))))
+
+(defn rebuilt (cars)
+  (println (countdown 2 cars))
+  (len cars))

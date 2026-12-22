@@ -136,3 +136,21 @@ help: clone the value if both places need it
 61 +     (store-then-open (clone cars))))
    |
    = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/use_after_move_names_the_owning_use.knv:70:8
+   |
+66 |     (countdown (- count 1) (vec (len cars)))))
+   |                            ---------------- `countdown` owns `cars` because this gives it a new value
+...
+69 |   (println (countdown 2 cars))
+   |                         ---- value moved here
+70 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+69 -   (println (countdown 2 cars))
+69 +   (println (countdown 2 (clone cars)))
+   |
+   = note: run `knave doc L0501` for an explanation

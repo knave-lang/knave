@@ -41,15 +41,18 @@ impl NeedsOwnershipProblems {
     }
 
     pub fn needs_owned_text(text: &LentText<'_>) -> Diagnostic {
-        let owner_label = (text.owner.as_ref()).and_then(OwningParameterProblems::cause_label);
         let diagnostic = Diagnostic::error(
             DiagnosticCode::NEEDS_OWNERSHIP,
             Self::lent_text_title(text),
             Label::new(text.span, "this needs owned text"),
         );
-        (owner_label.into_iter())
-            .fold(diagnostic, Diagnostic::with_label)
+        Self::with_owner(diagnostic, text.owner.as_ref())
             .with_help(Self::owned_text_help(text.written))
+    }
+
+    pub fn with_owner(diagnostic: Diagnostic, owner: Option<&OwningParameter<'_>>) -> Diagnostic {
+        (owner.map(OwningParameterProblems::cause_label).into_iter())
+            .fold(diagnostic, Diagnostic::with_label)
     }
 
     fn owned_text_help(written: Option<Span>) -> Help {

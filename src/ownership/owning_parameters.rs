@@ -2,6 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::functions::{FunctionTable, ParamMode};
 use super::modes::ModeInference;
+use super::tail_calls::TailCalls;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::{CopyRules, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
@@ -15,7 +16,7 @@ pub struct OwningParameter<'p> {
 pub enum OwnershipCause {
     Use(Span),
     Declaration(Span),
-    Rebuilding,
+    NewValue(Span),
 }
 
 pub struct OwningParameters<'p> {
@@ -50,7 +51,7 @@ impl<'p> OwningParameters<'p> {
         let info = self.functions.get(function)?;
         let slot = info.params.get(position)?;
         let cause = if slot.inferable {
-            self.inferred_cause(function, slot.binding)
+            self.inferred_cause(function, slot.binding)?
         } else {
             OwnershipCause::Declaration(info.lambda.params[position].span)
         };
@@ -61,11 +62,20 @@ impl<'p> OwningParameters<'p> {
         })
     }
 
-    fn inferred_cause(&self, function: BindingId, parameter: BindingId) -> OwnershipCause {
+    fn inferred_cause(&self, function: BindingId, parameter: BindingId) -> Option<OwnershipCause> {
         let copy = CopyRules::new(&self.program.declarations, &self.program.generics);
         ModeInference::new(self.functions, copy)
             .owning_use(function, parameter, self.modes)
-            .map_or(OwnershipCause::Rebuilding, OwnershipCause::Use)
+            .map(OwnershipCause::Use)
+            .or_else(|| self.new_value(function, parameter))
+    }
+
+    fn new_value(&self, function: BindingId, parameter: BindingId) -> Option<OwnershipCause> {
+        let lambda = &self.functions.get(function)?.lambda;
+        TailCalls::of(Some(function), lambda)
+            .new_values(lambda)
+            .find(|(rebuilt, _)| *rebuilt == parameter)
+            .map(|(_, value)| OwnershipCause::NewValue(value))
     }
 
     fn name(&self, binding: BindingId) -> &'p str {

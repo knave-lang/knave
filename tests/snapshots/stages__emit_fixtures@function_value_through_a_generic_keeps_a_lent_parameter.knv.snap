@@ -1,0 +1,36 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/function_value_through_a_generic_keeps_a_lent_parameter.knv
+---
+fn is_plum(name: &String) -> bool {
+    name == "plum"
+}
+
+fn keep<A>(x: A) -> A {
+    x
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let fruit = "plum".to_string();
+    let test = keep(is_plum);
+    println!("{}", test(&fruit))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

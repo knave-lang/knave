@@ -8,7 +8,7 @@ use super::trial_runs::TrialRuns;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::lint::{
-    AgreedWarnings, LintedProgram, Linter, ProgramWarnings, RuleFailure, RuleProgram,
+    LintedProgram, Linter, ProgramWarnings, ProjectWarnings, RuleFailure, RuleProgram,
     TrialLintLevels, TrialLints,
 };
 use crate::types::TypedProgram;
@@ -51,26 +51,12 @@ impl LintedPrograms {
 
     pub fn warnings(mut self, terminal: &mut Terminal) -> Result<Diagnostics, ExitStatus> {
         let lints = self.rule_lints(terminal)?;
-        let needless_forms = match self.failure {
-            Some(_) => Diagnostics::default(),
-            None => self.needless_forms(terminal),
+        let agreed = self.agreed_warnings(terminal, lints);
+        let warnings = match self.failure {
+            Some(_) => agreed,
+            None => self.with_trials(terminal, agreed),
         };
-        let programs = self
-            .checked
-            .iter()
-            .zip(lints)
-            .map(|(checked, lints)| {
-                let mut warnings = checked.warnings.clone();
-                warnings.extend(lints);
-                ProgramWarnings {
-                    program: &checked.program,
-                    warnings,
-                }
-            })
-            .collect();
-        let mut warnings = AgreedWarnings::new(terminal.source_report().sources()).of(programs);
-        warnings.extend(needless_forms);
-        Ok(warnings)
+        Ok(warnings.into_diagnostics())
     }
 
     fn rule_lints(&self, terminal: &Terminal) -> Result<Vec<Diagnostics>, ExitStatus> {
@@ -90,7 +76,24 @@ impl LintedPrograms {
             .collect()
     }
 
-    fn needless_forms(&mut self, terminal: &mut Terminal) -> Diagnostics {
+    fn agreed_warnings(&self, terminal: &Terminal, lints: Vec<Diagnostics>) -> ProjectWarnings {
+        let programs = self
+            .checked
+            .iter()
+            .zip(lints)
+            .map(|(checked, lints)| {
+                let mut warnings = checked.warnings.clone();
+                warnings.extend(lints);
+                ProgramWarnings {
+                    program: &checked.program,
+                    warnings,
+                }
+            })
+            .collect();
+        ProjectWarnings::agreed(terminal.source_report().sources(), programs)
+    }
+
+    fn with_trials(&mut self, terminal: &mut Terminal, agreed: ProjectWarnings) -> ProjectWarnings {
         let lints = terminal.source_report().lints();
         let levels = TrialLintLevels::read(|code| lints.level_of(code));
         let (files, mut linted): (Vec<&ProgramFile>, Vec<LintedProgram<'_>>) = self
@@ -105,6 +108,6 @@ impl LintedPrograms {
             })
             .unzip();
         let mut runs = TrialRuns::new(terminal, files);
-        TrialLints::new(&mut runs, levels).warnings(&mut linted)
+        agreed.with_trials(TrialLints::new(&mut runs, levels), &mut linted)
     }
 }

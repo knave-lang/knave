@@ -116,3 +116,30 @@ impl<'p> RequiredInstances<'p> {
             })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::RequiredInstances;
+    use crate::types::endless_instantiation::Implementations;
+    use crate::types::typed_program_fixture::TypedProgramFixture;
+
+    #[test]
+    fn a_struct_that_holds_a_larger_form_of_itself_ends_the_walk() {
+        let typed = TypedProgramFixture::new(
+            "(defstruct (tag a) :value a)
+             (impl show (tag a) (write-form (self out) (write-form \"tag\" out)))
+             (defstruct (nest a) :inner (vec (nest (vec a))) :tag (tag a))
+             (defn main () (local nested (->nest (vec) (->tag 1))) (prn nested))",
+        );
+        let program = typed.program();
+        let implementations = Implementations::new(program);
+        let selected = program.declarations.traits().impls().iter();
+        let show = selected
+            .last()
+            .expect("the source implements `show`")
+            .trait_binding;
+        let nested = &typed.last_let_value("main").ty;
+        let required = RequiredInstances::new(program, &implementations).of_trait(show, nested);
+        assert!(!required.is_empty());
+    }
+}

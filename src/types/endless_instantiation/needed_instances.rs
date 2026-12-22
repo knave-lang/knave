@@ -44,7 +44,8 @@ impl<'p> NeededInstances<'p> {
             return Vec::new();
         };
         if let Some(method) = self.implementations.declared_method(binding) {
-            return Self::at(need.site, self.of_method(&method, definition, &need.ty));
+            let compiled = self.of_method(&method, definition, &need.ty);
+            return Self::at(need.site, compiled.into_iter().collect());
         }
         match &definition.value.kind {
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self.of_template(template, need),
@@ -57,18 +58,11 @@ impl<'p> NeededInstances<'p> {
         method: &DeclaredMethod<'_>,
         definition: &TypedDefinition,
         called: &Type,
-    ) -> Vec<Instance> {
-        let Some(implementor) = method.implementor(definition, called) else {
-            return Vec::new();
-        };
-        let trait_binding = method.trait_binding;
-        match self.implementations.selected(trait_binding, &implementor) {
-            Some(selected) => {
-                let compiled = selected.compiled(method.declaration);
-                compiled.into_iter().collect()
-            }
-            None => self.required().of_trait(trait_binding, &implementor),
-        }
+    ) -> Option<Instance> {
+        let implementor = method.implementor(definition, called)?;
+        let implementations = self.implementations;
+        let selected = implementations.selected(method.trait_binding, &implementor)?;
+        selected.compiled(method.declaration)
     }
 
     fn of_template(&self, template: &RustTemplate, need: &Need) -> Vec<NeededInstance> {

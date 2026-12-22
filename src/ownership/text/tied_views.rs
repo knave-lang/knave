@@ -40,6 +40,19 @@ impl<'t, 'v> TiedViews<'t, 'v> {
         generics
     }
 
+    fn lends_where_owned_text_is_due(
+        members: &[(usize, TiedArgument)],
+        declared: &[Type],
+        generic: GenericId,
+    ) -> bool {
+        let owned_at =
+            |position: usize| TiedParameter::new(&declared[position], generic).is_owned();
+        let lent_owned = (members.iter()).any(|(position, member)| {
+            matches!(member, TiedArgument::Lent(_)) && owned_at(*position)
+        });
+        lent_owned && members.iter().any(|(position, _)| !owned_at(*position))
+    }
+
     fn group_views(
         &self,
         generic: GenericId,
@@ -59,7 +72,7 @@ impl<'t, 'v> TiedViews<'t, 'v> {
             .any(|(_, member)| *member == TiedArgument::Viewed);
         let held = (members.iter())
             .any(|(_, member)| matches!(member, TiedArgument::Owned | TiedArgument::Untied));
-        if !viewed || held {
+        if !viewed || held || Self::lends_where_owned_text_is_due(&members, declared, generic) {
             return None;
         }
         let call = TiedCall {

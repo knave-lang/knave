@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_default_pasted_signatures.knv
+---
+"plums"
+11
+true
+13
+11
+61.5

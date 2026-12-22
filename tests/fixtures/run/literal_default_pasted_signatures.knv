@@ -1,0 +1,23 @@
+(type labeled
+  (where ((b show))
+    (fn (int (ref b)) int)))
+
+(defn labeled (x label)
+  (prn label)
+  (+ 1 2 3 x))
+
+(type total
+  (where ((a number)) (fn (a) a)))
+
+(defn total (x) (+ 1 2 3 x))
+
+(type relay
+  (where ((a number)) (fn (a) a)))
+
+(defn relay (x) (total x))
+
+(defn main ()
+  (println (labeled 5 "plums"))
+  (println (labeled 7 true))
+  (println (relay 5))
+  (println (total 55.5)))

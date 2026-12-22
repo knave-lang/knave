@@ -1,0 +1,13 @@
+---
+source: tests/cli.rs
+expression: repl.stderr()
+---
+error[L0401]: mismatched types
+ --> <input 3>:1:39
+  |
+1 | (defn main () (prn (foo 5)) (prn (bar 55.5)))
+  |                                       ^^^^ expected `int`, found a float
+  |
+  = note: `x` defaulted to `int`, because `bar` is called with `int` and with `float`
+  = help: give `bar` one parameter type with a `type` signature, such as `(type bar (fn (int) int))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

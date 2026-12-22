@@ -1,5 +1,6 @@
 use crate::types::literal_default::LiteralDefault;
 use crate::types::pasted_type::PastedType;
+use crate::types::signature_advice::SignatureAdvice;
 
 pub struct LiteralDefaultProblems;
 
@@ -14,16 +15,14 @@ impl LiteralDefaultProblems {
     }
 
     pub fn help(default: &LiteralDefault, function: &str) -> String {
-        if default.values.is_empty() {
-            return format!(
-                "give `{function}` one parameter type with a `type` signature, such as `(type {function} {})`, and pass that type at every call",
-                default.signature
-            );
+        match &default.advice {
+            SignatureAdvice::OneType(signature) => format!(
+                "give `{function}` one parameter type with a `type` signature, such as `(type {function} {signature})`, and pass that type at every call"
+            ),
+            SignatureAdvice::TypeParameter(signature) => format!(
+                "give `{function}` a type parameter with a `type` signature, such as `(type {function} {signature})`, so that each use takes its own type"
+            ),
         }
-        format!(
-            "give `{function}` a type parameter with a `type` signature, such as `(type {function} {})`, so that each use takes its own type",
-            default.generic_signature
-        )
     }
 
     fn literal_uses(default: &LiteralDefault) -> String {

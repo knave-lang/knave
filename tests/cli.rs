@@ -3355,6 +3355,18 @@ fn repl_accepts_a_definition_with_a_lint_of_no_level_and_prints_it() {
 }
 
 #[test]
+fn repl_explains_a_literal_default_through_an_earlier_function_that_passes_its_parameter_on() {
+    let sandbox = Sandbox::admitted("repl_literal_default_passed_on");
+    let repl = sandbox.compiler_reading(
+        "(defn bar (x) (+ 1 2 3 x))\n\
+         (defn foo (x) (bar x))\n\
+         (defn main () (prn (foo 5)) (prn (bar 55.5)))\n",
+        &["repl"],
+    );
+    insta::assert_snapshot!(repl.stderr());
+}
+
+#[test]
 fn repl_warns_at_a_macro_from_an_earlier_input_that_hides_a_kernel_type() {
     let sandbox = Sandbox::admitted("repl_kernel_type_macro");
     let repl = sandbox.compiler_reading(

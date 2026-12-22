@@ -1,4 +1,5 @@
 use super::pasted_type::PastedType;
+use super::signature_advice::SignatureAdvice;
 
 #[derive(Clone)]
 pub struct LiteralDefault {
@@ -6,6 +7,5 @@ pub struct LiteralDefault {
     pub default: String,
     pub calls: Vec<PastedType>,
     pub values: Vec<PastedType>,
-    pub signature: PastedType,
-    pub generic_signature: PastedType,
+    pub advice: SignatureAdvice,
 }

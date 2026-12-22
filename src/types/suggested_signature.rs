@@ -1,0 +1,126 @@
+use rustc_hash::FxHashMap;
+
+use super::admissible::Admissible;
+use super::admissible_types::AdmissibleTypes;
+use super::literal_fit::LiteralFit;
+use super::literal_uses::LiteralUses;
+use super::pasted_type::PastedType;
+use super::shown_program::ShownProgram;
+use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
+use super::type_paster::TypePaster;
+use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::core::{Literal, PrimitiveType};
+use crate::reader::NumberValue;
+
+pub(super) struct SuggestedSignature<'a> {
+    definition: &'a TypedDefinition,
+    uses: &'a LiteralUses<'a>,
+    program: ShownProgram<'a>,
+}
+
+impl<'a> SuggestedSignature<'a> {
+    pub(super) fn new(
+        definition: &'a TypedDefinition,
+        uses: &'a LiteralUses<'a>,
+        program: ShownProgram<'a>,
+    ) -> Self {
+        Self {
+            definition,
+            uses,
+            program,
+        }
+    }
+
+    pub(super) fn with_one_type(&self) -> PastedType {
+        let scheme = &self.definition.scheme;
+        let one_types: FxHashMap<GenericId, Type> = (scheme.params.iter())
+            .filter_map(|param| Some((param.id, self.one_type(param.id)?)))
+            .collect();
+        let params = (scheme.params.iter())
+            .filter(|param| !one_types.contains_key(&param.id))
+            .map(|param| GenericParam {
+                bounds: (param.bounds.iter())
+                    .map(|bound| bound.substituted(&one_types))
+                    .collect(),
+                ..param.clone()
+            })
+            .collect();
+        let body = scheme.body.substitute(&one_types);
+        self.pasted(params, body)
+    }
+
+    fn one_type(&self, generic: GenericId) -> Option<Type> {
+        let literal = self.program.typed.literal_generics.get(&generic)?;
+        let default = Type::Primitive(literal.default_type());
+        Some(self.uses.one_type(generic, default))
+    }
+
+    pub(super) fn with_type_parameters(&self) -> Option<PastedType> {
+        let scheme = &self.definition.scheme;
+        let params: Vec<GenericParam> = (scheme.params.iter())
+            .map(|param| self.with_literal_bound(param))
+            .collect();
+        self.every_literal_fits(&params)
+            .then(|| self.pasted(params, scheme.body.clone()))
+    }
+
+    fn pasted(&self, params: Vec<GenericParam>, body: Type) -> PastedType {
+        let scheme = Scheme {
+            lifetimes: self.definition.scheme.lifetimes.clone(),
+            params,
+            body,
+        };
+        TypePaster::paste_scheme(self.program.display, &scheme)
+    }
+
+    fn with_literal_bound(&self, param: &GenericParam) -> GenericParam {
+        let mut bounded = param.clone();
+        let literal_bound = self.literal_bound(param.id).filter(|bound| {
+            !param
+                .bounds
+                .iter()
+                .any(|known| known.binding == bound.binding)
+        });
+        bounded.bounds.extend(literal_bound);
+        bounded
+    }
+
+    fn literal_bound(&self, generic: GenericId) -> Option<Bound> {
+        let literal = self.program.typed.literal_generics.get(&generic)?;
+        let accepted: Vec<Type> = PrimitiveType::all()
+            .filter(|primitive| literal.accepts(*primitive))
+            .map(Type::Primitive)
+            .collect();
+        let traits = self.program.typed.declarations.traits().table();
+        traits.implemented_exactly_by(&accepted).map(Bound::plain)
+    }
+
+    fn every_literal_fits(&self, params: &[GenericParam]) -> bool {
+        let generics = (params.iter())
+            .map(|param| (param.id, param.clone()))
+            .collect();
+        let traits = self.program.typed.declarations.traits().table();
+        let admissible = AdmissibleTypes::new(&generics, traits);
+        Self::literals_fit(&self.definition.value, &admissible)
+    }
+
+    fn literals_fit(expr: &TypedExpr, admissible: &AdmissibleTypes<'_>) -> bool {
+        let fits = match (&expr.kind, &expr.ty) {
+            (
+                TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))),
+                Type::Generic(generic),
+            ) => Self::fits_every_type(number.value(), &admissible.of(*generic)),
+            _ => true,
+        };
+        fits && (expr.children().into_iter()).all(|child| Self::literals_fit(child, admissible))
+    }
+
+    fn fits_every_type(number: &NumberValue, admissible: &Admissible) -> bool {
+        match admissible {
+            Admissible::Unbounded => false,
+            Admissible::Open(types) | Admissible::Closed(types) => {
+                types.iter().all(|ty| LiteralFit::fits(number, ty))
+            }
+        }
+    }
+}

@@ -27,8 +27,14 @@ impl<'a> TypeVariables<'a> {
         &self,
         values: impl IntoIterator<Item = &'t Type>,
     ) -> FxHashSet<TypeVar> {
-        let free = values.into_iter().flat_map(|value| self.free_in(value));
-        free.collect()
+        self.free_in_order(values).collect()
+    }
+
+    pub(super) fn free_in_order<'t>(
+        &self,
+        values: impl IntoIterator<Item = &'t Type>,
+    ) -> impl Iterator<Item = TypeVar> {
+        (values.into_iter()).flat_map(|value| self.free_in(value))
     }
 
     pub(super) fn is_unbound(&self, var: TypeVar) -> bool {

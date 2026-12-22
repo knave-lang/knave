@@ -69,7 +69,7 @@ impl<'a> OpenItemExplanation<'a> {
             variable,
             parameter: parameters.holding(variable, self.unifier)?,
             subject,
-            bound: self.resolved(&obligation.bound),
+            bound: self.unifier.resolve_bound(&obligation.bound),
         })
     }
 
@@ -116,13 +116,6 @@ impl<'a> OpenItemExplanation<'a> {
 
     fn trait_rows(&self, bound: &Bound) -> TraitRows<'a> {
         self.sources.declarations.traits().table.rows(bound.binding)
-    }
-
-    fn resolved(&self, bound: &Bound) -> Bound {
-        Bound {
-            argument: (bound.argument.as_ref()).map(|argument| self.unifier.resolve(argument)),
-            ..bound.clone()
-        }
     }
 
     fn show(&self, value: &Type) -> String {

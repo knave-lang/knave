@@ -1,0 +1,11 @@
+(defstruct pt
+  :x int)
+
+(defstruct px
+  :x u8)
+
+(defn total (p) (+ (:x p) 1))
+
+(defn main ()
+  (println (total (->pt 1)))
+  (println (total (->px 2))))

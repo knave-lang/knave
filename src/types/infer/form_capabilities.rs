@@ -129,7 +129,10 @@ impl Obligations for TypeChecker {
 
 impl OperandTyping for TypeChecker {
     fn type_operand(&mut self, operand: &Expr) -> Result<TypedExpr, Diagnostic> {
-        self.type_child(operand)
+        let copies = self.collected.copies.replace_plan(Rc::default());
+        let typed = self.type_child(operand);
+        self.collected.copies.replace_plan(copies);
+        typed
     }
 }
 

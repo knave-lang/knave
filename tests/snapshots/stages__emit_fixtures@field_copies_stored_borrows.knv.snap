@@ -1,0 +1,115 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_stored_borrows.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct User<'a> {
+    name: &'a str,
+}
+
+fn make_user(name: &str) -> User<'_> {
+    User { name }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Animal<'a> {
+    name: &'a str,
+}
+
+fn make_animal(name: &str) -> Animal<'_> {
+    Animal { name }
+}
+
+#[derive(Clone, Copy)]
+struct Poll<'a> {
+    name: &'a [i64],
+}
+
+fn make_poll(name: &[i64]) -> Poll<'_> {
+    Poll { name }
+}
+
+fn uppercase_name<A: field_traits::HasName>(x: &A) -> String {
+    field_traits::HasName::name(x).to_uppercase()
+}
+
+fn count_name_user(x: &User<'_>) -> i64 {
+    crate::rt::length(x.name.len())
+}
+
+fn count_name_poll(x: &Poll<'_>) -> i64 {
+    crate::rt::length(x.name.len())
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let votes: Vec<i64> = vec![1_i64, 2_i64, 3_i64];
+    println!("{}", uppercase_name(&make_user("ana")));
+    println!("{}", uppercase_name(&make_animal("rex")));
+    println!("{}", count_name_user(&make_user("ana")));
+    println!("{}", count_name_poll(&make_poll(&votes)))
+}
+
+mod field_traits {
+    pub trait HasName {
+        fn name(&self) -> &str;
+    }
+
+    impl<T: HasName + ?Sized> HasName for &T {
+        fn name(&self) -> &str {
+            T::name(self)
+        }
+    }
+
+    impl<T: HasName + ?Sized> HasName for &mut T {
+        fn name(&self) -> &str {
+            T::name(self)
+        }
+    }
+}
+
+impl<'a> field_traits::HasName for User<'a> {
+    fn name(&self) -> &str {
+        self.name
+    }
+}
+
+impl<'a> field_traits::HasName for Animal<'a> {
+    fn name(&self) -> &str {
+        self.name
+    }
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

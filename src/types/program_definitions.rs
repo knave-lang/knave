@@ -11,11 +11,11 @@ impl<'p> ProgramDefinitions<'p> {
         Self { program }
     }
 
+    pub fn iter(&self) -> impl Iterator<Item = &'p TypedDefinition> + use<'p> {
+        (self.program.modules.iter()).flat_map(|module| &module.definitions)
+    }
+
     pub fn find(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
-        self.program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .find(|definition| definition.binding == binding)
+        self.iter().find(|definition| definition.binding == binding)
     }
 }

@@ -1,0 +1,77 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_generic_struct.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Boxed<A> {
+    title: A,
+}
+
+fn make_boxed<A>(title: A) -> Boxed<A> {
+    Boxed { title }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Film {
+    title: String,
+}
+
+fn make_film(title: String) -> Film {
+    Film { title }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct BoxedInt {
+    title: i64,
+}
+
+fn make_boxed_int(title: i64) -> BoxedInt {
+    BoxedInt { title }
+}
+
+fn get_boxed_int(b: &Boxed<i64>) -> &i64 {
+    &b.title
+}
+
+fn get_boxed_string(b: &Boxed<String>) -> &String {
+    &b.title
+}
+
+fn get_film(b: &Film) -> &String {
+    &b.title
+}
+
+fn size_boxed_int_1(x: &Boxed<i64>) -> String {
+    x.title.to_string()
+}
+
+fn size_boxed_int_2(x: &BoxedInt) -> String {
+    x.title.to_string()
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", get_boxed_int(&make_boxed(5)));
+    println!("{}", get_boxed_string(&make_boxed("x".to_string())));
+    println!("{}", get_film(&make_film("f".to_string())));
+    println!("{}", size_boxed_int_1(&make_boxed(7)));
+    println!("{}", size_boxed_int_2(&make_boxed_int(8)))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

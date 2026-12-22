@@ -1,0 +1,465 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_chain.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S01 {
+    tag: i64,
+}
+
+fn make_s01(tag: i64) -> S01 {
+    S01 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S02 {
+    tag: u8,
+}
+
+fn make_s02(tag: u8) -> S02 {
+    S02 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S03 {
+    tag: i32,
+}
+
+fn make_s03(tag: i32) -> S03 {
+    S03 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S04 {
+    tag: u16,
+}
+
+fn make_s04(tag: u16) -> S04 {
+    S04 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S05 {
+    tag: i16,
+}
+
+fn make_s05(tag: i16) -> S05 {
+    S05 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S06 {
+    tag: u32,
+}
+
+fn make_s06(tag: u32) -> S06 {
+    S06 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S07 {
+    tag: i64,
+}
+
+fn make_s07(tag: i64) -> S07 {
+    S07 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S08 {
+    tag: u64,
+}
+
+fn make_s08(tag: u64) -> S08 {
+    S08 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S09<'a> {
+    tag: &'a str,
+}
+
+fn make_s09(tag: &str) -> S09<'_> {
+    S09 { tag }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct S10 {
+    tag: String,
+}
+
+fn make_s10(tag: String) -> S10 {
+    S10 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S11 {
+    tag: bool,
+}
+
+fn make_s11(tag: bool) -> S11 {
+    S11 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S12 {
+    tag: u16,
+}
+
+fn make_s12(tag: u16) -> S12 {
+    S12 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct S13 {
+    tag: f64,
+}
+
+fn make_s13(tag: f64) -> S13 {
+    S13 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct S14 {
+    tag: f32,
+}
+
+fn make_s14(tag: f32) -> S14 {
+    S14 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S15 {
+    tag: i8,
+}
+
+fn make_s15(tag: i8) -> S15 {
+    S15 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S16 {
+    tag: usize,
+}
+
+fn make_s16(tag: usize) -> S16 {
+    S16 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S17 {
+    tag: isize,
+}
+
+fn make_s17(tag: isize) -> S17 {
+    S17 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S18 {
+    tag: i128,
+}
+
+fn make_s18(tag: i128) -> S18 {
+    S18 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S19 {
+    tag: u128,
+}
+
+fn make_s19(tag: u128) -> S19 {
+    S19 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S20<'a> {
+    tag: &'a str,
+}
+
+fn make_s20(tag: &str) -> S20<'_> {
+    S20 { tag }
+}
+
+fn inner_s01(x: &S01) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s02(x: &S02) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s03(x: &S03) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s04(x: &S04) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s05(x: &S05) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s06(x: &S06) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s07(x: &S07) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s08(x: &S08) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s09(x: &S09<'_>) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s10(x: &S10) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s11(x: &S11) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s12(x: &S12) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s13(x: &S13) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s14(x: &S14) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s15(x: &S15) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s16(x: &S16) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s17(x: &S17) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s18(x: &S18) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s19(x: &S19) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s20(x: &S20<'_>) -> String {
+    x.tag.to_string()
+}
+
+fn middle_s01(x: &S01) -> String {
+    format!("[{}]", inner_s01(x))
+}
+
+fn middle_s02(x: &S02) -> String {
+    format!("[{}]", inner_s02(x))
+}
+
+fn middle_s03(x: &S03) -> String {
+    format!("[{}]", inner_s03(x))
+}
+
+fn middle_s04(x: &S04) -> String {
+    format!("[{}]", inner_s04(x))
+}
+
+fn middle_s05(x: &S05) -> String {
+    format!("[{}]", inner_s05(x))
+}
+
+fn middle_s06(x: &S06) -> String {
+    format!("[{}]", inner_s06(x))
+}
+
+fn middle_s07(x: &S07) -> String {
+    format!("[{}]", inner_s07(x))
+}
+
+fn middle_s08(x: &S08) -> String {
+    format!("[{}]", inner_s08(x))
+}
+
+fn middle_s09(x: &S09<'_>) -> String {
+    format!("[{}]", inner_s09(x))
+}
+
+fn middle_s10(x: &S10) -> String {
+    format!("[{}]", inner_s10(x))
+}
+
+fn middle_s11(x: &S11) -> String {
+    format!("[{}]", inner_s11(x))
+}
+
+fn middle_s12(x: &S12) -> String {
+    format!("[{}]", inner_s12(x))
+}
+
+fn middle_s13(x: &S13) -> String {
+    format!("[{}]", inner_s13(x))
+}
+
+fn middle_s14(x: &S14) -> String {
+    format!("[{}]", inner_s14(x))
+}
+
+fn middle_s15(x: &S15) -> String {
+    format!("[{}]", inner_s15(x))
+}
+
+fn middle_s16(x: &S16) -> String {
+    format!("[{}]", inner_s16(x))
+}
+
+fn middle_s17(x: &S17) -> String {
+    format!("[{}]", inner_s17(x))
+}
+
+fn middle_s18(x: &S18) -> String {
+    format!("[{}]", inner_s18(x))
+}
+
+fn middle_s19(x: &S19) -> String {
+    format!("[{}]", inner_s19(x))
+}
+
+fn middle_s20(x: &S20<'_>) -> String {
+    format!("[{}]", inner_s20(x))
+}
+
+fn outer_s01(x: &S01) -> String {
+    format!("<{}>", middle_s01(x))
+}
+
+fn outer_s02(x: &S02) -> String {
+    format!("<{}>", middle_s02(x))
+}
+
+fn outer_s03(x: &S03) -> String {
+    format!("<{}>", middle_s03(x))
+}
+
+fn outer_s04(x: &S04) -> String {
+    format!("<{}>", middle_s04(x))
+}
+
+fn outer_s05(x: &S05) -> String {
+    format!("<{}>", middle_s05(x))
+}
+
+fn outer_s06(x: &S06) -> String {
+    format!("<{}>", middle_s06(x))
+}
+
+fn outer_s07(x: &S07) -> String {
+    format!("<{}>", middle_s07(x))
+}
+
+fn outer_s08(x: &S08) -> String {
+    format!("<{}>", middle_s08(x))
+}
+
+fn outer_s09(x: &S09<'_>) -> String {
+    format!("<{}>", middle_s09(x))
+}
+
+fn outer_s10(x: &S10) -> String {
+    format!("<{}>", middle_s10(x))
+}
+
+fn outer_s11(x: &S11) -> String {
+    format!("<{}>", middle_s11(x))
+}
+
+fn outer_s12(x: &S12) -> String {
+    format!("<{}>", middle_s12(x))
+}
+
+fn outer_s13(x: &S13) -> String {
+    format!("<{}>", middle_s13(x))
+}
+
+fn outer_s14(x: &S14) -> String {
+    format!("<{}>", middle_s14(x))
+}
+
+fn outer_s15(x: &S15) -> String {
+    format!("<{}>", middle_s15(x))
+}
+
+fn outer_s16(x: &S16) -> String {
+    format!("<{}>", middle_s16(x))
+}
+
+fn outer_s17(x: &S17) -> String {
+    format!("<{}>", middle_s17(x))
+}
+
+fn outer_s18(x: &S18) -> String {
+    format!("<{}>", middle_s18(x))
+}
+
+fn outer_s19(x: &S19) -> String {
+    format!("<{}>", middle_s19(x))
+}
+
+fn outer_s20(x: &S20<'_>) -> String {
+    format!("<{}>", middle_s20(x))
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", outer_s01(&make_s01(1)));
+    println!("{}", outer_s02(&make_s02(2)));
+    println!("{}", outer_s03(&make_s03(3)));
+    println!("{}", outer_s04(&make_s04(4)));
+    println!("{}", outer_s05(&make_s05(5)));
+    println!("{}", outer_s06(&make_s06(6)));
+    println!("{}", outer_s07(&make_s07(7)));
+    println!("{}", outer_s08(&make_s08(8)));
+    println!("{}", outer_s09(&make_s09("nine")));
+    println!("{}", outer_s10(&make_s10("ten".to_string())));
+    println!("{}", outer_s11(&make_s11(true)));
+    println!("{}", outer_s12(&make_s12(12)));
+    println!("{}", outer_s13(&make_s13(13.0)));
+    println!("{}", outer_s14(&make_s14(14.0)));
+    println!("{}", outer_s15(&make_s15(15)));
+    println!("{}", outer_s16(&make_s16(16)));
+    println!("{}", outer_s17(&make_s17(17)));
+    println!("{}", outer_s18(&make_s18(18)));
+    println!("{}", outer_s19(&make_s19(19)));
+    println!("{}", outer_s20(&make_s20("twenty")))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

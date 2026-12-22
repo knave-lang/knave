@@ -1,0 +1,57 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_by_value.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Cat {
+    age: i64,
+}
+
+fn make_cat(age: i64) -> Cat {
+    Cat { age }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Drone {
+    age: u8,
+}
+
+fn make_drone(age: u8) -> Drone {
+    Drone { age }
+}
+
+fn f_cat(b: Cat) -> String {
+    let c = b;
+    let d = b;
+    format!("{}{}", c.age, d.age)
+}
+
+fn f_drone(b: Drone) -> String {
+    let c = b;
+    let d = b;
+    format!("{}{}", c.age, d.age)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", f_cat(make_cat(1)));
+    println!("{}", f_drone(make_drone(3)))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

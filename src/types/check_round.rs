@@ -4,6 +4,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bounds::ImplBoundSeeds;
+use super::field_copies::CopyPlan;
 use super::round_failure::RoundFailure;
 use super::settled_read::SettledRead;
 use super::typed::{CheckWork, TypedProgram};
@@ -35,4 +36,5 @@ pub(super) enum RoundGrowth {
     VectorBases(FxHashSet<Span>),
     SharedFields(FxHashSet<Rc<str>>),
     SettledReads(FxHashMap<Span, SettledRead>),
+    Copies(CopyPlan),
 }

@@ -1,0 +1,82 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_fixed_read.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Spot {
+    x: i64,
+}
+
+fn make_spot(x: i64) -> Spot {
+    Spot { x }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct A1<'a> {
+    p: &'a Spot,
+}
+
+fn make_a1(p: &Spot) -> A1<'_> {
+    A1 { p }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct A2 {
+    p: Spot,
+}
+
+fn make_a2(p: Spot) -> A2 {
+    A2 { p }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct A3<'a> {
+    p: &'a &'a Spot,
+}
+
+fn make_a3<'a>(p: &'a &'a Spot) -> A3<'a> {
+    A3 { p }
+}
+
+fn describe_spot(s: &Spot) -> String {
+    format!("spot {}", s.x)
+}
+
+fn show_p_a1(x: &A1<'_>) -> String {
+    describe_spot(x.p)
+}
+
+fn show_p_a2(x: &A2) -> String {
+    describe_spot(&x.p)
+}
+
+fn show_p_a3(x: &A3<'_>) -> String {
+    describe_spot(x.p)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let s = make_spot(1);
+    let r = &s;
+    println!("{}", show_p_a1(&make_a1(&s)));
+    println!("{}", show_p_a2(&make_a2(make_spot(2))));
+    println!("{}", show_p_a3(&make_a3(&r)))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

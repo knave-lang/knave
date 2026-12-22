@@ -1,4 +1,5 @@
 mod collection_capabilities;
+mod copy_check_context;
 mod discharge_rechecks;
 mod generalization_context;
 mod structural_use_records;
@@ -40,6 +41,7 @@ use super::display::TypeDisplay;
 use super::entry_success::EntrySuccess;
 use super::expectation::Expectation;
 use super::explanation_sources::ExplanationSources;
+use super::field_copies::{CopyCheck, CopyContext, FieldCopies};
 use super::fields::{FieldBoundProblems, StructFieldTraits};
 use super::fixed_types::FixedTypes;
 use super::forms::ExpectedChildTyping;
@@ -878,14 +880,14 @@ impl TypeChecker {
             );
             checker.vector_bases = facts.vector_bases().clone();
             checker.open_annotations = OpenAnnotations::new(Rc::clone(facts.settled_reads()));
+            checker.collected.copies = CopyContext::new(Rc::clone(facts.copies()));
             checker.collected.call_origins = MacroOrigins::new(Rc::clone(&program.call_origins));
             checker
         };
         let mut facts = RoundFacts::default();
         loop {
             let round = configured(&facts).check_program(program, graph, &facts);
-            let settled =
-                OpenReadSettlement::new(program, graph, facts.settled_reads()).after(round);
+            let settled = OpenReadSettlement::new(program, graph, &facts).after(round);
             match settled.next() {
                 ControlFlow::Break(checked) => return checked,
                 ControlFlow::Continue((growth, checking)) => facts.grow(growth, checking),
@@ -916,6 +918,7 @@ impl TypeChecker {
             return CheckRound::Grown(RoundGrowth::SharedFields(shared), self.checking);
         }
         ObligationDischarge::new(&mut self).discharge_obligations(ObligationPass::Final);
+        let mut copies = CopyCheck::new(&mut self, facts.copies()).check(graph);
         self.report_written_projections();
         let shared = SharedDefinitions::new(&self.schemes, graph.dependencies());
         let errors = RoundErrors::of(&self.diagnostics, program, shared);
@@ -927,16 +930,17 @@ impl TypeChecker {
             .modules
             .iter()
             .map(|module| TypedModuleBuilder::build(module, &mut definitions))
+            .map(|module| copies.place_in(module))
             .collect();
-        let assembly = self.into_program_assembly();
+        let assembly = self.into_program_assembly(copies.into_field_copies());
         match assembly.assemble(typed_modules, program, open) {
             CheckRound::Checked(typed) => unsettled.round(Ok(*typed), program, graph),
             failed => failed,
         }
     }
 
-    fn into_program_assembly(self) -> CheckedProgramAssembly {
-        CheckedProgramAssembly::new(CheckedProgramOwners {
+    fn into_program_assembly(self, copies: FieldCopies) -> CheckedProgramAssembly {
+        let owners = CheckedProgramOwners {
             bindings: self.bindings,
             declarations: self.declarations,
             collected: self.collected,
@@ -947,7 +951,8 @@ impl TypeChecker {
             diagnostics: self.diagnostics,
             warnings: self.warnings,
             checking: self.checking,
-        })
+        };
+        CheckedProgramAssembly::new(owners, copies)
     }
 }
 

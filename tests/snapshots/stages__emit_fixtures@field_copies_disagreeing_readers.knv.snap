@@ -1,0 +1,81 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_disagreeing_readers.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Cat {
+    age: i64,
+}
+
+fn make_cat(age: i64) -> Cat {
+    Cat { age }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Dog {
+    age: i64,
+}
+
+fn make_dog(age: i64) -> Dog {
+    Dog { age }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct User<'a> {
+    age: &'a str,
+}
+
+fn make_user(age: &str) -> User<'_> {
+    User { age }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Admin<'a> {
+    age: &'a str,
+}
+
+fn make_admin(age: &str) -> Admin<'_> {
+    Admin { age }
+}
+
+fn age_of_cat(x: &Cat) -> i64 {
+    x.age
+}
+
+fn age_of_dog(x: &Dog) -> i64 {
+    x.age
+}
+
+fn label_of_user(x: &User<'_>) -> String {
+    format!("age {}", x.age)
+}
+
+fn label_of_admin(x: &Admin<'_>) -> String {
+    format!("age {}", x.age)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", age_of_cat(&make_cat(1)));
+    println!("{}", age_of_dog(&make_dog(2)));
+    println!("{}", label_of_user(&make_user("old")));
+    println!("{}", label_of_admin(&make_admin("new")))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

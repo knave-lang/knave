@@ -1,0 +1,79 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_same_struct_name.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct User<'a> {
+    name: &'a str,
+}
+
+fn make_user(name: &str) -> User<'_> {
+    User { name }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct User2 {
+    name: bool,
+}
+
+fn make_user_2(name: bool) -> User2 {
+    User2 { name }
+}
+
+fn hello_user_1(x: &crate::field_copies_modules::zoo::User) -> String {
+    format!("hello {}", x.name)
+}
+
+fn hello_user_3(x: &User<'_>) -> String {
+    format!("hello {}", x.name)
+}
+
+fn hello_user_2(x: &User2) -> String {
+    format!("hello {}", x.name)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", hello_user_3(&make_user("ana")));
+    println!(
+        "{}",
+        hello_user_1(&crate::field_copies_modules::zoo::zoo_user(7))
+    );
+    println!("{}", hello_user_2(&make_user_2(true)))
+}
+
+mod field_copies_modules {
+
+    pub(crate) mod zoo {
+        #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+        pub(crate) struct User {
+            pub(crate) name: i32,
+        }
+
+        fn make_user(name: i32) -> User {
+            User { name }
+        }
+
+        pub fn zoo_user(n: i32) -> User {
+            make_user(n)
+        }
+    }
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

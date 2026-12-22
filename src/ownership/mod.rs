@@ -17,6 +17,7 @@ mod checks;
 mod closure_marks;
 mod closure_value;
 mod constant_values;
+mod copied_parameters;
 mod copied_reads;
 mod deferred_closure_locals;
 mod deferred_temporaries;
@@ -140,6 +141,7 @@ use borrowing_lambdas::BorrowingLambdas;
 use callee_parameters::CalleeParameters;
 use checks::OwnershipNeeds;
 use closure_marks::ClosureMarks;
+use copied_parameters::CopiedParameters;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
 use escaping_lambdas::EscapingLambdas;
@@ -221,9 +223,11 @@ impl OwnershipChecker {
 
     fn findings(program: &mut TypedProgram) -> OwnershipFindings {
         let functions = FunctionTable::collect(program);
+        let copied = CopiedParameters::of(&program.ownership.field_copies.placed);
         let inferred = ModeInference::new(
             &functions,
             CopyRules::new(&program.declarations, &program.generics),
+            &copied,
         )
         .run();
         let modes = inferred.modes();

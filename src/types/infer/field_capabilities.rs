@@ -21,12 +21,16 @@ impl DeclaredFieldReads for TypeChecker {
     fn declared_read(
         &self,
         owner: BindingId,
-        field: &str,
+        label: &FieldLabel,
         arguments: &[Type],
     ) -> Option<FieldRead> {
         let reads = self.open_read();
-        (self.declarations.types().structs.get(owner))
-            .and_then(|definition| reads.instantiated(definition, field, arguments))
+        let definition = self.declarations.types().structs.get(owner)?;
+        if self.collected.copies.reads_openly(label.span) {
+            reads.through_bound(definition, &label.name, arguments)
+        } else {
+            reads.instantiated(definition, &label.name, arguments)
+        }
     }
 
     fn closest_field_of(&self, owner: BindingId, field: &str) -> Option<Rc<str>> {

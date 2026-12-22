@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::field_copies::PlacedCopies;
 use super::inferred_text::InferredText;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedModule};
 use crate::core::{BindingId, Literal};
@@ -29,13 +30,18 @@ impl TypeTexts {
         self.by_definition.is_empty()
     }
 
-    pub fn adopt(&mut self, modules: &mut [TypedModule], replacements: TypeTexts) {
+    pub fn adopt(
+        &mut self,
+        modules: &mut [TypedModule],
+        replacements: TypeTexts,
+        copies: &PlacedCopies,
+    ) {
         for definition in modules
             .iter_mut()
             .flat_map(|module| &mut module.definitions)
         {
             let written = self.of(definition.binding);
-            let replacing = replacements.of(definition.binding);
+            let replacing = replacements.of(copies.reader_or_itself(definition.binding));
             Self::rewrite_expr(&mut definition.value, &written, &replacing);
         }
         self.by_definition = replacements.by_definition;

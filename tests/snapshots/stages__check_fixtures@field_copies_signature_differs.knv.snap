@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_signature_differs.knv
+---
+error[L0407]: type annotations needed
+  --> check/field_copies_signature_differs.knv:17:19
+   |
+17 |   (describe-spot (:p x))
+   |                   ^^ this read of `:p` infers a `has` bound
+   |
+   = note: the structs that reach this function read `:p` as different types: `a1` as `(ref spot)`, `a2` as `spot`
+   = help: write one function for each struct, or declare the field with one type in every struct
+   = note: run `knave doc L0407` for an explanation

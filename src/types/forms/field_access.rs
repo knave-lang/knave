@@ -34,7 +34,7 @@ impl<'e> FieldAccess<'e> {
         value: &TypedExpr,
     ) -> Result<Type, Diagnostic> {
         let (owner, arguments) = FieldOwner::new(value, self.label).resolve(context)?;
-        let Some(read) = context.declared_read(owner, &self.label.name, &arguments) else {
+        let Some(read) = context.declared_read(owner, self.label, &arguments) else {
             let similar = context.closest_field_of(owner, &self.label.name);
             let owner_name = context.binding_name(owner);
             return Err(TypeProblems::unknown_field(

@@ -1,0 +1,15 @@
+(defstruct user
+  :name str)
+
+(defstruct product
+  :name i32)
+
+(defn show-name (x) (str (:name x)))
+
+(defn main ()
+  (local u (->user "ana"))
+  (local p (->product 3))
+  (println (show-name u))
+  (println (show-name p))
+  (println (:name u))
+  (println (:name p)))

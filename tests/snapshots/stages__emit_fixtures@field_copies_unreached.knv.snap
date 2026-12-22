@@ -1,0 +1,45 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_unreached.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct User<'a> {
+    name: &'a str,
+}
+
+fn make_user(name: &str) -> User<'_> {
+    User { name }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Product {
+    name: i32,
+}
+
+fn make_product(name: i32) -> Product {
+    Product { name }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", make_user("ana").name);
+    println!("{}", make_product(3).name)
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

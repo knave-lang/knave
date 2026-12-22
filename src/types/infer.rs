@@ -19,7 +19,7 @@ use rustc_hash::FxHashMap;
 use super::checker::TypeChecker;
 use super::pending::DecidedBorrows;
 use super::problems::TypeProblems;
-use super::ty::Type;
+use super::ty::{Scheme, Type};
 use super::typed::{Borrow, TypedExpr};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
@@ -30,7 +30,10 @@ impl TypeChecker {
             return current.clone();
         }
         match self.schemes.get(&binding).cloned() {
-            Some(scheme) => self.instantiation().instantiate(&scheme),
+            Some(scheme) => {
+                let called = self.called_scheme(binding, scheme);
+                self.instantiation().instantiate(&called)
+            }
             None => {
                 assert!(
                     !self.outcomes.is_unreached(binding),
@@ -40,6 +43,15 @@ impl TypeChecker {
                 self.unifier.fresh()
             }
         }
+    }
+
+    fn called_scheme(&self, binding: BindingId, scheme: Scheme) -> Scheme {
+        let fields = (self.declarations.traits().rust_paths()).field_traits();
+        (self.collected.copies).called_scheme(
+            (binding, scheme),
+            &self.recursive_group,
+            fields.bindings(),
+        )
     }
 
     pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {

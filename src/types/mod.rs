@@ -80,6 +80,7 @@ mod expectation;
 mod expected_borrow;
 mod explanation_sources;
 mod failure_kind;
+mod field_copies;
 mod fields;
 mod finalize;
 mod first_positions;
@@ -372,6 +373,7 @@ pub use display::{TextSpelling, TypeDisplay};
 pub use enum_cases::EnumCases;
 pub use enum_table::EnumTable;
 pub use enums::{EnumDefinition, VariantDefinition, VariantPayload};
+pub use field_copies::{FieldCopies, PlacedCopies};
 pub use fields::{
     FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement, FieldTraitPlan, FieldTraits,
 };

@@ -1,0 +1,80 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_read_passed_on.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct OwnerA<'a> {
+    name: &'a str,
+}
+
+fn make_owner_a(name: &str) -> OwnerA<'_> {
+    OwnerA { name }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct OwnerB {
+    name: i32,
+}
+
+fn make_owner_b(name: i32) -> OwnerB {
+    OwnerB { name }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Cat<'a> {
+    owner: OwnerA<'a>,
+}
+
+fn make_cat(owner: OwnerA<'_>) -> Cat<'_> {
+    Cat { owner }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Dog {
+    owner: OwnerB,
+}
+
+fn make_dog(owner: OwnerB) -> Dog {
+    Dog { owner }
+}
+
+fn name_of_owner_a(o: &OwnerA<'_>) -> String {
+    o.name.to_string()
+}
+
+fn name_of_owner_b(o: &OwnerB) -> String {
+    o.name.to_string()
+}
+
+fn owner_name_cat(x: &Cat<'_>) -> String {
+    name_of_owner_a(&x.owner)
+}
+
+fn owner_name_dog(x: &Dog) -> String {
+    name_of_owner_b(&x.owner)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", owner_name_cat(&make_cat(make_owner_a("ana"))));
+    println!("{}", name_of_owner_a(&make_owner_a("z")));
+    println!("{}", owner_name_dog(&make_dog(make_owner_b(3))))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

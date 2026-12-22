@@ -1,0 +1,101 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_recursive.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Cat {
+    age: i64,
+}
+
+fn make_cat(age: i64) -> Cat {
+    Cat { age }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct User<'a> {
+    age: &'a str,
+}
+
+fn make_user(age: &str) -> User<'_> {
+    User { age }
+}
+
+fn last_age_cat(x: &Cat, mut n: i64) -> String {
+    loop {
+        if n == 0 {
+            return x.age.to_string();
+        } else {
+            n -= 1;
+            continue;
+        }
+    }
+}
+
+fn last_age_user(x: &User<'_>, mut n: i64) -> String {
+    loop {
+        if n == 0 {
+            return x.age.to_string();
+        } else {
+            n -= 1;
+            continue;
+        }
+    }
+}
+
+fn a_age_cat(x: &Cat, n: i64) -> String {
+    if n == 0 {
+        format!("a {}", x.age)
+    } else {
+        b_age_cat(x, n - 1)
+    }
+}
+
+fn a_age_user(x: &User<'_>, n: i64) -> String {
+    if n == 0 {
+        format!("a {}", x.age)
+    } else {
+        b_age_user(x, n - 1)
+    }
+}
+
+fn b_age_cat(x: &Cat, n: i64) -> String {
+    if n == 0 {
+        format!("b {}", x.age)
+    } else {
+        a_age_cat(x, n - 1)
+    }
+}
+
+fn b_age_user(x: &User<'_>, n: i64) -> String {
+    if n == 0 {
+        format!("b {}", x.age)
+    } else {
+        a_age_user(x, n - 1)
+    }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", last_age_cat(&make_cat(1), 2));
+    println!("{}", last_age_user(&make_user("old"), 2));
+    println!("{}", a_age_cat(&make_cat(2), 3));
+    println!("{}", b_age_user(&make_user("new"), 3))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

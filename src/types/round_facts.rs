@@ -4,6 +4,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bounds::ImplBoundSeeds;
 use super::check_round::RoundGrowth;
+use super::field_copies::CopyPlan;
 use super::settled_read::SettledRead;
 use super::typed::CheckWork;
 use crate::source::Span;
@@ -15,6 +16,7 @@ pub(super) struct RoundFacts {
     checking: CheckWork,
     shared_fields: FxHashSet<Rc<str>>,
     settled_reads: Rc<FxHashMap<Span, SettledRead>>,
+    copies: Rc<CopyPlan>,
 }
 
 impl RoundFacts {
@@ -34,6 +36,10 @@ impl RoundFacts {
         &self.settled_reads
     }
 
+    pub(super) fn copies(&self) -> &Rc<CopyPlan> {
+        &self.copies
+    }
+
     pub(super) fn checking(&self) -> CheckWork {
         self.checking
     }
@@ -51,6 +57,7 @@ impl RoundFacts {
             RoundGrowth::VectorBases(found) => self.vector_bases.extend(found),
             RoundGrowth::SharedFields(fields) => self.shared_fields.extend(fields),
             RoundGrowth::SettledReads(reads) => self.settled_reads = Rc::new(reads),
+            RoundGrowth::Copies(plan) => self.copies = Rc::new(plan),
         }
     }
 }

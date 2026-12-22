@@ -6,16 +6,16 @@
   :n int)
 
 (defstruct book
-  :title string)
+  :titles (vec string))
 
 (defstruct novel
-  :title int)
+  :titles (vec int))
 
 (defn n-of (b) (:n b))
 
 (defn wrap (v) (n-of (->boxed 1 v)))
 
-(defn title (x) (:title x))
+(defn title (x) (first (:titles x)))
 
 (defn bad () (+ 1 "s"))
 
@@ -23,5 +23,5 @@
   (println (wrap 5))
   (println (wrap "s"))
   (println (n-of (->film 3)))
-  (println (title (->book (str "b"))))
-  (println (title (->novel 1))))
+  (prn (title (->book (vec (str "b")))))
+  (prn (title (->novel (vec 1)))))

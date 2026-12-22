@@ -1,0 +1,57 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_value_and_borrow.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Cat {
+    age: i64,
+}
+
+fn make_cat(age: i64) -> Cat {
+    Cat { age }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Boxed<A> {
+    age: A,
+}
+
+fn make_boxed(age: i64) -> Boxed<i64> {
+    Boxed { age }
+}
+
+fn show_ref(n: &i64) -> String {
+    format!("age {}", n)
+}
+
+fn r_cat(x: &Cat) -> String {
+    show_ref(&x.age)
+}
+
+fn r_boxed_int(x: &Boxed<i64>) -> String {
+    show_ref(&x.age)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", r_cat(&make_cat(4)));
+    println!("{}", r_boxed_int(&make_boxed(8)))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

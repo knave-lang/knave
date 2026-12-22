@@ -1,0 +1,97 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_function_value.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Cat {
+    age: i64,
+}
+
+fn make_cat(age: i64) -> Cat {
+    Cat { age }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Drone {
+    age: u8,
+}
+
+fn make_drone(age: u8) -> Drone {
+    Drone { age }
+}
+
+fn show_age_cat(x: &Cat) -> String {
+    format!("age {}", x.age)
+}
+
+fn show_age_drone(x: &Drone) -> String {
+    format!("age {}", x.age)
+}
+
+fn cat_ages(cs: &[Cat]) -> Vec<String> {
+    cs.iter()
+        .map(|argument: &Cat| show_age_cat(argument))
+        .collect::<Vec<_>>()
+}
+
+fn all_ages_cat(xs: &[Cat]) -> Vec<String> {
+    xs.iter()
+        .map(|argument: &Cat| show_age_cat(argument))
+        .collect::<Vec<_>>()
+}
+
+fn all_ages_drone(xs: &[Drone]) -> Vec<String> {
+    xs.iter()
+        .map(|argument: &Drone| show_age_drone(argument))
+        .collect::<Vec<_>>()
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!(
+        "{}",
+        crate::rt::length(cat_ages(&vec![make_cat(1), make_cat(2)]).len())
+    );
+    println!(
+        "{}",
+        crate::rt::length(all_ages_cat(&vec![make_cat(3)]).len())
+    );
+    println!(
+        "{}",
+        crate::rt::length(all_ages_drone(&vec![make_drone(4)]).len())
+    )
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

@@ -170,7 +170,7 @@ impl DeclaredFieldReads for FieldFixture {
     fn declared_read(
         &self,
         _owner: BindingId,
-        _field: &str,
+        _label: &FieldLabel,
         _arguments: &[Type],
     ) -> Option<FieldRead> {
         (self.declares_the_field).then(|| FieldRead {

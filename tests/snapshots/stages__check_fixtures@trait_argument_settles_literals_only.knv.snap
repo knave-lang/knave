@@ -1,16 +1,15 @@
 ---
 source: tests/stages.rs
-assertion_line: 140
 expression: report
 input_file: tests/fixtures/check/trait_argument_settles_literals_only.knv
 ---
 error[L0407]: no parameter and no result holds `c`
- --> check/trait_argument_settles_literals_only.knv:3:6
+ --> check/trait_argument_settles_literals_only.knv:5:6
   |
-3 | (def probe
+5 | (def probe
   |      ^^^^^ no use of this template can fix `c`
-4 |   (rust "true"
-5 |     (where ((a (matched (pair b c))) b c)
+6 |   (rust "true"
+7 |     (where ((a (matched (pair b c))) b c)
   |             ------------------------ the `matched` bound of `a` names `c`
   |
   = help: the signature must change: name `c` in a parameter or the result

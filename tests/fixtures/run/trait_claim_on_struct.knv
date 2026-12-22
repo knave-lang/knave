@@ -1,4 +1,6 @@
-(rust-trait record-eq "PartialEq" employee)
+(deftrait record-eq
+  (rust "PartialEq")
+  employee)
 
 (def same-record?
   (rust "{0} == {1}"

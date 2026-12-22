@@ -1,4 +1,5 @@
-(rust-trait marked "crate::marks::Marked"
+(deftrait marked
+  (rust "crate::marks::Marked")
   (requires ord (partial-eq string))
   i64)
 

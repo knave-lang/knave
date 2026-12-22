@@ -2,6 +2,8 @@
   :x f64
   :y f64)
 
-(rust-trait point-eq "Eq" point)
+(deftrait point-eq
+  (rust "Eq")
+  point)
 
 (defn main () (do))

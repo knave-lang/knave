@@ -168,7 +168,9 @@
   (local t (larger (as-str text)))
   (println t))
 
-(rust-trait textual "AsRef<str>" str string)
+(deftrait textual
+  (rust "AsRef<str>")
+  str string)
 
 (def shown
   (rust "std::convert::identity({0}.as_ref())"

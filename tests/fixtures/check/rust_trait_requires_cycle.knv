@@ -1,12 +1,15 @@
-(rust-trait looped "crate::marks::Looped"
+(deftrait looped
+  (rust "crate::marks::Looped")
   (requires looped)
   i64)
 
-(rust-trait first-mark "crate::marks::First"
+(deftrait first-mark
+  (rust "crate::marks::First")
   (requires second-mark partial-eq)
   i64)
 
-(rust-trait second-mark "crate::marks::Second"
+(deftrait second-mark
+  (rust "crate::marks::Second")
   (requires first-mark)
   i64)
 

@@ -14,7 +14,7 @@ use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::InferredSpan;
 use crate::types::problems::MismatchContext;
 use crate::types::result_span::ResultSpan;
-use crate::types::returned_parameters::ReturnedParameters;
+use crate::types::returned_call::ReturnedCall;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLambda};
 use crate::types::{ClosureFacts, ClosureKind};
@@ -114,7 +114,7 @@ impl ClosureLiteral<'_> {
         let frame = FunctionFrame::new(
             Self::parameter_types(params),
             result.clone(),
-            ReturnedParameters::of(self.lambda),
+            ReturnedCall::of(self.lambda),
         );
         let inferred = context.within_frame(frame, |context| {
             InferredSpan::around(context, self.span, |context| {

@@ -126,24 +126,15 @@ impl<'l, 'a> ArgumentValues<'l, 'a> {
         value: &TypedExpr,
     ) -> Option<usize> {
         let expected = self.list.expected;
-        if !self.precedes_returned_parameter(context, position) || expected.expects_borrow(context)
-        {
+        let returned_parameters = context.returned_parameter_positions(self.list.arguments);
+        let precedes_returned_parameter =
+            (returned_parameters.iter()).any(|other| *other > position);
+        if !precedes_returned_parameter || expected.expects_borrow(context) {
             return None;
         }
         context
             .default_beside_lent_copy(expected.parameters, position, value)
-            .filter(|default| context.returns_parameter(&self.list.arguments[*default]))
-    }
-
-    fn precedes_returned_parameter<C: ArgumentListTyping>(
-        &self,
-        context: &C,
-        position: usize,
-    ) -> bool {
-        self.list.arguments[position..]
-            .iter()
-            .skip(1)
-            .any(|argument| context.returns_parameter(argument))
+            .filter(|default| returned_parameters.contains(default))
     }
 
     fn copy_beside<C: ArgumentListTyping>(

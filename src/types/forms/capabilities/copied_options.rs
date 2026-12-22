@@ -4,7 +4,7 @@ use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
 
 pub(in crate::types) trait CopiedOptions {
-    fn returns_parameter(&self, argument: &Expr) -> bool;
+    fn returned_parameter_positions(&self, arguments: &[Expr]) -> &[usize];
 
     fn default_beside_lent_copy(
         &self,

@@ -1176,15 +1176,31 @@ The associated type is a type constructor of one argument, the implementor: `(pa
 | Deref place | A `*` written immediately before a placeholder is dropped when the call borrows a `mut` place, because the `*` and the borrow cancel. |
 | Evaluation order | A repeated or out-of-order placeholder binds its arguments to temporaries first. |
 | Values | A function template used as a value becomes a closure whose parameters carry the types its signature declares. Where the expected function takes borrows of those types, the closure takes the borrows and passes each argument through the usual adjustments, as a named function's wrapper does, so `(map sizes convert)` over a `(vec usize)` emits `\|&argument: &usize\| crate::rt::convert::<i64, _>(argument, "int")`, and `(rust "{0} * {0}" (fn (int) int))` over a `(vec int)` emits `\|&argument: &i64\| argument * argument`. A bare path is used as the path. |
-| Runtime | `prelude/runtime/` holds the parts of `mod rt`. A program carries only the parts its code names, plus the signal part when its code writes to stdout or stderr, a check that reads the emitted text, so a string literal that holds `println!(` or `eprintln!(` also brings the signal part in. Its `Number` trait carries only the literal conversions it calls. |
-| Closed output | A program stops by SIGPIPE when its stdout or stderr closes, as a Unix filter does, instead of panicking. Rust ignores SIGPIPE at start-up, and stable rustc has no flag to keep it, so a program that writes to stdout or stderr starts `main` with the runtime's `restore_default_sigpipe`, and so does a `main` that returns a `result`. A program that never prints carries no start-up call. |
+| Runtime | `prelude/runtime/` holds the parts of `mod rt`. A program carries only the parts its code names, plus the signal part when its code writes to stdout or stderr, a check that reads the emitted text, so a string literal that holds `println!(` or `eprintln!(` also brings the signal part in. Every program with a `main` carries `PanicReport`, the type that reports panics. Its `Number` trait carries only the literal conversions it calls. |
+| Closed output | A program stops by SIGPIPE when its stdout or stderr closes, as a Unix filter does, instead of panicking. Rust ignores SIGPIPE at start-up, and stable rustc has no flag to keep it, so a program that writes to stdout or stderr starts `main` with the runtime's `restore_default_sigpipe`, and so does a `main` that returns a `result`. A program that never prints does not call it. |
 | Borrowed result | A template whose written result holds an elided reference, while its written parameters hold more than one reference, is `L0469`, as Rust's `E0106` is for a signature: the template names the lifetime its result borrows, as in `(where ('a) (fn ((ref 'a str) (ref str)) (ref 'a str)))`. A type parameter counts no reference, whatever fills it. |
 | Loans | A template's result holds the loans of the arguments its written lifetimes tie to it, and of the arguments whose type parameters it shares. A returned iterator of the prelude also holds what the prelude's iterator rules say it captures. A returned iterator of a user's template holds a borrowed argument only when exactly one argument, and not a bare type parameter, could be its source, so `{0}.drain(..)` over a `(mut (vec a))` holds the vector. Otherwise only the template's Rust text says what the iterator captures, so the check holds nothing and rustc decides. `map-at update` holds its map and key but not its default, which only the update function receives. |
 | Unsized | A type parameter used only behind references is declared `?Sized` exactly when a reached instantiation is unsized, so a caller that passes `str` can fill it. |
 
+### Panic locations
+
+**A panic names the innermost form that failed, in the user's source, by its file, line and column** ([RFC 0090](../rfcs/0090-panic-locations.md)). A panic in a global's own expression follows the same rule, so `(def ratio (/ 10 (zero)))` names `(/ 10 (zero))`:
+
+```text
+thread 'main' panicked at src/main.knv:3:12:
+attempt to divide by zero
+```
+
+- The file name and the column print as a diagnostic prints them.
+- The report prints no hint about `RUST_BACKTRACE`. When that variable is set to anything but `0`, `stack backtrace:` and Rust's own backtrace follow the message.
+- `main` starts with a call that installs the panic hook, the last module of `mod rt`. The hook reads a table of spans, the last line of the emitted `main.rs`. A library crate has no `main`, so it carries neither.
+- A chain of `+`, `-`, `*`, `/` or `rem` that nests on the left, such as `(+ (+ big big) 1)`, emits as `big + big + 1`. Rust gives both additions one location, so a panic in the inner form names the outer form.
+- A panic in a prelude function that is written in the language, such as an overflow in `sum`, names the form in the prelude's own file.
+- A panic whose Rust location is outside `main.rs`, such as one inside a crate, keeps that Rust location.
+
 ### Formatting
 
-The emitted Rust is formatted by `rustfmt` when `knave emit`, `knave build` or `knave run` writes it, a library crate's included, not by a compiler stage. `rustfmt` reads the nearest `rustfmt.toml`, so the program's directory chooses the layout. If `rustfmt` is missing or fails, or runs past `EmittedFormatting::TIME_LIMIT` and the command stops it, the command prints one note and writes the unformatted Rust.
+The emitted Rust is formatted by `rustfmt` when `knave emit`, `knave build` or `knave run` writes it, a library crate's included, not by a compiler stage. `rustfmt` reads the nearest `rustfmt.toml`, so the program's directory chooses the layout. The panic hook and its span table join the program after `rustfmt`: the table's positions are those of the final text, and the hook is the same in every program, so it is already laid out. If `rustfmt` is missing or fails, or runs past `EmittedFormatting::TIME_LIMIT` and the command stops it, the command prints one note and writes the unformatted Rust.
 
 ## Lints
 

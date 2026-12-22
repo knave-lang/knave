@@ -10,8 +10,9 @@ use crate::types::{
 };
 
 pub(super) struct CompoundAssignment {
-    pub template: String,
+    pub template: RustTemplate,
     pub arguments: Vec<TypedArgument>,
+    pub operation: Span,
 }
 
 struct ElementRead;
@@ -69,16 +70,21 @@ impl ExpressionEmitter<'_> {
         }
         let target_text = self.target_text(template, target, places, types, span);
         let operands = self.operands_beside(&target_text, operator, [left, right])?;
+        let operation = value.value.span;
         let value = format!("{{{}}}", places.len());
-        let template = if Self::leaves_places_alone(&operands.value.value) {
+        let rewritten = if Self::leaves_places_alone(&operands.value.value) {
             format!("{target} {operator}= {value}")
         } else {
             let assigned = Self::in_written_order(&operands, &target_text, operator, &value);
             format!("{target} = {assigned}")
         };
         Some(CompoundAssignment {
-            template,
+            template: RustTemplate {
+                template: rewritten.into(),
+                ..template.clone()
+            },
             arguments: places.iter().chain([operands.value]).cloned().collect(),
+            operation,
         })
     }
 

@@ -1,6 +1,6 @@
 # RFC 0063: One interpreter for programs and macro code
 
-**Status:** Accepted. Its example of a write through a place, `set!`'s template `*{0} = {1}`, is superseded by 0087: `set!` expands to the `set-at!` kernel form, whose typed node names the place written, and the interpreter writes that place when it runs the node.
+**Status:** Superseded by 0090 in part: the location of a panic while a global's value is computed. The rest is accepted. Its example of a write through a place, `set!`'s template `*{0} = {1}`, is superseded by 0087: `set!` expands to the `set-at!` kernel form, whose typed node names the place written, and the interpreter writes that place when it runs the node.
 **Date:** 2026-11-12
 
 ## Problem

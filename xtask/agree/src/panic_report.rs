@@ -14,8 +14,6 @@ impl PanicReport {
     const PANICKED_AT: &str = " panicked at ";
     const OVERFLOWED_STACK: &str = "has overflowed its stack";
     const FATAL_RUNTIME_ERROR: &str = "fatal runtime error: ";
-    const BACKTRACE_NOTE: &str =
-        "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace";
 
     pub fn outcome(finished: Finished) -> RunOutcome {
         let report = Self::of(finished.status, &finished.stderr);
@@ -36,14 +34,14 @@ impl PanicReport {
         let exit = match (status.code(), panic_line) {
             _ if overflowed => ExitKind::StackOverflow,
             (Some(Self::PANIC_CODE), Some(position)) => {
-                ExitKind::Panic(Self::message(&lines[position + 1..]))
+                ExitKind::Panic(lines[position + 1..].join("\n"))
             }
             (Some(code), _) => ExitKind::Code(code),
             (None, _) => ExitKind::Signal(Self::signal(status)),
         };
         Self {
             exit,
-            stderr: Self::program_lines(&lines, panic_line),
+            stderr: Self::program_lines(Self::written_before(&lines, panic_line)),
         }
     }
 
@@ -52,20 +50,17 @@ impl PanicReport {
             && (line.contains(Self::PANICKED_AT) || line.contains(Self::OVERFLOWED_STACK))
     }
 
-    fn message(after_panic_line: &[&str]) -> String {
-        after_panic_line
-            .iter()
-            .take_while(|line| **line != Self::BACKTRACE_NOTE)
-            .copied()
-            .collect::<Vec<_>>()
-            .join("\n")
+    fn written_before<'t>(lines: &'t [&'t str], panic_line: Option<usize>) -> &'t [&'t str] {
+        let Some(position) = panic_line else {
+            return lines;
+        };
+        match &lines[..position] {
+            [written @ .., ""] if lines[position].contains(Self::OVERFLOWED_STACK) => written,
+            written => written,
+        }
     }
 
-    fn program_lines(lines: &[&str], panic_line: Option<usize>) -> Vec<u8> {
-        let mut written = &lines[..panic_line.unwrap_or(lines.len())];
-        if panic_line.is_some() && written.last() == Some(&"") {
-            written = &written[..written.len() - 1];
-        }
+    fn program_lines(written: &[&str]) -> Vec<u8> {
         written
             .iter()
             .filter(|line| !line.starts_with(Self::FATAL_RUNTIME_ERROR))
@@ -98,9 +93,8 @@ mod tests {
     struct PanicFixture;
 
     impl PanicFixture {
-        const PANICKED: &str = "reading\n\nthread 'main' (1234) panicked at src/main.rs:5:25:\nindex out of bounds\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n";
-        const OVERFLOWED: &str =
-            "\nthread 'main' has overflowed its stack\nfatal runtime error: stack overflow\n";
+        const PANICKED: &str = "reading\n\nthread 'main' panicked at main.knv:5:25:\nindex out of bounds\nthe len is 2\n";
+        const OVERFLOWED: &str = "reading\n\nthread 'main' has overflowed its stack\nfatal runtime error: stack overflow\n";
         const ABORT: i32 = 6;
 
         fn exited(code: i32) -> ExitStatus {
@@ -119,8 +113,8 @@ mod tests {
             outcome,
             RunOutcome {
                 stdout: b"1\n".to_vec(),
-                stderr: b"reading\n".to_vec(),
-                exit: ExitKind::Panic("index out of bounds".to_string()),
+                stderr: b"reading\n\n".to_vec(),
+                exit: ExitKind::Panic("index out of bounds\nthe len is 2".to_string()),
             }
         );
     }
@@ -130,7 +124,7 @@ mod tests {
         let aborted = ExitStatus::from_raw(PanicFixture::ABORT);
         let overflow = PanicReport::of(aborted, PanicFixture::OVERFLOWED.as_bytes());
         assert_eq!(overflow.exit, ExitKind::StackOverflow);
-        assert!(overflow.stderr.is_empty());
+        assert_eq!(overflow.stderr, b"reading\n");
         assert_eq!(
             PanicReport::of(aborted, b"").exit,
             ExitKind::Signal(PanicFixture::ABORT)

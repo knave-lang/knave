@@ -39,6 +39,8 @@ pub enum RuntimePart {
     NoteUntested,
     RunMarker,
     TestRun,
+    PanicMessage,
+    PanicReport,
     RunTest,
     Max,
     Min,
@@ -50,7 +52,7 @@ pub enum RuntimePart {
 }
 
 impl RuntimePart {
-    const NAMED: [(&'static str, RuntimePart); 37] = [
+    const NAMED: [(&'static str, RuntimePart); 38] = [
         ("Number", RuntimePart::Number),
         ("Signed", RuntimePart::Signed),
         ("Float", RuntimePart::Float),
@@ -83,6 +85,7 @@ impl RuntimePart {
         ("note_untested", RuntimePart::NoteUntested),
         ("run_marker", RuntimePart::RunMarker),
         ("start_run", RuntimePart::TestRun),
+        ("PanicReport", RuntimePart::PanicReport),
         ("run_test", RuntimePart::RunTest),
         ("max", RuntimePart::Max),
         ("min", RuntimePart::Min),
@@ -130,6 +133,7 @@ impl RuntimePart {
             RuntimePart::RunTest,
             &[
                 RuntimePart::TestRun,
+                RuntimePart::PanicMessage,
                 RuntimePart::FailedRecord,
                 RuntimePart::Show,
             ],

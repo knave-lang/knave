@@ -539,6 +539,7 @@ impl<'a> ExpressionEmitter<'a> {
                 Some(template) => {
                     let types = self.callee_type_arguments(callee);
                     self.template_call(&template, arguments, types, value.span)
+                        .spanned(value.span)
                 }
                 None => self.expr_in(value, context),
             },
@@ -1774,11 +1775,8 @@ impl<'a> ExpressionEmitter<'a> {
             return self.map_update_call(arguments);
         }
         if let Some(compound) = self.compound_assignment(template, arguments, &types, span) {
-            let rewritten = RustTemplate {
-                template: compound.template.into(),
-                ..RustTemplate::clone(template)
-            };
-            return self.template_call(&rewritten, &compound.arguments, types, span);
+            let code = self.template_call(&compound.template, &compound.arguments, types, span);
+            return code.spanned(compound.operation);
         }
         self.locals.enter();
         let formats = PrintFormats::new(self.types.rust_types(), arguments);

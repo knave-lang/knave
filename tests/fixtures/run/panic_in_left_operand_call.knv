@@ -1,0 +1,4 @@
+(defn main ()
+  (let (parsed (the (result int string)
+                    (err (str "not a number"))))
+    (println (+ (unwrap-ok parsed) 1))))

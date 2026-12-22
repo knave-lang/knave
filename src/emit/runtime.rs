@@ -20,7 +20,8 @@ pub struct RuntimeModule {
 impl RuntimeModule {
     const START_UP_FUNCTION: &'static str =
         RuntimeFunction::first_public_function_in(RuntimeSource::SIGNAL);
-    const FIXED_PARTS: [(RuntimePart, &'static str); 41] = [
+    const INSTALL_PANIC_REPORT: &'static str = "PanicReport::install";
+    const FIXED_PARTS: [(RuntimePart, &'static str); 43] = [
         (RuntimePart::Signed, RuntimeSource::SIGNED),
         (RuntimePart::Float, RuntimeSource::FLOAT),
         (RuntimePart::Integer, RuntimeSource::INTEGER),
@@ -54,6 +55,8 @@ impl RuntimeModule {
         (RuntimePart::NoteUntested, RuntimeSource::NOTE_UNTESTED),
         (RuntimePart::RunMarker, RuntimeSource::RUN_MARKER),
         (RuntimePart::TestRun, RuntimeSource::TEST_RUN),
+        (RuntimePart::PanicMessage, RuntimeSource::PANIC_MESSAGE),
+        (RuntimePart::PanicReport, RuntimeSource::PANIC_REPORT),
         (RuntimePart::RunTest, RuntimeSource::RUN_TEST),
         (RuntimePart::Max, RuntimeSource::MAX),
         (RuntimePart::Min, RuntimeSource::MIN),
@@ -110,14 +113,18 @@ impl RuntimeModule {
         parts
     }
 
+    pub fn panic_report_call() -> String {
+        Self::call(Self::INSTALL_PANIC_REPORT)
+    }
+
     pub fn start_up_call(&self) -> Option<String> {
-        self.parts.contains(&RuntimePart::Signal).then(|| {
-            format!(
-                "{}{}();",
-                EmittedCode::RUNTIME_PATH,
-                Self::START_UP_FUNCTION
-            )
-        })
+        self.parts
+            .contains(&RuntimePart::Signal)
+            .then(|| Self::call(Self::START_UP_FUNCTION))
+    }
+
+    fn call(function: &str) -> String {
+        format!("{}{function}();", EmittedCode::RUNTIME_PATH)
     }
 
     pub fn source(&self) -> String {
@@ -210,6 +217,7 @@ impl RuntimeModule {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::emit::identifier::Identifier;
 
     #[test]
     fn each_standard_stream_write_restores_the_default_sigpipe() {
@@ -324,5 +332,69 @@ mod tests {
         assert!(RuntimeModule::of(map_alone).is_none());
         let module = RuntimeModule::of(measured).expect("the code needs the runtime");
         assert!(module.source().contains("HashMap"));
+    }
+
+    struct PanickingFunctions;
+
+    impl PanickingFunctions {
+        const PANIC: &str = "panic!(";
+        const TRACKED: &str = "#[track_caller]";
+
+        fn untracked() -> Vec<&'static str> {
+            let functions: Vec<(&str, &str)> = RuntimeModule::FIXED_PARTS
+                .iter()
+                .flat_map(|(_, source)| Self::functions_of(source))
+                .collect();
+            let mut panicking: Vec<&str> = Vec::new();
+            loop {
+                let found: Vec<&str> = functions
+                    .iter()
+                    .filter(|(name, _)| !panicking.contains(name))
+                    .filter(|(_, text)| Self::may_panic(text, &panicking))
+                    .map(|(name, _)| *name)
+                    .collect();
+                if found.is_empty() {
+                    break;
+                }
+                panicking.extend(found);
+            }
+            functions
+                .iter()
+                .filter(|(name, text)| panicking.contains(name) && !text.contains(Self::TRACKED))
+                .map(|(name, _)| *name)
+                .collect()
+        }
+
+        fn functions_of(
+            source: &'static str,
+        ) -> impl Iterator<Item = (&'static str, &'static str)> {
+            source.split("\n}\n").filter_map(|text| {
+                let (_, declared) = text.split_once("fn ")?;
+                let name = &declared[..Identifier::leading_length(declared.as_bytes())];
+                Some((name, text))
+            })
+        }
+
+        fn may_panic(text: &str, panicking: &[&str]) -> bool {
+            let calls = panicking.iter().any(|name| {
+                [format!(" {name}("), format!(" {name}::<")]
+                    .iter()
+                    .any(|call| text.contains(call) && !text.contains(&format!("fn{call}")))
+            });
+            text.contains(Self::PANIC) || calls
+        }
+    }
+
+    #[test]
+    fn each_runtime_function_that_panics_names_its_caller() {
+        assert_eq!(PanickingFunctions::untracked(), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn the_panic_report_call_brings_the_report() {
+        let call = RuntimeModule::panic_report_call();
+        let module = RuntimeModule::of(&call).expect("the call needs the runtime");
+        assert_eq!(module.source(), "pub struct PanicReport;");
+        assert!(module.start_up_call().is_none());
     }
 }

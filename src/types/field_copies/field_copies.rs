@@ -27,6 +27,10 @@ impl FieldCopies {
         self.copied.contains(&reader)
     }
 
+    pub fn replaces(&self, reader: BindingId) -> bool {
+        self.by_key.keys().any(|key| key.reader == reader)
+    }
+
     pub(super) fn find(&self, key: &CopyKey) -> Option<BindingId> {
         self.by_key.get(key).copied()
     }

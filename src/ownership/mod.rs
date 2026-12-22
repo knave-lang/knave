@@ -319,6 +319,9 @@ impl OwnershipChecker {
                 _ => MoveReport::default(),
             };
             inferred_copies.extend(report.inferred_copies);
+            if program.ownership.field_copies.replaces(definition.binding) {
+                continue;
+            }
             (report.problems.into_iter())
                 .map(|problem| causes.explained(problem, &definition.value))
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
@@ -351,7 +354,7 @@ impl OwnershipChecker {
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         OwnershipFindings {
             inferred_copies,
-            refusals: diagnostics,
+            refusals: diagnostics.distinct(),
             warnings: ChangingFunctionNames::check(program),
         }
     }

@@ -1,0 +1,56 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/option_default_repeated_by_a_macro.knv
+---
+fn plus(a: i64, b: i64) -> i64 {
+    a + b
+}
+
+fn add_default(xs: &[i64], d: i64) -> i64 {
+    plus(*xs.first().unwrap_or(&d), d)
+}
+
+fn add_lent_default(xs: &[i64], d: i64) -> i64 {
+    plus(*xs.first().unwrap_or(&d), d)
+}
+
+fn largest_or_default(xs: &[i64], d: i64) -> i64 {
+    std::cmp::max(*xs.first().unwrap_or(&d), d)
+}
+
+fn first_or(xs: &[i64], d: i64) -> i64 {
+    xs.first().copied().unwrap_or(d)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let years: Vec<i64> = vec![1_i64, 2_i64];
+    let add_to_first = |d: i64| plus(*years.first().unwrap_or(&d), d);
+    let add_to_lent_first = |d: i64| plus(*years.first().unwrap_or(&d), d);
+    let first_year_or = |d: i64| years.first().copied().unwrap_or(d);
+    println!("{}", add_default(&years, 9));
+    println!("{}", add_lent_default(&years, 9));
+    println!("{}", largest_or_default(&years, 9));
+    println!("{}", first_or(&years, 9));
+    println!("{}", add_to_first(9));
+    println!("{}", add_to_lent_first(9));
+    println!("{}", first_year_or(9))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

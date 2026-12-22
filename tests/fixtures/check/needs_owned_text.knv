@@ -27,9 +27,30 @@
 (defmacro keep-name (u)
   (template (keep (:name (unquote u)))))
 
+(defmacro apply-to-name (f u)
+  (template ((unquote f) (:name (unquote u)))))
+
+(defmacro through-a-local (f x)
+  (template (let (value (unquote x))
+              ((unquote f) value))))
+
+(defmacro recur-with-name (u)
+  (template (recur (unquote u) (:name (unquote u)))))
+
+(defn swap-by-macro (u text)
+  (if (= (len text) 0)
+    (->user :name text)
+    (recur-with-name u)))
+
+(defstruct playlist
+  :lengths (vec int))
+
+(defn keep-lengths (lengths) (->playlist :lengths lengths))
+
 (defn main ()
   (let (ana (->user :name (str "ana"))
         names (vec (str "bo"))
+        songs (->playlist :lengths (vec 3 4))
         lent (:name ana)
         built (fn (text) (->user :name text)))
     (println (:name (keep (:name ana))))
@@ -41,4 +62,9 @@
     (println (size (:name ana)))
     (println (:name (built (:name ana))))
     (println (:name (keep-name ana)))
+    (println (:name (apply-to-name keep ana)))
+    (println (:name (through-a-local keep (:name ana))))
+    (println (:name (-> ana :name keep)))
+    (println (len (:lengths (-> songs :lengths keep-lengths))))
+    (println (:name (swap-by-macro (ref ana) (str "di"))))
     (println (:name (swap-in (ref ana) (str "cy"))))))

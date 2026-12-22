@@ -20,7 +20,13 @@ use crate::types::{
 enum PassingSite<'e> {
     Call(&'e TypedExpr),
     Assignment(&'e TypedAssignment),
-    Recur(BindingId),
+    Recur { function: BindingId, span: Span },
+}
+
+#[derive(Clone, Copy)]
+struct PassedValue<'e> {
+    position: usize,
+    value: &'e TypedExpr,
 }
 
 #[derive(Clone, Copy)]
@@ -39,8 +45,17 @@ impl PassingSite<'_> {
         match self {
             PassingSite::Call(callee) => Some(callee.span),
             PassingSite::Assignment(assignment) => Some(assignment.template.span),
-            PassingSite::Recur(_) => None,
+            PassingSite::Recur { .. } => None,
         }
+    }
+
+    fn is_written_beside(&self, value: &TypedExpr) -> bool {
+        let written = match self {
+            PassingSite::Call(callee) => callee.span,
+            PassingSite::Assignment(assignment) => assignment.template.span,
+            PassingSite::Recur { span, .. } => *span,
+        };
+        !value.span.contains(written)
     }
 }
 
@@ -86,7 +101,7 @@ impl<'a> OwnershipNeeds<'a> {
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
                 self.check_arguments(callee, arguments)
             }
-            TypedExprKind::Recur(arguments) => self.check_recur(arguments, current),
+            TypedExprKind::Recur(arguments) => self.check_recur(expr.span, arguments, current),
             _ => {}
         }
         let child_current = match expr.kind {
@@ -109,13 +124,22 @@ impl<'a> OwnershipNeeds<'a> {
         self.check_with_parameters(site, &assignment.arguments, &parameters);
     }
 
-    fn check_recur(&mut self, arguments: &[TypedArgument], current: Option<EnclosingFunction<'_>>) {
+    fn check_recur(
+        &mut self,
+        span: Span,
+        arguments: &[TypedArgument],
+        current: Option<EnclosingFunction<'_>>,
+    ) {
         if let Some(EnclosingFunction {
             binding,
             parameters,
         }) = current
         {
-            self.check_with_parameters(PassingSite::Recur(binding), arguments, parameters);
+            let site = PassingSite::Recur {
+                function: binding,
+                span,
+            };
+            self.check_with_parameters(site, arguments, parameters);
         }
     }
 
@@ -130,33 +154,38 @@ impl<'a> OwnershipNeeds<'a> {
                 .get(position)
                 .is_some_and(|parameter| !parameter.is_reference());
             if argument.borrow == Borrow::Passthrough && owns {
-                let diagnostic = self.needs_ownership(site, (position, &argument.value));
+                let diagnostic = self.needs_ownership(
+                    site,
+                    PassedValue {
+                        position,
+                        value: &argument.value,
+                    },
+                );
                 self.diagnostics.push(diagnostic);
             }
         }
     }
 
-    fn needs_ownership(
-        &self,
-        site: PassingSite<'_>,
-        (position, value): (usize, &TypedExpr),
-    ) -> Diagnostic {
+    fn needs_ownership(&self, site: PassingSite<'_>, passed: PassedValue<'_>) -> Diagnostic {
+        let value = passed.value;
         if self.pipelines.is_pipeline(value.ty.referent()) {
             return NeedsOwnershipProblems::needs_pipeline_ownership(value.span);
         }
         if let Some(read) = self.macro_field_read(site, value) {
-            return NeedsOwnershipProblems::macro_field_needs_ownership(&read);
+            let diagnostic = NeedsOwnershipProblems::macro_field_needs_ownership(&read);
+            let owner =
+                Self::is_text(value.ty.referent()).then(|| self.owner(site, passed.position));
+            return NeedsOwnershipProblems::with_owner(diagnostic, owner.flatten().as_ref());
         }
         if Self::is_text(value.ty.referent()) {
-            return NeedsOwnershipProblems::needs_owned_text(
-                &self.lent_text(site, position, value),
-            );
+            return NeedsOwnershipProblems::needs_owned_text(&self.lent_text(site, passed));
         }
         NeedsOwnershipProblems::needs_ownership(value.span)
     }
 
-    fn lent_text(&self, site: PassingSite<'_>, position: usize, value: &TypedExpr) -> LentText<'a> {
-        let written = (site.span() != Some(value.span)).then_some(value.span);
+    fn lent_text(&self, site: PassingSite<'_>, passed: PassedValue<'_>) -> LentText<'a> {
+        let PassedValue { position, value } = passed;
+        let written = site.is_written_beside(value).then_some(value.span);
         LentText {
             span: value.span,
             written,
@@ -186,7 +215,7 @@ impl<'a> OwnershipNeeds<'a> {
         match site {
             PassingSite::Call(callee) => owners.of_callee(callee, position),
             PassingSite::Assignment(_) => None,
-            PassingSite::Recur(function) => owners.of_function(function, position),
+            PassingSite::Recur { function, .. } => owners.of_function(function, position),
         }
     }
 
@@ -219,7 +248,7 @@ impl<'a> OwnershipNeeds<'a> {
             PassingSite::Assignment(assignment) => (PlaceText::new(&self.program.bindings))
                 .assigned(assignment)
                 .map_or(FieldReadUse::UnwrittenAssignment, FieldReadUse::Assignment),
-            PassingSite::Recur(_) => FieldReadUse::Unnamed,
+            PassingSite::Recur { .. } => FieldReadUse::Unnamed,
         }
     }
 

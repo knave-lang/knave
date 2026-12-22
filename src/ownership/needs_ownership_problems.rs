@@ -2,8 +2,11 @@ use std::rc::Rc;
 
 use super::assigned_place::AssignedPlace;
 use super::field_read_use::FieldReadUse;
+use super::lent_text::LentText;
+use super::lent_text_origin::LentTextOrigin;
+use super::owning_parameter::OwningParameter;
 use super::owning_parameter_problems::OwningParameterProblems;
-use super::owning_parameters::OwningParameter;
+use super::place_read::PlaceRead;
 use super::problems::OwnershipProblems;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
 use crate::source::Span;
@@ -15,22 +18,6 @@ pub struct MacroFieldRead<'n> {
     pub field_span: Span,
     pub field_type: PastedType,
     pub used: FieldReadUse<'n>,
-}
-
-pub struct LentText<'n> {
-    pub span: Span,
-    pub origin: LentTextOrigin<'n>,
-    pub owner: Option<OwningParameter<'n>>,
-}
-
-pub enum LentTextOrigin<'n> {
-    Macro,
-    User(Option<PlaceRead<'n>>),
-}
-
-pub struct PlaceRead<'n> {
-    pub written: String,
-    pub field_owner: Option<&'n str>,
 }
 
 pub struct NeedsOwnershipProblems;

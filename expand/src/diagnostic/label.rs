@@ -1,14 +1,7 @@
 use std::borrow::Cow;
 
-use super::FallbackHelp;
+use super::{FallbackHelp, LabelMark};
 use crate::source::Span;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum LabelMark {
-    MacroCall,
-    Definition,
-    Cause,
-}
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Label {

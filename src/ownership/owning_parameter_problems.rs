@@ -1,4 +1,5 @@
-use super::owning_parameters::{OwnershipCause, OwningParameter};
+use super::ownership_cause::OwnershipCause;
+use super::owning_parameter::OwningParameter;
 use crate::diagnostic::Label;
 
 pub struct OwningParameterProblems;

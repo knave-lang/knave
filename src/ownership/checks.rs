@@ -1,13 +1,13 @@
 use std::rc::Rc;
 
-use rustc_hash::FxHashMap;
-
+use super::callee_parameters::CalleeParameters;
 use super::field_read_use::FieldReadUse;
+use super::lent_text::LentText;
+use super::lent_text_origin::LentTextOrigin;
 use super::named_callee::NamedCallee;
-use super::needs_ownership_problems::{
-    LentText, LentTextOrigin, MacroFieldRead, NeedsOwnershipProblems, PlaceRead,
-};
-use super::owning_parameters::{OwningParameter, OwningParameters};
+use super::needs_ownership_problems::{MacroFieldRead, NeedsOwnershipProblems};
+use super::owning_parameter::OwningParameter;
+use super::place_read::PlaceRead;
 use super::place_text::PlaceText;
 use super::written_functions::WrittenFunctions;
 use crate::core::{BindingId, PrimitiveType};
@@ -35,11 +35,6 @@ struct PassedValue<'e> {
 struct EnclosingFunction<'t> {
     binding: BindingId,
     parameters: &'t [Type],
-}
-
-pub struct CalleeParameters<'a> {
-    pub types: &'a FxHashMap<BindingId, Vec<Type>>,
-    pub owners: &'a OwningParameters<'a>,
 }
 
 impl PassingSite<'_> {

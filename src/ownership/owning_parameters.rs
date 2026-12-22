@@ -1,23 +1,12 @@
 use super::functions::FunctionTable;
 use super::inferred_modes::InferredModes;
 use super::named_callee::NamedCallee;
+use super::ownership_cause::OwnershipCause;
+use super::owning_parameter::OwningParameter;
 use super::tail_calls::TailCalls;
 use super::written_functions::WrittenFunctions;
 use crate::core::BindingId;
-use crate::source::Span;
 use crate::types::{TypedExpr, TypedProgram};
-
-pub struct OwningParameter<'p> {
-    pub function: &'p str,
-    pub parameter: &'p str,
-    pub cause: OwnershipCause,
-}
-
-pub enum OwnershipCause {
-    Use(Span),
-    Declaration(Span),
-    NewValue(Span),
-}
 
 pub struct OwningParameters<'p> {
     program: &'p TypedProgram,

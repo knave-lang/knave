@@ -1,7 +1,8 @@
 use super::move_problem::MoveProblem;
 use super::moving_read::MovingRead;
+use super::owning_parameter::OwningParameter;
 use super::owning_parameter_problems::OwningParameterProblems;
-use super::owning_parameters::{OwningParameter, OwningParameters};
+use super::owning_parameters::OwningParameters;
 use crate::diagnostic::Diagnostic;
 use crate::types::{PassedCall, ReturnedValues, TypedArgument, TypedExpr, TypedProgram};
 

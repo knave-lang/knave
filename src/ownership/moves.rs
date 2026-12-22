@@ -29,7 +29,8 @@ use crate::source::Span;
 use crate::types::{
     ClosureKind, CopyRules, FieldPlace, GenericId, GenericParam, InferredCopies, PassedCall,
     Pipelines, StructTable, TemplateBorrows, Type, TypedArgument, TypedAssignment, TypedBlock,
-    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    TypedStructExpr,
 };
 
 pub struct MoveChecker<'a> {
@@ -54,22 +55,15 @@ pub struct MoveChecker<'a> {
 }
 
 impl<'a> MoveChecker<'a> {
-    pub fn new(
-        copy: CopyRules<'a>,
-        structs: &'a StructTable,
-        bindings: &'a BindingArena,
-        template_borrows: &'a TemplateBorrows,
-        generics: &'a FxHashMap<GenericId, GenericParam>,
-        pipelines: Pipelines<'a>,
-        stored_definitions: &'a StoredDefinitions,
-    ) -> Self {
+    pub fn new(program: &'a TypedProgram, stored_definitions: &'a StoredDefinitions) -> Self {
+        let types = program.declarations.types();
         Self {
-            copy,
-            structs,
-            bindings,
-            template_borrows,
-            generics,
-            pipelines,
+            copy: CopyRules::new(&program.declarations, &program.generics),
+            structs: types.structs(),
+            bindings: &program.bindings,
+            template_borrows: &program.template_borrows,
+            generics: &program.generics,
+            pipelines: Pipelines::new(types.rust_types()),
             stored_definitions,
             changed: ChangedValues::default(),
             moved: MovedValues::default(),
@@ -95,6 +89,11 @@ impl<'a> MoveChecker<'a> {
         self.changed = ChangedValues::of(lambda, enclosing);
         self.block(&lambda.body, ReadUsage::Move);
         self.report()
+    }
+
+    pub fn moved_by(mut self, closure: &TypedLambda) -> MovedValues {
+        self.closure(closure);
+        self.moved
     }
 
     pub fn check_value(mut self, value: &TypedExpr) -> MoveReport {

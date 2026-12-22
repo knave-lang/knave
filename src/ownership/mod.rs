@@ -21,6 +21,7 @@ mod closure_marks;
 mod closure_sinking;
 mod closure_value;
 mod constant_values;
+mod consumed_captures;
 mod copied_reads;
 mod deferred_closure_locals;
 mod deferred_temporaries;
@@ -318,14 +319,11 @@ impl OwnershipChecker {
                 .into_iter()
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
             let report = match &definition.value.kind {
-                TypedExprKind::Fn(lambda) => {
-                    Self::move_checker(program, pipelines, &stored_definitions)
-                        .owning_functions(owned_functions.passed_to(lambda))
-                        .check(definition.binding, lambda)
-                }
+                TypedExprKind::Fn(lambda) => MoveChecker::new(program, &stored_definitions)
+                    .owning_functions(owned_functions.passed_to(lambda))
+                    .check(definition.binding, lambda),
                 _ if stored_definitions.contains(definition.binding) => {
-                    Self::move_checker(program, pipelines, &stored_definitions)
-                        .check_value(&definition.value)
+                    MoveChecker::new(program, &stored_definitions).check_value(&definition.value)
                 }
                 _ => MoveReport::default(),
             };
@@ -365,22 +363,6 @@ impl OwnershipChecker {
             refusals: diagnostics,
             warnings: ChangingFunctionNames::check(program),
         }
-    }
-
-    fn move_checker<'a>(
-        program: &'a TypedProgram,
-        pipelines: Pipelines<'a>,
-        stored_definitions: &'a StoredDefinitions,
-    ) -> MoveChecker<'a> {
-        MoveChecker::new(
-            CopyRules::new(&program.declarations, &program.generics),
-            program.declarations.types().structs(),
-            &program.bindings,
-            &program.template_borrows,
-            &program.generics,
-            pipelines,
-            stored_definitions,
-        )
     }
 
     fn apply_kinds(program: &mut TypedProgram, report: KindReport, diagnostics: &mut Diagnostics) {

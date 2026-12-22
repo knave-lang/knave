@@ -20,17 +20,23 @@ impl<'p> HelperClosure<'p> {
             .any(|expr| expr.mentions_local(local))
     }
 
-    pub fn may_change_a_capture(&self, unchanging: &FxHashSet<BindingId>) -> bool {
+    pub fn may_change_a_capture(
+        &self,
+        unchanging: &FxHashSet<BindingId>,
+        closures: &[&TypedLambda],
+    ) -> bool {
         let captured = CapturedReads::of(self.closure);
         captured.iter().any(|captured| {
             matches!(captured.read.ty, Type::Function(..))
                 && !unchanging.contains(&captured.place.root)
-        }) || self.changes_any(&captured)
+        }) || self.changes_any(&captured, closures)
     }
 
-    fn changes_any(&self, captured: &[CapturedRead]) -> bool {
-        let body = self.closure.body.expressions();
-        CaptureUses::in_expressions(body.chain(self.later_expressions()))
+    fn changes_any(&self, captured: &[CapturedRead], closures: &[&TypedLambda]) -> bool {
+        let bodies = closures
+            .iter()
+            .flat_map(|closure| closure.body.expressions());
+        CaptureUses::in_expressions(bodies.chain(self.later_expressions()))
             .iter()
             .filter(|used| used.kind == ReferenceKind::Mutable)
             .any(|changed| {

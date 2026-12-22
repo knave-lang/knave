@@ -1,5 +1,5 @@
-use super::index_problems::IndexProblems;
 use super::placeholder_site::PlaceholderSite;
+use super::problems::IndexProblems;
 use crate::core::{BindingId, Conversion, RustTemplate, TypeExpr, TypeExprKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;

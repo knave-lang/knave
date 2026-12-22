@@ -1,4 +1,4 @@
-use super::result_literal_default::ResultLiteralDefault;
+use crate::types::result_literal_default::ResultLiteralDefault;
 
 pub struct ResultLiteralDefaultProblems;
 

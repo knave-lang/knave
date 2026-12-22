@@ -1,6 +1,6 @@
-use super::collection_assumption::CollectionAssumption;
-use super::pasted_type::PastedType;
 use crate::core::MapOperation;
+use crate::types::collection_assumption::CollectionAssumption;
+use crate::types::pasted_type::PastedType;
 
 pub struct AssumedCollectionProblems;
 

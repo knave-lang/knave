@@ -1,6 +1,9 @@
 (use bound_second_type/person person)
 
-(rust-trait same "std::ops::Add" i64 (with i64 person))
+(deftrait same
+  (rust "std::ops::Add")
+  i64
+  (with i64 person))
 
 (type matches
   (where ((a (same person)))

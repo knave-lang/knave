@@ -1,4 +1,4 @@
-(enum shape
+(defenum shape
   (circle f64)
   (square f64)
   (ring f64)

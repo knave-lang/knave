@@ -2,7 +2,9 @@
   :x i64
   :y i64)
 
-(rust-trait partial-eq "PartialEq" point)
+(deftrait partial-eq
+  (rust "PartialEq")
+  point)
 
 (defn main ()
   (println (= (->point 1 2) (->point 1 2))))

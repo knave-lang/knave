@@ -1,4 +1,5 @@
-(rust-trait shelved "Shelved"
+(deftrait shelved
+  (rust "Shelved")
   (with i64 i64)
   (with i64 bool))
 

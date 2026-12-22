@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/local_borrow.knv
 ---
 error[L0510]: cannot return a borrow of a local value
@@ -37,12 +37,12 @@ error[L0510]: cannot return a borrow of a local value
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/local_borrow.knv:20:10
+  --> check/local_borrow.knv:22:10
    |
-18 |   (local text (str "hi"))
+20 |   (local text (str "hi"))
    |          ---- this local is dropped when the function returns
-19 |   (match value
-20 |     (yes (ref text))
+21 |   (match value
+22 |     (yes (ref text))
    |          ^^^^^^^^^^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter

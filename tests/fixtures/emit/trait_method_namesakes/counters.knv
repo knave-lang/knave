@@ -1,7 +1,7 @@
 (defstruct counter
   :step i64)
 
-(trait tally
+(deftrait tally
   (reset!
     (fn ((ref self) (mut (vec i64))) unit)))
 

@@ -1,6 +1,6 @@
 (use trait_method_shared_name/fleet ->car car)
 
-(trait garage
+(deftrait garage
   (newer (fn (self self) self)))
 
 (impl garage car

@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/rust_enum_clause_not_string.knv
 ---
-error[L0210]: malformed `enum`
- --> check/rust_enum_clause_not_string.knv:1:16
+error[L0210]: malformed `defenum`
+ --> check/rust_enum_clause_not_string.knv:2:3
   |
-1 | (enum ordering (rust 1) less equal greater)
-  |                ^^^^^^^^ this does not fit the shape of `enum`
+2 |   (rust 1)
+  |   ^^^^^^^^ this does not fit the shape of `defenum`
   |
   = help: write it as `(rust "Path")` or `(rust "Path" bare)`
   = note: run `knave doc L0210` for an explanation

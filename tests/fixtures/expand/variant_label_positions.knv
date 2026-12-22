@@ -1,5 +1,4 @@
-(enum shape
-  (labeled (struct (text str) (size f64))))
+(defenum shape (labeled :text str :size f64))
 
 (defn recur-in-a-field (n)
   (shape/labeled :text (recur n) :size 2.0))

@@ -1,5 +1,5 @@
-(rust-type (error-of target)
-  "<{0} as std::str::FromStr>::Err"
+(deftype (error-of target)
+  (rust "<{0} as std::str::FromStr>::Err")
   (i64 "std::num::ParseIntError"))
 
 (def read-number

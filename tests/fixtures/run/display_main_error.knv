@@ -1,4 +1,6 @@
-(enum app-error (bad-input string) (missing))
+(defenum app-error
+  (bad-input string)
+  (missing))
 
 (display app-error (error)
   (match error

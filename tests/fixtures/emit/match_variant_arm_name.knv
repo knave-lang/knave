@@ -1,4 +1,6 @@
-(enum operation add sub)
+(defenum operation
+  add
+  sub)
 
 (defn apply (operation left right)
   (match operation

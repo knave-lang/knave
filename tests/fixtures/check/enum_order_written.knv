@@ -1,4 +1,6 @@
-(enum rank low high)
+(defenum rank
+  low
+  high)
 
 (derive rank debug)
 

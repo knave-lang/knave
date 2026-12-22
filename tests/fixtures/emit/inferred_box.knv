@@ -1,17 +1,17 @@
-(enum (tree a)
+(defenum (tree a)
   (node (tree a) a (tree a))
   leaf)
 
-(enum (wrapped a)
+(defenum (wrapped a)
   (holds (option (wrapped a)) a)
   empty)
 
-(enum (vector-tree a)
+(defenum (vector-tree a)
   (many (vec (vector-tree a)))
   (none a))
 
-(enum (named-tree a)
-  (node (struct (left (named-tree a)) (value a)))
+(defenum (named-tree a)
+  (node :left (named-tree a) :value a)
   leaf)
 
 (defn total (tree)

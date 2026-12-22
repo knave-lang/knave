@@ -1,8 +1,8 @@
-(enum first (same i64))
+(defenum first (same i64))
 
-(enum second (same i64))
+(defenum second (same i64))
 
-(enum (box a) (wrap a))
+(defenum (box a) (wrap a))
 
 (defn pick (value)
   (match value ((same _) (do))))

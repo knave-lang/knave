@@ -1,4 +1,6 @@
-(enum rank low high)
+(defenum rank
+  low
+  high)
 
 (defn main ()
   (local values (vec rank/low rank/high))

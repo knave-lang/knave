@@ -1,39 +1,39 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/rust_trait_requires_cycle.knv
 ---
 error[L0465]: `looped` requires itself
- --> check/rust_trait_requires_cycle.knv:2:13
+ --> check/rust_trait_requires_cycle.knv:3:13
   |
-2 |   (requires looped)
+3 |   (requires looped)
   |             ^^^^^^ `looped` leads back to `looped`
   |
   = help: remove this requirement: Rust rejects a trait that is its own supertrait
   = note: run `knave doc L0465` for an explanation
 
 error[L0465]: `second-mark` requires itself
-  --> check/rust_trait_requires_cycle.knv:10:13
+  --> check/rust_trait_requires_cycle.knv:13:13
    |
-10 |   (requires first-mark)
+13 |   (requires first-mark)
    |             ^^^^^^^^^^ `first-mark` leads back to `second-mark`
    |
    = help: remove this requirement: Rust rejects a trait that is its own supertrait
    = note: run `knave doc L0465` for an explanation
 
 error[L0440]: `a` might not implement `partial-eq`
-  --> check/rust_trait_requires_cycle.knv:16:26
+  --> check/rust_trait_requires_cycle.knv:19:26
    |
-16 | (defn same-looped (x) (= x x))
+19 | (defn same-looped (x) (= x x))
    |                          ^ this needs `partial-eq`
    |
    = help: add the trait to the signature's `where`: `(a partial-eq)`
    = note: run `knave doc L0440` for an explanation
 
 error[L0440]: `a` might not implement `partial-eq`
-  --> check/rust_trait_requires_cycle.knv:21:26
+  --> check/rust_trait_requires_cycle.knv:24:26
    |
-21 | (defn same-second (x) (= x x))
+24 | (defn same-second (x) (= x x))
    |                          ^ this needs `partial-eq`
    |
    = help: add the trait to the signature's `where`: `(a partial-eq)`

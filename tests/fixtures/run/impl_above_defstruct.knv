@@ -1,4 +1,4 @@
-(trait described
+(deftrait described
   (describe (fn ((ref self)) string)))
 
 (impl described car

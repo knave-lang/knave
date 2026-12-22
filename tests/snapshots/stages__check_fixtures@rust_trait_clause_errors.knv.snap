@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/rust_trait_clause_errors.knv
 ---
 error[L0464]: this clause can never be chosen
@@ -59,10 +59,10 @@ error[L0464]: this clause can never be chosen
    = note: run `knave doc L0464` for an explanation
 
 error[L0449]: a trait is a type only inside `(box ...)`
-  --> check/rust_trait_clause_errors.knv:42:39
+  --> check/rust_trait_clause_errors.knv:44:4
    |
-42 | (rust-type (wrapped item) "Vec<{0}>" (ord "Vec<{0}>"))
-   |                                       ^^^ `ord` is a trait
+44 |   (ord "Vec<{0}>"))
+   |    ^^^ `ord` is a trait
    |
    = help: write `(box ord)` to box it as a trait object
    = note: run `knave doc L0449` for an explanation

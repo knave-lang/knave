@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/trait_arguments.knv
 ---
 warning[L0217]: `comparable` binds the Rust trait that `partial-eq` already binds
- --> check/trait_arguments.knv:1:13
+ --> check/trait_arguments.knv:1:11
   |
-1 | (rust-trait comparable "PartialEq"
-  |             ^^^^^^^^^^ this also binds `PartialEq`
+1 | (deftrait comparable
+  |           ^^^^^^^^^^ this also binds `PartialEq`
   |
   = note: two traits that bind one Rust trait can disagree about its implementors
   = help: use `partial-eq`, or give `comparable` a different Rust trait

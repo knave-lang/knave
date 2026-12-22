@@ -1,12 +1,9 @@
-(enum held
-  (both (struct (first string) (second string))))
+(defenum held (both :first string :second string))
 
-(enum view
-  (counted (struct (count i64) (text (ref str)))))
+(defenum view (counted :count i64 :text (ref str)))
 
-(enum action
-  (timed (struct (count i64)
-                 (run (fn (i64) i64)))))
+(defenum action
+  (timed :count i64 :run (fn (i64) i64)))
 
 (defn moved-in-written-order ()
   (local name (str "x"))

@@ -30,6 +30,10 @@ impl SharedOutcomes {
         Fixture::load(path).run_report_of(&self.stage_outcome(path))
     }
 
+    fn stage_outcome(&self, path: &Path) -> Arc<StageOutcome> {
+        self.get_or_compute(path, || Fixture::load(path).stage_outcome())
+    }
+
     pub fn get_or_compute(
         &self,
         path: &Path,
@@ -37,10 +41,6 @@ impl SharedOutcomes {
     ) -> Arc<StageOutcome> {
         let cell = self.cell(path);
         Arc::clone(cell.get_or_init(|| Arc::new(compute())))
-    }
-
-    fn stage_outcome(&self, path: &Path) -> Arc<StageOutcome> {
-        self.get_or_compute(path, || Fixture::load(path).stage_outcome())
     }
 
     fn cell(&self, path: &Path) -> OutcomeCell {

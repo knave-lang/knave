@@ -12,7 +12,8 @@ use super::opaque_borrows::OpaqueBorrows;
 use super::plan::EmitPlan;
 use crate::core::{BindingId, ModuleId, Piece};
 use crate::types::{
-    Bound, ClosureKind, GenericId, GenericParam, Lifetime, RustType, TraitTable, Type, TypedProgram,
+    Bound, ClosureKind, GenericId, GenericParam, HeldViewBorrow, Lifetime, RustType, TraitTable,
+    Type, TypedProgram,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -627,6 +628,7 @@ impl<'a> RustTypes<'a> {
         scope: &LifetimeScope,
     ) -> String {
         let scope = self.function_parameter_scope(result, position, scope);
+        let parameters = &self.lent(parameters);
         let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
         let keyword = match position {
             TypePosition::Signature | TypePosition::StaticResult => {
@@ -648,12 +650,17 @@ impl<'a> RustTypes<'a> {
         enclosing_lifetime: Option<&str>,
     ) -> String {
         let (position, scope) = Self::closure_parameter_scope(enclosing_lifetime);
+        let parameters = &self.lent(parameters);
         let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
         format!(
             "{}{}",
             borrow.trait_object(&binder),
             self.function_shape(parameters, result, &inner_scope)
         )
+    }
+
+    fn lent(&self, parameters: &[Type]) -> Vec<Type> {
+        HeldViewBorrow::new(self.program.declarations.types()).lent(parameters)
     }
 
     pub(super) fn closure_parameter_scope(

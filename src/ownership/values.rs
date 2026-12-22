@@ -57,7 +57,7 @@ impl<'a> FunctionValueModes<'a> {
     ) -> Vec<Diagnostic> {
         let adjustments = ParameterAdjustments::new(
             CopyRules::new(&program.declarations, &program.generics),
-            program.declarations.types().rust_types(),
+            program.declarations.types(),
         );
         let constructor_fields = Self::constructor_fields(program);
         let mut values = Self {
@@ -327,10 +327,14 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn compare(&mut self, value: &mut TypedExpr, expected: &Type, site: ValueSite) -> bool {
-        let Type::Function(_, expected_parameters, expected_result) = expected else {
+        if !matches!(expected, Type::Function(..)) {
+            return false;
+        }
+        let Some(function) = self.function_values.recognize(value) else {
             return false;
         };
-        let Some(function) = self.function_values.recognize(value) else {
+        let expected = &self.adjustments.with_lent_views(expected);
+        let Type::Function(_, expected_parameters, expected_result) = expected else {
             return false;
         };
         let (binding, actual) = (function.binding(), function.ty());

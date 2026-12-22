@@ -615,7 +615,7 @@ impl TypeChecker {
         let mut results = Vec::new();
         for (binding, value) in typed {
             let signature = signatures.get(binding);
-            let written_result = signature.is_some_and(Self::writes_function_result);
+            let written_result = signatures.writes_function_result(binding);
             let scheme = self.finish_scheme(binding, &value, signature);
             self.schemes.schemes.settle(binding, scheme.clone());
             let span = members
@@ -640,14 +640,6 @@ impl TypeChecker {
         self.schemes.component.clear();
         self.schemes.order.close_component();
         results
-    }
-
-    fn writes_function_result(signature: &Scheme) -> bool {
-        matches!(
-            &signature.body,
-            Type::Function(_, _, result)
-                if matches!(result.as_ref(), Type::Function(kind, _, _) if *kind != ClosureKind::Fn)
-        )
     }
 
     fn borrow_viewed_result(&mut self, binding: BindingId, value: &mut TypedExpr) {

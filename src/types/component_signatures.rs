@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
-use super::ty::Scheme;
-use crate::core::BindingId;
+use super::ty::{Scheme, Type};
+use crate::core::{BindingId, ClosureKind};
 use crate::diagnostic::Diagnostic;
 
 #[derive(Default)]
@@ -28,6 +28,14 @@ impl ComponentSignatures {
             .map(|scheme| scheme.params.len())
             .max()
             .unwrap_or_default()
+    }
+
+    pub(super) fn writes_function_result(&self, binding: BindingId) -> bool {
+        matches!(
+            self.get(binding).map(|signature| &signature.body),
+            Some(Type::Function(_, _, result))
+                if matches!(result.as_ref(), Type::Function(kind, _, _) if *kind != ClosureKind::Fn)
+        )
     }
 
     pub(super) fn unrepeated(&self, binding: BindingId, problem: Diagnostic) -> Option<Diagnostic> {

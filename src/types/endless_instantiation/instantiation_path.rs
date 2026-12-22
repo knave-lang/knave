@@ -26,7 +26,7 @@ impl<'s> InstantiationPath<'s> {
         &self.steps
     }
 
-    pub(super) fn is_endless(&self) -> bool {
+    pub(super) fn reaches_a_limit(&self) -> bool {
         let Some((last, earlier)) = self.steps.split_last() else {
             return false;
         };
@@ -78,8 +78,8 @@ mod tests {
     #[test]
     fn a_large_type_is_endless_only_inside_its_own_definition() {
         let steps = [None, Some(0)].map(LargeStepFixture::called_by);
-        assert!(!InstantiationPath::to(0, &steps).is_endless());
-        assert!(InstantiationPath::to(1, &steps).is_endless());
+        assert!(!InstantiationPath::to(0, &steps).reaches_a_limit());
+        assert!(InstantiationPath::to(1, &steps).reaches_a_limit());
     }
 
     #[test]
@@ -89,6 +89,6 @@ mod tests {
             LargeStepFixture::without_parameters_called_by(0),
             LargeStepFixture::called_by(Some(1)),
         ];
-        assert!(!InstantiationPath::to(2, &steps).is_endless());
+        assert!(!InstantiationPath::to(2, &steps).reaches_a_limit());
     }
 }

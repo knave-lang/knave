@@ -1,6 +1,6 @@
 use super::{
     DefinitionCycles, EmittedArguments, EndlessInstantiationProblems, GrowingCall, GrowingCycle,
-    Implementations, InstantiationSearch, InstantiationStep, NeededInstances,
+    Implementations, InstantiationSearch, InstantiationStep, NeededInstances, RepeatedGrowth,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::display::TypeDisplay;
@@ -50,7 +50,11 @@ impl<'p> EndlessInstantiationCheck<'p> {
             NeededInstances::new(self.program, &self.implementations),
             EmittedArguments::new(self.program),
         );
-        let cycle = GrowingCycle::of(&search.run()?)?;
+        let path = search.run()?;
+        if !RepeatedGrowth::of(&path).is_shown() {
+            return None;
+        }
+        let cycle = GrowingCycle::of(&path)?;
         Some(EndlessInstantiationProblems::growing_call(
             &self.growing_call(&cycle)?,
         ))

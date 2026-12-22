@@ -1,3 +1,5 @@
+use rustc_hash::FxHashMap;
+
 use crate::types::ty::Type;
 
 #[derive(Clone, Copy)]
@@ -21,6 +23,43 @@ impl<'t> TypeShape<'t> {
 
     pub(super) fn referent_at(self, levels: usize) -> &'t Type {
         (0..levels).fold(self.ty, |reached, _| reached.referent())
+    }
+
+    pub(super) fn constructor_counts(self) -> FxHashMap<Type, usize> {
+        let mut counts = FxHashMap::default();
+        self.count_constructors(&mut counts);
+        counts
+    }
+
+    fn count_constructors(self, counts: &mut FxHashMap<Type, usize>) {
+        *counts.entry(self.constructor()).or_default() += 1;
+        for part in self.parts() {
+            part.count_constructors(counts);
+        }
+    }
+
+    fn constructor(self) -> Type {
+        match self.ty {
+            Type::Ref(..) => Type::shared(Type::unit()),
+            Type::Mut(..) => Type::mutable(Type::unit()),
+            _ => self.rebuilt(|_| Type::unit()),
+        }
+    }
+
+    fn rebuilt(self, part: impl Fn(Self) -> Type) -> Type {
+        let rebuild = |ty: &'t Type| part(Self::of(ty));
+        match self.ty {
+            Type::Ref(_, inner) | Type::Mut(_, inner) => rebuild(inner),
+            Type::Named(binding, arguments) => {
+                Type::Named(*binding, arguments.iter().map(rebuild).collect())
+            }
+            Type::Function(kind, parameters, result) => Type::Function(
+                *kind,
+                parameters.iter().map(rebuild).collect(),
+                Box::new(rebuild(result)),
+            ),
+            other => other.clone(),
+        }
     }
 
     fn parts(self) -> impl Iterator<Item = Self> {

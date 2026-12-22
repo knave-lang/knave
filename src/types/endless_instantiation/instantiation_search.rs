@@ -40,18 +40,18 @@ impl<'p> InstantiationSearch<'p> {
     }
 
     pub(super) fn run(&mut self) -> Option<InstantiationPath<'_>> {
-        let endless = self.endless_step()?;
-        Some(InstantiationPath::to(endless, &self.steps))
+        let last = self.limiting_step()?;
+        Some(InstantiationPath::to(last, &self.steps))
     }
 
-    fn endless_step(&mut self) -> Option<usize> {
+    fn limiting_step(&mut self) -> Option<usize> {
         while let Some(step) = self.pending.pop() {
             if !self.visited.insert(step.instance.clone()) {
                 continue;
             }
             let last = self.steps.len();
             self.steps.push(step);
-            if self.is_endless(last) {
+            if self.reaches_a_limit(last) {
                 return Some(last);
             }
             self.enter(last);
@@ -59,9 +59,9 @@ impl<'p> InstantiationSearch<'p> {
         None
     }
 
-    fn is_endless(&self, last: usize) -> bool {
+    fn reaches_a_limit(&self, last: usize) -> bool {
         let is_generic = !self.steps[last].instance.arguments().is_empty();
-        is_generic && InstantiationPath::to(last, &self.steps).is_endless()
+        is_generic && InstantiationPath::to(last, &self.steps).reaches_a_limit()
     }
 
     fn enter(&mut self, caller: usize) {

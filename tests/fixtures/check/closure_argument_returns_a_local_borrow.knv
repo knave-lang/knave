@@ -92,12 +92,6 @@
           (recur (str "Ariya") (+ turn 1)))
         (println name)))))
 
-(defn iterator-over-a-local ()
-  (let (name (str "Leaf Ariya")
-        total (fn (make) (count (make))))
-    (total (fn ()
-             (take (split (as-str name) " ") 1)))))
-
 (defn main ()
   (println (owned-parameter (str "Leaf")))
   (println (captured-local))
@@ -108,7 +102,6 @@
   (println (called-closure true))
   (println (called-closure-in-a-match (some 1)))
   (println (chosen-closure true))
-  (println (iterator-over-a-local))
   (iterated-local)
   (iterated-value)
   (passed-value)

@@ -78,7 +78,7 @@ impl<'p> ReturnedBorrows<'p> {
     }
 
     fn check(&self, lambda: &TypedLambda, owner: ParameterOwner) -> Option<Diagnostic> {
-        let tail = LocalBorrows::tail_of(&lambda.body)?;
+        let tail = lambda.body.tail()?;
         let borrows = LocalBorrows::dropped_in(lambda, owner, self.constants);
         let found = borrows.returned(tail)?;
         let storage = found.holders.iter().find_map(|holder| self.storage(holder));

@@ -67,7 +67,7 @@ impl<'p> LentBorrows<'p> {
         let TypedExprKind::Fn(lambda) = &value.kind else {
             return Vec::new();
         };
-        let Some(tail) = LocalBorrows::tail_of(&lambda.body) else {
+        let Some(tail) = lambda.body.tail() else {
             return Vec::new();
         };
         lambda

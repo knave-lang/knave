@@ -5,8 +5,8 @@ use super::promoted_constants::PromotedConstants;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::{
-    Borrow, FieldOrder, Lifetime, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
-    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    Borrow, FieldOrder, Lifetime, Type, TypedArgument, TypedBinder, TypedBlock, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 
 pub(super) struct LocalBorrow<'e> {
@@ -179,14 +179,14 @@ impl<'e> LocalBorrows<'e> {
 
     fn returned_from(&self, control: &'e TypedControl) -> Option<LocalBorrow<'e>> {
         match control {
-            TypedControl::Block(block) => self.returned(Self::tail_of(block)?),
+            TypedControl::Block(block) => self.returned(block.tail()?),
             TypedControl::If(_, then, otherwise) => {
                 self.returned(then).or_else(|| self.returned(otherwise))
             }
             TypedControl::Match(matched) => matched
                 .arms
                 .iter()
-                .find_map(|arm| self.returned(Self::tail_of(&arm.body)?)),
+                .find_map(|arm| self.returned(arm.body.tail()?)),
         }
     }
 
@@ -224,7 +224,9 @@ impl<'e> LocalBorrows<'e> {
     }
 
     fn block_yields_borrowed_parameter(&self, block: &TypedBlock) -> bool {
-        Self::tail_of(block).is_some_and(|tail| self.yields_borrowed_parameter(tail))
+        block
+            .tail()
+            .is_some_and(|tail| self.yields_borrowed_parameter(tail))
     }
 
     fn temporary(borrowed: &TypedExpr, constants: PromotedConstants) -> Option<DroppedValue> {
@@ -245,13 +247,6 @@ impl<'e> LocalBorrows<'e> {
             .params
             .iter()
             .find(|parameter| parameter.binding == binding)
-    }
-
-    pub(super) fn tail_of(block: &TypedBlock) -> Option<&TypedExpr> {
-        match block.items.last()? {
-            TypedBodyItem::Expr(expr) => Some(expr),
-            TypedBodyItem::Let(..) => None,
-        }
     }
 }
 

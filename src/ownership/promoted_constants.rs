@@ -1,6 +1,5 @@
 use super::constant_values::ConstantValues;
 use super::dropped_value::DroppedValue;
-use super::local_borrows::LocalBorrows;
 use super::operand_types::OperandTypes;
 use super::promoted_definitions::PromotedDefinitions;
 use super::promoted_divisions::{Division, DivisionOperand, PromotedDivisions};
@@ -53,7 +52,7 @@ impl<'p> PromotedConstants<'p> {
                     .is_ok_and(|parsed| self.promotes_template(&parsed, &[], &value.ty))
             }
             TypedExprKind::Control(TypedControl::Block(block)) => {
-                LocalBorrows::tail_of(block).is_none_or(|tail| self.is_promoted(tail))
+                block.tail().is_none_or(|tail| self.is_promoted(tail))
             }
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
                 self.values.definition_value(*binding).is_some_and(|value| {

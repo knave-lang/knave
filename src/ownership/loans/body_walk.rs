@@ -132,12 +132,15 @@ impl<'w> BodyWalk<'w> {
         let Some(place) = LoanPlace::of(expr) else {
             return self.expr(owner, at);
         };
-        let read = self.expr(Self::path_root(owner), at);
+        let root = Self::path_root(owner);
+        let read = self.expr(root, at);
         if !expr.ty.is_reference() {
             return read;
         }
-        if self.rules().reads_through_a_stored_reference(expr) {
-            return self.read_after(read, place, expr.span);
+        let stored = self.rules().stored_references();
+        if stored.are_read_through(expr) {
+            let held = stored.held_by(expr, root, read.held);
+            return self.read_after(Walked::holding(read.end, held), place, expr.span);
         }
         let shared = <dyn LoanKind>::of(ReferenceKind::Shared);
         self.lend_after(read, Lending::new(place, shared, expr.span))

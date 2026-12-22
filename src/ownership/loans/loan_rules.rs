@@ -1,8 +1,8 @@
+use super::stored_references::StoredReferences;
 use super::type_memo::TypeMemo;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{
-    BorrowingTypes, CopyRules, Pipelines, TemplateTies, Type, TypedExpr, TypedExprKind,
-    TypedProgram, TypedStructExpr,
+    BorrowingTypes, CopyRules, Pipelines, TemplateTies, Type, TypedExpr, TypedProgram,
 };
 
 pub struct LoanRules<'p> {
@@ -39,23 +39,8 @@ impl<'p> LoanRules<'p> {
             .opaque_result_captures(callee, |ty| self.can_keep_a_closure(ty))
     }
 
-    pub fn reads_through_a_stored_reference(&self, read: &TypedExpr) -> bool {
-        match &read.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                self.stores_reference(&owner.ty, &label.name)
-                    || self.reads_through_a_stored_reference(owner)
-            }
-            _ => read.ty.is_reference(),
-        }
-    }
-
-    fn stores_reference(&self, owner: &Type, field: &str) -> bool {
-        self.program
-            .declarations
-            .types()
-            .structs()
-            .behind(owner)
-            .is_some_and(|found| found.definition.holds_reference_in(field, found.arguments))
+    pub fn stored_references(&self) -> StoredReferences<'p> {
+        StoredReferences::new(self.program)
     }
 
     pub fn holds_a_borrow(&self, ty: &Type) -> bool {

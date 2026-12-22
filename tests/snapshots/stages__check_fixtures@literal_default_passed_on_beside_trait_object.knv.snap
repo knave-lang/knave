@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_passed_on_beside_trait_object.knv
+---
+error[L0401]: mismatched types
+  --> check/literal_default_passed_on_beside_trait_object.knv:22:17
+   |
+22 |   (println (bar 55.5)))
+   |                 ^^^^ expected `int`, found a float
+   |
+   = note: `x` defaulted to `int`, because `bar` is called with `int` and with `float`
+   = help: give `bar` one parameter type with a `type` signature, such as `(type bar (fn (int) int))`, and pass that type at every call
+   = note: run `knave doc L0401` for an explanation

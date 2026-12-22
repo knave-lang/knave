@@ -95,7 +95,8 @@ impl UseTypes {
             Type::Primitive(primitive) => {
                 matches!(actual, Type::Primitive(other) if primitive == other)
             }
-            Type::Var(_) | Type::TraitObject(_) => false,
+            Type::TraitObject(_) => scheme == actual,
+            Type::Var(_) => false,
         }
     }
 

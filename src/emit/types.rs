@@ -514,7 +514,10 @@ impl<'a> RustTypes<'a> {
                 Piece::Placeholder { index, .. } => {
                     self.show_in(&arguments[*index], Self::inner(position), &argument_scope)
                 }
-                _ => Self::INFERRED.to_string(),
+                Piece::TypePlaceholder { .. }
+                | Piece::TypeNamePlaceholder { .. }
+                | Piece::BinderPlaceholder { .. }
+                | Piece::FormatPlaceholder { .. } => Self::INFERRED.to_string(),
             })
             .collect()
     }

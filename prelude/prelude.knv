@@ -594,7 +594,8 @@
   its second type.
 
   ```
-  (rust-trait borrowable \"std::borrow::Borrow\"
+  (deftrait borrowable
+    (rust \"std::borrow::Borrow\")
     (with string str))
   ```")
 

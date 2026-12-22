@@ -24,22 +24,32 @@ impl<'c> ChooserBounds<'c> {
         target: &Type,
         clause: Span,
     ) -> Option<&'s Bound> {
+        let unmeetable = self.unmeetable(scheme, target, clause)?;
+        if unmeetable.is_empty() {
+            return None;
+        }
+        (unmeetable.iter().copied())
+            .find(|bound| !Self::outlives_a_call(scheme, bound))
+            .or_else(|| {
+                let calls = self.finished_calls(scheme, target, clause)?;
+                Self::refused_by_each_call(&calls, &unmeetable)
+            })
+    }
+
+    fn unmeetable<'s>(
+        &self,
+        scheme: &'s Scheme,
+        target: &Type,
+        clause: Span,
+    ) -> Option<Vec<&'s Bound>> {
         let chooser = scheme.clause_chooser()?;
         let mut meetable = MeetableBounds::new(self.declarations, clause);
         let mut call = meetable.opened(&scheme.params);
         call.insert(chooser.id, target.clone());
-        let is_accepted_by_a_call = || {
-            (0..=OpenCall::DEFERRING_PASSES_OF_A_COMPONENT).any(|deferring_passes| {
-                OpenCall::new(self.declarations, scheme, clause)
-                    .choosing(chooser, target)
-                    .accepts_after(deferring_passes)
-            })
-        };
-        chooser.bounds.iter().find(|bound| {
-            let may_be_met = meetable.may_meet(&bound.substituted(&call), target)
-                || (Self::outlives_a_call(scheme, bound) && is_accepted_by_a_call());
-            !may_be_met
-        })
+        let unmeetable = (chooser.bounds.iter())
+            .filter(|bound| !meetable.may_meet(&bound.substituted(&call), target))
+            .collect();
+        Some(unmeetable)
     }
 
     fn outlives_a_call(scheme: &Scheme, bound: &Bound) -> bool {
@@ -48,6 +58,35 @@ impl<'c> ChooserBounds<'c> {
         };
         (scheme.params.iter())
             .any(|param| argument.mentions(param.id) && !scheme.body.mentions(param.id))
+    }
+
+    fn finished_calls(
+        &self,
+        scheme: &Scheme,
+        target: &Type,
+        clause: Span,
+    ) -> Option<Vec<OpenCall<'c>>> {
+        let chooser = scheme.clause_chooser()?;
+        let calls = (0..=OpenCall::DEFERRING_PASSES_OF_A_COMPONENT)
+            .map(|deferring_passes| {
+                OpenCall::new(self.declarations, scheme, clause)
+                    .choosing(chooser, target)
+                    .finished_after(deferring_passes)
+            })
+            .collect();
+        Some(calls)
+    }
+
+    fn refused_by_each_call<'s>(
+        calls: &[OpenCall<'c>],
+        unmeetable: &[&'s Bound],
+    ) -> Option<&'s Bound> {
+        if calls.iter().any(OpenCall::is_accepted) {
+            return None;
+        }
+        calls
+            .iter()
+            .find_map(|call| (unmeetable.iter().copied()).find(|bound| call.refuses(bound)))
     }
 
     pub(super) fn settled_parameters(

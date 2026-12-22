@@ -18,6 +18,7 @@ pub(super) struct OpenCall<'c> {
     examined: ExaminedBounds,
     solved: FxHashMap<GenericId, Type>,
     required: Rc<[Requirement]>,
+    refused: Vec<Bound>,
     span: Span,
 }
 
@@ -36,6 +37,7 @@ impl<'c> OpenCall<'c> {
             examined: ExaminedBounds::default(),
             solved,
             required: Rc::default(),
+            refused: Vec::new(),
             span,
         }
     }
@@ -60,11 +62,12 @@ impl<'c> OpenCall<'c> {
             .collect()
     }
 
-    pub(super) fn accepts_after(mut self, deferring_passes: usize) -> bool {
+    pub(super) fn finished_after(mut self, deferring_passes: usize) -> Self {
         for _ in 0..deferring_passes {
             self.settle_parameters();
         }
-        self.run_final_pass()
+        self.run_final_pass();
+        self
     }
 
     fn settle_parameters(&mut self) {
@@ -74,10 +77,20 @@ impl<'c> OpenCall<'c> {
         }
     }
 
-    fn run_final_pass(&mut self) -> bool {
+    fn run_final_pass(&mut self) {
         self.start_pass();
-        (Rc::clone(&self.required).iter())
-            .all(|required| self.resolved_may_meet(&required.bound, &required.implementor))
+        self.refused = (Rc::clone(&self.required).iter())
+            .filter(|required| !self.resolved_may_meet(&required.bound, &required.implementor))
+            .map(|required| required.bound.clone())
+            .collect();
+    }
+
+    pub(super) fn is_accepted(&self) -> bool {
+        self.refused.is_empty()
+    }
+
+    pub(super) fn refuses(&self, bound: &Bound) -> bool {
+        self.refused.contains(&bound.substituted(&self.solved))
     }
 
     fn start_pass(&mut self) {

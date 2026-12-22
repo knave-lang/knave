@@ -10,6 +10,7 @@ mod bound_locals;
 mod call_result_sources;
 mod call_signatures;
 mod callback;
+mod callee_parameters;
 mod callers;
 mod captured_move;
 mod carried_closures;
@@ -40,6 +41,7 @@ mod held_type_arguments;
 mod held_types;
 mod held_view_arguments;
 mod holder_parts;
+mod inferred_modes;
 mod inline_signature;
 mod joined_map;
 mod kept_call;
@@ -59,17 +61,24 @@ mod lambda_source;
 mod later_change_reads;
 mod lent_borrows;
 mod lent_temporary;
+mod lent_text;
+mod lent_text_origin;
 mod loans;
 mod local_borrows;
 mod marked_lambda_walk;
 mod modes;
+mod move_causes;
+mod move_problem;
+mod move_report;
 mod moved_definition_problems;
 mod moved_place;
 mod moved_value_problems;
 mod moved_values;
 mod moves;
+mod moving_read;
 mod mutable_reference_passing;
 mod mutation;
+mod named_callee;
 mod named_function_refusals;
 mod names;
 mod needs_ownership_problems;
@@ -77,12 +86,17 @@ mod operand_types;
 mod outer_captures;
 mod owned_parameters;
 mod owned_values;
+mod ownership_cause;
+mod owning_parameter;
+mod owning_parameter_problems;
+mod owning_parameters;
 mod parameter_adjustments;
 mod parameter_owner;
 mod parameter_uses;
 mod pass_graph;
 mod pending_diagnostic;
 mod place_arguments;
+mod place_read;
 mod place_text;
 mod problems;
 mod program_tables;
@@ -127,6 +141,7 @@ mod values;
 mod view_passing;
 mod whole_value_changes;
 mod worklist;
+mod written_functions;
 
 use rustc_hash::FxHashMap;
 
@@ -140,6 +155,7 @@ use crate::types::{
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
 use call_signatures::CallSignatures;
+use callee_parameters::CalleeParameters;
 use carried_search::CarriedSearch;
 use checks::OwnershipNeeds;
 use closure_marks::ClosureMarks;
@@ -153,9 +169,12 @@ use kept_temporaries::KeptTemporaries;
 use kind_sources::KindSources;
 use kinds::ClosureKinds;
 use modes::ModeInference;
-use moves::{MoveChecker, MoveReport};
+use move_causes::MoveCauses;
+use move_report::MoveReport;
+use moves::MoveChecker;
 use named_function_refusals::NamedFunctionRefusals;
 use names::ChangingFunctionNames;
+use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
 use program_tables::ProgramTables;
@@ -226,32 +245,33 @@ impl OwnershipChecker {
     fn findings(program: &mut TypedProgram) -> OwnershipFindings {
         let mut named_functions = NamedFunctionRefusals::of(program);
         let functions = FunctionTable::collect(program);
-        let modes = ModeInference::new(
+        let inferred = ModeInference::new(
             &functions,
             CopyRules::new(&program.declarations, &program.generics),
         )
         .run();
+        let modes = inferred.modes();
         program.ownership.parameter_modes = ParameterModes::new(modes.clone());
         let mut diagnostics = Diagnostics::default();
         Self::check_written_modes(
             &program.pending_mode_checks,
             &functions,
-            &modes,
+            modes,
             &program.bindings,
             &mut diagnostics,
         );
-        let slices = ShrinkSelection::of(program, &functions, &modes)
+        let slices = ShrinkSelection::of(program, &functions, modes)
             .map(|selection| selection.run())
             .unwrap_or_default();
         let copy = CopyRules::new(&program.declarations, &program.generics);
         let mut rewrite = ModeRewrite::new(
             &functions,
-            &modes,
+            modes,
             slices.parameters(),
             &copy,
             UncoercedMethodParameters::of(program),
         );
-        let copied_reads = CopiedMutReads::new(&functions, &modes, &copy);
+        let copied_reads = CopiedMutReads::new(&functions, modes, &copy);
         rewrite.apply(program);
         copied_reads.apply(program, rewrite.function_params());
         if rewrite.views().passed_any() {
@@ -303,6 +323,12 @@ impl OwnershipChecker {
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let stored_definitions = StoredDefinitions::of(program);
         let returned_borrows = ReturnedBorrows::new(program);
+        let owners = OwningParameters::new(program, &functions, &inferred);
+        let causes = MoveCauses::new(program, &owners);
+        let callees = CalleeParameters {
+            types: rewrite.function_params(),
+            owners: &owners,
+        };
         for definition in program
             .modules
             .iter()
@@ -325,9 +351,12 @@ impl OwnershipChecker {
                 _ => MoveReport::default(),
             };
             inferred_copies.extend(report.inferred_copies);
-            found.extend(report.diagnostics);
             found.extend(
-                OwnershipNeeds::new(program, rewrite.function_params(), pipelines)
+                (report.problems.into_iter())
+                    .map(|problem| causes.explained(problem, &definition.value)),
+            );
+            found.extend(
+                OwnershipNeeds::new(program, &callees, pipelines)
                     .check(definition.binding, &definition.value),
             );
             named_functions

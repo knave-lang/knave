@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::{Diagnostic, DiagnosticCode, Diagnostics, Help, Label};
+use super::{Diagnostic, DiagnosticCode, Diagnostics, Help, Label, LabelMark};
 
 pub struct DefinitionErrors {
     first_calls: FxHashMap<DefinitionKey, CallPosition>,
@@ -46,13 +46,13 @@ impl DefinitionErrors {
     }
 
     fn is_of_a_definition(diagnostic: &Diagnostic) -> bool {
-        diagnostic.primary().marks_a_definition()
+        diagnostic.primary().marks(LabelMark::Definition)
     }
 
     fn call_position(diagnostic: &Diagnostic) -> CallPosition {
         diagnostic
             .labels()
-            .filter(|label| label.marks_a_macro_call())
+            .filter(|label| label.marks(LabelMark::MacroCall))
             .map(|label| (label.span().source().index(), label.span().range().start))
             .min()
     }
@@ -65,7 +65,7 @@ impl DefinitionKey {
             title: diagnostic.title().to_string(),
             labels: diagnostic
                 .labels()
-                .filter(|label| !label.marks_a_macro_call())
+                .filter(|label| !label.marks(LabelMark::MacroCall))
                 .cloned()
                 .collect(),
             notes: diagnostic.notes().to_vec(),

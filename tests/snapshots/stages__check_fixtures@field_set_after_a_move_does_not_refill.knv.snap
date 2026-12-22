@@ -6,6 +6,9 @@ input_file: tests/fixtures/check/field_set_after_a_move_does_not_refill.knv
 error[L0501]: use of moved value `b`
   --> check/field_set_after_a_move_does_not_refill.knv:10:17
    |
+ 5 | (defn consume (b) b)
+   |                   - `consume` owns `b` because of this use
+...
  9 |   (println (:count (consume b)))
    |                             - value moved here
 10 |   (set! (:count b) 2)

@@ -3,19 +3,24 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::moved_place::MovedPlace;
+use super::moving_read::MovingRead;
 use crate::core::BindingId;
 use crate::source::Span;
 
 #[derive(Clone)]
 pub enum MoveSite {
-    Whole(Span),
-    Field { span: Span, place: MovedPlace },
+    Whole(MovingRead),
+    Field { read: MovingRead, place: MovedPlace },
 }
 
 impl MoveSite {
     pub fn span(&self) -> Span {
+        self.read().span()
+    }
+
+    pub fn read(&self) -> MovingRead {
         match self {
-            Self::Whole(span) | Self::Field { span, .. } => *span,
+            Self::Whole(read) | Self::Field { read, .. } => *read,
         }
     }
 
@@ -42,7 +47,7 @@ pub type FieldPath = Vec<Rc<str>>;
 
 #[derive(Clone)]
 enum MovedValue {
-    Whole(Span),
+    Whole(MovingRead),
     Fields(Vec<MovedField>),
 }
 
@@ -70,8 +75,8 @@ impl MovedValues {
         self.values.get(&binding)?.site_overlapping(read)
     }
 
-    pub fn move_whole(&mut self, binding: BindingId, span: Span) {
-        self.values.insert(binding, MovedValue::Whole(span));
+    pub fn move_whole(&mut self, binding: BindingId, read: MovingRead) {
+        self.values.insert(binding, MovedValue::Whole(read));
     }
 
     pub fn move_field(&mut self, binding: BindingId, path: FieldPath, site: MoveSite) {
@@ -120,7 +125,7 @@ impl MovedValue {
         read: impl Iterator<Item = &'p str> + Clone,
     ) -> Option<MoveSite> {
         match self {
-            Self::Whole(span) => Some(MoveSite::Whole(*span)),
+            Self::Whole(read) => Some(MoveSite::Whole(*read)),
             Self::Fields(fields) => fields
                 .iter()
                 .find(|field| field.overlaps(read.clone()))

@@ -1,0 +1,18 @@
+(rust-trait holds "Holds"
+  (with (option i64) bool)
+  (with (option string) char))
+
+(def held
+  (rust "{0}.held()"
+    (where ((c (holds item)) item)
+      (fn ((ref c)) item))))
+
+(type f (fn (_) unit))
+
+(defn f (p)
+  (local h (held (some p)))
+  (println (len (vec h))))
+
+(defn main ()
+  (println (+ 1 "s"))
+  (f 3))

@@ -1,0 +1,12 @@
+(defstruct pt
+  :x int)
+
+(display pt (p) (str (+ 1 "s")))
+
+(defn empty ()
+  (local v (vec))
+  0)
+
+(defn main ()
+  (println (->pt 1))
+  (println (empty)))

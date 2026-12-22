@@ -14,11 +14,14 @@ error[L0401]: mismatched types
    |
    = note: run `knave doc L0401` for an explanation
 
-error[L0503]: this value is borrowed, but the call needs to own it
+error[L0503]: this value is a reference to text, but `eat` owns `food`
   --> check/function_definition_macro_beside_ownership_error.knv:21:1
    |
+ 1 | (defn eat ((food string)) food)
+   |            ------------- `eat` takes `food` as owned text
+...
 21 | (define-beside)
-   | ^^^^^^^^^^^^^^^ only a borrow is available here
+   | ^^^^^^^^^^^^^^^ this needs owned text
    |
-   = help: pass a copy with `(clone ...)`
+   = help: make owned text with `(str ...)`
    = note: run `knave doc L0503` for an explanation

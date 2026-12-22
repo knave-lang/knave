@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/missing_annotation_beside_held_read.knv
+---
+error[L0440]: `a` might not implement `(has :title r)`
+  --> check/missing_annotation_beside_held_read.knv:16:26
+   |
+ 9 | (defn get (x) (:title x))
+   |                ------ this read of an unknown struct needs the field
+...
+16 | (defn show (x) (str (get x)))
+   |                          ^ this needs `(has :title r)`
+   |
+   = help: add the trait and its read to the signature's `where`: `(a (has :title r)) r`
+   = note: run `knave doc L0440` for an explanation
+
+error[L0407]: type annotations needed
+  --> check/missing_annotation_beside_held_read.knv:19:12
+   |
+19 |   (local v (vec))
+   |            ^^^^^ cannot infer the type `(vec _)` of this value
+   |
+help: write the type with `the`, and replace each `_` with a type
+   |
+19 |   (local v (the (vec _) (vec)))
+   |            ++++++++++++      +
+   = note: run `knave doc L0407` for an explanation

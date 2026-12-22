@@ -62,13 +62,10 @@ use super::literal_state::LiteralState;
 use super::locals::Locals;
 use super::macro_origins::MacroOrigins;
 use super::obligation_discharge::ObligationDischarge;
-use super::obligations::MissingTraitExplanation;
-use super::obligations::ObligationPass;
-use super::obligations::ObligationSolver;
-use super::obligations::OpenItemExplanation;
-use super::obligations::SolverEvent;
-use super::obligations::SolverSources;
-use super::obligations::SolverState;
+use super::obligations::{
+    MissingTraitExplanation, ObligationPass, ObligationSolver, OpenItemExplanation, SolverEvent,
+    SolverSources, SolverState,
+};
 use super::open_annotations::OpenAnnotations;
 use super::open_collections::OpenCollections;
 use super::open_read_settlement::OpenReadSettlement;
@@ -87,8 +84,10 @@ use super::projection_check::ProjectionCheck;
 use super::projection_facts::ProjectionFacts;
 use super::recursive_try_warning::RecursiveTryWarning;
 use super::reopened_positions::ReopenedPositions;
+use super::round_errors::RoundErrors;
 use super::round_facts::RoundFacts;
 use super::row_settlement::RowSettlement;
+use super::shared_definitions::SharedDefinitions;
 use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
 use super::structural::StructuralTraitPass;
@@ -928,8 +927,6 @@ impl TypeChecker {
         let mut round = ImplAbsorption::new(self.declarations.traits().impls());
         let mut definitions = self.check_definitions(program.entry.function, graph, &mut round);
         super::finalize::Finalizer::new(&mut self).definitions(graph.order(), &mut definitions);
-        self.open_annotations
-            .note_open_after_finalizer(&self.unifier);
         self.absorb_impls(&round.every_impl(), &definitions, &mut round);
         if let Some(grown) = round.into_rerun() {
             return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.checking);
@@ -940,7 +937,9 @@ impl TypeChecker {
         }
         ObligationDischarge::new(&mut self).discharge_obligations(ObligationPass::Final);
         self.report_written_projections();
-        let open = (self.open_annotations).end_round(&self.unifier, &self.diagnostics);
+        let shared = SharedDefinitions::new(&self.schemes, graph.dependencies());
+        let errors = RoundErrors::of(&self.diagnostics, program, shared);
+        let open = (self.open_annotations).end_round(&self.unifier, errors.as_ref());
         FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
         self.program_end_checks().check(program, &definitions);
         let unsettled = self.open_collections().unsettled();

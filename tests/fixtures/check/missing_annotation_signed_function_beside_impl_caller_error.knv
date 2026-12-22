@@ -1,0 +1,11 @@
+(type size-of (fn ((vec _)) int))
+
+(defn size-of (items) (len items))
+
+(defstruct pt
+  :x int)
+
+(display pt (p)
+  (str (+ 1 "s") (size-of (vec 1 2))))
+
+(defn main () (println (->pt 1)))

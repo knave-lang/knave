@@ -19,6 +19,10 @@
   :y i64)
 
 (defn main ()
+  (let (years (vec 1999)
+        or-first (fn (default)
+                   (unwrap-or (first years) default)))
+    (println (or-first 5)))
   (println (first-or (vec 1 2) 9))
   (println (typed-first-or (vec 3 4) 9))
   (println (head (vec 5 6)))

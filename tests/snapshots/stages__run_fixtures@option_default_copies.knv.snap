@@ -3,6 +3,7 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/option_default_copies.knv
 ---
+1999
 1
 3
 5

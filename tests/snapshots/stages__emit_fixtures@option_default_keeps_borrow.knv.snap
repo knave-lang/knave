@@ -30,12 +30,40 @@ fn map_or<A, B>(found: Option<A>, change: impl FnOnce(A) -> B, default: A) -> B 
     change(found.unwrap_or(default))
 }
 
+fn first_name<'a>(names: &'a [String], default: &'a String) -> &'a String {
+    names.get(0).unwrap_or(default)
+}
+
+fn last_or<A>(items: Vec<A>, default: A) -> A {
+    let mut rest = items;
+    rest.pop().unwrap_or(default)
+}
+
+fn count_beside<A>(found: Option<A>, others: Vec<A>) -> i64 {
+    if found.is_some() {
+        crate::rt::length(others.len()) + 1
+    } else {
+        crate::rt::length(others.len())
+    }
+}
+
+fn lent_or(found: Option<&i64>, default: &i64) -> i64 {
+    *found.unwrap_or(default)
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
+    println!(
+        "{}",
+        first_name(&vec!["Zoe".to_string()], &"Kona".to_string())
+    );
     {
         let years: Vec<i64> = vec![2020_i64, 2021_i64];
         let fallback: i64 = 2000;
         println!("{}", head(&years));
+        println!("{}", last_or(vec![&fallback], &fallback));
+        println!("{}", count_beside(years.first(), vec![&fallback]));
+        println!("{}", lent_or(years.first(), &fallback));
         println!("{}", years.first().unwrap_or(&fallback));
         println!("{}", either(years.first(), years.last(), &fallback));
         println!(
@@ -72,4 +100,20 @@ mod rt {
 
     #[cfg(not(unix))]
     pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
 }

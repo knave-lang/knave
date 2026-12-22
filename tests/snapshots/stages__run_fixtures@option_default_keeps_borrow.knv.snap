@@ -3,6 +3,10 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/option_default_keeps_borrow.knv
 ---
+Zoe
+2020
+2000
+2
 2020
 2020
 2020

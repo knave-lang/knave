@@ -23,10 +23,41 @@
 (defn map-or (found change default)
   (change (unwrap-or found default)))
 
+(defn first-name (names default)
+  (unwrap-or (get names 0) default))
+
+(type last-or
+  (where (a) (fn ((vec a) a) a)))
+
+(defn last-or (items default)
+  (let (rest items)
+    (unwrap-or (pop! rest) default)))
+
+(type count-beside
+  (where (a)
+    (fn ((option a) (vec a)) int)))
+
+(defn count-beside (found others)
+  (if (some? found)
+    (+ (len others) 1)
+    (len others)))
+
+(type lent-or
+  (fn ((option (ref int)) (ref int)) int))
+
+(defn lent-or (found default)
+  (deref (unwrap-or found default)))
+
 (defn main ()
+  (println (first-name (vec (str "Zoe"))
+                       (str "Kona")))
   (let (years (vec 2020 2021)
         fallback 2000)
     (println (head years))
+    (println (last-or (vec (ref fallback)) fallback))
+    (println (count-beside (first years)
+                           (vec (ref fallback))))
+    (println (lent-or (first years) fallback))
     (println (unwrap-or (first years) (ref fallback)))
     (println (either (first years) (last years) fallback))
     (println (map-or (first years)

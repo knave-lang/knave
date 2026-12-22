@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_result_beside_literal_default.knv
+---
+error[L0401]: mismatched types
+ --> check/function_definition_result_beside_literal_default.knv:9:9
+  |
+9 | (def up count-from)
+  |         ^^^^^^^^^^ expected `(fn (int) u16)`, found `(fn (int) int)`
+  |
+  = note: the result of `count-from` defaulted to `int`, because uses of `count-from` take its result as `u16` and as `u32`
+  = help: give `count-from` one result type with a `type` signature, such as `(type count-from (fn (int) u16))`, and use that type at every call
+  = note: run `knave doc L0401` for an explanation

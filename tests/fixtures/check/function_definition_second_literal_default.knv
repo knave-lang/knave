@@ -1,0 +1,10 @@
+(defn mix (value label)
+  (println (+ label 1))
+  (+ value 1))
+
+(def up mix)
+
+(defn main ()
+  (println (mix 3 4))
+  (println (mix 2.5 4))
+  (println (up 2 5.5)))

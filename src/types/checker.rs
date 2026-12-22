@@ -791,7 +791,7 @@ impl TypeChecker {
             None => MismatchContext::Plain,
         };
         let value = (self.infer_against(member.value, &expected, context)).map_err(|problem| {
-            CalleePassing::new(self).explain_named_function(member.value, problem)
+            CalleePassing::new(self).explain_named_function(member.value, &expected, problem)
         })?;
         let parameters = &self.collected.checking_facts.alias_parameters;
         let wrapper = FunctionValueWrapper::new(&mut self.bindings)

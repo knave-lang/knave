@@ -1,0 +1,87 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/option_default_copies.knv
+---
+fn first_or(xs: &[i64], d: i64) -> i64 {
+    xs.get(0).copied().unwrap_or(d)
+}
+
+fn typed_first_or(xs: &[i64], d: i64) -> i64 {
+    xs.get(0).copied().unwrap_or(d)
+}
+
+fn head(xs: &[i64]) -> i64 {
+    xs.first().copied().unwrap_or(0)
+}
+
+fn copied_first<A: Copy>(xs: &[A], d: A) -> A {
+    xs.first().copied().unwrap_or(d)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Point {
+    x: i64,
+    y: i64,
+}
+
+fn make_point(x: i64, y: i64) -> Point {
+    Point { x, y }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", first_or(&vec![1_i64, 2_i64], 9));
+    println!("{}", typed_first_or(&vec![3_i64, 4_i64], 9));
+    println!("{}", head(&vec![5_i64, 6_i64]));
+    println!("{}", copied_first(&vec![7_i64, 8_i64], 9));
+    println!(
+        "{}",
+        vec![make_point(10, 11)]
+            .first()
+            .copied()
+            .unwrap_or(make_point(0, 0))
+            .x
+    );
+    {
+        let mut years: Vec<i64> = vec![2020_i64, 2021_i64];
+        let year: i64 = years.first().copied().unwrap_or(0);
+        years.push(2022);
+        println!("{}{}", year, crate::rt::length(years.len()))
+    }
+    let none_left: Vec<i64> = Vec::new();
+    println!("{}", first_or(&none_left, 12))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

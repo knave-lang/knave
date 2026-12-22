@@ -1,0 +1,75 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/option_default_keeps_borrow.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Wide {
+    left: i64,
+    middle: i64,
+    right: i64,
+}
+
+fn make_wide(left: i64, middle: i64, right: i64) -> Wide {
+    Wide {
+        left,
+        middle,
+        right,
+    }
+}
+
+fn head(xs: &[i64]) -> &i64 {
+    xs.first().unwrap_or(&0)
+}
+
+fn either<A>(left: Option<A>, right: Option<A>, default: A) -> A {
+    left.unwrap_or(right.unwrap_or(default))
+}
+
+fn map_or<A, B>(found: Option<A>, change: impl FnOnce(A) -> B, default: A) -> B {
+    change(found.unwrap_or(default))
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    {
+        let years: Vec<i64> = vec![2020_i64, 2021_i64];
+        let fallback: i64 = 2000;
+        println!("{}", head(&years));
+        println!("{}", years.first().unwrap_or(&fallback));
+        println!("{}", either(years.first(), years.last(), &fallback));
+        println!(
+            "{}",
+            map_or(years.first(), |year: &i64| *year + 1, &fallback)
+        );
+        let found = years.first();
+        println!("{}", found.unwrap_or(&fallback))
+    }
+    {
+        let boxes = vec![make_wide(1, 2, 3)];
+        println!("{}", boxes.first().unwrap_or(&make_wide(0, 0, 0)).right)
+    }
+    println!(
+        "{}",
+        vec!["Leaf".to_string()]
+            .first()
+            .unwrap_or(&"Ariya".to_string())
+    )
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

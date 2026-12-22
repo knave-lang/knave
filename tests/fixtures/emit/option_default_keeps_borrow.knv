@@ -1,0 +1,40 @@
+(defstruct wide
+  :left i64
+  :middle i64
+  :right i64)
+
+(type head
+  (fn ((ref (vec int))) (ref int)))
+
+(defn head (xs)
+  (unwrap-or (first xs) 0))
+
+(type either
+  (where (a)
+    (fn ((option a) (option a) a) a)))
+
+(defn either (left right default)
+  (unwrap-or left (unwrap-or right default)))
+
+(type map-or
+  (where (a b)
+    (fn ((option a) (fn (a) b) a) b)))
+
+(defn map-or (found change default)
+  (change (unwrap-or found default)))
+
+(defn main ()
+  (let (years (vec 2020 2021)
+        fallback 2000)
+    (println (head years))
+    (println (unwrap-or (first years) (ref fallback)))
+    (println (either (first years) (last years) fallback))
+    (println (map-or (first years)
+                     (fn (year) (+ year 1))
+                     fallback))
+    (let (found (first years))
+      (println (unwrap-or (deref (ref found)) fallback))))
+  (let (boxes (vec (->wide 1 2 3)))
+    (println (:right (unwrap-or (first boxes) (->wide 0 0 0)))))
+  (println (unwrap-or (first (vec (str "Leaf")))
+                      (str "Ariya"))))

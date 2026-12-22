@@ -4,8 +4,9 @@ use crate::source::Span;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
 use crate::types::forms::{
-    ClosureArguments, ClosureLiteral, ExpectedFunction, ExpressionForm, FunctionValueWrapping,
-    FunctionValues, GuidedChildTyping, IteratedArgument, IteratedArguments, ParameterSharing,
+    ClosureArguments, ClosureLiteral, CopiedOption, CopiedOptions, ExpectedFunction,
+    ExpressionForm, FunctionValueWrapping, FunctionValues, GuidedChildTyping, IteratedArgument,
+    IteratedArguments, ParameterSharing,
 };
 use crate::types::function_shape::FunctionShape;
 use crate::types::passing::SharedVariables;
@@ -62,6 +63,28 @@ impl IteratedArguments for TypeChecker {
         value: TypedExpr,
     ) -> Result<TypedExpr, Diagnostic> {
         IteratedArgument::new(parameter, site).iterate_collection(self, value)
+    }
+}
+
+impl CopiedOptions for TypeChecker {
+    fn default_beside_lent_copy(
+        &self,
+        parameters: &[Type],
+        position: usize,
+        option: &TypedExpr,
+    ) -> Option<usize> {
+        CopiedOption::of(self, option)?.default_position(self, parameters, position)
+    }
+
+    fn copy_out_beside(
+        &mut self,
+        default: &TypedExpr,
+        option: TypedExpr,
+    ) -> Result<TypedExpr, Diagnostic> {
+        match CopiedOption::of(self, &option) {
+            Some(copied) if copied.copies_beside(self, default) => copied.copy_out(self, option),
+            _ => Ok(option),
+        }
     }
 }
 

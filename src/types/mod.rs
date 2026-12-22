@@ -70,6 +70,7 @@ mod enums;
 mod escaping_borrow;
 mod expectation;
 mod expected_borrow;
+mod expected_call;
 mod explanation_sources;
 mod failure_kind;
 mod field_bound;

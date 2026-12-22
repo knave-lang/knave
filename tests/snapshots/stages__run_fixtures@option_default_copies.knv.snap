@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/option_default_copies.knv
+---
+1
+3
+5
+7
+10
+20203
+12

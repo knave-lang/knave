@@ -1,15 +1,18 @@
+use rustc_hash::FxHashMap;
+
 use super::passed_argument::PassedArgument;
 use super::{ArgumentListTyping, ArgumentTyping};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::types::borrowed_items::ArgumentSite;
+use crate::types::expected_call::ExpectedCall;
 use crate::types::passing::{SharedArguments, SharedVariables};
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
 
 struct ArgumentList<'a> {
     callee: Option<&'a TypedExpr>,
-    parameters: &'a [Type],
+    expected: &'a ExpectedCall<'a>,
     arguments: &'a [Expr],
 }
 
@@ -17,10 +20,10 @@ impl<C: ArgumentListTyping> ArgumentTyping for C {
     fn type_arguments(
         &mut self,
         callee: Option<&TypedExpr>,
-        parameters: &[Type],
+        expected: &ExpectedCall<'_>,
         arguments: &[Expr],
     ) -> Result<Vec<TypedArgument>, Diagnostic> {
-        ArgumentList::new(callee, parameters, arguments).type_with(self)
+        ArgumentList::new(callee, expected, arguments).type_with(self)
     }
 
     fn pass_first_argument(
@@ -38,10 +41,14 @@ impl<C: ArgumentListTyping> ArgumentTyping for C {
 }
 
 impl<'a> ArgumentList<'a> {
-    fn new(callee: Option<&'a TypedExpr>, parameters: &'a [Type], arguments: &'a [Expr]) -> Self {
+    fn new(
+        callee: Option<&'a TypedExpr>,
+        expected: &'a ExpectedCall<'a>,
+        arguments: &'a [Expr],
+    ) -> Self {
         Self {
             callee,
-            parameters,
+            expected,
             arguments,
         }
     }
@@ -50,7 +57,7 @@ impl<'a> ArgumentList<'a> {
         &self,
         context: &mut C,
     ) -> Result<Vec<TypedArgument>, Diagnostic> {
-        let shared = context.shared_variables(self.parameters);
+        let shared = context.shared_variables(self.expected.parameters);
         let mut typed_arguments = self.infer_arguments(context, &shared)?;
         SharedArguments::new(context, self.callee).pass(shared.groups(), &mut typed_arguments)?;
         Ok(typed_arguments)
@@ -62,25 +69,85 @@ impl<'a> ArgumentList<'a> {
         shared: &SharedVariables,
     ) -> Result<Vec<TypedArgument>, Diagnostic> {
         let mut typed_arguments = Vec::new();
-        for (position, (parameter, argument)) in
-            self.parameters.iter().zip(self.arguments).enumerate()
-        {
-            let passed =
-                PassedArgument::new(parameter, argument, ArgumentSite::of(self.callee, position));
-            let value = passed.infer(context)?;
+        let mut values = ArgumentValues::of(self);
+        for position in 0..self.arguments.len() {
+            let value = values.infer(context, position)?;
             let borrow = if shared.contains(position) {
                 Borrow::None
             } else {
-                passed.pass(context, &value)?
+                self.passed_at(position).pass(context, &value)?
             };
             typed_arguments.push(TypedArgument { value, borrow });
         }
         Ok(typed_arguments)
     }
+
+    fn passed_at(&self, position: usize) -> PassedArgument<'a> {
+        PassedArgument::new(
+            &self.expected.parameters[position],
+            &self.arguments[position],
+            ArgumentSite::of(self.callee, position),
+        )
+    }
+}
+
+struct ArgumentValues<'l, 'a> {
+    list: &'l ArgumentList<'a>,
+    inferred_defaults: FxHashMap<usize, TypedExpr>,
+}
+
+impl<'l, 'a> ArgumentValues<'l, 'a> {
+    fn of(list: &'l ArgumentList<'a>) -> Self {
+        Self {
+            list,
+            inferred_defaults: FxHashMap::default(),
+        }
+    }
+
+    fn infer<C: ArgumentListTyping>(
+        &mut self,
+        context: &mut C,
+        position: usize,
+    ) -> Result<TypedExpr, Diagnostic> {
+        if let Some(default) = self.inferred_defaults.remove(&position) {
+            return Ok(default);
+        }
+        let value = self.list.passed_at(position).infer(context)?;
+        match self.default_beside(context, position, &value) {
+            Some(default) => self.copy_beside(context, default, value),
+            None => Ok(value),
+        }
+    }
+
+    fn default_beside<C: ArgumentListTyping>(
+        &self,
+        context: &C,
+        position: usize,
+        value: &TypedExpr,
+    ) -> Option<usize> {
+        let expected = self.list.expected;
+        if expected.expects_borrow(context) {
+            return None;
+        }
+        context.default_beside_lent_copy(expected.parameters, position, value)
+    }
+
+    fn copy_beside<C: ArgumentListTyping>(
+        &mut self,
+        context: &mut C,
+        default_position: usize,
+        option: TypedExpr,
+    ) -> Result<TypedExpr, Diagnostic> {
+        let default = self.list.passed_at(default_position).infer(context)?;
+        let value = context.copy_out_beside(&default, option)?;
+        self.inferred_defaults.insert(default_position, default);
+        Ok(value)
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::types::expected_call::ExpectedCall;
     use crate::types::forms::ArgumentTyping;
     use crate::types::forms::argument_list_fixture::ArgumentListFixture;
     use crate::types::ty::Type;
@@ -91,7 +158,11 @@ mod tests {
         let parameters = [Type::shared(Type::bool())];
 
         fixture
-            .type_arguments(None, &parameters, &[ArgumentListFixture::argument()])
+            .type_arguments(
+                None,
+                &ExpectedCall::of_any_result(&parameters),
+                &[ArgumentListFixture::argument()],
+            )
             .expect("the argument types");
 
         assert_eq!(fixture.guiding_types(), [Type::bool()]);

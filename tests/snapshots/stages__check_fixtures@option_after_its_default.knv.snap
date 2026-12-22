@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/option_after_its_default.knv
+---
+error[L0401]: mismatched types
+ --> check/option_after_its_default.knv:7:26
+  |
+7 |   (println (or-default 9 (first (vec 1 2)))))
+  |                          ^^^^^^^^^^^^^^^^^ expected `(option _)`, found `(option (ref _))`
+  |
+  = note: run `knave doc L0401` for an explanation

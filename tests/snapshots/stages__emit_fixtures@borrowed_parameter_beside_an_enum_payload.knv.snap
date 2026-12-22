@@ -1,0 +1,47 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/borrowed_parameter_beside_an_enum_payload.knv
+---
+fn is_same<A: Eq>(x: &A, y: A) -> bool {
+    *x == y
+}
+
+fn made(text: &str) -> String {
+    text.to_string()
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Label {
+    Named(String),
+    Blank,
+}
+
+fn f(target: &String, w: Label) -> bool {
+    match w {
+        Label::Named(text) => is_same(target, text),
+        Label::Blank => false,
+    }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", f(&made("a"), Label::Named(made("a"))))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

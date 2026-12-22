@@ -1,0 +1,21 @@
+(type same?
+  (where ((a eq)) (fn ((ref a) a) bool)))
+
+(defn same? (x y) (= x y))
+
+(defn made (text) (str text))
+
+(defstruct tag
+  :text string)
+
+(trait titled
+  (title (fn (self) string)))
+
+(impl titled tag
+  (title (t) (clone (:text t))))
+
+(defn f (target t)
+  (same? target (title t)))
+
+(defn main ()
+  (println (f (made "a") (->tag (made "a")))))

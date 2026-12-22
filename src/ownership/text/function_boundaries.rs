@@ -9,7 +9,7 @@ use super::text_position::TextPositions;
 use super::text_program::TextProgram;
 use super::text_value::TextValue;
 use crate::core::BindingId;
-use crate::types::{Type, TypedDefinition};
+use crate::types::{Type, TypedDefinition, TypedExprKind};
 
 pub struct FunctionBoundaries<'b, 'p> {
     program: &'b TextProgram<'p>,
@@ -58,10 +58,23 @@ impl<'b, 'p> FunctionBoundaries<'b, 'p> {
             SlotOwner::Result(callee) if *callee != self.function.binding => {
                 self.callee_result(*callee)
             }
+            SlotOwner::Parameter(parameter) => self.own_parameter(*parameter),
             SlotOwner::Global(global) => Some(self.program.definition(*global)?.value.ty.clone()),
             SlotOwner::Field(owner, name) => self.field(*owner, name),
+            SlotOwner::TraitMethod(declared) => {
+                Some(self.program.definition(*declared)?.scheme.body.clone())
+            }
             _ => None,
         }
+    }
+
+    fn own_parameter(&self, parameter: BindingId) -> Option<Type> {
+        let TypedExprKind::Fn(lambda) = &self.function.value.kind else {
+            return None;
+        };
+        (lambda.params.iter())
+            .find(|own| own.binding == parameter)
+            .map(|own| own.ty.clone())
     }
 
     fn callee_result(&self, callee: BindingId) -> Option<Type> {
@@ -73,7 +86,9 @@ impl<'b, 'p> FunctionBoundaries<'b, 'p> {
 
     fn field(&self, owner: BindingId, name: &str) -> Option<Type> {
         let types = self.program.types();
-        let (_, structure) = types.structure_of(&Type::Named(owner, Vec::new()))?;
+        let Some((_, structure)) = types.structure_of(&Type::Named(owner, Vec::new())) else {
+            return types.payloads().labeled(owner, name).cloned();
+        };
         (structure.fields.iter())
             .find(|(field, _)| field.as_ref() == name)
             .map(|(_, ty)| ty.clone())

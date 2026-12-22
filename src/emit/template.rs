@@ -659,32 +659,40 @@ mod tests {
         );
     }
 
-    #[test]
-    fn parenthesizes_a_type_name_only_beside_an_operator() {
-        let filled = |template: &str| {
-            let types = TypeArguments::new(
-                vec![("target".to_string(), Type::Primitive(PrimitiveType::I64))],
-                |_| "i64".to_string(),
-            )
-            .with_shown("target", |_, _| {
-                Code::with("match name {}", Precedence::Block)
-            });
+    struct MatchedTypeName;
+
+    impl MatchedTypeName {
+        fn fills(template: &str) -> String {
+            let target = Type::Primitive(PrimitiveType::I64);
+            let types =
+                TypeArguments::new(vec![("target".to_string(), target)], |_| "i64".to_string())
+                    .with_shown("target", |_, _| operator("match name {}"));
             Template::new(template)
                 .inline_with_types(
                     TemplateArguments::Written(vec![Code::atom("x")]),
                     &types,
                     &[],
                 )
-                .map(|code| code.text())
-        };
+                .expect("a shown name")
+                .text()
+        }
+    }
+
+    #[test]
+    fn parenthesizes_a_type_name_only_beside_an_operator() {
         assert_eq!(
-            filled("{name target} == {0}"),
-            Ok("(match name {}) == x".to_string())
+            MatchedTypeName::fills("{name target} == {0}"),
+            "(match name {}) == x"
         );
         assert_eq!(
-            filled("f({0}, {name target})"),
-            Ok("f(x, match name {})".to_string())
+            MatchedTypeName::fills("f({0}, {name target})"),
+            "f(x, match name {})"
         );
+    }
+
+    #[test]
+    fn keeps_a_template_that_is_one_type_name() {
+        assert_eq!(MatchedTypeName::fills("{name target}"), "match name {}");
     }
 
     #[test]

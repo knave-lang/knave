@@ -27,7 +27,7 @@ impl<'a> WrittenReceiver<'a> {
             return None;
         };
         let receiver = self.receiver_variable(parameter)?;
-        if self.is_shared(receiver, other_parameters) {
+        if Self::is_shared(receiver, other_parameters) {
             return None;
         }
         let reference = self.unifier.resolve(&written.ty);
@@ -51,17 +51,17 @@ impl<'a> WrittenReceiver<'a> {
         let Type::Ref(_, receiver) = self.unifier.shallow(parameter) else {
             return None;
         };
-        match self.unifier.shallow(&receiver) {
+        match *receiver {
             Type::Var(variable) => Some(variable),
             _ => None,
         }
     }
 
-    fn is_shared(&self, receiver: TypeVar, other_parameters: &[Type]) -> bool {
+    fn is_shared(receiver: TypeVar, other_parameters: &[Type]) -> bool {
         let receiver = Type::Var(receiver);
         other_parameters
             .iter()
-            .any(|other| self.unifier.resolve(other).contains(&receiver))
+            .any(|other| other.contains(&receiver))
     }
 
     fn referent_traits(&self) -> ReferentTraits<'_> {

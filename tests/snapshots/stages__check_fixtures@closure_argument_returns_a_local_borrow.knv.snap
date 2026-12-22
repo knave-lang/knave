@@ -145,14 +145,41 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
-  --> check/closure_argument_returns_a_local_borrow.knv:77:26
+  --> check/closure_argument_returns_a_local_borrow.knv:75:24
    |
-72 |   (let (size (fn (make) (len (make))))
+72 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+73 |         size (fn (make) (println (len (make)))))
    |                   ---- `size` needs a closure whose result outlives the function that calls it
-73 |     (loop (name (str "Leaf")
+74 |     (for-each (vec (as-str name))
+75 |       (fn (text) (size (fn () text))))))
+   |                        ^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_returns_a_local_borrow.knv:82:34
+   |
+80 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+81 |         size (fn (make) (println (len (make)))))
+   |                   ---- `size` needs a closure whose result outlives the function that calls it
+82 |     (with-value (fn (text) (size (fn () text)))
+   |                                  ^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_returns_a_local_borrow.knv:91:26
+   |
+86 |   (let (size (fn (make) (len (make))))
+   |                   ---- `size` needs a closure whose result outlives the function that calls it
+87 |     (loop (name (str "Leaf")
    |            ---- this parameter owns its value, which is dropped when the function returns
 ...
-77 |           (println (size (fn () (ref name))))
+91 |           (println (size (fn () (ref name))))
    |                          ^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
    = help: define `size` with `defn`, where the closure's result can borrow from a captured value

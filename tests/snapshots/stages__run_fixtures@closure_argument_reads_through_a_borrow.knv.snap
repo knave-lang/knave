@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_reads_through_a_borrow.knv
+---
+Leaf
+5
+4
+4
+4
+5
+Leaf
+Ariya
+same
+other
+Leaf
+Ariya
+Leaf
+Leaf
+5

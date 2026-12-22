@@ -68,6 +68,20 @@
       (fn (name)
         (show (fn () (->car (as-str name) 2019)))))))
 
+(defn iterated-value ()
+  (let (name (str "Leaf")
+        size (fn (make) (println (len (make)))))
+    (for-each (vec (as-str name))
+      (fn (text) (size (fn () text))))))
+
+(defn with-value (visit value) (visit value))
+
+(defn passed-value ()
+  (let (name (str "Leaf")
+        size (fn (make) (println (len (make)))))
+    (with-value (fn (text) (size (fn () text)))
+                (as-str name))))
+
 (defn loop-parameter ()
   (let (size (fn (make) (len (make))))
     (loop (name (str "Leaf")
@@ -89,4 +103,6 @@
   (println (called-closure-in-a-match (some 1)))
   (println (chosen-closure true))
   (iterated-local)
+  (iterated-value)
+  (passed-value)
   (loop-parameter))

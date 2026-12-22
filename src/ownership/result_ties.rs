@@ -2,6 +2,7 @@ use std::cell::RefCell;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::call_ties::CallTies;
 use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
@@ -15,16 +16,8 @@ pub struct ResultTies<'p> {
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
 }
 
-impl<'p> ResultTies<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
-        Self {
-            program,
-            definitions: DefinitionTable::of(program),
-            ties_by_function: RefCell::default(),
-        }
-    }
-
-    pub fn of(&self, callee: &TypedExpr) -> Option<TemplateTies> {
+impl CallTies for ResultTies<'_> {
+    fn of(&self, callee: &TypedExpr) -> Option<TemplateTies> {
         match self.called_function(callee) {
             Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
             None => self
@@ -34,12 +27,12 @@ impl<'p> ResultTies<'p> {
         }
     }
 
-    pub fn opaque_result_captures(
+    fn opaque_result_captures(
         &self,
         callee: &TypedExpr,
-        can_keep_a_closure: impl Fn(&Type) -> bool,
+        can_keep_a_closure: &dyn Fn(&Type) -> bool,
     ) -> Vec<usize> {
-        let Some(parameters) = self.parameters_beside_an_opaque_result(callee, &can_keep_a_closure)
+        let Some(parameters) = self.parameters_beside_an_opaque_result(callee, can_keep_a_closure)
         else {
             return Vec::new();
         };
@@ -56,11 +49,21 @@ impl<'p> ResultTies<'p> {
             .map(|(position, _)| position)
             .collect()
     }
+}
+
+impl<'p> ResultTies<'p> {
+    pub fn new(program: &'p TypedProgram) -> Self {
+        Self {
+            program,
+            definitions: DefinitionTable::of(program),
+            ties_by_function: RefCell::default(),
+        }
+    }
 
     fn parameters_beside_an_opaque_result(
         &self,
         callee: &TypedExpr,
-        can_keep_a_closure: &impl Fn(&Type) -> bool,
+        can_keep_a_closure: &dyn Fn(&Type) -> bool,
     ) -> Option<&'p [Type]> {
         let definition = self.definitions.called_definition(callee)?;
         let Type::Function(_, parameters, result) = &definition.value.ty else {

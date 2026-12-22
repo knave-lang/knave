@@ -93,6 +93,7 @@ mod tests {
     use super::CallSite;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::loan_rules::LoanRules;
+    use crate::ownership::result_ties::ResultTies;
     use crate::types::{TypedExpr, TypedExprKind};
 
     struct SiteFixture;
@@ -117,7 +118,7 @@ mod tests {
         let source = LambdaSource::new(
             "(defn main ()\n  (local v (vec 1))\n  (local r (at v 0))\n  (local n (len v))\n  (println r n))",
         );
-        let rules = LoanRules::of(source.program());
+        let rules = LoanRules::new(source.program(), ResultTies::new(source.program()));
         SiteFixture::with_site(source.bound("r"), &rules, |site| {
             assert!(
                 site.parameter(0)

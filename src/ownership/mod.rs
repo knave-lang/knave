@@ -8,6 +8,7 @@ mod bound_closure_kinds;
 mod bound_field_moves;
 mod bound_locals;
 mod call_result_sources;
+mod call_ties;
 mod callers;
 mod captured_move;
 mod changed_locals;

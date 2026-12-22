@@ -1,6 +1,7 @@
 use super::body_walk::BodyWalk;
 use super::loan_names::LoanNames;
 use super::loan_rules::LoanRules;
+use crate::ownership::result_ties::ResultTies;
 use crate::source::SourceMap;
 use crate::types::{TypedExprKind, TypedLambda, TypedProgram};
 
@@ -13,7 +14,7 @@ impl<'p> LoanFacts<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            rules: LoanRules::of(program),
+            rules: LoanRules::new(program, ResultTies::new(program)),
         }
     }
 

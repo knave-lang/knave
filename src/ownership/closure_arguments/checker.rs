@@ -1,6 +1,8 @@
 use super::body_entry::BodyEntry;
+use super::certain_ties::CertainTies;
 use super::closure_results::ClosureResults;
 use super::enclosing_bodies::EnclosingBodies;
+use super::iterated_items::IteratedItems;
 use super::lasting_parameters::LastingParameters;
 use super::let_values::LetValues;
 use super::origin_search::OriginSearch;
@@ -9,8 +11,9 @@ use super::tying_functions::TyingFunctions;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
 use crate::ownership::loans::LoanRules;
+use crate::ownership::result_ties::ResultTies;
 use crate::types::{
-    DefinitionTable, PassedCall, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram,
+    DefinitionTable, PassedCall, Pipelines, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram,
 };
 
 pub struct ClosureArguments<'p> {
@@ -21,6 +24,7 @@ pub struct ClosureArguments<'p> {
 struct DefinitionCheck<'c> {
     definition: &'c TypedDefinition,
     program: &'c TypedProgram,
+    items: IteratedItems<'c>,
     lets: &'c LetValues<'c>,
     tying: TyingFunctions<'c>,
     results: &'c ClosureResults<'c>,
@@ -42,7 +46,11 @@ impl<'p> ClosureArguments<'p> {
             return Vec::new();
         }
         let lets = LetValues::of(self.program);
-        let rules = LoanRules::of(self.program);
+        let items = IteratedItems::new(Pipelines::new(
+            self.program.declarations.types().rust_types(),
+        ));
+        let ties = CertainTies::new(ResultTies::new(self.program), items);
+        let rules = LoanRules::new(self.program, ties);
         let results = ClosureResults::new(self.program, &rules, &lets);
         let lasting = LastingParameters::new(self.program, self.definitions, &lets);
         self.user_definitions()
@@ -50,6 +58,7 @@ impl<'p> ClosureArguments<'p> {
                 DefinitionCheck {
                     definition,
                     program: self.program,
+                    items,
                     lets: &lets,
                     tying: TyingFunctions::new(self.program, self.definitions, &lets),
                     results: &results,
@@ -125,10 +134,21 @@ impl<'c> DefinitionCheck<'c> {
             TypedExprKind::Fn(_) if self.tying.lends_briefly(call.callee, position) => {
                 self.body(value, BodyEntry::Named);
             }
-            TypedExprKind::Fn(lambda) if lambda.params.len() == 1 => {
+            TypedExprKind::Fn(lambda)
+                if lambda.params.len() == 1 && self.passes_only_items(call, position) =>
+            {
                 self.body(value, BodyEntry::Passed(call, position));
             }
             _ => self.expr(value),
+        }
+    }
+
+    fn passes_only_items(&self, call: PassedCall<'c>, closure: usize) -> bool {
+        match (call.arguments, closure) {
+            ([_, source], 0) | ([source, _], 1) => {
+                self.items.borrow_from_the_source(&source.value.ty)
+            }
+            _ => false,
         }
     }
 

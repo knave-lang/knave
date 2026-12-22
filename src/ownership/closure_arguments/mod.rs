@@ -1,10 +1,12 @@
 mod binding_source;
 mod body_entry;
+mod certain_ties;
 mod checker;
 mod closure_results;
 mod closure_tie;
 mod enclosing_bodies;
 mod held_path;
+mod iterated_items;
 mod lasting_parameters;
 mod let_values;
 mod origin_search;

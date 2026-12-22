@@ -1,6 +1,8 @@
 use super::held_closure_kinds::HeldClosureKinds;
 use super::held_type_arguments::HeldTypeArguments;
-use crate::core::{BindingArena, BindingId, BindingKind, FieldLabel, VariantInfo};
+use crate::core::{
+    BindingArena, BindingId, BindingKind, FieldLabel, FieldSpelling, PairPosition, VariantInfo,
+};
 use crate::types::{
     GenericParam, Type, TypeDeclarations, TypedBinder, TypedPattern, TypedPatternKind,
 };
@@ -89,13 +91,25 @@ impl<'a> HolderParts<'a> {
     }
 
     fn field(&self, holder: &Type, label: &FieldLabel) -> Option<DeclaredParts<'a>> {
-        let Type::Named(structure, _) = holder.referent() else {
+        let Type::Named(owner, _) = holder.referent() else {
             return None;
         };
-        let definition = self.types.structs().get(*structure)?;
+        if let FieldSpelling::Pair(position) = label.spelling {
+            return self.pair_part(*owner, position);
+        }
+        let definition = self.types.structs().get(*owner)?;
         Some(DeclaredParts {
             parameters: &definition.params,
             types: vec![definition.field(&label.name)?],
+        })
+    }
+
+    fn pair_part(&self, pair: BindingId, position: PairPosition) -> Option<DeclaredParts<'a>> {
+        let definition = self.types.enums().get(pair)?;
+        let parts = definition.variants.first()?.payload_types();
+        Some(DeclaredParts {
+            parameters: &definition.params,
+            types: vec![parts.get(position.index()).copied()?],
         })
     }
 

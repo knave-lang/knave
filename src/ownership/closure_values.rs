@@ -40,6 +40,9 @@ impl ClosureValues<'_> {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.binding_kind(*binding),
             TypedExprKind::Call(callee, arguments) => self.call_kind(value, callee, arguments),
             TypedExprKind::Control(control) => self.control_kind(control),
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                self.field_kind(owner, label)
+            }
             _ => ClosureKind::Fn,
         }
     }
@@ -72,6 +75,12 @@ impl ClosureValues<'_> {
                 .max()
                 .unwrap_or(ClosureKind::Fn),
         }
+    }
+
+    fn field_kind(&self, owner: &TypedExpr, label: &FieldLabel) -> ClosureKind {
+        let owner = HeldValues { closures: *self }.ty(owner);
+        (self.parts.field_type(&owner, label))
+            .map_or(ClosureKind::Fn, |field| HeldClosureKinds::outermost(&field))
     }
 
     fn block_kind(&self, block: &TypedBlock) -> ClosureKind {

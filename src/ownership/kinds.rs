@@ -599,24 +599,21 @@ impl<'a> ClosureKinds<'a> {
         own: &FxHashSet<BindingId>,
         report: &mut CaptureReport,
     ) {
-        let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &callee.kind else {
-            report.merge(self.scan_expression(callee, own, ReadUsage::Borrow));
-            return;
-        };
-        if own.contains(binding) {
-            return;
+        match callee.place_root() {
+            Some(root) if own.contains(&root) => {}
+            Some(root) => self.record_call(report, root, callee),
+            None => report.merge(self.scan_expression(callee, own, ReadUsage::Borrow)),
         }
-        self.record_call(report, *binding, callee.span);
     }
 
-    fn record_call(&self, report: &mut CaptureReport, binding: BindingId, span: Span) {
-        match self.kind_of(binding) {
+    fn record_call(&self, report: &mut CaptureReport, root: BindingId, callee: &TypedExpr) {
+        match self.values().kind(callee) {
             ClosureKind::Fn => {}
             ClosureKind::FnMut => {
-                report.changed.entry(binding).or_insert(span);
+                report.changed.entry(root).or_insert(callee.span);
             }
             ClosureKind::FnOnce => {
-                report.moved.entry(binding).or_insert(span);
+                report.moved.entry(root).or_insert(callee.span);
             }
         }
     }
@@ -1374,10 +1371,8 @@ impl<'a> ClosureKinds<'a> {
 
     fn collect_called(&self, expr: &TypedExpr, bindings: &mut FxHashSet<BindingId>) {
         if let TypedExprKind::Call(callee, arguments) = &expr.kind {
-            if let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &callee.kind
-                && self.kind_of(*binding) == ClosureKind::FnMut
-            {
-                bindings.insert(*binding);
+            if self.values().kind(callee) == ClosureKind::FnMut {
+                bindings.extend(callee.place_root());
             }
             self.collect_called(callee, bindings);
             for argument in arguments {

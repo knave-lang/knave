@@ -1,23 +1,18 @@
-(def append!
-  (rust "{0}.extend({1})"
-    (where (a)
-      (fn ((mut (vec a)) (iterator a)) unit))))
-
 (def last-or
   (rust "{1}.last().unwrap_or({0})"
     (where (a) (fn (a (iterator a)) a))))
 
 (defn main ()
   (local years (vec 2020))
-  (append! years (vec 2021 2022))
+  (extend! years (vec 2021 2022))
   (println (len years))
   (local prices (vec 1.5))
-  (append! prices (vec 2.5))
+  (extend! prices (vec 2.5))
   (prn prices)
   (local limits (vec 1))
   (local small-limits
     (the (vec u8) (vec 7 8)))
-  (append! limits small-limits)
+  (extend! limits small-limits)
   (prn (infer limits) limits)
   (local recent (vec 8 9))
   (prn (last-or 0 recent))
@@ -25,16 +20,16 @@
 
 (defn literals-inside-items ()
   (local spans (vec (pair 1 2)))
-  (append! spans (vec (pair 3 4)))
-  (append! spans
+  (extend! spans (vec (pair 3 4)))
+  (extend! spans
            (the (vec (pair int int))
                 (vec (pair 5 6))))
   (prn spans)
   (local flags (vec (pair 1 true)))
-  (append! flags (vec (pair 2 false)))
+  (extend! flags (vec (pair 2 false)))
   (prn flags)
   (local weights
     (the (vec (option float))
          (vec (some 1.5))))
-  (append! weights (vec (some 2)))
+  (extend! weights (vec (some 2)))
   (prn weights))

@@ -1,18 +1,13 @@
-(def append!
-  (rust "{0}.extend({1})"
-    (where (a)
-      (fn ((mut (vec a)) (iterator a)) unit))))
-
 (defn doubled (x) (* x 2))
 
 (defn main ()
   (local steps (vec doubled inc))
   (local lent-steps (vec))
-  (append! lent-steps steps)
+  (extend! lent-steps steps)
   (println (len lent-steps))
   (local offset 3)
   (local shifts
     (vec (fn (x) (+ x offset))))
   (local lent-shifts (vec))
-  (append! lent-shifts shifts)
+  (extend! lent-shifts shifts)
   (println (len lent-shifts)))

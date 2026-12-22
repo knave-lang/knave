@@ -4,25 +4,25 @@ expression: report
 input_file: tests/fixtures/check/vector_added_to_a_vector_of_other_items.knv
 ---
 error[L0401]: mismatched types
- --> check/vector_added_to_a_vector_of_other_items.knv:8:18
+ --> check/vector_added_to_a_vector_of_other_items.knv:3:18
   |
-8 |   (append! spans (vec (some 1))))
+3 |   (extend! spans (vec (some 1))))
   |                  ^^^^^^^^^^^^^^ expected `(iterator (pair _ _))`, found `(iterator (ref (option _)))`
   |
   = note: run `knave doc L0401` for an explanation
 
 error[L0401]: mismatched types
-  --> check/vector_added_to_a_vector_of_other_items.knv:14:18
-   |
-14 |   (append! spans (vec (pair 1.5 2))))
-   |                  ^^^^^^^^^^^^^^^^^^ expected `(iterator (pair int int))`, found `(iterator (ref (pair _ _)))`
-   |
-   = note: run `knave doc L0401` for an explanation
+ --> check/vector_added_to_a_vector_of_other_items.knv:9:18
+  |
+9 |   (extend! spans (vec (pair 1.5 2))))
+  |                  ^^^^^^^^^^^^^^^^^^ expected `(iterator (pair int int))`, found `(iterator (ref (pair _ _)))`
+  |
+  = note: run `knave doc L0401` for an explanation
 
 error[L0401]: mismatched types
-  --> check/vector_added_to_a_vector_of_other_items.knv:19:12
+  --> check/vector_added_to_a_vector_of_other_items.knv:14:12
    |
-19 |            (vec (pair 2 (str "b")))))
+14 |            (vec (pair 2 (str "b")))))
    |            ^^^^^^^^^^^^^^^^^^^^^^^^ expected `(iterator (pair _ str))`, found `(iterator (ref (pair _ str)))`
    |
    = note: run `knave doc L0401` for an explanation

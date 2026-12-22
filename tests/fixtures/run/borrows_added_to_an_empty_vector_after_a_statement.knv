@@ -1,20 +1,15 @@
-(def append!
-  (rust "{0}.extend({1})"
-    (where (a)
-      (fn ((mut (vec a)) (iterator a)) unit))))
-
 (defn main ()
   (local years (vec 2020 2021))
   (local after-do
     (do (println "hi") (vec)))
-  (append! after-do (iter years))
+  (extend! after-do (iter years))
   (local after-let
     (let (first-year 2020)
       (println first-year)
       (vec)))
-  (append! after-let (iter years))
+  (extend! after-let (iter years))
   (local returned (let (lent (vec)) lent))
-  (append! returned (iter years))
+  (extend! returned (iter years))
   (prn (len after-do)
        (len after-let)
        (len returned)))

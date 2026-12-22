@@ -1,13 +1,8 @@
-(def append!
-  (rust "{0}.extend({1})"
-    (where (a)
-      (fn ((mut (vec a)) (iterator a)) unit))))
-
 (defn record-years! (years more)
   (println "recording")
   (add-years! years more))
 
-(defn add-years! (years more) (append! years more))
+(defn add-years! (years more) (extend! years more))
 
 (defn main ()
   (local years (vec))

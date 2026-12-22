@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/text_vector_passed_where_literal_items_are_expected.knv
 ---
 error[L0401]: mismatched types
- --> check/text_vector_passed_where_literal_items_are_expected.knv:8:18
+ --> check/text_vector_passed_where_literal_items_are_expected.knv:3:18
   |
-8 |   (append! years (vec (str "2021")))
+3 |   (extend! years (vec (str "2021")))
   |                  ^^^^^^^^^^^^^^^^^^ expected `(iterator _)`, found `(iterator str)`
   |
   = note: run `knave doc L0401` for an explanation

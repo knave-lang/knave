@@ -12,10 +12,10 @@ use super::type_note::TypeNote;
 use super::{Expander, MacroCallLookup, binder_form::BinderForm};
 use super::{context::DefinitionContext, namespace_problems::NamespaceProblems};
 use crate::core::{
-    Arm, Binder, BindingId, BindingKind, Block, Control, ControlForm, Expr, ExprKind,
-    ExpressionForm, FieldLabel, FieldSpelling, KernelForm, Keyword, Lambda, Leaf, LeafForm,
-    Literal, Namespace, Pattern, PatternArguments, PatternKind, PatternPart, ReferenceKind,
-    RustTemplate, StructExpr, StructForm, VariantInfo,
+    Arm, Binder, BindingId, BindingKind, Control, ControlForm, Expr, ExprKind, ExpressionForm,
+    FieldLabel, FieldSpelling, KernelForm, Keyword, Lambda, Leaf, LeafForm, Literal, Namespace,
+    Pattern, PatternArguments, PatternKind, PatternPart, ReferenceKind, RustTemplate, StructExpr,
+    StructForm, VariantInfo,
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, FormKind, Symbol};
@@ -70,17 +70,12 @@ impl Expander<'_> {
         body: &[Form],
     ) -> Result<Lambda, Diagnostic> {
         let scope = self.tables.scopes.fresh(ScopeKind::Local);
-        let mut params = shape.list(params)?.to_vec();
-        let mut body = body.to_vec();
-        params
-            .iter_mut()
-            .chain(body.iter_mut())
-            .for_each(|form| form.add_scope(scope));
-        let params = params
+        let params = shape
+            .list(params)?
             .iter()
-            .map(|param| self.lower_binder(param, None))
+            .map(|param| self.lower_binder(&Self::scoped(param, scope), None))
             .collect::<Result<Vec<Binder>, Diagnostic>>()?;
-        let body = self.lower_body(&body)?;
+        let body = self.lower_body(RestOfBody::within(scope, body))?;
         RecurCheck::inside(params.len()).block(&body)?;
         TryCheck::inside().block(&body)?;
         Ok(Lambda::new(params, body))
@@ -470,19 +465,13 @@ impl Expander<'_> {
     }
 
     fn lower_do(&mut self, shape: &Shape) -> Result<ExprKind, Diagnostic> {
-        let body = self.lower_body(&shape.items()[1..])?;
+        let body = self.lower_body(RestOfBody::new(&shape.items()[1..]))?;
         Ok(ExprKind::Control(Control::Block(body)))
     }
 
     fn lower_quote(&self, shape: &Shape) -> Result<ExprKind, Diagnostic> {
         let quoted = self.tables.scopes.quoted(&shape.exactly(2)?[1]);
         Ok(ExprKind::Leaf(Leaf::Quote(quoted)))
-    }
-
-    pub(super) fn lower_body(&mut self, forms: &[Form]) -> Result<Block, Diagnostic> {
-        let mut context = DefinitionContext::default();
-        let items = self.lower_body_items(&mut RestOfBody::new(forms), &mut context)?;
-        Ok(Block { items })
     }
 
     pub(super) fn scoped(form: &Form, scope: Scope) -> Form {
@@ -616,12 +605,8 @@ impl Expander<'_> {
         let items = shape.list(arm)?;
         let (pattern, body) = items.split_first().ok_or_else(|| shape.malformed(arm))?;
         let scope = self.tables.scopes.fresh(ScopeKind::Local);
-        let mut pattern = pattern.clone();
-        let mut body = body.to_vec();
-        pattern.add_scope(scope);
-        body.iter_mut().for_each(|form| form.add_scope(scope));
-        let pattern = self.lower_pattern(&pattern)?;
-        let body = self.lower_body(&body)?;
+        let pattern = self.lower_pattern(&Self::scoped(pattern, scope))?;
+        let body = self.lower_body(RestOfBody::within(scope, body))?;
         Ok(Arm {
             pattern,
             body,

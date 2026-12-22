@@ -18,6 +18,13 @@ impl ScopeChain {
         scopes.push(scope);
     }
 
+    pub fn only_scope(&self) -> Option<Scope> {
+        match self.scopes.borrow().as_slice() {
+            [scope] => Some(*scope),
+            _ => None,
+        }
+    }
+
     pub fn prefix(&self) -> Option<ChainPrefix> {
         let scopes = self.scopes.borrow();
         let (&first, &last) = scopes.first().zip(scopes.last())?;

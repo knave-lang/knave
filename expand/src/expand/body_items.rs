@@ -25,6 +25,12 @@ impl Expander<'_> {
     pub(super) const DO_FORM: KernelForm =
         KernelForm::Expression(ExpressionForm::Control(ControlForm::Do));
 
+    pub(super) fn lower_body(&mut self, mut rest_of_body: RestOfBody) -> Result<Block, Diagnostic> {
+        let mut context = DefinitionContext::default();
+        let items = self.lower_body_items(&mut rest_of_body, &mut context)?;
+        Ok(Block { items })
+    }
+
     pub(super) fn lower_body_items(
         &mut self,
         rest_of_body: &mut RestOfBody,

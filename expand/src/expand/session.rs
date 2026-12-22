@@ -1,4 +1,5 @@
 use super::generated_entry::GeneratedEntry;
+use super::rest_of_body::RestOfBody;
 use super::result_printer::GeneratedFunction;
 use super::top_level_check::TopLevelCheck;
 use super::{Expander, Program};
@@ -86,7 +87,9 @@ impl ExpansionSession<'_> {
 
     pub fn task_runner_entry(&mut self, source: SourceId) -> Result<GeneratedEntry, Diagnostics> {
         let runner = self.runner_forms(EmbeddedModules::TASK, source)?;
-        let lowered = self.lower_in(runner.module, |expander| expander.lower_body(&runner.forms));
+        let lowered = self.lower_in(runner.module, |expander| {
+            expander.lower_body(RestOfBody::new(&runner.forms))
+        });
         let body = self.collect_diagnostics(lowered)?;
         Ok(GeneratedEntry::new(
             self.entry_binding(runner.span),
@@ -148,7 +151,7 @@ impl ExpansionSession<'_> {
     ) -> Result<GeneratedEntry, Diagnostics> {
         let checkpoint = self.expander.tables.module_notes.log().checkpoint();
         let lowered = self.lower_in(module, |expander| {
-            let body = expander.lower_body(scoped)?;
+            let body = expander.lower_body(RestOfBody::new(scoped))?;
             TopLevelCheck.block(&body)?;
             Ok(body)
         });

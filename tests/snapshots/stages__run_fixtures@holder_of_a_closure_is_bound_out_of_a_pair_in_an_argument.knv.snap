@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/holder_of_a_closure_is_bound_out_of_a_pair_in_an_argument.knv
+---
+3

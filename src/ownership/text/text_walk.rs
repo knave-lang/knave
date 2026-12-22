@@ -57,7 +57,7 @@ impl<'w, 'p> TextWalk<'w, 'p> {
             listing: SlotListing::default(),
         };
         walk.walk_function(definition.binding, lambda);
-        FunctionBoundaries::new(self.program, definition).seed(&mut walk.graph);
+        FunctionBoundaries::new(self.program, definition, lambda).seed(&mut walk.graph);
         walk.graph
     }
 

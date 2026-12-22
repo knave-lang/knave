@@ -9,16 +9,25 @@ use super::text_position::TextPositions;
 use super::text_program::TextProgram;
 use super::text_value::TextValue;
 use crate::core::BindingId;
-use crate::types::{Type, TypedDefinition, TypedExprKind};
+use crate::types::{Type, TypedDefinition, TypedLambda};
 
 pub struct FunctionBoundaries<'b, 'p> {
     program: &'b TextProgram<'p>,
     function: &'b TypedDefinition,
+    lambda: &'b TypedLambda,
 }
 
 impl<'b, 'p> FunctionBoundaries<'b, 'p> {
-    pub fn new(program: &'b TextProgram<'p>, function: &'b TypedDefinition) -> Self {
-        Self { program, function }
+    pub fn new(
+        program: &'b TextProgram<'p>,
+        function: &'b TypedDefinition,
+        lambda: &'b TypedLambda,
+    ) -> Self {
+        Self {
+            program,
+            function,
+            lambda,
+        }
     }
 
     pub fn seed(&self, graph: &mut FlowGraph) {
@@ -69,10 +78,7 @@ impl<'b, 'p> FunctionBoundaries<'b, 'p> {
     }
 
     fn own_parameter(&self, parameter: BindingId) -> Option<Type> {
-        let TypedExprKind::Fn(lambda) = &self.function.value.kind else {
-            return None;
-        };
-        (lambda.params.iter())
+        (self.lambda.params.iter())
             .find(|own| own.binding == parameter)
             .map(|own| own.ty.clone())
     }

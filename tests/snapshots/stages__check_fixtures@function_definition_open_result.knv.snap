@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_open_result.knv
+---
+error[L0407]: type annotations needed
+ --> check/function_definition_open_result.knv:9:12
+  |
+9 | (def later chosen)
+  |            ^^^^^^ cannot infer the type `(fn (int) (option _))` of this function
+  |
+  = help: write a `type` signature, such as `(type later (fn (int) (option _)))`, and replace each `_` with a type
+  = note: run `knave doc L0407` for an explanation

@@ -4,7 +4,9 @@ use super::admissible::Admissible;
 use super::checker::TypeChecker;
 use super::definition_records::DefinitionRecords;
 use super::literal_fit::LiteralFit;
+use super::named_function_problems::NamedFunctionProblems;
 use super::passing::PassedCallMut;
+use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
 use super::ty::{GenericId, Type, TypeVar};
 use super::type_paster::TypePaster;
@@ -20,6 +22,7 @@ use crate::source::Span;
 
 #[derive(Clone, Copy)]
 enum OpenSite {
+    NamedFunction(BindingId, Span),
     WrittenValue(Span),
     Elsewhere(Span),
 }
@@ -27,7 +30,7 @@ enum OpenSite {
 impl OpenSite {
     fn span(self) -> Span {
         match self {
-            Self::WrittenValue(span) | Self::Elsewhere(span) => span,
+            Self::NamedFunction(_, span) | Self::WrittenValue(span) | Self::Elsewhere(span) => span,
         }
     }
 
@@ -102,6 +105,10 @@ impl<'c> Finalizer<'c> {
     }
 
     fn definition(&mut self, definition: &mut TypedDefinition) {
+        if definition.named_function().is_some() {
+            let site = OpenSite::NamedFunction(definition.binding, definition.value.span);
+            self.finalize_type(&mut definition.value.ty, site);
+        }
         self.enclosure = Some(Enclosure::Form(definition.span));
         self.expr(&mut definition.value);
         self.enclosure = None;
@@ -251,13 +258,20 @@ impl<'c> Finalizer<'c> {
 
     fn missing_annotation(&self, site: OpenSite, ty: &Type) -> Diagnostic {
         match site {
+            OpenSite::NamedFunction(definition, span) => {
+                let name = self.checker.bindings.get(definition).name();
+                NamedFunctionProblems::cannot_infer(name, &self.open_type(ty), span)
+            }
             OpenSite::WrittenValue(span) => {
-                let open = self.checker.unifier.resolve(ty);
-                let open_type = TypePaster::paste(&self.checker.display(), &open);
-                TypeProblems::cannot_infer_value(&open_type, span)
+                TypeProblems::cannot_infer_value(&self.open_type(ty), span)
             }
             OpenSite::Elsewhere(span) => TypeProblems::cannot_infer(span),
         }
+    }
+
+    fn open_type(&self, ty: &Type) -> PastedType {
+        let open = self.checker.unifier.resolve(ty);
+        TypePaster::paste(&self.checker.display(), &open)
     }
 
     fn check_range(&mut self, number: &Number, ty: &Type, span: Span) {

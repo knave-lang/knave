@@ -1,0 +1,4 @@
+(defstruct badge
+  :size int)
+
+(def main ->badge)

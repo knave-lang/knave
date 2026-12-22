@@ -1,0 +1,16 @@
+(defn nothing-of (count)
+  (println count)
+  none)
+
+(defn no-value (count)
+  (println (+ count 1))
+  none)
+
+(type later (fn (int) (option int)))
+
+(def later chosen)
+
+(def chosen (if true nothing-of no-value))
+
+(defn main ()
+  (println (some? (later 3))))

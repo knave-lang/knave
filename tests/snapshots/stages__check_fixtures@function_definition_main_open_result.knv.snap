@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_main_open_result.knv
+---
+error[L0407]: type annotations needed
+ --> check/function_definition_main_open_result.knv:3:11
+  |
+3 | (def main run)
+  |           ^^^ cannot infer the type `(fn () (result unit _))` of this function
+  |
+  = help: write a `type` signature, such as `(type main (fn () (result unit _)))`, and replace each `_` with a type
+  = note: run `knave doc L0407` for an explanation

@@ -1,0 +1,5 @@
+(defn run () (ok (println "ran")))
+
+(type main (fn () (result unit string)))
+
+(def main run)

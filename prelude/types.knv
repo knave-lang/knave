@@ -1,4 +1,5 @@
 (use prelude/macros document module)
+(use prelude/definers defenum)
 
 (module
   "Names the prelude's generic types, such as [option], [result] and [vec].")
@@ -24,12 +25,12 @@
   (rust "Box::new({0})"
     (where (a) (fn (a) (box a)))))
 
-(enum (option value)
+(defenum (option value)
   (rust "Option" bare (drop none))
   (some value)
   none)
 
-(enum (result value error)
+(defenum (result value error)
   (rust "Result" bare (drop none))
   (ok value)
   (err error))

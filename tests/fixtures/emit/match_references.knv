@@ -1,7 +1,7 @@
-(enum shape
+(defenum shape
   (circle f64)
   (rect f64 f64)
-  (labeled (struct (text string) (size f64)))
+  (labeled :text string :size f64)
   point)
 
 (type area (fn ((ref shape)) f64))
@@ -13,7 +13,9 @@
     ((labeled _ size) (deref size))
     (point 0.0)))
 
-(enum counter-state (value i64) idle)
+(defenum counter-state
+  (value i64)
+  idle)
 
 (def bump-value!
   (rust "*{0} += {1}"

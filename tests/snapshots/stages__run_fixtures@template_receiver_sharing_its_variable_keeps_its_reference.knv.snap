@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_receiver_sharing_its_variable_keeps_its_reference.knv
+---
+true true

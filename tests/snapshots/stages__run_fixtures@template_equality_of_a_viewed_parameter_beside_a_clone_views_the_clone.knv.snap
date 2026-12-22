@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_equality_of_a_viewed_parameter_beside_a_clone_views_the_clone.knv
+---
+false

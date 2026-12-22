@@ -55,11 +55,11 @@ where
     }
 
     pub(super) fn report_open_items(&mut self, parameters: &GeneralizedParameters<'_>) {
-        for obligation in self.context.take_obligations() {
+        for obligation in self.context.obligations().take() {
             let explained = (self.context.open_item_explanation()).explain(&obligation, parameters);
             match explained {
                 Some(diagnostic) => self.context.report(diagnostic),
-                None => self.context.defer(obligation),
+                None => self.context.obligations().defer(obligation),
             }
         }
     }

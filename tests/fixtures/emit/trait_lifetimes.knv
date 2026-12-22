@@ -2,11 +2,11 @@
 
 (struct (label 'a) (text (ref 'a str)))
 
-(enum token
+(defenum token
   (symbol (ref str))
   (number (ref str)))
 
-(trait finder
+(deftrait finder
   (find
     (fn ((ref self) (ref str)) (ref str)))
 

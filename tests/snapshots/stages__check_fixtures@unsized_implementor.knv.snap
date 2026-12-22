@@ -1,21 +1,21 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/unsized_implementor.knv
 ---
 error[L0444]: `str` has no size, so `take` cannot take `self` by value
- --> check/unsized_implementor.knv:3:16
+ --> check/unsized_implementor.knv:4:16
   |
-3 | (impl consumed str (take (text) 0))
+4 | (impl consumed str (take (text) 0))
   |                ^^^ `str` has no size
   |
   = help: take the receiver by reference, as in `(fn ((ref self)) ...)`
   = note: run `knave doc L0444` for an explanation
 
 error[L0444]: `(slice int)` has no size, so `take` cannot take `self` by value
- --> check/unsized_implementor.knv:5:16
+ --> check/unsized_implementor.knv:6:16
   |
-5 | (impl consumed (slice i64)
+6 | (impl consumed (slice i64)
   |                ^^^^^^^^^^^ `(slice int)` has no size
   |
   = help: take the receiver by reference, as in `(fn ((ref self)) ...)`

@@ -1,4 +1,5 @@
-(trait consumed (take (fn (self) i64)))
+(deftrait consumed
+  (take (fn (self) i64)))
 
 (impl consumed str (take (text) 0))
 

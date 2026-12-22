@@ -1,4 +1,4 @@
-(enum (thing a)
+(defenum (thing a)
   (callback (fn (a) bool))
   (borrow (ref a))
   (plain i64))

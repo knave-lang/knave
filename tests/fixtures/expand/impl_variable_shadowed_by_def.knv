@@ -1,4 +1,4 @@
-(trait sized
+(deftrait sized
   (size (fn ((ref self)) usize)))
 
 (impl sized (vec t) (size (v) (len v)))

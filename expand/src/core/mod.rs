@@ -3,6 +3,7 @@ mod argument_passing;
 mod argument_positions;
 mod arithmetic_operation;
 mod arithmetic_operator;
+mod autoborrowed_receiver;
 mod binder_origin;
 mod binder_renames;
 mod binding;
@@ -73,6 +74,7 @@ pub use access::Access;
 pub use argument_positions::ArgumentPositions;
 pub use arithmetic_operation::ArithmeticOperation;
 pub use arithmetic_operator::ArithmeticOperator;
+pub use autoborrowed_receiver::AutoborrowedReceiver;
 pub use binder_origin::BinderOrigin;
 pub use binder_renames::BinderRenames;
 pub use binding::{

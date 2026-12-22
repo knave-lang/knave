@@ -1,5 +1,4 @@
-(enum (labeled-pair a b)
-  (both (struct (first a) (second b))))
+(defenum (labeled-pair a b) (both :first a :second b))
 
 (defn greeter (name)
   (fn () (println (str "hi " name))))

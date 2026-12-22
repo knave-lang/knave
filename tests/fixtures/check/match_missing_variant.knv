@@ -1,6 +1,8 @@
-(enum shape (circle f64) point)
+(defenum shape
+  (circle f64)
+  point)
 
-(enum other (square i64))
+(defenum other (square i64))
 
 (type area (fn (shape) f64))
 

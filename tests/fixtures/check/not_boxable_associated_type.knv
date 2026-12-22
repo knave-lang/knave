@@ -1,4 +1,4 @@
-(trait shape
+(deftrait shape
   (type item)
   (area (fn ((ref self)) item)))
 

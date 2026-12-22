@@ -1,4 +1,4 @@
-(trait container
+(deftrait container
   (type item)
   (put (fn ((mut self) item) unit)))
 

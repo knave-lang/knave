@@ -1,4 +1,4 @@
-(trait shape (area (fn (self) f64)))
+(deftrait shape (area (fn (self) f64)))
 
 (struct circle (radius f64))
 

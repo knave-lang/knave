@@ -1,4 +1,4 @@
-(trait sized
+(deftrait sized
   (size (fn ((ref self)) usize)))
 
 (defstruct garage

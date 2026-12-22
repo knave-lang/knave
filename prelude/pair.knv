@@ -1,11 +1,12 @@
 (use prelude/macros document module)
+(use prelude/definers defenum)
 
 (module
   "Builds pairs of two values.")
 
 (export pair)
 
-(enum (pair a b)
+(defenum (pair a b)
   (rust "({0}, {1})" (drop none))
   (pair a b))
 

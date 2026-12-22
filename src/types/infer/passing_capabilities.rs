@@ -1,4 +1,4 @@
-use crate::core::BindingId;
+use crate::core::{AutoborrowedReceiver, BindingId, ParsedTemplate};
 use crate::diagnostic::Diagnostic;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
@@ -15,6 +15,7 @@ use crate::types::passing::{
 use crate::types::pasted_type::PastedType;
 use crate::types::string_view_calls::StringViewCalls;
 use crate::types::string_views::StringViews;
+use crate::types::template_ties::TemplateTies;
 use crate::types::ty::Type;
 use crate::types::type_paster::TypePaster;
 use crate::types::typed::{Borrow, PendingModeCheck, TypedArgument, TypedExpr};
@@ -36,6 +37,29 @@ impl ArgumentPassings for TypeChecker {
     ) -> Option<Result<Borrow, Diagnostic>> {
         self.argument_passing()
             .pass_held_view(callee, parameter, value)
+    }
+
+    fn pass_written_receiver(
+        &mut self,
+        site: &ArgumentSite<'_>,
+        parameter: &Type,
+        value: &TypedExpr,
+    ) -> Option<Result<Borrow, Diagnostic>> {
+        let callee = site.callee?;
+        let autoborrowed = |parsed: &ParsedTemplate, _: Option<&TemplateTies>| {
+            AutoborrowedReceiver::of(parsed).is(site.position)
+        };
+        if !self
+            .records
+            .template_borrows
+            .read_template(callee, false, autoborrowed)
+        {
+            return None;
+        }
+        let other_parameters = site.other_parameters();
+        self.argument_passing()
+            .written_receiver()
+            .pass(parameter, &other_parameters, value)
     }
 
     fn pass_to_parameter(

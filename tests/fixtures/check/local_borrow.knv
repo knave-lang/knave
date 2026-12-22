@@ -12,7 +12,9 @@
   (local text (str "hi"))
   (do (ref text)))
 
-(enum choice yes no)
+(defenum choice
+  yes
+  no)
 
 (defn choose (value)
   (local text (str "hi"))

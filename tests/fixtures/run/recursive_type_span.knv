@@ -4,7 +4,7 @@
   (rust "std::cell::Cell::new({0})"
     (where (a) (fn (a) (cell a)))))
 
-(enum tree
+(defenum tree
   (leaf i64)
   (node (cell tree)))
 

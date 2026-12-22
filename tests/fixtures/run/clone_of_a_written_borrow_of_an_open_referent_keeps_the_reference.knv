@@ -1,0 +1,23 @@
+(defn count-of (x)
+  (local n (vec x))
+  (local c (clone (ref (ref n))))
+  (len c))
+
+(type wrapped (where (a) (fn (a) int)))
+
+(defn wrapped (x) (count-of x))
+
+(defn hold (x)
+  (local c (clone (ref (ref x))))
+  (println "held"))
+
+(type held (where (a) (fn (a) unit)))
+
+(defn held (x) (hold x))
+
+(defn main ()
+  (local k 2)
+  (println (wrapped 3)
+           " "
+           (count-of (fn (y) (+ (the int y) k))))
+  (held 3))

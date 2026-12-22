@@ -1,18 +1,18 @@
-use super::ty::{GenericId, GenericParam, Type};
+use crate::types::ty::{GenericId, GenericParam, Type};
 
 #[derive(Default)]
-pub(super) struct MentionedGenerics {
+pub(in crate::types) struct MentionedGenerics {
     ids: Vec<GenericId>,
 }
 
 impl MentionedGenerics {
-    pub(super) fn of(value: &Type) -> Self {
+    pub(in crate::types) fn of(value: &Type) -> Self {
         let mut mentioned = Self::default();
         mentioned.collect(value);
         mentioned
     }
 
-    pub(super) fn collect(&mut self, value: &Type) {
+    pub(in crate::types) fn collect(&mut self, value: &Type) {
         match value {
             Type::Generic(id) if !self.ids.contains(id) => self.ids.push(*id),
             Type::Generic(_) => {}
@@ -23,7 +23,7 @@ impl MentionedGenerics {
         }
     }
 
-    pub(super) fn with_bound_arguments<'p>(
+    pub(in crate::types) fn with_bound_arguments<'p>(
         mut self,
         param_of: impl Fn(GenericId) -> Option<&'p GenericParam>,
     ) -> Self {
@@ -38,11 +38,11 @@ impl MentionedGenerics {
         self
     }
 
-    pub(super) fn get(&self, position: usize) -> Option<GenericId> {
+    pub(in crate::types) fn get(&self, position: usize) -> Option<GenericId> {
         self.ids.get(position).copied()
     }
 
-    pub(super) fn into_ids(self) -> Vec<GenericId> {
+    pub(in crate::types) fn into_ids(self) -> Vec<GenericId> {
         self.ids
     }
 }

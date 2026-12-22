@@ -1,0 +1,7 @@
+(type size-of (fn ((vec _)) int))
+
+(defn size-of (items) (len items))
+
+(defn main ()
+  (println (+ 1 "s"))
+  (println (size-of (vec 1 2))))

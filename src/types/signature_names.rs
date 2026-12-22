@@ -35,6 +35,7 @@ impl<'c> SignatureNames<'c> {
 
     fn signature_of(&self, generic: GenericId) -> Option<Vec<GenericId>> {
         let scheme = (self.schemes.settled())
+            .map(|(_, scheme)| scheme)
             .find(|scheme| scheme.params.iter().any(|param| param.id == generic));
         match scheme {
             Some(scheme) => Some(scheme.params.iter().map(|param| param.id).collect()),

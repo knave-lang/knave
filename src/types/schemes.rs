@@ -25,8 +25,8 @@ impl Schemes {
         self.settled.get(&binding)
     }
 
-    pub(super) fn settled(&self) -> impl Iterator<Item = &Scheme> {
-        self.settled.values()
+    pub(super) fn settled(&self) -> impl Iterator<Item = (BindingId, &Scheme)> {
+        (self.settled.iter()).map(|(binding, scheme)| (*binding, scheme))
     }
 
     pub(super) fn pinned(&self, binding: BindingId) -> Option<&Type> {
@@ -56,8 +56,10 @@ mod tests {
     fn a_settled_definition_has_a_scheme_and_no_pinned_type() {
         let mut schemes = Schemes::default();
         schemes.settle(SETTLED, Scheme::monomorphic(Type::unit()));
-        let bodies: Vec<&Type> = schemes.settled().map(|scheme| &scheme.body).collect();
-        assert_eq!(bodies, [&Type::unit()]);
+        let bodies: Vec<(BindingId, &Type)> = (schemes.settled())
+            .map(|(binding, scheme)| (binding, &scheme.body))
+            .collect();
+        assert_eq!(bodies, [(SETTLED, &Type::unit())]);
         assert!(schemes.scheme(SETTLED).is_some());
         assert_eq!(schemes.pinned(SETTLED), None);
     }

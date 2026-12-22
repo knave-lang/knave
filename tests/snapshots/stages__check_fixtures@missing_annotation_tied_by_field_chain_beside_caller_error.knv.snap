@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/missing_annotation_tied_by_field_chain_beside_caller_error.knv
+---
+error[L0401]: mismatched types
+  --> check/missing_annotation_tied_by_field_chain_beside_caller_error.knv:18:17
+   |
+18 |   (println (+ 1 "s"))
+   |                 ^^^ expected an integer, found `str`
+   |
+   = note: run `knave doc L0401` for an explanation

@@ -1,0 +1,12 @@
+(type count-all
+  (fn ((vec int int)) int))
+
+(defn count-all (items)
+  (local seen (vec))
+  0)
+
+(defn empty ()
+  (local seen (vec))
+  0)
+
+(defn main () (println (empty)))

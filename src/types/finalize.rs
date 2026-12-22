@@ -70,7 +70,7 @@ impl Enclosure {
 pub struct Finalizer<'c> {
     checker: &'c mut TypeChecker,
     reported: FxHashSet<TypeVar>,
-    earlier_errors: bool,
+    unresolved: Vec<(TypeVar, Diagnostic)>,
     recorded: DefinitionRecords,
     inside_operand: bool,
     enclosure: Option<Enclosure>,
@@ -78,11 +78,10 @@ pub struct Finalizer<'c> {
 
 impl<'c> Finalizer<'c> {
     pub fn new(checker: &'c mut TypeChecker) -> Self {
-        let earlier_errors = checker.diagnostics.has_errors();
         Self {
             checker,
             reported: FxHashSet::default(),
-            earlier_errors,
+            unresolved: Vec::new(),
             recorded: DefinitionRecords::default(),
             inside_operand: false,
             enclosure: None,
@@ -97,8 +96,10 @@ impl<'c> Finalizer<'c> {
         for binding in order {
             if let Some(definition) = definitions.get_mut(&binding) {
                 self.definition(definition);
+                self.defer_unresolved(binding);
             }
         }
+        (self.checker.open_annotations).note_open_after_finalizer(&self.checker.unifier);
     }
 
     fn definition(&mut self, definition: &mut TypedDefinition) {
@@ -120,6 +121,12 @@ impl<'c> Finalizer<'c> {
                 .records
                 .type_texts
                 .keep_operands(definition.binding, operands);
+        }
+    }
+
+    fn defer_unresolved(&mut self, definition: BindingId) {
+        for (var, problem) in std::mem::take(&mut self.unresolved) {
+            (self.checker.open_annotations).defer(definition, vec![var], problem);
         }
     }
 
@@ -243,9 +250,9 @@ impl<'c> Finalizer<'c> {
     }
 
     fn report_unresolved(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
-        if !self.inside_operand && self.reported.insert(var) && !self.earlier_errors {
+        if !self.inside_operand && self.reported.insert(var) {
             let problem = self.missing_annotation(site, ty);
-            self.checker.open_annotations.defer(vec![var], problem);
+            self.unresolved.push((var, problem));
         }
     }
 

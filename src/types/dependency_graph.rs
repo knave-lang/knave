@@ -91,6 +91,11 @@ impl DependencyGraph {
             .any(|dependency| bindings.contains(dependency))
     }
 
+    pub fn is_shared(&self, definition: BindingId) -> bool {
+        let mut others = (self.edges.iter()).filter(|(user, _)| **user != definition);
+        others.any(|(_, dependencies)| dependencies.contains(&definition))
+    }
+
     pub fn reachable_from(&self, roots: &[BindingId]) -> FxHashSet<BindingId> {
         let mut reached: FxHashSet<BindingId> = FxHashSet::default();
         let mut pending: Vec<BindingId> = roots.to_vec();
@@ -291,6 +296,30 @@ mod tests {
                 .dependencies()
                 .directly_depends_on_any(&[first], &failed)
         );
+    }
+
+    #[test]
+    fn a_definition_that_another_refers_to_is_shared() {
+        let mut graph = CallGraph::new();
+        let last = graph.function("last-step", &[]);
+        graph.function("middle-step", &[last]);
+        assert!(graph.dependencies().is_shared(last));
+    }
+
+    #[test]
+    fn a_definition_that_refers_to_another_is_not_shared() {
+        let mut graph = CallGraph::new();
+        let last = graph.function("last-step", &[]);
+        let middle = graph.function("middle-step", &[last]);
+        assert!(!graph.dependencies().is_shared(middle));
+    }
+
+    #[test]
+    fn a_definition_that_only_refers_to_itself_is_not_shared() {
+        let mut graph = CallGraph::new();
+        let countdown = graph.function("countdown", &[]);
+        graph.edges.insert(countdown, vec![countdown]);
+        assert!(!graph.dependencies().is_shared(countdown));
     }
 
     #[test]

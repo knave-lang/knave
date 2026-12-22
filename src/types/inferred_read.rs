@@ -42,6 +42,10 @@ impl InferredRead {
         self.read
     }
 
+    pub fn is_settled(&self) -> bool {
+        self.stage == ReadStage::Settled
+    }
+
     pub fn waits_to_settle(&self) -> bool {
         self.stage == ReadStage::Generalized
     }

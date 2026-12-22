@@ -72,7 +72,7 @@ impl<'a> VariableLinking<'a> {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::generalization_fixture::GeneralizationFixture;
+    use crate::types::generalization::GeneralizationFixture;
 
     #[test]
     fn a_bound_that_links_its_argument_joins_two_variables() {

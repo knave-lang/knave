@@ -1,4 +1,4 @@
-(enum (outcome value error)
+(defenum (outcome value error)
   (rust "Result" bare)
   (ok value)
   (err error))

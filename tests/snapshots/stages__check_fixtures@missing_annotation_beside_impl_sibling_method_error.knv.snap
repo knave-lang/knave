@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/missing_annotation_beside_impl_sibling_method_error.knv
+---
+error[L0401]: mismatched types
+  --> check/missing_annotation_beside_impl_sibling_method_error.knv:12:10
+   |
+12 |     (+ 1 "s"))
+   |          ^^^ expected an integer, found `str`
+   |
+   = note: run `knave doc L0401` for an explanation
+
+error[L0407]: type annotations needed
+  --> check/missing_annotation_beside_impl_sibling_method_error.knv:15:14
+   |
+15 |     (local w (vec))
+   |              ^^^^^ cannot infer the type `(vec _)` of this value
+   |
+help: write the type with `the`, and replace each `_` with a type
+   |
+15 |     (local w (the (vec _) (vec)))
+   |              ++++++++++++      +
+   = note: run `knave doc L0407` for an explanation

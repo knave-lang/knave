@@ -1,0 +1,12 @@
+(def twice
+  (rust "std::convert::identity({0}) * 2"
+    (where ((n integer)) (fn (n) n))
+    (u8 "{0} * 2")))
+
+(defn borrowed-double ()
+  (ref (twice 21)))
+
+(defn relayed-double () (borrowed-double))
+
+(defn main ()
+  (println (the u8 (deref (relayed-double)))))

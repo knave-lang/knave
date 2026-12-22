@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/template_borrowed_parameter_beside_a_wrapped_clone_needs_ownership.knv
+---
+error[L0503]: this value is borrowed, but the call needs to own it
+  --> check/template_borrowed_parameter_beside_a_wrapped_clone_needs_ownership.knv:20:31
+   |
+20 |   (held (vec (clone (ref r))) q))
+   |                               ^ only a borrow is available here
+   |
+   = help: pass a copy with `(clone ...)`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is borrowed, but the call needs to own it
+  --> check/template_borrowed_parameter_beside_a_wrapped_clone_needs_ownership.knv:26:36
+   |
+26 |   (opt-both (some (clone (ref r))) q))
+   |                                    ^ only a borrow is available here
+   |
+   = help: pass a copy with `(clone ...)`
+   = note: run `knave doc L0503` for an explanation

@@ -1,6 +1,6 @@
-(enum a (point))
+(defenum a (point))
 
-(enum b (point f64))
+(defenum b (point f64))
 
 (type describe (fn (b) b))
 

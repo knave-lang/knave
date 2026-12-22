@@ -1,0 +1,7 @@
+(defn main ()
+  (local bonus 100)
+  (local mk
+    (fn (x) (fn (y) (+ x y bonus))))
+  (local g (mk 1))
+  (set! bonus 5)
+  (println (g 2)))

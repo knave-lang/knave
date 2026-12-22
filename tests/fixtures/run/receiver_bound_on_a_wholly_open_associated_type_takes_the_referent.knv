@@ -1,0 +1,25 @@
+(trait container
+  (type item)
+  (peek (fn ((ref self)) item)))
+
+(struct cell (n int))
+
+(derive cell clone)
+
+(impl container cell
+  (type item int)
+  (peek (c) (:n c)))
+
+(def copied
+  (rust "{0}.clone()"
+    (where ((a clone (container b)) b)
+      (fn ((ref a)) a))))
+
+(type owned (fn (cell) int))
+
+(defn owned (c) (peek (ref c)))
+
+(defn main ()
+  (local k (new cell (n 3)))
+  (local r (ref k))
+  (println (owned (copied (ref r)))))

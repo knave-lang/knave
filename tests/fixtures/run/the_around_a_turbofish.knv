@@ -1,0 +1,73 @@
+(def converted
+  (rust "crate::rt::convert::<{to}, _>({0})"
+    (where (to from) (fn (from) to))))
+
+(def rewrapped
+  (rust "crate::rt::convert::<_, {a}>({0})"
+    (where (a) (fn (a) a))))
+
+(def total
+  (rust "{0}.into_iter().sum::<{a}>()"
+    (where (a) (fn ((vec a)) a))))
+
+(def bit
+  (rust "1 << vec![{0}].into_iter().sum::<{a}>()"
+    (where (a) (fn (a) a))))
+
+(def stopped
+  (rust "std::panic::panic_any::<{a}>({0})"
+    (where (a) (fn (a) a))))
+
+(def parser
+  (rust "|text| text.parse::<{a}>()"
+    (where (a)
+      (fn ()
+        (fn ((ref str))
+          (result a parse-int-error))))))
+
+(def items
+  (rust "crate::rt::max::<&Vec<{a}>>({0}, {1})"
+    (where ('a a)
+      (fn ((ref 'a (vec a)) (ref 'a (vec a)))
+        (ref 'a (slice a))))))
+
+(def view
+  (rust "{0}.as_slice()"
+    (fn ((ref (vec int))) (ref (slice int)))))
+
+(def same-type
+  (rust "{{ fn same_type<T>(_: T, _: T) -> bool {{ true }} same_type({0}, {1}) }}"
+    (where (a) (fn (a a) bool))))
+
+(defn result-written-by-the-turbofish ()
+  (println (the u8 (converted (the usize 4))))
+  (println (the int (total (vec 1 2)))))
+
+(defn result-left-to-the-block ()
+  (println (the u8 (rewrapped 3)))
+  (println (the int (bit 40))))
+
+(defn successor-or-stop ((n int))
+  (if (> n 0)
+    (+ 1 (the int (stopped n)))
+    n))
+
+(defn parsed ()
+  (println (unwrap-ok ((the (fn ((ref str))
+                              (result u8 parse-int-error))
+                            (parser))
+                       "3"))))
+
+(defn coerced ()
+  (local left (vec 1 2))
+  (local right (vec 3))
+  (println (same-type (the (ref (slice int))
+                           (items (ref left) (ref right)))
+                      (view (ref right)))))
+
+(defn main ()
+  (result-written-by-the-turbofish)
+  (result-left-to-the-block)
+  (println (successor-or-stop 0))
+  (parsed)
+  (coerced))

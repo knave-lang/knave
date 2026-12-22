@@ -1,0 +1,16 @@
+[package]
+name = "counting-compiler"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "counting-compiler"
+path = "../../src/main.rs"
+required-features = ["counters"]
+
+[dependencies]
+knave = { path = "../.." }
+
+[features]
+counters = []

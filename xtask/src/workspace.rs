@@ -1,11 +1,10 @@
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use serde_json::Value;
 
 use crate::cargo::Cargo;
 use crate::failure::TaskFailure;
-use crate::workspace_tests::WorkspaceTests;
 
 pub struct CargoWorkspace {
     root: PathBuf,
@@ -48,6 +47,13 @@ impl CargoWorkspace {
         directories
     }
 
+    pub fn manifest_of(&self, package_name: &str) -> Option<PathBuf> {
+        self.packages
+            .iter()
+            .find(|package| package.name == package_name)
+            .map(|package| package.manifest.clone())
+    }
+
     fn directories_of(&self, packages: &[MemberPackage]) -> BTreeSet<PathBuf> {
         Self::targets(packages)
             .filter_map(|target| target.source_file.parent())
@@ -55,32 +61,7 @@ impl CargoWorkspace {
             .collect()
     }
 
-    pub fn tests(&self) -> Result<WorkspaceTests, TaskFailure> {
-        let root_package = self
-            .root_package_name()
-            .ok_or_else(TaskFailure::metadata_malformed)?;
-        Ok(WorkspaceTests {
-            root_package,
-            members: self.member_names(),
-            integration_tests: self.integration_test_names(),
-        })
-    }
-
-    fn root_package_name(&self) -> Option<String> {
-        self.packages
-            .iter()
-            .chain(&self.tooling)
-            .find(|package| package.manifest == Path::new(Self::MANIFEST))
-            .map(|package| package.name.clone())
-    }
-
-    fn member_names(&self) -> BTreeSet<String> {
-        let mut names = self.package_names();
-        names.extend(self.tooling.iter().map(|package| package.name.clone()));
-        names
-    }
-
-    fn integration_test_names(&self) -> BTreeSet<String> {
+    pub fn integration_test_names(&self) -> BTreeSet<String> {
         self.packages
             .iter()
             .chain(&self.tooling)
@@ -141,8 +122,23 @@ impl<'a> WorkspaceRoot<'a> {
     }
 
     fn within(&self, path: &str) -> PathBuf {
-        let path = Path::new(path);
-        path.strip_prefix(self.path).unwrap_or(path).to_path_buf()
+        let path = Self::without_parent_steps(Path::new(path));
+        path.strip_prefix(self.path)
+            .map(Path::to_path_buf)
+            .unwrap_or(path)
+    }
+
+    fn without_parent_steps(path: &Path) -> PathBuf {
+        path.components()
+            .fold(PathBuf::new(), |mut resolved, component| {
+                match component {
+                    Component::ParentDir => {
+                        resolved.pop();
+                    }
+                    _ => resolved.push(component),
+                }
+                resolved
+            })
     }
 }
 
@@ -226,12 +222,18 @@ pub struct WorkspaceFixture;
 #[cfg(test)]
 impl WorkspaceFixture {
     const METADATA: &'static str = include_str!("../fixtures/workspace/metadata.json");
+    const METADATA_WITH_COUNTING_COMPILER: &'static str =
+        include_str!("../fixtures/workspace/counting-metadata.json");
     const METADATA_WITHOUT_CRATES: &'static str =
         r#"{ "packages": [], "workspace_root": "/ledger" }"#;
     const DIRECTORY: &'static str = "fixtures/workspace";
 
     pub fn workspace() -> CargoWorkspace {
         Self::parsed(Self::METADATA)
+    }
+
+    pub fn with_counting_compiler() -> CargoWorkspace {
+        Self::parsed(Self::METADATA_WITH_COUNTING_COMPILER)
     }
 
     pub fn without_crates() -> CargoWorkspace {
@@ -305,6 +307,25 @@ mod tests {
     }
 
     #[test]
+    fn a_crate_that_borrows_the_source_of_another_adds_no_source_directory() {
+        let root = WorkspaceFixture::root();
+        assert_eq!(
+            WorkspaceFixture::with_counting_compiler().source_directories(),
+            BTreeSet::from([root.join("src")])
+        );
+    }
+
+    #[test]
+    fn finds_the_manifest_of_a_package_by_its_name() {
+        let workspace = WorkspaceFixture::workspace();
+        assert_eq!(
+            workspace.manifest_of("ledger-syntax"),
+            Some(PathBuf::from("syntax/Cargo.toml"))
+        );
+        assert_eq!(workspace.manifest_of("ledger-reports"), None);
+    }
+
+    #[test]
     fn names_each_package_but_not_its_tooling() {
         assert_eq!(
             WorkspaceFixture::workspace().package_names(),
@@ -317,32 +338,6 @@ mod tests {
         assert_eq!(
             WorkspaceFixture::workspace().crate_names(),
             BTreeSet::from(["ledger_lang".to_string(), "ledger_syntax".to_string()])
-        );
-    }
-
-    #[test]
-    fn splits_the_tests_between_the_root_package_and_every_other_member() {
-        let tests = WorkspaceFixture::workspace().tests().unwrap();
-        assert_eq!(tests.root_package, "ledger-lang");
-        assert_eq!(
-            tests.members_beside_the_root(),
-            BTreeSet::from(["ledger-syntax", "xtask"].map(String::from))
-        );
-    }
-
-    #[test]
-    fn names_the_package_whose_manifest_sits_at_the_workspace_root() {
-        assert_eq!(
-            WorkspaceFixture::workspace().root_package_name(),
-            Some("ledger-lang".to_string())
-        );
-    }
-
-    #[test]
-    fn names_each_member_with_its_tooling() {
-        assert_eq!(
-            WorkspaceFixture::workspace().member_names(),
-            BTreeSet::from(["ledger-lang", "ledger-syntax", "xtask"].map(String::from))
         );
     }
 

@@ -7,7 +7,7 @@
 (defstruct gauge
   :level i64)
 
-(trait mileage
+(deftrait mileage
   (record! (fn ((ref self) (mut (vec i64))) unit)
     (push! argument-1 9)))
 

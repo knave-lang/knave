@@ -21,6 +21,10 @@ impl<'a> UnreadableFile<'a> {
         output.write_unreadable(self.path, &self.to_string());
         Self::EXIT_STATUS
     }
+
+    pub fn warn_to(&self, output: &dyn MessageOutput) {
+        output.write_warning(&self.to_string());
+    }
 }
 
 impl Display for UnreadableFile<'_> {
@@ -45,19 +49,24 @@ mod tests {
     use crate::cli::exit_status::ExitStatus;
 
     #[derive(Default)]
-    struct RecordedErrors {
+    struct RecordedMessages {
         errors: RefCell<Vec<String>>,
+        warnings: RefCell<Vec<String>>,
     }
 
-    impl MessageOutput for RecordedErrors {
+    impl MessageOutput for RecordedMessages {
         fn write_error(&self, message: &str) {
             self.errors.borrow_mut().push(message.to_string());
+        }
+
+        fn write_warning(&self, message: &str) {
+            self.warnings.borrow_mut().push(message.to_string());
         }
     }
 
     struct UnreadableFixture {
         error: io::Error,
-        output: RecordedErrors,
+        output: RecordedMessages,
     }
 
     impl UnreadableFixture {
@@ -68,7 +77,7 @@ mod tests {
         fn new() -> Self {
             Self {
                 error: io::Error::new(io::ErrorKind::NotFound, Self::CAUSE),
-                output: RecordedErrors::default(),
+                output: RecordedMessages::default(),
             }
         }
 
@@ -96,6 +105,17 @@ mod tests {
         let fixture = UnreadableFixture::new();
         fixture.report();
         assert_eq!(fixture.errors(), [UnreadableFixture::DESCRIPTION]);
+    }
+
+    #[test]
+    fn writes_its_description_as_a_warning_when_warned() {
+        let fixture = UnreadableFixture::new();
+        fixture.file().warn_to(&fixture.output);
+        let written = (fixture.errors(), fixture.output.warnings.borrow().clone());
+        assert_eq!(
+            written,
+            (Vec::new(), vec![UnreadableFixture::DESCRIPTION.to_string()])
+        );
     }
 
     #[test]

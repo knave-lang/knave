@@ -1,4 +1,4 @@
-(trait pairing
+(deftrait pairing
   (first-copy (fn ((ref self)) bool))
 
   (first-two-equal

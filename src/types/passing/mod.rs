@@ -16,6 +16,7 @@ mod passing_facts;
 #[cfg(test)]
 mod passing_fixture;
 mod passing_tables;
+mod referent_traits;
 mod shared_argument_depths;
 mod shared_arguments;
 mod shared_call;
@@ -25,6 +26,7 @@ mod shared_variable_group;
 mod shared_variables;
 mod view_argument_borrows;
 mod written_mut_blame;
+mod written_receiver;
 
 pub(super) use argument_passing::ArgumentPassing;
 pub(super) use callee_passing::CalleePassing;

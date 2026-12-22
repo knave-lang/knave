@@ -1,0 +1,14 @@
+(defstruct book
+  :items (vec int int))
+
+(defn read-it (b)
+  (do
+    (local v (vec))
+    (push! v (:items b))
+    0))
+
+(defn empty ()
+  (local v (vec))
+  0)
+
+(defn main () (println (empty)))

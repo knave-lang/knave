@@ -1,7 +1,7 @@
 (defstruct tally
   :counter (fn ((iterator (ref i64))) int))
 
-(enum survey
+(defenum survey
   (counted (option (fn ((option (iterator i64))) int)))
   skipped)
 

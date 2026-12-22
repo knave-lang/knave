@@ -1,0 +1,160 @@
+(defstruct wide
+  :left i64
+  :middle i64
+  :right i64)
+
+(defstruct holder
+  :held (ref int))
+
+(defn first-name (names default)
+  (unwrap-or (first names) default))
+
+(defn first-wide (boxes default)
+  (unwrap-or (first boxes) default))
+
+(defn first-borrow (years (default (ref int)))
+  (unwrap-or (first years) default))
+
+(defn head (years)
+  (unwrap-or (first years) 0))
+
+(defn hold (years)
+  (->holder (unwrap-or (first years) 0)))
+
+(defn pick (years early)
+  (if early
+    (unwrap-or (first years) 0)
+    (at years 1)))
+
+(defn largest (years)
+  (loop (i 0
+         best (unwrap-or (first years) 0))
+    (if (= i (len years))
+      best
+      (recur (+ i 1)
+             (if (> (at years i) best)
+               (at years i)
+               best)))))
+
+(defn print-first (years (default int))
+  (println (unwrap-or (first years) default)))
+
+(type either
+  (where (a)
+    (fn ((option a) (option a) a) a)))
+
+(defn either (left right default)
+  (unwrap-or left (unwrap-or right default)))
+
+(type either-year
+  (fn ((ref (vec int)) int) int))
+
+(defn either-year (years default)
+  (either (first years) (last years) default))
+
+(type last-or
+  (where (a) (fn ((vec a) a) a)))
+
+(defn last-or (items default)
+  (let (rest items)
+    (unwrap-or (pop! rest) default)))
+
+(type last-year
+  (fn ((ref int) int) int))
+
+(defn last-year (year default)
+  (last-or (vec year) default))
+
+(type count-beside
+  (where (a)
+    (fn ((option a) (vec a)) int)))
+
+(defn count-beside (found others)
+  (if (some? found)
+    (+ (len others) 1)
+    (len others)))
+
+(defn count-years ((years (ref (vec int)))
+                   (others (vec (ref int))))
+  (count-beside (first years) others))
+
+(type count-after
+  (where (a)
+    (fn ((option a) a (vec a)) int)))
+
+(defn count-after (found _default others)
+  (if (some? found)
+    (+ (len others) 1)
+    (len others)))
+
+(defn count-with-default ((years (ref (vec int)))
+                          (default int)
+                          (others (vec (ref int))))
+  (count-after (first years) default others))
+
+(type found-or
+  (where (a) (fn ((option a) a int) a)))
+
+(defn found-or (found default _attempts)
+  (unwrap-or found default))
+
+(defn first-attempted ((years (ref (vec int))) (attempts int))
+  (found-or (first years) 0 attempts))
+
+(type default-or
+  (where (a) (fn (a (option a) int) a)))
+
+(defn default-or (default found _attempts)
+  (unwrap-or found default))
+
+(type or-default
+  (where (a) (fn (a (option a)) a)))
+
+(defn or-default (default found) (unwrap-or found default))
+
+(type lent-or
+  (fn ((option (ref int)) (ref int)) int))
+
+(defn lent-or (found default)
+  (deref (unwrap-or found default)))
+
+(defn lent-year (years (default int))
+  (lent-or (first years) default))
+
+(type read-or
+  (fn ((ref (option (ref int))) int) int))
+
+(defn read-or (found default)
+  (unwrap-or (deref found) default))
+
+(defn main ()
+  (let (names (vec (str "Zoe"))
+        boxes (vec (->wide 1 2 3)))
+    (println (first-name names (str "Kona")))
+    (println (:right (first-wide boxes (->wide 0 0 0)))))
+  (let (years (vec 2020 2021)
+        fallback 2000
+        captured (fn ()
+                   (unwrap-or (first years) fallback)))
+    (println (first-borrow years (ref fallback)))
+    (println (head years))
+    (println (deref (head years)))
+    (println (:held (hold years)))
+    (println (pick years true))
+    (println (largest years))
+    (print-first years 9)
+    (println (either-year years 9))
+    (println (last-year (ref fallback) 9))
+    (println (count-years years (vec (ref fallback))))
+    (println (count-with-default years 9 (vec (ref fallback))))
+    (println (first-attempted years 3))
+    (println (lent-year years 9))
+    (let (found (first years))
+      (println (read-or found 9)))
+    (println (captured))
+    (let (or-attempted (fn (default attempts)
+                         (default-or default (first years) attempts)))
+      (println (or-attempted 9 3)))
+    (let (or-first (fn (default)
+                     (or-default default (first years))))
+      (println (or-first 9)))))

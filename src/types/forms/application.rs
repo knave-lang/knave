@@ -6,6 +6,7 @@ use crate::core::{BindingId, Expr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
+use crate::types::expected_call::ExpectedCall;
 use crate::types::function_shape::FunctionShape;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
@@ -88,7 +89,9 @@ where
         if coercion.is_none() {
             self.expect_result(context, expected, &result)?;
         }
-        let typed_arguments = context.type_arguments(Some(&callee), &parameters, self.arguments)?;
+        let expected_call = ExpectedCall::of_result(&parameters, expected);
+        let typed_arguments =
+            context.type_arguments(Some(&callee), &expected_call, self.arguments)?;
         let call = TypedExpr {
             kind: TypedExprKind::Call(Box::new(callee), typed_arguments),
             ty: result,
@@ -165,6 +168,7 @@ mod tests {
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
     use crate::types::expectation::Expectation;
+    use crate::types::expected_call::ExpectedCall;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
         ArgumentTyping, BoxCoercion, CalleeFunctions, ChildTyping, ExpressionForm, TypeCoercions,
@@ -258,7 +262,7 @@ mod tests {
         fn type_arguments(
             &mut self,
             _callee: Option<&TypedExpr>,
-            _parameters: &[Type],
+            _expected: &ExpectedCall<'_>,
             arguments: &[Expr],
         ) -> Result<Vec<TypedArgument>, Diagnostic> {
             Ok(arguments

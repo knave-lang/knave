@@ -1,4 +1,6 @@
-(enum flag on off)
+(defenum flag
+  on
+  off)
 
 (def read-flag
   (macro (form)

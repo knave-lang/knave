@@ -3,15 +3,15 @@ use crate::source::Span;
 use crate::types::problems::TypeProblems;
 
 pub(super) enum Exhaustiveness {
-    Missing(Vec<String>),
+    Missing { shown: Vec<String>, count: usize },
     OnlyWithGuards,
     Complete,
 }
 
 impl Exhaustiveness {
     pub(super) fn report(&self, span: Span, diagnostics: &mut Diagnostics) {
-        if let Exhaustiveness::Missing(cases) = self {
-            diagnostics.push(TypeProblems::non_exhaustive_match(cases, span));
+        if let Exhaustiveness::Missing { shown, count } = self {
+            diagnostics.push(TypeProblems::non_exhaustive_match(shown, *count, span));
         }
     }
 

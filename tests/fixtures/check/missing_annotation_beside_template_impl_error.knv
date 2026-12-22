@@ -1,0 +1,16 @@
+(deftrait shape
+  (area (fn ((ref self)) int)))
+
+(defstruct square
+  :side int)
+
+(defmacro mk ()
+  (template (impl shape square (area (s) (+ 1 "s")))))
+
+(mk)
+
+(defn empty ()
+  (local v (vec))
+  0)
+
+(defn main () (println (empty)))

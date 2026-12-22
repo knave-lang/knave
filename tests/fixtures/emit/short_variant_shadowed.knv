@@ -1,4 +1,6 @@
-(enum result (ok i64) (err string))
+(defenum result
+  (ok i64)
+  (err string))
 
 (type settle (fn (result) i64))
 

@@ -1,18 +1,19 @@
 use std::env;
 use std::fs;
 use std::io::ErrorKind;
-use std::num::NonZeroUsize;
-use std::panic;
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitStatus, Output, Stdio};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::thread;
+use std::process::{Command, Output, Stdio};
+
+use knave_agree::ParallelMap;
 
 use super::collection_toggles::CollectionToggles;
 use super::compiler::BuiltCompiler;
+use super::measured_run::MeasuredRun;
 use super::measurement::Measurement;
+use super::output_file::OutputFile;
 use super::profile::{EntryPointCheck, ProfileReader};
 use super::results::{Counters, ProgramResult};
+use super::run_outcome::RunOutcome;
 use crate::failure::TaskFailure;
 
 pub struct Callgrind {
@@ -35,8 +36,6 @@ impl Callgrind {
         "--compress-pos=no",
         "--dump-instr=no",
     ];
-    pub const FRONT_END_COMMAND: &'static str = "emit";
-    const PROFILE_EXTENSION: &'static str = "callgrind";
 
     pub fn new(
         compiler: BuiltCompiler,
@@ -50,65 +49,29 @@ impl Callgrind {
         }
     }
 
-    pub fn measure_all(&self, programs: &[PathBuf]) -> Result<Vec<ProgramResult>, TaskFailure> {
-        let next = AtomicUsize::new(0);
-        let mut measured: Vec<(usize, Result<ProgramResult, TaskFailure>)> =
-            thread::scope(|scope| {
-                let workers: Vec<_> = (0..Self::worker_count())
-                    .map(|_| scope.spawn(|| self.measure_until_done(programs, &next)))
-                    .collect();
-                workers
-                    .into_iter()
-                    .flat_map(|worker| {
-                        worker
-                            .join()
-                            .unwrap_or_else(|panic| panic::resume_unwind(panic))
-                    })
-                    .collect()
-            });
-        measured.sort_by_key(|(index, _)| *index);
-        measured.into_iter().map(|(_, result)| result).collect()
+    pub fn measure_all(&self, runs: &[MeasuredRun]) -> Result<Vec<ProgramResult>, TaskFailure> {
+        ParallelMap::on_every_core()
+            .outcomes_in_order(runs, |run| self.measure(run))
+            .into_iter()
+            .collect()
     }
 
-    fn measure_until_done(
-        &self,
-        programs: &[PathBuf],
-        next: &AtomicUsize,
-    ) -> Vec<(usize, Result<ProgramResult, TaskFailure>)> {
-        let mut measured = Vec::new();
-        loop {
-            let index = next.fetch_add(1, Ordering::Relaxed);
-            let Some(program) = programs.get(index) else {
-                return measured;
-            };
-            measured.push((index, self.measure(program)));
-        }
-    }
-
-    fn worker_count() -> usize {
-        thread::available_parallelism().map_or(1, NonZeroUsize::get)
-    }
-
-    fn measure(&self, program: &Path) -> Result<ProgramResult, TaskFailure> {
-        let profile = self.profile_path(program);
+    fn measure(&self, run: &MeasuredRun) -> Result<ProgramResult, TaskFailure> {
+        let profile = run.profile_within(&self.profiles);
         Self::remove_stale(&profile)?;
-        let output = self.run(program, &profile)?;
-        let measurement = match RunOutcome::of(output.status) {
-            RunOutcome::Accepted => Some(self.read_profile(program, &profile, &output.stderr)?),
+        let output = self.run(run, &profile)?;
+        let measurement = match RunOutcome::of(&output) {
+            RunOutcome::Accepted => Some(self.read_profile(run, &profile, &output.stderr)?),
             RunOutcome::Rejected => {
-                Self::require_profile(program, &profile, &output.stderr)?;
+                Self::require_profile(run, &profile, &output.stderr)?;
                 None
             }
             RunOutcome::Crashed => {
-                return Err(TaskFailure::run_crashed(
-                    program,
-                    output.status,
-                    &output.stderr,
-                ));
+                return Err(TaskFailure::run_crashed(run, output.status, &output.stderr));
             }
         };
         Ok(ProgramResult {
-            program: Self::name_of(program),
+            program: run.result_name(),
             measurement,
             counters: Counters::new(),
         })
@@ -116,33 +79,40 @@ impl Callgrind {
 
     fn read_profile(
         &self,
-        program: &Path,
+        run: &MeasuredRun,
         profile: &Path,
         stderr: &[u8],
     ) -> Result<Measurement, TaskFailure> {
-        let text = fs::read_to_string(profile)
-            .map_err(|_| TaskFailure::profile_missing(program, stderr))?;
-        ProfileReader::new(&self.compiler.crate_names, self.entry_point_check)
-            .read(&text)
-            .map_err(|failure| failure.while_measuring(program))
+        let text =
+            fs::read_to_string(profile).map_err(|_| TaskFailure::profile_missing(run, stderr))?;
+        ProfileReader::new(
+            &self.compiler.crate_names,
+            self.entry_point_check,
+            run.command(),
+        )
+        .read(&text)
+        .map_err(|failure| failure.while_measuring(run))
     }
 
-    fn require_profile(program: &Path, profile: &Path, stderr: &[u8]) -> Result<(), TaskFailure> {
+    fn require_profile(
+        run: &MeasuredRun,
+        profile: &Path,
+        stderr: &[u8],
+    ) -> Result<(), TaskFailure> {
         match profile.exists() {
             true => Ok(()),
-            false => Err(TaskFailure::profile_missing(program, stderr)),
+            false => Err(TaskFailure::profile_missing(run, stderr)),
         }
     }
 
-    fn run(&self, program: &Path, profile: &Path) -> Result<Output, TaskFailure> {
-        fs::create_dir_all(&self.profiles)
-            .map_err(|error| TaskFailure::unwritable(&self.profiles, error))?;
-        self.command(program, profile)
+    fn run(&self, run: &MeasuredRun, profile: &Path) -> Result<Output, TaskFailure> {
+        OutputFile::new(profile).create_parent()?;
+        self.command(run, profile)
             .output()
             .map_err(TaskFailure::valgrind_missing)
     }
 
-    fn command(&self, program: &Path, profile: &Path) -> Command {
+    fn command(&self, run: &MeasuredRun, profile: &Path) -> Command {
         let mut command = Command::new(Self::VALGRIND);
         command
             .env_clear()
@@ -155,17 +125,11 @@ impl Callgrind {
             .args(CollectionToggles::options())
             .arg(format!("--callgrind-out-file={}", profile.display()))
             .arg(&self.compiler.executable)
-            .arg(Self::FRONT_END_COMMAND)
-            .arg(program)
-            .current_dir(program.parent().unwrap_or(Path::new(".")))
+            .arg(run.command().name())
+            .arg(run.program())
+            .current_dir(run.directory())
             .stdout(Stdio::null());
         command
-    }
-
-    fn profile_path(&self, program: &Path) -> PathBuf {
-        self.profiles
-            .join(Self::name_of(program))
-            .with_extension(Self::PROFILE_EXTENSION)
     }
 
     fn remove_stale(profile: &Path) -> Result<(), TaskFailure> {
@@ -176,65 +140,41 @@ impl Callgrind {
             _ => Ok(()),
         }
     }
-
-    fn name_of(program: &Path) -> String {
-        program
-            .file_stem()
-            .map(|stem| stem.to_string_lossy().into_owned())
-            .unwrap_or_default()
-    }
-}
-
-pub enum RunOutcome {
-    Accepted,
-    Rejected,
-    Crashed,
-}
-
-impl RunOutcome {
-    const PROGRAM_ERRORS_EXIT_CODE: i32 = 1;
-
-    pub fn of(status: ExitStatus) -> Self {
-        match status.code() {
-            Some(0) => Self::Accepted,
-            Some(Self::PROGRAM_ERRORS_EXIT_CODE) => Self::Rejected,
-            _ => Self::Crashed,
-        }
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
     use std::ffi::OsStr;
-    use std::os::unix::process::ExitStatusExt;
 
     use super::*;
+    use crate::bench::measured_command::MeasuredCommand;
 
     struct CallgrindFixture;
 
     impl CallgrindFixture {
         const EXECUTABLE: &'static str = "/checkout/target/benchmark/compiler";
         const PROFILES: &'static str = "/profiles";
-        const PROGRAM: &'static str = "/checkout/corpus/inventory";
+        const PROGRAM: &'static str = "/checkout/corpus/inventory.knv";
         const PROFILE: &'static str = "/profiles/inventory.callgrind";
 
         fn arguments_starting_with(prefix: &str) -> Vec<String> {
-            Self::arguments()
+            Self::arguments(MeasuredCommand::Emit)
                 .into_iter()
                 .filter(|argument| argument.starts_with(prefix))
                 .collect()
         }
 
-        fn arguments() -> Vec<String> {
-            Self::command()
+        fn arguments(command: MeasuredCommand) -> Vec<String> {
+            Self::command(command)
                 .get_args()
                 .map(|argument| argument.to_string_lossy().into_owned())
                 .collect()
         }
 
-        fn command() -> Command {
-            Self::callgrind().command(Path::new(Self::PROGRAM), Path::new(Self::PROFILE))
+        fn command(command: MeasuredCommand) -> Command {
+            let run = MeasuredRun::new(command, PathBuf::from(Self::PROGRAM));
+            Self::callgrind().command(&run, Path::new(Self::PROFILE))
         }
 
         fn callgrind() -> Callgrind {
@@ -252,7 +192,7 @@ mod tests {
 
     #[test]
     fn turns_off_glibc_fastbins() {
-        let command = CallgrindFixture::command();
+        let command = CallgrindFixture::command(MeasuredCommand::Emit);
         let tuning = command
             .get_envs()
             .find(|(variable, _)| *variable == OsStr::new(Callgrind::ALLOCATOR_TUNING))
@@ -272,55 +212,25 @@ mod tests {
     }
 
     #[test]
+    fn ends_with_the_command_of_the_run_on_its_program() {
+        for command in MeasuredCommand::ALL {
+            let arguments = CallgrindFixture::arguments(command);
+            assert!(
+                arguments.ends_with(&[
+                    CallgrindFixture::EXECUTABLE.to_string(),
+                    command.name().to_string(),
+                    CallgrindFixture::PROGRAM.to_string(),
+                ]),
+                "{arguments:?}"
+            );
+        }
+    }
+
+    #[test]
     fn leaves_collection_off_at_the_start_of_each_thread() {
         assert_eq!(
             CallgrindFixture::arguments_starting_with("--collect-atstart"),
             Vec::<String>::new()
         );
-    }
-
-    struct RunOutcomeFixture;
-
-    impl RunOutcomeFixture {
-        const EXITED_WITH_SUCCESS: i32 = 0;
-        const EXITED_WITH_PROGRAM_ERRORS: i32 = 256;
-        const KILLED_BY_SEGMENTATION_FAULT: i32 = 11;
-        const EXITED_WITH_PANIC: i32 = 101 << 8;
-
-        fn of(raw_wait_status: i32) -> RunOutcome {
-            RunOutcome::of(ExitStatus::from_raw(raw_wait_status))
-        }
-    }
-
-    #[test]
-    fn a_successful_run_is_accepted() {
-        assert!(matches!(
-            RunOutcomeFixture::of(RunOutcomeFixture::EXITED_WITH_SUCCESS),
-            RunOutcome::Accepted
-        ));
-    }
-
-    #[test]
-    fn a_run_that_reports_program_errors_is_rejected() {
-        assert!(matches!(
-            RunOutcomeFixture::of(RunOutcomeFixture::EXITED_WITH_PROGRAM_ERRORS),
-            RunOutcome::Rejected
-        ));
-    }
-
-    #[test]
-    fn a_run_killed_by_a_signal_crashed() {
-        assert!(matches!(
-            RunOutcomeFixture::of(RunOutcomeFixture::KILLED_BY_SEGMENTATION_FAULT),
-            RunOutcome::Crashed
-        ));
-    }
-
-    #[test]
-    fn a_run_that_panicked_crashed() {
-        assert!(matches!(
-            RunOutcomeFixture::of(RunOutcomeFixture::EXITED_WITH_PANIC),
-            RunOutcome::Crashed
-        ));
     }
 }

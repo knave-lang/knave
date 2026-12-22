@@ -1,4 +1,4 @@
-(enum (tree a)
+(defenum (tree a)
   (node (tree a) a (tree a))
   leaf)
 

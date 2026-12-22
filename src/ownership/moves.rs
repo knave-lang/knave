@@ -6,10 +6,12 @@ use super::bound_closure_kinds::BoundClosureKinds;
 use super::bound_field_moves::BoundFieldMoves;
 use super::deferred_closure_locals::DeferredClosureLocals;
 use super::lambda_parameters::LambdaParameters;
+use super::move_report::MoveReport;
 use super::moved_definition_problems::MovedDefinitionProblems;
 use super::moved_place::MovedPlace;
 use super::moved_value_problems::{CopyBound, MoveSpans, MovedValueProblems};
 use super::moved_values::{FieldPath, MoveSite, MovedValues};
+use super::moving_read::MovingRead;
 use super::mutation::ChangedValues;
 use super::pending_diagnostic::PendingDiagnostic;
 use super::problems::OwnershipProblems;
@@ -38,12 +40,6 @@ impl MovedUse<'_> {
         let (used, moved) = (self.span, self.site.span());
         MoveSpans { used, moved }
     }
-}
-
-#[derive(Default)]
-pub struct MoveReport {
-    pub diagnostics: Vec<Diagnostic>,
-    pub inferred_copies: InferredCopies,
 }
 
 pub struct MoveChecker<'a> {
@@ -113,7 +109,7 @@ impl<'a> MoveChecker<'a> {
 
     fn report(self) -> MoveReport {
         MoveReport {
-            diagnostics: self.bound_field_moves.settle(self.diagnostics),
+            problems: self.bound_field_moves.settle(self.diagnostics),
             inferred_copies: self.inferred_copies,
         }
     }
@@ -174,7 +170,7 @@ impl<'a> MoveChecker<'a> {
 
     fn leaf(&mut self, leaf: &TypedLeaf, expr: &TypedExpr, usage: ReadUsage) {
         match leaf {
-            TypedLeaf::Local(binding) => self.local(*binding, &expr.ty, expr.span, usage),
+            TypedLeaf::Local(binding) => self.local(*binding, expr, usage),
             TypedLeaf::Global(binding) if usage == ReadUsage::Move => {
                 self.stored_definition(*binding, expr)
             }
@@ -219,7 +215,7 @@ impl<'a> MoveChecker<'a> {
                 let unlisted = bases.unlisted_fields(update, fields);
                 let moved = bases.moved_fields(&unlisted);
                 self.unlisted_read(&place, Self::root_span(base), &unlisted);
-                self.move_fields(&place, base.span, moved);
+                self.move_fields(&place, MovingRead::of(base), moved);
             }
             StructUpdateOrder::BaseFirst => {
                 self.expr(base, ReadUsage::Move);
@@ -240,7 +236,7 @@ impl<'a> MoveChecker<'a> {
         };
         self.place_read(&place, Self::root_span(read));
         if usage.moves_field(read, &place, &self.copy) {
-            self.move_field(&place, read.span);
+            self.move_field(&place, MovingRead::of(read));
         }
     }
 
@@ -274,9 +270,9 @@ impl<'a> MoveChecker<'a> {
         }
     }
 
-    fn move_fields(&mut self, place: &FieldPlace, span: Span, moving: Vec<Rc<str>>) {
+    fn move_fields(&mut self, place: &FieldPlace, read: MovingRead, moving: Vec<Rc<str>>) {
         let moved = MovedPlace::of(place, self.bindings).owned();
-        let site = MoveSite::Field { span, place: moved };
+        let site = MoveSite::Field { read, place: moved };
         for field in moving {
             let mut path = Self::field_path(place);
             path.push(field);
@@ -284,7 +280,7 @@ impl<'a> MoveChecker<'a> {
         }
     }
 
-    fn move_field(&mut self, place: &FieldPlace, span: Span) {
+    fn move_field(&mut self, place: &FieldPlace, read: MovingRead) {
         if self.copy.is_copy(place.root_type) {
             return;
         }
@@ -292,7 +288,7 @@ impl<'a> MoveChecker<'a> {
         let earlier = self.moved.site_overlapping(place.root, path);
         self.bound_field_moves.record_moved_again(earlier);
         let moved = MovedPlace::of(place, self.bindings);
-        let site = self.bound_field_moves.field_site(span, moved);
+        let site = self.bound_field_moves.field_site(read, moved);
         self.moved
             .move_field(place.root, Self::field_path(place), site);
     }
@@ -453,10 +449,12 @@ impl<'a> MoveChecker<'a> {
         }
     }
 
-    fn local(&mut self, binding: BindingId, ty: &Type, span: Span, usage: ReadUsage) {
+    fn local(&mut self, binding: BindingId, read: &TypedExpr, usage: ReadUsage) {
         match self.moved.site(binding) {
-            Some(site) => self.use_after_move(&FieldPlace::whole(binding, ty), span, &site),
-            None => self.record_use(binding, ty, span, usage),
+            Some(site) => {
+                self.use_after_move(&FieldPlace::whole(binding, &read.ty), read.span, &site)
+            }
+            None => self.record_use(binding, read, usage),
         }
     }
 
@@ -551,10 +549,10 @@ impl<'a> MoveChecker<'a> {
         None
     }
 
-    fn record_use(&mut self, binding: BindingId, ty: &Type, span: Span, usage: ReadUsage) {
-        let is_copy = self.copy.is_copy(ty) || self.closure_kinds.is_copied(binding);
+    fn record_use(&mut self, binding: BindingId, read: &TypedExpr, usage: ReadUsage) {
+        let is_copy = self.copy.is_copy(&read.ty) || self.closure_kinds.is_copied(binding);
         if usage == ReadUsage::Move && !is_copy {
-            self.moved.move_whole(binding, span);
+            self.moved.move_whole(binding, MovingRead::of(read));
             self.bound_field_moves.record_move(binding);
         }
     }

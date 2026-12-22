@@ -1,3 +1,5 @@
 (export color)
 
-(enum color red (custom i64))
+(defenum color
+  red
+  (custom i64))

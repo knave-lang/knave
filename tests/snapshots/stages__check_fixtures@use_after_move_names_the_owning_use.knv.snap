@@ -1,0 +1,197 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/use_after_move_names_the_owning_use.knv
+---
+error[L0501]: use of moved value `cars`
+  --> check/use_after_move_names_the_owning_use.knv:14:8
+   |
+ 4 | (defn open (cars) (->garage :cars cars))
+   |                                   ---- `open` owns `cars` because of this use
+...
+13 |   (println (len (:cars (open cars))))
+   |                              ---- value moved here
+14 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+13 -   (println (len (:cars (open cars))))
+13 +   (println (len (:cars (open (clone cars)))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/use_after_move_names_the_owning_use.knv:18:8
+   |
+ 6 | (defn reopen (cars) (open cars))
+   |                           ---- `reopen` owns `cars` because of this use
+...
+17 |   (println (len (:cars (reopen cars))))
+   |                                ---- value moved here
+18 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+17 -   (println (len (:cars (reopen cars))))
+17 +   (println (len (:cars (reopen (clone cars)))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/use_after_move_names_the_owning_use.knv:22:8
+   |
+ 4 | (defn open (cars) (->garage :cars cars))
+   |                                   ---- `open` owns `cars` because of this use
+...
+21 |   (println (len (:cars (open (if first? cars (vec))))))
+   |                                         ---- value moved here
+22 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+21 -   (println (len (:cars (open (if first? cars (vec))))))
+21 +   (println (len (:cars (open (if first? (clone cars) (vec))))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/use_after_move_names_the_owning_use.knv:26:8
+   |
+25 |   (println (len (:cars (written cars))))
+   |                                 ---- value moved here
+26 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+25 -   (println (len (:cars (written cars))))
+25 +   (println (len (:cars (written (clone cars)))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/use_after_move_names_the_owning_use.knv:31:10
+   |
+29 |   (let (g (->garage :cars cars))
+   |                           ---- value moved here
+30 |     (println (len (:cars g)))
+31 |     (len cars)))
+   |          ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+29 -   (let (g (->garage :cars cars))
+29 +   (let (g (->garage :cars (clone cars)))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `name`
+  --> check/use_after_move_names_the_owning_use.knv:40:12
+   |
+36 | (defn register (name) (->owner :name name))
+   |                                      ---- `register` owns `name` because of this use
+...
+39 |   (println (:name (register name)))
+   |                             ---- value moved here
+40 |   (println name))
+   |            ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+39 -   (println (:name (register name)))
+39 +   (println (:name (register (clone name))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/use_after_move_names_the_owning_use.knv:51:8
+   |
+ 4 | (defn open (cars) (->garage :cars cars))
+   |                                   ---- `open` owns `cars` because of this use
+...
+50 |   (peek-then-open cars)
+   |                   ---- value moved here
+51 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+50 -   (peek-then-open cars)
+50 +   (peek-then-open (clone cars))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/use_after_move_names_the_owning_use.knv:61:22
+   |
+61 |     (store-then-open cars)))
+   |                      ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+61 -     (store-then-open cars)))
+61 +     (store-then-open (clone cars))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/use_after_move_names_the_owning_use.knv:70:8
+   |
+66 |     (countdown (- count 1) (vec (len cars)))))
+   |                            ---------------- `countdown` owns `cars` because this gives it a new value
+...
+69 |   (println (countdown 2 cars))
+   |                         ---- value moved here
+70 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+69 -   (println (countdown 2 cars))
+69 +   (println (countdown 2 (clone cars)))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/use_after_move_names_the_owning_use.knv:79:8
+   |
+74 |     (restock (- count 1) (vec count))
+   |                          ----------- `restock` owns `cars` because this gives it a new value
+...
+78 |   (println (len (:cars (restock 2 cars))))
+   |                                   ---- value moved here
+79 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+78 -   (println (len (:cars (restock 2 cars))))
+78 +   (println (len (:cars (restock 2 (clone cars)))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `(first p)`
+  --> check/use_after_move_names_the_owning_use.knv:90:26
+   |
+81 | (defn keep-all (cars) (vec cars))
+   |                            ---- `keep-all` owns `cars` because of this use
+...
+89 |     (bind-kept p)
+   |     ------------- value moved here
+90 |     (println (len (first p)))))
+   |                          ^ value used here after it moved
+   |
+help: borrow the part if the first place only reads it
+   |
+89 -     (bind-kept p)
+89 +     (first (ref p))
+   |
+help: clone the value if both places need it
+   |
+89 -     (bind-kept p)
+89 +     (clone (first p))
+   |
+   = note: run `knave doc L0501` for an explanation

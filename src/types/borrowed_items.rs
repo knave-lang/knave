@@ -30,6 +30,17 @@ impl<'a> ArgumentSite<'a> {
     pub(super) fn without_callee(position: usize) -> Self {
         Self::of(None, position)
     }
+
+    pub(super) fn other_parameters(&self) -> Vec<Type> {
+        let parameters = self.callee.and_then(|callee| callee.ty.parameters());
+        parameters
+            .into_iter()
+            .flatten()
+            .enumerate()
+            .filter(|(position, _)| *position != self.position)
+            .map(|(_, parameter)| parameter.clone())
+            .collect()
+    }
 }
 
 pub(super) struct BorrowedItemsHelp<'a> {

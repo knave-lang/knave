@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/missing_annotation_signed_function_beside_impl_caller_error.knv
+---
+error[L0401]: mismatched types
+ --> check/missing_annotation_signed_function_beside_impl_caller_error.knv:9:13
+  |
+9 |   (str (+ 1 "s") (size-of (vec 1 2))))
+  |             ^^^ expected an integer, found `str`
+  |
+  = note: run `knave doc L0401` for an explanation

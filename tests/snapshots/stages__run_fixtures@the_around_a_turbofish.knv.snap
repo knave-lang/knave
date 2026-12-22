@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/the_around_a_turbofish.knv
+---
+4
+3
+3
+1099511627776
+0
+3
+true

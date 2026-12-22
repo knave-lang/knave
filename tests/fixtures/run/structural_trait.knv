@@ -40,12 +40,12 @@
   :inner inner-mode
   :written written)
 
-(enum (tree a)
+(defenum (tree a)
   leaf
   (node (tree a) a (tree a)))
 
-(enum shape
-  (labeled (struct (width u32) (height u32)))
+(defenum shape
+  (labeled :width u32 :height u32)
   empty)
 
 (defstruct unprinted

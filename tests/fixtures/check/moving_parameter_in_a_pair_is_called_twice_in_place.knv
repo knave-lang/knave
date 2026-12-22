@@ -1,0 +1,7 @@
+(defn call-it (action)
+  (let (held (pair (fn () (action)) 1))
+    (println ((first held)))
+    ((first held))))
+
+(defn main ()
+  (println (call-it (fn () 7))))

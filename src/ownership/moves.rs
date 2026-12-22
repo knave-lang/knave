@@ -307,6 +307,7 @@ impl<'a> MoveChecker<'a> {
                 let mut arm_moves = Vec::new();
                 for arm in &matched.arms {
                     self.moved.clone_from(&before);
+                    self.closure_kinds.record_taken(&arm.pattern);
                     self.block(&arm.body, usage);
                     arm_moves.push(self.moved.clone());
                 }
@@ -357,13 +358,9 @@ impl<'a> MoveChecker<'a> {
                 self.expr(value, ReadUsage::Move);
                 kind
             }
-            TypedExprKind::Call(..) => {
-                self.expr(value, ReadUsage::Move);
-                BoundClosureKinds::of_call_result(&value.ty)
-            }
             _ => {
                 self.expr(value, ReadUsage::Move);
-                None
+                BoundClosureKinds::of_taken_value(&value.ty)
             }
         }
     }
@@ -377,8 +374,7 @@ impl<'a> MoveChecker<'a> {
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
         match &callee.kind {
             TypedExprKind::Fn(lambda) => self.closure(lambda),
-            TypedExprKind::Leaf(TypedLeaf::Global(_)) | TypedExprKind::Leaf(TypedLeaf::Rust(_)) => {
-            }
+            TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_)) => {}
             _ => {
                 let usage = self.callee_usage(callee);
                 self.expr(callee, usage);
@@ -391,13 +387,10 @@ impl<'a> MoveChecker<'a> {
     }
 
     fn callee_usage(&self, callee: &TypedExpr) -> ReadUsage {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding))
-                if self.closure_kinds.is_once(*binding) =>
-            {
-                ReadUsage::Move
-            }
-            _ => ReadUsage::Borrow,
+        if self.closure_kinds.is_moved_by_call(callee) {
+            ReadUsage::Move
+        } else {
+            ReadUsage::Borrow
         }
     }
 
@@ -509,7 +502,8 @@ impl<'a> MoveChecker<'a> {
 
     fn bound_help(&self, moved_use: &MovedUse, moved: &Diagnostic) -> Option<Diagnostic> {
         let place = moved_use.place;
-        if matches!(place.root_type, Type::Function(..)) {
+        let moved_closure = matches!(place.root_type, Type::Function(..));
+        if moved_closure || moved_use.site.moves_closure_part() {
             return Some(OwnershipProblems::closure_move_help(moved.clone()));
         }
         let Some(Type::Generic(generic)) = place.pair_part_type() else {

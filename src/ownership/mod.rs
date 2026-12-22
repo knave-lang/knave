@@ -8,14 +8,20 @@ mod bound_closure_kinds;
 mod bound_field_moves;
 mod bound_locals;
 mod call_result_sources;
+mod call_signatures;
+mod callback;
 mod callee_parameters;
 mod callers;
 mod captured_move;
+mod carried_closures;
+mod carried_search;
 mod changed_locals;
 mod changes;
 mod checks;
 mod closure_marks;
+mod closure_uses;
 mod closure_value;
+mod closure_values;
 mod constant_values;
 mod copied_reads;
 mod deferred_closure_locals;
@@ -29,9 +35,16 @@ mod function_values;
 mod functions;
 mod gate;
 mod held;
+mod held_closure_kinds;
+mod held_type_arguments;
+mod held_types;
 mod held_view_arguments;
+mod holder_parts;
 mod inferred_modes;
+mod inline_signature;
+mod joined_map;
 mod kept_call;
+mod kept_passes;
 mod kept_temporaries;
 mod kept_temporary_problems;
 mod kind_map;
@@ -78,6 +91,7 @@ mod owning_parameters;
 mod parameter_adjustments;
 mod parameter_owner;
 mod parameter_uses;
+mod pass_graph;
 mod pending_diagnostic;
 mod place_arguments;
 mod place_read;
@@ -119,6 +133,7 @@ mod uncoerced_parameters;
 mod update_bases;
 mod update_order;
 mod usage;
+mod use_counts;
 mod value_kinds;
 mod values;
 mod view_passing;
@@ -137,7 +152,9 @@ use crate::types::{
 };
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
+use call_signatures::CallSignatures;
 use callee_parameters::CalleeParameters;
+use carried_search::CarriedSearch;
 use checks::OwnershipNeeds;
 use closure_marks::ClosureMarks;
 use copied_reads::CopiedMutReads;
@@ -273,14 +290,25 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
+        let function_parameters = KindSources::function_parameters(program);
+        let written_parameter_kinds = KindSources::written_parameter_kinds(program);
+        let signatures = CallSignatures::of(&program.modules);
+        let carried = CarriedSearch {
+            program,
+            function_parameters: &function_parameters,
+            signatures: &signatures,
+            written_kinds: &written_parameter_kinds,
+        }
+        .run();
         let kinds = ClosureKinds::new(KindSources {
             declarations: &program.declarations,
             generics: &program.generics,
             bindings: &program.bindings,
             template_borrows: &program.template_borrows,
-            function_parameters: KindSources::function_parameters(program),
-            rust_parameter_kinds: KindSources::rust_parameter_kinds(program),
-            written_parameter_kinds: KindSources::written_parameter_kinds(program),
+            function_parameters,
+            signatures,
+            written_parameter_kinds,
+            carried,
             borrowing_lambdas: &program.ownership.borrowing_lambdas,
         });
         let report = kinds.run(&mut program.modules);

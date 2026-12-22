@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_called_in_one_branch_is_kept_and_called_twice_in_another.knv
+---
+error[L0501]: use of moved value `g`
+ --> check/closure_called_in_one_branch_is_kept_and_called_twice_in_another.knv:7:27
+  |
+7 |       ((pair g k) (+ (g) (g) k)))))
+  |                       -   ^ value used here after it moved
+  |                       |
+  |                       value moved here
+  |
+  = help: this closure moves a captured value, so it cannot be copied
+  = note: run `knave doc L0501` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/closure_called_in_one_branch_is_kept_and_called_twice_in_another.knv:12:12
+   |
+12 |     (twice (first (pair action 1)))))
+   |            ^^^^^^^^^^^^^^^^^^^^^^^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_called_or_ignored_by_branch.knv
+---
+s
+dropped

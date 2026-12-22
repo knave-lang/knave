@@ -1,8 +1,10 @@
+use super::held_types::HeldTypes;
 use super::kind_map::KindMap;
 
 #[derive(Clone, Copy)]
-pub struct KindMaps<'a> {
-    pub parameters: &'a KindMap,
-    pub bindings: &'a KindMap,
-    pub results: &'a KindMap,
+pub(super) struct KindMaps<'a> {
+    pub(super) parameters: &'a KindMap,
+    pub(super) bindings: &'a KindMap,
+    pub(super) held: &'a HeldTypes,
+    pub(super) results: &'a HeldTypes,
 }

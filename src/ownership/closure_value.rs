@@ -8,3 +8,13 @@ pub(super) struct ClosureValue {
     pub capture: Option<BindingId>,
     pub returned: Option<Rc<ClosureValue>>,
 }
+
+impl ClosureValue {
+    pub(super) fn of(kind: ClosureKind) -> Self {
+        Self {
+            kind,
+            capture: None,
+            returned: None,
+        }
+    }
+}

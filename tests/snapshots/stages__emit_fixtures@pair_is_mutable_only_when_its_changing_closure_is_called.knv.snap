@@ -1,0 +1,54 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/pair_is_mutable_only_when_its_changing_closure_is_called.knv
+---
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let mut v: Vec<i64> = vec![1_i64];
+    let w: Vec<i64> = vec![1_i64];
+    let reading: (_, i64) = (|| crate::rt::length(w.len()), 1);
+    let mut changing = (
+        || {
+            v.push(2);
+            crate::rt::length(v.len())
+        },
+        || 3_i64,
+    );
+    println!("{}", (reading.0)());
+    println!("{}", (changing.0)());
+    println!("{}", (changing.1)())
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

@@ -48,3 +48,41 @@ impl ComponentSignatures {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ComponentSignatures;
+    use crate::core::{BindingId, ClosureKind};
+    use crate::types::ty::{Scheme, Type};
+
+    struct SignatureFixture;
+
+    impl SignatureFixture {
+        const MAKER: BindingId = BindingId::from_index(0);
+
+        fn returning(result: Type) -> ComponentSignatures {
+            let signature = Self::function(ClosureKind::Fn, result);
+            let mut signatures = ComponentSignatures::default();
+            signatures.record_lowered(Self::MAKER, Scheme::monomorphic(signature));
+            signatures
+        }
+
+        fn function(kind: ClosureKind, result: Type) -> Type {
+            Type::Function(kind, Vec::new(), Box::new(result))
+        }
+    }
+
+    #[test]
+    fn a_signature_that_returns_a_changing_closure_writes_a_function_result() {
+        let closure = SignatureFixture::function(ClosureKind::FnMut, Type::unit());
+        let signatures = SignatureFixture::returning(closure);
+        assert!(signatures.writes_function_result(SignatureFixture::MAKER));
+    }
+
+    #[test]
+    fn a_signature_that_returns_a_plain_function_writes_no_function_result() {
+        let function = SignatureFixture::function(ClosureKind::Fn, Type::unit());
+        let signatures = SignatureFixture::returning(function);
+        assert!(!signatures.writes_function_result(SignatureFixture::MAKER));
+    }
+}

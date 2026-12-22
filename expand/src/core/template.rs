@@ -188,7 +188,7 @@ impl ParsedTemplate {
         })
     }
 
-    pub fn type_placeholders(&self) -> impl Iterator<Item = &str> + '_ {
+    pub fn named_type_parameters(&self) -> impl Iterator<Item = &str> + '_ {
         self.pieces.iter().filter_map(Piece::type_parameter)
     }
 
@@ -434,7 +434,7 @@ mod tests {
     #[test]
     fn a_type_name_placeholder_names_its_type_parameter() {
         let parsed = ParsedTemplate::parse("f({0}, {name to})").expect("a template");
-        assert_eq!(parsed.type_placeholders().collect::<Vec<_>>(), ["to"]);
+        assert_eq!(parsed.named_type_parameters().collect::<Vec<_>>(), ["to"]);
         assert_eq!(parsed.pieces()[3].written(), "{name to}");
     }
 
@@ -721,7 +721,10 @@ mod tests {
     #[test]
     fn names_a_type_placeholder() {
         let parsed = ParsedTemplate::parse("{target}").expect("a named placeholder");
-        assert_eq!(parsed.type_placeholders().collect::<Vec<_>>(), ["target"]);
+        assert_eq!(
+            parsed.named_type_parameters().collect::<Vec<_>>(),
+            ["target"]
+        );
         assert_eq!(
             parsed.placeholders().collect::<Vec<_>>(),
             Vec::<usize>::new()
@@ -746,7 +749,7 @@ mod tests {
             Vec::<usize>::new()
         );
         assert_eq!(
-            parsed.type_placeholders().collect::<Vec<_>>(),
+            parsed.named_type_parameters().collect::<Vec<_>>(),
             Vec::<&str>::new()
         );
     }

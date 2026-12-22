@@ -1,0 +1,20 @@
+(defstruct (tag a)
+  :value a)
+
+(defstruct (wrap a)
+  :inner a)
+
+(defn outer (value) (middle value))
+
+(defn middle (value)
+  (inner (->wrap value)))
+
+(defn inner (value) (str value))
+
+(display (wrap a) (w)
+  (inner (:inner w)))
+
+(display (tag a) (t)
+  (outer (->tag (vec (clone (:value t))))))
+
+(defn main () (println (->tag 1)))

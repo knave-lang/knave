@@ -16,6 +16,19 @@ pub(super) enum NeedTarget {
     Trait(BindingId),
 }
 
+impl NeedTarget {
+    pub(super) fn named_by(expr: &TypedExpr) -> Option<Self> {
+        match &expr.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(Self::Definition(*binding)),
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
+                Some(Self::Template(Rc::clone(template)))
+            }
+            TypedExprKind::TraitObject(_, trait_binding) => Some(Self::Trait(*trait_binding)),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone)]
 pub(super) struct Need {
     pub(super) target: NeedTarget,
@@ -99,17 +112,10 @@ impl<'p> BodyNeeds<'p> {
     }
 
     fn named_by(expr: &TypedExpr) -> Option<Need> {
-        let (target, ty) = match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
-                (NeedTarget::Definition(*binding), &expr.ty)
-            }
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                (NeedTarget::Template(Rc::clone(template)), &expr.ty)
-            }
-            TypedExprKind::TraitObject(boxed, trait_binding) => {
-                (NeedTarget::Trait(*trait_binding), &boxed.ty)
-            }
-            _ => return None,
+        let target = NeedTarget::named_by(expr)?;
+        let ty = match &expr.kind {
+            TypedExprKind::TraitObject(boxed, _) => &boxed.ty,
+            _ => &expr.ty,
         };
         Some(Need {
             target,

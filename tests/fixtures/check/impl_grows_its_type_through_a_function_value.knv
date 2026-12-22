@@ -1,0 +1,12 @@
+(defstruct (tag a)
+  :value a)
+
+(defn show-it (value) (str value))
+
+(defn apply-to (action value) (action value))
+
+(display (tag a) (t)
+  (apply-to show-it
+            (->tag (vec (clone (:value t))))))
+
+(defn main () (println (->tag 1)))

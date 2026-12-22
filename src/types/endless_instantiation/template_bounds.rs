@@ -26,6 +26,11 @@ impl<'t> TemplateBounds<'t> {
         })
     }
 
+    pub(super) fn traits(&self) -> impl Iterator<Item = BindingId> {
+        let bounds = self.binders.iter().flat_map(|binder| &binder.bounds);
+        bounds.map(|bound| bound.binding)
+    }
+
     pub(super) fn met_by(&self, passed: &[Type]) -> Vec<MetBound> {
         let binders = self.binders.iter();
         binders

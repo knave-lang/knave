@@ -1,6 +1,6 @@
 use super::{
-    EmittedArguments, EndlessInstantiationProblems, GrowingCall, GrowingCycle, Implementations,
-    InstantiationSearch, InstantiationStep, NeededInstances,
+    DefinitionCycles, EmittedArguments, EndlessInstantiationProblems, GrowingCall, GrowingCycle,
+    Implementations, InstantiationSearch, InstantiationStep, NeededInstances,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::display::TypeDisplay;
@@ -27,7 +27,12 @@ impl<'p> EndlessInstantiationCheck<'p> {
         if impls.all(|implementation| implementation.params.is_empty()) {
             return None;
         }
-        EndlessInstantiationCheck::new(program).problem()
+        let check = EndlessInstantiationCheck::new(program);
+        if DefinitionCycles::new(program, &check.implementations).pass_a_generic_impl() {
+            check.problem()
+        } else {
+            None
+        }
     }
 
     fn new(program: &'p TypedProgram) -> Self {

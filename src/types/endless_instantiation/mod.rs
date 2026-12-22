@@ -1,5 +1,7 @@
 mod body_needs;
 mod declared_method;
+mod definition_cycles;
+mod dispatched_methods;
 mod emitted_arguments;
 mod endless_instantiation_check;
 mod endless_instantiation_problems;
@@ -16,6 +18,8 @@ mod type_shape;
 
 use body_needs::{BodyNeeds, Need, NeedTarget};
 use declared_method::DeclaredMethod;
+use definition_cycles::DefinitionCycles;
+use dispatched_methods::DispatchedMethods;
 use emitted_arguments::EmittedArguments;
 pub use endless_instantiation_check::EndlessInstantiationCheck;
 use endless_instantiation_problems::{EndlessInstantiationProblems, GrowingCall};

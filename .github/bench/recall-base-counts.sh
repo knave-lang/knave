@@ -7,19 +7,19 @@ readonly BASE_SOURCE=target/bench/base-source
 readonly REUSED_NOTES=refs/notes/reused-bench
 
 main() {
-  local base=$1 parent origin
+  local base=$1 parent source
   mkdir -p "$(dirname "$BASE_SOURCE")"
   parent=$(git rev-parse "$base^1")
-  if origin=$(recall_and_print_origin "$base"); then
-    report_recalled "$origin"
-  elif is_release "$base" && origin=$(recall_and_print_origin "$parent"); then
-    report_recalled "$origin of ${parent::7}, the parent of the release commit ${base::7}"
+  if source=$(recall_and_print_source "$base"); then
+    report_recalled "$source"
+  elif is_release "$base" && source=$(recall_and_print_source "$parent"); then
+    report_recalled "$source of ${parent::7}, the parent of the release commit ${base::7}"
   else
     report_unrecalled
   fi
 }
 
-recall_and_print_origin() {
+recall_and_print_source() {
   if recall_from "$NOTES" "$1"; then
     echo "the history"
   elif note_merged_pull_request_counts "$1" && recall_from "$REUSED_NOTES" "$1"; then

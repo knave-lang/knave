@@ -63,6 +63,15 @@ impl CalleeParameterFacts for TypeChecker {
             .get(function, position)
     }
 
+    fn without_result_explanation(
+        &self,
+        function: BindingId,
+        diagnostic: Diagnostic,
+    ) -> Diagnostic {
+        (self.collected.literals.literal_defaults())
+            .without_result_explanation(function, diagnostic)
+    }
+
     fn assumed_collection(
         &self,
         function: BindingId,

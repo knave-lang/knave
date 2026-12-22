@@ -140,7 +140,10 @@ where
             .map(|position| ParameterSlot { function, position })
             .find(|slot| (self.context.literal_default(slot.function, slot.position)).is_some());
         match mismatched {
-            Some(slot) => self.explain_literal_default(slot, diagnostic),
+            Some(slot) => {
+                let unexplained = (self.context).without_result_explanation(function, diagnostic);
+                self.explain_literal_default(slot, unexplained)
+            }
             None => diagnostic,
         }
     }

@@ -5,24 +5,14 @@ use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
 use crate::types::forms::{
     ClosureArguments, ClosureLiteral, CopiedOption, CopiedOptions, ExpectedFunction,
-    ExpressionForm, FunctionValueWrapping, FunctionValues, GuidedChildTyping, IteratedArgument,
-    IteratedArguments, ParameterSharing,
+    ExpressionForm, FunctionValueWrapping, FunctionValues, IteratedArgument, IteratedArguments,
+    ParameterSharing,
 };
 use crate::types::function_shape::FunctionShape;
 use crate::types::passing::SharedVariables;
 use crate::types::problems::MismatchContext;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
-
-impl GuidedChildTyping for TypeChecker {
-    fn type_child_guided_by(
-        &mut self,
-        child: &Expr,
-        expected: &Type,
-    ) -> Result<TypedExpr, Diagnostic> {
-        self.infer_expecting(child, expected, &MismatchContext::Plain)
-    }
-}
 
 impl ClosureArguments for TypeChecker {
     fn type_closure_argument(

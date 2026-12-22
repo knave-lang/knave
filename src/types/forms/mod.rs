@@ -15,6 +15,7 @@ mod collection_iteration;
 mod conditional;
 mod copied_option;
 mod dereference;
+mod expected_child;
 mod expected_function;
 mod expression_form;
 mod field_access;
@@ -71,9 +72,9 @@ pub(super) use capabilities::{
     CalleeFunctions, CalleeParameterFacts, CalleePassings, ChildTyping, ClosureArguments,
     ClosureResultViewing, CollectionAssumptions, CollectionItemLookups, CollectionItems,
     CollectionIterationTyping, CollectionLookups, CopiedOptionTyping, CopiedOptions, CopyDemands,
-    CopyOnlyUnknowns, CopyTypes, DeclaredFieldReads, DeferredCallChecks, ExpectedChildTyping,
-    FieldAccessTyping, FieldMoves, FieldOwnerTyping, FieldReadSources, FunctionFrames,
-    FunctionValueWrappers, FunctionValues, GlobalReferences, GuidedChildTyping,
+    CopyOnlyUnknowns, CopyTypes, DeclaredFieldReads, DeferredCallChecks, ExpectedBorrows,
+    ExpectedChildTyping, FieldAccessTyping, FieldMoves, FieldOwnerTyping, FieldReadSources,
+    FunctionFrames, FunctionValueWrappers, FunctionValues, GlobalReferences, GuidedChildTyping,
     IteratedArgumentTyping, IteratedArguments, IteratorShapes, KeyBorrows, LiteralChecks,
     LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults, LiteralUnknowns, LocalScope,
     LocalTypes, MacroFieldReads, MacroOriginLookups, MapIterationTyping, MapKeys, MapLookupTyping,
@@ -96,6 +97,7 @@ pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;
 pub(super) use copied_option::CopiedOption;
 pub(super) use dereference::Dereference;
+pub(super) use expected_child::ExpectedChild;
 pub(super) use expected_function::ExpectedFunction;
 pub(super) use expression_form::ExpressionForm;
 pub(super) use field_access::FieldAccess;

@@ -68,11 +68,12 @@ impl Template {
             };
             return Some(role);
         }
+        let borrowed = self.parsed.borrows(argument);
         let mut uses = self
             .parsed
             .placeholders()
             .filter(|index| *index == argument);
-        if argument > 0 || !self.parsed.receives(argument) || uses.nth(1).is_some() {
+        if !borrowed && (argument > 0 || !self.parsed.receives(argument) || uses.nth(1).is_some()) {
             return None;
         }
         let position = self
@@ -80,7 +81,14 @@ impl Template {
             .pieces()
             .iter()
             .position(|piece| piece.is_placeholder_of(argument))?;
-        self.literal_at(position + 1).map(ArgumentRole::receiving)
+        let member = self.literal_at(position + 1)?;
+        match ArgumentRole::receiving(member) {
+            role if !borrowed => Some(role),
+            ArgumentRole::Receiver if member.starts_with('.') => {
+                Some(ArgumentRole::BorrowedReceiver)
+            }
+            _ => None,
+        }
     }
 
     pub fn is_binary_operation(&self) -> bool {

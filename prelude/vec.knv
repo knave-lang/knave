@@ -111,7 +111,7 @@
   ((collection) (map-at iter collection)))
 
 (def copied
-  (rust "{0}.iter().copied()"
+  (rust "{&0}.iter().copied()"
     (where ((a copy))
       (fn ((ref (slice a))) (iterator a)))))
 
@@ -153,7 +153,7 @@
         unit))))
 
 (def windows
-  (rust "{0}.windows({index 1})"
+  (rust "{&0}.windows({index 1})"
     (where (a)
       (fn ((ref (slice a)) int)
         (iterator (ref (slice a)))))))
@@ -180,25 +180,25 @@
               (list (quote slice-second))))))
 
 (def slice-first
-  (rust "{0}.first()"
+  (rust "{&0}.first()"
     (where (item)
       (fn ((ref (slice item)))
         (option (ref item))))))
 
 (def slice-second
-  (rust "{0}.get(1)"
+  (rust "{&0}.get(1)"
     (where (item)
       (fn ((ref (slice item)))
         (option (ref item))))))
 
 (def last
-  (rust "{0}.last()"
+  (rust "{&0}.last()"
     (where (item)
       (fn ((ref (slice item)))
         (option (ref item))))))
 
 (def reverse
-  (rust "{0}.iter().rev()"
+  (rust "{&0}.iter().rev()"
     (where (item)
       (fn ((ref (slice item)))
         (iterator (ref item))))))

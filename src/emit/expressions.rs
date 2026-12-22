@@ -1624,11 +1624,11 @@ impl<'a> ExpressionEmitter<'a> {
             .get(&binding)
             .expect("a trait method call names a method");
         let name = NameMangler::value(self.program.bindings.get(binding).name());
-        if info.receiver.is_some() {
+        if let Some(kind) = info.receiver {
             let (receiver, rest) = arguments
                 .split_first()
                 .expect("a receiver method has a receiver argument");
-            let receiver = self.argument(receiver, TypeContext::Unknown, ArgumentRole::Receiver);
+            let receiver = self.argument(receiver, TypeContext::Unknown, kind.into());
             let receiver = if receiver.is_atomic() {
                 receiver
             } else {
@@ -2200,20 +2200,21 @@ impl<'a> ExpressionEmitter<'a> {
         role: ArgumentRole,
     ) -> Code {
         match (&value.kind, role) {
-            (
-                TypedExprKind::Leaf(TypedLeaf::Global(binding)),
-                ArgumentRole::Receiver | ArgumentRole::FieldOwner | ArgumentRole::DerefCoerced,
-            ) if let Some(place) = self.global_paths().static_place(*binding) => place,
+            (TypedExprKind::Leaf(TypedLeaf::Global(binding)), _)
+                if role.dereferences_a_static()
+                    && let Some(place) = self.global_paths().static_place(*binding) =>
+            {
+                place
+            }
             (_, ArgumentRole::Ordinary | ArgumentRole::Coerced) => self.expr_in(value, context),
             (TypedExprKind::Struct(TypedStructExpr::Field(owner, label)), _) => {
                 self.field_place(owner, label)
             }
             (_, ArgumentRole::IndexReceiver) => self.place(value, context),
-            (_, ArgumentRole::Borrowed | ArgumentRole::Formatted)
-                if self.is_borrowed_index_call(value) =>
-            {
-                self.place(value, context)
-            }
+            (
+                _,
+                ArgumentRole::Borrowed | ArgumentRole::Formatted | ArgumentRole::BorrowedReceiver,
+            ) if self.is_borrowed_index_call(value) => self.place(value, context),
             (TypedExprKind::Borrow(ReferenceKind::Mutable, place), ArgumentRole::MutPlace) => {
                 self.place(place, TypeContext::Known)
             }

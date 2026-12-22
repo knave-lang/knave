@@ -8,12 +8,12 @@ pub struct SyntheticTemplate {
 }
 
 impl SyntheticTemplate {
-    pub const ITERATE: Self = Self::borrowing("{0}.iter()");
-    pub const ITERATE_COPIED: Self = Self::borrowing("{0}.iter().copied()");
-    pub const LOOK_UP: Self = Self::borrowing("{0}.get({1})");
-    pub const SLICE_LOOK_UP: Self = Self::borrowing("{0}.get({index? 1})");
-    pub const KEYS: Self = Self::borrowing("{0}.keys()");
-    pub const VALUES: Self = Self::borrowing("{0}.values()");
+    pub const ITERATE: Self = Self::borrowing("{&0}.iter()");
+    pub const ITERATE_COPIED: Self = Self::borrowing("{&0}.iter().copied()");
+    pub const LOOK_UP: Self = Self::borrowing("{&0}.get({1})");
+    pub const SLICE_LOOK_UP: Self = Self::borrowing("{&0}.get({index? 1})");
+    pub const KEYS: Self = Self::borrowing("{&0}.keys()");
+    pub const VALUES: Self = Self::borrowing("{&0}.values()");
     pub const PUSH: Self = Self::untied("{0}.push({1})");
     pub const PUSH_TEXT: Self = Self::untied("{0}.push_str({1})");
     pub const SET_AT_KEY: Self = Self::untied("*{0}.get_mut({1}).unwrap() = {2}");

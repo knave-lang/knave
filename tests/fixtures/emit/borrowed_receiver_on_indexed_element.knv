@@ -1,0 +1,31 @@
+(struct person (tags (vec string)))
+
+(trait labeled (label (fn ((ref self)) string)))
+
+(impl labeled (vec int)
+  (label (row) (str "row")))
+
+(def default-tag (str "none"))
+
+(def text-length
+  (rust "{&0}.len()"
+    (fn ((ref string)) usize)))
+
+(type first-tag
+  (fn ((ref person)) (ref str)))
+
+(defn first-tag (p)
+  (as-str (at (:tags p) 0)))
+
+(type report
+  (fn ((ref person) (ref (vec (vec int)))) unit))
+
+(defn report (p rows)
+  (println (first-tag p))
+  (println (text-length (at (:tags p) 0)))
+  (println (text-length default-tag))
+  (println (label (at rows 0)))
+  (println (len (at rows 0))))
+
+(defn main ()
+  (report (new person (:tags (vec (str "ada")))) (vec (vec 1 2))))

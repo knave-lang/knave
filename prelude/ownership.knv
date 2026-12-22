@@ -35,7 +35,7 @@
   (where ((a copy) (b copy)) (pair a b)))
 
 (def clone
-  (rust "{0}.clone()"
+  (rust "{&0}.clone()"
     (where ((a clone)) (fn ((ref a)) a))))
 
 (document (clone value)

@@ -1,8 +1,9 @@
-use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind};
+use crate::types::{Borrow, ReceiverKind, Type, TypedArgument, TypedExpr, TypedExprKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ArgumentRole {
     Receiver,
+    BorrowedReceiver,
     FieldOwner,
     IndexReceiver,
     Borrowed,
@@ -31,7 +32,14 @@ impl ArgumentRole {
     }
 
     pub(super) fn reads_a_member(self) -> bool {
-        matches!(self, ArgumentRole::Receiver | ArgumentRole::FieldOwner)
+        matches!(
+            self,
+            ArgumentRole::Receiver | ArgumentRole::BorrowedReceiver | ArgumentRole::FieldOwner
+        )
+    }
+
+    pub(super) fn dereferences_a_static(self) -> bool {
+        self.reads_a_member() || self == ArgumentRole::DerefCoerced
     }
 
     pub(super) fn writes_borrow_prefix(self, argument: &TypedArgument) -> bool {
@@ -92,13 +100,25 @@ impl ArgumentRole {
         matches!(
             (self, borrow),
             (
-                ArgumentRole::Receiver | ArgumentRole::FieldOwner | ArgumentRole::IndexReceiver,
+                ArgumentRole::Receiver
+                    | ArgumentRole::BorrowedReceiver
+                    | ArgumentRole::FieldOwner
+                    | ArgumentRole::IndexReceiver,
                 Borrow::Shared | Borrow::Mutable,
             ) | (
                 ArgumentRole::Borrowed | ArgumentRole::Formatted,
                 Borrow::Shared
             )
         )
+    }
+}
+
+impl From<ReceiverKind> for ArgumentRole {
+    fn from(kind: ReceiverKind) -> Self {
+        match kind {
+            ReceiverKind::Owned => ArgumentRole::Receiver,
+            ReceiverKind::Shared | ReceiverKind::Mutable => ArgumentRole::BorrowedReceiver,
+        }
     }
 }
 

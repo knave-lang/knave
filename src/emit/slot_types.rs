@@ -1,7 +1,8 @@
 use super::function_slot::FunctionSlot;
+use super::function_sources::FunctionSources;
 use super::held_types::HeldTypes;
 use super::slot_arena::SlotArena;
-use super::slot_entry::{SlotEntry, SlotSource, TypeReach};
+use super::slot_entry::SlotSource;
 use super::written_sites::WrittenSites;
 
 pub(super) struct SlotTypes<'s> {
@@ -21,43 +22,40 @@ impl<'s> SlotTypes<'s> {
 
     fn writes_another(&mut self) -> bool {
         let written = self.sites.count();
-        for (slot, unsettled) in self.unsettled_entries() {
-            self.write(slot, &unsettled);
-        }
+        self.sites.extend(self.needed_sites());
         self.sites.count() > written
     }
 
-    fn unsettled_entries(&self) -> Vec<(&'s FunctionSlot, Vec<&'s SlotEntry>)> {
+    fn needed_sites(&self) -> WrittenSites {
         let held = HeldTypes::of(self.slots, &self.sites);
-        (self.slots.all())
-            .filter(|(id, slot)| !slot.takes_any && held.needs_type(*id))
-            .map(|(_, slot)| {
-                let entries = slot.entries.iter();
-                (
-                    slot,
-                    entries.filter(|entry| !held.is_settled(entry)).collect(),
-                )
-            })
-            .collect()
+        let mut sites = WrittenSites::default();
+        for (_, slot) in
+            (self.slots.all()).filter(|(id, slot)| !slot.takes_any && held.needs_type(*id))
+        {
+            sites.extend(self.unsettled_sites(slot, &held));
+            sites.extend(self.called_locals(slot, &held));
+        }
+        sites
     }
 
-    fn write(&mut self, slot: &FunctionSlot, unsettled: &[&SlotEntry]) {
-        if !unsettled.is_empty() {
-            self.sites.add_lets(slot.empty_lets.iter().copied());
+    fn unsettled_sites(&self, slot: &FunctionSlot, held: &HeldTypes) -> WrittenSites {
+        let mut sites = WrittenSites::default();
+        for entry in slot.entries.iter().filter(|entry| !held.is_settled(entry)) {
+            sites.add_lets(slot.empty_lets.iter().copied());
+            sites.extend(FunctionSources::new(self.slots).sites_of(entry));
         }
-        for entry in unsettled {
-            self.write_entry(entry);
-        }
+        sites
     }
 
-    fn write_entry(&mut self, entry: &SlotEntry) {
-        match (entry.reach, entry.source) {
-            (TypeReach::Let(local), _) => self.sites.add_lets([local]),
-            (TypeReach::Open, SlotSource::Slot(value)) => {
-                self.sites
-                    .add_value(self.slots.get(value).written_at.clone());
+    fn called_locals(&self, slot: &FunctionSlot, held: &HeldTypes) -> WrittenSites {
+        let mut sites = WrittenSites::default();
+        for entry in &slot.entries {
+            if let SlotSource::Slot(value) = entry.source
+                && held.takes_a_known_function(value)
+            {
+                sites.add_lets(FunctionSources::new(self.slots).locals_behind(value));
             }
-            _ => {}
         }
+        sites
     }
 }

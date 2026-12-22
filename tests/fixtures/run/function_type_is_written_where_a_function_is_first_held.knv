@@ -1,0 +1,85 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn seven () 7)
+
+(defn zero () 0)
+
+(defn add-seven ((action (fn () int)))
+  (+ 7 (action)))
+
+(defn add-eight ((action (fn () int)))
+  (+ 8 (action)))
+
+(defn closure-out-of-a-call ()
+  (println (len (vec (some (unwrap (some (fn () 4))))
+                     (some seven)
+                     none)))
+  (println (len (vec (some (unwrap (some (fn () (the int 4)))))
+                     (some seven)
+                     none)))
+  (println (len (vec (some (unwrap (some (fn () (the u8 4)))))
+                     (some (fn () (the u8 5)))
+                     none))))
+
+(defn closure-out-of-a-call-in-a-struct ()
+  (let (held (->shelf (unwrap (some (fn () 4))) 2))
+    (set! held (->shelf seven 1))
+    (println (:size held))))
+
+(defn closure-out-of-an-empty-vec ()
+  (let (actions (vec))
+    (push! actions (fn () 4))
+    (println (len (vec (some (unwrap (pop! actions)))
+                       (some seven)
+                       none)))))
+
+(defn closure-out-of-one-branch ()
+  (let (action (fn () 4))
+    (println (len (vec (some (if (= 1 1) action action))
+                       (some seven)
+                       none)))))
+
+(defn called-before-an-option ()
+  (let (action add-seven)
+    (println (action zero))
+    (println (len (vec (some action) (some add-eight) none)))))
+
+(defn called-after-a-first-option ()
+  (let (action add-seven)
+    (println (action zero))
+    (println (len (vec (some add-eight) (some action) none)))))
+
+(defn called-before-a-vec ()
+  (let (action add-seven)
+    (println (action zero))
+    (let (actions (vec action))
+      (push! actions add-eight)
+      (println (len actions)))))
+
+(defn called-through-another-local ()
+  (let (action add-seven
+        other action)
+    (println (other zero))
+    (println (len (vec (some action) (some add-eight) none)))))
+
+(defn in-a-loop ()
+  (let (action (loop (held add-seven
+                      turns 0)
+                 (if (= turns 2)
+                   held
+                   (recur held (+ turns 1)))))
+    (println (action zero))
+    (println (len (vec (some action) (some add-eight) none)))))
+
+(defn main ()
+  (closure-out-of-a-call)
+  (closure-out-of-a-call-in-a-struct)
+  (closure-out-of-an-empty-vec)
+  (closure-out-of-one-branch)
+  (called-before-an-option)
+  (called-after-a-first-option)
+  (called-before-a-vec)
+  (called-through-another-local)
+  (in-a-loop))

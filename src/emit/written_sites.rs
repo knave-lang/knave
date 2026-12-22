@@ -16,6 +16,15 @@ impl WrittenSites {
         self.lets.len() + self.values.len()
     }
 
+    pub(super) fn is_empty(&self) -> bool {
+        self.count() == 0
+    }
+
+    pub(super) fn extend(&mut self, other: Self) {
+        self.lets.extend(other.lets);
+        self.values.extend(other.values);
+    }
+
     pub(super) fn add_lets(&mut self, lets: impl IntoIterator<Item = BindingId>) {
         self.lets.extend(lets);
     }

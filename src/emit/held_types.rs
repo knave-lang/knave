@@ -86,6 +86,17 @@ impl<'s> HeldTypes<'s> {
         }
     }
 
+    pub(super) fn takes_a_known_function(&self, value: TypeVar) -> bool {
+        let signature = self.slots.get(value).signature.as_ref();
+        let parameters = signature.and_then(Type::parameters).unwrap_or_default();
+        parameters.iter().any(|parameter| {
+            matches!(parameter, Type::Var(parameter) if matches!(
+                self.get(*parameter),
+                Some(SlotType::Named(_) | SlotType::TakesFunction(_) | SlotType::Unnamed(_))
+            ))
+        })
+    }
+
     pub(super) fn needs_type(&self, slot: TypeVar) -> bool {
         matches!(
             self.get(slot),

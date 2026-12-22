@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_type_is_written_where_a_function_is_first_held.knv
+---
+3
+3
+3
+1
+3
+3
+7
+3
+7
+3
+7
+2
+7
+3
+7
+3

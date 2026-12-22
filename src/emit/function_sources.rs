@@ -1,0 +1,77 @@
+use rustc_hash::FxHashSet;
+
+use super::function_slot::FunctionSlot;
+use super::slot_arena::SlotArena;
+use super::slot_entry::{SlotEntry, SlotSource, TypeReach};
+use super::written_sites::WrittenSites;
+use crate::core::BindingId;
+use crate::types::TypeVar;
+
+pub(super) struct FunctionSources<'s> {
+    slots: &'s SlotArena,
+    visited: FxHashSet<TypeVar>,
+}
+
+impl<'s> FunctionSources<'s> {
+    pub(super) fn new(slots: &'s SlotArena) -> Self {
+        Self {
+            slots,
+            visited: FxHashSet::default(),
+        }
+    }
+
+    pub(super) fn sites_of(&mut self, entry: &SlotEntry) -> WrittenSites {
+        let mut sites = WrittenSites::default();
+        match (entry.reach, entry.source) {
+            (TypeReach::Let(local), _) => sites.add_lets([local]),
+            (TypeReach::Open, SlotSource::Slot(value)) => {
+                sites.extend(self.sites_behind(value));
+                if sites.is_empty() {
+                    sites.add_value(self.slots.get(value).written_at.clone());
+                }
+            }
+            _ => {}
+        }
+        sites
+    }
+
+    fn sites_behind(&mut self, value: TypeVar) -> WrittenSites {
+        let mut sites = WrittenSites::default();
+        if self.visited.insert(self.slots.find(value)) {
+            let slot = self.slots.get(value);
+            sites.add_lets(slot.empty_lets.iter().copied());
+            for entry in Self::typed_entries(slot) {
+                sites.extend(self.sites_of(entry));
+            }
+        }
+        sites
+    }
+
+    pub(super) fn locals_behind(&mut self, value: TypeVar) -> Vec<BindingId> {
+        if !self.visited.insert(self.slots.find(value)) {
+            return Vec::new();
+        }
+        (self.slots.get(value).entries.iter())
+            .flat_map(|entry| self.locals_through(entry))
+            .collect()
+    }
+
+    fn locals_through(&mut self, entry: &SlotEntry) -> Vec<BindingId> {
+        let mut locals = match entry.source {
+            SlotSource::Slot(value) => self.locals_behind(value),
+            SlotSource::Known(_) => Vec::new(),
+        };
+        if let TypeReach::Let(local) = entry.reach {
+            locals.push(local);
+        }
+        locals
+    }
+
+    fn typed_entries(slot: &FunctionSlot) -> &[SlotEntry] {
+        if slot.takes_any {
+            slot.entries.get(..1).unwrap_or_default()
+        } else {
+            &slot.entries
+        }
+    }
+}

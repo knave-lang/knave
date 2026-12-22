@@ -34,6 +34,7 @@ mod fresh_lifetimes;
 mod function_borrow;
 mod function_slot;
 mod function_slot_search;
+mod function_sources;
 mod generic_callees;
 mod generic_function_local;
 mod generic_positions;

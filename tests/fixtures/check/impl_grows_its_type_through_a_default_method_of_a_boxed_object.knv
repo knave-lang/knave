@@ -1,0 +1,16 @@
+(defstruct (tag a)
+  :value a)
+
+(trait growing
+  (depth (fn ((ref self)) int))
+
+  (nest (fn ((ref self)) int)
+    (nest (ref (->tag self)))))
+
+(impl growing (tag a) (depth (t) 1))
+
+(defn boxed ((item (box growing)))
+  (depth item))
+
+(defn main ()
+  (println (boxed (box (->tag 1)))))

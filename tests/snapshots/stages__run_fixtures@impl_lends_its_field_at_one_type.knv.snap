@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_lends_its_field_at_one_type.knv
+---
+1111
+2222

@@ -1,0 +1,98 @@
+(trait sized
+  (size (fn ((ref self)) usize)))
+
+(defstruct garage
+  :spots usize)
+
+(impl sized garage
+  (size (g) (:spots g)))
+
+(def size-of
+  (rust "{0}.len()"
+    (fn ((ref str)) usize)))
+
+(def fresh
+  (rust "Default::default()"
+    (where (a) (fn () a))))
+
+(def made
+  (rust "std::iter::empty::<{a}>().sum::<{a}>()"
+    (where (a) (fn () a))
+    (int "Default::default()")))
+
+(type twice (fn (int) int))
+
+(defn twice (x) (* 2 x))
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (x) x)
+
+(type half (fn (int) (option int)))
+
+(defn half (x) (some (/ x 2)))
+
+(type name-of
+  (fn ((ref string)) (ref string)))
+
+(defn name-of (name) name)
+
+(type adder (fn () (fn (int) int)))
+
+(defn adder () (fn (x) (+ x 1)))
+
+(defn converted ((x usize))
+  (the int (convert x)))
+
+(type count-down (fn (int) int))
+
+(defn count-down (n)
+  (if (= n 0)
+    (the int (twice 7))
+    (recur (- n 1))))
+
+(defn applied ((f (fn (int) int)))
+  (the int (f 3)))
+
+(def limit (the int (twice 50)))
+
+(defn fixed-by-the-call ()
+  (local x (the usize 4))
+  (println (the int (convert x)))
+  (println (the usize (size-of "ab")))
+  (println (the int (twice 3)))
+  (println (+ 1 (the int (twice 3))))
+  (println (the string (str "Leaf")))
+  (println (the int
+                ((rust "{0} + 1" (fn (int) int)) 4)))
+  (println (the usize (size (->garage :spots 5))))
+  (println ((the (fn (int) int) (adder)) 3))
+  (println (unwrap (the (option int) (half 3))))
+  (println (unwrap-ok (the (result int parse-int-error) (parse "3"))))
+  (local total (the int (twice 4)))
+  (println total)
+  (println ((fn ((y int)) (+ y y))
+            (the int (twice 5)))))
+
+(defn fixed-by-the-written-type ()
+  (local word (str "pear"))
+  (println (the u8 (fresh)))
+  (println (the u8
+                ((rust "Default::default()"
+                   (where (a) (fn () a))))))
+  (println (the int (made)))
+  (println (the u8 (same 3)))
+  (println (the string (same (str "Birch"))))
+  (println (the (ref str) (name-of (ref word)))))
+
+(defn bound-without-a-written-type ()
+  (println (let (doubled (twice 6)) doubled)))
+
+(defn main ()
+  (fixed-by-the-call)
+  (fixed-by-the-written-type)
+  (bound-without-a-written-type)
+  (println (converted 9))
+  (println (count-down 2))
+  (println (applied (fn (x) (* x 3))))
+  (println limit))

@@ -34,10 +34,7 @@ fn main() {
     println!("{}", 3.0_f32);
     println!("{}", 2.5_f64);
     println!("{}", describe(true, "Leaf"));
-    println!("{}", {
-        let result: String = "Leaf".to_string();
-        result
-    });
+    println!("{}", "Leaf".to_string());
     println!("{}", zero());
     println!("{}", pick(false));
     println!("{}", count_down(3));

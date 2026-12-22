@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/the_around_a_lending_call.knv
+---
+ab
+ab
+cd
+cd
+ef
+g
+e
+hi
+j
+hi!
+4
+k
+lm
+k!
+no
+no!

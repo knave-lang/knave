@@ -15,6 +15,7 @@ use super::short_form::ShortForm;
 use super::template::call_layout::TemplateCallLayout;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
+use super::written_type_call::WrittenTypeCall;
 use crate::core::BindingId;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
@@ -86,7 +87,10 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         let TypedExprKind::Control(TypedControl::Block(block)) = &value.kind else {
             return None;
         };
-        if !self.program.type_holds_borrow(&value.ty) {
+        let is_emitted_alone = WrittenTypeCall::new(self.plan)
+            .with_fixed_type(value)
+            .is_some();
+        if is_emitted_alone || !self.program.type_holds_borrow(&value.ty) {
             return None;
         }
         let lent = LentLocals::of(self.program, block);
@@ -171,6 +175,7 @@ struct TemporarySearch<'p, 'e> {
     program: &'p TypedProgram,
     short_form: ShortForm<'p>,
     template_call_layouts: TemplateCallLayouts<'p>,
+    written_type_calls: WrittenTypeCall<'p>,
     path: Vec<&'e TypedExpr>,
     root: Option<usize>,
     lifted: FxHashSet<*const TypedExpr>,
@@ -183,6 +188,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             program,
             short_form: ShortForm::new(CalleeDefinitions::new(plan)),
             template_call_layouts: TemplateCallLayouts::new(plan),
+            written_type_calls: WrittenTypeCall::new(plan),
             path: Vec::new(),
             root: Some(0),
             lifted: FxHashSet::default(),
@@ -206,7 +212,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn binding_blocks(&mut self, expr: &'e TypedExpr) {
-        if self.is_lifted(expr) || Self::emits_its_own_statements(expr) {
+        if self.is_lifted(expr) || self.emits_its_own_statements(expr) {
             return;
         }
         let layout = self.template_call_layouts.layout_of(expr);
@@ -236,12 +242,13 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         }
     }
 
-    fn emits_its_own_statements(expr: &TypedExpr) -> bool {
-        matches!(
+    fn emits_its_own_statements(&self, expr: &TypedExpr) -> bool {
+        let has_its_own_body = matches!(
             expr.kind,
             TypedExprKind::Fn(_)
                 | TypedExprKind::Control(TypedControl::Block(_) | TypedControl::Match(_))
-        )
+        );
+        has_its_own_body && self.written_type_calls.with_fixed_type(expr).is_none()
     }
 
     fn is_lifted(&self, expr: &TypedExpr) -> bool {

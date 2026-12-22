@@ -111,6 +111,10 @@ impl GenericPositions {
             .collect()
     }
 
+    pub(super) fn has_generic_result(&self) -> bool {
+        !self.result.is_empty()
+    }
+
     pub(super) fn contexts(
         &self,
         certainties: &[Certainty],

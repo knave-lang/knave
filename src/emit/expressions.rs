@@ -4,7 +4,6 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
-use super::bound_literal::BoundLiteral;
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::coerced_parameters::CoercedParameters;
 use super::conflicting_arguments::ConflictingArguments;
@@ -36,6 +35,7 @@ use super::template_arguments::TemplateArguments;
 use super::try_scope::TryScope;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
+use super::{bound_literal::BoundLiteral, bound_value::BoundValue};
 use super::{generic_function_local::GenericFunctionLocal, global_paths::GlobalPaths};
 use crate::core::{
     BinderRenames, BindingId, BindingKind, FieldLabel, Literal, ModuleId, ParsedTemplate,
@@ -382,7 +382,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn tail_block_contents(&mut self, expr: &TypedExpr) -> Option<Vec<Fragment>> {
-        if BoundLiteral::of(expr).is_some() {
+        if BoundValue::new(self.plan).emitted_alone(expr).is_some() {
             return None;
         }
         self.inlined_contents(expr)
@@ -457,8 +457,8 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn value(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
-        if let Some(literal) = BoundLiteral::of(expr) {
-            return self.expr_in(literal, context);
+        if let Some(value) = BoundValue::new(self.plan).emitted_alone(expr) {
+            return self.expr_in(value, context);
         }
         self.compound_value(expr)
     }
@@ -2384,11 +2384,11 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn annotated_binding_value(&mut self, argument: &TypedArgument) -> Code {
-        let Some(literal) = BoundLiteral::of(&argument.value) else {
+        let Some(value) = BoundValue::new(self.plan).emitted_alone(&argument.value) else {
             return self.argument(argument, TypeContext::Known, ArgumentRole::Ordinary);
         };
         let unwrapped = TypedArgument {
-            value: literal.clone(),
+            value: value.clone(),
             borrow: argument.borrow,
         };
         self.argument(&unwrapped, TypeContext::Known, ArgumentRole::Ordinary)

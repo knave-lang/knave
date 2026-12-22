@@ -1,0 +1,167 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/the_around_a_lending_call.knv
+---
+fn announced(text: &str) -> String {
+    println!("{}", text);
+    format!("{}!", text)
+}
+
+fn cut(text: &str, size: i64) -> &str {
+    &text[0..crate::rt::index(size)]
+}
+
+fn argument_of_a_statement() {
+    println!("{}", cut(announced("ab").as_str(), 2))
+}
+
+fn argument_of_a_binding() {
+    let owner = announced("cd");
+    let shown = cut(owner.as_str(), 2);
+    println!("{}", shown)
+}
+
+fn template_in_a_binding() {
+    let owner;
+    let owner_2;
+    let shown = cut(
+        {
+            let template_argument_0 = {
+                owner = announced("ef");
+                &owner
+            }
+            .as_str();
+            let template_argument_1 = {
+                owner_2 = announced("g");
+                &owner_2
+            }
+            .as_str();
+            if template_argument_1.len() > template_argument_0.len() {
+                template_argument_1
+            } else {
+                template_argument_0
+            }
+        },
+        1,
+    );
+    println!("{}", shown)
+}
+
+fn template_in_a_statement() {
+    let owner;
+    let owner_2;
+    println!(
+        "{}",
+        crate::rt::length(
+            announced({
+                let template_argument_0 = {
+                    owner = announced("hi");
+                    &owner
+                }
+                .as_str();
+                let template_argument_1 = {
+                    owner_2 = announced("j");
+                    &owner_2
+                }
+                .as_str();
+                if template_argument_1.len() > template_argument_0.len() {
+                    template_argument_1
+                } else {
+                    template_argument_0
+                }
+            })
+            .len()
+        )
+    )
+}
+
+fn arguments_of_a_template() {
+    let owner;
+    let owner_2;
+    println!("{}", {
+        let template_argument_0 = {
+            owner = announced("k");
+            &owner
+        }
+        .as_str();
+        let template_argument_1 = cut(
+            {
+                owner_2 = announced("lm");
+                &owner_2
+            }
+            .as_str(),
+            2,
+        );
+        if template_argument_1.len() > template_argument_0.len() {
+            template_argument_1
+        } else {
+            template_argument_0
+        }
+    })
+}
+
+fn payload() {
+    let owner = announced("no");
+    let held = Some(owner.as_str());
+    println!("{}", held.unwrap())
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    argument_of_a_statement();
+    argument_of_a_binding();
+    template_in_a_binding();
+    template_in_a_statement();
+    arguments_of_a_template();
+    payload()
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn index(value: i64) -> usize {
+        match usize::try_from(value) {
+            Ok(index) => index,
+            Err(_) => negative(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn negative(value: i64) -> ! {
+        panic!("attempt to use a negative value as an index or a size: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

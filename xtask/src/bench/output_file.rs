@@ -22,7 +22,7 @@ impl<'a> OutputFile<'a> {
         Ok(())
     }
 
-    fn create_parent(&self) -> Result<(), TaskFailure> {
+    pub fn create_parent(&self) -> Result<(), TaskFailure> {
         match self.path.parent() {
             Some(directory) => fs::create_dir_all(directory)
                 .map_err(|error| TaskFailure::unwritable(directory, error)),

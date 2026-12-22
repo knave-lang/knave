@@ -14,126 +14,17 @@ mod struct_capabilities;
 mod try_capabilities;
 mod variant_site_capabilities;
 
-use super::forms::{
-    Application, Association, Borrowing, ClosureLiteral, CollectionIteration, Conditional,
-    Dereference, ExpectedFunction, ExpressionForm, FieldAccess, IfOperands, InlineRust,
-    LabeledVariantConstruction, LiteralValue, MapIteration, MapKeyRules, MapLookup, MapUpdate,
-    MapWrite, OpenSetAt, PairPartRead, PatternMatch, Propagation, Recurrence, Sequence, SliceGet,
-    StringPush, StructConstruction, StructUpdate, TypeTextRequest, VariableReference,
-    VariantConstruction, VectorPush, VectorWrite, WholePlaceWrite, WriteCollection,
-};
 use rustc_hash::FxHashMap;
 
 use super::checker::TypeChecker;
-use super::collection::Collection;
-use super::expectation::Expectation;
-use super::inferred_span::InferredSpan;
 use super::pending::DecidedBorrows;
-use super::positional_read::PositionalRead;
-use super::problems::{MismatchContext, TypeProblems};
+use super::problems::TypeProblems;
 use super::ty::Type;
 use super::typed::{Borrow, TypedExpr};
-use crate::core::{
-    BindingId, Control, Expr, ExprKind, KeyedPath, Leaf, MapOperation, Push, StructExpr,
-};
+use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
-use crate::source::Span;
 
 impl TypeChecker {
-    fn infer(&mut self, expr: &Expr) -> Result<TypedExpr, Diagnostic> {
-        self.checking.inferred_expressions += 1;
-        let span = expr.span();
-        InferredSpan::around(self, span, |checker| match expr.kind() {
-            ExprKind::Leaf(leaf) => checker.infer_leaf(leaf, span),
-            ExprKind::Fn(lambda) => {
-                ClosureLiteral::new(lambda, span, None).type_against(checker, None)
-            }
-            ExprKind::Call(callee, arguments) => {
-                Application::new(callee, arguments, span).type_against(checker, None)
-            }
-            ExprKind::Control(control) => checker.infer_control(control, span),
-            other => checker.infer_nested(other, span),
-        })
-    }
-
-    fn infer_nested(&mut self, kind: &ExprKind, span: Span) -> Result<TypedExpr, Diagnostic> {
-        match kind {
-            ExprKind::Recur(arguments) => Recurrence::new(arguments, span).type_against(self, None),
-            ExprKind::Try(value) => Propagation::new(value, span).type_against(self, None),
-            ExprKind::Infer(operand) => {
-                TypeTextRequest::new(operand, span).type_against(self, None)
-            }
-            ExprKind::Borrow(kind, value) => {
-                Borrowing::new(*kind, value, span).type_against(self, None)
-            }
-            ExprKind::Deref(value) => Dereference::new(value, span).type_against(self, None),
-            _ => self.infer_composite(kind, span),
-        }
-    }
-
-    fn infer_composite(&mut self, kind: &ExprKind, span: Span) -> Result<TypedExpr, Diagnostic> {
-        match kind {
-            ExprKind::Struct(StructExpr::New(binding, fields)) => {
-                StructConstruction::new(*binding, fields, span).type_against(self, None)
-            }
-            ExprKind::Struct(StructExpr::Update(base, fields)) => {
-                StructUpdate::new(base, fields, span).type_against(self, None)
-            }
-            ExprKind::Struct(StructExpr::Field(value, label)) => {
-                FieldAccess::new(value, label, span).type_against(self, None)
-            }
-            ExprKind::Variant(binding, arguments) => {
-                VariantConstruction::new(*binding, arguments, span).type_against(self, None)
-            }
-            ExprKind::LabeledVariant(binding, fields) => {
-                LabeledVariantConstruction::new(*binding, fields, span).type_against(self, None)
-            }
-            _ => self.infer_collection_form(kind, span),
-        }
-    }
-
-    fn infer_collection_form(
-        &mut self,
-        kind: &ExprKind,
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        match kind {
-            ExprKind::Assoc(path) => Association::new(path, span).type_against(self, None),
-            ExprKind::MapAt(operation, value, arguments) => {
-                self.infer_map_at(*operation, value, arguments, span)
-            }
-            ExprKind::PushAt(push) => self.infer_push(push, span),
-            ExprKind::SetAt(path) => self.infer_set_at(path, span),
-            _ => unreachable!("the caller matches a nested expression"),
-        }
-    }
-
-    fn infer_leaf(&mut self, leaf: &Leaf, span: Span) -> Result<TypedExpr, Diagnostic> {
-        match leaf {
-            Leaf::Literal(literal) => LiteralValue::new(literal, span).type_against(self, None),
-            Leaf::Var(binding) => VariableReference::new(*binding, span).type_against(self, None),
-            Leaf::Quote(_) => Err(TypeProblems::quote_at_runtime(span)),
-            Leaf::Rust(template) => InlineRust::new(template, span).type_against(self, None),
-        }
-    }
-
-    fn infer_control(&mut self, control: &Control, span: Span) -> Result<TypedExpr, Diagnostic> {
-        match control {
-            Control::Block(block) => Sequence::new(block, span).type_against(self, None),
-            Control::If(test, then, otherwise) => {
-                let operands = IfOperands {
-                    test,
-                    then,
-                    otherwise,
-                };
-                Conditional::new(operands, span).type_against(self, None)
-            }
-            Control::Match(value, arms) => {
-                PatternMatch::new(value, arms, span).type_against(self, None)
-            }
-        }
-    }
-
     pub(super) fn global_type(&mut self, binding: BindingId) -> Type {
         if let Some(current) = self.component.get(&binding) {
             return current.clone();
@@ -151,59 +42,6 @@ impl TypeChecker {
         }
     }
 
-    pub(super) fn infer_against(
-        &mut self,
-        expr: &Expr,
-        expected: &Type,
-        context: MismatchContext,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let value = self.infer_expecting(expr, expected, &context)?;
-        let value = self.expected_borrow().fit(value, expected);
-        self.unification()
-            .expect(Expectation::new(expected, context), &value.ty, value.span)?;
-        Ok(value)
-    }
-
-    fn infer_expecting(
-        &mut self,
-        expr: &Expr,
-        expected: &Type,
-        context: &MismatchContext,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let shape = self.unifier.shallow(expected);
-        InferredSpan::around(self, expr.span(), |checker| match (expr.kind(), shape) {
-            (ExprKind::Fn(lambda), Type::Function(_, parameters, result))
-                if parameters.len() == lambda.params.len() =>
-            {
-                let expectation = ExpectedFunction {
-                    parameters: &parameters,
-                    result: &result,
-                    context: context.clone(),
-                    written: matches!(context, MismatchContext::Signature { .. }),
-                };
-                ClosureLiteral::new(lambda, expr.span(), Some(expectation))
-                    .type_against(checker, None)
-            }
-            (ExprKind::Call(callee, arguments), _) => {
-                Application::new(callee, arguments, expr.span())
-                    .type_against(checker, Some(Expectation::plain(expected)))
-            }
-            (ExprKind::Control(Control::Match(value, arms)), _) => {
-                PatternMatch::new(value, arms, expr.span())
-                    .type_against(checker, Some(Expectation::plain(expected)))
-            }
-            (ExprKind::Variant(binding, arguments), _) => {
-                VariantConstruction::new(*binding, arguments, expr.span())
-                    .type_against(checker, Some(Expectation::plain(expected)))
-            }
-            (ExprKind::LabeledVariant(binding, fields), _) => {
-                LabeledVariantConstruction::new(*binding, fields, expr.span())
-                    .type_against(checker, Some(Expectation::plain(expected)))
-            }
-            _ => checker.infer(expr),
-        })
-    }
-
     pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {
         let pending = std::mem::take(&mut self.deferred.borrows);
         let mut decided = FxHashMap::default();
@@ -216,88 +54,6 @@ impl TypeChecker {
             decided.insert(id, borrow);
         }
         DecidedBorrows::new(decided)
-    }
-
-    fn infer_map_at(
-        &mut self,
-        operation: MapOperation,
-        value: &Expr,
-        arguments: &[Expr],
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let value = self.infer(value)?;
-        match operation {
-            MapOperation::Iter => CollectionIteration::new(arguments, span).type_with(self, value),
-            MapOperation::Get => self.infer_get(value, arguments, span),
-            MapOperation::First => {
-                PairPartRead::new(PositionalRead::first(span), arguments).type_with(self, value)
-            }
-            MapOperation::Second => {
-                PairPartRead::new(PositionalRead::second(span), arguments).type_with(self, value)
-            }
-            _ => self.infer_map_only(operation, value, arguments, span),
-        }
-    }
-
-    fn infer_map_only(
-        &mut self,
-        operation: MapOperation,
-        value: TypedExpr,
-        arguments: &[Expr],
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let mut rules = MapKeyRules::new(self);
-        let collection = rules.map_collection(&value)?;
-        rules.check_map_key(&collection, value.span);
-        match operation {
-            MapOperation::Update => {
-                MapUpdate::new(arguments, span).type_with(self, value, collection)
-            }
-            MapOperation::Keys => {
-                MapIteration::keys(arguments, span).type_with(self, value, collection)
-            }
-            _ => MapIteration::values(arguments, span).type_with(self, value, collection),
-        }
-    }
-
-    fn infer_get(
-        &mut self,
-        value: TypedExpr,
-        arguments: &[Expr],
-        span: Span,
-    ) -> Result<TypedExpr, Diagnostic> {
-        let resolved = self.unifier.resolve(&value.ty);
-        match Collection::of_referent(&resolved, &self.declarations.types().rust_types)
-            .filter(Collection::is_map)
-        {
-            Some(map) => MapLookup::new(arguments, span).type_with(self, value, map),
-            None => SliceGet::new(arguments, span).type_with(self, value),
-        }
-    }
-
-    fn infer_push(&mut self, push: &Push, span: Span) -> Result<TypedExpr, Diagnostic> {
-        let Push { target, item } = push;
-        let value = self.infer(target)?;
-        if StringPush::targets(self, &value.ty) {
-            let item = self.infer(item)?;
-            return StringPush::new(span).type_with(self, value, item);
-        }
-        VectorPush::new(item, span).type_with(self, value)
-    }
-
-    fn infer_set_at(&mut self, path: &KeyedPath, span: Span) -> Result<TypedExpr, Diagnostic> {
-        let value = self.infer(&path.value)?;
-        if path.names_the_whole_place() {
-            return WholePlaceWrite::new(path, span).type_with(self, value);
-        }
-        if OpenSetAt::targets(self, path, &value) {
-            return OpenSetAt::new(path, span).type_with(self, value);
-        }
-        let collection = WriteCollection::new(&value, path.keys.len()).resolve(self)?;
-        if collection.is_map() {
-            return MapWrite::new(path, span).type_with(self, value, collection);
-        }
-        VectorWrite::new(path, span).type_with(self, value, collection)
     }
 
     fn point_struct_base_to_fields(&self, error: Diagnostic, base: &Type) -> Diagnostic {

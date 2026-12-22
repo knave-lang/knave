@@ -222,6 +222,21 @@ mod tests {
     }
 
     #[test]
+    fn a_trailer_for_the_emit_run_accepts_no_rise_of_the_lint_run() {
+        let failure = GateFixture::check(
+            &GateFixture::results("warehouse:lint", 1_000),
+            &GateFixture::results("warehouse:lint", 1_011),
+            &["warehouse"],
+        )
+        .unwrap_err();
+        assert!(
+            failure.to_string().contains(
+                "- `warehouse:lint` `allocator.allocated_bytes`: 1,000 to 1,011 (+1.10%)"
+            )
+        );
+    }
+
+    #[test]
     fn the_failure_lists_each_unaccepted_rise_under_the_counters_trailer() {
         let failure = GateFixture::check(
             &GateFixture::results("warehouse", 1_000),

@@ -298,7 +298,7 @@ mod tests {
                 .collect();
             ProgramResult {
                 program: "inventory".to_string(),
-                measurement: Some(Measurement::new(stages, Self::PROGRAM_INSTRUCTIONS)),
+                measurement: Some(Measurement::new(stages, Self::PROGRAM_INSTRUCTIONS).unwrap()),
                 counters: Counters::new(),
             }
         }

@@ -41,8 +41,8 @@ impl ArgumentView {
             span,
         };
         let lent = TypedArgument {
+            borrow: Self::lent_borrow(&lent),
             value: lent,
-            borrow: Borrow::None,
         };
         argument.value = TypedExpr {
             kind: TypedExprKind::Call(Box::new(callee), vec![lent]),
@@ -50,5 +50,13 @@ impl ArgumentView {
             span,
         };
         argument.borrow = self.borrow;
+    }
+
+    fn lent_borrow(lent: &TypedExpr) -> Borrow {
+        if lent.ty.is_reference() {
+            Borrow::None
+        } else {
+            Borrow::Shared
+        }
     }
 }

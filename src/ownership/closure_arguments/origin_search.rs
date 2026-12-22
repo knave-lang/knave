@@ -3,27 +3,34 @@ use rustc_hash::FxHashSet;
 use super::binding_source::BindingSource;
 use super::enclosing_bodies::EnclosingBodies;
 use super::held_path::HeldPath;
+use super::returned_borrows::ReturnedBorrows;
 use super::short_borrow::ShortBorrow;
 use crate::core::BindingId;
 use crate::ownership::loans::{BorrowOrigin, HeldValue};
 
 pub struct OriginSearch<'s, 'w> {
     bodies: &'s EnclosingBodies<'w>,
+    returned: ReturnedBorrows<'w>,
     lasting: FxHashSet<BindingId>,
     visited: FxHashSet<BindingId>,
 }
 
 impl<'s, 'w> OriginSearch<'s, 'w> {
-    pub fn new(bodies: &'s EnclosingBodies<'w>, lasting: FxHashSet<BindingId>) -> Self {
+    pub fn new(
+        bodies: &'s EnclosingBodies<'w>,
+        returned: ReturnedBorrows<'w>,
+        lasting: FxHashSet<BindingId>,
+    ) -> Self {
         Self {
             bodies,
+            returned,
             lasting,
             visited: FxHashSet::default(),
         }
     }
 
-    pub fn first_short(mut self, origins: Vec<BorrowOrigin>) -> Option<ShortBorrow> {
-        self.first_short_along(&HeldPath::default(), origins)
+    pub fn first_short(mut self) -> Option<ShortBorrow> {
+        self.first_short_along(&HeldPath::default(), self.returned.origins())
     }
 
     fn first_short_along(
@@ -50,7 +57,8 @@ impl<'s, 'w> OriginSearch<'s, 'w> {
             BindingSource::Parameter(span) => {
                 (!self.lasting.contains(&binding)).then_some(ShortBorrow::Parameter(span))
             }
-            BindingSource::Origins(origins) => {
+            BindingSource::Origins(mut origins) => {
+                origins.extend(self.returned.origins_within(value));
                 self.first_short_along(&path.through(value), origins)
             }
             BindingSource::Unknown => None,

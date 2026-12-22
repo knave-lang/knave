@@ -165,8 +165,8 @@ impl<'c> DefinitionCheck<'c> {
     ) -> Option<Diagnostic> {
         let tie = self.tying.tie(callee, position)?;
         let lasting = self.lasting.for_tie(self.definition, tie.lifetime);
-        let short =
-            OriginSearch::new(&self.bodies, lasting).first_short(self.results.origins(closure))?;
+        let short = OriginSearch::new(&self.bodies, self.results.returned(closure), lasting)
+            .first_short()?;
         let called = self.program.bindings.get(tie.function).name();
         Some(ClosureArgumentProblems::new(called, &tie).short_borrow(closure.span, &short))
     }

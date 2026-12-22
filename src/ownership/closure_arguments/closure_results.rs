@@ -1,6 +1,7 @@
 use super::let_values::LetValues;
+use super::returned_borrows::ReturnedBorrows;
 use crate::core::BindingId;
-use crate::ownership::loans::{BodyWalk, BorrowOrigin, HeldValue, LoanRules};
+use crate::ownership::loans::{BodyWalk, HeldValue, LoanRules};
 use crate::types::{
     Type, TypedBlock, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
@@ -24,7 +25,7 @@ impl<'w> ClosureResults<'w> {
         }
     }
 
-    pub fn origins(&self, closure: &'w TypedExpr) -> Vec<BorrowOrigin> {
+    pub fn returned(&self, closure: &'w TypedExpr) -> ReturnedBorrows<'w> {
         match &closure.kind {
             TypedExprKind::Fn(lambda) => self.returned_by(lambda),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
@@ -32,38 +33,38 @@ impl<'w> ClosureResults<'w> {
             }
             TypedExprKind::Control(control) => Self::tails(control)
                 .into_iter()
-                .flat_map(|tail| self.origins(tail))
-                .collect(),
-            _ => Vec::new(),
+                .map(|tail| self.returned(tail))
+                .fold(ReturnedBorrows::default(), ReturnedBorrows::merged),
+            _ => ReturnedBorrows::default(),
         }
     }
 
-    fn returned_by(&self, lambda: &'w TypedLambda) -> Vec<BorrowOrigin> {
-        let mut origins = BodyWalk::new(self.rules).walk(lambda).origins().of_result();
-        if let Some(tail) = lambda.body.tail() {
-            origins.extend(self.returned_by_called_closure(tail));
+    fn returned_by(&self, lambda: &'w TypedLambda) -> ReturnedBorrows<'w> {
+        let returned = ReturnedBorrows::from(BodyWalk::new(self.rules).walk(lambda));
+        match lambda.body.tail() {
+            Some(tail) => returned.merged(self.returned_by_called_closure(tail)),
+            None => returned,
         }
-        origins
     }
 
-    fn returned_by_called_closure(&self, tail: &'w TypedExpr) -> Vec<BorrowOrigin> {
+    fn returned_by_called_closure(&self, tail: &'w TypedExpr) -> ReturnedBorrows<'w> {
         match &tail.kind {
-            TypedExprKind::Call(callee, _) => self.origins(callee),
+            TypedExprKind::Call(callee, _) => self.returned(callee),
             TypedExprKind::Control(control) => Self::tails(control)
                 .into_iter()
-                .flat_map(|tail| self.returned_by_called_closure(tail))
-                .collect(),
-            _ => Vec::new(),
+                .map(|tail| self.returned_by_called_closure(tail))
+                .fold(ReturnedBorrows::default(), ReturnedBorrows::merged),
+            _ => ReturnedBorrows::default(),
         }
     }
 
-    fn returned_by_local(&self, binding: BindingId, ty: &Type) -> Vec<BorrowOrigin> {
+    fn returned_by_local(&self, binding: BindingId, ty: &Type) -> ReturnedBorrows<'w> {
         match self.lets.value(binding) {
-            Some(value) => self.origins(value),
+            Some(value) => self.returned(value),
             None if self.program.type_holds_borrow(ty) => {
-                vec![BorrowOrigin::Held(HeldValue::of(binding))]
+                ReturnedBorrows::from(HeldValue::of(binding))
             }
-            None => Vec::new(),
+            None => ReturnedBorrows::default(),
         }
     }
 

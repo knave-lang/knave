@@ -12,6 +12,7 @@ mod lasting_parameters;
 mod let_values;
 mod origin_search;
 mod problems;
+mod returned_borrows;
 mod short_borrow;
 mod tying_functions;
 

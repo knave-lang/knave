@@ -17,6 +17,7 @@ use super::callee_borrows::CalleeBorrows;
 use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
 use super::checked_program_owners::CheckedProgramOwners;
+use super::chooser_bounds::ChooserBounds;
 use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
 use super::component_generalization::ComponentGeneralization;
@@ -117,7 +118,7 @@ use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{
-    BindingArena, BindingId, ClosureKind, Expr, ExprKind, Leaf, RustTemplate, TypeExpr,
+    BindingArena, BindingId, ClosureKind, Expr, ExprKind, Leaf, RustClause, RustTemplate,
     TypeExprKind,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
@@ -271,7 +272,8 @@ impl TypeChecker {
 
     fn clause_check(&mut self) -> ClauseCheck<'_> {
         let open = self.unifier.fresh();
-        ClauseCheck::new(&self.declarations, self.display(), open)
+        let chooser_bounds = ChooserBounds::new(&self.declarations, open);
+        ClauseCheck::new(&self.declarations, chooser_bounds, self.display())
     }
 
     pub(super) fn index_checks(&self) -> IndexChecks<'_> {
@@ -680,30 +682,28 @@ impl TypeChecker {
         let lowered = template
             .clauses
             .iter()
-            .map(|clause| {
-                let target = self.clause_target(&clause.target)?;
-                Ok((target, Rc::clone(&clause.template)))
-            })
+            .map(|clause| self.lowered_clause(clause))
             .collect::<Result<Vec<_>, Diagnostic>>();
         match lowered {
             Ok(clauses) => {
-                for problem in self.clause_check().problems(scheme, template, &clauses) {
-                    self.diagnostics.push(problem);
-                }
+                let problems = self.clause_check().problems(scheme, template, &clauses);
+                self.diagnostics.extend(problems);
                 self.records.template_clauses.add(binding, clauses);
             }
             Err(diagnostic) => self.diagnostics.push(diagnostic),
         }
     }
 
-    fn clause_target(&mut self, target: &TypeExpr) -> Result<ClauseTarget, Diagnostic> {
-        match target.kind() {
-            TypeExprKind::Trait(binding) => Ok(ClauseTarget::Trait(Bound::plain(*binding))),
-            _ => self
-                .written_types()
-                .lower_without_generics(target)
-                .map(ClauseTarget::Type),
-        }
+    fn lowered_clause(
+        &mut self,
+        clause: &RustClause,
+    ) -> Result<(ClauseTarget, Rc<str>), Diagnostic> {
+        let written = &clause.target;
+        let target = match written.kind() {
+            TypeExprKind::Trait(binding) => ClauseTarget::Trait(Bound::plain(*binding)),
+            _ => ClauseTarget::Type(self.written_types().lower_without_generics(written)?),
+        };
+        Ok((target, Rc::clone(&clause.template)))
     }
 
     fn rust_definition(&self, member: &Definition) -> Option<(BindingId, TypedDefinition)> {

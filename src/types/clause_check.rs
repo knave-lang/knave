@@ -3,35 +3,32 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::changed_operand::{ChangedOperand, OperandChange};
+use super::chooser_bounds::ChooserBounds;
 use super::copy::CopyRules;
 use super::declarations::Declarations;
 use super::display::TypeDisplay;
-use super::obligations::Selection;
 use super::problems::ClauseProblems;
 use super::template_clauses::ClauseTarget;
-use super::traits::TraitTable;
-use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
+use super::ty::{GenericId, GenericParam, Scheme, Type};
 use crate::core::{RustClause, RustTemplate};
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{Diagnostic, Diagnostics};
 
 pub(super) struct ClauseCheck<'c> {
     declarations: &'c Declarations,
-    traits: &'c TraitTable,
+    chooser_bounds: ChooserBounds<'c>,
     display: TypeDisplay<'c>,
-    open: Type,
 }
 
 impl<'c> ClauseCheck<'c> {
     pub(super) fn new(
         declarations: &'c Declarations,
+        chooser_bounds: ChooserBounds<'c>,
         display: TypeDisplay<'c>,
-        open: Type,
     ) -> Self {
         Self {
             declarations,
-            traits: &declarations.traits().table,
+            chooser_bounds,
             display,
-            open,
         }
     }
 
@@ -40,12 +37,38 @@ impl<'c> ClauseCheck<'c> {
         scheme: &Scheme,
         template: &RustTemplate,
         clauses: &[(ClauseTarget, Rc<str>)],
-    ) -> Vec<Diagnostic> {
-        let mut problems = self.covered_clauses(template, clauses);
-        for (written, (target, _)) in template.clauses.iter().zip(clauses) {
-            problems.extend(self.passing_problems(scheme, written, target));
+    ) -> Diagnostics {
+        let mut problems = Diagnostics::default();
+        for (index, (written, (target, _))) in template.clauses.iter().zip(clauses).enumerate() {
+            if let Some(unmet) = self.unmet_bound(scheme, written, target) {
+                problems.push(unmet);
+                continue;
+            }
+            let covered = self.covered_clause(template, clauses, index);
+            let passing = self.passing_problems(scheme, written, target);
+            for problem in covered.into_iter().chain(passing) {
+                problems.push(problem);
+            }
         }
         problems
+    }
+
+    fn unmet_bound(
+        &self,
+        scheme: &Scheme,
+        written: &RustClause,
+        target: &ClauseTarget,
+    ) -> Option<Diagnostic> {
+        let ClauseTarget::Type(target) = target else {
+            return None;
+        };
+        let clause = written.target.span();
+        let bound = self.chooser_bounds.unmet(scheme, target, clause)?;
+        let needed = self
+            .display
+            .needed(bound.binding, bound.argument.clone(), target);
+        let chooser = scheme.clause_chooser()?;
+        Some(ClauseProblems::unmet_bound(clause, &chooser.name, &needed))
     }
 
     fn passing_problems(
@@ -70,27 +93,24 @@ impl<'c> ClauseCheck<'c> {
             .collect()
     }
 
-    fn covered_clauses(
+    fn covered_clause(
         &self,
         template: &RustTemplate,
         clauses: &[(ClauseTarget, Rc<str>)],
-    ) -> Vec<Diagnostic> {
-        clauses
+        index: usize,
+    ) -> Option<Diagnostic> {
+        let target = &clauses[index].0;
+        let traits = &self.declarations.traits().table;
+        let covering = clauses[..index]
             .iter()
-            .enumerate()
-            .filter_map(|(index, (target, _))| {
-                let covering = clauses[..index]
-                    .iter()
-                    .position(|(earlier, _)| earlier.covers(target, self.traits))?;
-                let clause = template.clauses[index].target.span();
-                let earlier = template.clauses[covering].target.span();
-                Some(if clauses[covering].0 == *target {
-                    ClauseProblems::repeated_clause(clause, earlier)
-                } else {
-                    ClauseProblems::covered_clause(clause, earlier)
-                })
-            })
-            .collect()
+            .position(|(earlier, _)| earlier.covers(target, traits))?;
+        let clause = template.clauses[index].target.span();
+        let earlier = template.clauses[covering].target.span();
+        Some(if clauses[covering].0 == *target {
+            ClauseProblems::repeated_clause(clause, earlier)
+        } else {
+            ClauseProblems::covered_clause(clause, earlier)
+        })
     }
 
     fn refused_borrows(
@@ -211,40 +231,7 @@ impl<'c> ClauseCheck<'c> {
     }
 
     fn argument_type(&self, scheme: &Scheme, target: &Type, argument: usize) -> Option<Type> {
-        let solved = self.solved_parameters(scheme, target)?;
+        let solved = self.chooser_bounds.settled_parameters(scheme, target)?;
         Some(Self::parameter_type(scheme, argument)?.substitute(&solved))
-    }
-
-    fn solved_parameters(
-        &self,
-        scheme: &Scheme,
-        target: &Type,
-    ) -> Option<FxHashMap<GenericId, Type>> {
-        let chooser = scheme.clause_chooser()?;
-        let mut solved = FxHashMap::default();
-        solved.insert(chooser.id, target.clone());
-        for bound in &chooser.bounds {
-            if let Some(Type::Generic(other)) = bound.argument
-                && let Some(argument) = self.settled_argument(bound, target)
-            {
-                solved.insert(other, argument);
-            }
-        }
-        Some(solved)
-    }
-
-    fn settled_argument(&self, bound: &Bound, target: &Type) -> Option<Type> {
-        let open = Bound {
-            argument: Some(self.open.clone()),
-            ..bound.clone()
-        };
-        match self
-            .traits
-            .rows(bound.binding)
-            .settle_lone_row(&open, target)?
-        {
-            Selection::Implemented { argument, .. } => argument,
-            Selection::Undecided | Selection::Missing => None,
-        }
     }
 }

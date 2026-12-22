@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/rust_clause_open_bounds_the_solver_leaves_open.knv
+---
+1008

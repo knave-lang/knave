@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/rust_clause_bound_cycles_through_two_traits.knv
+---
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_bound_cycles_through_two_traits.knv:15:6
+   |
+15 |     (i64 "same({0}, {1})")))
+   |      ^^^ this type does not implement `sender`
+   |
+   = note: a call chooses a clause by the type of `a`, which must implement `sender`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation

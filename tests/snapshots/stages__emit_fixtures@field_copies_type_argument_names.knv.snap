@@ -1,0 +1,85 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_type_argument_names.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Crate<'a, T> {
+    item: T,
+    label: &'a str,
+}
+
+fn make_crate<A>(item: A, label: &str) -> Crate<'_, A> {
+    Crate { item, label }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Barrel<T> {
+    item: T,
+    label: i32,
+}
+
+fn show_label_crate_fn_int_int(x: &Crate<'_, fn(i64) -> i64>) -> String {
+    x.label.to_string()
+}
+
+fn show_label_crate_vec_int(x: &Crate<'_, Vec<i64>>) -> String {
+    x.label.to_string()
+}
+
+fn show_label_barrel_ref_int(x: &Barrel<&i64>) -> String {
+    x.label.to_string()
+}
+
+fn show_label_barrel_mut_vec_int(x: &Barrel<&mut Vec<i64>>) -> String {
+    x.label.to_string()
+}
+
+fn double(n: i64) -> i64 {
+    n * 2
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let count: i64 = 1;
+    let mut items: Vec<i64> = vec![1_i64];
+    println!(
+        "{}",
+        show_label_crate_fn_int_int(&make_crate(double, "function"))
+    );
+    println!(
+        "{}",
+        show_label_crate_vec_int(&make_crate(vec![1_i64, 2_i64], "vector"))
+    );
+    println!(
+        "{}",
+        show_label_barrel_ref_int(&Barrel {
+            item: &count,
+            label: 4
+        })
+    );
+    println!(
+        "{}",
+        show_label_barrel_mut_vec_int(&Barrel {
+            item: &mut items,
+            label: 5
+        })
+    )
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

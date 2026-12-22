@@ -17,6 +17,7 @@ type OwnerRank = Vec<(String, usize, String)>;
 impl<'p> CopyName<'p> {
     const FIRST_NUMBER: usize = 1;
     const RAW_PREFIX: &'static str = "r#";
+    const WORD_SEPARATOR: &'static str = "_";
 
     pub(super) fn new(program: &'p TypedProgram) -> Self {
         Self { program }
@@ -56,7 +57,10 @@ impl<'p> CopyName<'p> {
     fn spelled(&self, key: &CopyKey) -> String {
         let reader = std::iter::once(self.word(key.reader));
         let owners = key.owners.iter().map(|owner| self.type_words(owner));
-        reader.chain(owners).collect::<Vec<_>>().join("_")
+        reader
+            .chain(owners)
+            .collect::<Vec<_>>()
+            .join(Self::WORD_SEPARATOR)
     }
 
     fn word(&self, binding: BindingId) -> String {
@@ -65,10 +69,8 @@ impl<'p> CopyName<'p> {
 
     fn unguarded(name: &str) -> String {
         let mangled = NameMangler::value(name);
-        match mangled.strip_prefix(Self::RAW_PREFIX) {
-            Some(bare) => bare.to_string(),
-            None => mangled,
-        }
+        let bare = mangled.strip_prefix(Self::RAW_PREFIX).unwrap_or(&mangled);
+        bare.trim_end_matches(Self::WORD_SEPARATOR).to_string()
     }
 
     fn type_words(&self, spelled: &Type) -> String {
@@ -82,13 +84,13 @@ impl<'p> CopyName<'p> {
         };
         let parts = spelled.parts().into_iter();
         let words = std::iter::once(head).chain(parts.map(|part| self.type_words(part)));
-        words.collect::<Vec<_>>().join("_")
+        words.collect::<Vec<_>>().join(Self::WORD_SEPARATOR)
     }
 
     fn primitive_word(shown: &str) -> String {
         let words = shown.split(|character: char| !character.is_alphanumeric());
         let words: Vec<&str> = words.filter(|word| !word.is_empty()).collect();
-        words.join("_")
+        words.join(Self::WORD_SEPARATOR)
     }
 
     fn rank(&self, key: &CopyKey) -> OwnerRank {

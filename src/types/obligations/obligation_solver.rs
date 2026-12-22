@@ -5,7 +5,9 @@ use super::solver_event::SolverEvent;
 use super::solver_sources::SolverSources;
 use super::solver_state::SolverState;
 use crate::source::Span;
-use crate::types::bounds::{BoundProof, GenericBoundCheck, GenericBoundTables, ImpliedBounds};
+use crate::types::bounds::{
+    BoundProof, GenericBoundCheck, GenericBoundTables, ImpliedBounds, UnifiedBounds,
+};
 use crate::types::fields::FieldReadSelection;
 use crate::types::row_settlement::RowSettlement;
 use crate::types::ty::{Bound, GenericId, Type};
@@ -61,14 +63,8 @@ impl<'a> ObligationSolver<'a> {
     }
 
     fn resolve_bound(&self, bound: &Bound) -> Bound {
-        Bound {
-            binding: bound.binding,
-            argument: bound
-                .argument
-                .as_ref()
-                .map(|argument| self.unifier.resolve(argument)),
-            origins: bound.origins.clone(),
-        }
+        let traits = &self.sources.declarations.traits().table;
+        UnifiedBounds::new(self.unifier, traits).resolved(bound)
     }
 
     fn settle_generic(&mut self, generic: GenericId, bound: Bound, span: Span) {

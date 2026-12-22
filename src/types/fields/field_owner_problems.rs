@@ -1,22 +1,22 @@
 use std::rc::Rc;
 
-use super::problems::TypeProblems;
-use super::refusal_wording::RefusalWording;
-use super::shown_read_mismatch::ShownReadMismatch;
-use super::unifier::LiteralKind;
-use super::written_refusal::WrittenRefusal;
 use crate::core::{BoundField, FieldLabel, Keyword};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
+use crate::types::problems::TypeProblems;
+use crate::types::refusal_wording::RefusalWording;
+use crate::types::shown_read_mismatch::ShownReadMismatch;
+use crate::types::unifier::LiteralKind;
+use crate::types::written_refusal::WrittenRefusal;
 
-pub(super) struct FieldOwnerProblems;
+pub(in crate::types) struct FieldOwnerProblems;
 
 impl FieldOwnerProblems {
     const BOUND_NAMES_IT: &'static str = "this bound names it";
     const NAME_THE_STRUCT: &'static str =
         "name the struct in a signature, as in `(fn ((ref point)) _)`";
 
-    pub(super) fn ambiguous(field: &str, span: Span) -> Diagnostic {
+    pub(in crate::types) fn ambiguous(field: &str, span: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::CANNOT_INFER,
             "type annotations needed",
@@ -28,11 +28,11 @@ impl FieldOwnerProblems {
         .with_help(Self::NAME_THE_STRUCT)
     }
 
-    pub(super) fn undeclared(label: &FieldLabel, similar: Option<Rc<str>>) -> Diagnostic {
+    pub(in crate::types) fn undeclared(label: &FieldLabel, similar: Option<Rc<str>>) -> Diagnostic {
         Self::absent(label, Label::new(label.span, "unknown field"), similar)
     }
 
-    pub(super) fn read_mismatch(mismatch: &ShownReadMismatch, span: Span) -> Diagnostic {
+    pub(in crate::types) fn read_mismatch(mismatch: &ShownReadMismatch, span: Span) -> Diagnostic {
         let ShownReadMismatch {
             owner,
             field,
@@ -50,7 +50,7 @@ impl FieldOwnerProblems {
         .with_help(format!("pass a struct whose `{field}` reads as `{bound}`"))
     }
 
-    pub(super) fn unkept(refusal: WrittenRefusal, field: &str, span: Span) -> Diagnostic {
+    pub(in crate::types) fn unkept(refusal: WrittenRefusal, field: &str, span: Span) -> Diagnostic {
         let (title, help) = RefusalWording::written().of(refusal, field);
         Diagnostic::error(
             DiagnosticCode::UNKEPT_FIELD_BOUND,
@@ -60,7 +60,10 @@ impl FieldOwnerProblems {
         .with_help(help)
     }
 
-    pub(super) fn undeclared_written(field: &BoundField, similar: Option<Rc<str>>) -> Diagnostic {
+    pub(in crate::types) fn undeclared_written(
+        field: &BoundField,
+        similar: Option<Rc<str>>,
+    ) -> Diagnostic {
         let label = FieldLabel::from(field);
         Self::absent(
             &label,
@@ -78,7 +81,7 @@ impl FieldOwnerProblems {
         TypeProblems::with_similar_field(absent, field, similar)
     }
 
-    pub(super) fn unshared_written(field: &BoundField, owner: &str) -> Diagnostic {
+    pub(in crate::types) fn unshared_written(field: &BoundField, owner: &str) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::UNSHARED_FIELD_BOUND,
             format!(
@@ -93,7 +96,7 @@ impl FieldOwnerProblems {
         ))
     }
 
-    pub(super) fn literal_owner(literal: LiteralKind, span: Span) -> Diagnostic {
+    pub(in crate::types) fn literal_owner(literal: LiteralKind, span: Span) -> Diagnostic {
         TypeProblems::no_fields(literal.default_type().names().shown(), span)
     }
 }

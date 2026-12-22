@@ -1,0 +1,105 @@
+(defstruct tick
+  :count i64
+  :size i64)
+
+(defstruct tock
+  :count string
+  :size string)
+
+(deftrait first
+  (rust "crate::First")
+  (with i64 bool)
+  (where ((item (first bool)
+                (second bool)
+                (third bool)))
+    (with (vec item) bool)))
+
+(deftrait second
+  (rust "crate::Second")
+  (with i64 bool)
+  (where ((item (first bool)
+                (second bool)
+                (third bool)))
+    (with (vec item) bool)))
+
+(deftrait third
+  (rust "crate::Third")
+  (with i64 bool)
+  (where ((item (first bool)
+                (second bool)
+                (third bool)))
+    (with (vec item) bool)))
+
+(deftrait wide
+  (rust "crate::Wide")
+  (where ((item (first bool)
+                (second bool)
+                (third bool)))
+    (with (ref tick) item)))
+
+(deftrait twins
+  (rust "crate::Twins")
+  (with (ref tick) (pair i64 str))
+
+  (with (ref tick) (pair bool str)))
+
+(deftrait link
+  (rust "crate::Link")
+  (with (ref tick)
+    (pair (vec (vec (vec (vec (vec i64)))))
+          (vec (vec (vec (vec (vec i64)))))))
+
+  (with (ref tick) (pair bool i64)))
+
+(deftrait settles
+  (rust "crate::Settles")
+  (with (ref tick)
+    (vec (vec (vec (vec (vec i64)))))))
+
+(def never-cut-short
+  (rust "never-cut-short({0})"
+    (where ((a (has :count (option b))
+               (has :size (option c))
+               (settles b)
+               (twins (pair b b)))
+            b c)
+      (fn (a) i64))
+    ((ref tick) "first({0})")))
+
+(def cut-short-after-one-pass
+  (rust "cut-short-after-one-pass({0})"
+    (where ((a (wide b)
+               (settles b)
+               (twins (pair b b))
+               (has :count (option b))
+               (has :size (option c)))
+            b c)
+      (fn (a) i64))
+    ((ref tick) "first({0})")))
+
+(def cut-short-after-two-passes
+  (rust "cut-short-after-two-passes({0})"
+    (where ((a (wide c)
+               (link (pair b c))
+               (settles b)
+               (twins (pair b b))
+               (has :count (option b))
+               (has :size (option c)))
+            b c)
+      (fn (a) i64))
+    ((ref tick) "first({0})")))
+
+(def cut-short-after-only-one-pass
+  (rust "cut-short-after-only-one-pass({0})"
+    (where ((a (twins (pair c c))
+               (link (pair b c))
+               (wide b)
+               (settles b)
+               (twins (pair b b))
+               (has :count (option b))
+               (has :size (option c)))
+            b c)
+      (fn (a) i64))
+    ((ref tick) "first({0})")))
+
+(defn main () (println "unreachable"))

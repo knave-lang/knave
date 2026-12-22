@@ -1,0 +1,28 @@
+(defstruct page
+  :file string)
+
+(defn made (text) (str text))
+
+(defmacro same-length? (a b c)
+  (template (= (len (max (max (unquote a) (unquote b))
+                         (unquote c)))
+               (len (max (max (unquote b) (unquote c))
+                         (unquote c))))))
+
+(defmacro print-both (a b)
+  (template (do
+              (println (max (max (unquote a) (unquote b))
+                            (unquote b)))
+              (println (max (max (unquote b) (unquote b))
+                            (unquote b))))))
+
+(defn same-length-as-file? (t p)
+  (same-length? t (:file p) (:file p)))
+
+(defn print-beside-file (t p)
+  (print-both t (:file p)))
+
+(defn main ()
+  (let (p (->page (made "b")))
+    (println (same-length-as-file? (made "a") p))
+    (print-beside-file (made "a") p)))

@@ -111,10 +111,7 @@ impl ViewPlacement<'_> {
             let result = views.viewed_result(declared, &expr.ty);
             self.placed
                 .extend(views.nodes().iter().map(|node| node.node().clone()));
-            if result != expr.ty {
-                expr.ty = result;
-                self.viewed.add_result(expr);
-            }
+            expr.ty = result;
         }
     }
 

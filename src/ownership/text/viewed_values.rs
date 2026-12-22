@@ -1,34 +1,32 @@
 use rustc_hash::FxHashSet;
 
-use crate::core::BindingId;
-use crate::source::Span;
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::core::{BindingId, PrimitiveType};
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct ViewedValues<'v> {
     parameters: &'v FxHashSet<BindingId>,
-    results: FxHashSet<Span>,
 }
 
 impl<'v> ViewedValues<'v> {
     pub fn new(parameters: &'v FxHashSet<BindingId>) -> Self {
-        Self {
-            parameters,
-            results: FxHashSet::default(),
-        }
-    }
-
-    pub fn add_result(&mut self, call: &TypedExpr) {
-        self.results.insert(call.span);
+        Self { parameters }
     }
 
     pub fn reads(&self, value: &TypedExpr) -> bool {
         match &value.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.parameters.contains(binding),
-            TypedExprKind::Call(..) => self.results.contains(&value.span),
+            TypedExprKind::Call(..) => Self::is_a_view(&value.ty),
             TypedExprKind::Control(control) => {
                 control.tails().into_iter().any(|tail| self.reads(tail))
             }
             _ => false,
+        }
+    }
+
+    fn is_a_view(ty: &Type) -> bool {
+        match ty {
+            Type::Ref(_, inner) => Self::is_a_view(inner),
+            text => *text == Type::Primitive(PrimitiveType::Str),
         }
     }
 }

@@ -32,6 +32,7 @@ mod mismatch_help;
 mod module;
 mod module_id;
 mod module_path;
+mod named_function;
 mod named_types;
 mod number_literal;
 mod operator_shape;
@@ -119,6 +120,7 @@ pub use module::{
 };
 pub use module_id::ModuleId;
 pub use module_path::ModulePath;
+pub use named_function::NamedFunction;
 pub use named_types::NamedTypes;
 pub use number_literal::NumberLiteral;
 pub use operator_shape::OperatorShape;

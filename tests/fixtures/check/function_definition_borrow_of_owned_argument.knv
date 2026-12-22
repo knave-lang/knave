@@ -1,0 +1,26 @@
+(defn keep ((label (ref string))) label)
+
+(type relabel
+  (fn (string) (ref string)))
+
+(def relabel keep)
+
+(defn first-of (labels) (get labels 0))
+
+(type first-label
+  (fn ((vec string))
+    (option (ref string))))
+
+(def first-label first-of)
+
+(defn relabel-first! (labels)
+  (push! labels (str "new"))
+  (get labels 0))
+
+(type relabeled!
+  (fn ((vec string))
+    (option (ref string))))
+
+(def relabeled! relabel-first!)
+
+(defn main () (println 1))

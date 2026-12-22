@@ -1,11 +1,11 @@
 use super::wrapped_function::WrappedFunction;
-use crate::core::{BindingId, LambdaOrigin};
+use crate::core::{LambdaOrigin, NamedFunction};
 
 #[derive(Clone, Debug)]
 pub enum TypedLambdaOrigin {
     Written,
     WrapsFunction(WrappedFunction),
-    NamesFunction(BindingId),
+    NamesFunction(NamedFunction),
 }
 
 impl From<&LambdaOrigin> for TypedLambdaOrigin {
@@ -32,7 +32,7 @@ impl TypedLambdaOrigin {
         }
     }
 
-    pub fn named_function(&self) -> Option<BindingId> {
+    pub fn named_function(&self) -> Option<NamedFunction> {
         match self {
             Self::NamesFunction(function) => Some(*function),
             Self::Written | Self::WrapsFunction(_) => None,

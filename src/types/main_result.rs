@@ -90,7 +90,7 @@ impl<'a> MainResult<'a> {
         match definition.named_function() {
             Some(function) => MainResultProblems::names_function_of_value(
                 &shown,
-                self.name(function),
+                self.name(function.binding),
                 definition.value.span,
             ),
             None => {

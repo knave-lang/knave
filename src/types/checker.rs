@@ -301,6 +301,7 @@ impl TypeChecker {
         AliasLambda::new(AliasSources {
             bindings: &mut self.bindings,
             named_after: (self.collected.checking_facts.alias_parameters).of(alias),
+            signature: self.collected.signature_span(alias),
             component: &self.component,
             schemes: &self.schemes,
             unifier: &self.unifier,

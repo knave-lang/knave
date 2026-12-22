@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::bound_locals::BoundLocals;
 use super::call_result_sources::CallResultSources;
+use super::definition_refusals::DefinitionRefusals;
 use super::kept_call::KeptCall;
 use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems};
 use super::lent_temporary::{LentTemporary, LentValue};
@@ -54,7 +55,8 @@ impl<'p> KeptTemporaries<'p> {
         }
     }
 
-    pub fn check(mut self) -> Vec<Diagnostic> {
+    pub fn check(mut self) -> Vec<DefinitionRefusals<'p>> {
+        let mut refusals = Vec::new();
         let user_definitions = self
             .program
             .modules
@@ -63,8 +65,14 @@ impl<'p> KeptTemporaries<'p> {
             .flat_map(|module| &module.definitions);
         for definition in user_definitions {
             self.definition(&definition.value);
+            if !self.problems.is_empty() {
+                refusals.push(DefinitionRefusals {
+                    definition,
+                    diagnostics: std::mem::take(&mut self.problems),
+                });
+            }
         }
-        self.problems
+        refusals
     }
 
     fn definition(&mut self, value: &'p TypedExpr) {

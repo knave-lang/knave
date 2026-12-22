@@ -11,6 +11,7 @@ use super::closure_value::ClosureValue;
 use super::definitions::LocalDefinitions;
 use super::kind_map::KindMap;
 use super::kind_maps::KindMaps;
+use super::kind_report::KindReport;
 use super::kind_sources::KindSources;
 use super::known_kinds::KnownKinds;
 use super::lambda_address::LambdaAddress;
@@ -23,9 +24,10 @@ use crate::core::{BindingArena, BindingId, FieldLabel, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Borrow, ClosureKind, CopyRules, FieldPlace, PassedCall, Pipelines, TemplateBorrows, Type,
-    TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule, TypedStructExpr,
+    Borrow, ClosureKind, CopyRules, FieldPlace, PassedCall, Pipelines, StructTable,
+    TemplateBorrows, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule,
+    TypedStructExpr,
 };
 
 struct LocalClosure {
@@ -100,14 +102,9 @@ impl CaptureReport {
     }
 }
 
-pub struct KindReport {
-    pub mutable_bindings: FxHashSet<BindingId>,
-    pub diagnostics: Vec<Diagnostic>,
-}
-
 pub struct ClosureKinds<'a> {
     copy: CopyRules<'a>,
-    structs: &'a crate::types::StructTable,
+    structs: &'a StructTable,
     bindings: &'a BindingArena,
     template_borrows: &'a TemplateBorrows,
     parameter_kinds: KindMap,
@@ -223,12 +220,12 @@ impl<'a> ClosureKinds<'a> {
                 break;
             }
         }
-        let diagnostics = self.check_calls(modules);
+        let refusals = self.check_calls(modules);
         let mutable_bindings = self.called_mutable_bindings(modules);
         self.patch_types(modules);
         KindReport {
             mutable_bindings,
-            diagnostics,
+            refusals,
         }
     }
 
@@ -1288,12 +1285,14 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn check_calls(&self, modules: &[TypedModule]) -> Vec<Diagnostic> {
-        let mut diagnostics = Vec::new();
-        for definition in modules.iter().flat_map(|module| &module.definitions) {
-            self.check_expression(&definition.value, &mut diagnostics);
-        }
-        diagnostics
+    fn check_calls(&self, modules: &[TypedModule]) -> FxHashMap<BindingId, Vec<Diagnostic>> {
+        (modules.iter().flat_map(|module| &module.definitions))
+            .filter_map(|definition| {
+                let mut refusals = Vec::new();
+                self.check_expression(&definition.value, &mut refusals);
+                (!refusals.is_empty()).then_some((definition.binding, refusals))
+            })
+            .collect()
     }
 
     fn check_expression(&self, expr: &TypedExpr, diagnostics: &mut Vec<Diagnostic>) {

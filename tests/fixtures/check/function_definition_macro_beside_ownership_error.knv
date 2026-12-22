@@ -1,0 +1,23 @@
+(defn eat ((food string)) food)
+
+(defn double (x) (* x 2))
+
+(defmacro define-all ()
+  (template (do
+              (type twice (fn ((ref int)) int))
+              (def twice double)
+              (type nibble (fn ((ref string)) string))
+              (def nibble eat))))
+
+(defmacro define-beside ()
+  (template (do
+              (type twice-again (fn ((ref int)) int))
+              (def twice-again double)
+              (defn devour ((food (ref string)))
+                (eat food)))))
+
+(define-all)
+
+(define-beside)
+
+(defn main () (println 1))

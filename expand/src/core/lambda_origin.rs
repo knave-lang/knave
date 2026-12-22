@@ -1,10 +1,10 @@
-use super::{BindingId, FieldLabel};
+use super::{FieldLabel, NamedFunction};
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub enum LambdaOrigin {
     Written,
     FieldKeyword(FieldLabel),
-    NamesFunction(BindingId),
+    NamesFunction(NamedFunction),
 }
 
 impl LambdaOrigin {

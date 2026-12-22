@@ -6,9 +6,10 @@ use super::labeled_spans::LabeledSpans;
 use super::loan_rules::LoanRules;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
+use crate::ownership::definition_refusals::DefinitionRefusals;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
-use crate::types::{TypedExprKind, TypedLambda, TypedProgram};
+use crate::types::{TypedDefinition, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LoanConflicts<'p> {
     program: &'p TypedProgram,
@@ -23,22 +24,29 @@ impl<'p> LoanConflicts<'p> {
         }
     }
 
-    pub fn check(&self, labeled: &LabeledSpans) -> Vec<Diagnostic> {
+    pub fn check(&self, labeled: &LabeledSpans) -> Vec<DefinitionRefusals<'p>> {
         let mut reported_spans = FxHashSet::default();
         self.user_functions()
-            .flat_map(|lambda| self.body_conflicts(lambda, ParameterOwner::Function, labeled))
-            .filter(|diagnostic| reported_spans.insert(diagnostic.primary().span()))
+            .map(|(definition, lambda)| DefinitionRefusals {
+                definition,
+                diagnostics: self
+                    .body_conflicts(lambda, ParameterOwner::Function, labeled)
+                    .into_iter()
+                    .filter(|diagnostic| reported_spans.insert(diagnostic.primary().span()))
+                    .collect(),
+            })
+            .filter(|refusals| !refusals.diagnostics.is_empty())
             .collect()
     }
 
-    fn user_functions(&self) -> impl Iterator<Item = &'p TypedLambda> + '_ {
+    fn user_functions(&self) -> impl Iterator<Item = (&'p TypedDefinition, &'p TypedLambda)> + '_ {
         self.program
             .modules
             .iter()
             .filter(|module| !ModuleSources::is_prelude(&module.path))
             .flat_map(|module| &module.definitions)
             .filter_map(|definition| match &definition.value.kind {
-                TypedExprKind::Fn(lambda) => Some(lambda.as_ref()),
+                TypedExprKind::Fn(lambda) => Some((definition, lambda.as_ref())),
                 _ => None,
             })
     }

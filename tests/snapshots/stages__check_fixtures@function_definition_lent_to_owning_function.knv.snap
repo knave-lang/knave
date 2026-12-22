@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_lent_to_owning_function.knv
+---
+error[L0401]: mismatched types
+ --> check/function_definition_lent_to_owning_function.knv:5:13
+  |
+3 | (type nibble (fn ((ref string)) string))
+  | ---------------------------------------- expected because of this signature
+4 |
+5 | (def nibble eat)
+  |             ^^^ expected `(fn ((ref (own str))) (own str))`, found `(fn ((own str)) (own str))`
+  |
+  = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/function_definition_lent_to_owning_function.knv:12:12
+   |
+10 | (type issue (fn ((ref string)) badge))
+   | -------------------------------------- expected because of this signature
+11 |
+12 | (def issue ->badge)
+   |            ^^^^^^^ expected `(fn ((ref (own str))) badge)`, found `(fn ((own str)) badge)`
+   |
+   = note: run `knave doc L0401` for an explanation

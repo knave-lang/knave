@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_called_once.knv
+---
+error[L0401]: mismatched types
+ --> check/function_definition_called_once.knv:8:15
+  |
+5 | / (type run-once
+6 | |   (fn ((fn-once () unit)) unit))
+  | |________________________________- expected because of this signature
+7 |
+8 |   (def run-once repeat-it)
+  |                 ^^^^^^^^^ expected `(fn ((fn-once () unit)) unit)`, found `(fn ((fn () unit)) unit)`
+  |
+  = note: run `knave doc L0401` for an explanation

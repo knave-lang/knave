@@ -1,0 +1,15 @@
+(defn eat ((food string)) food)
+
+(type nibble (fn ((ref string)) string))
+
+(def nibble eat)
+
+(defstruct badge
+  :name string)
+
+(type issue (fn ((ref string)) badge))
+
+(def issue ->badge)
+
+(defn main ()
+  (println (nibble (str "apple"))))

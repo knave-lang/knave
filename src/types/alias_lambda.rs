@@ -7,13 +7,14 @@ use super::unifier::Unifier;
 use super::wrapper::FunctionValueWrapper;
 use crate::core::{
     Binder, BindingArena, BindingId, BindingInfo, BindingKind, Block, BodyItem, Expr, ExprKind,
-    Lambda, LambdaOrigin, Leaf,
+    Lambda, LambdaOrigin, Leaf, NamedFunction,
 };
 use crate::source::Span;
 
 pub(super) struct AliasSources<'a> {
     pub(super) bindings: &'a mut BindingArena,
     pub(super) named_after: &'a [BindingId],
+    pub(super) signature: Option<Span>,
     pub(super) component: &'a FxHashMap<BindingId, Type>,
     pub(super) schemes: &'a FxHashMap<BindingId, Scheme>,
     pub(super) unifier: &'a Unifier,
@@ -67,7 +68,10 @@ impl<'a> AliasLambda<'a> {
             items: vec![BodyItem::Expr(call)],
         };
         let lambda = Lambda {
-            origin: LambdaOrigin::NamesFunction(function),
+            origin: LambdaOrigin::NamesFunction(NamedFunction {
+                binding: function,
+                signature: self.sources.signature,
+            }),
             ..Lambda::new(params, body)
         };
         Expr::new(ExprKind::Fn(Rc::new(lambda)), span)

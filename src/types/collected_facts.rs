@@ -26,11 +26,13 @@ pub(super) struct CollectedFacts {
 
 impl CollectedFacts {
     pub(super) fn signature_context(&self, binding: BindingId) -> MismatchContext {
-        match self.signatures.get(&binding) {
-            Some((_, signature)) => MismatchContext::Signature {
-                signature: *signature,
-            },
+        match self.signature_span(binding) {
+            Some(signature) => MismatchContext::Signature { signature },
             None => MismatchContext::Plain,
         }
+    }
+
+    pub(super) fn signature_span(&self, binding: BindingId) -> Option<Span> {
+        self.signatures.get(&binding).map(|(_, span)| *span)
     }
 }

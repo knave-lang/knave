@@ -41,13 +41,19 @@ impl<'b> CopiedExpr<'b> {
                 ExprKind::Call(self.boxed(callee), self.each(arguments))
             }
             ExprKind::Recur(arguments) => ExprKind::Recur(self.each(arguments)),
+            ExprKind::Variant(variant, arguments) => {
+                ExprKind::Variant(*variant, self.each(arguments))
+            }
+            other => self.wrapper(other),
+        }
+    }
+
+    fn wrapper(&mut self, kind: &ExprKind) -> ExprKind {
+        match kind {
             ExprKind::Try(value) => ExprKind::Try(self.boxed(value)),
             ExprKind::Infer(value) => ExprKind::Infer(self.boxed(value)),
             ExprKind::Borrow(kind, value) => ExprKind::Borrow(*kind, self.boxed(value)),
             ExprKind::Deref(value) => ExprKind::Deref(self.boxed(value)),
-            ExprKind::Variant(variant, arguments) => {
-                ExprKind::Variant(*variant, self.each(arguments))
-            }
             other => self.collection(other),
         }
     }

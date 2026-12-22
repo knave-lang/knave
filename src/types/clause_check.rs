@@ -100,9 +100,10 @@ impl<'c> ClauseCheck<'c> {
         index: usize,
     ) -> Option<Diagnostic> {
         let target = &clauses[index].0;
+        let traits = &self.declarations.traits().table;
         let covering = clauses[..index]
             .iter()
-            .position(|(earlier, _)| earlier.covers(target, self.chooser_bounds.traits()))?;
+            .position(|(earlier, _)| earlier.covers(target, traits))?;
         let clause = template.clauses[index].target.span();
         let earlier = template.clauses[covering].target.span();
         Some(if clauses[covering].0 == *target {

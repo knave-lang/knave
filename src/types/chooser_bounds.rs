@@ -3,7 +3,6 @@ use rustc_hash::FxHashMap;
 use super::declarations::Declarations;
 use super::meetable_bounds::MeetableBounds;
 use super::obligations::Selection;
-use super::traits::TraitTable;
 use super::ty::{Bound, GenericId, Scheme, Type};
 use crate::source::Span;
 
@@ -51,20 +50,13 @@ impl<'c> ChooserBounds<'c> {
         Some(settled)
     }
 
-    pub(super) fn traits(&self) -> &'c TraitTable {
-        &self.declarations.traits().table
-    }
-
     fn settled_argument(&self, bound: &Bound, target: &Type) -> Option<Type> {
         let open = Bound {
             argument: Some(self.open.clone()),
             ..bound.clone()
         };
-        match self
-            .traits()
-            .rows(bound.binding)
-            .settle_lone_row(&open, target)?
-        {
+        let traits = &self.declarations.traits().table;
+        match traits.rows(bound.binding).settle_lone_row(&open, target)? {
             Selection::Implemented { argument, .. } => argument,
             Selection::Undecided | Selection::Missing => None,
         }

@@ -1,3 +1,4 @@
+use super::failure_kind::FailureKind;
 use super::open_round_end::OpenRoundEnd;
 use super::settlement_failure::SettlementFailure;
 use super::settlement_verdicts::SettlementVerdicts;
@@ -33,12 +34,17 @@ impl RoundFailure {
             open,
             trailing,
         } = self;
-        let explained = reported.has_errors() || !open.missing.is_empty();
+        let refused = verdicts.failure_kind() == Some(FailureKind::Refused);
+        let missing = (open.missing).unexplained(|reads| {
+            let awaited = open.held.iter().any(|held| held.awaits_any(reads));
+            awaited || (refused && !reads.is_empty())
+        });
+        let explained = reported.has_errors() || !missing.is_empty();
+        reported.extend(missing);
         match verdicts.into_failure() {
             Some(SettlementFailure::Refused(refusals)) => reported.extend(refusals),
-            _ if explained => reported.extend(open.missing),
-            Some(SettlementFailure::Waiting(waiting)) => reported.extend(waiting),
-            None => {}
+            Some(SettlementFailure::Waiting(waiting)) if !explained => reported.extend(waiting),
+            Some(SettlementFailure::Waiting(_)) | None => {}
         }
         reported.extend(bounds);
         reported.extend(trailing);

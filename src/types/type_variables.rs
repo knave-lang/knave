@@ -1,3 +1,5 @@
+use rustc_hash::FxHashSet;
+
 use super::ty::{Bound, Type, TypeVar};
 use super::unifier::Unifier;
 
@@ -15,6 +17,11 @@ impl<'a> TypeVariables<'a> {
         let mut vars = Vec::new();
         Self::collect(&self.unifier.resolve(value), &mut vars);
         vars
+    }
+
+    pub(super) fn free_in_each(&self, values: &[Type]) -> FxHashSet<TypeVar> {
+        let free = values.iter().flat_map(|value| self.free_in(value));
+        free.collect()
     }
 
     pub(super) fn is_unbound(&self, var: TypeVar) -> bool {

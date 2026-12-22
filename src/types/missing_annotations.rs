@@ -1,10 +1,14 @@
 use rustc_hash::FxHashSet;
 
+use super::open_reports::OpenReports;
 use super::ty::{Type, TypeVar};
 use super::type_variables::TypeVariables;
-use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::core::BindingId;
+use crate::diagnostic::Diagnostic;
+use crate::source::Span;
 
 struct MissingAnnotation {
+    definition: BindingId,
     open_vars: Vec<TypeVar>,
     diagnostic: Diagnostic,
 }
@@ -16,8 +20,14 @@ pub struct MissingAnnotations {
 }
 
 impl MissingAnnotations {
-    pub fn defer(&mut self, open_vars: Vec<TypeVar>, diagnostic: Diagnostic) {
+    pub fn defer(
+        &mut self,
+        definition: BindingId,
+        open_vars: Vec<TypeVar>,
+        diagnostic: Diagnostic,
+    ) {
         self.reports.push(MissingAnnotation {
+            definition,
             open_vars,
             diagnostic,
         });
@@ -39,6 +49,15 @@ impl MissingAnnotations {
         self.reports.len() < reported
     }
 
+    pub fn retire_explained(&mut self, explains: impl Fn(BindingId, &[TypeVar]) -> bool) {
+        self.reports
+            .retain(|report| !explains(report.definition, &report.open_vars));
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.reports.is_empty()
+    }
+
     fn is_open(var: TypeVar, variables: TypeVariables) -> bool {
         !variables.free_in(&Type::Var(var)).is_empty()
     }
@@ -52,15 +71,17 @@ impl MissingAnnotations {
         self,
         mut reported_roots: FxHashSet<TypeVar>,
         roots_of: impl Fn(TypeVar) -> Vec<TypeVar>,
-    ) -> Diagnostics {
-        let mut diagnostics = Diagnostics::default();
+        reads_of: impl Fn(&[TypeVar]) -> Vec<Span>,
+    ) -> OpenReports {
+        let mut reports = OpenReports::default();
         for report in self.reports {
             let roots = report.open_vars.iter().flat_map(|var| roots_of(*var));
-            let new_roots = roots.filter(|root| reported_roots.insert(*root));
-            if new_roots.count() > 0 {
-                diagnostics.push(report.diagnostic);
+            let new_roots: Vec<TypeVar> =
+                roots.filter(|root| reported_roots.insert(*root)).collect();
+            if !new_roots.is_empty() {
+                reports.push(reads_of(&new_roots), report.diagnostic);
             }
         }
-        diagnostics
+        reports
     }
 }

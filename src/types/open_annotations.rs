@@ -3,16 +3,19 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bounds::{BoundOrigins, HeldBound};
+use super::error_reach::ErrorReach;
 use super::fields::FieldBoundProblems;
 use super::missing_annotations::MissingAnnotations;
 use super::open_read_facts::OpenReadFacts;
+use super::open_reports::OpenReports;
 use super::open_round_end::OpenRoundEnd;
 use super::settled_read::SettledRead;
-use super::ty::TypeVar;
+use super::ty::{Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
 use super::unsettled_reads::UnsettledReads;
-use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::core::BindingId;
+use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
 #[derive(Default)]
@@ -31,8 +34,13 @@ impl OpenAnnotations {
         }
     }
 
-    pub(super) fn defer(&mut self, open_vars: Vec<TypeVar>, diagnostic: Diagnostic) {
-        self.missing.defer(open_vars, diagnostic);
+    pub(super) fn defer(
+        &mut self,
+        definition: BindingId,
+        open_vars: Vec<TypeVar>,
+        diagnostic: Diagnostic,
+    ) {
+        self.missing.defer(definition, open_vars, diagnostic);
     }
 
     pub(super) fn note_open_after_finalizer(&mut self, unifier: &Unifier) {
@@ -57,20 +65,37 @@ impl OpenAnnotations {
         self.reads.take_requested()
     }
 
-    pub(super) fn end_round(&mut self, unifier: &Unifier, earlier: &Diagnostics) -> OpenRoundEnd {
-        let held = std::mem::take(&mut self.held);
-        let opened = self.reads.take_opened();
+    pub(super) fn end_round(
+        &mut self,
+        unifier: &Unifier,
+        errors: &ErrorReach,
+        monomorphic: &[Type],
+    ) -> OpenRoundEnd {
+        let variables = TypeVariables::new(unifier);
         let mut missing = std::mem::take(&mut self.missing);
-        let fixed_later = missing.retire_fixed_later(TypeVariables::new(unifier));
-        let missing = if earlier.has_errors() || !held.is_empty() {
-            Diagnostics::default()
-        } else {
-            UnsettledReads::new(unifier, opened).report(missing)
-        };
+        let fixed_later = missing.retire_fixed_later(variables);
+        if !errors.is_nowhere() {
+            let shared = variables.free_in_each(monomorphic);
+            let is_shared = |var: &TypeVar| {
+                let roots = variables.free_in(&Type::Var(*var));
+                roots.iter().any(|root| shared.contains(root))
+            };
+            missing.retire_explained(|definition, vars| {
+                errors.covers(definition) || vars.iter().any(is_shared)
+            });
+        }
         OpenRoundEnd {
-            missing,
-            held,
+            missing: self.reports(missing, unifier),
+            held: std::mem::take(&mut self.held),
             fixed_later,
         }
+    }
+
+    fn reports(&mut self, missing: MissingAnnotations, unifier: &Unifier) -> OpenReports {
+        let opened = self.reads.take_opened();
+        if missing.is_empty() {
+            return OpenReports::default();
+        }
+        UnsettledReads::new(unifier, opened).report(missing)
     }
 }

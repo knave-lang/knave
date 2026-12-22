@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::bounded_variables::BoundedVariables;
 use super::occurs_check::OccursCheck;
 use super::projection::ProjectionTable;
 use super::result_reopening::{DefaultedResult, ResultReopening};
@@ -436,6 +437,15 @@ impl Unifier {
             (Some(literal), Type::Primitive(primitive)) if literal.accepts(*primitive) => Ok(()),
             (Some(_), _) => Err(UnifyError::NotNumeric),
         }
+    }
+}
+
+impl BoundedVariables for Unifier {
+    fn bounded_variables(&self) -> impl Iterator<Item = TypeVar> {
+        let variables = self.vars.iter().enumerate();
+        variables
+            .filter(|(_, state)| !state.bounds.is_empty())
+            .map(|(index, _)| TypeVar::new(index))
     }
 }
 

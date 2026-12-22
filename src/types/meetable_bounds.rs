@@ -135,20 +135,12 @@ impl<'c> MeetableBounds<'c> {
         row.scheme.params.iter().all(|param| {
             let implementor = self.unifier.resolve(&row_parameters[&param.id]);
             param.bounds.iter().all(|bound| {
-                let required = self.resolved(&bound.substituted(row_parameters));
+                let required = self
+                    .unifier
+                    .resolve_bound(&bound.substituted(row_parameters));
                 self.may_meet(&required, &implementor)
             })
         })
-    }
-
-    fn resolved(&self, bound: &Bound) -> Bound {
-        Bound {
-            argument: bound
-                .argument
-                .as_ref()
-                .map(|argument| self.unifier.resolve(argument)),
-            ..bound.clone()
-        }
     }
 
     fn unifies(&mut self, expected: &Type, found: &Type) -> bool {

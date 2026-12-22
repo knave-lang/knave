@@ -2287,7 +2287,7 @@ impl<'a> ExpressionEmitter<'a> {
         let body = self.closure_body(lambda, scope.is_some());
         self.locals.leave();
         self.tail_loop = previous;
-        let capture = if lambda.facts.returned { "move " } else { "" };
+        let capture = if lambda.facts.is_move { "move " } else { "" };
         let result = scope
             .map(|scope| scope.result_annotation())
             .unwrap_or_default();

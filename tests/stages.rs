@@ -627,11 +627,9 @@ fn exactly_one_check_fixture_is_left_out_as_slow() {
 #[test]
 fn each_explanation_erroneous_example_reports_its_code_first() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    let shown = ExplanationExamples::written()
-        .into_iter()
-        .filter(|explanation| !explanation.is_described());
-    for explanation in shown {
-        let first_codes = explanation.erroneous_first_codes();
+    let shown = ExplanationExamples::check_written(ExplanationExamples::erroneous_first_codes)
+        .filter(|(explanation, _)| !explanation.is_described());
+    for (explanation, first_codes) in shown {
         assert!(
             !first_codes.is_empty(),
             "{} has no erroneous example",
@@ -646,13 +644,15 @@ fn each_explanation_erroneous_example_reports_its_code_first() {
 #[test]
 fn each_explanation_fix_builds_and_runs() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    for explanation in ExplanationExamples::written() {
+    for (explanation, failures) in
+        ExplanationExamples::check_written(ExplanationExamples::fix_failures)
+    {
         assert!(
             explanation.fix_count() > 0 || explanation.is_described(),
             "{} has no fix",
             explanation.code()
         );
-        assert_eq!(explanation.fix_failures(), Vec::<String>::new());
+        assert_eq!(failures, Vec::<String>::new());
     }
 }
 
@@ -670,9 +670,11 @@ fn a_code_outside_the_lints_needs_no_error_page_docstring() {
 #[test]
 fn each_explanation_holds_one_example_heading() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    for explanation in ExplanationExamples::written() {
+    for (explanation, headings) in
+        ExplanationExamples::check_written(ExplanationExamples::example_heading_count)
+    {
         assert_eq!(
-            explanation.example_heading_count(),
+            headings,
             1,
             "{} must hold exactly one of `## Erroneous example` and `## Described example`",
             explanation.code()
@@ -690,9 +692,11 @@ fn an_explanation_with_both_example_headings_counts_two() {
 #[test]
 fn each_explanation_that_describes_holds_no_runnable_example() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    for explanation in ExplanationExamples::written() {
+    for (explanation, fences) in
+        ExplanationExamples::check_written(ExplanationExamples::described_fence_count)
+    {
         assert_eq!(
-            explanation.described_fence_count(),
+            fences,
             0,
             "{} describes its example, so the tests do not run it: tag its fences `text`",
             explanation.code()
@@ -711,8 +715,7 @@ fn a_knave_fence_under_a_described_example_counts_as_runnable() {
 fn each_explanation_example_is_laid_out() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
     let mut mislaid = Vec::new();
-    for explanation in ExplanationExamples::written() {
-        let layouts = explanation.layouts();
+    for (_, layouts) in ExplanationExamples::check_written(ExplanationExamples::layouts) {
         for skipped in layouts.skipped {
             eprintln!("not laid out, because `knave fmt` refuses it: {skipped}");
         }
@@ -812,6 +815,47 @@ fn an_explanation_example_with_text_above_its_first_file_label_is_refused() {
 }
 
 #[test]
+fn a_panicking_check_fails_only_when_its_explanation_is_reached() {
+    let explanations = [REPL_EXAMPLE, TEXT_ABOVE_FILES_EXAMPLE]
+        .map(|text| ExplanationExamples::new("L0701", text))
+        .into();
+    let mut checked =
+        ExplanationExamples::check_each(explanations, ExplanationExamples::erroneous_first_codes);
+    assert!(checked.next().is_some());
+    let payload = panic::catch_unwind(AssertUnwindSafe(|| checked.next().is_some()))
+        .expect_err("the check of the second explanation panics");
+    let report = payload
+        .downcast_ref::<String>()
+        .expect("the panic has a message");
+    assert!(report.contains("text above its first file label"));
+}
+
+#[test]
+fn a_panicking_check_prints_its_report_once() {
+    let output = RunEnvironment::cleared_test_binary()
+        .args([
+            "a_panicking_check_fails_only_when_its_explanation_is_reached",
+            "--exact",
+            "--nocapture",
+        ])
+        .output()
+        .expect("the test binary starts");
+    let errors = String::from_utf8_lossy(&output.stderr);
+    let reports = errors.matches("text above its first file label").count();
+    assert_eq!(reports, 1, "{errors}");
+}
+
+#[test]
+fn explanations_are_checked_off_the_calling_thread() {
+    let explanations = vec![ExplanationExamples::new("L0249", REPL_EXAMPLE)];
+    let checking_threads: Vec<_> =
+        ExplanationExamples::check_each(explanations, |_| thread::current().id())
+            .map(|(_, checking_thread)| checking_thread)
+            .collect();
+    assert!(!checking_threads.contains(&thread::current().id()));
+}
+
+#[test]
 fn an_explanation_example_with_ordinary_comments_reads_as_one_file() {
     let explanation = ExplanationExamples::new("L0201", COMMENTED_EXAMPLE);
     assert_eq!(
@@ -835,9 +879,11 @@ fn an_explanation_fix_that_exits_nonzero_fails_its_run() {
 #[test]
 fn each_explanation_leaves_the_diagnostic_wording_to_its_problems_type() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    for explanation in ExplanationExamples::written() {
+    for (explanation, titles) in
+        ExplanationExamples::check_written(ExplanationExamples::restated_titles)
+    {
         assert_eq!(
-            explanation.restated_titles(),
+            titles,
             Vec::<String>::new(),
             "{} restates its diagnostic",
             explanation.code()

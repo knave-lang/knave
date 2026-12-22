@@ -8818,7 +8818,6 @@ impl PlacedTestsFixture {
 fn test_keeps_silent_on_a_test_linked_under_the_tests_directory() {
     let sandbox = PlacedTestsFixture::at_level("placed_tests_linked", "warn");
     PlacedTestsFixture::link(&sandbox, "stock/tests/aliased.knv", "../shared/filed.knv");
-    PlacedTestsFixture::link(&sandbox, "stock/tests/shelf", "../shelf");
     let test = sandbox.compiler_in("stock", &["test"]);
     let stdout = test.assert_exit_code(0).stdout();
     let stderr = test.stderr();
@@ -8826,11 +8825,31 @@ fn test_keeps_silent_on_a_test_linked_under_the_tests_directory() {
         stdout.contains("test aliased/restocks-through-a-file-link ... ok"),
         "{stdout}"
     );
+    assert!(!stderr.contains("through-a-file-link"), "{stderr}");
+}
+
+#[test]
+fn test_skips_a_folder_linked_out_of_the_tests_directory() {
+    let sandbox = PlacedTestsFixture::at_level("placed_tests_folder_link", "warn");
+    PlacedTestsFixture::link(&sandbox, "stock/tests/shelf", "../shelf");
+    let test = sandbox.compiler_in("stock", &["test"]);
+    let stdout = test.assert_exit_code(0).stdout();
+    assert!(stdout.contains("test restocking/"), "{stdout}");
+    assert!(!stdout.contains("through-a-folder-link"), "{stdout}");
+}
+
+#[test]
+fn test_keeps_silent_on_a_test_used_through_a_folder_linked_under_the_tests_directory() {
+    let sandbox = PlacedTestsFixture::at_level("placed_tests_used_through_link", "warn")
+        .with_file("stock/tests/shelved.knv", "(use shelf/outside)\n");
+    PlacedTestsFixture::link(&sandbox, "stock/tests/shelf", "../shelf");
+    let test = sandbox.compiler_in("stock", &["test"]);
+    let stdout = test.assert_exit_code(0).stdout();
+    let stderr = test.stderr();
     assert!(
         stdout.contains("test shelf/outside/restocks-through-a-folder-link ... ok"),
         "{stdout}"
     );
-    assert!(!stderr.contains("through-a-file-link"), "{stderr}");
     assert!(!stderr.contains("through-a-folder-link"), "{stderr}");
 }
 
@@ -14099,6 +14118,42 @@ fn task_with_an_open_error_type_is_refused_at_its_name_under_task_and_check() {
 }
 
 #[test]
+fn task_with_a_nested_open_result_type_is_refused_at_its_name_under_task_and_check() {
+    let sandbox = Sandbox::admitted("task_nested_open_result")
+        .with_file(&Language::project_file_name(), TASK_PROJECT)
+        .with_file("src/main.knv", TASK_MODULE)
+        .with_file(
+            "tasks/k.knv",
+            "(deftask failing () (if true (ok (do)) (err (vec))))\n\n(deftask listing () (if true (ok (vec)) (err \"x\")))\n",
+        );
+    let task = ["failing", "listing"]
+        .map(|name| {
+            sandbox
+                .compiler(&["task", name])
+                .assert_exit_code(1)
+                .stderr()
+        })
+        .join("\n");
+    let check = sandbox.compiler(&["check"]).assert_exit_code(1).stderr();
+    assert_eq!(task, check);
+    insta::assert_snapshot!(task);
+}
+
+#[test]
+fn task_result_that_holds_a_parameter_given_a_string_runs_under_task_and_check() {
+    let sandbox = Sandbox::admitted("task_result_holds_parameter")
+        .with_file(&Language::project_file_name(), TASK_PROJECT)
+        .with_file("src/main.knv", TASK_MODULE)
+        .with_file(
+            "tasks/k.knv",
+            "(deftask compare (n)\n  (match (parse \"x\")\n    ((ok v) (do (println (= v n)) (ok (do))))\n    ((err e) (err e))))\n",
+        );
+    sandbox.compiler(&["check"]).assert_exit_code(0);
+    let task = sandbox.compiler(&["task", "compare", "x"]);
+    assert_eq!(task.assert_exit_code(0).stdout(), "true\n");
+}
+
+#[test]
 fn task_help_prints_the_usage_and_the_docstring() {
     let task =
         Sandbox::with_parameter_tasks("task_help_docstring").compiler(&["task", "told", "--help"]);
@@ -15026,7 +15081,7 @@ fn task_with_a_linked_folder_inside_tasks_runs() {
 }
 
 #[test]
-fn test_of_a_folder_with_a_link_out_of_it_runs_the_linked_tests() {
+fn test_of_a_folder_skips_a_link_out_of_it() {
     let sandbox = Sandbox::admitted("test_link_out_of_folder")
         .with_file("tests/a_test.knv", PROJECT_TESTS)
         .with_file("extra/b_test.knv", PROJECT_TESTS);
@@ -15035,7 +15090,7 @@ fn test_of_a_folder_with_a_link_out_of_it_runs_the_linked_tests() {
     let test = sandbox.compiler(&["test", "tests"]);
     assert_eq!(
         test.assert_silent_success().stdout(),
-        "running 2 tests\ntest a_test/adds ... ok\ntest ext/b_test/adds ... ok\n2 passed, 0 failed\n"
+        "running 1 test\ntest a_test/adds ... ok\n1 passed, 0 failed\n"
     );
 }
 

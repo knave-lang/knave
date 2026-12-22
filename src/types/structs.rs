@@ -37,13 +37,6 @@ impl StructDefinition {
             .map(|(_, field_type)| field_type)
     }
 
-    pub fn gives_one_lifetime_to(&self, name: &str) -> bool {
-        self.lifetimes.len() <= 1
-            && self.field(name).is_some_and(|field_type| {
-                !(self.params.iter()).any(|param| field_type.mentions(param.id))
-            })
-    }
-
     pub fn instantiated_field(&self, name: &str, arguments: &[Type]) -> Option<Type> {
         let field_type = self.field(name)?.without_written_lifetimes();
         Some(self.instantiated(&field_type, arguments))

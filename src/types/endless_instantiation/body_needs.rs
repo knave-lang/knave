@@ -1,127 +1,251 @@
-use std::rc::Rc;
-
-use rustc_hash::FxHashMap;
-
-use super::EmittedArguments;
-use crate::core::{BindingId, RustTemplate};
+use super::emitted_types::Constructed;
+use super::{
+    EmittedArgument, EmittedLocals, EmittedTypes, FoundNeeds, Need, NeedTarget, TypeShape,
+};
+use crate::core::ReferenceKind;
 use crate::source::Span;
+use crate::types::lent_places::LentPlaces;
 use crate::types::passing::PassedCall;
-use crate::types::ty::{GenericId, Type};
-use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-
-#[derive(Clone)]
-pub(super) enum NeedTarget {
-    Definition(BindingId),
-    Template(Rc<RustTemplate>),
-    Trait(BindingId),
-}
-
-impl NeedTarget {
-    pub(super) fn named_by(expr: &TypedExpr) -> Option<Self> {
-        match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(Self::Definition(*binding)),
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                Some(Self::Template(Rc::clone(template)))
-            }
-            TypedExprKind::TraitObject(_, trait_binding) => Some(Self::Trait(*trait_binding)),
-            _ => None,
-        }
-    }
-}
-
-#[derive(Clone)]
-pub(super) struct Need {
-    pub(super) target: NeedTarget,
-    pub(super) ty: Type,
-    pub(super) site: Span,
-    pub(super) argument_sites: Rc<[Span]>,
-}
-
-impl Need {
-    pub(super) fn substituted(&self, replacements: &FxHashMap<GenericId, Type>) -> Self {
-        Self {
-            target: self.target.clone(),
-            ty: self.ty.substitute(replacements),
-            site: self.site,
-            argument_sites: Rc::clone(&self.argument_sites),
-        }
-    }
-
-    pub(super) fn site_of_argument(&self, position: usize) -> Span {
-        self.argument_sites
-            .get(position)
-            .copied()
-            .unwrap_or(self.site)
-    }
-}
+use crate::types::ty::Type;
+use crate::types::typed::{
+    TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedStructExpr,
+};
+use crate::types::unborrowed::Unborrowed;
 
 pub(super) struct BodyNeeds<'p> {
-    arguments: EmittedArguments<'p>,
-    found: Vec<Need>,
+    types: EmittedTypes<'p>,
+    locals: EmittedLocals<'p>,
+    found: FoundNeeds,
 }
 
 impl<'p> BodyNeeds<'p> {
-    pub(super) fn of(body: &TypedExpr, arguments: EmittedArguments<'p>) -> Vec<Need> {
+    pub(super) fn of(body: &TypedExpr, types: EmittedTypes<'p>) -> Vec<Need> {
         let mut needs = Self {
-            arguments,
-            found: Vec::new(),
+            types,
+            locals: EmittedLocals::new(types),
+            found: FoundNeeds::default(),
         };
         needs.visit(body);
-        needs.found
+        needs.found.into_needs()
     }
 
-    fn visit(&mut self, expr: &TypedExpr) {
+    fn visit(&mut self, expr: &TypedExpr) -> Type {
         if let Some(call) = PassedCall::of(expr) {
-            self.visit_call(&call, expr.span);
-            return;
+            return self.visit_call(&call, expr.span);
         }
-        self.found.extend(Self::named_by(expr));
-        self.visit_all(expr.children());
+        match &expr.kind {
+            TypedExprKind::Leaf(leaf) => self.visit_leaf(leaf, expr),
+            TypedExprKind::Fn(lambda) => self.visit_lambda(lambda, &expr.ty),
+            TypedExprKind::Borrow(kind, lent) => self.visit_borrow(*kind, lent),
+            TypedExprKind::Deref(reference) => self.visit_dereferenced(reference),
+            TypedExprKind::Try { value, .. } => self.visit_tried(value),
+            TypedExprKind::Control(control) => self.visit_control(control),
+            TypedExprKind::Struct(structure) => self.visit_structure(structure, expr),
+            TypedExprKind::Variant(binding, arguments, order) => {
+                let arguments = self.visit_all(arguments);
+                let new = Constructed {
+                    binding: *binding,
+                    checked: &expr.ty,
+                };
+                self.types.variant(&new, order, &arguments)
+            }
+            TypedExprKind::TraitObject(boxed, _) => {
+                let need = self.found.add(expr, expr.span);
+                let boxed = self.visit(boxed);
+                self.found.give_type(need, boxed);
+                expr.ty.clone()
+            }
+            TypedExprKind::Infer(value) => self.visit(value),
+            _ => {
+                self.visit_all(expr.children());
+                TypeShape::of(&expr.ty).without_references()
+            }
+        }
     }
 
-    fn visit_call(&mut self, call: &PassedCall<'_>, site: Span) {
-        match Self::named_by(call.callee) {
-            Some(named) => self.found.push(Need {
-                ty: self.called_type(call),
-                site,
-                argument_sites: call
-                    .arguments
+    fn visit_all<'e>(&mut self, exprs: impl IntoIterator<Item = &'e TypedExpr>) -> Vec<Type> {
+        exprs.into_iter().map(|expr| self.visit(expr)).collect()
+    }
+
+    fn visit_leaf(&mut self, leaf: &TypedLeaf, expr: &TypedExpr) -> Type {
+        if let TypedLeaf::Local(local) = leaf {
+            return self.locals.get(*local).unwrap_or(&expr.ty).clone();
+        }
+        let need = self.found.add(expr, expr.span);
+        self.found
+            .give_type(need, TypeShape::of(&expr.ty).without_nested_references());
+        expr.ty.clone()
+    }
+
+    fn visit_lambda(&mut self, lambda: &TypedLambda, checked: &Type) -> Type {
+        let result = self.visit_block(&lambda.body);
+        match checked {
+            Type::Function(kind, parameters, _) => {
+                Type::Function(*kind, parameters.clone(), Box::new(result))
+            }
+            _ => checked.clone(),
+        }
+    }
+
+    fn visit_call(&mut self, call: &PassedCall<'_>, site: Span) -> Type {
+        let need = self.found.add_call(call, site);
+        let fills_a_template = self.types.calls().fills_a_template(call.callee);
+        let mut passed = Vec::new();
+        let mut function_values = Vec::new();
+        for argument in call.arguments {
+            function_values.push(self.found.next_position());
+            let emitted = EmittedArgument::new(argument, self.visit(&argument.value));
+            passed.push(if NeedTarget::names_a_function(&argument.value) {
+                None
+            } else if fills_a_template {
+                Some(emitted.passed_to_a_template())
+            } else {
+                Some(emitted.passed())
+            });
+        }
+        let called = self.visit_callee(call.callee, &passed);
+        self.found.give_type(need, called.clone());
+        let Type::Function(_, parameters, result) = called else {
+            return called;
+        };
+        let named = passed.iter().zip(function_values).zip(parameters);
+        for ((passed, function_value), parameter) in named {
+            if passed.is_none() {
+                self.found.give_type(Some(function_value), parameter);
+            }
+        }
+        *result
+    }
+
+    fn visit_callee(&mut self, callee: &TypedExpr, passed: &[Option<Type>]) -> Type {
+        let is_named = NeedTarget::named_by(callee).is_some();
+        let visited = (!is_named).then(|| self.visit(callee));
+        match (&callee.kind, visited) {
+            (TypedExprKind::Fn(_), Some(lambda)) => lambda,
+            _ => self.types.calls().called(callee, passed),
+        }
+    }
+
+    fn visit_borrow(&mut self, kind: ReferenceKind, lent: &TypedExpr) -> Type {
+        if self.types.places().passes_as_is(kind, lent) {
+            return self.visit(lent);
+        }
+        let place = self.visit_place(lent);
+        match kind {
+            ReferenceKind::Shared => Type::shared(place),
+            ReferenceKind::Mutable => Type::mutable(place),
+        }
+    }
+
+    fn visit_dereferenced(&mut self, reference: &TypedExpr) -> Type {
+        match &reference.kind {
+            TypedExprKind::Borrow(_, place) => self.visit_place(place),
+            _ => self.visit(reference).without_reference(),
+        }
+    }
+
+    fn visit_place(&mut self, place: &TypedExpr) -> Type {
+        match &place.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                self.visit_field(owner, &label.name, &place.ty)
+            }
+            TypedExprKind::Call(callee, _) if self.types.calls().indexes_in_place(callee) => {
+                self.visit(place).without_reference()
+            }
+            _ => self.visit(place),
+        }
+    }
+
+    fn visit_field(&mut self, owner: &TypedExpr, field: &str, checked: &Type) -> Type {
+        let owner = self.visit(owner);
+        if LentPlaces::reads_through_getter(&owner) {
+            return checked.clone();
+        }
+        let declared = self.types.places().declared_field(&owner, field);
+        declared.unwrap_or_else(|| TypeShape::of(checked).without_references())
+    }
+
+    fn visit_tried(&mut self, value: &TypedExpr) -> Type {
+        match self.visit(value) {
+            Type::Named(_, mut arguments) if !arguments.is_empty() => arguments.swap_remove(0),
+            other => other,
+        }
+    }
+
+    fn visit_control(&mut self, control: &TypedControl) -> Type {
+        match control {
+            TypedControl::Block(block) => self.visit_block(block),
+            TypedControl::If(test, then, otherwise) => {
+                self.visit(test);
+                let branches = self.visit_all([then.as_ref(), otherwise.as_ref()]);
+                Self::agreed(branches)
+            }
+            TypedControl::Match(matched) => {
+                let value = self.visit(&matched.value);
+                let arms = matched.arms.iter().map(|arm| {
+                    self.locals.bind_pattern(&arm.pattern, &value);
+                    self.visit_block(&arm.body)
+                });
+                Self::agreed(arms.collect())
+            }
+        }
+    }
+
+    fn agreed(branches: Vec<Type>) -> Type {
+        let smallest = branches
+            .into_iter()
+            .min_by_key(|branch| TypeShape::of(branch).size());
+        smallest.unwrap_or_else(Type::unit)
+    }
+
+    fn visit_block(&mut self, block: &TypedBlock) -> Type {
+        let mut last = Type::unit();
+        for item in &block.items {
+            last = match item {
+                TypedBodyItem::Let(binder, value) => {
+                    let emitted = self.visit(value);
+                    let bound = if binder.annotated {
+                        Self::agreed(vec![binder.ty.clone(), emitted])
+                    } else {
+                        emitted
+                    };
+                    self.locals.bind(binder.binding, bound);
+                    Type::unit()
+                }
+                TypedBodyItem::Expr(expr) => self.visit(expr),
+            };
+        }
+        last
+    }
+
+    fn visit_structure(&mut self, structure: &TypedStructExpr, expr: &TypedExpr) -> Type {
+        match structure {
+            TypedStructExpr::New(binding, fields) => {
+                let fields: Vec<(&str, Type)> = fields
                     .iter()
-                    .map(|argument| argument.value.span)
-                    .collect(),
-                ..named
-            }),
-            None => self.visit(call.callee),
+                    .map(|(label, value)| (label.name.as_ref(), self.visit(value)))
+                    .collect();
+                let new = Constructed {
+                    binding: *binding,
+                    checked: &expr.ty,
+                };
+                self.types.structure(&new, &fields)
+            }
+            TypedStructExpr::Update(_, base, fields) => {
+                let base = self.visit(base);
+                self.visit_all(fields.iter().map(|(_, value)| value));
+                Unborrowed::of(&base).clone()
+            }
+            TypedStructExpr::Field(owner, label) => {
+                let place = self.visit_field(owner, &label.name, &expr.ty);
+                let places = self.types.places();
+                if places.lends_field(&owner.ty, &label.name, &expr.ty) {
+                    Type::shared(place)
+                } else {
+                    place
+                }
+            }
         }
-        self.visit_all(call.arguments.iter().map(|argument| &argument.value));
-    }
-
-    fn visit_all<'e>(&mut self, exprs: impl IntoIterator<Item = &'e TypedExpr>) {
-        for expr in exprs {
-            self.visit(expr);
-        }
-    }
-
-    fn called_type(&self, call: &PassedCall<'_>) -> Type {
-        let Type::Function(kind, _, result) = &call.callee.ty else {
-            return call.callee.ty.clone();
-        };
-        let arguments = call.arguments.iter();
-        let passed = arguments.map(|argument| self.arguments.type_of(argument));
-        Type::Function(*kind, passed.collect(), result.clone())
-    }
-
-    fn named_by(expr: &TypedExpr) -> Option<Need> {
-        let target = NeedTarget::named_by(expr)?;
-        let ty = match &expr.kind {
-            TypedExprKind::TraitObject(boxed, _) => &boxed.ty,
-            _ => &expr.ty,
-        };
-        Some(Need {
-            target,
-            ty: ty.clone(),
-            site: expr.span,
-            argument_sites: Rc::default(),
-        })
     }
 }

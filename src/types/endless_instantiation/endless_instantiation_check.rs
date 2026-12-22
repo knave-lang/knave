@@ -1,5 +1,5 @@
 use super::{
-    DefinitionCycles, EmittedArguments, EndlessInstantiationProblems, GrowingCall, GrowingCycle,
+    DefinitionCycles, EmittedTypes, EndlessInstantiationProblems, GrowingCall, GrowingCycle,
     Implementations, InstantiationSearch, InstantiationStep, NeededInstances, RepeatedGrowth,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
@@ -48,7 +48,7 @@ impl<'p> EndlessInstantiationCheck<'p> {
         let mut search = InstantiationSearch::from(
             entry,
             NeededInstances::new(self.program, &self.implementations),
-            EmittedArguments::new(self.program),
+            EmittedTypes::new(self.program, &self.implementations),
         );
         let path = search.run()?;
         if !RepeatedGrowth::of(&path).is_shown() {

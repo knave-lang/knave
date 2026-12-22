@@ -3,15 +3,14 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{
-    BodyNeeds, EmittedArguments, Instance, InstantiationPath, InstantiationStep, Need,
-    NeededInstances,
+    BodyNeeds, EmittedTypes, Instance, InstantiationPath, InstantiationStep, Need, NeededInstances,
 };
 use crate::core::BindingId;
 use crate::types::typed::TypedDefinition;
 
 pub(super) struct InstantiationSearch<'p> {
     needed: NeededInstances<'p>,
-    arguments: EmittedArguments<'p>,
+    types: EmittedTypes<'p>,
     bodies: FxHashMap<BindingId, Rc<[Need]>>,
     visited: FxHashSet<Instance>,
     steps: Vec<InstantiationStep>,
@@ -22,7 +21,7 @@ impl<'p> InstantiationSearch<'p> {
     pub(super) fn from(
         entry: &TypedDefinition,
         needed: NeededInstances<'p>,
-        arguments: EmittedArguments<'p>,
+        types: EmittedTypes<'p>,
     ) -> Self {
         let first = InstantiationStep {
             instance: Instance::of(entry, &entry.scheme.body),
@@ -31,7 +30,7 @@ impl<'p> InstantiationSearch<'p> {
         };
         Self {
             needed,
-            arguments,
+            types,
             bodies: FxHashMap::default(),
             visited: FxHashSet::default(),
             steps: Vec::new(),
@@ -82,8 +81,8 @@ impl<'p> InstantiationSearch<'p> {
     }
 
     fn body_needs(&mut self, definition: &TypedDefinition) -> Rc<[Need]> {
-        let arguments = self.arguments;
+        let types = self.types;
         let needs = self.bodies.entry(definition.binding);
-        Rc::clone(needs.or_insert_with(|| BodyNeeds::of(&definition.value, arguments).into()))
+        Rc::clone(needs.or_insert_with(|| BodyNeeds::of(&definition.value, types).into()))
     }
 }

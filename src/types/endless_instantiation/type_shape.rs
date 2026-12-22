@@ -38,11 +38,37 @@ impl<'t> TypeShape<'t> {
         }
     }
 
+    pub(super) fn without_references(self) -> Type {
+        self.rebuilt(Self::without_references)
+    }
+
+    pub(super) fn without_nested_references(self) -> Type {
+        match self.ty {
+            Type::Function(kind, parameters, result) => {
+                let parameters = parameters.iter().map(Self::of);
+                Type::Function(
+                    *kind,
+                    parameters.map(Self::behind_one_reference).collect(),
+                    Box::new(Self::of(result).behind_one_reference()),
+                )
+            }
+            _ => self.behind_one_reference(),
+        }
+    }
+
     fn constructor(self) -> Type {
         match self.ty {
             Type::Ref(..) => Type::shared(Type::unit()),
             Type::Mut(..) => Type::mutable(Type::unit()),
             _ => self.rebuilt(|_| Type::unit()),
+        }
+    }
+
+    fn behind_one_reference(self) -> Type {
+        match self.ty {
+            Type::Ref(..) => Type::shared(self.without_references()),
+            Type::Mut(..) => Type::mutable(self.without_references()),
+            _ => self.without_references(),
         }
     }
 

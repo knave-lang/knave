@@ -4,6 +4,10 @@ use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, T
 use crate::core::{BindingId, ReferenceKind};
 
 impl TypedArgument {
+    pub fn lends_its_value(&self) -> bool {
+        matches!(self.borrow, Borrow::Shared | Borrow::Mutable) && !self.value.ty.is_reference()
+    }
+
     pub fn layers_collapsed_onto_a_shared_reference(&self) -> Option<usize> {
         let Borrow::Collapse(levels) = self.borrow else {
             return None;

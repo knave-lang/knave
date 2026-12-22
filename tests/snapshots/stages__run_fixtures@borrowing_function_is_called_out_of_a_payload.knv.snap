@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowing_function_is_called_out_of_a_payload.knv
+---
+2
+3

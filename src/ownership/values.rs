@@ -124,11 +124,18 @@ impl<'a> FunctionValueModes<'a> {
 
     fn expr(&mut self, expr: &mut TypedExpr, current: Option<&[Type]>) {
         let ty = expr.ty.clone();
+        if matches!(expr.kind, TypedExprKind::Leaf(_)) {
+            self.compare(expr, &ty, ValueSite::Argument);
+            return;
+        }
         if let Some(PassedCallMut { callee, arguments }) = PassedCallMut::of(&mut expr.kind) {
             let expected = self.expected_params(callee);
             let sites = self.argument_sites(callee, arguments.len());
             self.arguments(arguments, expected.as_deref(), &sites, current);
-            return self.expr(callee, current);
+            if !matches!(callee.kind, TypedExprKind::Leaf(_)) {
+                self.expr(callee, current);
+            }
+            return;
         }
         match &mut expr.kind {
             TypedExprKind::Control(control) => self.control(control, current),

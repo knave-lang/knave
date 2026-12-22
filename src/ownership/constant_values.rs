@@ -1,10 +1,10 @@
 use std::ops::RangeInclusive;
 
-use crate::core::{ArithmeticOperation, BindingId, Literal, OperatorShape, PrimitiveType};
+use crate::core::{ArithmeticOperation, BindingId, Literal, OperatorShape};
 use crate::reader::NumberValue;
 use crate::types::{
-    ClauseChoice, ProgramDefinitions, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram,
+    ClauseChoice, LiteralPrimitives, ProgramDefinitions, Type, TypedArgument, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -34,20 +34,10 @@ impl<'p> ConstantValues<'p> {
             .map(|definition| &definition.value)
     }
 
-    pub fn primitive(&self, ty: &Type) -> Option<PrimitiveType> {
-        match ty {
-            Type::Primitive(primitive) => Some(*primitive),
-            Type::Generic(generic) => self
-                .program
-                .literal_generics
-                .get(generic)
-                .map(|literal| literal.default_type()),
-            _ => None,
-        }
-    }
-
     pub fn integer_range(&self, ty: &Type) -> Option<RangeInclusive<i128>> {
-        let (minimum, maximum) = self.primitive(ty)?.integer_range()?;
+        let (minimum, maximum) = LiteralPrimitives::new(self.program)
+            .primitive(ty)?
+            .integer_range()?;
         Some(minimum..=maximum)
     }
 

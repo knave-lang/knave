@@ -1,0 +1,27 @@
+use super::ty::{GenericId, Type};
+use super::typed::TypedProgram;
+use crate::core::PrimitiveType;
+
+#[derive(Clone, Copy)]
+pub struct LiteralPrimitives<'p> {
+    program: &'p TypedProgram,
+}
+
+impl<'p> LiteralPrimitives<'p> {
+    pub fn new(program: &'p TypedProgram) -> Self {
+        Self { program }
+    }
+
+    pub fn primitive(&self, ty: &Type) -> Option<PrimitiveType> {
+        match ty {
+            Type::Primitive(primitive) => Some(*primitive),
+            Type::Generic(generic) => self.literal_primitive(*generic),
+            _ => None,
+        }
+    }
+
+    fn literal_primitive(&self, generic: GenericId) -> Option<PrimitiveType> {
+        let literal = self.program.literal_generics.get(&generic)?;
+        Some(literal.default_type())
+    }
+}

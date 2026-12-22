@@ -5,7 +5,7 @@ use super::declarations::Declarations;
 use super::needed_trait::NeededTrait;
 use super::projection::ProjectionTable;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
-use crate::core::{BindingArena, BindingId, PrimitiveType};
+use crate::core::{BindingArena, BindingId, ClosureKind, PrimitiveType};
 
 #[derive(Clone, Copy)]
 pub struct TypeDisplay<'a> {
@@ -19,6 +19,7 @@ pub struct TypeDisplay<'a> {
 pub enum TextSpelling {
     OneType,
     Representation,
+    RepresentationAndClosureKind,
 }
 
 impl<'a> TypeDisplay<'a> {
@@ -76,7 +77,7 @@ impl<'a> TypeDisplay<'a> {
                 .map_or_else(|| Self::UNKNOWN.to_string(), |param| param.name.to_string()),
             Type::Primitive(primitive) => self.primitive(*primitive).to_string(),
             Type::Named(binding, arguments) => self.named(*binding, arguments),
-            Type::Function(_, parameters, result) => self.function(parameters, result),
+            Type::Function(kind, parameters, result) => self.function(*kind, parameters, result),
             Type::Ref(lifetime, inner) | Type::Mut(lifetime, inner) => {
                 self.reference(shown, *lifetime, inner)
             }
@@ -87,7 +88,7 @@ impl<'a> TypeDisplay<'a> {
     fn primitive(&self, primitive: PrimitiveType) -> &'static str {
         match (primitive, self.text) {
             (PrimitiveType::String, TextSpelling::OneType) => Self::TEXT,
-            (PrimitiveType::String, TextSpelling::Representation) => Self::OWNED_TEXT,
+            (PrimitiveType::String, _) => Self::OWNED_TEXT,
             (other, _) => other.names().shown(),
         }
     }
@@ -112,12 +113,24 @@ impl<'a> TypeDisplay<'a> {
         format!("({name} {})", arguments.join(" "))
     }
 
-    fn function(&self, parameters: &[Type], result: &Type) -> String {
+    fn function(&self, kind: ClosureKind, parameters: &[Type], result: &Type) -> String {
         let parameters: Vec<String> = parameters
             .iter()
             .map(|parameter| self.show(parameter))
             .collect();
-        format!("(fn ({}) {})", parameters.join(" "), self.show(result))
+        format!(
+            "({} ({}) {})",
+            self.closure_keyword(kind),
+            parameters.join(" "),
+            self.show(result)
+        )
+    }
+
+    fn closure_keyword(&self, kind: ClosureKind) -> &'static str {
+        match self.text {
+            TextSpelling::RepresentationAndClosureKind => kind.name(),
+            TextSpelling::OneType | TextSpelling::Representation => ClosureKind::Fn.name(),
+        }
     }
 
     fn reference_keyword(reference: &Type) -> &'static str {

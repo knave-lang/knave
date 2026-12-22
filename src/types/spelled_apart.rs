@@ -29,17 +29,22 @@ impl<'d> SpelledApart<'d> {
         compared: &[&Type],
         describe: impl Fn(TypeDisplay<'d>, &Type) -> String,
     ) -> TypeDisplay<'d> {
-        let one_type: Vec<String> = (compared.iter())
-            .map(|shown| describe(self.display, shown))
-            .collect();
-        if Self::any_alike(&one_type) {
-            self.display.with_text(TextSpelling::Representation)
-        } else {
-            self.display
-        }
+        let representation = self.display.with_text(TextSpelling::Representation);
+        let with_kinds = (self.display).with_text(TextSpelling::RepresentationAndClosureKind);
+        [self.display, representation]
+            .into_iter()
+            .find(|display| !Self::any_alike(*display, compared, &describe))
+            .unwrap_or(with_kinds)
     }
 
-    fn any_alike(spelled: &[String]) -> bool {
+    fn any_alike(
+        display: TypeDisplay<'d>,
+        compared: &[&Type],
+        describe: &impl Fn(TypeDisplay<'d>, &Type) -> String,
+    ) -> bool {
+        let spelled: Vec<String> = (compared.iter())
+            .map(|shown| describe(display, shown))
+            .collect();
         (spelled.iter().enumerate())
             .any(|(position, shown)| spelled[position + 1..].contains(shown))
     }

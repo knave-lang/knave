@@ -140,7 +140,8 @@ impl ReferencePage {
         };
         let file = format!("{}.knv", example.place.replace(' ', "-"));
         let path = PathBuf::from(Fixture::FIXTURE_ROOT).join(file);
-        let printed = Fixture::of_text(&path, code.to_string()).run_report();
+        let fixture = || Fixture::of_text(&path, code.to_string());
+        let printed = fixture().run_report_of(&fixture().stage_outcome());
         example.output_failure(&printed)
     }
 

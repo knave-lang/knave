@@ -1,15 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/convert_concrete.knv
 ---
 fn main() {
     crate::rt::restore_default_sigpipe();
     let size: usize = "pear".len();
-    println!("{}", {
-        let result: i64 = crate::rt::convert::<i64, _>(size);
-        result
-    })
+    println!("{}", crate::rt::convert::<i64, _>(size))
 }
 
 mod rt {

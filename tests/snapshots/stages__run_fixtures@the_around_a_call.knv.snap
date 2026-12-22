@@ -1,0 +1,41 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/the_around_a_call.knv
+---
+4
+2
+6
+7
+Leaf
+Leaf) 4
+3
+4
+4
+5
+4
+1
+3
+8
+20
+0
+0
+0
+4
+3
+Birch
+pear
+Cedar
+0.33333334
+4
+4
+0.33333334
+0
+5
+2
+11
+12
+9
+14
+9
+100

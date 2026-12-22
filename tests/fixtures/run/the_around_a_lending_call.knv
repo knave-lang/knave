@@ -1,0 +1,71 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text "!"))
+
+(type cut
+  (fn ((ref str) int) (ref str)))
+
+(defn cut (text size) (subs text 0 size))
+
+(defn argument-of-a-statement ()
+  (println (cut (the (ref str)
+                     (as-str (announced "ab")))
+                2)))
+
+(defn argument-of-a-binding ()
+  (local shown
+    (cut (the (ref str)
+              (as-str (announced "cd")))
+         2))
+  (println shown))
+
+(defn template-in-a-binding ()
+  (local shown
+    (cut (the (ref str)
+              (longer (as-str (announced "ef"))
+                      (as-str (announced "g"))))
+         1))
+  (println shown))
+
+(defn template-in-a-statement ()
+  (println (len (the string
+                     (announced (longer (as-str (announced "hi"))
+                                        (as-str (announced "j"))))))))
+
+(defn arguments-of-a-template ()
+  (println (longer (the (ref str) (as-str (announced "k")))
+                   (the (ref str)
+                        (cut (as-str (announced "lm")) 2)))))
+
+(defn payload ()
+  (local held
+    (some (the (ref str)
+               (as-str (announced "no")))))
+  (println (unwrap held)))
+
+(defn local-of-a-block ()
+  (local shown
+    (do
+      (local inner
+        (the (ref str)
+             (cut (as-str (announced "pq")) 2)))
+      (println inner)
+      inner))
+  (println shown))
+
+(defn main ()
+  (argument-of-a-statement)
+  (argument-of-a-binding)
+  (template-in-a-binding)
+  (template-in-a-statement)
+  (arguments-of-a-template)
+  (payload)
+  (local-of-a-block))

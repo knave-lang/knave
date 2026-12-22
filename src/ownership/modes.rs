@@ -4,12 +4,11 @@ use super::callers::Callers;
 use super::functions::{FunctionInfo, FunctionTable, ParamMode, ParamSlot};
 use super::inferred_modes::InferredModes;
 use super::recurrence::Recurrence;
-use super::tail_calls::TailCalls;
 use super::usage::{Usage, UsageCollector};
 use super::value_kinds::ValueKind;
 use super::worklist::Worklist;
 use crate::core::BindingId;
-use crate::types::CopyRules;
+use crate::types::{CopyRules, TailCalls};
 
 pub struct ModeInference<'a> {
     functions: &'a FunctionTable,

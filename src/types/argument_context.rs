@@ -1,20 +1,20 @@
-use super::functions::ParamMode;
-use crate::types::{Borrow, TypedArgument};
+use super::passing::ParamMode;
+use super::typed::{Borrow, TypedArgument};
 
-pub(super) struct ArgumentContext<'a> {
+pub struct ArgumentContext<'a> {
     argument: &'a TypedArgument,
     callee_mode: Option<ParamMode>,
 }
 
 impl<'a> ArgumentContext<'a> {
-    pub(super) fn new(argument: &'a TypedArgument, callee_mode: Option<ParamMode>) -> Self {
+    pub fn new(argument: &'a TypedArgument, callee_mode: Option<ParamMode>) -> Self {
         Self {
             argument,
             callee_mode,
         }
     }
 
-    pub(super) fn mode(&self) -> ParamMode {
+    pub fn mode(&self) -> ParamMode {
         match self.argument.borrow {
             Borrow::Passthrough if self.argument.lends_field_place_to(self.callee_mode) => {
                 ParamMode::Mut

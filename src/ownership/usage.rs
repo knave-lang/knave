@@ -1,14 +1,13 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::argument_context::ArgumentContext;
 use super::functions::{FunctionTable, ParamMode};
 use super::recurrence::Recurrence;
 use super::value_kinds::ValueKind;
 use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;
 use crate::types::{
-    CopyRules, PassedCall, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedPattern, TypedStructExpr,
+    ArgumentContext, CopyRules, PassedCall, Type, TypedArgument, TypedBlock, TypedBodyItem,
+    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedPattern, TypedStructExpr,
 };
 
 pub struct UsageCollector<'a> {

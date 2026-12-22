@@ -1,10 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::functions::{FunctionInfo, ParamMode, ParamSlot};
-use super::tail_calls::TailCalls;
 use super::value_kinds::ValueKind;
 use crate::core::BindingId;
-use crate::types::{CopyRules, TypedArgument};
+use crate::types::{CopyRules, TailCalls, TypedArgument};
 
 #[derive(Default)]
 pub struct Recurrence {

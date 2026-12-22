@@ -158,6 +158,37 @@ mod tests {
     }
 
     #[test]
+    fn a_grouped_form_keeps_the_kinds_of_the_text_in_its_parentheses() {
+        for (code, form, kinds) in [
+            ("2 * (a / b)", "a / b", PanicKinds::ARITHMETIC),
+            ("-(a + b)", "a + b", PanicKinds::ARITHMETIC),
+            ("(a - b).cmp(&0)", "a - b", PanicKinds::ARITHMETIC),
+            ("2 * (f(a, b))", "f(a, b)", PanicKinds::CALL),
+            ("!(a < b)", "a < b", PanicKinds::NONE),
+        ] {
+            assert_eq!(
+                FinishedForms::last_kinds(code, &["a", "b", form]),
+                Some(kinds),
+                "{code}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_form_around_a_grouped_operand_keeps_only_its_own_kinds() {
+        for (code, kinds) in [
+            ("(a - b).cmp(&0)", PanicKinds::NONE),
+            ("(a - b) * 2", PanicKinds::ARITHMETIC),
+        ] {
+            assert_eq!(
+                FinishedForms::last_kinds(code, &["a", "b", "a - b", code]),
+                Some(kinds),
+                "{code}"
+            );
+        }
+    }
+
+    #[test]
     fn call_parentheses_belong_to_the_call() {
         for code in [
             "f(a + b)",

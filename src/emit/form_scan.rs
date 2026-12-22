@@ -30,6 +30,7 @@ impl<'a> FormScan<'a> {
     }
 
     pub fn panic_kinds(mut self) -> PanicKinds {
+        self.enter_leading_parentheses();
         let mut kinds = self.kinds_at_the_start();
         loop {
             self.skip_words();
@@ -43,6 +44,11 @@ impl<'a> FormScan<'a> {
                 Piece::Other => self.skip_piece(),
             }
         }
+    }
+
+    fn enter_leading_parentheses(&mut self) {
+        let text = self.text_before_the_next_operand();
+        self.offset += Self::length_while(text, |byte| byte == b'(');
     }
 
     fn next_piece(&self) -> Piece {
@@ -74,7 +80,7 @@ impl<'a> FormScan<'a> {
             [b':', b':', b'<', ..] => self.skip_type_arguments(),
             [b'"' | b'\'', ..] => self.skip_quoted(),
             [byte, ..] => {
-                self.follows_an_operand = *byte == b'?';
+                self.follows_an_operand = b"?)".contains(byte);
                 self.offset += 1;
             }
         }
@@ -83,8 +89,7 @@ impl<'a> FormScan<'a> {
     fn kinds_at_the_start(&self) -> PanicKinds {
         match self.operands.as_slice() {
             [leading, ..]
-                if leading.start == self.form.start
-                    && self.code.get(leading.end) != Some(&b'(') =>
+                if leading.start == self.offset && self.code.get(leading.end) != Some(&b'(') =>
             {
                 PanicKinds::NONE
             }
@@ -309,6 +314,22 @@ mod tests {
             ScannedForm::kinds("1 - a", &["a"]),
             PanicKinds::CALL.with(PanicKinds::ARITHMETIC)
         );
+    }
+
+    #[test]
+    fn parentheses_that_open_a_form_hold_its_own_text() {
+        for (code, kinds) in [
+            ("(a + b)", PanicKinds::ARITHMETIC),
+            ("((a + b))", PanicKinds::ARITHMETIC),
+            ("(a + b).abs()", PanicKinds::ARITHMETIC),
+            ("(a as i64) / b", PanicKinds::ARITHMETIC),
+            ("(a)[b]", PanicKinds::INDEX),
+            ("(a < b)", PanicKinds::NONE),
+            ("(f(a, b))", PanicKinds::CALL),
+            ("(-a).max(b)", PanicKinds::CALL),
+        ] {
+            assert_eq!(ScannedForm::kinds(code, &["a", "b"]), kinds, "{code}");
+        }
     }
 
     #[test]

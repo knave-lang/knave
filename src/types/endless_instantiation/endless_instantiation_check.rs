@@ -28,7 +28,8 @@ impl<'p> EndlessInstantiationCheck<'p> {
             return None;
         }
         let check = EndlessInstantiationCheck::new(program);
-        if DefinitionCycles::new(program, &check.implementations).pass_a_generic_impl() {
+        if DefinitionCycles::new(program, &check.implementations).are_reached_from_a_generic_impl()
+        {
             check.problem()
         } else {
             None

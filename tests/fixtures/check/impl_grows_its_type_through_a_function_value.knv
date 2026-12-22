@@ -1,12 +1,18 @@
 (defstruct (tag a)
   :value a)
 
-(defn show-it (value) (str value))
+(trait growing
+  (depth (fn ((ref self)) int)))
+
+(impl growing int (depth (n) 0))
+
+(defn depth-of (value) (depth value))
 
 (defn apply-to (action value) (action value))
 
-(display (tag a) (t)
-  (apply-to show-it
-            (->tag (vec (clone (:value t))))))
+(impl growing (tag a)
+  (depth (t)
+    (apply-to depth-of (->tag t))))
 
-(defn main () (println (->tag 1)))
+(defn main ()
+  (println (depth (->tag 1))))

@@ -26,7 +26,7 @@ impl<'p> DispatchedMethods<'p> {
         if let Some(known) = self.known.get(&trait_binding) {
             return Rc::clone(known);
         }
-        let methods: Rc<[BindingId]> = self.compiled_for(trait_binding).into();
+        let methods: Rc<[BindingId]> = self.selectable_for(trait_binding).into();
         self.known.insert(trait_binding, Rc::clone(&methods));
         methods
     }
@@ -58,7 +58,7 @@ impl<'p> DispatchedMethods<'p> {
         impls.filter(|implementation| !implementation.params.is_empty())
     }
 
-    fn compiled_for(&self, trait_binding: BindingId) -> Vec<BindingId> {
+    fn selectable_for(&self, trait_binding: BindingId) -> Vec<BindingId> {
         let reached = self.traits_reached_from(trait_binding);
         let selectable = self.generic_impls();
         let written = selectable

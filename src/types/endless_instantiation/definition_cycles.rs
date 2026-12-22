@@ -25,7 +25,7 @@ impl<'p> DefinitionCycles<'p> {
         }
     }
 
-    pub(super) fn pass_a_generic_impl(mut self) -> bool {
+    pub(super) fn are_reached_from_a_generic_impl(mut self) -> bool {
         let mut implemented = self.dispatched.generically_implemented_traits();
         implemented.any(|implemented| self.closes_in_trait(implemented))
     }
@@ -108,7 +108,8 @@ mod tests {
         fn passed_by(source: &str) -> bool {
             let typed = TypedProgramFixture::new(source);
             let program = typed.program();
-            DefinitionCycles::new(program, &Implementations::new(program)).pass_a_generic_impl()
+            DefinitionCycles::new(program, &Implementations::new(program))
+                .are_reached_from_a_generic_impl()
         }
     }
 
@@ -140,6 +141,10 @@ mod tests {
                (label (fn ((ref self)) int))
                (shout (fn ((ref self)) int) (+ 1 (label self))))
              (impl labeled int (label (n) 1))
+             (defstruct (box-of b) :inner b)
+             (impl labeled (box-of b)
+               (label (t) 2)
+               (shout (t) (label t)))
              (trait opening (opening (fn ((ref self)) int)))
              (impl opening (tag a) (opening (t) (+ (label (:value t)) (shout (:value t)))))
              (defn main () (println (opening (->tag 1))))",

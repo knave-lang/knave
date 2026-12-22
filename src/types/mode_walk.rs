@@ -55,7 +55,6 @@ impl<'d, D: ModeDemands> ModeWalk<'d, D> {
             TypedExprKind::Borrow(ReferenceKind::Mutable, place) => {
                 self.expr(place, ParamMode::Mut)
             }
-            TypedExprKind::Infer(_) => {}
             _ => self.moved(expr.children()),
         }
     }

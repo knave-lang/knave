@@ -79,7 +79,7 @@ where
     C: Bindings + CollectionReports + StructuralUseRecords,
 {
     pub(super) fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span) {
-        if let Some(binding) = self.generically_implemented(bound.binding) {
+        for binding in self.generically_implemented(bound.binding) {
             self.context.record_impl_use(ImplBoundUse {
                 bound: Bound {
                     binding,
@@ -91,7 +91,7 @@ where
         self.record_use(bound.binding, implementor, span);
     }
 
-    fn generically_implemented(&self, trait_binding: BindingId) -> Option<BindingId> {
+    fn generically_implemented(&self, trait_binding: BindingId) -> Vec<BindingId> {
         let included = self
             .traits()
             .table
@@ -99,7 +99,8 @@ where
             .included_traits(trait_binding);
         std::iter::once(trait_binding)
             .chain(included.iter().copied())
-            .find(|candidate| self.has_generic_program_impl(*candidate))
+            .filter(|candidate| self.has_generic_program_impl(*candidate))
+            .collect()
     }
 
     fn has_generic_program_impl(&self, trait_binding: BindingId) -> bool {

@@ -1,0 +1,39 @@
+(rust-type out "std::fmt::Formatter<'_>")
+
+(rust-type written "std::fmt::Result")
+
+(rust-trait flag-text "std::fmt::Display"
+  (includes display)
+  (method fmt
+    (fn ((ref self) (mut out)) written))
+  bool)
+
+(def done
+  (rust "Ok(())" (fn () written)))
+
+(defstruct (wrap a)
+  :inner a)
+
+(impl flag-text (wrap a)
+  (fmt (w o) (done)))
+
+(def flag
+  (rust "{0}.to_string()"
+    (where ((a flag-text))
+      (fn ((ref a)) string))))
+
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(defn again (value depth)
+  (if (= depth 0)
+    (str "")
+    (flag (->tag value (- depth 1)))))
+
+(display (tag a) (t)
+  (:value t)
+  (again (clone (:value t)) (:depth t)))
+
+(defn main ()
+  (println (flag (->tag 1 3))))

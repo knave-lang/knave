@@ -1,6 +1,7 @@
 (struct person (tags (vec string)))
 
-(trait labeled (label (fn ((ref self)) string)))
+(trait labeled
+  (label (fn ((ref self)) string)))
 
 (impl labeled (vec int)
   (label (row) (str "row")))
@@ -18,7 +19,8 @@
   (as-str (at (:tags p) 0)))
 
 (type report
-  (fn ((ref person) (ref (vec (vec int)))) unit))
+  (fn ((ref person) (ref (vec (vec int))))
+    unit))
 
 (defn report (p rows)
   (println (first-tag p))
@@ -28,4 +30,5 @@
   (println (len (at rows 0))))
 
 (defn main ()
-  (report (new person (:tags (vec (str "ada")))) (vec (vec 1 2))))
+  (report (new person (:tags (vec (str "ada"))))
+          (vec (vec 1 2))))

@@ -24,10 +24,6 @@ impl<'p> NeededInstances<'p> {
         }
     }
 
-    pub(super) fn definition(&self, instance: &Instance) -> Option<&'p TypedDefinition> {
-        self.implementations.definition(instance.definition())
-    }
-
     pub(super) fn by(&self, need: &Need) -> Vec<NeededInstance> {
         match need.target() {
             NeedTarget::Definition(binding) => self.of_definition(*binding, need),

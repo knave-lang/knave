@@ -1,3 +1,4 @@
+mod aggregate_types;
 mod body_needs;
 mod constructed;
 mod container_view;
@@ -8,7 +9,6 @@ mod emitted_argument;
 mod emitted_calls;
 mod emitted_generics;
 mod emitted_locals;
-mod emitted_types;
 mod endless_instantiation_check;
 mod endless_instantiation_problems;
 mod found_needs;
@@ -30,6 +30,7 @@ mod selected_impl;
 mod template_bounds;
 mod type_shape;
 
+use aggregate_types::AggregateTypes;
 use body_needs::BodyNeeds;
 use constructed::Constructed;
 use container_view::ContainerView;
@@ -40,7 +41,6 @@ use emitted_argument::EmittedArgument;
 use emitted_calls::EmittedCalls;
 use emitted_generics::EmittedGenerics;
 use emitted_locals::EmittedLocals;
-use emitted_types::EmittedTypes;
 pub use endless_instantiation_check::EndlessInstantiationCheck;
 use endless_instantiation_problems::EndlessInstantiationProblems;
 use found_needs::FoundNeeds;

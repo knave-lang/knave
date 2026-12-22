@@ -1,18 +1,18 @@
 use rustc_hash::FxHashMap;
 
-use super::EmittedTypes;
+use super::AggregateTypes;
 use crate::core::BindingId;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedPattern, TypedPatternKind};
 use crate::types::unborrowed::Unborrowed;
 
 pub(super) struct EmittedLocals<'p> {
-    types: EmittedTypes<'p>,
+    types: AggregateTypes<'p>,
     bound: FxHashMap<BindingId, Type>,
 }
 
 impl<'p> EmittedLocals<'p> {
-    pub(super) fn new(types: EmittedTypes<'p>) -> Self {
+    pub(super) fn new(types: AggregateTypes<'p>) -> Self {
         Self {
             types,
             bound: FxHashMap::default(),

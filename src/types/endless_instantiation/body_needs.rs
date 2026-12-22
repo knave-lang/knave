@@ -1,9 +1,10 @@
 use super::{
-    Constructed, EmittedArgument, EmittedLocals, EmittedTypes, FoundNeeds, Need, NeedTarget,
-    PassedType, TypeShape,
+    AggregateTypes, Constructed, EmittedArgument, EmittedCalls, EmittedLocals, FoundNeeds, Need,
+    NeedTarget, PassedType, TypeShape,
 };
 use crate::core::ReferenceKind;
 use crate::source::Span;
+use crate::types::lent_places::LentPlaces;
 use crate::types::passing::PassedCall;
 use crate::types::ty::Type;
 use crate::types::typed::{
@@ -13,20 +14,31 @@ use crate::types::typed::{
 use crate::types::unborrowed::Unborrowed;
 
 pub(super) struct BodyNeeds<'p> {
-    types: EmittedTypes<'p>,
+    types: AggregateTypes<'p>,
+    places: LentPlaces<'p>,
+    calls: EmittedCalls<'p>,
     locals: EmittedLocals<'p>,
     found: FoundNeeds,
 }
 
 impl<'p> BodyNeeds<'p> {
-    pub(super) fn of(body: &TypedExpr, types: EmittedTypes<'p>) -> Vec<Need> {
-        let mut needs = Self {
+    pub(super) fn new(
+        types: AggregateTypes<'p>,
+        places: LentPlaces<'p>,
+        calls: EmittedCalls<'p>,
+    ) -> Self {
+        Self {
             types,
+            places,
+            calls,
             locals: EmittedLocals::new(types),
             found: FoundNeeds::default(),
-        };
-        needs.visit(body);
-        needs.found.into_needs()
+        }
+    }
+
+    pub(super) fn of(mut self, body: &TypedExpr) -> Vec<Need> {
+        self.visit(body);
+        self.found.into_needs()
     }
 
     fn visit(&mut self, expr: &TypedExpr) -> Type {
@@ -130,7 +142,7 @@ impl<'p> BodyNeeds<'p> {
             return PassedType::OfUnfinishedNeed(need);
         }
         let emitted = EmittedArgument::new(argument, self.visit(&argument.value));
-        let reads_a_member = self.types.calls().reads_a_member_of(position, call.callee);
+        let reads_a_member = self.calls.reads_a_member_of(position, call.callee);
         PassedType::Emitted(if reads_a_member {
             emitted.passed_for_a_member()
         } else {
@@ -166,12 +178,12 @@ impl<'p> BodyNeeds<'p> {
         let visited = (!is_named).then(|| self.visit(callee));
         match (&callee.kind, visited) {
             (TypedExprKind::Fn(_), Some(lambda)) => lambda,
-            _ => self.types.calls().called(callee, passed),
+            _ => self.calls.called(callee, passed),
         }
     }
 
     fn visit_borrow(&mut self, kind: ReferenceKind, lent: &TypedExpr) -> Type {
-        if self.types.places().passes_as_is(kind, lent) {
+        if self.places.passes_as_is(kind, lent) {
             return self.visit(lent);
         }
         let place = self.visit_place(lent);
@@ -193,7 +205,7 @@ impl<'p> BodyNeeds<'p> {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
                 self.visit_field(owner, &label.name, &place.ty)
             }
-            TypedExprKind::Call(callee, _) if self.types.calls().indexes_in_place(callee) => {
+            TypedExprKind::Call(callee, _) if self.calls.indexes_in_place(callee) => {
                 self.visit(place).without_reference()
             }
             _ => self.visit(place),
@@ -202,7 +214,7 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit_field(&mut self, owner: &TypedExpr, field: &str, checked: &Type) -> Type {
         let owner = self.visit(owner);
-        let declared = self.types.places().declared_field(&owner, field);
+        let declared = self.places.declared_field(&owner, field);
         declared.unwrap_or_else(|| checked.clone())
     }
 
@@ -273,8 +285,7 @@ impl<'p> BodyNeeds<'p> {
             }
             TypedStructExpr::Field(owner, label) => {
                 let place = self.visit_field(owner, &label.name, &expr.ty);
-                let places = self.types.places();
-                if places.lends_field(&owner.ty, &label.name, &expr.ty) {
+                if self.places.lends_field(&owner.ty, &label.name, &expr.ty) {
                     Type::shared(place)
                 } else {
                     place

@@ -5,6 +5,7 @@ use crate::types::clause_choice::ClauseChoice;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
+#[derive(Clone, Copy)]
 pub(super) struct EmittedCalls<'p> {
     program: &'p TypedProgram,
     implementations: &'p Implementations<'p>,

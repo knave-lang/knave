@@ -1,31 +1,18 @@
-use super::{Constructed, EmittedCalls, EmittedGenerics, Implementations, TypeShape};
+use super::{Constructed, EmittedGenerics, TypeShape};
 use crate::core::{BindingId, BindingKind, VariantInfo};
 use crate::types::fields::FieldOrder;
-use crate::types::lent_places::LentPlaces;
 use crate::types::ty::{GenericParam, Type};
 use crate::types::typed::TypedProgram;
 use crate::types::unborrowed::Unborrowed;
 
 #[derive(Clone, Copy)]
-pub(super) struct EmittedTypes<'p> {
+pub(super) struct AggregateTypes<'p> {
     program: &'p TypedProgram,
-    implementations: &'p Implementations<'p>,
 }
 
-impl<'p> EmittedTypes<'p> {
-    pub(super) fn new(program: &'p TypedProgram, implementations: &'p Implementations<'p>) -> Self {
-        Self {
-            program,
-            implementations,
-        }
-    }
-
-    pub(super) fn places(&self) -> LentPlaces<'p> {
-        LentPlaces::new(self.program)
-    }
-
-    pub(super) fn calls(&self) -> EmittedCalls<'p> {
-        EmittedCalls::new(self.program, self.implementations)
+impl<'p> AggregateTypes<'p> {
+    pub(super) fn new(program: &'p TypedProgram) -> Self {
+        Self { program }
     }
 
     pub(super) fn structure(&self, new: &Constructed<'_>, fields: &[(&str, Type)]) -> Type {

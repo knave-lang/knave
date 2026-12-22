@@ -1,6 +1,6 @@
 use super::{
-    DefinitionCycles, EmittedTypes, EndlessInstantiationProblems, GrowingCall, GrowingCycle,
-    Implementations, InstantiationSearch, InstantiationStep, NeededInstances, RepeatedGrowth,
+    DefinitionCycles, EndlessInstantiationProblems, GrowingCall, GrowingCycle, Implementations,
+    InstantiationSearch, InstantiationStep, RepeatedGrowth,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::display::TypeDisplay;
@@ -45,11 +45,7 @@ impl<'p> EndlessInstantiationCheck<'p> {
 
     fn problem(&self) -> Option<Diagnostic> {
         let entry = ProgramDefinitions::new(self.program).find(self.program.entry_function?)?;
-        let mut search = InstantiationSearch::from(
-            entry,
-            NeededInstances::new(self.program, &self.implementations),
-            EmittedTypes::new(self.program, &self.implementations),
-        );
+        let mut search = InstantiationSearch::from(entry, self.program, &self.implementations);
         let path = search.run()?;
         if !RepeatedGrowth::of(&path).is_shown() {
             return None;

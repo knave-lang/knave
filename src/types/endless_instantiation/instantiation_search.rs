@@ -3,14 +3,16 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{
-    BodyNeeds, EmittedTypes, Instance, InstantiationPath, InstantiationStep, Need, NeededInstances,
+    AggregateTypes, BodyNeeds, EmittedCalls, Implementations, Instance, InstantiationPath,
+    InstantiationStep, Need, NeededInstances,
 };
 use crate::core::BindingId;
-use crate::types::typed::TypedDefinition;
+use crate::types::lent_places::LentPlaces;
+use crate::types::typed::{TypedDefinition, TypedProgram};
 
 pub(super) struct InstantiationSearch<'p> {
-    needed: NeededInstances<'p>,
-    types: EmittedTypes<'p>,
+    program: &'p TypedProgram,
+    implementations: &'p Implementations<'p>,
     bodies: FxHashMap<BindingId, Rc<[Need]>>,
     visited: FxHashSet<Instance>,
     steps: Vec<InstantiationStep>,
@@ -20,8 +22,8 @@ pub(super) struct InstantiationSearch<'p> {
 impl<'p> InstantiationSearch<'p> {
     pub(super) fn from(
         entry: &TypedDefinition,
-        needed: NeededInstances<'p>,
-        types: EmittedTypes<'p>,
+        program: &'p TypedProgram,
+        implementations: &'p Implementations<'p>,
     ) -> Self {
         let first = InstantiationStep {
             instance: Instance::of(entry, &entry.scheme.body),
@@ -29,8 +31,8 @@ impl<'p> InstantiationSearch<'p> {
             caller: None,
         };
         Self {
-            needed,
-            types,
+            program,
+            implementations,
             bodies: FxHashMap::default(),
             visited: FxHashSet::default(),
             steps: Vec::new(),
@@ -65,13 +67,13 @@ impl<'p> InstantiationSearch<'p> {
 
     fn enter(&mut self, caller: usize) {
         let instance = &self.steps[caller].instance;
-        let Some(definition) = self.needed.definition(instance) else {
+        let Some(definition) = self.implementations.definition(instance.definition()) else {
             return;
         };
         let replacements = instance.replacements(definition);
         for need in self.body_needs(definition).iter().rev() {
             let need = need.substituted(&replacements);
-            let needed = self.needed.by(&need).into_iter();
+            let needed = self.needed().by(&need).into_iter();
             self.pending.extend(needed.map(|needed| InstantiationStep {
                 instance: needed.instance,
                 site: needed.site,
@@ -81,8 +83,18 @@ impl<'p> InstantiationSearch<'p> {
     }
 
     fn body_needs(&mut self, definition: &TypedDefinition) -> Rc<[Need]> {
-        let types = self.types;
+        let (program, implementations) = (self.program, self.implementations);
         let needs = self.bodies.entry(definition.binding);
-        Rc::clone(needs.or_insert_with(|| BodyNeeds::of(&definition.value, types).into()))
+        Rc::clone(needs.or_insert_with(|| {
+            let types = AggregateTypes::new(program);
+            let places = LentPlaces::new(program);
+            let calls = EmittedCalls::new(program, implementations);
+            let found = BodyNeeds::new(types, places, calls).of(&definition.value);
+            found.into()
+        }))
+    }
+
+    fn needed(&self) -> NeededInstances<'p> {
+        NeededInstances::new(self.program, self.implementations)
     }
 }

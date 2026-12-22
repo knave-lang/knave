@@ -1,9 +1,12 @@
 mod drop_clause;
 mod drop_clause_problems;
+mod print_format_clause;
+mod stated_clauses;
 
 use std::rc::Rc;
 
 use self::drop_clause::DropClause;
+use self::stated_clauses::StatedClauses;
 use super::Expander;
 use super::conversion_problems::ConversionProblems;
 use super::namespace_problems::NamespaceProblems;
@@ -12,13 +15,12 @@ use super::shape::Shape;
 use super::type_placeholder_problems::TypePlaceholderProblems;
 use crate::core::{
     BindingId, CoreModule, DefinitionForm, EnumRust, Item, ItemKind, ParsedTemplate, Piece,
-    PrintFormat, RustTypeDeclaration, TemplateBraces, TypeBinder, TypeExpr,
+    RustTypeDeclaration, TemplateBraces, TypeBinder, TypeExpr,
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, FormKind};
 
 impl Expander<'_> {
-    const RUST_TYPE_PARTS: usize = 3;
     const RUST_CLAUSE_PARTS: usize = 2;
     const CLAUSE_TYPE_PARAMETERS: usize = 1;
     const RUST_CLAUSE_HELP: &'static str =
@@ -31,10 +33,8 @@ impl Expander<'_> {
         core: &mut CoreModule,
     ) -> Result<(), Diagnostic> {
         let shape = self.definition_shape(DefinitionForm::RustType, form);
-        let (format, items) = PrintFormatClause::split(&shape, Self::RUST_TYPE_PARTS)?;
-        let (drop, items) = DropClause::split(&shape, &items, Self::RUST_TYPE_PARTS)?;
-        let drop = drop.stated_in(self.current_module, &self.modules)?;
-        let items = items.as_slice();
+        let stated = StatedClauses::split(&shape, self.current_module, &self.modules)?;
+        let items = stated.items.as_slice();
         self.reject_misplaced_where(&shape, items)?;
         let body = vec![items[2].clone()];
         let (head, unsized_parameters) = Self::mark_unsized_parameters(&items[1]);
@@ -64,8 +64,8 @@ impl Expander<'_> {
                 unsized_parameters,
                 template: Rc::new(template),
                 clauses,
-                format,
-                drop,
+                format: stated.format,
+                drop: stated.drop,
             }),
             span: form.span(),
             hidden: false,
@@ -116,7 +116,7 @@ impl Expander<'_> {
         items: &[Form],
         parameters: usize,
     ) -> Result<Vec<(TypeExpr, Rc<ParsedTemplate>)>, Diagnostic> {
-        if items.len() <= Self::RUST_TYPE_PARTS {
+        if items.len() <= StatedClauses::RUST_TYPE_PARTS {
             return Ok(Vec::new());
         }
         if parameters != Self::CLAUSE_TYPE_PARAMETERS {
@@ -128,7 +128,7 @@ impl Expander<'_> {
                 items[1].span(),
             ));
         }
-        items[Self::RUST_TYPE_PARTS..]
+        items[StatedClauses::RUST_TYPE_PARTS..]
             .iter()
             .map(|clause| self.lower_rust_type_clause(shape, form, clause))
             .collect()
@@ -307,36 +307,5 @@ impl Expander<'_> {
             }
             None => Ok(()),
         }
-    }
-}
-
-struct PrintFormatClause;
-
-impl PrintFormatClause {
-    const HELP: &'static str = "the one format a `rust-type` names is `(format debug)`";
-
-    fn split(shape: &Shape<'_>, parts: usize) -> Result<(PrintFormat, Vec<Form>), Diagnostic> {
-        let items = shape.at_least(parts)?;
-        let mut format = PrintFormat::default();
-        let mut kept = items[..parts].to_vec();
-        for item in &items[parts..] {
-            match Self::word(item) {
-                Some(word) => format = Self::named(shape, item, word)?,
-                None => kept.push(item.clone()),
-            }
-        }
-        Ok((format, kept))
-    }
-
-    fn word(clause: &Form) -> Option<&str> {
-        let [head, word] = clause.as_list()? else {
-            return None;
-        };
-        let head = head.as_symbol()?;
-        (head.name() == PrintFormat::CLAUSE).then_some(word.as_symbol()?.name())
-    }
-
-    fn named(shape: &Shape<'_>, clause: &Form, word: &str) -> Result<PrintFormat, Diagnostic> {
-        PrintFormat::named(word).ok_or_else(|| shape.malformed_with_help(clause, Self::HELP))
     }
 }

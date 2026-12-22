@@ -108,6 +108,19 @@ fn count_years(years: &[i64], others: Vec<&i64>) -> i64 {
     count_beside(years.first(), others)
 }
 
+fn count_after<A>(found: Option<A>, default: A, others: Vec<A>) -> i64 {
+    let candidates = vec![default];
+    if found.is_some() {
+        crate::rt::length(others.len()) + crate::rt::length(candidates.len())
+    } else {
+        crate::rt::length(others.len())
+    }
+}
+
+fn count_with_default(years: &[i64], default: i64, others: Vec<&i64>) -> i64 {
+    count_after(years.first(), &default, others)
+}
+
 fn or_default<A>(default: A, found: Option<A>) -> A {
     found.unwrap_or(default)
 }
@@ -147,6 +160,7 @@ fn main() {
     println!("{}", either_year(&years, 9));
     println!("{}", last_year(&fallback, 9));
     println!("{}", count_years(&years, vec![&fallback]));
+    println!("{}", count_with_default(&years, 9, vec![&fallback]));
     println!("{}", lent_year(&years, 9));
     {
         let found = years.first();

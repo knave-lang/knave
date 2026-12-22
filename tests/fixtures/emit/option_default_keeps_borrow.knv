@@ -74,8 +74,24 @@
     (+ (len others) 1)
     (len others)))
 
-(defn count-years (years (others (vec (ref int))))
+(defn count-years ((years (ref (vec int)))
+                   (others (vec (ref int))))
   (count-beside (first years) others))
+
+(type count-after
+  (where (a)
+    (fn ((option a) a (vec a)) int)))
+
+(defn count-after (found default others)
+  (let (candidates (vec default))
+    (if (some? found)
+      (+ (len others) (len candidates))
+      (len others))))
+
+(defn count-with-default ((years (ref (vec int)))
+                          (default int)
+                          (others (vec (ref int))))
+  (count-after (first years) default others))
 
 (type or-default
   (where (a) (fn (a (option a)) a)))
@@ -116,6 +132,7 @@
     (println (either-year years 9))
     (println (last-year (ref fallback) 9))
     (println (count-years years (vec (ref fallback))))
+    (println (count-with-default years 9 (vec (ref fallback))))
     (println (lent-year years 9))
     (let (found (first years))
       (println (read-or found 9)))

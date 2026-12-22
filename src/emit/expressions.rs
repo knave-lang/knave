@@ -4,6 +4,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
+use super::box_position::{BoxPosition, GuardBox};
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::conflicting_arguments::ConflictingArguments;
@@ -26,10 +27,12 @@ use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, Upd
 use super::number_literal::NumberLiteral;
 use super::open_literals::OpenLiterals;
 use super::operator::{RustOperator, Side};
+use super::pattern_shape::{PatternEmission, PatternShape};
 use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
 use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
+use super::prologue::Prologue;
 use super::reused_locals::ReusedLocals;
 use super::stored_functions::StoredFunctions;
 use super::template::{Template, TemplateError};
@@ -69,85 +72,6 @@ impl LoopExit {
         match self {
             LoopExit::Return => "return",
             LoopExit::Break => "break",
-        }
-    }
-}
-
-enum Prologue {
-    Peel {
-        binding: BindingId,
-        statement: String,
-        expression: String,
-    },
-    Destructure {
-        statement: String,
-    },
-}
-
-impl Prologue {
-    fn statement(&self) -> &str {
-        match self {
-            Prologue::Peel { statement, .. } | Prologue::Destructure { statement } => statement,
-        }
-    }
-
-    fn expression_of(&self, binding: BindingId) -> Option<&str> {
-        match self {
-            Prologue::Peel {
-                binding: peeled,
-                expression,
-                ..
-            } if *peeled == binding => Some(expression),
-            _ => None,
-        }
-    }
-}
-
-struct PatternEmission {
-    code: Code,
-    guards: Vec<Code>,
-    prologue: Vec<Prologue>,
-}
-
-struct PatternShape {
-    guard: Code,
-    binding: Code,
-    destructure: Code,
-    guards: Vec<Code>,
-    prologue: Vec<Prologue>,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum GuardBox {
-    Arm,
-    Nested,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum BoxPosition {
-    Owned,
-    Shared,
-    Mutable,
-}
-
-impl BoxPosition {
-    fn of(ty: &Type) -> Self {
-        match ty {
-            Type::Ref(_, _) => BoxPosition::Shared,
-            Type::Mut(_, _) => BoxPosition::Mutable,
-            _ => BoxPosition::Owned,
-        }
-    }
-}
-
-impl PatternShape {
-    fn plain(code: Code) -> Self {
-        Self {
-            guard: code.clone(),
-            binding: code.clone(),
-            destructure: code,
-            guards: Vec::new(),
-            prologue: Vec::new(),
         }
     }
 }
@@ -822,7 +746,7 @@ impl<'a> ExpressionEmitter<'a> {
             binder.binding,
             self.program.bindings.get(binder.binding).name(),
         );
-        let expression = Self::peel_expression(&name, position);
+        let expression = position.peel_expression(&name);
         let peeled =
             match self.mutable_locals.contains(&binder.binding) && !binder.ty.is_reference() {
                 true => format!("mut {name}"),
@@ -849,10 +773,10 @@ impl<'a> ExpressionEmitter<'a> {
     ) -> PatternShape {
         let sure = pattern.is_sure(&self.program.bindings, self.types.enums());
         let name = self.locals.temporary(Self::BOX_BINDING);
-        let expression = Self::peel_expression(&name, position);
-        let guard = Self::guard_expression(&name, position, guard_box);
+        let expression = position.peel_expression(&name);
+        let guard = position.guard_expression(&name, guard_box);
         let inner = self.shape(pattern, position, GuardBox::Nested);
-        let guard_condition = Self::matches_guard(&guard, &inner);
+        let guard_condition = inner.matches_guard(&guard);
         let mut prologue = Vec::new();
         let destructure = match Self::needs_prologue(pattern) {
             true => {
@@ -880,33 +804,6 @@ impl<'a> ExpressionEmitter<'a> {
                 patterns.iter().any(Self::needs_prologue)
             }
         }
-    }
-
-    fn peel_expression(name: &str, position: BoxPosition) -> String {
-        match position {
-            BoxPosition::Owned => format!("*{name}"),
-            BoxPosition::Shared => format!("&**{name}"),
-            BoxPosition::Mutable => format!("&mut **{name}"),
-        }
-    }
-
-    fn guard_expression(name: &str, position: BoxPosition, guard_box: GuardBox) -> String {
-        match guard_box {
-            GuardBox::Nested => format!("&**{name}"),
-            GuardBox::Arm => match position {
-                BoxPosition::Owned => format!("&*{name}"),
-                BoxPosition::Shared | BoxPosition::Mutable => format!("&**{name}"),
-            },
-        }
-    }
-
-    fn matches_guard(expression: &str, shape: &PatternShape) -> Code {
-        let conditions: Vec<String> = shape.guards.iter().map(Code::text).collect();
-        let guard = match conditions.is_empty() {
-            true => shape.guard.text(),
-            false => format!("{} if {}", shape.guard.text(), conditions.join(" && ")),
-        };
-        Code::atom(format!("matches!({expression}, {guard})"))
     }
 
     fn destructure_statement(expression: &str, binding: &Code, sure: bool) -> String {

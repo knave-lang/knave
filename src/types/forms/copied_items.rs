@@ -30,6 +30,7 @@ impl<'a> CopiedItems<'a> {
                 Self::stands_for_copy_values(context, var)
                     || (self.are_stored(context, var) && Self::is_copy(context, element))
             }
+            Type::Ref(..) if Self::is_open(context, element) => false,
             item => Self::shared_type(context, element, &item)
                 .is_some_and(|shared| Self::is_copy(context, &shared)),
         }
@@ -59,6 +60,10 @@ impl<'a> CopiedItems<'a> {
         context.collection_of(changed).is_some_and(|collection| {
             collection.kind() == CollectionKind::Vector && *collection.value() == Type::Var(item)
         })
+    }
+
+    fn is_open<C: IteratedArgumentTyping>(context: &C, element: &Type) -> bool {
+        matches!(context.shallow(element), Type::Var(_))
     }
 
     fn is_copy<C: IteratedArgumentTyping>(context: &C, item: &Type) -> bool {

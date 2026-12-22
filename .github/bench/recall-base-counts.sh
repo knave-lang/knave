@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../release/release-subject.sh"
 
 readonly BASELINE_COUNTS=target/bench/baseline.tsv
 readonly BASE_SOURCE=target/bench/base-source
@@ -70,7 +71,7 @@ git_as_bot() {
 }
 
 is_release() {
-  [[ $(git log -1 --format=%s "$1") =~ $RELEASE_SUBJECT ]]
+  is_release_subject "$(git log -1 --format=%s "$1")"
 }
 
 report_recalled() {

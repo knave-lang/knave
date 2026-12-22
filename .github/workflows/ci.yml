@@ -19,7 +19,6 @@ env:
   BASELINE: bench-baseline
   NOTES: refs/notes/bench
   ACCEPTED_TAG: bench-baseline
-  RELEASE_SUBJECT: '^Release v[0-9]+\.[0-9]+\.[0-9]+$'
   BASE_COUNTS: front-end-base-counts
   TREE_COUNTS: front-end-counts
   SAVE_BUILD_CACHE: ${{ github.ref == 'refs/heads/main' }}
@@ -38,24 +37,17 @@ jobs:
       release: ${{ steps.subject.outputs.release }}
       repeated: ${{ steps.repeated.outputs.repeated }}
     steps:
-      - name: Read whether the pushed commit is a release
-        id: subject
-        shell: bash
-        env:
-          MESSAGE: ${{ github.event.head_commit.message }}
-        run: |
-          if [[ ${MESSAGE%%$'\n'*} =~ $RELEASE_SUBJECT ]]; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "release=false" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        if: steps.subject.outputs.release != 'true'
-        continue-on-error: true
-        timeout-minutes: 1
         with:
           persist-credentials: false
-          sparse-checkout: .github/ci
+          sparse-checkout: |
+            .github/release
+            .github/ci
+      - name: Read whether the pushed commit is a release
+        id: subject
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: bash .github/release/report-release.sh
       - name: Read whether the pull request's run passed on the same tree
         id: repeated
         if: steps.subject.outputs.release != 'true'

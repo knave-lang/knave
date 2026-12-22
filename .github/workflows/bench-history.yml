@@ -14,9 +14,27 @@ env:
   ACCEPTED_TAG: bench-baseline
 
 jobs:
+  release-check:
+    name: release check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      release: ${{ steps.subject.outputs.release }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/release
+      - name: Read whether the pushed commit is a release
+        id: subject
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: bash .github/release/report-release.sh
+
   bench-history:
     name: front-end instruction history
-    if: ${{ !startsWith(github.event.head_commit.message, 'Release v') }}
+    needs: release-check
+    if: ${{ !cancelled() && needs.release-check.outputs.release != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

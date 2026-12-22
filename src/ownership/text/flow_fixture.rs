@@ -5,6 +5,7 @@ use super::flow_graph::FlowGraph;
 use super::flow_origin::FlowOrigin;
 use super::need::Need;
 use super::node_id::NodeId;
+use super::parameter_rule::ParameterRule;
 use super::reaching_text::ReachingText;
 use super::refusal::RefusalCause;
 use super::refusal_sites::RefusalSites;
@@ -92,7 +93,7 @@ impl FlowFixture {
     }
 
     pub fn representation(&self, owner: SlotOwner) -> Representation {
-        let classes = SlotClasses::whole_program(&self.graph);
+        let classes = SlotClasses::new(&self.graph, ParameterRule::WholeProgram);
         let calls = CallResults::of(&self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         TextDecisionTable::decide(&self.graph, &classes, &facts).of_slot(&Slot::from(owner))
@@ -113,7 +114,7 @@ impl FlowFixture {
     }
 
     fn refusals_where(&self, wanted: impl Fn(RefusalCause) -> bool) -> Vec<usize> {
-        let classes = SlotClasses::whole_program(&self.graph);
+        let classes = SlotClasses::new(&self.graph, ParameterRule::WholeProgram);
         let calls = CallResults::of(&self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(&self.graph, &classes, &facts);

@@ -85,6 +85,7 @@ mod try_flows;
 mod type_path;
 mod user_function;
 mod value_parts;
+mod variable_text;
 mod view_nodes;
 mod viewed_literal_arguments;
 mod viewed_parameters;
@@ -96,6 +97,7 @@ mod written_bindings;
 
 use call_results::CallResults;
 use function_value_uses::FunctionValueUses;
+use parameter_rule::ParameterRule;
 use refusal_sites::RefusalSites;
 use slot_classes::SlotClasses;
 use text_decision_table::TextDecisionTable;
@@ -145,7 +147,7 @@ impl<'p> TextDecisions<'p> {
 
     pub fn report(&self, sources: &SourceMap) -> String {
         let (graph, listing) = TextWalk::of(&self.program);
-        let classes = SlotClasses::whole_program(&graph);
+        let classes = SlotClasses::new(&graph, ParameterRule::WholeProgram);
         let calls = CallResults::of(&graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(&graph, &classes, &facts);

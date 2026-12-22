@@ -9,6 +9,7 @@ use super::slot::Slot;
 use super::slot_classes::SlotClasses;
 use super::source::Source;
 use super::text_facts::TextFacts;
+use super::variable_text::VariableText;
 
 pub struct TextDecisionTable<'g> {
     by_class: FxHashMap<NodeId, Representation>,
@@ -27,7 +28,7 @@ impl<'g> TextDecisionTable<'g> {
             .map(|(class, role)| {
                 (
                     *class,
-                    role.decide(facts.at(*class), |tied| facts.tied_at(tied)),
+                    role.decide(facts.at(*class), |tied| facts.variable_text(tied)),
                 )
             })
             .collect();
@@ -92,7 +93,7 @@ impl<'g> TextDecisionTable<'g> {
 
     pub fn of_slot(&self, slot: &Slot) -> Representation {
         self.by_slot.get(slot).copied().unwrap_or_else(|| {
-            ClassRole::unseen(slot).decide(ReachingText::NOTHING, |_| ReachingText::NOTHING)
+            ClassRole::unseen(slot).decide(ReachingText::NOTHING, |_| VariableText::default())
         })
     }
 }

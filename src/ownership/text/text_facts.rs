@@ -9,6 +9,7 @@ use super::representation::Representation;
 use super::slot_classes::SlotClasses;
 use super::source::Source;
 use super::transfer::Transfer;
+use super::variable_text::VariableText;
 use crate::core::BindingId;
 
 pub struct TextFacts<'c, 'g> {
@@ -36,14 +37,30 @@ impl<'c, 'g> TextFacts<'c, 'g> {
         self.reaching.get(&class).copied().unwrap_or_default()
     }
 
-    pub fn tied_at(&self, variable: NodeId) -> ReachingText {
-        if self.classes.ties_only_moved_text() {
-            (self.classes.variables_onward(variable).into_iter())
+    pub fn variable_text(&self, variable: NodeId) -> VariableText {
+        VariableText {
+            reaching: self.at(variable),
+            moved_onward: (self.variables_onward(variable).into_iter())
                 .filter_map(|onward| self.moved.get(&onward).copied())
-                .fold(ReachingText::NOTHING, ReachingText::with)
-        } else {
-            self.at(variable)
+                .fold(ReachingText::NOTHING, ReachingText::with),
         }
+    }
+
+    fn variables_onward(&self, variable: NodeId) -> FxHashSet<NodeId> {
+        let mut reached = FxHashSet::from_iter([variable]);
+        let mut waiting = vec![variable];
+        while let Some(class) = waiting.pop() {
+            for flow in self.classes.flows() {
+                if let Source::Slot(source) = flow.source
+                    && self.classes.class(source) == class
+                    && reached.insert(self.classes.class(flow.target))
+                {
+                    waiting.push(self.classes.class(flow.target));
+                }
+            }
+        }
+        reached.retain(|class| self.classes.is_variable(*class));
+        reached
     }
 
     pub fn brings_short_lived_text(&self, flow: &Flow) -> bool {
@@ -84,7 +101,7 @@ impl<'c, 'g> TextFacts<'c, 'g> {
     }
 
     fn hands_on_a_view(&self, class: NodeId, role: ClassRole) -> bool {
-        let decided = role.decide(self.at(class), |tied| self.tied_at(tied));
+        let decided = role.decide(self.at(class), |tied| self.variable_text(tied));
         role.hands_on_its_decision()
             && matches!(decided, Representation::View | Representation::StaticView)
     }

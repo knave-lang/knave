@@ -3,6 +3,7 @@ use rustc_hash::FxHashSet;
 use super::call_results::CallResults;
 use super::escaping_parameters::EscapingParameters;
 use super::flow_graph::FlowGraph;
+use super::parameter_rule::ParameterRule;
 use super::representation::Representation;
 use super::slot::Slot;
 use super::slot_classes::SlotClasses;
@@ -46,7 +47,12 @@ impl<'v> ViewedParameters<'v> {
     }
 
     fn viewed_beside(&self, staying_lent: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
-        let classes = SlotClasses::per_function(self.graph, self.settled_beside(staying_lent));
+        let classes = SlotClasses::new(
+            self.graph,
+            ParameterRule::PerFunction {
+                settled: self.settled_beside(staying_lent),
+            },
+        );
         let calls = CallResults::of(self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(self.graph, &classes, &facts);

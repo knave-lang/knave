@@ -22,15 +22,7 @@ pub struct SlotClasses<'g> {
 }
 
 impl<'g> SlotClasses<'g> {
-    pub fn whole_program(graph: &'g FlowGraph) -> Self {
-        Self::new(graph, ParameterRule::WholeProgram)
-    }
-
-    pub fn per_function(graph: &'g FlowGraph, settled: FxHashSet<BindingId>) -> Self {
-        Self::new(graph, ParameterRule::PerFunction { settled })
-    }
-
-    fn new(graph: &'g FlowGraph, rule: ParameterRule) -> Self {
+    pub fn new(graph: &'g FlowGraph, rule: ParameterRule) -> Self {
         let members = graph.partition().classes();
         let flows = graph.flows().iter().collect();
         Self {
@@ -64,27 +56,6 @@ impl<'g> SlotClasses<'g> {
 
     pub fn is_variable(&self, class: NodeId) -> bool {
         self.variables.contains(&class)
-    }
-
-    pub fn ties_only_moved_text(&self) -> bool {
-        self.rule.is_per_function()
-    }
-
-    pub fn variables_onward(&self, variable: NodeId) -> FxHashSet<NodeId> {
-        let mut reached = FxHashSet::from_iter([variable]);
-        let mut waiting = vec![variable];
-        while let Some(class) = waiting.pop() {
-            for flow in &self.flows {
-                if let Source::Slot(source) = flow.source
-                    && self.class(source) == class
-                    && reached.insert(self.class(flow.target))
-                {
-                    waiting.push(self.class(flow.target));
-                }
-            }
-        }
-        reached.retain(|class| self.is_variable(*class));
-        reached
     }
 
     pub fn is_read_only_parameter(&self, node: NodeId) -> bool {
@@ -130,10 +101,16 @@ impl<'g> SlotClasses<'g> {
             Some(Need::Lent) => ClassRole::KeepsLent,
             Some(Need::Lendable) => Self::lendable_role(&members),
             _ if members.iter().any(|slot| self.is_stored(slot)) => ClassRole::Stored,
-            _ if members.iter().any(|slot| slot.parameter().is_some()) => {
-                ClassRole::Parameter { tied }
-            }
+            _ if members.iter().any(|slot| slot.parameter().is_some()) => self.parameter_role(tied),
             _ => Self::unpinned_role(&members),
+        }
+    }
+
+    fn parameter_role(&self, tied: Option<NodeId>) -> ClassRole {
+        if self.rule.is_per_function() {
+            ClassRole::ViewCandidate { tied }
+        } else {
+            ClassRole::Parameter { tied }
         }
     }
 

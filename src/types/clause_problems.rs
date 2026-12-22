@@ -1,3 +1,4 @@
+use super::changed_operand::{ChangedOperand, OperandChange};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
 
@@ -38,6 +39,33 @@ impl ClauseProblems {
             Label::new(clause, reason),
         )
         .with_help("borrow the placeholder as the template does")
+    }
+
+    pub(super) fn uncopied_operand(
+        changed: ChangedOperand,
+        passed: &str,
+        copy: &str,
+    ) -> Diagnostic {
+        let argument = changed.argument;
+        let difference = match changed.change {
+            OperandChange::Made => format!(
+                "this clause makes `{{{argument}}}` an operator's operand where the template does not"
+            ),
+            OperandChange::Dropped => format!(
+                "this clause does not make `{{{argument}}}` an operator's operand where the template does"
+            ),
+        };
+        Diagnostic::error(
+            DiagnosticCode::CLAUSE_PASSES_ARGUMENTS_UNLIKE_TEMPLATE,
+            "a `rust` clause must pass its arguments as its template does",
+            Label::new(
+                changed.clause,
+                format!(
+                    "{difference}, and here `{{{argument}}}` is `{passed}`, which does not implement `{copy}`"
+                ),
+            ),
+        )
+        .with_help("pass the placeholder as the template does")
     }
 
     pub(super) fn covered_clause(clause: Span, earlier: Span) -> Diagnostic {

@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::{
-    BindingId, DroppedBorrows, FieldLabel, LambdaOrigin, MapOperation, ReferenceKind, TypeExpr,
+    BindingId, ClausePassing, FieldLabel, LambdaOrigin, MapOperation, ReferenceKind, TypeExpr,
     TypeExprKind,
 };
 use crate::reader::{Form, Number};
@@ -231,7 +231,7 @@ pub struct RustClause {
     pub target: TypeExpr,
     #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
     pub template: Rc<str>,
-    pub dropped_borrows: DroppedBorrows,
+    pub passing: ClausePassing,
 }
 
 impl Expr {

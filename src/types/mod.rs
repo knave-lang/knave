@@ -17,6 +17,7 @@ mod boxed_payload;
 mod boxes;
 mod called_function;
 mod callee_borrows;
+mod changed_operand;
 mod changed_root;
 mod check_order;
 mod check_round;

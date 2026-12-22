@@ -9,6 +9,7 @@ mod formatting;
 mod guide_links;
 mod headers;
 mod heavy_run_probe;
+mod held_panic;
 mod lint_fixture;
 mod project_example;
 mod read_back_agreement;

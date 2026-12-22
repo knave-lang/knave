@@ -1,0 +1,113 @@
+(deftrait holds
+  (rust "crate::Holds")
+  (with str (ref str))
+  (with string (ref str))
+  (where ((item partial-eq))
+    (with (vec item) item))
+  (where ((whole (holds part)) part)
+    (with (ref whole) part)))
+
+(def holds?
+  (rust "measure({0}, &{1})"
+    (where ((whole (holds part)) part)
+      (fn (whole part) bool))
+    (i64 "first({0}, &{1})")
+    (string "second({0}, &{1})")
+    ((ref str) "third({0}, &{1})")
+    ((vec i64) "fourth({0}, &{1})")
+    ((ref i64) "fifth({0}, &{1})")
+    ((vec (fn () i64)) "sixth({0}, &{1})")))
+
+(deftrait pairs
+  (rust "crate::Pairs")
+  (where ((other ord)) (with i64 other)))
+
+(def pairs?
+  (rust "measure({0}, &{1})"
+    (where ((left (pairs right)) right)
+      (fn (left right) bool))
+    (i64 "first({0}, &{1})")
+    (bool "second({0}, &{1})")))
+
+(def holds-an-integer?
+  (rust "measure({0}, &{1})"
+    (where ((whole (holds i64)))
+      (fn (whole i64) bool))
+    ((vec i64) "first({0}, &{1})")
+    ((vec bool) "second({0}, &{1})")))
+
+(def holds-itself?
+  (rust "measure({0}, &{1})"
+    (where ((whole (holds whole)))
+      (fn (whole whole) bool))
+    ((vec i64) "first({0}, &{1})")
+    ((ref str) "second({0}, &{1})")))
+
+(defstruct ticket
+  :number i64)
+
+(defstruct badge
+  :label string)
+
+(derive badge partial-eq eq partial-ord ord)
+
+(defstruct seat
+  :number i64)
+
+(def second-bound
+  (rust "measure({0})"
+    (where ((a clone ord)) (fn (a) i64))
+    (i64 "first({0})")
+    (ticket "second({0})")
+    (ord "third({0})")))
+
+(def numbered
+  (rust "measure({0})"
+    (where ((a (has :number i64)))
+      (fn (a) i64))
+    (ticket "first({0})")
+    ((ref ticket) "second({0})")
+    (badge "third({0})")))
+
+(deftrait shape
+  (area (fn ((ref self)) i64)))
+
+(def outlined
+  (rust "measure({0})"
+    (where ((a shape)) (fn (a) i64))
+    ((box shape) "first({0})")
+    (ticket "second({0})")))
+
+(def outlined-boxes
+  (rust "measure({0})"
+    (where ((a shape)) (fn (a) i64))
+    ((box ticket) "first({0})")))
+
+(def repeated-and-unmet
+  (rust "measure({0})"
+    (where ((a ord)) (fn (a) i64))
+    (ticket "first({0})")
+    (ticket "second({0})")))
+
+(def dropped-borrow-and-unmet
+  (rust "measure(&{&0})"
+    (where ((a ord)) (fn (a) i64))
+    (ticket "first({0})")))
+
+(deftrait labels
+  (rust "crate::Labels")
+  (with (vec string) i64))
+
+(def labels-an-integer?
+  (rust "measure({0}, &{1})"
+    (where ((a (labels i64)))
+      (fn (a i64) bool))
+    ((vec string) "first({0}, &{1})")
+    ((vec i64) "second({0}, &{1})")))
+
+(def labels-itself
+  (rust "measure({0})"
+    (where ((a labels)) (fn (a) i64))
+    ((vec string) "first({0})")))
+
+(defn main () (println "unreachable"))

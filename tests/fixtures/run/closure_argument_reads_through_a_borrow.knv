@@ -2,6 +2,14 @@
   :make str
   :year int)
 
+(defstruct shop
+  :car car
+  :size int)
+
+(defstruct mall
+  :shop shop
+  :size int)
+
 (defn size-beside-a-local (make)
   (let (name (str "Micra"))
     (len (make (as-str name)))))
@@ -18,6 +26,7 @@
         shared (ref leaf)
         twice (ref shared)
         flag true
+        mall (->mall (->shop (->car "Leaf" 2019) 1) 1)
         size (fn (make) (len (make)))
         show (fn (make) (println (make))))
     (println (first-make))
@@ -26,6 +35,7 @@
     (println (size (fn ()
                      (:make (if flag (ref leaf) (at cars 1))))))
     (println (size (fn () (:make (deref twice)))))
+    (println (size (fn () (:make (:car (:shop mall))))))
     (println (size-beside-a-local (fn (_) (:make (at cars 1)))))
     (for-each (map (iter cars) (fn (car) (:make car)))
       (fn (make) (show (fn () make))))

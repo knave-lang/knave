@@ -26,7 +26,22 @@
     (println (size (fn ()
                      (:make (assoc car :make (as-str name))))))))
 
+(struct (dated-makes 'a 'b)
+        (old (ref 'a str))
+        (new (ref 'b str))
+        (year int))
+
+(defn borrows-of-two-lifetimes ()
+  (let (name (str "Leaf")
+        makes (new dated-makes
+                (old (as-str name))
+                (new "Zoe")
+                (year 2019))
+        show (fn (dated) (:year (dated))))
+    (println (show (fn () (assoc makes :year 2020))))))
+
 (defn main ()
   (kept-field)
   (one-field-of-two)
-  (new-field))
+  (new-field)
+  (borrows-of-two-lifetimes))

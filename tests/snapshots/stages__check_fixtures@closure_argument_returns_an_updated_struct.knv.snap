@@ -46,3 +46,17 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
    |
    = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `show`
+  --> check/closure_argument_returns_an_updated_struct.knv:41:20
+   |
+35 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+...
+40 |         show (fn (dated) (:year (dated))))
+   |                   ----- `show` needs a closure whose result outlives the function that calls it
+41 |     (println (show (fn () (assoc makes :year 2020))))))
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `show` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation

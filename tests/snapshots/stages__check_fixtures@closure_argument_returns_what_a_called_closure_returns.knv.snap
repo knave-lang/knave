@@ -239,15 +239,45 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
    = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
-error[L0512]: cannot pass a closure that returns a borrow of a parameter to `size`
-  --> check/closure_argument_returns_what_a_called_closure_returns.knv:92:20
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_returns_what_a_called_closure_returns.knv:95:20
    |
-90 | (defn called-parameter ((called (fn () (ref str))))
-   |                         -------------------------- the borrow in this parameter may not live long enough
-91 |   (let (size (fn (make) (len (make))))
+91 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+...
+94 |         size (fn (make) (len (make))))
    |                   ---- `size` needs a closure whose result outlives the function that calls it
-92 |     (println (size (fn () (let (kept (called)) kept))))))
-   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
+95 |     (println (size (fn () ((do called)))))))
+   |                    ^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
    = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+   --> check/closure_argument_returns_what_a_called_closure_returns.knv:102:20
+    |
+ 98 |     (let (name (str "Leaf")
+    |           ---- this local is dropped when the function returns
+...
+101 |           size (fn (make) (len (make))))
+    |                     ---- `size` needs a closure whose result outlives the function that calls it
+102 |       (println (size (fn ()
+    |  ____________________^
+103 | |                      ((match count (1 called) (_ called))))))))
+    | |___________________________________________________________^ this closure returns a borrow of a local value
+    |
+    = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a parameter to `size`
+   --> check/closure_argument_returns_what_a_called_closure_returns.knv:107:20
+    |
+105 | (defn called-parameter ((called (fn () (ref str))))
+    |                         -------------------------- the borrow in this parameter may not live long enough
+106 |   (let (size (fn (make) (len (make))))
+    |                   ---- `size` needs a closure whose result outlives the function that calls it
+107 |     (println (size (fn () (let (kept (called)) kept))))))
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
+    |
+    = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+    = note: run `knave doc L0512` for an explanation

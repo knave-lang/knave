@@ -87,6 +87,21 @@
                      (let (kept ((if (> (len name) 2) called other)))
                        kept))))))
 
+(defn called-from-a-block ()
+  (let (name (str "Leaf")
+        text (as-str name)
+        called (fn () text)
+        size (fn (make) (len (make))))
+    (println (size (fn () ((do called)))))))
+
+(defn called-from-a-match ((count int))
+  (let (name (str "Leaf")
+        text (as-str name)
+        called (fn () text)
+        size (fn (make) (len (make))))
+    (println (size (fn ()
+                     ((match count (1 called) (_ called))))))))
+
 (defn called-parameter ((called (fn () (ref str))))
   (let (size (fn (make) (len (make))))
     (println (size (fn () (let (kept (called)) kept))))))
@@ -100,4 +115,6 @@
   (called-twice)
   (bound-outside)
   (chosen)
+  (called-from-a-block)
+  (called-from-a-match 1)
   (called-parameter (fn () "Leaf")))

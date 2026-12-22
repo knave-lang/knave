@@ -27,7 +27,22 @@
     (println (size (fn ()
                      (deref (unwrap (get shared "leaf"))))))))
 
+(defn owned-value-of-a-borrowed-key ()
+  (let (name (str "leaf")
+        makes (hash-map (as-str name) (str "Leaf"))
+        size (fn (make) (len (make))))
+    (println (size (fn ()
+                     (as-str (unwrap (get makes "leaf"))))))))
+
+(defn reference-to-a-value-of-a-borrowed-key ()
+  (let (name (str "leaf")
+        years (hash-map (as-str name) (vec 2019))
+        size (fn (years) (len (years))))
+    (println (size (fn () (unwrap (get years "leaf")))))))
+
 (defn main ()
   (owned-value)
   (borrowed-value)
-  (through-a-reference))
+  (through-a-reference)
+  (owned-value-of-a-borrowed-key)
+  (reference-to-a-value-of-a-borrowed-key))

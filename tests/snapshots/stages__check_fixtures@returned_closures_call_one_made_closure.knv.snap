@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closures_call_one_made_closure.knv
+---
+error[L0501]: use of moved value `again`
+ --> check/returned_closures_call_one_made_closure.knv:7:27
+  |
+6 |         low (fn () (again))
+  |                     ----- value moved here
+7 |         high (fn () (* 2 (again))))
+  |                           ^^^^^ value used here after it moved
+  |
+  = note: the closure that uses `again` first leaves the function with its result, so it takes `again` when it is made
+  = help: use `again` in only one closure
+  = note: run `knave doc L0501` for an explanation

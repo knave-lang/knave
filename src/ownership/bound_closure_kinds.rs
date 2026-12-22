@@ -7,6 +7,7 @@ use crate::types::{ClosureKind, Type};
 pub(super) struct BoundClosureKinds {
     copied: FxHashSet<BindingId>,
     once: FxHashSet<BindingId>,
+    owned: FxHashSet<BindingId>,
 }
 
 impl BoundClosureKinds {
@@ -23,6 +24,15 @@ impl BoundClosureKinds {
             Some(ClosureKind::FnOnce) => self.once.insert(binding),
             _ => false,
         };
+    }
+
+    pub(super) fn record_owned(&mut self, binding: BindingId) {
+        self.copied.remove(&binding);
+        self.owned.insert(binding);
+    }
+
+    pub(super) fn is_owned(&self, binding: BindingId) -> bool {
+        self.owned.contains(&binding)
     }
 
     pub(super) fn kind_of(&self, binding: BindingId) -> Option<ClosureKind> {

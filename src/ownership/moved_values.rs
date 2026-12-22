@@ -11,6 +11,7 @@ use crate::source::Span;
 pub enum MoveSite {
     Whole(MovingRead),
     Field { read: MovingRead, place: MovedPlace },
+    Captured { read: MovingRead, place: MovedPlace },
 }
 
 impl MoveSite {
@@ -20,20 +21,20 @@ impl MoveSite {
 
     pub fn read(&self) -> MovingRead {
         match self {
-            Self::Whole(read) | Self::Field { read, .. } => *read,
+            Self::Whole(read) | Self::Field { read, .. } | Self::Captured { read, .. } => *read,
         }
     }
 
     pub fn moved_place<'a>(&'a self, name: &'a str) -> &'a str {
         match self {
             Self::Whole(_) => name,
-            Self::Field { place, .. } => place.written(),
+            Self::Field { place, .. } | Self::Captured { place, .. } => place.written(),
         }
     }
 
     pub fn borrowed_place(&self) -> Option<&str> {
         match self {
-            Self::Whole(_) => None,
+            Self::Whole(_) | Self::Captured { .. } => None,
             Self::Field { place, .. } => place.borrowed(),
         }
     }

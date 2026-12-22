@@ -11,6 +11,8 @@ mod call_result_sources;
 mod callee_parameters;
 mod callers;
 mod captured_move;
+mod captured_reads;
+mod captured_use;
 mod changed_locals;
 mod changes;
 mod checks;
@@ -56,8 +58,10 @@ mod modes;
 mod move_causes;
 mod move_problem;
 mod move_report;
+mod moved_captures;
 mod moved_definition_problems;
 mod moved_place;
+mod moved_use;
 mod moved_value_problems;
 mod moved_values;
 mod moves;
@@ -69,6 +73,7 @@ mod names;
 mod needs_ownership_problems;
 mod operand_types;
 mod outer_captures;
+mod owned_functions;
 mod owned_parameters;
 mod owned_values;
 mod ownership_cause;
@@ -153,6 +158,7 @@ use move_causes::MoveCauses;
 use move_report::MoveReport;
 use moves::MoveChecker;
 use names::ChangingFunctionNames;
+use owned_functions::OwnedFunctions;
 use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
@@ -288,6 +294,7 @@ impl OwnershipChecker {
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let stored_definitions = StoredDefinitions::of(program);
         let returned_borrows = ReturnedBorrows::new(program);
+        let owned_functions = OwnedFunctions::except(&program.ownership.stored_function_parameters);
         let owners = OwningParameters::new(program, &functions, &inferred);
         let causes = MoveCauses::new(program, &owners);
         let callees = CalleeParameters {
@@ -306,6 +313,7 @@ impl OwnershipChecker {
             let report = match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => {
                     Self::move_checker(program, pipelines, &stored_definitions)
+                        .owning_functions(owned_functions.passed_to(lambda))
                         .check(definition.binding, lambda)
                 }
                 _ if stored_definitions.contains(definition.binding) => {

@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/helper_passed_inside_a_returned_closure.knv
+---
+error[L0501]: use of moved value `name`
+ --> check/helper_passed_inside_a_returned_closure.knv:6:32
+  |
+5 |         size (fn () (len name)))
+  |                          ---- value moved here
+6 |     (fn () (+ (call size) (len name)))))
+  |                                ^^^^ value used here after it moved
+  |
+  = note: the closure that uses `name` first leaves the function with its result, so it takes `name` when it is made
+  = help: bind `(clone name)` to a local before the closure, and read that local in the closure
+  = note: run `knave doc L0501` for an explanation

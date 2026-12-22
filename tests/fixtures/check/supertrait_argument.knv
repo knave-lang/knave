@@ -1,2 +1,2 @@
-(trait (shape (display i64))
+(deftrait (shape (display i64))
   (area (fn ((ref self)) f64)))

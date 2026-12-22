@@ -1,5 +1,6 @@
 mod access;
 mod argument_flows;
+mod argument_view;
 mod assoc_flows;
 mod binding_owners;
 mod body_flows;
@@ -7,6 +8,7 @@ mod call_flows;
 mod call_result_reads;
 mod call_results;
 mod call_target;
+mod call_views;
 mod callee;
 mod callee_scheme;
 mod class_role;
@@ -25,6 +27,8 @@ mod flow_origin;
 mod function_slots;
 mod function_value;
 mod global_reads;
+mod group_borrows;
+mod group_views;
 mod inline_flows;
 mod inline_rust;
 mod instantiation;
@@ -68,15 +72,22 @@ mod text_traits;
 mod text_types;
 mod text_value;
 mod text_walk;
+mod tied_argument;
+mod tied_call;
+mod tied_parameter;
+mod tied_views;
 mod trait_method_slots;
 mod transfer;
 mod try_flows;
 mod type_path;
 mod user_function;
 mod value_parts;
+mod view_nodes;
 mod viewed_literal_arguments;
 mod viewed_parameters;
+mod viewed_text;
 mod walk_context;
+mod wrapped_text_slots;
 mod written_bindings;
 
 use call_results::CallResults;
@@ -91,6 +102,7 @@ use text_report::TextReport;
 pub use text_rewrite::TextRewrite;
 use text_walk::TextWalk;
 use viewed_parameters::ViewedParameters;
+use wrapped_text_slots::WrappedTextSlots;
 
 use rustc_hash::FxHashSet;
 
@@ -109,9 +121,13 @@ impl<'p> TextDecisions<'p> {
         }
     }
 
-    pub fn viewed_parameters(&self, lent: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
+    pub fn viewed_parameters(
+        &self,
+        lent: &FxHashSet<BindingId>,
+        wrapped: &WrappedTextSlots,
+    ) -> FxHashSet<BindingId> {
         let (graph, listing) = TextWalk::of(&self.program);
-        let viewed = ViewedParameters::new(&graph, lent).decided();
+        let viewed = ViewedParameters::new(&graph, lent, wrapped).decided();
         (listing.sections().iter())
             .flat_map(|section| &section.slots)
             .filter_map(|listed| listed.slot.parameter())

@@ -1,6 +1,6 @@
 (export head-of)
 
-(trait head-of
+(deftrait head-of
   (head-of
     (fn ((ref self)) (ref i64))))
 

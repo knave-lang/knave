@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/pattern_implementors.knv
 ---
 warning[L0217]: `shown` binds the Rust trait that `display` already binds
- --> check/pattern_implementors.knv:1:13
+ --> check/pattern_implementors.knv:1:11
   |
-1 | (rust-trait shown "std::fmt::Display"
-  |             ^^^^^ this also binds `std::fmt::Display`
+1 | (deftrait shown
+  |           ^^^^^ this also binds `std::fmt::Display`
   |
   = note: two traits that bind one Rust trait can disagree about its implementors
   = help: use `display`, or give `shown` a different Rust trait

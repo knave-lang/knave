@@ -2,7 +2,9 @@
   :make str
   :model str)
 
-(enum maker (factory (fn () car)) idle)
+(defenum maker
+  (factory (fn () car))
+  idle)
 
 (defn build-leaf () (->car :make "Nissan" :model "Leaf"))
 

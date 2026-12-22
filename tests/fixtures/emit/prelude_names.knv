@@ -1,6 +1,6 @@
 (struct sized (value i64))
 
-(trait send
+(deftrait send
   (send-value (fn ((ref self)) i64)))
 
 (impl send sized

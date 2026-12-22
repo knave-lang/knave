@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/type_errors.knv
 ---
 error[L0401]: mismatched types
@@ -73,6 +73,18 @@ error[L0414]: `1` cannot have type `a`
    = note: `a` has no trait, so it can be any type, including `string`
    = help: give `a` a numeric trait in the signature
    = note: run `knave doc L0414` for an explanation
+
+error[L0407]: type annotations needed
+  --> check/type_errors.knv:26:26
+   |
+26 |   (local ignored (fn (y) y))
+   |                          ^ cannot infer the type `_` of this value
+   |
+help: write the type with `the`, and replace each `_` with a type
+   |
+26 |   (local ignored (fn (y) (the _ y)))
+   |                          ++++++  +
+   = note: run `knave doc L0407` for an explanation
 
 error[L0406]: the literal `300` does not fit in `u8`
   --> check/type_errors.knv:29:22

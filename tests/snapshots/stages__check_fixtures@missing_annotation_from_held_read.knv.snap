@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/missing_annotation_from_held_read.knv
+---
+error[L0440]: `a` might not implement `(has :items (vec _))`
+  --> check/missing_annotation_from_held_read.knv:14:27
+   |
+ 7 | (defn first-item (x) (first (:items x)))
+   |                              ------ this read of an unknown struct needs the field
+...
+14 |   (push! seen (first-item x))
+   |                           ^ this needs `(has :items (vec _))`
+   |
+   = help: add the trait to the signature's `where`: `(a (has :items (vec _)))`
+   = note: run `knave doc L0440` for an explanation

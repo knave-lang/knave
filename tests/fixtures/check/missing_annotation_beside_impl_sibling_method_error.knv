@@ -1,0 +1,19 @@
+(deftrait shape
+  (area (fn ((ref self)) int))
+
+  (edge (fn ((ref self)) int)))
+
+(defstruct square
+  :side int)
+
+(impl shape square
+  (area (s)
+    (local v (vec))
+    (+ 1 "s"))
+
+  (edge (s)
+    (local w (vec))
+    0))
+
+(defn main ()
+  (println (area (->square 1))))

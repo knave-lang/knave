@@ -39,7 +39,7 @@ impl DeferredArguments {
 #[cfg(test)]
 mod tests {
     use super::DeferredArguments;
-    use crate::core::{DroppedBorrows, RustClause, RustTemplate, TypeExpr, TypeExprKind};
+    use crate::core::{ClausePassing, RustClause, RustTemplate, TypeExpr, TypeExprKind};
     use crate::source::{SourceId, Span};
 
     struct DeferralFixture;
@@ -54,7 +54,7 @@ mod tests {
                     .map(|clause| RustClause {
                         target: Self::hole(),
                         template: (*clause).into(),
-                        dropped_borrows: DroppedBorrows::default(),
+                        passing: ClausePassing::default(),
                     })
                     .collect(),
             }

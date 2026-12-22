@@ -13,7 +13,9 @@
 
 (defn pass-borrowed (number) (takes-number number))
 
-(rust-trait small "Small" i8 i16)
+(deftrait small
+  (rust "Small")
+  i8 i16)
 
 (type grow
   (where ((t small)) (fn (t) t)))

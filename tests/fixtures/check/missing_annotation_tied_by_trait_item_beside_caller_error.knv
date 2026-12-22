@@ -1,0 +1,33 @@
+(deftrait container
+  (type item)
+  (top
+    (fn ((ref self)) (option item))))
+
+(defstruct ints
+  :n int)
+
+(defstruct texts
+  :s string)
+
+(impl container ints
+  (type item int)
+  (top (s) (some (:n s))))
+
+(impl container texts
+  (type item string)
+  (top (s) (some (clone (:s s)))))
+
+(type top-of
+  (where ((c (container item)) item)
+    (fn ((ref c)) (option item))))
+
+(defn top-of (c) (top c))
+
+(type f (fn (_) unit))
+
+(defn f (p)
+  (println (len (vec (top-of (ref p))))))
+
+(defn main ()
+  (println (+ 1 "s"))
+  (f (->ints 1)))

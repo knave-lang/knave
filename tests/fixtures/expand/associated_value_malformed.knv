@@ -1,4 +1,5 @@
-(rust-trait addable "std::ops::Add"
+(deftrait addable
+  (rust "std::ops::Add")
   (associated (output left) "Output")
   (where () (with i64 i64) (output)))
 

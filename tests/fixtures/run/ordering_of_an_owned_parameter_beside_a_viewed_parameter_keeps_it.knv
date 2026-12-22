@@ -1,0 +1,10 @@
+(type compare
+  (fn (string (ref string)) unit))
+
+(defn compare (first second)
+  (println (< first second))
+  (println first))
+
+(defn main ()
+  (local plum (str "plum"))
+  (compare (str "pear") (ref plum)))

@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/compare_borrow_at_owned_position.knv
 ---
-error[L0503]: this value is borrowed, but the call needs to own it
+error[L0503]: `r` is a reference to text, but this use needs owned text
  --> check/compare_borrow_at_owned_position.knv:9:37
   |
 9 |   (println (same-owned? (ref model) r)))
-  |                                     ^ only a borrow is available here
+  |                                     ^ this needs owned text
   |
-  = help: pass a copy with `(clone ...)`
+  = help: make owned text with `(str r)`
   = note: run `knave doc L0503` for an explanation

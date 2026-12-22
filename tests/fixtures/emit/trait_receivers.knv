@@ -2,9 +2,11 @@
 
 (struct square (side f64))
 
-(enum tag (dot) (box))
+(defenum tag
+  (dot)
+  (box))
 
-(trait shape
+(deftrait shape
   (area (fn ((ref self)) f64))
 
   (scale! (fn ((mut self) f64) unit)))
@@ -32,25 +34,26 @@
 
   (scale! (t factor) (local _factor factor)))
 
-(trait labelled
+(deftrait labelled
   (label (fn (i64 (ref self)) i64)))
 
 (impl labelled tag
   (label (value t)
     (do (local _t t) value)))
 
-(trait consumed (take (fn (self) i64)))
+(deftrait consumed
+  (take (fn (self) i64)))
 
 (impl consumed tag
   (take (t) (match t (dot 0) (box 1))))
 
-(trait identity
+(deftrait identity
   (itself (fn ((ref self)) self)))
 
 (impl identity tag
   (itself (t) (clone t)))
 
-(trait swapped
+(deftrait swapped
   (swap!
     (fn ((mut self) (mut self)) unit)))
 

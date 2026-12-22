@@ -1,1 +1,3 @@
-(rust-type span "std::ops::Range<i64>" (format pretty))
+(deftype span
+  (rust "std::ops::Range<i64>")
+  (format pretty))

@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/move_while_a_receiver_named_twice_borrows_a_field.knv
+---
+error[L0519]: `t` moves while `c` still borrows it
+  --> check/move_while_a_receiver_named_twice_borrows_a_field.knv:11:16
+   |
+10 |   (local c (dup (ref (ref (:label t)))))
+   |                           ---------- `c` borrows `t.label` here
+11 |   (local moved t)
+   |                ^ `t` moves here
+12 |   (println c (:label moved)))
+   |            - `c` is used here, after the move
+   |
+   = help: finish using `c` before moving `t`, or copy what you need out of `t.label` first
+   = note: run `knave doc L0519` for an explanation

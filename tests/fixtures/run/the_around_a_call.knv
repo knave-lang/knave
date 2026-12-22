@@ -1,0 +1,170 @@
+(deftrait sized
+  (size (fn ((ref self)) usize)))
+
+(defstruct garage
+  :spots usize)
+
+(impl sized garage
+  (size (g) (:spots g)))
+
+(def size-of
+  (rust "{0}.len()"
+    (fn ((ref str)) usize)))
+
+(def fresh
+  (rust "Default::default()"
+    (where (a) (fn () a))))
+
+(def made
+  (rust "std::iter::empty::<{a}>().sum::<{a}>()"
+    (where (a) (fn () a))
+    (int "Default::default()")))
+
+(def owned
+  (rust "{0}.into()"
+    (fn ((ref str)) string)))
+
+(def third
+  (rust "1.0 / 3.0" (fn () f32)))
+
+(def chosen
+  (rust "{0}.len()"
+    (where (a) (fn ((vec a)) usize))
+    (int "{0}.iter().filter(|each| each.is_positive()).count()")))
+
+(def converted-by-inference
+  (rust "crate::rt::convert({0})" (fn (usize) int)))
+
+(def third-by-maximum
+  (rust "crate::rt::max(1.0 / 3.0, 0.0)" (fn () f32)))
+
+(def default-value
+  (rust "Default::default()" (where (a) a)))
+
+(defn default-or ((n int))
+  (if (> n 0)
+    (the int (default-value n))
+    n))
+
+(deftype counter (rust "std::sync::Mutex<i64>"))
+
+(def new-counter
+  (rust "std::sync::Mutex::new({0})" (fn (int) counter)))
+
+(def peek
+  (rust "*{0}.lock().unwrap()"
+    (fn ((ref counter)) int)))
+
+(type twice (fn (int) int))
+
+(defn twice (x) (* 2 x))
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (x) x)
+
+(type half (fn (int) (option int)))
+
+(defn half (x) (some (/ x 2)))
+
+(type name-of
+  (fn ((ref string)) (ref string)))
+
+(defn name-of (name) name)
+
+(type adder (fn () (fn (int) int)))
+
+(defn adder () (fn (x) (+ x 1)))
+
+(defn converted ((x usize))
+  (the int (convert x)))
+
+(type count-down (fn (int) int))
+
+(defn count-down (n)
+  (if (= n 0)
+    (the int (twice 7))
+    (recur (- n 1))))
+
+(defn applied ((f (fn (int) int)))
+  (the int (f 3)))
+
+(def limit (the int (twice 50)))
+
+(defn leaf-name ()
+  (the string (str "Leaf")))
+
+(defn numbered-leaf ((number usize))
+  (the string (str "Leaf) " number)))
+
+(defn chosen-count ((numbers (vec int)))
+  (the usize (chosen numbers)))
+
+(defn fixed-by-the-call ()
+  (local x (the usize 4))
+  (println (the int (convert x)))
+  (println (the usize (size-of "ab")))
+  (println (the int (twice 3)))
+  (println (+ 1 (the int (twice 3))))
+  (println (leaf-name))
+  (println (numbered-leaf x))
+  (println (the usize
+                ((rust "{0}.len()"
+                   (fn ((ref str)) usize))
+                 "abc")))
+  (println (the int (len "pear")))
+  (println (the int
+                ((rust "crate::rt::convert::<i64, _>({0})" (fn (usize) int))
+                 4)))
+  (println (the usize (size (->garage :spots 5))))
+  (println ((the (fn (int) int) (adder)) 3))
+  (println (unwrap (the (option int) (half 3))))
+  (println (unwrap-ok (the (result int parse-int-error) (parse "3"))))
+  (local total (the int (twice 4)))
+  (println total)
+  (println ((fn ((y int)) (+ y y))
+            (the int (twice 5)))))
+
+(defn fixed-by-the-written-type ()
+  (local word (str "pear"))
+  (println (the u8 (fresh)))
+  (println (the u8
+                ((rust "Default::default()"
+                   (where (a) (fn () a))))))
+  (println (the int (made)))
+  (println (the u8
+                ((rust "crate::rt::max({0}, {1})"
+                   (where (a) (fn (a a) a)))
+                 3 4)))
+  (println (the u8 (same 3)))
+  (println (the string (same (str "Birch"))))
+  (println (the (ref str) (name-of (ref word)))))
+
+(defn fixed-by-the-written-type-of-a-template ()
+  (local visits (new-counter 1))
+  (println (the string (owned "Cedar")))
+  (println (the f32 (third)))
+  (println (the int
+                ((rust "crate::rt::convert({0})" (fn (usize) int))
+                 4)))
+  (println (the int (converted-by-inference 4)))
+  (println (the f32 (third-by-maximum)))
+  (println (default-or 7))
+  (println (the int
+                ((rust "{0} + 1" (fn (int) int)) 4)))
+  (println (chosen-count (vec 1 2)))
+  (println (the int (peek (ref visits)))
+           (the int (peek (ref visits)))))
+
+(defn bound-without-a-written-type ()
+  (println (let (doubled (twice 6)) doubled)))
+
+(defn main ()
+  (fixed-by-the-call)
+  (fixed-by-the-written-type)
+  (fixed-by-the-written-type-of-a-template)
+  (bound-without-a-written-type)
+  (println (converted 9))
+  (println (count-down 2))
+  (println (applied (fn (x) (* x 3))))
+  (println limit))

@@ -1,22 +1,22 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/run/recursive_type_span.knv
 ---
 error[E0072]: recursive type `tree` has infinite size
- --> run/recursive_type_span.knv:7:7
+ --> run/recursive_type_span.knv:7:10
   |
-7 | (enum tree
-  |       ^^^^ here
+7 | (defenum tree
+  |          ^^^^ here
   |
   = note: reported by rustc while compiling the generated Rust
   = help: insert some indirection (e.g., a `Box`, `Rc`, or `&`) to break the cycle
 
 error[E0391]: cycle detected when computing layout of `tree`
- --> run/recursive_type_span.knv:7:7
+ --> run/recursive_type_span.knv:7:10
   |
-7 | (enum tree
-  |       ^^^^ here
+7 | (defenum tree
+  |          ^^^^ here
   |
   = note: ...which requires computing layout of `core::cell::Cell<tree>`...
   = note: ...which requires computing layout of `core::cell::UnsafeCell<tree>`...

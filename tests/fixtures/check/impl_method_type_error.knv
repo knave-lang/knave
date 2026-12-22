@@ -1,4 +1,4 @@
-(trait counter
+(deftrait counter
   (size (fn ((mut self)) usize)))
 
 (impl counter (vec a)

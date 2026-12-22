@@ -480,8 +480,23 @@
   "Gives the type the checker infers for the expression, as a string.
 
   The text is the type as a [type] signature writes it, such as
-  `(vec int)`, and a function type prints as [fn] whatever its kind. The
-  expression is checked and never runs, so it emits only the string literal.
+  `(vec int)`, so it pastes back as a signature, with three exceptions. Text
+  prints as `str` in every representation, and a signature writes owned text
+  as `(own str)`. A bound on a trait that the prelude does not export, such
+  as `contains`, prints by its name, which a signature cannot name. A
+  signature that writes `(ref t)` or `(mut t)` makes the parameter a
+  reference in the body, so under the pasted signature any whole use of a
+  borrowed parameter can be `L0401`. A body that reads a `copy` parameter
+  whole writes `(deref n)`, and one that writes `(ref x)` writes `x`. A body
+  that passes the whole parameter to a function whose parameter mode is
+  inferred gives that function its own printed signature, such as
+  `(type bump! (fn ((mut counter)) unit))`. A whole read of a value that is
+  not `copy`, as `(iter v)`, has no `(deref v)` form, so it moves into a
+  function whose signature takes `(ref t)`. The text of a name that a
+  definition binds shows each parameter that the compiler borrows as
+  `(ref t)` or `(mut t)`, as the emitted Rust takes it, and a function type
+  prints as [fn] whatever its kind. The expression is checked and never
+  runs, so it emits only the string literal.
 
   (infer (vec 1 2))
   => \"(vec int)\"
@@ -509,7 +524,7 @@
   `impl`.
 
   ```
-  (trait greet
+  (deftrait greet
     (hello (fn ((ref self)) string)))
 
   (struct dog (name string))
@@ -579,7 +594,8 @@
   its second type.
 
   ```
-  (rust-trait borrowable \"std::borrow::Borrow\"
+  (deftrait borrowable
+    (rust \"std::borrow::Borrow\")
     (with string str))
   ```")
 

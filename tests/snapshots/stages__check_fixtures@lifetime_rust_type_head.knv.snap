@@ -1,12 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/lifetime_rust_type_head.knv
 ---
 error[L0212]: expected a type parameter, found `'a`
- --> check/lifetime_rust_type_head.knv:1:20
+ --> check/lifetime_rust_type_head.knv:1:18
   |
-1 | (rust-type (stored 'a) "Stored<{0}>")
-  |                    ^^ not a type parameter
+1 | (deftype (stored 'a) (rust "Stored<{0}>"))
+  |                  ^^ not a type parameter
   |
   = note: run `knave doc L0212` for an explanation

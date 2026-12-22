@@ -95,7 +95,15 @@ help: a function with a similar name exists
 
 **Report each error once.** A macro can copy one form of its input into several places of its output, so the expander drops a recovered error, or an error of a form that a top-level `do` splices, that repeats an earlier error of the same top-level form with the same code, title, labels and notes. Of the copies, it keeps the one with the most helps. An error or a warning whose description holds `:once-per definition` reports once per program, at its first call in source order, because its cause lies in the macro's definition. The type stage does the same for the diagnostics of a whole program: a macro's output can give two forms one location, so two errors can match exactly. When a definition's written signature does not lower, the type stage checks the body without it and drops the error that ends the body when it has the signature error's code and title, such as a read of a field that a `has` bound names and no struct declares.
 
-**Report a missing annotation only when no other error explains it.** A `type annotations needed` error is a symptom of another error, so the type stage drops it when the program has any other error.
+**Report a missing annotation only when no other error explains it.** A `type annotations needed` error is often a symptom of another error, so the type stage drops it in each of these cases:
+
+- An error lies in its definition, or in a definition that its definition reaches.
+- An error lies in a type or trait declaration, in the implementor or an associated type of an `impl`, or outside every definition. An `impl` method is a definition of its own, so an error in its body falls under the first case. A form that a macro's template writes takes the location of the macro call, so when a template writes a method and also the implementor or an associated type, an error in the method's body also lies in that part of the header.
+- Its open type is part of the type of a definition that another definition refers to, such as a `def` value or the `_` of a written signature, and the program has an error. The definitions that refer to it can fix that type. The same holds for an open type that bounds tie to such a type, directly or through a chain of bounds, such as the result of a field read, the argument of a trait or an associated type: what fixes the shared type fixes the tied one too.
+- Its open type comes from a field read that an `L0440` asks the signature to declare, whether that `L0440` is reported or held back behind another error.
+- Its open type comes from an inferred field read that the check has not settled, and the check refuses a read. A refusal keeps every other read of that check from settling.
+
+Every other missing annotation is reported beside the program's other errors.
 
 **Report an unresolved type variable once, at the innermost value whose type holds it.** The type stage visits a value's parts before the value. On a call it visits the arguments, then the call, then the callee, so a callee reports only a variable that neither an argument nor the result holds. Variables that inference merges later count as one, and a variable that the final trait obligation pass fixes reports nothing and takes its fixed type.
 

@@ -36,7 +36,6 @@ impl ContainedTypes {
 #[cfg(test)]
 mod tests {
     use super::ContainedTypes;
-    use crate::core::{BindingId, ItemKind};
     use crate::types::typed_source::TypedSource;
 
     struct ContainedFixture {
@@ -59,24 +58,10 @@ mod tests {
         fn contained_in(&self, name: &str) -> Vec<String> {
             let program = self.source.program();
             ContainedTypes::of(program)
-                .in_type(self.type_named(name))
+                .in_type(self.source.binding_named(name))
                 .iter()
                 .map(|binding| program.bindings.get(*binding).name().to_string())
                 .collect()
-        }
-
-        fn type_named(&self, name: &str) -> BindingId {
-            let program = self.source.program();
-            program
-                .modules
-                .iter()
-                .flat_map(|module| &module.items)
-                .filter_map(|item| match &item.kind {
-                    ItemKind::Struct(binding, ..) | ItemKind::Enum(binding, ..) => Some(*binding),
-                    _ => None,
-                })
-                .find(|binding| program.bindings.get(*binding).name() == name)
-                .expect("the source declares the type")
         }
     }
 

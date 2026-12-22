@@ -1,10 +1,12 @@
 mod benchmark_profile;
+mod call_graph;
 mod callgrind;
 mod change;
 mod collection_toggles;
 mod compared_results;
 mod comparison;
 mod compiler;
+mod compiler_variant;
 mod corpus;
 mod counter_comparison;
 mod counter_gate;
@@ -19,6 +21,8 @@ mod growth_policy;
 mod header;
 mod history;
 mod instruction_gate;
+mod measured_command;
+mod measured_run;
 mod measurement;
 mod method;
 mod missing_subject;
@@ -26,6 +30,8 @@ mod output_file;
 mod profile;
 mod report_length;
 mod results;
+mod run_outcome;
+mod stage_excess;
 mod table;
 
 use std::fs;
@@ -46,6 +52,7 @@ use counter_run::CounterRun;
 use growth_policy::GrowthPolicy;
 use header::ResultHeader;
 use history::BenchHistory;
+use measured_run::MeasuredRun;
 use method::MeasurementMethod;
 use output_file::OutputFile;
 use profile::EntryPointCheck;
@@ -209,8 +216,9 @@ impl<'a> FrontEndBenchmark<'a> {
     fn measure_corpus(&self) -> Result<ResultSet, TaskFailure> {
         let language = self.measured_language()?;
         let programs = self.corpus(&language.extension)?.programs()?;
-        let measured = self.callgrind()?.measure_all(&programs)?;
-        let counted = self.counter_run(language.name)?.count_all(&programs)?;
+        let runs = MeasuredRun::all_of(&programs);
+        let measured = self.callgrind()?.measure_all(&runs)?;
+        let counted = self.counter_run(language.name)?.count_all(&runs)?;
         Ok(ResultSet::new(Self::attach_counters(measured, counted)))
     }
 
@@ -230,7 +238,7 @@ impl<'a> FrontEndBenchmark<'a> {
         let workspace = self.workspace()?;
         let target_directory = self.root.join(Self::TARGET_DIRECTORY);
         let build = CompilerBuild::new(&workspace, &target_directory)
-            .with_counters_over_plain_build()
+            .with_counters_over_plain_build(&(self.read_workspace)(&workspace)?)
             .run()?;
         Ok(CounterRun::new(build.executable, language_name))
     }

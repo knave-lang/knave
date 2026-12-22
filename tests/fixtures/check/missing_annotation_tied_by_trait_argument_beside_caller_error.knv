@@ -1,0 +1,20 @@
+(deftrait holds
+  (rust "Holds")
+  (with i64 bool)
+  (with string char)
+  (where (a) (with (vec a) (option a))))
+
+(def held
+  (rust "{0}.held()"
+    (where ((c (holds item)) item)
+      (fn ((ref c)) item))))
+
+(type f (fn (_) unit))
+
+(defn f (p)
+  (local h (held p))
+  (println (len (vec h))))
+
+(defn main ()
+  (println (+ 1 "s"))
+  (f 3))

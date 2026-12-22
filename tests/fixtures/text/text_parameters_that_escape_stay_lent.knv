@@ -13,13 +13,17 @@
 
 (defn named? (n) (= n "plum"))
 
+(type fig? (fn ((ref string)) bool))
+
+(defn fig? (n) (= n "fig"))
+
 (type apply-to
   (fn ((fn ((ref string)) bool) (ref string))
     bool))
 
 (defn apply-to (f x) (f x))
 
-(trait greeter
+(deftrait greeter
   (greets?
     (fn ((ref self) (ref string)) bool)))
 
@@ -33,5 +37,7 @@
     (println (echo (ref fruit)))
     (println (first (tag (ref fruit))))
     (println (apply-to named? (ref fruit)))
+    (let (test fig?)
+      (println (test (ref fruit))))
     (println (greets? (new host (:name (str "fig")))
                       (ref fruit)))))

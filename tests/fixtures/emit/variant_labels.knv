@@ -1,8 +1,6 @@
-(enum shape
-  (labeled (struct (text string) (size f64))))
+(defenum shape (labeled :text string :size f64))
 
-(enum (tagged item)
-  (entry (struct (key str) (value item))))
+(defenum (tagged item) (entry :key str :value item))
 
 (defn next-size () 2.0)
 

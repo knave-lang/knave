@@ -1,0 +1,17 @@
+(defstruct book
+  :items (vec int))
+
+(defstruct sack
+  :items (vec int))
+
+(defn first-item (x) (first (:items x)))
+
+(type show
+  (where (a) (fn ((ref a)) unit)))
+
+(defn show (x)
+  (local seen (vec))
+  (push! seen (first-item x))
+  (println (len seen)))
+
+(defn main () (println 1))

@@ -1,4 +1,6 @@
-(enum charge empty full)
+(defenum charge
+  empty
+  full)
 
 (defn describe (level)
   (match level

@@ -1,0 +1,16 @@
+(type same?
+  (where ((a eq))
+    (fn ((ref a) (ref a)) bool)))
+
+(defn same? (left right) (= left right))
+
+(type compare (fn ((ref string)) unit))
+
+(defn compare (second)
+  (local copied (str "pear"))
+  (println (same? copied second))
+  (println copied))
+
+(defn main ()
+  (local plum (str "plum"))
+  (compare (ref plum)))

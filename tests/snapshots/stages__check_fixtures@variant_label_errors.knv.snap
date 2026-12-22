@@ -128,9 +128,9 @@ error[L0402]: this function takes 2 arguments but 3 were given
    = note: run `knave doc L0402` for an explanation
 
 error[L0401]: mismatched types
-  --> check/variant_label_errors.knv:63:33
+  --> check/variant_label_errors.knv:62:33
    |
-63 |   (tagged/entry :key "k" :value "text"))
+62 |   (tagged/entry :key "k" :value "text"))
    |                                 ^^^^^^ expected `int`, found `str`
    |
    = note: run `knave doc L0401` for an explanation

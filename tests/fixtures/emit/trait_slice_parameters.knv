@@ -4,7 +4,7 @@
 (defstruct meter
   :scale i64)
 
-(trait mileage
+(deftrait mileage
   (base (fn ((ref self)) i64))
 
   (total (fn ((ref self) (ref (vec i64))) i64)

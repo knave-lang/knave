@@ -14,7 +14,7 @@
   (rounded (:y p))
   ")")
 
-(trait shape
+(deftrait shape
   (area (fn ((ref self)) f64))
 
   (perimeter (fn ((ref self)) f64))

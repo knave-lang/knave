@@ -41,6 +41,7 @@ mod oracle;
 #[cfg(test)]
 mod oracle_fixture;
 mod panic_report;
+mod parallel_map;
 mod production;
 mod productions;
 mod program_generator;
@@ -87,6 +88,7 @@ pub use judgement::Judgement;
 pub use knave_compiler::KnaveCompiler;
 pub use left_out_fixtures::LeftOutFixtures;
 pub use oracle::Oracle;
+pub use parallel_map::ParallelMap;
 pub use program_generator::ProgramGenerator;
 pub use program_source::ProgramSource;
 pub use reduced_findings::ReducedFindings;

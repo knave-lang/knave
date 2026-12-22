@@ -1,39 +1,39 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/expand/variant_partly_labeled.knv
 ---
 error[L0338]: `shape/labeled` takes a label on every argument or on none
- --> expand/variant_partly_labeled.knv:7:54
+ --> expand/variant_partly_labeled.knv:6:54
   |
-7 | (defn value-after-label () (shape/labeled :text "hi" 2.0))
+6 | (defn value-after-label () (shape/labeled :text "hi" 2.0))
   |                                                      ^^^ this argument has no label
   |
   = help: a keyword argument is always a label: write `:text value :size value`
   = note: run `knave doc L0338` for an explanation
 
 error[L0338]: `shape/labeled` takes a label on every argument or on none
- --> expand/variant_partly_labeled.knv:9:43
+ --> expand/variant_partly_labeled.knv:8:43
   |
-9 | (defn label-after-value () (shape/labeled "hi" :size 2.0))
+8 | (defn label-after-value () (shape/labeled "hi" :size 2.0))
   |                                           ^^^^ this argument has no label
   |
   = help: a keyword argument is always a label: write `:text value :size value`
   = note: run `knave doc L0338` for an explanation
 
 error[L0338]: `shape/labeled` takes a label on every argument or on none
-  --> expand/variant_partly_labeled.knv:12:29
+  --> expand/variant_partly_labeled.knv:11:29
    |
-12 |   (shape/labeled :text "hi" :size))
+11 |   (shape/labeled :text "hi" :size))
    |                             ^^^^^ this label has no value
    |
    = help: a keyword argument is always a label: write `:text value :size value`
    = note: run `knave doc L0338` for an explanation
 
 error[L0338]: `action/named` takes a label on every argument or on none
-  --> expand/variant_partly_labeled.knv:14:45
+  --> expand/variant_partly_labeled.knv:13:45
    |
-14 | (defn reader-without-label () (action/named :text))
+13 | (defn reader-without-label () (action/named :text))
    |                                             ^^^^^ this label has no value
    |
    = help: a keyword argument is always a label: write `:reader value`

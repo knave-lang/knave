@@ -4,12 +4,12 @@ expression: report
 input_file: tests/fixtures/check/item_held_by_a_vector_parameter.knv
 ---
 error[L0407]: cannot infer the type of `xs`
-  --> check/item_held_by_a_vector_parameter.knv:12:15
+  --> check/item_held_by_a_vector_parameter.knv:13:15
    |
-10 | (defn on-shelf? ((count int) xs)
+11 | (defn on-shelf? ((count int) xs)
    |                              -- `xs` has no written type
-11 |   (let (first (the (vec _) xs))
-12 |     (shelved? count (at first 0))))
+12 |   (let (first (the (vec _) xs))
+13 |     (shelved? count (at first 0))))
    |               ^^^^^ `shelved` has 2 implementations for `int`
    |
    = note: `shelved` is implemented for `int` by: (with int (ref int)), (with int (ref bool))

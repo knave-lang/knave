@@ -66,7 +66,7 @@ impl CollectionReports for TypeChecker {
     }
 
     fn fail_definitions(&mut self, bindings: impl IntoIterator<Item = BindingId>) {
-        self.outcomes.fail(bindings);
+        self.schemes.outcomes.fail(bindings);
     }
 }
 

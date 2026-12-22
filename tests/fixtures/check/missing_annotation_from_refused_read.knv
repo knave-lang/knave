@@ -1,0 +1,20 @@
+(defstruct book
+  :items (vec int))
+
+(defstruct sack
+  :items (vec string))
+
+(defn first-item (x) (first (:items x)))
+
+(defn empty ()
+  (local v (vec))
+  0)
+
+(defn main ()
+  (println (empty))
+  (local seen (vec))
+  (push! seen
+         (first-item (->book (vec 3 1))))
+  (println (len seen))
+  (prn (first-item (->book (vec 3 1))))
+  (prn (first-item (->sack (vec (str "a"))))))

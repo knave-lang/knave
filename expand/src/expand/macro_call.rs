@@ -5,6 +5,7 @@ use rustc_hash::FxHashMap;
 use super::Expander;
 use super::context::DefinitionContext;
 use super::expanded_call::ExpandedCall;
+use super::expansion::Expansion;
 use super::expansion_limit::ExpansionLimit;
 use super::form_budget::FormBudget;
 use super::macro_call_lookup::MacroCallLookup;
@@ -146,8 +147,8 @@ impl Expander<'_> {
         context: Option<&mut DefinitionContext>,
     ) -> Result<Form, Diagnostic> {
         let call_site = form.span();
-        let expanded = self.run_macro(binding, form, context)?;
-        Ok(self.place_expansion(binding, call_site, expanded))
+        let output = self.run_macro(binding, form, context)?;
+        Ok(self.place_expansion(binding, call_site, output))
     }
 
     pub(super) fn value_expansion(
@@ -157,25 +158,24 @@ impl Expander<'_> {
     ) -> Result<Option<Form>, Diagnostic> {
         let call_site = form.span();
         match self.trial_expansion(binding, form) {
-            Ok(expanded) => Ok(Some(self.place_expansion(binding, call_site, expanded))),
+            Ok(output) => Ok(Some(self.place_expansion(binding, call_site, output))),
             Err(failure) if ExpansionLimit::stopped(&failure) => Err(failure),
             Err(_) => Ok(None),
         }
     }
 
-    fn place_expansion(&mut self, binding: BindingId, call_site: Span, mut form: Form) -> Form {
+    fn place_expansion(&mut self, binding: BindingId, call_site: Span, output: Expansion) -> Form {
         let origin = self.macro_origin(binding, call_site);
-        self.record_introduced_names(&form, &origin);
-        form.relocate_outside(call_site);
+        self.record_introduced_names(output.form(), &origin);
         self.tables.macro_origins.calls.record(call_site, origin);
-        form
+        output.placed_at(call_site)
     }
 
     pub(super) fn discarded_expansion(
         &mut self,
         binding: BindingId,
         form: Form,
-    ) -> Result<Form, Diagnostic> {
+    ) -> Result<Expansion, Diagnostic> {
         let checkpoint = self.tables.module_notes.log().checkpoint();
         let budget = self.form_budgets.current().clone();
         let steps = budget.steps();
@@ -187,7 +187,7 @@ impl Expander<'_> {
         expansion
     }
 
-    fn trial_expansion(&mut self, binding: BindingId, form: Form) -> Result<Form, Diagnostic> {
+    fn trial_expansion(&mut self, binding: BindingId, form: Form) -> Result<Expansion, Diagnostic> {
         let problems = self.problems.mark();
         let recovered = self.recovered.mark();
         let declared = self.declared_definitions.len();
@@ -203,7 +203,7 @@ impl Expander<'_> {
         binding: BindingId,
         form: Form,
         context: Option<&mut DefinitionContext>,
-    ) -> Result<Form, Diagnostic> {
+    ) -> Result<Expansion, Diagnostic> {
         let checkpoint = self.tables.module_notes.log().checkpoint();
         let expansion = self.macro_expansion(binding, form, context);
         if expansion.is_err() {
@@ -217,7 +217,7 @@ impl Expander<'_> {
         binding: BindingId,
         form: Form,
         context: Option<&mut DefinitionContext>,
-    ) -> Result<Form, Diagnostic> {
+    ) -> Result<Expansion, Diagnostic> {
         let call_site = form.span();
         if self.expansion_depth >= Self::MAX_EXPANSION_DEPTH {
             return Err(ExpandProblems::expansion_too_deep(call_site));
@@ -240,7 +240,7 @@ impl Expander<'_> {
             .record(introduction, &call);
         let arguments = ReturnedArguments::of_call(&input);
         self.expansion_depth += 1;
-        self.introductions.push(introduction);
+        self.running_calls.enter(introduction);
         let steps = self.form_budgets.current().steps();
         let reported = self.problems.mark();
         let result = Interpreter::new(self, call_site, steps).call(
@@ -248,7 +248,7 @@ impl Expander<'_> {
             vec![Value::Form(input)],
             call_site,
         );
-        self.introductions.pop();
+        let located = self.running_calls.leave();
         self.expansion_depth -= 1;
         self.problems
             .relabel_warnings_since(reported, |warning| Self::point_at_call(warning, call_site));
@@ -260,7 +260,7 @@ impl Expander<'_> {
         let mut form = self.output_form(binding, &output, call_site)?;
         let counted_forms = self.counted_definition_forms(arguments, &form);
         self.introduce_within_budget(binding, &mut form, introduction, counted_forms, call_site)?;
-        Ok(form)
+        Ok(Expansion::new(form, located))
     }
 
     fn counted_definition_forms(&self, arguments: ReturnedArguments, expansion: &Form) -> usize {
@@ -498,7 +498,7 @@ impl Expander<'_> {
 mod tests {
     use super::MacroTable;
     use crate::core::BindingId;
-    use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+    use crate::diagnostic::{Diagnostic, DiagnosticCode, Label, LabelMark};
     use crate::expand::Expander;
     use crate::reader::{Form, FormKind};
     use crate::source::{SourceId, Span};
@@ -543,7 +543,7 @@ mod tests {
         let pointed =
             Expander::point_at_call(CallFixture::error_at(20..21), CallFixture::span(0..5));
         let call = pointed.labels().last().expect("the call is labeled");
-        assert!(call.marks_a_macro_call());
+        assert!(call.marks(LabelMark::MacroCall));
         assert_eq!(call.span(), CallFixture::span(0..5));
     }
 

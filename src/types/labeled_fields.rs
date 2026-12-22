@@ -4,7 +4,7 @@ use crate::core::{Expr, FieldLabel};
 use crate::diagnostic::{Diagnostic, SimilarName};
 use crate::source::Span;
 use crate::types::expectation::Expectation;
-use crate::types::field_order::FieldOrder;
+use crate::types::fields::FieldOrder;
 use crate::types::forms::ExpectedChildTyping;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;

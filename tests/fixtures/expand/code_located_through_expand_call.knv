@@ -1,0 +1,13 @@
+(use code expand-call located)
+
+(defmacro define-broken (name place)
+  (template (defmacro (unquote name) ()
+              (located (quote (unquote place))
+                       (quote (if))))))
+
+(define-broken broken-at (the-place))
+
+(defmacro through ()
+  (expand-call (quote (broken-at))))
+
+(def value (through))

@@ -2,8 +2,13 @@ use std::rc::Rc;
 
 use super::assigned_place::AssignedPlace;
 use super::field_read_use::FieldReadUse;
+use super::lent_text::LentText;
+use super::lent_text_origin::LentTextOrigin;
+use super::owning_parameter::OwningParameter;
+use super::owning_parameter_problems::OwningParameterProblems;
+use super::place_read::PlaceRead;
 use super::problems::OwnershipProblems;
-use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
 use crate::source::Span;
 use crate::types::PastedType;
 
@@ -24,6 +29,52 @@ impl NeedsOwnershipProblems {
 
     pub fn needs_ownership(span: Span) -> Diagnostic {
         Self::borrowed_argument(span).with_help("pass a copy with `(clone ...)`")
+    }
+
+    pub fn needs_owned_text(text: &LentText<'_>) -> Diagnostic {
+        let diagnostic = Diagnostic::error(
+            DiagnosticCode::NEEDS_OWNERSHIP,
+            Self::lent_text_title(text),
+            Label::new(text.span, "this needs owned text"),
+        );
+        Self::with_owner(diagnostic, text.owner.as_ref()).with_help(Self::owned_text_help(text))
+    }
+
+    pub fn with_owner(diagnostic: Diagnostic, owner: Option<&OwningParameter<'_>>) -> Diagnostic {
+        (owner.map(OwningParameterProblems::cause_label).into_iter())
+            .fold(diagnostic, Diagnostic::with_label)
+    }
+
+    fn owned_text_help(text: &LentText<'_>) -> Help {
+        match text.origin {
+            LentTextOrigin::User(_) => Help::quoting(
+                format!("make owned text with `(str {})`", Help::QUOTED_FORM),
+                text.span,
+            ),
+            LentTextOrigin::Macro => Help::new("make owned text with `(str ...)`".to_string()),
+        }
+    }
+
+    fn lent_text_title(text: &LentText<'_>) -> String {
+        let lent = match &text.origin {
+            LentTextOrigin::User(Some(PlaceRead {
+                written,
+                field_owner: Some(owner),
+            })) => format!("`{written}` is a reference to `{owner}`'s text"),
+            LentTextOrigin::User(Some(PlaceRead { written, .. })) => {
+                format!("`{written}` is a reference to text")
+            }
+            LentTextOrigin::User(None) | LentTextOrigin::Macro => {
+                "this value is a reference to text".to_string()
+            }
+        };
+        match &text.owner {
+            Some(owner) => format!(
+                "{lent}, but `{}` owns `{}`",
+                owner.function, owner.parameter
+            ),
+            None => format!("{lent}, but this use needs owned text"),
+        }
     }
 
     pub fn macro_field_needs_ownership(read: &MacroFieldRead<'_>) -> Diagnostic {

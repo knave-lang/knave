@@ -132,7 +132,7 @@ const PROMPT_THEN_SLURP: &str = "(defn main ()\n  (print \"who? \")\n  (prn (slu
 const PROMPT_THEN_SLURP_ANY_SOURCE: &str = "(type load (where ((s source)) (fn ((ref s)) (result string io-error))))\n(defn load (input) (slurp input))\n\n(defn main ()\n  (print \"who? \")\n  (prn (load stdin)))\n";
 const COUNT_INPUT_LINES: &str = "(defn main ()\n  (println (count (take (line-seq stdin) 2))))\n";
 const STRUCTS: &str = "(defstruct person :name string :age i64)\n(defstruct ticket :id u32)\n(derive ticket debug)\n\n(defn main () (do))\n";
-const BOUND_ENTRY: &str = "(use other/person person)\n\n(rust-trait same \"std::ops::Add\" i64 (with i64 person))\n\n(type matches (where ((a (same person))) (fn (a) bool)))\n(defn matches (x) true)\n\n(defn main () (println (matches 1)))\n";
+const BOUND_ENTRY: &str = "(use other/person person)\n\n(deftrait same\n  (rust \"std::ops::Add\")\n  i64\n  (with i64 person))\n\n(type matches (where ((a (same person))) (fn (a) bool)))\n(defn matches (x) true)\n\n(defn main () (println (matches 1)))\n";
 
 const MOVED_VECTOR: &str =
     "(defn main ()\n  (local v (vec 1 2))\n  (local w v)\n  (println (len v) (len w)))\n";
@@ -2182,7 +2182,7 @@ fn fmt_reports_why_a_project_does_not_load_before_the_load_warning() {
 }
 
 #[test]
-fn fmt_reports_an_unreadable_project_file_it_formats_once() {
+fn fmt_warns_once_of_an_unreadable_project_file_it_formats_and_exits_0() {
     let sandbox =
         Sandbox::admitted("fmt_unreadable_project_file_once").with_file("src/main.knv", FORMATTED);
     fs::write(
@@ -2191,8 +2191,14 @@ fn fmt_reports_an_unreadable_project_file_it_formats_once() {
     )
     .expect("the sandbox accepts a project file");
     let fmt = sandbox.compiler(&["fmt", "."]);
-    let stderr = fmt.assert_exit_code(2).stderr();
+    let stderr = fmt.assert_exit_code(0).stderr();
+    let unreadable = format!("warning: cannot read `./{}`", Language::project_file_name());
     assert_eq!(stderr.matches("cannot read").count(), 1, "{stderr}");
+    assert!(
+        stderr.lines().any(|line| line.starts_with(&unreadable)),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("error:"), "{stderr}");
 }
 
 #[test]
@@ -2489,6 +2495,24 @@ fn lint_exits_one_on_an_unused_import() {
 }
 
 #[test]
+fn lint_of_a_file_outside_a_project_prints_the_warnings_of_its_modules() {
+    let sandbox = Sandbox::admitted("lint_module_of_lone_file")
+        .with_file(
+            "shapes.knv",
+            "(export area)\n\n(defn area (w h) (let (unused 1) (* w h)))\n",
+        )
+        .with_file(
+            "main.knv",
+            "(use shapes area)\n\n(defn main () (println (area 2 3)))\n",
+        );
+    let stderr = sandbox
+        .compiler(&["lint", "main.knv"])
+        .assert_exit_code(1)
+        .stderr();
+    assert_eq!(WholeProject::unused_in(&stderr), ["shapes.knv"]);
+}
+
+#[test]
 fn lint_exits_one_on_a_denied_needless_type_that_check_does_not_print() {
     let sandbox = NeedlessTypeProject::at_level("lint_needless_type_deny", "deny");
     let lint_stderr = sandbox.compiler(&["lint"]).assert_exit_code(1).stderr();
@@ -2779,6 +2803,47 @@ fn lint_names_an_unreached_file_by_its_real_path() {
         WholeProject::unused_in(&lint),
         ["src/shapes.knv", "src/spare.knv"]
     );
+}
+
+#[test]
+fn lint_reads_a_file_link_inside_a_real_subfolder() {
+    let sandbox = WholeProject::shared_module("lint_file_link_in_subfolder")
+        .with_file("src/.hid/spare.knv", WholeProject::UNUSED_FUNCTION);
+    let part = sandbox.directory.join("src/part");
+    fs::create_dir(&part).expect("the sandbox makes a folder");
+    std::os::unix::fs::symlink("../.hid/spare.knv", part.join("linked.knv"))
+        .expect("the sandbox links a file");
+    let lint = sandbox.compiler(&["lint"]).assert_exit_code(1).stderr();
+    assert_eq!(
+        WholeProject::unused_in(&lint),
+        ["src/part/linked.knv", "src/shapes.knv"]
+    );
+}
+
+#[test]
+fn lint_skips_a_link_to_no_file() {
+    let sandbox = WholeProject::shared_module("lint_link_to_no_file");
+    std::os::unix::fs::symlink("missing.knv", sandbox.directory.join("src/gone.knv"))
+        .expect("the sandbox links a file");
+    let lint = sandbox.compiler(&["lint"]).assert_exit_code(1).stderr();
+    assert!(!lint.contains("gone.knv"), "{lint}");
+    assert_eq!(WholeProject::unused_in(&lint), ["src/shapes.knv"]);
+}
+
+#[test]
+fn doc_write_walks_two_links_to_one_folder_once() {
+    let sandbox = WholeProject::shared_module("doc_write_two_folder_links")
+        .with_file("src/.shared/inner/spare.knv", WholeProject::UNUSED_FUNCTION);
+    for link in ["src/first", "src/second"] {
+        std::os::unix::fs::symlink(".shared/inner", sandbox.directory.join(link))
+            .expect("the sandbox links a folder");
+    }
+    sandbox.compiler(&["doc", "--write"]).assert_exit_code(0);
+    let written = ["doc/first/spare.md", "doc/second/spare.md"]
+        .iter()
+        .filter(|page| sandbox.directory.join(page).is_file())
+        .count();
+    assert_eq!(written, 1);
 }
 
 #[test]
@@ -8818,7 +8883,6 @@ impl PlacedTestsFixture {
 fn test_keeps_silent_on_a_test_linked_under_the_tests_directory() {
     let sandbox = PlacedTestsFixture::at_level("placed_tests_linked", "warn");
     PlacedTestsFixture::link(&sandbox, "stock/tests/aliased.knv", "../shared/filed.knv");
-    PlacedTestsFixture::link(&sandbox, "stock/tests/shelf", "../shelf");
     let test = sandbox.compiler_in("stock", &["test"]);
     let stdout = test.assert_exit_code(0).stdout();
     let stderr = test.stderr();
@@ -8826,11 +8890,31 @@ fn test_keeps_silent_on_a_test_linked_under_the_tests_directory() {
         stdout.contains("test aliased/restocks-through-a-file-link ... ok"),
         "{stdout}"
     );
+    assert!(!stderr.contains("through-a-file-link"), "{stderr}");
+}
+
+#[test]
+fn test_skips_a_folder_linked_out_of_the_tests_directory() {
+    let sandbox = PlacedTestsFixture::at_level("placed_tests_folder_link", "warn");
+    PlacedTestsFixture::link(&sandbox, "stock/tests/shelf", "../shelf");
+    let test = sandbox.compiler_in("stock", &["test"]);
+    let stdout = test.assert_exit_code(0).stdout();
+    assert!(stdout.contains("test restocking/"), "{stdout}");
+    assert!(!stdout.contains("through-a-folder-link"), "{stdout}");
+}
+
+#[test]
+fn test_keeps_silent_on_a_test_used_through_a_folder_linked_under_the_tests_directory() {
+    let sandbox = PlacedTestsFixture::at_level("placed_tests_used_through_link", "warn")
+        .with_file("stock/tests/shelved.knv", "(use shelf/outside)\n");
+    PlacedTestsFixture::link(&sandbox, "stock/tests/shelf", "../shelf");
+    let test = sandbox.compiler_in("stock", &["test"]);
+    let stdout = test.assert_exit_code(0).stdout();
+    let stderr = test.stderr();
     assert!(
         stdout.contains("test shelf/outside/restocks-through-a-folder-link ... ok"),
         "{stdout}"
     );
-    assert!(!stderr.contains("through-a-file-link"), "{stderr}");
     assert!(!stderr.contains("through-a-folder-link"), "{stderr}");
 }
 
@@ -13729,7 +13813,7 @@ fn check_keeps_an_open_local_outside_tasks_an_error() {
     insta::assert_snapshot!(check.assert_exit_code(1).stderr());
 }
 
-const TRAIT_MODULE: &str = "(export greet-text loud loud-text)
+const TRAIT_MODULE: &str = "(export greet-text loud loud-text louder louden!)
 
 (defn greet-text ((name (ref str))) (println name))
 
@@ -13737,9 +13821,13 @@ const TRAIT_MODULE: &str = "(export greet-text loud loud-text)
 
 (impl loud string (loud-text (s) (str s \"!\")))
 
+(deftrait louder (louden! (fn ((mut self)) unit)))
+
+(impl louder string (louden! (s) (push! s \"!\")))
+
 (defn main () (println \"main\"))
 ";
-const ONE_TASK_CHOICES: &str = "(use main greet-text loud-text)
+const ONE_TASK_CHOICES: &str = "(use main greet-text loud-text louden!)
 
 (defn square (x) (* x x))
 
@@ -13758,6 +13846,10 @@ const ONE_TASK_CHOICES: &str = "(use main greet-text loud-text)
 (deftask shout (who) (println (loud-text who)))
 
 (deftask mixed (who :times 2) (println who \" \" (+ times 1)))
+
+(deftask echo (who) (println who) (println who))
+
+(deftask cheer (who) (louden! who) (println who))
 ";
 const STRAY_TASK_MODULE: &str = "(export x)\n\n(def x 1)\n\n(deftask sneaky () (println \"s\"))\n";
 const STRAY_TASK_USER: &str = "(use stray x)\n\n(deftask t () (println x))\n";
@@ -13804,6 +13896,24 @@ fn task_string_parameter_reaches_a_user_trait_that_string_implements() {
     let task =
         Sandbox::with_one_task("task_user_trait", "shout").compiler(&["task", "shout", "ana"]);
     assert_eq!(task.assert_exit_code(0).stdout(), "ana!\n");
+}
+
+#[test]
+fn task_open_parameter_that_the_task_borrows_takes_a_string() {
+    let task =
+        Sandbox::with_one_task("task_borrowed_open", "echo").compiler(&["task", "echo", "bo"]);
+    assert_eq!(task.assert_exit_code(0).stdout(), "bo\nbo\n");
+}
+
+#[test]
+fn task_open_parameter_that_the_task_changes_takes_a_string() {
+    let task =
+        Sandbox::with_one_task("task_changed_open", "cheer").compiler(&["task", "cheer", "bo"]);
+    let report = task.assert_exit_code(1).stderr();
+    assert!(
+        report.contains("L0514") && !report.contains("L0407"),
+        "{report}"
+    );
 }
 
 #[test]
@@ -14096,6 +14206,42 @@ fn task_with_an_open_error_type_is_refused_at_its_name_under_task_and_check() {
     let check = sandbox.compiler(&["check"]).assert_exit_code(1).stderr();
     assert_eq!(task, check);
     insta::assert_snapshot!(task);
+}
+
+#[test]
+fn task_with_a_nested_open_result_type_is_refused_at_its_name_under_task_and_check() {
+    let sandbox = Sandbox::admitted("task_nested_open_result")
+        .with_file(&Language::project_file_name(), TASK_PROJECT)
+        .with_file("src/main.knv", TASK_MODULE)
+        .with_file(
+            "tasks/k.knv",
+            "(deftask failing () (if true (ok (do)) (err (vec))))\n\n(deftask listing () (if true (ok (vec)) (err \"x\")))\n",
+        );
+    let task = ["failing", "listing"]
+        .map(|name| {
+            sandbox
+                .compiler(&["task", name])
+                .assert_exit_code(1)
+                .stderr()
+        })
+        .join("\n");
+    let check = sandbox.compiler(&["check"]).assert_exit_code(1).stderr();
+    assert_eq!(task, check);
+    insta::assert_snapshot!(task);
+}
+
+#[test]
+fn task_result_that_holds_a_parameter_given_a_string_runs_under_task_and_check() {
+    let sandbox = Sandbox::admitted("task_result_holds_parameter")
+        .with_file(&Language::project_file_name(), TASK_PROJECT)
+        .with_file("src/main.knv", TASK_MODULE)
+        .with_file(
+            "tasks/k.knv",
+            "(deftask compare (n)\n  (match (parse \"x\")\n    ((ok v) (do (println (= v n)) (ok (do))))\n    ((err e) (err e))))\n",
+        );
+    sandbox.compiler(&["check"]).assert_exit_code(0);
+    let task = sandbox.compiler(&["task", "compare", "x"]);
+    assert_eq!(task.assert_exit_code(0).stdout(), "true\n");
 }
 
 #[test]
@@ -15026,7 +15172,7 @@ fn task_with_a_linked_folder_inside_tasks_runs() {
 }
 
 #[test]
-fn test_of_a_folder_with_a_link_out_of_it_runs_the_linked_tests() {
+fn test_of_a_folder_skips_a_link_out_of_it() {
     let sandbox = Sandbox::admitted("test_link_out_of_folder")
         .with_file("tests/a_test.knv", PROJECT_TESTS)
         .with_file("extra/b_test.knv", PROJECT_TESTS);
@@ -15035,7 +15181,7 @@ fn test_of_a_folder_with_a_link_out_of_it_runs_the_linked_tests() {
     let test = sandbox.compiler(&["test", "tests"]);
     assert_eq!(
         test.assert_silent_success().stdout(),
-        "running 2 tests\ntest a_test/adds ... ok\ntest ext/b_test/adds ... ok\n2 passed, 0 failed\n"
+        "running 1 test\ntest a_test/adds ... ok\n1 passed, 0 failed\n"
     );
 }
 

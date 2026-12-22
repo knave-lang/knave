@@ -1,7 +1,9 @@
-(rust-type (vec-iter a) "std::vec::IntoIter<{0}>")
+(deftype (vec-iter a) (rust "std::vec::IntoIter<{0}>"))
 
-(rust-trait into-iterator "IntoIterator"
+(deftrait into-iterator
+  (rust "IntoIterator")
   (associated (item collection) "Item")
+
   (associated (into-iter collection) "IntoIter")
   (where (a)
     (vec a)

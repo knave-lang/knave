@@ -1,4 +1,6 @@
-(enum chain (link node) end)
+(defenum chain
+  (link node)
+  end)
 
 (defstruct node
   :value i64

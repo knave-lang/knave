@@ -6,7 +6,7 @@
 
 (struct point)
 
-(trait shape
+(deftrait shape
   (area (fn ((ref self)) f64))
 
   (label-length

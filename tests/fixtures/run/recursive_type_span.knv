@@ -1,10 +1,10 @@
-(rust-type (cell a) "std::cell::Cell<{0}>")
+(deftype (cell a) (rust "std::cell::Cell<{0}>"))
 
 (def cell-new
   (rust "std::cell::Cell::new({0})"
     (where (a) (fn (a) (cell a)))))
 
-(enum tree
+(defenum tree
   (leaf i64)
   (node (cell tree)))
 

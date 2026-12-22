@@ -1,12 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/associated_value_missing.knv
 ---
 error[L0450]: this entry of `addable` does not give `output`
- --> check/associated_value_missing.knv:4:3
+ --> check/associated_value_missing.knv:5:3
   |
-4 |   (with f64 f64))
+5 |   (with f64 f64))
   |   ^^^^^^^^^^^^^^ `addable` declares the associated type `output`
   |
   = help: end the entry with `(output type)`, as in `(where () int (output type))`

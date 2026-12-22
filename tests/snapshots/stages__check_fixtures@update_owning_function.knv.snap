@@ -1,11 +1,14 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/update_owning_function.knv
 ---
 error[L0503]: this value is borrowed, but the call needs to own it
  --> check/update_owning_function.knv:7:44
   |
+4 | (defn take-name ((name string)) name)
+  |                  ------------- `take-name` takes `name` as owned text
+...
 7 |   (prn (update (->item :name (str "plum")) :name take-name))
   |                                            ^^^^^ `update` passes this field as a borrow
   |

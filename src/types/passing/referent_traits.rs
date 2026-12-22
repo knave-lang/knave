@@ -21,8 +21,8 @@ impl<'a> ReferentTraits<'a> {
             .bounds(variable)
             .iter()
             .map(|bound| {
-                self.unified_bounds()
-                    .resolved(bound)
+                self.unifier
+                    .resolve_bound(bound)
                     .substituted_vars(&referent_for_receiver)
             })
             .all(|bound| self.traits.satisfies(&bound, referent, self))

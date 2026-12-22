@@ -12,17 +12,6 @@ impl<'a> UnifiedBounds<'a> {
         Self { unifier, traits }
     }
 
-    pub(in crate::types) fn resolved(&self, bound: &Bound) -> Bound {
-        Bound {
-            binding: bound.binding,
-            argument: bound
-                .argument
-                .as_ref()
-                .map(|argument| self.unifier.resolve(argument)),
-            origins: bound.origins.clone(),
-        }
-    }
-
     pub(in crate::types) fn declared_bound_implies(
         &self,
         generic: GenericId,

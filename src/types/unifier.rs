@@ -136,6 +136,17 @@ impl Unifier {
         &mut self.obligations
     }
 
+    pub fn resolve_bound(&self, bound: &Bound) -> Bound {
+        Bound {
+            binding: bound.binding,
+            argument: bound
+                .argument
+                .as_ref()
+                .map(|argument| self.resolve(argument)),
+            origins: bound.origins.clone(),
+        }
+    }
+
     pub fn resolve(&self, value: &Type) -> Type {
         match self.shallow(value) {
             Type::Named(binding, arguments) => Type::Named(binding, self.resolve_all(&arguments)),

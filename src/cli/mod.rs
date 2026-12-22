@@ -119,6 +119,7 @@ mod project_component;
 mod project_crates;
 mod project_file_edit;
 mod project_inspection;
+mod project_output;
 mod project_program;
 mod project_programs;
 mod project_task;

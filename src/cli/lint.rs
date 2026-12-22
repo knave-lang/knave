@@ -1,6 +1,5 @@
 use std::fs;
 use std::path::Path;
-use std::rc::Rc;
 
 use super::diagnostic_output::StandardErrorMessages;
 use super::exit_status::ExitStatus;
@@ -11,10 +10,9 @@ use super::loaded_programs::LoadedPrograms;
 use super::located_program::LocatedProgram;
 use super::located_project::LocatedProject;
 use super::path_scope::PathScope;
+use super::project_output::ProjectOutput;
 use super::project_programs::ProjectPrograms;
-use super::separated_batches::SeparatedBatches;
 use super::standard_error::StandardError;
-use super::task_catalog::TaskCatalog;
 use super::terminal::Terminal;
 use super::unreadable_file::UnreadableFile;
 
@@ -32,9 +30,7 @@ impl LintCommand {
     }
 
     fn lint(self, terminal: &mut Terminal) -> Result<(), ExitStatus> {
-        let separated = Rc::new(SeparatedBatches::new(terminal.diagnostic_output()));
-        let output = TaskCatalog::user_output(separated);
-        terminal.configure(|settings| settings.rerouted_to(output));
+        ProjectOutput::reroute(terminal);
         let (loaded, scope) = self.loaded(terminal)?;
         let linted = LintedPrograms::checked(terminal, loaded);
         let failure = linted.failure();

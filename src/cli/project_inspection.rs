@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use super::entry_argument::EntryArgument;
 use super::entry_tree::EntryTree;
 use super::exit_status::ExitStatus;
@@ -8,7 +6,7 @@ use super::library_tasks::LibraryTasks;
 use super::located_program::LocatedProgram;
 use super::located_project::LocatedProject;
 use super::program_file::ProgramFile;
-use super::separated_batches::SeparatedBatches;
+use super::project_output::ProjectOutput;
 use super::source_report::SourceReport;
 use super::task_catalog::TaskCatalog;
 use super::task_runners::TaskRunners;
@@ -38,9 +36,7 @@ impl ProjectInspection {
         let checks_tasks = defaults_to_project_entry || Self::names_a_task_file(&program);
         let skips_entry =
             inspected_project.is_some_and(|project| project.entry_layout().skips_entry());
-        let separated = Rc::new(SeparatedBatches::new(terminal.diagnostic_output()));
-        let output = TaskCatalog::user_output(separated);
-        terminal.configure(|settings| settings.rerouted_to(output));
+        ProjectOutput::reroute(terminal);
         let entry = if skips_entry {
             Ok(())
         } else {

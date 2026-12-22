@@ -2,20 +2,20 @@ use crate::core::{DefinitionForm, KernelForm};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
 
-pub(super) struct TraitClaimProblems<'a> {
+pub(in crate::types) struct TraitClaimProblems<'a> {
     definer: &'a str,
     trait_name: &'a str,
 }
 
 impl<'a> TraitClaimProblems<'a> {
-    pub(super) fn new(definer: &'a str, trait_name: &'a str) -> Self {
+    pub(in crate::types) fn new(definer: &'a str, trait_name: &'a str) -> Self {
         Self {
             definer,
             trait_name,
         }
     }
 
-    pub(super) fn on_program_type(
+    pub(in crate::types) fn on_program_type(
         &self,
         name: &str,
         form: DefinitionForm,
@@ -28,7 +28,7 @@ impl<'a> TraitClaimProblems<'a> {
         ))
     }
 
-    pub(super) fn inside_another_type(
+    pub(in crate::types) fn inside_another_type(
         &self,
         name: &str,
         form: DefinitionForm,

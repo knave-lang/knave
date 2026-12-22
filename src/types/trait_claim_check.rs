@@ -1,7 +1,7 @@
 use super::passing::PassingTables;
+use super::problems::TraitClaimProblems;
 use super::program_type::ProgramType;
 use super::reached_traits::{ReachedDeclaration, ReachedTraits};
-use super::trait_claim_problems::TraitClaimProblems;
 use super::traits::SupertraitCheck;
 use super::unifier::Unifier;
 use crate::core::{CoreModule, DefinitionForm, KernelForm, StructDerives, TypeExpr, TypeExprKind};

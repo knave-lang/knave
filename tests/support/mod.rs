@@ -17,7 +17,9 @@ mod reference_index;
 mod reference_page;
 mod reports;
 mod saved_prelude;
+mod shared_outcomes;
 mod skill_page;
+mod stage_outcome;
 mod stage_run;
 mod stage_test_source;
 
@@ -65,7 +67,9 @@ pub use reference_index::ReferenceIndex;
 pub use reference_page::{PreludePages, ReferencePage};
 pub use reports::FixtureReports;
 pub use saved_prelude::SavedPreludeAgreement;
+pub use shared_outcomes::SharedOutcomes;
 pub use skill_page::SkillPage;
+pub use stage_outcome::StageOutcome;
 pub use stage_run::StageRun;
 pub use stage_test_source::StageTestSource;
 
@@ -83,6 +87,14 @@ impl Fixture {
     const PANIC_THREAD: &str = "thread '";
     const PANIC_LOCATION: &str = " panicked at ";
     const PATH_SEPARATOR: char = '/';
+
+    pub fn path_of(name: &str) -> PathBuf {
+        Self::root().join(name)
+    }
+
+    fn root() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join(Self::FIXTURE_ROOT)
+    }
 
     pub fn load(path: &Path) -> Self {
         let text = fs::read_to_string(path).expect("fixture is readable");
@@ -107,11 +119,11 @@ impl Fixture {
         }
     }
 
-    pub fn stage_report(self) -> String {
+    pub fn stage_outcome(self) -> StageOutcome {
         match self.stage_name().as_str() {
-            "expand" => self.expand_report(),
-            "check" => self.check_report(),
-            _ => self.emit_report(),
+            "expand" => StageOutcome::Reported(self.expand_report()),
+            "check" => StageOutcome::Reported(self.check_report()),
+            _ => self.emit_outcome(),
         }
     }
 
@@ -164,7 +176,7 @@ impl Fixture {
         )
     }
 
-    pub fn expand_report(mut self) -> String {
+    fn expand_report(mut self) -> String {
         match self.expand() {
             Ok(program) if program.warnings.is_empty() => Self::printed_core(&program),
             Ok(program) => format!(
@@ -202,7 +214,7 @@ impl Fixture {
         Some((bindings.get(*binding).name().to_string(), text.to_string()))
     }
 
-    pub fn check_report(mut self) -> String {
+    fn check_report(mut self) -> String {
         match self.checked() {
             Ok(program) if program.warnings.is_empty() => program.entry_signatures(),
             Ok(program) => format!(
@@ -281,11 +293,27 @@ impl Fixture {
             .any(|diagnostic| diagnostic.code().is_some())
     }
 
-    pub fn emit_report(mut self) -> String {
+    fn emit_outcome(mut self) -> StageOutcome {
         match self.emit() {
-            Ok(emitted) => emitted.code,
-            Err(diagnostics) => self.render(&diagnostics),
+            Ok(emitted) => StageOutcome::Emitted(emitted),
+            Err(diagnostics) => StageOutcome::Reported(self.render(&diagnostics)),
         }
+    }
+
+    pub fn run_report_of(self, outcome: &StageOutcome) -> String {
+        match outcome {
+            StageOutcome::Reported(report) => report.clone(),
+            StageOutcome::Emitted(emitted) => match self.compiled(emitted) {
+                Ok(binary) => self.report_of(&binary),
+                Err(diagnostics) => self.refusal_report(&diagnostics),
+            },
+        }
+    }
+
+    fn refusal_report(mut self, diagnostics: &Diagnostics) -> String {
+        let read_every_source = self.expand();
+        assert!(read_every_source.is_ok(), "an emitted fixture expands");
+        self.render(diagnostics)
     }
 
     pub fn run_report(mut self) -> String {
@@ -509,8 +537,7 @@ impl Fixture {
     }
 
     pub fn display_name(path: &Path) -> String {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(Self::FIXTURE_ROOT);
-        path.strip_prefix(root)
+        path.strip_prefix(Self::root())
             .unwrap_or(path)
             .display()
             .to_string()

@@ -21,8 +21,8 @@ use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
 use support::{
     AgreementReport, ExplanationExamples, Fixture, FixtureGlob, FixtureQueue, FixtureReports,
     FormatFailures, GuideLinks, HeaderAgreement, HeavyRunProbe, LintFixture, PreludePages,
-    ReadBackAgreement, ReferenceIndex, ReferencePage, SavedPreludeAgreement, SkillPage, StageRun,
-    StageTestSource,
+    ReadBackAgreement, ReferenceIndex, ReferencePage, SavedPreludeAgreement, SharedOutcomes,
+    SkillPage, StageOutcome, StageRun, StageTestSource,
 };
 
 const REFERENCE_INDEX_OF_ONE_PAGE: &str = "# Language reference\n\n- [Bindings](reference/bindings.md): names.\n- [Types](reference/types.md): types.\n";
@@ -135,7 +135,9 @@ fn expand_fixtures() {
     let mut paths = Vec::new();
     insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
     FixtureGlob::from_environment().assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).expand_report());
+    let reports = FixtureReports::compute(paths, |path| {
+        SharedOutcomes::of_process().stage_report(path)
+    });
     insta::glob!(fixtures, |path| {
         if let Some(report) = reports.report(path) {
             insta::assert_snapshot!(report);
@@ -151,7 +153,9 @@ fn check_fixtures() {
     let mut paths = Vec::new();
     insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
     glob.assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).check_report());
+    let reports = FixtureReports::compute(paths, |path| {
+        SharedOutcomes::of_process().stage_report(path)
+    });
     insta::glob!(fixtures, |path| {
         if let Some(report) = reports.report(path) {
             insta::assert_snapshot!(report);
@@ -197,7 +201,9 @@ fn emit_fixtures() {
     let mut paths = Vec::new();
     insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
     glob.assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).emit_report());
+    let reports = FixtureReports::compute(paths, |path| {
+        SharedOutcomes::of_process().stage_report(path)
+    });
     insta::glob!(fixtures, |path| {
         if let Some(report) = reports.report(path) {
             insta::assert_snapshot!(report);
@@ -213,7 +219,8 @@ fn run_fixtures() {
     let mut paths = Vec::new();
     insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
     glob.assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).run_report());
+    let reports =
+        FixtureReports::compute(paths, |path| SharedOutcomes::of_process().run_report(path));
     insta::glob!(fixtures, |path| {
         if let Some(report) = reports.report(path) {
             insta::assert_snapshot!(report);
@@ -406,7 +413,8 @@ fn corpus_fixtures() {
     let mut paths = Vec::new();
     insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
     FixtureGlob::from_environment().assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).run_report());
+    let reports =
+        FixtureReports::compute(paths, |path| SharedOutcomes::of_process().run_report(path));
     insta::glob!(fixtures, |path| {
         if let Some(report) = reports.report(path) {
             insta::assert_snapshot!(report);
@@ -500,6 +508,42 @@ fn saved_prelude_corpus_fixtures() {
         .push(PathBuf::from(path)));
     FixtureGlob::from_environment().assert_kept(&paths);
     SavedPreludeAgreement::of(paths).assert_loaded_prelude_agrees();
+}
+
+const FIXTURE_OF_NO_STAGE_TEST: &str = "read_back/kernel_forms.knv";
+
+#[test]
+#[should_panic(expected = "a loaded prelude changes")]
+fn a_shared_report_that_differs_from_the_loaded_prelude_fails_the_agreement() {
+    let path = Fixture::path_of(FIXTURE_OF_NO_STAGE_TEST);
+    SharedOutcomes::of_process()
+        .get_or_compute(&path, || StageOutcome::Reported("differs".to_string()));
+    SavedPreludeAgreement::of(vec![path]).assert_loaded_prelude_agrees();
+}
+
+#[test]
+fn tests_that_ask_for_one_outcome_at_once_compute_it_once() {
+    let outcomes = SharedOutcomes::new();
+    let computed = AtomicUsize::new(0);
+    let compute = || {
+        computed.fetch_add(1, Ordering::SeqCst);
+        thread::sleep(SHORT_DEADLINE);
+        StageOutcome::Reported("shared".to_string())
+    };
+    thread::scope(|scope| {
+        for _ in 0..2 {
+            scope.spawn(|| outcomes.get_or_compute(Path::new("shared.knv"), compute));
+        }
+    });
+    assert_eq!(computed.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn a_run_report_starts_from_the_shared_outcome() {
+    let outcomes = SharedOutcomes::new();
+    let path = Fixture::path_of("run/exit_ending_main.knv");
+    outcomes.get_or_compute(&path, || StageOutcome::Reported("shared".to_string()));
+    assert_eq!(outcomes.run_report(&path), "shared");
 }
 
 const SHORT_DEADLINE: Duration = Duration::from_millis(50);

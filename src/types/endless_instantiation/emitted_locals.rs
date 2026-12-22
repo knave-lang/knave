@@ -1,10 +1,9 @@
 use rustc_hash::FxHashMap;
 
-use super::{EmittedTypes, TypeShape};
+use super::EmittedTypes;
 use crate::core::BindingId;
 use crate::types::ty::Type;
-use crate::types::typed::{TypedBinder, TypedPattern, TypedPatternKind};
-use crate::types::unborrowed::Unborrowed;
+use crate::types::typed::{TypedPattern, TypedPatternKind};
 
 pub(super) struct EmittedLocals<'p> {
     types: EmittedTypes<'p>,
@@ -30,31 +29,22 @@ impl<'p> EmittedLocals<'p> {
     pub(super) fn bind_pattern(&mut self, pattern: &TypedPattern, matched: &Type) {
         match &pattern.kind {
             TypedPatternKind::Bind(binder) => self.bind(binder.binding, matched.clone()),
-            TypedPatternKind::Variant(_, parts) | TypedPatternKind::Struct(_, parts) => {
-                self.bind_parts(pattern, parts, matched);
+            TypedPatternKind::Variant(variant, parts) => {
+                let held = self.types.payload_of(*variant, matched);
+                self.bind_parts(parts, held, matched);
+            }
+            TypedPatternKind::Struct(structure, parts) => {
+                let held = self.types.fields_of(*structure, matched);
+                self.bind_parts(parts, held, matched);
             }
             TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => {}
         }
     }
 
-    fn bind_parts(&mut self, whole: &TypedPattern, parts: &[TypedPattern], matched: &Type) {
-        let held = self.types.matched_parts(whole, Unborrowed::of(matched));
-        if held.len() != parts.len() {
-            for binder in whole.binders() {
-                self.bind_unknown(binder);
-            }
-            return;
-        }
+    fn bind_parts(&mut self, parts: &[TypedPattern], held: Vec<Type>, matched: &Type) {
         for (part, held) in parts.iter().zip(held) {
             self.bind_pattern(part, &Self::reached_through(matched, held));
         }
-    }
-
-    fn bind_unknown(&mut self, binder: &TypedBinder) {
-        self.bind(
-            binder.binding,
-            TypeShape::of(&binder.ty).without_references(),
-        );
     }
 
     fn reached_through(matched: &Type, held: Type) -> Type {
@@ -63,5 +53,22 @@ impl<'p> EmittedLocals<'p> {
             Type::Ref(..) | Type::Mut(..) => Type::shared(held),
             _ => held,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::EmittedLocals;
+    use crate::types::ty::Type;
+
+    #[test]
+    fn a_part_is_reached_through_the_borrow_of_the_whole() {
+        let unit = Type::unit;
+        let reached = |matched| EmittedLocals::reached_through(&matched, unit());
+        assert_eq!(reached(unit()), unit());
+        assert_eq!(reached(Type::shared(unit())), Type::shared(unit()));
+        assert_eq!(reached(Type::mutable(unit())), Type::mutable(unit()));
+        let through_both = Type::mutable(Type::shared(unit()));
+        assert_eq!(reached(through_both), Type::shared(unit()));
     }
 }

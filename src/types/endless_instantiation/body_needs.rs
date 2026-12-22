@@ -4,7 +4,6 @@ use super::{
 };
 use crate::core::ReferenceKind;
 use crate::source::Span;
-use crate::types::lent_places::LentPlaces;
 use crate::types::passing::PassedCall;
 use crate::types::ty::Type;
 use crate::types::typed::{
@@ -37,10 +36,6 @@ impl<'p> BodyNeeds<'p> {
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.visit_leaf(leaf, expr),
             TypedExprKind::Fn(lambda) => self.visit_lambda(lambda, &expr.ty),
-            TypedExprKind::Borrow(kind, lent) => self.visit_borrow(*kind, lent),
-            TypedExprKind::Deref(reference) => self.visit_dereferenced(reference),
-            TypedExprKind::Try { value, .. } => self.visit_tried(value),
-            TypedExprKind::Control(control) => self.visit_control(control),
             TypedExprKind::Struct(structure) => self.visit_structure(structure, expr),
             TypedExprKind::Variant(binding, arguments, order) => {
                 let arguments = self.visit_all(arguments);
@@ -50,18 +45,29 @@ impl<'p> BodyNeeds<'p> {
                 };
                 self.types.variant(&new, order, &arguments)
             }
-            TypedExprKind::TraitObject(boxed, _) => {
-                let need = self.found.add(expr, expr.span);
-                let boxed = self.visit(boxed);
-                self.found.give_type(need, boxed);
-                expr.ty.clone()
-            }
-            TypedExprKind::Infer(value) => self.visit(value),
+            _ => self.visit_around_a_value(expr),
+        }
+    }
+
+    fn visit_around_a_value(&mut self, expr: &TypedExpr) -> Type {
+        match &expr.kind {
+            TypedExprKind::Borrow(kind, lent) => self.visit_borrow(*kind, lent),
+            TypedExprKind::Deref(reference) => self.visit_dereferenced(reference),
+            TypedExprKind::Try { value, .. } => self.visit_tried(value),
+            TypedExprKind::Control(control) => self.visit_control(control),
+            TypedExprKind::TraitObject(boxed, _) => self.visit_trait_object(expr, boxed),
             _ => {
                 self.visit_all(expr.children());
                 TypeShape::of(&expr.ty).without_references()
             }
         }
+    }
+
+    fn visit_trait_object(&mut self, object: &TypedExpr, boxed: &TypedExpr) -> Type {
+        let need = self.found.add(object, object.span);
+        let boxed = self.visit(boxed);
+        self.found.give_type(need, boxed);
+        object.ty.clone()
     }
 
     fn visit_all<'e>(&mut self, exprs: impl IntoIterator<Item = &'e TypedExpr>) -> Vec<Type> {
@@ -159,18 +165,14 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit_field(&mut self, owner: &TypedExpr, field: &str, checked: &Type) -> Type {
         let owner = self.visit(owner);
-        if LentPlaces::reads_through_getter(&owner) {
-            return checked.clone();
-        }
         let declared = self.types.places().declared_field(&owner, field);
-        declared.unwrap_or_else(|| TypeShape::of(checked).without_references())
+        declared.unwrap_or_else(|| checked.clone())
     }
 
     fn visit_tried(&mut self, value: &TypedExpr) -> Type {
-        match self.visit(value) {
-            Type::Named(_, mut arguments) if !arguments.is_empty() => arguments.swap_remove(0),
-            other => other,
-        }
+        let tried = self.visit(value);
+        let held = tried.parts().first().copied().cloned();
+        held.unwrap_or_else(Type::unit)
     }
 
     fn visit_control(&mut self, control: &TypedControl) -> Type {
@@ -205,12 +207,7 @@ impl<'p> BodyNeeds<'p> {
             last = match item {
                 TypedBodyItem::Let(binder, value) => {
                     let emitted = self.visit(value);
-                    let bound = if binder.annotated {
-                        Self::agreed(vec![binder.ty.clone(), emitted])
-                    } else {
-                        emitted
-                    };
-                    self.locals.bind(binder.binding, bound);
+                    self.locals.bind(binder.binding, emitted);
                     Type::unit()
                 }
                 TypedBodyItem::Expr(expr) => self.visit(expr),
@@ -247,5 +244,19 @@ impl<'p> BodyNeeds<'p> {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::BodyNeeds;
+    use crate::types::ty::Type;
+
+    #[test]
+    fn branches_agree_on_the_type_with_the_fewest_references() {
+        let unit = Type::unit();
+        let lent = Type::shared(unit.clone());
+        assert_eq!(BodyNeeds::agreed(vec![lent.clone(), unit.clone()]), unit);
+        assert_eq!(BodyNeeds::agreed(vec![unit.clone(), lent]), unit);
     }
 }

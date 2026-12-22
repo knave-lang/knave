@@ -119,4 +119,32 @@ mod tests {
         assert_eq!(TypeShape::of(&nested).referent_at(0), &nested);
         assert_eq!(TypeShape::of(&nested).referent_at(2), &unit);
     }
+
+    #[test]
+    fn each_kind_of_reference_is_a_constructor_of_its_own() {
+        let unit = Type::unit();
+        let nested = Type::shared(Type::shared(Type::mutable(unit.clone())));
+        let counts = TypeShape::of(&nested).constructor_counts();
+        let expected = [
+            (Type::shared(unit.clone()), 2),
+            (Type::mutable(unit.clone()), 1),
+            (unit, 1),
+        ];
+        assert_eq!(counts, expected.into_iter().collect());
+    }
+
+    #[test]
+    fn a_function_keeps_one_reference_of_each_parameter() {
+        let unit = Type::unit();
+        let with_parameters =
+            |parameters| Type::Function(ClosureKind::Fn, parameters, Box::new(Type::unit()));
+        let nested = with_parameters(vec![
+            Type::shared(Type::shared(unit.clone())),
+            Type::mutable(Type::shared(unit.clone())),
+        ]);
+        assert_eq!(
+            TypeShape::of(&nested).without_nested_references(),
+            with_parameters(vec![Type::shared(unit.clone()), Type::mutable(unit)])
+        );
+    }
 }

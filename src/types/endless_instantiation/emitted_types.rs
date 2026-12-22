@@ -3,7 +3,8 @@ use crate::core::{BindingId, BindingKind, VariantInfo};
 use crate::types::fields::FieldOrder;
 use crate::types::lent_places::LentPlaces;
 use crate::types::ty::{GenericParam, Type};
-use crate::types::typed::{TypedPattern, TypedPatternKind, TypedProgram};
+use crate::types::typed::TypedProgram;
+use crate::types::unborrowed::Unborrowed;
 
 #[derive(Clone, Copy)]
 pub(super) struct EmittedTypes<'p> {
@@ -67,27 +68,27 @@ impl<'p> EmittedTypes<'p> {
         Self::constructed(&owner, &declared.params, passed)
     }
 
-    pub(super) fn matched_parts(&self, pattern: &TypedPattern, matched: &Type) -> Vec<Type> {
-        let Type::Named(_, arguments) = matched else {
-            return Vec::new();
-        };
-        let types = self.program.declarations.types();
-        match &pattern.kind {
-            TypedPatternKind::Struct(binding, _) => {
-                let declared = types.structs().get(*binding);
-                let fields = declared.map(|declared| declared.instantiated_fields(arguments));
-                let fields = fields.unwrap_or_default().into_iter();
-                fields.map(|(_, field)| field).collect()
-            }
-            TypedPatternKind::Variant(binding, _) => self
-                .variant_info(*binding)
-                .and_then(|info| {
-                    let declared = types.enums().get(info.owner)?;
-                    declared.instantiated_payload(info.index, arguments)
-                })
-                .unwrap_or_default(),
-            _ => Vec::new(),
-        }
+    pub(super) fn fields_of(&self, structure: BindingId, matched: &Type) -> Vec<Type> {
+        let structs = self.program.declarations.types().structs();
+        let declared = structs.get(structure);
+        let fields =
+            declared.map(|declared| declared.instantiated_fields(&Self::arguments(matched)));
+        let fields = fields.into_iter().flatten();
+        fields.map(|(_, field)| field).collect()
+    }
+
+    pub(super) fn payload_of(&self, variant: BindingId, matched: &Type) -> Vec<Type> {
+        let enums = self.program.declarations.types().enums();
+        let payload = self.variant_info(variant).and_then(|info| {
+            let declared = enums.get(info.owner)?;
+            declared.instantiated_payload(info.index, &Self::arguments(matched))
+        });
+        payload.unwrap_or_default()
+    }
+
+    fn arguments(matched: &Type) -> Vec<Type> {
+        let arguments = Unborrowed::of(matched).parts().into_iter();
+        arguments.cloned().collect()
     }
 
     fn constructed<'t>(

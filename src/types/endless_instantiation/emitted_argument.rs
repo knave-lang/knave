@@ -44,7 +44,7 @@ impl<'e> EmittedArgument<'e> {
 #[cfg(test)]
 mod tests {
     use super::EmittedArgument;
-    use crate::core::Literal;
+    use crate::core::{Literal, ReferenceKind};
     use crate::source::{SourceId, Span};
     use crate::types::ty::Type;
     use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
@@ -53,12 +53,26 @@ mod tests {
 
     impl ArgumentFixture {
         fn passed(checked: Type, emitted: Type, borrow: Borrow) -> Type {
+            let value = Self::value(checked);
+            EmittedArgument::new(&TypedArgument { value, borrow }, emitted).passed()
+        }
+
+        fn written_borrow_passed_to_a_template(emitted: Type) -> Type {
+            let lent = Box::new(Self::value(Type::unit()));
             let value = TypedExpr {
-                ty: checked,
+                kind: TypedExprKind::Borrow(ReferenceKind::Shared, lent),
+                ..Self::value(Type::shared(Type::unit()))
+            };
+            let borrow = Borrow::None;
+            EmittedArgument::new(&TypedArgument { value, borrow }, emitted).passed_to_a_template()
+        }
+
+        fn value(ty: Type) -> TypedExpr {
+            TypedExpr {
+                ty,
                 span: Span::new(SourceId::new(0), 0..0),
                 kind: TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Bool(true))),
-            };
-            EmittedArgument::new(&TypedArgument { value, borrow }, emitted).passed()
+            }
         }
     }
 
@@ -87,5 +101,14 @@ mod tests {
         let passed = |borrow| ArgumentFixture::passed(nested.clone(), nested.clone(), borrow);
         assert_eq!(passed(Borrow::Deref(2)), Type::unit());
         assert_eq!(passed(Borrow::Collapse(1)), Type::shared(Type::unit()));
+    }
+
+    #[test]
+    fn a_template_receives_a_written_borrow_of_a_reference_once() {
+        let once = Type::shared(Type::unit());
+        let twice = Type::shared(once.clone());
+        let passed = ArgumentFixture::written_borrow_passed_to_a_template;
+        assert_eq!(passed(twice), once);
+        assert_eq!(passed(once.clone()), once);
     }
 }

@@ -53,6 +53,7 @@ impl<'a> GrowthGate<'a> for InstructionGate<'a> {
             .flat_map(|(before, after)| {
                 before.rows().map(move |(stage, _)| {
                     GrowthChange::new(&candidate.program, stage, before.change_of(stage, after))
+                        .part_of(before.total())
                 })
             })
             .collect()

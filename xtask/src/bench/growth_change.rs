@@ -6,23 +6,30 @@ pub struct GrowthChange<'a> {
     program: &'a str,
     subject: &'a str,
     change: Change,
+    whole: u64,
 }
 
 impl<'a> GrowthChange<'a> {
     pub fn new(program: &'a str, subject: &'a str, change: Change) -> Self {
+        let whole = change.before();
         Self {
             program,
             subject,
             change,
+            whole,
         }
+    }
+
+    pub fn part_of(self, whole: u64) -> Self {
+        Self { whole, ..self }
     }
 
     pub fn location(&self) -> (&'a str, &'a str) {
         (self.program, self.subject)
     }
 
-    pub fn exceeds(&self, tolerance: &GrowthTolerance, program_total: Option<u64>) -> bool {
-        tolerance.is_exceeded_by(&self.change, program_total)
+    pub fn exceeds(&self, tolerance: &GrowthTolerance) -> bool {
+        tolerance.is_exceeded_by(&self.change, self.whole)
     }
 }
 

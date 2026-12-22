@@ -34,7 +34,7 @@ impl GrowthPolicy {
     pub const INSTRUCTIONS: Self = Self {
         every_subject: "stage of any program",
         risen_subjects: "these stages' instruction counts",
-        tolerance: GrowthTolerance::of_subject_and_program(1, 1),
+        tolerance: GrowthTolerance::of_subject_with_smallest_share(1, 1),
         trailer: "Instructions-Accepted:",
         option: "--instructions-accepted",
         missing_rule: MissingRule::AcceptedByTrailer,
@@ -59,14 +59,10 @@ impl GrowthPolicy {
         matches!(self.missing_rule, MissingRule::AcceptedByTrailer)
     }
 
-    pub fn rises_among<'a>(
-        &self,
-        changes: Vec<GrowthChange<'a>>,
-        program_total: Option<u64>,
-    ) -> Vec<GrowthChange<'a>> {
+    pub fn rises_among<'a>(&self, changes: Vec<GrowthChange<'a>>) -> Vec<GrowthChange<'a>> {
         changes
             .into_iter()
-            .filter(|change| change.exceeds(&self.tolerance, program_total))
+            .filter(|change| change.exceeds(&self.tolerance))
             .collect()
     }
 

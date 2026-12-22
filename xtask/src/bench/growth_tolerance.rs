@@ -4,37 +4,41 @@ use super::change::Change;
 
 pub struct GrowthTolerance {
     percent: u64,
-    smallest_gated_share_percent: Option<u64>,
+    smallest_share_percent: Option<u64>,
 }
 
 impl GrowthTolerance {
-    const HUNDREDTHS_PER_PERCENT: u64 = 100;
-
     pub const fn of_subject(percent: u64) -> Self {
         Self {
             percent,
-            smallest_gated_share_percent: None,
+            smallest_share_percent: None,
         }
     }
 
-    pub const fn of_subject_and_program(percent: u64, smallest_gated_share_percent: u64) -> Self {
+    pub const fn of_subject_with_smallest_share(percent: u64, smallest_share_percent: u64) -> Self {
         Self {
             percent,
-            smallest_gated_share_percent: Some(smallest_gated_share_percent),
+            smallest_share_percent: Some(smallest_share_percent),
         }
     }
 
-    pub fn is_exceeded_by(&self, change: &Change, program_total: Option<u64>) -> bool {
-        change.rises_more_than_percent(self.percent)
-            && program_total
-                .zip(self.program_hundredths())
-                .is_none_or(|(total, hundredths)| {
-                    change.rises_more_than_hundredths_of_percent_of(total, hundredths)
-                })
+    pub fn is_exceeded_by(&self, change: &Change, whole: u64) -> bool {
+        change.rises_more_than_hundredths_of_percent_of(
+            change.before(),
+            self.subject_hundredths_of_percent(),
+        ) && self
+            .program_hundredths_of_percent()
+            .is_none_or(|hundredths| {
+                change.rises_more_than_hundredths_of_percent_of(whole, hundredths)
+            })
     }
 
-    fn program_hundredths(&self) -> Option<u64> {
-        self.smallest_gated_share_percent
+    fn subject_hundredths_of_percent(&self) -> u64 {
+        self.percent * Change::HUNDREDTHS_PER_PERCENT
+    }
+
+    fn program_hundredths_of_percent(&self) -> Option<u64> {
+        self.smallest_share_percent
             .map(|share| self.percent * share)
     }
 }
@@ -42,12 +46,12 @@ impl GrowthTolerance {
 impl fmt::Display for GrowthTolerance {
     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
         write!(formatter, "{}%", self.percent)?;
-        match self.program_hundredths() {
+        match self.program_hundredths_of_percent() {
             Some(hundredths) => write!(
                 formatter,
                 " and by more than {}.{:02}% of the program's instructions",
-                hundredths / Self::HUNDREDTHS_PER_PERCENT,
-                hundredths % Self::HUNDREDTHS_PER_PERCENT
+                hundredths / Change::HUNDREDTHS_PER_PERCENT,
+                hundredths % Change::HUNDREDTHS_PER_PERCENT
             ),
             None => Ok(()),
         }
@@ -64,8 +68,8 @@ mod tests {
         const PROGRAM_TOTAL: u64 = 1_000_000;
 
         fn fails(before: u64, after: u64) -> bool {
-            GrowthTolerance::of_subject_and_program(1, 1)
-                .is_exceeded_by(&Change::new(before, after), Some(Self::PROGRAM_TOTAL))
+            GrowthTolerance::of_subject_with_smallest_share(1, 1)
+                .is_exceeded_by(&Change::new(before, after), Self::PROGRAM_TOTAL)
         }
     }
 
@@ -103,21 +107,14 @@ mod tests {
     fn a_tolerance_of_the_subject_ignores_the_program() {
         let tolerance = GrowthTolerance::of_subject(1);
         let rise = Change::new(100, 102);
-        assert!(tolerance.is_exceeded_by(&rise, Some(ToleranceFixture::PROGRAM_TOTAL)));
-    }
-
-    #[test]
-    fn a_program_without_a_total_keeps_the_percent_rule() {
-        let tolerance = GrowthTolerance::of_subject_and_program(1, 1);
-        assert!(!tolerance.is_exceeded_by(&Change::new(1_000, 1_010), None));
-        assert!(tolerance.is_exceeded_by(&Change::new(1_000, 1_011), None));
+        assert!(tolerance.is_exceeded_by(&rise, ToleranceFixture::PROGRAM_TOTAL));
     }
 
     #[test]
     fn states_each_bound_it_applies() {
         assert_eq!(GrowthTolerance::of_subject(1).to_string(), "1%");
         assert_eq!(
-            GrowthTolerance::of_subject_and_program(1, 1).to_string(),
+            GrowthTolerance::of_subject_with_smallest_share(1, 1).to_string(),
             "1% and by more than 0.01% of the program's instructions"
         );
     }

@@ -39,13 +39,12 @@ pub trait GrowthGate<'a> {
     }
 
     fn rises(&self) -> Vec<GrowthChange<'a>> {
-        self.program_pairs()
+        let changes = self
+            .program_pairs()
             .into_iter()
-            .flat_map(|(baseline, candidate)| {
-                let changes = self.changes_of(baseline, candidate);
-                Self::POLICY.rises_among(changes, baseline.total_instructions())
-            })
-            .collect()
+            .flat_map(|(baseline, candidate)| self.changes_of(baseline, candidate))
+            .collect();
+        Self::POLICY.rises_among(changes)
     }
 
     fn missing(&self) -> Vec<MissingSubject<'a>> {

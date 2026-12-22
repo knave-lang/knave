@@ -74,13 +74,13 @@ impl OpenAnnotations {
         let mut missing = std::mem::take(&mut self.missing);
         let fixed_later = missing.retire_fixed_later(TypeVariables::new(unifier));
         OpenRoundEnd {
-            missing: self.reports(missing, unifier, errors),
+            missing: self.take_reports(missing, unifier, errors),
             held: std::mem::take(&mut self.held),
             fixed_later,
         }
     }
 
-    fn reports(
+    fn take_reports(
         &mut self,
         mut missing: MissingAnnotations,
         unifier: &Unifier,

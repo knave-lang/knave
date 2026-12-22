@@ -73,7 +73,7 @@ pub use body_facts::BodyFacts;
 pub use body_walk::BodyWalk;
 pub use borrow_origin::BorrowOrigin;
 pub use capture_uses::CaptureUses;
-pub use held_value::HeldValue;
+pub use held_value::{HeldRole, HeldValue};
 pub use labeled_spans::LabeledSpans;
 pub use loan_conflicts::LoanConflicts;
 pub use loan_depth::LoanDepth;

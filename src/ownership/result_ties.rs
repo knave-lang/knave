@@ -28,6 +28,10 @@ impl CallTies for ResultTies<'_> {
         }
     }
 
+    fn closures_traced_through(&self, _callee: &TypedExpr) -> Vec<BindingId> {
+        Vec::new()
+    }
+
     fn opaque_result_captures(
         &self,
         callee: &TypedExpr,

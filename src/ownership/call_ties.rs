@@ -1,7 +1,10 @@
+use crate::core::BindingId;
 use crate::types::{TemplateTies, Type, TypedExpr};
 
 pub trait CallTies {
     fn of(&self, callee: &TypedExpr) -> Option<TemplateTies>;
+
+    fn closures_traced_through(&self, callee: &TypedExpr) -> Vec<BindingId>;
 
     fn opaque_result_captures(
         &self,

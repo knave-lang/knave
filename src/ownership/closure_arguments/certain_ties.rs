@@ -1,24 +1,36 @@
 use super::coerced_reads::CoercedReads;
 use super::held_borrows::HeldBorrows;
 use super::iterated_items::IteratedItems;
+use super::let_values::LetValues;
+use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
-use crate::types::{PositionTie, TemplateTies, Type, TypedExpr, TypedProgram};
+use crate::types::{
+    PositionTie, TemplateTies, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+};
 
 pub struct CertainTies<'p> {
     ties: ResultTies<'p>,
     items: IteratedItems<'p>,
     borrows: HeldBorrows<'p>,
     coerced: CoercedReads<'p>,
+    program: &'p TypedProgram,
+    lets: &'p LetValues<'p>,
 }
 
 impl<'p> CertainTies<'p> {
-    pub fn new(program: &'p TypedProgram, items: IteratedItems<'p>) -> Self {
+    pub fn new(
+        program: &'p TypedProgram,
+        items: IteratedItems<'p>,
+        lets: &'p LetValues<'p>,
+    ) -> Self {
         Self {
             ties: ResultTies::new(program),
             items,
             borrows: HeldBorrows::new(program),
             coerced: CoercedReads::new(program),
+            program,
+            lets,
         }
     }
 
@@ -49,6 +61,10 @@ impl<'p> CertainTies<'p> {
         }
     }
 
+    fn may_return_a_borrow(&self, closure: BindingId, called: &Type) -> bool {
+        self.lets.value(closure).is_some() || self.program.type_holds_borrow(called)
+    }
+
     fn tied_type(parameter: &Type, tie: PositionTie) -> &Type {
         match (parameter, tie) {
             (Type::Ref(_, inner) | Type::Mut(_, inner), PositionTie::HeldBeneath) => inner,
@@ -58,6 +74,20 @@ impl<'p> CertainTies<'p> {
 }
 
 impl CallTies for CertainTies<'_> {
+    fn closures_traced_through(&self, callee: &TypedExpr) -> Vec<BindingId> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(closure))
+                if self.may_return_a_borrow(*closure, &callee.ty) =>
+            {
+                vec![*closure]
+            }
+            TypedExprKind::Control(control) => (control.tails().into_iter())
+                .flat_map(|tail| self.closures_traced_through(tail))
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
     fn of(&self, callee: &TypedExpr) -> Option<TemplateTies> {
         self.result_surely_holds_its_ties(callee)
             .then(|| self.ties.of(callee))

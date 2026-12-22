@@ -49,9 +49,9 @@ impl<'p> ClosureArguments<'p> {
         let items = IteratedItems::new(Pipelines::new(
             self.program.declarations.types().rust_types(),
         ));
-        let ties = CertainTies::new(self.program, items);
+        let ties = CertainTies::new(self.program, items, &lets);
         let rules = LoanRules::new(self.program, ties);
-        let results = ClosureResults::new(self.program, &rules, &lets);
+        let results = ClosureResults::new(&rules, &lets);
         let lasting = LastingParameters::new(self.program, self.definitions, &lets);
         self.user_definitions()
             .flat_map(|definition| {
@@ -160,8 +160,8 @@ impl<'c> DefinitionCheck<'c> {
     ) -> Option<Diagnostic> {
         let tie = self.tying.tie(callee, position)?;
         let lasting = self.lasting.for_tie(self.definition, tie.lifetime);
-        let short = OriginSearch::new(&self.bodies, self.results.returned(closure), lasting)
-            .first_short()?;
+        let short =
+            OriginSearch::new(&self.bodies, self.results, lasting).first_short_of(closure)?;
         let called = self.program.bindings.get(tie.function).name();
         Some(ClosureArgumentProblems::new(called, &tie).short_borrow(closure.span, &short))
     }

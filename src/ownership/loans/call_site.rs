@@ -1,7 +1,9 @@
+use super::held_value::HeldRole;
 use super::holdings::Holdings;
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
+use crate::core::BindingId;
 use crate::types::{
     PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLambda,
 };
@@ -12,6 +14,7 @@ pub struct CallSite<'c> {
     ties: Option<TemplateTies>,
     result_keeps_closures: bool,
     kept_arguments: Vec<usize>,
+    traced_closures: Vec<BindingId>,
 }
 
 impl<'c> CallSite<'c> {
@@ -29,6 +32,7 @@ impl<'c> CallSite<'c> {
             result_keeps_closures,
             kept_arguments: (rules.ties())
                 .opaque_result_captures(callee, &|ty| rules.can_keep_a_closure(ty)),
+            traced_closures: rules.ties().closures_traced_through(callee),
         }
     }
 
@@ -62,11 +66,14 @@ impl<'c> CallSite<'c> {
     }
 
     pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
+        let traced = (self.traced_closures.iter())
+            .map(|closure| Holdings::from(HeldRole::CallResult.of(*closure)))
+            .fold(Holdings::default(), Holdings::merged);
         let held =
             passed
                 .into_iter()
                 .enumerate()
-                .fold(Holdings::default(), |held, (position, passed)| {
+                .fold(traced, |held, (position, passed)| {
                     match self.tie_at(position) {
                         Some(PositionTie::Lent) => held.merged(passed.all()),
                         Some(PositionTie::HeldBeneath) => held.merged(passed.beneath()),

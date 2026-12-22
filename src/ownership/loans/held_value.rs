@@ -2,20 +2,38 @@ use super::kept_captures::KeptCaptures;
 use super::layer_placement::LayerPlacement;
 use crate::core::BindingId;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum HeldRole {
+    Value,
+    CallResult,
+}
+
+impl HeldRole {
+    pub fn of(self, binding: BindingId) -> HeldValue {
+        HeldValue {
+            binding,
+            role: self,
+            placement: LayerPlacement::UNMOVED,
+            kept_captures: KeptCaptures::All,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct HeldValue {
     binding: BindingId,
+    role: HeldRole,
     placement: LayerPlacement,
     kept_captures: KeptCaptures,
 }
 
 impl HeldValue {
     pub fn of(binding: BindingId) -> Self {
-        Self {
-            binding,
-            placement: LayerPlacement::UNMOVED,
-            kept_captures: KeptCaptures::All,
-        }
+        HeldRole::Value.of(binding)
+    }
+
+    pub fn role(&self) -> HeldRole {
+        self.role
     }
 
     pub fn binding(&self) -> BindingId {

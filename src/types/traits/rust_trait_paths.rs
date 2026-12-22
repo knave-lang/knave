@@ -3,7 +3,7 @@ use std::rc::Rc;
 use knave_expand::rust_trait_path::RustTraitPath;
 use rustc_hash::FxHashMap;
 
-use crate::core::{BindingId, RustTraitDeclaration};
+use crate::core::{BindingId, DropTrait, RustTraitDeclaration};
 use crate::types::fields::FieldTraits;
 
 #[derive(Default)]
@@ -17,6 +17,12 @@ pub(in crate::types) struct RecordedPath {
     pub(in crate::types) resolved: RustTraitPath,
 }
 
+impl RecordedPath {
+    fn is_destructor(&self) -> bool {
+        self.resolved.is(DropTrait::PATH)
+    }
+}
+
 impl RustTraitPaths {
     pub fn field_traits(&self) -> &FieldTraits {
         &self.field_traits
@@ -24,6 +30,12 @@ impl RustTraitPaths {
 
     pub fn written(&self, binding: BindingId) -> Option<&Rc<str>> {
         Some(&self.recorded.get(&binding)?.written)
+    }
+
+    pub fn is_destructor(&self, binding: BindingId) -> bool {
+        self.recorded
+            .get(&binding)
+            .is_some_and(RecordedPath::is_destructor)
     }
 
     pub(in crate::types) fn recorded(&self, binding: BindingId) -> Option<&RecordedPath> {

@@ -9,6 +9,7 @@ use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
 use crate::types::collection_assumption::CollectionAssumption;
 use crate::types::collection_item::CollectionItem;
+use crate::types::destructor_problems::DestructorProblems;
 use crate::types::expectation::Expectation;
 use crate::types::form_selection::FormSelection;
 use crate::types::forms::{
@@ -276,12 +277,17 @@ impl GlobalReferences for TypeChecker {
         self.unchecked.contains(&binding)
     }
 
-    fn selfless_method_problem(
+    fn uncallable_method_problem(
         &self,
         binding: BindingId,
         name: &str,
         span: Span,
     ) -> Option<Diagnostic> {
+        let traits = self.declarations.traits();
+        let defining_trait = traits.methods().trait_defining(binding);
+        if defining_trait.is_some_and(|defining| traits.rust_paths().is_destructor(defining)) {
+            return Some(DestructorProblems::called(name, span));
+        }
         let method = self
             .collected
             .checking_facts

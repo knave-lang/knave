@@ -63,6 +63,7 @@ mod definition_records;
 mod definition_signatures;
 mod definition_table;
 mod dependency_graph;
+mod destructor_problems;
 mod discharge_context;
 mod discharge_rechecks;
 mod display;

@@ -1,0 +1,41 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_called.knv
+---
+warning[L0217]: `releaser` binds the Rust trait that `destructor` already binds
+ --> check/destructor_called.knv:1:13
+  |
+1 | (rust-trait releaser "core::ops::Drop"
+  |             ^^^^^^^^ this also binds `core::ops::Drop`
+  |
+  = note: two traits that bind one Rust trait can disagree about its implementors
+  = help: use `destructor`, or give `releaser` a different Rust trait
+  = note: run `knave doc L0217` for an explanation
+
+error[L0475]: a program cannot call `drop`
+  --> check/destructor_called.knv:12:4
+   |
+12 |   (drop opened))
+   |    ^^^^ this runs on its own when a value is dropped
+   |
+   = help: to drop a value early, end the `let` that binds it earlier
+   = note: run `knave doc L0475` for an explanation
+
+error[L0475]: a program cannot call `drop`
+  --> check/destructor_called.knv:14:47
+   |
+14 | (defn hand-over (sessions) (for-each sessions drop))
+   |                                               ^^^^ this runs on its own when a value is dropped
+   |
+   = help: to drop a value early, end the `let` that binds it earlier
+   = note: run `knave doc L0475` for an explanation
+
+error[L0475]: a program cannot call `release`
+  --> check/destructor_called.knv:16:23
+   |
+16 | (defn let-go! (item) (release item))
+   |                       ^^^^^^^ this runs on its own when a value is dropped
+   |
+   = help: to drop a value early, end the `let` that binds it earlier
+   = note: run `knave doc L0475` for an explanation

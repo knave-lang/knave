@@ -6,7 +6,7 @@ use crate::source::Span;
 pub struct ProgramOnlyProblems;
 
 impl ProgramOnlyProblems {
-    const CODE_REPLACEMENTS: [(&'static str, &'static str, &'static str); 9] = [
+    const CODE_REPLACEMENTS: [(&'static str, &'static str, &'static str); 10] = [
         ("+", "number-add", "code"),
         ("-", "number-sub", "code"),
         ("<", "number-lt", "code"),
@@ -16,6 +16,7 @@ impl ProgramOnlyProblems {
         ("=", "value-eq", "code"),
         ("not", "bool-not", "code"),
         ("map", "map-list", "prelude/macros"),
+        ("drop", "drop", "code"),
     ];
 
     pub fn definition(name: &str, used: Span, defined: Span) -> Diagnostic {

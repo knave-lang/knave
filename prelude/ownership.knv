@@ -8,9 +8,9 @@
                   parse-int-error)
 
 (module
-  "Copies values that would otherwise move.")
+  "Copies values that would otherwise move, and runs code when a value drops.")
 
-(export clone copy)
+(export clone copy destructor)
 
 (rust-trait clone "Clone"
   bool char string i8 i16 i32 i64 i128 isize u8 u16 u32 u64
@@ -33,6 +33,9 @@
   (where ((a copy)) (option a))
   (where ((a copy) (b copy)) (result a b))
   (where ((a copy) (b copy)) (pair a b)))
+
+(rust-trait destructor "Drop"
+  (method drop (fn ((mut self)) unit)))
 
 (def clone
   (rust "{0}.clone()"
@@ -63,3 +66,39 @@
 
   (infer copied)
   => \"(where ((a copy)) (fn ((ref (slice a))) (iterator a)))\"")
+
+(document (drop value)
+  "Runs when a value of a type with a [destructor] is dropped.
+
+  It is the method of the `destructor` trait. A program implements it and
+  never calls it: a value is dropped when the name that owns it goes out of
+  scope.
+
+  ```
+  (defstruct session
+    :name string)
+
+  (impl destructor session
+    (drop (self)
+      (println \"closed \" (:name self))))
+
+  (defn main ()
+    (let (opened (->session :name (str \"a\")))
+      (println \"open\"))
+    (println \"after\"))
+  ```")
+
+(document destructor
+  "Gives a type a `drop` method that runs when a value of the type is dropped.
+
+  It is Rust's `Drop`. The method takes the value by `(mut self)`, and the
+  value's fields drop after it returns.
+
+  ```
+  (defstruct session
+    :name string)
+
+  (impl destructor session
+    (drop (self)
+      (println \"closed \" (:name self))))
+  ```")

@@ -21,6 +21,7 @@ pub struct ExpandProblems;
 impl ExpandProblems {
     const QUOTE_SHORTHAND: char = '\'';
     const SIMILAR_SPELLING_HELP: &'static str = "a name with a similar spelling exists";
+
     pub fn malformed_type_template(span: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::BAD_TYPE_TEMPLATE,

@@ -1528,6 +1528,8 @@ A program defines a trait with the prelude's `deftrait`, which expands to the ke
 
 A `rust-trait` that declares a method can also be implemented, and the compiler emits the Rust `impl`. The method's name and signature come from the `rust-trait` entry, so the program writes only the method body. Its implementor must be a struct or enum of the program, because Rust's coherence rule rejects an implementation for a type outside the crate. A `rust-trait` entry may also state a `(help "text")` line, which the compiler shows when a struct or enum of the program does not implement the trait. A trait that declares no method shows its help for every type that does not implement it, because no program can implement such a trait, so the help is never about writing an implementation. Two written impls of one trait whose implementors unify, such as `(display (tree int) ...)` beside `(display (tree a) ...)`, or a written impl beside a `derive` that lists the trait, are `L0459`, so rustc's `E0119` never reaches the user.
 
+The prelude's `destructor` trait is Rust's `Drop`. Its one method is `drop`, which takes `(mut self)`, so `(impl destructor session (drop (self) (println "closed")))` emits `impl Drop for Session`. The method runs when a `session` is dropped, before its fields are. A program cannot call the method, `L0475`, because Rust refuses such a call. A value is dropped when the name that owns it goes out of scope, and names of one scope drop in the reverse of the order that binds them.
+
 The prelude's `display` trait declares `fmt`, and the prelude's `display` macro writes the implementation from printing parts:
 
 ```lisp

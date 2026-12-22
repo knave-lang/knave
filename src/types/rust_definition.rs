@@ -1,7 +1,5 @@
-use rustc_hash::FxHashMap;
-
 use super::graph::Definition;
-use super::ty::Scheme;
+use super::schemes::Schemes;
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{BindingId, ExprKind, Leaf};
 
@@ -14,15 +12,12 @@ impl<'d> RustDefinition<'d> {
         Self { member }
     }
 
-    pub(super) fn typed(
-        &self,
-        schemes: &FxHashMap<BindingId, Scheme>,
-    ) -> Option<(BindingId, TypedDefinition)> {
+    pub(super) fn typed(&self, schemes: &Schemes) -> Option<(BindingId, TypedDefinition)> {
         let ExprKind::Leaf(Leaf::Rust(template)) = self.member.value.kind() else {
             return None;
         };
         let binding = self.member.binding;
-        let scheme = schemes.get(&binding)?.clone();
+        let scheme = schemes.scheme(binding)?.clone();
         let value = TypedExpr {
             kind: TypedExprKind::Leaf(TypedLeaf::Rust(template.clone())),
             ty: scheme.body.clone(),

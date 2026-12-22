@@ -1,3 +1,4 @@
+mod bound_waiver;
 mod checked_copies;
 mod copied_expr;
 mod copied_read;
@@ -25,6 +26,7 @@ mod shared_parameters;
 mod surveyed_reader;
 mod waived_scheme;
 
+pub(super) use bound_waiver::BoundWaiver;
 pub(super) use copy_check::CopyCheck;
 pub(super) use copy_check_context::{CheckedCopy, CopyCheckContext};
 pub(super) use copy_context::CopyContext;

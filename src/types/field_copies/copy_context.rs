@@ -4,11 +4,8 @@ use rustc_hash::FxHashSet;
 
 use super::copy_plan::CopyPlan;
 use super::planned_copy::PlannedCopy;
-use super::waived_scheme::WaivedScheme;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::fields::FieldTraitBindings;
-use crate::types::ty::Scheme;
 
 #[derive(Default)]
 pub(in crate::types) struct CopyContext {
@@ -44,16 +41,7 @@ impl CopyContext {
         self.plan.copies_any(definitions)
     }
 
-    pub(in crate::types) fn called_scheme(
-        &self,
-        (callee, scheme): (BindingId, Scheme),
-        callers: &[BindingId],
-        fields: &FieldTraitBindings,
-    ) -> Scheme {
-        if self.plan.waives_bounds(callee, callers) {
-            WaivedScheme::new(&scheme, fields).without_bounds_on_reads()
-        } else {
-            scheme
-        }
+    pub(super) fn waives_bounds(&self, callee: BindingId, callers: &[BindingId]) -> bool {
+        self.plan.waives_bounds(callee, callers)
     }
 }

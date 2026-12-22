@@ -15,12 +15,12 @@ use crate::types::type_variables::TypeVariables;
 use crate::types::variable_linking::VariableLinking;
 
 impl GeneralizationContext for TypeChecker {
-    fn entry_function(&self) -> Option<BindingId> {
-        self.entry_function
+    fn is_entry(&self, binding: BindingId) -> bool {
+        self.schemes.order.is_entry(binding)
     }
 
     fn monomorphic_types(&self) -> &[Type] {
-        &self.monomorphic
+        self.schemes.component.monomorphic()
     }
 
     fn type_variables(&self) -> TypeVariables<'_> {
@@ -37,7 +37,7 @@ impl GeneralizationContext for TypeChecker {
 
     fn generalization_rules(&self, pinnable: FxHashSet<TypeVar>) -> GeneralizationRules {
         let copies = &self.collected.copies;
-        let literal_parameters = if copies.copies_any(&self.recursive_group) {
+        let literal_parameters = if copies.copies_any(self.schemes.order.recursive_group()) {
             LiteralParameters::KeepOpen
         } else {
             self.collected.literals.literal_parameters()

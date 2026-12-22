@@ -69,7 +69,11 @@ impl<'p> PromotedConstants<'p> {
                     self.definitions.emits_without_a_static(value) && self.is_promoted(value)
                 })
             }
-            TypedExprKind::Leaf(TypedLeaf::Local(_)) | TypedExprKind::Control(_) => false,
+            TypedExprKind::Leaf(TypedLeaf::Local(_))
+            | TypedExprKind::Control(_)
+            | TypedExprKind::Struct(TypedStructExpr::Update(..))
+            | TypedExprKind::Assoc(..)
+            | TypedExprKind::Try { .. } => false,
             _ => value
                 .children()
                 .into_iter()

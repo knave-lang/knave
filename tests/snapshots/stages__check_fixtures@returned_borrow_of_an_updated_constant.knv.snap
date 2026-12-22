@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_borrow_of_an_updated_constant.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/returned_borrow_of_an_updated_constant.knv:9:3
+  |
+9 |   (x-of (assoc (->point :x 1 :y 3) :y 4)))
+  |   ^^^^^^--------------------------------^
+  |   |     |
+  |   |     this temporary value is dropped when the function returns
+  |   this borrows a temporary value
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_an_updated_constant.knv:12:3
+   |
+12 |   (ref (assoc (->point :x 1 :y 3) :y 4)))
+   |   ^^^^^--------------------------------^
+   |   |    |
+   |   |    this temporary value is dropped when the function returns
+   |   this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

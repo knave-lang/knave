@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/moving_parameter_in_a_pair_is_called_twice_in_place.knv
+---
+error[L0501]: use of moved value `(first held)`
+ --> check/moving_parameter_in_a_pair_is_called_twice_in_place.knv:4:13
+  |
+3 |     (println ((first held)))
+  |               ------------ value moved here
+4 |     ((first held))))
+  |             ^^^^ value used here after it moved
+  |
+  = help: this closure moves a captured value, so it cannot be copied
+  = note: run `knave doc L0501` for an explanation

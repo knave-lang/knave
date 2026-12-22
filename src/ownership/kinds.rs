@@ -1421,18 +1421,21 @@ impl<'a> ClosureKinds<'a> {
             }
             return;
         }
-        self.patch_call_result_type(expr);
+        self.patch_taken_type(expr);
         self.patch_pattern_types(expr);
         for child in expr.children_mut() {
             self.patch_expression_types(child, true);
         }
     }
 
-    fn patch_call_result_type(&self, expr: &mut TypedExpr) {
-        if matches!(expr.kind, TypedExprKind::Call(..)) {
-            let returned = self.values().kind(expr);
+    fn patch_taken_type(&self, expr: &mut TypedExpr) {
+        if matches!(
+            expr.kind,
+            TypedExprKind::Call(..) | TypedExprKind::Struct(TypedStructExpr::Field(..))
+        ) {
+            let taken = self.values().kind(expr);
             if let Type::Function(kind, _, _) = &mut expr.ty {
-                *kind = returned;
+                *kind = taken;
             }
         }
     }

@@ -395,13 +395,17 @@ impl<'a> MoveChecker<'a> {
     }
 
     fn callee_usage(&self, callee: &TypedExpr) -> ReadUsage {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding))
-                if self.closure_kinds.is_once(*binding) =>
-            {
-                ReadUsage::Move
+        let runs_once = match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.closure_kinds.is_once(*binding),
+            TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
+                BoundClosureKinds::of_taken_value(&callee.ty) == Some(ClosureKind::FnOnce)
             }
-            _ => ReadUsage::Borrow,
+            _ => false,
+        };
+        if runs_once {
+            ReadUsage::Move
+        } else {
+            ReadUsage::Borrow
         }
     }
 
@@ -511,7 +515,8 @@ impl<'a> MoveChecker<'a> {
 
     fn bound_help(&self, moved_use: &MovedUse, moved: &Diagnostic) -> Option<Diagnostic> {
         let place = moved_use.place;
-        if matches!(place.root_type, Type::Function(..)) {
+        let moved_closure = matches!(place.root_type, Type::Function(..));
+        if moved_closure || moved_use.site.moves_closure_part() {
             return Some(OwnershipProblems::closure_move_help(moved.clone()));
         }
         let Some(Type::Generic(generic)) = place.pair_part_type() else {

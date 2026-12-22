@@ -32,6 +32,10 @@ impl MoveSite {
             Self::Field { place, .. } => place.borrowed(),
         }
     }
+
+    pub fn moves_closure_part(&self) -> bool {
+        matches!(self, Self::Field { place, .. } if place.is_closure())
+    }
 }
 
 pub type FieldPath = Vec<Rc<str>>;

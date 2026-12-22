@@ -356,23 +356,10 @@ jobs:
         run: echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
       - name: Fetch the history
         run: git fetch --no-tags origin "+$NOTES:$NOTES" || echo "::notice::No history fetched, so the job measures instead."
-      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+      - uses: ./.github/actions/dev-shell
         with:
-          name: ${{ env.CACHIX_CACHE }}
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      - name: Restore cargo cache
-        id: cargo-cache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-bench-${{ hashFiles('flake.lock') }}-${{ hashFiles('xtask/src/bench/compiler.rs') }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-bench-${{ hashFiles('flake.lock') }}-${{ hashFiles('xtask/src/bench/compiler.rs') }}-
-            ${{ runner.os }}-cargo-bench-${{ hashFiles('flake.lock') }}-
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          build-cache: bench
       - name: Write notes as the bot
         run: bash .github/bot/configure-identity.sh
       - name: Recall the counts of the base branch
@@ -431,30 +418,16 @@ jobs:
         run: |
           git fetch --no-tags origin "+$NOTES:$NOTES" || echo "::notice::No history fetched, so the job measures instead."
           git fetch --no-tags --depth=1 origin "+refs/tags/$ACCEPTED_TAG:refs/tags/$ACCEPTED_TAG" || echo "::notice::No accepted baseline fetched."
-      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+      - uses: ./.github/actions/dev-shell
         with:
-          name: ${{ env.CACHIX_CACHE }}
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      - name: Restore cargo cache
-        id: cargo-cache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-bench-${{ hashFiles('flake.lock') }}-${{ hashFiles('xtask/src/bench/compiler.rs') }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-bench-${{ hashFiles('flake.lock') }}-${{ hashFiles('xtask/src/bench/compiler.rs') }}-
-            ${{ runner.os }}-cargo-bench-${{ hashFiles('flake.lock') }}-
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          build-cache: bench
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
           path: ${{ env.BASELINE }}
       - name: Measure the pull request
-        id: measure
         run: nix develop .#ci -c cargo xtask bench measure --workspace "$BASELINE" --save target/bench/candidate.tsv
       - name: Read which tree the counts measure
         id: tree
@@ -577,12 +550,3 @@ jobs:
         run: |
           read -ra accepted <<< "$ACCEPTED_PROGRAMS"
           nix develop .#ci -c cargo xtask bench check-instructions target/bench/baseline.tsv target/bench/candidate.tsv "${accepted[@]/#/--instructions-accepted=}"
-      - name: Save cargo cache
-        if: ${{ !cancelled() && steps.measure.outcome != 'skipped' && steps.cargo-cache.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-bench-${{ hashFiles('flake.lock') }}-${{ hashFiles('xtask/src/bench/compiler.rs') }}-${{ hashFiles('Cargo.lock') }}

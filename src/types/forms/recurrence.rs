@@ -82,7 +82,7 @@ mod tests {
             expected: &ExpectedCall<'_>,
             _arguments: &[Expr],
         ) -> Result<Vec<TypedArgument>, Diagnostic> {
-            self.typed_against.push(expected.parameters.to_vec());
+            self.typed_against.push(expected.parameters().to_vec());
             Ok(Vec::new())
         }
 

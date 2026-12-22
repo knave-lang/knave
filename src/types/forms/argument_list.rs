@@ -57,7 +57,7 @@ impl<'a> ArgumentList<'a> {
         &self,
         context: &mut C,
     ) -> Result<Vec<TypedArgument>, Diagnostic> {
-        let shared = context.shared_variables(self.expected.parameters);
+        let shared = context.shared_variables(self.expected.parameters());
         let mut typed_arguments = self.infer_arguments(context, &shared)?;
         SharedArguments::new(context, self.callee).pass(shared.groups(), &mut typed_arguments)?;
         Ok(typed_arguments)
@@ -84,7 +84,7 @@ impl<'a> ArgumentList<'a> {
 
     fn passed_at(&self, position: usize) -> PassedArgument<'a> {
         PassedArgument::new(
-            &self.expected.parameters[position],
+            &self.expected.parameters()[position],
             &self.arguments[position],
             ArgumentSite::of(self.callee, position),
         )
@@ -133,7 +133,7 @@ impl<'l, 'a> ArgumentValues<'l, 'a> {
             return None;
         }
         context
-            .default_beside_lent_copy(expected.parameters, position, value)
+            .default_beside_lent_copy(expected.parameters(), position, value)
             .filter(|default| returned_parameters.contains(default))
     }
 

@@ -2,16 +2,21 @@ use super::forms::UnknownResolution;
 use super::ty::Type;
 
 pub(super) struct ExpectedCall<'a> {
-    pub(super) parameters: &'a [Type],
-    pub(super) result: Option<&'a Type>,
+    parameters: &'a [Type],
+    result: Option<&'a Type>,
 }
 
 impl<'a> ExpectedCall<'a> {
+    pub(super) fn of_result(parameters: &'a [Type], result: Option<&'a Type>) -> Self {
+        Self { parameters, result }
+    }
+
     pub(super) fn of_any_result(parameters: &'a [Type]) -> Self {
-        Self {
-            parameters,
-            result: None,
-        }
+        Self::of_result(parameters, None)
+    }
+
+    pub(super) fn parameters(&self) -> &'a [Type] {
+        self.parameters
     }
 
     pub(super) fn expects_borrow(&self, context: &impl UnknownResolution) -> bool {

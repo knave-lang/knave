@@ -89,10 +89,7 @@ where
         if coercion.is_none() {
             self.expect_result(context, expected, &result)?;
         }
-        let expected_call = ExpectedCall {
-            parameters: &parameters,
-            result: expected,
-        };
+        let expected_call = ExpectedCall::of_result(&parameters, expected);
         let typed_arguments =
             context.type_arguments(Some(&callee), &expected_call, self.arguments)?;
         let call = TypedExpr {

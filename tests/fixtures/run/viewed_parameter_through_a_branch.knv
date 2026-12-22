@@ -28,6 +28,11 @@
   (let (picked (if (empty? t) t (:file p)))
     (< picked t)))
 
+(defn through-a-lent-local (t)
+  (let (kept (made "k"))
+    (and (< (if (empty? t) t (ref kept)) t)
+         (not (empty? kept)))))
+
 (defn main ()
   (let (p (->page (made "b") (some (made "c")))
         lent (made "a"))
@@ -37,6 +42,7 @@
     (println (through-do (made "a") p))
     (println (through-max (made "a") p))
     (println (through-a-local (made "a") p))
+    (println (through-a-lent-local (made "a")))
     (println (through-if (ref lent) p))
     (println (through-match (ref lent) p))
     (println (through-max (ref lent) p))))

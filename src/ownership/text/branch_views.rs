@@ -43,11 +43,7 @@ impl<'b, 'v> BranchViews<'b, 'v> {
             return;
         };
         let node = TextViewNode::new(row);
-        let lent = match value.kind.clone() {
-            TypedExprKind::Borrow(_, borrowed) => *borrowed,
-            _ => value.clone(),
-        };
-        *value = node.viewing(lent);
+        *value = node.viewing(value.clone());
         self.placed.push(node);
     }
 }

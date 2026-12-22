@@ -253,7 +253,7 @@ The prelude binds these Rust types, the traits that abstract them, and the funct
 | `(slice a)` | `[A]` | `iter windows chunks at first last empty? contains? join reverse` |
 | `(box a)` | `Box<A>` | `box` |
 | `(pair a b)` | `(A, B)` | `pair pair/pair` |
-| `(option a)` | `Option<A>` | `some none option/some option/none some? none? unwrap-or unwrap expect map-some then-some` |
+| `(option a)` | `Option<A>` | `some none option/some option/none some? none? unwrap-or unwrap-or-else unwrap expect map-some then-some` |
 | `(result a b)` | `Result<A, B>` | `ok err result/ok result/err ok-or ok? err? unwrap-ok unwrap-err expect-ok map-ok map-err then-ok` |
 | `(iterator a)` | `impl Iterator<Item = A>` | `range map filter reduce for-each enumerate zip sum count max min max-by-key any? every? find take take-while` |
 | `char` | `char` | `alphanumeric? whitespace? digit?` |

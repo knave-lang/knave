@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/rust_clause_bound_row_with_equal_requirements.knv
+---
+(type joined? (where ((a (joined int))) (fn (a int) bool)))
+(type main (fn () unit))

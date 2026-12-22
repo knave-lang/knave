@@ -1,0 +1,24 @@
+(rust-trait wider "crate::Wider"
+  (with i64 i64)
+  (where ((item (wider i64)))
+    (with (vec item) i64)))
+
+(def widen?
+  (rust "widen({0}, {1})"
+    (where ((a (wider i64)))
+      (fn (a i64) bool))
+    ((vec i64) "same({0}, {1})")))
+
+(rust-trait receiver "crate::Receiver" (with i64 i64))
+
+(rust-trait sender "crate::Sender"
+  (where ((other (receiver i64)))
+    (with i64 other)))
+
+(def sends?
+  (rust "sends({0}, {1})"
+    (where ((a (sender i64)))
+      (fn (a i64) bool))
+    (i64 "same({0}, {1})")))
+
+(defn main () (println "x"))

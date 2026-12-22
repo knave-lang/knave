@@ -1,0 +1,14 @@
+(rust-trait ready "crate::Ready" (with i64 bool))
+
+(rust-trait joined "crate::Joined"
+  (where ((left (ready bool))
+          (right (ready bool)))
+    (with (pair left right) i64)))
+
+(def joined?
+  (rust "joined({0}, {1})"
+    (where ((a (joined i64)))
+      (fn (a i64) bool))
+    ((pair i64 i64) "same({0}, {1})")))
+
+(defn main () (println "x"))

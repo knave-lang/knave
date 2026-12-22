@@ -76,6 +76,7 @@ mod error_explanation;
 mod error_reach;
 mod error_sites;
 mod escaping_borrow;
+mod examined_bounds;
 mod expectation;
 mod expected_borrow;
 mod expected_call;

@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/rust_clause_bound_requires_itself.knv
+---
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_bound_requires_itself.knv:10:6
+   |
+10 |     (i64 "same({0}, {1})")))
+   |      ^^^ this type does not implement `wider`
+   |
+   = note: a call chooses a clause by the type of `a`, which must implement `wider`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation
+
+error[L0472]: this clause can never be chosen
+  --> check/rust_clause_bound_requires_itself.knv:20:6
+   |
+20 |     (i64 "first({0}, {1})")))
+   |      ^^^ this type does not implement `(paired (pair int part))`
+   |
+   = note: a call chooses a clause by the type of `a`, which must implement `(paired (pair int part))`
+   = help: remove the clause
+   = note: run `knave doc L0472` for an explanation

@@ -1041,8 +1041,11 @@ mod tests {
     use std::rc::Rc;
 
     use super::TypeChecker;
-    use crate::core::{BindingArena, FieldLabel, FieldSpelling};
+    use crate::core::{
+        BindingArena, BindingId, Expr, ExprKind, FieldLabel, FieldSpelling, Leaf, Literal,
+    };
     use crate::types::DroppedInlineSchemes;
+    use crate::types::graph::Definition;
     use crate::types::macro_call_sites::MacroCallSites;
     use crate::types::macro_origins::MacroOrigins;
 
@@ -1097,5 +1100,20 @@ mod tests {
         let read =
             FieldReadFixture::new().read(FieldReadFixture::WRITTEN, FieldReadFixture::WRITTEN);
         assert!(read.is_none());
+    }
+
+    #[test]
+    fn a_checked_component_is_no_longer_the_recursive_group() {
+        let mut checker = TypeChecker::new::<DroppedInlineSchemes>(BindingArena::default());
+        let span = MacroCallSites::span(0);
+        let value = Expr::new(ExprKind::Leaf(Leaf::Literal(Literal::Bool(true))), span);
+        let member = Definition {
+            binding: BindingId::from_index(0),
+            value: &value,
+            span,
+        };
+        let checked = checker.check_component(&[&member]);
+        assert_eq!(checked.len(), 1);
+        assert!(checker.schemes.order.recursive_group().is_empty());
     }
 }

@@ -316,13 +316,6 @@ impl Fixture {
         self.render(diagnostics)
     }
 
-    pub fn run_report(mut self) -> String {
-        match self.built_binary() {
-            Ok(binary) => self.report_of(&binary),
-            Err(report) => report,
-        }
-    }
-
     pub fn run_failure(mut self) -> Option<String> {
         match self.built_binary() {
             Ok(binary) => self.failure_of(&binary),

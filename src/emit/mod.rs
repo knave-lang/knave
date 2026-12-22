@@ -61,6 +61,7 @@ mod method_elisions;
 mod module_declarations;
 mod module_index;
 mod module_items;
+mod module_name;
 mod module_tree;
 mod mutable_locals;
 mod nesting;

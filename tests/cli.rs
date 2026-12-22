@@ -5388,6 +5388,21 @@ fn a_release_build_panics_at_the_source_location() {
 }
 
 #[test]
+fn a_module_may_have_the_name_of_the_runtime() {
+    let sandbox = Sandbox::admitted("module_named_rt")
+        .with_file(
+            "rt.knv",
+            "(export half)\n\n(defn half (number) (/ number 2))\n",
+        )
+        .with_file(
+            "main.knv",
+            "(use rt half)\n\n(defn main () (println (half 6)))\n",
+        );
+    let run = sandbox.compiler(&["run", "main.knv"]);
+    assert_eq!(run.assert_exit_code(0).stdout(), "3\n");
+}
+
+#[test]
 fn check_reports_errors_without_terminal_styling() {
     let sandbox = Sandbox::admitted("check_errors").with_file("unbound.knv", UNBOUND_NAME);
     let check = sandbox.compiler(&["check", "unbound.knv"]);

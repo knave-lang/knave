@@ -5,6 +5,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::EmissionWork;
+use super::emitted_code::EmittedCode;
 use super::emitted_types::EmittedTypes;
 use super::expressions::ExpressionEmitter;
 use super::field_trait_items::FieldTraitItems;
@@ -72,7 +73,6 @@ pub struct ItemEmitter<'a> {
 }
 
 impl<'a> ItemEmitter<'a> {
-    const RUNTIME_MODULE: &'static str = "rt";
     const MAIN_HEADER: &'static str = "fn main() {";
     const SIZED_SELF: &'static str = " where Self: Sized";
 
@@ -1492,7 +1492,10 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn runtime(source: &str) -> Vec<Fragment> {
-        let mut lines = vec![Fragment::Text(format!("mod {} {{", Self::RUNTIME_MODULE))];
+        let mut lines = vec![Fragment::Text(format!(
+            "mod {} {{",
+            EmittedCode::RUNTIME_MODULE
+        ))];
         let mut inner = Vec::new();
         for line in source.lines() {
             inner.push(Fragment::Newline);

@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/matched_moving_closure_called_twice.knv
+---
+error[L0501]: use of moved value `f`
+ --> check/matched_moving_closure_called_twice.knv:4:39
+  |
+4 |     ((some f) (println (f)) (println (f)))
+  |                         -             ^ value used here after it moved
+  |                         |
+  |                         value moved here
+  |
+  = help: this closure moves a captured value, so it cannot be copied
+  = note: run `knave doc L0501` for an explanation

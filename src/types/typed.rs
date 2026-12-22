@@ -3,7 +3,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::closure_facts::ClosureFacts;
-use super::display::{TextSpelling, TypeDisplay};
+use super::display::{TypeDisplay, TypeSpelling};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
 use super::fields::{FieldOrder, FieldPlace};
 use super::ownership_facts::OwnershipFacts;
@@ -11,6 +11,7 @@ use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
 pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
+use super::typed_lambda_origin::TypedLambdaOrigin;
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
 use super::{Declarations, StructuralUses};
@@ -38,8 +39,8 @@ impl TypedExpr {
         match &self.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some((*binding, &self.ty)),
             TypedExprKind::Fn(lambda) => lambda
-                .wraps
-                .as_ref()
+                .origin
+                .wrapped()
                 .map(|wrapped| (wrapped.binding, &wrapped.ty)),
             _ => None,
         }
@@ -199,15 +200,9 @@ pub struct TypedBinder {
 pub struct TypedLambda {
     pub params: Vec<TypedBinder>,
     pub body: TypedBlock,
-    pub wraps: Option<WrappedFunction>,
+    pub origin: TypedLambdaOrigin,
     pub kind: ClosureKind,
     pub facts: ClosureFacts,
-}
-
-#[derive(Clone, Debug)]
-pub struct WrappedFunction {
-    pub binding: BindingId,
-    pub ty: Type,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -533,13 +528,13 @@ impl TypedProgram {
         format!("{structs}{definitions}")
     }
 
-    pub fn signature(&self, binding: BindingId, text: TextSpelling) -> Option<String> {
+    pub fn signature(&self, binding: BindingId, spelling: TypeSpelling) -> Option<String> {
         let answers = |answering: BindingId| {
             answering == binding || self.bindings.answering_macro(answering) == Some(binding)
         };
         let definition = (self.modules.iter().flat_map(|module| &module.definitions))
             .find(|definition| answers(definition.binding))?;
-        self.signature_line(&self.type_display().with_text(text), definition)
+        self.signature_line(&self.type_display().with_spelling(spelling), definition)
     }
 
     pub fn pasted_type(&self, pasted: &Type) -> PastedType {

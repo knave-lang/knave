@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_definition_chain_ends.knv
+---
+1
+kept
+1
+b
+3
+3

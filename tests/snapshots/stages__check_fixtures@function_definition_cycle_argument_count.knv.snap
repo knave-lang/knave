@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_cycle_argument_count.knv
+---
+error[L0402]: this function takes 1 argument but 2 were given
+ --> check/function_definition_cycle_argument_count.knv:6:21
+  |
+6 |   (if (= count 0) 0 (again count 1)))
+  |                     ^^^^^^^^^^^^^^^ expected 1 argument
+  |
+  = note: run `knave doc L0402` for an explanation

@@ -1,0 +1,5 @@
+(def plus +)
+
+(defn main ()
+  (prn (plus 1 2))
+  (prn (plus 1.5 2.5)))

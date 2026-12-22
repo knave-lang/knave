@@ -21,10 +21,6 @@ impl KindMap {
         self.kinds.insert(binding, kind);
     }
 
-    pub fn clear(&mut self) {
-        self.kinds.clear();
-    }
-
     pub fn agrees_with(&self, other: &KindMap) -> bool {
         self.kinds
             .keys()

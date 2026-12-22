@@ -1,0 +1,12 @@
+(type pad
+  (fn ((ref string)) (fn (int) int)))
+
+(defn pad (label)
+  (fn (width) (+ width (len label))))
+
+(type pad-owned
+  (fn (string) (fn (int) int)))
+
+(def pad-owned pad)
+
+(defn main () (println 1))

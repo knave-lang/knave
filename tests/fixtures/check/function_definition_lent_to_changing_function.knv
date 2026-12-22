@@ -1,0 +1,14 @@
+(defn grow! (items) (push! items 3))
+
+(type more! (fn ((ref (vec int))) unit))
+
+(def more! grow!)
+
+(defn step! (count)
+  (set! count (+ count 1)))
+
+(type bump! (fn ((ref int)) unit))
+
+(def bump! step!)
+
+(defn main () (more! (vec 1)))

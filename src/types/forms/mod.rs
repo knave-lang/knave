@@ -23,6 +23,7 @@ mod field_access;
 mod field_fixture;
 #[cfg(test)]
 mod form_fixtures;
+mod function_alias;
 mod function_value_wrapping;
 mod if_operands;
 mod inline_rust;
@@ -87,10 +88,10 @@ pub(super) use capabilities::{
     StringPushTyping, StringViewRules, StructBases, StructConstructionTyping, StructDeclarations,
     StructUpdateTyping, SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TextViewing,
     TraitSatisfaction, TryConversions, TrySources, TryTargets, TypeArguments, TypeCoercions,
-    TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution, Unknowns,
-    UpdateBounds, VariableTyping, VariantArms, VariantOwners, VariantSites, VectorBases,
-    VectorPushTyping, VectorShapes, VectorWriteTyping, WholePlaceWriteTyping,
-    WriteCollectionTyping,
+    TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnexplainedFitting,
+    UnknownResolution, Unknowns, UpdateBounds, VariableTyping, VariantArms, VariantOwners,
+    VariantSites, VectorBases, VectorPushTyping, VectorShapes, VectorWriteTyping,
+    WholePlaceWriteTyping, WriteCollectionTyping,
 };
 pub(super) use closure_literal::ClosureLiteral;
 pub(super) use collection_iteration::CollectionIteration;
@@ -101,6 +102,7 @@ pub(super) use expected_child::ExpectedChild;
 pub(super) use expected_function::ExpectedFunction;
 pub(super) use expression_form::ExpressionForm;
 pub(super) use field_access::FieldAccess;
+pub(super) use function_alias::FunctionAlias;
 pub(super) use function_value_wrapping::FunctionValueWrapping;
 pub(super) use if_operands::IfOperands;
 pub(super) use inline_rust::InlineRust;

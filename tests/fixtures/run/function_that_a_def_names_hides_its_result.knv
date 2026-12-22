@@ -1,0 +1,26 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn labeled (action) (pair action "tag"))
+
+(def tag labeled)
+
+(defn chosen (n)
+  (if (= n 1) seven eight))
+
+(def choose chosen)
+
+(defn raised (action)
+  (fn () (+ 1 (action))))
+
+(def raise raised)
+
+(def numbered enumerate)
+
+(defn main ()
+  (println (second (tag seven))
+           ((first (tag eight))))
+  (println ((choose 1)))
+  (println ((raise seven)))
+  (println (count (numbered (iter (vec seven eight))))))

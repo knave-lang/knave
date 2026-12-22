@@ -1,0 +1,34 @@
+(use function_definition_modules/keeper keep)
+
+(defstruct (pair a b)
+  :first a
+  :second b)
+
+(def add
+  (rust "{0} + {1}" (fn (int int) int)))
+
+(def limit 3)
+
+(def last-keep next-keep)
+
+(def next-keep keep)
+
+(def last-pair next-pair)
+
+(def next-pair ->pair)
+
+(def last-add next-add)
+
+(def next-add add)
+
+(def last-limit next-limit)
+
+(def next-limit limit)
+
+(defn main ()
+  (println (last-keep 1))
+  (println (last-keep "kept"))
+  (println (:first (last-pair 1 "a")))
+  (println (:first (last-pair "b" 2)))
+  (println (last-add 1 2))
+  (println last-limit))

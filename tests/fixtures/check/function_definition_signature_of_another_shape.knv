@@ -1,0 +1,11 @@
+(defn one (x) x)
+
+(type two (fn (int int) int))
+
+(def two one)
+
+(type count int)
+
+(def count one)
+
+(defn main () (println 1))

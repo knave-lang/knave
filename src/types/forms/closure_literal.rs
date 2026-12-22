@@ -17,6 +17,7 @@ use crate::types::result_span::ResultSpan;
 use crate::types::returned_call::ReturnedCall;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLambda};
+use crate::types::typed_lambda_origin::TypedLambdaOrigin;
 use crate::types::{ClosureFacts, ClosureKind};
 
 pub(in crate::types) struct ClosureLiteral<'e> {
@@ -138,7 +139,7 @@ impl ClosureLiteral<'_> {
         let lambda = TypedLambda {
             params,
             body,
-            wraps: None,
+            origin: TypedLambdaOrigin::from(&self.lambda.origin),
             kind: ClosureKind::Fn,
             facts: ClosureFacts::default(),
         };

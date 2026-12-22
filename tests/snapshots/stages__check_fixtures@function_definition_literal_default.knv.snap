@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_literal_default.knv
+---
+error[L0401]: mismatched types
+ --> check/function_definition_literal_default.knv:3:9
+  |
+3 | (def up increment)
+  |         ^^^^^^^^^ expected `(fn (float) float)`, found `(fn (int) int)`
+  |
+  = note: `value` defaulted to `int`, because `increment` is called with `float` and with `int`
+  = help: give `increment` one parameter type with a `type` signature, such as `(type increment (fn (float) float))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

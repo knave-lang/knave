@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/plain_function_is_built_into_a_struct_through_a_def.knv
+---
+2
+3

@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/main_call_of_open_result.knv
+---
+error[L0407]: type annotations needed
+ --> check/main_call_of_open_result.knv:3:15
+  |
+3 | (defn main () (run))
+  |               ^^^^^ cannot infer the type `(result unit _)` of this value
+  |
+help: write the type with `the`, and replace each `_` with a type
+  |
+3 | (defn main () (the (result unit _) (run)))
+  |               ++++++++++++++++++++      +
+  = note: run `knave doc L0407` for an explanation

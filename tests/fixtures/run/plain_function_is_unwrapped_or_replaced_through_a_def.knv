@@ -1,0 +1,14 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def taken-or unwrap-or)
+
+(defn main ()
+  (println ((taken-or (some seven) eight)))
+  (println ((taken-or none eight)))
+  (println ((taken-or (some seven) (fn () 4))))
+  (let (held (some seven)
+        action (taken-or held eight))
+    (set! action eight)
+    (println (action))))

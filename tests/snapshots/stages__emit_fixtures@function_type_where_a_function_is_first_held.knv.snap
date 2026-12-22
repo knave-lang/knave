@@ -1,0 +1,146 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/function_type_where_a_function_is_first_held.knv
+---
+fn seven() -> i64 {
+    7
+}
+
+fn eight() -> i64 {
+    8
+}
+
+fn nine() -> i64 {
+    eight()
+}
+
+fn size(text: &str) -> i64 {
+    crate::rt::length(text.len())
+}
+
+fn wide(text: &str) -> i64 {
+    size(text)
+}
+
+fn broad(text: &str) -> i64 {
+    size(text)
+}
+
+fn add_seven(action: impl FnOnce() -> i64) -> i64 {
+    7 + action()
+}
+
+fn add_eight(action: impl FnOnce() -> i64) -> i64 {
+    8 + action()
+}
+
+fn beside_a_branch() {
+    println!(
+        "{}",
+        crate::rt::length(
+            vec![
+                nine as fn() -> i64,
+                if 1_i64 == 1_i64 { seven } else { eight }
+            ]
+            .len()
+        )
+    );
+    println!("{}", crate::rt::length(vec![nine, seven].len()));
+    println!("{}", crate::rt::length(vec![nine, || 3].len()));
+    println!(
+        "{}",
+        crate::rt::length(vec![if 1_i64 == 1_i64 { nine } else { nine }, seven].len())
+    );
+    println!(
+        "{}",
+        crate::rt::length(
+            vec![
+                Some(if 1_i64 == 1_i64 {
+                    nine as fn() -> i64
+                } else {
+                    nine
+                }),
+                Some(seven),
+                None
+            ]
+            .len()
+        )
+    )
+}
+
+fn beside_a_branch_in_a_let() {
+    let actions: Vec<fn() -> i64> = vec![nine, if 1_i64 == 1_i64 { seven } else { eight }];
+    println!("{}", crate::rt::length(actions.len()))
+}
+
+fn at_the_closure() {
+    println!(
+        "{}",
+        crate::rt::length(
+            vec![
+                Some(Some((|| 4) as fn() -> i64).unwrap()),
+                Some(seven),
+                None
+            ]
+            .len()
+        )
+    )
+}
+
+fn at_the_called_local() {
+    let action: fn(fn() -> i64) -> i64 = add_seven;
+    println!("{}", action(seven));
+    println!(
+        "{}",
+        crate::rt::length(vec![Some(action), Some(add_eight), None].len())
+    )
+}
+
+fn of_text_functions() {
+    let mut sizes: Vec<fn(&str) -> i64> = vec![wide];
+    sizes.push(broad);
+    println!("{}{}", crate::rt::length(sizes.len()), Some(wide).is_some())
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    beside_a_branch();
+    beside_a_branch_in_a_let();
+    at_the_closure();
+    at_the_called_local();
+    of_text_functions()
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

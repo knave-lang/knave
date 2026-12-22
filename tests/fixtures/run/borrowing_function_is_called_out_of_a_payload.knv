@@ -1,0 +1,11 @@
+(defn measure ((items (ref (vec int))))
+  (len items))
+
+(def size-of measure)
+
+(defn count-of (items)
+  (+ 0 (measure items)))
+
+(defn main ()
+  (println ((unwrap (some size-of)) (vec 1 2)))
+  (println ((unwrap (some count-of)) (vec 1 2 3))))

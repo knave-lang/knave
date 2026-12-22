@@ -1,0 +1,14 @@
+(type show-small (fn (u16) unit))
+
+(defn show-small (count) (println count))
+
+(defn count-from (value)
+  (println (+ value 1))
+  80)
+
+(def up count-from)
+
+(defn main ()
+  (println (the u32 (count-from 3)))
+  (println (the u32 (count-from 2.5)))
+  (show-small (up 2)))

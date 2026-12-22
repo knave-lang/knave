@@ -6,6 +6,7 @@ mod inferred_bound_problems;
 mod lifetime_problems;
 mod literal_default_problems;
 mod mut_borrow_problems;
+mod named_function_problems;
 mod open_item_problems;
 #[allow(clippy::module_inception)]
 mod problems;
@@ -19,6 +20,7 @@ pub(super) use inferred_bound_problems::InferredBoundProblems;
 pub(super) use lifetime_problems::LifetimeProblems;
 pub(super) use literal_default_problems::LiteralDefaultProblems;
 pub(super) use mut_borrow_problems::MutBorrowProblems;
+pub(super) use named_function_problems::NamedFunctionProblems;
 pub(super) use open_item_problems::OpenItemProblems;
 pub(super) use problems::{MismatchContext, ProjectionNames, TypeProblems};
 pub(super) use result_literal_default_problems::ResultLiteralDefaultProblems;

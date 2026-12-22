@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_kept_closure_borrow.knv
+---
+error[L0401]: mismatched types
+  --> check/function_definition_kept_closure_borrow.knv:10:16
+   |
+ 7 | / (type pad-owned
+ 8 | |   (fn (string) (fn (int) int)))
+   | |_______________________________- expected because of this signature
+ 9 |
+10 |   (def pad-owned pad)
+   |                  ^^^ expected `(fn ((own str)) (fn (int) int))`, found `(fn ((ref (own str))) (fn (int) int))`
+   |
+   = note: run `knave doc L0401` for an explanation

@@ -1,7 +1,9 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::types::{ClosureKind, Type};
+use crate::types::{
+    ClosureKind, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedPattern, TypedStructExpr,
+};
 
 #[derive(Default)]
 pub(super) struct BoundClosureKinds {
@@ -10,7 +12,7 @@ pub(super) struct BoundClosureKinds {
 }
 
 impl BoundClosureKinds {
-    pub(super) fn of_call_result(ty: &Type) -> Option<ClosureKind> {
+    pub(super) fn of_taken_value(ty: &Type) -> Option<ClosureKind> {
         match ty {
             Type::Function(ClosureKind::FnOnce, _, _) => Some(ClosureKind::FnOnce),
             _ => None,
@@ -23,6 +25,22 @@ impl BoundClosureKinds {
             Some(ClosureKind::FnOnce) => self.once.insert(binding),
             _ => false,
         };
+    }
+
+    pub(super) fn record_taken(&mut self, pattern: &TypedPattern) {
+        for binder in pattern.binders() {
+            self.record(binder.binding, Self::of_taken_value(&binder.ty));
+        }
+    }
+
+    pub(super) fn is_moved_by_call(&self, callee: &TypedExpr) -> bool {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.is_once(*binding),
+            TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
+                Self::of_taken_value(&callee.ty) == Some(ClosureKind::FnOnce)
+            }
+            _ => false,
+        }
     }
 
     pub(super) fn kind_of(&self, binding: BindingId) -> Option<ClosureKind> {
@@ -39,7 +57,7 @@ impl BoundClosureKinds {
         self.copied.contains(&binding)
     }
 
-    pub(super) fn is_once(&self, binding: BindingId) -> bool {
+    fn is_once(&self, binding: BindingId) -> bool {
         self.once.contains(&binding)
     }
 }

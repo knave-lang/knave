@@ -1,0 +1,6 @@
+(def again! push!)
+
+(defn main ()
+  (let (numbers (vec 1))
+    (again! (mut numbers) 2)
+    (println (len numbers))))

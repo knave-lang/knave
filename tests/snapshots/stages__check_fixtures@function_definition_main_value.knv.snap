@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_main_value.knv
+---
+error[L0455]: `main` returns a value of type `int`
+ --> check/function_definition_main_value.knv:3:11
+  |
+3 | (def main run)
+  |           ^^^ `run` returns `int`
+  |
+  = note: `main` returns `unit` or a `result`
+  = help: define `main` with `defn` and print the value that `run` returns, or name a function that returns `unit` or a `result`
+  = note: run `knave doc L0455` for an explanation

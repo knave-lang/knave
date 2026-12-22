@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_that_a_def_names_hides_its_result.knv
+---
+tag8
+7
+8
+2

@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_second_literal_default.knv
+---
+error[L0401]: mismatched types
+ --> check/function_definition_second_literal_default.knv:5:9
+  |
+5 | (def up mix)
+  |         ^^^ expected `(fn (int float) int)`, found `(fn (int int) int)`
+  |
+  = note: `label` defaulted to `int`, because `mix` is called with `float` and with `int`
+  = help: give `mix` one parameter type with a `type` signature, such as `(type mix (fn (int float) int))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

@@ -1,0 +1,10 @@
+(defn repeat-it (action)
+  (action)
+  (action))
+
+(type run-once
+  (fn ((fn-once () unit)) unit))
+
+(def run-once repeat-it)
+
+(defn main () (println 1))

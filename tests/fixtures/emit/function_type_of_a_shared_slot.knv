@@ -1,0 +1,75 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def nine eight)
+
+(defn hold (item) (some item))
+
+(defn only-one-function ()
+  (let (action nine
+        slot (some nine)
+        actions (vec nine))
+    (push! actions nine)
+    (println (action)
+             ((unwrap slot))
+             (len actions))))
+
+(defn typed-by-the-let ()
+  (let (action nine
+        actions (vec)
+        slot (some eight))
+    (println (action) (some? slot))
+    (set! action seven)
+    (push! actions nine)
+    (push! actions seven)
+    (set! slot (some nine))
+    (println (action)
+             (len actions)
+             ((unwrap slot)))))
+
+(defn typed-at-the-first-function ()
+  (println (len (vec (some nine) (some seven) none)))
+  (println ((unwrap (if (> (nine) 7)
+                      (some nine)
+                      (some seven)))))
+  (let (held (hold nine))
+    (println (some? held))
+    (set! held (hold seven))
+    (println ((unwrap held)))))
+
+(defn typed-by-a-loop ()
+  (println ((unwrap (loop (held (some nine)
+                           turns 0)
+                      (if (= turns 2)
+                        held
+                        (recur (some seven) (+ turns 1))))))))
+
+(defn of-a-loop ()
+  (let (slot (loop (held (some nine)
+                    turns 0)
+               (if (= turns 2)
+                 held
+                 (recur (some seven) (+ turns 1)))))
+    (println (some? slot))))
+
+(defstruct badge
+  :label string)
+
+(defn size-of (worn)
+  (len (:label worn)))
+
+(defn double-size-of (worn)
+  (* 2 (len (:label worn))))
+
+(defn of-functions-that-borrow (doubles?)
+  (println ((unwrap (if doubles? (some double-size-of) (some size-of)))
+            (->badge (str "ab")))))
+
+(defn main ()
+  (only-one-function)
+  (typed-by-the-let)
+  (typed-at-the-first-function)
+  (typed-by-a-loop)
+  (of-a-loop)
+  (of-functions-that-borrow true))

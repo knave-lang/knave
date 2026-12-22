@@ -1,4 +1,5 @@
 use super::collected_facts::CollectedFacts;
+use super::function_aliases::{AliasedFunction, FunctionAliases};
 use super::graph::Definition;
 use crate::core::{BindingId, BodyItem, Expr, ExprKind, Leaf, StructExpr, TypeExpr, TypeExprKind};
 
@@ -16,6 +17,9 @@ impl<'a> DefinitionFacts<'a> {
             self.record_single_field_reader(definition.binding, definition.value);
             self.record_written_parameters(definition.binding, definition.value);
             (self.collected.literals).record_parameters(definition.binding, definition.value);
+        }
+        for aliased in FunctionAliases::among(definitions.iter()).aliased() {
+            self.record_alias_parameters(&aliased);
         }
     }
 
@@ -46,26 +50,46 @@ impl<'a> DefinitionFacts<'a> {
         let ExprKind::Fn(lambda) = value.kind() else {
             return;
         };
-        let signature = self
-            .collected
-            .signatures
-            .get(&binding)
-            .map(|(signature, _)| signature);
-        let written = lambda
-            .params
-            .iter()
-            .enumerate()
+        let written = (lambda.params.iter().enumerate())
             .map(|(position, param)| {
-                param.annotation.is_some()
-                    || signature.is_some_and(|signature| {
-                        Self::signature_parameter_is_written(signature, position)
-                    })
+                param.annotation.is_some() || self.signature_writes(binding, position)
             })
             .collect();
-        self.collected
-            .checking_facts
-            .written_parameters
-            .record(binding, written);
+        (self.collected.checking_facts.written_parameters).record(binding, written);
+    }
+
+    fn record_alias_parameters(&mut self, aliased: &AliasedFunction) {
+        if let Some(lambda) = aliased.lambda {
+            (self.collected.checking_facts.alias_parameters).record(aliased.alias, lambda);
+        }
+        if let Some(count) = self.alias_parameter_count(aliased) {
+            let written = (0..count)
+                .map(|position| self.signature_writes(aliased.alias, position))
+                .collect();
+            (self.collected.checking_facts.written_parameters).record(aliased.alias, written);
+        }
+    }
+
+    fn alias_parameter_count(&self, aliased: &AliasedFunction) -> Option<usize> {
+        match aliased.lambda {
+            Some(lambda) => Some(lambda.params.len()),
+            None => self.signature_parameter_count(aliased.alias),
+        }
+    }
+
+    fn signature_parameter_count(&self, binding: BindingId) -> Option<usize> {
+        let Some((signature, _)) = self.collected.signatures.get(&binding) else {
+            return Some(0);
+        };
+        match signature.kind() {
+            TypeExprKind::Function(_, parameters, _) => Some(parameters.len()),
+            _ => None,
+        }
+    }
+
+    fn signature_writes(&self, binding: BindingId, position: usize) -> bool {
+        (self.collected.signatures.get(&binding))
+            .is_some_and(|(signature, _)| Self::signature_parameter_is_written(signature, position))
     }
 
     fn signature_parameter_is_written(signature: &TypeExpr, position: usize) -> bool {
@@ -122,6 +146,11 @@ mod tests {
                 .collect()
         }
 
+        fn is_written(&self, name: &str, position: usize) -> bool {
+            let written = &self.collected.checking_facts.written_parameters;
+            written.written_at(self.entry_definition(name), position)
+        }
+
         fn is_single_field_reader(&self, name: &str) -> bool {
             let binding = self.entry_definition(name);
             self.collected.single_field_readers.contains_key(&binding)
@@ -157,6 +186,51 @@ mod tests {
             "(type scale (fn (f64 _) _))\n(defn scale (factor amount) amount)\n",
         );
         assert_eq!(fixture.written_parameters("scale"), [true, false]);
+    }
+
+    #[test]
+    fn an_alias_leaves_the_written_parameters_of_its_function_unwritten() {
+        let fixture = RecordedFixture::record(
+            "(def alias scale)\n(defn scale ((factor f64) amount) (* factor amount))\n",
+        );
+        assert_eq!(fixture.written_parameters("alias"), [false, false]);
+    }
+
+    #[test]
+    fn an_alias_of_an_alias_leaves_its_parameters_unwritten() {
+        let fixture = RecordedFixture::record(
+            "(type middle (fn (f64) f64))\n(def alias middle)\n(def middle scale)\n(defn scale ((factor f64)) factor)\n",
+        );
+        assert_eq!(fixture.written_parameters("middle"), [true]);
+        assert_eq!(fixture.written_parameters("alias"), [false]);
+    }
+
+    #[test]
+    fn an_alias_of_a_template_leaves_its_parameters_unwritten() {
+        let fixture = RecordedFixture::record("(def add! push!)\n");
+        assert!(!fixture.is_written("add!", 0));
+    }
+
+    #[test]
+    fn a_signature_writes_the_parameters_of_an_alias_of_a_template() {
+        let fixture = RecordedFixture::record(
+            "(type add! (fn ((mut (vec i64)) _) unit))\n(def add! push!)\n",
+        );
+        assert_eq!(fixture.written_parameters("add!"), [true, false]);
+    }
+
+    #[test]
+    fn a_signature_that_names_its_type_writes_every_parameter_of_an_alias_of_a_template() {
+        let fixture = RecordedFixture::record("(type add! i64)\n(def add! push!)\n");
+        assert!(fixture.is_written("add!", 0));
+    }
+
+    #[test]
+    fn an_alias_takes_the_written_parameters_of_its_own_signature() {
+        let fixture = RecordedFixture::record(
+            "(type alias (fn (_ f64) _))\n(def alias scale)\n(defn scale (factor amount) (* factor amount))\n",
+        );
+        assert_eq!(fixture.written_parameters("alias"), [false, true]);
     }
 
     #[test]

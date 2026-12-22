@@ -191,7 +191,7 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         expr: &TypedExpr,
         closure_use: ClosureUse,
     ) -> TextValue {
-        if let Some(wrapped) = &lambda.wraps {
+        if let Some(wrapped) = lambda.origin.wrapped() {
             return self.wrapped_function(wrapped, expr);
         }
         let slots = ClosureSlots::new(lambda, expr, closure_use);

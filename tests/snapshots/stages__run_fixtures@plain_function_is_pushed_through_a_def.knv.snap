@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/plain_function_is_pushed_through_a_def.knv
+---
+1
+34
+2

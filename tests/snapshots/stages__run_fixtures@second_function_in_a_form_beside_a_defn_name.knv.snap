@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_in_a_form_beside_a_defn_name.knv
+---
+2
+2
+1
+2
+2
+2
+3
+278
+2

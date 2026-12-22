@@ -1,0 +1,15 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def paired pair)
+
+(def paired-again paired)
+
+(defn main ()
+  (let (slot (paired seven 1)
+        other (paired-again seven 2))
+    (set! slot (pair eight 1))
+    (println ((first slot)) (second slot))
+    (set! other (paired (fn () 4) 3))
+    (println ((first other)) (second other))))

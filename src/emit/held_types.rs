@@ -1,0 +1,138 @@
+use rustc_hash::{FxHashMap, FxHashSet};
+
+use super::function_slot::FunctionSlot;
+use super::slot_arena::SlotArena;
+use super::slot_entry::{SlotEntry, SlotSource, TypeReach};
+use super::slot_type::SlotType;
+use super::written_sites::WrittenSites;
+use crate::types::{Type, TypeVar};
+
+pub(super) struct HeldTypes<'s> {
+    slots: &'s SlotArena,
+    sites: &'s WrittenSites,
+    held: FxHashMap<TypeVar, SlotType>,
+    settled_functions: FxHashSet<TypeVar>,
+}
+
+impl<'s> HeldTypes<'s> {
+    pub(super) fn of(slots: &'s SlotArena, sites: &'s WrittenSites) -> Self {
+        let mut types = Self {
+            slots,
+            sites,
+            held: FxHashMap::default(),
+            settled_functions: FxHashSet::default(),
+        };
+        types.fill();
+        types.settled_functions = types.functions_with_known_parameters();
+        types.held.clear();
+        types.fill();
+        types
+    }
+
+    fn fill(&mut self) {
+        while self.changes_one() {}
+    }
+
+    fn changes_one(&mut self) -> bool {
+        let mut changes = false;
+        for (id, slot) in self.slots.all() {
+            if let Some(held) = self.joined(id, slot) {
+                changes |= self.held.insert(id, held) != Some(held);
+            }
+        }
+        changes
+    }
+
+    fn joined(&self, id: TypeVar, slot: &FunctionSlot) -> Option<SlotType> {
+        if self.is_typed_by_a_let(slot) {
+            return Some(SlotType::Pointer);
+        }
+        if slot.entries.is_empty() {
+            return Some(SlotType::Unknown);
+        }
+        let held = (slot.entries.iter())
+            .filter_map(|entry| self.entered(entry))
+            .reduce(SlotType::joined)?;
+        Some(match held {
+            SlotType::TakesFunction(function) if self.settled_functions.contains(&id) => {
+                SlotType::Named(function)
+            }
+            _ => held,
+        })
+    }
+
+    fn is_typed_by_a_let(&self, slot: &FunctionSlot) -> bool {
+        (slot.empty_lets.iter()).any(|local| self.sites.has_let(*local))
+    }
+
+    fn functions_with_known_parameters(&self) -> FxHashSet<TypeVar> {
+        (self.slots.all())
+            .filter(|(_, slot)| self.has_known_parameters(slot))
+            .map(|(id, _)| id)
+            .collect()
+    }
+
+    fn has_known_parameters(&self, slot: &FunctionSlot) -> bool {
+        let parameters = slot.signature.as_ref().and_then(Type::parameters);
+        (parameters.unwrap_or_default().iter()).all(|parameter| match parameter {
+            Type::Var(parameter) => self.is_known(*parameter),
+            _ => true,
+        })
+    }
+
+    fn is_known(&self, parameter: TypeVar) -> bool {
+        match self.of_slot(parameter) {
+            Some(SlotType::Unknown) => false,
+            Some(SlotType::Pointer) => {
+                (self.slots.get(parameter).entries.iter()).all(|entry| self.is_settled(entry))
+            }
+            _ => true,
+        }
+    }
+
+    pub(super) fn takes_a_known_function(&self, value: TypeVar) -> bool {
+        let signature = self.slots.get(value).signature.as_ref();
+        let parameters = signature.and_then(Type::parameters).unwrap_or_default();
+        parameters.iter().any(|parameter| {
+            matches!(parameter, Type::Var(parameter) if matches!(
+                self.of_slot(*parameter),
+                Some(SlotType::Named(_) | SlotType::Unnamed(_))
+            ))
+        })
+    }
+
+    pub(super) fn needs_type(&self, slot: TypeVar) -> bool {
+        matches!(
+            self.of_slot(slot),
+            Some(SlotType::Pointer | SlotType::TakesFunction(_))
+        )
+    }
+
+    pub(super) fn is_settled(&self, entry: &SlotEntry) -> bool {
+        self.entered(entry) == Some(SlotType::Pointer)
+    }
+
+    fn entered(&self, entry: &SlotEntry) -> Option<SlotType> {
+        let held = match entry.source {
+            SlotSource::Known(held) => held,
+            SlotSource::Slot(value) => self.of_slot(value)?,
+        };
+        Some(if self.is_typed(entry.reach) {
+            SlotType::Pointer
+        } else {
+            held
+        })
+    }
+
+    fn is_typed(&self, reach: TypeReach) -> bool {
+        match reach {
+            TypeReach::Let(local) => self.sites.has_let(local),
+            TypeReach::Written => true,
+            TypeReach::Open | TypeReach::AfterSibling => false,
+        }
+    }
+
+    pub(super) fn of_slot(&self, slot: TypeVar) -> Option<SlotType> {
+        self.held.get(&self.slots.find(slot)).copied()
+    }
+}

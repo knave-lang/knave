@@ -1,0 +1,10 @@
+(defn first-beside ((year (ref int)) labels)
+  (get labels 0))
+
+(type first-label
+  (fn ((ref int) (vec string))
+    (option (ref string))))
+
+(def first-label first-beside)
+
+(defn main () (println 1))

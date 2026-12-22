@@ -4,11 +4,11 @@ use super::admissible::Admissible;
 use super::checker::TypeChecker;
 use super::definition_records::DefinitionRecords;
 use super::literal_fit::LiteralFit;
+use super::open_site::OpenSite;
 use super::passing::PassedCallMut;
 use super::problems::TypeProblems;
 use super::ty::{GenericId, Type, TypeVar};
 use super::type_paster::TypePaster;
-use super::type_slot::TypeSlot;
 use super::type_slots::TypeSlots;
 use super::type_text_writer::TypeTextWriter;
 use super::typed::{LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
@@ -17,27 +17,6 @@ use crate::core::{BindingId, Literal, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::reader::Number;
 use crate::source::Span;
-
-#[derive(Clone, Copy)]
-enum OpenSite {
-    WrittenValue(Span),
-    Elsewhere(Span),
-}
-
-impl OpenSite {
-    fn span(self) -> Span {
-        match self {
-            Self::WrittenValue(span) | Self::Elsewhere(span) => span,
-        }
-    }
-
-    fn of_slot(self, slot: TypeSlot) -> Self {
-        match slot {
-            TypeSlot::Binder(binder_span) => Self::Elsewhere(binder_span),
-            TypeSlot::Value | TypeSlot::WrappedFunction => self,
-        }
-    }
-}
 
 #[derive(Clone, Copy)]
 enum Enclosure {
@@ -103,6 +82,10 @@ impl<'c> Finalizer<'c> {
     }
 
     fn definition(&mut self, definition: &mut TypedDefinition) {
+        if definition.named_function().is_some() {
+            let site = OpenSite::NamedFunction(definition.binding, definition.value.span);
+            self.finalize_type(&mut definition.value.ty, site);
+        }
         self.enclosure = Some(Enclosure::Form(definition.span));
         self.expr(&mut definition.value);
         self.enclosure = None;
@@ -251,19 +234,10 @@ impl<'c> Finalizer<'c> {
 
     fn report_unresolved(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
         if !self.inside_operand && self.reported.insert(var) {
-            let problem = self.missing_annotation(site, ty);
+            let open = self.checker.unifier.resolve(ty);
+            let open_type = TypePaster::paste(&self.checker.display(), &open);
+            let problem = site.missing_annotation(&open_type, &self.checker.bindings);
             self.unresolved.push((var, problem));
-        }
-    }
-
-    fn missing_annotation(&self, site: OpenSite, ty: &Type) -> Diagnostic {
-        match site {
-            OpenSite::WrittenValue(span) => {
-                let open = self.checker.unifier.resolve(ty);
-                let open_type = TypePaster::paste(&self.checker.display(), &open);
-                TypeProblems::cannot_infer_value(&open_type, span)
-            }
-            OpenSite::Elsewhere(span) => TypeProblems::cannot_infer(span),
         }
     }
 

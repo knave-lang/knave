@@ -23,16 +23,18 @@ use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::mutable_locals::MutableLocals;
 use super::opaque_borrows::OpaqueBorrows;
-use super::open_literals::OpenLiterals;
 use super::plan::{EmitPlan, EmittedModule};
+use super::planned_program::PlannedProgram;
 use super::result_capture::ResultCapture;
 use super::reused_locals::ReusedLocals;
 use super::runtime::RuntimeModule;
 use super::signature_borrows::SignatureBorrows;
+use super::signature_positions::SignaturePositions;
 use super::structural_impls::StructuralImpls;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unlent_parameters::UnlentParameters;
 use super::untied_borrows::{ShownMethod, UntiedBorrows};
+use super::written_types::WrittenTypes;
 use crate::core::{BindingId, ModuleId, StructDerives};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -411,7 +413,7 @@ impl<'a> ItemEmitter<'a> {
         };
         let lambda = std::rc::Rc::clone(lambda);
         let mut emitter = self
-            .expressions(module, &definition.value)
+            .expressions(module, definition)
             .with_enclosing_lifetime(inferred.clone());
         emitter.prepare_tail_loop(method.declaration(), &lambda);
         if method.receiver.is_some() {
@@ -642,7 +644,7 @@ impl<'a> ItemEmitter<'a> {
             unreachable!("an implementation method has a function type")
         };
         let mut emitter = self
-            .expressions(module, &definition.value)
+            .expressions(module, definition)
             .with_enclosing_lifetime(inferred.clone());
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
@@ -665,7 +667,7 @@ impl<'a> ItemEmitter<'a> {
                 inferred.as_deref(),
                 &flowing,
             );
-            let receiver_lifetime = self.receiver_lifetime(first, &receiver_scope);
+            let receiver_lifetime = ItemLifetimes::of_receiver(first, &receiver_scope);
             params.push(Self::receiver_keyword(kind, receiver_lifetime.as_deref()));
         }
         let first = usize::from(receiver.is_some());
@@ -910,7 +912,7 @@ impl<'a> ItemEmitter<'a> {
         let shared = stored.with_values(regions.of(ParameterRole::Reassigned, lambda.as_ref()));
         let inferred = self.function_lifetime(definition, &shared);
         let mut emitter = self
-            .expressions(info.module, &definition.value)
+            .expressions(info.module, definition)
             .with_enclosing_lifetime(inferred.clone());
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
@@ -927,8 +929,11 @@ impl<'a> ItemEmitter<'a> {
         let sharing = result_regions.sharing();
         let store_targets = result_regions.store_only_targets();
         let higher_ranked = regions.of(ParameterRole::HigherRanked, lambda.as_ref());
+        let pointers = self.types.pointers();
+        let positions = SignaturePositions::new(pointers, definition.binding);
         let result_capture =
             ResultCapture::parameters_beside_opaque_result(&types, &definition.value.ty, &scope)
+                .filter(|_| !pointers.returned_by(definition.binding))
                 .map(|parameters| self.result_capture(lambda, parameters, &result_regions));
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
@@ -961,13 +966,14 @@ impl<'a> ItemEmitter<'a> {
                     Some(lifetime) => scope.with_elided(Some(lifetime)),
                     None => scope,
                 };
-                emitter.bind_parameter_in(param, TypePosition::Signature, &scope)
+                emitter.bind_parameter_in(param, positions.parameter(param.binding), &scope)
             })
             .collect();
         let result = match &definition.value.ty {
             Type::Function(_, parameters, result) if !RustTypes::is_unit(result) => {
                 let lending = self.lending_parameters(lambda, parameters);
-                let position = self.result_position(&lending, inferred.as_deref());
+                let hidden = self.result_position(&lending, inferred.as_deref());
+                let position = positions.result(hidden);
                 format!(" -> {}", types.show_in(result, position, &scope))
             }
             _ => String::new(),
@@ -1017,7 +1023,7 @@ impl<'a> ItemEmitter<'a> {
         info: &ItemInfo,
         is_lazy: bool,
     ) -> Vec<Fragment> {
-        let mut emitter = self.expressions(info.module, &definition.value);
+        let mut emitter = self.expressions(info.module, definition);
         let value_type = emitter
             .types()
             .show(&definition.scheme.body, TypePosition::Value);
@@ -1452,14 +1458,12 @@ impl<'a> ItemEmitter<'a> {
         ItemLifetimes::new(self.program).of_implementor(implementor)
     }
 
-    fn receiver_lifetime(&self, first: &TypedBinder, scope: &LifetimeScope) -> Option<String> {
-        match first.ty.reference_lifetime() {
-            Some(Lifetime::Elided) => scope.elided().map(str::to_string),
-            _ => None,
-        }
-    }
-
-    fn expressions(&self, module: ModuleId, value: &TypedExpr) -> ExpressionEmitter<'a> {
+    fn expressions(
+        &self,
+        module: ModuleId,
+        definition: &'a TypedDefinition,
+    ) -> ExpressionEmitter<'a> {
+        let value = &definition.value;
         let reserved = self
             .plan
             .items_of(module)
@@ -1467,14 +1471,9 @@ impl<'a> ItemEmitter<'a> {
             .filter_map(|binding| self.plan.item(*binding))
             .map(|item| item.name.clone());
         let mut mutable = MutableLocals::of(value);
-        mutable.extend(
-            self.program
-                .ownership
-                .mutable_function_bindings
-                .iter()
-                .copied(),
-        );
-        let local_closures = LocalClosures::of(self.program, value);
+        mutable.extend((self.program.ownership.mutable_function_bindings.iter()).copied());
+        let planned = PlannedProgram::new(self.program, self.plan, self.types.pointers());
+        let local_closures = LocalClosures::of(self.program, self.plan, value);
         mutable.extend(local_closures.mutably_borrowed_arguments());
         let reused_locals = ReusedLocals::of(self.program, value);
         let changed = reused_locals.changed_locals(|parameter| mutable.contains(parameter));
@@ -1489,7 +1488,7 @@ impl<'a> ItemEmitter<'a> {
         .with_mutable_locals(mutable.into_set())
         .with_local_closures(local_closures)
         .with_reused_locals(reused_locals)
-        .with_open_literals(OpenLiterals::of(self.program, &self.generic_callees, value))
+        .with_written_types(WrittenTypes::of(planned, &self.generic_callees, definition))
     }
 
     fn absorb(&mut self, emitter: ExpressionEmitter) {
@@ -1523,6 +1522,7 @@ impl<'a> ItemEmitter<'a> {
 mod tests {
     use super::ItemEmitter;
     use crate::emit::emitted_types::EmittedTypes;
+    use crate::emit::function_pointers::FunctionPointers;
     use crate::emit::plan::EmitPlan;
     use crate::emit::unsized_parameters::UnsizedParameters;
     use crate::ownership::OwnershipChecker;
@@ -1548,7 +1548,12 @@ mod tests {
             let plan = EmitPlan::build(&self.program, reach, definitions)
                 .unwrap_or_else(|_| panic!("the fixture plans"));
             let unsized_parameters = UnsizedParameters::of(&self.program, &plan);
-            let types = EmittedTypes::new(self.program.declarations.types(), &unsized_parameters);
+            let pointers = FunctionPointers::default();
+            let types = EmittedTypes::new(
+                self.program.declarations.types(),
+                &unsized_parameters,
+                &pointers,
+            );
             let mut emitter = ItemEmitter::new(&self.program, &plan, types);
             let mut walked = 0;
             emitter.module_fragments(plan.emitted_modules().inspect(|_| walked += 1));

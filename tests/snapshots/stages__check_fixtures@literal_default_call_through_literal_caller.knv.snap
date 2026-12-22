@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_call_through_literal_caller.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_call_through_literal_caller.knv:6:23
+  |
+6 |   (println (increment 2.5))
+  |                       ^^^ expected `int`, found a float
+  |
+  = note: `value` defaulted to `int`, because `increment` is called with `int` and with `float`
+  = help: give `increment` one parameter type with a `type` signature, such as `(type increment (fn (int) int))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

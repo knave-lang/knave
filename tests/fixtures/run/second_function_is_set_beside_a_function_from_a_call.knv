@@ -1,0 +1,24 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn call-it (action) (action))
+
+(defn after (action given)
+  (println (action))
+  given)
+
+(defn main ()
+  (local v (vec 1))
+  (println (call-it (fn () 4))
+           (after (fn () 1) 3))
+  (let (slot (pair (after (fn () (len v)) seven) 0))
+    (println ((first slot)))
+    (set! slot (pair eight 1))
+    (println ((first slot)) (second slot)))
+  (let (slot (pair (call-it (fn () (fn () 7))) 0))
+    (set! slot (pair eight 1))
+    (println ((first slot))))
+  (let (slot (pair (unwrap (some (fn () 7))) 0))
+    (set! slot (pair eight 1))
+    (println ((first slot)))))

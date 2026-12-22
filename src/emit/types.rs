@@ -10,9 +10,11 @@ use super::fresh_lifetimes::FreshLifetimes;
 use super::function_borrow::FunctionBorrow;
 use super::opaque_borrows::OpaqueBorrows;
 use super::plan::EmitPlan;
+use super::runtime_traits::RuntimeTraits;
 use crate::core::{BindingId, ModuleId, Piece};
 use crate::types::{
-    Bound, ClosureKind, GenericId, GenericParam, Lifetime, RustType, TraitTable, Type, TypedProgram,
+    Bound, ClosureKind, GenericId, GenericParam, HeldViewBorrow, Lifetime, RustType, TraitTable,
+    Type, TypedProgram,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -145,29 +147,7 @@ impl<'a> RustTypes<'a> {
     pub const INFERRED: &'static str = "_";
     const ELIDED_LIFETIME_ARGUMENT: &'static str = "'_";
     const STATIC_LIFETIME: &'static str = "'static";
-    const NUMBER_TRAIT: &'static str = "crate::rt::Number";
     const PREDICATE_SUBJECT: &'static str = "{0}";
-    const RUNTIME_SUPERTRAITS: [(&'static str, &'static [&'static str]); 4] = [
-        ("crate::rt::Number", &["Copy", "PartialOrd", "PartialEq"]),
-        (
-            "crate::rt::Signed",
-            &["crate::rt::Number", "Copy", "PartialOrd", "PartialEq"],
-        ),
-        (
-            "crate::rt::Float",
-            &[
-                "crate::rt::Signed",
-                "crate::rt::Number",
-                "Copy",
-                "PartialOrd",
-                "PartialEq",
-            ],
-        ),
-        (
-            "crate::rt::Integer",
-            &["crate::rt::Number", "Copy", "PartialOrd", "PartialEq"],
-        ),
-    ];
 
     pub fn new(
         program: &'a TypedProgram,
@@ -307,8 +287,8 @@ impl<'a> RustTypes<'a> {
         let name = Self::generic_name(param);
         let mut bounds = self.bound_paths(param);
         bounds.retain(|path| !Self::is_predicate(path));
-        if converts_literals && !Self::is_covered(Self::NUMBER_TRAIT, &bounds) {
-            bounds.push(Self::NUMBER_TRAIT.to_string());
+        if converts_literals && !RuntimeTraits::is_covered(RuntimeTraits::NUMBER, &bounds) {
+            bounds.push(RuntimeTraits::NUMBER.to_string());
         }
         if self.needs_maybe_unsized(param, signature, converts_literals) {
             bounds.push(Self::MAYBE_UNSIZED.to_string());
@@ -324,7 +304,7 @@ impl<'a> RustTypes<'a> {
         match ty {
             Type::Primitive(primitive) => primitive.is_integer() || primitive.is_float(),
             Type::Generic(generic) => self.program.generics.get(generic).is_some_and(|param| {
-                Self::is_covered(Self::NUMBER_TRAIT, &self.bound_paths(param))
+                RuntimeTraits::is_covered(RuntimeTraits::NUMBER, &self.bound_paths(param))
             }),
             _ => false,
         }
@@ -369,7 +349,7 @@ impl<'a> RustTypes<'a> {
     fn bound_requires_sized(&self, bound: &Bound) -> bool {
         self.traits.get(bound.binding).is_some_and(|rust_trait| {
             Self::SIZED_TRAITS.contains(&rust_trait.path.as_ref())
-                || Self::supertraits(&rust_trait.path).contains(&"Copy")
+                || RuntimeTraits::supertraits(&rust_trait.path).contains(&"Copy")
         })
     }
 
@@ -402,7 +382,7 @@ impl<'a> RustTypes<'a> {
                 continue;
             }
             if let Some(path) = self.trait_path(implied)
-                && !Self::is_covered(&path, bounds)
+                && !RuntimeTraits::is_covered(&path, bounds)
             {
                 bounds.push(path);
             }
@@ -426,19 +406,6 @@ impl<'a> RustTypes<'a> {
             }
             (None, _) => path,
         })
-    }
-
-    fn is_covered(path: &str, bounds: &[String]) -> bool {
-        bounds
-            .iter()
-            .any(|bound| bound == path || Self::supertraits(bound).contains(&path))
-    }
-
-    fn supertraits(path: &str) -> &'static [&'static str] {
-        Self::RUNTIME_SUPERTRAITS
-            .iter()
-            .find(|(runtime_trait, _)| *runtime_trait == path)
-            .map_or(&[], |(_, supertraits)| *supertraits)
     }
 
     fn only_behind_references(
@@ -627,6 +594,7 @@ impl<'a> RustTypes<'a> {
         scope: &LifetimeScope,
     ) -> String {
         let scope = self.function_parameter_scope(result, position, scope);
+        let parameters = &self.lent(parameters);
         let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
         let keyword = match position {
             TypePosition::Signature | TypePosition::StaticResult => {
@@ -648,12 +616,17 @@ impl<'a> RustTypes<'a> {
         enclosing_lifetime: Option<&str>,
     ) -> String {
         let (position, scope) = Self::closure_parameter_scope(enclosing_lifetime);
+        let parameters = &self.lent(parameters);
         let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
         format!(
             "{}{}",
             borrow.trait_object(&binder),
             self.function_shape(parameters, result, &inner_scope)
         )
+    }
+
+    fn lent(&self, parameters: &[Type]) -> Vec<Type> {
+        HeldViewBorrow::new(self.program.declarations.types()).lent(parameters)
     }
 
     pub(super) fn closure_parameter_scope(

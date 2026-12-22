@@ -3,8 +3,10 @@ use std::rc::Rc;
 use super::ty::Type;
 use super::typed::{
     Borrow, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, WrappedFunction,
+    TypedLambda, TypedLeaf,
 };
+use super::typed_lambda_origin::TypedLambdaOrigin;
+use super::wrapped_function::WrappedFunction;
 use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind};
 use crate::source::Span;
 
@@ -13,6 +15,8 @@ pub struct FunctionValueWrapper<'a> {
 }
 
 impl<'a> FunctionValueWrapper<'a> {
+    pub(super) const UNNAMED_PARAMETER: &'static str = "argument";
+
     pub fn new(bindings: &'a mut BindingArena) -> Self {
         Self { bindings }
     }
@@ -32,7 +36,7 @@ impl<'a> FunctionValueWrapper<'a> {
         let mut arguments = Vec::new();
         for expected in expected_parameters {
             let binding = self.bindings.add(BindingInfo::new(
-                "argument".into(),
+                Self::UNNAMED_PARAMETER.into(),
                 BindingKind::Local,
                 None,
             ));
@@ -88,7 +92,7 @@ impl PreparedFunctionValue {
             body: TypedBlock {
                 items: vec![TypedBodyItem::Expr(call)],
             },
-            wraps: Some(self.wraps),
+            origin: TypedLambdaOrigin::WrapsFunction(self.wraps),
             kind: crate::types::ClosureKind::Fn,
             facts: crate::types::ClosureFacts::default(),
         };

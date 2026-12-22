@@ -1,0 +1,177 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/function_type_of_a_shared_slot.knv
+---
+fn seven() -> i64 {
+    7
+}
+
+fn eight() -> i64 {
+    8
+}
+
+fn nine() -> i64 {
+    eight()
+}
+
+fn hold(item: impl Fn() -> i64) -> Option<impl Fn() -> i64> {
+    Some(item)
+}
+
+fn only_one_function() {
+    let action = nine;
+    let slot = Some(nine);
+    let mut actions = vec![nine];
+    actions.push(nine);
+    println!(
+        "{}{}{}",
+        action(),
+        slot.unwrap()(),
+        crate::rt::length(actions.len())
+    )
+}
+
+fn typed_by_the_let() {
+    let mut action: fn() -> i64 = nine;
+    let mut actions: Vec<fn() -> i64> = Vec::new();
+    let mut slot: Option<fn() -> i64> = Some(eight);
+    println!("{}{}", action(), slot.is_some());
+    action = seven;
+    actions.push(nine);
+    actions.push(seven);
+    slot = Some(nine);
+    println!(
+        "{}{}{}",
+        action(),
+        crate::rt::length(actions.len()),
+        slot.unwrap()()
+    )
+}
+
+fn typed_at_the_first_function() {
+    println!(
+        "{}",
+        crate::rt::length(vec![Some(nine as fn() -> i64), Some(seven), None].len())
+    );
+    println!(
+        "{}",
+        (if nine() > 7 {
+            Some(nine as fn() -> i64)
+        } else {
+            Some(seven as fn() -> i64)
+        })
+        .unwrap()()
+    );
+    let mut held = hold(nine as fn() -> i64);
+    println!("{}", held.is_some());
+    held = hold(seven as fn() -> i64);
+    println!("{}", held.unwrap()())
+}
+
+fn typed_by_a_loop() {
+    println!(
+        "{}",
+        ({
+            let mut held: Option<fn() -> i64> = Some(nine);
+            let mut turns: i64 = 0;
+            loop {
+                if turns == 2 {
+                    break held;
+                } else {
+                    (held, turns) = (Some(seven as fn() -> i64), turns + 1);
+                    continue;
+                }
+            }
+        })
+        .unwrap()()
+    )
+}
+
+fn of_a_loop() {
+    let slot = {
+        let mut held: Option<fn() -> i64> = Some(nine);
+        let mut turns: i64 = 0;
+        loop {
+            if turns == 2 {
+                break held;
+            } else {
+                (held, turns) = (Some(seven as fn() -> i64), turns + 1);
+                continue;
+            }
+        }
+    };
+    println!("{}", slot.is_some())
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Badge {
+    label: String,
+}
+
+fn make_badge(label: String) -> Badge {
+    Badge { label }
+}
+
+fn size_of(worn: &Badge) -> i64 {
+    crate::rt::length(worn.label.len())
+}
+
+fn double_size_of(worn: &Badge) -> i64 {
+    2 * crate::rt::length(worn.label.len())
+}
+
+fn of_functions_that_borrow(is_doubles: bool) {
+    println!(
+        "{}",
+        (if is_doubles {
+            Some((|argument: Badge| double_size_of(&argument)) as fn(Badge) -> i64)
+        } else {
+            Some((|argument: Badge| size_of(&argument)) as fn(Badge) -> i64)
+        })
+        .unwrap()(make_badge("ab".to_string()))
+    )
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    only_one_function();
+    typed_by_the_let();
+    typed_at_the_first_function();
+    typed_by_a_loop();
+    of_a_loop();
+    of_functions_that_borrow(true)
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

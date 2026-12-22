@@ -22,3 +22,9 @@ pub(super) struct CollectedFacts {
     pub(super) literals: LiteralState,
     pub(super) body_held_types: BodyHeldTypes,
 }
+
+impl CollectedFacts {
+    pub(super) fn signature_span(&self, binding: BindingId) -> Option<Span> {
+        self.signatures.get(&binding).map(|(_, span)| *span)
+    }
+}

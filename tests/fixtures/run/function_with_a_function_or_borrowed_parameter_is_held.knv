@@ -1,0 +1,57 @@
+(defn run-it ((action (fn () int)))
+  (action))
+
+(defn run-twice ((action (fn () int)))
+  (+ (action) (action)))
+
+(def run-again run-it)
+
+(defn measure ((items (ref (vec int))))
+  (len items))
+
+(def size-of measure)
+
+(def length-of measure)
+
+(defn called-with-two-closures ()
+  (let (run run-again)
+    (println (run (fn () 1))
+             (run (fn () 2)))))
+
+(defn called-with-one-capturing-closure ()
+  (let (items (vec 1 2)
+        run run-again)
+    (println (run (fn () (len items))))))
+
+(defn held-beside-another ()
+  (let (runs (vec run-again))
+    (push! runs run-twice)
+    (println ((unwrap (pop! runs)) (fn () 3)))))
+
+(defn held-and-never-called ()
+  (println (len (vec run-again))))
+
+(defn local-closure-called-twice ()
+  (let (run (fn ((action (fn () int))) (action)))
+    (println (run (fn () 1))
+             (run (fn () 2)))))
+
+(defn borrowing-function-in-an-option ()
+  (println ((unwrap (some size-of)) (vec 1 2)))
+  (let (slot (some size-of))
+    (set! slot (some length-of))
+    (println ((unwrap slot) (vec 1 2 3)))))
+
+(defn borrowing-function-in-an-updated-vec ()
+  (let (sizes (vec size-of)
+        changed (assoc sizes 0 length-of))
+    (println (len changed))))
+
+(defn main ()
+  (called-with-two-closures)
+  (called-with-one-capturing-closure)
+  (held-beside-another)
+  (held-and-never-called)
+  (local-closure-called-twice)
+  (borrowing-function-in-an-option)
+  (borrowing-function-in-an-updated-vec))

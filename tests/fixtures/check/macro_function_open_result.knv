@@ -1,0 +1,18 @@
+(defmacro caller (name)
+  (template (defn (unquote name) (count)
+              (chosen count))))
+
+(defn nothing-of (count)
+  (println count)
+  none)
+
+(defn no-value (count)
+  (println (+ count 1))
+  none)
+
+(caller later)
+
+(def chosen (if true nothing-of no-value))
+
+(defn main ()
+  (println (some? (later 3))))

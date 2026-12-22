@@ -1,0 +1,7 @@
+(defn increment (value) (+ value 1))
+
+(defn up (value) (increment value))
+
+(defn main ()
+  (println (increment 2.5))
+  (println (up 3)))

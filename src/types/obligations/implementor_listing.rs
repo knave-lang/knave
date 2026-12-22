@@ -4,7 +4,7 @@ use crate::core::BindingId;
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::implementor_list::{ImplementorGroup, ImplementorList};
 use crate::types::ty::Type;
-use crate::types::{Implementor, RustTrait, TextSpelling};
+use crate::types::{Implementor, RustTrait, TypeSpelling};
 
 pub(in crate::types) struct ImplementorListing<'s, 'a> {
     sources: &'s ExplanationSources<'a>,
@@ -26,7 +26,10 @@ impl<'s, 'a> ImplementorListing<'s, 'a> {
     }
 
     fn group_implementors(&self, rust_trait: &RustTrait) -> ImplementorList {
-        let display = self.sources.display.with_text(TextSpelling::Representation);
+        let display = self
+            .sources
+            .display
+            .with_spelling(TypeSpelling::Representation);
         let implementors = rust_trait.rows().reached().implementors();
         let mut grouped: Vec<(BindingId, Vec<(usize, String)>)> = Vec::new();
         for (position, known) in implementors.iter().enumerate() {
@@ -109,7 +112,10 @@ impl<'s, 'a> ImplementorListing<'s, 'a> {
     }
 
     pub(super) fn show_implementor(&self, implementor: &Implementor) -> String {
-        let display = self.sources.display.with_text(TextSpelling::Representation);
+        let display = self
+            .sources
+            .display
+            .with_spelling(TypeSpelling::Representation);
         let body = display.scheme(&implementor.scheme);
         match &implementor.argument {
             Some(argument) => format!("(with {body} {})", display.show(argument)),

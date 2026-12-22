@@ -1,5 +1,7 @@
 use super::display::TypeDisplay;
+use super::main_result_problems::MainResultProblems;
 use super::pasted_type::PastedType;
+use super::problems::NamedFunctionProblems;
 use super::problems::TypeProblems;
 use rustc_hash::FxHashMap;
 
@@ -9,6 +11,7 @@ use super::typed::{
     TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
     TypedProgram,
 };
+use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 
@@ -51,18 +54,55 @@ impl<'a> MainResult<'a> {
         let Type::Function(_, _, result) = &definition.value.ty else {
             return None;
         };
-        if self.is_admissible(definition, result) {
-            return (!result.is_concrete()).then(|| {
-                TypeProblems::cannot_infer_value(
-                    &self.shown_open(result),
-                    Self::returned_span(definition, lambda),
-                )
-            });
+        match (self.is_admissible(definition, result), result.is_concrete()) {
+            (true, true) => None,
+            (true, false) => Some(self.open_result(definition, lambda, result)),
+            (false, _) => Some(self.returned_value(definition, lambda, result)),
         }
-        Some(TypeProblems::main_returns_value(
-            &self.display().show(result),
-            Self::returned_span(definition, lambda),
-        ))
+    }
+
+    fn open_result(
+        &self,
+        definition: &TypedDefinition,
+        lambda: &TypedLambda,
+        result: &Type,
+    ) -> Diagnostic {
+        match definition.named_function() {
+            Some(_) => NamedFunctionProblems::cannot_infer(
+                self.name(definition.binding),
+                &self.shown_open(&definition.value.ty),
+                definition.value.span,
+            ),
+            None => TypeProblems::cannot_infer_value(
+                &self.shown_open(result),
+                Self::returned_span(definition, lambda),
+            ),
+        }
+    }
+
+    fn returned_value(
+        &self,
+        definition: &TypedDefinition,
+        lambda: &TypedLambda,
+        result: &Type,
+    ) -> Diagnostic {
+        let shown = self.display().show(result);
+        match definition.named_function() {
+            Some(function) => MainResultProblems::names_function_of_value(
+                &shown,
+                self.name(function.binding),
+                definition.value.span,
+            ),
+            None => {
+                MainResultProblems::returns_value(&shown, Self::returned_span(definition, lambda))
+            }
+        }
+    }
+
+    fn name(&self, binding: BindingId) -> &str {
+        let bindings = &self.program.bindings;
+        let written = bindings.answering_macro(binding).unwrap_or(binding);
+        bindings.get(written).name()
     }
 
     fn is_admissible(&self, definition: &TypedDefinition, result: &Type) -> bool {

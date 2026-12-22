@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_definition_borrow_in_own_signature.knv
+---
+5
+5

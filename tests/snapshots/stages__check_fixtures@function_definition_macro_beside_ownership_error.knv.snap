@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_macro_beside_ownership_error.knv
+---
+error[L0401]: mismatched types
+  --> check/function_definition_macro_beside_ownership_error.knv:19:1
+   |
+19 | (define-all)
+   | ^^^^^^^^^^^^
+   | |
+   | expected `(fn ((ref (own str))) (own str))`, found `(fn ((own str)) (own str))`
+   | expected because of this signature
+   |
+   = note: run `knave doc L0401` for an explanation
+
+error[L0503]: this value is a reference to text, but `eat` owns `food`
+  --> check/function_definition_macro_beside_ownership_error.knv:21:1
+   |
+ 1 | (defn eat ((food string)) food)
+   |            ------------- `eat` takes `food` as owned text
+...
+21 | (define-beside)
+   | ^^^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str ...)`
+   = note: run `knave doc L0503` for an explanation

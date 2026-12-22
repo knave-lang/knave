@@ -1,0 +1,19 @@
+(type grow! (fn ((mut (vec int))) unit))
+
+(defn grow! (items) (push! items 3))
+
+(def again! grow!)
+
+(defn extend! ((items (mut (vec int))))
+  (push! items 4)
+  (push! items 5))
+
+(def more! extend!)
+
+(defn main ()
+  (let (numbers (vec 1))
+    (again! (mut numbers))
+    (again! (mut numbers))
+    (println (len numbers))
+    (more! (mut numbers))
+    (println (len numbers))))

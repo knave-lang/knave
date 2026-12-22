@@ -1,0 +1,34 @@
+(defstruct act
+  :run (fn () int))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def paired pair)
+
+(defn ready (action now)
+  (if now
+    (->act action)
+    (->act (first (paired action 1)))))
+
+(defn same (action) action)
+
+(def also-same same)
+
+(defn kept-beside (action change)
+  (println (change 1))
+  (some action))
+
+(def kept kept-beside)
+
+(defn main ()
+  (println ((:run (ready seven true)))
+           ((:run (ready eight false))))
+  (let (action (also-same seven))
+    (set! action eight)
+    (println (action)))
+  (let (more 2
+        slot (kept seven (fn (n) (+ n more))))
+    (set! slot (some eight))
+    (println ((unwrap slot)))))

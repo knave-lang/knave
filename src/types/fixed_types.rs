@@ -70,10 +70,11 @@ mod tests {
     use crate::types::ty::{Scheme, TypeVar};
     use crate::types::typed::{
         ClosureType, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
-        WrappedFunction,
     };
+    use crate::types::typed_lambda_origin::TypedLambdaOrigin;
     use crate::types::typing_records::TypingRecords;
     use crate::types::unifier::Unifier;
+    use crate::types::wrapped_function::WrappedFunction;
     use crate::types::{ClosureFacts, ClosureKind, Type};
 
     struct FixedTypesFixture {
@@ -114,7 +115,7 @@ mod tests {
             let lambda = TypedLambda {
                 params: Vec::new(),
                 body: TypedBlock { items: Vec::new() },
-                wraps: Some(WrappedFunction {
+                origin: TypedLambdaOrigin::WrapsFunction(WrappedFunction {
                     binding: GeneralizationFixture::named_binding(),
                     ty: self.open_function(),
                 }),

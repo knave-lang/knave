@@ -4,7 +4,7 @@ use super::fitting_row::FittingRow;
 use super::implementor_listing::ImplementorListing;
 use super::open_item_search::OpenItemSearch;
 use crate::diagnostic::Diagnostic;
-use crate::types::TextSpelling;
+use crate::types::TypeSpelling;
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::generalized_parameters::GeneralizedParameters;
 use crate::types::open_item_site::OpenItemSite;
@@ -126,7 +126,7 @@ impl<'a> OpenItemExplanation<'a> {
 
     fn show(&self, value: &Type) -> String {
         (self.sources.display)
-            .with_text(TextSpelling::Representation)
+            .with_spelling(TypeSpelling::Representation)
             .show(value)
     }
 }

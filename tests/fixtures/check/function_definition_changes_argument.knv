@@ -1,0 +1,8 @@
+(defn grow! (items) (push! items 3))
+
+(def extend grow!)
+
+(defn main ()
+  (let (items (vec 1 2))
+    (extend items)
+    (println (len items))))

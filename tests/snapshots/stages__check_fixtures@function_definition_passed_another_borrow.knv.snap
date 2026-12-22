@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_passed_another_borrow.knv
+---
+error[L0506]: `items` is taken as a reference, so this mutable borrow cannot pass
+  --> check/function_definition_passed_another_borrow.knv:12:20
+   |
+12 |     (println (size (mut numbers)))
+   |                    ^^^^^^^^^^^^^ this passes a mutable borrow
+   |
+   = note: the callee's body decides whether the parameter takes a borrow
+   = help: pass the value without `mut`, or write the parameter's type
+   = note: run `knave doc L0506` for an explanation
+
+error[L0506]: `items` is taken as a copy, so this borrow cannot pass
+  --> check/function_definition_passed_another_borrow.knv:13:25
+   |
+13 |     (println (len (hold (ref numbers))))))
+   |                         ^^^^^^^^^^^^^ this passes a borrow
+   |
+   = note: the callee's body decides whether the parameter takes a borrow
+   = help: pass the value without `ref`, or write the parameter's type
+   = note: run `knave doc L0506` for an explanation

@@ -3,7 +3,7 @@ use std::rc::Rc;
 use crate::core::{BindingId, BindingKind, Expr, RustTemplate, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::TextSpelling;
+use crate::types::TypeSpelling;
 use crate::types::bounds::BoundOrigins;
 use crate::types::checker::TypeChecker;
 use crate::types::collection::Collection;
@@ -19,11 +19,12 @@ use crate::types::forms::{
     MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes, PairParts,
     PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections,
     SchemeInstantiation, SliceShapes, StructBases, SyntheticCall, SyntheticCalls, TemplateSchemes,
-    TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution,
-    Unknowns, VariantArms, VectorShapes,
+    TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnexplainedFitting,
+    UnknownResolution, Unknowns, VariantArms, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::InferredSpan;
+use crate::types::literal_defaults::LiteralDefaults;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
 use crate::types::recur_target::RecurTarget;
@@ -80,6 +81,17 @@ impl TypeFitting for TypeChecker {
         span: Span,
     ) -> Result<(), Diagnostic> {
         self.unification().expect(expectation, found, span)
+    }
+}
+
+impl UnexplainedFitting for TypeChecker {
+    fn fit_unexplained(
+        &mut self,
+        expectation: Expectation,
+        found: &Type,
+        span: Span,
+    ) -> Result<(), Diagnostic> {
+        (self.unification().within(None, LiteralDefaults::none())).expect(expectation, found, span)
     }
 }
 
@@ -292,7 +304,7 @@ impl GlobalReferences for TypeChecker {
             .schemes
             .scheme(binding)
             .expect("a trait method has a scheme before any call");
-        let replacement = (self.display().with_text(TextSpelling::Representation))
+        let replacement = (self.display().with_spelling(TypeSpelling::Representation))
             .scheme(&ReceiverScheme::new(scheme, method.trait_binding()).written());
         Some(TypeProblems::selfless_method_call(
             self.bindings.get(method.trait_binding()).name(),

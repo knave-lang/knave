@@ -13,6 +13,7 @@ use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::ty::{Bound, GenericParam, Type, TypeVar};
 use crate::types::type_variables::TypeVariables;
 use crate::types::typed::{TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLambda};
+use crate::types::typed_lambda_origin::TypedLambdaOrigin;
 use crate::types::unifier::{LiteralKind, Unifier};
 use crate::types::variable_linking::VariableLinking;
 use crate::types::{ClosureFacts, ClosureKind};
@@ -123,7 +124,7 @@ impl GeneralizationFixture {
         let lambda = TypedLambda {
             params,
             body: TypedBlock { items: Vec::new() },
-            wraps: None,
+            origin: TypedLambdaOrigin::Written,
             kind: ClosureKind::Fn,
             facts: ClosureFacts::default(),
         };

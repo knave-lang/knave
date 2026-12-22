@@ -1,0 +1,10 @@
+(type peek (fn ((ref (vec int))) int))
+
+(defn peek (numbers) (len numbers))
+
+(def look peek)
+
+(defn main ()
+  (let (numbers (vec 1 2))
+    (println (look (ref numbers)))
+    (println (len numbers))))

@@ -1,0 +1,3 @@
+(defn run () (ok (println "ran")))
+
+(def main run)

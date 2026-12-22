@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_definition_borrow_beside_written_borrow.knv
+---
+error[L0401]: mismatched types
+ --> check/function_definition_borrow_beside_written_borrow.knv:8:18
+  |
+4 | / (type first-label
+5 | |   (fn ((ref int) (vec string))
+6 | |     (option (ref string))))
+  | |___________________________- expected because of this signature
+7 |
+8 |   (def first-label first-beside)
+  |                    ^^^^^^^^^^^^ expected `(fn ((ref int) (vec str)) (option str))`, found `(fn ((ref int) (ref (vec str))) (option str))`
+  |
+  = note: run `knave doc L0401` for an explanation

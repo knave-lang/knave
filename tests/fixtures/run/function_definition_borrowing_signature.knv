@@ -1,0 +1,10 @@
+(defn double (x) (* x 2))
+
+(type twice (fn ((ref int)) int))
+
+(def twice double)
+
+(defn main ()
+  (let (count 4)
+    (println (twice count))
+    (println count)))

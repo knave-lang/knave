@@ -227,12 +227,22 @@ impl LiteralSignature<'_> {
             let Some(Some(ty)) = used.types.get(generic_index) else {
                 continue;
             };
-            let shown = TypePaster::paste(self.display, ty);
+            let shown = TypePaster::paste(self.display, &self.with_literal_defaulted(ty));
             if !types.contains(&shown) {
                 types.push(shown);
             }
         }
         types
+    }
+
+    fn with_literal_defaulted(&self, used: &Type) -> Type {
+        match used {
+            Type::Generic(generic) => (self.typed.literal_generics.get(generic)).map_or_else(
+                || used.clone(),
+                |literal| Type::Primitive(literal.default_type()),
+            ),
+            _ => used.clone(),
+        }
     }
 
     fn concrete(&self) -> PastedType {

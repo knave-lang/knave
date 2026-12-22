@@ -1,0 +1,20 @@
+(defstruct (outer t)
+  :value t)
+
+(defstruct (inner t)
+  :value t)
+
+(def maker ->inner)
+
+(display (outer t) (shown)
+  "<"
+  (maker (:value shown))
+  ">")
+
+(display (inner t) (shown)
+  "<"
+  (:value shown)
+  ">")
+
+(defn main ()
+  (println (->outer :value 1)))

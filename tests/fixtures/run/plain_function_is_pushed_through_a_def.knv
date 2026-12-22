@@ -1,0 +1,19 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def add! push!)
+
+(defn main ()
+  (let (one (vec)
+        two (vec)
+        begun (vec seven))
+    (add! one seven)
+    (println (len one))
+    (add! two seven)
+    (push! two eight)
+    (add! two (fn () 4))
+    (println (len two)
+             ((unwrap (pop! two))))
+    (add! begun eight)
+    (println (len begun))))

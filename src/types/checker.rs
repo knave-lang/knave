@@ -9,6 +9,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::admissible_types::AdmissibleTypes;
+use super::alias_lambda::{AliasLambda, AliasSources};
 use super::body_scope::BodyScope;
 use super::borrowed_items::BorrowedItemsHelp;
 use super::borrowed_items_sources::BorrowedItemsSources;
@@ -43,7 +44,8 @@ use super::expectation::Expectation;
 use super::explanation_sources::ExplanationSources;
 use super::fields::{FieldBoundProblems, StructFieldTraits};
 use super::fixed_types::FixedTypes;
-use super::forms::ExpectedChildTyping;
+use super::forms::{ExpectedChildTyping, FunctionAlias};
+use super::function_aliases::FunctionAliases;
 use super::generalization::{
     GeneralizableVariables, Generalization, MentionedGenerics, ReadVariables, SchemeGenerics,
 };
@@ -69,13 +71,10 @@ use super::obligations::{
 use super::open_annotations::OpenAnnotations;
 use super::open_collections::OpenCollections;
 use super::open_read_settlement::OpenReadSettlement;
-use super::passing::ArgumentPassing;
-use super::passing::PassingFacts;
-use super::passing::PassingTables;
-use super::passing::SharedCall;
-use super::passing::SharedGroup;
-use super::passing::SharedMemberPassing;
-use super::passing::SharedVariableGroup;
+use super::passing::{
+    ArgumentPassing, PassingFacts, PassingTables, SharedCall, SharedGroup, SharedMemberPassing,
+    SharedVariableGroup,
+};
 use super::pattern_typing::PatternTyping;
 use super::peeling::ReferencePeeling;
 use super::pinnable_variables::PinnableVariables;
@@ -107,6 +106,7 @@ use super::typing_records::TypingRecords;
 use super::unification::Unification;
 use super::unifier::{LiteralKind, Obligation, Unifier};
 use super::unproven_bound_sources::UnprovenBoundSources;
+use super::unwritten_shape::UnwrittenShape;
 use super::variable_linking::VariableLinking;
 use super::variant_candidates::VariantCandidates;
 use super::variant_payloads::VariantPayloads;
@@ -115,10 +115,7 @@ use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{
-    BindingArena, BindingId, ClosureKind, Expr, ExprKind, Leaf, RustTemplate, TypeExpr,
-    TypeExprKind,
-};
+use crate::core::{BindingArena, BindingId, ExprKind, Leaf, RustTemplate, TypeExpr, TypeExprKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 
@@ -283,6 +280,17 @@ impl TypeChecker {
 
     pub(super) fn function_value_wrapper(&mut self) -> FunctionValueWrapper<'_> {
         FunctionValueWrapper::new(&mut self.bindings)
+    }
+
+    fn alias_lambda(&mut self, alias: BindingId) -> AliasLambda<'_> {
+        AliasLambda::new(AliasSources {
+            bindings: &mut self.bindings,
+            named_after: (self.collected.checking_facts.alias_parameters).of(alias),
+            signature: self.collected.signature_span(alias),
+            component: &self.schemes.component,
+            schemes: &self.schemes.schemes,
+            unifier: &self.unifier,
+        })
     }
 
     pub(super) fn place_types(&self) -> PlaceTypes<'_> {
@@ -571,11 +579,8 @@ impl TypeChecker {
     }
 
     fn check_component(&mut self, members: &[&Definition]) -> Vec<(BindingId, TypedDefinition)> {
-        let inferred: Vec<&Definition> = members
-            .iter()
-            .copied()
-            .filter(|member| !self.assign_rust_scheme(member))
-            .collect();
+        let inferred = (members.iter().copied()).filter(|member| !self.assign_rust_scheme(member));
+        let inferred = FunctionAliases::among(inferred).after_what_they_name();
         let mut signatures = ComponentSignatures::default();
         for member in &inferred {
             self.prepare_member(member, &mut signatures);
@@ -763,8 +768,8 @@ impl TypeChecker {
             self.schemes.component.expect(member.binding, reopened);
             return;
         }
-        let shape = self.unwritten_shape(member.value);
-        self.schemes.component.expect(member.binding, shape);
+        let shape = UnwrittenShape::of(member, &self.collected.checking_facts.alias_parameters);
+        (self.schemes.component).expect(member.binding, shape.open(&mut self.unifier));
     }
 
     fn open_unpinned_parameters(&mut self, pinned: &Type) -> Type {
@@ -776,21 +781,16 @@ impl TypeChecker {
         pinned.substitute(&fresh)
     }
 
-    fn unwritten_shape(&mut self, value: &Expr) -> Type {
-        let ExprKind::Fn(lambda) = value.kind() else {
-            return self.unifier.fresh();
-        };
-        let parameters = lambda.params.iter().map(|_| self.unifier.fresh()).collect();
-        Type::Function(ClosureKind::Fn, parameters, Box::new(self.unifier.fresh()))
-    }
-
     fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {
         self.scope.locals_mut().clear();
         let expected = self.schemes.component.expected(member.binding).clone();
-        let signatures = &self.collected.signatures;
-        let signature = signatures.get(&member.binding).map(|(_, span)| *span);
+        let signature = self.collected.signature_span(member.binding);
+        let lambda = (self.alias_lambda(member.binding)).calling(member.value, &expected);
         let expectation = Expectation::of_definition(&expected, signature);
-        self.type_child_against(member.value, expectation)
+        match &lambda {
+            Some(lambda) => FunctionAlias::new(member.value, lambda, expectation).type_with(self),
+            None => self.type_child_against(member.value, expectation),
+        }
     }
 
     fn finish_scheme(

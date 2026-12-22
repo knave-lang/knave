@@ -1,0 +1,8 @@
+(defn call-twice (question)
+  (let (held (pair (fn () (question)) 1)
+        action (first held))
+    (println (action))
+    (action)))
+
+(defn main ()
+  (println (call-twice (fn () 7))))

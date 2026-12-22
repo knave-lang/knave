@@ -13,11 +13,8 @@ impl WrittenParameters {
     }
 
     pub(super) fn written_at(&self, callee: BindingId, position: usize) -> bool {
-        self.written
-            .get(&callee)
-            .and_then(|written| written.get(position))
-            .copied()
-            .unwrap_or(true)
+        (self.written.get(&callee))
+            .is_none_or(|written| written.get(position).copied().unwrap_or(false))
     }
 
     pub(super) fn written_parameter_count(&self, callee: BindingId) -> usize {
@@ -61,6 +58,13 @@ mod tests {
     fn a_function_with_no_recorded_parameters_counts_them_as_written() {
         let parameters = WrittenFixture::parameters();
         assert!(parameters.written_at(WrittenFixture::SUM, WrittenFixture::WRITTEN));
+    }
+
+    #[test]
+    fn a_position_past_the_recorded_parameters_is_not_written() {
+        let parameters = WrittenFixture::parameters();
+        let past_the_end = parameters.written_parameter_count(WrittenFixture::PICK);
+        assert!(!parameters.written_at(WrittenFixture::PICK, past_the_end));
     }
 
     #[test]

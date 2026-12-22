@@ -8,18 +8,25 @@ mod bound_closure_kinds;
 mod bound_field_moves;
 mod bound_locals;
 mod call_result_sources;
+mod call_signatures;
+mod callback;
 mod callee_parameters;
 mod callers;
 mod captured_move;
+mod carried_closures;
+mod carried_search;
 mod changed_locals;
 mod changes;
 mod checks;
 mod closure_marks;
+mod closure_uses;
 mod closure_value;
+mod closure_values;
 mod constant_values;
 mod copied_reads;
 mod deferred_closure_locals;
 mod deferred_temporaries;
+mod definition_refusals;
 mod definitions;
 mod dropped_value;
 mod escaping_lambdas;
@@ -29,13 +36,20 @@ mod function_values;
 mod functions;
 mod gate;
 mod held;
+mod held_closure_kinds;
+mod held_type_arguments;
+mod held_types;
 mod held_view_arguments;
+mod holder_parts;
 mod inferred_modes;
+mod inline_signature;
+mod joined_map;
 mod kept_call;
 mod kept_temporaries;
 mod kept_temporary_problems;
 mod kind_map;
 mod kind_maps;
+mod kind_report;
 mod kind_sources;
 mod kinds;
 mod known_kinds;
@@ -65,6 +79,7 @@ mod moving_read;
 mod mutable_reference_passing;
 mod mutation;
 mod named_callee;
+mod named_function_refusals;
 mod names;
 mod needs_ownership_problems;
 mod operand_types;
@@ -78,6 +93,7 @@ mod owning_parameters;
 mod parameter_adjustments;
 mod parameter_owner;
 mod parameter_uses;
+mod pass_graph;
 mod pending_diagnostic;
 mod place_arguments;
 mod place_read;
@@ -119,6 +135,7 @@ mod uncoerced_parameters;
 mod update_bases;
 mod update_order;
 mod usage;
+mod use_counts;
 mod value_kinds;
 mod values;
 mod view_passing;
@@ -137,21 +154,25 @@ use crate::types::{
 };
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
+use call_signatures::CallSignatures;
 use callee_parameters::CalleeParameters;
+use carried_search::CarriedSearch;
 use checks::OwnershipNeeds;
 use closure_marks::ClosureMarks;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
+use definition_refusals::DefinitionRefusals;
 use escaping_lambdas::EscapingLambdas;
 use functions::{FunctionTable, ParamMode};
 use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
 use kind_sources::KindSources;
-use kinds::{ClosureKinds, KindReport};
+use kinds::ClosureKinds;
 use modes::ModeInference;
 use move_causes::MoveCauses;
 use move_report::MoveReport;
 use moves::MoveChecker;
+use named_function_refusals::NamedFunctionRefusals;
 use names::ChangingFunctionNames;
 use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
@@ -169,10 +190,12 @@ use values::FunctionValueModes;
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
+pub(crate) use inline_signature::InlineSignature;
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use reach_search::ReachSearch;
 use regions::RegionRecord;
+pub use subtree::Subtree;
 pub use tail_calls::TailCalls;
 pub use text::TextDecisions;
 use text::TextRewrite;
@@ -220,6 +243,7 @@ impl OwnershipChecker {
     }
 
     fn findings(program: &mut TypedProgram) -> OwnershipFindings {
+        let mut named_functions = NamedFunctionRefusals::of(program);
         let functions = FunctionTable::collect(program);
         let inferred = ModeInference::new(
             &functions,
@@ -272,18 +296,29 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
+        let function_parameters = KindSources::function_parameters(program);
+        let written_parameter_kinds = KindSources::written_parameter_kinds(program);
+        let signatures = CallSignatures::of(&program.modules);
+        let carried = CarriedSearch {
+            program,
+            function_parameters: &function_parameters,
+            signatures: &signatures,
+            written_kinds: &written_parameter_kinds,
+        }
+        .run();
         let kinds = ClosureKinds::new(KindSources {
             declarations: &program.declarations,
             generics: &program.generics,
             bindings: &program.bindings,
             template_borrows: &program.template_borrows,
-            function_parameters: KindSources::function_parameters(program),
-            rust_parameter_kinds: KindSources::rust_parameter_kinds(program),
-            written_parameter_kinds: KindSources::written_parameter_kinds(program),
+            function_parameters,
+            signatures,
+            written_parameter_kinds,
+            carried,
             borrowing_lambdas: &program.ownership.borrowing_lambdas,
         });
-        let report = kinds.run(&mut program.modules);
-        Self::apply_kinds(program, report, &mut diagnostics);
+        let mut kinds = kinds.run(&mut program.modules);
+        program.ownership.mutable_function_bindings = kinds.mutable_bindings;
         let mut inferred_copies = InferredCopies::default();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let stored_definitions = StoredDefinitions::of(program);
@@ -299,10 +334,11 @@ impl OwnershipChecker {
             .iter()
             .flat_map(|module| &module.definitions)
         {
-            returned_borrows
-                .check_definition(definition)
-                .into_iter()
-                .for_each(|diagnostic| diagnostics.push(diagnostic));
+            let mut found = kinds
+                .refusals
+                .remove(&definition.binding)
+                .unwrap_or_default();
+            found.extend(returned_borrows.check_definition(definition));
             let report = match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => {
                     Self::move_checker(program, pipelines, &stored_definitions)
@@ -315,12 +351,23 @@ impl OwnershipChecker {
                 _ => MoveReport::default(),
             };
             inferred_copies.extend(report.inferred_copies);
-            (report.problems.into_iter())
-                .map(|problem| causes.explained(problem, &definition.value))
-                .for_each(|diagnostic| diagnostics.push(diagnostic));
-            let needs = OwnershipNeeds::new(program, &callees, pipelines)
-                .check(definition.binding, &definition.value);
-            needs
+            found.extend(
+                (report.problems.into_iter())
+                    .map(|problem| causes.explained(problem, &definition.value)),
+            );
+            found.extend(
+                OwnershipNeeds::new(program, &callees, pipelines)
+                    .check(definition.binding, &definition.value),
+            );
+            named_functions
+                .report(
+                    program,
+                    rewrite.function_params(),
+                    DefinitionRefusals {
+                        definition,
+                        diagnostics: found,
+                    },
+                )
                 .into_iter()
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
         }
@@ -328,6 +375,7 @@ impl OwnershipChecker {
         LoanConflicts::of(program)
             .check(&LabeledSpans::of(&diagnostics))
             .into_iter()
+            .flat_map(|refused| named_functions.report(program, rewrite.function_params(), refused))
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
@@ -340,6 +388,7 @@ impl OwnershipChecker {
         KeptTemporaries::new(tables, &local_borrows)
             .check()
             .into_iter()
+            .flat_map(|refused| named_functions.report(program, rewrite.function_params(), refused))
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         DeferredTemporaries::new(program)
             .check()
@@ -366,14 +415,6 @@ impl OwnershipChecker {
             pipelines,
             stored_definitions,
         )
-    }
-
-    fn apply_kinds(program: &mut TypedProgram, report: KindReport, diagnostics: &mut Diagnostics) {
-        program.ownership.mutable_function_bindings = report.mutable_bindings;
-        report
-            .diagnostics
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
     }
 
     fn check_written_modes(

@@ -2,7 +2,7 @@ use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_selection::FieldReadSelection;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::TextSpelling;
+use crate::types::TypeSpelling;
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::inferred_at::InferredAt;
 use crate::types::obligations::MissingTrait;
@@ -56,7 +56,7 @@ impl<'s, 'a> FieldReadMismatch<'s, 'a> {
         let display = &self.sources.display;
         Some(ShownReadMismatch {
             owner: display
-                .with_text(TextSpelling::Representation)
+                .with_spelling(TypeSpelling::Representation)
                 .show(missing.implementor),
             field: field.to_string(),
             read: TypePaster::paste(display, &read),

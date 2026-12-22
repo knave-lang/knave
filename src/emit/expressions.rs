@@ -22,8 +22,8 @@ use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
 use super::number_literal::NumberLiteral;
-use super::open_literals::OpenLiterals;
 use super::operator::{RustOperator, Side};
+use super::passed_reference::PassedReference;
 use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
 use super::print_formats::PrintFormats;
@@ -34,6 +34,7 @@ use super::template::{Template, TemplateError};
 use super::template_arguments::TemplateArguments;
 use super::try_scope::TryScope;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::written_types::WrittenTypes;
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{bound_literal::BoundLiteral, bound_value::BoundValue};
 use super::{generic_function_local::GenericFunctionLocal, global_paths::GlobalPaths};
@@ -162,7 +163,7 @@ pub struct ExpressionEmitter<'a> {
     stored_functions: StoredFunctions<'a>,
     local_closures: LocalClosures<'a>,
     reused_locals: ReusedLocals,
-    open_literals: OpenLiterals,
+    written_types: WrittenTypes<'a>,
     enclosing_lifetime: Option<String>,
     result_parameters: FxHashSet<BindingId>,
     tail_loop: Option<TailLoop>,
@@ -209,9 +210,9 @@ impl<'a> ExpressionEmitter<'a> {
             problems: Vec::new(),
             mutable_locals: FxHashSet::default(),
             stored_functions: StoredFunctions::new(program),
-            local_closures: LocalClosures::new(program),
+            local_closures: LocalClosures::new(program, plan),
             reused_locals: ReusedLocals::empty(),
-            open_literals: OpenLiterals::default(),
+            written_types: WrittenTypes::default(),
             enclosing_lifetime: None,
             result_parameters: FxHashSet::default(),
             tail_loop: None,
@@ -243,8 +244,8 @@ impl<'a> ExpressionEmitter<'a> {
         self
     }
 
-    pub fn with_open_literals(mut self, open_literals: OpenLiterals) -> Self {
-        self.open_literals = open_literals;
+    pub fn with_written_types(mut self, written_types: WrittenTypes<'a>) -> Self {
+        self.written_types = written_types;
         self
     }
 
@@ -407,6 +408,12 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn expr_in(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         self.emission.emitted_expressions += 1;
+        let code = self.untyped(expr, context);
+        let shown = || self.types().show(&expr.ty, TypePosition::Value);
+        self.written_types.typed(code, expr, shown)
+    }
+
+    fn untyped(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, context),
             TypedExprKind::Fn(lambda) => self.closure(lambda, &expr.ty),
@@ -479,7 +486,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn borrow(&mut self, kind: ReferenceKind, value: &TypedExpr) -> Code {
-        if Self::passes_through_reference(self.program, kind, value) {
+        if PassedReference::holds(self.program, kind, value) {
             return self.expr_in(value, TypeContext::Known);
         }
         let place = self.borrowed_operand(value, TypeContext::Unknown);
@@ -488,22 +495,6 @@ impl<'a> ExpressionEmitter<'a> {
             ReferenceKind::Mutable => "&mut ",
         };
         Self::prefixed(prefix, place)
-    }
-
-    fn passes_through_reference(
-        program: &TypedProgram,
-        kind: ReferenceKind,
-        value: &TypedExpr,
-    ) -> bool {
-        let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &value.kind else {
-            return false;
-        };
-        program.ownership.parameter_modes.borrows(*binding)
-            && matches!(
-                (kind, &value.ty),
-                (ReferenceKind::Shared, Type::Ref(_, _))
-                    | (ReferenceKind::Mutable, Type::Mut(_, _))
-            )
     }
 
     fn deref(&mut self, value: &TypedExpr) -> Code {
@@ -1247,25 +1238,18 @@ impl<'a> ExpressionEmitter<'a> {
     fn trait_object(&mut self, value: &TypedExpr, trait_binding: BindingId) -> Code {
         let box_binding = self
             .types
+            .rust_types()
             .box_binding()
             .expect("a trait object names the prelude's box type");
-        let shown = {
-            let types = self.types();
-            types.show(
-                &Type::Named(box_binding, vec![Type::TraitObject(trait_binding)]),
-                TypePosition::Value,
-            )
-        };
         let value = self.expr_in(value, TypeContext::Known);
-        Code::joined_outside_delimiters(
-            vec![value, Code::atom(format!(" as {shown}"))],
-            Precedence::Operator,
-        )
+        let boxed = Type::Named(box_binding, vec![Type::TraitObject(trait_binding)]);
+        WrittenTypes::cast(value, &self.types().show(&boxed, TypePosition::Value))
     }
 
     fn box_new(&self, argument: Code) -> Code {
         let binding = self
             .types
+            .rust_types()
             .box_binding()
             .expect("an inferred box names the prelude's box type");
         let rust_type = self
@@ -1368,11 +1352,12 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &binder.with_written_type(value);
-        let binder = &GenericFunctionLocal::new(self.plan).annotated(binder, value);
-        let value = value.let_block_value().unwrap_or(value);
-        let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
-        Code::block(value.bind(&self.local_binding(binder)))
+        let binder = GenericFunctionLocal::new(self.plan).annotated(binder, value);
+        let binder = self.written_types.annotated(binder);
+        let bound = value.let_block_value().unwrap_or(value);
+        let code = self.preceded(bound, |emitter, value| emitter.let_value(&binder, value));
+        let binder = (self.local_closures).annotated(binder, bound);
+        Code::block(code.bind(&self.local_binding(&binder)))
     }
 
     fn preceded<T: EmittedValue>(
@@ -1421,7 +1406,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn literal_context(&self, literal: &TypedExpr, context: TypeContext) -> TypeContext {
-        if self.open_literals.contains(literal) {
+        if self.written_types.leaves_open(literal) {
             TypeContext::Unknown
         } else {
             context
@@ -1941,7 +1926,7 @@ impl<'a> ExpressionEmitter<'a> {
         }
         match &argument.value.kind {
             TypedExprKind::Borrow(ReferenceKind::Shared, place)
-                if !Self::passes_through_reference(self.program, ReferenceKind::Shared, place) =>
+                if !PassedReference::holds(self.program, ReferenceKind::Shared, place) =>
             {
                 Some(self.borrowed_operand(place, context))
             }
@@ -1973,7 +1958,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn inlines_call(lambda: &TypedLambda, call_arguments: &[&str]) -> bool {
         lambda.kind == ClosureKind::Fn
             && lambda.facts.moved_captures.is_empty()
-            && lambda.wraps.is_none()
+            && lambda.origin.wrapped().is_none()
             && !lambda.body.contains_try()
             && matches!(lambda.body.items.as_slice(), [TypedBodyItem::Expr(_)])
             && lambda.params.len() == call_arguments.len()

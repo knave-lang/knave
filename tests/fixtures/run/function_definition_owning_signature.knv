@@ -1,0 +1,20 @@
+(type label-of
+  (fn ((ref string)) string))
+
+(defn label-of (badge) (clone badge))
+
+(type name-of (fn (string) string))
+
+(def name-of label-of)
+
+(defn shout (text)
+  (println text)
+  (len text))
+
+(type speak (fn (string) int))
+
+(def speak shout)
+
+(defn main ()
+  (println (name-of (str "a")))
+  (println (speak (str "abc"))))

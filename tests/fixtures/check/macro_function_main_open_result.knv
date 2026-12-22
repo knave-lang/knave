@@ -1,0 +1,6 @@
+(defmacro program (name)
+  (template (defn (unquote name) () (run))))
+
+(defn run () (ok (println "ran")))
+
+(program main)

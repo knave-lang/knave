@@ -1,0 +1,32 @@
+(type total
+  (fn ((pair (fn () int) int)) int))
+
+(defn total (both)
+  (match both ((pair f n) (+ (f) n))))
+
+(type held (fn ((fn () int)) int))
+
+(defn held (action)
+  (local both (pair action 2))
+  (match both ((pair f n) (+ (f) n))))
+
+(defn kept (action) (pair action 3))
+
+(type kept-again
+  (fn ((fn () int))
+    (pair (fn () int) int)))
+
+(def kept-again kept)
+
+(defn main ()
+  (local n (vec 1))
+  (local plain (pair (fn () 1) 2))
+  (println (total plain))
+  (println (held (fn () 4)))
+  (local again (kept-again (fn () 1)))
+  (println (second again))
+  (local counted (fn () (len n)))
+  (local both (pair counted 5))
+  (local same both)
+  (match same
+    ((pair f m) (println (+ (f) m)))))

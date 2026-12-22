@@ -31,7 +31,7 @@ impl<'a> EmittedTypes<'a> {
     }
 
     pub fn box_binding(&self) -> Option<BindingId> {
-        self.declared.box_binding()
+        self.declared.rust_types().box_binding()
     }
 
     pub fn boxes(&self, payload: &BoxedPayload) -> bool {

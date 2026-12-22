@@ -20,30 +20,36 @@ impl Verdict {
     pub fn text(checks: &[&dyn Check]) -> String {
         checks
             .iter()
-            .map(|check| format!("{}\n", Self::judged(*check).1))
+            .map(|check| format!("{}\n", Self::judged(*check).line))
             .collect()
     }
 
     fn announce_one(check: &dyn Check) -> bool {
-        let (passes, line) = Self::judged(check);
-        println!("{line}");
-        passes
+        let judgment = Self::judged(check);
+        println!("{}", judgment.line);
+        judgment.passes
     }
 
-    fn judged(check: &dyn Check) -> (bool, String) {
+    fn judged(check: &dyn Check) -> Judgment {
         let passes = check.passes();
         let line = if passes {
             format!("ok: {}", check.summary())
         } else {
             format!("error: {}\n{}", check.summary(), check.details())
         };
-        (passes, line)
+        Judgment { passes, line }
     }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct Judgment {
+    passes: bool,
+    line: String,
 }
 
 #[cfg(test)]
 mod tests {
-    use super::Verdict;
+    use super::{Judgment, Verdict};
     use crate::checks::Check;
 
     struct FixedCheck {
@@ -68,7 +74,10 @@ mod tests {
     fn a_passing_check_prints_its_summary() {
         assert_eq!(
             Verdict::judged(&FixedCheck { passes: true }),
-            (true, "ok: the summary".to_string())
+            Judgment {
+                passes: true,
+                line: "ok: the summary".to_string()
+            }
         );
     }
 
@@ -76,7 +85,10 @@ mod tests {
     fn a_failing_check_prints_its_summary_and_details() {
         assert_eq!(
             Verdict::judged(&FixedCheck { passes: false }),
-            (false, "error: the summary\nthe details".to_string())
+            Judgment {
+                passes: false,
+                line: "error: the summary\nthe details".to_string()
+            }
         );
     }
 

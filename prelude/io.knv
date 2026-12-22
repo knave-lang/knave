@@ -1,4 +1,5 @@
 (use prelude/macros document module template)
+(use prelude/definers deftrait deftype)
 (use prelude/types iterator option result vec)
 
 (use code bool-not fail len list nth number? prepend rest
@@ -12,13 +13,17 @@
         io-error line-seq micros millis nanos now read-line
         seconds sleep slurp source stdin)
 
-(rust-type io-error "std::io::Error")
+(deftype io-error (rust "std::io::Error"))
 
-(rust-type stdin "std::io::Stdin" (drop none))
+(deftype stdin
+  (rust "std::io::Stdin")
+  (drop none))
 
 (def stdin (rust "std::io::stdin()" stdin))
 
-(rust-trait source "crate::rt::Source" str string stdin)
+(deftrait source
+  (rust "crate::rt::Source")
+  str string stdin)
 
 (def slurp
   (rust "crate::rt::Source::slurp({0})"
@@ -46,9 +51,11 @@
 (def exit
   (rust "crate::rt::exit({0})" (fn (i32) unit)))
 
-(rust-type duration "std::time::Duration" (format debug))
+(deftype duration
+  (rust "std::time::Duration")
+  (format debug))
 
-(rust-type instant "std::time::Instant")
+(deftype instant (rust "std::time::Instant"))
 
 (def sleep
   (rust "std::thread::sleep({0})" (fn (duration) unit)))

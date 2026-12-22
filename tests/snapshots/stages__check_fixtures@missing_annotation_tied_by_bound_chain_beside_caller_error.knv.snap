@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/missing_annotation_tied_by_bound_chain_beside_caller_error.knv
 ---
 error[L0401]: mismatched types
-  --> check/missing_annotation_tied_by_bound_chain_beside_caller_error.knv:24:17
+  --> check/missing_annotation_tied_by_bound_chain_beside_caller_error.knv:25:17
    |
-24 |   (println (+ 1 "s"))
+25 |   (println (+ 1 "s"))
    |                 ^^^ expected an integer, found `str`
    |
    = note: run `knave doc L0401` for an explanation

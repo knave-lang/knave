@@ -1,4 +1,6 @@
-(rust-trait matched "Matched" (with i64 (pair i64 i64)))
+(deftrait matched
+  (rust "Matched")
+  (with i64 (pair i64 i64)))
 
 (def probe
   (rust "true"

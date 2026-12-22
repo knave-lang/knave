@@ -1,10 +1,11 @@
-(rust-type label "String")
+(deftype label (rust "String"))
 
 (def make-label
   (rust "{0}.to_string()"
     (fn ((ref str)) label)))
 
-(rust-trait shown-text "std::fmt::Display"
+(deftrait shown-text
+  (rust "std::fmt::Display")
   (includes display)
   label)
 

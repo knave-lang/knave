@@ -1,6 +1,8 @@
 (use prelude/macros defmacro doc-body doc-page document
                     header-shape map-list module template)
 
+(use prelude/definers deftrait deftype)
+
 (use prelude/internal/text-chunks joined-chunks
                                   text-chunk-pieces)
 
@@ -33,11 +35,16 @@
         print printable println prn show split starts-with?
         str subs trim upper-case whitespace?)
 
-(rust-type formatter "std::fmt::Formatter<'_>" (drop none))
+(deftype formatter
+  (rust "std::fmt::Formatter<'_>")
+  (drop none))
 
-(rust-type fmt-result "std::fmt::Result" (drop none))
+(deftype fmt-result
+  (rust "std::fmt::Result")
+  (drop none))
 
-(rust-trait display "std::fmt::Display"
+(deftrait display
+  (rust "std::fmt::Display")
   (method fmt
     (fn ((ref self) (mut formatter))
       fmt-result))
@@ -65,12 +72,14 @@
   (parse-error f64)
   (where ((a display)) (ref a)))
 
-(rust-trait printable "std::fmt::Display"
+(deftrait printable
+  (rust "std::fmt::Display")
   (includes display)
   (help "a generic function prints only `display` types: give the parameter a type, or print the value with `prn`")
   duration)
 
-(rust-trait debug "std::fmt::Debug"
+(deftrait debug
+  (rust "std::fmt::Debug")
   bool char str string io-error i8 i16 i32 i64 i128 isize u8
   u16 u32 u64 u128 usize f32 f64 duration instant
   (parse-error bool)
@@ -98,7 +107,8 @@
   (where ((a debug)) (box a))
   (where ((a debug) (b debug)) (pair a b)))
 
-(rust-trait show "crate::rt::Show"
+(deftrait show
+  (rust "crate::rt::Show")
   (method write-form
     (fn ((ref self) (mut formatter))
       fmt-result))
@@ -179,25 +189,26 @@
   (rust "crate::rt::Shown({0}).to_string()"
     (where ((a show)) (fn ((ref a)) string))))
 
-(rust-type parse-bool-error
-  "std::str::ParseBoolError"
+(deftype parse-bool-error
+  (rust "std::str::ParseBoolError")
   (drop none))
 
-(rust-type parse-char-error
-  "std::char::ParseCharError"
+(deftype parse-char-error
+  (rust "std::char::ParseCharError")
   (drop none))
 
-(rust-type infallible "std::convert::Infallible")
+(deftype infallible (rust "std::convert::Infallible"))
 
-(rust-type parse-int-error
-  "std::num::ParseIntError"
+(deftype parse-int-error
+  (rust "std::num::ParseIntError")
   (drop none))
 
-(rust-type parse-float-error
-  "std::num::ParseFloatError"
+(deftype parse-float-error
+  (rust "std::num::ParseFloatError")
   (drop none))
 
-(rust-trait from-str "std::str::FromStr"
+(deftrait from-str
+  (rust "std::str::FromStr")
   (associated (parse-error target) "Err")
   (where () bool (parse-error parse-bool-error))
   (where () char (parse-error parse-char-error))
@@ -225,7 +236,8 @@
   (rust "{0}.lines()"
     (fn ((ref str)) (iterator (ref str)))))
 
-(rust-trait pattern "crate::rt::Separator"
+(deftrait pattern
+  (rust "crate::rt::Separator")
   (help "to split on an owned `string`, borrow it with `as-str`")
   (ref str)
   (ref (ref str))
@@ -243,7 +255,8 @@
     (char "{0}.split({1})")
     ((fn (char) bool) "{0}.split({1})")))
 
-(rust-trait joinable "crate::rt::Join"
+(deftrait joinable
+  (rust "crate::rt::Join")
   (help "`join` takes a vector or a slice of `string` or `(ref str)` items: turn other items into text first, as in `(join (collect (map (iter items) str)) \", \")`, and collect an iterator, as in `(join (collect items) \", \")`; both allocate the vector")
   (vec string)
   (vec (ref str))
@@ -255,7 +268,8 @@
     (where ((items joinable))
       (fn ((ref items) (ref str)) string))))
 
-(rust-trait prefixed "crate::rt::StartsWith"
+(deftrait prefixed
+  (rust "crate::rt::StartsWith")
   str string
   (where ((text prefixed)) (ref text)))
 

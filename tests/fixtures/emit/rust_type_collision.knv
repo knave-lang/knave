@@ -1,4 +1,4 @@
-(rust-type (wrapped item) "Wrapper<{0}>")
+(deftype (wrapped item) (rust "Wrapper<{0}>"))
 
 (def wrap-new
   (rust "Wrapper::new({0})"

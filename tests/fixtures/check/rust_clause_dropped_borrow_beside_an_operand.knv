@@ -22,7 +22,8 @@
       (fn (a string) bool))
     (integer "{1} == {0}")))
 
-(rust-trait parts "crate::Parts"
+(deftrait parts
+  (rust "crate::Parts")
   (with string (ref string))
   (with i64 string))
 

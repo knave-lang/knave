@@ -14,4 +14,4 @@
 (deftrait sized
   (size (fn ((ref self)) i64)))
 
-(rust-type (boxed item) "Box<{0}>")
+(deftype (boxed item) (rust "Box<{0}>"))

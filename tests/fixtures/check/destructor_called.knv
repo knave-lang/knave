@@ -1,4 +1,5 @@
-(rust-trait releaser "core::ops::Drop"
+(deftrait releaser
+  (rust "core::ops::Drop")
   (method release (fn ((mut self)) unit)))
 
 (defstruct session

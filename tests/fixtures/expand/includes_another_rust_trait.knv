@@ -1,5 +1,8 @@
-(rust-trait shown "std::fmt::Debug" bool)
+(deftrait shown
+  (rust "std::fmt::Debug")
+  bool)
 
-(rust-trait printed "std::fmt::Display"
+(deftrait printed
+  (rust "std::fmt::Display")
   (includes shown)
   char)

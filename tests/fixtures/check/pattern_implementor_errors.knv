@@ -1,4 +1,5 @@
-(rust-trait shown "std::fmt::Display"
+(deftrait shown
+  (rust "std::fmt::Display")
   i64
   (where ((a shown)) (ref a)))
 
@@ -29,9 +30,13 @@
 
 (defn same? (left right) (= left right))
 
-(rust-trait everything "Everything" (where (a) a))
+(deftrait everything
+  (rust "Everything")
+  (where (a) a))
 
-(rust-trait labeled "std::fmt::Display" (ref str))
+(deftrait labeled
+  (rust "std::fmt::Display")
+  (ref str))
 
 (def to-label
   (rust "{0}.to_string()"

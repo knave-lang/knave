@@ -1,23 +1,23 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/unsupported_trait_claim.knv
 ---
 warning[L0217]: `point-eq` binds the Rust trait that `eq` already binds
- --> check/unsupported_trait_claim.knv:5:13
+ --> check/unsupported_trait_claim.knv:5:11
   |
-5 | (rust-trait point-eq "Eq" point)
-  |             ^^^^^^^^ this also binds `Eq`
+5 | (deftrait point-eq
+  |           ^^^^^^^^ this also binds `Eq`
   |
   = note: two traits that bind one Rust trait can disagree about its implementors
   = help: use `eq`, or give `point-eq` a different Rust trait
   = note: run `knave doc L0217` for an explanation
 
 error[L0421]: `point` does not derive `point-eq`
- --> check/unsupported_trait_claim.knv:5:27
+ --> check/unsupported_trait_claim.knv:7:3
   |
-5 | (rust-trait point-eq "Eq" point)
-  |                           ^^^^^ this struct does not derive `point-eq`
+7 |   point)
+  |   ^^^^^ this struct does not derive `point-eq`
   |
-  = help: remove `point` from this `rust-trait`, or list a type that Rust implements `point-eq` for
+  = help: remove `point` from this `deftrait`, or list a type that Rust implements `point-eq` for
   = note: run `knave doc L0421` for an explanation

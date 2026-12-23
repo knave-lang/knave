@@ -16,7 +16,7 @@ impl RustSchemeContext for TypeChecker {
         binding: BindingId,
     ) -> Result<Scheme, Diagnostic> {
         let lowered = (self.written_schemes()).lower_declared_template(template, binding)?;
-        Ok(lowered.reported_into(&mut self.diagnostics))
+        Ok(lowered.reported_into(&mut self.reports.diagnostics))
     }
 
     fn clause_check(&mut self) -> ClauseCheck<'_> {

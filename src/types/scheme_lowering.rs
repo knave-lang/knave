@@ -160,7 +160,7 @@ mod tests {
             .written_schemes()
             .lower_signature(&Fixture::integer(), definition)
             .expect("a primitive lowers");
-        let scheme = lowered.reported_into(&mut fixture.checker.diagnostics);
+        let scheme = lowered.reported_into(&mut fixture.checker.reports.diagnostics);
         assert!(scheme.params.is_empty());
         assert!(scheme.lifetimes.is_empty());
     }
@@ -182,7 +182,7 @@ mod tests {
             .written_schemes()
             .lower_signature(&written, variable)
             .expect("the scheme lowers");
-        let scheme = lowered.reported_into(&mut fixture.checker.diagnostics);
+        let scheme = lowered.reported_into(&mut fixture.checker.reports.diagnostics);
         assert_eq!(scheme.lifetimes, vec![lifetime]);
         assert_eq!(scheme.params.len(), 1);
         assert_eq!(scheme.body, Type::Generic(scheme.params[0].id));
@@ -206,7 +206,7 @@ mod tests {
             .written_schemes()
             .lower_signature(&written, variable)
             .expect("the scheme lowers");
-        let scheme = lowered.reported_into(&mut fixture.checker.diagnostics);
+        let scheme = lowered.reported_into(&mut fixture.checker.reports.diagnostics);
         assert_eq!(scheme.params[0].bounds, vec![Bound::plain(display)]);
     }
 

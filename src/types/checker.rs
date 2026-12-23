@@ -91,6 +91,7 @@ use super::projection_check::ProjectionCheck;
 use super::projection_facts::ProjectionFacts;
 use super::recursive_try_warning::RecursiveTryWarning;
 use super::reopened_positions::ReopenedPositions;
+use super::reports::Reports;
 use super::round_errors::RoundErrors;
 use super::round_facts::RoundFacts;
 use super::row_settlement::RowSettlement;
@@ -106,7 +107,7 @@ use super::traits::{DerivePass, DerivePassSources, DeriveRules};
 use super::try_conversion::TryConversion;
 use super::ty::{Bound, Scheme, Type, TypeVar};
 use super::type_variables::TypeVariables;
-use super::typed::{CheckWork, TypedProgram};
+use super::typed::TypedProgram;
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unification::Unification;
@@ -133,16 +134,9 @@ pub struct TypeChecker {
     pub(super) generics: GenericRegistry,
     pub(super) schemes: SchemeEnvironment,
     pub(super) scope: BodyScope,
-    pub(super) diagnostics: Diagnostics,
-    pub(super) warnings: Diagnostics,
-    pub(super) open_annotations: super::open_annotations::OpenAnnotations,
-    projection_check: ProjectionCheck,
     pub(super) deferred: DeferredDecisions,
-    pub(super) vector_bases: FxHashSet<Span>,
     pub(super) records: TypingRecords,
-    reported_unknown_try_groups: FxHashSet<BindingId>,
-    pub(super) checking: CheckWork,
-    pub(super) inferring: super::inferred_span::InferredSpan,
+    pub(super) reports: Reports,
 }
 
 impl TypeChecker {
@@ -155,16 +149,9 @@ impl TypeChecker {
             generics: GenericRegistry::default(),
             schemes: SchemeEnvironment::default(),
             scope: BodyScope::default(),
-            diagnostics: Diagnostics::default(),
-            warnings: Diagnostics::default(),
-            open_annotations: super::open_annotations::OpenAnnotations::default(),
-            projection_check: ProjectionCheck::default(),
             deferred: DeferredDecisions::default(),
-            vector_bases: FxHashSet::default(),
             records: TypingRecords::new(Inline::template_borrows()),
-            reported_unknown_try_groups: FxHashSet::default(),
-            checking: CheckWork::default(),
-            inferring: super::inferred_span::InferredSpan::default(),
+            reports: Reports::default(),
         }
     }
 
@@ -194,9 +181,9 @@ impl TypeChecker {
             if outcomes.fail_when_blocked(dependencies, &bindings) {
                 continue;
             }
-            let reported_before = self.diagnostics.len();
+            let reported_before = self.reports.diagnostics.len();
             typed.extend(self.check_component(&members));
-            let reported_errors = self.diagnostics.len() - reported_before;
+            let reported_errors = self.reports.diagnostics.len() - reported_before;
             self.schemes
                 .outcomes
                 .finish_group(dependencies, &bindings, reported_errors);
@@ -238,7 +225,7 @@ impl TypeChecker {
     }
 
     pub(super) fn open_field_reads(&mut self) -> super::fields::OpenFieldReads<'_> {
-        let reads = self.open_annotations.reads_mut();
+        let reads = self.deferred.open_annotations.reads_mut();
         super::fields::OpenFieldReads::new(&mut self.unifier, reads, &self.declarations)
     }
 
@@ -371,7 +358,7 @@ impl TypeChecker {
             bindings: &self.bindings,
             generics: self.generics.params(),
             collected: &self.collected,
-            enclosing: self.inferring.innermost(),
+            enclosing: self.scope.innermost_span(),
         };
         (
             tables,
@@ -399,7 +386,7 @@ impl TypeChecker {
         let prelude = &self.collected.checking_facts.prelude_definitions;
         let group = self.schemes.order.recursive_group();
         let warning = RecursiveTryWarning::new(group, &self.bindings, prelude);
-        warning.report_once(value, span, &mut self.reported_unknown_try_groups)
+        warning.report_once(value, span, &mut self.reports.reported_unknown_try_groups)
     }
 
     pub(super) fn passing_facts(&self) -> PassingFacts<'_> {
@@ -412,7 +399,7 @@ impl TypeChecker {
             bindings: &self.bindings,
             generics: self.generics.params(),
             collected: &self.collected,
-            enclosing: self.inferring.innermost(),
+            enclosing: self.scope.innermost_span(),
         }
     }
 
@@ -485,8 +472,8 @@ impl TypeChecker {
         };
         let generics = GenericDeclarations::new(&mut self.generics, &mut self.unifier);
         let records = WrittenTypeRecords {
-            projection_check: &mut self.projection_check,
-            diagnostics: &mut self.diagnostics,
+            projection_check: &mut self.deferred.projection_check,
+            diagnostics: &mut self.reports.diagnostics,
         };
         let lowering = WrittenTypeLowering::new(facts, generics, records);
         (lowering, facts)
@@ -512,7 +499,7 @@ impl TypeChecker {
     fn report_written_projections(&mut self) {
         let (check, facts) = self.projection_parts();
         let problems = check.check_written_projections(&facts);
-        self.diagnostics.extend(problems);
+        self.reports.diagnostics.extend(problems);
     }
 
     fn derive_pass(&mut self) -> DerivePass<'_> {
@@ -522,7 +509,7 @@ impl TypeChecker {
             generics: &mut self.generics,
             unifier: &mut self.unifier,
             changed_structs: &self.records.changed_structs,
-            diagnostics: &mut self.diagnostics,
+            diagnostics: &mut self.reports.diagnostics,
         })
     }
 
@@ -534,7 +521,7 @@ impl TypeChecker {
             bindings: &self.bindings,
             display,
             records: &mut self.records,
-            diagnostics: &mut self.diagnostics,
+            diagnostics: &mut self.reports.diagnostics,
             label_requests: &mut self.deferred.label_requests,
         })
     }
@@ -548,7 +535,7 @@ impl TypeChecker {
             unifier: &self.unifier,
             display,
         };
-        (&mut self.projection_check, facts)
+        (&mut self.deferred.projection_check, facts)
     }
 
     pub(super) fn instantiation(&mut self) -> Instantiation<'_> {
@@ -593,7 +580,7 @@ impl TypeChecker {
                 Ok(value) => typed.push((member.binding, value)),
                 Err(diagnostic) => {
                     if let Some(reported) = signatures.unrepeated(member.binding, diagnostic) {
-                        self.diagnostics.push(reported);
+                        self.reports.diagnostics.push(reported);
                     }
                     self.schemes.outcomes.fail([member.binding]);
                     let failed = self.generic_declarations().failed_scheme();
@@ -602,7 +589,7 @@ impl TypeChecker {
             }
         }
         let failed_writes = self.open_collections().close();
-        self.diagnostics.extend(failed_writes);
+        self.reports.diagnostics.extend(failed_writes);
         let decided = self.decide_pending_borrows();
         self.reopened_positions().close();
         for (binding, value) in &mut typed {
@@ -666,7 +653,7 @@ impl TypeChecker {
     fn prepare_member(&mut self, member: &Definition, signatures: &mut ComponentSignatures) {
         if let Some((signature, _)) = self.collected.signatures.get(&member.binding).cloned() {
             let lowered = (self.written_schemes()).lower_signature(&signature, member.binding);
-            match lowered.map(|lowered| lowered.reported_into(&mut self.diagnostics)) {
+            match lowered.map(|lowered| lowered.reported_into(&mut self.reports.diagnostics)) {
                 Ok(scheme) => {
                     if self
                         .declarations
@@ -685,7 +672,7 @@ impl TypeChecker {
                 }
                 Err(diagnostic) => {
                     signatures.record_refusal(member.binding, &diagnostic);
-                    self.diagnostics.push(diagnostic);
+                    self.reports.diagnostics.push(diagnostic);
                     self.schemes
                         .component
                         .expect(member.binding, self.unifier.fresh());
@@ -825,7 +812,7 @@ impl TypeChecker {
         };
         let configured = |facts: &RoundFacts| {
             let mut checker = Self::new::<Inline>(program.bindings.clone());
-            checker.checking = facts.checking();
+            checker.records.checking = facts.checking();
             checker.records.changed_structs = changed_structs.clone();
             checker.schemes = SchemeEnvironment::new(pinned.clone());
             checker.collected.literals = LiteralState::new(
@@ -833,8 +820,9 @@ impl TypeChecker {
                 inferred_copies.clone(),
                 literal_parameters,
             );
-            checker.vector_bases = facts.vector_bases().clone();
-            checker.open_annotations = OpenAnnotations::new(Rc::clone(facts.settled_reads()));
+            checker.deferred.vector_bases = facts.vector_bases().clone();
+            checker.deferred.open_annotations =
+                OpenAnnotations::new(Rc::clone(facts.settled_reads()));
             checker.collected.call_origins = MacroOrigins::new(Rc::clone(&program.call_origins));
             checker
         };
@@ -866,17 +854,17 @@ impl TypeChecker {
         super::finalize::Finalizer::new(&mut self).definitions(graph.order(), &mut definitions);
         self.absorb_impls(&round.every_impl(), &definitions, &mut round);
         if let Some(grown) = round.into_rerun() {
-            return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.checking);
+            return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.records.checking);
         }
-        let shared = self.open_annotations.take_requested();
+        let shared = self.deferred.open_annotations.take_requested();
         if !shared.is_empty() {
-            return CheckRound::Grown(RoundGrowth::SharedFields(shared), self.checking);
+            return CheckRound::Grown(RoundGrowth::SharedFields(shared), self.records.checking);
         }
         ObligationDischarge::new(&mut self).discharge_obligations(ObligationPass::Final);
         self.report_written_projections();
         let shared = SharedDefinitions::new(&self.schemes.schemes, graph.dependencies());
-        let errors = RoundErrors::of(&self.diagnostics, program, shared);
-        let open = (self.open_annotations).end_round(&self.unifier, errors.as_ref());
+        let errors = RoundErrors::of(&self.reports.diagnostics, program, shared);
+        let open = (self.deferred.open_annotations).end_round(&self.unifier, errors.as_ref());
         FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
         self.program_end_checks().check(program, &definitions);
         let unsettled = self.open_collections().unsettled();
@@ -901,9 +889,7 @@ impl TypeChecker {
             implied_bounds: self.schemes.implied_bounds,
             deferred: self.deferred,
             records: self.records,
-            diagnostics: self.diagnostics,
-            warnings: self.warnings,
-            checking: self.checking,
+            reports: self.reports,
         })
     }
 }
@@ -928,7 +914,7 @@ impl DischargeContext for TypeChecker {
             bindings: &self.bindings,
             unifier: &self.unifier,
             display: self.display(),
-            projection_check: &self.projection_check,
+            projection_check: &self.deferred.projection_check,
             signature_names: self.signature_names(),
         }
     }
@@ -951,11 +937,11 @@ impl DischargeContext for TypeChecker {
         read: String,
         origins: BoundOrigins,
     ) {
-        self.open_annotations.hold(problems, read, origins);
+        self.deferred.open_annotations.hold(problems, read, origins);
     }
 
     fn report(&mut self, diagnostic: Diagnostic) {
-        self.diagnostics.push(diagnostic);
+        self.reports.diagnostics.push(diagnostic);
     }
 }
 

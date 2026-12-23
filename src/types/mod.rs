@@ -144,6 +144,7 @@ mod labeled_fields;
 mod lazy_literal_flow;
 mod lifetime_ties;
 mod link_sources;
+mod literal_bounds;
 mod literal_default;
 mod literal_defaults;
 mod literal_fit;

@@ -1,16 +1,16 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::admissible_types::AdmissibleTypes;
+use super::literal_bounds::LiteralBounds;
 use super::literal_hold::LiteralHold;
 use super::literal_uses::LiteralUses;
 use super::open_body::OpenBody;
 use super::pasted_literals::PastedLiterals;
 use super::pasted_type::PastedType;
 use super::shown_program::ShownProgram;
-use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
+use super::ty::{GenericId, GenericParam, Scheme, Type};
 use super::type_paster::TypePaster;
 use super::typed::TypedDefinition;
-use crate::core::PrimitiveType;
 
 pub(super) struct SuggestedSignature<'u, 'a> {
     definition: &'a TypedDefinition,
@@ -43,7 +43,7 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
             .collect();
         kept.contains(&disputed).then(|| {
             let decided = self.one_types(|generic| !kept.contains(&generic));
-            self.pasted(&self.with_literal_bounds(self.scheme_with(&decided)))
+            self.pasted(&self.literal_bounds().added_to(self.scheme_with(&decided)))
         })
     }
 
@@ -58,7 +58,7 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
 
     fn body_accepts(&self, literal: GenericId) -> bool {
         let decided = self.one_types(|generic| generic != literal);
-        let scheme = self.with_literal_bounds(self.scheme_with(&decided));
+        let scheme = self.literal_bounds().added_to(self.scheme_with(&decided));
         let generics = (scheme.params.iter())
             .map(|param| (param.id, param.clone()))
             .collect();
@@ -148,36 +148,11 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
         }
     }
 
+    fn literal_bounds(&self) -> LiteralBounds<'a> {
+        LiteralBounds::new(self.program.latest)
+    }
+
     fn pasted(&self, scheme: &Scheme) -> PastedType {
         TypePaster::paste_scheme(self.program.display, scheme)
-    }
-
-    fn with_literal_bounds(&self, scheme: Scheme) -> Scheme {
-        let params = (scheme.params.iter())
-            .map(|param| self.with_literal_bound(param))
-            .collect();
-        Scheme { params, ..scheme }
-    }
-
-    fn with_literal_bound(&self, param: &GenericParam) -> GenericParam {
-        let mut bounded = param.clone();
-        let literal_bound = self.literal_bound(param.id).filter(|bound| {
-            !param
-                .bounds
-                .iter()
-                .any(|known| known.binding == bound.binding)
-        });
-        bounded.bounds.extend(literal_bound);
-        bounded
-    }
-
-    fn literal_bound(&self, generic: GenericId) -> Option<Bound> {
-        let literal = self.program.latest.literal_kind(generic)?;
-        let accepted: Vec<Type> = PrimitiveType::all()
-            .filter(|primitive| literal.accepts(*primitive))
-            .map(Type::Primitive)
-            .collect();
-        let traits = self.program.latest.typed().declarations.traits().table();
-        traits.implemented_exactly_by(&accepted).map(Bound::plain)
     }
 }

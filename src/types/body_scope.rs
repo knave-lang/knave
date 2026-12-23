@@ -1,10 +1,13 @@
 use super::function_frame::FunctionFrame;
+use super::inferred_span::InferredSpan;
 use super::locals::Locals;
+use crate::source::Span;
 
 #[derive(Default)]
 pub(super) struct BodyScope {
     locals: Locals,
     frame: Option<FunctionFrame>,
+    inferring: InferredSpan,
 }
 
 impl BodyScope {
@@ -30,5 +33,15 @@ impl BodyScope {
 
     pub(super) fn restore_frame(&mut self, enclosing: Option<FunctionFrame>) {
         self.frame = enclosing;
+    }
+
+    pub(super) fn enclosing(&self) -> Option<Span> {
+        self.inferring.innermost()
+    }
+}
+
+impl AsMut<InferredSpan> for BodyScope {
+    fn as_mut(&mut self) -> &mut InferredSpan {
+        &mut self.inferring
     }
 }

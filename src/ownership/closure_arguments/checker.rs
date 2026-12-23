@@ -2,7 +2,6 @@ use super::body_entry::BodyEntry;
 use super::certain_ties::CertainTies;
 use super::closure_results::ClosureResults;
 use super::enclosing_bodies::EnclosingBodies;
-use super::held_borrows::HeldBorrows;
 use super::iterated_items::IteratedItems;
 use super::lasting_parameters::LastingParameters;
 use super::let_values::LetValues;
@@ -68,7 +67,7 @@ impl<'p> ClosureArguments<'p> {
                     tying: TyingFunctions::new(self.program, self.definitions, &lets),
                     results: &results,
                     lasting: &lasting,
-                    bodies: EnclosingBodies::new(&rules, HeldBorrows::new(self.program)),
+                    bodies: EnclosingBodies::new(self.program, &rules),
                     diagnostics: Vec::new(),
                 }
                 .diagnostics()

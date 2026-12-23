@@ -8,7 +8,7 @@ use crate::ownership::dropped_value::DroppedValue;
 use crate::ownership::loans::{BodyFacts, BodyWalk, BorrowOrigin, HeldValue, LoanRules};
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
-use crate::types::{PassedCall, TypedBinder, TypedLambda};
+use crate::types::{DeclaredTypes, PassedCall, TypedBinder, TypedLambda, TypedProgram};
 
 struct EnclosingBody<'w> {
     lambda: &'w TypedLambda,
@@ -17,6 +17,7 @@ struct EnclosingBody<'w> {
 }
 
 pub struct EnclosingBodies<'w> {
+    declared: DeclaredTypes<'w>,
     rules: &'w LoanRules<'w>,
     borrows: HeldBorrows<'w>,
     bodies: Vec<EnclosingBody<'w>>,
@@ -30,8 +31,9 @@ impl EnclosingBody<'_> {
             .find(|parameter| parameter.binding == binding)
     }
 
-    fn dropped(&self, binding: BindingId) -> Option<DroppedValue> {
-        OwnedValues::new(self.lambda, ParameterOwner::Function).of(binding)
+    fn dropped(&self, declared: &DeclaredTypes<'_>, binding: BindingId) -> Option<DroppedValue> {
+        OwnedValues::new(self.lambda, ParameterOwner::Function)
+            .unless_held_as_view(binding, declared)
     }
 
     fn shares_the_facts_around_it(&self) -> bool {
@@ -40,10 +42,11 @@ impl EnclosingBody<'_> {
 }
 
 impl<'w> EnclosingBodies<'w> {
-    pub fn new(rules: &'w LoanRules<'w>, borrows: HeldBorrows<'w>) -> Self {
+    pub fn new(program: &'w TypedProgram, rules: &'w LoanRules<'w>) -> Self {
         Self {
+            declared: DeclaredTypes::new(program.declarations.types()),
             rules,
-            borrows,
+            borrows: HeldBorrows::new(program),
             bodies: Vec::new(),
         }
     }
@@ -61,7 +64,9 @@ impl<'w> EnclosingBodies<'w> {
     }
 
     pub fn dropped(&self, binding: BindingId) -> Option<DroppedValue> {
-        self.bodies.iter().find_map(|body| body.dropped(binding))
+        self.bodies
+            .iter()
+            .find_map(|body| body.dropped(&self.declared, binding))
     }
 
     pub fn source(&self, value: HeldValue) -> BindingSource {

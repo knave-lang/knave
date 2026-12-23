@@ -33,8 +33,9 @@ impl CopiedParameters {
         }
     }
 
-    pub fn copies_of(&self, parameter: BindingId) -> &[BindingId] {
-        self.copies.get(&parameter).map_or(&[], Vec::as_slice)
+    pub fn sharing(&self, parameter: BindingId) -> impl Iterator<Item = BindingId> {
+        let copies = self.copies.get(&parameter).into_iter().flatten().copied();
+        std::iter::once(parameter).chain(copies)
     }
 
     pub fn copies_of_function(&self, reader: BindingId) -> &[BindingId] {

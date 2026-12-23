@@ -35,14 +35,13 @@ impl InferredModes {
             if stronger == current {
                 continue;
             }
-            self.modes.insert(parameter, stronger);
-            for copy in copied.copies_of(parameter) {
-                self.modes.insert(*copy, stronger);
-            }
             changed = true;
-            if stronger == ParamMode::Own {
-                self.first_owning_uses
-                    .insert(parameter, usage.owning_uses[&parameter]);
+            for shared in copied.sharing(parameter) {
+                self.modes.insert(shared, stronger);
+                if stronger == ParamMode::Own {
+                    let owning_use = usage.owning_uses[&parameter];
+                    self.first_owning_uses.insert(shared, owning_use);
+                }
             }
         }
         changed

@@ -1,0 +1,15 @@
+(defstruct point
+  :x int)
+
+(struct size (width int))
+
+(deftype stopwatch (rust "std::time::Instant"))
+
+(enum signal stop go)
+
+(defn main ()
+  (println (len (cases point)))
+  (println (len (cases size)))
+  (println (len (cases stopwatch)))
+  (println (len (cases signal)))
+  (println (len (cases (vec int)))))

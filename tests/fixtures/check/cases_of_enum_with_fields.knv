@@ -1,0 +1,15 @@
+(defenum shape
+  square
+  (circle float)
+  (labeled :text string))
+
+(defmacro defswitch (name)
+  (template (defenum (unquote name)
+              off
+              (dimmed int))))
+
+(defswitch lamp)
+
+(defn main ()
+  (println (len (cases shape)))
+  (println (len (cases lamp))))

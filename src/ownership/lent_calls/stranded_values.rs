@@ -94,8 +94,7 @@ impl<'p> StrandedValues<'_, 'p> {
 
     fn takes_functions_in_data(&self, call: &PassedCall<'p>) -> bool {
         (self.lent.called_definition(call.callee)).is_some_and(|definition| {
-            (self.settled.parameters(definition).iter())
-                .any(|parameter| KeptFunctions::are_in_data(parameter))
+            (self.settled.parameters(definition).iter()).any(KeptFunctions::are_in_data)
         })
     }
 

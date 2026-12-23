@@ -8,6 +8,9 @@
 (defstruct counter
   :id int)
 
+(defstruct badge
+  :id int)
+
 (derive ticket copy clone)
 
 (derive light copy clone)
@@ -24,5 +27,8 @@
 
 (impl destructor counter
   (drop (self) (println "counter")))
+
+(impl destructor badge
+  (drop (self) (println "badge")))
 
 (defn main () (do))

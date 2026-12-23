@@ -6,6 +6,14 @@
   (full string)
   empty)
 
+(defstruct (labeled item)
+  :name string
+  :item item
+  :id int)
+
+(impl destructor (labeled item)
+  (drop (self) (println "labeled")))
+
 (impl destructor (cell item)
   (drop (self) (println "cell")))
 
@@ -20,7 +28,10 @@
     ((full text) text)
     (empty (str ""))))
 
+(defn renumbered (from) (assoc from :id 2))
+
 (defn main ()
+  (println (:id (renumbered (->labeled :name (str "c") :item 1 :id 1))))
   (println (item-or (cell/has 1) 2)
            (text-of (slot/full (str "a"))))
   (let (name (str "b")

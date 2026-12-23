@@ -369,6 +369,12 @@ mod tests {
             (defn pick (x) (if x (if x 1 2) 2))
             (defn main () (println (pick true)))";
 
+        const LOCAL_WITHOUT_A_WRITTEN_TYPE: &str = "
+            (defn main () (let (year 2025) (println year)))";
+
+        const LOCAL_WITH_A_WRITTEN_TYPE: &str = "
+            (defn main () (let ((year int) 2025) (println year)))";
+
         const RECURSIVE_IMPL_WITHOUT_A_BODY_BOUND: &str = "
             (defstruct (chain a) :value a :depth int)
             (deftrait walk (walk (fn ((ref self)) bool)))
@@ -530,6 +536,16 @@ mod tests {
         assert_eq!(
             nested.inferred_expressions_of_the_open_run(),
             flat.inferred_expressions_of_the_open_run() + operands_of_an_if
+        );
+    }
+
+    #[test]
+    fn the_value_of_a_local_with_a_written_type_counts_as_an_inferred_expression() {
+        let inferred = RunsFixture::new(RunsFixture::LOCAL_WITHOUT_A_WRITTEN_TYPE);
+        let written = RunsFixture::new(RunsFixture::LOCAL_WITH_A_WRITTEN_TYPE);
+        assert_eq!(
+            written.inferred_expressions_of_the_open_run(),
+            inferred.inferred_expressions_of_the_open_run()
         );
     }
 

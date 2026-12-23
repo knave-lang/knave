@@ -76,6 +76,7 @@ mod panic_hook;
 mod panic_kinds;
 mod panic_locations;
 mod panic_range;
+mod panic_span_encoding;
 mod panic_span_table;
 mod plan;
 mod planned_definitions;

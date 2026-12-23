@@ -7,12 +7,6 @@ struct PanicSpan {
 }
 
 impl super::PanicReport {
-    const PAYLOAD_BITS: usize = 5;
-    const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
-    const FIRST_SYMBOL: u8 = b'#';
-    const ARITHMETIC: usize = 1;
-    const INDEX: usize = 2;
-    const CALL: usize = 4;
     const INDEX_PANIC: &'static str = "index out of bounds: ";
     const ARITHMETIC_PANICS: [&'static str; 6] = [
         "attempt to add ",
@@ -65,21 +59,21 @@ impl super::PanicReport {
 
     fn kind_of(message: &str) -> usize {
         if message.starts_with(Self::INDEX_PANIC) {
-            Self::INDEX
+            PanicSpanEncoding::INDEX
         } else if Self::ARITHMETIC_PANICS
             .iter()
             .any(|panic| message.starts_with(panic))
         {
-            Self::ARITHMETIC
+            PanicSpanEncoding::ARITHMETIC
         } else {
-            Self::CALL
+            PanicSpanEncoding::CALL
         }
     }
 
     fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
         let starting = || Self::spans().filter(|span| span.start == position);
         let mut able = starting().filter(|span| span.kinds & kind != 0);
-        let named = if kind == Self::INDEX {
+        let named = if kind == PanicSpanEncoding::INDEX {
             able.next()
         } else {
             able.last()
@@ -108,13 +102,13 @@ impl super::PanicReport {
     fn numbers() -> impl Iterator<Item = usize> {
         let mut symbols = Self::ENCODED
             .bytes()
-            .map(|symbol| usize::from(symbol - Self::FIRST_SYMBOL));
+            .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
         std::iter::from_fn(move || {
             let mut number = 0;
-            for shift in (0..).step_by(Self::PAYLOAD_BITS) {
+            for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
                 let symbol = symbols.next()?;
-                number |= (symbol % Self::CONTINUES) << shift;
-                if symbol < Self::CONTINUES {
+                number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                if symbol < PanicSpanEncoding::CONTINUES {
                     break;
                 }
             }

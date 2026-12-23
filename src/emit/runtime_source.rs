@@ -38,6 +38,8 @@ impl RuntimeSource {
     pub const RUN_MARKER: &'static str = include_str!("../../prelude/runtime/run_marker.rs");
     pub const TEST_RUN: &'static str = include_str!("../../prelude/runtime/test_run.rs");
     pub const PANIC_HOOK: &'static str = include_str!("../../prelude/runtime/panic_hook.rs");
+    pub const PANIC_SPAN_ENCODING: &'static str =
+        include_str!("../../prelude/runtime/panic_span_encoding.rs");
     pub const PANIC_REPORT: &'static str = include_str!("../../prelude/runtime/panic_report.rs");
     pub const RUN_TEST: &'static str = include_str!("../../prelude/runtime/run_test.rs");
     pub const MAX: &'static str = include_str!("../../prelude/runtime/max.rs");

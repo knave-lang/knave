@@ -1,6 +1,7 @@
 use super::emitted_code::EmittedCode;
 use super::panic_locations::PanicLocations;
 use super::panic_range::PanicRange;
+use super::panic_span_encoding::PanicSpanEncoding;
 use super::rust_positions::RustPositions;
 use super::writer::SpanMap;
 use crate::source::{LineStarts, SourceId, SourceMap, Span};
@@ -21,10 +22,6 @@ pub struct PanicSpanTable<'a> {
 }
 
 impl<'a> PanicSpanTable<'a> {
-    const PAYLOAD_BITS: usize = 5;
-    const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
-    const FIRST_SYMBOL: u8 = b'#';
-
     pub fn new(code: &'a str, sources: &'a SourceMap) -> Self {
         Self {
             code,
@@ -82,16 +79,17 @@ impl<'a> PanicSpanTable<'a> {
     }
 
     fn push_number(&mut self, mut number: usize) {
-        while number >= Self::CONTINUES {
-            self.push_symbol(number % Self::CONTINUES + Self::CONTINUES);
-            number >>= Self::PAYLOAD_BITS;
+        while number >= PanicSpanEncoding::CONTINUES {
+            self.push_symbol(number % PanicSpanEncoding::CONTINUES + PanicSpanEncoding::CONTINUES);
+            number >>= PanicSpanEncoding::PAYLOAD_BITS;
         }
         self.push_symbol(number);
     }
 
     fn push_symbol(&mut self, symbol: usize) {
         let offset = u8::try_from(symbol).expect("a symbol fits in six bits");
-        self.encoded.push(char::from(Self::FIRST_SYMBOL + offset));
+        self.encoded
+            .push(char::from(PanicSpanEncoding::FIRST_SYMBOL + offset));
     }
 
     fn line(self) -> String {
@@ -108,6 +106,7 @@ impl<'a> PanicSpanTable<'a> {
 mod tests {
     use super::PanicSpanTable;
     use crate::emit::fragment::Fragment;
+    use crate::emit::panic_span_encoding::PanicSpanEncoding;
     use crate::emit::writer::RustWriter;
     use crate::source::{SourceMap, Span};
 
@@ -145,7 +144,7 @@ mod tests {
         fn line(files: &str, symbols: &[u8]) -> String {
             let encoded: String = symbols
                 .iter()
-                .map(|symbol| char::from(PanicSpanTable::FIRST_SYMBOL + symbol))
+                .map(|symbol| char::from(PanicSpanEncoding::FIRST_SYMBOL + symbol))
                 .collect();
             format!(
                 "impl crate::rt::PanicReport {{ const FILES: &'static [&'static str] = &[{files}]; const ENCODED: &'static str = r\"{encoded}\"; }}\n"

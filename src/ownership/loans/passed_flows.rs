@@ -90,3 +90,61 @@ impl<'c> PassedFlows<'c> {
             .fold(Holdings::default(), Holdings::merged)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::PassedFlows;
+    use crate::ownership::every_borrow_kept::EveryBorrowKept;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loan_slots::{Slot, SlotStep};
+    use crate::ownership::loans::body_walk::BodyWalk;
+    use crate::ownership::loans::loan_rules::LoanRules;
+    use crate::ownership::result_ties::ResultTies;
+    use crate::types::PassedCall;
+
+    struct NamedFunctionFixture {
+        source: LambdaSource,
+    }
+
+    impl NamedFunctionFixture {
+        const PROGRAM: &str = r#"
+(type second-of (where ('a 'b) (fn ((pair (ref 'a str) (ref 'b str))) (ref 'b str))))
+(defn second-of (p) (second p))
+(type beside
+  (where ('a 'b c)
+    (fn ((pair (ref 'a str) (ref 'b str)) (fn ((pair (ref 'a str) (ref 'b str))) c))
+      (pair (ref 'a str) c))))
+(defn beside (item read) (pair (first item) (read item)))
+(defn main ()
+  (local both (beside (pair "a" "b") second-of))
+  (println (first both)))
+"#;
+
+        fn new() -> Self {
+            Self {
+                source: LambdaSource::new(Self::PROGRAM),
+            }
+        }
+
+        fn half(index: usize) -> Slot {
+            Slot::TOP.step(SlotStep::Argument(index))
+        }
+
+        fn slots_given(&self, half: usize) -> Vec<Slot> {
+            let program = self.source.program();
+            let rules = LoanRules::new(program, ResultTies::new(program), EveryBorrowKept);
+            let call = PassedCall::of(self.source.bound("both")).expect("the value is a call");
+            let flows = PassedFlows::of(call, &BodyWalk::new(&rules))
+                .expect("the call passes a named function");
+            flows.links(0).carry(Self::half(half)).collect()
+        }
+    }
+
+    #[test]
+    fn a_named_function_gives_only_the_half_that_its_type_ties() {
+        let call = NamedFunctionFixture::new();
+        let [first, second] = [0, 1].map(NamedFunctionFixture::half);
+        assert_eq!(call.slots_given(0), [first]);
+        assert_eq!(call.slots_given(1), [second]);
+    }
+}

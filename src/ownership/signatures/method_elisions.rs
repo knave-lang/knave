@@ -111,11 +111,9 @@ impl<'r, 'a> MethodElisions<'r, 'a> {
         self.trait_of(definition).is_some()
     }
 
-    pub fn has_receiver(&self, method: BindingId) -> bool {
+    pub fn receiver(&self, method: BindingId) -> Option<ReceiverKind> {
         let name = self.program.bindings.get(method).name();
-        self.trait_of(method)
-            .and_then(|trait_binding| self.receiver_of(trait_binding, name))
-            .is_some()
+        self.receiver_of(self.trait_of(method)?, name)
     }
 
     pub fn lifetimes(&self, method: BindingId) -> Rc<MethodLifetimes> {

@@ -3,7 +3,9 @@ use rustc_hash::FxHashSet;
 use super::closure_tie::TiedLifetime;
 use super::let_values::LetValues;
 use crate::core::BindingId;
-use crate::ownership::signatures::{MethodElisions, SharedLifetimes, TraitMethodElisions};
+use crate::ownership::signatures::{
+    MethodElisions, MethodSignature, SharedLifetimes, TraitMethodElisions,
+};
 use crate::types::{
     DefinitionTable, ParameterRole, RecordedClosures, ResultRegions, TypedDefinition, TypedExpr,
     TypedExprKind, TypedLambda, TypedProgram,
@@ -75,11 +77,12 @@ impl<'p> LastingParameters<'p> {
         lambda: &TypedLambda,
     ) -> FxHashSet<BindingId> {
         let lifetimes = methods.lifetimes(definition.binding);
-        let is_named = lifetimes.shares_lifetime()
-            || (!methods.has_receiver(definition.binding)
-                && SharedLifetimes::new(self.program)
-                    .is_named_by_signature(&definition.value.ty, &definition.value));
-        if is_named {
+        let method = MethodSignature {
+            definition,
+            ty: &definition.value.ty,
+            receiver: methods.receiver(definition.binding),
+        };
+        if SharedLifetimes::new(self.program).is_named_by_method(&method, &lifetimes) {
             methods.shared_parameters(lambda, &lifetimes)
         } else {
             FxHashSet::default()

@@ -183,7 +183,8 @@ pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
 use regions::RegionRecord;
 pub use signatures::{
-    MethodElisions, MethodLifetimes, OpaqueBorrows, SharedLifetimes, TraitMethodElisions,
+    MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
+    TraitMethodElisions,
 };
 pub use tail_calls::TailCalls;
 pub use text::TextDecisions;

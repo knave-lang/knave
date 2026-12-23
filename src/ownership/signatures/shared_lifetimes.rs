@@ -1,3 +1,5 @@
+use super::method_elisions::MethodLifetimes;
+use super::method_signature::MethodSignature;
 use super::signature_borrows::SignatureBorrows;
 use crate::types::{
     ParameterRole, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedProgram,
@@ -17,7 +19,17 @@ impl<'a> SharedLifetimes<'a> {
             || self.is_named_by_signature(&definition.value.ty, &definition.value)
     }
 
-    pub fn is_named_by_signature(&self, signature: &Type, value: &TypedExpr) -> bool {
+    pub fn is_named_by_method(
+        &self,
+        method: &MethodSignature<'_>,
+        lifetimes: &MethodLifetimes,
+    ) -> bool {
+        lifetimes.shares_lifetime()
+            || (method.receiver.is_none()
+                && self.is_named_by_signature(method.ty, &method.definition.value))
+    }
+
+    fn is_named_by_signature(&self, signature: &Type, value: &TypedExpr) -> bool {
         let Type::Function(_, parameters, result) = signature else {
             return false;
         };

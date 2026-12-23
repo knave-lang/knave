@@ -37,25 +37,10 @@ impl<'a> DoubleNegation<'a> {
     }
 
     fn without_negation(fragments: &[Fragment]) -> Option<Vec<Fragment>> {
-        let (first, rest) = fragments.split_first()?;
-        let stripped = match first {
-            Fragment::Text(text) => {
-                let inner = text.strip_prefix(Self::NEGATION)?;
-                if inner.starts_with(Self::NEGATION) {
-                    return None;
-                }
-                Fragment::Text(inner.to_string())
-            }
-            Fragment::Spanned(span, inner) => {
-                Fragment::Spanned(*span, Self::without_negation(inner)?)
-            }
-            Fragment::Newline | Fragment::Indented(_) => return None,
-        };
-        Some(
-            std::iter::once(stripped)
-                .chain(rest.iter().cloned())
-                .collect(),
-        )
+        Fragment::without_prefix(fragments, |text| {
+            text.strip_prefix(Self::NEGATION)
+                .filter(|inner| !inner.starts_with(Self::NEGATION))
+        })
     }
 }
 

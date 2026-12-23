@@ -1,6 +1,7 @@
 mod argument_role;
 mod argument_start;
 mod assigned_in_place;
+mod borrowed_array;
 mod bound_before;
 mod bound_literal;
 mod bound_value;

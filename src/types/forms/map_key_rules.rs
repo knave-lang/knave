@@ -96,10 +96,9 @@ where
     fn is_borrowed(&mut self, borrow: &KeyBorrow) -> bool {
         let KeyBorrow { key, query, span } = borrow;
         let lent = Self::lent_key(key, query);
-        lent == query
-            || matches!(key, Type::Generic(_))
+        matches!(key, Type::Generic(_))
             || matches!(query, Type::Generic(_))
-            || self.settles_open_parts(lent, query, *span)
+            || self.context.unify(lent, query, *span).is_ok()
             || self.lends_through_a_row(borrow)
             || self.dereferences_to_the_key(borrow)
     }
@@ -110,10 +109,6 @@ where
         } else {
             key.referent()
         }
-    }
-
-    fn settles_open_parts(&mut self, lent: &Type, query: &Type, span: Span) -> bool {
-        (lent.has_vars() || query.has_vars()) && self.context.unify(lent, query, span).is_ok()
     }
 
     fn lends_through_a_row(&mut self, borrow: &KeyBorrow) -> bool {

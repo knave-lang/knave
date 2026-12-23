@@ -1,0 +1,33 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_returns_a_lasting_borrow.knv
+---
+2019
+2019
+4
+4
+4
+5
+2020
+2023
+Leaf
+5
+4
+5
+4
+5
+4
+Leaf2021
+Ariya2022
+5
+5
+2019
+1
+2020
+1
+1
+1
+0
+K 2024
+2024

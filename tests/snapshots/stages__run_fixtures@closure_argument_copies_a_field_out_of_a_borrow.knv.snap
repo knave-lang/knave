@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_copies_a_field_out_of_a_borrow.knv
+---
+2
+1
+2
+2
+2
+2
+2
+1
+2019
+3
+2

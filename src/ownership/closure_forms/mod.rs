@@ -2,7 +2,6 @@ mod borrow_sources;
 mod call_borrows;
 mod closure_needs;
 mod closure_uses;
-mod enclosing_lifetime;
 mod reference_layers;
 mod short_borrows;
 
@@ -11,6 +10,7 @@ use rustc_hash::FxHashSet;
 use super::aliases::LetAliases;
 use super::promoted_constants::PromotedConstants;
 use super::regions::LendingClosures;
+use super::signatures::SharedParameters;
 use crate::core::BindingId;
 use crate::types::{
     ClosureForms, DefinitionTable, ParameterRole, Parameterized, RecordedClosures, TypedDefinition,
@@ -20,14 +20,13 @@ use borrow_sources::BorrowSources;
 use call_borrows::CallBorrows;
 use closure_needs::ClosureNeeds;
 use closure_uses::{ClosureUse, ClosureUses};
-use enclosing_lifetime::EnclosingLifetime;
 use reference_layers::ReferenceLayers;
 use short_borrows::DefinitionBorrows;
 
 pub(super) struct ClosureFormChoice<'p> {
     program: &'p TypedProgram,
     lending: &'p LendingClosures,
-    enclosing: EnclosingLifetime<'p>,
+    enclosing: SharedParameters<'p>,
     calls: CallBorrows<'p>,
 }
 
@@ -40,7 +39,7 @@ impl ClosureFormChoice<'_> {
         let choice = ClosureFormChoice {
             program,
             lending,
-            enclosing: EnclosingLifetime::new(program, definitions),
+            enclosing: SharedParameters::new(program, definitions),
             calls: CallBorrows::new(program, definitions),
         };
         let untied = ClosureForms {
@@ -56,7 +55,7 @@ impl ClosureFormChoice<'_> {
 
     fn recorded_in(&self, definition: &TypedDefinition, mut forms: ClosureForms) -> ClosureForms {
         let aliases = LetAliases::unannotated_in(&definition.value);
-        let enclosing = self.enclosing.parameters_taking_it(definition);
+        let enclosing = self.enclosing.of(definition);
         let borrows = DefinitionBorrows {
             sources: BorrowSources::in_definition(&definition.value),
             calls: &self.calls,

@@ -1,0 +1,37 @@
+(defstruct car
+  :make string)
+
+(defstruct tagged
+  :make string
+  :tag str)
+
+(defstruct lot
+  :car (ref car))
+
+(def leaf (->car (str "Leaf")))
+
+(def ariya (->tagged (str "Ariya") "new"))
+
+(defn main ()
+  (let (name (str "Micra")
+        lots (vec (->lot (ref leaf)))
+        cars (vec (ref leaf))
+        pairs (vec (pair (ref ariya) 1))
+        beside-a-local (pair (ref ariya) (as-str name))
+        optional (vec (pair (some "four") (as-str name)))
+        size (fn (make) (len (make)))
+        show (fn (make) (println (len (make)))))
+    (println (size (fn ()
+                     (as-str (:make (:car (at lots 0)))))))
+    (println (size (fn () (as-str (:make (at cars 0))))))
+    (for-each (iter cars)
+      (fn (car)
+        (show (fn () (as-str (:make car))))))
+    (println (size (fn ()
+                     (as-str (:make (first (at pairs 0)))))))
+    (println (size (fn ()
+                     (as-str (:make (first beside-a-local))))))
+    (println (size (fn ()
+                     (unwrap (clone (first (at optional 0)))))))
+    (println (size (fn ()
+                     (unwrap (clone (deref (ref (first (at optional 0)))))))))))

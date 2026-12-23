@@ -1,0 +1,36 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defstruct plate
+  :label string)
+
+(trait labeled
+  (built (fn ((ref self)) car))
+
+  (named (fn ((ref str)) car)))
+
+(impl labeled plate
+  (built (self)
+    (let (show (fn (make) (make)))
+      (show (fn () (->car (:label self) 2019)))))
+
+  (named (label)
+    (let (show (fn (make) (make)))
+      (show (fn () (->car label 2020))))))
+
+(defn elided-in-the-result (name)
+  (let (show (fn (make) (make)))
+    (show (fn () (->car name 2021)))))
+
+(defn borrow-of-a-local ()
+  (let (name (str "Leaf")
+        show (fn (make) (:make (make))))
+    (println (show (fn () (->car (as-str name) 2022))))))
+
+(defn main ()
+  (borrow-of-a-local)
+  (let (front (->plate (str "K 2019"))
+        name (str "Ariya"))
+    (println (:make (built front)))
+    (println (:make (elided-in-the-result (as-str name))))))

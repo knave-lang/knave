@@ -1,0 +1,51 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/collection_copied_through_a_stored_reference.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/collection_copied_through_a_stored_reference.knv:9:25
+  |
+8 |   (let (garage (->garage (vec "Leaf"))
+  |         ------ this local is dropped when the function returns
+9 |         lot (->lot (ref garage)))
+  |                         ^^^^^^ this borrows a local value
+  |
+  = help: return an owned value with `(clone ...)`, or borrow from a parameter
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/collection_copied_through_a_stored_reference.knv:14:25
+   |
+13 |   (let (garage (->garage (vec "Leaf"))
+   |         ------ this local is dropped when the function returns
+14 |         lot (->lot (ref garage))
+   |                         ^^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/collection_copied_through_a_stored_reference.knv:21:31
+   |
+20 |   (let (garage (->garage (vec "Leaf"))
+   |         ------ this local is dropped when the function returns
+21 |         lots (vec (->lot (ref garage))))
+   |                               ^^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0518]: `garage.makes` changes while `makes` still borrows it
+  --> check/collection_copied_through_a_stored_reference.knv:28:12
+   |
+26 |         lot (->lot (ref garage))
+   |                         ------ `makes` borrows `garage` here
+27 |         makes (clone (:makes (:garage lot))))
+28 |     (push! (:makes garage) "Ariya")
+   |            ^^^^^^^^^^^^^^^ `garage.makes` changes here
+29 |     (println (len makes))))
+   |                   ----- `makes` is used here, after the change
+   |
+   = help: finish using `makes` before changing `garage.makes`, or copy what you need out of `garage` first
+   = note: run `knave doc L0518` for an explanation

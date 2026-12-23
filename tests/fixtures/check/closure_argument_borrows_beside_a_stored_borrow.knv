@@ -1,0 +1,67 @@
+(defstruct car
+  :make string
+  :tag str)
+
+(defstruct lot
+  :car car
+  :owner str)
+
+(def copy-of
+  (rust "{0}.clone()"
+    (where ((a clone)) (fn ((ref a)) a))))
+
+(defn make-of (car)
+  (as-str (:make car)))
+
+(defn field-of-a-reference ()
+  (let (car (->car (str "Leaf") "new")
+        borrowed (ref car)
+        size (fn (make) (len (make))))
+    (size (fn () (as-str (:make borrowed))))))
+
+(defn field-of-an-element ()
+  (let (cars (vec (->car (str "Leaf") "new"))
+        size (fn (make) (len (make))))
+    (size (fn () (as-str (:make (at cars 0)))))))
+
+(defn field-of-a-field ()
+  (let (lots (vec (->lot (->car (str "Leaf") "new") "Micra"))
+        size (fn (make) (len (make))))
+    (size (fn ()
+            (as-str (:make (:car (at lots 0))))))))
+
+(defn part-of-an-element ()
+  (let (pairs (vec (pair (str "Leaf") "new"))
+        size (fn (make) (len (make))))
+    (size (fn () (as-str (first (at pairs 0)))))))
+
+(defn field-of-an-item ()
+  (let (cars (vec (->car (str "Leaf") "new"))
+        show (fn (make) (println (len (make)))))
+    (for-each (iter cars)
+      (fn (car)
+        (show (fn () (as-str (:make car))))))))
+
+(defn field-of-a-parameter ((car (ref car)))
+  (let (size (fn (make) (len (make))))
+    (size (fn () (as-str (:make car))))))
+
+(defn field-through-a-function ()
+  (let (car (->car (str "Leaf") "new")
+        size (fn (make) (len (make))))
+    (size (fn () (make-of (ref car))))))
+
+(defn copy-of-a-borrow ()
+  (let (name (str "Ariya")
+        make (as-str name)
+        size (fn (make) (len (make))))
+    (size (fn () (copy-of (ref make))))))
+
+(defn main ()
+  (println (field-of-a-reference)
+           (field-of-an-element)
+           (field-of-a-field))
+  (println (part-of-an-element) (field-through-a-function))
+  (println (copy-of-a-borrow))
+  (println (field-of-a-parameter (ref (->car (str "Leaf") "new"))))
+  (field-of-an-item))

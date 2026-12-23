@@ -101,10 +101,10 @@ impl Type {
         }
     }
 
-    pub fn is_generic_behind_shared_references(&self) -> bool {
+    pub fn depth_of_references_and_muts(&self) -> usize {
         match self {
-            Type::Ref(_, referent) => referent.is_generic_behind_shared_references(),
-            other => matches!(other, Type::Generic(_)),
+            Type::Ref(_, inner) | Type::Mut(_, inner) => 1 + inner.depth_of_references_and_muts(),
+            _ => 0,
         }
     }
 

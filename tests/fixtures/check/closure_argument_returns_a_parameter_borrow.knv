@@ -1,0 +1,97 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defstruct plate
+  :label string)
+
+(defstruct model
+  :name str)
+
+(trait described
+  (described
+    (fn ((ref self) (ref car)) (ref str))))
+
+(impl described model
+  (described (self other)
+    (let (size (fn (make) (len (make))))
+      (println (size (fn () (:name self)))
+               (:make other))
+      (:name self))))
+
+(trait labeled
+  (size (fn ((ref self)) int))
+
+  (built (fn ((ref self)) car))
+
+  (named (fn ((ref str)) car)))
+
+(impl labeled plate
+  (size (self)
+    (let (show (fn (make) (len (make))))
+      (show (fn () (:label self)))))
+
+  (built (self)
+    (let (show (fn (make) (println (:year (make)))))
+      (show (fn () (->car (:label self) 2019)))
+      (->car (:label self) 2019)))
+
+  (named (label)
+    (let (show (fn (make) (println (:year (make)))))
+      (show (fn () (->car label 2019)))
+      (->car label 2019))))
+
+(defn unshared (name)
+  (let (show (fn (make) (:year (make))))
+    (show (fn () (->car name 2019)))))
+
+(defn elided-in-the-result (name)
+  (let (show (fn (make) (println (:year (make)))))
+    (show (fn () (->car name 2019)))
+    (->car name 2019)))
+
+(defn beside-shared-parameters (left right flag other)
+  (let (show (fn (make) (:year (make))))
+    (println (show (fn () (->car other 2019))))
+    (if flag (->car left 1) (->car right 2))))
+
+(defn field-of-a-parameter (leaf)
+  (let (size (fn (make) (len (make))))
+    (size (fn () (:make leaf)))))
+
+(defn passed-on (make)
+  (let (show (fn (build) (:year (build))))
+    (show make)))
+
+(defn called (make)
+  (let (show (fn (build) (:year (build))))
+    (show (fn () (make)))))
+
+(defn parameter-of-a-local-closure ()
+  (let (show (fn (make) (:year (make)))
+        age (fn ((name (ref str)))
+              (show (fn () (->car name 2019)))))
+    (age "Leaf")))
+
+(defn each (visit)
+  (visit "Leaf")
+  (visit "Ariya"))
+
+(defn parameter-of-a-passed-closure ()
+  (let (show (fn (make) (println (:year (make)))))
+    (each (fn (name)
+            (show (fn () (->car name 2019)))))))
+
+(defn main ()
+  (let (front (->plate (str "K 2019")))
+    (println (size front)
+             (:year (built front))))
+  (println (described (->model "Leaf") (->car "Ariya" 2022)))
+  (println (unshared "Leaf"))
+  (println (:year (elided-in-the-result "Leaf")))
+  (println (:year (beside-shared-parameters "Leaf" "Ariya" true "Micra")))
+  (println (field-of-a-parameter (->car "Leaf" 2019)))
+  (println (passed-on (fn () (->car "Leaf" 2019))))
+  (println (called (fn () (->car "Leaf" 2019))))
+  (println (parameter-of-a-local-closure))
+  (parameter-of-a-passed-closure))

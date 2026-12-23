@@ -1,0 +1,184 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_argument_returns_the_result_of_a_generic_function.knv
+---
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_returns_the_result_of_a_generic_function.knv:41:20
+   |
+38 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+39 |         make (as-str name)
+40 |         size (fn (build) (len (build))))
+   |                   ----- `size` needs a closure whose result outlives the function that calls it
+41 |     (println (size (fn () (same make))))))
+   |                    ^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_returns_the_result_of_a_generic_function.knv:48:20
+   |
+44 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+...
+47 |         size (fn (build) (len (build))))
+   |                   ----- `size` needs a closure whose result outlives the function that calls it
+48 |     (println (size (fn () (same (called)))))))
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_returns_the_result_of_a_generic_function.knv:54:20
+   |
+51 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+52 |         leaf (->car (as-str name) 2019)
+53 |         size (fn (build) (len (build))))
+   |                   ----- `size` needs a closure whose result outlives the function that calls it
+54 |     (println (size (fn () (:make (same leaf)))))))
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_returns_the_result_of_a_generic_function.knv:60:20
+   |
+57 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+58 |         make (as-str name)
+59 |         size (fn (build) (len (build))))
+   |                   ----- `size` needs a closure whose result outlives the function that calls it
+60 |     (println (size (fn () (let (kept (same make)) kept))))))
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_returns_the_result_of_a_generic_function.knv:67:20
+   |
+63 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+...
+66 |         size (fn (build) (len (build))))
+   |                   ----- `size` needs a closure whose result outlives the function that calls it
+67 |     (println (size (fn () kept)))))
+   |                    ^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_returns_the_result_of_a_generic_function.knv:73:20
+   |
+70 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+71 |         make (as-str name)
+72 |         size (fn (build) (len (build))))
+   |                   ----- `size` needs a closure whose result outlives the function that calls it
+73 |     (println (size (fn () (pick make "Ariya"))))))
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_returns_the_result_of_a_generic_function.knv:79:20
+   |
+76 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+77 |         makes (vec (as-str name))
+78 |         size (fn (build) (len (build))))
+   |                   ----- `size` needs a closure whose result outlives the function that calls it
+79 |     (println (size (fn () (first-copied makes))))))
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a parameter to `size`
+  --> check/closure_argument_returns_the_result_of_a_generic_function.knv:83:20
+   |
+81 | (defn annotated-parameter ((make (ref str)))
+   |                            ---------------- the borrow in this parameter may not live long enough
+82 |   (let (size (fn (build) (len (build))))
+   |                   ----- `size` needs a closure whose result outlives the function that calls it
+83 |     (println (size (fn () (same make))))))
+   |                    ^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `show`
+  --> check/closure_argument_returns_the_result_of_a_generic_function.knv:92:11
+   |
+85 | (defn show (build)
+   |             ----- `show` needs a closure whose result borrows only from its arguments
+...
+90 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+91 |         make (as-str name))
+92 |     (show (fn (_) (same make)))))
+   |           ^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: return a value from the closure that borrows nothing it captures
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_returns_the_result_of_a_generic_function.knv:98:20
+   |
+96 |         leaf (->car (as-str name) 2019)
+   |         ---- this local is dropped when the function returns
+97 |         size (fn (build) (len (build))))
+   |                   ----- `size` needs a closure whose result outlives the function that calls it
+98 |     (println (size (fn () (literal leaf))))))
+   |                    ^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+   --> check/closure_argument_returns_the_result_of_a_generic_function.knv:104:20
+    |
+101 |   (let (name (str "Leaf")
+    |         ---- this local is dropped when the function returns
+102 |         leaf (->car (as-str name) 2019)
+103 |         size (fn (build) (len (build))))
+    |                   ----- `size` needs a closure whose result outlives the function that calls it
+104 |     (println (size (fn () (numbered-literal leaf 3))))))
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+    |
+    = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+   --> check/closure_argument_returns_the_result_of_a_generic_function.knv:110:20
+    |
+108 |         both (->two (as-str name) 3)
+    |         ---- this local is dropped when the function returns
+109 |         size (fn (build) (len (build))))
+    |                   ----- `size` needs a closure whose result outlives the function that calls it
+110 |     (println (size (fn () (left-of both))))))
+    |                    ^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+    |
+    = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+   --> check/closure_argument_returns_the_result_of_a_generic_function.knv:116:20
+    |
+113 |   (let (name (str "Leaf")
+    |         ---- this local is dropped when the function returns
+114 |         makes (vec (as-str name))
+115 |         size (fn (build) (len (build))))
+    |                   ----- `size` needs a closure whose result outlives the function that calls it
+116 |     (println (size (fn () (first-of makes))))))
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+    |
+    = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+    = note: run `knave doc L0512` for an explanation

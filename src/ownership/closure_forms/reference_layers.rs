@@ -33,13 +33,9 @@ impl<'p> ReferenceLayers<'p> {
     pub(super) fn field_keeps_type(&self, owner: &Type, field: &str, read: &Type) -> bool {
         let structs = self.program.declarations.types().structs();
         match structs.behind(owner) {
-            Some(found) => {
-                (found.definition).holds_reference_in(field, found.arguments)
-                    || (found.definition)
-                        .instantiated_field(field, found.arguments)
-                        .as_ref()
-                        == Some(read)
-            }
+            Some(found) => (found.definition)
+                .instantiated_field(field, found.arguments)
+                .is_some_and(|stored| stored.is_reference() || stored == *read),
             None => matches!(owner.innermost_referent(), Type::Named(_, parts)
                 if parts.contains(read)),
         }

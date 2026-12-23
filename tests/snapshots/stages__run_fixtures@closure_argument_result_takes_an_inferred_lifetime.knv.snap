@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_result_takes_an_inferred_lifetime.knv
+---
+2
+1
+2
+5
+Micra

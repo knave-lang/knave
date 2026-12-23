@@ -2,17 +2,41 @@ use std::cell::RefCell;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::call_ties::CallTies;
+use super::kept_by_result::KeptByResult;
+use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies, Type,
-    TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    DefinitionTable, LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions,
+    TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
     program: &'p TypedProgram,
     definitions: DefinitionTable<'p>,
+    pipelines: Pipelines<'p>,
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
+}
+
+impl CallTies for ResultTies<'_> {
+    fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
+        if let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = call.callee.kind {
+            return self.closure_ties(closure);
+        }
+        match self.called_function(call.callee) {
+            Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
+            None => self
+                .program
+                .template_borrows
+                .read_template(call.callee, None, |_, ties| ties.cloned()),
+        }
+    }
+
+    fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
+        KeptByResult::Arguments(self.opaque_result_captures(callee))
+    }
 }
 
 impl<'p> ResultTies<'p> {
@@ -20,44 +44,33 @@ impl<'p> ResultTies<'p> {
         Self {
             program,
             definitions: DefinitionTable::of(program),
+            pipelines: Pipelines::new(program.declarations.types().rust_types()),
             ties_by_function: RefCell::default(),
         }
     }
 
-    pub fn of(&self, callee: &TypedExpr) -> Option<TemplateTies> {
-        if let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = callee.kind {
-            let lent = self
-                .regions()
-                .closure_forms()
-                .lent_positions
-                .get(&closure)?;
-            return Some(TemplateTies::new(lent, &[]));
-        }
-        match self.called_function(callee) {
-            Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
-            None => self
-                .program
-                .template_borrows
-                .read_template(callee, None, |_, ties| ties.cloned()),
-        }
+    pub fn signature(&self, callee: &TypedExpr) -> Option<(SignatureTies, &'p Type)> {
+        let (definition, lambda) = self.called_function(callee)?;
+        let ties = SignatureTies::of(self.program, definition, lambda);
+        Some((ties, &definition.value.ty))
     }
 
-    pub fn opaque_result_captures(
-        &self,
-        callee: &TypedExpr,
-        can_keep_a_closure: impl Fn(&Type) -> bool,
-    ) -> Vec<usize> {
-        let Some(parameters) = self.parameters_beside_an_opaque_result(callee, &can_keep_a_closure)
-        else {
+    fn closure_ties(&self, closure: BindingId) -> Option<TemplateTies> {
+        let forms = self.regions().closure_forms();
+        let lent = forms.lent_positions.get(&closure)?;
+        Some(TemplateTies::new(lent, &[]))
+    }
+
+    fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
+        let Some(parameters) = self.parameters_beside_an_opaque_result(callee) else {
             return Vec::new();
         };
-        let pipelines = Pipelines::new(self.program.declarations.types().rust_types());
-        let captures_every_lifetime = pipelines.has_an_impl_parameter(parameters);
+        let captures_every_lifetime = self.pipelines.has_an_impl_parameter(parameters);
         parameters
             .iter()
             .enumerate()
             .filter(|(_, parameter)| {
-                can_keep_a_closure(parameter)
+                self.pipelines.may_hold_a_closure(parameter)
                     || matches!(parameter, Type::Generic(_))
                     || (captures_every_lifetime && parameter.is_reference())
             })
@@ -65,16 +78,14 @@ impl<'p> ResultTies<'p> {
             .collect()
     }
 
-    fn parameters_beside_an_opaque_result(
-        &self,
-        callee: &TypedExpr,
-        can_keep_a_closure: &impl Fn(&Type) -> bool,
-    ) -> Option<&'p [Type]> {
+    fn parameters_beside_an_opaque_result(&self, callee: &TypedExpr) -> Option<&'p [Type]> {
         let definition = self.definitions.called_definition(callee)?;
         let Type::Function(_, parameters, result) = &definition.value.ty else {
             return None;
         };
-        can_keep_a_closure(result).then_some(parameters.as_slice())
+        self.pipelines
+            .may_hold_a_closure(result)
+            .then_some(parameters.as_slice())
     }
 
     fn called_function(
@@ -159,7 +170,7 @@ impl<'p> ResultTies<'p> {
     fn signature_lent(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {
         let lending = self.lending_parameters(lambda);
         let types: Vec<&Type> = lending.iter().map(|(_, ty)| *ty).collect();
-        TemplateTies::lent_positions(&types, result)
+        LifetimeTies::lent_positions(&types, result)
             .unwrap_or_default()
             .into_iter()
             .map(|index| lending[index].0)

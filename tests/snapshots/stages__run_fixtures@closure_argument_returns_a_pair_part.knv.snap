@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_returns_a_pair_part.knv
+---
+3
+5
+6
+3
+5
+3
+6
+6
+4
+4
+4
+3
+6
+Ariya6

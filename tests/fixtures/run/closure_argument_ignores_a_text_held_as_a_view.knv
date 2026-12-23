@@ -1,0 +1,79 @@
+(def left-of
+  (rust "{0}.0"
+    (where (left right)
+      (fn ((pair left right)) left))))
+
+(def peek-left
+  (rust "{0}.0"
+    (where ((left copy) right)
+      (fn ((ref (pair left right))) left))))
+
+(type left-by-value
+  (where ((left copy) right)
+    (fn ((pair left right)) left)))
+
+(defn left-by-value (both) (first both))
+
+(type left-by-reference
+  (where ((left copy) right)
+    (fn ((ref (pair left right))) left)))
+
+(defn left-by-reference (both) (first both))
+
+(type first-reference
+  (where (item)
+    (fn ((ref item) (ref item)) (ref item))))
+
+(defn first-reference (kept _) kept)
+
+(defn read-parts ((make str))
+  (let (bound (pair "Leaf" make)
+        size (fn (make) (len (make))))
+    (println (size (fn () (first (pair "Leaf" make)))))
+    (println (size (fn () (second (pair make "Zoe")))))
+    (println (size (fn () (first bound))))
+    (println (size (fn ()
+                     (unwrap (first (pair (some "Ariya") make))))))
+    (println (size (fn ()
+                     (match (pair "Leaf" make)
+                       ((pair found _) found)))))
+    (println (size (fn () (left-of (pair "Leaf" make)))))
+    (println (size (fn () (peek-left (ref bound)))))))
+
+(defn read-a-map ((make str))
+  (let (colors (hash-map make "red")
+        size (fn (make) (len (make))))
+    (println (size (fn ()
+                     (deref (unwrap (get colors "Micra"))))))))
+
+(defn read-through-a-signature ((make str))
+  (let (bound (pair "Leaf" make)
+        size (fn (make) (len (make))))
+    (println (size (fn ()
+                     (left-by-value (pair "Leaf" make)))))
+    (println (size (fn () (left-by-reference (ref bound)))))))
+
+(defn read-beside-a-reference ((make (ref str)))
+  (let (size (fn (make) (len (make))))
+    (println (size (fn () (first-reference "Leaf" make))))))
+
+(type read-a-signed-parameter (fn (str) unit))
+
+(defn read-a-signed-parameter (make)
+  (let (size (fn (make) (len (make))))
+    (println (size (fn () (first (pair "Leaf" make)))))))
+
+(defn size-beside-a-local (read)
+  (let (name (str "Micra"))
+    (len (read (as-str name)))))
+
+(defn read-beside-a-local ((make str))
+  (println (size-beside-a-local (fn (_) (first (pair "Leaf" make))))))
+
+(defn main ()
+  (read-parts "Micra")
+  (read-a-map "Micra")
+  (read-through-a-signature "Micra")
+  (read-beside-a-reference "Micra")
+  (read-a-signed-parameter "Micra")
+  (read-beside-a-local "Micra"))

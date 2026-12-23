@@ -1,11 +1,12 @@
 use super::borrow_sources::CallbackInput;
 use super::reference_layers::ReferenceLayers;
 use crate::core::BindingId;
+use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
+use crate::ownership::signatures::{MethodElisions, TraitMethodElisions};
 use crate::types::{
-    DefinitionTable, MentionedGenerics, MethodElisions, ParameterRole, PassedCall, PositionTie,
-    ResultRegions, TraitMethodElisions, Type, TypedDefinition, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, TypedProgram,
+    DefinitionTable, MentionedGenerics, ParameterRole, PassedCall, PositionTie, ResultRegions,
+    Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub(super) struct BorrowingArgument {
@@ -103,7 +104,7 @@ impl<'p> CallBorrows<'p> {
     }
 
     fn held_by_undeclared_result(&self, call: PassedCall, depth: usize) -> Vec<BorrowingArgument> {
-        let ties = self.ties.of(call.callee);
+        let ties = self.ties.of(call);
         (0..call.arguments.len())
             .filter_map(|position| {
                 let tie = match &ties {
@@ -138,7 +139,7 @@ impl<'p> CallBorrows<'p> {
     }
 
     fn lending(&self, call: PassedCall) -> Vec<BorrowingArgument> {
-        let ties = self.ties.of(call.callee);
+        let ties = self.ties.of(call);
         (0..call.arguments.len())
             .filter(|position| {
                 (ties.as_ref()).is_none_or(|ties| ties.tie_at(*position) == Some(PositionTie::Lent))

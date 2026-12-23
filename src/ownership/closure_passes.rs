@@ -1,6 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::core::BindingId;
+use crate::core::{BindingId, PassedArguments};
 use crate::types::{
     TemplateBorrows, TypedExpr, TypedExprKind, TypedLeaf, TypedModule, TypedProgram,
 };
@@ -66,7 +66,8 @@ impl<'a> ClosurePasses<'a> {
     fn may_only_be_used(&self, callee: &TypedExpr, position: usize) -> bool {
         self.templates.read_template(callee, false, |parsed, _| {
             let operation = parsed.operation();
-            !(operation.expression()).is_ok_and(|expression| expression.passes_on(position))
+            !(operation.expression())
+                .is_ok_and(|expression| PassedArguments::of(expression).contains(position))
         })
     }
 }

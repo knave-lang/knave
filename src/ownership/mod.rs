@@ -37,6 +37,7 @@ mod constant_values;
 mod copied_reads;
 mod deferred_closure_locals;
 mod deferred_temporaries;
+mod definition_moves;
 mod definitions;
 mod destroyed_holder;
 mod destroyed_holders;
@@ -214,7 +215,7 @@ use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::types::owners::BuiltParts;
 use crate::types::{
     CopyRules, DefinitionTable, Destructors, InferredCopies, ParameterModes, PendingModeCheck,
-    Pipelines, TypedExprKind, TypedProgram,
+    Pipelines, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
@@ -225,6 +226,7 @@ use closure_marks::ClosureMarks;
 use closure_results::ClosureResults;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
+use definition_moves::DefinitionMoves;
 use destructor_moves::DestructorMoves;
 use escaping_lambdas::EscapingLambdas;
 use functions::{FunctionTable, ParamMode};
@@ -235,11 +237,7 @@ use kinds::{ClosureKinds, KindReport};
 use modes::ModeInference;
 use move_causes::MoveCauses;
 use move_reconciliation::MoveReconciliation;
-use move_report::MoveReport;
-use moves::MoveChecker;
 use names::ChangingFunctionNames;
-use owned_bindings::OwnedBindings;
-use owned_functions::OwnedFunctions;
 use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
@@ -250,7 +248,6 @@ use returned_closures::ReturnedClosures;
 use rewrite::ModeRewrite;
 use slices::ShrinkSelection;
 use stored::StoredClosures;
-use stored_definitions::StoredDefinitions;
 use sunk_closures::SunkClosures;
 use uncoerced_parameters::UncoercedMethodParameters;
 use undivided_values::UndividedValues;
@@ -386,12 +383,11 @@ impl OwnershipChecker {
         let mut inferred_copies = InferredCopies::default();
         let mut part_moves = PartMoveReports::default();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
-        let stored_definitions = StoredDefinitions::of(program);
         let definitions = DefinitionTable::of(program);
         let results = ClosureResults::new(program, &definitions);
         let undivided = UndividedValues::new(program.declarations.types(), &destroyed);
+        let definition_moves = DefinitionMoves::new(results, undivided);
         let returned_borrows = ReturnedBorrows::new(program);
-        let owned_functions = OwnedFunctions::except(&program.ownership.stored_function_parameters);
         let owners = OwningParameters::new(program, &functions, &inferred);
         let reconciliation = MoveReconciliation::new(
             MoveCauses::new(program, &owners),
@@ -410,19 +406,7 @@ impl OwnershipChecker {
                 .check_definition(definition)
                 .into_iter()
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
-            let report = match &definition.value.kind {
-                TypedExprKind::Fn(lambda) => {
-                    let owned =
-                        OwnedBindings::new(results).owning(owned_functions.passed_to(lambda));
-                    MoveChecker::new(&stored_definitions, owned, &undivided)
-                        .check(definition.binding, lambda)
-                }
-                _ if stored_definitions.contains(definition.binding) => {
-                    MoveChecker::new(&stored_definitions, OwnedBindings::new(results), &undivided)
-                        .check_value(&definition.value)
-                }
-                _ => MoveReport::default(),
-            };
+            let report = definition_moves.check(definition);
             inferred_copies.extend(report.inferred_copies);
             let moves = reconciliation.of(&definition.value, report.problems);
             diagnostics.extend(moves.refusals);

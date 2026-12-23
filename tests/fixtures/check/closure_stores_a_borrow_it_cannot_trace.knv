@@ -1,4 +1,4 @@
-(rust-type (cell a) "std::cell::Cell<{0}>")
+(deftype (cell a) (rust "std::cell::Cell<{0}>"))
 
 (def cell-of
   (rust "std::cell::Cell::new({0})"

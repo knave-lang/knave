@@ -1,7 +1,7 @@
 (defstruct f
   :name string)
 
-(trait labelled
+(deftrait labelled
   (label (fn ((ref self)) (ref str)))
 
   (labels (fn ((ref self)) int)

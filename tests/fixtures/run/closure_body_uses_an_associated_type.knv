@@ -1,4 +1,4 @@
-(trait bag
+(deftrait bag
   (type item)
   (items
     (fn ((ref self)) (ref (vec item)))))

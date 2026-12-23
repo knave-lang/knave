@@ -444,6 +444,7 @@ mod tests {
             r#"(let (f (match flag (true (do (one 1) (fn () (marked 1)))) (false (fn () (str ""))))) (println (f)))"#,
             r#"(println (call-it (if flag (do (one 1) (fn () (marked 1))) (fn () (str "")))))"#,
             r#"(println ((if flag (do (one 1) (fn () (marked 1))) (fn () (str "")))))"#,
+            r#"(println (count (if flag (map (iter (vec (one 1))) (fn (n) (marked n))) (map (iter (vec 1)) (fn (n) (str ""))))))"#,
         ] {
             assert!(!WalkedBody::compiles_the_marked_call(body), "{body}");
         }
@@ -454,6 +455,7 @@ mod tests {
         for body in [
             r#"(let (f (if flag (do (println 1) (fn () (marked 1))) (fn () (str "")))) (println (f)))"#,
             r#"(let (f (if flag (do (one 1) (fn () (str ""))) (fn () (marked 1)))) (println (f)))"#,
+            r#"(println (count (if flag (map (iter (vec 1)) (fn (n) (marked n))) (map (iter (vec 1)) (fn (n) (str ""))))))"#,
             r#"(let (g (fn () (marked 1)) f (if flag (do (one 1) g) g)) (println (f)))"#,
         ] {
             assert!(WalkedBody::compiles_the_marked_call(body), "{body}");

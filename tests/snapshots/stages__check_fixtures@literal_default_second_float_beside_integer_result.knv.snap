@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_second_float_beside_integer_result.knv
+---
+error[L0401]: mismatched types
+  --> check/literal_default_second_float_beside_integer_result.knv:10:23
+   |
+10 | (defn go (y) (mix 2.5 y))
+   |                       ^ expected `int`, found `a`
+   |
+   = note: `y` defaulted to `int`, because `mix` is called with `a` and with `u8`
+   = help: give `mix` a type parameter with a `type` signature, such as `(type mix (where ((b number)) (fn (float b) b)))`, so that each use takes its own type
+   = note: run `knave doc L0401` for an explanation

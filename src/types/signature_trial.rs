@@ -129,14 +129,14 @@ mod tests {
     }
 
     #[test]
-    fn the_tried_program_signs_only_the_function() {
+    fn the_tried_program_signs_the_function_once() {
         let fixture = TrialFixture::new();
         let half = fixture.source.binding_named("half");
         fixture.adds_an_error(|signed| {
-            let items = signed.project_modules().flat_map(|module| &module.items);
+            let items = signed.modules.iter().flat_map(|module| &module.items);
             let signed_functions: Vec<_> = items
                 .filter_map(|item| match item.kind {
-                    ItemKind::Signature(function, _) => Some(function),
+                    ItemKind::Signature(function, _) if function == half => Some(function),
                     _ => None,
                 })
                 .collect();

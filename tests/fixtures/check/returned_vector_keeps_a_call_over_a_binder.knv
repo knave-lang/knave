@@ -53,9 +53,18 @@
                (larger (:make same) (:make same)))))
   found)
 
+(defn over-a-called-parameter (c d)
+  (local found (vec (:make d)))
+  ((fn ((same (ref car)))
+     (push! found
+            (larger (:make same) (:make same))))
+   (ref c))
+  found)
+
 (defn main ()
   (local c (->car :make (str "Leaf") :year 2020))
   (local d (->car :make (str "Bolt") :year 2021))
+  (println (len (over-a-called-parameter c d)))
   (println (len (over-a-local-in-a-closure c d))
            (len (over-a-branch c d 1)))
   (println (len (over-an-item (vec) d))

@@ -110,3 +110,21 @@ error[L0503]: `(:make same)` is a reference to `same`'s text, but this use needs
    |
    = help: make owned text with `(str (:make same))`
    = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make same)` is a reference to `same`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:60:21
+   |
+60 |             (larger (:make same) (:make same))))
+   |                     ^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make same))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make same)` is a reference to `same`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:60:34
+   |
+60 |             (larger (:make same) (:make same))))
+   |                                  ^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make same))`
+   = note: run `knave doc L0503` for an explanation

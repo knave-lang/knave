@@ -30,19 +30,14 @@ impl<'r> StoredReferences<'r> {
         }
     }
 
-    pub fn are_read_through(&self, read: &TypedExpr) -> bool {
-        match &read.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                self.parts.are_references_in(&owner.ty, label) || self.are_read_through(owner)
-            }
-            _ => read.ty.is_reference(),
-        }
+    pub fn parts(&self) -> &StoredParts<'r> {
+        &self.parts
     }
 
     pub fn type_of_the_place<'e>(&self, place: &'e TypedExpr) -> &'e Type {
         match &place.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _))
-                if !self.are_read_through(owner) =>
+                if !self.parts.are_read_through(owner) =>
             {
                 self.part_read_by(place)
             }

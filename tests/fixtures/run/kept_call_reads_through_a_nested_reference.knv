@@ -1,0 +1,24 @@
+(defstruct badge
+  :make string)
+
+(defstruct view
+  :badge (ref badge))
+
+(defstruct holder
+  :view view)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn main ()
+  (local badge (->badge :make (str "Leaf")))
+  (local years (vec 2020 2021))
+  (local kept (vec))
+  (let (holder (->holder :view (->view :badge (ref badge))))
+    (push! kept
+           (larger (:make (:badge (:view holder)))
+                   (:make (:badge (:view holder)))))
+    (extend! kept
+             (map (iter years)
+               (fn (_year)
+                 (:make (:badge (:view holder)))))))
+  (println (len kept) (at kept 2)))

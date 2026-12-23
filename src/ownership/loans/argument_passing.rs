@@ -115,7 +115,7 @@ impl<'a> PassedArgument<'a> {
     }
 
     fn place(&self) -> Option<LoanPlace> {
-        let place = LoanPlace::of(&self.argument.value)?;
+        let place = self.stored.parts().place_of(&self.argument.value)?;
         Some(if self.reborrows() {
             place.tied(RootTie::Outlives)
         } else {

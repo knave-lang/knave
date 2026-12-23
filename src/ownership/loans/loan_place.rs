@@ -23,21 +23,8 @@ impl LoanPlace {
         Some(Self {
             root: place.root,
             fields: place.path.iter().map(|label| label.name.clone()).collect(),
-            tie: if Self::reads_through_a_reference(expr) {
-                RootTie::Outlives
-            } else {
-                RootTie::Lent
-            },
+            tie: RootTie::Lent,
         })
-    }
-
-    fn reads_through_a_reference(place: &TypedExpr) -> bool {
-        match &place.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
-                owner.ty.is_reference() || Self::reads_through_a_reference(owner)
-            }
-            _ => false,
-        }
     }
 
     pub fn tied(self, tie: RootTie) -> Self {

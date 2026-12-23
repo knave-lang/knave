@@ -41,7 +41,7 @@ impl<'r> LentTemporaries<'r> {
                 (control.tails().into_iter()).find_map(|branch| self.behind(branch))
             }
             TypedExprKind::Struct(TypedStructExpr::Field(..))
-                if !self.stored.are_read_through(reference) =>
+                if !self.stored.parts().are_read_through(reference) =>
             {
                 self.built_by(reference)
             }

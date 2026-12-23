@@ -136,11 +136,20 @@ impl<'w> ClosureCaptures<'w> {
                 place: if self.reborrows(&captured) {
                     captured.place.tied(RootTie::Outlives)
                 } else {
-                    captured.place.tied(RootTie::Captured)
+                    self.place_lent_by(&captured).tied(RootTie::Captured)
                 },
                 ..captured
             })
             .collect()
+    }
+
+    fn place_lent_by(&self, captured: &CaptureUse<'_>) -> LoanPlace {
+        (self
+            .rules
+            .stored_references()
+            .parts()
+            .place_of(captured.read))
+        .expect("a capture is read from a place")
     }
 
     fn moves(&self, capture: BindingId) -> bool {

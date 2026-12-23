@@ -1,6 +1,7 @@
+use super::loan_place::{LoanPlace, RootTie};
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::part_types::PartTypes;
-use crate::types::{Type, TypeDeclarations};
+use crate::types::{Type, TypeDeclarations, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct StoredParts<'r> {
     types: &'r TypeDeclarations,
@@ -9,6 +10,31 @@ pub struct StoredParts<'r> {
 impl<'r> StoredParts<'r> {
     pub fn new(types: &'r TypeDeclarations) -> Self {
         Self { types }
+    }
+
+    pub fn are_read_through(&self, read: &TypedExpr) -> bool {
+        match &read.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                self.are_references_in(&owner.ty, label) || self.are_read_through(owner)
+            }
+            _ => read.ty.is_reference(),
+        }
+    }
+
+    pub fn place_of(&self, read: &TypedExpr) -> Option<LoanPlace> {
+        let place = LoanPlace::of(read)?;
+        Some(if self.are_reached_through(read) {
+            place.tied(RootTie::Outlives)
+        } else {
+            place
+        })
+    }
+
+    fn are_reached_through(&self, read: &TypedExpr) -> bool {
+        matches!(
+            &read.kind,
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) if self.are_read_through(owner)
+        )
     }
 
     pub fn are_references_in(&self, owner: &Type, label: &FieldLabel) -> bool {

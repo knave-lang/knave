@@ -1,0 +1,18 @@
+(defstruct badge
+  :make string)
+
+(defstruct car
+  :badge badge)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn built (make)
+  (->car :badge (->badge :make (str make))))
+
+(defn main ()
+  (local kept (vec))
+  (let (car (built "Leaf"))
+    (push! kept
+           (larger (:make (:badge car))
+                   (:make (:badge car)))))
+  (println (len kept)))

@@ -135,6 +135,7 @@ mod instantiation;
 mod instantiation_target;
 mod labeled_fields;
 mod lent_places;
+mod let_bindings;
 mod lifetime_ties;
 mod link_sources;
 mod literal_default;

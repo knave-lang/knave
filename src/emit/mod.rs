@@ -103,6 +103,7 @@ mod rust_positions;
 mod rust_template_local;
 mod scanned_part;
 mod short_form;
+mod signature_parts;
 mod stored_functions;
 mod structural_impls;
 mod substitution;
@@ -114,6 +115,7 @@ mod template_problems;
 #[cfg(test)]
 mod test_program;
 mod tied_signature;
+mod tied_signature_builder;
 mod trait_use_search;
 mod tree_position;
 mod try_scope;

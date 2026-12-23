@@ -40,7 +40,8 @@ use super::template::Template;
 use super::template::type_names::TypeNames;
 use super::template_arguments::TemplateArguments;
 use super::template_problems::TemplateProblems;
-use super::tied_signature::{TiedSignature, TiedSignatures};
+use super::tied_signature::TiedSignature;
+use super::tied_signature_builder::TiedSignatureBuilder;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, SelfNames, TypePosition};
@@ -1283,7 +1284,8 @@ impl<'a> ExpressionEmitter<'a> {
         if binder.annotated {
             return None;
         }
-        TiedSignatures::new(self.program, self.types, self.types()).of(value, &self.local_closures)
+        TiedSignatureBuilder::new(self.program, self.types, self.types())
+            .of(value, &self.local_closures)
     }
 
     fn tied_closure(

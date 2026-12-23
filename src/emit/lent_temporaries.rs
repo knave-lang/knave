@@ -43,6 +43,9 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
         value: &'v T,
         names: BoundNames<'r>,
     ) -> LiftedValue<'v, T> {
+        if matches!(value.expression().kind, TypedExprKind::Leaf(_)) {
+            return LiftedValue::new(Vec::new(), Cow::Borrowed(value));
+        }
         let (mut temporaries, kept_value) = self.kept_block(value);
         let expression = kept_value.as_ref().unwrap_or(value.expression());
         let search = TemporarySearch::new(self.rules, names);
@@ -271,7 +274,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         layout: &TemplateCallLayout,
     ) {
         for (position, child) in children.into_iter().enumerate() {
-            if !layout.defers_child(position) {
+            if !matches!(child.kind, TypedExprKind::Leaf(_)) && !layout.defers_child(position) {
                 self.path.push(child);
                 self.binding_blocks(child);
                 self.path.pop();

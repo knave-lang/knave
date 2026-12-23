@@ -34,7 +34,8 @@ impl<'a> UnnamedClosures<'a> {
         }
     }
 
-    pub(super) fn annotated(&mut self, binder: TypedBinder, value: &TypedExpr) -> TypedBinder {
+    pub(super) fn annotated(&mut self, binder: &TypedBinder, value: &TypedExpr) -> TypedBinder {
+        let binder = LetBinder::new(self.program, self.plan).annotated(binder, value);
         if !value.ty.holds_function() {
             return binder;
         }
@@ -42,7 +43,8 @@ impl<'a> UnnamedClosures<'a> {
             self.record_locals(definition);
         }
         TypedBinder {
-            ty: WrittenClosures::new(self.holds.of(value)).in_type(&binder.ty),
+            ty: WrittenClosures::new(self.holds.of(value.let_block_value().unwrap_or(value)))
+                .in_type(&binder.ty),
             ..binder
         }
     }

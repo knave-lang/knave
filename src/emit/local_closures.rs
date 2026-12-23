@@ -48,7 +48,7 @@ impl<'a> LocalClosures<'a> {
         }
     }
 
-    pub(super) fn annotated(&mut self, binder: TypedBinder, value: &TypedExpr) -> TypedBinder {
+    pub(super) fn annotated(&mut self, binder: &TypedBinder, value: &TypedExpr) -> TypedBinder {
         self.unnamed.annotated(binder, value)
     }
 

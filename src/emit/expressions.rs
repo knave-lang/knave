@@ -18,7 +18,6 @@ use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
-use super::let_binder::LetBinder;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
@@ -1377,11 +1376,10 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = LetBinder::new(self.program, self.plan).annotated(binder, value);
-        let bound = value.let_block_value().unwrap_or(value);
-        let code = self.preceded(bound, |emitter, value| emitter.let_value(&binder, value));
-        let binder = (self.local_closures).annotated(binder, bound);
-        Code::block(code.bind(&self.local_binding(&binder)))
+        let binder = &self.local_closures.annotated(binder, value);
+        let value = value.let_block_value().unwrap_or(value);
+        let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
+        Code::block(value.bind(&self.local_binding(binder)))
     }
 
     fn preceded<T: EmittedValue>(

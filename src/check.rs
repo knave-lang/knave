@@ -95,13 +95,42 @@ impl LiteralAssumptions {
     }
 }
 
+#[derive(Default)]
+struct HeldErrors {
+    postponed: PostponedErrors,
+    part_moves: Diagnostics,
+}
+
+impl HeldErrors {
+    fn is_empty(&self) -> bool {
+        self.postponed.is_empty() && self.part_moves.is_empty()
+    }
+
+    fn confirmed_by(self, ownership: &mut OwnershipVerdict) -> Self {
+        let postponed = std::mem::take(&mut ownership.postponed);
+        Self {
+            postponed: self.postponed.confirmed_by(postponed),
+            part_moves: std::mem::take(&mut ownership.part_moves).into_all(),
+        }
+    }
+
+    fn joined_to_warnings(self, warnings: Diagnostics) -> Diagnostics {
+        let mut errors = self.postponed.joined_to(warnings);
+        errors.extend(self.part_moves);
+        errors
+    }
+
+    fn joined_to_errors(self, errors: Diagnostics) -> Diagnostics {
+        self.postponed.joined_to(errors)
+    }
+}
+
 struct CheckRuns<'a, Gate: OwnershipGate> {
     program: &'a Program,
     graph: DefinitionGraph<'a>,
     blocked: FxHashSet<BindingId>,
     inferred_copies: InferredCopies,
-    postponed: PostponedErrors,
-    part_moves: Diagnostics,
+    held_errors: HeldErrors,
     pinning: Pinning,
     assumptions: LiteralAssumptions,
     literal_defaults: LiteralDefaults,
@@ -129,8 +158,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             graph: DefinitionGraph::of(program),
             blocked: FxHashSet::default(),
             inferred_copies: InferredCopies::default(),
-            postponed: PostponedErrors::default(),
-            part_moves: Diagnostics::default(),
+            held_errors: HeldErrors::default(),
             pinning: Pinning::default(),
             assumptions,
             literal_defaults: LiteralDefaults::default(),
@@ -144,23 +172,18 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         let last = self.finish(first)?;
         let mut typed = self.with_final_type_texts(last)?;
         typed.checking.inferred_expressions = self.inferred_expressions;
-        self.without_postponed_errors(typed)
+        self.without_held_errors(typed)
     }
 
     fn errors(mut self) -> Diagnostics {
         (self.typed().and_then(MainResult::check).err()).unwrap_or_default()
     }
 
-    fn without_postponed_errors(
-        &mut self,
-        typed: TypedProgram,
-    ) -> Result<TypedProgram, Diagnostics> {
-        if self.postponed.is_empty() && self.part_moves.is_empty() {
+    fn without_held_errors(&mut self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+        if self.held_errors.is_empty() {
             return Ok(typed);
         }
-        let mut errors = std::mem::take(&mut self.postponed).joined_to(typed.warnings);
-        errors.extend(std::mem::take(&mut self.part_moves));
-        Err(errors)
+        Err(std::mem::take(&mut self.held_errors).joined_to_warnings(typed.warnings))
     }
 
     fn with_final_type_texts(&mut self, last: CheckedProgram) -> Result<TypedProgram, Diagnostics> {
@@ -260,14 +283,13 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                     .program
                     .warnings
                     .extend(self.program.warnings.clone());
-                self.postponed = std::mem::take(&mut self.postponed)
-                    .confirmed_by(std::mem::take(&mut checked.ownership.postponed));
-                self.part_moves = std::mem::take(&mut checked.ownership.part_moves).into_all();
+                self.held_errors =
+                    std::mem::take(&mut self.held_errors).confirmed_by(&mut checked.ownership);
                 Ok(checked)
             }
             Err(mut diagnostics) => {
                 diagnostics.extend(self.program.warnings.clone());
-                Err(std::mem::take(&mut self.postponed).joined_to(diagnostics))
+                Err(std::mem::take(&mut self.held_errors).joined_to_errors(diagnostics))
             }
         }
     }

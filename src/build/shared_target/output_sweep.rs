@@ -22,7 +22,7 @@ impl OutputSweep {
 
     pub fn new(profiles: &[ProfileDirectory], records: ProgramRecords, maximum_bytes: u64) -> Self {
         Self {
-            inventory: OutputInventory::of(profiles),
+            inventory: OutputInventory::of(profiles, &records.newest_first()),
             records,
             maximum_bytes,
             kept: BTreeSet::new(),
@@ -101,11 +101,14 @@ impl OutputSweep {
 
     fn settle_abandoned(&mut self, record: &ProgramRecord) {
         let program = self.inventory.program_keys(record);
-        let mut dependencies = self.inventory.dependency_keys(record);
+        let (data, mut dependencies): (BTreeSet<_>, BTreeSet<_>) = self
+            .inventory
+            .dependency_keys(record)
+            .into_iter()
+            .partition(|key| self.inventory.is_incremental(key));
         dependencies.retain(|key| !program.contains(key));
         self.dropped.extend(program);
-        self.dropped
-            .extend(self.inventory.incremental_keys(&dependencies));
+        self.dropped.extend(data);
         if dependencies.is_subset(&self.kept) || !self.fits(&dependencies) {
             self.drop_record(record, dependencies);
         } else {
@@ -116,7 +119,6 @@ impl OutputSweep {
 
     fn used_keys(&self, record: &ProgramRecord) -> BTreeSet<String> {
         let mut keys = self.inventory.dependency_keys(record);
-        keys.extend(self.inventory.incremental_keys(&keys));
         keys.extend(self.inventory.program_keys(record));
         keys
     }

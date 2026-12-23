@@ -7,22 +7,23 @@ use super::incremental_data::IncrementalData;
 use super::output_group::OutputGroup;
 use super::output_name::OutputName;
 use super::profile_directory::ProfileDirectory;
+use super::program_name::ProgramName;
 use super::program_record::ProgramRecord;
 
 #[derive(Default)]
 pub struct OutputInventory {
     groups: BTreeMap<String, OutputGroup>,
     keys_by_program: BTreeMap<String, BTreeSet<String>>,
-    keys_by_package: BTreeMap<String, BTreeSet<String>>,
-    incremental_keys_by_unit: BTreeMap<String, BTreeSet<String>>,
+    incremental_keys: BTreeSet<String>,
     temporary_keys: BTreeSet<String>,
 }
 
 impl OutputInventory {
-    pub fn of(profiles: &[ProfileDirectory]) -> Self {
+    pub fn of(profiles: &[ProfileDirectory], records: &[ProgramRecord]) -> Self {
+        let recorded = records.iter().flat_map(Self::recorded_keys).collect();
         let mut inventory = Self::default();
         for profile in profiles {
-            inventory.add_profile(profile);
+            inventory.add_profile(profile, &recorded);
         }
         inventory
     }
@@ -39,32 +40,20 @@ impl OutputInventory {
     }
 
     pub fn dependency_keys(&self, record: &ProgramRecord) -> BTreeSet<String> {
+        Self::recorded_keys(record)
+            .filter(|key| self.groups.contains_key(key))
+            .collect()
+    }
+
+    fn recorded_keys(record: &ProgramRecord) -> impl Iterator<Item = String> {
         record
-            .units()
+            .output_names()
             .iter()
-            .flat_map(|unit| self.keys_of_unit(unit))
-            .cloned()
-            .collect()
+            .map(|name| Self::key(ProgramName::profile_of(record.program()), name))
     }
 
-    fn keys_of_unit<'k>(&'k self, unit: &'k String) -> Vec<&'k String> {
-        if self.groups.contains_key(unit) {
-            return vec![unit];
-        }
-        self.keys_by_package
-            .get(unit)
-            .into_iter()
-            .flatten()
-            .collect()
-    }
-
-    pub fn incremental_keys(&self, units: &BTreeSet<String>) -> BTreeSet<String> {
-        units
-            .iter()
-            .filter_map(|unit| self.incremental_keys_by_unit.get(unit))
-            .flatten()
-            .cloned()
-            .collect()
+    pub fn is_incremental(&self, key: &str) -> bool {
+        self.incremental_keys.contains(key)
     }
 
     pub fn temporary_keys_younger_than(&self, age: Duration) -> BTreeSet<String> {
@@ -82,8 +71,8 @@ impl OutputInventory {
             .sum()
     }
 
-    fn add_profile(&mut self, profile: &ProfileDirectory) {
-        let profile_name = DirectoryEntries::name_of(profile.path());
+    fn add_profile(&mut self, profile: &ProfileDirectory, recorded: &BTreeSet<String>) {
+        let profile_name = profile.name();
         for path in profile.units() {
             self.add_unit(&profile_name, path);
         }
@@ -93,25 +82,24 @@ impl OutputInventory {
         for path in profile.compiler_temporaries() {
             self.add_temporary(path);
         }
-        for data in profile.incremental_data() {
-            self.add_incremental_data(&profile_name, &data);
+        for data in IncrementalData::all_in(profile.path()) {
+            self.add_incremental_data(&profile_name, &data, recorded);
         }
     }
 
     fn add_unit(&mut self, profile: &str, path: PathBuf) {
         let file_name = DirectoryEntries::name_of(&path);
         if let Some(name) = OutputName::parse(&file_name) {
-            self.claim(name.programs(profile), name.unit());
-            self.keys_by_package
-                .entry(name.stem().to_string())
-                .or_default()
-                .insert(name.unit().to_string());
-            self.group(name.unit()).add_whole(path);
+            let key = Self::key(profile, name.unit());
+            self.claim(ProgramName::all_that_wrote(profile, name.stem()), &key);
+            self.group(&key).add_whole(path);
         }
     }
 
     fn add_copied_file(&mut self, profile: &str, path: PathBuf) {
-        let programs = OutputName::copied_programs(profile, &DirectoryEntries::name_of(&path));
+        let file_name = DirectoryEntries::name_of(&path);
+        let stem = OutputName::without_extensions(&file_name);
+        let programs = ProgramName::all_that_wrote(profile, stem);
         if !programs.is_empty() {
             let key = path.to_string_lossy().into_owned();
             self.claim(programs, &key);
@@ -125,18 +113,26 @@ impl OutputInventory {
         self.temporary_keys.insert(key);
     }
 
-    fn add_incremental_data(&mut self, profile: &str, data: &IncrementalData) {
-        let key = data.path().to_string_lossy().into_owned();
+    fn add_incremental_data(
+        &mut self,
+        profile: &str,
+        data: &IncrementalData,
+        recorded: &BTreeSet<String>,
+    ) {
+        let key = Self::key(profile, data.name());
         let programs = data.programs(profile);
-        if programs.is_empty() && data.unit().is_none() {
-            return self.group(&key).add_unmeasured(data.path().to_path_buf());
+        let path = data.path().to_path_buf();
+        if programs.is_empty() && !recorded.contains(&key) {
+            self.group(&key).add_unmeasured(path);
+        } else {
+            self.group(&key).add_whole(path);
         }
-        self.group(&key).add_whole(data.path().to_path_buf());
         self.claim(programs, &key);
-        if let Some(unit) = data.unit() {
-            let keys = self.incremental_keys_by_unit.entry(unit.to_string());
-            keys.or_default().insert(key);
-        }
+        self.incremental_keys.insert(key);
+    }
+
+    fn key(profile: &str, output_name: &str) -> String {
+        format!("{profile}-{output_name}")
     }
 
     fn claim(&mut self, programs: Vec<String>, key: &str) {

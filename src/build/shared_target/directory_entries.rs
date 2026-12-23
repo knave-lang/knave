@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 pub struct DirectoryEntries;
 
@@ -18,5 +19,9 @@ impl DirectoryEntries {
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned()
+    }
+
+    pub fn modified(path: &Path) -> Option<SystemTime> {
+        fs::metadata(path).ok()?.modified().ok()
     }
 }

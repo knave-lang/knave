@@ -422,6 +422,9 @@ impl Sandbox {
     const INCREMENTAL_VARIABLE: &str = "CARGO_INCREMENTAL";
     const COMPILER_WRAPPER_VARIABLE: &str = "RUSTC_WRAPPER";
     const CARGO_LOCKS: [&str; 3] = [".cargo-lock", ".cargo-build-lock", ".cargo-artifact-lock"];
+    const ONLY_A_C_LIBRARY: &str = r#"["cdylib"]"#;
+    const PROFILES: [(&str, &[&str]); 2] =
+        [("debug", &["build"]), ("release", &["build", "--release"])];
     const OLD_OUTPUT: [&str; 4] = [
         "app-00000000",
         "deps/app_00000000-0000000000000000",
@@ -1043,6 +1046,34 @@ exit 101
         assert_ne!(second_data, first_data);
     }
 
+    fn copy_the_crates_as(&self, copy: &str, crate_types: &str) {
+        let directory = self.directory.join(copy);
+        Self::copy_tree(&Path::new(Self::FIXTURES).join("crates"), &directory);
+        let manifest = directory.join("answer/Cargo.toml");
+        let text = fs::read_to_string(&manifest).expect("the sandbox reads files");
+        let library = format!("[lib]\ncrate-type = {crate_types}\n");
+        fs::write(manifest, text.replace("[lib]\n", &library)).expect("the sandbox accepts files");
+        if crate_types == Self::ONLY_A_C_LIBRARY {
+            let main = directory.join("app/src").join(Language::file_name("main"));
+            fs::write(main, "(defn main () (println 42))\n").expect("the sandbox accepts files");
+        }
+    }
+
+    fn build_a_copy_with(&self, copy: &str, arguments: &[&str]) {
+        let environment = [("CARGO_PROFILE_RELEASE_INCREMENTAL", Path::new("true"))];
+        self.build_in_a_copy_of_the_crates_with(copy, arguments, &environment)
+            .assert_exit_code(0);
+    }
+
+    fn crate_data_and_units(&self, profile: &str) -> [Vec<String>; 2] {
+        ["incremental", ".fingerprint"].map(|directory| {
+            let mut names = self.shared_names(&format!("{profile}/{directory}"));
+            names.retain(|name| name.starts_with("answer-"));
+            names.sort();
+            names
+        })
+    }
+
     fn shared_directory_named(&self, parent: &str, prefix: &str) -> PathBuf {
         let mut names = self.shared_names(parent);
         names.retain(|name| name.starts_with(prefix));
@@ -1059,6 +1090,54 @@ exit 101
             .expect("the sandbox lists directories")
             .map(|entry| Self::bytes_of(&entry.expect("the sandbox lists its entries").path()))
             .sum()
+    }
+
+    fn sweep_time(&self) -> std::time::SystemTime {
+        let mark = format!("{}-programs/.swept", Language::NAME);
+        fs::metadata(self.shared_target().join(mark))
+            .and_then(|metadata| metadata.modified())
+            .expect("the build marks its sweep")
+    }
+
+    fn assert_deleted_copies_leave_the_crates_of_a_live_project(crate_types: &str) {
+        for (profile, arguments) in Self::PROFILES {
+            let sandbox = Self::admitted(&format!("crate_types_{profile}_{}", crate_types.len()));
+            sandbox.copy_the_crates_as("live", crate_types);
+            sandbox.build_a_copy_with("live", arguments);
+            let [data, units] = sandbox.crate_data_and_units(profile);
+            assert_eq!([data.len(), units.len()], [1, 1], "{data:?} {units:?}");
+            for copy in ["first-copy", "second-copy"] {
+                sandbox.copy_the_crates_as(copy, crate_types);
+                sandbox.build_a_copy_with(copy, arguments);
+                sandbox.delete_directory(copy);
+            }
+            Self::age(&sandbox.shared_target(), 1);
+            sandbox.build_a_copy_with("live", arguments);
+            let [kept_data, kept_units] = sandbox.crate_data_and_units(profile);
+            assert_eq!(kept_data, data, "{crate_types}");
+            assert!(kept_units.contains(&units[0]), "{crate_types}");
+            let swept = sandbox.sweep_time();
+            let crates = sandbox.built_crates(profile);
+            sandbox.build_a_copy_with("live", arguments);
+            assert_eq!(sandbox.built_crates(profile), crates, "{crate_types}");
+            assert_eq!(sandbox.sweep_time(), swept, "{crate_types}");
+        }
+    }
+
+    fn built_crates(&self, profile: &str) -> Vec<(String, std::time::SystemTime)> {
+        let fingerprints = format!("{profile}/.fingerprint");
+        let mut starts: Vec<_> = self
+            .shared_names(&fingerprints)
+            .into_iter()
+            .map(|name| {
+                let mark = self.shared_target().join(&fingerprints).join(&name);
+                let started = fs::metadata(mark.join("invoked.timestamp"))
+                    .and_then(|metadata| metadata.modified());
+                (name, started.expect("the sandbox reads times"))
+            })
+            .collect();
+        starts.sort();
+        starts
     }
 
     fn delete_directory(&self, name: &str) {
@@ -12598,16 +12677,11 @@ fn a_cargo_profile_variable_makes_a_release_program_incremental_while_its_projec
 #[test]
 fn an_unchanged_build_does_not_measure_the_shared_target() {
     let sandbox = Sandbox::admitted("crate_sweep_once");
-    let mark = sandbox
-        .shared_target()
-        .join(format!("{}-programs/.swept", Language::NAME));
     let build = || {
         sandbox
             .build_in_a_copy_of_the_crates("copy")
             .assert_exit_code(0);
-        fs::metadata(&mark)
-            .and_then(|metadata| metadata.modified())
-            .expect("the build marks its sweep")
+        sandbox.sweep_time()
     };
     let measured = build();
     assert_eq!(build(), measured);
@@ -12670,6 +12744,43 @@ fn an_old_dependency_whose_files_have_no_hash_stays_while_a_project_uses_it() {
             &manifest.replace("[lib]\n", "[lib]\ncrate-type = [\"cdylib\", \"rlib\"]\n"),
         )
         .assert_an_old_dependency_stays();
+}
+
+#[test]
+fn deleted_copies_leave_the_crates_of_a_live_project_with_a_cdylib() {
+    Sandbox::assert_deleted_copies_leave_the_crates_of_a_live_project(Sandbox::ONLY_A_C_LIBRARY);
+}
+
+#[test]
+fn deleted_copies_leave_the_crates_of_a_live_project_with_a_cdylib_and_an_rlib() {
+    Sandbox::assert_deleted_copies_leave_the_crates_of_a_live_project(r#"["cdylib", "rlib"]"#);
+}
+
+#[test]
+fn deleted_copies_leave_the_crates_of_a_live_project_with_a_dylib() {
+    Sandbox::assert_deleted_copies_leave_the_crates_of_a_live_project(r#"["dylib"]"#);
+}
+
+#[test]
+fn deleted_copies_leave_the_crates_of_a_live_project_with_a_staticlib_and_an_rlib() {
+    Sandbox::assert_deleted_copies_leave_the_crates_of_a_live_project(r#"["staticlib", "rlib"]"#);
+}
+
+#[test]
+fn two_live_projects_keep_the_data_of_their_own_copy_of_a_crate_without_a_hash() {
+    let sandbox = Sandbox::admitted("crate_two_live");
+    let copies = ["first-copy", "second-copy"];
+    for copy in copies {
+        sandbox.copy_the_crates_as(copy, r#"["cdylib", "rlib"]"#);
+        sandbox.build_a_copy_with(copy, &["build"]);
+    }
+    let used = sandbox.crate_data_and_units("debug");
+    assert_eq!(used.each_ref().map(Vec::len), [2, 2], "{used:?}");
+    for copy in copies {
+        Sandbox::age(&sandbox.shared_target(), 1);
+        sandbox.build_a_copy_with(copy, &["build"]);
+        assert_eq!(sandbox.crate_data_and_units("debug"), used);
+    }
 }
 
 #[test]

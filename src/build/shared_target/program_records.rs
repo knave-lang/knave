@@ -17,7 +17,7 @@ pub struct ProgramRecords {
 impl ProgramRecords {
     const FOLDER_SUFFIX: &str = "-programs";
     const UNFINISHED_PREFIX: &str = ".";
-    const UNIT_SEPARATOR: &str = " ";
+    const NAME_SEPARATOR: &str = " ";
 
     pub fn under(target: &Path) -> Self {
         Self {
@@ -27,14 +27,6 @@ impl ProgramRecords {
 
     pub fn sweep_mark(&self) -> SweepMark {
         SweepMark::in_folder(&self.folder)
-    }
-
-    pub fn abandoned(&self) -> BTreeSet<String> {
-        self.newest_first()
-            .iter()
-            .filter(|record| record.is_abandoned())
-            .map(|record| record.program().to_string())
-            .collect()
     }
 
     pub fn record_of(&self, program: &str, directory: &Path) -> ProgramRecord {
@@ -60,6 +52,10 @@ impl ProgramRecords {
             .collect()
     }
 
+    pub fn time_of(&self, record: &ProgramRecord) -> Option<SystemTime> {
+        DirectoryEntries::modified(&self.folder.join(record.program()))
+    }
+
     pub fn save(&self, record: &ProgramRecord) -> io::Result<()> {
         fs::create_dir_all(&self.folder)?;
         let unfinished = self.folder.join(format!(
@@ -78,19 +74,19 @@ impl ProgramRecords {
 
     fn read(&self, program: &str) -> Option<ProgramRecord> {
         let text = fs::read_to_string(self.folder.join(program)).ok()?;
-        let (units, directory) = text.split_once('\n')?;
+        let (names, directory) = text.split_once('\n')?;
         Some(ProgramRecord::new(
             program.to_string(),
             PathBuf::from(directory),
-            units.split_whitespace().map(str::to_string).collect(),
+            names.split_whitespace().map(str::to_string).collect(),
         ))
     }
 
     fn render(record: &ProgramRecord) -> String {
-        let units: Vec<&str> = record.units().iter().map(String::as_str).collect();
+        let names: Vec<&str> = record.output_names().iter().map(String::as_str).collect();
         format!(
             "{}\n{}",
-            units.join(Self::UNIT_SEPARATOR),
+            names.join(Self::NAME_SEPARATOR),
             record.directory().display()
         )
     }

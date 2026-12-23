@@ -1,9 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use super::compiler_temporary::CompilerTemporary;
-use super::crate_invocations::CrateInvocations;
+use super::crate_fingerprint::CrateFingerprint;
 use super::directory_entries::DirectoryEntries;
-use super::incremental_data::IncrementalData;
 use crate::build::file_lock::FileLock;
 
 pub struct ProfileDirectory {
@@ -11,10 +10,9 @@ pub struct ProfileDirectory {
 }
 
 impl ProfileDirectory {
-    const FINGERPRINTS: &str = ".fingerprint";
-    const CRATES: &str = "deps";
-    pub const FINGERPRINTS_THEN_OUTPUT: [&str; 3] = [Self::FINGERPRINTS, Self::CRATES, "build"];
-    pub const INCREMENTAL_DATA: &str = "incremental";
+    pub const CRATES: &str = "deps";
+    pub const FINGERPRINTS_THEN_OUTPUT: [&str; 3] =
+        [CrateFingerprint::DIRECTORY, Self::CRATES, "build"];
     const CARGO_LOCKS: [&str; 3] = [".cargo-lock", ".cargo-build-lock", ".cargo-artifact-lock"];
 
     pub fn under(target: &Path) -> Vec<Self> {
@@ -47,6 +45,10 @@ impl ProfileDirectory {
         &self.path
     }
 
+    pub fn name(&self) -> String {
+        DirectoryEntries::name_of(&self.path)
+    }
+
     pub fn units(&self) -> Vec<PathBuf> {
         Self::FINGERPRINTS_THEN_OUTPUT
             .iter()
@@ -66,17 +68,5 @@ impl ProfileDirectory {
         let mut files = DirectoryEntries::of(&self.path);
         files.retain(|path| path.is_file());
         files
-    }
-
-    pub fn incremental_data(&self) -> Vec<IncrementalData> {
-        let fingerprints = DirectoryEntries::of(&self.path.join(Self::FINGERPRINTS));
-        let invocations = CrateInvocations::of(&fingerprints);
-        DirectoryEntries::of(&self.path.join(Self::INCREMENTAL_DATA))
-            .into_iter()
-            .map(|path| {
-                let writer = invocations.writer_of(&path).map(str::to_string);
-                IncrementalData::new(path, writer)
-            })
-            .collect()
     }
 }

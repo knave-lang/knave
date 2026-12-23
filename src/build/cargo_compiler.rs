@@ -39,7 +39,9 @@ struct CargoReport<'m> {
     manifest: &'m CargoManifest<'m>,
     program_messages: Vec<String>,
     dependency_errors: Vec<String>,
-    units: BTreeSet<String>,
+    hashed_units: BTreeSet<String>,
+    unhashed_packages: BTreeSet<String>,
+    path_packages: BTreeSet<String>,
     built: Option<PathBuf>,
 }
 
@@ -267,13 +269,17 @@ impl<'w> CargoCompiler<'w> {
 }
 
 impl<'m> CargoReport<'m> {
+    const PATH_PACKAGE_PREFIX: &'static str = "path+";
+
     fn read(stdout: &str, manifest: &'m CargoManifest<'m>, shared_root: Option<&'m Path>) -> Self {
         let mut report = Self {
             shared_root,
             manifest,
             program_messages: Vec::new(),
             dependency_errors: Vec::new(),
-            units: BTreeSet::new(),
+            hashed_units: BTreeSet::new(),
+            unhashed_packages: BTreeSet::new(),
+            path_packages: BTreeSet::new(),
             built: None,
         };
         stdout
@@ -307,29 +313,37 @@ impl<'m> CargoReport<'m> {
 
     fn add_artifact(&mut self, record: &Value) {
         if !self.is_program(record) {
-            self.units.extend(self.artifact_units(record));
+            self.add_shared_crate(record);
         }
         if let Some(built) = self.built_file(record) {
             self.built = Some(built);
         }
     }
 
-    fn artifact_units(&self, record: &Value) -> Vec<String> {
+    fn add_shared_crate(&mut self, record: &Value) {
         let files = record["filenames"].as_array().into_iter().flatten();
         let shared: Vec<&Path> = files.filter_map(|file| self.shared_path(file)).collect();
         if shared.is_empty() {
-            return Vec::new();
+            return;
         }
-        let hashes: Vec<String> = shared
+        let hashes: BTreeSet<String> = shared
             .into_iter()
             .filter_map(OutputName::unit_of)
             .map(str::to_string)
             .collect();
         if hashes.is_empty() {
-            Self::package_name(record).into_iter().collect()
-        } else {
-            hashes
+            self.unhashed_packages.extend(Self::package_name(record));
         }
+        if Self::is_path_crate(record) {
+            self.path_packages.extend(Self::package_name(record));
+        }
+        self.hashed_units.extend(hashes);
+    }
+
+    fn is_path_crate(record: &Value) -> bool {
+        record["package_id"]
+            .as_str()
+            .is_some_and(|id| id.starts_with(Self::PATH_PACKAGE_PREFIX))
     }
 
     fn shared_path<'p>(&self, path: &'p Value) -> Option<&'p Path> {
@@ -349,16 +363,16 @@ impl<'m> CargoReport<'m> {
 
     fn add_build_script_run(&mut self, record: &Value) {
         let output = self.shared_path(&record["out_dir"]);
-        self.units
+        self.hashed_units
             .extend(output.and_then(OutputName::unit_of).map(str::to_string));
     }
 
     fn reported_units(&self) -> ReportedUnits {
-        let units = self.units.clone();
-        if self.built.is_some() {
-            ReportedUnits::All(units)
-        } else {
-            ReportedUnits::Some(units)
+        ReportedUnits {
+            hashed: self.hashed_units.clone(),
+            unhashed_packages: self.unhashed_packages.clone(),
+            path_packages: self.path_packages.clone(),
+            built: self.built.clone(),
         }
     }
 
@@ -424,18 +438,15 @@ mod tests {
                 .reported_units()
         }
 
-        fn some_units(lines: &[&str]) -> Vec<String> {
-            match Self::units(lines) {
-                ReportedUnits::Some(units) => units.into_iter().collect(),
-                ReportedUnits::All(_) => panic!("cargo reported no program"),
-            }
+        fn hashed_units(lines: &[&str]) -> Vec<String> {
+            Self::units(lines).hashed.into_iter().collect()
         }
     }
 
     #[test]
     fn a_report_names_a_crate_and_a_build_script_run_by_their_hashes() {
         assert_eq!(
-            ReportFixture::some_units(&[
+            ReportFixture::hashed_units(&[
                 ReportFixture::HASHED_CRATE,
                 ReportFixture::BUILD_SCRIPT_RUN
             ]),
@@ -445,28 +456,46 @@ mod tests {
 
     #[test]
     fn a_report_names_a_crate_whose_files_have_no_hash_by_its_package() {
+        let reported = ReportFixture::units(&[
+            ReportFixture::UNHASHED_CRATE,
+            ReportFixture::UNHASHED_RENAMED_CRATE,
+        ]);
+        assert!(reported.hashed.is_empty());
         assert_eq!(
-            ReportFixture::some_units(&[
-                ReportFixture::UNHASHED_CRATE,
-                ReportFixture::UNHASHED_RENAMED_CRATE
-            ]),
+            reported.unhashed_packages.into_iter().collect::<Vec<_>>(),
             ["answer", "fake-shapes"]
         );
     }
 
     #[test]
+    fn a_report_names_the_packages_of_path_crates() {
+        let reported =
+            ReportFixture::units(&[ReportFixture::HASHED_CRATE, ReportFixture::UNHASHED_CRATE]);
+        assert_eq!(
+            reported.path_packages.into_iter().collect::<Vec<_>>(),
+            ["answer"]
+        );
+    }
+
+    #[test]
     fn a_report_leaves_out_a_crate_that_cargo_built_outside_the_shared_target() {
-        let units = ReportFixture::some_units(&[ReportFixture::CRATE_IN_A_USER_DIRECTORY]);
-        assert!(units.is_empty());
+        let reported = ReportFixture::units(&[ReportFixture::CRATE_IN_A_USER_DIRECTORY]);
+        assert!(reported.hashed.is_empty());
+        assert!(reported.unhashed_packages.is_empty());
+        assert!(reported.path_packages.is_empty());
     }
 
     #[test]
     fn a_report_with_the_program_names_every_unit_but_the_program() {
-        let units = ReportFixture::units(&[ReportFixture::HASHED_CRATE, ReportFixture::PROGRAM]);
-        let ReportedUnits::All(units) = units else {
-            panic!("cargo reported the program");
-        };
-        assert_eq!(units.into_iter().collect::<Vec<_>>(), ["aaaaaaaaaaaaaaaa"]);
+        let reported = ReportFixture::units(&[ReportFixture::HASHED_CRATE, ReportFixture::PROGRAM]);
+        assert_eq!(
+            reported.built,
+            Some(Path::new(ReportFixture::ROOT).join("debug/app-11111111"))
+        );
+        assert_eq!(
+            reported.hashed.into_iter().collect::<Vec<_>>(),
+            ["aaaaaaaaaaaaaaaa"]
+        );
     }
 
     #[test]

@@ -1,5 +1,6 @@
+mod built_program;
 mod compiler_temporary;
-mod crate_invocations;
+mod crate_fingerprint;
 mod directory_entries;
 mod incremental_data;
 mod last_change;
@@ -8,20 +9,28 @@ mod output_inventory;
 mod output_name;
 mod output_sweep;
 mod profile_directory;
+mod program_name;
 mod program_record;
 mod program_records;
 mod reported_units;
 mod sweep_mark;
+mod used_incremental_data;
+mod used_units;
 
+use std::collections::BTreeSet;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 pub use output_name::OutputName;
 use output_sweep::OutputSweep;
 use profile_directory::ProfileDirectory;
+use program_name::ProgramName;
 pub use program_record::ProgramRecord;
 use program_records::ProgramRecords;
 pub use reported_units::ReportedUnits;
+use used_incremental_data::UsedIncrementalData;
+use used_units::UsedUnits;
 
 pub struct SharedTarget {
     root: PathBuf,
@@ -48,7 +57,7 @@ impl SharedTarget {
         target_name: &str,
         directory: &Path,
     ) -> io::Result<ProgramRecord> {
-        let program = OutputName::program(profile, target_name);
+        let program = ProgramName::of(profile, target_name);
         let record = self.records().record_of(&program, directory);
         self.records().save(&record)?;
         Ok(record)
@@ -59,21 +68,54 @@ impl SharedTarget {
         mut record: ProgramRecord,
         reported: ReportedUnits,
     ) -> io::Result<()> {
-        record.note(reported);
+        let mut names = self.names_of_used_output(&record, &reported);
+        if reported.built.is_none() {
+            names.extend(record.output_names().iter().cloned());
+        }
+        record.replace_output_names(names);
         self.records().save(&record)
+    }
+
+    fn names_of_used_output(
+        &self,
+        record: &ProgramRecord,
+        reported: &ReportedUnits,
+    ) -> BTreeSet<String> {
+        let now = SystemTime::now();
+        let build_time = self.records().time_of(record).unwrap_or(now)..=now;
+        let mut profiles = ProfileDirectory::under(&self.root);
+        profiles.retain(|profile| profile.name() == ProgramName::profile_of(record.program()));
+        let mut names =
+            UsedUnits::new(reported, record.output_names(), &build_time).names_in(&profiles);
+        let data = UsedIncrementalData::new(&reported.path_packages, &names, &build_time)
+            .names_in(&profiles);
+        names.extend(data);
+        names
     }
 
     pub fn remove_unused_output(&self, profile: &str, target_name: &str) {
         let profiles = ProfileDirectory::under(&self.root);
         let records = self.records();
-        if records.sweep_mark().covers(&profiles, &records.abandoned()) {
+        if records
+            .sweep_mark()
+            .covers(&profiles, &Self::abandoned_programs(&records))
+        {
             return;
         }
         let Some(_locks) = ProfileDirectory::lock_all(&profiles) else {
             return;
         };
         OutputSweep::new(&profiles, records, self.maximum_bytes)
-            .run_keeping(&OutputName::program(profile, target_name));
+            .run_keeping(&ProgramName::of(profile, target_name));
+    }
+
+    fn abandoned_programs(records: &ProgramRecords) -> BTreeSet<String> {
+        records
+            .newest_first()
+            .iter()
+            .filter(|record| record.is_abandoned())
+            .map(|record| record.program().to_string())
+            .collect()
     }
 
     fn records(&self) -> ProgramRecords {

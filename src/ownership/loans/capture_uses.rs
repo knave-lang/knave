@@ -16,14 +16,8 @@ pub struct CaptureUses {
 
 impl CaptureUses {
     pub fn in_body_of(lambda: &TypedLambda) -> Vec<CaptureUse> {
-        Self::in_expressions(lambda.body.expressions())
-    }
-
-    pub fn in_expressions<'e>(
-        expressions: impl IntoIterator<Item = &'e TypedExpr>,
-    ) -> Vec<CaptureUse> {
         let mut found = Self::default();
-        for expr in expressions {
+        for expr in lambda.body.expressions() {
             found.collect(expr);
         }
         found.uses

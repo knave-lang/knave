@@ -4,10 +4,10 @@ expression: report
 input_file: tests/fixtures/check/missing_annotation_from_chain_beside_refusal.knv
 ---
 error[L0407]: type annotations needed
-  --> check/missing_annotation_from_chain_beside_refusal.knv:19:23
+  --> check/missing_annotation_from_chain_beside_refusal.knv:20:11
    |
-19 | (defn age (x) (first (:ages x)))
-   |                       ^^^^^ this read of `:ages` infers a `has` bound
+20 |   (first (:ages (at xs 0))))
+   |           ^^^^^ this read of `:ages` infers a `has` bound
    |
    = note: the structs that reach this function read `:ages` as different types: `book` as `(ref (vec int))`, `sack` as `(ref (vec str))`
    = help: write one function for each struct, or declare the field with one type in every struct

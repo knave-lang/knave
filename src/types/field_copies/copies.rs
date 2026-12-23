@@ -1,19 +1,25 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use std::rc::Rc;
 
+use rustc_hash::FxHashMap;
+
+use super::copied_bindings::CopiedBindings;
 use super::copy_key::CopyKey;
+use super::copy_plan::CopyPlan;
 use super::placed_copies::PlacedCopies;
 use crate::core::BindingId;
 
 #[derive(Default)]
 pub struct FieldCopies {
-    copied: FxHashSet<BindingId>,
+    plan: Rc<CopyPlan>,
     by_key: FxHashMap<CopyKey, BindingId>,
+    copied: CopiedBindings,
     pub placed: PlacedCopies,
 }
 
 impl FieldCopies {
-    pub(super) fn new(copied: FxHashSet<BindingId>) -> Self {
+    pub(super) fn new(plan: Rc<CopyPlan>, copied: CopiedBindings) -> Self {
         Self {
+            plan,
             copied,
             ..Self::default()
         }
@@ -24,19 +30,19 @@ impl FieldCopies {
     }
 
     pub fn is_copied(&self, reader: BindingId) -> bool {
-        self.copied.contains(&reader)
+        self.plan.copying().contains(&reader)
     }
 
     pub fn replaces(&self, reader: BindingId) -> bool {
         self.by_key.keys().any(|key| key.reader == reader)
     }
 
-    pub(super) fn find(&self, key: &CopyKey) -> Option<BindingId> {
-        self.by_key.get(key).copied()
+    pub(super) fn key_of(&self, copy: BindingId) -> Option<&CopyKey> {
+        self.copied.key_of(copy)
     }
 
-    pub(super) fn copies(&self) -> FxHashSet<BindingId> {
-        self.by_key.values().copied().collect()
+    pub(in crate::types) fn reader_of(&self, function: BindingId) -> BindingId {
+        self.copied.reader_of(function)
     }
 
     pub(super) fn in_binding_order(&self) -> Vec<(CopyKey, BindingId)> {

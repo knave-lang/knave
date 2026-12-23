@@ -129,9 +129,9 @@ impl Obligations for TypeChecker {
 
 impl OperandTyping for TypeChecker {
     fn type_operand(&mut self, operand: &Expr) -> Result<TypedExpr, Diagnostic> {
-        let copies = self.collected.copies.replace_plan(Rc::default());
+        let copies = self.collected.copies.calls.replace_plan(Rc::default());
         let typed = self.type_child(operand);
-        self.collected.copies.replace_plan(copies);
+        self.collected.copies.calls.replace_plan(copies);
         typed
     }
 }
@@ -304,6 +304,11 @@ impl GlobalReferences for TypeChecker {
             span,
             method.signature(),
         ))
+    }
+
+    fn referenced_global(&mut self, binding: BindingId, span: Span) -> BindingId {
+        let copies = &mut self.collected.copies;
+        copies.calls.callee_at(binding, span, &copies.copied)
     }
 
     fn global_type(&mut self, binding: BindingId) -> Type {

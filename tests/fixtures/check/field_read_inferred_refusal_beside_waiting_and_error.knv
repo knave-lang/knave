@@ -15,7 +15,8 @@
 
 (defn wrap (v) (n-of (->boxed 1 v)))
 
-(defn title (x) (first (:titles x)))
+(defn title (xs)
+  (first (:titles (at xs 0))))
 
 (defn bad () (+ 1 "s"))
 
@@ -23,5 +24,5 @@
   (println (wrap 5))
   (println (wrap "s"))
   (println (n-of (->film 3)))
-  (prn (title (->book (vec (str "b")))))
-  (prn (title (->novel (vec 1)))))
+  (prn (title (vec (ref (->book (vec (str "b")))))))
+  (prn (title (vec (ref (->novel (vec 1)))))))

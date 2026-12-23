@@ -11,5 +11,5 @@ error[L0401]: mismatched types
    |            |
    |            this read of `:n` infers a `has` bound
    |
-   = note: this read is used as `int`
+   = note: the function uses this read as `int`
    = note: run `knave doc L0401` for an explanation

@@ -1,11 +1,15 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::copy_key::CopyKey;
-use super::copy_pins::{CopyPins, SitedType};
+use super::copy_pins::{CopyPins, SitePins, SitedType};
 use super::copy_plan::CopyPlan;
+use super::copy_site::CopySite;
 use super::copy_sites::CopySites;
 use super::copying_reader::CopyingReader;
+use super::planned_copies::PlannedCopies;
 use super::planned_copy::PlannedCopy;
+use super::site_copies::SiteCopies;
+use super::site_readings::SiteReadings;
 use crate::core::BindingId;
 use crate::types::pinning::InstantiationReport;
 use crate::types::program_definitions::ProgramDefinitions;
@@ -18,6 +22,13 @@ pub(in crate::types) struct CopyPlanner<'p> {
     readers: FxHashMap<BindingId, &'p TypedDefinition>,
     pins: FxHashMap<CopyKey, CopyPins>,
     pending: Vec<CopyKey>,
+    sites: SiteCopies,
+}
+
+struct CopyCaller<'c, 'p> {
+    definition: &'p TypedDefinition,
+    copy: Option<&'c CopyKey>,
+    known: FxHashMap<GenericId, Type>,
 }
 
 impl<'p> CopyPlanner<'p> {
@@ -35,6 +46,7 @@ impl<'p> CopyPlanner<'p> {
             readers: readers.collect(),
             pins: FxHashMap::default(),
             pending: Vec::new(),
+            sites: SiteCopies::default(),
         }
     }
 
@@ -47,18 +59,24 @@ impl<'p> CopyPlanner<'p> {
             .map(|(key, pins)| self.reader(key.reader).copy(key.clone(), pins))
             .collect();
         copies.sort_by_cached_key(|copy| copy.key.declaration_order());
-        CopyPlan::new(self.readers.into_keys().collect(), copies)
+        let copying = self.readers.into_keys().collect();
+        CopyPlan::new(copying, PlannedCopies::new(copies), self.sites)
     }
 
     fn follow_callers(&mut self) {
-        let copies = self.program.ownership.field_copies.copies();
-        for caller in ProgramDefinitions::new(self.program).iter() {
-            if copies.contains(&caller.binding) {
-                self.follow(caller, &FxHashMap::default(), |_| false);
-            } else if !self.readers.contains_key(&caller.binding) {
-                let single = self.report.one_type(caller.binding).unwrap_or_default();
-                self.follow(caller, &single, |_| true);
+        let copies = &self.program.ownership.field_copies;
+        for definition in ProgramDefinitions::new(self.program).iter() {
+            let copy = copies.key_of(definition.binding);
+            if copy.is_none() && self.readers.contains_key(&definition.binding) {
+                continue;
             }
+            let single = self.report.one_type(definition.binding);
+            let caller = CopyCaller {
+                definition,
+                copy,
+                known: single.unwrap_or_default(),
+            };
+            self.follow(&caller, |_| true);
         }
     }
 
@@ -66,32 +84,43 @@ impl<'p> CopyPlanner<'p> {
         let mut known = self.reader(key.reader).substitution(key);
         known.extend(self.pins[key].agreed());
         let differing = self.pins[key].differing();
-        self.follow(self.readers[&key.reader], &known, |generic| {
-            differing.contains(&generic)
-        });
+        let caller = CopyCaller {
+            definition: self.readers[&key.reader],
+            copy: Some(key),
+            known,
+        };
+        self.follow(&caller, |generic| differing.contains(&generic));
     }
 
-    fn follow(
-        &mut self,
-        caller: &'p TypedDefinition,
-        known: &FxHashMap<GenericId, Type>,
-        varies: impl Fn(GenericId) -> bool,
-    ) {
-        for (callee, site) in CopySites::of(&caller.value) {
-            if !self.readers.contains_key(&callee) {
+    fn follow(&mut self, caller: &CopyCaller<'_, 'p>, varies: impl Fn(GenericId) -> bool) {
+        let mut followed = SiteCopies::default();
+        let mut readings = SiteReadings::default();
+        let copies = &self.program.ownership.field_copies;
+        for used in CopySites::of(&caller.definition.value) {
+            let function = copies.reader_of(used.function);
+            if !self.readers.contains_key(&function) {
                 continue;
             }
-            let site = site.substitute(known);
-            let reader = self.reader(callee);
-            if let Some(key) = reader.key_at(&site) {
-                let pins = (reader.pins_at(&site).into_iter())
-                    .filter_map(|(generic, passed)| {
-                        Some((generic, SitedType::of(passed, &varies)?))
-                    })
-                    .collect();
-                self.add(key, pins);
+            let site = CopySite {
+                caller: caller.copy.cloned(),
+                reader: function,
+                span: used.span,
+            };
+            let passed = used.ty.substitute(&caller.known);
+            let reader = self.reader(function);
+            let taken =
+                (self.taken_at(&site, readings.next(&site))).or_else(|| reader.key_at(&passed));
+            let pins = SitePins::of(reader.pins_at(&passed), &varies);
+            if let Some(key) = &taken {
+                self.add(key.clone(), pins.settled);
             }
+            followed.record(site, taken.filter(|_| !pins.waits));
         }
+        self.sites = followed.joined(&self.sites);
+    }
+
+    fn taken_at(&self, site: &CopySite, reading: usize) -> Option<CopyKey> {
+        self.sites.taken_at(site, reading).cloned()
     }
 
     fn add(&mut self, key: CopyKey, site: FxHashMap<GenericId, SitedType>) {

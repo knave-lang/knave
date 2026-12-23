@@ -1,5 +1,6 @@
-use super::failed_copy::FailedCopy;
-use super::planned_copy::PlannedCopy;
+use super::copy_failure::CopyFailure;
+use super::failed_copy::{CalledWith, FailedCopy};
+use super::problem_cause::ProblemCause;
 use crate::core::{BindingArena, Keyword};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::display::TypeDisplay;
@@ -7,60 +8,63 @@ use crate::types::display::TypeDisplay;
 pub(in crate::types) struct CopyProblems<'d> {
     bindings: &'d BindingArena,
     display: TypeDisplay<'d>,
-    failed: Vec<FailedCopy>,
 }
 
 impl<'d> CopyProblems<'d> {
     pub(in crate::types) fn new(bindings: &'d BindingArena, display: TypeDisplay<'d>) -> Self {
-        Self {
-            bindings,
-            display,
-            failed: Vec::new(),
-        }
+        Self { bindings, display }
     }
 
-    pub(in crate::types) fn add(&mut self, copy: &PlannedCopy, problems: &Diagnostics) {
-        for problem in problems {
-            let failed = self.failed_copy(copy, problem);
-            match self.failed.iter_mut().find(|known| known.repeats(&failed)) {
+    pub(in crate::types) fn of(&self, failures: &[CopyFailure<'_>]) -> Diagnostics {
+        let mut merged: Vec<FailedCopy> = Vec::new();
+        for failure in failures {
+            let failed = self.failed_copy(failure);
+            match merged.iter_mut().find(|known| known.repeats(&failed)) {
                 Some(known) => known.join(failed),
-                None => self.failed.push(failed),
+                None => merged.push(failed),
             }
         }
+        (merged.into_iter())
+            .map(|failed| self.described(failed))
+            .collect()
     }
 
-    pub(in crate::types) fn into_diagnostics(self) -> Diagnostics {
-        self.failed.into_iter().map(Self::reported).collect()
-    }
-
-    fn failed_copy(&self, copy: &PlannedCopy, problem: &Diagnostic) -> FailedCopy {
-        let read = copy.read_within(problem.primary().span());
+    fn failed_copy(&self, failure: &CopyFailure<'_>) -> FailedCopy {
+        let cause = ProblemCause::new(self.bindings).of(failure);
+        let owners = &failure.copy.key.owners;
+        let structs = cause.map_or(owners.as_slice(), |read| std::slice::from_ref(&read.owner));
         FailedCopy {
-            problem: problem.clone(),
-            reader: self.bindings.get(copy.key.reader).name().to_string(),
-            owners: read
-                .map(|read| self.display.show(&read.owner))
-                .into_iter()
-                .collect(),
-            read: read.map(|read| (read.field.clone(), self.display.show(&read.read))),
+            problem: failure.problem.clone(),
+            reader: failure.copy.key.reader,
+            called_with: vec![CalledWith {
+                structs: (structs.iter())
+                    .map(|owner| self.display.show(owner))
+                    .collect(),
+                read: cause.map(|read| (read.field.clone(), self.display.show(&read.read))),
+            }],
         }
     }
 
-    fn reported(failed: FailedCopy) -> Diagnostic {
-        let Some((field, read)) = &failed.read else {
-            return failed.problem;
-        };
-        let note = format!(
-            "`{}` is called with {}, whose `{}{field}` reads as `{read}`",
-            failed.reader,
-            Self::listed(&failed.owners),
-            Keyword::MARKER,
-        );
+    fn described(&self, failed: FailedCopy) -> Diagnostic {
+        let reader = self.bindings.get(failed.reader).name();
+        let calls: Vec<String> = failed.called_with.iter().map(Self::call).collect();
+        let note = format!("`{reader}` is called {}", calls.join(", and "));
         failed.problem.with_note(note)
     }
 
-    fn listed(owners: &[String]) -> String {
-        let shown: Vec<String> = owners.iter().map(|owner| format!("`{owner}`")).collect();
+    fn call(called: &CalledWith) -> String {
+        let structs = Self::listed(&called.structs);
+        match &called.read {
+            Some((field, read)) => format!(
+                "with {structs}, whose `{}{field}` reads as `{read}`",
+                Keyword::MARKER
+            ),
+            None => format!("with {structs}"),
+        }
+    }
+
+    fn listed(structs: &[String]) -> String {
+        let shown: Vec<String> = structs.iter().map(|name| format!("`{name}`")).collect();
         match shown.split_last() {
             Some((last, [])) => last.clone(),
             Some((last, others)) => format!("{} and {last}", others.join(", ")),

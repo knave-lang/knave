@@ -1,0 +1,13 @@
+(defstruct cat
+  :name str
+  :nick str)
+
+(defstruct dog
+  :name i32
+  :nick str)
+
+(defn same? (x) (= (:name x) (:nick x)))
+
+(defn main ()
+  (println (same? (->cat "a" "b")))
+  (println (same? (->dog 1 "b"))))

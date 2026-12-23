@@ -76,6 +76,10 @@ impl CalleeParameterFacts for TypeChecker {
         (self.collected.checking_facts.written_parameters).written_at(function, position)
     }
 
+    fn lent_to<'t>(&self, function: BindingId, lent: &'t Type) -> &'t Type {
+        self.collected.copies.copied.lent_to(function, lent)
+    }
+
     fn written_parameter_count(&self, function: BindingId) -> usize {
         (self.collected.checking_facts.written_parameters).written_parameter_count(function)
     }
@@ -104,7 +108,8 @@ impl DeferredCallChecks for TypeChecker {
     }
 
     fn label_parameter_call_later(&mut self, request: ParameterCallRequest) {
-        self.deferred.label_requests.push(request);
+        let callee = self.collected.copies.copied.reader_of(request.callee);
+        (self.deferred.label_requests).push(ParameterCallRequest { callee, ..request });
     }
 }
 

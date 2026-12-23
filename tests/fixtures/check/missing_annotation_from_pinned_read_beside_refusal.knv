@@ -8,7 +8,8 @@
 
 (defn first-item (x) (first (:items x)))
 
-(defn age (x) (first (:ages x)))
+(defn age (xs)
+  (first (:ages (at xs 0))))
 
 (defn search ()
   (local seen (vec))
@@ -18,5 +19,5 @@
 
 (defn main ()
   (search)
-  (prn (age (->book (vec 3) (vec 1))))
-  (prn (age (->sack (vec 4) (vec (str "c"))))))
+  (prn (age (vec (ref (->book (vec 3) (vec 1))))))
+  (prn (age (vec (ref (->sack (vec 4) (vec (str "c"))))))))

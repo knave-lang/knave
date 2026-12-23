@@ -8,7 +8,8 @@
 
 (defn title (x) (:title x))
 
-(defn age (x) (first (:ages x)))
+(defn age (xs)
+  (first (:ages (at xs 0))))
 
 (type show
   (where (a) (fn ((ref a)) string)))
@@ -16,5 +17,5 @@
 (defn show (x) (str (title x)))
 
 (defn main ()
-  (prn (age (->book (str "b") (vec 1))))
-  (prn (age (->film 4 (vec (str "s"))))))
+  (prn (age (vec (ref (->book (str "b") (vec 1))))))
+  (prn (age (vec (ref (->film 4 (vec (str "s"))))))))

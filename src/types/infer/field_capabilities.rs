@@ -26,7 +26,7 @@ impl DeclaredFieldReads for TypeChecker {
     ) -> Option<FieldRead> {
         let reads = self.open_read();
         let definition = self.declarations.types().structs.get(owner)?;
-        if self.collected.copies.reads_openly(label.span) {
+        if self.collected.copies.calls.reads_openly(label.span) {
             reads.through_bound(definition, &label.name, arguments)
         } else {
             reads.instantiated(definition, &label.name, arguments)

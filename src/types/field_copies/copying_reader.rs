@@ -4,8 +4,10 @@ use super::copied_read::CopiedRead;
 use super::copy_key::CopyKey;
 use super::copy_pins::CopyPins;
 use super::planned_copy::PlannedCopy;
+use super::starting_type::StartingType;
 use crate::core::FieldLabel;
 use crate::types::copy::CopyRules;
+use crate::types::generalization::MentionedGenerics;
 use crate::types::open_read::OpenRead;
 use crate::types::scheme_match::SchemeMatch;
 use crate::types::ty::{GenericId, GenericParam, Type};
@@ -48,34 +50,30 @@ impl<'p> CopyingReader<'p> {
         })
     }
 
-    pub(super) fn type_at(&self, site: &Type) -> Option<Type> {
-        let mut bound = self.bound_at(site)?;
-        for owner in self.owners() {
-            let passed = self.owner_at(owner, &bound)?;
-            bound.insert(owner, passed);
-        }
-        Some(self.definition.scheme.body.substitute(&bound))
-    }
-
     pub(super) fn pins_at(&self, site: &Type) -> Substitution {
-        self.bound_at(site).unwrap_or_default()
+        let mut pins = self.bound_at(site).unwrap_or_default();
+        pins.retain(|generic, _| !self.is_read(*generic));
+        pins
     }
 
     pub(super) fn copy(&self, key: CopyKey, pins: &CopyPins) -> PlannedCopy {
         let owners: Substitution = self.owners().zip(key.owners.iter().cloned()).collect();
         let mut known = pins.agreed();
         known.extend(owners.clone());
-        let body = &self.definition.scheme.body;
-        let pinned = body.substitute(&known);
-        let infers_result = matches!(body, Type::Function(_, _, result) if result.is_concrete());
         let mut reads = Vec::new();
         self.collect_reads(&self.definition.value, &self.with_reads(owners), &mut reads);
         PlannedCopy {
             key,
-            pinned,
-            infers_result,
+            starting: self.starting_type(&known),
             reads,
         }
+    }
+
+    fn starting_type(&self, known: &Substitution) -> StartingType {
+        let decided_by_body = |part: &Type| {
+            part.is_concrete() || self.reads_from_fields().any(|read| part.mentions(read))
+        };
+        StartingType::new(&self.definition.scheme.body, known, decided_by_body)
     }
 
     pub(super) fn substitution(&self, key: &CopyKey) -> Substitution {
@@ -90,8 +88,13 @@ impl<'p> CopyingReader<'p> {
     }
 
     fn is_read(&self, generic: GenericId) -> bool {
+        self.reads_from_fields().any(|read| read == generic)
+    }
+
+    fn reads_from_fields(&self) -> impl Iterator<Item = GenericId> + '_ {
         let params = self.definition.scheme.params.iter();
-        (params.flat_map(|param| self.field_reads(param))).any(|(_, read)| read.mentions(generic))
+        (params.flat_map(|param| self.field_reads(param)))
+            .flat_map(|(_, read)| MentionedGenerics::of(read).into_ids())
     }
 
     fn field_reads<'s>(

@@ -14,6 +14,11 @@ pub(super) enum SitedType {
     Differing,
 }
 
+pub(super) struct SitePins {
+    pub(super) settled: FxHashMap<GenericId, SitedType>,
+    pub(super) waits: bool,
+}
+
 impl CopyPins {
     pub(super) fn join(&mut self, site: FxHashMap<GenericId, SitedType>) -> bool {
         let mut changed = false;
@@ -44,6 +49,22 @@ impl CopyPins {
             .filter(|(_, sited)| **sited == SitedType::Differing)
             .map(|(generic, _)| *generic)
             .collect()
+    }
+}
+
+impl SitePins {
+    pub(super) fn of(
+        passed: FxHashMap<GenericId, Type>,
+        varies: impl Fn(GenericId) -> bool,
+    ) -> Self {
+        let sited = passed.len();
+        let settled: FxHashMap<GenericId, SitedType> = (passed.into_iter())
+            .filter_map(|(generic, passed)| Some((generic, SitedType::of(passed, &varies)?)))
+            .collect();
+        Self {
+            waits: settled.len() < sited,
+            settled,
+        }
     }
 }
 

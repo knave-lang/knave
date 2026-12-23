@@ -1,14 +1,12 @@
-use super::field_copies::BoundWaiver;
 use super::instantiation::Instantiation;
 use super::scheme_environment::SchemeEnvironment;
-use super::ty::{Scheme, Type};
+use super::ty::Type;
 use crate::core::{BindingArena, BindingId};
 
 pub(super) struct GlobalTypes<'a> {
     environment: &'a SchemeEnvironment,
     bindings: &'a BindingArena,
     instantiation: Instantiation<'a>,
-    waiver: Option<BoundWaiver<'a>>,
 }
 
 impl<'a> GlobalTypes<'a> {
@@ -21,14 +19,6 @@ impl<'a> GlobalTypes<'a> {
             environment,
             bindings,
             instantiation,
-            waiver: None,
-        }
-    }
-
-    pub(super) fn waiving(self, waiver: BoundWaiver<'a>) -> Self {
-        Self {
-            waiver: Some(waiver),
-            ..self
         }
     }
 
@@ -37,17 +27,9 @@ impl<'a> GlobalTypes<'a> {
             return expected.clone();
         }
         match self.environment.schemes.scheme(binding) {
-            Some(scheme) => {
-                let waived = self.waived(binding, scheme);
-                (self.instantiation).instantiate(waived.as_ref().unwrap_or(scheme))
-            }
+            Some(scheme) => self.instantiation.instantiate(scheme),
             None => self.unknown_type(binding),
         }
-    }
-
-    fn waived(&self, callee: BindingId, scheme: &Scheme) -> Option<Scheme> {
-        let callers = self.environment.order.recursive_group();
-        self.waiver.as_ref()?.waived(callee, scheme, callers)
     }
 
     fn unknown_type(&mut self, binding: BindingId) -> Type {

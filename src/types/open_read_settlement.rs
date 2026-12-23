@@ -99,7 +99,7 @@ impl<'p> OpenReadSettlement<'p> {
     }
 
     fn after_failure(&self, typed: Box<TypedProgram>, failure: RoundFailure) -> CheckRound {
-        match self.settle(&typed, CopyFit::new(&typed).undecided()) {
+        match self.settle(&typed, CopyFit::new(&typed).misfits()) {
             OpenReadOutcome::Settled(reads) => {
                 Self::grown(&typed, RoundGrowth::SettledReads(reads))
             }
@@ -123,7 +123,9 @@ impl<'p> OpenReadSettlement<'p> {
         let definitions = CopyingReaders::new(&report, typed, self.graph).of(&readers, |reader| {
             pinned.contains_key(&PinnedOwners::key(reader))
         });
-        let plan = CopyPlanner::new(&report, typed, &definitions.copying).plan();
+        let plan = CopyPlanner::new(&report, typed, &definitions.copying)
+            .plan()
+            .joined(self.facts.copies());
         let survey = ReaderSurvey {
             report: &report,
             typed,

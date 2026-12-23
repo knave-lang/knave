@@ -44,7 +44,7 @@ use super::display::TypeDisplay;
 use super::entry_success::EntrySuccess;
 use super::expectation::Expectation;
 use super::explanation_sources::ExplanationSources;
-use super::field_copies::{BoundWaiver, CopyCheck, CopyContext, FieldCopies};
+use super::field_copies::{CopyCheck, CopyContext, FieldCopies};
 use super::fields::{FieldBoundProblems, StructFieldTraits};
 use super::fixed_types::FixedTypes;
 use super::forms::ExpectedChildTyping;
@@ -197,6 +197,7 @@ impl TypeChecker {
             }
             let reported_before = self.diagnostics.len();
             typed.extend(self.check_component(&members));
+            CopyCheck::new(self).start(&members);
             let reported_errors = self.diagnostics.len() - reported_before;
             self.schemes
                 .outcomes
@@ -564,9 +565,7 @@ impl TypeChecker {
     pub(super) fn global_types(&mut self) -> GlobalTypes<'_> {
         let implied = &self.schemes.implied_bounds;
         let instantiation = Instantiation::new(&self.generics, implied, &mut self.unifier);
-        let fields = (self.declarations.traits().rust_paths()).field_traits();
-        let waiver = BoundWaiver::new(&self.collected.copies, fields.bindings(), &self.generics);
-        GlobalTypes::new(&self.schemes, &self.bindings, instantiation).waiving(waiver)
+        GlobalTypes::new(&self.schemes, &self.bindings, instantiation)
     }
 
     fn obligation_solver(&mut self, pass: ObligationPass) -> ObligationSolver<'_> {
@@ -761,6 +760,8 @@ impl TypeChecker {
 
     fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {
         self.scope.locals_mut().clear();
+        let copies = &mut self.collected.copies;
+        copies.calls.enter(copies.copied.key_of(member.binding));
         let expected = self.schemes.component.expected(member.binding).clone();
         let signatures = &self.collected.signatures;
         let signature = signatures.get(&member.binding).map(|(_, span)| *span);
@@ -912,7 +913,7 @@ impl TypeChecker {
             return CheckRound::Grown(RoundGrowth::SharedFields(shared), self.checking);
         }
         ObligationDischarge::new(&mut self).discharge_obligations(ObligationPass::Final);
-        let mut copies = CopyCheck::new(&mut self, facts.copies()).check(graph);
+        let mut copies = CopyCheck::new(&mut self).finish(graph);
         self.report_written_projections();
         let shared = SharedDefinitions::new(&self.schemes.schemes, graph.dependencies());
         let errors = RoundErrors::of(&self.diagnostics, program, shared);

@@ -1,34 +1,27 @@
 use super::copied_read::CopiedRead;
 use super::copy_key::CopyKey;
+use super::starting_type::StartingType;
 use crate::source::Span;
 use crate::types::ty::Type;
 
+#[derive(Clone)]
 pub(in crate::types) struct PlannedCopy {
-    pub(in crate::types) key: CopyKey,
-    pub(in crate::types) pinned: Type,
-    pub(in crate::types) infers_result: bool,
-    pub(in crate::types) reads: Vec<CopiedRead>,
+    pub(super) key: CopyKey,
+    pub(super) starting: StartingType,
+    pub(super) reads: Vec<CopiedRead>,
 }
 
 impl PlannedCopy {
-    pub(in crate::types) fn with_inferred_result(&self, fresh: impl FnOnce() -> Type) -> Type {
-        match &self.pinned {
-            Type::Function(kind, parameters, _) if self.infers_result => {
-                Type::Function(*kind, parameters.clone(), Box::new(fresh()))
-            }
-            pinned => pinned.clone(),
-        }
+    pub(in crate::types) fn starting_type(&self, fresh: impl FnMut() -> Type) -> Type {
+        self.starting.opened(fresh)
     }
 
     pub(super) fn is_pinned(&self) -> bool {
-        self.pinned.is_concrete()
+        self.starting.is_pinned()
     }
 
-    pub(super) fn read_within(&self, problem: Span) -> Option<&CopiedRead> {
-        let mut within = self
-            .owner_reads()
-            .filter(|read| problem.contains(read.span));
-        within.next().or_else(|| self.owner_reads().next())
+    pub(super) fn read_at(&self, label: Span) -> Option<&CopiedRead> {
+        self.owner_reads().find(|read| read.span == label)
     }
 
     fn owner_reads(&self) -> impl Iterator<Item = &CopiedRead> {

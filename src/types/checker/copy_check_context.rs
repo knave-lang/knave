@@ -1,39 +1,55 @@
 use rustc_hash::FxHashMap;
 
 use super::TypeChecker;
-use crate::core::BindingArena;
-use crate::diagnostic::Diagnostics;
-use crate::types::field_copies::{CheckedCopy, CopyCheckContext, CopyProblems, PlannedCopy};
+use crate::core::{BindingArena, BindingId};
+use crate::types::field_copies::{
+    CopyCheckContext, CopyContext, CopyFailure, CopyProblems, PlannedCopy, StartedCopies,
+};
 use crate::types::finalize::Finalizer;
 use crate::types::graph::Definition;
 use crate::types::obligation_discharge::ObligationDischarge;
 use crate::types::obligations::ObligationPass;
 
 impl CopyCheckContext for TypeChecker {
+    fn copy_context(&mut self) -> &mut CopyContext {
+        &mut self.collected.copies
+    }
+
     fn copied_bindings(&mut self) -> &mut BindingArena {
         &mut self.bindings
     }
 
-    fn check_copy(&mut self, copy: &PlannedCopy, definition: &Definition) -> CheckedCopy {
-        let (reported, warned) = (self.diagnostics.len(), self.warnings.len());
-        let binding = definition.binding;
-        let starting = copy.with_inferred_result(|| self.unifier.fresh());
-        self.schemes.schemes.pin(binding, starting);
-        self.collected.copies.enter(copy);
-        let mut typed = FxHashMap::from_iter(self.check_component(&[definition]));
-        self.collected.copies.leave();
-        Finalizer::new(self).definitions(std::iter::once(binding), &mut typed);
-        ObligationDischarge::new(self).discharge_obligations(ObligationPass::Final);
-        self.warnings.split_off(warned);
-        (typed.remove(&binding), self.diagnostics.split_off(reported))
+    fn pin_copy(&mut self, copy: BindingId, planned: &PlannedCopy) {
+        let starting = planned.starting_type(|| self.unifier.fresh());
+        self.schemes.schemes.pin(copy, starting);
     }
 
-    fn report_copies(&mut self, failures: &[(&PlannedCopy, Diagnostics)]) {
-        let mut problems = CopyProblems::new(&self.bindings, self.display());
-        for (copy, found) in failures {
-            problems.add(copy, found);
+    fn start_copies(&mut self, copies: &[&Definition]) -> StartedCopies {
+        let (reported, warned) = (self.diagnostics.len(), self.warnings.len());
+        let waiting = self.unifier.obligations().take();
+        self.definition_facts().record(copies.iter().copied());
+        let typed = FxHashMap::from_iter(self.check_component(copies));
+        self.warnings.split_off(warned);
+        StartedCopies {
+            typed,
+            waiting: self.unifier.obligations().replace(waiting),
+            problems: self.diagnostics.split_off(reported),
         }
-        let merged = problems.into_diagnostics();
+    }
+
+    fn finish_copies(&mut self, copies: &[BindingId], started: &mut StartedCopies) {
+        let (reported, warned) = (self.diagnostics.len(), self.warnings.len());
+        let waiting = std::mem::take(&mut started.waiting);
+        self.unifier.obligations().replace(waiting);
+        Finalizer::new(self).definitions(copies.iter().copied(), &mut started.typed);
+        ObligationDischarge::new(self).discharge_obligations(ObligationPass::Final);
+        self.warnings.split_off(warned);
+        (started.problems).extend(self.diagnostics.split_off(reported));
+    }
+
+    fn report_copies(&mut self, failures: &[CopyFailure<'_>]) {
+        let problems = CopyProblems::new(&self.bindings, self.display());
+        let merged = problems.of(failures);
         self.diagnostics.extend(merged);
     }
 }

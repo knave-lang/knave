@@ -1,47 +1,53 @@
 use rustc_hash::FxHashSet;
 
-use super::copy_key::CopyKey;
-use super::planned_copy::PlannedCopy;
+use super::planned_copies::PlannedCopies;
+use super::site_copies::SiteCopies;
 use crate::core::BindingId;
 
 #[derive(Default)]
 pub(in crate::types) struct CopyPlan {
     copying: FxHashSet<BindingId>,
-    copies: Vec<PlannedCopy>,
+    copies: PlannedCopies,
+    sites: SiteCopies,
 }
 
 impl CopyPlan {
-    pub(in crate::types) fn new(copying: FxHashSet<BindingId>, copies: Vec<PlannedCopy>) -> Self {
-        Self { copying, copies }
+    pub(super) fn new(
+        copying: FxHashSet<BindingId>,
+        copies: PlannedCopies,
+        sites: SiteCopies,
+    ) -> Self {
+        Self {
+            copying,
+            copies,
+            sites,
+        }
     }
 
-    pub(in crate::types) fn copying(&self) -> &FxHashSet<BindingId> {
-        &self.copying
+    pub(in crate::types) fn joined(self, known: &Self) -> Self {
+        let sites = self.sites.joined(&known.sites);
+        let copies = self.copies.completed(&known.copies, &sites.keys());
+        let copying = self.copying.union(&known.copying).copied().collect();
+        Self::new(copying, copies, sites)
     }
 
-    pub(in crate::types) fn copies(&self) -> &[PlannedCopy] {
+    pub(in crate::types) fn copies(&self) -> &PlannedCopies {
         &self.copies
     }
 
+    pub(super) fn copying(&self) -> &FxHashSet<BindingId> {
+        &self.copying
+    }
+
+    pub(super) fn sites(&self) -> &SiteCopies {
+        &self.sites
+    }
+
     pub(in crate::types) fn serves(&self, reader: BindingId) -> bool {
-        (self.copies.iter()).any(|copy| copy.key.reader == reader)
+        self.copies.of(reader).next().is_some()
     }
 
     pub(in crate::types) fn extends(&self, known: &Self) -> bool {
-        let keys: FxHashSet<&CopyKey> = known.copies.iter().map(|copy| &copy.key).collect();
-        let adds_a_copy = (self.copies.iter()).any(|copy| !keys.contains(&copy.key));
-        adds_a_copy || self.pinned_copies() < known.pinned_copies()
-    }
-
-    fn pinned_copies(&self) -> usize {
-        (self.copies.iter()).filter(|copy| copy.is_pinned()).count()
-    }
-
-    pub(in crate::types) fn copies_any(&self, definitions: &[BindingId]) -> bool {
-        (definitions.iter()).any(|definition| self.copying.contains(definition))
-    }
-
-    pub(super) fn waives_bounds(&self, callee: BindingId, callers: &[BindingId]) -> bool {
-        self.copying.contains(&callee) && !self.copies_any(callers)
+        self.sites.extends(&known.sites) || self.copies.pinned() < known.copies.pinned()
     }
 }

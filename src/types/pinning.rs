@@ -4,6 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::graph::DefinitionGraph;
 use super::instantiation_target::InstantiationTarget;
+use super::program_definitions::ProgramDefinitions;
 use super::scheme_match::SchemeMatch;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
@@ -51,7 +52,7 @@ impl InstantiationReport {
         let groups = graph.component_indexes();
         let targets = InstantiationTarget::all_of(typed);
         let mut entries = Self::entries(&targets, &written);
-        Self::collect_uses(typed, &targets, &groups, &mut entries);
+        UseCollection::new(typed, &groups, &mut entries).collect();
         let substitutions = Self::group_substitutions(graph, &mut entries);
         Self {
             entries,
@@ -117,90 +118,6 @@ impl InstantiationReport {
                 (*binding, entry)
             })
             .collect()
-    }
-
-    fn collect_uses(
-        typed: &TypedProgram,
-        targets: &FxHashMap<BindingId, InstantiationTarget>,
-        groups: &FxHashMap<BindingId, usize>,
-        entries: &mut BTreeMap<BindingId, FunctionUses>,
-    ) {
-        for module in &typed.modules {
-            for definition in &module.definitions {
-                let operands = typed.type_texts.operands_of(definition.binding);
-                for checked in std::iter::once(&definition.value).chain(operands) {
-                    Self::collect_expr(checked, definition.binding, targets, groups, entries);
-                }
-            }
-        }
-    }
-
-    fn collect_expr(
-        expr: &TypedExpr,
-        enclosing: BindingId,
-        targets: &FxHashMap<BindingId, InstantiationTarget>,
-        groups: &FxHashMap<BindingId, usize>,
-        entries: &mut BTreeMap<BindingId, FunctionUses>,
-    ) {
-        if let TypedExprKind::Call(callee, arguments) = &expr.kind {
-            Self::collect_callee(callee, arguments, enclosing, targets, groups, entries);
-            return;
-        }
-        if let Some((binding, actual)) = expr.function_value() {
-            let site = UseSite {
-                enclosing,
-                actual: actual.clone(),
-                kind: UseKind::Value,
-            };
-            Self::record(binding, site, targets, groups, entries);
-            return;
-        }
-        for child in expr.children() {
-            Self::collect_expr(child, enclosing, targets, groups, entries);
-        }
-    }
-
-    fn collect_callee(
-        callee: &TypedExpr,
-        arguments: &[super::typed::TypedArgument],
-        enclosing: BindingId,
-        targets: &FxHashMap<BindingId, InstantiationTarget>,
-        groups: &FxHashMap<BindingId, usize>,
-        entries: &mut BTreeMap<BindingId, FunctionUses>,
-    ) {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
-                let site = UseSite {
-                    enclosing,
-                    actual: callee.ty.clone(),
-                    kind: UseKind::Call,
-                };
-                Self::record(*binding, site, targets, groups, entries);
-            }
-            _ => Self::collect_expr(callee, enclosing, targets, groups, entries),
-        }
-        for argument in arguments {
-            Self::collect_expr(&argument.value, enclosing, targets, groups, entries);
-        }
-    }
-
-    fn record(
-        target_binding: BindingId,
-        site: UseSite,
-        targets: &FxHashMap<BindingId, InstantiationTarget>,
-        groups: &FxHashMap<BindingId, usize>,
-        entries: &mut BTreeMap<BindingId, FunctionUses>,
-    ) {
-        if groups.get(&site.enclosing) == groups.get(&target_binding) {
-            return;
-        }
-        if !targets.contains_key(&target_binding) {
-            return;
-        }
-        let entry = entries
-            .get_mut(&target_binding)
-            .expect("every target has an entry");
-        entry.sites.push(site);
     }
 
     fn use_types(body: &Type, params: &[GenericId], actual: &Type, kind: UseKind) -> UseTypes {
@@ -346,6 +263,81 @@ impl InstantiationReport {
             .params
             .iter()
             .all(|param| combined.contains_key(param))
+    }
+}
+
+struct UseCollection<'t> {
+    typed: &'t TypedProgram,
+    groups: &'t FxHashMap<BindingId, usize>,
+    entries: &'t mut BTreeMap<BindingId, FunctionUses>,
+}
+
+impl<'t> UseCollection<'t> {
+    fn new(
+        typed: &'t TypedProgram,
+        groups: &'t FxHashMap<BindingId, usize>,
+        entries: &'t mut BTreeMap<BindingId, FunctionUses>,
+    ) -> Self {
+        Self {
+            typed,
+            groups,
+            entries,
+        }
+    }
+
+    fn collect(&mut self) {
+        for definition in ProgramDefinitions::new(self.typed).iter() {
+            let operands = self.typed.type_texts.operands_of(definition.binding);
+            for checked in std::iter::once(&definition.value).chain(operands) {
+                self.expr(checked, definition.binding);
+            }
+        }
+    }
+
+    fn expr(&mut self, expr: &TypedExpr, enclosing: BindingId) {
+        if let TypedExprKind::Call(callee, arguments) = &expr.kind {
+            self.callee(callee, enclosing);
+            for argument in arguments {
+                self.expr(&argument.value, enclosing);
+            }
+            return;
+        }
+        if let Some((binding, actual)) = expr.function_value() {
+            let site = UseSite {
+                enclosing,
+                actual: actual.clone(),
+                kind: UseKind::Value,
+            };
+            self.record(binding, site);
+            return;
+        }
+        for child in expr.children() {
+            self.expr(child, enclosing);
+        }
+    }
+
+    fn callee(&mut self, callee: &TypedExpr, enclosing: BindingId) {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+                let site = UseSite {
+                    enclosing,
+                    actual: callee.ty.clone(),
+                    kind: UseKind::Call,
+                };
+                self.record(*binding, site);
+            }
+            _ => self.expr(callee, enclosing),
+        }
+    }
+
+    fn record(&mut self, function: BindingId, site: UseSite) {
+        let target = self.typed.ownership.field_copies.reader_of(function);
+        if self.groups.get(&site.enclosing) == self.groups.get(&target) {
+            return;
+        }
+        if let Some(entry) = self.entries.get_mut(&target) {
+            entry.sites.push(site);
+        }
     }
 }
 

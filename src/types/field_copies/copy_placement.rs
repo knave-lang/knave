@@ -2,7 +2,6 @@ use rustc_hash::FxHashMap;
 
 use super::copy_key::CopyKey;
 use super::copy_name::CopyName;
-use super::copy_redirect::CopyRedirect;
 use super::placed_copies::PlacedCopy;
 use super::shared_parameters::SharedParameters;
 use crate::core::BindingId;
@@ -29,11 +28,6 @@ impl<'p> CopyPlacement<'p> {
                 .field_copies
                 .placed
                 .place(copy, placed);
-        }
-        let redirect = CopyRedirect::of(self.program);
-        let modules = self.program.modules.iter_mut();
-        for definition in modules.flat_map(|module| &mut module.definitions) {
-            redirect.apply(&mut definition.value);
         }
     }
 

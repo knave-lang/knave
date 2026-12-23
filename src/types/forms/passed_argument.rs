@@ -2,6 +2,7 @@ use super::{ArgumentListTyping, CalleePassings};
 use crate::core::{Expr, ExprKind};
 use crate::diagnostic::Diagnostic;
 use crate::types::borrowed_items::ArgumentSite;
+use crate::types::expectation::Expectation;
 use crate::types::function_shape::FunctionShape;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedExpr};
@@ -30,7 +31,7 @@ impl<'a> PassedArgument<'a> {
         let ExprKind::Fn(lambda) = argument.kind() else {
             let expected = parameter.clone().without_reference();
             let value = if context.contains_box_object(&expected) {
-                context.type_child_guided_by(argument, &expected)?
+                context.type_child_guided_by(argument, &Expectation::plain(&expected))?
             } else {
                 context.type_child(argument)?
             };

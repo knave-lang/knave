@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/expand/rust_trait_method_not_function.knv
 ---
-error[L0210]: malformed `rust-trait`
- --> expand/rust_trait_method_not_function.knv:1:50
+error[L0210]: malformed `deftrait`
+ --> expand/rust_trait_method_not_function.knv:3:16
   |
-1 | (rust-trait shown "std::fmt::Debug" (method show i64))
-  |                                                  ^^^ this does not fit the shape of `rust-trait`
+3 |   (method show i64))
+  |                ^^^ this does not fit the shape of `deftrait`
   |
-  = help: write it as `(rust-trait name "Path" (requires trait ...)? (method name type)? (help "text")? type ...)`
+  = help: write it as `(deftrait name (rust "Path") (requires trait ...)? (method name type)? (help "text")? type ...)`
   = note: run `knave doc L0210` for an explanation

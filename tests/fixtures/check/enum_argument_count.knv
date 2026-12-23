@@ -1,6 +1,6 @@
-(enum shape
+(defenum shape
   (circle f64)
-  (labeled (struct (text string) (size f64))))
+  (labeled :text string :size f64))
 
 (def too-many (shape/circle 1.0 2.0))
 

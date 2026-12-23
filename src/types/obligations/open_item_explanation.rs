@@ -7,12 +7,13 @@ use crate::diagnostic::Diagnostic;
 use crate::types::TextSpelling;
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::generalized_parameters::GeneralizedParameters;
-use crate::types::open_item_problems::OpenItemProblems;
+use crate::types::obligation_queue::Obligation;
 use crate::types::open_item_site::OpenItemSite;
+use crate::types::problems::OpenItemProblems;
 use crate::types::traits::TraitRows;
 use crate::types::ty::{Bound, Type, TypeVar};
 use crate::types::typed::TypedBinder;
-use crate::types::unifier::{Obligation, Unifier};
+use crate::types::unifier::Unifier;
 
 pub(in crate::types) struct OpenItemExplanation<'a> {
     unifier: &'a Unifier,
@@ -68,7 +69,7 @@ impl<'a> OpenItemExplanation<'a> {
             variable,
             parameter: parameters.holding(variable, self.unifier)?,
             subject,
-            bound: self.resolved(&obligation.bound),
+            bound: self.unifier.resolve_bound(&obligation.bound),
         })
     }
 
@@ -115,13 +116,6 @@ impl<'a> OpenItemExplanation<'a> {
 
     fn trait_rows(&self, bound: &Bound) -> TraitRows<'a> {
         self.sources.declarations.traits().table.rows(bound.binding)
-    }
-
-    fn resolved(&self, bound: &Bound) -> Bound {
-        Bound {
-            argument: (bound.argument.as_ref()).map(|argument| self.unifier.resolve(argument)),
-            ..bound.clone()
-        }
     }
 
     fn show(&self, value: &Type) -> String {

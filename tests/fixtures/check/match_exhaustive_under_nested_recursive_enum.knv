@@ -1,4 +1,6 @@
-(enum chain (link chain bool) end)
+(defenum chain
+  (link chain bool)
+  end)
 
 (defn pick (c)
   (match c

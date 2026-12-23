@@ -1,3 +1,5 @@
+use rustc_hash::FxHashSet;
+
 use super::ty::{Bound, Type, TypeVar};
 use super::unifier::Unifier;
 
@@ -15,6 +17,24 @@ impl<'a> TypeVariables<'a> {
         let mut vars = Vec::new();
         Self::collect(&self.unifier.resolve(value), &mut vars);
         vars
+    }
+
+    pub(super) fn open_roots(&self, var: TypeVar) -> Vec<TypeVar> {
+        self.free_in(&Type::Var(var))
+    }
+
+    pub(super) fn free_in_each<'t>(
+        &self,
+        values: impl IntoIterator<Item = &'t Type>,
+    ) -> FxHashSet<TypeVar> {
+        self.free_in_order(values).collect()
+    }
+
+    pub(super) fn free_in_order<'t>(
+        &self,
+        values: impl IntoIterator<Item = &'t Type>,
+    ) -> impl Iterator<Item = TypeVar> {
+        (values.into_iter()).flat_map(|value| self.free_in(value))
     }
 
     pub(super) fn is_unbound(&self, var: TypeVar) -> bool {
@@ -65,7 +85,7 @@ impl<'a> TypeVariables<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::generalization_fixture::GeneralizationFixture;
+    use crate::types::generalization::GeneralizationFixture;
     use crate::types::{ClosureKind, Type};
 
     #[test]

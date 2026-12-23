@@ -45,12 +45,6 @@ impl<R: ImplementorRow + Serialize + DeserializeOwned> ImplementorRows<R> {
         self.all_rows_primitive
     }
 
-    pub fn lists_primitive(&self, primitive: PrimitiveType) -> bool {
-        self.get()
-            .iter()
-            .any(|row| row.primitive() == Some(primitive))
-    }
-
     fn encoded(&self) -> Vec<u8> {
         postcard::to_allocvec(self.get()).expect("rows encode")
     }
@@ -107,13 +101,6 @@ mod tests {
             }
         }
 
-        fn primitive_row(name: u32, primitive: PrimitiveType) -> NamedRow {
-            NamedRow {
-                name,
-                primitive: Some(primitive),
-            }
-        }
-
         fn reloaded(rows: &ImplementorRows<NamedRow>) -> ImplementorRows<NamedRow> {
             let saved = postcard::to_allocvec(rows).expect("the rows encode");
             postcard::from_bytes(saved.leak()).expect("the rows decode")
@@ -145,16 +132,5 @@ mod tests {
         assert!(RowsFixture::reloaded(&primitives).all_rows_primitive());
         assert!(!RowsFixture::reloaded(&mixed).all_rows_primitive());
         assert!(!RowsFixture::reloaded(&empty).all_rows_primitive());
-    }
-
-    #[test]
-    fn saved_rows_list_only_the_primitives_written() {
-        let rows = ImplementorRows::new(vec![
-            RowsFixture::primitive_row(1, PrimitiveType::U8),
-            RowsFixture::row(2, false),
-        ]);
-        let reloaded = RowsFixture::reloaded(&rows);
-        assert!(reloaded.lists_primitive(PrimitiveType::U8));
-        assert!(!reloaded.lists_primitive(PrimitiveType::I64));
     }
 }

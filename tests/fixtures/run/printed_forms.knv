@@ -2,12 +2,12 @@
   :x i64
   :y i64)
 
-(enum shape
+(defenum shape
   (circle f64)
   empty
-  (labeled (struct (text string) (size f64))))
+  (labeled :text string :size f64))
 
-(enum (tree a)
+(defenum (tree a)
   leaf
   (node (tree a) a (tree a)))
 

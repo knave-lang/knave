@@ -1,0 +1,9 @@
+(defn main ()
+  (local x 0)
+  (local mk
+    (fn ()
+      (set! x (+ x 1))
+      (fn (y) (* y 2))))
+  (local g (mk))
+  (println x)
+  (println (g 3)))

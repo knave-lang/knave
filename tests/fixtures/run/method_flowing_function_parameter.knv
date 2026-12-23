@@ -5,7 +5,7 @@
 (defstruct depot
   :size u16)
 
-(trait garage
+(deftrait garage
   (pick
     (fn ((ref self) (fn ((ref str)) car))
       car)))

@@ -1,7 +1,7 @@
 (defstruct sized-thing
   :size i64)
 
-(trait matcher
+(deftrait matcher
   (type item)
   (matches
     (fn (i64 (ref self)) bool))

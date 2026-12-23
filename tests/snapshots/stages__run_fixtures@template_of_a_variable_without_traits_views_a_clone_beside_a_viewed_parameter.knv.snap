@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_of_a_variable_without_traits_views_a_clone_beside_a_viewed_parameter.knv
+---
+2

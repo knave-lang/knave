@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/expand/template_type_placeholder_errors.knv
 ---
 error[L0221]: `{missing}` names no type parameter
@@ -20,3 +20,12 @@ error[L0221]: `{target}` names no type parameter
   |
   = help: the type parameters are `item`
   = note: run `knave doc L0221` for an explanation
+
+error[L0221]: `{name target}` names no type parameter
+  --> expand/template_type_placeholder_errors.knv:12:9
+   |
+12 |   (rust "crate::shown({0}, {name target})"
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this template's `where` has no such type parameter
+   |
+   = help: the type parameters are `item`
+   = note: run `knave doc L0221` for an explanation

@@ -1,0 +1,42 @@
+(def both
+  (rust "crate::rt::has({0}, &{&1})"
+    (where ((a integer))
+      (fn (a string) bool))
+    (i64 "crate::rt::has({0} + 1, {1})")))
+
+(def any-integer
+  (rust "crate::rt::has({0}, &{&1})"
+    (where ((a number))
+      (fn (a string) bool))
+    (integer "crate::rt::has({0} + 1, {1})")))
+
+(def borrowed-operand
+  (rust "crate::rt::has({0}, &{&1})"
+    (where ((a integer))
+      (fn (a string) bool))
+    (i64 "{1} == {0}")))
+
+(def any-borrowed-operand
+  (rust "crate::rt::has({0}, &{&1})"
+    (where ((a number))
+      (fn (a string) bool))
+    (integer "{1} == {0}")))
+
+(deftrait parts
+  (rust "crate::Parts")
+  (with string (ref string))
+  (with i64 string))
+
+(def same-part?
+  (rust "std::cmp::max({0}, &{&1})"
+    (where ((whole (parts part)) part)
+      (fn ((ref whole) part) bool))
+    (string "{0} == {1}")
+    (i64 "{0} == {1}")))
+
+(defn main ()
+  (let (name (str "a" "b"))
+    (println (both 1 name)
+             (any-integer 1 name)
+             (borrowed-operand 1 name)
+             (any-borrowed-operand 1 name))))

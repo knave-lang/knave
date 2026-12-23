@@ -73,8 +73,8 @@ impl<'l> DefinitionSignatures<'l> {
         ResultBorrowSource::declared(&template.type_expr, binding, self.traits)?;
         self.check_held_binders(scheme, |signatures| Signature {
             owner: SignatureOwner::Template,
-            template_names: Self::type_placeholders(std::iter::once(&template.template)),
-            clause_names: Self::type_placeholders(
+            template_names: Self::named_type_parameters(std::iter::once(&template.template)),
+            clause_names: Self::named_type_parameters(
                 template.clauses.iter().map(|clause| &clause.template),
             ),
             ..signatures.signature_of(&template.type_expr, binding)
@@ -95,7 +95,7 @@ impl<'l> DefinitionSignatures<'l> {
                 impl_variables: Vec::new(),
             },
             owner: SignatureOwner::Template,
-            template_names: Self::type_placeholders(std::iter::once(&template.template)),
+            template_names: Self::named_type_parameters(std::iter::once(&template.template)),
             clause_names: Vec::new(),
         })
     }
@@ -139,12 +139,12 @@ impl<'l> DefinitionSignatures<'l> {
         params.iter().map(|param| Rc::clone(&param.name)).collect()
     }
 
-    fn type_placeholders<'t>(texts: impl Iterator<Item = &'t Rc<str>>) -> Vec<String> {
+    fn named_type_parameters<'t>(texts: impl Iterator<Item = &'t Rc<str>>) -> Vec<String> {
         texts
             .filter_map(|text| ParsedTemplate::parse(text).ok())
             .flat_map(|parsed| {
                 parsed
-                    .type_placeholders()
+                    .named_type_parameters()
                     .map(str::to_string)
                     .collect::<Vec<_>>()
             })

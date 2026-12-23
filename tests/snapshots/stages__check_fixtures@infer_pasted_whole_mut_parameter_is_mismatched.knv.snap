@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/infer_pasted_whole_mut_parameter_is_mismatched.knv
+---
+error[L0401]: mismatched types
+ --> check/infer_pasted_whole_mut_parameter_is_mismatched.knv:4:16
+  |
+4 |   (set! n (+ n 1))
+  |                ^ expected `(mut int)`, found an integer
+  |
+  = note: run `knave doc L0401` for an explanation

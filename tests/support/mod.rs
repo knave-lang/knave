@@ -9,6 +9,7 @@ mod formatting;
 mod guide_links;
 mod headers;
 mod heavy_run_probe;
+mod held_panic;
 mod lint_fixture;
 mod project_example;
 mod read_back_agreement;
@@ -16,7 +17,9 @@ mod reference_index;
 mod reference_page;
 mod reports;
 mod saved_prelude;
+mod shared_outcomes;
 mod skill_page;
+mod stage_outcome;
 mod stage_run;
 mod stage_test_source;
 
@@ -64,7 +67,9 @@ pub use reference_index::ReferenceIndex;
 pub use reference_page::{PreludePages, ReferencePage};
 pub use reports::FixtureReports;
 pub use saved_prelude::SavedPreludeAgreement;
+pub use shared_outcomes::SharedOutcomes;
 pub use skill_page::SkillPage;
+pub use stage_outcome::StageOutcome;
 pub use stage_run::StageRun;
 pub use stage_test_source::StageTestSource;
 
@@ -79,9 +84,14 @@ impl Fixture {
     pub const FIXTURE_ROOT: &str = "tests/fixtures";
     const RUN_DEADLINE: Duration = Duration::from_secs(10);
     const EXIT_POLL_INTERVAL: Duration = Duration::from_millis(10);
-    const PANIC_THREAD: &str = "thread '";
-    const PANIC_LOCATION: &str = " panicked at ";
-    const PATH_SEPARATOR: char = '/';
+
+    pub fn path_of(name: &str) -> PathBuf {
+        Self::root().join(name)
+    }
+
+    fn root() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join(Self::FIXTURE_ROOT)
+    }
 
     pub fn load(path: &Path) -> Self {
         let text = fs::read_to_string(path).expect("fixture is readable");
@@ -106,11 +116,11 @@ impl Fixture {
         }
     }
 
-    pub fn stage_report(self) -> String {
+    pub fn stage_outcome(self) -> StageOutcome {
         match self.stage_name().as_str() {
-            "expand" => self.expand_report(),
-            "check" => self.check_report(),
-            _ => self.emit_report(),
+            "expand" => StageOutcome::Reported(self.expand_report()),
+            "check" => StageOutcome::Reported(self.check_report()),
+            _ => self.emit_outcome(),
         }
     }
 
@@ -163,7 +173,7 @@ impl Fixture {
         )
     }
 
-    pub fn expand_report(mut self) -> String {
+    fn expand_report(mut self) -> String {
         match self.expand() {
             Ok(program) if program.warnings.is_empty() => Self::printed_core(&program),
             Ok(program) => format!(
@@ -201,7 +211,7 @@ impl Fixture {
         Some((bindings.get(*binding).name().to_string(), text.to_string()))
     }
 
-    pub fn check_report(mut self) -> String {
+    fn check_report(mut self) -> String {
         match self.checked() {
             Ok(program) if program.warnings.is_empty() => program.entry_signatures(),
             Ok(program) => format!(
@@ -280,18 +290,27 @@ impl Fixture {
             .any(|diagnostic| diagnostic.code().is_some())
     }
 
-    pub fn emit_report(mut self) -> String {
+    fn emit_outcome(mut self) -> StageOutcome {
         match self.emit() {
-            Ok(emitted) => emitted.code,
-            Err(diagnostics) => self.render(&diagnostics),
+            Ok(emitted) => StageOutcome::Emitted(emitted),
+            Err(diagnostics) => StageOutcome::Reported(self.render(&diagnostics)),
         }
     }
 
-    pub fn run_report(mut self) -> String {
-        match self.built_binary() {
-            Ok(binary) => self.report_of(&binary),
-            Err(report) => report,
+    pub fn run_report_of(self, outcome: &StageOutcome) -> String {
+        match outcome {
+            StageOutcome::Reported(report) => report.clone(),
+            StageOutcome::Emitted(emitted) => match self.compiled(emitted) {
+                Ok(binary) => self.report_of(&binary),
+                Err(diagnostics) => self.refusal_report(&diagnostics),
+            },
         }
+    }
+
+    fn refusal_report(mut self, diagnostics: &Diagnostics) -> String {
+        let read_every_source = self.expand();
+        assert!(read_every_source.is_ok(), "an emitted fixture expands");
+        self.render(diagnostics)
     }
 
     pub fn run_failure(mut self) -> Option<String> {
@@ -370,7 +389,8 @@ impl Fixture {
         let emitted = RustEmitter::emit(program, self.entry_span())?;
         Ok(EmittedFormatting::within(EmittedFormatting::TIME_LIMIT)
             .apply(&emitted)
-            .expect("rustfmt formats the emitted Rust"))
+            .expect("rustfmt formats the emitted Rust")
+            .with_panic_report(&self.sources))
     }
 
     fn checked(&mut self) -> Result<TypedProgram, Diagnostics> {
@@ -393,33 +413,14 @@ impl Fixture {
                 .status
                 .code()
                 .map_or_else(|| "a signal".to_string(), |code| code.to_string());
-            let stderr = Self::without_run_details(&stderr);
             format!("{stdout}stderr:\n{stderr}exit code: {code}\n")
         }
-    }
-
-    fn without_run_details(stderr: &str) -> String {
-        stderr
-            .split_inclusive('\n')
-            .map(|line| Self::panic_header(line).unwrap_or_else(|| line.to_string()))
-            .collect()
-    }
-
-    fn panic_header(line: &str) -> Option<String> {
-        let rest = line.strip_prefix(Self::PANIC_THREAD)?;
-        let (thread, location) = rest.split_once(Self::PANIC_LOCATION)?;
-        let name = thread.split(Self::PANIC_THREAD.chars().last()?).next()?;
-        let file = location.rsplit(Self::PATH_SEPARATOR).next()?;
-        Some(format!(
-            "{}{name}'{}{file}",
-            Self::PANIC_THREAD,
-            Self::PANIC_LOCATION
-        ))
     }
 
     fn run(&self, binary: &Path) -> Output {
         let mut child = Command::new(binary)
             .args(self.arguments())
+            .env_remove("RUST_BACKTRACE")
             .current_dir(self.directory())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -508,24 +509,9 @@ impl Fixture {
     }
 
     pub fn display_name(path: &Path) -> String {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(Self::FIXTURE_ROOT);
-        path.strip_prefix(root)
+        path.strip_prefix(Self::root())
             .unwrap_or(path)
             .display()
             .to_string()
-    }
-}
-
-#[cfg(test)]
-mod run_details_tests {
-    use super::Fixture;
-
-    #[test]
-    fn stripping_run_details_keeps_every_line_ending() {
-        let stderr = "first\r\nthread 'main' (42) panicked at /tmp/run/main.rs:3:9:\nlast";
-        assert_eq!(
-            Fixture::without_run_details(stderr),
-            "first\r\nthread 'main' panicked at main.rs:3:9:\nlast"
-        );
     }
 }

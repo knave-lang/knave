@@ -95,6 +95,8 @@ const UNWRAPPED_FAILURE: &str = "(defstruct failure :line i64)
 (defn main ()
   (println (unwrap-ok (the (result i64 failure) (err (->failure 3))))))
 ";
+const DIVISION_BY_ZERO: &str =
+    "(defn half (number) (/ 10 number))\n\n(defn main ()\n  (println (half 0)))\n";
 const UNBOUND_NAME: &str = "(defn main ()\n  (println greeting))\n";
 const PROJECT_LINT_RULES: &str = "(use prelude/macros document)\n\n(export check-rule rule-names)\n\n(document (fake-rule table)\n  \"Reports nothing.\")\n\n(def rule-names (quote (fake-rule)))\n\n(def fake-rule (fn (table) table))\n\n(def check-rule (fn (rule table) table))\n";
 const ECHO: &str = "(def first-argument (rust \"std::env::args().nth(1).unwrap_or_default()\" string))\n\n(defn main ()\n  (println first-argument))\n";
@@ -132,7 +134,7 @@ const PROMPT_THEN_SLURP: &str = "(defn main ()\n  (print \"who? \")\n  (prn (slu
 const PROMPT_THEN_SLURP_ANY_SOURCE: &str = "(type load (where ((s source)) (fn ((ref s)) (result string io-error))))\n(defn load (input) (slurp input))\n\n(defn main ()\n  (print \"who? \")\n  (prn (load stdin)))\n";
 const COUNT_INPUT_LINES: &str = "(defn main ()\n  (println (count (take (line-seq stdin) 2))))\n";
 const STRUCTS: &str = "(defstruct person :name string :age i64)\n(defstruct ticket :id u32)\n(derive ticket debug)\n\n(defn main () (do))\n";
-const BOUND_ENTRY: &str = "(use other/person person)\n\n(rust-trait same \"std::ops::Add\" i64 (with i64 person))\n\n(type matches (where ((a (same person))) (fn (a) bool)))\n(defn matches (x) true)\n\n(defn main () (println (matches 1)))\n";
+const BOUND_ENTRY: &str = "(use other/person person)\n\n(deftrait same\n  (rust \"std::ops::Add\")\n  i64\n  (with i64 person))\n\n(type matches (where ((a (same person))) (fn (a) bool)))\n(defn matches (x) true)\n\n(defn main () (println (matches 1)))\n";
 
 const MOVED_VECTOR: &str =
     "(defn main ()\n  (local v (vec 1 2))\n  (local w v)\n  (println (len v) (len w)))\n";
@@ -152,10 +154,11 @@ const UNMATCHED_LINKS: &str = "(export parse tally)\n\n(module \"Parses text, un
 const AREA_SECTION: &str = "<a id=\"area\"></a>\n\n## `area`\n\n```knave\n(defn area (width height))\n\n(type area\n  (where ((a number)) (fn (a a) a)))\n```\n\nMultiplies two sides, as [option](https://knave-lang.org/docs/prelude/types/#option) does not.\n";
 const UNTYPED_SHAPES: &str = "(export point twice)\n\n(defstruct point \"A point.\" :x i64)\n\n(defrule twice \"Writes a form twice.\" ((x) (do x x)))\n";
 const UNTYPED_SHAPES_PAGE: &str = "# shapes\n\n<a id=\"point\"></a>\n\n## `point`\n\n```knave\n(defstruct point)\n```\n\nA point.\n\n<a id=\"twice\"></a>\n\n## `twice`\n\n```knave\n(defrule twice)\n```\n\nWrites a form twice.\n";
-const PRELUDE_PAGES: [&str; 24] = [
+const PRELUDE_PAGES: [&str; 25] = [
     "assoc",
     "definers",
     "documentation",
+    "function",
     "io",
     "iterator",
     "lint",
@@ -937,28 +940,11 @@ exit 101
         let output = Command::new(self.directory.join("compare/program"))
             .output()
             .expect("the built program starts");
-        let stderr = String::from_utf8_lossy(&output.stderr)
-            .lines()
-            .map(Self::without_panic_location)
-            .collect::<Vec<_>>()
-            .join("\n");
         (
             output.status.code().unwrap_or(-1),
             String::from_utf8_lossy(&output.stdout).into_owned(),
-            stderr,
+            String::from_utf8_lossy(&output.stderr).into_owned(),
         )
-    }
-
-    fn without_panic_location(line: &str) -> String {
-        match line.split_once(" panicked at ") {
-            Some((_, location)) => {
-                let position = location
-                    .rsplit_once("main.rs:")
-                    .map_or(location, |(_, at)| at);
-                format!("thread 'main' panicked at main.rs:{position}")
-            }
-            None => line.to_string(),
-        }
     }
 
     fn with_fake_registry(self) -> Self {
@@ -2182,7 +2168,7 @@ fn fmt_reports_why_a_project_does_not_load_before_the_load_warning() {
 }
 
 #[test]
-fn fmt_reports_an_unreadable_project_file_it_formats_once() {
+fn fmt_warns_once_of_an_unreadable_project_file_it_formats_and_exits_0() {
     let sandbox =
         Sandbox::admitted("fmt_unreadable_project_file_once").with_file("src/main.knv", FORMATTED);
     fs::write(
@@ -2191,8 +2177,14 @@ fn fmt_reports_an_unreadable_project_file_it_formats_once() {
     )
     .expect("the sandbox accepts a project file");
     let fmt = sandbox.compiler(&["fmt", "."]);
-    let stderr = fmt.assert_exit_code(2).stderr();
+    let stderr = fmt.assert_exit_code(0).stderr();
+    let unreadable = format!("warning: cannot read `./{}`", Language::project_file_name());
     assert_eq!(stderr.matches("cannot read").count(), 1, "{stderr}");
+    assert!(
+        stderr.lines().any(|line| line.starts_with(&unreadable)),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("error:"), "{stderr}");
 }
 
 #[test]
@@ -2489,6 +2481,100 @@ fn lint_exits_one_on_an_unused_import() {
 }
 
 #[test]
+fn lint_reports_each_export_of_a_program_that_only_tests_read() {
+    let sandbox = ExportedForTestsFixture::sandbox("lint_exported_for_tests_shop");
+    let lint = sandbox.compiler_in("shop", &["lint"]);
+    insta::assert_snapshot!(lint.assert_exit_code(1).stderr());
+}
+
+#[test]
+fn lint_reports_no_export_that_one_program_of_the_project_uses() {
+    let sandbox = ExportedForTestsFixture::sandbox("lint_exported_for_tests_programs");
+    let lint = sandbox.compiler_in("programs", &["lint"]);
+    insta::assert_snapshot!(lint.assert_exit_code(1).stderr());
+}
+
+#[test]
+fn lint_reports_each_library_export_that_its_root_leaves_out_and_only_tests_read() {
+    let sandbox = ExportedForTestsFixture::sandbox("lint_exported_for_tests_shelf");
+    let lint = sandbox.compiler_in("shelf", &["lint"]);
+    insta::assert_snapshot!(lint.assert_exit_code(1).stderr());
+}
+
+#[test]
+fn lint_keeps_silent_on_the_exports_of_a_written_library_root() {
+    let sandbox = ExportedForTestsFixture::sandbox("lint_exported_for_tests_written_root")
+        .with_file(
+            "shelf/project.knv",
+            "(defproject shelf :lib \"src/shelf.knv\")\n",
+        )
+        .with_file(
+            "shelf/src/shelf.knv",
+            "(use lib label)\n(use marks mark pad stamp)\n\n(export label mark pad stamp)\n",
+        );
+    let lint = sandbox.compiler_in("shelf", &["lint"]);
+    assert_eq!(lint.assert_exit_code(0).stderr(), "");
+}
+
+#[cfg(unix)]
+#[test]
+fn lint_counts_a_reader_of_an_export_through_a_link_to_its_file() {
+    let sandbox = ExportedForTestsFixture::sandbox("lint_exported_for_tests_link").with_file(
+        "shelf/src/stamping.knv",
+        "(use aliased stamp)\n\n(export stamped)\n\n(defn stamped (count) (stamp count))\n",
+    );
+    std::os::unix::fs::symlink("marks.knv", sandbox.directory.join("shelf/src/aliased.knv"))
+        .expect("the sandbox links a file");
+    let lint = sandbox.compiler_in("shelf", &["lint"]);
+    let stderr = lint.assert_exit_code(1).stderr();
+    assert!(stderr.contains("`pad` is exported"), "{stderr}");
+    assert!(!stderr.contains("`stamp`"), "{stderr}");
+}
+
+#[test]
+fn lint_reports_no_export_for_tests_while_a_program_of_the_project_fails() {
+    let sandbox = ExportedForTestsFixture::sandbox("lint_exported_for_tests_failure")
+        .with_file("shelf/src/broken.knv", "(defn broken () (missing))\n");
+    let lint = sandbox.compiler_in("shelf", &["lint"]);
+    let stderr = lint.assert_exit_code(1).stderr();
+    assert!(stderr.contains("error[L0201]"), "{stderr}");
+    assert!(!stderr.contains("L0812"), "{stderr}");
+}
+
+#[test]
+fn lint_reports_no_export_for_tests_outside_a_project() {
+    let sandbox = Sandbox::admitted("lint_exported_for_tests_loose")
+        .with_file(
+            "price.knv",
+            "(export spare)\n\n(defn spare (cents) (+ cents 1))\n",
+        )
+        .with_file(
+            "pricing.knv",
+            "(use price spare)\n\n(deftest adds-a-cent\n  (assert (= (spare 1) 2)))\n",
+        );
+    let lint = sandbox.compiler(&["lint", "pricing.knv"]);
+    assert_eq!(lint.assert_exit_code(0).stderr(), "");
+}
+
+#[test]
+fn lint_of_a_file_outside_a_project_prints_the_warnings_of_its_modules() {
+    let sandbox = Sandbox::admitted("lint_module_of_lone_file")
+        .with_file(
+            "shapes.knv",
+            "(export area)\n\n(defn area (w h) (let (unused 1) (* w h)))\n",
+        )
+        .with_file(
+            "main.knv",
+            "(use shapes area)\n\n(defn main () (println (area 2 3)))\n",
+        );
+    let stderr = sandbox
+        .compiler(&["lint", "main.knv"])
+        .assert_exit_code(1)
+        .stderr();
+    assert_eq!(WholeProject::unused_in(&stderr), ["shapes.knv"]);
+}
+
+#[test]
 fn lint_exits_one_on_a_denied_needless_type_that_check_does_not_print() {
     let sandbox = NeedlessTypeProject::at_level("lint_needless_type_deny", "deny");
     let lint_stderr = sandbox.compiler(&["lint"]).assert_exit_code(1).stderr();
@@ -2782,6 +2868,47 @@ fn lint_names_an_unreached_file_by_its_real_path() {
 }
 
 #[test]
+fn lint_reads_a_file_link_inside_a_real_subfolder() {
+    let sandbox = WholeProject::shared_module("lint_file_link_in_subfolder")
+        .with_file("src/.hid/spare.knv", WholeProject::UNUSED_FUNCTION);
+    let part = sandbox.directory.join("src/part");
+    fs::create_dir(&part).expect("the sandbox makes a folder");
+    std::os::unix::fs::symlink("../.hid/spare.knv", part.join("linked.knv"))
+        .expect("the sandbox links a file");
+    let lint = sandbox.compiler(&["lint"]).assert_exit_code(1).stderr();
+    assert_eq!(
+        WholeProject::unused_in(&lint),
+        ["src/part/linked.knv", "src/shapes.knv"]
+    );
+}
+
+#[test]
+fn lint_skips_a_link_to_no_file() {
+    let sandbox = WholeProject::shared_module("lint_link_to_no_file");
+    std::os::unix::fs::symlink("missing.knv", sandbox.directory.join("src/gone.knv"))
+        .expect("the sandbox links a file");
+    let lint = sandbox.compiler(&["lint"]).assert_exit_code(1).stderr();
+    assert!(!lint.contains("gone.knv"), "{lint}");
+    assert_eq!(WholeProject::unused_in(&lint), ["src/shapes.knv"]);
+}
+
+#[test]
+fn doc_write_walks_two_links_to_one_folder_once() {
+    let sandbox = WholeProject::shared_module("doc_write_two_folder_links")
+        .with_file("src/.shared/inner/spare.knv", WholeProject::UNUSED_FUNCTION);
+    for link in ["src/first", "src/second"] {
+        std::os::unix::fs::symlink(".shared/inner", sandbox.directory.join(link))
+            .expect("the sandbox links a folder");
+    }
+    sandbox.compiler(&["doc", "--write"]).assert_exit_code(0);
+    let written = ["doc/first/spare.md", "doc/second/spare.md"]
+        .iter()
+        .filter(|page| sandbox.directory.join(page).is_file())
+        .count();
+    assert_eq!(written, 1);
+}
+
+#[test]
 fn lint_prints_a_file_linked_into_tests_once() {
     let sandbox = WholeProject::lint_gaps("lint_gaps_link_into_tests");
     std::os::unix::fs::symlink(
@@ -2965,6 +3092,14 @@ impl WholeProject {
     }
 }
 
+struct ExportedForTestsFixture;
+
+impl ExportedForTestsFixture {
+    fn sandbox(name: &str) -> Sandbox {
+        Sandbox::admitted(name).with_fixture_tree("lint/exported_for_tests")
+    }
+}
+
 struct NeedlessTypeProject;
 
 impl NeedlessTypeProject {
@@ -2982,7 +3117,8 @@ impl NeedlessTypeProject {
     }
 
     fn refused_by_the_entry(name: &str) -> Sandbox {
-        Self::at_level(name, "warn")
+        let levels = "(needless-type warn) (exported-for-tests allow)";
+        Self::with_project_file(name, &format!("(defproject demo (lints {levels}))\n"))
             .with_file(
                 "src/scaling.knv",
                 "(export scale)\n\n(type scale (fn (u16) u16))\n\n(defn scale (n) (* n 3))\n",
@@ -5160,6 +5296,122 @@ fn run_panics_with_the_printed_form_of_an_unwrapped_error() {
             .stderr()
             .contains("called unwrap-ok on (err (->failure :line 3))")
     );
+}
+
+struct PanickingProgram {
+    sandbox: Sandbox,
+}
+
+impl PanickingProgram {
+    const REPORT: &str = "thread 'main' panicked at halves.knv:1:21:\nattempt to divide by zero\n";
+    const BACKTRACE_VARIABLE: &str = "RUST_BACKTRACE";
+    const BACKTRACE_HEADER: &str = "stack backtrace:\n";
+
+    fn new(test_name: &str) -> Self {
+        Self {
+            sandbox: Sandbox::admitted(test_name).with_file("halves.knv", DIVISION_BY_ZERO),
+        }
+    }
+
+    fn stderr_with_backtrace(&self, value: &str) -> String {
+        self.stderr_of(self.run_command().env(Self::BACKTRACE_VARIABLE, value))
+    }
+
+    fn stderr_without_backtrace_variable(&self) -> String {
+        self.stderr_of(self.run_command().env_remove(Self::BACKTRACE_VARIABLE))
+    }
+
+    fn run_command(&self) -> Command {
+        self.sandbox
+            .command(Path::new(Sandbox::COMPILER), &["run", "halves.knv"])
+    }
+
+    fn stderr_of(&self, command: &mut Command) -> String {
+        Outcome::of(command).assert_exit_code(101).stderr()
+    }
+}
+
+#[test]
+fn a_panic_prints_its_source_location_and_no_backtrace_hint() {
+    let program = PanickingProgram::new("panic_location");
+    assert_eq!(
+        program.stderr_without_backtrace_variable(),
+        PanickingProgram::REPORT
+    );
+    assert_eq!(program.stderr_with_backtrace("0"), PanickingProgram::REPORT);
+}
+
+#[test]
+fn a_panic_prints_the_backtrace_that_the_environment_asks_for() {
+    let stderr = PanickingProgram::new("panic_backtrace").stderr_with_backtrace("1");
+    let backtrace = stderr
+        .strip_prefix(PanickingProgram::REPORT)
+        .and_then(|rest| rest.strip_prefix(PanickingProgram::BACKTRACE_HEADER))
+        .unwrap_or_else(|| panic!("{stderr}"));
+    assert!(backtrace.contains("halves::main"), "{stderr}");
+}
+
+#[test]
+fn emitted_rust_compiles_alone_and_panics_at_the_source_location() {
+    let program = PanickingProgram::new("emitted_panic_location");
+    let emit = program.sandbox.compiler(&["emit", "halves.knv"]);
+    let emitted = emit.assert_exit_code(0).stdout();
+    let sandbox = program.sandbox.with_file("emitted.rs", &emitted);
+    let rustc = ["--edition", "2024", "--cap-lints", "allow", "emitted.rs"];
+    Outcome::of(&mut sandbox.command(Path::new("rustc"), &rustc)).assert_exit_code(0);
+    let binary = sandbox.directory.join("emitted");
+    let run = Outcome::of(
+        sandbox
+            .command(&binary, &[])
+            .env_remove(PanickingProgram::BACKTRACE_VARIABLE),
+    );
+    assert_eq!(run.assert_exit_code(101).stderr(), PanickingProgram::REPORT);
+    let table = emitted.lines().last().expect("the emitted Rust has lines");
+    assert!(
+        table.starts_with("impl crate::rt::PanicReport {"),
+        "{table}"
+    );
+}
+
+#[test]
+fn a_release_build_panics_at_the_source_location() {
+    let sandbox = PanickingProgram::new("release_panic_location").sandbox;
+    sandbox
+        .compiler(&["build", "--release", "halves.knv", "-o", "halves"])
+        .assert_exit_code(0);
+    let run = Outcome::of(
+        sandbox
+            .command(&sandbox.directory.join("halves"), &[])
+            .env_remove(PanickingProgram::BACKTRACE_VARIABLE),
+    );
+    assert_eq!(run.assert_exit_code(101).stderr(), PanickingProgram::REPORT);
+}
+
+#[test]
+fn a_panic_prints_its_source_location_when_rustfmt_writes_windows_line_ends() {
+    let mut program = PanickingProgram::new("windows_line_ends");
+    program.sandbox = program
+        .sandbox
+        .with_file("rustfmt.toml", "newline_style = \"Windows\"\n");
+    assert_eq!(
+        program.stderr_without_backtrace_variable(),
+        PanickingProgram::REPORT
+    );
+}
+
+#[test]
+fn a_module_may_have_the_name_of_the_runtime() {
+    let sandbox = Sandbox::admitted("module_named_rt")
+        .with_file(
+            "rt.knv",
+            "(export half)\n\n(defn half (number) (/ number 2))\n",
+        )
+        .with_file(
+            "main.knv",
+            "(use rt half)\n\n(defn main () (println (half 6)))\n",
+        );
+    let run = sandbox.compiler(&["run", "main.knv"]);
+    assert_eq!(run.assert_exit_code(0).stdout(), "3\n");
 }
 
 #[test]
@@ -8818,7 +9070,6 @@ impl PlacedTestsFixture {
 fn test_keeps_silent_on_a_test_linked_under_the_tests_directory() {
     let sandbox = PlacedTestsFixture::at_level("placed_tests_linked", "warn");
     PlacedTestsFixture::link(&sandbox, "stock/tests/aliased.knv", "../shared/filed.knv");
-    PlacedTestsFixture::link(&sandbox, "stock/tests/shelf", "../shelf");
     let test = sandbox.compiler_in("stock", &["test"]);
     let stdout = test.assert_exit_code(0).stdout();
     let stderr = test.stderr();
@@ -8826,11 +9077,31 @@ fn test_keeps_silent_on_a_test_linked_under_the_tests_directory() {
         stdout.contains("test aliased/restocks-through-a-file-link ... ok"),
         "{stdout}"
     );
+    assert!(!stderr.contains("through-a-file-link"), "{stderr}");
+}
+
+#[test]
+fn test_skips_a_folder_linked_out_of_the_tests_directory() {
+    let sandbox = PlacedTestsFixture::at_level("placed_tests_folder_link", "warn");
+    PlacedTestsFixture::link(&sandbox, "stock/tests/shelf", "../shelf");
+    let test = sandbox.compiler_in("stock", &["test"]);
+    let stdout = test.assert_exit_code(0).stdout();
+    assert!(stdout.contains("test restocking/"), "{stdout}");
+    assert!(!stdout.contains("through-a-folder-link"), "{stdout}");
+}
+
+#[test]
+fn test_keeps_silent_on_a_test_used_through_a_folder_linked_under_the_tests_directory() {
+    let sandbox = PlacedTestsFixture::at_level("placed_tests_used_through_link", "warn")
+        .with_file("stock/tests/shelved.knv", "(use shelf/outside)\n");
+    PlacedTestsFixture::link(&sandbox, "stock/tests/shelf", "../shelf");
+    let test = sandbox.compiler_in("stock", &["test"]);
+    let stdout = test.assert_exit_code(0).stdout();
+    let stderr = test.stderr();
     assert!(
         stdout.contains("test shelf/outside/restocks-through-a-folder-link ... ok"),
         "{stdout}"
     );
-    assert!(!stderr.contains("through-a-file-link"), "{stderr}");
     assert!(!stderr.contains("through-a-folder-link"), "{stderr}");
 }
 
@@ -12056,8 +12327,11 @@ fn library_examples_check_without_emitting_or_checking_the_project() {
     let sandbox = Sandbox::admitted("library_examples_emit").with_fixture_tree("libraries");
     let emit = sandbox.compiler_in("library-examples-app", &["emit"]);
     let emitted = emit.assert_exit_code(0).stdout();
+    let (program, _) = emitted
+        .split_once("\nmod rt {")
+        .expect("the program carries the runtime");
     assert!(!emitted.contains("check_equal"), "{emitted}");
-    assert!(!emitted.contains("|| {"), "{emitted}");
+    assert!(!program.contains("|| {"), "{emitted}");
 }
 
 #[test]
@@ -12458,6 +12732,8 @@ const SHELF_LIBRARY_WITH_A_PRIVATE_FUNCTION: &str = "(export shelve)\n\n(defn sh
 const MISTYPED_PRIVATE_SHELF_LIBRARY: &str =
     "(export shelve)\n\n(defn shelve (count) (* 2 count))\n\n(defn spare () (+ 1 \"x\"))\n";
 const PRINTING_SHELF_LIBRARY: &str = "(export main)\n\n(defn main () (println 1))\n";
+const TESTED_SHELF_LIBRARY: &str = "(export check-shelf)\n\n(use prelude/test assert deftest run-tests)\n\n(deftest adds (assert (= (+ 1 1) 2)))\n\n(defn check-shelf () (run-tests))\n";
+const TESTED_SHELF_LIBRARY_WITH_A_MAIN: &str = "(export main)\n\n(use prelude/test assert deftest run-tests)\n\n(deftest adds (assert (= (+ 1 1) 2)))\n\n(defn main () (run-tests))\n";
 const GENERIC_SHELF_LIBRARY: &str = "(export keep)\n\n(defn keep (item) item)\n";
 const SHELF_TASK: &str = "(deftask stock () (println 1))\n";
 const STARTER_LIBRARY: &str =
@@ -12503,6 +12779,15 @@ impl LibraryProject {
 
     fn built_library(root: &Path, project: &str) -> PathBuf {
         Self::build_directory(root, project).join(format!("{}.rlib", Self::file_stem(project)))
+    }
+
+    fn assert_holds_only_the_panic_message(sandbox: &Sandbox) {
+        sandbox.compiler(&["build"]).assert_exit_code(0);
+        assert!(Self::built_library(&sandbox.directory, "shelf").is_file());
+        let emitted = Self::emitted_library(&sandbox.directory, "shelf");
+        assert_eq!(emitted.matches("fn panic_message(").count(), 1, "{emitted}");
+        assert!(!emitted.contains("panic_hook"), "{emitted}");
+        assert!(!emitted.contains("PanicReport"), "{emitted}");
     }
 
     fn emitted_library(root: &Path, project: &str) -> String {
@@ -12629,6 +12914,21 @@ fn build_in_a_library_project_builds_its_library_root_as_a_library_crate() {
     assert!(emitted.contains("pub fn shelve("), "{emitted}");
     assert!(emitted.contains("\nfn spare()"), "{emitted}");
     assert!(!emitted.contains("fn main("), "{emitted}");
+}
+
+#[test]
+fn build_in_a_library_project_builds_a_library_that_runs_its_tests() {
+    let sandbox = LibraryProject::of("library_project_runs_tests", TESTED_SHELF_LIBRARY);
+    LibraryProject::assert_holds_only_the_panic_message(&sandbox);
+}
+
+#[test]
+fn build_in_a_library_project_builds_an_exported_main_that_runs_the_tests() {
+    let sandbox = LibraryProject::of(
+        "library_project_main_runs_tests",
+        TESTED_SHELF_LIBRARY_WITH_A_MAIN,
+    );
+    LibraryProject::assert_holds_only_the_panic_message(&sandbox);
 }
 
 #[test]
@@ -12928,6 +13228,7 @@ fn build_of_a_library_project_starts_no_function_named_main() {
         !emitted.contains(LibraryProject::START_UP_CALL),
         "{emitted}"
     );
+    assert!(!emitted.contains("PanicReport"), "{emitted}");
 }
 
 #[test]
@@ -13729,7 +14030,7 @@ fn check_keeps_an_open_local_outside_tasks_an_error() {
     insta::assert_snapshot!(check.assert_exit_code(1).stderr());
 }
 
-const TRAIT_MODULE: &str = "(export greet-text loud loud-text)
+const TRAIT_MODULE: &str = "(export greet-text loud loud-text louder louden!)
 
 (defn greet-text ((name (ref str))) (println name))
 
@@ -13737,9 +14038,13 @@ const TRAIT_MODULE: &str = "(export greet-text loud loud-text)
 
 (impl loud string (loud-text (s) (str s \"!\")))
 
+(deftrait louder (louden! (fn ((mut self)) unit)))
+
+(impl louder string (louden! (s) (push! s \"!\")))
+
 (defn main () (println \"main\"))
 ";
-const ONE_TASK_CHOICES: &str = "(use main greet-text loud-text)
+const ONE_TASK_CHOICES: &str = "(use main greet-text loud-text louden!)
 
 (defn square (x) (* x x))
 
@@ -13758,6 +14063,10 @@ const ONE_TASK_CHOICES: &str = "(use main greet-text loud-text)
 (deftask shout (who) (println (loud-text who)))
 
 (deftask mixed (who :times 2) (println who \" \" (+ times 1)))
+
+(deftask echo (who) (println who) (println who))
+
+(deftask cheer (who) (louden! who) (println who))
 ";
 const STRAY_TASK_MODULE: &str = "(export x)\n\n(def x 1)\n\n(deftask sneaky () (println \"s\"))\n";
 const STRAY_TASK_USER: &str = "(use stray x)\n\n(deftask t () (println x))\n";
@@ -13804,6 +14113,24 @@ fn task_string_parameter_reaches_a_user_trait_that_string_implements() {
     let task =
         Sandbox::with_one_task("task_user_trait", "shout").compiler(&["task", "shout", "ana"]);
     assert_eq!(task.assert_exit_code(0).stdout(), "ana!\n");
+}
+
+#[test]
+fn task_open_parameter_that_the_task_borrows_takes_a_string() {
+    let task =
+        Sandbox::with_one_task("task_borrowed_open", "echo").compiler(&["task", "echo", "bo"]);
+    assert_eq!(task.assert_exit_code(0).stdout(), "bo\nbo\n");
+}
+
+#[test]
+fn task_open_parameter_that_the_task_changes_takes_a_string() {
+    let task =
+        Sandbox::with_one_task("task_changed_open", "cheer").compiler(&["task", "cheer", "bo"]);
+    let report = task.assert_exit_code(1).stderr();
+    assert!(
+        report.contains("L0514") && !report.contains("L0407"),
+        "{report}"
+    );
 }
 
 #[test]
@@ -14096,6 +14423,42 @@ fn task_with_an_open_error_type_is_refused_at_its_name_under_task_and_check() {
     let check = sandbox.compiler(&["check"]).assert_exit_code(1).stderr();
     assert_eq!(task, check);
     insta::assert_snapshot!(task);
+}
+
+#[test]
+fn task_with_a_nested_open_result_type_is_refused_at_its_name_under_task_and_check() {
+    let sandbox = Sandbox::admitted("task_nested_open_result")
+        .with_file(&Language::project_file_name(), TASK_PROJECT)
+        .with_file("src/main.knv", TASK_MODULE)
+        .with_file(
+            "tasks/k.knv",
+            "(deftask failing () (if true (ok (do)) (err (vec))))\n\n(deftask listing () (if true (ok (vec)) (err \"x\")))\n",
+        );
+    let task = ["failing", "listing"]
+        .map(|name| {
+            sandbox
+                .compiler(&["task", name])
+                .assert_exit_code(1)
+                .stderr()
+        })
+        .join("\n");
+    let check = sandbox.compiler(&["check"]).assert_exit_code(1).stderr();
+    assert_eq!(task, check);
+    insta::assert_snapshot!(task);
+}
+
+#[test]
+fn task_result_that_holds_a_parameter_given_a_string_runs_under_task_and_check() {
+    let sandbox = Sandbox::admitted("task_result_holds_parameter")
+        .with_file(&Language::project_file_name(), TASK_PROJECT)
+        .with_file("src/main.knv", TASK_MODULE)
+        .with_file(
+            "tasks/k.knv",
+            "(deftask compare (n)\n  (match (parse \"x\")\n    ((ok v) (do (println (= v n)) (ok (do))))\n    ((err e) (err e))))\n",
+        );
+    sandbox.compiler(&["check"]).assert_exit_code(0);
+    let task = sandbox.compiler(&["task", "compare", "x"]);
+    assert_eq!(task.assert_exit_code(0).stdout(), "true\n");
 }
 
 #[test]
@@ -15026,7 +15389,7 @@ fn task_with_a_linked_folder_inside_tasks_runs() {
 }
 
 #[test]
-fn test_of_a_folder_with_a_link_out_of_it_runs_the_linked_tests() {
+fn test_of_a_folder_skips_a_link_out_of_it() {
     let sandbox = Sandbox::admitted("test_link_out_of_folder")
         .with_file("tests/a_test.knv", PROJECT_TESTS)
         .with_file("extra/b_test.knv", PROJECT_TESTS);
@@ -15035,7 +15398,7 @@ fn test_of_a_folder_with_a_link_out_of_it_runs_the_linked_tests() {
     let test = sandbox.compiler(&["test", "tests"]);
     assert_eq!(
         test.assert_silent_success().stdout(),
-        "running 2 tests\ntest a_test/adds ... ok\ntest ext/b_test/adds ... ok\n2 passed, 0 failed\n"
+        "running 1 test\ntest a_test/adds ... ok\n1 passed, 0 failed\n"
     );
 }
 

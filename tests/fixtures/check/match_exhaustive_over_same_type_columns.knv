@@ -1,4 +1,6 @@
-(enum side left right)
+(defenum side
+  left
+  right)
 
 (defstruct twin
   :first side

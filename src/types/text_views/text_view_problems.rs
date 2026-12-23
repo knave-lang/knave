@@ -18,8 +18,10 @@ impl TextViewProblems {
         Diagnostic::error(
             DiagnosticCode::TEXT_VIEW_OF_NO_LENT_TEXT,
             "a `text-view` row views only lent text",
-            Label::new(lent, "this type is no `(ref string)`"),
+            Label::new(lent, "this type is neither a `(ref string)` nor a type whose one type argument is one"),
         )
-        .with_help("remove this row: the compiler views only a `(ref string)`")
+        .with_help(
+            "remove this row: the compiler views only a `(ref string)`, alone or as the one type argument of a type",
+        )
     }
 }

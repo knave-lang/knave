@@ -1,20 +1,20 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/match_wrong_pattern_count.knv
 ---
 error[L0432]: `circle` takes 1 part in a pattern but 2 were given
- --> check/match_wrong_pattern_count.knv:5:6
+ --> check/match_wrong_pattern_count.knv:7:6
   |
-5 |     ((circle _ _) 0.0)
+7 |     ((circle _ _) 0.0)
   |      ^^^^^^^^^^^^ this pattern has the wrong number of parts
   |
   = note: run `knave doc L0432` for an explanation
 
 error[L0432]: `circle` takes 1 part in a pattern but 2 were given
- --> check/match_wrong_pattern_count.knv:9:13
-  |
-9 |   (match s ((shape/circle _ _) 0.0)))
-  |             ^^^^^^^^^^^^^^^^^^ this pattern has the wrong number of parts
-  |
-  = note: run `knave doc L0432` for an explanation
+  --> check/match_wrong_pattern_count.knv:11:13
+   |
+11 |   (match s ((shape/circle _ _) 0.0)))
+   |             ^^^^^^^^^^^^^^^^^^ this pattern has the wrong number of parts
+   |
+   = note: run `knave doc L0432` for an explanation

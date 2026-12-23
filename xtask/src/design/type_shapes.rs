@@ -4,6 +4,7 @@ use std::fmt;
 use syn::visit::{self, Visit};
 use syn::{Ident, ImplItem, ItemEnum, ItemImpl, ItemStruct, ItemUnion, Type, Visibility};
 
+use super::defining_modules::DefiningModules;
 use super::module_address::ModuleFiles;
 use super::use_bindings::UseBindings;
 use crate::parsed_source::ParsedSource;
@@ -19,7 +20,8 @@ pub struct TypeShapes {
 
 impl TypeShapes {
     pub fn measure(sources: &[ParsedSource]) -> Self {
-        let definitions = TypeDefinitions::collect(sources);
+        let modules = ModuleFiles::build(sources);
+        let definitions = TypeDefinitions::collect(sources, &modules);
         let mut census = ImplCensus::default();
         for source in sources {
             ShapeVisitor {
@@ -69,16 +71,16 @@ impl CrateType {
     }
 }
 
-struct TypeDefinitions {
+struct TypeDefinitions<'a> {
     files: BTreeMap<CrateType, BTreeSet<String>>,
-    modules: ModuleFiles,
+    defining: DefiningModules<'a>,
 }
 
-impl TypeDefinitions {
-    fn collect(sources: &[ParsedSource]) -> Self {
+impl<'a> TypeDefinitions<'a> {
+    fn collect(sources: &'a [ParsedSource], modules: &'a ModuleFiles) -> Self {
         let mut definitions = Self {
             files: BTreeMap::new(),
-            modules: ModuleFiles::build(sources),
+            defining: DefiningModules::build(sources, modules),
         };
         for source in sources {
             DefinitionVisitor {
@@ -97,7 +99,7 @@ impl TypeDefinitions {
             .insert(source.file().to_string());
     }
 
-    fn keys<'a>(&'a self, source: &'a ParsedSource, written: &'a ImplTarget) -> Vec<TypeKey<'a>> {
+    fn keys<'k>(&'k self, source: &'k ParsedSource, written: &'k ImplTarget) -> Vec<TypeKey<'k>> {
         let name = written.name();
         let Some(defined_in) = self.files.get(&CrateType::of(source, name)) else {
             return vec![TypeKey {
@@ -106,12 +108,12 @@ impl TypeDefinitions {
             }];
         };
         let resolved = match written.module_path() {
-            Some(path) => self.modules.resolve(source.file(), path),
-            None => defined_in.get(source.file()),
+            Some(path) => self.defining.target(source.file(), path),
+            None => defined_in.get(source.file()).map(String::as_str),
         };
-        let files: Vec<&String> = match resolved.filter(|file| defined_in.contains(*file)) {
+        let files: Vec<&str> = match resolved.filter(|file| defined_in.contains(*file)) {
             Some(file) => vec![file],
-            None => defined_in.iter().collect(),
+            None => defined_in.iter().map(String::as_str).collect(),
         };
         files
             .into_iter()
@@ -120,12 +122,12 @@ impl TypeDefinitions {
     }
 }
 
-struct DefinitionVisitor<'a> {
+struct DefinitionVisitor<'a, 'm> {
     source: &'a ParsedSource,
-    definitions: &'a mut TypeDefinitions,
+    definitions: &'a mut TypeDefinitions<'m>,
 }
 
-impl<'ast> Visit<'ast> for DefinitionVisitor<'_> {
+impl<'ast> Visit<'ast> for DefinitionVisitor<'_, '_> {
     fn visit_item_struct(&mut self, definition: &'ast ItemStruct) {
         self.definitions.define(self.source, &definition.ident);
         visit::visit_item_struct(self, definition);
@@ -239,7 +241,7 @@ impl ImplTarget {
 
 struct ShapeVisitor<'a> {
     source: &'a ParsedSource,
-    definitions: &'a TypeDefinitions,
+    definitions: &'a TypeDefinitions<'a>,
     bindings: UseBindings,
     census: &'a mut ImplCensus,
 }
@@ -408,7 +410,7 @@ mod tests {
     }
 
     #[test]
-    fn an_impl_through_a_re_export_counts_under_every_definition() {
+    fn an_impl_through_a_re_export_counts_under_the_module_that_defines_it() {
         let shapes = Sources::shapes(&[
             ("src/expand/mod.rs", "mod shape; pub use shape::Shape;"),
             ("src/expand/shape.rs", "pub struct Shape;"),
@@ -420,6 +422,6 @@ mod tests {
         ]);
         assert_eq!(shapes.methods.get("src/expand/mod.rs::Shape"), None);
         assert_eq!(shapes.methods.get("src/expand/shape.rs::Shape"), Some(&1));
-        assert_eq!(shapes.methods.get("src/format/shape.rs::Shape"), Some(&1));
+        assert_eq!(shapes.methods.get("src/format/shape.rs::Shape"), None);
     }
 }

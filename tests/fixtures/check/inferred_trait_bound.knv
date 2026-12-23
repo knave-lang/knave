@@ -1,6 +1,6 @@
 (struct circle (radius f64))
 
-(trait shape
+(deftrait shape
   (area (fn ((ref self)) f64)))
 
 (impl shape circle

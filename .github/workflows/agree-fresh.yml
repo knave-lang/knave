@@ -28,8 +28,6 @@ jobs:
     permissions:
       contents: read
       issues: read
-    env:
-      CARGO_PROFILE_DEV_OPT_LEVEL: 1
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -39,6 +37,8 @@ jobs:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           build-cache: coverage
       - name: Build the compiler
+        env:
+          CARGO_PROFILE_DEV_OPT_LEVEL: 1
         run: nix develop .#ci -c cargo build --bin knave
       - name: Read the findings already reported
         env:
@@ -49,6 +49,8 @@ jobs:
             --jq "map(select(.title == env.ISSUE_TITLE)) | .[0].number")
           gh api "repos/$GH_REPO/issues/$issue/comments" --paginate --jq '.[].body' > "$RUNNER_TEMP/reported.md"
       - name: Run and reduce fresh seeds
+        env:
+          CARGO_PROFILE_DEV_OPT_LEVEL: 1
         run: |
           first=$((FIRST_FRESH_SEED + GITHUB_RUN_NUMBER * SEEDS_PER_RUN))
           nix develop .#ci -c cargo xtask agree --seeds "$first..$((first + SEEDS_PER_RUN))" \

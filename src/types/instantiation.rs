@@ -55,6 +55,10 @@ impl<'a> Instantiation<'a> {
         }
     }
 
+    pub(super) fn fresh(&mut self) -> Type {
+        self.unifier.fresh()
+    }
+
     fn fresh_instance(&mut self, generic: GenericId) -> Type {
         match self.generics.literal(generic) {
             Some(literal) => self.unifier.fresh_literal(literal),

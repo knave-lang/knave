@@ -1,4 +1,6 @@
-(enum label (named str) blank)
+(defenum label
+  (named str)
+  blank)
 
 (defn build ()
   (local text (str "Leaf"))

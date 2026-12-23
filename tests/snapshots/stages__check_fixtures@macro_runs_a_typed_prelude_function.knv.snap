@@ -1,15 +1,15 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/macro_runs_a_typed_prelude_function.knv
 ---
 error[L0306]: `reduce` belongs to the program, so macro code cannot run it
-  --> prelude/iterator.knv:95:3
+  --> prelude/iterator.knv:97:3
    |
-57 | (defrule reduce
+59 | (defrule reduce
    |          ------ `reduce` expands to Rust code that runs in the program
 ...
-95 |   (reduce values 0 +))
+97 |   (reduce values 0 +))
    |   ^^^^^^^^^^^^^^^^^^^ macro code runs this
    |
   ::: check/macro_runs_a_typed_prelude_function.knv:2:22

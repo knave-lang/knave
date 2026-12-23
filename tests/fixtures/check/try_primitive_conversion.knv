@@ -1,4 +1,4 @@
-(enum message-error (message string))
+(defenum message-error (message string))
 
 (type source
   (fn () (result i64 string)))

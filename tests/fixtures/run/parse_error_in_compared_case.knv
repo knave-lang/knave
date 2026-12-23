@@ -1,6 +1,6 @@
 (use prelude/test assert deftest run-tests)
 
-(enum line-item-error
+(defenum line-item-error
   (invalid-number parse-int-error)
   (invalid-quantity i64))
 

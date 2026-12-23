@@ -1,4 +1,4 @@
-(trait shown
+(deftrait shown
   (show (fn ((ref self)) usize)))
 
 (defstruct ticket

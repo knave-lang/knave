@@ -4,7 +4,7 @@ use knave_expand::rust_trait_path::RustTraitPath;
 use rustc_hash::FxHashMap;
 
 use crate::core::{BindingId, RustTraitDeclaration};
-use crate::types::field_traits::FieldTraits;
+use crate::types::fields::FieldTraits;
 
 #[derive(Default)]
 pub struct RustTraitPaths {

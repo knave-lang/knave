@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/copies_added_by_a_helper_that_matches_on_its_vector.knv
+---
+2
+4
+(vec 2020 2021 1 2)

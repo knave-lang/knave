@@ -1,0 +1,20 @@
+(type total-names
+  (fn ((iterator (ref string))) int))
+
+(defn total-names (names) (count names))
+
+(type total-years
+  (fn ((iterator (ref int))) int))
+
+(defn total-years (years) (count years))
+
+(defn main ()
+  (local names (vec))
+  (println (total-names names))
+  (push! names (str "ana"))
+  (println (total-names names))
+  (local years (vec))
+  (println (total-years years))
+  (push! years 2020)
+  (println (total-years years))
+  (prn (the (vec int) years)))

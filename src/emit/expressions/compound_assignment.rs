@@ -2,17 +2,13 @@ use std::sync::OnceLock;
 
 use super::{ArgumentRole, ExpressionEmitter};
 use crate::core::{ParsedTemplate, Piece, ReferenceKind, RustTemplate};
-use crate::emit::fragment::Code;
+use crate::emit::fragment::{Code, Precedence};
+use crate::emit::type_arguments::TypeArguments;
 use crate::emit::type_context::TypeContext;
 use crate::source::Span;
 use crate::types::{
     Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
 };
-
-pub(super) struct CompoundAssignment {
-    pub template: String,
-    pub arguments: Vec<TypedArgument>,
-}
 
 struct ElementRead;
 
@@ -38,8 +34,40 @@ impl ElementRead {
 }
 
 struct Operands<'e> {
+    place: &'e TypedArgument,
     value: &'e TypedArgument,
     place_first: bool,
+}
+
+impl<'e> Operands<'e> {
+    fn in_written_order(&self) -> [&'e TypedArgument; 2] {
+        if self.place_first {
+            [self.place, self.value]
+        } else {
+            [self.value, self.place]
+        }
+    }
+}
+
+struct AssignmentTemplate<'t> {
+    template: &'t RustTemplate,
+    types: &'t TypeArguments<'t>,
+    span: Span,
+}
+
+impl AssignmentTemplate<'_> {
+    fn emit_part(
+        &self,
+        emitter: &mut ExpressionEmitter,
+        part: &str,
+        arguments: &[TypedArgument],
+    ) -> Code {
+        let part = RustTemplate {
+            template: part.into(),
+            ..self.template.clone()
+        };
+        emitter.template_call(&part, arguments, self.types.clone(), self.span)
+    }
 }
 
 impl ExpressionEmitter<'_> {
@@ -51,9 +79,9 @@ impl ExpressionEmitter<'_> {
         &mut self,
         template: &RustTemplate,
         arguments: &[TypedArgument],
-        types: &[(String, Code)],
+        types: &TypeArguments<'_>,
         span: Span,
-    ) -> Option<CompoundAssignment> {
+    ) -> Option<Code> {
         let (value, places) = arguments.split_last()?;
         let assigned = format!(" = {{{}}}", places.len());
         let target = template.template.strip_suffix(assigned.as_str())?;
@@ -67,53 +95,39 @@ impl ExpressionEmitter<'_> {
         if !places.iter().all(|place| self.is_steady(&place.value)) {
             return None;
         }
-        let target_text = self.target_text(template, target, places, types, span);
-        let operands = self.operands_beside(&target_text, operator, [left, right])?;
-        let value = format!("{{{}}}", places.len());
-        let template = if Self::leaves_places_alone(&operands.value.value) {
-            format!("{target} {operator}= {value}")
-        } else {
-            let assigned = Self::in_written_order(&operands, &target_text, operator, &value);
-            format!("{target} = {assigned}")
-        };
-        Some(CompoundAssignment {
+        let assignment = AssignmentTemplate {
             template,
-            arguments: places.iter().chain([operands.value]).cloned().collect(),
-        })
+            types,
+            span,
+        };
+        let written = assignment.emit_part(self, target, places);
+        let operands = self.operands_beside(&written.text(), operator, [left, right])?;
+        let operation = value.value.span;
+        if Self::leaves_places_alone(&operands.value.value) {
+            let compound = format!("{{0}} {operator}= {{1}}");
+            let sides = [operands.place.clone(), operands.value.clone()];
+            let compound = assignment.emit_part(self, &compound, &sides);
+            return Some(compound.spanned(operation));
+        }
+        let block = Self::block_in_written_order(&operands, operator);
+        let operands = operands.in_written_order().map(Clone::clone);
+        let block = assignment.emit_part(self, &block, &operands);
+        Some(Code::joined(
+            vec![written, Code::atom(" = "), block.spanned(operation)],
+            Precedence::Operator,
+        ))
     }
 
-    fn in_written_order(
-        operands: &Operands,
-        target_text: &str,
-        operator: &str,
-        value: &str,
-    ) -> String {
-        let place = target_text.replace('{', "{{").replace('}', "}}");
+    fn block_in_written_order(operands: &Operands, operator: &str) -> String {
         let (current, computed) = (Self::READ_PLACE, Self::COMPUTED_VALUE);
         let statements = if operands.place_first {
             format!(
-                "let {current} = {place}; let {computed} = {value}; {current} {operator} {computed}"
+                "let {current} = {{0}}; let {computed} = {{1}}; {current} {operator} {computed}"
             )
         } else {
-            format!("let {computed} = {value}; {computed} {operator} {place}")
+            format!("let {computed} = {{0}}; {computed} {operator} {{1}}")
         };
         format!("{{{{ {statements} }}}}")
-    }
-
-    fn target_text(
-        &mut self,
-        template: &RustTemplate,
-        target: &str,
-        places: &[TypedArgument],
-        types: &[(String, Code)],
-        span: Span,
-    ) -> String {
-        let target_template = RustTemplate {
-            template: target.into(),
-            ..template.clone()
-        };
-        self.template_call(&target_template, places, types.to_vec(), span)
-            .text()
     }
 
     fn operands_beside<'e>(
@@ -124,12 +138,14 @@ impl ExpressionEmitter<'_> {
     ) -> Option<Operands<'e>> {
         if self.names_place(left, target_text) {
             return Some(Operands {
+                place: left,
                 value: right,
                 place_first: true,
             });
         }
         let commutes = Self::COMMUTING_OPERATORS.contains(&operator);
         (commutes && self.names_place(right, target_text)).then_some(Operands {
+            place: right,
             value: left,
             place_first: false,
         })
@@ -165,7 +181,8 @@ impl ExpressionEmitter<'_> {
         let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = callee.kind else {
             return false;
         };
-        self.definition_template(binding, &callee.ty)
+        self.called_templates()
+            .of_definition(binding, &callee.ty)
             .is_some_and(|template| ElementRead::matches(&template.template))
     }
 

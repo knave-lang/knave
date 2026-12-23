@@ -1,0 +1,101 @@
+(def same?
+  (rust "same({0}, {1})"
+    (where ((a (partial-eq b)) b)
+      (fn (a b) bool))
+    ((ref i64) "first({0}, {1})")
+    ((mut i64) "second({0}, {1})")
+    ((vec (fn () i64)) "third({0}, {1})")))
+
+(deftrait container
+  (type item)
+  (pick (fn ((ref self)) item)))
+
+(defstruct stack
+  :values (vec i64))
+
+(impl container stack
+  (type item (vec i64))
+  (pick (self) (clone (:values self))))
+
+(defstruct cell
+  :value i64)
+
+(impl container cell
+  (type item i64)
+  (pick (self) (:value self)))
+
+(def picked
+  (rust "pick({0}, {1})"
+    (where ((c (container (vec item))) item)
+      (fn (c item) bool))
+    (stack "first({0}, {1})")
+    (cell "second({0}, {1})")))
+
+(def contained
+  (rust "contained({0})"
+    (where ((c container)) (fn (c) bool))
+    (stack "first({0})")
+    (i64 "second({0})")))
+
+(deftrait shape
+  (area (fn ((ref self)) i64)))
+
+(deftrait pairs
+  (rust "crate::Pairs")
+  (where ((other shape)) (with i64 other)))
+
+(def pairs?
+  (rust "measure({0}, {1})"
+    (where ((left (pairs right)) right)
+      (fn (left right) bool))
+    (i64 "first({0}, {1})")))
+
+(defstruct ticket
+  :count i64)
+
+(defstruct crate-of
+  :count (option string))
+
+(def counted
+  (rust "count({0}, {1})"
+    (where ((a (has :count (option b))) b)
+      (fn (a b) i64))
+    (crate-of "first({0}, {1})")
+    (ticket "second({0}, {1})")
+    ((ref ticket) "third({0}, {1})")
+    (cell "fourth({0}, {1})")))
+
+(def described
+  (rust "describe({0})"
+    (where ((a (has :count (option string))))
+      (fn (a) i64))
+    (crate-of "first({0})")
+    (ticket "second({0})")))
+
+(deftrait twins
+  (rust "crate::Twins")
+  (where (item) (with (vec item) item))
+  (with (option i64) str)
+
+  (with (option i64) bool))
+
+(def twins?
+  (rust "twins({0})"
+    (where ((a (twins (option b))) b)
+      (fn (a b) bool))
+    ((vec (option i64)) "first({0})")
+    ((vec i64) "second({0})")
+    ((option i64) "third({0})")))
+
+(deftrait splits
+  (rust "crate::Splits")
+  (with i64 (result str bool))
+  (with i64 (result bool i64)))
+
+(def splits?
+  (rust "splits({0}, {1})"
+    (where ((a (splits (result b i64))) b)
+      (fn (a b) bool))
+    (i64 "first({0}, {1})")))
+
+(defn main () (println "unreachable"))

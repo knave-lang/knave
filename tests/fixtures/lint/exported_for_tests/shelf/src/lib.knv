@@ -1,0 +1,5 @@
+(use marks mark)
+
+(export label mark)
+
+(defn label (count) (+ count 1))

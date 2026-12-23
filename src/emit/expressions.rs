@@ -4,8 +4,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
-use super::bound_literal::BoundLiteral;
-use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
+use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::conflicting_arguments::ConflictingArguments;
 use super::destructured_wrapper::DestructuredWrapper;
@@ -15,9 +14,11 @@ use super::emitted_value::EmittedValue;
 use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
 use super::fragment::{Code, Fragment, Precedence};
+use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
+use super::let_binder::LetBinder;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
@@ -31,12 +32,15 @@ use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::reused_locals::ReusedLocals;
 use super::stored_functions::StoredFunctions;
-use super::template::{Template, TemplateError};
+use super::template::Template;
+use super::template::type_names::TypeNames;
 use super::template_arguments::TemplateArguments;
+use super::template_problems::TemplateProblems;
 use super::try_scope::TryScope;
+use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
-use super::{generic_function_local::GenericFunctionLocal, global_paths::GlobalPaths};
+use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
 use crate::core::{
     BinderRenames, BindingId, BindingKind, FieldLabel, Literal, ModuleId, ParsedTemplate,
     PrimitiveType, ReferenceKind, RustTemplate, VariantInfo,
@@ -46,10 +50,10 @@ use crate::ownership::StructUpdateOrder;
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
-    Borrow, BorrowedIndex, ClauseChoice, ClosureKind, Collection, CopiedOut, FieldOrder,
-    OwnedPlace, ParameterRole, PassedCall, RecordedClosures, SchemeBindings, SyntheticTemplate,
-    Type, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
+    Borrow, BorrowedIndex, ClosureKind, Collection, CopiedOut, FieldOrder, OwnedPlace,
+    ParameterRole, PassedCall, RecordedClosures, SchemeBindings, SyntheticTemplate, Type,
+    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
@@ -382,7 +386,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn tail_block_contents(&mut self, expr: &TypedExpr) -> Option<Vec<Fragment>> {
-        if BoundLiteral::of(expr).is_some() {
+        if self.bound_value().emitted_alone(expr).is_some() {
             return None;
         }
         self.inlined_contents(expr)
@@ -433,17 +437,14 @@ impl<'a> ExpressionEmitter<'a> {
             TypedLeaf::Rust(template) if !template.clauses.is_empty() => {
                 self.report_inline_clauses(expr.span)
             }
-            TypedLeaf::Rust(template) => self.rust_value(template, &expr.ty, Vec::new(), expr.span),
+            TypedLeaf::Rust(template) => {
+                self.rust_value(template, &expr.ty, TypeArguments::default(), expr.span)
+            }
         }
     }
 
     fn propagate(&mut self, value: &TypedExpr) -> Code {
-        let value = self.expr_in(value, TypeContext::Known);
-        let value = if value.is_atomic() {
-            value
-        } else {
-            value.parenthesized()
-        };
+        let value = WrappedCall::located_atom(value, self.expr_in(value, TypeContext::Known));
         Code::joined_outside_delimiters(vec![value, Code::atom("?")], Precedence::Atom)
     }
 
@@ -457,8 +458,8 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn value(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
-        if let Some(literal) = BoundLiteral::of(expr) {
-            return self.expr_in(literal, context);
+        if let Some(value) = self.bound_value().emitted_alone(expr) {
+            return WrappedCall::located(value, self.expr_in(value, context));
         }
         self.compound_value(expr)
     }
@@ -512,7 +513,10 @@ impl<'a> ExpressionEmitter<'a> {
             TypedExprKind::Call(callee, _) if self.borrowed_index_template(callee).is_some() => {
                 self.place(value, TypeContext::Known)
             }
-            _ => Self::prefixed("*", self.expr_in(value, TypeContext::Known)),
+            _ => {
+                let value = WrappedCall::located(value, self.expr_in(value, TypeContext::Known));
+                Self::prefixed("*", value)
+            }
         }
     }
 
@@ -533,15 +537,16 @@ impl<'a> ExpressionEmitter<'a> {
                 Some(template) => {
                     let types = self.callee_type_arguments(callee);
                     self.template_call(&template, arguments, types, value.span)
+                        .spanned(value.span)
                 }
-                None => self.expr_in(value, context),
+                None => WrappedCall::located(value, self.expr_in(value, context)),
             },
             _ => self.expr_in(value, context),
         }
     }
 
     fn borrowed_index_template(&self, callee: &TypedExpr) -> Option<RustTemplate> {
-        let template = self.called_template(callee)?;
+        let template = self.called_templates().of(callee)?;
         let place = BorrowedIndex::place(&template.template)?;
         Some(RustTemplate {
             template: Rc::from(place),
@@ -1190,7 +1195,11 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn fill_enum_template(&mut self, template: &ParsedTemplate, arguments: Vec<Code>) -> Code {
         Template::new(template.text())
-            .inline_with_types(TemplateArguments::Written(arguments), &[], &[])
+            .inline_with_types(
+                TemplateArguments::Written(arguments),
+                &TypeArguments::default(),
+                &[],
+            )
             .expect("the expansion checked the template")
     }
 
@@ -1368,8 +1377,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &binder.with_written_type(value);
-        let binder = &GenericFunctionLocal::new(self.plan).annotated(binder, value);
+        let binder = &LetBinder::new(self.program, self.plan).annotated(binder, value);
         let value = value.let_block_value().unwrap_or(value);
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
         Code::block(value.bind(&self.local_binding(binder)))
@@ -1457,7 +1465,7 @@ impl<'a> ExpressionEmitter<'a> {
             };
             return Code::atom(format!("{path}::{name}"));
         }
-        if let Some(template) = self.definition_template(binding, ty) {
+        if let Some(template) = self.called_templates().of_definition(binding, ty) {
             let types = self.definition_type_arguments(binding, ty);
             return self.rust_value(&template, ty, types, span);
         }
@@ -1472,7 +1480,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &Rc<RustTemplate>,
         ty: &Type,
-        types: Vec<(String, Code)>,
+        types: TypeArguments<'_>,
         span: Span,
     ) -> Code {
         let parsed = Template::new(&template.template);
@@ -1493,7 +1501,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &Template,
         parameters: &[Type],
-        types: Vec<(String, Code)>,
+        types: TypeArguments<'_>,
         span: Span,
     ) -> Code {
         let names: Vec<String> = (0..parameters.len())
@@ -1517,26 +1525,14 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &Template,
         arguments: TemplateArguments,
-        types: Vec<(String, Code)>,
+        types: TypeArguments<'_>,
         places: &[bool],
         span: Span,
     ) -> Code {
-        let error = match template.inline_with_types(arguments, &types, places) {
-            Ok(code) => return code,
-            Err(error) => error,
-        };
-        let message = match error {
-            TemplateError::MissingArgument(index) => {
-                format!("`{{{index}}}` has no matching argument")
-            }
-            TemplateError::MissingTypeArgument(name) => {
-                format!("`{{{name}}}` has no matching type argument")
-            }
-            TemplateError::UnresolvedBinder(name) => {
-                format!("`{{!{name}}}` has no fresh name")
-            }
-        };
-        self.report_bad_template(&message, span)
+        match template.inline_with_types(arguments, &types, places) {
+            Ok(code) => code,
+            Err(error) => self.report_bad_template(&TemplateProblems::unfilled(&error), span),
+        }
     }
 
     fn report_inline_clauses(&mut self, span: Span) -> Code {
@@ -1562,7 +1558,7 @@ impl<'a> ExpressionEmitter<'a> {
         {
             return self.trait_method_call(*binding, arguments);
         }
-        if let Some(template) = self.called_template(callee) {
+        if let Some(template) = self.called_templates().of(callee) {
             return self.rust_call(callee, &template, arguments, span);
         }
         if let Some(last) = self
@@ -1721,48 +1717,20 @@ impl<'a> ExpressionEmitter<'a> {
             .rposition(|argument| argument.value.mentions_local(binding))
     }
 
-    fn called_template(&self, callee: &TypedExpr) -> Option<Rc<RustTemplate>> {
-        match CalleeDefinitions::new(self.plan).of(callee) {
-            CalleeDefinition::Template { template, binding } => {
-                Some(self.with_chosen_clause(binding, template, &callee.ty))
-            }
-            _ => None,
-        }
+    fn called_templates(&self) -> CalledTemplates<'a> {
+        CalledTemplates::new(self.program, self.plan)
     }
 
-    fn definition_template(
-        &self,
-        binding: BindingId,
-        instantiated: &Type,
-    ) -> Option<Rc<RustTemplate>> {
-        match CalleeDefinitions::new(self.plan).of_definition(binding) {
-            CalleeDefinition::Template { template, .. } => {
-                Some(self.with_chosen_clause(Some(binding), template, instantiated))
-            }
-            _ => None,
-        }
+    fn bound_value(&self) -> BoundValue<'a> {
+        BoundValue::new(self.program, self.plan)
     }
 
-    fn with_chosen_clause(
-        &self,
-        binding: Option<BindingId>,
-        template: &Rc<RustTemplate>,
-        instantiated: &Type,
-    ) -> Rc<RustTemplate> {
-        match binding.and_then(|binding| self.plan.definition(binding)) {
-            Some(definition) => {
-                ClauseChoice::new(self.program).for_call(template, definition, instantiated)
-            }
-            None => Rc::clone(template),
-        }
-    }
-
-    fn callee_type_arguments(&self, callee: &TypedExpr) -> Vec<(String, Code)> {
+    fn callee_type_arguments(&self, callee: &TypedExpr) -> TypeArguments<'a> {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
                 self.definition_type_arguments(*binding, &callee.ty)
             }
-            _ => Vec::new(),
+            _ => TypeArguments::default(),
         }
     }
 
@@ -1770,16 +1738,16 @@ impl<'a> ExpressionEmitter<'a> {
         &self,
         binding: BindingId,
         instantiated: &Type,
-    ) -> Vec<(String, Code)> {
-        self.definition_type_bindings(binding, instantiated)
-            .into_iter()
-            .map(|(name, ty)| {
-                (
-                    name,
-                    Code::atom(self.types().show(&ty, TypePosition::Value)),
-                )
-            })
-            .collect()
+    ) -> TypeArguments<'a> {
+        let bindings = self.definition_type_bindings(binding, instantiated);
+        let types = self.types();
+        let program = self.program;
+        let names = TypeNames::new(TypeDisplay::of_declarations(
+            &program.bindings,
+            &program.generics,
+            &program.declarations,
+        ));
+        TypeArguments::new(bindings, names, |ty| types.show(ty, TypePosition::Value))
     }
 
     fn definition_type_bindings(
@@ -1798,18 +1766,14 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &RustTemplate,
         arguments: &[TypedArgument],
-        types: Vec<(String, Code)>,
+        types: TypeArguments<'_>,
         span: Span,
     ) -> Code {
         if template.template.as_ref() == SyntheticTemplate::MAP_UPDATE.text() {
             return self.map_update_call(arguments);
         }
-        if let Some(compound) = self.compound_assignment(template, arguments, &types, span) {
-            let rewritten = RustTemplate {
-                template: compound.template.into(),
-                ..RustTemplate::clone(template)
-            };
-            return self.template_call(&rewritten, &compound.arguments, types, span);
+        if let Some(assignment) = self.compound_assignment(template, arguments, &types, span) {
+            return assignment;
         }
         self.locals.enter();
         let formats = PrintFormats::new(self.types.rust_types(), arguments);
@@ -2287,7 +2251,7 @@ impl<'a> ExpressionEmitter<'a> {
         let body = self.closure_body(lambda, scope.is_some());
         self.locals.leave();
         self.tail_loop = previous;
-        let capture = if lambda.facts.returned { "move " } else { "" };
+        let capture = if lambda.facts.is_move { "move " } else { "" };
         let result = scope
             .map(|scope| scope.result_annotation())
             .unwrap_or_default();
@@ -2384,11 +2348,11 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn annotated_binding_value(&mut self, argument: &TypedArgument) -> Code {
-        let Some(literal) = BoundLiteral::of(&argument.value) else {
+        let Some(value) = self.bound_value().emitted_alone(&argument.value) else {
             return self.argument(argument, TypeContext::Known, ArgumentRole::Ordinary);
         };
         let unwrapped = TypedArgument {
-            value: literal.clone(),
+            value: value.clone(),
             borrow: argument.borrow,
         };
         self.argument(&unwrapped, TypeContext::Known, ArgumentRole::Ordinary)
@@ -2609,7 +2573,9 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn field_place(&mut self, value: &TypedExpr, label: &FieldLabel) -> Code {
         if FieldGetter::reads_generic_owner(&value.ty) {
-            let receiver = self.expr_in(FieldGetter::receiver_of(value), TypeContext::Known);
+            let receiver = FieldGetter::receiver_of(value);
+            let receiver =
+                WrappedCall::located(receiver, self.expr_in(receiver, TypeContext::Known));
             return FieldGetter::new(self.program, self.module).call(value, receiver, label);
         }
         let value = self.field_owner(value);

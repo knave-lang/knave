@@ -1,4 +1,5 @@
 (use prelude/macros defrule-with-value document module)
+(use prelude/definers deftrait)
 (use prelude/pair pair)
 (use prelude/logic and)
 (use prelude/syntax let)
@@ -18,24 +19,29 @@
         partial-eq partial-ord pi pos? rem signed sqrt
         zero?)
 
-(rust-trait number "crate::rt::Number"
+(deftrait number
+  (rust "crate::rt::Number")
   (requires copy partial-ord)
   i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32
   f64)
 
-(rust-trait signed "crate::rt::Signed"
+(deftrait signed
+  (rust "crate::rt::Signed")
   (requires number)
   i8 i16 i32 i64 i128 isize f32 f64)
 
-(rust-trait floating "crate::rt::Float"
+(deftrait floating
+  (rust "crate::rt::Float")
   (requires signed)
   f32 f64)
 
-(rust-trait integer "crate::rt::Integer"
+(deftrait integer
+  (rust "crate::rt::Integer")
   (requires number)
   i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize)
 
-(rust-trait partial-eq "PartialEq"
+(deftrait partial-eq
+  (rust "PartialEq")
   bool char str string
   (ref str)
   i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32
@@ -55,7 +61,8 @@
   (where ((a partial-eq) (b partial-eq))
     (pair a b)))
 
-(rust-trait eq "Eq"
+(deftrait eq
+  (rust "Eq")
   (requires partial-eq)
   bool char str string
   (ref str)
@@ -69,7 +76,8 @@
   (where ((a eq)) (box a))
   (where ((a eq) (b eq)) (pair a b)))
 
-(rust-trait hash "std::hash::Hash"
+(deftrait hash
+  (rust "std::hash::Hash")
   bool char str string
   (ref str)
   i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize
@@ -81,7 +89,8 @@
   (where ((a hash)) (box a))
   (where ((a hash) (b hash)) (pair a b)))
 
-(rust-trait partial-ord "PartialOrd"
+(deftrait partial-ord
+  (rust "PartialOrd")
   (requires partial-eq)
   char str string
   (ref str)
@@ -224,7 +233,7 @@
   ((number) (< number 0)))
 
 (def convert
-  (rust "crate::rt::convert::<{to}, _>({0})"
+  (rust "crate::rt::convert::<{to}, _>({0}, {name to})"
     (where ((from integer) (to integer))
       (fn (from) to))))
 
@@ -269,7 +278,8 @@
 (defrule-with-value odd? (fn (x) (odd-integer x))
   ((integer) (odd-integer integer)))
 
-(rust-trait ord "Ord"
+(deftrait ord
+  (rust "Ord")
   (requires eq partial-ord)
   char string
   (ref str)

@@ -1,0 +1,91 @@
+use std::rc::Rc;
+
+use crate::core::{BindingId, FieldLabel};
+use crate::source::Span;
+use crate::types::bounds::BoundOrigin;
+use crate::types::declarations::Declarations;
+use crate::types::inferred_read::InferredRead;
+use crate::types::open_read_facts::{OpenReadFacts, OpenedRead};
+use crate::types::settled_read::SettledRead;
+use crate::types::ty::{Bound, Type, TypeVar};
+use crate::types::unifier::Unifier;
+
+pub(in crate::types) struct OpenFieldReads<'c> {
+    unifier: &'c mut Unifier,
+    reads: &'c mut OpenReadFacts,
+    declarations: &'c Declarations,
+}
+
+impl<'c> OpenFieldReads<'c> {
+    pub(in crate::types) fn new(
+        unifier: &'c mut Unifier,
+        reads: &'c mut OpenReadFacts,
+        declarations: &'c Declarations,
+    ) -> Self {
+        Self {
+            unifier,
+            reads,
+            declarations,
+        }
+    }
+
+    pub(in crate::types) fn infer(&mut self, owner: &Type, label: &FieldLabel) -> Option<Type> {
+        let field_traits = self.declarations.traits().rust_paths().field_traits();
+        let binding = field_traits.bindings().trait_of(&label.name)?;
+        let owner = self.open_owner(owner, label)?;
+        Some(self.open(owner, binding, label))
+    }
+
+    pub(in crate::types) fn candidates(&self, label: &FieldLabel) -> Vec<BindingId> {
+        match self.pinned_owner(label.span) {
+            Some(owner) => vec![owner],
+            None => self.declarations.types().structs.with_field(&label.name),
+        }
+    }
+
+    pub(in crate::types) fn request(&mut self, field: &Rc<str>) {
+        self.reads.request(field);
+    }
+
+    fn open_owner(&self, owner: &Type, label: &FieldLabel) -> Option<TypeVar> {
+        match self.unifier.shallow(owner) {
+            Type::Ref(_, inner) | Type::Mut(_, inner) => self.open_owner(&inner, label),
+            Type::Var(var) if self.is_open(var, label) => Some(var),
+            _ => None,
+        }
+    }
+
+    fn is_open(&self, owner: TypeVar, label: &FieldLabel) -> bool {
+        let pinned = self.pinned_owner(label.span).is_some();
+        self.unifier.literal_kind(owner).is_none() && !pinned
+    }
+
+    fn pinned_owner(&self, read: Span) -> Option<BindingId> {
+        match self.reads.settled(read)? {
+            SettledRead::Owner(owner) => Some(*owner),
+            SettledRead::Read(_) => None,
+        }
+    }
+
+    fn open(&mut self, owner: TypeVar, binding: BindingId, label: &FieldLabel) -> Type {
+        let read = label.span;
+        let known = (self.unifier.bounds(owner).iter()).find(|bound| bound.binding == binding);
+        if let Some(argument) = known.and_then(|bound| bound.argument.clone()) {
+            return argument;
+        }
+        let (argument, origin) = match self.reads.settled(read) {
+            Some(SettledRead::Read(settled)) => (settled.clone(), InferredRead::settled(read)),
+            _ => (self.unifier.fresh(), InferredRead::open(read)),
+        };
+        let mut bound = Bound::with_argument(binding, argument.clone());
+        bound.origins.add(BoundOrigin::InferredRead(origin));
+        self.unifier.add_bound(owner, bound);
+        let opened = OpenedRead {
+            owner,
+            read: argument.clone(),
+            label: label.clone(),
+        };
+        self.reads.open(opened);
+        argument
+    }
+}

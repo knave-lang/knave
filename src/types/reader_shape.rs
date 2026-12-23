@@ -1,9 +1,6 @@
 use super::copy::CopyRules;
 use super::escaping_borrow::EscapingBorrow;
-use super::field_changes::FieldChanges;
-use super::field_reader::FieldReader;
-use super::field_trait_names::FieldTraitNames;
-use super::field_traits::FieldTraitPlan;
+use super::fields::{FieldChanges, FieldReader, FieldTraitNames, FieldTraitPlan};
 use super::owner_uses::OwnerUses;
 use super::ty::Type;
 use super::typed::{TypedDefinition, TypedProgram};

@@ -1,5 +1,7 @@
 (use modules/every_kind boxed)
 
-(rust-trait tidy "Tidy" (boxed i64))
+(deftrait tidy
+  (rust "Tidy")
+  (boxed i64))
 
 (defn main () (println "hi"))

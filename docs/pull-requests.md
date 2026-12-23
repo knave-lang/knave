@@ -29,15 +29,29 @@
 
 **If a fix changes emitted Rust that rustc refused, leave the label off.** That fix is a patch.
 
-**The person who merges the pull request applies the release label.** NEVER apply a release label to a pull request you do not merge.
+**The behavior reviewer sets the release label for each head it reviews.** The behavior reviewer is the reviewer that judges what a head's change does. The design reviewer is the reviewer that judges a head's design.
+
+- If the head's change takes `release:minor` by the table above, the behavior reviewer adds `release:minor`.
+- Otherwise, the behavior reviewer removes `release:minor`.
+
+**Each behavior review overwrites the release label that the last behavior review set.** The behavior reviewer NEVER applies `release:major`. The design reviewer NEVER adds or removes a release label.
 
 ## CI failures
 
 **The `front-end instruction counts` job posts a comparison of instruction counts and counters.** The job also fails when a corpus program's `allocator.allocated_bytes`, `allocator.allocations` or `allocator.peak_live_bytes` rises more than 1% and no `Counters-Accepted:` trailer in a commit of the pull request names the program. The instruction counts leave out the allocator's own work, and the method text in the job's run summary, linked as `Every stage` from the counts comment, says what else they leave out, so those three counters are what show allocation growth. The job starts after the `front-end base counts` job and reads the base counts from it. The job's gate steps are `Check allocation growth` and `Check instruction growth`. If either job fails in another step, its tooling broke: treat the failure as a CI failure.
 
+**The job measures two commands on each corpus program, and gates each one as a program of its own.** `<program>` names the counts of `knave emit`. `<program>:lint` names the counts of `knave lint`. A trailer that names `<program>` accepts nothing for `<program>:lint`. A trailer that names `<program>:lint` accepts nothing for `<program>`.
+
+**The `front-end base counts` job measures the base only when it finds no saved counts of the base commit.** It looks in this order:
+
+1. The history in `refs/notes/bench`. The `Front-end instruction history` workflow saves the counts of each `main` commit there, except a release commit's.
+2. The `front-end-counts-<tree>` artifact of the pull request that merged as the base commit. `<tree>` is the hash of the tree that the pull request's run measured, so the job finds the artifact only if the base commit has the same tree. The job takes no counts from a fork.
+
+If the base commit is a release commit with no saved counts, the job looks for its parent's counts in the same way. The job refuses counts that another method measured. The counts comment says where the base counts come from.
+
 **If the job fails on allocation growth, stop and report the programs and counters it names to the project owner.** NEVER add a `Counters-Accepted:` trailer before the project owner approves the rise.
 
-**The job fails when any stage of any corpus program rises more than 1% in instructions against the base counts.** The job's message names each program, stage and percentage, one per line. The job also fails when the pull request's counts lack a stage that the base counts measured. An `Instructions-Accepted: <program>` trailer in a commit of the pull request lets each program it names pass. The trailer accepts a rise and a removed stage. One trailer MAY list several programs. A `Counters-Accepted:` trailer accepts no instruction rise. An `Instructions-Accepted:` trailer accepts no counter rise.
+**The job fails when a stage of a corpus program rises in instructions by more than 1% of the stage and by more than 0.01% of the program's total.** Both percentages are of the base counts. The second bound changes the result only for a stage smaller than 1% of its program: the job gates that stage as if it were 1% of the program. A rise that the job lets pass still shows in the full table of the run summary, and in the counts comment when it is one of the 20 largest changes. The job's message names each program, stage and percentage, one per line. The job also fails when the pull request's counts lack a stage that the base counts measured. An `Instructions-Accepted: <program>` trailer in a commit of the pull request lets each program it names pass. The trailer accepts a rise and a removed stage. One trailer MAY list several programs. A `Counters-Accepted:` trailer accepts no instruction rise. An `Instructions-Accepted:` trailer accepts no counter rise.
 
 **If the job fails on instruction growth, stop and report each line of its message to the project owner.** Only the project owner approves an `Instructions-Accepted:` trailer. NEVER add an `Instructions-Accepted:` trailer before the project owner approves the rise.
 
@@ -55,7 +69,7 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 
 **Run `git fetch origin` before `cargo xtask file-sizes`, `cargo xtask design-rules` or `cargo xtask prepush`.** Each of them measures against the merge base with `origin/main`.
 
-**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 15 minutes.** The `knave-unit-tests` shard runs the unit tests of the `knave` package, and the `unit-tests` shard runs those of every other package. The `explanations` shard runs the `each_explanation_` tests, and the `stages` shard runs each test of `tests/stages.rs` that no shard names. The `rest` shard runs every other integration test target, such as `tests/cli.rs`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
+**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 25 minutes.** The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli.rs`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
 
 **If CI fails, run these steps:**
 
@@ -67,6 +81,8 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 
 **If the `source-format` flake check fails, lay out each file it names with `cargo run --quiet -- fmt <file>`.** The check names each file by its Nix store path. Run the command on the same path in the repository.
 
+**If the `lint-clean` flake check fails, run `cargo run --quiet -- lint <file>` on each file it names and clear each warning.** The check names each file by its Nix store path. Run the command on the same path in the repository.
+
 **If the `commit builds` job fails, rewrite the commit that its error names:** a later fix commit leaves that commit broken.
 
 **If the same failure survives three fixes, stop and show the failing output to the project owner.**
@@ -77,6 +93,34 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 2. Take the newest run whose conclusion is not `cancelled` and whose title is not a release subject such as `Release v0.8.22`: CI skips every job of a release commit. If no run qualifies, treat `main` as passing.
 3. Run `gh run view <id> --json jobs --jq '.jobs[] | {name, conclusion}'` on that run.
 4. If the job that failed on the pull request shows `failure` there, `main` fails the same check.
+
+If the job is missing there or shows `skipped`, read the section "Repeated checks on `main`". If the job is `lint` or `coverage (rest)`, read that section too.
+
+## Repeated checks on `main`
+
+**If a pull request run already passed on the same tree, the run on `main` skips the Ubuntu checks.** The `push scope` job decides this. The run skips the checks when all of these conditions hold:
+
+- The pushed commit is a merge commit of two parents.
+- A CI run of the pull request tested a tree equal to the merge commit's tree.
+- That run tested the head that the merge commit merged.
+- That run ended in success.
+- The pull request does not come from a fork.
+
+**If a condition fails or the job cannot check it, the run on `main` runs every check.**
+
+**A pull request run tests GitHub's test merge commit and not the head.** The `agreement` job records the tree of that commit as an artifact named `tested-tree-<tree>`. GitHub keeps the artifact for 30 days.
+
+**A skipped check counts as passing on `main`.** The pull request run passed that check on the same tree. The log of the `push scope` job names that run. A skipped shard does not appear in the run on `main`.
+
+**These jobs run on `main` in both cases:**
+
+- `front-end instruction history`
+- `test build cache`
+- `lint` and `coverage (rest)`, which save the build caches
+
+**On a repeat, `lint` and `coverage (rest)` skip their check steps when their build cache is already saved.** Both jobs still show `success`. Otherwise, they run every step and save the cache.
+
+**The `File sizes` and `Design rules` steps of `lint` run on `main` in both cases.** A pull request run measures them on the head and not on the merged tree.
 
 ## macOS checks
 
@@ -98,7 +142,7 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 
 ## Probe binaries
 
-**The `flake` job pushes the compiler of each ready pull request and each `main` commit except a release commit to the project's Cachix.** A pull request's binary holds the pull request merged into its base. A release commit changes only the version, so the block below takes a release's first parent as the base.
+**The `flake` job pushes the compiler of each ready pull request and each `main` commit except a release commit to the project's Cachix.** If a run on `main` skips the repeated checks, the pull request run already pushed the same binary. A pull request's binary holds the pull request merged into its base. A release commit changes only the version, so the block below takes a release's first parent as the base.
 
 **If you probe a pull request's unedited code, download the binaries of the pull request and its base with this block:**
 
@@ -194,7 +238,7 @@ run=$(gh run list --branch <branch> --workflow CI --event pull_request --limit 1
 gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 ```
 
-**Read a downloaded profile with `callgrind_annotate <profile>`.**
+**Read a downloaded profile with `callgrind_annotate <profile>`.** The profiles of `knave lint` are in the `lint` directory of the artifact.
 
 **If `gh run download` finds no artifact, run `gh pr checks <number> --watch --interval 60`, then rerun the block.** If the second run finds no artifact, stop and report the pull request to the project owner.
 

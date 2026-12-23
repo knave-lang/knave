@@ -1,4 +1,4 @@
-(use prelude/macros document module template)
+(use prelude/macros document map-list module template)
 
 (use code add-module-note bool-not concat empty? first len
           list list? nth number-sub prepend rest
@@ -7,6 +7,7 @@
 
 (use prelude/internal/code introducing-macro)
 (use prelude/internal/links link-names)
+(use prelude/internal/test-definition note-function)
 
 (use prelude/internal/macros docstring-notes-of doctests-key
                              module-docstrings-key)
@@ -14,7 +15,8 @@
 (module
   "Holds the lint rules that `knave lint` runs.")
 
-(export check-module check-rule kept-definition? rule-names)
+(export check-module check-rule kept-definition? rule-names
+        test-functions)
 
 (def lint-default
   (macro (form)
@@ -255,6 +257,95 @@
   (defn main () (println (pad-left \"a\")))
   ```")
 
+(document (exported-for-tests module)
+  "Reports an exported definition of a project that only tests read outside
+  its module.
+
+  The rule reports a value or a function, at its name, when at least one
+  definition outside its module reads it and each one that does is test
+  code: a `deftest`, a file under `tests/`, or a definition that only test
+  code reaches. The rule reads every program of the project together, so a
+  definition that a task or a file outside the entry's program reads is not
+  reported. A definition of a file under `tests/` is not reported, and
+  neither is one of a library that the project uses. The library root, which
+  is `src/lib.knv` or the file that `:lib` names, states what a library
+  makes public: a name that it exports counts as used, wherever it is
+  defined. Any other export of the library is reported, also when another
+  project could load its module by its path. A `main` outside `tests/`, which
+  `knave run` can start, a definition that macro code runs or names, and a
+  name that starts with `_` count as used too. A type, a struct, an enum, a
+  trait and a macro are left out.
+
+  The rule runs only in a project, and only when no program of the project
+  has an error, because each program can hold a reader.
+
+  Only `knave lint` runs the rule, and it exits with status 1 when the rule
+  reports a definition, unless the project's `lints` section gives the rule
+  another level. `knave check`, `knave build` and `knave run` do not run
+  it. A project allows the rule everywhere with
+  `(lints (exported-for-tests allow))` in its project file.
+
+  ## Erroneous example
+
+  ```
+  ;; knave lint
+  ;; project.knv
+  (defproject shop)
+
+  ;; src/price.knv
+  (export round-up total)
+
+  (defn round-up (cents)
+    (* 5 (/ (+ cents 4) 5)))
+
+  (defn total (cents count)
+    (round-up (* cents count)))
+
+  ;; src/main.knv
+  (use price total)
+
+  (defn main () (println (total 99 3)))
+
+  ;; tests/pricing.knv
+  (use price round-up)
+
+  (deftest rounds-up-to-five-cents
+    (assert (= (round-up 11) 15)))
+  ```
+
+  ## Fixes
+
+  Remove the name from `export`, and test the definition through the
+  exported functions that use it:
+
+  ```
+  ;; knave lint
+  ;; project.knv
+  (defproject shop)
+
+  ;; src/price.knv
+  (export total)
+
+  (defn round-up (cents)
+    (* 5 (/ (+ cents 4) 5)))
+
+  (defn total (cents count)
+    (round-up (* cents count)))
+
+  ;; src/main.knv
+  (use price total)
+
+  (defn main () (println (total 99 3)))
+
+  ;; tests/pricing.knv
+  (use price total)
+
+  (deftest rounds-a-total-up-to-five-cents
+    (assert (= (total 11 1) 15)))
+  ```
+
+  When only tests use the definition, remove it and its tests.")
+
 (document rule-names
   "Lists the name of each lint rule, as a symbol.
 
@@ -265,7 +356,7 @@
 (def rule-names
   (quote (unused-binding unused-parameter
                          unreachable-definition
-                         unused-import)))
+                         unused-import exported-for-tests)))
 
 (document (check-rule rule table)
   "Runs the lint rule that `rule` names over `table`, which holds one
@@ -424,7 +515,8 @@
   "Runs the lint rule that `rule` names over `module`, which holds the
   facts of one of the program's own modules: its private definitions that
   nothing reachable reads, each with the unreachable definitions that read
-  it, and each `use` with its names that the module never refers to.
+  it, each `use` with its names that the module never refers to, and its
+  exported definitions that only tests read outside it.
 
   The rule reports what it finds with `warn`. A name that [rule-names] does
   not list, or a rule that reads one definition at a time, runs nothing.
@@ -436,7 +528,9 @@
       (unreachable-definition (first module))
       (if (value-eq rule (quote unused-import))
         (unused-import (nth module 1) (nth module 2))
-        (do)))))
+        (if (value-eq rule (quote exported-for-tests))
+          (exported-for-tests (nth module 3))
+          (do))))))
 
 (document (kept-definition? name)
   "Answers whether the private top-level definition that `name` names is
@@ -448,6 +542,46 @@
 
 (def kept-definition?
   (fn (name) (ignored? name)))
+
+(document (test-functions notes)
+  "Lists the function of each `deftest` that `notes`, the notes of a module,
+  hold, as symbols.
+
+  `knave lint` asks it about each module outside `tests/`, so that
+  `exported-for-tests` knows a test wherever it is written.")
+
+(def test-functions
+  (fn (notes)
+    (map-list (noted notes (quote tests)) note-function)))
+
+(def exported-for-tests
+  (fn (entries)
+    (if (empty? entries)
+      (do)
+      (do
+        (warn-exported-for-tests (first entries))
+        (recur (rest entries))))))
+
+(def warn-exported-for-tests
+  (fn (entry)
+    (if (holds-marker? (rest entry) (quote used-in-module))
+      (warn-needless-export (first entry))
+      (warn-used-by-tests-alone (first entry)))))
+
+(def warn-needless-export
+  (fn (binder)
+    (warn (string "`"
+                  (symbol-name binder)
+                  "` is exported, but only tests read it outside its module")
+      binder
+      "remove it from `export`, and test it through the exported functions that use it"
+      (quote (:code exported-for-tests :label "exported only for tests")))))
+
+(def warn-used-by-tests-alone
+  (fn (binder)
+    (warn (string "`" (symbol-name binder) "` is used only by tests")
+      binder "remove the definition and its tests"
+      (quote (:code exported-for-tests :label "used only by tests")))))
 
 (def unreachable-definition
   (fn (entries)

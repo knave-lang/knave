@@ -2,8 +2,8 @@
   :x i64
   :y i64)
 
-(enum shape
-  (labeled (struct (text string) (size f64)))
+(defenum shape
+  (labeled :text string :size f64)
   dot)
 
 (defn y-of (p)

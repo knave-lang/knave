@@ -1,7 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::field_reader::FieldReader;
-use super::field_traits::FieldTraitPlan;
+use super::fields::{FieldReader, FieldTraitPlan};
 use super::read_kind::ReadKind;
 use super::ty::{GenericId, Type};
 use super::typed::TypedProgram;

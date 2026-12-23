@@ -1,0 +1,34 @@
+(def dup
+  (rust "{0}.clone()"
+    (where ((a clone (partial-eq a)))
+      (fn ((ref a)) a))))
+
+(type next-int (fn ((ref int)) int))
+
+(defn next-int (r) (+ (dup (ref r)) 1))
+
+(type next-annotated
+  (fn ((ref int)) int))
+
+(defn next-annotated (r)
+  (+ (the int (dup (ref r))) 1))
+
+(type shout (fn ((ref string)) string))
+
+(defn shout (r) (str (dup (ref r)) "!"))
+
+(type shout-annotated
+  (fn ((ref string)) string))
+
+(defn shout-annotated (r)
+  (str (the string (dup (ref r))) "!"))
+
+(defn main ()
+  (local k 3)
+  (local s (str "a"))
+  (local literal (ref k))
+  (println (+ (dup (ref literal)) 1))
+  (println (next-int (ref k))
+           (next-annotated (ref k)))
+  (println (shout (ref s))
+           (shout-annotated (ref s))))

@@ -1,0 +1,12 @@
+(def dup
+  (rust "({0}.clone(), {0}.clone()).0"
+    (where ((a clone)) (fn ((ref a)) a))))
+
+(type first-copy
+  (fn ((ref string)) (ref string)))
+
+(defn first-copy (r) (dup (ref r)))
+
+(defn main ()
+  (local s (str "a"))
+  (println (first-copy (ref s))))

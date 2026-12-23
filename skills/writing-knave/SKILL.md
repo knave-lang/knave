@@ -95,6 +95,7 @@ metadata:
 | read the arguments | `(command-line-args)` |
 | read a line of input | `(read-line)` |
 | read all of standard input | `(slurp stdin)` |
+| write a file | `(spit path text)` |
 | print text or a value | `(println text)` or `(prn value)` |
 
 ## Examples

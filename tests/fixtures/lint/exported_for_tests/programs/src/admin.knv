@@ -1,0 +1,5 @@
+(use report summary)
+
+(export main)
+
+(defn main () (println (summary 1)))

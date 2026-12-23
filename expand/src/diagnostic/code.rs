@@ -231,6 +231,7 @@ diagnostic_codes! {
     UNNAMED_RESULT_BORROW = "L0469",
     SECOND_TEXT_VIEW = "L0470",
     TEXT_VIEW_OF_NO_LENT_TEXT = "L0471",
+    CLAUSE_MISSES_BOUND = "L0472",
 
     USE_AFTER_MOVE = "L0501",
     NEEDS_OWNERSHIP = "L0503",
@@ -305,6 +306,7 @@ diagnostic_codes! {
     NEEDLESS_TYPE = "L0809",
     TEST_OUTSIDE_TESTS = "L0810",
     NEEDLESS_DERIVE = "L0811",
+    EXPORTED_FOR_TESTS = "L0812",
 }
 
 impl DiagnosticCode {

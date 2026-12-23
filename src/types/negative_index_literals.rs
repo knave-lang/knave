@@ -1,6 +1,6 @@
-use super::index_problems::IndexProblems;
+use super::problems::IndexProblems;
 use super::returned_let::ReturnedLet;
-use super::typed::{TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedLeaf};
+use super::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{Conversion, Literal};
 use crate::diagnostic::Diagnostics;
 use crate::reader::{Number, NumberValue};
@@ -41,23 +41,11 @@ impl<'c> NegativeIndexLiterals<'c> {
                 Self::report_literal(number, value.span, problems);
             }
             TypedExprKind::Control(control) => {
-                for tail in Self::tails(control) {
+                for tail in control.results() {
                     Self::report_tails(tail, problems);
                 }
             }
             _ => {}
-        }
-    }
-
-    fn tails(control: &TypedControl) -> Vec<&TypedExpr> {
-        match control {
-            TypedControl::Block(block) => block.tail().into_iter().collect(),
-            TypedControl::If(_, then, otherwise) => vec![then, otherwise],
-            TypedControl::Match(matched) => matched
-                .arms
-                .iter()
-                .filter_map(|arm| arm.body.tail())
-                .collect(),
         }
     }
 

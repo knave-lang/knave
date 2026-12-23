@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_rust_template_operation.knv
+---
+stderr:
+thread 'main' panicked at run/panic_in_rust_template_operation.knv:8:14:
+attempt to divide by zero
+exit code: 101

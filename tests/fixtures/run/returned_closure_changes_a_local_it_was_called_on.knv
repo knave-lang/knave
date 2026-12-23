@@ -1,0 +1,12 @@
+(defn counter ()
+  (local count 0)
+  (local bump
+    (fn () (set! count (+ count 1)) count))
+  (bump)
+  (println count)
+  bump)
+
+(defn main ()
+  (local next (counter))
+  (println (next))
+  (println (next)))

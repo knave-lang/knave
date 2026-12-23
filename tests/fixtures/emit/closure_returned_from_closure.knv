@@ -1,0 +1,8 @@
+(defn main ()
+  (local bonus 100)
+  (local make-bonus-adder
+    (fn (x)
+      (local add (fn (y) (+ x y bonus)))
+      (println (add 0))
+      add))
+  (println ((make-bonus-adder 2) 3)))

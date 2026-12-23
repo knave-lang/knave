@@ -479,6 +479,16 @@ mod tests {
     }
 
     #[test]
+    fn located_outside_a_macro_call_moves_the_form_to_its_place() {
+        let mut fixture = SessionFixture::new(SessionFixture::DOUBLING);
+        let text = "(located (quote here) (quote moved))";
+        let located = fixture.evaluated_in("prelude/syntax", text);
+        let place = text.find("here").expect("the text names its place");
+        let span = located.as_form().expect("located returns a form").span();
+        assert_eq!(span.range(), place..place + "here".len());
+    }
+
+    #[test]
     fn a_session_resolves_a_name_to_the_definition_it_finishes_with() {
         let mut fixture = SessionFixture::new(SessionFixture::DOUBLING);
         let name = fixture.symbol(SessionFixture::DEFINED_NAME);

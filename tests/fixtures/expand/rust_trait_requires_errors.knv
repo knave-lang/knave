@@ -1,12 +1,20 @@
-(rust-trait unknown-requirement "Unknown"
+(deftrait unknown-requirement
+  (rust "Unknown")
   (requires nosuch)
   i64)
 
-(rust-trait type-requirement "Typed" (requires i64) i64)
+(deftrait type-requirement
+  (rust "Typed")
+  (requires i64)
+  i64)
 
-(rust-trait empty-requirement "Empty" (requires) i64)
+(deftrait empty-requirement
+  (rust "Empty")
+  (requires)
+  i64)
 
-(rust-trait second-requirement "Second"
+(deftrait second-requirement
+  (rust "Second")
   (requires partial-eq)
   (requires partial-ord)
   i64)

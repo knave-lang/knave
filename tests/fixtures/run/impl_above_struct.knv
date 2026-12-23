@@ -1,4 +1,4 @@
-(trait sized
+(deftrait sized
   (size (fn ((ref self)) i64)))
 
 (impl sized point (size (p) 2))

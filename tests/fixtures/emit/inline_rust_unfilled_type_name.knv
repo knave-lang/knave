@@ -1,0 +1,4 @@
+(defn main ()
+  (println ((rust "({0}, {name item}).1"
+              (where (item) (fn (item) (ref str))))
+            1)))

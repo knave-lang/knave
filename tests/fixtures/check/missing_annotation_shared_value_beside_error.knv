@@ -1,0 +1,5 @@
+(def cache none)
+
+(defn main ()
+  (println (+ 1 "s"))
+  (println (unwrap-or cache 3)))

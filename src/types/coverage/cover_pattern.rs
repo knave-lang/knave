@@ -1,19 +1,22 @@
+use std::hash::{Hash, Hasher};
+
 use super::column_head::ColumnHead;
 use super::constructor_tag::ConstructorTag;
 use crate::core::{BindingArena, BindingKind, Literal};
+use crate::reader::NumberValue;
 use crate::types::{TypedPattern, TypedPatternKind};
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) enum CoverPattern {
     Wild(WildPattern),
     Constructed(ConstructedPattern),
     Literal(LiteralPattern),
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) struct WildPattern;
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) struct ConstructedPattern {
     tag: ConstructorTag,
     arguments: Vec<CoverPattern>,
@@ -128,7 +131,32 @@ impl ColumnPattern for ConstructedPattern {
     }
 }
 
+impl PartialEq for LiteralPattern {
+    fn eq(&self, other: &Self) -> bool {
+        self.matches_literal(&other.literal)
+    }
+}
+
+impl Eq for LiteralPattern {}
+
+impl Hash for LiteralPattern {
+    fn hash<State: Hasher>(&self, state: &mut State) {
+        std::mem::discriminant(&self.literal).hash(state);
+        match &self.literal {
+            Literal::Number(number) => Self::hash_number(number.value(), state),
+            Literal::String(text) => text.hash(state),
+            Literal::Bool(value) => value.hash(state),
+        }
+    }
+}
+
 impl LiteralPattern {
+    fn hash_number<State: Hasher>(value: &NumberValue, state: &mut State) {
+        if let NumberValue::Integer(integer) = value {
+            integer.hash(state);
+        }
+    }
+
     fn bool_tag(&self) -> Option<ConstructorTag> {
         match self.literal {
             Literal::Bool(value) => Some(ConstructorTag::Bool(value)),
@@ -169,6 +197,8 @@ impl ColumnPattern for LiteralPattern {
 
 #[cfg(test)]
 mod tests {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+
     use super::CoverPattern;
     use crate::core::{
         BindingArena, BindingId, BindingInfo, BindingKind, Literal, ModuleId, PrimitiveType,
@@ -233,6 +263,16 @@ mod tests {
 
         fn number(value: i128) -> Literal {
             Literal::Number(Number::new(value.to_string(), NumberValue::Integer(value)))
+        }
+
+        fn float(value: f64) -> Literal {
+            Literal::Number(Number::new(value.to_string(), NumberValue::Float(value)))
+        }
+
+        fn hash_of(literal: Literal) -> u64 {
+            let mut hasher = DefaultHasher::new();
+            CoverPattern::from(literal).hash(&mut hasher);
+            hasher.finish()
         }
 
         fn binder(&self) -> TypedPatternKind {
@@ -372,5 +412,38 @@ mod tests {
         let pattern = CoverPattern::from(Literal::Bool(true));
         assert!(pattern.kind().matches_literal(&Literal::Bool(true)));
         assert!(!pattern.kind().matches_literal(&Literal::Bool(false)));
+    }
+
+    #[test]
+    fn patterns_of_one_literal_are_equal_and_hash_alike() {
+        let literals = [
+            PatternFixture::number(7),
+            PatternFixture::float(1.5),
+            PatternFixture::text("north"),
+            Literal::Bool(true),
+        ];
+        for literal in literals {
+            assert!(CoverPattern::from(literal.clone()) == CoverPattern::from(literal.clone()));
+            assert_eq!(
+                PatternFixture::hash_of(literal.clone()),
+                PatternFixture::hash_of(literal)
+            );
+        }
+    }
+
+    #[test]
+    fn patterns_of_different_literals_hash_apart() {
+        let pairs = [
+            (PatternFixture::number(7), PatternFixture::number(8)),
+            (PatternFixture::text("north"), PatternFixture::text("south")),
+            (Literal::Bool(true), Literal::Bool(false)),
+        ];
+        for (left, right) in pairs {
+            assert!(CoverPattern::from(left.clone()) != CoverPattern::from(right.clone()));
+            assert_ne!(
+                PatternFixture::hash_of(left),
+                PatternFixture::hash_of(right)
+            );
+        }
     }
 }

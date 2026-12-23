@@ -120,8 +120,7 @@ jobs:
             echo "::error::set-version changed $changed instead of Cargo.lock and Cargo.toml"
             exit 1
           fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bash .github/bot/configure-identity.sh
           git commit --quiet -m "$RELEASE_SUBJECT_PREFIX${tag#v}" -- Cargo.toml Cargo.lock
           git tag "$tag"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"

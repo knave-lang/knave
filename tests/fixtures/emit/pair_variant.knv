@@ -1,4 +1,6 @@
-(enum thing (of i64) (other string))
+(defenum thing
+  (of i64)
+  (other string))
 
 (defn describe (entry)
   (match entry

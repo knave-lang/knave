@@ -1,6 +1,5 @@
 mod aliased_changes;
 mod aliases;
-mod argument_context;
 mod assigned_place;
 mod binding_closures;
 mod borrowing_lambdas;
@@ -8,11 +7,13 @@ mod bound_closure_kinds;
 mod bound_field_moves;
 mod bound_locals;
 mod call_result_sources;
+mod callee_parameters;
 mod callers;
 mod captured_move;
 mod changed_locals;
 mod changes;
 mod checks;
+mod closure_marks;
 mod closure_value;
 mod constant_values;
 mod copied_reads;
@@ -28,6 +29,7 @@ mod functions;
 mod gate;
 mod held;
 mod held_view_arguments;
+mod inferred_modes;
 mod kept_call;
 mod kept_temporaries;
 mod kept_temporary_problems;
@@ -37,31 +39,47 @@ mod kind_sources;
 mod kinds;
 mod known_kinds;
 mod lambda_address;
+mod lambda_nesting;
 mod lambda_parameters;
 #[cfg(test)]
 mod lambda_source;
+mod later_change_reads;
 mod lent_borrows;
 mod lent_temporary;
+mod lent_text;
+mod lent_text_origin;
 mod loans;
 mod local_borrows;
+mod marked_lambda_walk;
 mod modes;
+mod move_causes;
+mod move_problem;
+mod move_report;
 mod moved_definition_problems;
 mod moved_place;
 mod moved_value_problems;
 mod moved_values;
 mod moves;
+mod moving_read;
 mod mutable_reference_passing;
 mod mutation;
+mod named_callee;
 mod names;
 mod needs_ownership_problems;
 mod operand_types;
+mod outer_captures;
 mod owned_parameters;
 mod owned_values;
+mod ownership_cause;
+mod owning_parameter;
+mod owning_parameter_problems;
+mod owning_parameters;
 mod parameter_adjustments;
 mod parameter_owner;
 mod parameter_uses;
 mod pending_diagnostic;
 mod place_arguments;
+mod place_read;
 mod place_text;
 mod problems;
 mod program_tables;
@@ -70,17 +88,19 @@ mod promoted_definitions;
 mod promoted_divisions;
 mod reach_search;
 mod read_usage;
-mod recurrence;
 mod reference_param_at_value;
 mod refusals;
 mod regions;
 mod repeats;
+mod result_captures;
 mod result_scope;
 mod result_source;
 mod result_ties;
 mod returned;
 mod returned_closure_uses;
+mod returned_closures;
 mod returned_lambdas;
+mod returning;
 mod rewrite;
 mod shrinkable_functions;
 mod shrunk_parameters;
@@ -89,7 +109,6 @@ mod slots;
 mod stored;
 mod stored_definitions;
 mod subtree;
-mod tail_calls;
 mod text;
 mod tied_parts;
 mod trait_slices;
@@ -102,6 +121,7 @@ mod values;
 mod view_passing;
 mod whole_value_changes;
 mod worklist;
+mod written_functions;
 
 use rustc_hash::FxHashMap;
 
@@ -114,7 +134,9 @@ use crate::types::{
 };
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
+use callee_parameters::CalleeParameters;
 use checks::OwnershipNeeds;
+use closure_marks::ClosureMarks;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
 use escaping_lambdas::EscapingLambdas;
@@ -124,14 +146,16 @@ use kept_temporaries::KeptTemporaries;
 use kind_sources::KindSources;
 use kinds::{ClosureKinds, KindReport};
 use modes::ModeInference;
-use moves::{MoveChecker, MoveReport};
+use move_causes::MoveCauses;
+use move_report::MoveReport;
+use moves::MoveChecker;
 use names::ChangingFunctionNames;
+use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
 use program_tables::ProgramTables;
 use returned::ReturnedBorrows;
 use returned_closure_uses::ReturnedClosureUses;
-use returned_lambdas::ReturnedLambdas;
 use rewrite::ModeRewrite;
 use slices::ShrinkSelection;
 use stored::StoredClosures;
@@ -146,7 +170,6 @@ pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use reach_search::ReachSearch;
 use regions::RegionRecord;
-pub use tail_calls::TailCalls;
 pub use text::TextDecisions;
 use text::TextRewrite;
 pub use update_order::StructUpdateOrder;
@@ -194,32 +217,33 @@ impl OwnershipChecker {
 
     fn findings(program: &mut TypedProgram) -> OwnershipFindings {
         let functions = FunctionTable::collect(program);
-        let modes = ModeInference::new(
+        let inferred = ModeInference::new(
             &functions,
             CopyRules::new(&program.declarations, &program.generics),
         )
         .run();
+        let modes = inferred.modes();
         program.ownership.parameter_modes = ParameterModes::new(modes.clone());
         let mut diagnostics = Diagnostics::default();
         Self::check_written_modes(
             &program.pending_mode_checks,
             &functions,
-            &modes,
+            modes,
             &program.bindings,
             &mut diagnostics,
         );
-        let slices = ShrinkSelection::of(program, &functions, &modes)
+        let slices = ShrinkSelection::of(program, &functions, modes)
             .map(|selection| selection.run())
             .unwrap_or_default();
         let copy = CopyRules::new(&program.declarations, &program.generics);
         let mut rewrite = ModeRewrite::new(
             &functions,
-            &modes,
+            modes,
             slices.parameters(),
             &copy,
             UncoercedMethodParameters::of(program),
         );
-        let copied_reads = CopiedMutReads::new(&functions, &modes, &copy);
+        let copied_reads = CopiedMutReads::new(&functions, modes, &copy);
         rewrite.apply(program);
         copied_reads.apply(program, rewrite.function_params());
         if rewrite.views().passed_any() {
@@ -232,11 +256,13 @@ impl OwnershipChecker {
         diagnostics.extend(AliasedChanges::new(program, rewrite.function_params()).check());
         diagnostics.extend(ReturnedClosureUses::new(program, &copy).check());
         slices.rewrite_declarations(program);
-        TextRewrite::of(program).apply(program);
-        FunctionValueModes::apply(program, rewrite.function_params(), &copied_reads)
+        let text = TextRewrite::of(program);
+        text.apply(program);
+        let viewed_modes = text.viewed_parameter_modes(program, rewrite.function_params());
+        FunctionValueModes::apply(program, &viewed_modes, &copied_reads)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
-        ReturnedLambdas::mark(program);
+        ClosureMarks::mark(program);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         StoredClosures::check(program)
             .into_iter()
@@ -258,6 +284,12 @@ impl OwnershipChecker {
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let stored_definitions = StoredDefinitions::of(program);
         let returned_borrows = ReturnedBorrows::new(program);
+        let owners = OwningParameters::new(program, &functions, &inferred);
+        let causes = MoveCauses::new(program, &owners);
+        let callees = CalleeParameters {
+            types: rewrite.function_params(),
+            owners: &owners,
+        };
         for definition in program
             .modules
             .iter()
@@ -279,11 +311,10 @@ impl OwnershipChecker {
                 _ => MoveReport::default(),
             };
             inferred_copies.extend(report.inferred_copies);
-            report
-                .diagnostics
-                .into_iter()
+            (report.problems.into_iter())
+                .map(|problem| causes.explained(problem, &definition.value))
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
-            let needs = OwnershipNeeds::new(program, rewrite.function_params(), pipelines)
+            let needs = OwnershipNeeds::new(program, &callees, pipelines)
                 .check(definition.binding, &definition.value);
             needs
                 .into_iter()

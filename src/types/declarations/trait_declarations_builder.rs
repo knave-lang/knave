@@ -5,7 +5,7 @@ use super::collected_rust_trait::CollectedRustTrait;
 use super::collected_trait::CollectedTrait;
 use super::trait_declarations::TraitDeclarations;
 use crate::core::{BindingArena, BindingId};
-use crate::types::field_trait::FieldTrait;
+use crate::types::fields::FieldTrait;
 use crate::types::selfless_methods::SelflessMethods;
 use crate::types::traits::StructuralTrait;
 

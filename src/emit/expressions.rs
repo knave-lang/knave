@@ -1772,9 +1772,8 @@ impl<'a> ExpressionEmitter<'a> {
         if template.template.as_ref() == SyntheticTemplate::MAP_UPDATE.text() {
             return self.map_update_call(arguments);
         }
-        if let Some(compound) = self.compound_assignment(template, arguments, &types, span) {
-            let code = self.template_call(&compound.template, &compound.arguments, types, span);
-            return code.spanned(compound.operation);
+        if let Some(assignment) = self.compound_assignment(template, arguments, &types, span) {
+            return assignment;
         }
         self.locals.enter();
         let formats = PrintFormats::new(self.types.rust_types(), arguments);

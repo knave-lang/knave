@@ -2,18 +2,13 @@ use std::sync::OnceLock;
 
 use super::{ArgumentRole, ExpressionEmitter};
 use crate::core::{ParsedTemplate, Piece, ReferenceKind, RustTemplate};
+use crate::emit::fragment::{Code, Precedence};
 use crate::emit::type_arguments::TypeArguments;
 use crate::emit::type_context::TypeContext;
 use crate::source::Span;
 use crate::types::{
     Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
 };
-
-pub(super) struct CompoundAssignment {
-    pub template: RustTemplate,
-    pub arguments: Vec<TypedArgument>,
-    pub operation: Span,
-}
 
 struct ElementRead;
 
@@ -54,6 +49,27 @@ impl<'e> Operands<'e> {
     }
 }
 
+struct AssignmentTemplate<'t> {
+    template: &'t RustTemplate,
+    types: &'t TypeArguments<'t>,
+    span: Span,
+}
+
+impl AssignmentTemplate<'_> {
+    fn emit_part(
+        &self,
+        emitter: &mut ExpressionEmitter,
+        part: &str,
+        arguments: &[TypedArgument],
+    ) -> Code {
+        let part = RustTemplate {
+            template: part.into(),
+            ..self.template.clone()
+        };
+        emitter.template_call(&part, arguments, self.types.clone(), self.span)
+    }
+}
+
 impl ExpressionEmitter<'_> {
     const COMMUTING_OPERATORS: [&'static str; 2] = ["+", "*"];
     const READ_PLACE: &'static str = "{!current}";
@@ -65,7 +81,7 @@ impl ExpressionEmitter<'_> {
         arguments: &[TypedArgument],
         types: &TypeArguments<'_>,
         span: Span,
-    ) -> Option<CompoundAssignment> {
+    ) -> Option<Code> {
         let (value, places) = arguments.split_last()?;
         let assigned = format!(" = {{{}}}", places.len());
         let target = template.template.strip_suffix(assigned.as_str())?;
@@ -79,56 +95,39 @@ impl ExpressionEmitter<'_> {
         if !places.iter().all(|place| self.is_steady(&place.value)) {
             return None;
         }
-        let target_text = self.target_text(template, target, places, types, span);
-        let operands = self.operands_beside(&target_text, operator, [left, right])?;
-        let first = places.len();
-        let operation = value.value.span;
-        let (rewritten, arguments) = if Self::leaves_places_alone(&operands.value.value) {
-            let arguments = vec![operands.place.clone(), operands.value.clone()];
-            (format!("{{0}} {operator}= {{1}}"), arguments)
-        } else {
-            let assigned = Self::in_written_order(&operands, operator, first);
-            let read = operands.in_written_order().into_iter();
-            let arguments = places.iter().chain(read).cloned().collect();
-            (format!("{target} = {assigned}"), arguments)
+        let assignment = AssignmentTemplate {
+            template,
+            types,
+            span,
         };
-        Some(CompoundAssignment {
-            template: RustTemplate {
-                template: rewritten.into(),
-                ..template.clone()
-            },
-            arguments,
-            operation,
-        })
+        let written = assignment.emit_part(self, target, places);
+        let operands = self.operands_beside(&written.text(), operator, [left, right])?;
+        let operation = value.value.span;
+        if Self::leaves_places_alone(&operands.value.value) {
+            let compound = format!("{{0}} {operator}= {{1}}");
+            let sides = [operands.place.clone(), operands.value.clone()];
+            let compound = assignment.emit_part(self, &compound, &sides);
+            return Some(compound.spanned(operation));
+        }
+        let block = Self::block_in_written_order(&operands, operator);
+        let operands = operands.in_written_order().map(Clone::clone);
+        let block = assignment.emit_part(self, &block, &operands);
+        Some(Code::joined(
+            vec![written, Code::atom(" = "), block.spanned(operation)],
+            Precedence::Operator,
+        ))
     }
 
-    fn in_written_order(operands: &Operands, operator: &str, first: usize) -> String {
-        let second = first + 1;
+    fn block_in_written_order(operands: &Operands, operator: &str) -> String {
         let (current, computed) = (Self::READ_PLACE, Self::COMPUTED_VALUE);
         let statements = if operands.place_first {
             format!(
-                "let {current} = {{{first}}}; let {computed} = {{{second}}}; {current} {operator} {computed}"
+                "let {current} = {{0}}; let {computed} = {{1}}; {current} {operator} {computed}"
             )
         } else {
-            format!("let {computed} = {{{first}}}; {computed} {operator} {{{second}}}")
+            format!("let {computed} = {{0}}; {computed} {operator} {{1}}")
         };
         format!("{{{{ {statements} }}}}")
-    }
-
-    fn target_text(
-        &mut self,
-        template: &RustTemplate,
-        target: &str,
-        places: &[TypedArgument],
-        types: &TypeArguments<'_>,
-        span: Span,
-    ) -> String {
-        let target_template = RustTemplate {
-            template: target.into(),
-            ..template.clone()
-        };
-        self.template_call(&target_template, places, types.clone(), span)
-            .text()
     }
 
     fn operands_beside<'e>(

@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_array_nested_in_template.knv
+---
+1
+1
+1
+1

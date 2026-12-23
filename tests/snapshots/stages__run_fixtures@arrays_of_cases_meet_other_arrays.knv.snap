@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/arrays_of_cases_meet_other_arrays.knv
+---
+2
+2
+2
+2
+3
+2
+2
+1
+2
+2
+3

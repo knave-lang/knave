@@ -4,6 +4,7 @@ mod argument_view;
 mod assoc_flows;
 mod binding_owners;
 mod body_flows;
+mod branch_views;
 mod call_flows;
 mod call_result_reads;
 mod call_results;
@@ -12,11 +13,9 @@ mod call_views;
 mod callee;
 mod callee_scheme;
 mod class_role;
-mod class_scope;
 mod closure_slots;
 mod compound_queries;
 mod construction_flows;
-mod deciding_classes;
 mod enum_payloads;
 mod escaping_parameters;
 mod flow;
@@ -24,8 +23,10 @@ mod flow;
 mod flow_fixture;
 mod flow_graph;
 mod flow_origin;
+mod function_boundaries;
 mod function_slots;
 mod function_value;
+mod function_value_uses;
 mod global_reads;
 mod group_borrows;
 mod group_views;
@@ -40,6 +41,7 @@ mod need;
 mod node_id;
 mod node_partition;
 mod parameter_pins;
+mod parameter_rule;
 mod pattern_flows;
 mod place_writes;
 mod reaching_text;
@@ -71,6 +73,7 @@ mod text_rewrite;
 mod text_traits;
 mod text_types;
 mod text_value;
+mod text_view_node;
 mod text_walk;
 mod tied_argument;
 mod tied_call;
@@ -82,16 +85,20 @@ mod try_flows;
 mod type_path;
 mod user_function;
 mod value_parts;
+mod variable_text;
 mod view_nodes;
 mod viewed_literal_arguments;
 mod viewed_parameters;
 mod viewed_text;
+mod viewed_values;
 mod walk_context;
+mod walk_scope;
 mod wrapped_text_slots;
 mod written_bindings;
 
 use call_results::CallResults;
-use class_scope::ClassScope;
+use function_value_uses::FunctionValueUses;
+use parameter_rule::ParameterRule;
 use refusal_sites::RefusalSites;
 use slot_classes::SlotClasses;
 use text_decision_table::TextDecisionTable;
@@ -108,7 +115,7 @@ use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 use crate::source::SourceMap;
-use crate::types::TypedProgram;
+use crate::types::{TypedDefinition, TypedExprKind, TypedProgram};
 
 pub struct TextDecisions<'p> {
     program: TextProgram<'p>,
@@ -126,23 +133,52 @@ impl<'p> TextDecisions<'p> {
         lent: &FxHashSet<BindingId>,
         wrapped: &WrappedTextSlots,
     ) -> FxHashSet<BindingId> {
-        let (graph, listing) = TextWalk::of(&self.program);
-        let viewed = ViewedParameters::new(&graph, lent, wrapped).decided();
-        (listing.sections().iter())
-            .flat_map(|section| &section.slots)
-            .filter_map(|listed| listed.slot.parameter())
-            .filter(|parameter| viewed.contains(parameter))
+        let views = LentParameterViews {
+            type_walk: TextWalk::of_types(&self.program),
+            lent,
+            wrapped,
+        };
+        let used_as_values = FunctionValueUses::in_program(&self.program);
+        (self.program.written_modules())
+            .flat_map(|module| &module.definitions)
+            .filter(|definition| !used_as_values.contains(&definition.binding))
+            .flat_map(|definition| views.viewed_in(definition))
             .collect()
     }
 
     pub fn report(&self, sources: &SourceMap) -> String {
         let (graph, listing) = TextWalk::of(&self.program);
-        let classes = SlotClasses::new(&graph, ClassScope::Whole);
+        let classes = SlotClasses::new(&graph, ParameterRule::WholeProgram);
         let calls = CallResults::of(&graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(&graph, &classes, &facts);
         let found = TextRefusals::new(&classes, &facts, &table).found();
         let refusals = RefusalSites::new(&classes, &facts).placed(found);
         TextReport::new(&self.program, &table, &refusals).written(&listing, sources)
+    }
+}
+
+struct LentParameterViews<'v, 'p> {
+    type_walk: TextWalk<'v, 'p>,
+    lent: &'v FxHashSet<BindingId>,
+    wrapped: &'v WrappedTextSlots,
+}
+
+impl LentParameterViews<'_, '_> {
+    fn viewed_in(&self, definition: &TypedDefinition) -> FxHashSet<BindingId> {
+        let TypedExprKind::Fn(lambda) = &definition.value.kind else {
+            return FxHashSet::default();
+        };
+        let lent_parameters: FxHashSet<BindingId> = (lambda.params.iter())
+            .map(|parameter| parameter.binding)
+            .filter(|binding| self.lent.contains(binding))
+            .collect();
+        if lent_parameters.is_empty() {
+            return lent_parameters;
+        }
+        let graph = self
+            .type_walk
+            .function_graph(definition, lambda, &lent_parameters);
+        ViewedParameters::new(&graph, &lent_parameters, self.wrapped).decided()
     }
 }

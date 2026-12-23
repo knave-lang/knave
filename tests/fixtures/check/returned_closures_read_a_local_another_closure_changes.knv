@@ -1,0 +1,9 @@
+(defn f (x)
+  (let (n 1
+        name (str x)
+        bump (fn () (set! n (+ n 1)))
+        a (fn () (+ n (len name)))
+        b (fn () (* 2 (len name))))
+    (fn () (bump) (+ (a) (b)))))
+
+(defn main () (println ((f "abc"))))

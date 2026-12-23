@@ -1,0 +1,14 @@
+(def count-both
+  (rust "[{&0}, {&1}].len()"
+    (where (a) (fn (a a) usize))))
+
+(type counted
+  (fn (string (ref string)) usize))
+
+(defn counted (name other)
+  (println name)
+  (count-both name other))
+
+(defn main ()
+  (local plum (str "plum"))
+  (println (counted (str "pear") (ref plum))))

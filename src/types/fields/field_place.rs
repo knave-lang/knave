@@ -21,6 +21,10 @@ impl<'a> FieldPlace<'a> {
         !self.path.is_empty()
     }
 
+    pub fn names(&self) -> impl Iterator<Item = &str> + Clone {
+        self.path.iter().map(|label| &*label.name)
+    }
+
     pub fn pair_part_type(&self) -> Option<&Type> {
         self.path.iter().try_fold(self.root_type, |owner, label| {
             match (label.spelling, owner) {

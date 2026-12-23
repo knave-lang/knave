@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source .github/mutation/issue.sh
+source .github/issues/issue.sh
+source .github/mutation/tested-commit.sh
 
 readonly OLDEST_BASE='3 days ago'
-
-last_tested_commit() {
-  nightly_issue | issue_body_text | tested_commit_in
-}
 
 is_usable_base() {
   [[ -n $1 ]] && git merge-base --is-ancestor "$1" HEAD && is_recent "$1"

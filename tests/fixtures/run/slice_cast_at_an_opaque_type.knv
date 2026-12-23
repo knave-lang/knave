@@ -1,0 +1,78 @@
+(deftype reader (rust "impl std::io::Read"))
+
+(deftype counted-reader (rust "(impl std::io::Read, i64)"))
+
+(deftype (ordered-beside a b)
+  (rust "(impl PartialOrd<{0}>, {1})"))
+
+(def bytes
+  (rust "&[{0}, {1}] as &[_]" (fn (u8 u8) reader)))
+
+(def byte-slice
+  (rust "&[{0}, {1}] as &[_]"
+    (fn (u8 u8) (ref (slice u8)))))
+
+(def opened
+  (rust "({0})"
+    (fn ((ref (slice u8))) reader)))
+
+(def counted
+  (rust "({0}, {1})"
+    (fn ((ref (slice u8)) int)
+      counted-reader)))
+
+(def beside
+  (rust "({0}, {1})"
+    (where (a b)
+      (fn (a b) (ordered-beside a b)))))
+
+(def drain
+  (rust "std::io::Read::bytes({0}).count() as i64"
+    (fn (reader) int)))
+
+(def drain-counted
+  (rust "std::io::Read::bytes({0}.0).count() as i64"
+    (fn (counted-reader) int)))
+
+(def second
+  (rust "{0}.1"
+    (where (a b)
+      (fn ((ordered-beside a b)) b))))
+
+(type in-a-result (fn () reader))
+
+(defn in-a-result () (bytes 1 2))
+
+(type in-a-branch (fn (bool) reader))
+
+(defn in-a-branch (on)
+  (if on (bytes 1 2) (bytes 3 4)))
+
+(type in-an-argument (fn (reader) int))
+
+(defn in-an-argument (source) (drain source))
+
+(type in-parentheses (fn () reader))
+
+(defn in-parentheses ()
+  (opened (byte-slice 1 2)))
+
+(type in-a-tuple (fn () counted-reader))
+
+(defn in-a-tuple ()
+  (counted (byte-slice 1 2) 3))
+
+(type in-a-generic-tuple
+  (fn ()
+    (ordered-beside (ref (slice u8)) int)))
+
+(defn in-a-generic-tuple ()
+  (beside (byte-slice 1 2) 3))
+
+(defn main ()
+  (println (drain (in-a-result)))
+  (println (drain (in-a-branch true)))
+  (println (in-an-argument (bytes 1 2)))
+  (println (drain (in-parentheses)))
+  (println (drain-counted (in-a-tuple)))
+  (println (second (in-a-generic-tuple))))

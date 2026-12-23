@@ -17,6 +17,8 @@
 
 **A merge to `main` releases nothing.** The project owner cuts a release with the Release workflow's `Run workflow` button on `main`.
 
+**The Release workflow refuses a commit unless CI and the `macOS checks` workflow both passed on it.** The macOS checks section says how to start the missing macOS run.
+
 **The release takes the largest bump among the labels of the pull requests merged since the last version on crates.io.**
 
 | Label | The change | Example |
@@ -108,11 +110,10 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 
 **A pull request run tests GitHub's test merge commit and not the head.** The `agreement` job records the tree of that commit as an artifact named `tested-tree-<tree>`. GitHub keeps the artifact for 30 days.
 
-**A skipped check counts as passing on `main`.** The pull request run passed that check on the same tree. The log of the `push scope` job names that run. A skipped shard or `flake (ubuntu-latest)` does not appear in the run on `main`.
+**A skipped check counts as passing on `main`.** The pull request run passed that check on the same tree. The log of the `push scope` job names that run. A skipped shard does not appear in the run on `main`.
 
 **These jobs run on `main` in both cases:**
 
-- the macOS jobs
 - `front-end instruction history`
 - `test build cache`
 - `lint` and `coverage (rest)`, which save the build caches
@@ -120,6 +121,24 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 **On a repeat, `lint` and `coverage (rest)` skip their check steps when their build cache is already saved.** Both jobs still show `success`. Otherwise, they run every step and save the cache.
 
 **The `File sizes` and `Design rules` steps of `lint` run on `main` in both cases.** A pull request run measures them on the head and not on the merged tree.
+
+## macOS checks
+
+**The `macOS checks` workflow holds every check that runs on macOS.** CI runs none of them. The workflow runs at these times:
+
+- once a day at 06:17 UTC, on the head of `main`
+- on demand, when someone dispatches it
+- before each release, when the person who cuts the release dispatches it on the commit to release
+
+**A bug that shows only on macOS can stay on `main` for up to a day.** The project owner accepted this delay.
+
+**To start a run on the head of `main`, run `gh workflow run macos.yml --ref main`.** To check a pull request on macOS, give `--ref` its head branch.
+
+**Before a release, start a run unless one already passed on the head of `main`.** If `main` moves before the release, the new head needs its own run.
+
+**If GitHub assigns no Mac to a job, the run tries that job again, up to three attempts in all.** The `macOS checks retry` workflow starts each new attempt. A new attempt also reruns each job that failed. The run's summary says which jobs never ran because GitHub assigned no Mac, apart from the jobs that failed on a Mac. If the third attempt gets no Mac either, the summary says so, and the run ends as failed.
+
+**The `macOS checks` GitHub issue reports each failed check of a scheduled run.** The manager reads that issue. A failed scheduled run opens the issue and adds the run's link to it. The next scheduled run that passes closes the issue. A run that only got no Mac leaves the issue alone, and so does a run that someone dispatched.
 
 ## Probe binaries
 
@@ -223,6 +242,20 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **If `gh run download` finds no artifact, run `gh pr checks <number> --watch --interval 60`, then rerun the block.** If the second run finds no artifact, stop and report the pull request to the project owner.
 
+## Agent job slots
+
+**The `Heavy tests`, `CRAP forecast` and `Pull request mutants` workflows together run at most 10 jobs at once.** GitHub runs at most 20 jobs at once for the account. These three workflows leave the other 10 to every other workflow, such as `CI` and `Release`. Every job of the three workflows counts, and each mutant shard is one job.
+
+**A run can wait for the cap.** GitHub shows its waiting job as `pending`. The run starts by itself when its slot frees. NEVER cancel a waiting run or dispatch it again because it waits.
+
+**The cap is 10 concurrency groups, `agent-job-slot-0` to `agent-job-slot-9`, that the three workflows share.** Each group runs one job at a time. The last digit of the run number picks the group of a job. The shards of one mutants run take consecutive groups. A job waits for its own group, even when another group is free.
+
+**At most 100 jobs can wait in one group.** GitHub cancels a job that joins a full group. If GitHub cancels a run that no newer run replaced, dispatch the run again once. If GitHub cancels that run too, report the branch to the project owner.
+
+**A run follows the workflow file of the branch it runs on.** If the branch's workflow file names no `agent-job-slot` group, merge `origin/main` before you dispatch.
+
+**The tests in `xtask/src/agent_job_slots.rs` fail when a job of the three workflows breaks the cap.**
+
 ## CRAP forecast
 
 **The CRAP forecast predicts which of the branch's changed functions fail CI's CRAP gate.** The `CRAP forecast` workflow runs the forecast on GitHub's runners. NEVER run the forecast locally.
@@ -259,7 +292,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **If `gh workflow run` prints no run URL, find the run's ID with `gh run list --workflow crap-forecast.yml --branch <branch> --limit 1 --json databaseId --jq '.[0].databaseId'`.** If the command prints nothing, rerun it after 60 seconds, at most six times. If the sixth run prints nothing, report the branch to the project owner.
 
-**If `gh run watch` reports the run cancelled, a newer run on the branch replaced it.** Find the newer run with `gh run list --workflow crap-forecast.yml --branch <branch> --limit 1 --json databaseId --jq '.[0].databaseId'`, then watch it from step 3.
+**If `gh run watch` reports the run cancelled, a newer run on the branch replaced it.** Find the newer run with `gh run list --workflow crap-forecast.yml --branch <branch> --limit 1 --json databaseId --jq '.[0].databaseId'`, then watch it from step 3. If the newest run is the cancelled run, follow the Agent job slots section.
 
 **If the forecast stopped before its verdict, read why at the end of `output.txt`.** If `output.txt` does not say why, read the failure with `gh run view <run id> --log-failed`. The forecast stops in each of these cases:
 
@@ -306,7 +339,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **If `gh workflow run` prints no run URL, find the run by its inputs.** If the command prints nothing, rerun it after 60 seconds, at most six times. If the sixth run prints nothing, report the branch to the project owner.
 
-**If `gh run watch` reports the run cancelled, a newer run with the same target, filter and glob replaced it.** Find the newer run by its inputs, then watch it from step 3.
+**If `gh run watch` reports the run cancelled, a newer run with the same target, filter and glob replaced it.** Find the newer run by its inputs, then watch it from step 3. If the newest run is the cancelled run, follow the Agent job slots section.
 
 **If the download finds no `heavy-tests` artifact, read the failure with `gh run view <run id> --log-failed`.**
 
@@ -372,6 +405,8 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 - `test-seconds` is less than 1.
 - The manifest is not a gzip compressed, base64 encoded JSON array.
 - The manifest is empty, or an entry breaks the manifest format.
+
+**If GitHub cancelled the run or a shard, follow the Agent job slots section.**
 
 **The run fails when a mutant is missed, unapplied or invalid, or when a shard does not finish.** Act on each verdict:
 

@@ -62,7 +62,7 @@ impl<'c, 'w, 'p> PatternFlows<'c, 'w, 'p> {
         field: usize,
         (part, value, ty): (&TypedPattern, &TextValue, &Type),
     ) -> (TextValue, Type) {
-        let payloads = self.context.program().types().payloads();
+        let payloads = self.context.scope().program().types().payloads();
         if let Some(argument) = payloads.argument(variant, field) {
             let part_type = Self::argument_of(ty, argument).unwrap_or_else(Type::unit);
             return (ValueParts::of(value).part(argument, part.span), part_type);
@@ -84,6 +84,7 @@ impl<'c, 'w, 'p> PatternFlows<'c, 'w, 'p> {
     fn fields(&mut self, structure: BindingId, parts: &[TypedPattern], transfer: Transfer) {
         let Some((_, definition)) = self
             .context
+            .scope()
             .program()
             .types()
             .structure_of(&Type::Named(structure, Vec::new()))

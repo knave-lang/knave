@@ -1,0 +1,55 @@
+(defenum light
+  red
+  amber
+  green)
+
+(type size
+  (fn ((option (ref (slice light)))) int))
+
+(defn size (lights)
+  (match lights
+    ((some listed) (len listed))
+    (none 0)))
+
+(type show-generic
+  (where ((a show)) (fn (a) unit)))
+
+(defn show-generic (value) (prn value))
+
+(deftrait tallied
+  (tally (fn ((ref self)) int))
+
+  (tally-times
+    (fn (int (ref self)) int)))
+
+(impl tallied (slice light)
+  (tally (self) (len self))
+
+  (tally-times (times other)
+    (* times (len other))))
+
+(defmacro print-and-count (lights)
+  (template (do
+              (prn (len (unquote lights)))
+              (prn (unquote lights))
+              (prn (len (unquote lights))))))
+
+(defn main ()
+  (prn (cases light))
+  (prn (clone (cases light)))
+  (let (lights (cases light))
+    (prn (clone lights)))
+  (let (held (some (cases light)))
+    (prn (size held)))
+  (prn (some (cases light)))
+  (prn (pair (cases light) 1))
+  (prn (vec (cases light)))
+  (show-generic (cases light))
+  (let (list-lights (fn () (cases light)))
+    (prn (list-lights)))
+  (prn (if (= (len (cases light)) 3)
+         (cases light)
+         (cases light)))
+  (prn (tally (cases light)))
+  (prn (tally-times 2 (cases light)))
+  (print-and-count (cases light)))

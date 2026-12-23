@@ -2,7 +2,9 @@ use rustc_hash::FxHashMap;
 use std::cell::{OnceCell, RefCell};
 use std::ops::Range;
 
-use super::{EmbeddedSources, LineStarts, SourceFile, SourceId, Span, TextPosition};
+use super::{
+    EmbeddedSources, LineStarts, SourceFile, SourceId, SourceNumbering, Span, TextPosition,
+};
 use crate::spliced_list::SplicedList;
 
 #[derive(Default)]
@@ -10,11 +12,21 @@ pub struct SourceMap {
     files: SplicedList<OnceCell<SourceFile>>,
     line_starts: RefCell<FxHashMap<SourceId, LineStarts>>,
     embedded: Option<EmbeddedRange>,
+    numbering: SourceNumbering,
 }
 
 struct EmbeddedRange {
     first: SourceId,
     sources: Box<dyn EmbeddedSources>,
+}
+
+impl From<SourceNumbering> for SourceMap {
+    fn from(numbering: SourceNumbering) -> Self {
+        Self {
+            numbering,
+            ..Self::default()
+        }
+    }
 }
 
 impl SourceMap {
@@ -49,7 +61,7 @@ impl SourceMap {
     }
 
     pub fn next_id(&self) -> SourceId {
-        SourceId::new(self.files.len())
+        self.numbering.id_at(self.files.len())
     }
 
     pub fn file(&self, id: SourceId) -> &SourceFile {
@@ -101,7 +113,7 @@ impl SourceMap {
 #[cfg(test)]
 mod tests {
     use super::SourceMap;
-    use crate::source::{EmbeddedSources, SourceId, Span, TextPosition};
+    use crate::source::{EmbeddedSources, SourceId, SourceNumbering, Span, TextPosition};
 
     struct TwoEmbeddedFiles;
 
@@ -214,6 +226,18 @@ mod tests {
             .expect("the text holds the line");
         let span = Span::new(fixture.enclosing, second_line..second_line);
         assert_eq!(fixture.sources.location(span), "geometry.knv:2:1");
+    }
+
+    #[test]
+    fn a_map_set_apart_shares_no_id_with_another_map() {
+        let id = SourceMap::default().add("geometry.knv", "(area 2 3)");
+        let mut apart = SourceMap::from(SourceNumbering::set_apart());
+        let first = apart.add("rules.knv", "(check)");
+        let second = apart.add("more-rules.knv", "(check)");
+        assert!(!id.is_set_apart());
+        assert!(first.is_set_apart() && second.is_set_apart());
+        assert_eq!(first.index(), id.index());
+        assert_eq!(apart.file(second).name(), "more-rules.knv");
     }
 
     #[test]

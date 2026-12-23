@@ -2,6 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::node_id::NodeId;
 
+#[derive(Clone)]
 pub struct SettledClasses {
     roots: Vec<NodeId>,
     members: FxHashMap<NodeId, Vec<NodeId>>,

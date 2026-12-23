@@ -1,18 +1,19 @@
 use rustc_hash::FxHashSet;
 
 use super::bound_literal::BoundLiteral;
+use super::declared_payloads::DeclaredPayloads;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
 use super::let_annotation::LetAnnotation;
 use super::rust_fallback::RustFallback;
 use super::type_anchor::TypeAnchor;
 use super::type_context::TypeContext;
-use crate::core::{BindingId, BindingKind, Conversion, FieldLabel, Literal, VariantInfo};
+use crate::core::{BindingId, Conversion, FieldLabel, Literal};
 use crate::reader::Number;
 use crate::source::Span;
 use crate::types::{
-    PassedCall, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Default)]
@@ -218,18 +219,12 @@ impl OpenLiteralSearch<'_> {
         let tail = block.items.len().saturating_sub(1);
         for (position, item) in block.items.iter().enumerate() {
             match item {
-                TypedBodyItem::Let(binder, value) => self.expr(value, self.let_context(binder)),
+                TypedBodyItem::Let(binder, value) => {
+                    self.expr(value, LetAnnotation::new(self.program).context(binder))
+                }
                 TypedBodyItem::Expr(value) if position == tail => self.expr(value, context),
                 TypedBodyItem::Expr(value) => self.expr(value, TypeContext::Unknown),
             }
-        }
-    }
-
-    fn let_context(&self, binder: &TypedBinder) -> TypeContext {
-        if LetAnnotation::new(self.program).is_emitted(binder) {
-            TypeContext::Known
-        } else {
-            TypeContext::Unknown
         }
     }
 
@@ -252,39 +247,16 @@ impl OpenLiteralSearch<'_> {
         fields: &[(FieldLabel, TypedExpr)],
         context: TypeContext,
     ) {
-        let definition = self
-            .program
-            .declarations
-            .types()
-            .structs()
-            .get(binding)
-            .expect("a constructed struct has a definition");
-        let declared = fields.iter().map(|(label, _)| {
-            definition
-                .field(&label.name)
-                .expect("the type stage checked each field label")
-        });
+        let declared = DeclaredPayloads::of_struct(self.program, binding, fields);
         let values: Vec<&TypedExpr> = fields.iter().map(|(_, value)| value).collect();
-        let contexts = GenericPositions::of_fields(&definition.params, declared)
+        let contexts = GenericPositions::of_fields(declared.generics(), declared.types())
             .contexts(&self.anchor.certainties(&values), context);
         self.positions(&values, contexts);
     }
 
     fn variant(&mut self, binding: BindingId, values: &[&TypedExpr], context: TypeContext) {
-        let BindingKind::Variant(_, VariantInfo { owner, index, .. }) =
-            self.program.bindings.get(binding).kind()
-        else {
-            unreachable!("a typed variant expression names a variant binding");
-        };
-        let definition = self
-            .program
-            .declarations
-            .types()
-            .enums()
-            .get(owner)
-            .expect("a reached enum has a definition");
-        let declared = definition.variants[index].payload_types().into_iter();
-        let contexts = GenericPositions::of_fields(&definition.params, declared)
+        let declared = DeclaredPayloads::of_variant(self.program, binding);
+        let contexts = GenericPositions::of_fields(declared.generics(), declared.types())
             .contexts(&self.anchor.certainties(values), context);
         self.positions(values, contexts);
     }

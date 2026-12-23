@@ -4,7 +4,7 @@ use rustc_hash::FxHashSet;
 
 use super::definitions::LocalDefinitions;
 use crate::core::BindingId;
-use crate::types::{TypedAssignment, TypedLambda, WholeWrite};
+use crate::types::{FieldPlace, TypedAssignment, TypedLambda, WholeWrite};
 
 pub(super) struct EnclosingLocals(Option<Rc<FxHashSet<BindingId>>>);
 
@@ -24,12 +24,15 @@ impl DeferredClosureLocals {
         self.innermost = enclosing.0;
     }
 
-    pub(super) fn refilled_local(&self, assignment: &TypedAssignment) -> Option<BindingId> {
-        let local = WholeWrite::of(assignment)?.replaced_local()?;
-        self.owns(local).then_some(local)
+    pub(super) fn refilled_place<'a>(
+        &self,
+        assignment: &'a TypedAssignment,
+    ) -> Option<FieldPlace<'a>> {
+        let place = WholeWrite::of(assignment)?.replaced_place()?;
+        self.owns(place.root).then_some(place)
     }
 
-    fn owns(&self, local: BindingId) -> bool {
+    pub(super) fn owns(&self, local: BindingId) -> bool {
         (self.innermost.as_ref()).is_none_or(|own| own.contains(&local))
     }
 }

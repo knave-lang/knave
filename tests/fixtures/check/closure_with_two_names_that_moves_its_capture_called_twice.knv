@@ -1,0 +1,6 @@
+(defn main ()
+  (let (text (str "a")
+        give (fn () text)
+        same give)
+    (println (same))
+    (println (same))))

@@ -1,8 +1,34 @@
-(use code concat drop empty? first list nth rest string)
+(use code concat drop empty? first list nth number-add
+          number-lt rest string)
 
-(export joined-chunks text-chunk-pieces)
+(export element-placeholders joined-chunks
+        text-chunk-pieces)
 
 (def text-chunk-pieces 64)
+
+(def element-placeholders
+  (fn (count)
+    (placeholder-groups-onto (list) 0 count)))
+
+(def placeholder-groups-onto
+  (fn (chunks index count)
+    (if (number-lt (number-add index text-chunk-pieces) count)
+      (recur (concat chunks
+                     (list (element-placeholders-onto
+                             "" index
+                             (number-add index text-chunk-pieces))))
+             (number-add index text-chunk-pieces)
+             count)
+      (joined-chunks chunks
+                     (element-placeholders-onto "" index count)))))
+
+(def element-placeholders-onto
+  (fn (text index count)
+    (if (number-lt index count)
+      (recur (string text (if (number-lt 0 index) ", " "") "{" index "}")
+             (number-add index 1)
+             count)
+      text)))
 
 (def joined-chunks
   (fn (chunks text)

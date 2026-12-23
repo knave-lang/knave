@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closure_passed_to_a_local_closure.knv
+---
+4
+3
+4
+4
+3
+5
+6
+3

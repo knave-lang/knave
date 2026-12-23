@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_calls_a_made_closure_used_later.knv
+---
+error[L0501]: use of moved value `next`
+  --> check/returned_closure_calls_a_made_closure_used_later.knv:16:15
+   |
+15 |         low (fn () (next 1)))
+   |                     ---- value moved here
+16 |     (println (next 2))
+   |               ^^^^ value used here after it moved
+   |
+   = note: the closure that uses `next` first leaves the function with its result, so it takes `next` when it is made
+   = help: use `next` in only one closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `size`
+  --> check/returned_closure_calls_a_made_closure_used_later.knv:25:15
+   |
+24 |         low (fn () (size)))
+   |                     ---- value moved here
+25 |     (println (size))
+   |               ^^^^ value used here after it moved
+   |
+   = note: the closure that uses `size` first leaves the function with its result, so it takes `size` when it is made
+   = help: use `size` in only one closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `size`
+  --> check/returned_closure_calls_a_made_closure_used_later.knv:31:15
+   |
+30 |         low (fn () (size)))
+   |                     ---- value moved here
+31 |     (println (size))
+   |               ^^^^ value used here after it moved
+   |
+   = note: the closure that uses `size` first leaves the function with its result, so it takes `size` when it is made
+   = help: use `size` in only one closure
+   = note: run `knave doc L0501` for an explanation

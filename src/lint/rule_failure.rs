@@ -7,16 +7,10 @@ pub struct RuleFailure {
 }
 
 impl RuleFailure {
-    pub fn of_all(diagnostics: &Diagnostics, sources: &SourceMap) -> Self {
-        Self {
-            report: DiagnosticRenderer::plain(sources).render_all(diagnostics),
-        }
-    }
-
     pub fn of(diagnostic: Diagnostic, sources: &SourceMap) -> Self {
-        let mut diagnostics = Diagnostics::default();
-        diagnostics.push(diagnostic);
-        Self::of_all(&diagnostics, sources)
+        Self {
+            report: DiagnosticRenderer::plain(sources).render_all(&Diagnostics::from(diagnostic)),
+        }
     }
 
     pub fn report(&self) -> &str {

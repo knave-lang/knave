@@ -1,0 +1,11 @@
+(def bytes
+  (rust "(std::mem::size_of_val({0}) as i64)"
+    (where (a) (fn ((ref a)) int))))
+
+(defn f ()
+  (let (v (the (pair str int) (pair "abc" 1))
+        size (fn () (bytes v)))
+    (println (bytes v))
+    size))
+
+(defn main () (println ((f))))

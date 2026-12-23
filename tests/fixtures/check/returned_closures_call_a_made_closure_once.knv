@@ -1,0 +1,11 @@
+(defn giver (x)
+  (let (name (str x)) (fn () name)))
+
+(defn build (x)
+  (let (give (giver x)
+        name (str x)
+        low (fn () (+ (len name) (len (give))))
+        high (fn () (len name)))
+    (fn () (+ (low) (high)))))
+
+(defn main () (println ((build "abc"))))

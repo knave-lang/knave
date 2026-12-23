@@ -1,0 +1,44 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct listing
+  :car car
+  :tag string)
+
+(defn reads-while-it-sets (x)
+  (let (c (->car :make (str x) :year 1)
+        size (fn () (len (:make c))))
+    (set! (:make c) (str (:make c)))
+    size))
+
+(defn sets-another-field (x)
+  (let (item (->listing :car (->car :make (str x) :year 1)
+                        :tag (str "new"))
+        size (fn () (len (:make (:car item)))))
+    (set! (:tag item) (str "old"))
+    (println (:make (:car item)))
+    size))
+
+(defn sets-part-of-a-taken-value (x)
+  (let (item (->listing :car (->car :make (str x) :year 1)
+                        :tag (str "new"))
+        size (fn ()
+               (len (:make (clone (:car item))))))
+    (set! (:make (:car item)) (str "Leaf"))
+    size))
+
+(defn sets-in-one-branch (x)
+  (let (c (->car :make (str x) :year 1)
+        size (fn () (len (:make c))))
+    (if (> (len x) 1)
+      (set! (:make c) (str "Leaf"))
+      (println 1))
+    (println (:make c))
+    size))
+
+(defn main ()
+  (println ((reads-while-it-sets "abc")))
+  (println ((sets-another-field "abc")))
+  (println ((sets-part-of-a-taken-value "abc")))
+  (println ((sets-in-one-branch "abc"))))

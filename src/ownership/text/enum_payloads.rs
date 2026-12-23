@@ -43,6 +43,14 @@ impl<'p> EnumPayloads<'p> {
         self.cases.enumeration(binding)
     }
 
+    pub fn labeled(&self, binding: BindingId, label: &str) -> Option<&'p Type> {
+        self.enumeration(binding)?.variants.iter().find_map(|case| {
+            (case.payload_types().into_iter().enumerate())
+                .find(|(field, _)| Self::label(case, *field).as_ref() == label)
+                .map(|(_, ty)| ty)
+        })
+    }
+
     pub fn label(case: &VariantDefinition, field: usize) -> Rc<str> {
         match &case.payload {
             VariantPayload::Named(fields) => format!("{}.{}", case.name, fields[field].0).into(),

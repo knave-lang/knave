@@ -1,0 +1,12 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defn newer ()
+  (let (c (->car :make (str "Leaf") :year 2019)
+        size (fn () (len (:make c)))
+        next (fn () (assoc c :year 2020)))
+    (println (size))
+    (fn () (+ (size) (:year (next))))))
+
+(defn main () (println ((newer))))

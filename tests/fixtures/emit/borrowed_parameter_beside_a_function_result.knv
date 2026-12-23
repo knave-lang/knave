@@ -1,0 +1,11 @@
+(type same?
+  (where ((a eq)) (fn ((ref a) a) bool)))
+
+(defn same? (x y) (= x y))
+
+(defn made (text) (str text))
+
+(defn f (target w) (same? target (w)))
+
+(defn main ()
+  (println (f (made "a") (fn () (made "a")))))

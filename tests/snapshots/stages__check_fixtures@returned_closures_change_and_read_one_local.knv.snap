@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closures_change_and_read_one_local.knv
+---
+error[L0501]: use of moved value `log`
+ --> check/returned_closures_change_and_read_one_local.knv:4:26
+  |
+3 |         add (fn (x) (push! log x))
+  |                            --- value moved here
+4 |         size (fn () (len log)))
+  |                          ^^^ value used here after it moved
+  |
+  = note: the closure that uses `log` first leaves the function with its result, so it takes `log` when it is made
+  = help: use `log` in only one closure
+  = note: run `knave doc L0501` for an explanation

@@ -11,6 +11,7 @@ use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
 pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
+use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
 use super::{Declarations, StructuralUses};
@@ -242,6 +243,7 @@ pub struct TypedDefinition {
     pub written_result: bool,
 }
 
+#[derive(Clone)]
 pub struct TypedModule {
     pub id: ModuleId,
     pub path: ModulePath,
@@ -250,13 +252,6 @@ pub struct TypedModule {
     pub structs: Vec<BindingId>,
     pub enums: Vec<BindingId>,
     pub exports: Vec<BindingId>,
-}
-
-#[derive(Clone)]
-pub struct TypedConversion {
-    pub enum_binding: BindingId,
-    pub variant: usize,
-    pub error: Type,
 }
 
 pub struct TypedProgram {

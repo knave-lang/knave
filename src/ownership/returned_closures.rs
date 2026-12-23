@@ -8,11 +8,13 @@ pub struct ClosuresReturnedBy<'p> {
 }
 
 pub struct ReturnedClosures<'p> {
+    nesting: LambdaNesting<'p>,
     each: Vec<ClosuresReturnedBy<'p>>,
 }
 
 impl<'p> ReturnedClosures<'p> {
-    pub fn of(nesting: &LambdaNesting<'p>, program: &'p TypedProgram) -> Self {
+    pub fn in_program(program: &'p TypedProgram) -> Self {
+        let nesting = LambdaNesting::of(program);
         let values = ReturnedValues::new(program);
         let each = nesting
             .lambdas()
@@ -22,7 +24,11 @@ impl<'p> ReturnedClosures<'p> {
             })
             .filter(|returned| !returned.closures.is_empty())
             .collect();
-        Self { each }
+        Self { nesting, each }
+    }
+
+    pub fn nesting(&self) -> &LambdaNesting<'p> {
+        &self.nesting
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &ClosuresReturnedBy<'p>> {

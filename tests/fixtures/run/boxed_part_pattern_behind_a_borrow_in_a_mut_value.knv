@@ -1,0 +1,17 @@
+(defenum tree
+  (node tree int)
+  leaf)
+
+(defstruct view
+  :shown (ref tree)
+  :id int)
+
+(defn main ()
+  (let (kept (tree/node (tree/node tree/leaf 2) 3)
+        shown (->view :shown (ref kept) :id 1))
+    (match (mut shown)
+      ((view :shown (node (node _ inner) _) :id id)
+       (set! id 5)
+       (println inner))
+      (_ (do)))
+    (println (:id shown))))

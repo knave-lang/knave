@@ -1,0 +1,39 @@
+(defstruct lender
+  :lent (mut (vec int))
+  :id int)
+
+(defenum loan
+  (open lender)
+  closed)
+
+(defstruct optional
+  :lent (option (mut (vec int)))
+  :id int)
+
+(defstruct nested
+  :loan loan
+  :id int)
+
+(defstruct listed
+  :next (vec listed)
+  :id int)
+
+(impl destructor optional
+  (drop (self) (println "optional")))
+
+(impl destructor nested
+  (drop (self) (println "nested")))
+
+(impl destructor listed
+  (drop (self) (println "listed")))
+
+(defn main ()
+  (let (items (vec 1 2))
+    (println (:id (assoc (->optional :lent (some (mut items)) :id 1)
+                         :id 2)))
+    (println (:id (assoc (->nested :loan (loan/open (->lender :lent (mut items)
+                                                              :id 1))
+                                   :id 1)
+                         :id 2)))
+    (println (:id (assoc (->listed :next (vec) :id 1) :id 2)))
+    (println (len items))))

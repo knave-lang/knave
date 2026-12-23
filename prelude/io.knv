@@ -15,7 +15,9 @@
 
 (deftype io-error (rust "std::io::Error"))
 
-(deftype stdin (rust "std::io::Stdin"))
+(deftype stdin
+  (rust "std::io::Stdin")
+  (drop none))
 
 (def stdin (rust "std::io::stdin()" stdin))
 

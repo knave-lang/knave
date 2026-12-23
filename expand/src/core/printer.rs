@@ -1,11 +1,11 @@
 use rustc_hash::FxHashMap;
 
 use super::{
-    Arm, Binder, BindingArena, BindingId, Block, BodyItem, ClosureKind, Control, CoreModule, Expr,
-    ExprKind, FieldLabel, Item, ItemKind, KernelConstants, KernelForm, KeyedPath, Lambda, Leaf,
-    Literal, MapOperation, Pattern, PatternArguments, PatternKind, PatternPart, RustTemplate,
-    RustTraitImplementor, RustTypeDeclaration, StructExpr, TypeBinder, TypeBound, TypeExpr,
-    TypeExprKind, VariantDeclaration, VariantPayload,
+    Arm, Binder, BindingArena, BindingId, Block, BodyItem, ClosureKind, Control, CoreModule,
+    EnumRust, Expr, ExprKind, FieldLabel, Item, ItemKind, KernelConstants, KernelForm, KeyedPath,
+    Lambda, Leaf, Literal, MapOperation, Pattern, PatternArguments, PatternKind, PatternPart,
+    RustTemplate, RustTraitImplementor, RustTypeDeclaration, StructExpr, TypeBinder, TypeBound,
+    TypeExpr, TypeExprKind, VariantDeclaration, VariantPayload,
 };
 use crate::stack::DeepRecursion;
 
@@ -448,13 +448,10 @@ impl<'a> CorePrinter<'a> {
         binding: BindingId,
         params: &[TypeBinder],
         variants: &[VariantDeclaration],
-        rust: &Option<crate::core::EnumRust>,
+        rust: &Option<EnumRust>,
     ) -> String {
         let mut parts = vec![self.type_head(binding, params)];
-        if let Some(rust) = rust {
-            let bare = if rust.bare { " bare" } else { "" };
-            parts.push(format!("(rust {:?}{bare})", rust.path));
-        }
+        parts.extend(rust.as_ref().map(EnumRust::clause));
         parts.extend(
             variants
                 .iter()
@@ -507,6 +504,7 @@ impl<'a> CorePrinter<'a> {
             template,
             clauses,
             format,
+            drop,
         } = declaration;
         let head = self.type_head_with_unsized(*binding, binders, unsized_parameters);
         let mut parts = vec![head, format!("{:?}", template.text())];
@@ -514,6 +512,7 @@ impl<'a> CorePrinter<'a> {
             format!("({} {:?})", self.type_expr(target), template.text())
         }));
         parts.extend(format.clause());
+        parts.extend(drop.clause());
         Self::list("rust-type", parts)
     }
 

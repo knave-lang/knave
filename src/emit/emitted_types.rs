@@ -1,3 +1,5 @@
+use rustc_hash::FxHashSet;
+
 use super::unsized_parameters::UnsizedParameters;
 use crate::core::BindingId;
 use crate::types::{
@@ -8,14 +10,24 @@ use crate::types::{
 pub struct EmittedTypes<'a> {
     declared: &'a TypeDeclarations,
     unsized_parameters: &'a UnsizedParameters,
+    destroyed: &'a FxHashSet<BindingId>,
 }
 
 impl<'a> EmittedTypes<'a> {
-    pub fn new(declared: &'a TypeDeclarations, unsized_parameters: &'a UnsizedParameters) -> Self {
+    pub fn new(
+        declared: &'a TypeDeclarations,
+        unsized_parameters: &'a UnsizedParameters,
+        destroyed: &'a FxHashSet<BindingId>,
+    ) -> Self {
         Self {
             declared,
             unsized_parameters,
+            destroyed,
         }
+    }
+
+    pub fn destroyed(&self) -> &'a FxHashSet<BindingId> {
+        self.destroyed
     }
 
     pub fn structs(&self) -> &'a StructTable {
@@ -30,10 +42,6 @@ impl<'a> EmittedTypes<'a> {
         self.declared.rust_types()
     }
 
-    pub fn box_binding(&self) -> Option<BindingId> {
-        self.declared.rust_types().box_binding()
-    }
-
     pub fn boxes(&self, payload: &BoxedPayload) -> bool {
         self.declared.boxes(payload)
     }
@@ -45,6 +53,8 @@ impl<'a> EmittedTypes<'a> {
 
 #[cfg(test)]
 mod tests {
+    use rustc_hash::FxHashSet;
+
     use super::EmittedTypes;
     use crate::emit::plan::EmitPlan;
     use crate::emit::unsized_parameters::UnsizedParameters;
@@ -115,8 +125,12 @@ mod tests {
             };
             let plan = self.plan();
             let unsized_parameters = UnsizedParameters::of(&self.program, &plan);
-            EmittedTypes::new(self.program.declarations.types(), &unsized_parameters)
-                .boxes(&BoxedPayload::at(chain, link))
+            EmittedTypes::new(
+                self.program.declarations.types(),
+                &unsized_parameters,
+                &FxHashSet::default(),
+            )
+            .boxes(&BoxedPayload::at(chain, link))
         }
 
         fn plan(&self) -> EmitPlan<'_> {
@@ -128,8 +142,12 @@ mod tests {
         fn measured_generic_is_unsized(&self) -> bool {
             let plan = self.plan();
             let unsized_parameters = UnsizedParameters::of(&self.program, &plan);
-            EmittedTypes::new(self.program.declarations.types(), &unsized_parameters)
-                .is_unsized(self.measured_generic())
+            EmittedTypes::new(
+                self.program.declarations.types(),
+                &unsized_parameters,
+                &FxHashSet::default(),
+            )
+            .is_unsized(self.measured_generic())
         }
     }
 

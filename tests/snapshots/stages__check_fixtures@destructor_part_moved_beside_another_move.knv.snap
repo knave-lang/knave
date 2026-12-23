@@ -1,0 +1,37 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_part_moved_beside_another_move.knv
+---
+error[L0522]: cannot move `name` out of `session`, which has a destructor
+  --> check/destructor_part_moved_beside_another_move.knv:11:23
+   |
+11 |       ((session :name name) (println name)))
+   |                       ^^^^ this takes `name` out of the value
+   |
+   = help: match a borrow, `(ref read)`, which leaves the value whole, and `clone` a part that must be owned
+   = note: run `knave doc L0522` for an explanation
+
+error[L0501]: use of moved value `label`
+  --> check/destructor_part_moved_beside_another_move.knv:17:14
+   |
+16 |         moved label)
+   |               ----- value moved here
+17 |     (println label moved)
+   |              ^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+16 -         moved label)
+16 +         moved (clone label))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0522]: cannot move `name` out of `session`, which has a destructor
+  --> check/destructor_part_moved_beside_another_move.knv:18:33
+   |
+18 |     (match from ((session :name name) name))))
+   |                                 ^^^^ this takes `name` out of the value
+   |
+   = help: match a borrow, `(ref from)`, which leaves the value whole, and `clone` a part that must be owned
+   = note: run `knave doc L0522` for an explanation

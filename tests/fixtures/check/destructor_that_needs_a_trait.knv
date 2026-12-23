@@ -1,0 +1,18 @@
+(defstruct (labeled item)
+  :item item)
+
+(defstruct (keyed key item)
+  :key key
+  :item item)
+
+(impl destructor (labeled item)
+  (drop (self)
+    (println "closed " (:item self))))
+
+(impl destructor (keyed key item)
+  (drop (self)
+    (let (copied (clone (:item self)))
+      (println (< (:key self) (:key self))
+               (= copied copied)))))
+
+(defn main () (do))

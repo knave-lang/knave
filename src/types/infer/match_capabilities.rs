@@ -23,7 +23,11 @@ impl PatternLowering for TypeChecker {
 impl MatchJudging for TypeChecker {
     fn report_coverage(&mut self, matched: &Type, arms: &[TypedArm], span: Span) -> bool {
         let verdict = self.match_coverage().judge(matched, arms);
-        verdict.report(span, &mut self.diagnostics, &mut self.warnings);
+        verdict.report(
+            span,
+            &mut self.reports.diagnostics,
+            &mut self.reports.warnings,
+        );
         verdict.is_exhaustive_without_guards()
     }
 }

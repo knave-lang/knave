@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_part_moved_while_borrowed.knv
+---
+error[L0522]: cannot move `:name` out of `session`, which has a destructor
+  --> check/destructor_part_moved_while_borrowed.knv:11:13
+   |
+11 |         new (update old :id inc))
+   |             ^^^^^^^^^^^^^^^^^^^^ this update takes `:name` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation

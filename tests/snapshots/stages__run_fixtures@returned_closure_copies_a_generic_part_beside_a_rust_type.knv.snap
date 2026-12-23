@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closure_copies_a_generic_part_beside_a_rust_type.knv
+---
+5
+5

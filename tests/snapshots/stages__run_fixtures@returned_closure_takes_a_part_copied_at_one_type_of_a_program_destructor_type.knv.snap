@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closure_takes_a_part_copied_at_one_type_of_a_program_destructor_type.knv
+---
+3
+drop holder
+5

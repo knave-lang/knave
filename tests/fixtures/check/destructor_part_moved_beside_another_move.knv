@@ -1,0 +1,22 @@
+(defstruct session
+  :name string
+  :id int)
+
+(impl destructor session
+  (drop (self) (println "session")))
+
+(defn read-after-move ()
+  (let (read (->session :name (str "a") :id 1))
+    (match read
+      ((session :name name) (println name)))
+    (println (:id read))))
+
+(defn move-another-value (from)
+  (let (label (str "b")
+        moved label)
+    (println label moved)
+    (match from ((session :name name) name))))
+
+(defn main ()
+  (read-after-move)
+  (println (move-another-value (->session :name (str "a") :id 1))))

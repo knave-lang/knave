@@ -731,7 +731,7 @@ impl Expander<'_> {
         else {
             return Ok(None);
         };
-        let rust = Self::enum_rust(shape, clause, binders.len())?;
+        let rust = self.enum_rust(shape, clause, binders.len())?;
         if rust.template_clause {
             let template_form = clause
                 .as_list()

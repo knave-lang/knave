@@ -10,5 +10,5 @@ error[L0401]: mismatched types
   |                    ^ expected `int`, found `a`
   |
   = note: `x` defaulted to `int`, because `size` is called with `a` and with `u8`
-  = help: give `size` one parameter type with a `type` signature, such as `(type size (fn (u8) u16))`, and pass that type at every call
+  = help: give `size` a type parameter with a `type` signature, such as `(type size (where ((a partial-eq number)) (fn (a) u16)))`, so that each use takes its own type
   = note: run `knave doc L0401` for an explanation

@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_bound_on_left_open_option.knv
+---
+error[L0401]: mismatched types
+  --> check/literal_default_bound_on_left_open_option.knv:17:34
+   |
+17 | (defn go (x) (has (vec (some 1)) x))
+   |                                  ^ expected `int`, found `a`
+   |
+   = note: `x` defaulted to `int`, because `has` is called with `a` and with `float`
+   = help: give `has` one parameter type with a `type` signature, such as `(type has (where ((a (holds (option int)))) (fn ((ref a) float) float)))`, and pass that type at every call
+   = note: run `knave doc L0401` for an explanation

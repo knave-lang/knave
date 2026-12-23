@@ -59,8 +59,7 @@ use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
 use super::index_checks::IndexChecks;
 use super::instantiation::Instantiation;
-use super::literal_defaults::LiteralDefaults;
-use super::literal_parameters::LiteralParameters;
+use super::literal_rule::LiteralRule;
 use super::literal_state::LiteralState;
 use super::locals::Locals;
 use super::macro_origins::MacroOrigins;
@@ -73,6 +72,7 @@ use super::obligations::{
 use super::open_annotations::OpenAnnotations;
 use super::open_collections::OpenCollections;
 use super::open_read_settlement::OpenReadSettlement;
+use super::open_schemes::OpenSchemes;
 use super::passing::ArgumentPassing;
 use super::passing::PassingFacts;
 use super::passing::PassingTables;
@@ -802,24 +802,16 @@ impl TypeChecker {
         changed_structs: &FxHashSet<BindingId>,
         inferred_copies: &InferredCopies,
         pinned: &FxHashMap<BindingId, Type>,
-        literal_defaults: LiteralDefaults,
-        default_literal_parameters: bool,
+        literals: LiteralRule,
+        open_schemes: &OpenSchemes,
     ) -> Result<TypedProgram, Diagnostics> {
-        let literal_parameters = if default_literal_parameters {
-            LiteralParameters::Default
-        } else {
-            LiteralParameters::KeepOpen
-        };
         let configured = |facts: &RoundFacts| {
             let mut checker = Self::new::<Inline>(program.bindings.clone());
             checker.records.checking = facts.checking();
             checker.records.changed_structs = changed_structs.clone();
-            checker.schemes = SchemeEnvironment::new(pinned.clone());
-            checker.collected.literals = LiteralState::new(
-                literal_defaults.clone(),
-                inferred_copies.clone(),
-                literal_parameters,
-            );
+            checker.schemes = SchemeEnvironment::new(pinned.clone(), open_schemes.clone());
+            checker.collected.literals =
+                LiteralState::new(literals.clone(), inferred_copies.clone());
             checker.deferred.vector_bases = facts.vector_bases().clone();
             checker.deferred.open_annotations =
                 OpenAnnotations::new(Rc::clone(facts.settled_reads()));

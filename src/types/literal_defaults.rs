@@ -5,6 +5,8 @@ use super::lazy_literal_flow::LazyLiteralFlow;
 use super::literal_default::LiteralDefault;
 use super::literal_uses::LiteralUses;
 use super::open_program::OpenProgram;
+use super::open_scheme::OpenScheme;
+use super::open_schemes::OpenSchemes;
 use super::parameter_place::ParameterPlace;
 use super::problems::{LiteralDefaultProblems, ResultLiteralDefaultProblems};
 use super::refused_signatures::RefusedSignatures;
@@ -24,6 +26,7 @@ use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics, Help};
 pub struct LiteralDefaults {
     entries: FxHashMap<ParameterPlace, LiteralDefault>,
     results: FxHashMap<BindingId, ResultLiteralDefault>,
+    open_schemes: OpenSchemes,
 }
 
 impl LiteralDefaults {
@@ -42,13 +45,25 @@ impl LiteralDefaults {
             display: &display,
             refused,
         };
-        let mut defaults = Self::default();
-        for definition in typed.modules.iter().flat_map(|module| &module.definitions) {
-            if let Some(signature) = LiteralSignature::of(definition, program) {
-                defaults.collect(&signature);
-            }
+        let signatures: Vec<LiteralSignature<'_>> = (typed.modules.iter())
+            .flat_map(|module| &module.definitions)
+            .filter_map(|definition| LiteralSignature::of(definition, program))
+            .collect();
+        let mut defaults = Self {
+            open_schemes: signatures
+                .iter()
+                .filter_map(LiteralSignature::open_scheme)
+                .collect(),
+            ..Self::default()
+        };
+        for signature in &signatures {
+            defaults.collect(signature);
         }
         defaults
+    }
+
+    pub fn open_schemes(&self) -> &OpenSchemes {
+        &self.open_schemes
     }
 
     pub fn get(&self, function: BindingId, position: usize) -> Option<&LiteralDefault> {
@@ -131,6 +146,11 @@ impl<'a> LiteralSignature<'a> {
             uses: LiteralUses::new(entry, program),
             program,
         })
+    }
+
+    fn open_scheme(&self) -> Option<(BindingId, OpenScheme)> {
+        let open = self.suggested_signature().open_scheme()?;
+        Some((self.definition.binding, open))
     }
 
     fn parameter_defaults(&self) -> Vec<(usize, LiteralDefault)> {

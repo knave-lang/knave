@@ -4,6 +4,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::fields::FieldTraitBindings;
+use super::open_scheme::OpenScheme;
 use super::pasted_type::PastedType;
 use super::ty::{Bound, Scheme};
 use crate::core::BindingId;
@@ -13,6 +14,7 @@ pub struct SuggestedScheme {
     scheme: Scheme,
     bounded_fields: FxHashMap<BindingId, Rc<str>>,
     text: PastedType,
+    for_callers: Option<Box<OpenScheme>>,
 }
 
 impl SuggestedScheme {
@@ -25,7 +27,19 @@ impl SuggestedScheme {
             scheme,
             bounded_fields,
             text,
+            for_callers: None,
         }
+    }
+
+    pub(super) fn open_to_callers(self, scheme: OpenScheme) -> Self {
+        Self {
+            for_callers: Some(Box::new(scheme)),
+            ..self
+        }
+    }
+
+    pub(super) fn for_callers(&self) -> Option<&OpenScheme> {
+        self.for_callers.as_deref()
     }
 
     pub(super) fn scheme(&self) -> &Scheme {

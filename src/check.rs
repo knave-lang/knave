@@ -8,9 +8,9 @@ use crate::expand::Program;
 use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, PostponedErrors};
 use crate::types::{
     DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
-    InferredCopies, InstantiationReport, LiteralDefaults, MainResult, OpenProgram,
-    ParameterBorrows, Pinning, RefusedSignatures, SignatureTrial, SingleInstantiations, Type,
-    TypeChecker, TypedProgram,
+    InferredCopies, InstantiationReport, LiteralDefaults, LiteralRule, MainResult, OpenProgram,
+    OpenSchemes, ParameterBorrows, Pinning, RefusedSignatures, SignatureTrial,
+    SingleInstantiations, Type, TypeChecker, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -18,7 +18,7 @@ pub struct ProgramChecker;
 impl ProgramChecker {
     #[inline(never)]
     pub fn check<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
-        let mut runs = CheckRuns::<Gate>::new(program, RefusedSignatures::default());
+        let mut runs = CheckRuns::<Gate>::new(program, LiteralAssumptions::default());
         let errors = match runs.typed() {
             Ok(typed) => return MainResult::check(typed),
             Err(errors) => errors,
@@ -27,20 +27,22 @@ impl ProgramChecker {
         if refused.is_empty() {
             return Err(errors);
         }
-        Err(CheckRuns::<Gate>::new(program, refused).errors())
+        Err(CheckRuns::<Gate>::new(program, LiteralAssumptions::refusing(refused)).errors())
     }
 
     fn refused_signatures<Gate: OwnershipGate>(
         runs: &CheckRuns<'_, Gate>,
         errors: &Diagnostics,
     ) -> RefusedSignatures {
-        let trial = SignatureTrial::new(runs.program, errors);
-        let shown = (runs.literal_defaults).advice_shown_in(errors, &runs.program.bindings);
+        let defaults = &runs.literal_defaults;
+        let trial = SignatureTrial::new(runs.program, defaults.open_schemes().clone(), errors);
+        let shown = defaults.advice_shown_in(errors, &runs.program.bindings);
         (shown.into_iter())
             .map(|(place, advice)| {
                 let refused = advice.count_refused(|signature| {
-                    trial.adds_an_error(place.function, signature, |signed| {
-                        CheckRuns::<Gate>::new(signed, RefusedSignatures::default()).errors()
+                    trial.adds_an_error(place.function, signature, |tried, open_schemes| {
+                        CheckRuns::<Gate>::new(tried, LiteralAssumptions::opening(open_schemes))
+                            .errors()
                     })
                 });
                 (place, refused)
@@ -58,8 +60,8 @@ impl ProgramChecker {
             &FxHashSet::default(),
             &InferredCopies::default(),
             &FxHashMap::default(),
-            LiteralDefaults::default(),
-            false,
+            LiteralRule::default(),
+            &OpenSchemes::default(),
         )
         .map_err(Self::errors_only)?;
         Ok(FormResults::of(&typed, printer))
@@ -71,6 +73,28 @@ impl ProgramChecker {
     }
 }
 
+#[derive(Default)]
+struct LiteralAssumptions {
+    open_schemes: OpenSchemes,
+    refused_signatures: RefusedSignatures,
+}
+
+impl LiteralAssumptions {
+    fn opening(open_schemes: OpenSchemes) -> Self {
+        Self {
+            open_schemes,
+            ..Self::default()
+        }
+    }
+
+    fn refusing(refused_signatures: RefusedSignatures) -> Self {
+        Self {
+            refused_signatures,
+            ..Self::default()
+        }
+    }
+}
+
 struct CheckRuns<'a, Gate: OwnershipGate> {
     program: &'a Program,
     graph: DefinitionGraph<'a>,
@@ -79,23 +103,17 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     postponed: PostponedErrors,
     part_moves: Diagnostics,
     pinning: Pinning,
-    refused_signatures: RefusedSignatures,
+    assumptions: LiteralAssumptions,
     literal_defaults: LiteralDefaults,
     inferred_expressions: usize,
     gate: PhantomData<Gate>,
-}
-
-#[derive(Clone, Default)]
-struct DefaultingRule {
-    literal_defaults: LiteralDefaults,
-    default_literal_parameters: bool,
 }
 
 struct CheckedProgram {
     program: TypedProgram,
     ownership: OwnershipVerdict,
     instantiations: InstantiationReport,
-    defaulting: DefaultingRule,
+    literals: LiteralRule,
 }
 
 impl CheckedProgram {
@@ -105,7 +123,7 @@ impl CheckedProgram {
 }
 
 impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
-    fn new(program: &'a Program, refused_signatures: RefusedSignatures) -> Self {
+    fn new(program: &'a Program, assumptions: LiteralAssumptions) -> Self {
         Self {
             program,
             graph: DefinitionGraph::of(program),
@@ -114,7 +132,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             postponed: PostponedErrors::default(),
             part_moves: Diagnostics::default(),
             pinning: Pinning::default(),
-            refused_signatures,
+            assumptions,
             literal_defaults: LiteralDefaults::default(),
             inferred_expressions: 0,
             gate: PhantomData,
@@ -152,7 +170,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
         let borrows = ParameterBorrows::of(&typed);
         let shown = if self.needs_unpinned_type_texts() {
-            let unpinned = self.check_types(self.pinning.literal_pins(), last.defaulting)?;
+            let unpinned = self.check_types(self.pinning.literal_pins(), last.literals)?;
             self.inferred_expressions += unpinned.checking.inferred_expressions;
             borrows.shown_texts(&unpinned)
         } else {
@@ -179,7 +197,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         self.literal_defaults = LiteralDefaults::of(
             latest.open_program(),
             first.open_program(),
-            &self.refused_signatures,
+            &self.assumptions.refused_signatures,
         );
         self.pin_until_stable()
     }
@@ -227,18 +245,15 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn open_run(&mut self) -> Result<CheckedProgram, Diagnostics> {
-        self.attempt(DefaultingRule::default())
+        self.attempt(LiteralRule::default())
     }
 
     fn defaulting_run(&mut self) -> Result<CheckedProgram, Diagnostics> {
-        self.attempt(DefaultingRule {
-            literal_defaults: self.literal_defaults.clone(),
-            default_literal_parameters: true,
-        })
+        self.attempt(LiteralRule::defaulting(self.literal_defaults.clone()))
     }
 
-    fn attempt(&mut self, defaulting: DefaultingRule) -> Result<CheckedProgram, Diagnostics> {
-        match self.typed_and_owned(defaulting) {
+    fn attempt(&mut self, literals: LiteralRule) -> Result<CheckedProgram, Diagnostics> {
+        match self.typed_and_owned(literals) {
             Ok(mut checked) => {
                 self.inferred_expressions += checked.program.checking.inferred_expressions;
                 checked
@@ -257,8 +272,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
     }
 
-    fn typed_and_owned(&self, defaulting: DefaultingRule) -> Result<CheckedProgram, Diagnostics> {
-        let mut typed = self.check_types(self.pinning.pins(), defaulting.clone())?;
+    fn typed_and_owned(&self, literals: LiteralRule) -> Result<CheckedProgram, Diagnostics> {
+        let mut typed = self.check_types(self.pinning.pins(), literals.clone())?;
         let instantiations = InstantiationReport::of(self.program, &self.graph, &typed);
         FieldReadSettlement::new(&instantiations, self.program).settle(&mut typed)?;
         typed.ownership.single_instantiations =
@@ -268,7 +283,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             program: typed,
             ownership,
             instantiations,
-            defaulting,
+            literals,
         })
     }
 
@@ -287,7 +302,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn check_types(
         &self,
         pins: &FxHashMap<BindingId, Type>,
-        defaulting: DefaultingRule,
+        literals: LiteralRule,
     ) -> Result<TypedProgram, Diagnostics> {
         TypeChecker::check::<Gate::Schemes>(
             self.program,
@@ -295,8 +310,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             &self.blocked,
             &self.inferred_copies,
             pins,
-            defaulting.literal_defaults,
-            defaulting.default_literal_parameters,
+            literals,
+            &self.assumptions.open_schemes,
         )
     }
 
@@ -343,7 +358,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
 #[cfg(test)]
 mod tests {
-    use super::{CheckRuns, CheckedProgram, ProgramChecker};
+    use super::{CheckRuns, CheckedProgram, LiteralAssumptions, ProgramChecker};
     use crate::core::BindingId;
     use crate::ownership::EnforcedOwnership;
     use crate::types::{LiteralDefaults, RefusedSignatures, TypedSource};
@@ -463,7 +478,7 @@ mod tests {
         }
 
         fn runs(&self) -> CheckRuns<'_, EnforcedOwnership> {
-            CheckRuns::new(self.source.program(), RefusedSignatures::default())
+            CheckRuns::new(self.source.program(), LiteralAssumptions::default())
         }
 
         fn open_run(&self, runs: &mut CheckRuns<EnforcedOwnership>) -> CheckedProgram {

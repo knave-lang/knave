@@ -3,6 +3,7 @@ use super::collection_assumption::CollectionAssumption;
 use super::copy::InferredCopies;
 use super::literal_defaults::LiteralDefaults;
 use super::literal_parameters::LiteralParameters;
+use super::literal_rule::LiteralRule;
 use super::ty::Type;
 use super::typed::TypedExpr;
 use super::unifier::Unifier;
@@ -11,28 +12,22 @@ use crate::source::Span;
 
 #[derive(Default)]
 pub(super) struct LiteralState {
-    literal_defaults: LiteralDefaults,
+    rule: LiteralRule,
     inferred_copies: InferredCopies,
     assumed_collections: AssumedCollections,
-    literal_parameters: LiteralParameters,
 }
 
 impl LiteralState {
-    pub(super) fn new(
-        literal_defaults: LiteralDefaults,
-        inferred_copies: InferredCopies,
-        literal_parameters: LiteralParameters,
-    ) -> Self {
+    pub(super) fn new(rule: LiteralRule, inferred_copies: InferredCopies) -> Self {
         Self {
-            literal_defaults,
+            rule,
             inferred_copies,
             assumed_collections: AssumedCollections::default(),
-            literal_parameters,
         }
     }
 
     pub(super) fn literal_defaults(&self) -> &LiteralDefaults {
-        &self.literal_defaults
+        self.rule.defaults()
     }
 
     pub(super) fn assumed_collection(
@@ -64,7 +59,7 @@ impl LiteralState {
     }
 
     pub(super) fn literal_parameters(&self) -> LiteralParameters {
-        self.literal_parameters
+        self.rule.parameters()
     }
 }
 

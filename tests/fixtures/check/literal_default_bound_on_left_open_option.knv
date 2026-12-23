@@ -1,0 +1,21 @@
+(deftrait holds
+  (rust "Holds")
+  (where (item) (with (vec item) item)))
+
+(def holds?
+  (rust "{0}.holds(&{&1})"
+    (where ((whole (holds part)) part)
+      (fn ((ref whole) part) bool))))
+
+(defn has (xs x)
+  (println (holds? xs (some 3)))
+  (+ x 1))
+
+(type go
+  (where ((a number)) (fn (a) a)))
+
+(defn go (x) (has (vec (some 1)) x))
+
+(defn main ()
+  (println (go 5))
+  (println (has (vec none) 5.5)))

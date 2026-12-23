@@ -1,0 +1,16 @@
+(defn mix (x y z)
+  (println (+ z 1))
+  (if (= x 1) (+ y 1.5) y))
+
+(type go
+  (where ((a number partial-eq))
+    (fn (a) float)))
+
+(defn go (x) (mix x 2.5 3))
+
+(defn relay (y)
+  (mix (the u8 1) (+ y 1) (the u8 2)))
+
+(defn main ()
+  (println (go 5))
+  (println (mix (the u8 5) 2.5 (the u16 3))))

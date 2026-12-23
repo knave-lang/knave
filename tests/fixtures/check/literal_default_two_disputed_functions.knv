@@ -1,0 +1,11 @@
+(defn half (x) (+ x 1.5))
+
+(defn third (x) (+ x 2.5))
+
+(defn main ()
+  (println (count (map (iter (the (vec f32) (vec 3.0 7.0)))
+                       half)))
+  (println (half 2.5))
+  (println (count (map (iter (the (vec f32) (vec 3.0 7.0)))
+                       third)))
+  (println (third 2.5)))

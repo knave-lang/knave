@@ -1,22 +1,31 @@
+use std::cell::OnceCell;
+
 use rustc_hash::FxHashSet;
 
+use super::open_schemes::OpenSchemes;
 use super::signature_writer::SignatureWriter;
 use super::suggested_scheme::SuggestedScheme;
 use crate::core::{BindingId, Item, ItemKind};
-use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics};
+use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::expand::Program;
 use crate::source::Span;
 
+type ErrorPlace = (Option<DiagnosticCode>, Span);
+
 pub struct SignatureTrial<'a> {
     program: &'a Program,
-    reported: FxHashSet<(Option<&'a DiagnosticCode>, Span)>,
+    open_schemes: OpenSchemes,
+    reported: FxHashSet<ErrorPlace>,
+    hidden: OnceCell<FxHashSet<ErrorPlace>>,
 }
 
 impl<'a> SignatureTrial<'a> {
-    pub fn new(program: &'a Program, reported: &'a Diagnostics) -> Self {
+    pub fn new(program: &'a Program, open_schemes: OpenSchemes, reported: &Diagnostics) -> Self {
         Self {
             program,
-            reported: reported.into_iter().map(Self::place).collect(),
+            open_schemes,
+            reported: Self::places_of(reported),
+            hidden: OnceCell::new(),
         }
     }
 
@@ -24,16 +33,28 @@ impl<'a> SignatureTrial<'a> {
         &self,
         function: BindingId,
         suggested: &SuggestedScheme,
-        errors_of: impl Fn(&Program) -> Diagnostics,
+        errors_of: impl Fn(&Program, OpenSchemes) -> Diagnostics,
     ) -> bool {
-        let errors = errors_of(&self.with_signature(function, suggested));
-        (errors.into_iter())
-            .filter(|diagnostic| diagnostic.severity().is_error())
-            .any(|error| !self.reported.contains(&Self::place(error)))
+        let signed = self.with_signature(function, suggested);
+        let open_schemes = (self.open_schemes).with(function, suggested.for_callers());
+        let mut unreported = Self::places_of(&errors_of(&signed, open_schemes));
+        unreported.retain(|place| !self.reported.contains(place));
+        !unreported.is_empty() && !unreported.is_subset(self.hidden(errors_of))
     }
 
-    fn place(diagnostic: &Diagnostic) -> (Option<&DiagnosticCode>, Span) {
-        (diagnostic.code(), diagnostic.primary().span())
+    fn hidden(
+        &self,
+        errors_of: impl Fn(&Program, OpenSchemes) -> Diagnostics,
+    ) -> &FxHashSet<ErrorPlace> {
+        (self.hidden)
+            .get_or_init(|| Self::places_of(&errors_of(self.program, self.open_schemes.clone())))
+    }
+
+    fn places_of(diagnostics: &Diagnostics) -> FxHashSet<ErrorPlace> {
+        (diagnostics.into_iter())
+            .filter(|diagnostic| diagnostic.severity().is_error())
+            .map(|error| (error.code().cloned(), error.primary().span()))
+            .collect()
     }
 
     fn with_signature(&self, function: BindingId, suggested: &SuggestedScheme) -> Program {
@@ -66,6 +87,7 @@ mod tests {
     use crate::source::{SourceId, Span};
     use crate::types::TypedSource;
     use crate::types::fields::FieldTraitBindings;
+    use crate::types::open_schemes::OpenSchemes;
     use crate::types::pasted_type::PastedType;
     use crate::types::suggested_scheme::SuggestedScheme;
     use crate::types::ty::{Scheme, Type};
@@ -84,12 +106,13 @@ mod tests {
             }
         }
 
-        fn adds_an_error(&self, errors_of: impl Fn(&Program) -> Diagnostics) -> bool {
+        fn adds_an_error(&self, errors_of: impl Fn(&Program, OpenSchemes) -> Diagnostics) -> bool {
             let reported = Self::error(DiagnosticCode::MISMATCHED_TYPES, Self::REPORTED);
             let scheme = Scheme::monomorphic(Type::unit());
             let text = PastedType::new(String::new());
             let suggested = SuggestedScheme::new(scheme, text, &FieldTraitBindings::default());
-            SignatureTrial::new(self.source.program(), &reported.into_iter().collect())
+            let reported = reported.into_iter().collect();
+            SignatureTrial::new(self.source.program(), OpenSchemes::default(), &reported)
                 .adds_an_error(self.source.binding_named("half"), &suggested, errors_of)
         }
 
@@ -99,7 +122,25 @@ mod tests {
         }
 
         fn counts_as_added(found: Option<Diagnostic>) -> bool {
-            Self::new().adds_an_error(|_| found.clone().into_iter().collect())
+            Self::found_beside_hidden(found, None)
+        }
+
+        fn found_beside_hidden(found: Option<Diagnostic>, hidden: Option<Diagnostic>) -> bool {
+            Self::new().adds_an_error(|program, _| {
+                let errors = if Self::is_signed(program) {
+                    &found
+                } else {
+                    &hidden
+                };
+                errors.clone().into_iter().collect()
+            })
+        }
+
+        fn is_signed(program: &Program) -> bool {
+            (program.modules.iter().flat_map(|module| &module.items)).any(|item| {
+                matches!(item.kind, ItemKind::Signature(function, _)
+                    if program.bindings.get(function).name() == "half")
+            })
         }
     }
 
@@ -122,6 +163,19 @@ mod tests {
     }
 
     #[test]
+    fn an_error_that_the_program_hides_is_not_added() {
+        let hidden = TrialFixture::error(DiagnosticCode::MISMATCHED_TYPES, TrialFixture::ELSEWHERE);
+        assert!(!TrialFixture::found_beside_hidden(hidden.clone(), hidden));
+    }
+
+    #[test]
+    fn a_hidden_error_does_not_excuse_another() {
+        let hidden = TrialFixture::error(DiagnosticCode::MISMATCHED_TYPES, TrialFixture::ELSEWHERE);
+        let other = TrialFixture::error(DiagnosticCode::INFINITE_TYPE, TrialFixture::ELSEWHERE);
+        assert!(TrialFixture::found_beside_hidden(other, hidden));
+    }
+
+    #[test]
     fn a_warning_is_not_added() {
         let warning = TrialFixture::error(DiagnosticCode::INFINITE_TYPE, TrialFixture::ELSEWHERE)
             .map(|error| error.into_severity(Severity::Warning));
@@ -132,7 +186,7 @@ mod tests {
     fn the_tried_program_signs_the_function_once() {
         let fixture = TrialFixture::new();
         let half = fixture.source.binding_named("half");
-        fixture.adds_an_error(|signed| {
+        fixture.adds_an_error(|signed, _| {
             let items = signed.modules.iter().flat_map(|module| &module.items);
             let signed_functions: Vec<_> = items
                 .filter_map(|item| match item.kind {

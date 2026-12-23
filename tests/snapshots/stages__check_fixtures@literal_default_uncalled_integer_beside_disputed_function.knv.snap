@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_uncalled_integer_beside_disputed_function.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_uncalled_integer_beside_disputed_function.knv:9:24
+  |
+9 |                        half)))
+  |                        ^^^^ expected `f32`, found `float`
+  |
+  = note: `x` defaulted to `float`, because `half` is called with `float` and passed as a value with `f32`
+  = help: give `half` one parameter type with a `type` signature, such as `(type half (fn (float) float))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

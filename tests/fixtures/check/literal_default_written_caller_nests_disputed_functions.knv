@@ -1,0 +1,13 @@
+(defn inc (x) (+ x 1))
+
+(defn dec (x) (- x 1))
+
+(type go
+  (where ((a number)) (fn (a) a)))
+
+(defn go (x) (dec (inc x)))
+
+(defn main ()
+  (println (go 5))
+  (println (inc (the u8 5)))
+  (println (dec (the u8 5))))

@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_written_caller_nests_disputed_functions.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_written_caller_nests_disputed_functions.knv:8:24
+  |
+8 | (defn go (x) (dec (inc x)))
+  |                        ^ expected `int`, found `a`
+  |
+  = note: `x` defaulted to `int`, because `inc` is called with `a` and with `u8`
+  = help: give `inc` a type parameter with a `type` signature, such as `(type inc (where ((a number)) (fn (a) a)))`, so that each use takes its own type
+  = note: run `knave doc L0401` for an explanation

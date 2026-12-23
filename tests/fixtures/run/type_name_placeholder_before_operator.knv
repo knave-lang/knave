@@ -1,0 +1,15 @@
+(def named-int?
+  (rust "{name item} == \"int\" && *{0} == *{0}"
+    (where ((item partial-eq))
+      (fn ((ref item)) bool))))
+
+(type generic-named-int?
+  (where ((item partial-eq))
+    (fn ((ref item)) bool)))
+
+(defn generic-named-int? (item) (named-int? item))
+
+(defn main ()
+  (println (named-int? (ref 1)))
+  (println (generic-named-int? (ref 1)))
+  (println (generic-named-int? (ref true))))

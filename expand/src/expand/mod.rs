@@ -122,6 +122,7 @@ mod trait_methods;
 mod try_check;
 mod type_expr;
 mod type_note;
+mod type_parameter_problems;
 mod type_parameters;
 mod type_placeholder_problems;
 

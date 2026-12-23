@@ -38,7 +38,7 @@ fn adder() -> impl Fn(i64) -> i64 {
 }
 
 fn converted(x: usize) -> i64 {
-    crate::rt::convert::<i64, _>(x)
+    crate::rt::convert::<i64, _>(x, "int")
 }
 
 fn count_down(mut n: i64) -> i64 {
@@ -74,7 +74,7 @@ fn chosen_count(numbers: Vec<i64>) -> usize {
 
 fn fixed_by_the_call() {
     let x: usize = 4;
-    println!("{}", crate::rt::convert::<i64, _>(x));
+    println!("{}", crate::rt::convert::<i64, _>(x, "int"));
     println!("{}", "ab".len());
     println!("{}", twice(3));
     println!("{}", 1 + twice(3));
@@ -82,7 +82,7 @@ fn fixed_by_the_call() {
     println!("{}", numbered_leaf(x));
     println!("{}", "abc".len());
     println!("{}", crate::rt::length("pear".len()));
-    println!("{}", crate::rt::convert::<i64, _>(4_usize));
+    println!("{}", crate::rt::convert::<i64, _>(4_usize, "int"));
     println!("{}", Garage { spots: 5 }.size());
     println!("{}", adder()(3));
     println!("{}", half(3).unwrap());
@@ -138,11 +138,11 @@ fn fixed_by_the_written_type_of_a_template() {
         result
     });
     println!("{}", {
-        let result: i64 = crate::rt::convert(4_usize);
+        let result: i64 = crate::rt::convert(4_usize, "int");
         result
     });
     println!("{}", {
-        let result: i64 = crate::rt::convert(4_usize);
+        let result: i64 = crate::rt::convert(4_usize, "int");
         result
     });
     println!("{}", {
@@ -518,7 +518,7 @@ mod rt {
 
     #[inline]
     #[track_caller]
-    pub fn convert<To: Integer, From: Integer>(value: From) -> To {
+    pub fn convert<To: Integer, From: Integer>(value: From, shown_target: &str) -> To {
         let signed = From::try_from(-1_i128).is_ok();
         let converted = if signed {
             TryInto::<i128>::try_into(value)
@@ -531,18 +531,15 @@ mod rt {
         };
         match converted {
             Some(converted) => converted,
-            None => conversion_overflow::<To, From>(value),
+            None => conversion_overflow(value, shown_target),
         }
     }
 
     #[cold]
     #[inline(never)]
     #[track_caller]
-    fn conversion_overflow<To: Integer, From: Integer>(value: From) -> ! {
-        panic!(
-            "attempt to convert {value} to `{}` with overflow",
-            std::any::type_name::<To>()
-        )
+    fn conversion_overflow<From: Integer>(value: From, shown_target: &str) -> ! {
+        panic!("attempt to convert {value} to `{shown_target}` with overflow")
     }
 
     #[inline]

@@ -3,7 +3,7 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/template_binder_in_type_template.knv
 ---
-error[L0222]: a `deftype` template cannot name `!item`
+error[L0222]: a `deftype` template cannot name `{!item}`
  --> check/template_binder_in_type_template.knv:1:29
   |
 1 | (deftype (boxed item) (rust "{!item}"))

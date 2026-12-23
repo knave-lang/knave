@@ -2,7 +2,7 @@ use std::sync::OnceLock;
 
 use super::{ArgumentRole, ExpressionEmitter};
 use crate::core::{ParsedTemplate, Piece, ReferenceKind, RustTemplate};
-use crate::emit::fragment::Code;
+use crate::emit::type_arguments::TypeArguments;
 use crate::emit::type_context::TypeContext;
 use crate::source::Span;
 use crate::types::{
@@ -51,7 +51,7 @@ impl ExpressionEmitter<'_> {
         &mut self,
         template: &RustTemplate,
         arguments: &[TypedArgument],
-        types: &[(String, Code)],
+        types: &TypeArguments<'_>,
         span: Span,
     ) -> Option<CompoundAssignment> {
         let (value, places) = arguments.split_last()?;
@@ -105,14 +105,14 @@ impl ExpressionEmitter<'_> {
         template: &RustTemplate,
         target: &str,
         places: &[TypedArgument],
-        types: &[(String, Code)],
+        types: &TypeArguments<'_>,
         span: Span,
     ) -> String {
         let target_template = RustTemplate {
             template: target.into(),
             ..template.clone()
         };
-        self.template_call(&target_template, places, types.to_vec(), span)
+        self.template_call(&target_template, places, types.clone(), span)
             .text()
     }
 

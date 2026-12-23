@@ -64,7 +64,7 @@ where
             kind: TypedExprKind::Control(TypedControl::Match(TypedMatch {
                 value: Box::new(value),
                 arms,
-                coverage,
+                coverage: Box::new(coverage),
             })),
             ty,
             span: self.span,

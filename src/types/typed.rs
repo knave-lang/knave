@@ -122,7 +122,7 @@ pub enum TypedControl {
 pub struct TypedMatch {
     pub value: Box<TypedExpr>,
     pub arms: Vec<TypedArm>,
-    pub coverage: ArmCoverage,
+    pub coverage: Box<ArmCoverage>,
 }
 
 #[derive(Clone, Debug)]

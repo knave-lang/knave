@@ -48,6 +48,9 @@ impl Holdings {
     }
 
     pub fn merged(mut self, other: Self) -> Self {
+        if self.is_empty() && self.captures.is_empty() {
+            return other;
+        }
         self.loans.extend(other.loans.loans());
         self.captures.extend(&other.captures);
         self.values.extend(other.values.iter());

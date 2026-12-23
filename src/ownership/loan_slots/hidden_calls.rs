@@ -11,20 +11,25 @@ impl<'p> HiddenCalls<'p> {
     }
 
     pub fn arguments_in<'t>(&self, ty: &'t Type) -> Vec<&'t Type> {
-        let Type::Named(binding, arguments) = ty else {
-            return self.arguments_in_each(ty.parts());
-        };
-        let (hidden, shown): (Vec<_>, Vec<_>) = (arguments.iter().enumerate())
-            .partition(|(index, _)| self.reaches_a_function((*binding, *index), &mut Vec::new()));
-        let mut found = self.arguments_in_each(shown.into_iter().map(|(_, argument)| argument));
-        found.extend(hidden.into_iter().map(|(_, argument)| argument));
+        let mut found = Vec::new();
+        self.collect(ty, &mut found);
         found
     }
 
-    fn arguments_in_each<'t>(&self, types: impl IntoIterator<Item = &'t Type>) -> Vec<&'t Type> {
-        (types.into_iter())
-            .flat_map(|ty| self.arguments_in(ty))
-            .collect()
+    fn collect<'t>(&self, ty: &'t Type, found: &mut Vec<&'t Type>) {
+        match ty {
+            Type::Named(owner, arguments) => {
+                for (index, argument) in arguments.iter().enumerate() {
+                    if self.reaches_a_function((*owner, index), &mut Vec::new()) {
+                        found.push(argument);
+                    } else {
+                        self.collect(argument, found);
+                    }
+                }
+            }
+            Type::Ref(_, inner) | Type::Mut(_, inner) => self.collect(inner, found),
+            _ => {}
+        }
     }
 
     fn reaches_a_function(

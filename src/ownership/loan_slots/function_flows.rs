@@ -39,10 +39,17 @@ impl<'t> FunctionFlows<'t> {
         target: SlotOrigin<'t>,
         slots: TypeSlots<'_>,
     ) -> bool {
+        if self.turn_nothing() && !matches!(source, SlotOrigin::Function(_)) {
+            return false;
+        }
         let given = self.given_from(source, slots);
         given.contains(&target)
             || self.given_to_hidden_calls.contains(&source)
             || FunctionFlow::share_an_origin(&given, &self.given_to_hidden_calls)
+    }
+
+    fn turn_nothing(&self) -> bool {
+        self.functions.is_empty() && self.given_to_hidden_calls.is_empty()
     }
 
     fn given_from(&self, source: SlotOrigin<'t>, slots: TypeSlots<'_>) -> Vec<SlotOrigin<'t>> {

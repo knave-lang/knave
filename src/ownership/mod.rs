@@ -146,6 +146,7 @@ mod stored;
 mod stored_definitions;
 mod subtree;
 mod sunk_closures;
+mod template_links;
 mod text;
 mod trait_slices;
 mod uncoerced_parameters;

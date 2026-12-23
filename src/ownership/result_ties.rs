@@ -8,6 +8,7 @@ use super::callee_signatures::CalleeSignatures;
 use super::kept_by_result::KeptByResult;
 use super::loan_slots::SlotLinks;
 use super::signature_ties::SignatureTies;
+use super::template_links::TemplateLinks;
 use crate::core::BindingId;
 use crate::types::{
     LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions, TemplateTies, Type,
@@ -20,6 +21,7 @@ pub struct ResultTies<'p> {
     pipelines: Pipelines<'p>,
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
     links_by_parameter: RefCell<FxHashMap<(BindingId, usize), Rc<SlotLinks>>>,
+    links_by_template: TemplateLinks,
 }
 
 impl CallTies for ResultTies<'_> {
@@ -34,18 +36,17 @@ impl CallTies for ResultTies<'_> {
     }
 
     fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
-            return Rc::new(self.callees.links(callee, position));
-        };
-        let parameter = (function, position);
-        if let Some(known) = self.links_by_parameter.borrow().get(&parameter) {
-            return Rc::clone(known);
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+                self.function_links((*function, position), callee)
+            }
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.has_written_type() => {
+                let parameter = (Rc::clone(&template.template), position);
+                let find = || self.callees.links(callee, position);
+                (self.links_by_template).remembered(parameter, &callee.ty, find)
+            }
+            _ => Rc::new(self.callees.links(callee, position)),
         }
-        let links = Rc::new(self.callees.links(callee, position));
-        self.links_by_parameter
-            .borrow_mut()
-            .insert(parameter, Rc::clone(&links));
-        links
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
@@ -61,6 +62,7 @@ impl<'p> ResultTies<'p> {
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
             ties_by_function: RefCell::default(),
             links_by_parameter: RefCell::default(),
+            links_by_template: TemplateLinks::default(),
         }
     }
 
@@ -68,6 +70,17 @@ impl<'p> ResultTies<'p> {
         let (definition, lambda) = self.callees.function(callee)?;
         let ties = SignatureTies::of(self.program, definition, lambda);
         Some((ties, &definition.value.ty))
+    }
+
+    fn function_links(&self, parameter: (BindingId, usize), callee: &TypedExpr) -> Rc<SlotLinks> {
+        if let Some(known) = self.links_by_parameter.borrow().get(&parameter) {
+            return Rc::clone(known);
+        }
+        let links = Rc::new(self.callees.links(callee, parameter.1));
+        self.links_by_parameter
+            .borrow_mut()
+            .insert(parameter, Rc::clone(&links));
+        links
     }
 
     fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {

@@ -33,6 +33,9 @@ impl SlotLinks {
     }
 
     pub fn then(&self, next: &Self) -> Self {
+        if *self == SlotMove::STAY.into() {
+            return next.clone();
+        }
         let mut links = Self::default();
         for first in self.moves() {
             for second in next.moves() {

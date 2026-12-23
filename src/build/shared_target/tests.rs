@@ -351,3 +351,19 @@ fn a_dependency_recorded_by_its_package_stays() {
     let fingerprint = fixture.output(".fingerprint/fake-shapes-dddddddddddddddd");
     assert!(fingerprint.exists());
 }
+
+#[test]
+fn a_record_that_a_stopped_command_left_unfinished_keeps_nothing() {
+    let fixture = SharedTargetFixture::new("unfinished");
+    fixture.build_with_dependency(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    let records = fixture
+        .target()
+        .join(format!("{}-programs", Language::NAME));
+    fs::rename(
+        records.join("debug-app_11111111"),
+        records.join(".1-debug-app_11111111"),
+    )
+    .expect("the record is writable");
+    fixture.sweep();
+    assert!(!fixture.output(SharedTargetFixture::DEPENDENCY).exists());
+}

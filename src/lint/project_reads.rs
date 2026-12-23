@@ -10,7 +10,6 @@ use super::public_exports::PublicExports;
 use super::rule_failure::RuleFailure;
 use super::rule_host::{ProgramFacts, RuleHost};
 use super::rule_program::RuleProgram;
-use super::spanned_forms::SpannedForms;
 use super::test_only_exports::TestOnlyExports;
 use crate::core::{BindingId, CoreModule, References};
 use crate::diagnostic::Diagnostic;
@@ -24,6 +23,7 @@ pub struct ProjectReads<'f, 'r> {
     rules: &'r RuleProgram,
     sources: &'r SourceMap,
     readers: ExportReaders,
+    step_limit: u64,
 }
 
 struct ReadModule<'p> {
@@ -39,7 +39,13 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
             rules,
             sources,
             readers: ExportReaders::default(),
+            step_limit: StepBudget::DEFAULT_LIMIT,
         }
+    }
+
+    #[cfg(test)]
+    pub fn with_step_limit(self, step_limit: u64) -> Self {
+        Self { step_limit, ..self }
     }
 
     pub fn add(&mut self, program: &Program) -> Result<(), RuleFailure> {
@@ -147,8 +153,7 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
         for binding in read.exports() {
             if let Some(key) = self.key(read.program, binding) {
                 let name = read.program.bindings.get(binding).name();
-                let binder = SpannedForms::symbol(name, read.span);
-                if host.is_kept(binder, StepBudget::DEFAULT_LIMIT)? {
+                if host.is_kept(name, read.span, self.step_limit)? {
                     self.readers.add_used_unseen([key]);
                 } else {
                     self.readers.add_export(key);
@@ -196,5 +201,24 @@ impl ReadModule<'_> {
 
     fn definitions(&self) -> impl Iterator<Item = BindingId> {
         self.module.definitions().map(|(binding, _)| binding)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ProjectReads;
+    use crate::lint::expanded_source::ExpandedSource;
+    use crate::lint::project_files::ProjectFiles;
+    use crate::lint::rule_program::RuleProgram;
+
+    #[test]
+    fn a_kept_test_past_its_step_limit_does_not_fail_the_reads() {
+        const ONE_STEP: u64 = 1;
+        let source = ExpandedSource::expand("(export area)\n(defn area (width) width)");
+        let rules = RuleProgram::expand_from_sources().expect("the lint rules expand");
+        let files = ProjectFiles::default();
+        let mut reads =
+            ProjectReads::new(&files, &rules, source.sources()).with_step_limit(ONE_STEP);
+        assert!(reads.add(source.program()).is_ok());
     }
 }

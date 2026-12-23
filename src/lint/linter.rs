@@ -10,10 +10,9 @@ use super::rule_failure::RuleFailure;
 use super::rule_host::{ProgramFacts, RuleHost};
 use super::rule_program::RuleProgram;
 use super::rule_target::RuleTarget;
-use super::spanned_forms::SpannedForms;
 use super::test_only_exports::TestOnlyExports;
 use crate::core::BindingId;
-use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics};
+use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::expand::Program;
 use crate::interpret::{StepBudget, Warnings};
 use crate::source::{SourceMap, Span};
@@ -102,10 +101,7 @@ impl<'p> Linter<'p> {
         span: Span,
     ) -> Result<bool, Diagnostic> {
         let name = self.program.bindings.get(binding).name();
-        match host.is_kept(SpannedForms::symbol(name, span), self.step_limit) {
-            Err(failure) if Self::passed_budget(&failure) => Ok(true),
-            answer => answer,
-        }
+        host.is_kept(name, span, self.step_limit)
     }
 
     fn facts<'n>(&'n self, names: &'n BoundNames) -> ProgramFacts<'n> {
@@ -159,15 +155,11 @@ impl<'p> Linter<'p> {
             let call = target.call(rule.clone(), rules.entries(), self.step_limit);
             match host.check_rule(call) {
                 Ok(()) => {}
-                Err(failure) if Self::passed_budget(&failure) => skipped.push(rule.to_string()),
+                Err(failure) if RuleHost::passed_budget(&failure) => skipped.push(rule.to_string()),
                 Err(failure) => return Err(failure),
             }
         }
         Ok(skipped)
-    }
-
-    fn passed_budget(failure: &Diagnostic) -> bool {
-        failure.code() == Some(&DiagnosticCode::MACRO_STEP_LIMIT)
     }
 }
 

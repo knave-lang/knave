@@ -8,11 +8,11 @@ use super::emitted_types::EmittedTypes;
 use super::field_trait_path::FieldTraitPath;
 use super::fresh_lifetimes::FreshLifetimes;
 use super::function_borrow::FunctionBorrow;
-use super::opaque_borrows::OpaqueBorrows;
 use super::plan::EmitPlan;
 use crate::core::{BindingId, ModuleId, Piece};
 use crate::types::{
-    Bound, ClosureKind, GenericId, GenericParam, Lifetime, RustType, TraitTable, Type, TypedProgram,
+    Bound, ClosureKind, GenericId, GenericParam, Lifetime, OpaqueBorrows, RustType, TraitTable,
+    Type, TypedProgram,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]

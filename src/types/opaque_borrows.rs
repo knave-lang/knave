@@ -1,7 +1,9 @@
 use rustc_hash::FxHashSet;
 
+use super::rust_types::RustType;
+use super::ty::{Lifetime, Type};
+use super::typed::TypedProgram;
 use crate::core::BindingId;
-use crate::types::{Lifetime, RustType, Type, TypedProgram};
 
 pub struct OpaqueBorrows<'a> {
     program: &'a TypedProgram,

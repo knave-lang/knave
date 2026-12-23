@@ -17,7 +17,8 @@ use super::trait_use_search::TraitUseSearch;
 use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{
-    DefinitionTable, ProgramReach, Type, TypedDefinition, TypedExprKind, TypedProgram,
+    DefinitionLookup, DefinitionTable, ProgramReach, Type, TypedDefinition, TypedExprKind,
+    TypedProgram,
 };
 
 pub type EmittedModule = (ModuleId, Vec<String>);
@@ -351,6 +352,12 @@ impl<'p> EmitPlan<'p> {
             span,
             first_info.span(),
         )
+    }
+}
+
+impl<'p> DefinitionLookup<'p> for EmitPlan<'p> {
+    fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
+        EmitPlan::definition(self, binding)
     }
 }
 

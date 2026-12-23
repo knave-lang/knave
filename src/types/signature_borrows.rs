@@ -1,5 +1,6 @@
 use super::opaque_borrows::OpaqueBorrows;
-use crate::types::{Type, TypedProgram};
+use super::ty::Type;
+use super::typed::TypedProgram;
 
 pub struct SignatureBorrows<'a> {
     program: &'a TypedProgram,

@@ -30,11 +30,11 @@ impl<'p, 'r> HelperClosures<'p, 'r> {
                 && let Some(closure) = HelperValue::closure_in(value)
                 && self.returned.contains(&LambdaAddress::of(closure))
             {
-                self.helpers.push(HelperClosure {
-                    binding: binder.binding,
+                self.helpers.push(HelperClosure::new(
+                    binder.binding,
                     closure,
-                    later: &block.items[position + 1..],
-                });
+                    &block.items[position + 1..],
+                ));
             }
         }
     }

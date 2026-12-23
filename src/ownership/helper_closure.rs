@@ -6,15 +6,30 @@ use crate::core::BindingId;
 use crate::types::{PassedCall, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub struct HelperClosure<'p> {
-    pub binding: BindingId,
-    pub closure: &'p TypedLambda,
-    pub later: &'p [TypedBodyItem],
+    binding: BindingId,
+    closure: &'p TypedLambda,
+    later: &'p [TypedBodyItem],
 }
 
 impl<'p> HelperClosure<'p> {
-    pub fn is_followed_by_a_use_of(&self, local: BindingId) -> bool {
-        self.later_expressions()
-            .any(|expr| expr.mentions_local(local))
+    pub fn new(binding: BindingId, closure: &'p TypedLambda, later: &'p [TypedBodyItem]) -> Self {
+        Self {
+            binding,
+            closure,
+            later,
+        }
+    }
+
+    pub fn binding(&self) -> BindingId {
+        self.binding
+    }
+
+    pub fn closure(&self) -> &'p TypedLambda {
+        self.closure
+    }
+
+    pub fn address(&self) -> LambdaAddress {
+        LambdaAddress::of(self.closure)
     }
 
     pub fn captures_any(&self, locals: &FxHashSet<BindingId>) -> bool {

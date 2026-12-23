@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
 use super::bound_closure_kinds::BoundClosureKinds;
 use super::bound_field_moves::BoundFieldMoves;
@@ -31,18 +31,18 @@ use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    ClosureKind, CopyRules, FieldPlace, GenericId, GenericParam, InferredCopies, PassedCall,
-    Pipelines, TemplateBorrows, Type, TypeDeclarations, TypedArgument, TypedAssignment, TypedBlock,
-    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-    TypedProgram, TypedStructExpr,
+    ClosureKind, CopyRules, FieldPlace, InferredCopies, PassedCall, Pipelines, TemplateBorrows,
+    Type, TypeDeclarations, TypedArgument, TypedAssignment, TypedBlock, TypedBodyItem,
+    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram,
+    TypedStructExpr,
 };
 
 pub struct MoveChecker<'a> {
+    program: &'a TypedProgram,
     copy: CopyRules<'a>,
     types: &'a TypeDeclarations,
     bindings: &'a BindingArena,
     template_borrows: &'a TemplateBorrows,
-    generics: &'a FxHashMap<GenericId, GenericParam>,
     pipelines: Pipelines<'a>,
     stored_definitions: &'a StoredDefinitions,
     changed: ChangedValues,
@@ -66,11 +66,11 @@ impl<'a> MoveChecker<'a> {
     ) -> Self {
         let types = program.declarations.types();
         Self {
+            program,
             copy: CopyRules::new(&program.declarations, &program.generics),
             types,
             bindings: &program.bindings,
             template_borrows: &program.template_borrows,
-            generics: &program.generics,
             pipelines: Pipelines::new(types.rust_types()),
             stored_definitions,
             changed: ChangedValues::default(),
@@ -396,8 +396,8 @@ impl<'a> MoveChecker<'a> {
             MovedCaptures::new(&self.copy, self.types).when_made(lambda, self.closure_kinds.owned())
         {
             let site = captured.site(self.bindings);
-            self.moved
-                .move_field(captured.place.root, captured.path, site);
+            let root = captured.root();
+            self.moved.move_field(root, captured.into_path(), site);
         }
     }
 
@@ -492,29 +492,21 @@ impl<'a> MoveChecker<'a> {
         if self.records_inferred_copy(place, span) || !self.reported.insert(binding) {
             return;
         }
-        let moved_use = MovedUse { place, span, site };
+        let moved_use = MovedUse::new(place, span, site);
         let offered = self.use_after_move_diagnostic(&moved_use);
         let pending = self.bound_field_moves.offer(site, offered, |site| {
-            self.use_after_move_diagnostic(&MovedUse { site, ..moved_use })
+            self.use_after_move_diagnostic(&moved_use.after(site))
         });
         self.diagnostics.push(pending);
     }
 
     fn use_after_move_diagnostic(&self, moved_use: &MovedUse) -> Diagnostic {
-        MovedUseHelp {
-            copy: &self.copy,
-            bindings: self.bindings,
-            generics: self.generics,
-            pipelines: self.pipelines,
-            parameters: &self.parameters,
-            changed: &self.changed,
-        }
-        .explained(moved_use, self.moved_value(moved_use))
+        MovedUseHelp::new(self.program, &self.parameters, &self.changed)
+            .explained(moved_use, self.moved_value(moved_use))
     }
 
     fn moved_value(&self, moved_use: &MovedUse) -> Diagnostic {
-        let site = moved_use.site;
-        let moved_place = site.moved_place(self.bindings.get(moved_use.place.root).name());
+        let moved_place = moved_use.moved_place(self.bindings);
         if moved_use.moved_by(&self.moved_by_earlier_pass) {
             MovedValueProblems::use_after_earlier_pass_move(moved_place, moved_use.spans())
         } else {

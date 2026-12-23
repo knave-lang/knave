@@ -12,10 +12,10 @@ pub struct CapturedUse<'u> {
 
 impl<'u> CapturedUse<'u> {
     pub fn of(moved_use: &MovedUse<'u>, changed: &ChangedValues) -> Option<Self> {
-        let MoveSite::Captured { place, .. } = moved_use.site else {
+        let MoveSite::Captured { place, .. } = moved_use.site() else {
             return None;
         };
-        let used = moved_use.place;
+        let used = moved_use.place();
         Some(Self {
             captured: place.written(),
             is_shared_by_identity: changed.is_changed(used.root)

@@ -3,16 +3,28 @@ use std::rc::Rc;
 use super::moved_place::MovedPlace;
 use super::moved_values::{FieldPath, MoveSite};
 use super::moving_read::MovingRead;
-use crate::core::BindingArena;
+use crate::core::{BindingArena, BindingId};
 use crate::types::{FieldPlace, TypedExpr};
 
 pub struct MovedCapture<'l> {
-    pub place: Rc<FieldPlace<'l>>,
-    pub read: &'l TypedExpr,
-    pub path: FieldPath,
+    place: Rc<FieldPlace<'l>>,
+    read: &'l TypedExpr,
+    path: FieldPath,
 }
 
-impl MovedCapture<'_> {
+impl<'l> MovedCapture<'l> {
+    pub fn new(place: Rc<FieldPlace<'l>>, read: &'l TypedExpr, path: FieldPath) -> Self {
+        Self { place, read, path }
+    }
+
+    pub fn root(&self) -> BindingId {
+        self.place.root
+    }
+
+    pub fn into_path(self) -> FieldPath {
+        self.path
+    }
+
     pub fn site(&self, bindings: &BindingArena) -> MoveSite {
         MoveSite::Captured {
             read: MovingRead::of(self.read),

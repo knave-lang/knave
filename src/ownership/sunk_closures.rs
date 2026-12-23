@@ -121,7 +121,7 @@ impl<'p, 'k> HostSearch<'p, 'k> {
         candidates
             .into_iter()
             .filter(|(helper, _)| self.reads_the_same(helper, &changes))
-            .map(|(helper, host)| (LambdaAddress::of(helper.closure), host))
+            .map(|(helper, host)| (helper.address(), host))
             .collect()
     }
 
@@ -140,25 +140,23 @@ impl<'p, 'k> HostSearch<'p, 'k> {
     ) -> bool {
         let closures = (self.closures.iter()).flat_map(|closure| closure.body.expressions());
         let changed = changes.made_by(closures.chain(helper.later_expressions()));
-        !helper.captures_any(&changed) && self.kinds.only_reads(helper.binding)
+        !helper.captures_any(&changed) && self.kinds.only_reads(helper.binding())
     }
 
-    fn shares_a_moved_capture(&self, helper: &HelperClosure) -> bool {
+    fn shares_a_moved_capture(&self, helper: &HelperClosure<'p>) -> bool {
         self.captures
-            .when_made(helper.closure, &self.bound)
+            .when_made(helper.closure(), &self.bound)
             .iter()
-            .map(|captured| captured.place.root)
-            .any(|local| {
-                helper.is_followed_by_a_use_of(local)
-                    || self.is_read_by_another_closure(local, helper.closure)
-            })
+            .map(|captured| captured.root())
+            .any(|local| self.is_read_outside(helper, local))
     }
 
-    fn is_read_by_another_closure(&self, local: BindingId, closure: &TypedLambda) -> bool {
+    fn is_read_outside(&self, helper: &HelperClosure<'p>, local: BindingId) -> bool {
         self.closures
             .iter()
-            .filter(|other| LambdaAddress::of(other) != LambdaAddress::of(closure))
+            .filter(|other| LambdaAddress::of(other) != helper.address())
             .flat_map(|other| other.body.expressions())
+            .chain(helper.later_expressions())
             .any(|expr| expr.mentions_local(local))
     }
 

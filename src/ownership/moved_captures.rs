@@ -81,10 +81,9 @@ impl<'a> MovedCaptures<'a> {
         let place = Rc::new(place);
         self.moved_fields(&extent)
             .into_iter()
-            .map(|field| MovedCapture {
-                place: Rc::clone(&place),
-                read,
-                path: path.iter().cloned().chain(field).collect(),
+            .map(|field| {
+                let path = path.iter().cloned().chain(field).collect();
+                MovedCapture::new(Rc::clone(&place), read, path)
             })
             .collect()
     }

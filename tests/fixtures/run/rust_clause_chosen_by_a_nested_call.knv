@@ -8,23 +8,28 @@
 
 (deftrait twins
   (rust "crate::Twins")
-  (with (ref tick) (pair i64 str))
+  (where (held)
+    (with (ref held) (pair i64 str)))
 
-  (with (ref tick) (pair bool str)))
+  (where (held)
+    (with (ref held) (pair bool str))))
 
 (deftrait link
   (rust "crate::Link")
-  (with (ref tick) (pair i64 bool))
+  (where (held)
+    (with (ref held) (pair i64 bool)))
 
-  (with (ref tick) (pair bool i64)))
+  (where (held)
+    (with (ref held) (pair bool i64))))
 
 (deftrait settles
   (rust "crate::Settles")
-  (with (ref tick) i64))
+  (where (held) (with (ref held) i64)))
 
 (deftrait gives
   (rust "crate::Gives")
-  (with (ref tick) (ref tick)))
+  (where (held)
+    (with (ref held) (ref held))))
 
 (def give
   (rust "std::convert::identity({0})"

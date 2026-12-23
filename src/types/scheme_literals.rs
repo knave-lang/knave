@@ -50,20 +50,26 @@ impl SchemeLiterals {
         if instances.is_empty() {
             return;
         }
-        let open_type = |var: TypeVar| match unifier.shallow(&Type::Var(var)) {
-            Type::Var(open) => Some(open),
-            _ => None,
-        };
+        let mut open_uses = Self::uses_by_open_type(instances, unifier);
+        for number in numbers {
+            if let Type::Var(open) = unifier.shallow(&Type::Var(number)) {
+                open_uses.remove(&open);
+            }
+        }
+        self.open_uses = open_uses.into_values().collect();
+    }
+
+    fn uses_by_open_type(
+        instances: Vec<(GenericId, TypeVar)>,
+        unifier: &Unifier,
+    ) -> BTreeMap<TypeVar, OpenUse> {
         let mut open_uses: BTreeMap<TypeVar, OpenUse> = BTreeMap::new();
         for (generic, var) in instances {
-            if let Some(open) = open_type(var) {
+            if let Type::Var(open) = unifier.shallow(&Type::Var(var)) {
                 open_uses.entry(open).or_default().receive(generic);
             }
         }
-        for open in numbers.into_iter().filter_map(open_type) {
-            open_uses.remove(&open);
-        }
-        self.open_uses = open_uses.into_values().collect();
+        open_uses
     }
 
     pub(super) fn open_uses(&self) -> &[OpenUse] {

@@ -26,6 +26,7 @@ impl<C: TemplateSchemes + SchemeInstantiation> ExpressionForm<C> for InlineRust<
     ) -> Result<TypedExpr, Diagnostic> {
         let scheme = context.lower_template(self.template)?;
         context.register_inline(&self.template.template, &scheme);
+        context.record_inline_template(self.span);
         Ok(TypedExpr {
             kind: TypedExprKind::Leaf(TypedLeaf::Rust(self.template.clone())),
             ty: context.instantiate(&scheme),
@@ -41,6 +42,7 @@ mod tests {
     use super::InlineRust;
     use crate::core::{PrimitiveType, RustTemplate, TypeExpr, TypeExprKind};
     use crate::diagnostic::Diagnostic;
+    use crate::source::Span;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{ExpressionForm, SchemeInstantiation, TemplateSchemes};
     use crate::types::ty::{Scheme, Type};
@@ -48,6 +50,7 @@ mod tests {
     #[derive(Default)]
     struct TemplateFixture {
         registered: Vec<Rc<str>>,
+        recorded: Vec<Span>,
     }
 
     impl TemplateFixture {
@@ -83,6 +86,10 @@ mod tests {
         fn register_inline(&mut self, text: &Rc<str>, _scheme: &Scheme) {
             self.registered.push(text.clone());
         }
+
+        fn record_inline_template(&mut self, span: Span) {
+            self.recorded.push(span);
+        }
     }
 
     impl SchemeInstantiation for TemplateFixture {
@@ -96,6 +103,13 @@ mod tests {
         let mut fixture = TemplateFixture::default();
         fixture.type_template();
         assert_eq!(fixture.registered, [Rc::from("1")]);
+    }
+
+    #[test]
+    fn an_inline_template_is_recorded_at_its_span() {
+        let mut fixture = TemplateFixture::default();
+        fixture.type_template();
+        assert_eq!(fixture.recorded, [FormFixtures::span()]);
     }
 
     #[test]

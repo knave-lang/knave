@@ -2,7 +2,6 @@ use super::check_round::CheckRound;
 use super::checked_program_owners::CheckedProgramOwners;
 use super::declarations::DeclaredGenerics;
 use super::fields::FieldReaders;
-use super::macro_facts::MacroFacts;
 use super::open_round_end::OpenRoundEnd;
 use super::ownership_facts::OwnershipFacts;
 use super::round_failure::RoundFailure;
@@ -54,10 +53,7 @@ impl CheckedProgramAssembly {
             entry: program.entry.module,
             entry_function: program.entry.function,
             bindings: owners.bindings,
-            macros: MacroFacts::new(
-                owners.collected.call_origins,
-                owners.records.macro_field_reads,
-            ),
+            macros: owners.records.macros,
             declarations: owners.declarations,
             structural_uses: owners.records.structural_uses,
             associated_generics: generics.associated_types,

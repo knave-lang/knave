@@ -42,7 +42,7 @@ impl<'p> UserRust<'p> {
     pub(super) fn writes_template(&self, function: &TypedExpr) -> bool {
         matches!(&function.kind, TypedExprKind::Leaf(TypedLeaf::Rust(template))
             if template.has_written_type())
-            && !(self.program.macros).is_introduced_by_the_prelude(function.span)
+            && (self.program.macros).is_template_of_the_program(function.span)
     }
 
     fn writes(&self, binding: BindingId) -> bool {

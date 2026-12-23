@@ -247,6 +247,16 @@ impl TemplateSchemes for TypeChecker {
             .template_borrows
             .register(TemplateName::Inline(text), scheme, rust_types);
     }
+
+    fn record_inline_template(&mut self, span: Span) {
+        let is_of_the_prelude = self
+            .collected
+            .call_origins
+            .is_introduced_by_the_prelude(span);
+        if !is_of_the_prelude {
+            self.records.macros.record_program_template(span);
+        }
+    }
 }
 
 impl SchemeInstantiation for TypeChecker {

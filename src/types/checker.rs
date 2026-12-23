@@ -440,7 +440,7 @@ impl TypeChecker {
     pub(super) fn record_macro_field_read(&mut self, label: &crate::core::FieldLabel, span: Span) {
         let origins = &self.collected.call_origins;
         if let (None, Some(name)) = (origins.macro_name(label.span), origins.macro_name(span)) {
-            self.records.macro_field_reads.insert(span, name);
+            self.records.macros.record_field_reader(span, name);
         }
     }
 
@@ -1049,7 +1049,7 @@ mod tests {
             };
             let span = MacroCallSites::span(read);
             self.checker.record_macro_field_read(&label, span);
-            self.checker.records.macro_field_reads.get(&span).cloned()
+            self.checker.records.macros.field_reader(span).cloned()
         }
     }
 

@@ -1,22 +1,25 @@
 use super::destructor_moves::DestructorMove;
-use crate::diagnostic::Diagnostics;
+use crate::diagnostic::{Diagnostic, Diagnostics};
 
 #[derive(Default)]
-pub struct DestructorMoveReports {
+pub struct PartMoveReports {
     decided: Diagnostics,
     undecided: Diagnostics,
 }
 
-impl DestructorMoveReports {
+impl PartMoveReports {
     pub fn add(&mut self, moves: Vec<DestructorMove<'_>>) {
         for found in moves {
-            let reports = if found.is_decided() {
-                &mut self.decided
+            if found.is_decided() {
+                self.decided.push(found.into_diagnostic());
             } else {
-                &mut self.undecided
-            };
-            reports.push(found.into_diagnostic());
+                self.add_undecided(found.into_diagnostic());
+            }
         }
+    }
+
+    pub fn add_undecided(&mut self, diagnostic: Diagnostic) {
+        self.undecided.push(diagnostic);
     }
 
     pub fn into_decided(self) -> Diagnostics {

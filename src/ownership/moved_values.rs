@@ -19,6 +19,7 @@ pub enum MoveSite {
         read: MovingRead,
         place: MovedPlace,
         whole: Option<TakenWhole>,
+        is_decided: bool,
     },
 }
 
@@ -36,6 +37,13 @@ impl MoveSite {
     pub fn read(&self) -> MovingRead {
         match self {
             Self::Whole(read) | Self::Field { read, .. } | Self::Captured { read, .. } => *read,
+        }
+    }
+
+    pub fn is_decided(&self) -> bool {
+        match self {
+            Self::Whole(_) | Self::Field { .. } => true,
+            Self::Captured { is_decided, .. } => *is_decided,
         }
     }
 

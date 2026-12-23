@@ -1,4 +1,4 @@
-use super::DestructorMoveReports;
+use super::PartMoveReports;
 use crate::diagnostic::Diagnostics;
 use crate::types::InferredCopies;
 
@@ -6,7 +6,7 @@ use crate::types::InferredCopies;
 pub struct OwnershipVerdict {
     pub inferred_copies: InferredCopies,
     pub postponed: Diagnostics,
-    pub destructor_moves: DestructorMoveReports,
+    pub part_moves: PartMoveReports,
 }
 
 impl From<InferredCopies> for OwnershipVerdict {
@@ -14,7 +14,7 @@ impl From<InferredCopies> for OwnershipVerdict {
         Self {
             inferred_copies,
             postponed: Diagnostics::default(),
-            destructor_moves: DestructorMoveReports::default(),
+            part_moves: PartMoveReports::default(),
         }
     }
 }

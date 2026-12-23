@@ -51,7 +51,7 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     blocked: FxHashSet<BindingId>,
     inferred_copies: InferredCopies,
     postponed: PostponedErrors,
-    destructor_moves: Diagnostics,
+    part_moves: Diagnostics,
     pinning: Pinning,
     inferred_expressions: usize,
     gate: PhantomData<Gate>,
@@ -78,7 +78,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             blocked: FxHashSet::default(),
             inferred_copies: InferredCopies::default(),
             postponed: PostponedErrors::default(),
-            destructor_moves: Diagnostics::default(),
+            part_moves: Diagnostics::default(),
             pinning: Pinning::default(),
             inferred_expressions: 0,
             gate: PhantomData,
@@ -94,11 +94,11 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn without_postponed_errors(self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
-        if self.postponed.is_empty() && self.destructor_moves.is_empty() {
+        if self.postponed.is_empty() && self.part_moves.is_empty() {
             return Ok(typed);
         }
         let mut errors = self.postponed.joined_to(typed.warnings);
-        errors.extend(self.destructor_moves);
+        errors.extend(self.part_moves);
         Err(errors)
     }
 
@@ -205,8 +205,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                     .extend(self.program.warnings.clone());
                 self.postponed = std::mem::take(&mut self.postponed)
                     .confirmed_by(std::mem::take(&mut checked.ownership.postponed));
-                self.destructor_moves =
-                    std::mem::take(&mut checked.ownership.destructor_moves).into_all();
+                self.part_moves = std::mem::take(&mut checked.ownership.part_moves).into_all();
                 Ok(checked)
             }
             Err(mut diagnostics) => {
@@ -265,7 +264,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
             Ok(verdict) => {
                 diagnostics.extend(verdict.postponed);
-                diagnostics.extend(verdict.destructor_moves.into_decided());
+                diagnostics.extend(verdict.part_moves.into_decided());
             }
             Err(ownership_errors) => diagnostics.extend(ownership_errors),
         }

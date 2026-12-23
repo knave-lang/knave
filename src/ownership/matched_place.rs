@@ -9,6 +9,11 @@ pub struct MatchedPlace<'a> {
     parts: Vec<MatchedPart>,
 }
 
+pub struct TakenPart {
+    pub path: FieldPath,
+    pub part_type: Type,
+}
+
 struct MatchedPart {
     path: FieldPath,
     part_type: Type,
@@ -33,11 +38,14 @@ impl<'a> MatchedPlace<'a> {
         place
     }
 
-    pub fn taken_when_tested(self, may_copy: impl Fn(&Type) -> bool) -> Vec<FieldPath> {
+    pub fn taken_when_tested(self, may_copy: impl Fn(&Type) -> bool) -> Vec<TakenPart> {
         self.parts
             .into_iter()
             .filter(|part| part.reading == PartReading::Tested && !may_copy(&part.part_type))
-            .map(|part| part.path)
+            .map(|part| TakenPart {
+                path: part.path,
+                part_type: part.part_type,
+            })
             .collect()
     }
 

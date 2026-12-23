@@ -16,6 +16,7 @@ pub struct MovedCapture<'l> {
 pub struct CapturedPart {
     pub path: FieldPath,
     pub undivided: Option<UndividedValue>,
+    pub is_decided: bool,
 }
 
 impl<'l> MovedCapture<'l> {
@@ -36,6 +37,7 @@ impl<'l> MovedCapture<'l> {
             read: MovingRead::of(self.read),
             place: MovedPlace::of(&self.place, bindings).owned(),
             whole: (self.part.undivided.as_ref()).map(|value| self.taken_whole(value, bindings)),
+            is_decided: self.part.is_decided,
         }
     }
 

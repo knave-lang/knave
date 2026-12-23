@@ -31,7 +31,6 @@ mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definitions;
 mod destructor_move_problems;
-mod destructor_move_reports;
 mod destructor_moves;
 mod destructor_rules;
 mod dropped_value;
@@ -110,6 +109,7 @@ mod parameter_adjustments;
 mod parameter_owner;
 mod parameter_uses;
 mod part_labels;
+mod part_move_reports;
 mod part_types;
 mod pending_diagnostic;
 mod place_arguments;
@@ -219,10 +219,10 @@ use values::FunctionValueModes;
 
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
-pub use destructor_move_reports::DestructorMoveReports;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
+pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
 use regions::RegionRecord;
@@ -241,7 +241,7 @@ struct OwnershipFindings {
     inferred_copies: InferredCopies,
     refusals: Diagnostics,
     postponed: Diagnostics,
-    destructor_moves: DestructorMoveReports,
+    part_moves: PartMoveReports,
     warnings: Diagnostics,
 }
 
@@ -249,7 +249,7 @@ impl OwnershipFindings {
     fn enforced(mut self, program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
         if self.refusals.has_errors() {
             self.refusals.extend(self.postponed);
-            self.refusals.extend(self.destructor_moves.into_decided());
+            self.refusals.extend(self.part_moves.into_decided());
             self.refusals.extend(self.warnings);
             return Err(self.refusals);
         }
@@ -257,7 +257,7 @@ impl OwnershipFindings {
         Ok(OwnershipVerdict {
             inferred_copies: self.inferred_copies,
             postponed: self.postponed,
-            destructor_moves: self.destructor_moves,
+            part_moves: self.part_moves,
         })
     }
 
@@ -344,7 +344,7 @@ impl OwnershipChecker {
         program.modules = modules;
         Self::apply_kinds(program, report, &mut diagnostics);
         let mut inferred_copies = InferredCopies::default();
-        let mut destructor_moves = DestructorMoveReports::default();
+        let mut part_moves = PartMoveReports::default();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let stored_definitions = StoredDefinitions::of(program);
         let definitions = DefinitionTable::of(program);
@@ -384,11 +384,17 @@ impl OwnershipChecker {
             let refused = (moves_out_of_destructors.iter())
                 .flat_map(|moves| moves.check(&definition.value))
                 .collect::<Vec<_>>();
-            (report.problems.into_iter())
-                .filter(|problem| !refused.iter().any(|refused| refused.explains(problem)))
-                .map(|problem| causes.explained(problem, &definition.value))
-                .for_each(|diagnostic| diagnostics.push(diagnostic));
-            destructor_moves.add(refused);
+            for problem in report.problems {
+                if refused.iter().any(|refused| refused.explains(&problem)) {
+                    continue;
+                }
+                if problem.is_decided {
+                    diagnostics.push(causes.explained(problem, &definition.value));
+                } else {
+                    part_moves.add_undecided(causes.explained(problem, &definition.value));
+                }
+            }
+            part_moves.add(refused);
             let needs = OwnershipNeeds::new(program, &callees, pipelines)
                 .check(definition.binding, &definition.value);
             needs
@@ -421,7 +427,7 @@ impl OwnershipChecker {
             inferred_copies,
             refusals: diagnostics,
             postponed: postponed.into_iter().collect(),
-            destructor_moves,
+            part_moves,
             warnings: ChangingFunctionNames::check(program),
         }
     }

@@ -1,0 +1,31 @@
+(defstruct (cell a)
+  :held a
+  :size int)
+
+(defstruct (wrap a)
+  :held (option a)
+  :size int)
+
+(impl destructor (cell a)
+  (drop (self) (println "drop cell")))
+
+(defn read-later (x)
+  (let (c (->cell :held x :size 3)
+        show (fn () (println (:held c))))
+    (println (:size c))
+    show))
+
+(defn matched-option (x)
+  (let (w (->wrap :held (some x) :size 4)
+        show (fn ()
+               (match (:held w)
+                 ((some v) (println v))
+                 (none (println "no")))))
+    (println (some? (:held w)))
+    show))
+
+(defn main ()
+  ((read-later 5))
+  ((read-later true))
+  ((matched-option 5))
+  ((matched-option true)))

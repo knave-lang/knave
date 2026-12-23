@@ -5,7 +5,6 @@ use rustc_hash::FxHashSet;
 use super::bound_closure_kinds::BoundClosureKinds;
 use super::bound_field_moves::BoundFieldMoves;
 use super::closure_passes::ClosurePasses;
-use super::closure_results::ClosureResults;
 use super::deferred_closure_locals::DeferredClosureLocals;
 use super::lambda_parameters::LambdaParameters;
 use super::matched_place::MatchedPlace;
@@ -57,10 +56,10 @@ pub struct MoveChecker<'a> {
 }
 
 impl<'a> MoveChecker<'a> {
-    pub fn new(
+    pub(super) fn new(
         program: &'a TypedProgram,
         stored_definitions: &'a StoredDefinitions,
-        results: ClosureResults<'a>,
+        owned: OwnedBindings<'a>,
     ) -> Self {
         let types = program.declarations.types();
         Self {
@@ -75,10 +74,7 @@ impl<'a> MoveChecker<'a> {
             moved: MovedValues::default(),
             repeating: None,
             moved_by_earlier_pass: MovedValues::default(),
-            closure_kinds: BoundClosureKinds::new(
-                OwnedBindings::new(results),
-                ClosurePasses::new(program),
-            ),
+            closure_kinds: BoundClosureKinds::new(owned, ClosurePasses::new(program)),
             deferred_locals: DeferredClosureLocals::default(),
             reported: FxHashSet::default(),
             parameters: LambdaParameters::default(),
@@ -86,11 +82,6 @@ impl<'a> MoveChecker<'a> {
             inferred_copies: InferredCopies::default(),
             diagnostics: Vec::new(),
         }
-    }
-
-    pub fn owning_functions(mut self, owned: impl Iterator<Item = BindingId>) -> Self {
-        owned.for_each(|binding| self.closure_kinds.record_owned_parameter(binding));
-        self
     }
 
     pub fn check(mut self, enclosing: BindingId, lambda: &TypedLambda) -> MoveReport {

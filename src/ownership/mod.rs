@@ -208,6 +208,7 @@ use move_causes::MoveCauses;
 use move_report::MoveReport;
 use moves::MoveChecker;
 use names::ChangingFunctionNames;
+use owned_bindings::OwnedBindings;
 use owned_functions::OwnedFunctions;
 use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
@@ -370,12 +371,13 @@ impl OwnershipChecker {
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
             let report = match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => {
-                    MoveChecker::new(program, &stored_definitions, results)
-                        .owning_functions(owned_functions.passed_to(lambda))
+                    let owned =
+                        OwnedBindings::new(results).owning(owned_functions.passed_to(lambda));
+                    MoveChecker::new(program, &stored_definitions, owned)
                         .check(definition.binding, lambda)
                 }
                 _ if stored_definitions.contains(definition.binding) => {
-                    MoveChecker::new(program, &stored_definitions, results)
+                    MoveChecker::new(program, &stored_definitions, OwnedBindings::new(results))
                         .check_value(&definition.value)
                 }
                 _ => MoveReport::default(),

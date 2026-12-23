@@ -73,10 +73,6 @@ impl<'a> BoundClosureKinds<'a> {
         self.copied.contains(&closure) && self.passes.may_lend(callee, position)
     }
 
-    pub(super) fn record_owned_parameter(&mut self, parameter: BindingId) {
-        self.owned.record_owned(parameter);
-    }
-
     pub(super) fn moved_into<'l>(
         &self,
         closure: &'l TypedLambda,

@@ -98,8 +98,8 @@ impl<'r, 'p> UpdateMoves<'r, 'p> {
         base: &'p TypedExpr,
         types: Vec<Type>,
     ) -> Option<UpdateMove<'p>> {
-        let structs = self.rules.program.declarations.types().structs();
-        let taken = FieldOwners::new(structs, &self.rules.destroyed).destroyed_owner_of(base)?;
+        let declared = self.rules.program.declarations.types();
+        let taken = FieldOwners::new(declared, &self.rules.destroyed).destroyed_owner_of(base)?;
         let fix = match self.written_place(expr, base) {
             Some(read) if self.rules.clone.is_clone(&base.ty) => UpdateFix::CloneField { read },
             Some(read) => UpdateFix::ChangeFieldInPlace { read },

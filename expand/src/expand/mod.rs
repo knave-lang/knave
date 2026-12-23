@@ -83,7 +83,6 @@ mod problem_mark;
 mod problem_report;
 mod problems;
 mod program_entry;
-mod program_only_problems;
 mod recorded_inputs;
 mod recovered_errors;
 mod recur_check;

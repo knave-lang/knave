@@ -2,7 +2,6 @@ use super::Expander;
 use super::globals::CompileTimeCheck;
 use super::macro_call_lookup::MacroCallLookup;
 use super::problems::ExpandProblems;
-use super::program_only_problems::ProgramOnlyProblems;
 use crate::core::{
     BindingId, BindingKind, CollectionForm, Control, Expr, ExprKind, ExpressionForm, KernelForm,
     Lambda, Leaf,
@@ -12,8 +11,10 @@ use crate::interpret::InterpretProblems;
 use crate::source::Span;
 
 mod kernel_form_problems;
+pub(super) mod program_only_problems;
 
 use kernel_form_problems::KernelFormProblems;
+use program_only_problems::ProgramOnlyProblems;
 
 impl Expander<'_> {
     pub(super) fn check_compile_time(&mut self, lambda: &Lambda) -> Result<(), Diagnostic> {

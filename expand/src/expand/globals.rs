@@ -4,8 +4,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::Expander;
 use super::budget_arena::BudgetId;
+use super::compile_time_check::program_only_problems::ProgramOnlyProblems;
 use super::problems::ExpandProblems;
-use super::program_only_problems::ProgramOnlyProblems;
 use super::top_level_check::TopLevelCheck;
 use crate::core::{BindingId, Declaration, Expr};
 use crate::diagnostic::Diagnostic;

@@ -108,6 +108,10 @@ const RUSTC_SYNTAX_ERROR: &str = "(def doubled-sign (rust \"{0} + + 1\" (fn (i64
 const CRASHING_RUSTC: &str =
     "#!/bin/sh\necho 'rustc crashed before reporting anything' >&2\nexit 101\n";
 const SILENT_RUSTC: &str = "#!/bin/sh\nexit 0\n";
+const INTERRUPTED_CARGO: &str = r#"#!/bin/sh
+echo '{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["/target/debug/deps/libanswer-aaaaaaaaaaaaaaaa.rlib"],"executable":null}'
+kill -INT $$
+"#;
 const INTERRUPTED_RUSTC: &str = "#!/bin/sh\nkill -INT $$\n";
 const WAITING_RUSTC: &str = "#!/bin/sh\necho compiling > /dev/tty\nexec sleep 30\n";
 const WAITING_RUSTFMT: &str = "#!/bin/sh\necho formatting > /dev/tty\nexec sleep 30\n";
@@ -12464,6 +12468,29 @@ fn a_user_cargo_build_dir_keeps_no_output_out_of_the_shared_target() {
     Outcome::of(&mut command).assert_exit_code(0);
     assert!(!own_build.exists());
     assert_eq!(sandbox.programs_in_the_shared_target().len(), 1);
+}
+
+#[test]
+fn an_interrupted_crate_build_stops_quietly_and_records_the_crates_it_finished() {
+    let sandbox = Sandbox::admitted("crate_interrupted")
+        .with_fixture_tree("crates")
+        .with_executable("tools/cargo", INTERRUPTED_CARGO)
+        .with_executable("tools/rustfmt", PASSTHROUGH_RUSTFMT);
+    let mut command = sandbox.command(Path::new(Sandbox::COMPILER), &["build"]);
+    command
+        .current_dir(sandbox.directory.join("app"))
+        .env("PATH", sandbox.directory.join("tools"));
+    assert_eq!(Outcome::of(&mut command).assert_exit_code(130).stderr(), "");
+    let records = sandbox
+        .shared_target()
+        .join(format!("{}-programs", Language::NAME));
+    let record = fs::read_dir(records)
+        .expect("the shared target holds records")
+        .next()
+        .expect("the build left a record")
+        .expect("the sandbox lists its entries");
+    let text = fs::read_to_string(record.path()).expect("the record is readable");
+    assert!(text.starts_with("aaaaaaaaaaaaaaaa\n"), "{text}");
 }
 
 #[test]

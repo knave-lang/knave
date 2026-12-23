@@ -4,15 +4,15 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::aliases::LetAliases;
 use super::binding_closures::BindingClosures;
 use super::call_signatures::CallSignatures;
 use super::callback::Callback;
 use super::captured_move::CapturedMove;
 use super::carried_closures::CarriedClosures;
 use super::closure_value::ClosureValue;
-use super::closure_values::ClosureValues;
+use super::closure_values::{ClosureValues, FoundClosures};
 use super::definitions::LocalDefinitions;
+use super::function_parameters::FunctionParameters;
 use super::held_closure_kinds::HeldClosureKinds;
 use super::held_types::HeldTypes;
 use super::holder_parts::HolderParts;
@@ -119,7 +119,7 @@ pub struct ClosureKinds<'a> {
     value_parameters: FxHashMap<BindingId, Vec<BindingId>>,
     borrowing_lambdas: &'a FxHashMap<BindingId, FxHashSet<BindingId>>,
     pipelines: Pipelines<'a>,
-    function_parameters: FxHashMap<BindingId, Vec<BindingId>>,
+    function_parameters: FunctionParameters,
     passes: PassGraph,
     carried: CarriedClosures,
     signatures: CallSignatures,
@@ -146,78 +146,19 @@ impl<'a> ClosureKinds<'a> {
             borrowing_lambdas: sources.borrowing_lambdas,
             pipelines: Pipelines::new(sources.declarations.types().rust_types()),
             function_parameters: sources.function_parameters,
-            passes: PassGraph::default(),
-            carried: sources.carried,
+            passes: sources.passes.graph,
+            carried: sources.passes.carried,
             signatures: sources.signatures,
             written_parameter_kinds: sources.written_parameter_kinds,
             results: HeldTypes::default(),
-            alias_origins: FxHashMap::default(),
+            alias_origins: sources.passes.alias_origins,
             definitions: LocalDefinitions::default(),
             reusable_reports: FxHashMap::default(),
             registered_function_bindings: 0,
         }
     }
 
-    fn build_alias_origins(&mut self, modules: &[TypedModule]) {
-        let expressions: Vec<&TypedExpr> = modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .filter(|definition| Self::takes_function(&definition.value.ty))
-            .flat_map(|definition| Subtree::of(&definition.value))
-            .collect();
-        self.alias_origins = LetAliases::in_expressions(&expressions).origins();
-    }
-
-    fn takes_function(ty: &Type) -> bool {
-        matches!(ty, Type::Function(_, parameters, _)
-            if parameters.iter().any(|parameter| matches!(parameter, Type::Function(..))))
-    }
-
-    fn build_pass_edges(&mut self, modules: &[TypedModule]) {
-        for definition in modules.iter().flat_map(|module| &module.definitions) {
-            self.build_lambda_pass_edges(&definition.value);
-        }
-    }
-
-    fn build_lambda_pass_edges(&mut self, expr: &TypedExpr) {
-        if let TypedExprKind::Fn(lambda) = &expr.kind {
-            let params: FxHashSet<BindingId> = lambda
-                .params
-                .iter()
-                .filter(|param| matches!(param.ty, Type::Function(..)))
-                .map(|param| param.binding)
-                .collect();
-            for child in lambda.body.expressions().filter(|_| !params.is_empty()) {
-                self.build_body_pass_edges(child, &params);
-            }
-        }
-        for child in expr.children() {
-            self.build_lambda_pass_edges(child);
-        }
-    }
-
-    fn build_body_pass_edges(&mut self, expr: &TypedExpr, params: &FxHashSet<BindingId>) {
-        if let TypedExprKind::Call(callee, arguments) = &expr.kind
-            && let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &callee.kind
-            && let Some(parameters) = self.function_parameters.get(function)
-        {
-            for (argument, target) in arguments.iter().zip(parameters) {
-                if let Some(passed) = self.local_origin(argument)
-                    && params.contains(&passed)
-                {
-                    self.passes.record(passed, *target);
-                }
-            }
-        }
-        for child in expr.children() {
-            self.build_body_pass_edges(child, params);
-        }
-    }
-
     pub fn run(mut self, modules: &mut [TypedModule]) -> KindReport {
-        self.build_alias_origins(modules);
-        self.build_pass_edges(modules);
-        self.find_cycle_peers();
         loop {
             let known = KnownKinds::of(self.kind_maps());
             self.recompute_lambdas(modules);
@@ -234,13 +175,6 @@ impl<'a> ClosureKinds<'a> {
             mutable_bindings,
             diagnostics,
         }
-    }
-
-    fn find_cycle_peers(&mut self) {
-        let (written, carried) = (&self.written_parameter_kinds, &self.carried);
-        self.passes.find_cycle_peers(|parameter| {
-            !written.contains_key(&parameter) && !carried.contains(parameter)
-        });
     }
 
     fn kind_maps(&self) -> KindMaps<'_> {
@@ -369,13 +303,12 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn values(&self) -> ClosureValues<'_> {
-        ClosureValues {
+        let found = FoundClosures {
             parameters: &self.parameter_kinds,
             bindings: &self.binding_closures,
             results: &self.results,
-            signatures: &self.signatures,
-            parts: self.parts(),
-        }
+        };
+        ClosureValues::new(found, &self.signatures, self.parts())
     }
 
     fn parts(&self) -> HolderParts<'a> {
@@ -744,10 +677,7 @@ impl<'a> ClosureKinds<'a> {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 self.value_parameters.get(binding).cloned()
             }
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
-                self.function_parameters.get(binding).cloned()
-            }
-            _ => None,
+            _ => (self.function_parameters.called_by(value)).map(<[BindingId]>::to_vec),
         }
     }
 
@@ -833,10 +763,9 @@ impl<'a> ClosureKinds<'a> {
         call: &PassedCall<'_>,
         kinds: &mut FxHashMap<BindingId, ClosureKind>,
     ) {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &call.callee.kind else {
-            return;
-        };
-        let targets = self.function_parameters.get(function).into_iter().flatten();
+        let targets = (self.function_parameters.called_by(call.callee))
+            .into_iter()
+            .flatten();
         for (target, argument) in targets.zip(call.arguments) {
             if self.carried.contains(*target) {
                 let kind = kinds.entry(*target).or_insert(ClosureKind::Fn);
@@ -1074,7 +1003,7 @@ impl<'a> ClosureKinds<'a> {
         position: usize,
         parameter: BindingId,
     ) -> Option<ClosureKind> {
-        match self.target(callee, position) {
+        match self.function_parameters.target(callee, position) {
             Some(target) if self.passes.reaches(target, parameter) => Some(ClosureKind::FnOnce),
             _ => self.called_kind(callee, position),
         }
@@ -1085,17 +1014,9 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn is_never_called(&self, callee: &TypedExpr, position: usize) -> bool {
-        let target = self.target(callee, position);
+        let target = self.function_parameters.target(callee, position);
         target.is_some_and(|target| self.carried.contains(target))
             || self.signatures.is_generic(callee, position)
-    }
-
-    fn target(&self, callee: &TypedExpr, position: usize) -> Option<BindingId> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &callee.kind else {
-            return None;
-        };
-        let parameters = self.function_parameters.get(function)?;
-        parameters.get(position).copied()
     }
 
     fn require_control(
@@ -1201,14 +1122,11 @@ impl<'a> ClosureKinds<'a> {
                 .and_then(|params| params.get(position))
                 .map(|param| self.kind_of(*param))
                 .unwrap_or(ClosureKind::Fn),
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
-                if let Some(params) = self.function_parameters.get(binding) {
-                    return params
-                        .get(position)
-                        .map(|param| self.kind_of(*param))
-                        .unwrap_or(ClosureKind::Fn);
+            TypedExprKind::Leaf(TypedLeaf::Global(_)) => {
+                match self.function_parameters.target(callee, position) {
+                    Some(target) => self.kind_of(target),
+                    None => self.signatures.parameter_kind(callee, position),
                 }
-                self.signatures.parameter_kind(callee, position)
             }
             TypedExprKind::Fn(lambda) => lambda
                 .params
@@ -1517,10 +1435,11 @@ mod tests {
     use super::{CaptureReport, ClosureKinds};
     use crate::core::BindingId;
     use crate::ownership::call_signatures::CallSignatures;
-    use crate::ownership::carried_closures::CarriedClosures;
+    use crate::ownership::function_parameters::FunctionParameters;
     use crate::ownership::kind_sources::KindSources;
     use crate::ownership::lambda_address::LambdaAddress;
     use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::parameter_passes::ParameterPasses;
 
     struct KindsFixture {
         source: LambdaSource,
@@ -1553,10 +1472,10 @@ mod tests {
                 generics: &program.generics,
                 bindings: &program.bindings,
                 template_borrows: &program.template_borrows,
-                function_parameters: KindSources::function_parameters(program),
+                function_parameters: FunctionParameters::of(program),
                 signatures: CallSignatures::of(&program.modules),
                 written_parameter_kinds: KindSources::written_parameter_kinds(program),
-                carried: CarriedClosures::default(),
+                passes: ParameterPasses::default(),
                 borrowing_lambdas: &program.ownership.borrowing_lambdas,
             })
         }

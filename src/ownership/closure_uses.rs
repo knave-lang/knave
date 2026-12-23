@@ -1,20 +1,47 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
+use crate::types::TypedDefinition;
 
 pub(super) struct ClosurePass {
-    pub(super) passed: BindingId,
-    pub(super) target: Option<BindingId>,
+    passed: BindingId,
+    target: Option<BindingId>,
+}
+
+impl ClosurePass {
+    pub(super) fn between_parameters(&self) -> Option<(BindingId, BindingId)> {
+        self.target.map(|target| (self.passed, target))
+    }
 }
 
 #[derive(Default)]
 pub(super) struct ClosureUses {
-    pub(super) called: FxHashSet<BindingId>,
-    pub(super) passes: Vec<ClosurePass>,
-    pub(super) callers: FxHashSet<BindingId>,
+    called: FxHashSet<BindingId>,
+    passes: Vec<ClosurePass>,
+    callers: FxHashSet<BindingId>,
 }
 
 impl ClosureUses {
+    pub(super) fn record_call(&mut self, called: BindingId) {
+        self.called.insert(called);
+    }
+
+    pub(super) fn record_pass(&mut self, passed: BindingId, target: Option<BindingId>) {
+        self.passes.push(ClosurePass { passed, target });
+    }
+
+    pub(super) fn record_caller(&mut self, definition: &TypedDefinition) {
+        self.callers.insert(definition.binding);
+    }
+
+    pub(super) fn passes(&self) -> &[ClosurePass] {
+        &self.passes
+    }
+
+    pub(super) fn callers(&self) -> &FxHashSet<BindingId> {
+        &self.callers
+    }
+
     pub(super) fn carried_among(
         &self,
         parameters: impl Iterator<Item = BindingId>,

@@ -14,12 +14,12 @@ mod callee_parameters;
 mod callers;
 mod captured_move;
 mod carried_closures;
-mod carried_search;
 mod changed_locals;
 mod changes;
 mod checks;
 mod closure_arguments;
 mod closure_marks;
+mod closure_use_search;
 mod closure_uses;
 mod closure_value;
 mod closure_values;
@@ -33,6 +33,7 @@ mod dropped_value_problems;
 mod escaping_lambdas;
 mod every_borrow_kept;
 mod field_read_use;
+mod function_parameters;
 mod function_value;
 mod function_values;
 mod functions;
@@ -96,6 +97,7 @@ mod owning_parameter_problems;
 mod owning_parameters;
 mod parameter_adjustments;
 mod parameter_owner;
+mod parameter_passes;
 mod parameter_uses;
 mod pass_graph;
 mod pending_diagnostic;
@@ -162,13 +164,13 @@ use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
 use call_signatures::CallSignatures;
 use callee_parameters::CalleeParameters;
-use carried_search::CarriedSearch;
 use checks::OwnershipNeeds;
 use closure_arguments::ClosureArguments;
 use closure_marks::ClosureMarks;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
 use escaping_lambdas::EscapingLambdas;
+use function_parameters::FunctionParameters;
 use functions::{FunctionTable, ParamMode};
 use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
@@ -309,16 +311,9 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
-        let function_parameters = KindSources::function_parameters(program);
-        let written_parameter_kinds = KindSources::written_parameter_kinds(program);
+        let function_parameters = FunctionParameters::of(program);
         let signatures = CallSignatures::of(&program.modules);
-        let carried = CarriedSearch {
-            program,
-            function_parameters: &function_parameters,
-            signatures: &signatures,
-            written_kinds: &written_parameter_kinds,
-        }
-        .run();
+        let passes = KindSources::parameter_passes(program, &function_parameters, &signatures);
         let kinds = ClosureKinds::new(KindSources {
             declarations: &program.declarations,
             generics: &program.generics,
@@ -326,8 +321,8 @@ impl OwnershipChecker {
             template_borrows: &program.template_borrows,
             function_parameters,
             signatures,
-            written_parameter_kinds,
-            carried,
+            written_parameter_kinds: KindSources::written_parameter_kinds(program),
+            passes,
             borrowing_lambdas: &program.ownership.borrowing_lambdas,
         });
         let report = kinds.run(&mut program.modules);

@@ -15,20 +15,38 @@ use crate::types::{
 };
 
 #[derive(Clone, Copy)]
-pub(super) struct ClosureValues<'k> {
+pub(super) struct FoundClosures<'k> {
     pub(super) parameters: &'k KindMap,
     pub(super) bindings: &'k BindingClosures,
     pub(super) results: &'k HeldTypes,
-    pub(super) signatures: &'k CallSignatures,
-    pub(super) parts: HolderParts<'k>,
 }
 
-impl ClosureValues<'_> {
+#[derive(Clone, Copy)]
+pub(super) struct ClosureValues<'k> {
+    found: FoundClosures<'k>,
+    signatures: &'k CallSignatures,
+    parts: HolderParts<'k>,
+}
+
+impl<'k> ClosureValues<'k> {
+    pub(super) fn new(
+        found: FoundClosures<'k>,
+        signatures: &'k CallSignatures,
+        parts: HolderParts<'k>,
+    ) -> Self {
+        Self {
+            found,
+            signatures,
+            parts,
+        }
+    }
+
     pub(super) fn binding_kind(&self, binding: BindingId) -> ClosureKind {
-        self.bindings
+        self.found
+            .bindings
             .kinds()
             .get(binding)
-            .unwrap_or_else(|| self.parameters.kind(binding))
+            .unwrap_or_else(|| self.found.parameters.kind(binding))
     }
 
     pub(super) fn kind(&self, value: &TypedExpr) -> ClosureKind {
@@ -64,7 +82,7 @@ impl ClosureValues<'_> {
                 HeldValues { closures: *self }.raise_from_call(&mut result, callee, arguments);
                 HeldClosureKinds::outermost(&result)
             }
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => self.results.kind(*function),
+            TypedExprKind::Leaf(TypedLeaf::Global(function)) => self.found.results.kind(*function),
             _ => self
                 .returned_by(callee)
                 .map_or(ClosureKind::Fn, |returned| returned.kind),
@@ -126,7 +144,9 @@ impl ClosureValues<'_> {
     fn returned_by(&self, callee: &TypedExpr) -> Option<Rc<ClosureValue>> {
         match &callee.kind {
             TypedExprKind::Fn(lambda) => self.closure(lambda.body.tail()?),
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.bindings.returned_by(*binding),
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
+                self.found.bindings.returned_by(*binding)
+            }
             TypedExprKind::Call(inner, _) => self.returned_by(inner)?.returned.clone(),
             _ => None,
         }
@@ -135,7 +155,9 @@ impl ClosureValues<'_> {
     pub(super) fn capture(&self, value: &TypedExpr) -> Option<BindingId> {
         match &value.kind {
             TypedExprKind::Fn(lambda) => Self::lambda_capture(lambda),
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.bindings.capture_of(*binding),
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
+                self.found.bindings.capture_of(*binding)
+            }
             TypedExprKind::Call(callee, _) => self.returned_by(callee)?.capture,
             _ => None,
         }
@@ -209,7 +231,7 @@ impl HeldValues<'_> {
     }
 
     fn raise_from_local(&self, held: &mut Type, binding: BindingId) {
-        if let Some(known) = self.closures.bindings.held_by(binding) {
+        if let Some(known) = self.closures.found.bindings.held_by(binding) {
             HeldClosureKinds::of(known).raise_in(held);
         }
     }
@@ -226,7 +248,7 @@ impl HeldValues<'_> {
 
     fn raise_from_call(&self, held: &mut Type, callee: &TypedExpr, arguments: &[TypedArgument]) {
         if let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &callee.kind
-            && let Some(result) = self.closures.results.get(*function)
+            && let Some(result) = self.closures.found.results.get(*function)
         {
             HeldClosureKinds::of(result).raise_in(held);
         }

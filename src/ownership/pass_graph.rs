@@ -1,5 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::closure_uses::{ClosurePass, ClosureUses};
 use crate::core::BindingId;
 use crate::types::ClosureKind;
 
@@ -10,12 +11,17 @@ pub(super) struct PassGraph {
 }
 
 impl PassGraph {
-    pub(super) fn record(&mut self, passed: BindingId, target: BindingId) {
-        self.targets.entry(passed).or_default().insert(target);
+    pub(super) fn of(uses: &ClosureUses, has_inferred_kind: impl Fn(BindingId) -> bool) -> Self {
+        let mut graph = Self::default();
+        for (passed, target) in (uses.passes().iter()).filter_map(ClosurePass::between_parameters) {
+            graph.targets.entry(passed).or_default().insert(target);
+        }
+        graph.find_cycle_peers(has_inferred_kind);
+        graph
     }
 
-    pub(super) fn find_cycle_peers(&mut self, has_inferred_kind: impl Fn(BindingId) -> bool) {
-        let parameters: Vec<BindingId> = self.targets.keys().copied().collect();
+    fn find_cycle_peers(&mut self, has_inferred_kind: impl Fn(BindingId) -> bool) {
+        let parameters = self.passed_parameters();
         for parameter in &parameters {
             let peers: Vec<BindingId> = (parameters.iter().copied())
                 .filter(|other| {
@@ -26,6 +32,13 @@ impl PassGraph {
                 self.cycle_peers.insert(*parameter, peers);
             }
         }
+    }
+
+    fn passed_parameters(&self) -> Vec<BindingId> {
+        let receivers: FxHashSet<&BindingId> = self.targets.values().flatten().collect();
+        (self.targets.keys().copied())
+            .filter(|passed| receivers.contains(passed))
+            .collect()
     }
 
     pub(super) fn share_cycle_kinds(&self, kinds: &mut FxHashMap<BindingId, ClosureKind>) {

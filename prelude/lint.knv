@@ -273,8 +273,8 @@
   defined. Any other export of the library is reported, also when another
   project could load its module by its path. A `main` outside `tests/`, which
   `knave run` can start, a definition that macro code runs or names, and a
-  name that starts with `_` count as used too. A type, a struct, an enum, a trait and a macro are left
-  out.
+  name that starts with `_` count as used too. A type, a struct, an enum, a
+  trait and a macro are left out.
 
   The rule runs only in a project, and only when no program of the project
   has an error, because each program can hold a reader.

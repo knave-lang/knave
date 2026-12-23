@@ -1,16 +1,16 @@
 use std::rc::Rc;
 
-use crate::core::{FieldLabel, FieldSpelling};
-use crate::types::{StructTable, Type};
+use crate::core::{BindingId, FieldLabel, FieldSpelling};
+use crate::types::{Type, TypeDeclarations};
 
 #[derive(Clone, Copy)]
 pub struct HeldTypes<'a> {
-    structs: &'a StructTable,
+    types: &'a TypeDeclarations,
 }
 
 impl<'a> HeldTypes<'a> {
-    pub fn new(structs: &'a StructTable) -> Self {
-        Self { structs }
+    pub fn new(types: &'a TypeDeclarations) -> Self {
+        Self { types }
     }
 
     pub fn at(&self, owner: &Type, label: &FieldLabel) -> Option<Type> {
@@ -18,31 +18,34 @@ impl<'a> HeldTypes<'a> {
             (FieldSpelling::Pair(position), Type::Named(_, parts)) => {
                 position.part_of(parts).cloned()
             }
-            _ => self.named(owner, &label.name),
+            (_, Type::Named(binding, arguments)) => {
+                (self.types.structs().get(*binding)?).instantiated_field(&label.name, arguments)
+            }
+            _ => None,
         }
     }
 
-    pub fn all(&self, owner: &Type) -> Vec<(Rc<str>, Type)> {
-        let Type::Named(binding, _) = owner else {
-            return Vec::new();
-        };
-        let fields = self
-            .structs
-            .get(*binding)
-            .map(|definition| &definition.fields);
-        fields
-            .into_iter()
-            .flatten()
-            .filter_map(|(name, _)| Some((name.clone(), self.named(owner, name)?)))
-            .collect()
-    }
-
-    fn named(&self, owner: &Type, field: &str) -> Option<Type> {
+    pub fn in_every_value(&self, owner: &Type) -> Option<Vec<(Rc<str>, Type)>> {
         let Type::Named(binding, arguments) = owner else {
             return None;
         };
-        self.structs
-            .get(*binding)?
-            .instantiated_field(field, arguments)
+        match self.types.structs().get(*binding) {
+            Some(definition) => Some(definition.instantiated_fields(arguments)),
+            None => self.in_the_only_variant(*binding, arguments),
+        }
+    }
+
+    fn in_the_only_variant(
+        &self,
+        owner: BindingId,
+        arguments: &[Type],
+    ) -> Option<Vec<(Rc<str>, Type)>> {
+        let definition = self.types.enums().get(owner)?;
+        if definition.variants.len() != 1 {
+            return None;
+        }
+        let payload = definition.instantiated_payload(0, arguments)?;
+        let positions = (0..).map(|position: usize| Rc::from(position.to_string()));
+        Some(positions.zip(payload).collect())
     }
 }

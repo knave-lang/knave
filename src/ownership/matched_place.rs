@@ -6,68 +6,71 @@ use crate::types::{CopyRules, Type, TypeDeclarations, TypedMatch, TypedPattern, 
 
 pub struct MatchedPlace<'a> {
     types: &'a TypeDeclarations,
-    copy: &'a CopyRules<'a>,
-    tested: Vec<FieldPath>,
+    parts: Vec<MatchedPart>,
+}
+
+struct MatchedPart {
+    path: FieldPath,
+    part_type: Type,
+    reading: PartReading,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PartReading {
+    Tested,
+    Bound,
 }
 
 impl<'a> MatchedPlace<'a> {
-    pub fn new(types: &'a TypeDeclarations, copy: &'a CopyRules<'a>) -> Self {
-        Self {
+    pub fn of(matched: &TypedMatch, types: &'a TypeDeclarations) -> Self {
+        let mut place = Self {
             types,
-            copy,
-            tested: Vec::new(),
+            parts: Vec::new(),
+        };
+        for arm in &matched.arms {
+            place.pattern(&arm.pattern, &matched.value.ty, &FieldPath::new());
         }
+        place
     }
 
-    pub fn tested_by(mut self, matched: &TypedMatch) -> Vec<FieldPath> {
-        for arm in &matched.arms {
-            self.pattern(&arm.pattern, &matched.value.ty, &FieldPath::new());
-        }
-        self.tested
+    pub fn taken_when_tested(self, copy: &CopyRules) -> Vec<FieldPath> {
+        self.parts
+            .into_iter()
+            .filter(|part| part.reading == PartReading::Tested && !copy.is_copy(&part.part_type))
+            .map(|part| part.path)
+            .collect()
+    }
+
+    pub fn read(self) -> Vec<FieldPath> {
+        self.parts.into_iter().map(|part| part.path).collect()
     }
 
     fn pattern(&mut self, pattern: &TypedPattern, place_type: &Type, path: &FieldPath) {
-        if self.copy.is_copy(place_type) {
-            return;
-        }
         match &pattern.kind {
-            TypedPatternKind::Wildcard | TypedPatternKind::Bind(_) => {}
-            TypedPatternKind::Literal(..) => self.tested.push(path.clone()),
-            TypedPatternKind::Variant(_, parts) => self.variant(parts, place_type, path),
-            TypedPatternKind::Struct(_, parts) => self.fields(parts, place_type, path),
+            TypedPatternKind::Wildcard => {}
+            TypedPatternKind::Bind(_) => self.reads(PartReading::Bound, place_type, path),
+            TypedPatternKind::Literal(..) => self.reads(PartReading::Tested, place_type, path),
+            TypedPatternKind::Variant(_, parts) | TypedPatternKind::Struct(_, parts) => {
+                match HeldTypes::new(self.types).in_every_value(place_type) {
+                    Some(held) => self.held_parts(parts, &held, path),
+                    None => self.reads(PartReading::Tested, place_type, path),
+                }
+            }
         }
     }
 
-    fn variant(&mut self, parts: &[TypedPattern], place_type: &Type, path: &FieldPath) {
-        if self.has_several_variants(place_type) || !parts.iter().all(Self::accepts_any_value) {
-            self.tested.push(path.clone());
+    fn held_parts(&mut self, parts: &[TypedPattern], held: &[(Rc<str>, Type)], path: &FieldPath) {
+        for ((name, part_type), part) in held.iter().zip(parts) {
+            let part_path = path.iter().cloned().chain([Rc::clone(name)]).collect();
+            self.pattern(part, part_type, &part_path);
         }
     }
 
-    fn has_several_variants(&self, place_type: &Type) -> bool {
-        let Type::Named(owner, _) = place_type else {
-            return false;
-        };
-        (self.types.enums().get(*owner)).is_some_and(|definition| definition.variants.len() > 1)
-    }
-
-    fn fields(&mut self, parts: &[TypedPattern], place_type: &Type, path: &FieldPath) {
-        let types = self.types;
-        for ((name, field_type), part) in HeldTypes::new(types.structs())
-            .all(place_type)
-            .iter()
-            .zip(parts)
-        {
-            let field = path.iter().cloned().chain([Rc::clone(name)]).collect();
-            self.pattern(part, field_type, &field);
-        }
-    }
-
-    fn accepts_any_value(part: &TypedPattern) -> bool {
-        match &part.kind {
-            TypedPatternKind::Wildcard | TypedPatternKind::Bind(_) => true,
-            TypedPatternKind::Struct(_, parts) => parts.iter().all(Self::accepts_any_value),
-            TypedPatternKind::Variant(..) | TypedPatternKind::Literal(..) => false,
-        }
+    fn reads(&mut self, reading: PartReading, part_type: &Type, path: &FieldPath) {
+        self.parts.push(MatchedPart {
+            path: path.clone(),
+            part_type: part_type.clone(),
+            reading,
+        });
     }
 }

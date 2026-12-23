@@ -40,14 +40,51 @@ error[L0501]: use of moved value `c`
    = help: bind `(clone c)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
-error[L0501]: use of moved value `c`
-  --> check/returned_closures_test_a_matched_value.knv:40:21
+error[L0501]: use of moved value `p`
+  --> check/returned_closures_test_a_matched_value.knv:39:21
    |
-39 |         known (fn () (match c ((only "a" n) n) (_ 0))))
+38 |   (let (known (fn () (match p ((pair "a" _) 1) (_ 2))))
    |                             - value moved here
-40 |     (println (match c ((only _ n) n)))
+39 |     (println (match p ((pair text _) (len text))))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `p` first leaves the function with its result, so it takes `p` when it is made
+   = help: bind `(clone p)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `p`
+  --> check/returned_closures_test_a_matched_value.knv:47:29
+   |
+44 |                 (match p
+   |                        - value moved here
+...
+47 |     (println (first (second p)))
+   |                             ^ value used here after it moved
+   |
+   = note: the closure that uses `p` first leaves the function with its result, so it takes `p` when it is made
+   = help: bind `(clone p)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `c`
+  --> check/returned_closures_test_a_matched_value.knv:53:21
+   |
+52 |         known (fn () (match c ((only "a" n) n) (_ 0))))
+   |                             - value moved here
+53 |     (println (match c ((only text _) (len text))))
    |                     ^ value used here after it moved
    |
    = note: the closure that uses `c` first leaves the function with its result, so it takes `c` when it is made
    = help: bind `(clone c)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `p`
+  --> check/returned_closures_test_a_matched_value.knv:58:29
+   |
+57 |   (let (known (fn () (match p ((pair "a" _) 1) (_ 2)))
+   |                             - value moved here
+58 |         other (fn () (match p ((pair _ "b") 1) (_ 2))))
+   |                             ^ value used here after it moved
+   |
+   = note: the closure that uses `p` first leaves the function with its result, so it takes `p` when it is made
+   = help: bind `(clone p)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation

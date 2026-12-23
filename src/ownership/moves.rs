@@ -8,6 +8,7 @@ use super::closure_passes::ClosurePasses;
 use super::closure_results::ClosureResults;
 use super::deferred_closure_locals::DeferredClosureLocals;
 use super::lambda_parameters::LambdaParameters;
+use super::matched_place::MatchedPlace;
 use super::move_report::MoveReport;
 use super::moved_captures::MovedCaptures;
 use super::moved_definition_problems::MovedDefinitionProblems;
@@ -32,8 +33,8 @@ use crate::source::Span;
 use crate::types::{
     ClosureKind, CopyRules, FieldPlace, GenericId, GenericParam, InferredCopies, PassedCall,
     Pipelines, TemplateBorrows, Type, TypeDeclarations, TypedArgument, TypedAssignment, TypedBlock,
-    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
-    TypedStructExpr,
+    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    TypedProgram, TypedStructExpr,
 };
 
 pub struct MoveChecker<'a> {
@@ -234,8 +235,14 @@ impl<'a> MoveChecker<'a> {
             return self.expr(owner, ReadUsage::Borrow);
         };
         self.place_read(&place, Self::root_span(read));
-        if usage.moves_field(read, &place, &self.copy) {
-            self.move_field(&place, MovingRead::of(read));
+        self.record_place_use(&place, read, usage);
+    }
+
+    fn record_place_use(&mut self, place: &FieldPlace, read: &TypedExpr, usage: ReadUsage) {
+        if !place.reads_field() {
+            self.record_use(place.root, read, usage);
+        } else if usage.moves_field(read, place, &self.copy) {
+            self.move_field(place, MovingRead::of(read));
         }
     }
 
@@ -294,7 +301,7 @@ impl<'a> MoveChecker<'a> {
             TypedControl::Block(block) => self.block(block, usage),
             TypedControl::If(test, then, otherwise) => self.branches(test, then, otherwise, usage),
             TypedControl::Match(matched) => {
-                self.expr(&matched.value, ReadUsage::of_scrutinee(matched, &self.copy));
+                self.scrutinee(matched);
                 let before = self.moved.clone();
                 let mut arm_moves = Vec::new();
                 for arm in &matched.arms {
@@ -307,6 +314,21 @@ impl<'a> MoveChecker<'a> {
                     self.moved.merge(moved);
                 }
             }
+        }
+    }
+
+    fn scrutinee(&mut self, matched: &TypedMatch) {
+        let (value, usage) = (&matched.value, ReadUsage::of_scrutinee(matched, &self.copy));
+        let here = value
+            .field_place()
+            .filter(|place| self.deferred_locals.owns(place.root));
+        let Some(place) = here else {
+            return self.expr(value, usage);
+        };
+        let parts = MatchedPlace::of(matched, self.types).read();
+        match self.moved.site_matched(&place, &parts) {
+            Some(site) => self.use_after_move(&place, Self::root_span(value), &site),
+            None => self.record_place_use(&place, value, usage),
         }
     }
 
@@ -453,7 +475,7 @@ impl<'a> MoveChecker<'a> {
     }
 
     fn local(&mut self, binding: BindingId, read: &TypedExpr, usage: ReadUsage) {
-        match self.moved.site(binding) {
+        match self.moved.site_overlapping(binding, std::iter::empty()) {
             Some(site) => {
                 self.use_after_move(&FieldPlace::whole(binding, &read.ty), read.span, &site)
             }

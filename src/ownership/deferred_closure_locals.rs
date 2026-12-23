@@ -29,7 +29,7 @@ impl DeferredClosureLocals {
         self.owns(local).then_some(local)
     }
 
-    fn owns(&self, local: BindingId) -> bool {
+    pub(super) fn owns(&self, local: BindingId) -> bool {
         (self.innermost.as_ref()).is_none_or(|own| own.contains(&local))
     }
 }

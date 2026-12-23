@@ -94,7 +94,7 @@ impl<'a> MovedCaptures<'a> {
             CapturedExtent::Whole => vec![FieldPath::new()],
             CapturedExtent::Updated => Vec::new(),
             CapturedExtent::Matched(matched) => {
-                MatchedPlace::new(self.types, self.copy).tested_by(matched)
+                MatchedPlace::of(matched, self.types).taken_when_tested(self.copy)
             }
         }
     }
@@ -111,7 +111,7 @@ impl<'a> MovedCaptures<'a> {
     }
 
     fn captured_part<'l>(&self, captured: CapturedRead<'l>) -> Option<(CapturedRead<'l>, Type)> {
-        let held = HeldTypes::new(self.types.structs());
+        let held = HeldTypes::new(self.types);
         let root = captured.place.root_type.clone();
         let part =
             (captured.place.path.iter()).try_fold(root, |owner, label| held.at(&owner, label))?;

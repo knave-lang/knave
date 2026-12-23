@@ -6,6 +6,7 @@ use super::moved_place::MovedPlace;
 use super::moving_read::MovingRead;
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::FieldPlace;
 
 #[derive(Clone)]
 pub enum MoveSite {
@@ -60,16 +61,16 @@ pub struct MovedValues {
 }
 
 impl MovedValues {
-    pub fn site(&self, binding: BindingId) -> Option<MoveSite> {
-        self.site_overlapping(binding, std::iter::empty())
-    }
-
     pub fn site_overlapping<'p>(
         &self,
         binding: BindingId,
         read: impl Iterator<Item = &'p str> + Clone,
     ) -> Option<MoveSite> {
         self.values.get(&binding)?.site_overlapping(read)
+    }
+
+    pub fn site_matched(&self, place: &FieldPlace, parts: &[FieldPath]) -> Option<MoveSite> {
+        self.values.get(&place.root)?.site_matched(place, parts)
     }
 
     pub fn move_whole(&mut self, binding: BindingId, read: MovingRead) {
@@ -130,6 +131,16 @@ impl MovedValue {
         }
     }
 
+    fn site_matched(&self, place: &FieldPlace, parts: &[FieldPath]) -> Option<MoveSite> {
+        match self {
+            Self::Whole(read) => Some(MoveSite::Whole(*read)),
+            Self::Fields(fields) => fields
+                .iter()
+                .find(|field| field.is_read_by_match(place, parts))
+                .map(|field| field.site.clone()),
+        }
+    }
+
     fn add_field(&mut self, field: MovedField) {
         if let Self::Fields(fields) = self
             && !fields.iter().any(|moved| moved.path == field.path)
@@ -166,6 +177,15 @@ impl MovedValue {
 }
 
 impl MovedField {
+    fn is_read_by_match(&self, place: &FieldPlace, parts: &[FieldPath]) -> bool {
+        match self.site {
+            MoveSite::Captured { .. } => parts
+                .iter()
+                .any(|part| self.overlaps(place.names().chain(part.iter().map(|name| &**name)))),
+            _ => self.overlaps(place.names()),
+        }
+    }
+
     fn overlaps<'p>(&self, read: impl Iterator<Item = &'p str>) -> bool {
         self.path
             .iter()

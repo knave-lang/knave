@@ -152,3 +152,91 @@ impl ReturnedFrom<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::borrow::Cow;
+    use std::rc::Rc;
+
+    use super::{PassedPart, ResultHolder, ReturnedFrom, UnnamedLoans};
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::certainty::Certainty;
+    use crate::ownership::loans::layer_change::LayerChange;
+    use crate::ownership::loans::loan_depth::LoanDepth;
+    use crate::ownership::loans::loan_layer::LoanLayer;
+    use crate::ownership::loans::loan_shapes::LoanShapes;
+    use crate::types::{ClosureKind, Type};
+
+    struct UnplacedFixture {
+        source: LambdaSource,
+    }
+
+    impl UnplacedFixture {
+        fn new() -> Self {
+            Self {
+                source: LambdaSource::new(
+                    r#"(defn main ()
+                      (local count 1)
+                      (local borrow (ref count))
+                      (println 1))"#,
+                ),
+            }
+        }
+
+        fn returned<'w>(&'w self, parameter: &str, argument: &str) -> ReturnedFrom<'w> {
+            let count = self.source.bound("count").ty.clone();
+            let parameter = self.source.bound(parameter).ty.clone();
+            let function = Type::Function(ClosureKind::Fn, vec![parameter], Box::new(count));
+            ReturnedFrom {
+                function: Rc::new(Cow::Owned(function)),
+                position: 0,
+                argument: &self.source.bound(argument).ty,
+                passed: PassedPart::Held,
+                unnamed: UnnamedLoans::Kept,
+                holder: ResultHolder::Value,
+            }
+        }
+
+        fn certainty(&self, returned: &ReturnedFrom<'_>, depth: usize) -> Certainty {
+            let shapes = LoanShapes::new(self.source.program());
+            let layer = LoanLayer::from(LoanDepth::at(depth));
+            let layers = returned.change(layer, &shapes);
+            assert_eq!(layers.len(), 1);
+            Certainty::from(layers[0])
+        }
+    }
+
+    #[test]
+    fn a_result_only_possibly_holds_an_unplaced_loan() {
+        let fixture = UnplacedFixture::new();
+        let returned = fixture.returned("count", "count");
+        assert_eq!(fixture.certainty(&returned, 1), Certainty::Possible);
+    }
+
+    #[test]
+    fn an_iterator_holds_an_unplaced_loan_of_its_source() {
+        let fixture = UnplacedFixture::new();
+        let returned = ReturnedFrom {
+            holder: ResultHolder::Iterator,
+            ..fixture.returned("count", "count")
+        };
+        assert_eq!(fixture.certainty(&returned, 1), Certainty::Certain);
+    }
+
+    #[test]
+    fn a_result_holds_the_unplaced_loan_of_a_lent_argument() {
+        let fixture = UnplacedFixture::new();
+        let returned = ReturnedFrom {
+            passed: PassedPart::Lent,
+            ..fixture.returned("count", "count")
+        };
+        assert_eq!(fixture.certainty(&returned, 1), Certainty::Certain);
+    }
+
+    #[test]
+    fn a_result_holds_the_unplaced_loan_of_a_reference_that_the_call_lends() {
+        let fixture = UnplacedFixture::new();
+        let returned = fixture.returned("count", "borrow");
+        assert_eq!(fixture.certainty(&returned, 0), Certainty::Certain);
+    }
+}

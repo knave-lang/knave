@@ -115,3 +115,44 @@ impl<'p> DeclaredParts<'p> {
         self.program.declarations.types().enums().get(owner)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::DeclaredParts;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::types::Type;
+
+    struct PartFixture;
+
+    impl PartFixture {
+        fn is_text_within(owner: &str) -> bool {
+            let source = LambdaSource::new(&format!(
+                r#"(struct (boxed t) (value t))
+                (defn main ()
+                  (local text "a")
+                  (local owner {owner})
+                  (println 1))"#
+            ));
+            let owner = &source.bound("owner").ty;
+            let Type::Named(named, _) = owner.innermost_referent() else {
+                panic!("`{owner:?}` names no type");
+            };
+            let parts = DeclaredParts::new(source.program());
+            let parameters = parts.type_parameters(*named).unwrap_or_default();
+            let part = parts.of_owner(*named)[0];
+            part.type_within(owner, parameters) == source.bound("text").ty
+        }
+    }
+
+    #[test]
+    fn a_part_of_a_generic_type_takes_the_arguments_of_its_owner() {
+        assert!(PartFixture::is_text_within(r#"(new boxed (value "b"))"#));
+    }
+
+    #[test]
+    fn a_part_behind_a_reference_takes_the_arguments_of_the_referent() {
+        assert!(PartFixture::is_text_within(
+            r#"(ref (new boxed (value "b")))"#
+        ));
+    }
+}

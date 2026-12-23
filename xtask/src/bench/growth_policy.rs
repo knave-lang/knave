@@ -3,13 +3,14 @@ pub mod growth_gate;
 
 use super::growth_change::GrowthChange;
 use super::growth_finding::GrowthFinding;
+use super::growth_tolerance::GrowthTolerance;
 use super::missing_subject::MissingSubject;
 use crate::failure::TaskFailure;
 
 pub struct GrowthPolicy {
     every_subject: &'static str,
     risen_subjects: &'static str,
-    tolerance_percent: u64,
+    tolerance: GrowthTolerance,
     trailer: &'static str,
     option: &'static str,
     missing_rule: MissingRule,
@@ -24,7 +25,7 @@ impl GrowthPolicy {
     pub const COUNTERS: Self = Self {
         every_subject: "gated counter",
         risen_subjects: "these counters",
-        tolerance_percent: 1,
+        tolerance: GrowthTolerance::of_subject(1),
         trailer: "Counters-Accepted:",
         option: "--counters-accepted",
         missing_rule: MissingRule::Fails,
@@ -33,14 +34,14 @@ impl GrowthPolicy {
     pub const INSTRUCTIONS: Self = Self {
         every_subject: "stage of any program",
         risen_subjects: "these stages' instruction counts",
-        tolerance_percent: 1,
+        tolerance: GrowthTolerance::of_subject_with_smallest_share(1, 1),
         trailer: "Instructions-Accepted:",
         option: "--instructions-accepted",
         missing_rule: MissingRule::AcceptedByTrailer,
     };
 
-    pub fn tolerance_percent(&self) -> u64 {
-        self.tolerance_percent
+    pub fn tolerance(&self) -> &GrowthTolerance {
+        &self.tolerance
     }
 
     pub fn trailer(&self) -> &'static str {
@@ -49,8 +50,8 @@ impl GrowthPolicy {
 
     pub fn command_about(&self) -> String {
         format!(
-            "Fail when a {} rose more than {}%, unless `{}` names its program, as `{}` trailers do",
-            self.every_subject, self.tolerance_percent, self.option, self.trailer
+            "Fail when a {} rose more than {}, unless `{}` names its program, as `{}` trailers do",
+            self.every_subject, self.tolerance, self.option, self.trailer
         )
     }
 
@@ -61,7 +62,7 @@ impl GrowthPolicy {
     pub fn rises_among<'a>(&self, changes: Vec<GrowthChange<'a>>) -> Vec<GrowthChange<'a>> {
         changes
             .into_iter()
-            .filter(|change| change.exceeds(self.tolerance_percent))
+            .filter(|change| change.exceeds(&self.tolerance))
             .collect()
     }
 
@@ -91,8 +92,8 @@ impl GrowthPolicy {
 
     fn pass_line(&self) -> String {
         format!(
-            "No {} rose more than {}% outside the programs that `{}` trailers name.\n",
-            self.every_subject, self.tolerance_percent, self.trailer
+            "No {} rose more than {} outside the programs that `{}` trailers name.\n",
+            self.every_subject, self.tolerance, self.trailer
         )
     }
 
@@ -102,8 +103,8 @@ impl GrowthPolicy {
             .map(|rise| format!("\n- {}", rise.describe()))
             .collect();
         TaskFailure::new(format!(
-            "{} rose more than {}%, and no `{}` trailer names their program:{list}",
-            self.risen_subjects, self.tolerance_percent, self.trailer
+            "{} rose more than {}, and no `{}` trailer names their program:{list}",
+            self.risen_subjects, self.tolerance, self.trailer
         ))
     }
 }
@@ -118,6 +119,16 @@ mod tests {
             GrowthPolicy::COUNTERS.command_about(),
             "Fail when a gated counter rose more than 1%, unless `--counters-accepted` names its \
              program, as `Counters-Accepted:` trailers do"
+        );
+    }
+
+    #[test]
+    fn states_both_bounds_of_the_instruction_tolerance() {
+        assert_eq!(
+            GrowthPolicy::INSTRUCTIONS.command_about(),
+            "Fail when a stage of any program rose more than 1% and by more than 0.01% of the \
+             program's instructions, unless `--instructions-accepted` names its program, as \
+             `Instructions-Accepted:` trailers do"
         );
     }
 }

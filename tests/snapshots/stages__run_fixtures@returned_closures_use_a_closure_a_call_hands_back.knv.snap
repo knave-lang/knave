@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closures_use_a_closure_a_call_hands_back.knv
+---
+7
+7
+4
+2
+4
+2
+4
+2

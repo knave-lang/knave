@@ -1,0 +1,50 @@
+(def called
+  (rust "({0})()" (fn ((fn () int)) int)))
+
+(defn increment! ((n (mut int)))
+  (set! n (+ (deref n) 1)))
+
+(defn beside-their-own-local (x)
+  (let (name (str x)
+        low (let (extra (+ 1 1))
+              (fn () (+ extra (len name))))
+        high (fn () (* 2 (len name))))
+    (fn () (+ (low) (high)))))
+
+(defn beside-a-closure-that-changes-through-a-borrow (x)
+  (let (count 1
+        other 1
+        name (str x)
+        cell (mut other)
+        bump (fn ()
+               (increment! cell)
+               (set! count (+ count 1))))
+    (bump)
+    (let (low (fn () (+ count (len name)))
+          high (fn () (* 2 (len name))))
+      (increment! cell)
+      (fn () (+ (low) (high))))))
+
+(defn beside-a-change-of-one-of-two-borrows ((a (mut int)) (b (mut int)) x)
+  (let (name (str x)
+        low (fn () (+ (deref a) (len name)))
+        high (fn () (* 2 (len name))))
+    (increment! (if (= x "abc") a b))
+    (fn () (+ (low) (high)))))
+
+(defn after-a-later-call-of-the-same-parameter ((size (fn () int)))
+  (let (low (fn () (called size)))
+    (println (called size))
+    (fn () (low))))
+
+(defn three () 3)
+
+(defn main ()
+  (let (n 1
+        m 2)
+    (println ((beside-their-own-local "abc")))
+    (println ((beside-a-closure-that-changes-through-a-borrow "abc")))
+    (println ((beside-a-change-of-one-of-two-borrows (mut n)
+                                                     (mut m)
+                                                     "abc")))
+    (println ((after-a-later-call-of-the-same-parameter three)))))

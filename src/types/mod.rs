@@ -183,6 +183,7 @@ mod ownership_facts;
 mod parameter_borrows;
 mod parameter_call;
 mod parameterized;
+mod part_types;
 mod passing;
 mod pasted_type;
 mod pattern_fields;
@@ -411,6 +412,7 @@ pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
 pub use parameter_borrows::ParameterBorrows;
 pub use parameterized::Parameterized;
+pub use part_types::PartTypes;
 pub use passing::{
     ParamMode, ParameterCopy, ParameterModes, ParameterRole, PassedCall, PassedCallMut,
 };

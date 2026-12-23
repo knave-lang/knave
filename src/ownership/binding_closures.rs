@@ -2,22 +2,22 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::bound_kinds::BoundKinds;
 use super::closure_value::ClosureValue;
 use super::held_types::HeldTypes;
-use super::kind_map::KindMap;
 use crate::core::BindingId;
 use crate::types::Type;
 
 #[derive(Default)]
 pub(super) struct BindingClosures {
     closures: FxHashMap<BindingId, Rc<ClosureValue>>,
-    kinds: KindMap,
+    kinds: BoundKinds,
     held: HeldTypes,
 }
 
 impl BindingClosures {
     pub(super) fn record(&mut self, binding: BindingId, closure: Rc<ClosureValue>) {
-        self.kinds.insert(binding, closure.kind);
+        self.kinds.insert(binding, closure.kinds);
         self.closures.insert(binding, closure);
     }
 
@@ -33,7 +33,7 @@ impl BindingClosures {
         self.held.get(binding)
     }
 
-    pub(super) fn kinds(&self) -> &KindMap {
+    pub(super) fn kinds(&self) -> &BoundKinds {
         &self.kinds
     }
 

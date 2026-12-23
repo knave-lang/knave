@@ -1,9 +1,11 @@
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::ClosureKind;
 
 #[derive(Clone, Debug, Default)]
 pub struct ClosureFacts {
     pub moved_captures: Vec<(BindingId, Span)>,
+    pub kind_when_taken: ClosureKind,
     pub changed_capture: Option<(BindingId, Span)>,
     pub is_move: bool,
     captures: Option<Box<CaptureFacts>>,

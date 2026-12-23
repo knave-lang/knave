@@ -1,5 +1,4 @@
 use std::borrow::Cow;
-use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -7,11 +6,13 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::binding_closures::BindingClosures;
 use super::call_signatures::CallSignatures;
 use super::callback::Callback;
+use super::capture_report::CaptureReport;
 use super::captured_move::CapturedMove;
 use super::carried_closures::CarriedClosures;
 use super::closure_passes::ClosurePasses;
 use super::closure_value::ClosureValue;
 use super::closure_values::{ClosureValues, FoundClosures};
+use super::copying::Copying;
 use super::definitions::LocalDefinitions;
 use super::function_parameters::FunctionParameters;
 use super::held_closure_kinds::HeldClosureKinds;
@@ -39,7 +40,8 @@ use crate::source::Span;
 use crate::types::{
     Borrow, ClosureKind, DeclaredHolders, FieldPlace, PassedCall, Pipelines, TemplateBorrows, Type,
     TypeDeclarations, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule, TypedPattern, TypedStructExpr,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule, TypedPattern,
+    TypedStructExpr,
 };
 
 struct LocalClosure {
@@ -54,56 +56,6 @@ impl LocalClosure {
                 Some(binder.binding)
             }
             _ => None,
-        }
-    }
-}
-
-#[derive(Clone, Default)]
-struct CaptureReport {
-    moved: BTreeMap<BindingId, Span>,
-    changed: BTreeMap<BindingId, Span>,
-}
-
-impl CaptureReport {
-    fn merge(&mut self, other: Self) {
-        for (binding, span) in other.moved {
-            self.moved.entry(binding).or_insert(span);
-        }
-        for (binding, span) in other.changed {
-            self.changed.entry(binding).or_insert(span);
-        }
-    }
-
-    fn outside(&self, own: &FxHashSet<BindingId>) -> Self {
-        Self {
-            moved: self.moved_outside(own),
-            changed: self.changed_outside(own),
-        }
-    }
-
-    fn moved_outside(&self, own: &FxHashSet<BindingId>) -> BTreeMap<BindingId, Span> {
-        self.moved
-            .iter()
-            .filter(|(binding, _)| !own.contains(binding))
-            .map(|(binding, span)| (*binding, *span))
-            .collect()
-    }
-
-    fn changed_outside(&self, own: &FxHashSet<BindingId>) -> BTreeMap<BindingId, Span> {
-        self.changed
-            .iter()
-            .filter(|(binding, _)| !own.contains(binding))
-            .map(|(binding, span)| (*binding, *span))
-            .collect()
-    }
-
-    fn kind(&self) -> ClosureKind {
-        if !self.moved.is_empty() {
-            ClosureKind::FnOnce
-        } else if !self.changed.is_empty() {
-            ClosureKind::FnMut
-        } else {
-            ClosureKind::Fn
         }
     }
 }
@@ -218,11 +170,7 @@ impl<'a> ClosureKinds<'a> {
             }
             let report = self.analyze_lambda(lambda);
             lambda.kind = report.kind();
-            lambda.facts.moved_captures = report.moved.into_iter().collect();
-            lambda.facts.changed_capture = report
-                .changed
-                .first_key_value()
-                .map(|(binding, span)| (*binding, *span));
+            report.write_facts(&mut lambda.facts);
             if let Type::Function(kind, _, _) = &mut expr.ty {
                 *kind = lambda.kind;
             }
@@ -347,15 +295,11 @@ impl<'a> ClosureKinds<'a> {
 
     fn scan_moved_field(&mut self, read: &TypedExpr, own: &FxHashSet<BindingId>) -> CaptureReport {
         match read.field_place() {
-            Some(place) if self.moves_part(read, &place) => {
-                self.record_field_move(&place, read.span, own)
-            }
+            Some(place) if ReadUsage::Move.may_move_field(read, &place) => self
+                .take_place(&place, read.span, self.copy.of_type(&read.ty))
+                .outside(own),
             _ => self.scan_nested(read, &read.kind, own),
         }
-    }
-
-    fn moves_part(&self, read: &TypedExpr, place: &FieldPlace) -> bool {
-        ReadUsage::Move.may_move_field(read, place) && !self.copy.is_copy(&read.ty)
     }
 
     fn scan_leaf(
@@ -370,7 +314,7 @@ impl<'a> ClosureKinds<'a> {
             && !own.contains(binding)
             && usage == ReadUsage::Move
         {
-            self.record_move(&mut report, *binding, &expr.ty, expr.span);
+            report.take(*binding, expr.span, self.copying(*binding, &expr.ty));
         }
         report
     }
@@ -453,7 +397,7 @@ impl<'a> ClosureKinds<'a> {
             && let Some(root) = value.place_root()
             && !own.contains(&root)
         {
-            report.changed.entry(root).or_insert(expr.span);
+            report.change(root, expr.span);
         }
         report.merge(self.scan_expression(value, own, ReadUsage::Borrow));
         report
@@ -503,22 +447,14 @@ impl<'a> ClosureKinds<'a> {
     ) -> CaptureReport {
         let bases = UpdateBases::new(self.types.structs(), self.copy.rules());
         let unlisted = bases.unlisted_fields(update, fields);
-        if (unlisted.iter()).all(|(_, field_type)| self.copy.is_copy(field_type)) {
-            return CaptureReport::default();
-        }
-        self.record_field_move(place, span, own)
+        let copying = self.copy.of_parts(unlisted.iter().map(|(_, field)| field));
+        self.take_place(place, span, copying).outside(own)
     }
 
-    fn record_field_move(
-        &self,
-        place: &FieldPlace,
-        span: Span,
-        own: &FxHashSet<BindingId>,
-    ) -> CaptureReport {
+    fn take_place(&self, place: &FieldPlace, span: Span, copying: Copying) -> CaptureReport {
         let mut report = CaptureReport::default();
-        if !own.contains(&place.root) {
-            self.record_move(&mut report, place.root, place.root_type, span);
-        }
+        let of_root = self.copy.of_type(place.root_type);
+        report.take(place.root, span, copying.min(of_root));
         report
     }
 
@@ -558,15 +494,11 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn record_call(&self, report: &mut CaptureReport, root: BindingId, callee: &TypedExpr) {
-        match self.values().kind(callee) {
-            ClosureKind::Fn => {}
-            ClosureKind::FnMut => {
-                report.changed.entry(root).or_insert(callee.span);
-            }
-            ClosureKind::FnOnce => {
-                report.moved.entry(root).or_insert(callee.span);
-            }
+        let kinds = self.values().kinds(callee);
+        if kinds.taken == ClosureKind::FnMut {
+            report.change(root, callee.span);
         }
+        report.take(root, callee.span, Copying::of_called(kinds));
     }
 
     fn scan_arguments(
@@ -594,7 +526,7 @@ impl<'a> ClosureKinds<'a> {
             && let Some(root) = argument.value.place_root()
             && !own.contains(&root)
         {
-            report.changed.entry(root).or_insert(argument.value.span);
+            report.change(root, argument.value.span);
         }
         let usage = if reference.is_none() && !argument.value.ty.is_reference() {
             ReadUsage::Move
@@ -672,12 +604,12 @@ impl<'a> ClosureKinds<'a> {
 
     fn scan_match(
         &mut self,
-        matched: &crate::types::TypedMatch,
+        matched: &TypedMatch,
         own: &FxHashSet<BindingId>,
         usage: ReadUsage,
     ) -> CaptureReport {
-        let mut report = self.scan_expression(&matched.value, own, ReadUsage::Move);
         let held = self.values().held_type(&matched.value);
+        let mut report = self.scan_expression(&matched.value, own, ReadUsage::Move);
         for arm in &matched.arms {
             if let Some(held) = &held {
                 self.register_pattern(&arm.pattern, held);
@@ -687,17 +619,15 @@ impl<'a> ClosureKinds<'a> {
         report
     }
 
-    fn record_move(&self, report: &mut CaptureReport, binding: BindingId, ty: &Type, span: Span) {
-        if !self.is_copy_binding(binding, ty) {
-            report.moved.entry(binding).or_insert(span);
+    fn copying(&self, binding: BindingId, ty: &Type) -> Copying {
+        if !Self::is_function(ty) {
+            let held = self.binding_closures.held_by(binding);
+            return self.copy.of_type(held.unwrap_or(ty));
         }
-    }
-
-    fn is_copy_binding(&self, binding: BindingId, ty: &Type) -> bool {
-        if matches!(ty, Type::Function(..)) {
-            return self.kind_of(binding) == ClosureKind::Fn && !self.is_kept_closure(binding);
+        if self.is_kept_closure(binding) {
+            return Copying::Moves;
         }
-        self.copy.is_copy(ty)
+        Copying::of_closure(self.values().binding_kinds(binding))
     }
 
     fn is_kept_closure(&self, binding: BindingId) -> bool {
@@ -706,7 +636,7 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn kind_of(&self, binding: BindingId) -> ClosureKind {
-        self.values().binding_kind(binding)
+        self.values().binding_kinds(binding).named
     }
 
     fn value_parameters_of(&self, value: &TypedExpr) -> Option<Vec<BindingId>> {
@@ -824,7 +754,7 @@ impl<'a> ClosureKinds<'a> {
             if let Some(target) = self.target(call.callee, position)
                 && self.parameters.kept_limits.get(target).is_some()
             {
-                passed.raise(target, self.values().kind(&argument.value));
+                passed.raise(target, self.values().kinds(&argument.value).named);
             }
         }
     }
@@ -1207,7 +1137,7 @@ impl<'a> ClosureKinds<'a> {
                 continue;
             }
             let required = self.expected_kind(callee, position);
-            let actual = self.values().kind(&argument.value);
+            let actual = self.values().kinds(&argument.value).named;
             if !actual.meets(required) {
                 self.report_mismatch(callee, argument, actual, required, diagnostics);
             }
@@ -1350,7 +1280,7 @@ impl<'a> ClosureKinds<'a> {
 
     fn collect_called(&self, expr: &TypedExpr, bindings: &mut FxHashSet<BindingId>) {
         if let TypedExprKind::Call(callee, arguments) = &expr.kind {
-            if self.values().kind(callee) == ClosureKind::FnMut {
+            if self.values().kinds(callee).named == ClosureKind::FnMut {
                 bindings.extend(callee.place_root());
             }
             self.collect_called(callee, bindings);
@@ -1415,7 +1345,11 @@ impl<'a> ClosureKinds<'a> {
                 | TypedExprKind::Try { .. }
                 | TypedExprKind::Struct(TypedStructExpr::Field(..))
         ) {
-            let taken = self.values().kind(expr);
+            let kinds = self.values().kinds(expr);
+            let taken = match expr.kind {
+                TypedExprKind::Control(_) => kinds.taken,
+                _ => kinds.named,
+            };
             if let Type::Function(kind, _, _) = &mut expr.ty {
                 *kind = taken;
             }
@@ -1456,10 +1390,9 @@ impl<'a> ClosureKinds<'a> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
     use std::rc::Rc;
 
-    use super::{CaptureReport, ClosureKinds};
+    use super::{CaptureReport, ClosureKinds, Copying};
     use crate::core::BindingId;
     use crate::ownership::kind_sources::KindSources;
     use crate::ownership::lambda_address::LambdaAddress;
@@ -1505,10 +1438,8 @@ mod tests {
 
         fn store_reusable_report_moving(&self, kinds: &mut ClosureKinds, name: &str, moved: &str) {
             let moved = self.source.binder(moved);
-            let report = CaptureReport {
-                moved: BTreeMap::from([(moved.binding, moved.span)]),
-                changed: BTreeMap::new(),
-            };
+            let mut report = CaptureReport::default();
+            report.take(moved.binding, moved.span, Copying::Moves);
             let address = LambdaAddress::of(self.source.lambda(name));
             kinds.reusable_reports.insert(address, report);
         }
@@ -1548,8 +1479,7 @@ mod tests {
         let mut kinds = fixture.kinds();
         fixture.store_reusable_report_moving(&mut kinds, "shown", "make");
         let report = fixture.analyze(&mut kinds, "announce");
-        let moved: Vec<BindingId> = report.moved.into_keys().collect();
-        assert_eq!(moved, [fixture.binding("make")]);
+        assert!(report.takes(fixture.binding("make")));
     }
 
     #[test]

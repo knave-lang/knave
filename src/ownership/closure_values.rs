@@ -3,6 +3,7 @@ use std::rc::Rc;
 use super::binding_closures::BindingClosures;
 use super::call_signatures::CallSignatures;
 use super::closure_value::ClosureValue;
+use super::given_kinds::GivenKinds;
 use super::held_closure_kinds::HeldClosureKinds;
 use super::held_type_arguments::HeldTypeArguments;
 use super::held_types::HeldTypes;
@@ -41,63 +42,72 @@ impl<'k> ClosureValues<'k> {
         }
     }
 
-    pub(super) fn binding_kind(&self, binding: BindingId) -> ClosureKind {
-        self.found
-            .bindings
-            .kinds()
-            .get(binding)
-            .unwrap_or_else(|| self.found.parameters.kind(binding))
+    pub(super) fn binding_kinds(&self, binding: BindingId) -> GivenKinds {
+        (self.found.bindings.kinds().get(binding))
+            .unwrap_or_else(|| GivenKinds::always(self.found.parameters.kind(binding)))
     }
 
-    pub(super) fn kind(&self, value: &TypedExpr) -> ClosureKind {
+    pub(super) fn kinds(&self, value: &TypedExpr) -> GivenKinds {
         if !matches!(value.ty, Type::Function(..)) {
-            return ClosureKind::Fn;
+            return GivenKinds::CALLABLE_AGAIN;
         }
-        self.function_kind(value)
+        self.function_kinds(value)
     }
 
-    fn function_kind(&self, value: &TypedExpr) -> ClosureKind {
+    fn function_kinds(&self, value: &TypedExpr) -> GivenKinds {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => lambda.kind,
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.binding_kind(*binding),
-            TypedExprKind::Call(callee, arguments) => self.call_kind(value, callee, arguments),
-            TypedExprKind::Control(control) => self.control_kind(control),
+            TypedExprKind::Fn(lambda) => GivenKinds {
+                named: lambda.kind,
+                taken: lambda.facts.kind_when_taken,
+            },
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.binding_kinds(*binding),
+            TypedExprKind::Call(callee, arguments) => self.call_kinds(value, callee, arguments),
+            TypedExprKind::Control(control) => self.control_kinds(control),
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                self.field_kind(owner, label)
+                GivenKinds::always(self.field_kind(owner, label))
             }
-            TypedExprKind::Try { value, .. } => self.tried_kind(value),
-            _ => ClosureKind::Fn,
+            TypedExprKind::Try { value, .. } => GivenKinds::always(self.tried_kind(value)),
+            _ => GivenKinds::CALLABLE_AGAIN,
         }
     }
 
-    fn call_kind(
+    fn call_kinds(
         &self,
         call: &TypedExpr,
         callee: &TypedExpr,
         arguments: &[TypedArgument],
-    ) -> ClosureKind {
+    ) -> GivenKinds {
         match &callee.kind {
             TypedExprKind::Leaf(_) if self.signatures.signature(callee).is_some() => {
                 let mut result = HeldClosureKinds::all_fn(&call.ty);
                 HeldValues { closures: *self }.raise_from_call(&mut result, callee, arguments);
-                HeldClosureKinds::outermost(&result)
+                GivenKinds::always(HeldClosureKinds::outermost(&result))
             }
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => self.found.results.kind(*function),
+            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+                GivenKinds::always(self.found.results.kind(*function))
+            }
             _ => self
                 .returned_by(callee)
-                .map_or(ClosureKind::Fn, |returned| returned.kind),
+                .map_or(GivenKinds::CALLABLE_AGAIN, |returned| returned.kinds),
         }
     }
 
-    fn control_kind(&self, control: &TypedControl) -> ClosureKind {
+    fn control_kinds(&self, control: &TypedControl) -> GivenKinds {
         match control {
-            TypedControl::Block(block) => self.block_kind(block),
-            TypedControl::If(_, then, otherwise) => self.kind(then).max(self.kind(otherwise)),
-            TypedControl::Match(matched) => (matched.arms.iter())
-                .map(|arm| self.block_kind(&arm.body))
-                .max()
-                .unwrap_or(ClosureKind::Fn),
+            TypedControl::Block(block) => self.block_kinds(block),
+            TypedControl::If(_, then, otherwise) => {
+                GivenKinds::strongest([then, otherwise].map(|branch| self.kinds(branch)))
+            }
+            TypedControl::Match(matched) => {
+                GivenKinds::strongest(matched.arms.iter().map(|arm| self.block_kinds(&arm.body)))
+            }
         }
+    }
+
+    fn block_kinds(&self, block: &TypedBlock) -> GivenKinds {
+        block
+            .tail()
+            .map_or(GivenKinds::CALLABLE_AGAIN, |value| self.kinds(value))
     }
 
     fn field_kind(&self, owner: &TypedExpr, label: &FieldLabel) -> ClosureKind {
@@ -110,12 +120,6 @@ impl<'k> ClosureValues<'k> {
         (HeldValues { closures: *self }.success_type(tried)).map_or(ClosureKind::Fn, |success| {
             HeldClosureKinds::outermost(&success)
         })
-    }
-
-    fn block_kind(&self, block: &TypedBlock) -> ClosureKind {
-        block
-            .tail()
-            .map_or(ClosureKind::Fn, |value| self.kind(value))
     }
 
     pub(super) fn held_type(&self, value: &TypedExpr) -> Option<Type> {
@@ -135,7 +139,7 @@ impl<'k> ClosureValues<'k> {
             return None;
         }
         Some(Rc::new(ClosureValue {
-            kind: self.kind(value),
+            kinds: self.kinds(value),
             capture: self.capture(value),
             returned: self.returned_by(value),
         }))
@@ -188,9 +192,20 @@ impl HeldValues<'_> {
         held
     }
 
+    fn ty_when_taken(&self, value: &TypedExpr) -> Type {
+        match &value.ty {
+            Type::Function(_, parameters, result) => Type::Function(
+                self.closures.kinds(value).taken,
+                parameters.clone(),
+                result.clone(),
+            ),
+            _ => self.ty(value),
+        }
+    }
+
     fn raise(&self, held: &mut Type, value: &TypedExpr) {
         match held {
-            Type::Function(kind, _, _) => *kind = self.closures.kind(value),
+            Type::Function(kind, _, _) => *kind = self.closures.kinds(value).named,
             _ => self.raise_holder(held, value),
         }
     }
@@ -238,7 +253,7 @@ impl HeldValues<'_> {
 
     fn payload_types(&self, payloads: &[TypedExpr], order: &FieldOrder) -> Vec<Type> {
         (order.in_field_order(payloads).into_iter())
-            .map(|payload| self.ty(payload))
+            .map(|payload| self.ty_when_taken(payload))
             .collect()
     }
 
@@ -351,7 +366,7 @@ impl HeldValues<'_> {
 
     fn raise_from_fields(&self, held: &mut Type, fields: &[(FieldLabel, TypedExpr)]) {
         for (label, value) in fields {
-            (self.closures.parts).raise_from_field(held, label, &self.ty(value));
+            (self.closures.parts).raise_from_field(held, label, &self.ty_when_taken(value));
         }
     }
 }

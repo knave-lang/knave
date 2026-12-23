@@ -1,11 +1,11 @@
+use super::bound_kinds::BoundKinds;
 use super::held_types::HeldTypes;
-use super::kind_map::KindMap;
 use super::kind_maps::KindMaps;
 use super::parameter_kinds::ParameterKinds;
 
 pub(super) struct KnownKinds {
     parameters: ParameterKinds,
-    bindings: KindMap,
+    bindings: BoundKinds,
     held: HeldTypes,
     results: HeldTypes,
 }
@@ -22,7 +22,7 @@ impl KnownKinds {
 
     pub(super) fn agrees_with(&self, maps: KindMaps<'_>) -> bool {
         self.parameters.agree_with(maps.parameters)
-            && self.bindings.agrees_with(maps.bindings)
+            && self.bindings.agree_with(maps.bindings)
             && self.held == *maps.held
             && self.results == *maps.results
     }
@@ -32,12 +32,14 @@ impl KnownKinds {
 mod tests {
     use super::*;
     use crate::core::BindingId;
+    use crate::ownership::given_kinds::GivenKinds;
+    use crate::ownership::kind_map::KindMap;
     use crate::types::{ClosureKind, Type};
 
     #[derive(Default)]
     struct KindsFixture {
         parameters: ParameterKinds,
-        bindings: KindMap,
+        bindings: BoundKinds,
         held: HeldTypes,
         results: HeldTypes,
     }
@@ -49,6 +51,12 @@ mod tests {
             let mut kinds = KindMap::default();
             kinds.insert(Self::BINDING, kind);
             kinds
+        }
+
+        fn bound(kinds: GivenKinds) -> BoundKinds {
+            let mut bound = BoundKinds::default();
+            bound.insert(Self::BINDING, kinds);
+            bound
         }
 
         fn types(kind: ClosureKind) -> HeldTypes {
@@ -79,7 +87,7 @@ mod tests {
                 kinds: KindsFixture::kinds(ClosureKind::Fn),
                 ..ParameterKinds::default()
             },
-            bindings: KindsFixture::kinds(ClosureKind::Fn),
+            bindings: KindsFixture::bound(GivenKinds::CALLABLE_AGAIN),
             held: KindsFixture::types(ClosureKind::Fn),
             results: KindsFixture::types(ClosureKind::Fn),
         };
@@ -113,7 +121,22 @@ mod tests {
     #[test]
     fn an_absent_binding_kind_disagrees_with_fn_mut() {
         let fixture = KindsFixture {
-            bindings: KindsFixture::kinds(ClosureKind::FnMut),
+            bindings: KindsFixture::bound(GivenKinds {
+                named: ClosureKind::FnMut,
+                ..GivenKinds::CALLABLE_AGAIN
+            }),
+            ..KindsFixture::default()
+        };
+        assert!(!fixture.agrees_with_nothing_known());
+    }
+
+    #[test]
+    fn an_absent_kind_of_a_taken_binding_disagrees_with_fn_mut() {
+        let fixture = KindsFixture {
+            bindings: KindsFixture::bound(GivenKinds {
+                taken: ClosureKind::FnMut,
+                ..GivenKinds::CALLABLE_AGAIN
+            }),
             ..KindsFixture::default()
         };
         assert!(!fixture.agrees_with_nothing_known());

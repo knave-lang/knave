@@ -185,10 +185,10 @@ mod ownership_facts;
 mod parameter_borrows;
 mod parameter_call;
 mod parameterized;
-mod part_types;
 mod passing;
 mod pasted_type;
 mod pattern_fields;
+mod pattern_part_types;
 mod pattern_placement;
 mod pattern_typing;
 mod payload_lowering;
@@ -418,11 +418,11 @@ pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
 pub use parameter_borrows::ParameterBorrows;
 pub use parameterized::Parameterized;
-pub use part_types::PartTypes;
 pub use passing::{
     ParamMode, ParameterCopy, ParameterModes, ParameterRole, PassedCall, PassedCallMut,
 };
 pub use pasted_type::PastedType;
+pub use pattern_part_types::PatternPartTypes;
 pub use payload_position::PayloadPosition;
 pub use pinning::{InstantiationReport, Pinning};
 pub use pipelines::Pipelines;

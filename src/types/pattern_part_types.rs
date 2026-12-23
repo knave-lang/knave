@@ -3,11 +3,11 @@ use super::ty::Type;
 use super::typed::{TypedPattern, TypedPatternKind, TypedProgram};
 use crate::core::BindingId;
 
-pub struct PartTypes<'p> {
+pub struct PatternPartTypes<'p> {
     program: &'p TypedProgram,
 }
 
-impl<'p> PartTypes<'p> {
+impl<'p> PatternPartTypes<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self { program }
     }

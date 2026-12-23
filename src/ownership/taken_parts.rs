@@ -2,7 +2,7 @@ use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 use crate::types::{
-    CopyRules, PartTypes, Type, TypedBinder, TypedMatch, TypedPattern, TypedPatternKind,
+    CopyRules, PatternPartTypes, Type, TypedBinder, TypedMatch, TypedPattern, TypedPatternKind,
     TypedProgram,
 };
 
@@ -52,7 +52,7 @@ impl<'a> TakenParts<'a> {
                 Type::Named(head, arguments),
             ) => {
                 let owner = destroyed_owner.or_else(|| self.destroyed.get(head).copied());
-                let types = PartTypes::new(self.program).of(pattern, arguments);
+                let types = PatternPartTypes::new(self.program).of(pattern, arguments);
                 (parts.iter().zip(&types))
                     .flat_map(|(part, ty)| self.of_pattern(part, ty, owner))
                     .collect()

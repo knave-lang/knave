@@ -1,6 +1,6 @@
 use super::pattern_place::PatternPlace;
 use crate::core::Literal;
-use crate::types::{PartTypes, Type, TypedPattern, TypedPatternKind, TypedProgram};
+use crate::types::{PatternPartTypes, Type, TypedPattern, TypedPatternKind, TypedProgram};
 
 pub struct PatternParts<'t> {
     patterns: &'t [TypedPattern],
@@ -17,7 +17,7 @@ impl<'t> PatternParts<'t> {
         let types = (whole.named_type())
             .filter(|_| patterns.iter().any(Self::depends_on_place))
             .map_or_else(Vec::new, |(_, arguments)| {
-                PartTypes::new(program).of(pattern, arguments)
+                PatternPartTypes::new(program).of(pattern, arguments)
             });
         Self {
             patterns,

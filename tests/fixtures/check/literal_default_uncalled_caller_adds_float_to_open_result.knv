@@ -1,7 +1,8 @@
 (defn size (x) (if (= x 1) 2 3))
 
 (type go
-  (where ((a number partial-eq)) (fn (a) unit)))
+  (where ((a number partial-eq))
+    (fn (a) unit)))
 
 (defn go (x) (println (size x)))
 

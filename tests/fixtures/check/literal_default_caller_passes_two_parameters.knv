@@ -1,8 +1,10 @@
 (defn size (x y) (if (= x 1) (+ y 1) 0))
 
-(defn relay (z) (+ (size z 5) (size 1 z)))
+(defn relay (z)
+  (+ (size z 5) (size 1 z)))
 
-(defn show () (println (size (the u8 1) 5)))
+(defn show ()
+  (println (size (the u8 1) 5)))
 
 (defn main ()
   (show)

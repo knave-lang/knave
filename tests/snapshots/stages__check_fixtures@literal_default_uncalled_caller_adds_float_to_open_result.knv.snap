@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/literal_default_uncalled_caller_adds_float_to_open_result.knv
 ---
 error[L0401]: mismatched types
- --> check/literal_default_uncalled_caller_adds_float_to_open_result.knv:6:29
+ --> check/literal_default_uncalled_caller_adds_float_to_open_result.knv:7:29
   |
-6 | (defn go (x) (println (size x)))
+7 | (defn go (x) (println (size x)))
   |                             ^ expected `int`, found `a`
   |
   = note: `x` defaulted to `int`, because `size` is called with `a` and with `int` and with `u8`
@@ -14,9 +14,9 @@ error[L0401]: mismatched types
   = note: run `knave doc L0401` for an explanation
 
 error[L0401]: mismatched types
- --> check/literal_default_uncalled_caller_adds_float_to_open_result.knv:8:28
+ --> check/literal_default_uncalled_caller_adds_float_to_open_result.knv:9:28
   |
-8 | (defn relay () (+ (size 1) 1.5))
+9 | (defn relay () (+ (size 1) 1.5))
   |                            ^^^ expected `int`, found a float
   |
   = note: run `knave doc L0401` for an explanation

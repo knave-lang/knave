@@ -2,7 +2,8 @@
 
 (defn size (x) (if (= x 1) 2 3))
 
-(defn relay () (+ (size (the u16 5)) 1.5))
+(defn relay ()
+  (+ (size (the u16 5)) 1.5))
 
 (defn main ()
   (println (size (the float 5.0)))

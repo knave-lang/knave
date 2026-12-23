@@ -71,6 +71,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LATEST: ${{ steps.versions.outputs.latest }}
           NAMED_COMMIT: ${{ inputs.commit }}
+          PUBLISHED: ${{ steps.versions.outputs.published }}
         run: bash .github/release/choose-commit.sh
       - name: Collect its pull requests since the latest version on crates.io
         id: pulls

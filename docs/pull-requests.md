@@ -25,6 +25,7 @@
 - The `macOS checks` workflow did not pass on the commit.
 - No push put the commit on `main` as its head, such as a commit of a pull request's branch.
 - The commit is a release commit such as `Release v0.8.22`, on which CI skips every job. To retry a release whose crates never reached crates.io, name the commit that it released.
+- The commit holds nothing that the last version on crates.io lacks. Either no commit follows that version, or the files differ from it only in the version number, as in a `Merge v0.8.22 into main` commit with nothing unreleased beneath it.
 
 **A second release waits until the first one ends, crates included.**
 

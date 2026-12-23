@@ -43,7 +43,16 @@ main() {
     a_release_lists_the_pull_requests_up_to_its_commit \
     the_next_release_lists_the_pull_requests_after_it \
     a_failed_read_of_a_pull_request_stops_the_list \
-    a_commit_with_nothing_since_the_last_release_is_refused; do
+    a_commit_with_nothing_since_the_last_release_is_refused \
+    a_version_merge_with_nothing_unpublished_is_not_chosen \
+    a_version_merge_with_nothing_unpublished_is_refused_by_name \
+    an_older_version_merge_with_nothing_unpublished_is_refused \
+    a_dispatch_after_a_retry_with_nothing_new_is_refused \
+    a_reverted_change_after_an_unpublished_version_is_refused \
+    a_version_merge_above_an_unpublished_pull_request_is_chosen \
+    a_version_merge_after_an_unpublished_version_is_chosen \
+    a_retry_of_an_unpublished_version_is_chosen \
+    a_change_of_a_dependency_alone_is_chosen; do
     echo "$test"
     start_repository
     "$test"
@@ -232,7 +241,102 @@ a_failed_read_of_a_pull_request_stops_the_list() {
 
 a_commit_with_nothing_since_the_last_release_is_refused() {
   release "$released"
-  expect_refusal "$older holds nothing since $TAG" list "$older" "$TAG"
+  commit_passes "$older"
+  expect_refusal "$older holds nothing since $TAG" choose "$older" "$TAG" "$TAG"
+}
+
+a_version_merge_with_nothing_unpublished_is_not_chosen() {
+  local version_merge
+  release_twice_behind_main
+  version_merge=$(remote_head)
+  commit_passes "$version_merge"
+  expect_refusal "$version_merge holds the same files as v0.2.1" choose '' v0.2.1 v0.2.1
+  merge_pull_request 'Add latest' latest.txt 4
+  expect_refusal "$version_merge holds the same files as v0.2.1" choose '' v0.2.1 v0.2.1
+  expect_refusal "$(remote_head) is not ready to release: CI did not pass" choose '' v0.2.1 v0.2.1
+  expect_refusal 'gh workflow run macos.yml --ref main' choose '' v0.2.1 v0.2.1
+}
+
+a_version_merge_with_nothing_unpublished_is_refused_by_name() {
+  release_twice_behind_main
+  commit_passes "$(remote_head)"
+  expect_refusal 'holds the same files as v0.2.1' choose "$(remote_head)" v0.2.1 v0.2.1
+}
+
+an_older_version_merge_with_nothing_unpublished_is_refused() {
+  local version_merge
+  release "$released"
+  version_merge=$(remote_head)
+  release_as v0.2.1 "$newer"
+  commit_passes "$version_merge"
+  expect_refusal "$version_merge holds the same files as v0.2.1" choose '' v0.2.1 v0.2.1
+}
+
+a_dispatch_after_a_retry_with_nothing_new_is_refused() {
+  release "$newer"
+  release_as v0.2.1 "$newer"
+  commit_passes "$(remote_head)"
+  expect_refusal 'holds the same files as v0.2.1' choose '' v0.2.1 v0.2.1
+}
+
+a_reverted_change_after_an_unpublished_version_is_refused() {
+  release "$newer"
+  merge_pull_request 'Add latest' latest.txt 4
+  release_as v0.2.1 "$(remote_head)"
+  revert_file latest.txt
+  commit_passes "$(remote_head)"
+  expect_refusal 'holds the same files as v0.2.0' choose '' v0.2.1 v0.2.0
+}
+
+a_version_merge_above_an_unpublished_pull_request_is_chosen() {
+  release "$released"
+  commit_passes "$(remote_head)"
+  choose '' v0.2.0 v0.2.0
+  expect_output "commit=$(remote_head)"
+}
+
+a_version_merge_after_an_unpublished_version_is_chosen() {
+  release_twice_behind_main
+  commit_passes "$(remote_head)"
+  choose '' v0.2.1 v0.1.0
+  expect_output "commit=$(remote_head)"
+}
+
+a_retry_of_an_unpublished_version_is_chosen() {
+  commit_passes "$newer"
+  release "$newer"
+  choose "$newer" v0.2.0 v0.1.0
+  expect_output "commit=$newer"
+}
+
+a_change_of_a_dependency_alone_is_chosen() {
+  release "$newer"
+  git fetch --quiet origin
+  git checkout --quiet --detach origin/main
+  printf '\n[[package]]\nname = "helper"\nversion = "0.2.0"\n' >> Cargo.lock
+  git commit --quiet --all -m 'Add a dependency'
+  git push --quiet origin HEAD:main
+  commit_passes "$(remote_head)"
+  choose '' v0.2.0 v0.2.0
+  expect_output "commit=$(remote_head)"
+}
+
+release_twice_behind_main() {
+  release "$released"
+  release_as v0.2.1 "$newer"
+}
+
+release_as() {
+  TAG=$1
+  release "$2"
+}
+
+revert_file() {
+  git fetch --quiet origin
+  git checkout --quiet --detach origin/main
+  git rm --quiet "$1"
+  git commit --quiet -m "Revert $1"
+  git push --quiet origin HEAD:main
 }
 
 start_repository() {
@@ -307,7 +411,7 @@ commit_passes() {
 }
 
 choose() {
-  NAMED_COMMIT=$1 LATEST=${2:-v0.1.0} bash "$HERE/choose-commit.sh"
+  NAMED_COMMIT=$1 LATEST=${2:-v0.1.0} PUBLISHED=${3:-v0.1.0} bash "$HERE/choose-commit.sh"
 }
 
 list() {
@@ -317,6 +421,7 @@ list() {
 release() {
   cut "$1"
   push "$1" 2> /dev/null
+  git fetch --quiet origin
 }
 
 cut() {

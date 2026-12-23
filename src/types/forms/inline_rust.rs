@@ -40,7 +40,7 @@ mod tests {
     use std::rc::Rc;
 
     use super::InlineRust;
-    use crate::core::{PrimitiveType, RustTemplate, TypeExpr, TypeExprKind};
+    use crate::core::{PrimitiveType, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
     use crate::types::forms::form_fixtures::FormFixtures;
@@ -62,6 +62,7 @@ mod tests {
                     FormFixtures::span(),
                 ),
                 clauses: Vec::new(),
+                origin: TextOrigin::Written,
             })
         }
 

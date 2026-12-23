@@ -9,8 +9,8 @@
 
 (deftrait pairs
   (rust "crate::Pairs")
-  (where ((other shape))
-    (with (ref tick) other)))
+  (where ((other shape) held)
+    (with (ref held) other)))
 
 (def size-of
   (rust "std::mem::size_of_val(&{0}) as i64"

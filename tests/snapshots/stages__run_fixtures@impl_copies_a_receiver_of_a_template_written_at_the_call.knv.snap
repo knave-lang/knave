@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_copies_a_receiver_of_a_template_written_at_the_call.knv
+---
+end

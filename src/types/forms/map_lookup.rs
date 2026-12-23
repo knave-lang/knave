@@ -1,3 +1,4 @@
+use super::passed_query::PassedQuery;
 use super::{MapLookupTyping, SyntheticCall};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
@@ -7,7 +8,7 @@ use crate::types::problems::TypeProblems;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
 use crate::types::ty::Type;
-use crate::types::typed::{TypedExpr, TypedExprKind};
+use crate::types::typed::TypedExpr;
 
 pub(in crate::types) struct MapLookup<'e> {
     arguments: &'e [Expr],
@@ -15,8 +16,6 @@ pub(in crate::types) struct MapLookup<'e> {
 }
 
 impl<'e> MapLookup<'e> {
-    const QUERY_POSITION: usize = 1;
-
     pub(in crate::types) fn new(arguments: &'e [Expr], span: Span) -> Self {
         Self { arguments, span }
     }
@@ -33,7 +32,8 @@ impl<'e> MapLookup<'e> {
             return Err(TypeProblems::wrong_argument_count(1, found, self.span));
         };
         let query_type = context.fresh();
-        let parameters = vec![Type::shared(map.ty().clone()), Type::shared(query_type)];
+        let query_parameter = Type::shared(query_type);
+        let parameters = vec![Type::shared(map.ty().clone()), query_parameter.clone()];
         let result = context.option_of(map.value().clone());
         let call = context.type_synthetic_call(SyntheticCall {
             signature: SyntheticSignature {
@@ -45,19 +45,9 @@ impl<'e> MapLookup<'e> {
             arguments: self.arguments,
             span: self.span,
         })?;
-        if let Some(passed_query) = Self::passed_query(&call) {
-            context.require_key_borrow(&map, &passed_query, query.span());
-        }
+        let argument = PassedQuery::of(&call).type_for(query_parameter);
+        context.require_key_borrow(&map, &argument, query.span());
         Ok(call)
-    }
-
-    fn passed_query(call: &TypedExpr) -> Option<Type> {
-        match &call.kind {
-            TypedExprKind::Call(_, arguments) => arguments
-                .get(Self::QUERY_POSITION)
-                .map(|argument| argument.value.ty.clone()),
-            _ => None,
-        }
     }
 }
 
@@ -102,7 +92,7 @@ mod tests {
         fn passed_argument(ty: Type) -> TypedArgument {
             TypedArgument {
                 value: FormFixtures::typed_leaf(Literal::Bool(true), ty),
-                borrow: Borrow::None,
+                borrow: Borrow::Shared,
             }
         }
     }

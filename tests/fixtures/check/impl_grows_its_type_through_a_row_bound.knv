@@ -1,0 +1,9 @@
+(defstruct (tag a)
+  :value a)
+
+(impl show (tag a)
+  (write-form (t formatter)
+    (write-form (pr-str (box (->tag (vec (clone (:value t))))))
+                formatter)))
+
+(defn main () (prn (->tag 1)))

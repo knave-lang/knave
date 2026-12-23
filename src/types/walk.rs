@@ -1,12 +1,13 @@
 use std::rc::Rc;
 
 use super::Type;
+use super::let_bindings::LetBindings;
 use super::parameterized::Parameterized;
 use super::passing::PassedCall;
 use super::sought_locals::SoughtLocals;
 use super::typed::{
-    LetValue, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    LetValue, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
 };
 use crate::core::BindingId;
 
@@ -44,9 +45,7 @@ impl TypedExpr {
     }
 
     pub fn let_bindings(&self) -> LetBindings<'_> {
-        LetBindings {
-            pending: vec![LetWalkStep::Visit(self)],
-        }
+        LetBindings::in_expression(self)
     }
 
     pub fn repeats(&self) -> bool {
@@ -133,58 +132,6 @@ impl TypedExpr {
                 })
                 .collect(),
             _ => Vec::new(),
-        }
-    }
-}
-
-pub struct LetBindings<'e> {
-    pending: Vec<LetWalkStep<'e>>,
-}
-
-enum LetWalkStep<'e> {
-    Visit(&'e TypedExpr),
-    Yield(&'e TypedBinder, &'e TypedExpr),
-}
-
-impl<'e> Iterator for LetBindings<'e> {
-    type Item = (&'e TypedBinder, &'e TypedExpr);
-
-    fn next(&mut self) -> Option<Self::Item> {
-        while let Some(step) = self.pending.pop() {
-            match step {
-                LetWalkStep::Yield(binder, value) => return Some((binder, value)),
-                LetWalkStep::Visit(expr) => self.visit(expr),
-            }
-        }
-        None
-    }
-}
-
-impl<'e> LetBindings<'e> {
-    fn visit(&mut self, expr: &'e TypedExpr) {
-        match &expr.kind {
-            TypedExprKind::Fn(lambda) => self.visit_block(&lambda.body),
-            TypedExprKind::Control(TypedControl::Block(block)) => self.visit_block(block),
-            TypedExprKind::Control(TypedControl::Match(matched)) => {
-                matched
-                    .arms
-                    .iter()
-                    .rev()
-                    .for_each(|arm| self.visit_block(&arm.body));
-                self.pending.push(LetWalkStep::Visit(&matched.value));
-            }
-            _ => self
-                .pending
-                .extend(expr.children().into_iter().rev().map(LetWalkStep::Visit)),
-        }
-    }
-
-    fn visit_block(&mut self, block: &'e TypedBlock) {
-        for item in block.items.iter().rev() {
-            self.pending.push(LetWalkStep::Visit(item.expr()));
-            if let TypedBodyItem::Let(binder, value) = item {
-                self.pending.push(LetWalkStep::Yield(binder, value));
-            }
         }
     }
 }
@@ -365,7 +312,25 @@ impl TypedLambda {
     }
 }
 
+impl TypedMatch {
+    pub fn reachable_arms(&self) -> impl Iterator<Item = &TypedArm> {
+        let unreachable = &self.coverage.unreachable_positions;
+        let arms = self.arms.iter().enumerate();
+        arms.filter_map(|(position, arm)| (!unreachable.contains(&position)).then_some(arm))
+    }
+}
+
 impl TypedControl {
+    pub fn reachable_results(&self) -> Vec<&TypedExpr> {
+        match self {
+            TypedControl::Match(matched) => {
+                let arms = matched.reachable_arms();
+                arms.filter_map(|arm| arm.body.tail()).collect()
+            }
+            _ => self.results(),
+        }
+    }
+
     pub fn results(&self) -> Vec<&TypedExpr> {
         match self {
             TypedControl::Block(block) => block.tail().into_iter().collect(),
@@ -381,11 +346,7 @@ impl TypedControl {
 
 impl TypedBlock {
     pub fn let_bindings(&self) -> LetBindings<'_> {
-        let mut bindings = LetBindings {
-            pending: Vec::new(),
-        };
-        bindings.visit_block(self);
-        bindings
+        LetBindings::in_block(self)
     }
 
     pub fn contains_try(&self) -> bool {

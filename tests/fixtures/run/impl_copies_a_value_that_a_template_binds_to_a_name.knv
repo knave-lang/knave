@@ -1,0 +1,21 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(trait shown
+  (shown (fn ((ref self)) (own str))))
+
+(def keep
+  (rust "{{ let kept = {0}; kept.clone() }}"
+    (where ((a clone)) (fn (a) a))))
+
+(impl shown (tag a)
+  (shown (t)
+    (clone (:value t))
+    (if (= (:depth t) 0)
+      (str "end")
+      (shown (->tag (keep (:value t))
+                    (- (:depth t) 1))))))
+
+(defn main ()
+  (println (shown (->tag 1 3))))

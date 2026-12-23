@@ -5,7 +5,7 @@ use rustc_hash::FxHashMap;
 use super::binder_site::BinderSite;
 use super::expanded_call::ExpandedCall;
 use super::macro_origin::MacroOrigin;
-use crate::core::BindingId;
+use crate::core::{BindingId, TextOrigin};
 use crate::reader::Symbol;
 use crate::scope::Scope;
 use crate::source::{SourceMap, Span};
@@ -61,6 +61,18 @@ impl IntroducingMacros {
         self.expansions.insert(introduction, expansion);
     }
 
+    pub fn text_origin(&self, mut introductions: impl Iterator<Item = Scope>) -> TextOrigin {
+        let all_in_the_prelude = introductions.all(|introduction| {
+            let expansion = self.expansions.get(&introduction);
+            expansion.is_some_and(|expansion| expansion.origin.through_prelude)
+        });
+        if all_in_the_prelude {
+            TextOrigin::Embedded
+        } else {
+            TextOrigin::Written
+        }
+    }
+
     pub fn project_writer_of(&self, binder: &Symbol) -> Option<ProjectWriter> {
         let writer = self.writer_of(binder)?;
         writer.origin.in_project.then(|| ProjectWriter {
@@ -88,7 +100,7 @@ mod tests {
     use std::time::Duration;
 
     use super::IntroducingMacros;
-    use crate::core::BindingId;
+    use crate::core::{BindingId, TextOrigin};
     use crate::expand::expanded_call::ExpandedCall;
     use crate::expand::origins_fixture::OriginsFixture;
     use crate::scope::{Scope, ScopeKind, Scopes};
@@ -103,13 +115,17 @@ mod tests {
         const CALLED: BindingId = BindingId::from_index(1);
         const DEFINED: BindingId = BindingId::from_index(2);
 
+        fn new() -> Self {
+            Self {
+                macros: IntroducingMacros::default(),
+                scopes: Scopes::default(),
+            }
+        }
+
         fn ends_within_deadline(build: fn(&mut Self) -> Option<Scope>) -> bool {
             let (finished, ended) = mpsc::channel();
             thread::spawn(move || {
-                let mut fixture = Self {
-                    macros: IntroducingMacros::default(),
-                    scopes: Scopes::default(),
-                };
+                let mut fixture = Self::new();
                 let definition_writer = build(&mut fixture);
                 fixture.macros.define(Self::DEFINED, definition_writer);
                 finished.send(()).ok();
@@ -119,6 +135,16 @@ mod tests {
 
         fn fresh(&mut self) -> Scope {
             self.scopes.fresh(ScopeKind::Introduction)
+        }
+
+        fn record_program_call(&mut self, introduction: Scope) {
+            let origin = OriginsFixture::origin("program-macro", OriginsFixture::call_site());
+            let call = ExpandedCall {
+                binding: Self::CALLED,
+                head_writer: None,
+                origin: &origin,
+            };
+            self.macros.record(introduction, &call);
         }
 
         fn record_prelude_call(&mut self, introduction: Scope, head_writer: Scope) {
@@ -131,6 +157,18 @@ mod tests {
             };
             self.macros.record(introduction, &call);
         }
+    }
+
+    #[test]
+    fn a_text_is_embedded_only_if_the_prelude_made_each_of_its_introductions() {
+        let mut fixture = WalkFixture::new();
+        let (prelude, program, unrecorded) = (fixture.fresh(), fixture.fresh(), fixture.fresh());
+        fixture.record_prelude_call(prelude, prelude);
+        fixture.record_program_call(program);
+        let origin = |scopes: &[Scope]| fixture.macros.text_origin(scopes.iter().copied());
+        assert_eq!(origin(&[prelude]), TextOrigin::Embedded);
+        assert_eq!(origin(&[prelude, program]), TextOrigin::Written);
+        assert_eq!(origin(&[unrecorded]), TextOrigin::Written);
     }
 
     #[test]

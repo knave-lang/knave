@@ -1,0 +1,18 @@
+(defstruct (tag a)
+  :value a)
+
+(trait growing
+  (grow (fn ((ref self) int) int)))
+
+(defn grow-boxed ((item (box growing)) depth)
+  (grow item depth))
+
+(impl growing (tag a)
+  (grow (t depth)
+    (if (= depth 0)
+      0
+      (grow-boxed (box (->tag :value (vec (clone (:value t)))))
+                  (- depth 1)))))
+
+(defn main ()
+  (println (grow (->tag :value 1) 2)))

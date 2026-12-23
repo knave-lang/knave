@@ -1,0 +1,24 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(defenum (holder a)
+  (held a)
+  empty)
+
+(trait shown
+  (shown (fn (self) (own str))))
+
+(impl shown (tag a)
+  (shown (t)
+    (if (= (:depth t) 0)
+      (str "end")
+      (do
+        (local depth (- (:depth t) 1))
+        (local h (holder/held (:value t)))
+        (match (mut h)
+          ((holder/held v) (shown (->tag v depth)))
+          (holder/empty (str "")))))))
+
+(defn main ()
+  (println (shown (->tag 1 3))))

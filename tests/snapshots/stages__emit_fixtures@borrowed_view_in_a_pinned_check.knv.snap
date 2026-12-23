@@ -30,11 +30,15 @@ fn is_holds(s: &Site, target: &str, id: &str) -> bool {
         .any(|p: &Page| p.file.as_str() == target && p.html.as_str() == suffix.as_str())
 }
 
-fn is_tagged(s: &Site, target: &String, id: &str) -> bool {
+fn is_tagged(s: &Site, target: &str, id: &str) -> bool {
     let suffix = format!(" id={}", id);
     s.pages
         .iter()
-        .any(|p: &Page| *target == p.tags[0] && suffix.as_str() == p.html.as_str())
+        .any(|p: &Page| target == p.tags[0] && suffix.as_str() == p.html.as_str())
+}
+
+fn made(text: &str) -> String {
+    text.to_string()
 }
 
 fn main() {
@@ -47,7 +51,7 @@ fn main() {
     )]);
     let target = "a".to_string();
     println!("{}", is_holds(&all, target.as_str(), "x"));
-    println!("{}", is_tagged(&all, &"t".to_string(), "x"))
+    println!("{}", is_tagged(&all, &made("t"), "x"))
 }
 
 mod rt {
@@ -209,4 +213,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_view_in_a_pinned_check.knv"]; const ENCODED: &'static str = r"'$#$/#$/'$#.4#%,'$#.4#&,'$#.9#',''#/3#%&'##59#&&'##;?#'&'##(A#$$'$%$%#$$'&#$/#)/'$#/8#*-''#/4#*&'##(6#)$'$%$%#)$'&#G$I$#-@'##5J$#-4'%$(,#.2#$%(,#.,'##<B#0:###<K$#02'##O$U$#0E$###<U$#0/'##Y$_$#1:###Y$H%#12'##L%R%#1M$###L%[%#1E$###Y$[%#1/###<[%#0*'##1[%#/(##%(\%#.&'$($%#,$'&#G$I$#4@'##5J$#44'%$(,#52#$%(,#5,'##=C$#72'##<C$#72'##G$M$#7=%##G$P$#79###<P$#7/'##T$Z$#8:###T$C%#82'##G%M%#8J$###G%V%#8B###T$V%#8/###<V%#7*'##1V%#6(##%(W%#5&'$($%#3$'(#2;#<('##AJ$#<5'$#,;#<='$#,?#=='$#1@#>B'$$,(#>='#'A)#<5'#'<*#<0'#'2+#<('$#5D$#?4'$#7?#@0'##@D$#@7'##F$L$#@I$###F$U$#@A'##W$Z$#@Q$'##7[$#@/'##(\$#@&'$#7@#A0'##AE$#A8'##H$W$#AB'##G$W$#AB'##Y$\$#AL$'##7]$#A/'##(^$#A&'$.$%#:$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_view_in_a_pinned_check.knv"]; const ENCODED: &'static str = r"'$#$/#$/'$#.4#%,'$#.4#&,'$#.9#',''#/3#%&'##59#&&'##;?#'&'##(A#$$'$%$%#$$'&#$/#)/'$#/8#*-''#/4#*&'##(6#)$'$%$%#)$'&#G$I$#-@'##5J$#-4'%$(,#.2#$%(,#.,'##<B#0:###<K$#02'##O$U$#0E$###<U$#0/'##Y$_$#1:###Y$H%#12'##L%R%#1M$###L%[%#1E$###Y$[%#1/###<[%#0*'##1[%#/(##%(\%#.&'$($%#,$'&#G$I$#4@'##5J$#44'%$(,#52#$%(,#5,'##<B#72'##F$L$#7=%##F$O$#79###<O$#7/'##S$Y$#8:###S$b$#82'##F%L%#8J$###F%U%#8B###S$U%#8/###<U%#7*'##1U%#6(##%(V%#5&'$($%#3$'&#(,#:;###(8#:6'$%$%#:$'(#2;#>('##AJ$#>5'$#,;#>='$#,?#?='$#1@#@B'$$,(#@='#'A)#>5'#'<*#>0'#'2+#>('$#5D$#A4'$#7?#B0'##@D$#B7'##F$L$#BI$###F$U$#BA'##W$Z$#BQ$'##7[$#B/'##(\$#B&'$#7@#C$0'##AE$#C$8'##H$L$#C$C$'##M$P$#C$H$'##H$Q$#C$B'##G$Q$#C$B'##S$V$#C$M$'##7W$#C$/'##(X$#C$&'$.$%#<$"; }

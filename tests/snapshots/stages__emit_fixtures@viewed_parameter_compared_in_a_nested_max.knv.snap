@@ -9,11 +9,11 @@ struct Fruit {
 }
 
 fn longest(name: &str, f: &Fruit, g: &Fruit) -> i64 {
-    crate::rt::length(std::cmp::max(std::cmp::max(name, f.name.as_str()), &g.name).len())
+    crate::rt::length(std::cmp::max(std::cmp::max(name, f.name.as_str()), g.name.as_str()).len())
 }
 
 fn longest_after(name: &str, f: &Fruit, g: &Fruit) -> i64 {
-    crate::rt::length(std::cmp::max(std::cmp::max(f.name.as_str(), name), &g.name).len())
+    crate::rt::length(std::cmp::max(std::cmp::max(f.name.as_str(), name), g.name.as_str()).len())
 }
 
 fn main() {
@@ -205,4 +205,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/viewed_parameter_compared_in_a_nested_max.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#.4#%,''#V$Z$#,0'##\$b$#,5###\$K%#,5'##H$L%#,+'##N%U%#,?'##:V%#,+'##(]%#,&'$%$%#+$'&#V$\$#30###V$E%#30'##G%K%#3:'##H$L%#3+'##N%U%#3?'##:V%#3+'##(]%#3&'$%$%#2$')#2C$#6?'$%2)#60'%#2D$#7@'$%3)#71'$#3E$#81'$#7>#92'##?D$#9:'##F$J$#::'##L$Q$#;:'##7R$#91'##(S$#9('$#7D$#<2'##E$J$#<@'##L$P$#=@'##R$W$#>@'##7X$#<1'##(Y$#<('$/$%#5$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/viewed_parameter_compared_in_a_nested_max.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#.4#%,''#V$Z$#,0'##\$b$#,5###\$K%#,5'##H$L%#,+'##N%T%#,?###N%]%#,?'##:^%#,+'##(E&#,&'$%$%#+$'&#V$\$#30###V$E%#30'##G%K%#3:'##H$L%#3+'##N%T%#3?###N%]%#3?'##:^%#3+'##(E&#3&'$%$%#2$')#2C$#6?'$%2)#60'%#2D$#7@'$%3)#71'$#3E$#81'$#7>#92'##?D$#9:'##F$J$#::'##L$Q$#;:'##7R$#91'##(S$#9('$#7D$#<2'##E$J$#<@'##L$P$#=@'##R$W$#>@'##7X$#<1'##(Y$#<('$/$%#5$"; }

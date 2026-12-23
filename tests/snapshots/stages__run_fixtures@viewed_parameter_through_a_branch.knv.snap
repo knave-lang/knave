@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/viewed_parameter_through_a_branch.knv
+---
+false
+false
+true
+compared
+true
+false
+false
+false
+false
+false
+false

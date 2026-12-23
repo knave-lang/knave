@@ -41,6 +41,7 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         function: BindingId,
     ) -> Self {
         let result = context
+            .scope()
             .program()
             .definition(function)
             .and_then(|definition| match &definition.value.ty {
@@ -66,7 +67,13 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
             self.owners.add_parameter(parameter.binding);
             let owner = SlotOwner::Parameter(parameter.binding);
             self.listing.list(&owner, &parameter.ty);
-            if !self.context.program().names().is_generated(self.function) {
+            if !self
+                .context
+                .scope()
+                .program()
+                .names()
+                .is_generated(self.function)
+            {
                 ParameterPins::new(&mut self.context).pin_written(owner, parameter);
             }
         }
@@ -133,7 +140,7 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         callee: &TypedExpr,
         arguments: &[TypedArgument],
     ) -> TextValue {
-        let fixed = Callee::new(self.context.program()).closure_use(callee);
+        let fixed = Callee::new(self.context.scope().program()).closure_use(callee);
         let values: Vec<TextValue> = arguments
             .iter()
             .map(|argument| {

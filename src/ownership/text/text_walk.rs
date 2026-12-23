@@ -2,6 +2,7 @@ use super::body_flows::BodyFlows;
 use super::enum_payloads::EnumPayloads;
 use super::flow_graph::FlowGraph;
 use super::flow_origin::FlowOrigin;
+use super::function_boundaries::FunctionBoundaries;
 use super::need::Need;
 use super::reaching_text::ReachingText;
 use super::representation::Representation;
@@ -15,13 +16,16 @@ use super::text_value::TextValue;
 use super::trait_method_slots::TraitMethodSlots;
 
 use super::walk_context::WalkContext;
+use super::walk_scope::WalkScope;
 use crate::core::BindingId;
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedLambda, TypedModule};
+use crate::types::{Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedModule};
+use rustc_hash::FxHashSet;
 
 pub struct TextWalk<'w, 'p> {
     program: &'w TextProgram<'p>,
     graph: FlowGraph,
     listing: SlotListing,
+    lent_parameters: Option<&'w FxHashSet<BindingId>>,
 }
 
 impl<'w, 'p> TextWalk<'w, 'p> {
@@ -30,6 +34,7 @@ impl<'w, 'p> TextWalk<'w, 'p> {
             program,
             graph: FlowGraph::default(),
             listing: SlotListing::default(),
+            lent_parameters: None,
         };
         for module in program.written_modules() {
             walk.walk_module(module);
@@ -37,13 +42,38 @@ impl<'w, 'p> TextWalk<'w, 'p> {
         (walk.graph, walk.listing)
     }
 
+    pub fn of_types(program: &'w TextProgram<'p>) -> Self {
+        let mut walk = Self {
+            program,
+            graph: FlowGraph::default(),
+            listing: SlotListing::default(),
+            lent_parameters: None,
+        };
+        for module in program.written_modules() {
+            walk.list_types(module);
+        }
+        walk
+    }
+
+    pub fn function_graph<'f>(
+        &'f self,
+        definition: &TypedDefinition,
+        lambda: &TypedLambda,
+        lent_parameters: &'f FxHashSet<BindingId>,
+    ) -> FlowGraph {
+        let mut walk = TextWalk {
+            program: self.program,
+            graph: self.graph.clone(),
+            listing: SlotListing::default(),
+            lent_parameters: Some(lent_parameters),
+        };
+        walk.walk_function(definition.binding, lambda);
+        FunctionBoundaries::new(self.program, definition, lambda).seed(&mut walk.graph);
+        walk.graph
+    }
+
     fn walk_module(&mut self, module: &TypedModule) {
-        for binding in &module.structs {
-            self.list_struct(*binding);
-        }
-        for binding in &module.enums {
-            self.list_enum(*binding);
-        }
+        self.list_types(module);
         for definition in &module.definitions {
             match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => self.walk_function(definition.binding, lambda),
@@ -52,6 +82,15 @@ impl<'w, 'p> TextWalk<'w, 'p> {
                 }
                 _ => {}
             }
+        }
+    }
+
+    fn list_types(&mut self, module: &TypedModule) {
+        for binding in &module.structs {
+            self.list_struct(*binding);
+        }
+        for binding in &module.enums {
+            self.list_enum(*binding);
         }
     }
 
@@ -105,7 +144,10 @@ impl<'w, 'p> TextWalk<'w, 'p> {
         let names = self.program.names();
         self.listing
             .open(Some(format!("def {}", names.name(binding))));
-        let context = WalkContext::new(self.program, &mut self.graph, FlowOrigin::Written);
+        let context = WalkContext::new(
+            WalkScope::new(self.program, FlowOrigin::Written),
+            &mut self.graph,
+        );
         BodyFlows::new(context, &mut self.listing, binding).walk_value(value);
     }
 
@@ -119,7 +161,9 @@ impl<'w, 'p> TextWalk<'w, 'p> {
             }
         };
         self.listing.open(heading);
-        let context = WalkContext::new(self.program, &mut self.graph, origin);
+        let scope =
+            WalkScope::new(self.program, origin).beside_lent_parameters(self.lent_parameters);
+        let context = WalkContext::new(scope, &mut self.graph);
         BodyFlows::new(context, &mut self.listing, binding).walk(lambda);
         self.share_trait_method(binding, lambda);
         if self.program.written().has_receiver(binding) {
@@ -152,7 +196,10 @@ impl<'w, 'p> TextWalk<'w, 'p> {
         if let (Some(declared), Some(definition)) = (declared, definition)
             && let Type::Function(_, _, result) = &definition.value.ty
         {
-            let mut context = WalkContext::new(self.program, &mut self.graph, FlowOrigin::Written);
+            let mut context = WalkContext::new(
+                WalkScope::new(self.program, FlowOrigin::Written),
+                &mut self.graph,
+            );
             TraitMethodSlots::new(&mut context, declared).share(binding, (lambda, result));
         }
     }

@@ -1,11 +1,11 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::class_role::ClassRole;
-use super::class_scope::ClassScope;
 use super::flow::Flow;
 use super::flow_graph::FlowGraph;
 use super::need::Need;
 use super::node_id::NodeId;
+use super::parameter_rule::ParameterRule;
 use super::slot::Slot;
 use super::slot_owner::SlotOwner;
 use super::source::Source;
@@ -16,23 +16,21 @@ pub struct SlotClasses<'g> {
     graph: &'g FlowGraph,
     members: &'g FxHashMap<NodeId, Vec<NodeId>>,
     stored: FxHashSet<BindingId>,
+    rule: ParameterRule,
     variables: FxHashSet<NodeId>,
-    scope: ClassScope,
     flows: Vec<&'g Flow>,
 }
 
 impl<'g> SlotClasses<'g> {
-    pub fn new(graph: &'g FlowGraph, scope: ClassScope) -> Self {
+    pub fn new(graph: &'g FlowGraph, rule: ParameterRule) -> Self {
         let members = graph.partition().classes();
-        let flows = (graph.flows().iter())
-            .filter(|flow| scope.holds(graph.partition().class(flow.target)))
-            .collect();
+        let flows = graph.flows().iter().collect();
         Self {
             graph,
             members,
             stored: StoredParameters::new(graph, members).find(),
+            rule,
             variables: Self::variable_classes(graph, members),
-            scope,
             flows,
         }
     }
@@ -40,7 +38,6 @@ impl<'g> SlotClasses<'g> {
     pub fn roles(&self) -> Vec<(NodeId, ClassRole)> {
         let tied = self.tied_variables();
         (self.members.keys())
-            .filter(|class| self.scope.holds(**class))
             .map(|class| (*class, self.role(*class, tied.get(class).copied())))
             .collect()
     }
@@ -65,7 +62,7 @@ impl<'g> SlotClasses<'g> {
         self.graph
             .slot(node)
             .parameter()
-            .is_some_and(|binding| !self.stored.contains(&binding))
+            .is_some_and(|binding| !self.stored.contains(&binding) && !self.rule.settles(binding))
     }
 
     fn variable_classes(
@@ -98,16 +95,33 @@ impl<'g> SlotClasses<'g> {
 
     fn role(&self, class: NodeId, tied: Option<NodeId>) -> ClassRole {
         let members: Vec<&Slot> = self.slots(class).collect();
-        match self.need(class) {
+        match self.pinned_need(class, &members) {
             Some(Need::Owned) => ClassRole::NeedsOwned,
             Some(Need::View) => ClassRole::KeepsView,
             Some(Need::Lent) => ClassRole::KeepsLent,
             Some(Need::Lendable) => Self::lendable_role(&members),
             _ if members.iter().any(|slot| self.is_stored(slot)) => ClassRole::Stored,
-            _ if members.iter().any(|slot| slot.parameter().is_some()) => {
-                ClassRole::Parameter { tied }
-            }
+            _ if members.iter().any(|slot| slot.parameter().is_some()) => self.parameter_role(tied),
             _ => Self::unpinned_role(&members),
+        }
+    }
+
+    fn parameter_role(&self, tied: Option<NodeId>) -> ClassRole {
+        if self.rule.is_per_function() {
+            ClassRole::ViewCandidate { tied }
+        } else {
+            ClassRole::Parameter { tied }
+        }
+    }
+
+    fn pinned_need(&self, class: NodeId, members: &[&Slot]) -> Option<Need> {
+        let need = self.need(class);
+        let viewed_parameter =
+            need == Some(Need::View) && members.iter().any(|slot| slot.parameter().is_some());
+        if viewed_parameter && self.rule.is_per_function() {
+            None
+        } else {
+            need
         }
     }
 

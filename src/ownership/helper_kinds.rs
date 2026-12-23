@@ -27,21 +27,9 @@ impl<'p> HelperKinds<'p> {
     }
 
     fn infer(&self) -> FxHashMap<BindingId, ClosureKind> {
-        let mut modules: Vec<_> = self.program.modules.iter().map(Self::copy_of).collect();
+        let mut modules = self.program.modules.clone();
         ClosureKinds::new(KindSources::of(self.program, &modules)).run(&mut modules);
         Self::of_bound_closures(&modules)
-    }
-
-    fn copy_of(module: &TypedModule) -> TypedModule {
-        TypedModule {
-            id: module.id,
-            path: module.path.clone(),
-            library: module.library.clone(),
-            definitions: module.definitions.clone(),
-            structs: module.structs.clone(),
-            enums: module.enums.clone(),
-            exports: module.exports.clone(),
-        }
     }
 
     fn of_bound_closures(modules: &[TypedModule]) -> FxHashMap<BindingId, ClosureKind> {

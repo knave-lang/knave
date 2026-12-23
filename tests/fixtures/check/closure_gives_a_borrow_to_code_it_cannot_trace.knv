@@ -80,6 +80,13 @@
 (defn chosen ((fresh bool))
   (if fresh show show))
 
+(type find-say
+  (fn (bool)
+    (option (fn ((ref str)) unit))))
+
+(defn find-say (loud)
+  (if loud (some say) none))
+
 (defn through-a-parameter ((change (fn ((ref str)) unit)))
   (local own (str "z"))
   (local captured-parameter
@@ -137,6 +144,18 @@
   (local through-a-template
     (fn ((s (ref str))) (say s) s))
   (println (through-a-template (as-str own)))
+  (local through-a-template-named-inside
+    (fn ((s (ref str)))
+      (local say-inside say)
+      (say-inside s)
+      s))
+  (println (through-a-template-named-inside (as-str own)))
+  (local through-a-tried-function
+    (fn ((s (ref str)))
+      (local say-found (try (find-say true)))
+      (say-found s)
+      (some s)))
+  (println (some? (through-a-tried-function (as-str own))))
   (local through-a-matched-function
     (fn ((s (ref str)))
       (match (some show)

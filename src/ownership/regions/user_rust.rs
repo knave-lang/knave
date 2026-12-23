@@ -40,8 +40,7 @@ impl<'p> UserRust<'p> {
     }
 
     pub(super) fn writes_template(&self, function: &TypedExpr) -> bool {
-        matches!(&function.kind, TypedExprKind::Leaf(TypedLeaf::Rust(template))
-            if template.has_written_type())
+        matches!(function.kind, TypedExprKind::Leaf(TypedLeaf::Rust(_)))
             && (self.program.macros).is_template_of_the_program(function.span)
     }
 
@@ -49,6 +48,6 @@ impl<'p> UserRust<'p> {
         let defining = self.program.bindings.get(binding).kind().defining_module();
         (self.program.modules.iter())
             .find(|module| Some(module.id) == defining)
-            .is_some_and(|module| !ModuleSources::is_prelude(&module.path))
+            .is_none_or(|module| !ModuleSources::is_prelude(&module.path))
     }
 }

@@ -122,7 +122,8 @@ impl<'r> TracedUses<'r> {
         local: BindingId,
         closure: &TypedLambda,
     ) -> bool {
-        match &self.known.resolve(function).kind {
+        let bound = self.known.resolve(function);
+        match &bound.kind {
             TypedExprKind::Fn(used) => {
                 self.lending.may_tie(used.as_ref())
                     || BodyFlows::of(self.rules, used, None).flows.is_empty()
@@ -130,7 +131,7 @@ impl<'r> TracedUses<'r> {
             TypedExprKind::Leaf(TypedLeaf::Local(_)) => {
                 closure.parameter_bindings().any(|param| param == local)
             }
-            _ => true,
+            _ => self.is_traced_function(bound, closure),
         }
     }
 

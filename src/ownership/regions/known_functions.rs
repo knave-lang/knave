@@ -36,7 +36,7 @@ impl<'p> KnownFunctions<'p> {
 
     fn bounds_are_known(&self, function: BindingId) -> bool {
         let Some(definition) = self.definitions.definition(function) else {
-            return true;
+            return false;
         };
         !(definition.scheme.params.iter())
             .flat_map(|param| &param.bounds)

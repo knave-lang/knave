@@ -45,6 +45,12 @@
   (local through-a-named-function
     (fn ((s (ref str))) (shown s) s))
   (println (through-a-named-function (as-str own)))
+  (local through-a-function-named-inside
+    (fn ((s (ref str)))
+      (local tell show)
+      (tell s)
+      s))
+  (println (through-a-function-named-inside (as-str own)))
   (local first-half
     (fn ((s (ref str))) (subs s 0 1)))
   (local through-a-closure

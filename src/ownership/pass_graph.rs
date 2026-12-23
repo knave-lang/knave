@@ -54,6 +54,14 @@ impl PassGraph {
         }
     }
 
+    pub(super) fn share_kept(&self, kept: &mut FxHashSet<BindingId>) {
+        let joining = (self.cycle_peers.iter())
+            .filter(|(_, peers)| peers.iter().any(|peer| kept.contains(peer)))
+            .map(|(parameter, _)| *parameter);
+        let joining: Vec<BindingId> = joining.collect();
+        kept.extend(joining);
+    }
+
     pub(super) fn reaches(&self, from: BindingId, parameter: BindingId) -> bool {
         let Some(targets) = self.targets.get(&from) else {
             return false;

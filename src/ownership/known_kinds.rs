@@ -1,9 +1,10 @@
 use super::held_types::HeldTypes;
 use super::kind_map::KindMap;
 use super::kind_maps::KindMaps;
+use super::parameter_kinds::ParameterKinds;
 
 pub(super) struct KnownKinds {
-    parameters: KindMap,
+    parameters: ParameterKinds,
     bindings: KindMap,
     held: HeldTypes,
     results: HeldTypes,
@@ -20,7 +21,7 @@ impl KnownKinds {
     }
 
     pub(super) fn agrees_with(&self, maps: KindMaps<'_>) -> bool {
-        self.parameters.agrees_with(maps.parameters)
+        self.parameters.agree_with(maps.parameters)
             && self.bindings.agrees_with(maps.bindings)
             && self.held == *maps.held
             && self.results == *maps.results
@@ -35,7 +36,7 @@ mod tests {
 
     #[derive(Default)]
     struct KindsFixture {
-        parameters: KindMap,
+        parameters: ParameterKinds,
         bindings: KindMap,
         held: HeldTypes,
         results: HeldTypes,
@@ -74,7 +75,10 @@ mod tests {
     #[test]
     fn an_absent_kind_agrees_with_fn() {
         let fixture = KindsFixture {
-            parameters: KindsFixture::kinds(ClosureKind::Fn),
+            parameters: ParameterKinds {
+                kinds: KindsFixture::kinds(ClosureKind::Fn),
+                ..ParameterKinds::default()
+            },
             bindings: KindsFixture::kinds(ClosureKind::Fn),
             held: KindsFixture::types(ClosureKind::Fn),
             results: KindsFixture::types(ClosureKind::Fn),
@@ -85,7 +89,22 @@ mod tests {
     #[test]
     fn an_absent_parameter_kind_disagrees_with_fn_mut() {
         let fixture = KindsFixture {
-            parameters: KindsFixture::kinds(ClosureKind::FnMut),
+            parameters: ParameterKinds {
+                kinds: KindsFixture::kinds(ClosureKind::FnMut),
+                ..ParameterKinds::default()
+            },
+            ..KindsFixture::default()
+        };
+        assert!(!fixture.agrees_with_nothing_known());
+    }
+
+    #[test]
+    fn an_absent_limit_disagrees_with_fn() {
+        let fixture = KindsFixture {
+            parameters: ParameterKinds {
+                kept_limits: KindsFixture::kinds(ClosureKind::Fn),
+                ..ParameterKinds::default()
+            },
             ..KindsFixture::default()
         };
         assert!(!fixture.agrees_with_nothing_known());

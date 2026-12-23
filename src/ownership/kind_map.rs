@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use crate::core::BindingId;
 use crate::types::ClosureKind;
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 pub struct KindMap {
     kinds: FxHashMap<BindingId, ClosureKind>,
 }
@@ -19,6 +19,10 @@ impl KindMap {
 
     pub fn insert(&mut self, binding: BindingId, kind: ClosureKind) {
         self.kinds.insert(binding, kind);
+    }
+
+    pub fn raise(&mut self, binding: BindingId, kind: ClosureKind) {
+        self.insert(binding, self.kind(binding).max(kind));
     }
 
     pub fn agrees_with(&self, other: &KindMap) -> bool {

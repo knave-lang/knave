@@ -11,7 +11,10 @@
     (action)
     (twice (first (pair action 1)))))
 
+(defn eat (v) (let (w v) (len w)))
+
 (defn main ()
   (local v (vec 1))
-  (println (matched 0 (fn () (len v))))
-  (println (passed 0 (fn () (len v)))))
+  (local u (vec 1))
+  (println (matched 0 (fn () (eat v))))
+  (println (passed 0 (fn () (eat u)))))

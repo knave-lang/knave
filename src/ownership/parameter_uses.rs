@@ -1,7 +1,9 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::joined_map::JoinedMap;
 use super::kept_passes::KeptPasses;
+use super::received::Received;
+use super::required_kinds::RequiredKinds;
 use super::use_counts::UseCounts;
 use crate::core::BindingId;
 use crate::types::ClosureKind;
@@ -11,6 +13,7 @@ pub(super) struct ParameterUses<'p> {
     kept_passes: KeptPasses<'p>,
     counts: UseCounts,
     pass_limits: FxHashMap<BindingId, ClosureKind>,
+    kept: FxHashSet<BindingId>,
 }
 
 impl<'p> ParameterUses<'p> {
@@ -25,14 +28,20 @@ impl<'p> ParameterUses<'p> {
         self.counts.record_call(parameter);
     }
 
-    pub(super) fn record_use(&mut self, parameter: BindingId) {
+    pub(super) fn record_kept_use(&mut self, parameter: BindingId) {
         self.counts.record_use(parameter);
+        self.kept.insert(parameter);
     }
 
-    pub(super) fn record_pass(&mut self, parameter: BindingId, called_as: Option<ClosureKind>) {
-        let allowed = called_as.unwrap_or_else(|| self.kept_passes.allowed_kind(parameter));
-        self.record_use(parameter);
-        self.limit(parameter, allowed);
+    pub(super) fn record_pass(&mut self, parameter: BindingId, received: Received) {
+        self.counts.record_use(parameter);
+        self.limit(
+            parameter,
+            self.kept_passes.allowed_kind(parameter, received),
+        );
+        if received.is_kept() {
+            self.kept.insert(parameter);
+        }
     }
 
     pub(super) fn add_branches(&mut self, branches: impl IntoIterator<Item: FnOnce(&mut Self)>) {
@@ -53,7 +62,17 @@ impl<'p> ParameterUses<'p> {
         self.counts.combine_with(body, usize::saturating_add);
     }
 
-    pub(super) fn repeat_as(&mut self, body: UseCounts, demanded: ClosureKind) {
+    pub(super) fn record_callback(&mut self, body: UseCounts, received: Received) {
+        if received.is_kept() {
+            self.kept.extend(body.used());
+        }
+        match self.kept_passes.demanded_kind(received) {
+            None | Some(ClosureKind::FnOnce) => {}
+            Some(demanded) => self.repeat_as(body, demanded),
+        }
+    }
+
+    fn repeat_as(&mut self, body: UseCounts, demanded: ClosureKind) {
         for parameter in body.used() {
             if self.is_raised_by_repeating(&body, parameter) {
                 self.limit(parameter, demanded);
@@ -67,6 +86,9 @@ impl<'p> ParameterUses<'p> {
     }
 
     pub(super) fn repeat_local_closure(&mut self, closure: BindingId, body: UseCounts) {
+        if self.kept.contains(&closure) {
+            self.kept.extend(body.used());
+        }
         match self.weakest_allowed_kind(closure) {
             None | Some(ClosureKind::FnOnce) => {}
             Some(ClosureKind::FnMut) => self.repeat(body),
@@ -74,7 +96,14 @@ impl<'p> ParameterUses<'p> {
         }
     }
 
-    pub(super) fn kind(&self, parameter: BindingId) -> ClosureKind {
+    pub(super) fn require_in(&self, required: &mut RequiredKinds, parameter: BindingId) {
+        required.require(parameter, self.kind(parameter));
+        if self.kept_passes.follow_callers() && self.kept.contains(&parameter) {
+            required.keep(parameter);
+        }
+    }
+
+    fn kind(&self, parameter: BindingId) -> ClosureKind {
         self.weakest_allowed_kind(parameter)
             .unwrap_or(ClosureKind::Fn)
     }
@@ -87,6 +116,7 @@ impl<'p> ParameterUses<'p> {
     fn combine_with(&mut self, other: Self, combine: fn(usize, usize) -> usize) {
         self.counts.combine_with(other.counts, combine);
         (self.pass_limits).combine_with(other.pass_limits, ClosureKind::min);
+        self.kept.extend(other.kept);
     }
 
     fn weakest_allowed_kind(&self, parameter: BindingId) -> Option<ClosureKind> {

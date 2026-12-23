@@ -59,7 +59,7 @@ impl<'a> ClosureUseSearch<'a> {
             if let Some(called) = Self::local(call.callee, &aliases) {
                 self.uses.record_call(called);
             }
-            for (argument, target) in self.passes(&call) {
+            for (argument, target) in self.passes(&call, &aliases) {
                 if target.is_some() {
                     self.uses.record_caller(definition);
                 }
@@ -75,16 +75,16 @@ impl<'a> ClosureUseSearch<'a> {
             .any(|parameter| matches!(parameter, Type::Function(..)))
     }
 
-    fn passes<'e>(&self, call: &PassedCall<'e>) -> Vec<(&'e TypedExpr, Option<BindingId>)> {
+    fn passes<'e>(
+        &self,
+        call: &PassedCall<'e>,
+        aliases: &LetAliases<'e>,
+    ) -> Vec<(&'e TypedExpr, Option<BindingId>)> {
+        let callee = aliases.resolve(call.callee);
         (call.arguments.iter().enumerate())
             .filter(|(_, argument)| matches!(argument.value.ty, Type::Function(..)))
-            .filter(|(position, _)| !self.signatures.is_generic(call.callee, *position))
-            .map(|(position, argument)| {
-                (
-                    &argument.value,
-                    self.parameters.target(call.callee, position),
-                )
-            })
+            .filter(|(position, _)| !self.signatures.is_generic(callee, *position))
+            .map(|(position, argument)| (&argument.value, self.parameters.target(callee, position)))
             .collect()
     }
 

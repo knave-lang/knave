@@ -4,5 +4,8 @@
     (println (action))
     (action)))
 
+(defn eat (v) (let (w v) (len w)))
+
 (defn main ()
-  (println (call-twice (fn () 7))))
+  (local v (vec 1))
+  (println (call-twice (fn () (eat v)))))

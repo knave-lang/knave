@@ -11,6 +11,7 @@ pub(super) struct CarriedClosures {
     parameters: FxHashSet<BindingId>,
     callers: FxHashSet<BindingId>,
     function_parameters: FxHashSet<BindingId>,
+    function_pointers: FxHashSet<BindingId>,
 }
 
 impl CarriedClosures {
@@ -28,6 +29,7 @@ impl CarriedClosures {
             parameters,
             callers: uses.callers().clone(),
             function_parameters: Self::closures_that_functions_take(program),
+            function_pointers: program.ownership.stored_function_parameters.clone(),
         }
     }
 
@@ -55,8 +57,16 @@ impl CarriedClosures {
         }
     }
 
+    pub(super) fn parameters(&self) -> impl Iterator<Item = BindingId> {
+        self.parameters.iter().copied()
+    }
+
     pub(super) fn contains(&self, parameter: BindingId) -> bool {
         self.parameters.contains(&parameter)
+    }
+
+    pub(super) fn is_function_pointer(&self, parameter: BindingId) -> bool {
+        self.function_pointers.contains(&parameter)
     }
 
     pub(super) fn are_passed_in(&self, definition: &TypedDefinition) -> bool {

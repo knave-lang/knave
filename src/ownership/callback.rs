@@ -1,18 +1,15 @@
-use crate::types::{ClosureKind, TypedArgument, TypedExprKind, TypedLambda};
+use super::received::Received;
+use crate::types::{TypedArgument, TypedExprKind, TypedLambda};
 
 pub(super) struct Callback<'e> {
     lambda: &'e TypedLambda,
-    demanded: ClosureKind,
+    received: Received,
 }
 
 impl<'e> Callback<'e> {
-    pub(super) fn passed_as(
-        argument: &'e TypedArgument,
-        called_as: Option<ClosureKind>,
-    ) -> Option<Self> {
-        let demanded = called_as.filter(|kind| *kind != ClosureKind::FnOnce)?;
+    pub(super) fn passed(argument: &'e TypedArgument, received: Received) -> Option<Self> {
         match &argument.value.kind {
-            TypedExprKind::Fn(lambda) => Some(Self { lambda, demanded }),
+            TypedExprKind::Fn(lambda) => Some(Self { lambda, received }),
             _ => None,
         }
     }
@@ -21,7 +18,7 @@ impl<'e> Callback<'e> {
         self.lambda
     }
 
-    pub(super) fn demanded(&self) -> ClosureKind {
-        self.demanded
+    pub(super) fn received(&self) -> Received {
+        self.received
     }
 }

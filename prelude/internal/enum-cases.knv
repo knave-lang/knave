@@ -1,64 +1,44 @@
 (use prelude/macros map-list template)
 (use prelude/internal/macros scoped-form)
-(use prelude/internal/rule-matching headed-by?)
+(use prelude/internal/definer-parts head-name)
+(use prelude/internal/enum-definition noted-cases-key)
 
-(use prelude/internal/definer-parts after-rust-clause
-                                    head-name)
-
-(use code concat drop empty? expand-call fail first len list
-          list? nth number-lt rest same-binding? string
-          symbol? take type-definition-call
-          type-definition-symbol)
+(use code concat empty? expand-call fail first len list
+          list? module-notes number-lt rest same-binding?
+          string symbol symbol? take type-definition-call
+          type-definition-symbol value-eq)
 
 (export case-values enum-definitions)
 
 (def enum-definitions
   (fn (enum-name)
     (if (symbol? enum-name)
-      (enum-definitions-in (type-definition-symbol enum-name enum-name)
-                           (type-definition-call enum-name))
+      (definitions-of enum-name (noted-definitions enum-name))
       (list))))
 
-(def enum-definitions-in
-  (fn (defined-name calls)
-    (find-enum-definition defined-name
-                          (scoped-form defined-name calls))))
+(def noted-definitions
+  (fn (enum-name)
+    (module-notes (type-definition-symbol enum-name "cases")
+                  (noted-cases-key enum-name))))
 
-(def find-enum-definition
-  (fn (defined-name forms)
-    (if (empty? forms)
+(def definitions-of
+  (fn (enum-name definitions)
+    (if (empty? definitions)
       (list)
-      (if (defines-enum? (first forms) defined-name)
-        (take forms 1)
-        (recur defined-name
-               (concat (produced-forms (first forms))
-                       (rest forms)))))))
-
-(def defines-enum?
-  (fn (form defined-name)
-    (if (headed-by? form (quote enum))
-      (if (number-lt 1 (len form))
-        (same-binding? (head-name (nth form 1)) defined-name)
-        false)
-      false)))
-
-(def produced-forms
-  (fn (form)
-    (if (headed-by? form (quote do))
-      (rest form)
-      (expand-call form))))
+      (if (same-binding? (first (first definitions)) enum-name)
+        (take definitions 1)
+        (recur enum-name (rest definitions))))))
 
 (def case-values
   (fn (enum-name definition)
-    (map-list (after-rust-clause (drop definition 2))
+    (map-list (rest definition)
       (fn (case) (case-value enum-name case)))))
 
 (def case-value
   (fn (enum-name case)
     (if (has-fields? case)
       (case-with-fields enum-name case)
-      (type-definition-symbol enum-name enum-name "/"
-                              (head-name case)))))
+      (symbol enum-name enum-name "/" (head-name case)))))
 
 (def has-fields?
   (fn (case)
@@ -77,5 +57,32 @@
               "` values you need by hand, as the items of a `vec`")
       (template (:code cases-with-fields
                        :label "this enum has a case with fields"
-                       :earlier (unquote (head-name case))
+                       :earlier (unquote (head-name (written-case enum-name
+                                                                  case)))
                        :earlier-label "this case carries fields")))))
+
+(def written-case
+  (fn (enum-name case)
+    (local context (type-definition-symbol enum-name "cases"))
+    (case-within case
+                 (scoped-form context (type-definition-call enum-name)))))
+
+(def case-within
+  (fn (case forms)
+    (if (empty? forms)
+      case
+      (if (list? (first forms))
+        (if (same-head? (first forms) case)
+          (first forms)
+          (recur case
+                 (concat (first forms)
+                         (expand-call (first forms))
+                         (rest forms))))
+        (recur case (rest forms))))))
+
+(def same-head?
+  (fn (form case)
+    (if (empty? form)
+      false
+      (value-eq (string (first form))
+                (string (first case))))))

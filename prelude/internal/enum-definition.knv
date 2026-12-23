@@ -10,11 +10,11 @@
 
 (use prelude/internal/syntax declared-name type-missing?)
 
-(use code concat declare-definition drop empty? fail first
-          keyword? len list nth prepend rest string symbol
-          symbol-name value-eq)
+(use code add-module-note concat declare-definition drop
+          empty? fail first keyword? len list nth prepend
+          rest string symbol symbol-name value-eq)
 
-(export enum-definition)
+(export enum-definition noted-cases-key)
 
 (def enum-definition
   (fn (head forms)
@@ -22,9 +22,18 @@
     (declare-variants (head-name head) variants)
     (check-no-late-rust variants)
     (check-enum-clause (rust-clause-of forms))
+    (note-cases (head-name head) variants)
     (concat (list (quote enum) head)
             (rust-clause-of forms)
             (map-list variants variant-form))))
+
+(def note-cases
+  (fn (enum-name variants)
+    (add-module-note (noted-cases-key enum-name)
+                     (prepend enum-name variants))))
+
+(def noted-cases-key
+  (fn (enum-name) (symbol enum-name "cases-of-" enum-name)))
 
 (def check-enum-clause
   (fn (clauses)

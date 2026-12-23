@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use self::inlined_call::InlinedCall;
 use super::argument_role::ArgumentRole;
+use super::borrowed_array::BorrowedArray;
 use super::converted_argument::ConvertedArgument;
 use super::format_arguments::FormatArguments;
 use super::fragment::{Code, Fragment, Precedence};
@@ -433,10 +434,12 @@ impl PieceFilling<'_> {
         let template = self.template;
         if template.keeps_whole(&argument, position) || template.keeps_operator(&argument, position)
         {
-            argument
-        } else {
-            argument.parenthesized()
+            return argument;
         }
+        template
+            .literal_at(position + 1)
+            .and_then(|next| BorrowedArray::new(&argument).as_receiver_of(next.trim_start()))
+            .unwrap_or_else(|| argument.parenthesized())
     }
 
     fn conversion_to_owned(access: Access, argument: &Code) -> Option<Fragment> {

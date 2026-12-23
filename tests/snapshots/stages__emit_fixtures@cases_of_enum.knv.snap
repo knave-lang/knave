@@ -20,7 +20,7 @@ fn main() {
     println!("{}", crate::rt::length(all_lights().len()));
     println!(
         "{}",
-        crate::rt::length((&[Light::Red, Light::Amber, Light::Green]).len())
+        crate::rt::length([Light::Red, Light::Amber, Light::Green].len())
     )
 }
 

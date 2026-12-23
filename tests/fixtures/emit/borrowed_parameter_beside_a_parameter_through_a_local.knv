@@ -1,0 +1,18 @@
+(type same?
+  (where ((a eq)) (fn ((ref a) a) bool)))
+
+(defn same? (x y) (= x y))
+
+(defn made (text) (str text))
+
+(defn beside-local (target other)
+  (let (c other) (same? target c)))
+
+(defn beside-cloned-local (target other)
+  (let (o other
+        c (clone o))
+    (same? target c)))
+
+(defn main ()
+  (println (beside-local (made "a") (made "a")))
+  (println (beside-cloned-local (made "a") (made "a"))))

@@ -21,7 +21,7 @@ impl<'c, 'w, 'p> CompoundQueries<'c, 'w, 'p> {
     }
 
     pub fn check(self, parameters: &[Type], values: &[TextValue]) {
-        let types = self.context.program().types();
+        let types = self.context.scope().program().types();
         let Some((map, query)) = MapQueries::new(types).pair(parameters) else {
             return;
         };

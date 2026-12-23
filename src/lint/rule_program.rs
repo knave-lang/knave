@@ -131,8 +131,7 @@ mod tests {
             let arguments = arguments.map(Value::Form).into();
             let failed = Interpreter::new(&mut host, span, StepBudget::full())
                 .call(function, arguments, span)
-                .err()
-                .expect("the call fails");
+                .expect_err("the call fails");
             let failure = self.rules.failure(failed, self.source.sources());
             failure.report().to_string()
         }

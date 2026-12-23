@@ -100,15 +100,28 @@ impl<'s, 'e> ShortBorrows<'s, 'e> {
             TypedExprKind::Borrow(_, place) => self.borrowed(place, sought),
             TypedExprKind::Deref(reference) => self.value(reference, sought.beneath(1)),
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                match (self.borrows.layers).lent_by_field(&owner.ty, &label.name, &value.ty) {
-                    Some(stored) => self.lent_field(owner, stored, sought),
-                    None => self.passed(parts.owner(owner, &value.ty)).is_short,
-                }
+                let read = (&value.ty, label.name.as_ref());
+                self.field(owner, read, sought)
             }
             _ => match parts.call(value) {
                 Some(call) => self.call(call, sought),
                 None => self.among_parts(parts.of(value), sought),
             },
+        }
+    }
+
+    fn field(
+        &mut self,
+        owner: &'e TypedExpr,
+        (read, label): (&Type, &str),
+        sought: SoughtBorrow,
+    ) -> bool {
+        match (self.borrows.layers).lent_by_field(&owner.ty, label, read) {
+            Some(stored) => self.lent_field(owner, stored, sought),
+            None => {
+                let parts = ValueParts::new(self.borrows, sought);
+                self.passed(parts.owner(owner, read)).is_short
+            }
         }
     }
 
@@ -202,7 +215,7 @@ impl<'s, 'e> ShortBorrows<'s, 'e> {
         let found: Vec<FoundBorrow> = (borrows.sources.of(local).iter())
             .filter(|source| source.may_lend(sought.depth, borrows.layers))
             .map(|source| FoundBorrow {
-                passage: source.passage(&borrows.calls),
+                passage: source.passage(borrows.calls),
                 is_short: self.source(local, *source, sought),
             })
             .collect();

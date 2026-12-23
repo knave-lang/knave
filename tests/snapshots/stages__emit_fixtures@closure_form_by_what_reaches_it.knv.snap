@@ -3,34 +3,8 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/emit/closure_form_by_what_reaches_it.knv
 ---
-use std::iter::Iterator;
-
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-struct Labeled<'a, A> {
-    label: &'a str,
-    item: A,
-}
-
-fn make_labeled<'a>(label: &'a str, item: &'a str) -> Labeled<'a, &'a str> {
-    Labeled { label, item }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-struct BothOf<'a> {
-    a: &'a str,
-    b: &'a str,
-}
-
-fn make_both_of<'a>(a: &'a str, b: &'a str) -> BothOf<'a> {
-    BothOf { a, b }
-}
-
 fn first_twice<A: Copy, B>(both: (A, B)) -> (A, A) {
     (both.0, both.0)
-}
-
-fn tagged<'a>(text: &'a str) -> (&'a str, &str) {
-    (text, "tag")
 }
 
 fn tagged_by_type<A>(text: A) -> (A, &'static str) {
@@ -49,21 +23,9 @@ fn call_it<A>(make: impl FnOnce() -> A) -> A {
     make()
 }
 
-fn both_again<'a>(both: (&'a str, &'a str)) -> (&'a str, &'a str) {
-    (both.0, both.0)
-}
-
 fn print_and_push(texts: &mut Vec<&str>, text: &str) {
     println!("{}", text);
     texts.push("pushed")
-}
-
-fn picker() -> impl for<'a> Fn((&'a str, &'a str)) -> &'a str {
-    move |both: (&str, &str)| both.0
-}
-
-fn visitor() -> impl for<'a> Fn((&'a str, &'a str), fn(&str) -> &str) -> &'a str {
-    move |both: (&str, &str), change: fn(&str) -> &str| change(both.0)
 }
 
 fn short_in_every_part() {
@@ -73,37 +35,6 @@ fn short_in_every_part() {
     }
     let left = left_signature(|parts| parts.0);
     println!("{}", left(first_twice((own.as_str(), own.as_str()))))
-}
-
-fn beside_a_label() {
-    let own = "n".to_string();
-    let same = |s: &'static str| s;
-    println!("{}", same(make_labeled(own.as_str(), "item").item))
-}
-
-fn beside_an_updated_field() {
-    let own = "n".to_string();
-    let same = |s: &'static str| s;
-    println!(
-        "{}",
-        same(
-            ({
-                let base = make_both_of(own.as_str(), own.as_str());
-                BothOf { b: "b", ..base }
-            })
-            .b
-        )
-    )
-}
-
-fn given_to_a_template() {
-    let own = "n".to_string();
-    let same = |s: &'static str| s;
-    println!("{}", {
-        let template_argument_0 = (own.as_str(), own.as_str());
-        let template_argument_1 = same;
-        template_argument_1(template_argument_0.0)
-    })
 }
 
 fn stored_by_a_template() {
@@ -119,21 +50,6 @@ fn stored_by_a_template() {
         }
     }
     println!("{}", same(texts[1]))
-}
-
-fn stored_in_part() {
-    let own = "n".to_string();
-    let same = |s: &'static str| s;
-    let mut texts = vec!["first"];
-    let push_first = |into: &mut Vec<&str>, both: (&str, &str)| into.push(both.0);
-    push_first(&mut texts, ("a", own.as_str()));
-    println!("{}", same(texts[1]))
-}
-
-fn beside_a_lifetime_of_the_result() {
-    let own = "n".to_string();
-    let same = |s: &'static str| s;
-    println!("{}", same(tagged(own.as_str()).1))
 }
 
 fn beside_a_literal_of_the_function() {
@@ -192,69 +108,12 @@ fn matched_behind_a_borrow() {
     }
 }
 
-fn from_a_returned_function() {
-    let own = "n".to_string();
-    let same = |s: &'static str| s;
-    println!("{}", same(picker()(("a", own.as_str()))))
-}
-
-fn given_to_a_returned_function() {
-    let own = "n".to_string();
-    let same = |s: &'static str| s;
-    println!("{}", visitor()(("a", own.as_str()), same))
-}
-
-fn beside_a_shared_lifetime() {
-    let own = "n".to_string();
-    let left = |parts: (&'static str, &'static str)| parts.0;
-    println!("{}", left(both_again(("a", own.as_str()))))
-}
-
 fn beside_a_printed_text() {
     let own = "n".to_string();
     let same = |s: &'static str| s;
     let mut texts = vec!["first"];
     print_and_push(&mut texts, own.as_str());
     println!("{}", same(texts[1]))
-}
-
-fn from_a_template_in_place() {
-    let own = "n".to_string();
-    let left = |parts: (&'static str, &'static str)| parts.0;
-    println!(
-        "{}",
-        left({
-            let both = (own.as_str(), own.as_str());
-            (both.0, both.0)
-        })
-    )
-}
-
-fn beside_a_new_key() {
-    let own = "n".to_string();
-    let same = |counts: std::collections::BTreeMap<&'static str, i64>| counts;
-    println!(
-        "{}",
-        crate::rt::length(
-            same({
-                let mut value = {
-                    let mut map = std::collections::BTreeMap::new();
-                    map.insert("a", 1_i64);
-                    map
-                };
-                value.insert(own.as_str(), 2);
-                value
-            })
-            .len()
-        )
-    )
-}
-
-fn passed_by_a_rust_trait() {
-    let own = "n".to_string();
-    let same = |s: &'static str| s;
-    let texts: Vec<&str> = own.as_str().split(",").skip(0).collect::<Vec<_>>();
-    println!("{}", same(texts[0]))
 }
 
 fn held_beside_a_number(size: i64) {
@@ -275,31 +134,90 @@ fn given_by_any_caller() -> impl Fn(&str) {
     }
 }
 
+fn read_by_a_number() {
+    let own = "n".to_string();
+    fn same_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let same = same_signature(|s| s);
+    let texts: std::collections::BTreeMap<i64, &str> = {
+        let mut map = std::collections::BTreeMap::new();
+        map.insert(1, own.as_str());
+        map
+    };
+    println!("{}", same(*texts.get(&1).unwrap()))
+}
+
+fn paired_in_a_map() {
+    let own = "n".to_string();
+    fn left_signature<F: for<'a> Fn((&'a str, &'a str)) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let left = left_signature(|parts| parts.0);
+    let pairs: std::collections::BTreeMap<i64, (&str, &str)> = {
+        let mut map = std::collections::BTreeMap::new();
+        map.insert(1, ("a", own.as_str()));
+        map
+    };
+    println!("{}", left(*pairs.get(&1).unwrap()))
+}
+
+fn behind_the_borrow_of_a_map() {
+    fn same_signature<F: for<'a> Fn(&'a &'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let same = same_signature(|s| *s);
+    let texts = {
+        let mut map = std::collections::BTreeMap::new();
+        map.insert("a", "b");
+        map
+    };
+    println!("{}", same(texts.get("a").unwrap()))
+}
+
+fn written_by_a_key() {
+    let own = "n".to_string();
+    fn left_signature<F: for<'a> Fn((&'a str, &'a str)) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let left = left_signature(|parts| parts.0);
+    let mut pairs = vec![("a", "b")];
+    pairs.push(("a", own.as_str()));
+    println!("{}", left(pairs[0]))
+}
+
+fn through<'a>(text: &'a str, change: impl FnOnce(&'a str) -> &'a str) -> &'a str {
+    change(text)
+}
+
+fn given_beside_its_borrow() {
+    let own = "n".to_string();
+    fn same_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let same = same_signature(|s| s);
+    println!("{}", through(own.as_str(), same))
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
+    given_beside_its_borrow();
     short_in_every_part();
-    beside_a_label();
-    beside_an_updated_field();
-    given_to_a_template();
     stored_by_a_template();
-    stored_in_part();
-    beside_a_lifetime_of_the_result();
     beside_a_literal_of_the_function();
     beside_a_number();
     inside_an_option();
     from_a_callback();
     taken_from_a_vec();
     matched_behind_a_borrow();
-    from_a_returned_function();
-    given_to_a_returned_function();
-    beside_a_shared_lifetime();
     beside_a_printed_text();
-    from_a_template_in_place();
-    beside_a_new_key();
-    passed_by_a_rust_trait();
     held_beside_a_number(1);
-    given_by_any_caller()("a")
+    given_by_any_caller()("a");
+    read_by_a_number();
+    paired_in_a_map();
+    behind_the_borrow_of_a_map();
+    written_by_a_key()
 }
 
 mod rt {
@@ -319,22 +237,6 @@ mod rt {
     pub fn restore_default_sigpipe() {}
 
     pub struct PanicReport;
-
-    #[inline]
-    #[track_caller]
-    pub fn length(value: usize) -> i64 {
-        match i64::try_from(value) {
-            Ok(length) => length,
-            Err(_) => too_long(value),
-        }
-    }
-
-    #[cold]
-    #[inline(never)]
-    #[track_caller]
-    fn too_long(value: usize) -> ! {
-        panic!("length does not fit in int: {value}")
-    }
 
     mod panic_hook {
         pub struct PanicSpanEncoding;
@@ -477,4 +379,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/closure_form_by_what_reaches_it.knv"]; const ENCODED: &'static str = r"'&#$9#)0'$#/6#*-'$#./#+,''#27#*&'##9=#+&'##(?#)$'$%$%#)$'&#$5#-/'$#+2#.)'$#+2#/)''#12#.&'##45#/&'##(7#-$'$%$%#-$'&#)/#?,'##17#?9###(8#?&'$%$%#>$'&#)-#F$>'##/4#F$C$###(5#F$8'$%$%#F$$'&#)-#K$F$'##/4#K$K$###(5#K$@'$%$%#K$$'&#(.#P$;'$%$%#P$$'&#(.#X$1'##9B#X$8###(C$#X$&'$%$%#W$$'&#(,#]$:'##(.#]$9'$%$%#]$$'&#)/#D%,'##17#D%9###(8#D%&'$%$%#C%$'&#7;#H%/'##(<#H%&'$#(-#I%-'##3;#I%3###(<#I%&'$&$%#F%$'&#BH$#M%('##(H$#L%&'$%$%#K%$'&#\$b$#R%)'##C%I%#R%0'##\$J%#R%('##(J%#P%&'$%$%#O%$'&#2A#U%1''#J$Q$#X%*'##BQ$#W%('$#7;#Y%0'##<G$#Y%6'##I$L$#Y%P$###I$U$#Y%H$'##W$Z$#Y%]$###W$C%#Y%U$###H$D%#Y%B'##<E%#Y%5'##7F%#Y%/'##(G%#Y%&'$*$%#T%$'&#2A#\%1'$#E$F$#]%F$'##3F$#]%2'$#7;#^%0'##<H$#^%<'##I$L$#^%O$###I$U$#^%G$'##W$]$#^%T$'##<^$#^%<###<C%#^%5'##7D%#^%/'##(E%#^%&'$'$%#[%$'&#2A#a%1'$#E$F$#b%F$'##3F$#b%2'&#,0#C&0'%#?K$#C&@'##L$O$#C&S$###L$X$#C&K$'##Z$]$#C&`$###Z$F%#C&X$'##?G%#C&@'$#@C$#D&C$'&(0,#C&5'$*,(#C&/'#,()#C&&'$0$%#`%$'&#2A#G&1'$#E$F$#H&F$'##3F$#H&2'%#G$J$#I&N$###G$S$#I&F$'##U$X$#I&[$###U$a$#I&S$###F$b$#I&@'$#F$J$#J&@'%'7)#I&/'#'(*#I&&'$+$%#F&$'&#2A#M&1'$#E$F$#N&F$'##3F$#N&2'$#=D$#O&8'##8E$#O&3'%#F$P$#P&2'$#F$I$#P&F$###F$R$#P&>'(*()#P&&'$#7;#Q&0'##<A#Q&9%##<D$#Q&5'##7E$#Q&/'##(F$#Q&&'$0$%#L&$'&#2A#T&1'$#E$F$#U&F$'##3F$#U&2'$#=D$#V&8'##8E$#V&3'$#D%H%#Z&1'##N%T%#Z&6###D%U%#Z&*'##9U%#X&('$#(2#[&''##3=#[&2'##@C$#\&8'##E$H$#\&D$###E$Q$#\&<###?R$#\&2'##(S$#[&&'$#7;#]&0'##<A#]&9%##<D$#]&5'##7E$#]&/'##(F$#]&&'$*$%#S&$'&#2A#`&1'$#E$F$#a&F$'##3F$#a&2'$#7;#b&0'##<B#b&>'##C$F$#b&M$###C$O$#b&E$'##<P$#b&=###<R$#b&5'##7S$#b&/'##(T$#b&&'$'$%#_&$'&#2A#E'1'$#E$F$#F'F$'##3F$#F'2'$#7;#G'0'##<J$#G'>'##K$N$#G'U$###K$W$#G'M$'##<X$#G'=###<Z$#G'5'##7[$#G'/'##(\$#G'&'$'$%#D'$'&#2A#J'1''#J$Q$#M'*'##BQ$#L'('$#7;#N'0'##<E$#N'6'##H$K$#N'L$'##M$P$#N'X$###M$Y$#N'P$###G$Z$#N'F$'##\$a$#N'^$###F$b$#N'@'##<C%#N'5'##7D%#N'/'##(E%#N'&'$*$%#I'$'&#2A#Q'1''#F$G$#R'F$'##BG$#R'2'$#7;#S'0'##<E$#S'6'##K$N$#S'N$###K$W$#S'F$'##F$X$#S'@'##Z$]$#S'T$'##<^$#S'5'##7_$#S'/'##(`$#S'&'$*$%#P'$'&#2A#V'1''#J$Q$#Y'*'##BQ$#X'('$#7;#Z'0'##<C$#Z'6'##H$K$#Z'K$'##M$P$#Z'W$###M$Y$#Z'O$###G$Z$#Z'E$'##D$Z$#Z'>'##<[$#Z'5'##7\$#Z'/'##(]$#Z'&'$*$%#U'$'&#2A#]'1''#J$Q$#`'*'##BQ$#_'('$#>A#b'3'##C$F$#b'?###C$O$#b'7###=P$#b'-'##8Q$#b'('$#7;#C(0'##<A#C(C$###<G$#C(=###<P$#C(5'##7Q$#C(/'##(R$#C(&'$+$%#\'$'&#2A#F(1''#P$W$#I(*'##H$W$#H(('$#:=#K(4'##?B#K(@###?K$#K(8###9L$#K(.'##4M$#K(('$#.4#L(-'$#J$Q$#M(@'##R$W$#M(H$'##J$X$#M(?'##;Y$#M(6'$#4D$#N(.'$&()#L(&'$.$%#E($'&#2A#Q(1'$#E$F$#R(F$'##3F$#R(2'$#7;#S(0'##<B#S(7'##<D$#S(6'##F$I$#S(E$'##K$N$#S(Q$###K$W$#S(I$###E$X$#S(?'##<Y$#S(5'##7Z$#S(/'##([$#S(&'$'$%#P($'&#2A#V(1'$#E$F$#W(F$'##3F$#W(2'$#7>#X(1'##7@#X(0'##BE$#X(@'##G$J$#X(L$###G$S$#X(D$###AT$#X(:'##V$Z$#X(R$'##7[$#X(/'##(\$#X(&'$'$%#U($'&#2A#[(1'$#Y$`$#^(*'##3`$#](('$#7;#_(0'##<F$#_(6'##H$K$#_(G$'##M$P$#_(S$###M$Y$#_(K$###G$Z$#_(A'##<[$#_(5'##7\$#_(/'##(]$#_(&'$'$%#Z($'&#2A#b(1'$#E$F$#C)F$'##3F$#C)2'$#=D$#D)8'##8E$#D)3'$#(6#E)''##7A#E)7'##C$F$#E)K$###C$O$#E)C$'##(P$#E)&'$#7;#F)0'##<A#F)9%##<D$#F)5'##7E$#F)/'##(F$#F)&'$)$%#a($'&#2A#I)1'$#Y$`$#L)*'##3`$#K)('&#,0#M)0'$#<?#P)D$###<H$#P)<'##J$M$#P)Q$###J$V$#P)I$###;W$#P)6'%&1-#M)5'$',(#M)/'#)()#M)&'$-$%#H)$'&#2A#S)1'$#K%Q%#V)*'##3Q%#U)(''#04#W)5'&#C$F$#W)M$'##H$M$#W)Q$'%'D$5#W)A'$#AD$#W)\$###AM$#W)T$'##O$P$#W)a$'%+51#W):'$,00#W)4'%/,(#W)/'#1()#W)&'$5$%#R)$'&#2A#Z)1'$#E$F$#[)F$'##3F$#[)2'$#?B#^)K$###?K$#^)C$'##R$U$#^)P$###?V$#^)<'##\$]$#^)U$###?^$#^)6###?R%#^)-'$#7;#_)0'##<A#_)9%##<D$#_)5'##7E$#_)/'##(F$#_)&'$($%#Y)$'&#Q$R$#C*H$'##3R$#C*('$#37#D*3'##.8#D*-'$#I$M$#E*?'##N$Q$#E*D$'##S$W$#E*H$'##I$X$#E*>'##:Y$#E*5'$#4D$#F*.'$&()#D*&'$)$%#a)$'*#J$K$#J*H$'##F$K$#J*4'$#;?#K*2'##@D$#K*7'##;E$#K*1'##,F$#K*('$)()#I*&'$+$%#H*$'(#(;#N*''##(=#N*&'$#(6#O*''##(8#O*&'$#(?#P*''##(A#P*&'$#(;#Q*''##(=#Q*&'$#(<#R*''##(>#R*&'$#(6#S*''##(8#S*&'$#(G$#T*''##(I$#T*&'$#(H$#U*''##(J$#U*&'$#(7#V*''##(9#V*&'$#(8#W*''##(:#W*&'$#(7#X*''##(9#X*&'$#(8#Y*''##(:#Y*&'$#(?#Z*''##(A#Z*&'$#(@#[*''##(B#[*&'$#(D$#\*''##(F$#\*&'$#(@#]*''##(B#]*&'$#(=#^*''##(?#^*&'$#(@#_*''##(B#_*&'$#(8#`*''##(:#`*&'$#(>#a*''##(@#a*&'$#(<#b*''##=>#b*<'##(?#b*&'$#(;#C+('##(=#C+''##>A#C+='##(B#C+&'$<$%#M*$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/closure_form_by_what_reaches_it.knv"]; const ENCODED: &'static str = r"'$#)/#-,'##17#-9###(8#-&'$%$%#,$'&#)-#2F$'##/4#2K$###(5#2@'$%$%#2$'&#(.#7;'$%$%#7$'&#(.#?1'##9B#?8###(C$#?&'$%$%#>$'&#(,#D$:'##(.#D$9'$%$%#D$$'&#7;#H$/'##(<#H$&'$#(-#I$-'##3;#I$3###(<#I$&'$&$%#F$$'&#2A#L$1''#J$Q$#O$*'##BQ$#N$('$#7;#P$0'##<G$#P$6'##I$L$#P$P$###I$U$#P$H$'##W$Z$#P$]$###W$C%#P$U$###H$D%#P$B'##<E%#P$5'##7F%#P$/'##(G%#P$&'$*$%#K$$'&#2A#S$1'$#E$F$#T$F$'##3F$#T$2'$#=D$#U$8'##8E$#U$3'%#F$P$#V$2'$#F$I$#V$F$###F$R$#V$>'(*()#V$&'$#7;#W$0'##<A#W$9%##<D$#W$5'##7E$#W$/'##(F$#W$&'$0$%#R$$'&#2A#Z$1'$#E$F$#[$F$'##3F$#[$2'$#7;#\$0'##<J$#\$>'##K$N$#\$U$###K$W$#\$M$'##<X$#\$=###<Z$#\$5'##7[$#\$/'##(\$#\$&'$'$%#Y$$'&#2A#_$1''#J$Q$#b$*'##BQ$#a$('$#7;#C%0'##<E$#C%6'##H$K$#C%L$'##M$P$#C%X$###M$Y$#C%P$###G$Z$#C%F$'##\$a$#C%^$###F$b$#C%@'##<C%#C%5'##7D%#C%/'##(E%#C%&'$*$%#^$$'&#2A#F%1''#F$G$#G%F$'##BG$#G%2'$#7;#H%0'##<E$#H%6'##K$N$#H%N$###K$W$#H%F$'##F$X$#H%@'##Z$]$#H%T$'##<^$#H%5'##7_$#H%/'##(`$#H%&'$*$%#E%$'&#2A#K%1''#J$Q$#N%*'##BQ$#M%('$#7;#O%0'##<C$#O%6'##H$K$#O%K$'##M$P$#O%W$###M$Y$#O%O$###G$Z$#O%E$'##D$Z$#O%>'##<[$#O%5'##7\$#O%/'##(]$#O%&'$*$%#J%$'&#2A#R%1''#J$Q$#U%*'##BQ$#T%('$#>A#W%3'##C$F$#W%?###C$O$#W%7###=P$#W%-'##8Q$#W%('$#7;#X%0'##<A#X%C$###<G$#X%=###<P$#X%5'##7Q$#X%/'##(R$#X%&'$+$%#Q%$'&#2A#[%1''#P$W$#^%*'##H$W$#]%('$#:=#`%4'##?B#`%@###?K$#`%8###9L$#`%.'##4M$#`%('$#.4#a%-'$#J$Q$#b%@'##R$W$#b%H$'##J$X$#b%?'##;Y$#b%6'$#4D$#C&.'$&()#a%&'$.$%#Z%$'&#2A#F&1'$#E$F$#G&F$'##3F$#G&2'$#=D$#H&8'##8E$#H&3'$#(6#I&''##7A#I&7'##C$F$#I&K$###C$O$#I&C$'##(P$#I&&'$#7;#J&0'##<A#J&9%##<D$#J&5'##7E$#J&/'##(F$#J&&'$)$%#E&$'&#Q$R$#N&H$'##3R$#N&('$#37#O&3'##.8#O&-'$#I$M$#P&?'##N$Q$#P&D$'##S$W$#P&H$'##I$X$#P&>'##:Y$#P&5'$#4D$#Q&.'$&()#O&&'$)$%#L&$'*#J$K$#U&H$'##F$K$#U&4'$#;?#V&2'##@D$#V&7'##;E$#V&1'##,F$#V&('$)()#T&&'$+$%#S&$'&#2A#Y&1''#F$G$#Z&F$'##BG$#Z&2'&#78#[&?'##:=#[&I$###:F$#[&A'%'[$)#[&3'$#7;#\&0'##=B#\&I$'##H$I$#\&O$'##G$I$#\&O$###=J$#\&D$###=S$#\&<'##<S$#\&5'##7T$#\&/'##(U$#\&&'$/$%#X&$'&#2A#_&1''#J$Q$#b&*'##BQ$#a&('&#78#D'4'##;>#D'<'##@C$#D'H$###@L$#D'@###:M$#D'6'%'C%)#D'('$#7;#E'0'##=B#E'I$'##H$I$#E'O$'##G$I$#E'O$###=J$#E'D$###=S$#E'<'##<S$#E'5'##7T$#E'/'##(U$#E'&'$/$%#^&$')#F$H$#I'B'##BH$#I'('&#7:#J'?'##<?#J'C$'%'4)#J'3'$#7;#K'0'##<A#K'B'##F$I$#K'H$###<J$#K'=###<S$#K'5'##7T$#K'/'##(U$#K'&'$.$%#G'$'&#2A#N'1''#J$Q$#Q'*'##BQ$#P'('$#>A#R'>'##C$F$#R'B###=G$#R'8'##8H$#R'3'$#(-#S'-'##47#S'9'##9<#S'E$###9E$#S'=###3F$#S'3###(G$#S'&'$#7;#T'0'##<A#T'@%##<D$#T'<'##7E$#T'/'##(F$#T'&'$,$%#M'$'&#(.#\'A'##/3#\'H$'##(4#\'@'$%$%#\'$'&#2A#_'1''#F$G$#`'F$'##BG$#`'2'$#7>#a'0'##?B#a'@###?K$#a'8'##M$Q$#a'E$'##7R$#a'/'##(S$#a'&'$*$%#^'$'(#(?#D(''##(A#D(&'$#(;#E(''##(=#E(&'$#(<#F(''##(>#F(&'$#(H$#G(''##(J$#G(&'$#(7#H(''##(9#H(&'$#(8#I(''##(:#I(&'$#(7#J(''##(9#J(&'$#(8#K(''##(:#K(&'$#(?#L(''##(A#L(&'$#(=#M(''##(?#M(&'$#(<#N(''##=>#N(<'##(?#N(&'$#(;#O(('##(=#O(''##>A#O(='##(B#O(&'$#(8#P(''##(:#P(&'$#(7#Q(''##(9#Q(&'$#(B#R(''##(D$#R(&'$#(8#S(''##(:#S(&'$6$%#C($"; }

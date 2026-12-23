@@ -1,0 +1,104 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_may_receive_a_long_borrow.knv
+---
+error[E0597]: `own` does not live long enough
+  --> run/closure_may_receive_a_long_borrow.knv:40:44
+   |
+40 |   (println (same (:item (->labeled (as-str own) "item")))))
+   |                                            ^^^ borrowed value does not live long enough
+   |
+   = note: reported by rustc while compiling the generated Rust
+
+error[E0597]: `own` does not live long enough
+  --> run/closure_may_receive_a_long_borrow.knv:45:48
+   |
+45 |   (println (same (:b (assoc (->both-of (as-str own) (as-str own))
+   |                                                ^^^ borrowed value does not live long enough
+   |
+   = note: reported by rustc while compiling the generated Rust
+
+error[E0597]: `own` does not live long enough
+  --> run/closure_may_receive_a_long_borrow.knv:45:61
+   |
+45 |   (println (same (:b (assoc (->both-of (as-str own) (as-str own))
+   |                                                             ^^^ borrowed value does not live long enough
+   |
+   = note: reported by rustc while compiling the generated Rust
+
+error[E0597]: `own` does not live long enough
+  --> run/closure_may_receive_a_long_borrow.knv:51:43
+   |
+51 |   (println (call-with-first (pair (as-str own) (as-str own))
+   |                                           ^^^ borrowed value does not live long enough
+   |
+   = note: reported by rustc while compiling the generated Rust
+
+error[L0604]: lifetime may not live long enough
+  --> run/closure_may_receive_a_long_borrow.knv:61:7
+   |
+61 |       (push! into (first both))))
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^ argument requires that `'1` must outlive `'2`
+   |
+   = note: requirement occurs because of a mutable reference to `Vec<&str>`
+   = note: mutable references are invariant over their type parameter
+   = note: reported by rustc while compiling the generated Rust
+   = help: see <https://doc.rust-lang.org/nomicon/subtyping.html> for more information about variance
+   = note: run `knave doc L0604` for an explanation
+
+error[E0597]: `own` does not live long enough
+  --> run/closure_may_receive_a_long_borrow.knv:69:42
+   |
+69 |   (println (same (second (tagged (as-str own))))))
+   |                                          ^^^ borrowed value does not live long enough
+   |
+   = note: reported by rustc while compiling the generated Rust
+
+error[E0597]: `own` does not live long enough
+  --> run/closure_may_receive_a_long_borrow.knv:74:46
+   |
+74 |   (println (same ((picker) (pair "a" (as-str own))))))
+   |                                              ^^^ borrowed value does not live long enough
+   |
+   = note: reported by rustc while compiling the generated Rust
+
+error[E0597]: `own` does not live long enough
+  --> run/closure_may_receive_a_long_borrow.knv:81:48
+   |
+81 |   (println (left (both-again (pair "a" (as-str own))))))
+   |                                                ^^^ borrowed value does not live long enough
+   |
+   = note: reported by rustc while compiling the generated Rust
+
+error[E0597]: `own` does not live long enough
+  --> run/closure_may_receive_a_long_borrow.knv:91:33
+   |
+91 |                   (pair (as-str own) (as-str own))))))
+   |                                 ^^^ borrowed value does not live long enough
+   |
+   = note: reported by rustc while compiling the generated Rust
+
+error[E0597]: `own` does not live long enough
+  --> run/closure_may_receive_a_long_borrow.knv:98:57
+   |
+98 |   (println (len (same (assoc (sorted-map "a" 1) (as-str own) 2)))))
+   |                                                         ^^^ borrowed value does not live long enough
+   |
+   = note: reported by rustc while compiling the generated Rust
+
+error[E0597]: `own` does not live long enough
+   --> run/closure_may_receive_a_long_borrow.knv:105:40
+    |
+105 |          (collect (skip (split (as-str own) ",") 0))))
+    |                                        ^^^ borrowed value does not live long enough
+    |
+    = note: reported by rustc while compiling the generated Rust
+
+error[E0597]: `own` does not live long enough
+   --> run/closure_may_receive_a_long_borrow.knv:115:38
+    |
+115 |   (println (same ((last-one) (as-str own) "b"))))
+    |                                      ^^^ borrowed value does not live long enough
+    |
+    = note: reported by rustc while compiling the generated Rust

@@ -6,6 +6,7 @@ mod closure_needs;
 mod closure_uses;
 mod definition_borrows;
 mod found_borrow;
+mod instantiated_reach;
 mod kept_parts;
 mod local_verdicts;
 mod passage;

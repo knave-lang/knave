@@ -1,5 +1,6 @@
 use super::borrowing_argument::BorrowingArgument;
 use super::callback_input::CallbackInput;
+use super::instantiated_reach::InstantiatedReach;
 use super::kept_parts::KeptParts;
 use super::passage::Passage;
 use super::reference_layers::ReferenceLayers;
@@ -98,19 +99,19 @@ impl<'p> CallBorrows<'p> {
                 let signature = (parameters, &parameters[changed]);
                 SignatureReach::new(signature, &call.callee.ty, self.layers).passage(position, 0)
             }
-            None => Self::passage_into(changed, position, &call.callee.ty),
+            None => self.undeclared_store(stored),
         }
     }
 
-    fn passage_into(changed: usize, position: usize, callee: &Type) -> Passage {
-        let parameters = callee.parameters().unwrap_or_default();
-        let is_kept = (parameters.get(changed).zip(parameters.get(position)))
-            .is_some_and(|(target, stored)| target.contains(stored));
-        if is_kept {
-            Passage::Certain
-        } else {
-            Passage::Possible
-        }
+    fn undeclared_store(&self, stored: StoredArgument) -> Passage {
+        let callee = stored.call.callee;
+        let parameters = callee.ty.parameters().unwrap_or_default();
+        (parameters
+            .get(stored.changed)
+            .zip(parameters.get(stored.position)))
+        .map_or(Passage::Possible, |(target, parameter)| {
+            InstantiatedReach::new(callee, target, self.layers).whole(parameter)
+        })
     }
 
     fn held_by_declared_result(
@@ -164,35 +165,26 @@ impl<'p> CallBorrows<'p> {
     }
 
     fn held_by_undeclared_result(&self, call: PassedCall, depth: usize) -> Vec<BorrowingArgument> {
+        let Type::Function(_, parameters, result) = &call.callee.ty else {
+            return Vec::new();
+        };
         let ties = self.ties.of(call);
-        (0..call.arguments.len())
-            .filter_map(|position| {
+        let reach = InstantiatedReach::new(call.callee, result, self.layers);
+        (parameters.iter().enumerate())
+            .filter_map(|(position, parameter)| {
                 let tie = match &ties {
                     Some(ties) => ties.tie_at(position)?,
                     None => PositionTie::Held,
                 };
                 let layers = usize::from(tie == PositionTie::HeldBeneath);
+                let depth = ReferenceLayers::beneath(depth, layers);
                 Some(BorrowingArgument {
                     position,
-                    depth: ReferenceLayers::beneath(depth, layers),
-                    passage: self.undeclared_passage(call, position, tie),
+                    depth,
+                    passage: reach.passage(parameter, depth),
                 })
             })
             .collect()
-    }
-
-    fn undeclared_passage(&self, call: PassedCall, position: usize, tie: PositionTie) -> Passage {
-        let Type::Function(_, parameters, result) = &call.callee.ty else {
-            return Passage::Possible;
-        };
-        let passes_whole = (parameters.get(position)).is_some_and(|parameter| {
-            result.contains(parameter) || (tie == PositionTie::Lent && parameter.is_reference())
-        });
-        if passes_whole {
-            Passage::Certain
-        } else {
-            Passage::Possible
-        }
     }
 
     fn held_by_undeclared_input(&self, passed: CallbackInput, depth: usize) -> InputBorrow {

@@ -172,13 +172,12 @@ mod tests {
         let mut fixture = FixedTypesFixture::new();
         let mut records = FixedTypesFixture::records();
         let definition = fixture.wrapping_definition();
-        let binding = definition.binding;
         records
             .type_texts
-            .keep_operands(binding, vec![definition.value]);
+            .keep_operands(definition.binding, vec![definition.value]);
         fixture.fix_item();
         fixture.rewrite(&mut FxHashMap::default(), &mut records);
-        let operand = &records.type_texts.operands_of(binding)[0];
+        let operand = (records.type_texts.operands_mut().next()).expect("the operand is kept");
         assert_eq!(operand.ty, FixedTypesFixture::fixed_function());
     }
 

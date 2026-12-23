@@ -6,7 +6,6 @@ use super::literal_fit::LiteralFit;
 use super::literal_hold::LiteralHold;
 use super::literal_uses::LiteralUses;
 use super::open_numbers::OpenNumbers;
-use super::open_program::OpenProgram;
 use super::pasted_type::PastedType;
 use super::shown_program::ShownProgram;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
@@ -77,10 +76,13 @@ impl<'a> SuggestedSignature<'a> {
             .collect();
         let traits = self.program.typed.declarations.traits().table();
         let admissible = AdmissibleTypes::new(&generics, traits);
-        OpenProgram::new(self.program.report, self.program.typed)
-            .value_and_operands_of(self.definition)
-            .all(|expr| self.accepts_type_parameters(expr, &admissible))
-            .then(|| self.pasted(params, scheme.body.clone()))
+        (self
+            .program
+            .typed
+            .type_texts
+            .value_and_operands_of(self.definition))
+        .all(|expr| self.accepts_type_parameters(expr, &admissible))
+        .then(|| self.pasted(params, scheme.body.clone()))
     }
 
     fn pasted(&self, params: Vec<GenericParam>, body: Type) -> PastedType {

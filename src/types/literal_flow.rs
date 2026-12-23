@@ -33,7 +33,7 @@ impl<'a> LiteralFlow<'a> {
         };
         let typed = program.typed;
         for definition in typed.modules.iter().flat_map(|module| &module.definitions) {
-            for expr in program.value_and_operands_of(definition) {
+            for expr in typed.type_texts.value_and_operands_of(definition) {
                 flow.collect(expr);
             }
         }

@@ -1,7 +1,7 @@
 use super::function_uses::UseKind;
 use super::pinning::InstantiationReport;
 use super::ty::{GenericId, Type};
-use super::typed::{TypedDefinition, TypedExpr, TypedProgram};
+use super::typed::{TypedDefinition, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub struct OpenProgram<'a> {
@@ -12,14 +12,6 @@ pub struct OpenProgram<'a> {
 impl<'a> OpenProgram<'a> {
     pub fn new(report: &'a InstantiationReport, typed: &'a TypedProgram) -> Self {
         Self { report, typed }
-    }
-
-    pub(super) fn value_and_operands_of(
-        &self,
-        definition: &'a TypedDefinition,
-    ) -> impl Iterator<Item = &'a TypedExpr> + use<'a> {
-        let operands = self.typed.type_texts.operands_of(definition.binding);
-        std::iter::once(&definition.value).chain(operands)
     }
 
     pub(super) fn literal_for(

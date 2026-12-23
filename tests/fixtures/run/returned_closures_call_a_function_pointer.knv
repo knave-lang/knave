@@ -4,6 +4,24 @@
 
 (defn same (x) x)
 
+(def kept
+  (rust "std::convert::identity({0})"
+    (fn ((fn (int) int)) (fn (int) int))))
+
+(defn first-of (a b) a)
+
+(defn later (a b) b)
+
+(defn second-of (both)
+  (match both ((pair _ b) b)))
+
+(defn make-size ((x int))
+  (let (name (str x)) (fn () (len name))))
+
+(defn wrap ((x int))
+  (let (name (str x))
+    (fn (y) (+ y (len name)))))
+
 (defn unwrapped ((fs (option (fn (int) int))))
   (let (key (unwrap fs)
         low (fn (x) (key x)))
@@ -54,7 +72,52 @@
         high (fn () (* 10 (key 4))))
     (fn () (+ (low) (high)))))
 
+(defn chosen-beside-a-maker ()
+  (let (key (later make-size triple)
+        low (fn (x) (key x)))
+    (println (key 1))
+    low))
+
+(defn chosen-before-a-maker ()
+  (let (key (first-of double wrap)
+        low (fn (x) (key x)))
+    (println (key 1))
+    low))
+
+(defn chosen-beside-an-owned-closure (x)
+  (let (key (later (wrap x) triple)
+        low (fn (y) (key y)))
+    (println (key 1))
+    low))
+
+(defn half-of-a-pair (x)
+  (let (key (second-of (pair (wrap x) triple))
+        low (fn (y) (key y)))
+    (println (key 1))
+    low))
+
+(defn chosen-beside-none ()
+  (let (key (unwrap-or none triple)
+        low (fn (x) (key x)))
+    (println (key 1))
+    low))
+
+(defn through-a-template ()
+  (let (key (kept triple)
+        low (fn (x) (key x)))
+    (println (key 1))
+    low))
+
 (defn main ()
+  (println ((through-a-template) 4))
+  (println (first-of 1 2)
+           (later 1 2)
+           (second-of (pair 1 2)))
+  (println ((chosen-beside-a-maker) 4))
+  (println ((chosen-before-a-maker) 4))
+  (println ((chosen-beside-an-owned-closure 1) 4))
+  (println ((half-of-a-pair 1) 4))
+  (println ((chosen-beside-none) 4))
   (println ((unwrapped (some double)) 4))
   (println ((defaulted none) 4))
   (let (fs (vec double triple))

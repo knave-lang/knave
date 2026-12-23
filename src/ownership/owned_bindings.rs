@@ -1,20 +1,25 @@
 use rustc_hash::FxHashSet;
 
+use super::closure_results::ClosureResults;
 use crate::core::BindingId;
 
 pub(super) struct OwnedBindings<'a> {
-    generic_results: &'a FxHashSet<BindingId>,
+    results: ClosureResults<'a>,
     owned: FxHashSet<BindingId>,
     makers: FxHashSet<BindingId>,
 }
 
 impl<'a> OwnedBindings<'a> {
-    pub(super) fn new(generic_results: &'a FxHashSet<BindingId>) -> Self {
+    pub(super) fn new(results: ClosureResults<'a>) -> Self {
         Self {
-            generic_results,
+            results,
             owned: FxHashSet::default(),
             makers: FxHashSet::default(),
         }
+    }
+
+    pub(super) fn results(&self) -> ClosureResults<'a> {
+        self.results
     }
 
     pub(super) fn record_owned(&mut self, binding: BindingId) {
@@ -31,9 +36,5 @@ impl<'a> OwnedBindings<'a> {
 
     pub(super) fn is_maker(&self, binding: BindingId) -> bool {
         self.makers.contains(&binding)
-    }
-
-    pub(super) fn has_generic_result(&self, function: BindingId) -> bool {
-        self.generic_results.contains(&function)
     }
 }

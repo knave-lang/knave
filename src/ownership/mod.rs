@@ -19,6 +19,7 @@ mod changes;
 mod checks;
 mod closure_arguments;
 mod closure_marks;
+mod closure_results;
 mod closure_sinking;
 mod closure_value;
 mod constant_values;
@@ -35,7 +36,6 @@ mod function_value;
 mod function_values;
 mod functions;
 mod gate;
-mod generic_results;
 mod held;
 mod held_types;
 mod held_view_arguments;
@@ -167,11 +167,11 @@ use callee_parameters::CalleeParameters;
 use checks::OwnershipNeeds;
 use closure_arguments::ClosureArguments;
 use closure_marks::ClosureMarks;
+use closure_results::ClosureResults;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
 use escaping_lambdas::EscapingLambdas;
 use functions::{FunctionTable, ParamMode};
-use generic_results::GenericResults;
 use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
 use kind_sources::KindSources;
@@ -308,7 +308,6 @@ impl OwnershipChecker {
         StoredClosures::check(program)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
-        program.ownership.generic_results = GenericResults::in_program(program);
         ClosureMarks::mark(program);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
@@ -320,6 +319,8 @@ impl OwnershipChecker {
         let mut inferred_copies = InferredCopies::default();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let stored_definitions = StoredDefinitions::of(program);
+        let definitions = DefinitionTable::of(program);
+        let results = ClosureResults::new(program, &definitions);
         let returned_borrows = ReturnedBorrows::new(program);
         let owned_functions = OwnedFunctions::except(&program.ownership.stored_function_parameters);
         let owners = OwningParameters::new(program, &functions, &inferred);
@@ -338,11 +339,14 @@ impl OwnershipChecker {
                 .into_iter()
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
             let report = match &definition.value.kind {
-                TypedExprKind::Fn(lambda) => MoveChecker::new(program, &stored_definitions)
-                    .owning_functions(owned_functions.passed_to(lambda))
-                    .check(definition.binding, lambda),
+                TypedExprKind::Fn(lambda) => {
+                    MoveChecker::new(program, &stored_definitions, results)
+                        .owning_functions(owned_functions.passed_to(lambda))
+                        .check(definition.binding, lambda)
+                }
                 _ if stored_definitions.contains(definition.binding) => {
-                    MoveChecker::new(program, &stored_definitions).check_value(&definition.value)
+                    MoveChecker::new(program, &stored_definitions, results)
+                        .check_value(&definition.value)
                 }
                 _ => MoveReport::default(),
             };

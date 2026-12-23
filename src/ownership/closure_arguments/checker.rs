@@ -49,7 +49,7 @@ impl<'p> ClosureArguments<'p> {
         let items = IteratedItems::new(Pipelines::new(
             self.program.declarations.types().rust_types(),
         ));
-        let ties = CertainTies::new(self.program, items, &lets);
+        let ties = CertainTies::new(self.program, self.definitions, items, &lets);
         let rules = LoanRules::new(self.program, ties);
         let results = ClosureResults::new(&rules, &lets);
         let lasting = LastingParameters::new(self.program, self.definitions, &lets);

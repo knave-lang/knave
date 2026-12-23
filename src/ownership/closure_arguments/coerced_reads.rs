@@ -1,44 +1,35 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::BindingId;
+use crate::ownership::subtree::Subtree;
 use crate::types::{
     DefinitionTable, Lifetime, PassedCall, Type, TypeLifetimes, TypedControl, TypedExpr,
     TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub struct CoercedReads<'p> {
-    definitions: DefinitionTable<'p>,
+    definitions: &'p DefinitionTable<'p>,
     locals: FxHashMap<BindingId, &'p Type>,
 }
 
 impl<'p> CoercedReads<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
-        let mut locals = FxHashMap::default();
-        for definition in program
-            .modules
-            .iter()
+    pub fn new(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
+        let locals = (program.modules.iter())
             .flat_map(|module| &module.definitions)
-        {
-            Self::collect_locals(&definition.value, &mut locals);
-        }
+            .flat_map(|definition| Subtree::of(&definition.value))
+            .flat_map(TypedExpr::binders)
+            .map(|binder| (binder.binding, &binder.ty))
+            .collect();
         Self {
-            definitions: DefinitionTable::of(program),
+            definitions,
             locals,
-        }
-    }
-
-    fn collect_locals(expr: &'p TypedExpr, locals: &mut FxHashMap<BindingId, &'p Type>) {
-        let mut pending = vec![expr];
-        while let Some(expr) = pending.pop() {
-            let binders = expr.binders().into_iter();
-            locals.extend(binders.map(|binder| (binder.binding, &binder.ty)));
-            pending.extend(expr.children());
         }
     }
 
     pub fn layers_coerced_away(&self, read: &TypedExpr) -> usize {
         self.type_before_coercion(read).map_or(0, |before| {
-            Self::depth(before).saturating_sub(Self::depth(&read.ty))
+            (before.depth_of_references_and_muts())
+                .saturating_sub(read.ty.depth_of_references_and_muts())
         })
     }
 
@@ -68,12 +59,5 @@ impl<'p> CoercedReads<'p> {
         let lifetimes = TypeLifetimes::of(declared).all();
         let distinct: FxHashSet<Lifetime> = lifetimes.iter().copied().collect();
         distinct.len() == lifetimes.len()
-    }
-
-    fn depth(ty: &Type) -> usize {
-        match ty {
-            Type::Ref(_, inner) | Type::Mut(_, inner) => 1 + Self::depth(inner),
-            _ => 0,
-        }
     }
 }

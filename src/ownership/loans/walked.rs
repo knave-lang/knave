@@ -1,3 +1,4 @@
+use super::crossed_layers::CrossedLayers;
 use super::holdings::Holdings;
 use super::point_id::PointId;
 
@@ -20,7 +21,7 @@ impl Walked {
 
     pub fn beneath(self, layers: usize) -> Self {
         Self {
-            held: (0..layers).fold(self.held, |held, _| held.referent()),
+            held: CrossedLayers::from(layers).dropped_from(self.held),
             ..self
         }
     }

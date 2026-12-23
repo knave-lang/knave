@@ -10,8 +10,8 @@ use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
 use crate::types::{
-    PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram,
+    DefinitionTable, PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram,
 };
 
 const COLLECTION: usize = 0;
@@ -29,6 +29,7 @@ pub struct CertainTies<'p> {
 impl<'p> CertainTies<'p> {
     pub fn new(
         program: &'p TypedProgram,
+        definitions: &'p DefinitionTable<'p>,
         items: IteratedItems<'p>,
         lets: &'p LetValues<'p>,
     ) -> Self {
@@ -36,7 +37,7 @@ impl<'p> CertainTies<'p> {
             ties: ResultTies::new(program),
             items,
             borrows: HeldBorrows::new(program),
-            coerced: CoercedReads::new(program),
+            coerced: CoercedReads::new(program, definitions),
             program,
             lets,
             lookups: MapLookups::new(lets),

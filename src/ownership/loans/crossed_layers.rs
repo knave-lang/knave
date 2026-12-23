@@ -8,16 +8,17 @@ pub struct CrossedLayers {
 
 impl CrossedLayers {
     pub fn of(ty: &Type) -> Self {
-        match ty {
-            Type::Ref(_, inner) | Type::Mut(_, inner) => Self {
-                count: 1 + Self::of(inner).count,
-            },
-            _ => Self::default(),
-        }
+        Self::from(ty.depth_of_references_and_muts())
     }
 
     pub fn dropped_from(self, held: Holdings) -> Holdings {
         (0..self.count).fold(held, |held, _| held.referent())
+    }
+}
+
+impl From<usize> for CrossedLayers {
+    fn from(count: usize) -> Self {
+        Self { count }
     }
 }
 

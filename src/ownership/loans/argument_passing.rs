@@ -1,3 +1,4 @@
+use super::crossed_layers::CrossedLayers;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::lending::Lending;
@@ -137,7 +138,7 @@ impl<'a> PassedArgument<'a> {
             .argument
             .layers_collapsed_onto_a_shared_reference()
             .unwrap_or_default();
-        (0..layers).fold(self.held, |held, _| held.referent())
+        CrossedLayers::from(layers).dropped_from(self.held)
     }
 }
 

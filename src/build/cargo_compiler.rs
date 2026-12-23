@@ -1,3 +1,4 @@
+use std::env;
 use std::fs;
 use std::io;
 use std::io::{BufRead, BufReader, Read};
@@ -41,6 +42,8 @@ struct CargoReport<'m> {
 impl<'w> CargoCompiler<'w> {
     const CARGO: &'static str = "cargo";
     const TARGET_VARIABLE: &'static str = "CARGO_TARGET_DIR";
+    const INCREMENTAL_VARIABLE: &'static str = "CARGO_INCREMENTAL";
+    const INCREMENTAL_OFF: &'static str = "0";
     const USER_TARGET_VARIABLES: [&'static str; 2] = ["CARGO_TARGET_DIR", "CARGO_BUILD_TARGET_DIR"];
     const TARGET_DIRECTORY: &'static str = "target";
     const TARGET_LOCKS: [&'static str; 2] = [
@@ -123,10 +126,18 @@ impl<'w> CargoCompiler<'w> {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         if let Some(target) = &self.shared_target {
-            command.env(Self::TARGET_VARIABLE, target);
+            self.keep_program_data_apart(&mut command, target);
         }
         self.watched(&mut command, self.shared_target.clone())
             .map_err(|error| Self::environment(Self::CARGO_USE, &error))
+    }
+
+    fn keep_program_data_apart(&self, command: &mut Command, shared: &Path) {
+        let user_choice = env::var_os(Self::INCREMENTAL_VARIABLE);
+        command
+            .args(self.plan.incremental_flags(user_choice.as_deref()))
+            .env(Self::TARGET_VARIABLE, shared)
+            .env(Self::INCREMENTAL_VARIABLE, Self::INCREMENTAL_OFF);
     }
 
     fn watched(&self, command: &mut Command, target: Option<PathBuf>) -> io::Result<Output> {

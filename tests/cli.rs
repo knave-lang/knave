@@ -402,6 +402,7 @@ impl Sandbox {
     const CACHE_DIRECTORY: &str = "cache";
     const CARGO_TARGET_VARIABLE: &str = "CARGO_TARGET_DIR";
     const CARGO_BUILD_TARGET_VARIABLE: &str = "CARGO_BUILD_TARGET_DIR";
+    const INCREMENTAL_VARIABLE: &str = "CARGO_INCREMENTAL";
     const GIT_MESSAGE: &str = "git says:";
     const SANDBOX_MASK: &str = "<sandbox>";
     const TRANSLATING_CARGO: &str = r#"#!/bin/sh
@@ -875,6 +876,15 @@ exit 101
             .join(Self::CACHE_DIRECTORY)
             .join(Language::NAME)
             .join("target")
+    }
+
+    fn build_in_a_copy_of_app(&self, copy: &str) -> Outcome {
+        Self::copy_tree(&self.directory.join("app"), &self.directory.join(copy));
+        let mut command = self.command(Path::new(Self::COMPILER), &["build"]);
+        command
+            .current_dir(self.directory.join(copy))
+            .env_remove(Self::INCREMENTAL_VARIABLE);
+        Outcome::of(&mut command)
     }
 
     fn built_libraries_of(&self, crate_name: &str) -> usize {
@@ -11960,6 +11970,19 @@ fn a_user_cargo_target_dir_wins_over_the_shared_target() {
     Outcome::of(&mut command).assert_exit_code(0);
     assert!(sandbox.directory.join("own-target/debug").is_dir());
     assert!(!sandbox.shared_target().exists());
+}
+
+#[test]
+fn a_debug_crate_build_keeps_its_incremental_data_in_its_build_directory() {
+    let sandbox = Sandbox::admitted("crate_incremental").with_fixture_tree("crates");
+    sandbox.build_in_a_copy_of_app("copy").assert_exit_code(0);
+    let incremental = sandbox
+        .directory
+        .join("copy/target")
+        .join(Language::NAME)
+        .join("app/incremental");
+    let sessions = fs::read_dir(incremental).expect("the build is incremental");
+    assert_eq!(sessions.count(), 1);
 }
 
 #[test]

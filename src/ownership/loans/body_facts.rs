@@ -19,7 +19,11 @@ impl<'w> BodyFacts<'w> {
     }
 
     pub fn closures(&self) -> &[Closure<'w>] {
-        &self.record.closures
+        &self.record.body.closures
+    }
+
+    pub fn passes_a_field(&self) -> bool {
+        self.record.body.passes_a_field()
     }
 
     pub fn accesses_with_every_live_loan(&self) -> Vec<AccessFacts<'_>> {

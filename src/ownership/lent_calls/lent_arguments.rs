@@ -22,6 +22,11 @@ impl<'r, 'p> LentArguments<'r, 'p> {
         }
     }
 
+    pub fn are_passed_in(&self, expr: &'p TypedExpr) -> bool {
+        PassedCall::of(expr).is_some_and(|call| self.are_passed_by(&call))
+            || (expr.children().into_iter()).any(|child| self.are_passed_in(child))
+    }
+
     pub fn of(&self, call: &PassedCall<'p>) -> HeldLends<'p> {
         (self.shared_groups(call).into_iter())
             .filter(|group| self.is_lent_only_by_field_reads(group))
@@ -32,6 +37,12 @@ impl<'r, 'p> LentArguments<'r, 'p> {
     pub fn called_definition(&self, callee: &'p TypedExpr) -> Option<&'p TypedDefinition> {
         self.definitions
             .called_definition(self.aliases.resolve(callee))
+    }
+
+    fn are_passed_by(&self, call: &PassedCall<'p>) -> bool {
+        (call.arguments.iter()).any(|argument| self.fields.include(&argument.value))
+            && (self.shared_groups(call).iter())
+                .any(|group| self.is_lent_only_by_field_reads(group))
     }
 
     fn shared_groups(&self, call: &PassedCall<'p>) -> Vec<Vec<&'p TypedExpr>> {

@@ -1,6 +1,5 @@
 use super::body_facts::BodyFacts;
 use super::body_record::BodyRecord;
-use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
 use super::drop_scope::{DropScope, ScopeLocal, ScopeParts};
 use super::held_value::HeldValue;
@@ -14,6 +13,7 @@ use super::loop_scope::LoopScope;
 use super::outlived_loans::OutlivedLoans;
 use super::point_id::PointId;
 use super::value_regions::ValueRegions;
+use super::walked_body::WalkedBody;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::TypedBinder;
@@ -61,14 +61,14 @@ impl<'w> BodyBuilder<'w> {
         })
     }
 
-    pub fn into_facts(mut self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
+    pub fn into_facts(mut self, returned: Holdings, body: WalkedBody<'w>) -> BodyFacts<'w> {
         self.flow_stored_values();
         BodyFacts::new(BodyRecord {
             graph: self.graph.finished(),
             loans: self.loans,
             regions: self.regions.resolved(),
             returned,
-            closures,
+            body,
             outlived: self.outlived,
         })
     }

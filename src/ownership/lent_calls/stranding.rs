@@ -35,6 +35,9 @@ impl<'r, 'p> Stranding<'r, 'p> {
             return HeldLends::default();
         };
         let lent = LentArguments::within(definition, &self.definitions, self.fields);
+        if !lent.are_passed_in(&definition.value) {
+            return HeldLends::default();
+        }
         let flows = LendFlows::within(lambda, &lent, &self.ties);
         let values = StrandedValues {
             lent: &lent,

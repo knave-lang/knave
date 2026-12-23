@@ -2,12 +2,14 @@ use rustc_hash::FxHashSet;
 
 use super::labeled_spans::LabeledSpans;
 use crate::diagnostic::{Diagnostic, Label};
+use crate::ownership::lambda_address::LambdaAddress;
 use crate::source::Span;
 
 #[derive(Default)]
 pub struct LoanReports {
     pub conflicts: Vec<Diagnostic>,
     pub dropped_values: Vec<DroppedValueReport>,
+    pub field_passers: FxHashSet<LambdaAddress>,
 }
 
 pub struct DroppedValueReport {
@@ -36,6 +38,7 @@ impl LoanReports {
     pub fn merged(mut self, other: Self) -> Self {
         self.conflicts.extend(other.conflicts);
         self.dropped_values.extend(other.dropped_values);
+        self.field_passers.extend(other.field_passers);
         self
     }
 

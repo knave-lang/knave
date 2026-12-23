@@ -1,22 +1,27 @@
+use rustc_hash::FxHashSet;
+
 use super::lent_fields::LentFields;
 use super::stranding::Stranding;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
+use crate::ownership::lambda_address::LambdaAddress;
 use crate::ownership::loans::LabeledSpans;
 use crate::ownership::needs_ownership_problems::NeedsOwnershipProblems;
 use crate::ownership::place_reads::PlaceReads;
-use crate::types::{Type, TypedDefinition, TypedExpr, TypedProgram};
+use crate::types::{Type, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram};
 
 pub struct StrandedLends<'p> {
     program: &'p TypedProgram,
     fields: LentFields<'p>,
+    field_passers: FxHashSet<LambdaAddress>,
 }
 
 impl<'p> StrandedLends<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
+    pub fn new(program: &'p TypedProgram, field_passers: FxHashSet<LambdaAddress>) -> Self {
         Self {
             program,
             fields: LentFields::new(program),
+            field_passers,
         }
     }
 
@@ -36,9 +41,16 @@ impl<'p> StrandedLends<'p> {
         (self.program.modules.iter())
             .filter(|module| !ModuleSources::is_prelude(&module.path))
             .flat_map(|module| &module.definitions)
-            .filter(|definition| self.fields.are_passed_in(&definition.value))
+            .filter(|definition| self.may_pass_a_field(definition))
             .filter(|definition| !labeled.are_within(definition.span))
             .collect()
+    }
+
+    fn may_pass_a_field(&self, definition: &TypedDefinition) -> bool {
+        match &definition.value.kind {
+            TypedExprKind::Fn(lambda) => self.field_passers.contains(&LambdaAddress::of(lambda)),
+            _ => definition.value.lambda_value().is_some(),
+        }
     }
 
     fn report(&self, argument: &TypedExpr) -> Diagnostic {

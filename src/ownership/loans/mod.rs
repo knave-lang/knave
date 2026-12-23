@@ -87,6 +87,7 @@ mod value_origins;
 mod value_regions;
 mod value_use;
 mod walked;
+mod walked_body;
 
 pub use body_facts::BodyFacts;
 pub use body_walk::BodyWalk;

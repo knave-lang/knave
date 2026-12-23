@@ -12,6 +12,7 @@ use super::loan_rules::LoanRules;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
+use crate::ownership::lambda_address::LambdaAddress;
 use crate::ownership::outlived_value_problems::OutlivedValueProblems;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
@@ -25,6 +26,7 @@ pub struct LoanConflicts<'p> {
 
 #[derive(Clone, Copy)]
 struct CheckedBody<'p> {
+    function: &'p TypedLambda,
     lambda: &'p TypedLambda,
     owner: ParameterOwner,
     is_named_closure: bool,
@@ -33,14 +35,16 @@ struct CheckedBody<'p> {
 impl<'p> CheckedBody<'p> {
     fn of_function(lambda: &'p TypedLambda) -> Self {
         Self {
+            function: lambda,
             lambda,
             owner: ParameterOwner::Function,
             is_named_closure: false,
         }
     }
 
-    fn of_closure(closure: &Closure<'p>) -> Self {
+    fn closure(self, closure: &Closure<'p>) -> Self {
         Self {
+            function: self.function,
             lambda: closure.lambda(),
             owner: ParameterOwner::Closure,
             is_named_closure: closure.is_named(),
@@ -90,10 +94,14 @@ impl<'p> LoanConflicts<'p> {
         let reports = LoanReports {
             conflicts,
             dropped_values: self.dropped_values(&facts, owned),
+            field_passers: (facts.passes_a_field())
+                .then(|| LambdaAddress::of(body.function))
+                .into_iter()
+                .collect(),
         };
         let reports = reports.merged(self.kept_arguments(&facts, body));
         (facts.closures().iter())
-            .map(|closure| self.body_reports(CheckedBody::of_closure(closure), labeled))
+            .map(|closure| self.body_reports(body.closure(closure), labeled))
             .fold(reports, LoanReports::merged)
     }
 
@@ -104,10 +112,10 @@ impl<'p> LoanConflicts<'p> {
         let problems = OutlivedValueProblems::new(&self.program.bindings);
         let kept = facts.outliving().arguments_stored_outside(body.lambda);
         LoanReports {
-            conflicts: Vec::new(),
             dropped_values: (kept.iter())
                 .map(|kept| DroppedValueReport::from(problems.kept(kept)))
                 .collect(),
+            ..LoanReports::default()
         }
     }
 

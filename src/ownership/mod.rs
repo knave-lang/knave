@@ -396,11 +396,12 @@ impl OwnershipChecker {
             .check()
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
+        let field_passers = std::mem::take(&mut loans.field_passers);
         loans
             .unreported_dropped_values(&LabeledSpans::of(&diagnostics))
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
-        StrandedLends::new(program)
+        StrandedLends::new(program, field_passers)
             .check(&LabeledSpans::of(&diagnostics))
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));

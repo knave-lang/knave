@@ -16,6 +16,7 @@ use super::loop_walk::LoopWalk;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
+use super::walked_body::WalkedBody;
 use crate::core::ReferenceKind;
 use crate::source::Span;
 use crate::types::{
@@ -26,7 +27,7 @@ use crate::types::{
 pub struct BodyWalk<'w> {
     rules: &'w LoanRules<'w>,
     builder: BodyBuilder<'w>,
-    closures: Vec<Closure<'w>>,
+    body: WalkedBody<'w>,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -34,13 +35,13 @@ impl<'w> BodyWalk<'w> {
         Self {
             rules,
             builder: BodyBuilder::default(),
-            closures: Vec::new(),
+            body: WalkedBody::default(),
         }
     }
 
     pub fn walk(mut self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
         let tail = BlockWalk::new(&mut self).items(&lambda.body, PointId::ENTRY);
-        self.builder.into_facts(tail.held, self.closures)
+        self.builder.into_facts(tail.held, self.body)
     }
 
     pub fn walk_beside(mut self, call: PassedCall<'w>, closure: usize) -> BodyFacts<'w> {
@@ -52,7 +53,7 @@ impl<'w> BodyWalk<'w> {
             .filter(|(position, _)| *position != closure)
             .map(|(_, passed)| passed.all())
             .fold(Holdings::default(), Holdings::merged);
-        self.builder.into_facts(beside, self.closures)
+        self.builder.into_facts(beside, self.body)
     }
 
     fn expr_holding(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
@@ -113,7 +114,7 @@ impl<'w> BodyWalk<'w> {
                 Walked::holding(point, Holdings::from(HeldValue::of(*binding)))
             }
             TypedExprKind::Fn(lambda) => {
-                self.closures.push(Closure::new(lambda, expr.span));
+                self.body.closures.push(Closure::new(lambda, expr.span));
                 ClosureCaptures::of(lambda, self.rules).lend_at(&mut self.builder, at)
             }
             _ => Walked::at(at),
@@ -121,6 +122,7 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn call(&mut self, site: CallSite<'w>, at: PointId) -> Walked {
+        self.body.record_call(&site);
         match site.repeated_lambda() {
             Some(lambda) => LoopWalk::new(self).repeated(lambda, site.arguments(), at),
             None => CallWalk::new(self, site).walk(at),
@@ -129,6 +131,7 @@ impl<'w> BodyWalk<'w> {
 
     fn assigned(&mut self, assignment: &'w TypedAssignment, at: PointId) -> Walked {
         let site = CallSite::new(&assignment.template, &assignment.arguments, self.rules());
+        self.body.record_call(&site);
         CallWalk::new(self, site)
             .replacing(assignment.replaced_local())
             .walk(at)
@@ -253,7 +256,7 @@ impl<'w> BodyWalk<'w> {
 
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn name_closure(&mut self, lambda: &'w TypedLambda) {
-        for closure in &mut self.closures {
+        for closure in &mut self.body.closures {
             closure.name_if(lambda);
         }
     }

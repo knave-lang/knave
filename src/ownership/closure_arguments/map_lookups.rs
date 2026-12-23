@@ -61,8 +61,8 @@ impl<'p> MapLookups<'p> {
                 let [key, _] = contents.as_slice() else {
                     return None;
                 };
-                let key = Self::variable(key)?;
-                Some(Self::positions_of(key, parameters))
+                let positions = Self::positions_of(Self::variable(key)?, parameters);
+                (!positions.is_empty()).then_some(positions)
             }
             _ => None,
         }

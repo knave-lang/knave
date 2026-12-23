@@ -21,11 +21,9 @@ impl Walked {
     }
 
     pub fn copied_out_of(self, owner: &TypedExpr) -> Self {
-        if owner.ty.is_reference() {
-            Self::holding(self.end, self.held.referent())
-        } else {
-            self
-        }
+        let held =
+            (0..owner.ty.depth_of_references_and_muts()).fold(self.held, |held, _| held.referent());
+        Self::holding(self.end, held)
     }
 
     pub fn lent_as_temporary<'w>(self, value: &'w TypedExpr, mut lender: Lender<'_, 'w>) -> Self {

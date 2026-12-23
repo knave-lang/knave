@@ -37,17 +37,6 @@ pub(super) struct FunctionUses {
     pub(super) written: bool,
 }
 
-impl FunctionUses {
-    pub(super) fn passed_types(&self) -> impl Iterator<Item = (GenericId, Option<&Type>)> {
-        (self.uses.iter()).flat_map(|used| {
-            self.params
-                .iter()
-                .copied()
-                .zip(used.types.iter().map(Option::as_ref))
-        })
-    }
-}
-
 pub type SitedUse = (BindingId, Option<Type>);
 
 pub struct InstantiationReport {

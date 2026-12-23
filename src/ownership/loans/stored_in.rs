@@ -45,7 +45,7 @@ impl StoredIn<'_> {
                     .filter_map(|shape| shapes.layer_of(shape)),
             );
         }
-        (!stored.is_empty()).then_some(stored)
+        Some(stored)
     }
 
     fn holding_lifetime(&self, lifetime: Lifetime, shapes: &LoanShapes<'_>) -> DeclaredShape {

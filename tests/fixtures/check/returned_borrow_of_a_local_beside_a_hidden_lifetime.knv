@@ -1,0 +1,18 @@
+(struct view (text (ref str)))
+
+(type first-text
+  (where ('a)
+    (fn ((ref 'a str) (ref view))
+      (ref 'a str))))
+
+(defn first-text (text beside)
+  (println (:text beside))
+  text)
+
+(defn of-a-local ((beside (ref view)))
+  (let (own (str "local"))
+    (first-text (as-str own) beside)))
+
+(defn main ()
+  (let (beside (new view (text "a")))
+    (println (of-a-local (ref beside)))))

@@ -1,0 +1,18 @@
+(type same?
+  (where ((a eq)) (fn ((ref a) a) bool)))
+
+(defn same? (x y) (= x y))
+
+(type larger
+  (where ((a ord)) (fn (a a int) a)))
+
+(defn larger (x y z) (max x y))
+
+(type f (fn ((ref string)) bool))
+
+(defn f (t)
+  (same? t (larger (str "a") t 3)))
+
+(defn main ()
+  (let (q (str "b"))
+    (println (f (ref q)))))

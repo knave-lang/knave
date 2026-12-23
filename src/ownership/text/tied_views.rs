@@ -1,5 +1,3 @@
-use rustc_hash::FxHashSet;
-
 use super::argument_view::ArgumentView;
 use super::call_views::CallViews;
 use super::group_borrows::GroupBorrows;
@@ -7,16 +5,16 @@ use super::group_views::GroupViews;
 use super::tied_argument::TiedArgument;
 use super::tied_call::TiedCall;
 use super::tied_parameter::TiedParameter;
-use crate::core::BindingId;
+use super::viewed_values::ViewedValues;
 use crate::types::{GenericId, TextViews, Type, TypedArgument};
 
-pub struct TiedViews<'v> {
-    viewed: &'v FxHashSet<BindingId>,
-    rows: &'v TextViews,
+pub struct TiedViews<'t, 'v> {
+    viewed: &'t ViewedValues<'v>,
+    rows: &'t TextViews,
 }
 
-impl<'v> TiedViews<'v> {
-    pub fn new(viewed: &'v FxHashSet<BindingId>, rows: &'v TextViews) -> Self {
+impl<'t, 'v> TiedViews<'t, 'v> {
+    pub fn new(viewed: &'t ViewedValues<'v>, rows: &'t TextViews) -> Self {
         Self { viewed, rows }
     }
 
@@ -48,7 +46,7 @@ impl<'v> TiedViews<'v> {
 
     fn group_views(&self, generic: GenericId, call: TiedCall<'_>) -> Option<GroupViews> {
         let members = self.members(generic, call);
-        if !Self::views_its_members(&members) {
+        if !Self::views_its_members(&members, call.declared, generic) {
             return None;
         }
         let borrows = GroupBorrows::new(&members, call, generic);
@@ -80,13 +78,30 @@ impl<'v> TiedViews<'v> {
         members
     }
 
-    fn views_its_members(members: &[(usize, TiedArgument)]) -> bool {
+    fn views_its_members(
+        members: &[(usize, TiedArgument)],
+        declared: &[Type],
+        generic: GenericId,
+    ) -> bool {
         let viewed = members
             .iter()
             .any(|(_, member)| *member == TiedArgument::Viewed);
         let held = (members.iter())
             .any(|(_, member)| matches!(member, TiedArgument::Owned | TiedArgument::Untied));
-        viewed && !held
+        viewed && !held && !Self::lends_where_owned_text_is_due(members, declared, generic)
+    }
+
+    fn lends_where_owned_text_is_due(
+        members: &[(usize, TiedArgument)],
+        declared: &[Type],
+        generic: GenericId,
+    ) -> bool {
+        let owned_at =
+            |position: usize| TiedParameter::new(&declared[position], generic).is_owned();
+        let lent_owned = (members.iter()).any(|(position, member)| {
+            matches!(member, TiedArgument::Lent(_)) && owned_at(*position)
+        });
+        lent_owned && members.iter().any(|(position, _)| !owned_at(*position))
     }
 
     fn lent_views(

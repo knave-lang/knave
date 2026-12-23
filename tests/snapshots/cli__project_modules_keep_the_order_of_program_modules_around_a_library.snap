@@ -1,0 +1,7 @@
+---
+source: tests/cli.rs
+expression: run.assert_exit_code(0).stdout()
+---
+program (main before checked after)
+project (main before after)
+7

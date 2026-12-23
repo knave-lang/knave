@@ -1,0 +1,17 @@
+(use code program-modules project-modules string)
+(use before one)
+(use checked double)
+(use after three)
+
+(def program-list
+  (macro (form)
+    (string (program-modules))))
+
+(def project-list
+  (macro (form)
+    (string (project-modules))))
+
+(defn main ()
+  (println "program " (program-list))
+  (println "project " (project-list))
+  (println (+ one (double three))))

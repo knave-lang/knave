@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod agent_job_slots;
 mod agree;
 mod badge;
 mod base_revision;

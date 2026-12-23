@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/viewed_result_at_an_owning_parameter_needs_owned_text.knv
+---
+error[L0503]: this value is a reference to text, but `same?` owns `y`
+  --> check/viewed_result_at_an_owning_parameter_needs_owned_text.knv:14:12
+   |
+ 4 | (defn same? (x y) (= x y))
+   |                - `same?` takes `y` as owned text
+...
+14 |   (same? t (larger (str "a") t 3)))
+   |            ^^^^^^^^^^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (larger (str "a") t 3))`
+   = note: run `knave doc L0503` for an explanation

@@ -63,11 +63,16 @@ error[L0201]: cannot find `nope` in this scope
 ";
 
         const FAILED_LINT_RULE: &'static str = "\
-note: error[L0363]: macro code ran too many steps
-       --> lint-rules:1:1
+note: error[L0325]: macro code built a list nested too deeply
+       --> deep.knv:2:1
         |
-      1 | (use prelude/lint check-rule check-module kept-definition? rule-names)
-        | ^^^^^^^^^^^^^^ this call passed 10 macro steps
+      2 | / (def bury (fn (form count)
+      3 | |   (if (number-gt count 0) (recur (list form) (number-sub count 1)) form)))
+        | |__________________________________________________________________________^ this call builds a list past 4096 levels
+        |
+        = note: lists that macro code builds nest at most 4096 deep
+        = help: make the macro stop nesting, or build a flatter list
+        = note: run `knave doc L0325` for an explanation
 ";
 
         fn of(raw_wait_status: i32) -> RunOutcome {

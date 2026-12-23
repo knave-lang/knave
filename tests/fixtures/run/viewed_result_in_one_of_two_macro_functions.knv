@@ -1,0 +1,19 @@
+(defstruct page
+  :file string)
+
+(defn made (text) (str text))
+
+(defmacro two-lengths (viewed lent)
+  (template (do
+              (defn (unquote viewed) (t p)
+                (len (max (max t (:file p)) (:file p))))
+              (defn (unquote lent) (t p)
+                (len (max (max (:file p) (:file p))
+                          (:file p)))))))
+
+(two-lengths with-a-view without-a-view)
+
+(defn main ()
+  (let (p (->page (made "b")))
+    (println (with-a-view (made "a") p))
+    (println (without-a-view (made "a") p))))

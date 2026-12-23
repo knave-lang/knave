@@ -1,0 +1,15 @@
+(type same?
+  (where ((a eq)) (fn ((ref a) a) bool)))
+
+(defn same? (x y) (= x y))
+
+(defn made (text) (str text))
+
+(defstruct page
+  :file string)
+
+(defn f (t p)
+  (same? (max t (:file p)) (made "a")))
+
+(defn main ()
+  (println (f (made "a") (->page (made "b")))))

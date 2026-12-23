@@ -17,7 +17,7 @@ impl<'c, 'w, 'p> TraitMethodSlots<'c, 'w, 'p> {
     }
 
     pub fn share(self, body: BindingId, (lambda, result): (&TypedLambda, &Type)) {
-        let receiver = self.context.program().written().has_receiver(body);
+        let receiver = self.context.scope().program().written().has_receiver(body);
         let parameters = lambda
             .params
             .iter()

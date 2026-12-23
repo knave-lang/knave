@@ -1,0 +1,11 @@
+(defstruct checker
+  :test (fn ((ref string)) bool))
+
+(type plum? (fn ((ref string)) bool))
+
+(defn plum? (name) (= name "plum"))
+
+(defn main ()
+  (let (fruit (str "plum")
+        checker (new checker (:test plum?)))
+    (println ((:test checker) (ref fruit)))))

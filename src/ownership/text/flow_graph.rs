@@ -10,7 +10,7 @@ use super::node_partition::NodePartition;
 use super::slot::Slot;
 use super::text_value::TextValue;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct FlowGraph {
     slots: Vec<Slot>,
     ids: FxHashMap<Slot, NodeId>,

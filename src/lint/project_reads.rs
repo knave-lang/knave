@@ -67,7 +67,7 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
                     span,
                 };
                 self.add_module(&read, &mut host)
-                    .map_err(|failure| self.rules.failure(failure))?;
+                    .map_err(|failure| self.rules.failure(failure, self.sources))?;
             }
         }
         self.add_unseen_uses(program);
@@ -215,7 +215,7 @@ mod tests {
     fn a_kept_test_past_its_step_limit_does_not_fail_the_reads() {
         const ONE_STEP: u64 = 1;
         let source = ExpandedSource::expand("(export area)\n(defn area (width) width)");
-        let rules = RuleProgram::expand_from_sources().expect("the lint rules expand");
+        let rules = RuleProgram::of_built_prelude();
         let files = ProjectFiles::default();
         let mut reads =
             ProjectReads::new(&files, &rules, source.sources()).with_step_limit(ONE_STEP);

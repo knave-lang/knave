@@ -951,3 +951,17 @@ fn a_gone_project_leaves_no_record_once_its_crates_are_gone() {
     let records = ProgramRecords::under(&fixture.target()).newest_first();
     assert!(records.is_empty());
 }
+
+#[test]
+fn a_failed_build_that_adds_to_its_incremental_data_is_a_reason_to_sweep() {
+    let fixture = SharedTargetFixture::new("mark_data");
+    fixture.build_with_path_crate(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.sweep_all_there_is();
+    fixture.hide_old_output();
+    fixture.write(&format!(
+        "{}/work-products.bin",
+        SharedTargetFixture::INCREMENTAL_DATA
+    ));
+    fixture.sweep();
+    assert!(!fixture.holds_hidden_output());
+}

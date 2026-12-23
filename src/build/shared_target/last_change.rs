@@ -16,9 +16,17 @@ impl LastChange {
             .iter()
             .map(|directory| profile.path().join(directory))
             .chain([IncrementalData::directory_in(profile.path())])
+            .chain(Self::incremental_data(profile))
             .chain(Self::programs(profile))
             .filter_map(|path| fs::metadata(path).ok()?.modified().ok())
             .max()
+    }
+
+    fn incremental_data(profile: &ProfileDirectory) -> Vec<PathBuf> {
+        IncrementalData::all_in(profile.path())
+            .iter()
+            .map(|data| data.path().to_path_buf())
+            .collect()
     }
 
     fn programs(profile: &ProfileDirectory) -> Vec<PathBuf> {

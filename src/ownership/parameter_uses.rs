@@ -63,9 +63,7 @@ impl<'p> ParameterUses<'p> {
     }
 
     fn is_raised_by_repeating(&self, body: &UseCounts, parameter: BindingId) -> bool {
-        self.kept_passes.raise_uncalled(parameter)
-            || body.calls(parameter)
-            || self.pass_limits.contains_key(&parameter)
+        body.calls(parameter) || self.pass_limits.contains_key(&parameter)
     }
 
     pub(super) fn repeat_local_closure(&mut self, closure: BindingId, body: UseCounts) {

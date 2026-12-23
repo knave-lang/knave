@@ -1,0 +1,18 @@
+(defn doubled (x) (* x 2))
+
+(defn tripled (x) (* x 3))
+
+(defstruct job
+  :run (fn (int) int))
+
+(type replace!
+  (fn ((mut (fn (int) int))) unit))
+
+(defn replace! (step) (set! step tripled))
+
+(defn main ()
+  (local work (new job (:run doubled)))
+  (local lent-steps (vec))
+  (push! lent-steps (mut (:run work)))
+  (replace! (unwrap (pop! lent-steps)))
+  (println ((:run work) 5)))

@@ -1,0 +1,20 @@
+(defstruct tick
+  :count i64)
+
+(defstruct tock
+  :count string)
+
+(deftrait single
+  (rust "crate::Single")
+  (with (ref tick) (pair i64 str)))
+
+(def contradicted
+  (rust "contradicted({0})"
+    (where ((a (has :count (option b))
+               (single (pair b b)))
+            b)
+      (fn (a) i64))))
+
+(defn main ()
+  (let (counted (->tick :count 1))
+    (println (contradicted (ref counted)))))

@@ -2,7 +2,7 @@ use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{
+use crate::types::typed::{
     Borrow, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
     TypedLambda, TypedLeaf, TypedStructExpr,
 };

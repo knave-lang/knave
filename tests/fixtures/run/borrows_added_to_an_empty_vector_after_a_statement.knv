@@ -1,0 +1,15 @@
+(defn main ()
+  (local years (vec 2020 2021))
+  (local after-do
+    (do (println "hi") (vec)))
+  (extend! after-do (iter years))
+  (local after-let
+    (let (first-year 2020)
+      (println first-year)
+      (vec)))
+  (extend! after-let (iter years))
+  (local returned (let (lent (vec)) lent))
+  (extend! returned (iter years))
+  (prn (len after-do)
+       (len after-let)
+       (len returned)))

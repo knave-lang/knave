@@ -1,0 +1,16 @@
+(defstruct ticket
+  :count i64)
+
+(defstruct crate-of
+  :count (option string))
+
+(def size-of
+  (rust "std::mem::size_of_val(&{0}) as i64"
+    (where ((a (has :count (option b))) b)
+      (fn (a) i64))
+    (crate-of "std::mem::size_of_val(&{0}) as i64 + 1000")
+    (ticket "std::mem::size_of_val(&{0}) as i64 + 2000")))
+
+(defn main ()
+  (println (size-of (->crate-of :count (some (str "a")))))
+  (println (size-of (->ticket :count 1))))

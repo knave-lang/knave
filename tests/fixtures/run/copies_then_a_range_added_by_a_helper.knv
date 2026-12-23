@@ -1,0 +1,7 @@
+(defn add-years! (years more) (extend! years more))
+
+(defn main ()
+  (local years (vec))
+  (add-years! years (vec 2020 2021))
+  (add-years! years (range 1 3))
+  (prn years))

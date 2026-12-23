@@ -31,7 +31,7 @@ impl TypeChecker {
         for (id, pending) in pending.iter().enumerate() {
             let decision = self.argument_passing().decide(pending);
             let borrow = decision.unwrap_or_else(|diagnostic| {
-                self.diagnostics.push(diagnostic);
+                self.reports.diagnostics.push(diagnostic);
                 Borrow::None
             });
             decided.insert(id, borrow);

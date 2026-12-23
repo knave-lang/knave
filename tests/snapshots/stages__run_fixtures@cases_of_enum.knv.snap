@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/cases_of_enum.knv
+---
+light/red
+light/amber
+light/green
+(vec light/red light/amber light/green)
+(vec light/red light/amber light/green)
+(pair 3 3)
+switch/on
+switch/off
+door-state/open
+door-state/shut
+3
+0
+0
+2

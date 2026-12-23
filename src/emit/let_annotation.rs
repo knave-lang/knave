@@ -1,3 +1,4 @@
+use super::type_context::TypeContext;
 use super::types::{RustTypes, TypePosition};
 use crate::types::{RustAnnotations, RustTypeTable, Type, TypedBinder, TypedProgram};
 
@@ -15,6 +16,14 @@ impl<'a> LetAnnotation<'a> {
             format!(": {}", types.show(&binder.ty, TypePosition::Value))
         } else {
             String::new()
+        }
+    }
+
+    pub(super) fn context(&self, binder: &TypedBinder) -> TypeContext {
+        if self.is_emitted(binder) {
+            TypeContext::Known
+        } else {
+            TypeContext::Unknown
         }
     }
 

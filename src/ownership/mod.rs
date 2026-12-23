@@ -119,6 +119,9 @@ mod slices;
 mod slots;
 mod stored;
 mod stored_definitions;
+mod stored_lending;
+mod struct_borrow_walk;
+mod struct_borrows;
 mod subtree;
 mod text;
 mod tied_parts;
@@ -134,6 +137,7 @@ mod view_passing;
 mod whole_value_changes;
 mod worklist;
 mod written_functions;
+mod yielded_parameters;
 
 use rustc_hash::FxHashMap;
 
@@ -174,6 +178,7 @@ use rewrite::ModeRewrite;
 use slices::ShrinkSelection;
 use stored::StoredClosures;
 use stored_definitions::StoredDefinitions;
+use stored_lending::StoredLending;
 use uncoerced_parameters::UncoercedMethodParameters;
 use values::FunctionValueModes;
 
@@ -307,6 +312,7 @@ impl OwnershipChecker {
         });
         let report = kinds.run(&mut program.modules);
         Self::apply_kinds(program, report, &mut diagnostics);
+        program.ownership.stored_lenders = StoredLending::of(program);
         let mut inferred_copies = InferredCopies::default();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let stored_definitions = StoredDefinitions::of(program);

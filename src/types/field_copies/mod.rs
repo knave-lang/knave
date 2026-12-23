@@ -48,5 +48,5 @@ pub(super) use copy_planner::CopyPlanner;
 pub(super) use copy_problems::CopyProblems;
 pub(super) use copying_definitions::CopyingDefinitions;
 pub(super) use copying_readers::CopyingReaders;
-pub use placed_copies::PlacedCopies;
+pub use placed_copies::{PlacedCopies, PlacedCopy};
 pub(super) use planned_copy::PlannedCopy;

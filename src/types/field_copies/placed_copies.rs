@@ -13,6 +13,12 @@ pub struct PlacedCopy {
     pub shared_parameters: Vec<[BindingId; 2]>,
 }
 
+impl PlacedCopy {
+    pub fn shares(&self, parameter: BindingId) -> bool {
+        (self.shared_parameters.iter()).any(|[_, known]| *known == parameter)
+    }
+}
+
 impl PlacedCopies {
     pub(super) fn place(&mut self, copy: BindingId, placed: PlacedCopy) {
         self.by_binding.insert(copy, placed);

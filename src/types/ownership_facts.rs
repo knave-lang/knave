@@ -1,7 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::field_copies::FieldCopies;
-use super::passing::ParameterModes;
+use super::passing::{ParameterModes, StoredLenders};
 use super::program_reach::ProgramReach;
 use super::regions::Regions;
 use super::single_instantiations::SingleInstantiations;
@@ -18,4 +18,5 @@ pub struct OwnershipFacts {
     pub regions: Regions,
     pub single_instantiations: SingleInstantiations,
     pub field_copies: FieldCopies,
+    pub stored_lenders: StoredLenders,
 }

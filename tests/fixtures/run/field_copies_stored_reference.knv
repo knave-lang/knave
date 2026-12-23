@@ -1,0 +1,19 @@
+(defstruct cat
+  :age int)
+
+(defstruct home
+  :pet (ref cat))
+
+(defstruct shed
+  :pet int)
+
+(defn pet-of (x) (:pet x))
+
+(type housed (fn ((ref cat)) (ref cat)))
+(defn housed (c)
+  (pet-of (->home c)))
+
+(defn main ()
+  (local c (->cat 4))
+  (println (:age (housed c)))
+  (println (pet-of (->shed 3))))

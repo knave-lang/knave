@@ -1,0 +1,68 @@
+(defstruct film
+  :title string
+  :tags (vec string)
+  :tag str)
+
+(defstruct book
+  :title int
+  :tags (vec string)
+  :tag str)
+
+(defn title-of (x)
+  (println (:tag x))
+  (:title x))
+
+(defn first-tag (x)
+  (println (:title x))
+  (first (:tags x)))
+
+(defn all-tags (x)
+  (println (:title x))
+  (local kept (vec))
+  (for-each (iter (:tags x)) (fn (tag) (push! kept tag)))
+  kept)
+
+(defn looped-tag (x)
+  (println (:title x))
+  (loop (n 0 last (first (:tags x)))
+    (if (> n 2) last (recur (+ n 1) (first (:tags x))))))
+
+(defn whole (x)
+  (println (:title x))
+  (some (ref x)))
+
+(defn a-film ()
+  (->film (str "ana") (vec (str "k")) "t"))
+
+(defn film-title ()
+  (local f (a-film))
+  (title-of f))
+
+(defn film-first-tag ()
+  (local f (a-film))
+  (first-tag f))
+
+(defn film-all-tags ()
+  (local f (a-film))
+  (all-tags f))
+
+(defn film-looped-tag ()
+  (local f (a-film))
+  (looped-tag f))
+
+(defn film-whole ()
+  (local f (a-film))
+  (whole f))
+
+(defn main ()
+  (local b (->book 7 (vec (str "j")) "t"))
+  (println (film-title))
+  (prn (film-first-tag))
+  (println (len (film-all-tags)))
+  (prn (film-looped-tag))
+  (prn (film-whole))
+  (println (title-of b))
+  (prn (first-tag b))
+  (println (len (all-tags b)))
+  (prn (looped-tag b))
+  (prn (whole b)))

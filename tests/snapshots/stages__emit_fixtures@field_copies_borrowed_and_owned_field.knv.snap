@@ -34,7 +34,7 @@ fn describe_spot(s: &Spot) -> String {
     format!("spot {}", s.x)
 }
 
-fn p_of_a1<'a>(x: &'a A1<'a>) -> &'a Spot {
+fn p_of_a1<'a>(x: &A1<'a>) -> &'a Spot {
     describe_spot(x.p);
     x.p
 }

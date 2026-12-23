@@ -392,7 +392,7 @@ pub use display::{TextSpelling, TypeDisplay};
 pub use enum_cases::EnumCases;
 pub use enum_table::EnumTable;
 pub use enums::{EnumDefinition, VariantDefinition, VariantPayload};
-pub use field_copies::{FieldCopies, PlacedCopies};
+pub use field_copies::{FieldCopies, PlacedCopies, PlacedCopy};
 pub use fields::{
     FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement, FieldTraitPlan, FieldTraits,
 };
@@ -415,6 +415,7 @@ pub use parameter_borrows::ParameterBorrows;
 pub use parameterized::Parameterized;
 pub use passing::{
     ParamMode, ParameterCopy, ParameterModes, ParameterRole, PassedCall, PassedCallMut,
+    StoredLenders,
 };
 pub use pasted_type::PastedType;
 pub use payload_position::PayloadPosition;

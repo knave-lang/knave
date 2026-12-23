@@ -15,7 +15,7 @@ mod result_literal_default_problems;
 pub(super) use assumed_collection_problems::AssumedCollectionProblems;
 pub(super) use bounded_owner_problems::BoundedOwnerProblems;
 pub(super) use clause_problems::ClauseProblems;
-pub(super) use destructor_problems::DestructorProblems;
+pub(super) use destructor_problems::{DestructorProblems, DestructorSite, NeededTrait};
 pub(super) use index_problems::IndexProblems;
 pub(super) use inferred_bound_problems::InferredBoundProblems;
 pub(super) use lifetime_problems::LifetimeProblems;

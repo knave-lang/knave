@@ -1,0 +1,28 @@
+(defstruct ticket
+  :id int)
+
+(defenum light
+  on
+  off)
+
+(defstruct counter
+  :id int)
+
+(derive ticket copy clone)
+
+(derive light copy clone)
+
+(derive counter clone)
+
+(impl destructor ticket
+  (drop (self) (println "ticket")))
+
+(impl destructor light
+  (drop (self) (println "light")))
+
+(impl copy counter)
+
+(impl destructor counter
+  (drop (self) (println "counter")))
+
+(defn main () (do))

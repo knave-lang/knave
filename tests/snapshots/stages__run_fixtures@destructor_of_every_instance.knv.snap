@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_of_every_instance.knv
+---
+a213
+44
+ticket 4
+ticket 4
+number 3
+view
+labeled count
+labeled text

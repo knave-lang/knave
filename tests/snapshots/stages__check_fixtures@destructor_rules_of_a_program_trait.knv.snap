@@ -1,0 +1,47 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_rules_of_a_program_trait.knv
+---
+warning[L0217]: `releaser` binds the Rust trait that `destructor` already binds
+ --> check/destructor_rules_of_a_program_trait.knv:1:11
+  |
+1 | (deftrait releaser
+  |           ^^^^^^^^ this also binds `std::ops::Drop`
+  |
+  = note: two traits that bind one Rust trait can disagree about its implementors
+  = help: use `destructor`, or give `releaser` a different Rust trait
+  = note: run `knave doc L0217` for an explanation
+
+error[L0478]: `ticket` cannot be `copy`, because it has a destructor
+  --> check/destructor_rules_of_a_program_trait.knv:14:1
+   |
+14 | (derive ticket copy clone)
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ this makes `ticket` `copy`
+...
+23 | (impl releaser ticket
+   |                ------ the destructor is here
+   |
+   = help: remove `copy` and write `(clone ...)` where two places need the value, or remove the `releaser` impl
+   = note: run `knave doc L0478` for an explanation
+
+error[L0476]: `releaser` must cover every `labeled`
+  --> check/destructor_rules_of_a_program_trait.knv:16:16
+   |
+16 | (impl releaser (labeled int)
+   |                ^^^^^^^^^^^^^ this covers only `(labeled int)`
+   |
+   = help: write `(labeled item)` here
+   = note: run `knave doc L0476` for an explanation
+
+error[L0477]: `releaser` of `shown` cannot need `printable` of `item`
+  --> check/destructor_rules_of_a_program_trait.knv:19:16
+   |
+19 | (impl releaser (shown item)
+   |                ^^^^^^^^^^^^ `item` can be any type here
+20 |   (release (self)
+21 |     (println "closed " (:item self))))
+   |                        ------------ this needs `printable`
+   |
+   = help: use only what works for every `item`, or define `shown` with a concrete type in place of `item`
+   = note: run `knave doc L0477` for an explanation

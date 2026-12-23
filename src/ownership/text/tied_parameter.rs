@@ -18,6 +18,10 @@ impl<'t> TiedParameter<'t> {
         }
     }
 
+    pub fn is_owned(&self) -> bool {
+        *self.declared == Type::Generic(self.generic)
+    }
+
     pub fn wrapped_position(&self) -> Option<usize> {
         let Type::Named(_, declared_arguments) = self.declared else {
             return None;

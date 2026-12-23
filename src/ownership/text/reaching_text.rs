@@ -15,7 +15,7 @@ impl ReachingText {
     pub const SHORT_LIVED: Self =
         Self(Self::SHORT_LIVED_VIEWS.0 | Self::LENT.0 | Self::LENT_MIXED.0);
 
-    pub fn with(self, other: Self) -> Self {
+    pub const fn with(self, other: Self) -> Self {
         Self(self.0 | other.0)
     }
 

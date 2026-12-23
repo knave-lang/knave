@@ -55,6 +55,7 @@ impl<'c, 'w, 'p> AssocFlows<'c, 'w, 'p> {
 
     fn is_map(&self) -> bool {
         self.context
+            .scope()
             .program()
             .types()
             .collection_of(&self.assoc.ty)

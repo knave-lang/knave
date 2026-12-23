@@ -12,6 +12,7 @@ use crate::types::{
 pub(super) struct MeetingValues<'a> {
     program: &'a TypedProgram,
     definitions: &'a DefinitionTable<'a>,
+    aliases: &'a LetAliases<'a>,
     names: MeetingNames,
     repeated: Vec<&'a TypedLambda>,
 }
@@ -25,6 +26,7 @@ impl<'a> MeetingValues<'a> {
         Self {
             program,
             definitions,
+            aliases,
             names: MeetingNames::new(aliases),
             repeated: Vec::new(),
         }
@@ -177,13 +179,24 @@ impl<'a> MeetingValues<'a> {
 
     fn local_call(&mut self, passed: PassedCall<'a>, placement: Placement) {
         self.names.place_results(passed.callee, placement);
-        for argument in passed.arguments {
+        for (position, argument) in passed.arguments.iter().enumerate() {
             let value = match argument.value.ty {
-                Type::Function(..) => Placement::Alone,
+                Type::Function(..) => self.function_passed_to_local(passed.callee, position),
                 _ => Placement::Meeting,
             };
             self.argument(&argument.value, value);
             self.callback(&argument.value, Placement::Meeting);
+        }
+    }
+
+    fn function_passed_to_local(&self, callee: &'a TypedExpr, position: usize) -> Placement {
+        match &self.aliases.resolve(callee).kind {
+            TypedExprKind::Fn(lambda) => (lambda.params.get(position))
+                .map_or(Placement::Meeting, |parameter| {
+                    self.names.placement_of(parameter.binding)
+                }),
+            TypedExprKind::Leaf(TypedLeaf::Local(_)) => Placement::Alone,
+            _ => Placement::Meeting,
         }
     }
 

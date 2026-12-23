@@ -41,12 +41,9 @@ impl<'d> DeclaredCall<'d> {
         let Some(parameter) = self.parameters().get(position) else {
             return true;
         };
-        match parameter {
-            Type::Function(..) => false,
-            _ if self.definition.is_none() => self.repeats_type(parameter),
-            _ if self.opaque_types.is_opaque(parameter) => false,
-            _ => self.shares_a_generic(parameter, position),
-        }
+        let may_share_a_generic = !self.has_its_own_type(parameter);
+        self.meets_its_type(parameter, position)
+            || (may_share_a_generic && self.shares_a_generic(parameter, position))
     }
 
     pub(super) fn joins_results_of(&self, position: usize) -> bool {
@@ -61,12 +58,31 @@ impl<'d> DeclaredCall<'d> {
         }
     }
 
-    fn repeats_type(&self, parameter: &Type) -> bool {
-        self.parameters()
-            .iter()
-            .filter(|other| *other == parameter)
-            .count()
-            > 1
+    fn meets_its_type(&self, parameter: &Type, position: usize) -> bool {
+        self.others(position)
+            .filter(|other| !self.are_separate(parameter, other))
+            .any(|other| self.shares_a_part(parameter, other))
+    }
+
+    fn others(&self, position: usize) -> impl Iterator<Item = &'d Type> {
+        (self.parameters().iter().enumerate())
+            .filter(move |(other, _)| *other != position)
+            .map(|(_, parameter)| parameter)
+    }
+
+    fn are_separate(&self, parameter: &Type, other: &Type) -> bool {
+        self.definition.is_some()
+            && self.has_its_own_type(parameter)
+            && self.has_its_own_type(other)
+    }
+
+    fn shares_a_part(&self, part: &Type, other: &Type) -> bool {
+        (self.has_its_own_type(part) && other.contains(part))
+            || (part.parts().into_iter()).any(|inner| self.shares_a_part(inner, other))
+    }
+
+    fn has_its_own_type(&self, ty: &Type) -> bool {
+        matches!(ty, Type::Function(..)) || self.opaque_types.is_opaque(ty)
     }
 
     fn shares_a_generic(&self, ty: &Type, position: usize) -> bool {
@@ -87,18 +103,12 @@ impl<'d> DeclaredCall<'d> {
     }
 
     fn keeps(&self, bound: &Bound, ty: &Type) -> bool {
-        let lost = |part: &Type, _: &Bound| {
-            let has_its_own_type =
-                matches!(part, Type::Function(..)) || self.opaque_types.is_opaque(part);
-            has_its_own_type.then_some(false)
-        };
+        let lost = |part: &Type, _: &Bound| self.has_its_own_type(part).then_some(false);
         self.traits.satisfies(bound, ty, &lost)
     }
 
     fn is_beside(&self, generic: GenericId, position: usize) -> bool {
-        self.parameters()
-            .iter()
-            .enumerate()
-            .any(|(other, parameter)| other != position && parameter.mentions(generic))
+        self.others(position)
+            .any(|parameter| parameter.mentions(generic))
     }
 }

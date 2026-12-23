@@ -92,11 +92,6 @@ impl<'a> MoveChecker<'a> {
         self.report()
     }
 
-    pub fn moved_by(mut self, closure: &TypedLambda) -> MovedValues {
-        self.closure(closure);
-        self.moved
-    }
-
     pub fn check_value(mut self, value: &TypedExpr) -> MoveReport {
         self.expr(value, ReadUsage::Move);
         self.report()

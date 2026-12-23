@@ -1,9 +1,10 @@
 use super::bound_closure_kinds::BoundClosureKinds;
 use super::moved_captures::MovedCaptures;
+use super::owned_functions::OwnedFunctions;
 use crate::core::BindingId;
 use crate::types::{
     PassedCall, Pipelines, Type, TypeDeclarations, TypedArgument, TypedExpr, TypedExprKind,
-    TypedLeaf,
+    TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub(super) struct OwnedClosures<'a, 'k, 'p> {
@@ -13,6 +14,23 @@ pub(super) struct OwnedClosures<'a, 'k, 'p> {
 }
 
 impl<'a, 'k, 'p> OwnedClosures<'a, 'k, 'p> {
+    pub(super) fn in_function(
+        function: &TypedLambda,
+        captures: MovedCaptures<'a>,
+        program: &'p TypedProgram,
+    ) -> BoundClosureKinds<'p> {
+        let facts = &program.ownership;
+        let mut bound = BoundClosureKinds::new(&facts.generic_results);
+        OwnedFunctions::except(&facts.stored_function_parameters)
+            .passed_to(function)
+            .for_each(|parameter| bound.record_owned(parameter));
+        let mut owned = OwnedClosures::new(captures, program.declarations.types(), &mut bound);
+        for (binder, value) in function.body.let_bindings() {
+            owned.record(binder.binding, value);
+        }
+        bound
+    }
+
     pub(super) fn new(
         captures: MovedCaptures<'a>,
         types: &'a TypeDeclarations,

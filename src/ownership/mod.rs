@@ -22,7 +22,6 @@ mod closure_marks;
 mod closure_sinking;
 mod closure_value;
 mod constant_values;
-mod consumed_captures;
 mod copied_reads;
 mod deferred_closure_locals;
 mod deferred_temporaries;
@@ -42,6 +41,7 @@ mod held_types;
 mod held_view_arguments;
 mod helper_closure;
 mod helper_closures;
+mod helper_kinds;
 mod inferred_modes;
 mod kept_borrows;
 mod kept_by_result;
@@ -304,12 +304,12 @@ impl OwnershipChecker {
         FunctionValueModes::apply(program, &viewed_modes, &copied_reads)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
-        program.ownership.generic_results = GenericResults::in_program(program);
-        ClosureMarks::mark(program);
-        program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         StoredClosures::check(program)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
+        program.ownership.generic_results = GenericResults::in_program(program);
+        ClosureMarks::mark(program);
+        program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
         let mut modules = std::mem::take(&mut program.modules);
         let kinds = ClosureKinds::new(KindSources::of(program, &modules));

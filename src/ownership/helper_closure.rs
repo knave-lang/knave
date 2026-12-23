@@ -3,9 +3,7 @@ use rustc_hash::FxHashSet;
 use super::captured_reads::CapturedReads;
 use super::lambda_address::LambdaAddress;
 use crate::core::BindingId;
-use crate::types::{
-    PassedCall, Type, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-};
+use crate::types::{PassedCall, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub struct HelperClosure<'p> {
     pub binding: BindingId,
@@ -23,13 +21,6 @@ impl<'p> HelperClosure<'p> {
         CapturedReads::of(self.closure)
             .iter()
             .any(|captured| locals.contains(&captured.place.root))
-    }
-
-    pub fn calls_only(&self, functions: &FxHashSet<BindingId>) -> bool {
-        CapturedReads::of(self.closure)
-            .iter()
-            .filter(|captured| matches!(captured.read.ty, Type::Function(..)))
-            .all(|captured| functions.contains(&captured.place.root))
     }
 
     pub fn calling_closures(&self) -> Option<Vec<LambdaAddress>> {

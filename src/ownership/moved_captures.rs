@@ -13,11 +13,30 @@ use crate::types::{CopyRules, Type, TypeDeclarations, TypedLambda};
 pub(super) struct MovedCaptures<'a> {
     copy: &'a CopyRules<'a>,
     types: &'a TypeDeclarations,
+    closures: MovingClosures,
+}
+
+#[derive(Clone, Copy)]
+enum MovingClosures {
+    Marked,
+    Returned,
 }
 
 impl<'a> MovedCaptures<'a> {
     pub(super) fn new(copy: &'a CopyRules<'a>, types: &'a TypeDeclarations) -> Self {
-        Self { copy, types }
+        Self {
+            copy,
+            types,
+            closures: MovingClosures::Marked,
+        }
+    }
+
+    pub(super) fn of_returned(copy: &'a CopyRules<'a>, types: &'a TypeDeclarations) -> Self {
+        Self {
+            copy,
+            types,
+            closures: MovingClosures::Returned,
+        }
     }
 
     pub(super) fn when_made<'l>(
@@ -25,14 +44,21 @@ impl<'a> MovedCaptures<'a> {
         closure: &'l TypedLambda,
         bound: &BoundClosureKinds,
     ) -> Vec<MovedCapture<'l>> {
-        if closure.facts.is_move {
+        if self.is_move(closure) {
             self.when_moved_into(closure, bound)
         } else {
             Vec::new()
         }
     }
 
-    pub(super) fn when_moved_into<'l>(
+    fn is_move(&self, closure: &TypedLambda) -> bool {
+        match self.closures {
+            MovingClosures::Marked => closure.facts.is_move,
+            MovingClosures::Returned => true,
+        }
+    }
+
+    fn when_moved_into<'l>(
         &self,
         closure: &'l TypedLambda,
         bound: &BoundClosureKinds,

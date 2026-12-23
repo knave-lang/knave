@@ -2,12 +2,13 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bound_closure_kinds::BoundClosureKinds;
 use super::closure_sinking::ClosureSinking;
-use super::consumed_captures::ConsumedCaptures;
 use super::helper_closure::HelperClosure;
 use super::helper_closures::HelperClosures;
+use super::helper_kinds::HelperKinds;
 use super::lambda_address::LambdaAddress;
 use super::lambda_nesting::LambdaNesting;
 use super::moved_captures::MovedCaptures;
+use super::owned_closures::OwnedClosures;
 use super::reachable_changes::ReachableChanges;
 use super::returned_closures::{ClosuresReturnedBy, ReturnedClosures};
 use crate::core::BindingId;
@@ -25,11 +26,15 @@ impl SunkClosures {
         program: &TypedProgram,
     ) -> Self {
         let copy = CopyRules::new(&program.declarations, &program.generics);
-        let captures = MovedCaptures::new(&copy, program.declarations.types());
+        let searches = HostSearches {
+            program,
+            captures: MovedCaptures::of_returned(&copy, program.declarations.types()),
+            kinds: HelperKinds::new(program),
+        };
         let hosts: FxHashMap<_, _> = returned
             .iter()
             .filter(|returned| returned.closures.len() > 1)
-            .flat_map(|returned| HostSearch::of(returned, captures, program).hosts())
+            .flat_map(|returned| searches.within(returned).hosts())
             .collect();
         let moving = hosts.iter().flat_map(|(helper, host)| [*helper, *host]);
         let ancestors = nesting.ancestors_of(&moving.collect());
@@ -45,21 +50,14 @@ impl SunkClosures {
     }
 }
 
-struct HostSearch<'p, 'a> {
-    closures: Vec<&'p TypedLambda>,
-    helpers: Vec<HelperClosure<'p>>,
-    changes: ReachableChanges<'p>,
-    captures: MovedCaptures<'a>,
-    consumed: ConsumedCaptures<'a>,
-    generic_results: &'a FxHashSet<BindingId>,
+struct HostSearches<'k> {
+    program: &'k TypedProgram,
+    captures: MovedCaptures<'k>,
+    kinds: HelperKinds<'k>,
 }
 
-impl<'p, 'a> HostSearch<'p, 'a> {
-    fn of(
-        returned: &ClosuresReturnedBy<'p>,
-        captures: MovedCaptures<'a>,
-        program: &'a TypedProgram,
-    ) -> Self {
+impl<'k> HostSearches<'k> {
+    fn within<'p>(&'k self, returned: &ClosuresReturnedBy<'p>) -> HostSearch<'p, 'k> {
         let closures: Vec<&TypedLambda> = returned
             .closures
             .iter()
@@ -69,65 +67,47 @@ impl<'p, 'a> HostSearch<'p, 'a> {
             .iter()
             .map(|closure| LambdaAddress::of(closure))
             .collect();
-        let body = &returned.returning.lambda().body;
-        Self {
-            helpers: HelperClosures::bound_in(body, &addresses),
-            changes: ReachableChanges::in_function(returned.returning.lambda()),
+        let returning = returned.returning.lambda();
+        HostSearch {
+            helpers: HelperClosures::bound_in(&returning.body, &addresses),
             closures,
-            captures,
-            consumed: ConsumedCaptures::new(program),
-            generic_results: &program.ownership.generic_results,
+            captures: self.captures,
+            bound: OwnedClosures::in_function(returning, self.captures, self.program),
+            changes: ReachableChanges::in_function(returning),
+            kinds: &self.kinds,
         }
     }
+}
 
+struct HostSearch<'p, 'k> {
+    closures: Vec<&'p TypedLambda>,
+    helpers: Vec<HelperClosure<'p>>,
+    captures: MovedCaptures<'k>,
+    bound: BoundClosureKinds<'k>,
+    changes: ReachableChanges<'p>,
+    kinds: &'k HelperKinds<'k>,
+}
+
+impl<'p, 'k> HostSearch<'p, 'k> {
     fn hosts(&self) -> FxHashMap<LambdaAddress, LambdaAddress> {
-        let bound = self.owned_helpers();
-        let movable = self.movable_helpers();
-        let mut hosts = FxHashMap::default();
-        for helper in self.helpers.iter().rev() {
-            if self.shares_a_moved_capture(helper, &bound)
-                && movable.contains(&helper.binding)
-                && let Some(host) = self.only_host(helper)
-            {
-                hosts.insert(LambdaAddress::of(helper.closure), host);
-            }
-        }
-        hosts
-    }
-
-    fn owned_helpers(&self) -> BoundClosureKinds<'a> {
-        let mut bound = BoundClosureKinds::new(self.generic_results);
-        for helper in &self.helpers {
-            let moved = self.captures.when_moved_into(helper.closure, &bound);
-            if !moved.is_empty() {
-                bound.record_owned(helper.binding);
-            }
-        }
-        bound
-    }
-
-    fn movable_helpers(&self) -> FxHashSet<BindingId> {
-        let mut movable = FxHashSet::default();
-        for helper in &self.helpers {
-            if helper.calls_only(&movable)
-                && self.reads_the_same(helper)
-                && !self.consumed.any_in(helper.closure)
-            {
-                movable.insert(helper.binding);
-            }
-        }
-        movable
+        self.helpers
+            .iter()
+            .filter(|helper| self.shares_a_moved_capture(helper))
+            .filter_map(|helper| Some((helper, self.only_host(helper)?)))
+            .filter(|(helper, _)| self.reads_the_same(helper))
+            .map(|(helper, host)| (LambdaAddress::of(helper.closure), host))
+            .collect()
     }
 
     fn reads_the_same(&self, helper: &HelperClosure<'p>) -> bool {
         let closures = (self.closures.iter()).flat_map(|closure| closure.body.expressions());
         let changed = (self.changes).made_by(closures.chain(helper.later_expressions()));
-        !helper.captures_any(&changed)
+        !helper.captures_any(&changed) && self.kinds.only_reads(helper.binding)
     }
 
-    fn shares_a_moved_capture(&self, helper: &HelperClosure, bound: &BoundClosureKinds) -> bool {
+    fn shares_a_moved_capture(&self, helper: &HelperClosure) -> bool {
         self.captures
-            .when_moved_into(helper.closure, bound)
+            .when_made(helper.closure, &self.bound)
             .iter()
             .map(|captured| captured.place.root)
             .any(|local| {

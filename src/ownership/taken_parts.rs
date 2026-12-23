@@ -12,7 +12,7 @@ pub struct TakenParts<'a> {
     destroyed: &'a FxHashSet<BindingId>,
 }
 
-pub struct TakenPart<'t> {
+pub struct MovedBinder<'t> {
     pub binder: &'t TypedBinder,
     pub owner: BindingId,
 }
@@ -30,7 +30,7 @@ impl<'a> TakenParts<'a> {
         }
     }
 
-    pub fn of<'t>(&self, matched: &'t TypedMatch) -> Vec<TakenPart<'t>> {
+    pub fn of<'t>(&self, matched: &'t TypedMatch) -> Vec<MovedBinder<'t>> {
         (matched.arms.iter())
             .flat_map(|arm| self.of_pattern(&arm.pattern, &matched.value.ty, None))
             .collect()
@@ -41,11 +41,11 @@ impl<'a> TakenParts<'a> {
         pattern: &'t TypedPattern,
         ty: &Type,
         destroyed_owner: Option<BindingId>,
-    ) -> Vec<TakenPart<'t>> {
+    ) -> Vec<MovedBinder<'t>> {
         match (&pattern.kind, ty) {
             (TypedPatternKind::Bind(binder), _) => (destroyed_owner.into_iter())
                 .filter(|_| !self.copy.is_copy(&binder.ty))
-                .map(|owner| TakenPart { binder, owner })
+                .map(|owner| MovedBinder { binder, owner })
                 .collect(),
             (
                 TypedPatternKind::Variant(_, parts) | TypedPatternKind::Struct(_, parts),

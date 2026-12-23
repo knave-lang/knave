@@ -2,16 +2,12 @@ use std::rc::Rc;
 
 use super::moved_values::FieldPath;
 use super::part_types::PartTypes;
+use super::typed_part::TypedPart;
 use crate::types::{Type, TypeDeclarations, TypedMatch, TypedPattern, TypedPatternKind};
 
 pub struct MatchedPlace<'a> {
     types: &'a TypeDeclarations,
     parts: Vec<MatchedPart>,
-}
-
-pub struct TakenPart {
-    pub path: FieldPath,
-    pub part_type: Type,
 }
 
 struct MatchedPart {
@@ -38,11 +34,11 @@ impl<'a> MatchedPlace<'a> {
         place
     }
 
-    pub fn taken_when_tested(self, may_copy: impl Fn(&Type) -> bool) -> Vec<TakenPart> {
+    pub fn taken_when_tested(self, may_copy: impl Fn(&Type) -> bool) -> Vec<TypedPart> {
         self.parts
             .into_iter()
             .filter(|part| part.reading == PartReading::Tested && !may_copy(&part.part_type))
-            .map(|part| TakenPart {
+            .map(|part| TypedPart {
                 path: part.path,
                 part_type: part.part_type,
             })

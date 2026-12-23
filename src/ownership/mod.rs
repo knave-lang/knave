@@ -159,6 +159,7 @@ mod text;
 mod tied_parts;
 mod trait_methods;
 mod trait_slices;
+mod typed_part;
 mod uncoerced_parameters;
 mod undivided_values;
 mod update_bases;

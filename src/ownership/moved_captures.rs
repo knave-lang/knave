@@ -2,12 +2,13 @@ use std::rc::Rc;
 
 use super::captured_extent::CapturedExtent;
 use super::captured_reads::{CapturedRead, CapturedReads};
-use super::matched_place::{MatchedPlace, TakenPart};
+use super::matched_place::MatchedPlace;
 use super::moved_capture::{CapturedPart, MovedCapture};
 use super::moved_values::FieldPath;
 use super::owned_bindings::OwnedBindings;
 use super::part_types::PartTypes;
 use super::possible_copies::PossibleCopies;
+use super::typed_part::TypedPart;
 use super::undivided_values::UndividedValues;
 use crate::types::{CopyRules, FieldPlace, Type, TypedExpr, TypedLambda};
 
@@ -101,7 +102,7 @@ impl<'a> MovedCaptures<'a> {
         &self,
         place: &FieldPlace,
         read: &TypedExpr,
-        taken: TakenPart,
+        taken: TypedPart,
     ) -> CapturedPart {
         let undivided = self.undivided.around_part(place, read, &taken.path);
         let names = place.path.iter().map(|label| label.name.clone());
@@ -121,8 +122,8 @@ impl<'a> MovedCaptures<'a> {
         extent: &CapturedExtent,
         captured_type: Type,
         may_copy: impl Fn(&Type) -> bool,
-    ) -> Vec<TakenPart> {
-        let whole = TakenPart {
+    ) -> Vec<TypedPart> {
+        let whole = TypedPart {
             path: FieldPath::new(),
             part_type: captured_type,
         };

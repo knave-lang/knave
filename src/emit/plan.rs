@@ -9,6 +9,7 @@ use super::item_kind::ItemKind;
 use super::item_visibilities::ItemVisibilities;
 use super::module_declarations::ModuleDeclarations;
 use super::module_index::ModuleIndex;
+use super::module_name::ModuleName;
 use super::planned_definitions::PlannedDefinitions;
 use super::planned_items::PlannedItems;
 use super::problems::EmitProblems;
@@ -202,7 +203,7 @@ impl<'p> EmitPlan<'p> {
     fn segments_of(path: &ModulePath) -> Vec<String> {
         path.as_str()
             .split(ModulePath::SEPARATOR)
-            .map(NameMangler::value)
+            .map(ModuleName::of)
             .collect()
     }
 

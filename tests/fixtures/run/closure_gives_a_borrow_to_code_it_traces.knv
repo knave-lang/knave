@@ -45,6 +45,12 @@
       (tell s)
       s))
   (println (through-a-closure-of-its-own (as-str own)))
+  (local through-a-lending-closure-of-its-own
+    (fn ((s (ref str)))
+      (local same (fn ((t (ref str))) t))
+      (println (same s))
+      s))
+  (println (through-a-lending-closure-of-its-own (as-str own)))
   (local through-a-parameter
     (fn ((change (fn ((ref str)) unit))
          (s (ref str)))

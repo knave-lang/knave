@@ -1,11 +1,9 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/run/negative_index_panics.knv
 ---
 stderr:
-
-thread 'main' panicked at main.rs:5:26:
+thread 'main' panicked at run/negative_index_panics.knv:9:21:
 attempt to use a negative value as an index or a size: -2
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 exit code: 101

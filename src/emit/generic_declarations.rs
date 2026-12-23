@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::emitted_types::EmittedTypes;
+use super::runtime_supertraits::RuntimeSupertraits;
 use super::types::RustTypes;
 use crate::types::{Bound, GenericId, GenericParam, Scheme, TraitTable, Type, TypedProgram};
 
@@ -16,27 +17,6 @@ impl<'t, 'a> GenericDeclarations<'t, 'a> {
     const SIZED_TRAITS: [&'static str; 3] = ["Clone", "Copy", "Default"];
     const PREDICATE_SUBJECT: &'static str = "{0}";
     const NUMBER_TRAIT: &'static str = "crate::rt::Number";
-    const RUNTIME_SUPERTRAITS: [(&'static str, &'static [&'static str]); 4] = [
-        ("crate::rt::Number", &["Copy", "PartialOrd", "PartialEq"]),
-        (
-            "crate::rt::Signed",
-            &["crate::rt::Number", "Copy", "PartialOrd", "PartialEq"],
-        ),
-        (
-            "crate::rt::Float",
-            &[
-                "crate::rt::Signed",
-                "crate::rt::Number",
-                "Copy",
-                "PartialOrd",
-                "PartialEq",
-            ],
-        ),
-        (
-            "crate::rt::Integer",
-            &["crate::rt::Number", "Copy", "PartialOrd", "PartialEq"],
-        ),
-    ];
 
     pub(super) fn new(
         program: &'a TypedProgram,
@@ -115,7 +95,7 @@ impl<'t, 'a> GenericDeclarations<'t, 'a> {
         let converts_literals = literal_generics.contains(&param.id);
         let mut bounds = self.bound_paths(param);
         bounds.retain(|path| !Self::is_predicate(path));
-        if converts_literals && !Self::is_covered(Self::NUMBER_TRAIT, &bounds) {
+        if converts_literals && !RuntimeSupertraits::cover(Self::NUMBER_TRAIT, &bounds) {
             bounds.push(Self::NUMBER_TRAIT.to_string());
         }
         if !converts_literals && self.needs_maybe_unsized(param, signature) {
@@ -159,7 +139,7 @@ impl<'t, 'a> GenericDeclarations<'t, 'a> {
     fn bound_requires_sized(&self, bound: &Bound) -> bool {
         self.traits.get(bound.binding).is_some_and(|rust_trait| {
             Self::SIZED_TRAITS.contains(&rust_trait.path.as_ref())
-                || Self::supertraits(&rust_trait.path).contains(&"Copy")
+                || RuntimeSupertraits::of(&rust_trait.path).contains(&"Copy")
         })
     }
 
@@ -182,7 +162,7 @@ impl<'t, 'a> GenericDeclarations<'t, 'a> {
         match ty {
             Type::Primitive(primitive) => primitive.is_integer() || primitive.is_float(),
             Type::Generic(generic) => self.program.generics.get(generic).is_some_and(|param| {
-                Self::is_covered(Self::NUMBER_TRAIT, &self.bound_paths(param))
+                RuntimeSupertraits::cover(Self::NUMBER_TRAIT, &self.bound_paths(param))
             }),
             _ => false,
         }
@@ -223,23 +203,10 @@ impl<'t, 'a> GenericDeclarations<'t, 'a> {
                 continue;
             }
             if let Some(path) = self.types.trait_path(implied)
-                && !Self::is_covered(&path, bounds)
+                && !RuntimeSupertraits::cover(&path, bounds)
             {
                 bounds.push(path);
             }
         }
-    }
-
-    fn is_covered(path: &str, bounds: &[String]) -> bool {
-        bounds
-            .iter()
-            .any(|bound| bound == path || Self::supertraits(bound).contains(&path))
-    }
-
-    fn supertraits(path: &str) -> &'static [&'static str] {
-        Self::RUNTIME_SUPERTRAITS
-            .iter()
-            .find(|(runtime_trait, _)| *runtime_trait == path)
-            .map_or(&[], |(_, supertraits)| *supertraits)
     }
 }

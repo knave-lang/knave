@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_grouped_global_operand.knv
+---
+stderr:
+thread 'main' panicked at run/panic_in_grouped_global_operand.knv:6:6:
+attempt to add with overflow
+exit code: 101

@@ -1,0 +1,10 @@
+(def check-index
+  (rust "assert!({0} < 3, \"index out of bounds: {{}}\", {0})"
+    (fn (int) unit)))
+
+(defn pick (index)
+  (println "picking")
+  (check-index index)
+  index)
+
+(defn main () (println (pick 5)))

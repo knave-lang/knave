@@ -155,7 +155,7 @@ mod tests {
         let quoted = lint.quoted_call(LonePreludeFixture::first_default_lint(&lint));
         assert_eq!(
             quoted,
-            "prelude/lint.knv:24:1: `(lint-default needless-type allow)`"
+            "prelude/lint.knv:26:1: `(lint-default needless-type allow)`"
         );
     }
 
@@ -163,7 +163,7 @@ mod tests {
     fn a_location_is_the_start_of_the_written_call() {
         let lint = LonePreludeFixture::lint();
         let location = lint.location(LonePreludeFixture::first_default_lint(&lint));
-        assert_eq!(location, "prelude/lint.knv:24:1");
+        assert_eq!(location, "prelude/lint.knv:26:1");
     }
 
     #[test]

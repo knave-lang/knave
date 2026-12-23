@@ -5,6 +5,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::EmissionWork;
+use super::emitted_code::EmittedCode;
 use super::emitted_types::EmittedTypes;
 use super::expressions::ExpressionEmitter;
 use super::field_trait_items::FieldTraitItems;
@@ -19,6 +20,7 @@ use super::lender_lifetimes::LenderLifetimes;
 use super::literal_generics::LiteralGenerics;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
+use super::main_start::MainStart;
 use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::mutable_locals::MutableLocals;
@@ -70,7 +72,6 @@ pub struct ItemEmitter<'a> {
 }
 
 impl<'a> ItemEmitter<'a> {
-    const RUNTIME_MODULE: &'static str = "rt";
     const MAIN_HEADER: &'static str = "fn main() {";
     const SIZED_SELF: &'static str = " where Self: Sized";
 
@@ -95,11 +96,14 @@ impl<'a> ItemEmitter<'a> {
 
     pub fn crate_fragments(&mut self) -> Vec<Fragment> {
         let (mut entry_items, entry_function) = self.entry_items();
+        if let Some(main) = entry_function {
+            MainStart::of(&mut entry_items[main]).run_first(&RuntimeModule::panic_report_call());
+        }
         let modules = self.module_fragments(self.plan.emitted_modules());
         let runtime = RuntimeModule::of(&Self::text_of(&entry_items, &modules));
         let start_up_call = runtime.as_ref().and_then(RuntimeModule::start_up_call);
         if let (Some(call), Some(main)) = (start_up_call, entry_function) {
-            Self::start_main_with(&mut entry_items[main], &call);
+            MainStart::of(&mut entry_items[main]).run_first(&call);
         }
         let mut fragments = ModuleTree::separated(entry_items);
         fragments.extend(modules);
@@ -140,22 +144,6 @@ impl<'a> ItemEmitter<'a> {
             .map(|item| Code::text_of(item))
             .chain([Code::text_of(modules)])
             .collect()
-    }
-
-    fn start_main_with(entry_item: &mut [Fragment], call: &str) {
-        let main_body = entry_item
-            .iter_mut()
-            .rev()
-            .find_map(|fragment| match fragment {
-                Fragment::Spanned(_, children) => match children.as_mut_slice() {
-                    [Fragment::Text(_), Fragment::Indented(body), ..] => Some(body),
-                    _ => None,
-                },
-                _ => None,
-            });
-        main_body
-            .expect("the entry item holds the main function")
-            .splice(0..0, [Fragment::Newline, Fragment::Text(call.to_string())]);
     }
 
     fn declared_items(&mut self, module: ModuleId) -> Vec<Vec<Fragment>> {
@@ -1473,7 +1461,10 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn runtime(source: &str) -> Vec<Fragment> {
-        let mut lines = vec![Fragment::Text(format!("mod {} {{", Self::RUNTIME_MODULE))];
+        let mut lines = vec![Fragment::Text(format!(
+            "mod {} {{",
+            EmittedCode::RUNTIME_MODULE
+        ))];
         let mut inner = Vec::new();
         for line in source.lines() {
             inner.push(Fragment::Newline);

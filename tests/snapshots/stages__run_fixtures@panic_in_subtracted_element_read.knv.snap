@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_subtracted_element_read.knv
+---
+stderr:
+thread 'main' panicked at run/panic_in_subtracted_element_read.knv:3:29:
+index out of bounds: the len is 2 but the index is 5
+exit code: 101

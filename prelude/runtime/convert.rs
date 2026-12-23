@@ -1,6 +1,6 @@
 #[inline]
 #[track_caller]
-pub fn convert<To: Integer, From: Integer>(value: From) -> To {
+pub fn convert<To: Integer, From: Integer>(value: From, shown_target: &str) -> To {
     let signed = From::try_from(-1_i128).is_ok();
     let converted = if signed {
         TryInto::<i128>::try_into(value)
@@ -13,16 +13,13 @@ pub fn convert<To: Integer, From: Integer>(value: From) -> To {
     };
     match converted {
         Some(converted) => converted,
-        None => conversion_overflow::<To, From>(value),
+        None => conversion_overflow(value, shown_target),
     }
 }
 
 #[cold]
 #[inline(never)]
 #[track_caller]
-fn conversion_overflow<To: Integer, From: Integer>(value: From) -> ! {
-    panic!(
-        "attempt to convert {value} to `{}` with overflow",
-        std::any::type_name::<To>()
-    )
+fn conversion_overflow<From: Integer>(value: From, shown_target: &str) -> ! {
+    panic!("attempt to convert {value} to `{shown_target}` with overflow")
 }

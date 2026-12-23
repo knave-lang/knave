@@ -1,9 +1,11 @@
 use super::exit_status::ExitStatus;
 use super::project_program::ProjectProgram;
+use super::project_roles::ProjectRoles;
 
 #[derive(Default)]
 pub struct LoadedPrograms {
     results: Vec<Result<ProjectProgram, ExitStatus>>,
+    roles: Option<ProjectRoles>,
 }
 
 impl LoadedPrograms {
@@ -13,6 +15,14 @@ impl LoadedPrograms {
 
     pub fn require(&mut self, passed: Result<(), ExitStatus>) {
         self.results.extend(passed.err().map(Err));
+    }
+
+    pub fn keep_roles(&mut self, roles: ProjectRoles) {
+        self.roles = Some(roles);
+    }
+
+    pub fn take_roles(&mut self) -> Option<ProjectRoles> {
+        self.roles.take()
     }
 
     pub fn passing<Passed>(

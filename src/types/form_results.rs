@@ -82,8 +82,8 @@ impl<'a> FormResults<'a> {
     }
 
     fn display(&self) -> TypeDisplay<'a> {
-        TypeDisplay::new(&self.program.bindings, &self.program.generics)
-            .with_projections(self.program.declarations.traits().table().projections())
+        let program = self.program;
+        TypeDisplay::of_declarations(&program.bindings, &program.generics, &program.declarations)
     }
 
     fn argument_bounds(printer: Option<&TypedDefinition>) -> Vec<Bound> {

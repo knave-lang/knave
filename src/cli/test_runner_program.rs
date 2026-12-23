@@ -12,7 +12,7 @@ pub struct TestRunnerProgram {
 }
 
 impl TestRunnerProgram {
-    const RUNNER_SOURCE: &'static str = "<test runner>";
+    pub const RUNNER_SOURCE: &'static str = "<test runner>";
 
     pub fn new(untested: Option<ModulePath>) -> Self {
         Self { untested }

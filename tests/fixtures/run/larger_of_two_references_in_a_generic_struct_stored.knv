@@ -1,0 +1,9 @@
+(defstruct (box a)
+  :in a)
+
+(defn main ()
+  (local name (str "Leaf"))
+  (local kept (vec))
+  (let (held (->box :in (ref name)))
+    (push! kept (max (:in held) (:in held))))
+  (println (at kept 0)))

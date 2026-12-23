@@ -52,7 +52,9 @@ impl<'a> ClosureUseSearch<'a> {
     fn search(&mut self, definition: &TypedDefinition) {
         let expressions = Subtree::of(&definition.value);
         let aliases = LetAliases::in_expressions(&expressions);
-        self.alias_origins.extend(aliases.origins());
+        if Self::takes_function(definition) {
+            self.alias_origins.extend(aliases.origins());
+        }
         for call in expressions.into_iter().filter_map(PassedCall::of) {
             if let Some(called) = Self::local(call.callee, &aliases) {
                 self.uses.record_call(called);
@@ -66,6 +68,11 @@ impl<'a> ClosureUseSearch<'a> {
                 }
             }
         }
+    }
+
+    fn takes_function(definition: &TypedDefinition) -> bool {
+        (definition.value.ty.parameters().into_iter().flatten())
+            .any(|parameter| matches!(parameter, Type::Function(..)))
     }
 
     fn passes<'e>(&self, call: &PassedCall<'e>) -> Vec<(&'e TypedExpr, Option<BindingId>)> {

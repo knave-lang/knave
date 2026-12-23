@@ -12,7 +12,7 @@ use crate::diagnostic::Diagnostic;
 #[cfg(test)]
 use crate::expand::SavedPrelude;
 use crate::expand::{RuleEntries, RuleGlobal, SavedRules};
-use crate::source::Span;
+use crate::source::{SourceMap, Span};
 
 pub struct RuleProgram {
     saved: SavedRules,
@@ -35,8 +35,12 @@ impl RuleProgram {
         ReadBack::new(bindings, self.saved.scopes_mut())
     }
 
-    pub fn failure(&self, problem: Diagnostic) -> RuleFailure {
-        RuleFailure::of(problem, &self.saved.sources())
+    pub fn failure(&self, problem: Diagnostic, asked: Span, program: &SourceMap) -> RuleFailure {
+        if problem.primary().span() == asked {
+            RuleFailure::of(problem, program)
+        } else {
+            RuleFailure::of(problem, &self.saved.sources())
+        }
     }
 
     pub fn global(&self, binding: BindingId, span: Span) -> Result<RuleGlobal, Diagnostic> {
@@ -71,9 +75,10 @@ mod tests {
     use crate::expand::RuleGlobal;
     use crate::lint::bound_names::BoundNames;
     use crate::lint::expanded_source::ExpandedSource;
+    use crate::lint::problems::LintProblems;
     use crate::lint::rule_host::{ProgramFacts, RuleHost};
     use crate::reader::{Form, Symbol};
-    use crate::source::{SourceId, Span};
+    use crate::source::{SourceId, SourceMap, Span};
 
     struct RuleProgramFixture;
 
@@ -158,9 +163,23 @@ mod tests {
         let Err(problem) = rules.global(outside, entry.span()) else {
             panic!("no rule defines the binding");
         };
-        let failure = rules.failure(problem);
+        let asked = Span::new(SourceId::new(0), 0..0);
+        let failure = rules.failure(problem, asked, &SourceMap::default());
         assert!(
             failure.report().contains("--> prelude/lint.knv:"),
+            "{}",
+            failure.report()
+        );
+    }
+
+    #[test]
+    fn a_failure_at_the_asked_span_shows_the_program() {
+        let source = ExpandedSource::expand("(def one 1)");
+        let asked = source.span_of("one");
+        let problem = LintProblems::outside_rules(asked);
+        let failure = RuleProgram::of_built_prelude().failure(problem, asked, source.sources());
+        assert!(
+            failure.report().contains("--> fixture:1:6"),
             "{}",
             failure.report()
         );

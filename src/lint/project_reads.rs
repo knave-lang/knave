@@ -67,7 +67,7 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
                     span,
                 };
                 self.add_module(&read, &mut host)
-                    .map_err(|failure| self.rules.failure(failure))?;
+                    .map_err(|failure| self.rules.failure(failure, span, self.sources))?;
             }
         }
         self.add_unseen_uses(program);

@@ -1,14 +1,21 @@
 use crate::core::{ParsedTemplate, TemplateExpression};
 
-pub(super) struct ConstructorTemplate;
+pub(super) struct ConstructorTemplate<'t> {
+    text: &'t str,
+}
 
-impl ConstructorTemplate {
-    pub(super) fn matches(template: &str) -> bool {
-        ParsedTemplate::parse(template)
+impl<'t> ConstructorTemplate<'t> {
+    pub(super) fn of(text: &'t str) -> Option<Self> {
+        ParsedTemplate::parse(text)
             .expect("the expansion stage checked the template")
             .operation()
             .expression()
             .is_ok_and(Self::constructs)
+            .then_some(Self { text })
+    }
+
+    pub(super) fn text(&self) -> &'t str {
+        self.text
     }
 
     fn constructs(expression: &TemplateExpression) -> bool {
@@ -38,7 +45,7 @@ mod tests {
     #[test]
     fn a_template_of_delimiters_around_its_arguments_is_a_constructor() {
         for template in ["{0}", "({0})", "({0}, {1})", "&[{0}, ({1})]", "&[]"] {
-            assert!(ConstructorTemplate::matches(template), "{template}");
+            assert!(ConstructorTemplate::of(template).is_some(), "{template}");
         }
     }
 
@@ -56,7 +63,7 @@ mod tests {
             "{0}({1})",
             "&[{0}] as &[{item}]",
         ] {
-            assert!(!ConstructorTemplate::matches(template), "{template}");
+            assert!(ConstructorTemplate::of(template).is_none(), "{template}");
         }
     }
 }

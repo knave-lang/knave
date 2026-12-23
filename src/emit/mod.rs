@@ -20,6 +20,7 @@ mod emitted_code;
 mod emitted_types;
 mod emitted_value;
 mod entry_point;
+mod expected_parts;
 mod expected_types;
 mod expression_statement;
 mod expressions;

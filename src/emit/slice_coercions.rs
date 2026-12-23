@@ -8,6 +8,7 @@ use super::called_templates::CalledTemplates;
 use super::cast_array::CastArray;
 use super::constructor_template::ConstructorTemplate;
 use super::declared_payloads::DeclaredPayloads;
+use super::expected_parts::ExpectedParts;
 use super::let_annotation::LetAnnotation;
 use super::plan::EmitPlan;
 use super::slice_place::SlicePlace;
@@ -59,6 +60,7 @@ type SlicePlaces = FxHashMap<Span, SlicePlace>;
 struct SlicePlaceSearch<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
+    types: ExpectedParts<'a>,
     places: SlicePlaces,
 }
 
@@ -67,6 +69,7 @@ impl<'a> SlicePlaceSearch<'a> {
         Self {
             program,
             plan,
+            types: ExpectedParts::new(program),
             places: SlicePlaces::default(),
         }
     }
@@ -84,13 +87,18 @@ impl<'a> SlicePlaceSearch<'a> {
         match &expr.kind {
             TypedExprKind::Fn(lambda) => self.block(&lambda.body, SlicePlace::Inferred),
             TypedExprKind::Control(control) => self.control(control, place),
-            _ if let Some(call) = PassedCall::of(expr) => self.call(&call, place),
+            _ if let Some(call) = PassedCall::of(expr) => self.call(&call, &expr.ty, place),
             _ => self.value(expr, place),
         }
     }
 
     fn record(&mut self, expr: &TypedExpr, place: SlicePlace) {
         if self.is_cast_array(expr) {
+            let place = if self.types.is_borrowed_slice(&expr.ty) {
+                place
+            } else {
+                SlicePlace::Inferred
+            };
             let strictest = self.places.entry(expr.span).or_insert(place);
             *strictest = place.max(*strictest);
         }
@@ -147,23 +155,25 @@ impl<'a> SlicePlaceSearch<'a> {
         }
     }
 
-    fn call(&mut self, call: &PassedCall<'_>, place: SlicePlace) {
+    fn call(&mut self, call: &PassedCall<'_>, result: &Type, place: SlicePlace) {
         self.expr(call.callee, SlicePlace::Inferred);
-        let constructs = self.calls_a_constructor(call.callee);
+        let template = self.called_template(call.callee);
+        let constructor = template
+            .as_ref()
+            .and_then(|template| ConstructorTemplate::of(&template.template));
         for (position, argument) in call.arguments.iter().enumerate() {
             let declared = self.argument_place(call.callee, position);
-            let argument_place = if constructs {
+            let is_part = constructor.as_ref().is_some_and(|constructor| {
+                let part = (position, &argument.value.ty);
+                self.types.holds(result, constructor, part)
+            });
+            let argument_place = if is_part {
                 place.of_a_part(declared)
             } else {
                 declared
             };
             self.expr(&argument.value, argument_place);
         }
-    }
-
-    fn calls_a_constructor(&self, callee: &TypedExpr) -> bool {
-        self.called_template(callee)
-            .is_some_and(|template| ConstructorTemplate::matches(&template.template))
     }
 
     fn called_template(&self, callee: &TypedExpr) -> Option<Rc<RustTemplate>> {

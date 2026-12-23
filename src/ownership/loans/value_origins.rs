@@ -4,7 +4,9 @@ use super::borrow_origin::BorrowOrigin;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::kept_captures::KeptCaptures;
+use super::loan_layer::LoanLayer;
 use super::loan_table::LoanTable;
+use super::recorded_loan::RecordedLoan;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 
@@ -38,9 +40,20 @@ impl<'b> ValueOrigins<'b> {
             HeldValue::of(binding),
             kept,
         )));
-        let sources = Self::widest_first(self.regions.sources(binding));
+        let sources = Self::widest_first(self.regions.sources().of(binding));
         origins.extend(sources.map(|source| BorrowOrigin::Held(Self::narrowed(source, kept))));
         origins
+    }
+
+    pub fn escapes(&self) -> Vec<(LoanLayer, &'b RecordedLoan<'b>)> {
+        self.regions
+            .layers_of_holdings(self.returned)
+            .map(|(layer, loan)| (layer, self.loans.recorded(loan)))
+            .collect()
+    }
+
+    pub fn captures(&self, binding: BindingId) -> bool {
+        !self.regions.sources().defines(binding)
     }
 
     fn narrowed(value: HeldValue, kept: KeptCaptures) -> HeldValue {

@@ -1,4 +1,3 @@
-use super::body_facts::BodyFacts;
 use super::captured_place::CapturedPlace;
 use super::captured_reads::CapturedReads;
 use super::changed_holdings::ChangedHoldings;
@@ -9,6 +8,7 @@ use super::layer_changes::LayerChanges;
 use super::loan_depth::LoanDepth;
 use super::probed_value::ProbedValue;
 use super::recorded_loan::RecordedLoan;
+use super::value_origins::ValueOrigins;
 
 #[derive(Clone, Default)]
 pub struct ItemReads {
@@ -18,7 +18,7 @@ pub struct ItemReads {
 }
 
 impl ItemReads {
-    pub fn of_probes(callback: &BodyFacts<'_>, calls: &FollowedCalls) -> Self {
+    pub fn of_probes(callback: &ValueOrigins<'_>, calls: &FollowedCalls) -> Self {
         callback
             .escapes()
             .into_iter()
@@ -33,7 +33,7 @@ impl ItemReads {
             )
     }
 
-    fn of_escaped(loan: &RecordedLoan<'_>, depth: LoanDepth, callback: &BodyFacts<'_>) -> Self {
+    fn of_escaped(loan: &RecordedLoan<'_>, depth: LoanDepth, callback: &ValueOrigins<'_>) -> Self {
         match loan {
             RecordedLoan::Probe(probed) => {
                 Self::of_probed(probed.value, ItemMoves::from_iter([(probed.depth, depth)]))

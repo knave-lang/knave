@@ -1,11 +1,7 @@
-use super::lending::Lending;
 use super::loan::Loan;
 use super::loan_id::LoanId;
-use super::point_id::PointId;
-use super::probed_value::ProbedLayer;
 use super::recorded_loan::RecordedLoan;
 use crate::core::BindingId;
-use crate::types::TypedExpr;
 
 #[derive(Default)]
 pub struct LoanTable<'w> {
@@ -13,22 +9,8 @@ pub struct LoanTable<'w> {
 }
 
 impl<'w> LoanTable<'w> {
-    pub fn record(&mut self, lending: Lending, point: PointId) -> LoanId {
-        self.push(RecordedLoan::Place(Loan::new(lending, point)))
-    }
-
-    pub fn record_temporary(&mut self, value: &'w TypedExpr) -> LoanId {
-        let id = LoanId::of_temporary(self.loans.len());
-        self.loans.push(RecordedLoan::Temporary(value));
-        id
-    }
-
-    pub fn record_probe(&mut self, layer: ProbedLayer) -> LoanId {
-        self.push(RecordedLoan::Probe(layer))
-    }
-
-    fn push(&mut self, loan: RecordedLoan<'w>) -> LoanId {
-        let id = LoanId::new(self.loans.len());
+    pub fn record(&mut self, loan: RecordedLoan<'w>) -> LoanId {
+        let id = loan.id_at(self.loans.len());
         self.loans.push(loan);
         id
     }

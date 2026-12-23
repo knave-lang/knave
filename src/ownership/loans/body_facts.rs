@@ -7,17 +7,14 @@ use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
 use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
-use super::loan_layer::LoanLayer;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
-use super::recorded_loan::RecordedLoan;
 use super::result_loans::ResultLoans;
 use super::value_origins::ValueOrigins;
 use super::value_regions::ValueRegions;
-use crate::core::BindingId;
 
 struct LiveLoanFinder<'b> {
     loans: &'b LoanTable<'b>,
@@ -61,17 +58,6 @@ impl<'w> BodyFacts<'w> {
     pub fn accesses_with_every_live_loan(&self) -> Vec<AccessFacts<'_>> {
         let finder = self.live_loan_finder();
         self.each_access(|facts, access| self.every_live_loan(facts, access, &finder))
-    }
-
-    pub fn escapes(&self) -> Vec<(LoanLayer, &RecordedLoan<'w>)> {
-        self.regions
-            .layers_of_holdings(&self.returned)
-            .map(|(layer, loan)| (layer, self.loans.recorded(loan)))
-            .collect()
-    }
-
-    pub fn captures(&self, binding: BindingId) -> bool {
-        !self.regions.defines(binding)
     }
 
     pub fn origins(&self) -> ValueOrigins<'_> {

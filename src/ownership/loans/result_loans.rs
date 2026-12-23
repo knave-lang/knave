@@ -37,11 +37,13 @@ mod tests {
     use crate::core::{BindingId, ReferenceKind};
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::lending::Lending;
+    use crate::ownership::loans::loan::Loan;
     use crate::ownership::loans::loan_id::LoanId;
     use crate::ownership::loans::loan_kind::LoanKind;
     use crate::ownership::loans::loan_place::LoanPlace;
     use crate::ownership::loans::loan_table::LoanTable;
     use crate::ownership::loans::point_id::PointId;
+    use crate::ownership::loans::recorded_loan::RecordedLoan;
     use crate::source::{SourceId, Span};
     use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -60,7 +62,10 @@ mod tests {
             };
             let place = LoanPlace::of(&local).expect("a local is a place");
             let kind = <dyn LoanKind>::of(ReferenceKind::Shared);
-            loans.record(Lending::new(place, kind, Self::span()), point)
+            loans.record(RecordedLoan::Place(Loan::new(
+                Lending::new(place, kind, Self::span()),
+                point,
+            )))
         }
     }
 

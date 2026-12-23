@@ -54,7 +54,7 @@ impl CapturedReads {
         let mut lender = builder.lender(point);
         self.places
             .iter()
-            .map(|place| place.held(&mut lender))
+            .map(|place| place.held(point, &mut lender))
             .fold(Holdings::default(), Holdings::merged)
     }
 

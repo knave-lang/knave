@@ -5,6 +5,7 @@ use super::callback_items::CallbackItems;
 use super::followed_calls::FollowedCalls;
 use super::holdings::Holdings;
 use super::item_reads::ItemReads;
+use super::layer_probes::LayerProbes;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
@@ -36,9 +37,10 @@ impl<'w> FunctionReads<'w> {
     fn returned_by(&self, callback: &'w TypedExpr, parameters: usize) -> ItemReads {
         let site = CallSite::new(callback, &[], self.rules);
         let mut builder = BodyBuilder::from(self.rules.shapes());
-        let probes = builder
-            .lender(PointId::ENTRY)
-            .lend_probes(ProbedValue::Item);
+        let probes = LayerProbes {
+            value: ProbedValue::Item,
+        }
+        .held(&mut builder.lender(PointId::ENTRY));
         let passed = (0..parameters)
             .map(|_| PassedHoldings::kept(probes.clone()))
             .collect();
@@ -46,6 +48,6 @@ impl<'w> FunctionReads<'w> {
         let held = CallResult::new(&site, self.rules).holdings(passed, &items, builder.changes());
         let held = site.kept_by_the_result(held, Holdings::default());
         let facts = builder.into_facts(held, Vec::new());
-        ItemReads::of_probes(&facts, &FollowedCalls::default())
+        ItemReads::of_probes(&facts.origins(), &FollowedCalls::default())
     }
 }

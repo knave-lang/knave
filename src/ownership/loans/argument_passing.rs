@@ -7,6 +7,7 @@ use super::loan_kind::{LoanKind, MutableLoan, SharedLoan};
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
+use super::recorded_loan::RecordedLoan;
 use crate::core::ReferenceKind;
 use crate::types::{Borrow, ChangedRoot, Type, TypedArgument, TypedExpr};
 
@@ -134,7 +135,7 @@ impl Passing for Lends {
     ) -> PassedHoldings {
         let lent = match LoanPlace::of(argument.value) {
             Some(place) => lender.lend(Lending::new(place, self.kind, argument.value.span)),
-            None => lender.lend_temporary(argument.value),
+            None => lender.hold(RecordedLoan::Temporary(argument.value)),
         };
         PassedHoldings::lending(argument.held, lent)
     }
@@ -290,7 +291,7 @@ mod tests {
                 PassedArgument::new(&argument, held, &PossibleHoldings),
                 &mut lender,
             );
-            passed.all().values().next().is_some()
+            passed.values().next().is_some()
         }
 
         fn outcome(&self, local: &str, borrow: Borrow, parameter: Option<&Type>) -> Outcome {
@@ -328,8 +329,8 @@ mod tests {
             Outcome {
                 takes_the_place: passing.takes_the_place(),
                 accesses,
-                passes_a_loan: passed.all().loans().next().is_some(),
-                passes_its_own_holdings: passed.all().values().next().is_some(),
+                passes_a_loan: passed.loans().next().is_some(),
+                passes_its_own_holdings: passed.values().next().is_some(),
             }
         }
     }

@@ -63,12 +63,12 @@ impl<'p> CertainHoldings<'p> {
         }
     }
 
-    fn passed_on(tie: PositionTie, passed: &PassedHoldings) -> Holdings {
+    fn passed_on(tie: PositionTie, passed: PassedHoldings) -> Holdings {
         match tie {
             PositionTie::Lent | PositionTie::Held | PositionTie::HeldThroughCallbacks => {
-                passed.all()
+                Holdings::from(passed)
             }
-            PositionTie::LentOutermost => Holdings::from(OutermostLayer(&passed.all())),
+            PositionTie::LentOutermost => Holdings::from(OutermostLayer(&Holdings::from(passed))),
             PositionTie::HeldBeneath => passed.beneath(),
         }
     }
@@ -161,7 +161,7 @@ impl HoldingRules for CertainHoldings<'_> {
             .map(|closure| Holdings::from(HeldRole::CallResult.of(closure)));
         let passed = call
             .passed
-            .iter()
+            .into_iter()
             .enumerate()
             .filter_map(|(position, passed)| {
                 let tie = ties.as_ref()?.tie_at(position)?;

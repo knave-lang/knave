@@ -22,7 +22,12 @@ impl<'b> EscapingLoans<'b> {
         temporaries: DroppedTemporaries<'b>,
     ) -> Self {
         Self {
-            escaped: facts.escapes().into_iter().map(|(_, loan)| loan).collect(),
+            escaped: facts
+                .origins()
+                .escapes()
+                .into_iter()
+                .map(|(_, loan)| loan)
+                .collect(),
             owned,
             temporaries,
         }

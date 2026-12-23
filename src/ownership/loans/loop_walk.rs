@@ -1,6 +1,7 @@
 use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
+use super::holdings::Holdings;
 use super::known_closure::{KnownClosure, ParameterLifetimes};
 use super::point_id::PointId;
 use super::walked::Walked;
@@ -76,7 +77,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let held = values.held(evaluated.held.clone(), builder.changes());
         let passed = values.pass(held, &mut builder.lender(point));
         for ((parameter, passed), evaluated) in parameters.iter().zip(passed).zip(evaluated.held) {
-            let taken = self.parameters.taken(passed.into_all(), evaluated);
+            let taken = self.parameters.taken(Holdings::from(passed), evaluated);
             let received = self
                 .parameters
                 .received(taken, parameter, builder.changes());

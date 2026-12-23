@@ -19,6 +19,7 @@ use super::holdings::Holdings;
 use super::item_callback::ItemCallback;
 use super::item_reads::ItemReads;
 use super::known_closure::KnownClosure;
+use super::layer_probes::LayerProbes;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
@@ -69,10 +70,10 @@ impl<'w> BodyWalk<'w> {
         let site = CallSite::new(call.callee, call.arguments, self.rules);
         let (_, passed) = CallWalk::new(&mut self, site).passed(PointId::ENTRY);
         let beside = passed
-            .iter()
+            .into_iter()
             .enumerate()
             .filter(|(position, _)| *position != closure)
-            .map(|(_, passed)| passed.all())
+            .map(|(_, passed)| Holdings::from(passed))
             .fold(Holdings::default(), Holdings::merged);
         self.builder.into_facts(beside, self.closures)
     }
@@ -134,7 +135,8 @@ impl<'w> BodyWalk<'w> {
     fn value(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
-                let point = self.builder.read(at, *binding, expr.span);
+                let point = self.builder.join(&[at]);
+                self.builder.lender(point).read_value(*binding, expr.span);
                 Walked::holding(point, Holdings::from(HeldValue::of(*binding)))
             }
             TypedExprKind::Fn(lambda) => {
@@ -181,10 +183,10 @@ impl<'w> BodyWalk<'w> {
             remembered_reads: Rc::clone(&self.remembered_reads),
             ..Self::holding(self.rules, self.holding)
         };
-        let probes = walk
-            .builder
-            .lender(PointId::ENTRY)
-            .lend_probes(ProbedValue::Item);
+        let probes = LayerProbes {
+            value: ProbedValue::Item,
+        }
+        .held(&mut walk.builder.lender(PointId::ENTRY));
         for parameter in &lambda.params {
             let changes = walk.builder.changes();
             let item = closure
@@ -198,7 +200,7 @@ impl<'w> BodyWalk<'w> {
         walk.builder.probe_captures(&returned);
         let calls = walk.followed_calls.take().unwrap_or_default();
         let facts = walk.builder.into_facts(returned, walk.closures);
-        ItemReads::of_probes(&facts, &calls).beneath(coerced_layers)
+        ItemReads::of_probes(&facts.origins(), &calls).beneath(coerced_layers)
     }
 
     fn control(&mut self, control: &'w TypedControl, at: PointId) -> Walked {

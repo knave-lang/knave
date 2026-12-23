@@ -2,6 +2,7 @@ use super::crossed_layers::CrossedLayers;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::point_id::PointId;
+use super::recorded_loan::RecordedLoan;
 use crate::types::TypedExpr;
 
 pub struct Walked {
@@ -29,7 +30,7 @@ impl Walked {
     }
 
     pub fn beside_a_loan_of<'w>(self, value: &'w TypedExpr, mut lender: Lender<'_, 'w>) -> Self {
-        let lent = lender.lend_temporary(value);
+        let lent = lender.hold(RecordedLoan::Temporary(value));
         Self::holding(self.end, self.held.merged(lent))
     }
 }

@@ -23,10 +23,6 @@ impl PassedHoldings {
         self.held.referent()
     }
 
-    pub fn held(&self) -> &Holdings {
-        &self.held
-    }
-
     pub fn is_empty(&self) -> bool {
         self.loans().next().is_none() && self.values().next().is_none()
     }
@@ -45,12 +41,10 @@ impl PassedHoldings {
     pub fn into_held(self) -> Holdings {
         self.held
     }
+}
 
-    pub fn into_all(self) -> Holdings {
-        self.held.merged(self.lent)
-    }
-
-    pub fn all(&self) -> Holdings {
-        self.held.clone().merged(self.lent.clone())
+impl From<PassedHoldings> for Holdings {
+    fn from(passed: PassedHoldings) -> Self {
+        passed.held.merged(passed.lent)
     }
 }

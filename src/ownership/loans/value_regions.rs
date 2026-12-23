@@ -1,5 +1,3 @@
-use std::collections::BTreeSet;
-
 use rustc_hash::FxHashMap;
 
 use super::capture_sets::CaptureSets;
@@ -10,55 +8,29 @@ use super::loan_id::LoanId;
 use super::loan_layer::LoanLayer;
 use super::loan_layers::LoanLayers;
 use super::loan_shapes::LoanShapes;
+use super::value_sources::ValueSources;
 use crate::core::BindingId;
 
 pub struct ValueRegions<'w> {
     loans: FxHashMap<BindingId, LoanLayers>,
-    sources: FxHashMap<BindingId, BTreeSet<HeldValue>>,
+    sources: ValueSources,
     captures: CaptureSets,
     changes: LayerChanges<'w>,
 }
 
 impl<'w> ValueRegions<'w> {
-    pub fn new(shapes: &'w LoanShapes<'w>) -> Self {
-        Self {
-            loans: FxHashMap::default(),
-            sources: FxHashMap::default(),
-            captures: CaptureSets::default(),
-            changes: LayerChanges::new(shapes),
-        }
-    }
-
     pub fn changes(&mut self) -> &mut LayerChanges<'w> {
         &mut self.changes
     }
 
     pub fn flow_into(&mut self, binding: BindingId, held: &Holdings) {
         self.hold(binding, held);
-        self.sources
-            .entry(binding)
-            .or_default()
-            .extend(held.values());
+        self.sources.flow_into(binding, held.values());
         self.captures.extend(held.captures());
     }
 
     pub fn hold(&mut self, binding: BindingId, held: &Holdings) {
         self.loans.entry(binding).or_default().extend(held.loans());
-    }
-
-    pub fn defines(&self, binding: BindingId) -> bool {
-        self.sources.contains_key(&binding)
-    }
-
-    pub fn captured(&self, returned: &Holdings) -> BTreeSet<BindingId> {
-        self.sources
-            .values()
-            .flatten()
-            .copied()
-            .chain(returned.values())
-            .map(|value| value.binding())
-            .filter(|binding| !self.defines(*binding))
-            .collect()
     }
 
     pub fn resolved(mut self) -> Self {
@@ -72,8 +44,8 @@ impl<'w> ValueRegions<'w> {
             .flat_map(|(binding, layers)| layers.loans().map(move |(_, loan)| (*binding, loan)))
     }
 
-    pub fn sources(&self, binding: BindingId) -> impl Iterator<Item = HeldValue> + '_ {
-        self.sources.get(&binding).into_iter().flatten().copied()
+    pub fn sources(&self) -> &ValueSources {
+        &self.sources
     }
 
     pub fn layers_of_holdings<'h>(
@@ -105,12 +77,8 @@ impl<'w> ValueRegions<'w> {
         let regions: &Self = self;
         let additions: Vec<(BindingId, LoanLayer, LoanId)> = regions
             .sources
-            .iter()
-            .flat_map(|(binding, sources)| {
-                sources
-                    .iter()
-                    .flat_map(move |source| regions.missing_from(*binding, *source))
-            })
+            .flows()
+            .flat_map(|(binding, source)| regions.missing_from(binding, source))
             .collect();
         let grew = !additions.is_empty();
         for (binding, layer, loan) in additions {
@@ -133,6 +101,17 @@ impl<'w> ValueRegions<'w> {
         self.loans
             .get(&binding)
             .is_some_and(|layers| layers.holds(layer, loan))
+    }
+}
+
+impl<'w> From<&'w LoanShapes<'w>> for ValueRegions<'w> {
+    fn from(shapes: &'w LoanShapes<'w>) -> Self {
+        Self {
+            loans: FxHashMap::default(),
+            sources: ValueSources::default(),
+            captures: CaptureSets::default(),
+            changes: LayerChanges::new(shapes),
+        }
     }
 }
 
@@ -184,7 +163,7 @@ mod tests {
     fn a_value_holds_the_loans_of_every_value_that_flows_into_it() {
         let program = RegionFixture::program();
         let shapes = LoanShapes::new(&program);
-        let mut regions = ValueRegions::new(&shapes);
+        let mut regions = ValueRegions::from(&shapes);
         regions.flow_into(
             RegionFixture::value(3),
             &Holdings::from(HeldValue::of(RegionFixture::value(2))),
@@ -202,7 +181,7 @@ mod tests {
     fn the_loans_of_holdings_join_their_own_loans_and_their_values_regions() {
         let program = RegionFixture::program();
         let shapes = LoanShapes::new(&program);
-        let mut regions = ValueRegions::new(&shapes);
+        let mut regions = ValueRegions::from(&shapes);
         regions.flow_into(RegionFixture::value(1), &Holdings::from(LoanId::new(0)));
         let held = Holdings::from(HeldValue::of(RegionFixture::value(1)))
             .merged(Holdings::from(LoanId::new(4)));
@@ -214,7 +193,7 @@ mod tests {
     fn a_value_that_holds_itself_deeper_settles_and_keeps_its_loan() {
         let program = RegionFixture::program();
         let shapes = LoanShapes::new(&program);
-        let mut regions = ValueRegions::new(&shapes);
+        let mut regions = ValueRegions::from(&shapes);
         let value = RegionFixture::value(1);
         regions.flow_into(value, &Holdings::from(LoanId::new(0)));
         regions.flow_into(value, &Holdings::from(HeldValue::of(value)).within());
@@ -228,7 +207,7 @@ mod tests {
     fn the_deepest_layer_keeps_its_loans_under_any_referent() {
         let program = RegionFixture::program();
         let shapes = LoanShapes::new(&program);
-        let mut regions = ValueRegions::new(&shapes);
+        let mut regions = ValueRegions::from(&shapes);
         let buried = (0..=LoanDepth::DEEPEST.index())
             .fold(Holdings::from(LoanId::new(0)), |held, _| held.within());
         regions.flow_into(RegionFixture::value(1), &buried);
@@ -244,7 +223,7 @@ mod tests {
     fn a_value_kept_by_a_result_keeps_only_the_capture_loans_its_result_keeps() {
         let program = RegionFixture::program();
         let shapes = LoanShapes::new(&program);
-        let mut regions = ValueRegions::new(&shapes);
+        let mut regions = ValueRegions::from(&shapes);
         let maker = RegionFixture::value(1);
         regions.flow_into(
             maker,

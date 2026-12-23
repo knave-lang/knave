@@ -42,7 +42,7 @@ mod tests {
     fn a_supplied_scope_is_none_that_expansion_made() {
         let mut fixture = SupplyFixture::default();
         let made = fixture.expansion_scopes();
-        let supplied = fixture.scopes.into_supply().fresh();
+        let supplied = fixture.scopes.supply().fresh();
         assert!(!made.contains(&supplied));
     }
 
@@ -50,7 +50,7 @@ mod tests {
     fn two_supplied_scopes_differ() {
         let mut fixture = SupplyFixture::default();
         fixture.expansion_scopes();
-        let mut supply = fixture.scopes.into_supply();
+        let mut supply = fixture.scopes.supply();
         assert_ne!(supply.fresh(), supply.fresh());
     }
 }

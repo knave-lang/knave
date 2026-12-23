@@ -3,13 +3,13 @@ use std::path::PathBuf;
 use rustc_hash::FxHashSet;
 
 use super::super::{Expander, ExpansionTables, MacroCallLookup};
+use super::entry_source::EntrySource;
 use crate::core::{BindingKind, CoreModule, ModuleId, ModulePath};
 use crate::diagnostic::{DiagnosticRenderer, Diagnostics};
 use crate::modules::ModuleSources;
 use crate::project::WrittenEntries;
 use crate::reader::Form;
-use crate::scope::ScopeSupply;
-use crate::source::{SourceId, SourceMap, SourceNumbering, Span};
+use crate::source::{SourceMap, SourceNumbering, Span};
 
 pub(super) struct LonePreludeModule {
     tables: ExpansionTables,
@@ -18,8 +18,6 @@ pub(super) struct LonePreludeModule {
 }
 
 impl LonePreludeModule {
-    const ENTRY: &str = "lone-prelude-module-entry";
-
     pub(super) fn expanded(path: &ModulePath) -> Self {
         Self::expanded_from(ModuleSources::new(PathBuf::new(), PathBuf::new()), path)
     }
@@ -52,7 +50,7 @@ impl LonePreludeModule {
         module_sources: ModuleSources,
         path: &ModulePath,
     ) -> Result<(ExpansionTables, ModuleId), Diagnostics> {
-        let entry = Self::add_entry(sources);
+        let entry = EntrySource::add_to(sources);
         let mut expander = Expander::new(sources, module_sources);
         let loaded = expander.load_module(path, Span::new(entry, 0..0));
         let mut problems = expander.take_diagnostics();
@@ -67,10 +65,6 @@ impl LonePreludeModule {
         problems.into_result((std::mem::take(&mut expander.tables), module))
     }
 
-    pub(super) fn add_entry(sources: &mut SourceMap) -> SourceId {
-        sources.add(Self::ENTRY, "")
-    }
-
     pub(super) fn sources(&self) -> &SourceMap {
         &self.sources
     }
@@ -81,10 +75,6 @@ impl LonePreludeModule {
 
     pub(super) fn core_module(&self) -> &CoreModule {
         &self.tables.expanded[&self.module]
-    }
-
-    pub(super) fn into_scopes(self) -> ScopeSupply {
-        self.tables.scopes.into_supply()
     }
 
     pub(super) fn notes(&self, key: &str) -> Vec<Form> {

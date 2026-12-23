@@ -417,7 +417,7 @@ impl<'s> Expander<'s> {
                 function: None,
             },
             bindings: self.tables.bindings,
-            scopes: self.tables.scopes.into_supply(),
+            scopes: self.tables.scopes.supply(),
             compile_time_roots: CompileTimeRoots::new(self.tables.globals.macro_helpers(), named),
             pending_definitions,
             shadowed_names,

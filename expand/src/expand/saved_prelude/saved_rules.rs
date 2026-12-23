@@ -1,4 +1,5 @@
 use super::super::saved_values::{SavedValues, ValueTables};
+use super::entry_source::EntrySource;
 use super::lone_prelude_module::LonePreludeModule;
 use super::reached_rules::ReachedRules;
 use super::rule_entries::RuleEntries;
@@ -26,7 +27,7 @@ pub struct SavedRules {
 }
 
 impl RuleTables {
-    pub(super) fn of(lint: LonePreludeModule) -> Self {
+    pub(super) fn of(lint: &LonePreludeModule) -> Self {
         let tables = lint.tables();
         let entries = RuleEntries::exported_by(lint.core_module(), &tables.bindings);
         let globals = ReachedRules::from_entries(entries, tables)
@@ -35,7 +36,7 @@ impl RuleTables {
             entries,
             sources: Self::sources(tables.expanded.values()),
             globals: ValueTables::of(globals),
-            scopes: lint.into_scopes(),
+            scopes: tables.scopes.supply(),
         }
     }
 
@@ -62,7 +63,7 @@ impl SavedRules {
 
     pub fn sources(&self) -> SourceMap {
         let mut sources = SourceMap::from(SourceNumbering::set_apart());
-        LonePreludeModule::add_entry(&mut sources);
+        EntrySource::add_to(&mut sources);
         sources.add_embedded(Box::new(self.sources));
         sources
     }
@@ -129,7 +130,7 @@ mod tests {
         expected = "undefined-read.knv:14:21: a lint rule reads `total`, which has no definition"
     )]
     fn a_rule_that_reads_a_name_without_a_definition_stops_the_build_where_it_reads_it() {
-        RuleTables::of(SavedRulesFixture::broken_rules());
+        RuleTables::of(&SavedRulesFixture::broken_rules());
     }
 
     #[test]

@@ -1,3 +1,4 @@
+mod entry_source;
 mod lone_prelude_module;
 mod project_file_module;
 mod reached_rules;
@@ -31,7 +32,7 @@ impl SavedPrelude {
         let lint = LonePreludeModule::expanded(&ModulePath::new(EmbeddedModules::LINT));
         let sections = SavedSections {
             vocabulary: &Self::encoded(&Self::vocabulary_with_defaults(&lint)),
-            rules: &Self::encoded(&RuleTables::of(lint)),
+            rules: &Self::encoded(&RuleTables::of(&lint)),
             state: &PreludeState::build().save(),
         };
         Self::encoded(&sections)

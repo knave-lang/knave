@@ -29,12 +29,7 @@ impl<'t> HeldClosureKinds<'t> {
             Type::Function(_, parameters, result) => {
                 Type::Function(ClosureKind::Fn, parameters.clone(), result.clone())
             }
-            Type::Named(name, parts) => {
-                Type::Named(*name, parts.iter().map(Self::all_fn).collect())
-            }
-            Type::Ref(lifetime, inner) => Type::Ref(*lifetime, Box::new(Self::all_fn(inner))),
-            Type::Mut(lifetime, inner) => Type::Mut(*lifetime, Box::new(Self::all_fn(inner))),
-            _ => ty.clone(),
+            _ => ty.map_parts(Self::all_fn),
         }
     }
 

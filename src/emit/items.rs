@@ -41,9 +41,9 @@ use crate::ownership::{
 use crate::source::Span;
 use crate::types::{
     Bound, GenericId, GenericParam, Lifetime, ParameterRole, Pipelines, ReceiverKind,
-    ResultRegions, Scheme, Type, TypedAssociatedType, TypedBinder, TypedConversion,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda, TypedProgram,
-    TypedTraitMethod, VariantDefinition,
+    RestoredGeneric, ResultRegions, Scheme, Type, TypedAssociatedType, TypedBinder,
+    TypedConversion, TypedDefinition, TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda,
+    TypedProgram, TypedTraitMethod, VariantDefinition,
 };
 
 struct ImplementedTrait<'l> {
@@ -745,11 +745,10 @@ impl<'a> ItemEmitter<'a> {
         signature: &Type,
         implemented: &ImplementedTrait,
     ) -> Type {
-        self.borrowing_implementor_signature(method, implemented)
-            .map_or_else(
-                || signature.clone(),
-                |(declared, self_generic)| signature.restore_generic(declared, self_generic),
-            )
+        match self.borrowing_implementor_signature(method, implemented) {
+            Some((declared, generic)) => RestoredGeneric::new(generic).in_type(signature, declared),
+            None => signature.clone(),
+        }
     }
 
     fn borrowing_implementor_signature(

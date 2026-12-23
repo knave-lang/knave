@@ -1,0 +1,40 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defn age-of-built (build)
+  (let (name (str "Leaf"))
+    (println (:year (build (as-str name))))))
+
+(defn read-through-blocks (make)
+  (let (age (fn (build) (:year (build)))
+        named (fn () make))
+    (println (age (fn ()
+                    (->car (do (println 1) make) 2019))))
+    (println (age (fn () (->car (let (year 1) make) 2019))))
+    (println (age (fn ()
+                    (->car (let (bound make) bound) 2019))))
+    (println (age (fn ()
+                    (->car (if (= 1 1) make make) 2019))))
+    (println (age (fn ()
+                    (->car (match (some 1)
+                             ((some _) make)
+                             (none make))
+                           2019))))
+    (println (age (fn () (->car (named) 2019))))))
+
+(defn read-out-of-parts ((make str))
+  (let (age (fn (build) (:year (build))))
+    (println (age (fn ()
+                    (->car (unwrap (some make)) 2019))))
+    (println (age (fn ()
+                    (->car (first (pair make 1)) 2019))))))
+
+(defn read-beside-a-lent-text (make)
+  (age-of-built (fn (_)
+                  (->car (if (= 1 1) make make) 2019))))
+
+(defn main ()
+  (read-beside-a-lent-text "Micra")
+  (read-through-blocks "Micra")
+  (read-out-of-parts "Micra"))

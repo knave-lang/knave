@@ -1,0 +1,11 @@
+(defstruct point
+  :x int)
+
+(defstruct label
+  :x int)
+
+(defn last-x (items) (:x (at items 7)))
+
+(defn main ()
+  (println (last-x (vec (->point 1))))
+  (println (last-x (vec (->label 1)))))

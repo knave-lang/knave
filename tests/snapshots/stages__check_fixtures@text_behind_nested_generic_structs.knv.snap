@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/text_behind_nested_generic_structs.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/text_behind_nested_generic_structs.knv:9:28
+  |
+8 |   (let (name (str "Leaf")
+  |         ---- this local is dropped when the function returns
+9 |         makes (vec (as-str name))
+  |                            ^^^^ this borrows a local value
+  |
+  = help: return an owned value with `(clone ...)`, or borrow from a parameter
+  = note: run `knave doc L0510` for an explanation

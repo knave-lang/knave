@@ -10,6 +10,7 @@ include = ["/src/", "/prelude/**/*.knv", "/LICENSE"]
 
 [dependencies]
 annotate-snippets = "0.12"
+memchr = "2"
 postcard = { version = "1.1", default-features = false, features = ["alloc"] }
 rustc-hash = { workspace = true }
 serde = { version = "1", features = ["derive", "rc"] }

@@ -1,0 +1,146 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_argument_returns_a_text_through_a_block.knv
+---
+error[L0512]: cannot pass a closure that returns a borrow of a parameter to `age`
+  --> check/closure_argument_returns_a_text_through_a_block.knv:12:19
+   |
+ 9 |   (defn read-through-blocks (make)
+   |                              ---- the borrow in this parameter may not live long enough
+10 |     (let (age (fn (build) (:year (build)))
+   |                    ----- `age` needs a closure whose result outlives the function that calls it
+11 |           named (fn () make))
+12 |       (println (age (fn ()
+   |  ___________________^
+13 | |                     (->car (do (println 1) make) 2019))))
+   | |_______________________________________________________^ this closure returns a borrow of a parameter
+   |
+   = help: define `age` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a parameter to `age`
+  --> check/closure_argument_returns_a_text_through_a_block.knv:14:19
+   |
+ 9 | (defn read-through-blocks (make)
+   |                            ---- the borrow in this parameter may not live long enough
+10 |   (let (age (fn (build) (:year (build)))
+   |                  ----- `age` needs a closure whose result outlives the function that calls it
+...
+14 |     (println (age (fn () (->car (let (year 1) make) 2019))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
+   |
+   = help: define `age` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a parameter to `age`
+  --> check/closure_argument_returns_a_text_through_a_block.knv:15:19
+   |
+ 9 |   (defn read-through-blocks (make)
+   |                              ---- the borrow in this parameter may not live long enough
+10 |     (let (age (fn (build) (:year (build)))
+   |                    ----- `age` needs a closure whose result outlives the function that calls it
+...
+15 |       (println (age (fn ()
+   |  ___________________^
+16 | |                     (->car (let (bound make) bound) 2019))))
+   | |__________________________________________________________^ this closure returns a borrow of a parameter
+   |
+   = help: define `age` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a parameter to `age`
+  --> check/closure_argument_returns_a_text_through_a_block.knv:17:19
+   |
+ 9 |   (defn read-through-blocks (make)
+   |                              ---- the borrow in this parameter may not live long enough
+10 |     (let (age (fn (build) (:year (build)))
+   |                    ----- `age` needs a closure whose result outlives the function that calls it
+...
+17 |       (println (age (fn ()
+   |  ___________________^
+18 | |                     (->car (if (= 1 1) make make) 2019))))
+   | |________________________________________________________^ this closure returns a borrow of a parameter
+   |
+   = help: define `age` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a parameter to `age`
+  --> check/closure_argument_returns_a_text_through_a_block.knv:19:19
+   |
+ 9 |   (defn read-through-blocks (make)
+   |                              ---- the borrow in this parameter may not live long enough
+10 |     (let (age (fn (build) (:year (build)))
+   |                    ----- `age` needs a closure whose result outlives the function that calls it
+...
+19 |       (println (age (fn ()
+   |  ___________________^
+20 | |                     (->car (match (some 1)
+21 | |                              ((some _) make)
+22 | |                              (none make))
+23 | |                            2019))))
+   | |_________________________________^ this closure returns a borrow of a parameter
+   |
+   = help: define `age` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a parameter to `age`
+  --> check/closure_argument_returns_a_text_through_a_block.knv:24:19
+   |
+ 9 | (defn read-through-blocks (make)
+   |                            ---- the borrow in this parameter may not live long enough
+10 |   (let (age (fn (build) (:year (build)))
+   |                  ----- `age` needs a closure whose result outlives the function that calls it
+...
+24 |     (println (age (fn () (->car (named) 2019))))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
+   |
+   = help: define `age` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a parameter to `age`
+  --> check/closure_argument_returns_a_text_through_a_block.knv:28:19
+   |
+26 |   (defn read-out-of-parts ((make str))
+   |                            ---------- the borrow in this parameter may not live long enough
+27 |     (let (age (fn (build) (:year (build))))
+   |                    ----- `age` needs a closure whose result outlives the function that calls it
+28 |       (println (age (fn ()
+   |  ___________________^
+29 | |                     (->car (unwrap (some make)) 2019))))
+   | |______________________________________________________^ this closure returns a borrow of a parameter
+   |
+   = help: define `age` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a parameter to `age`
+  --> check/closure_argument_returns_a_text_through_a_block.knv:30:19
+   |
+26 |   (defn read-out-of-parts ((make str))
+   |                            ---------- the borrow in this parameter may not live long enough
+27 |     (let (age (fn (build) (:year (build))))
+   |                    ----- `age` needs a closure whose result outlives the function that calls it
+...
+30 |       (println (age (fn ()
+   |  ___________________^
+31 | |                     (->car (first (pair make 1)) 2019))))))
+   | |_______________________________________________________^ this closure returns a borrow of a parameter
+   |
+   = help: define `age` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a parameter to `age-of-built`
+  --> check/closure_argument_returns_a_text_through_a_block.knv:34:17
+   |
+ 5 |   (defn age-of-built (build)
+   |                       ----- `age-of-built` needs a closure whose result borrows only from its arguments
+...
+33 |   (defn read-beside-a-lent-text (make)
+   |                                  ---- the borrow in this parameter may not live long enough
+34 |     (age-of-built (fn (_)
+   |  _________________^
+35 | |                   (->car (if (= 1 1) make make) 2019))))
+   | |______________________________________________________^ this closure returns a borrow of a parameter
+   |
+   = help: return a value from the closure that borrows nothing it captures
+   = note: run `knave doc L0512` for an explanation

@@ -1,0 +1,37 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defn newest (make other)
+  (let (bound make
+        chosen (if (= other "Leaf") make other)
+        age (fn (build) (:year (build)))
+        size (fn (build) (len (build))))
+    (println (age (fn () (->car bound 2019))))
+    (println (age (fn () (->car chosen 2020))))
+    (println (age (fn ()
+                    (->car (do (println "built") bound) 2021))))
+    (println (size (fn () (:make (->car bound 2022)))))
+    (match (some make)
+      ((some matched)
+       (println (age (fn () (->car matched 2023)))))
+      (none (println "none")))
+    (if (= other "Leaf")
+      (->car make 1)
+      (->car other 2))))
+
+(defn newest-of-written ((make str) (other str))
+  (let (bound make
+        age (fn (build) (:year (build))))
+    (println (age (fn () (->car bound 2019))))
+    (match (some make)
+      ((some matched)
+       (println (age (fn () (->car matched 2023)))))
+      (none (println "none")))
+    (if (= other "Leaf")
+      (->car make 1)
+      (->car other 2))))
+
+(defn main ()
+  (println (:make (newest "Micra" "Leaf")))
+  (println (:make (newest-of-written "Micra" "Versa"))))

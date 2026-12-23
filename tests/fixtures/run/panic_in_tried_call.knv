@@ -1,0 +1,12 @@
+(type missing
+  (fn () (option (result int string))))
+
+(defn missing () none)
+
+(type next (fn () (result int string)))
+
+(defn next ()
+  (ok (+ 1 (try (unwrap (missing))))))
+
+(defn main ()
+  (println (unwrap-ok (next))))

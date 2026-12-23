@@ -1,0 +1,5 @@
+(defn zero () 0)
+
+(def ratio (/ 10 (zero)))
+
+(defn main () (println ratio))

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_returns_one_of_two_borrows.knv
+---
+5
+6
+4
+Ariya6
+3
+3

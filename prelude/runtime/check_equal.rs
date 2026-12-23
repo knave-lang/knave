@@ -1,3 +1,4 @@
+#[track_caller]
 pub fn check_equal<A: Show + ?Sized, B: Show + ?Sized>(
     location: &str,
     text: &str,

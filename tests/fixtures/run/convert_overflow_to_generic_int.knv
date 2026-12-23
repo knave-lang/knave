@@ -1,0 +1,9 @@
+(type narrowed
+  (where ((from integer) (to integer))
+    (fn (from) to)))
+
+(defn narrowed (x) (convert x))
+
+(defn main ()
+  (println (the u8 (narrowed 200)))
+  (println (the int (narrowed (the u64 18446744073709551615)))))

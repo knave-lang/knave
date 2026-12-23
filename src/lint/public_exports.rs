@@ -1,4 +1,5 @@
-use super::project_files::{FileRole, ProjectFiles};
+use super::file_role::FileRole;
+use super::project_files::ProjectFiles;
 use crate::core::{BindingId, CoreModule};
 use crate::expand::Program;
 

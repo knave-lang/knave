@@ -1,9 +1,10 @@
-use super::definition_reach::{DefinitionReach, UnreachedDefinition};
+use super::definition_reach::UnreachedDefinition;
+use super::export_use::ExportUse;
 use super::linted_module::LintedModule;
+use super::module_findings::ModuleFindings;
 use super::note_forms::NoteForms;
 use super::rule_target::RuleTarget;
 use super::spanned_forms::SpannedForms;
-use super::test_only_exports::{ExportUse, TestOnlyExports};
 use std::rc::Rc;
 
 use crate::core::{
@@ -20,11 +21,6 @@ pub struct ModuleTable<'p> {
     program: &'p Program,
     sources: &'p SourceMap,
     findings: ModuleFindings<'p>,
-}
-
-pub struct ModuleFindings<'p> {
-    pub reach: DefinitionReach,
-    pub test_only: Option<&'p TestOnlyExports<'p>>,
 }
 
 impl<'p> ModuleTable<'p> {

@@ -1,23 +1,12 @@
 use rustc_hash::FxHashMap;
 
+use super::file_role::FileRole;
+use super::project_file::ProjectFile;
 use crate::source::SourceId;
 
 #[derive(Default)]
 pub struct ProjectFiles {
     files: FxHashMap<SourceId, ProjectFile>,
-}
-
-#[derive(Clone, Copy)]
-pub struct ProjectFile {
-    pub first_loaded: SourceId,
-    pub role: FileRole,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FileRole {
-    LibraryRoot,
-    Test,
-    Other,
 }
 
 impl ProjectFiles {

@@ -1,3 +1,4 @@
+use std::cell::OnceCell;
 use std::collections::BTreeSet;
 
 use rustc_hash::FxHashSet;
@@ -8,8 +9,8 @@ use super::destructor_move_problems::{
 use super::destructor_rules::DestructorRules;
 use super::move_problem::MoveProblem;
 use super::moved_value_problems::CopyBound;
-use super::names::ChangingFunctionNames;
 use super::taken_parts::TakenParts;
+use super::trait_methods::TraitMethods;
 use super::update_moves::UpdateMoves;
 use super::written_updates::{WrittenUpdate, WrittenUpdates};
 use crate::core::BindingId;
@@ -20,6 +21,7 @@ use crate::types::{
 
 pub struct DestructorMoves<'p> {
     rules: DestructorRules<'p>,
+    method_parameters: OnceCell<FxHashSet<GenericId>>,
 }
 
 pub struct DestructorMove<'p> {
@@ -46,6 +48,7 @@ impl<'p> DestructorMoves<'p> {
     pub fn among(program: &'p TypedProgram, destroyed: &'p FxHashSet<BindingId>) -> Option<Self> {
         (!destroyed.is_empty()).then(|| Self {
             rules: DestructorRules::new(program, destroyed),
+            method_parameters: OnceCell::new(),
         })
     }
 
@@ -153,16 +156,10 @@ impl<'p> DestructorMoves<'p> {
     }
 
     fn is_of_a_method(&self, generic: GenericId) -> bool {
-        let impl_methods = ChangingFunctionNames::impl_methods(self.rules.program);
-        let default_methods = ChangingFunctionNames::default_methods(self.rules.program);
-        (self.rules.program.modules.iter())
-            .flat_map(|module| &module.definitions)
-            .filter(|definition| {
-                impl_methods.contains(&definition.binding)
-                    || default_methods.contains(&definition.binding)
-            })
-            .flat_map(|method| &method.scheme.params)
-            .any(|parameter| parameter.id == generic)
+        let program = self.rules.program;
+        (self.method_parameters)
+            .get_or_init(|| TraitMethods::of(program).type_parameters(program))
+            .contains(&generic)
     }
 
     fn name(&self, binding: BindingId) -> &str {

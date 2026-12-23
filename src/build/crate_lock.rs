@@ -18,9 +18,6 @@ impl CrateLock {
     }
 
     pub fn is_held(directory: &Path) -> bool {
-        matches!(
-            FileLock::try_acquire(&directory.join(Self::FILE_NAME)),
-            Ok(None)
-        )
+        FileLock::is_held(&directory.join(Self::FILE_NAME))
     }
 }

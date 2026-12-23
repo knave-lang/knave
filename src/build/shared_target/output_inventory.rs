@@ -10,6 +10,7 @@ use super::program_record::ProgramRecord;
 pub struct OutputInventory {
     groups: BTreeMap<String, OutputGroup>,
     keys_by_program: BTreeMap<String, BTreeSet<String>>,
+    keys_by_package: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl OutputInventory {
@@ -36,8 +37,19 @@ impl OutputInventory {
         record
             .units()
             .iter()
-            .filter(|unit| self.groups.contains_key(*unit))
+            .flat_map(|unit| self.keys_of_unit(unit))
             .cloned()
+            .collect()
+    }
+
+    fn keys_of_unit<'k>(&'k self, unit: &'k String) -> Vec<&'k String> {
+        if self.groups.contains_key(unit) {
+            return vec![unit];
+        }
+        self.keys_by_package
+            .get(unit)
+            .into_iter()
+            .flatten()
             .collect()
     }
 
@@ -66,6 +78,10 @@ impl OutputInventory {
         let file_name = ProfileDirectory::file_name(&path);
         if let Some(name) = OutputName::parse(&file_name) {
             self.claim(name.programs(profile), name.unit());
+            self.keys_by_package
+                .entry(name.stem().to_string())
+                .or_default()
+                .insert(name.unit().to_string());
             self.group(name.unit()).add_whole(path);
         }
     }

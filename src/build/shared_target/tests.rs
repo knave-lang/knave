@@ -307,3 +307,47 @@ fn a_failed_build_keeps_the_dependencies_that_the_last_build_used() {
     fixture.sweep();
     assert!(fixture.output(SharedTargetFixture::DEPENDENCY).exists());
 }
+
+#[test]
+fn a_live_program_stays_before_the_dependencies_of_a_gone_one() {
+    let fixture = SharedTargetFixture::new("live_first");
+    fixture.build(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.wait_for_a_later_time();
+    fixture.build_with_dependency(
+        SharedTargetFixture::SECOND,
+        SharedTargetFixture::SECOND_UNIT,
+    );
+    fixture.delete_project(SharedTargetFixture::SECOND);
+    fixture.sweep_to(SharedTargetFixture::ONE_PROGRAM_BYTES);
+    assert!(fixture.holds_first());
+    assert!(!fixture.output(SharedTargetFixture::DEPENDENCY).exists());
+}
+
+#[test]
+fn past_the_limit_an_older_program_goes_even_when_it_would_fit() {
+    let fixture = SharedTargetFixture::new("older_small");
+    fixture.build(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.wait_for_a_later_time();
+    fixture.build_with_dependency(
+        SharedTargetFixture::SECOND,
+        SharedTargetFixture::SECOND_UNIT,
+    );
+    fixture.sweep_to(SharedTargetFixture::ONE_PROGRAM_BYTES);
+    assert!(!fixture.holds_first());
+    assert!(!fixture.holds_second());
+}
+
+#[test]
+fn a_dependency_recorded_by_its_package_stays() {
+    let fixture = SharedTargetFixture::new("package");
+    fixture.write_long_ago(".fingerprint/fake-shapes-dddddddddddddddd");
+    fixture.build(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.record(
+        SharedTargetFixture::FIRST,
+        &fixture.directory_of(SharedTargetFixture::FIRST),
+        &["fake-shapes"],
+    );
+    fixture.sweep();
+    let fingerprint = fixture.output(".fingerprint/fake-shapes-dddddddddddddddd");
+    assert!(fingerprint.exists());
+}

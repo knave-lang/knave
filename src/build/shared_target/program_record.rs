@@ -1,17 +1,13 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use super::reported_units::ReportedUnits;
 use crate::build::crate_lock::CrateLock;
 
 pub struct ProgramRecord {
     program: String,
     directory: PathBuf,
     units: BTreeSet<String>,
-}
-
-pub enum ReportedUnits {
-    All(BTreeSet<String>),
-    Some(BTreeSet<String>),
 }
 
 impl ProgramRecord {

@@ -5,6 +5,7 @@ mod output_sweep;
 mod profile_directory;
 mod program_record;
 mod program_records;
+mod reported_units;
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -12,8 +13,9 @@ use std::path::{Path, PathBuf};
 pub use output_name::OutputName;
 use output_sweep::OutputSweep;
 use profile_directory::ProfileDirectory;
-pub use program_record::{ProgramRecord, ReportedUnits};
+pub use program_record::ProgramRecord;
 use program_records::ProgramRecords;
+pub use reported_units::ReportedUnits;
 
 pub struct SharedTarget {
     root: PathBuf,

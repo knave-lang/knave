@@ -45,6 +45,7 @@ struct CargoReport<'m> {
 impl<'w> CargoCompiler<'w> {
     const CARGO: &'static str = "cargo";
     const TARGET_VARIABLE: &'static str = "CARGO_TARGET_DIR";
+    const BUILD_VARIABLE: &'static str = "CARGO_BUILD_BUILD_DIR";
     const INCREMENTAL_VARIABLE: &'static str = "CARGO_INCREMENTAL";
     const INCREMENTAL_OFF: &'static str = "0";
     const USER_TARGET_VARIABLES: [&'static str; 2] = ["CARGO_TARGET_DIR", "CARGO_BUILD_TARGET_DIR"];
@@ -77,19 +78,26 @@ impl<'w> CargoCompiler<'w> {
         target: &CargoTarget<'_>,
         entry: Span,
     ) -> Result<(), BuildError> {
+        self.remove_unused_output();
         let _lock = self.lock_crate(&target.directory)?;
+        let record = self.start_record(target)?;
         self.write_crate(emitted, target)
             .map_err(|error| Self::environment("write the generated crate", &error))?;
-        let record = self.start_record(target)?;
         let output = self.run_cargo(target)?;
+        let report = CargoReport::read(&String::from_utf8_lossy(&output.stdout), &target.manifest);
+        self.finish_record(record, report.reported_units());
         if InterruptSignal::stopped(output.status) {
             return Err(BuildError::Interrupted);
         }
-        let report = CargoReport::read(&String::from_utf8_lossy(&output.stdout), &target.manifest);
-        self.finish_record(record, report.reported_units())?;
         match (&report.built, output.status.success()) {
             (Some(built), true) => self.finish(built, target),
             _ => Err(report.failure(emitted, entry, &output.stderr)),
+        }
+    }
+
+    fn remove_unused_output(&self) {
+        if let Some(shared) = &self.shared_target {
+            shared.remove_unused_output();
         }
     }
 
@@ -107,19 +115,10 @@ impl<'w> CargoCompiler<'w> {
             .map_err(|error| Self::environment(Self::RECORD_USE, &error))
     }
 
-    fn finish_record(
-        &self,
-        record: Option<ProgramRecord>,
-        units: ReportedUnits,
-    ) -> Result<(), BuildError> {
-        let Some((shared, record)) = self.shared_target.as_ref().zip(record) else {
-            return Ok(());
-        };
-        shared
-            .finish_record(record, units)
-            .map_err(|error| Self::environment(Self::RECORD_USE, &error))?;
-        shared.remove_unused_output();
-        Ok(())
+    fn finish_record(&self, record: Option<ProgramRecord>, units: ReportedUnits) {
+        if let Some((shared, record)) = self.shared_target.as_ref().zip(record) {
+            shared.finish_record(record, units).ok();
+        }
     }
 
     fn lock_crate(&self, directory: &Path) -> Result<CrateLock, BuildError> {
@@ -173,6 +172,7 @@ impl<'w> CargoCompiler<'w> {
         command
             .args(self.plan.incremental_flags(user_choice.as_deref()))
             .env(Self::TARGET_VARIABLE, shared.root())
+            .env(Self::BUILD_VARIABLE, shared.root())
             .env(Self::INCREMENTAL_VARIABLE, Self::INCREMENTAL_OFF);
     }
 
@@ -268,7 +268,7 @@ impl<'m> CargoReport<'m> {
         match record["reason"].as_str() {
             Some(CargoCompiler::COMPILER_MESSAGE) => self.add_message(record),
             Some(CargoCompiler::COMPILER_ARTIFACT) => self.add_artifact(record),
-            Some(CargoCompiler::BUILD_SCRIPT_EXECUTED) => self.add_unit(&record["out_dir"]),
+            Some(CargoCompiler::BUILD_SCRIPT_EXECUTED) => self.add_build_script_run(record),
             _ => {}
         }
     }
@@ -287,19 +287,39 @@ impl<'m> CargoReport<'m> {
     }
 
     fn add_artifact(&mut self, record: &Value) {
-        for file in record["filenames"].as_array().into_iter().flatten() {
-            self.add_unit(file);
+        if !self.is_program(record) {
+            self.units.extend(Self::artifact_units(record));
         }
         if let Some(built) = self.built_file(record) {
             self.built = Some(built);
         }
     }
 
-    fn add_unit(&mut self, path: &Value) {
-        let unit = path
-            .as_str()
-            .and_then(|path| OutputName::unit_of(Path::new(path)));
-        self.units.extend(unit.map(str::to_string));
+    fn artifact_units(record: &Value) -> Vec<String> {
+        let files = record["filenames"].as_array().into_iter().flatten();
+        let hashes: Vec<String> = files.filter_map(Self::unit_of).collect();
+        if hashes.is_empty() {
+            Self::package_name(record).into_iter().collect()
+        } else {
+            hashes
+        }
+    }
+
+    fn package_name(record: &Value) -> Option<String> {
+        let (location, version) = record["package_id"].as_str()?.rsplit_once('#')?;
+        let name = match version.split_once('@') {
+            Some((name, _)) => name,
+            None => location.rsplit('/').next()?,
+        };
+        Some(name.to_string())
+    }
+
+    fn add_build_script_run(&mut self, record: &Value) {
+        self.units.extend(Self::unit_of(&record["out_dir"]));
+    }
+
+    fn unit_of(path: &Value) -> Option<String> {
+        OutputName::unit_of(Path::new(path.as_str()?)).map(str::to_string)
     }
 
     fn reported_units(&self) -> ReportedUnits {
@@ -351,7 +371,63 @@ impl<'m> CargoReport<'m> {
 mod tests {
     use std::path::PathBuf;
 
-    use super::CargoCompiler;
+    use super::{CargoCompiler, CargoReport};
+    use crate::build::shared_target::ReportedUnits;
+    use crate::build::{CargoManifest, CargoTargetKind};
+
+    struct ReportFixture;
+
+    impl ReportFixture {
+        const HASHED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"registry+https://github.com/rust-lang/crates.io-index#fake-json@1.0.0","target":{"name":"fake_json"},"filenames":["/target/debug/deps/libfake_json-aaaaaaaaaaaaaaaa.rlib","/target/debug/deps/libfake_json-aaaaaaaaaaaaaaaa.rmeta"],"executable":null}"#;
+        const UNHASHED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["/target/debug/deps/libanswer.so","/target/debug/deps/libanswer.rlib"],"executable":null}"#;
+        const UNHASHED_RENAMED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/folder#fake-shapes@0.1.0","target":{"name":"shapes"},"filenames":["/target/debug/deps/libshapes.so"],"executable":null}"#;
+        const BUILD_SCRIPT_RUN: &str = r#"{"reason":"build-script-executed","package_id":"path+file:///work/answer#0.1.0","out_dir":"/target/debug/build/answer-bbbbbbbbbbbbbbbb/out"}"#;
+        const PROGRAM: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/app#knave-program@0.1.0","target":{"name":"app-11111111"},"filenames":["/target/debug/app-11111111"],"executable":"/target/debug/app-11111111"}"#;
+
+        fn units(lines: &[&str]) -> ReportedUnits {
+            let manifest =
+                CargoManifest::new(CargoTargetKind::Bin, "app-11111111".to_string(), &[], &[]);
+            CargoReport::read(&lines.join("\n"), &manifest).reported_units()
+        }
+
+        fn some_units(lines: &[&str]) -> Vec<String> {
+            match Self::units(lines) {
+                ReportedUnits::Some(units) => units.into_iter().collect(),
+                ReportedUnits::All(_) => panic!("cargo reported no program"),
+            }
+        }
+    }
+
+    #[test]
+    fn a_report_names_a_crate_and_a_build_script_run_by_their_hashes() {
+        assert_eq!(
+            ReportFixture::some_units(&[
+                ReportFixture::HASHED_CRATE,
+                ReportFixture::BUILD_SCRIPT_RUN
+            ]),
+            ["aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb"]
+        );
+    }
+
+    #[test]
+    fn a_report_names_a_crate_whose_files_have_no_hash_by_its_package() {
+        assert_eq!(
+            ReportFixture::some_units(&[
+                ReportFixture::UNHASHED_CRATE,
+                ReportFixture::UNHASHED_RENAMED_CRATE
+            ]),
+            ["answer", "fake-shapes"]
+        );
+    }
+
+    #[test]
+    fn a_report_with_the_program_names_every_unit_but_the_program() {
+        let units = ReportFixture::units(&[ReportFixture::HASHED_CRATE, ReportFixture::PROGRAM]);
+        let ReportedUnits::All(units) = units else {
+            panic!("cargo reported the program");
+        };
+        assert_eq!(units.into_iter().collect::<Vec<_>>(), ["aaaaaaaaaaaaaaaa"]);
+    }
 
     #[test]
     fn the_shared_target_sits_in_the_user_cache_unless_cargo_target_dir_is_set() {

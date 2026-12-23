@@ -13,6 +13,7 @@ pub struct OutputSweep {
     kept: BTreeSet<String>,
     kept_bytes: u64,
     dropped: BTreeSet<String>,
+    is_full: bool,
 }
 
 impl OutputSweep {
@@ -26,13 +27,20 @@ impl OutputSweep {
             kept: BTreeSet::new(),
             kept_bytes: 0,
             dropped: BTreeSet::new(),
+            is_full: false,
         }
     }
 
     pub fn run(mut self) {
-        for record in self.records.newest_first() {
-            self.settle(&record);
-        }
+        let (live, abandoned): (Vec<_>, Vec<_>) = self
+            .records
+            .newest_first()
+            .into_iter()
+            .partition(|record| record.directory().is_dir());
+        live.iter().for_each(|record| self.settle_live(record));
+        abandoned
+            .iter()
+            .for_each(|record| self.settle_abandoned(record));
         self.inventory
             .groups()
             .filter(|(key, _)| !self.kept.contains(*key))
@@ -42,20 +50,13 @@ impl OutputSweep {
             .for_each(|(_, group)| group.remove());
     }
 
-    fn settle(&mut self, record: &ProgramRecord) {
-        if record.directory().is_dir() {
-            self.settle_live(record);
-        } else {
-            self.settle_abandoned(record);
-        }
-    }
-
     fn settle_live(&mut self, record: &ProgramRecord) {
         let mut keys = self.inventory.dependency_keys(record);
         keys.extend(self.inventory.program_keys(record));
         if self.fits(&keys) || record.is_building() {
             self.keep(keys);
         } else {
+            self.is_full = true;
             self.drop_record(record, keys);
         }
     }
@@ -73,7 +74,7 @@ impl OutputSweep {
     }
 
     fn fits(&self, keys: &BTreeSet<String>) -> bool {
-        self.kept_bytes + self.added_bytes(keys) <= self.maximum_bytes
+        !self.is_full && self.kept_bytes + self.added_bytes(keys) <= self.maximum_bytes
     }
 
     fn keep(&mut self, keys: BTreeSet<String>) {

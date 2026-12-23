@@ -27,6 +27,10 @@ impl<'n> OutputName<'n> {
         self.unit
     }
 
+    pub fn stem(&self) -> &'n str {
+        self.stem
+    }
+
     pub fn programs(&self, profile: &str) -> Vec<String> {
         Self::programs_of_stem(profile, self.stem)
     }

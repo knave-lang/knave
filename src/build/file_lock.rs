@@ -22,6 +22,10 @@ impl FileLock {
         Ok(locked.then_some(Self { _file: file }))
     }
 
+    pub fn is_held(path: &Path) -> bool {
+        File::open(path).is_ok_and(|file| matches!(Self::try_lock(&file), Ok(false)))
+    }
+
     fn open(path: &Path) -> io::Result<File> {
         OpenOptions::new()
             .create(true)

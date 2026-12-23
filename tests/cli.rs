@@ -936,6 +936,42 @@ exit 101
             .collect()
     }
 
+    fn age(path: &Path, days: u64) {
+        if path.is_dir() {
+            for entry in fs::read_dir(path).expect("the sandbox lists directories") {
+                Self::age(&entry.expect("the sandbox lists its entries").path(), days);
+            }
+        }
+        let time = std::time::SystemTime::now() - Duration::from_secs(days * 24 * 60 * 60);
+        fs::File::open(path)
+            .and_then(|file| file.set_modified(time))
+            .expect("the sandbox sets times");
+    }
+
+    fn assert_an_old_dependency_stays(self) {
+        let build = || {
+            self.compiler_in("app", &["build"]).assert_exit_code(0);
+        };
+        let fingerprints = || {
+            let mut entries: Vec<_> = fs::read_dir(self.shared_target().join("debug/.fingerprint"))
+                .expect("the shared target holds fingerprints")
+                .map(|entry| {
+                    let path = entry.expect("the sandbox lists its entries").path();
+                    let written = fs::metadata(&path).and_then(|metadata| metadata.modified());
+                    (path, written.expect("the sandbox reads times"))
+                })
+                .collect();
+            entries.sort();
+            entries
+        };
+        Self::age(&self.directory.join("answer"), 60);
+        build();
+        Self::age(&self.shared_target().join("debug"), 30);
+        let built = fingerprints();
+        build();
+        assert_eq!(fingerprints(), built);
+    }
+
     fn build_in_a_copy_of_app(&self, copy: &str) -> Outcome {
         Self::copy_tree(&self.directory.join("app"), &self.directory.join(copy));
         let mut command = self.command(Path::new(Self::COMPILER), &["build"]);
@@ -12378,6 +12414,56 @@ fn a_crate_build_removes_the_output_that_an_earlier_version_left() {
     sandbox.compiler_in("app", &["build"]).assert_exit_code(0);
     let left: Vec<&PathBuf> = old_output.iter().filter(|path| path.exists()).collect();
     assert!(left.is_empty(), "{left:?}");
+}
+
+#[test]
+fn a_crate_build_removes_old_output_even_when_it_cannot_write_its_record() {
+    let sandbox = Sandbox::admitted("crate_full_disk").with_fixture_tree("crates");
+    let old_output = Sandbox::leave_old_output(&sandbox.shared_target());
+    let records = sandbox
+        .shared_target()
+        .join(format!("{}-programs", Language::NAME));
+    fs::write(records, "").expect("the sandbox accepts files");
+    let build = sandbox.compiler_in("app", &["build"]);
+    let stderr = build.assert_exit_code(2).stderr();
+    assert!(
+        stderr.starts_with("error: cannot record what the build uses in the shared target"),
+        "{stderr}"
+    );
+    assert!(old_output.iter().all(|path| !path.exists()));
+}
+
+#[test]
+fn an_old_dependency_with_a_build_script_stays_while_a_project_uses_it() {
+    Sandbox::admitted("crate_old_build_script")
+        .with_fixture_tree("crates")
+        .with_file("answer/build.rs", "fn main() {}\n")
+        .assert_an_old_dependency_stays();
+}
+
+#[test]
+fn an_old_dependency_whose_files_have_no_hash_stays_while_a_project_uses_it() {
+    let sandbox = Sandbox::admitted("crate_old_cdylib").with_fixture_tree("crates");
+    let manifest = sandbox.written_file("answer/Cargo.toml");
+    sandbox
+        .with_file(
+            "answer/Cargo.toml",
+            &manifest.replace("[lib]\n", "[lib]\ncrate-type = [\"cdylib\", \"rlib\"]\n"),
+        )
+        .assert_an_old_dependency_stays();
+}
+
+#[test]
+fn a_user_cargo_build_dir_keeps_no_output_out_of_the_shared_target() {
+    let sandbox = Sandbox::admitted("crate_own_build_dir").with_fixture_tree("crates");
+    let own_build = sandbox.directory.join("own-build");
+    let mut command = sandbox.command(Path::new(Sandbox::COMPILER), &["build"]);
+    command
+        .current_dir(sandbox.directory.join("app"))
+        .env("CARGO_BUILD_BUILD_DIR", &own_build);
+    Outcome::of(&mut command).assert_exit_code(0);
+    assert!(!own_build.exists());
+    assert_eq!(sandbox.programs_in_the_shared_target().len(), 1);
 }
 
 #[test]

@@ -25,6 +25,7 @@ pub(super) struct CodeWalk<'w, 'p> {
     templates: CalledTemplates<'p>,
     held: FxHashMap<BindingId, &'p TypedExpr>,
     run: FxHashSet<*const TypedLambda>,
+    unfinished: FxHashSet<*const TypedExpr>,
     code: CompiledCode,
     reach: Reach,
 }
@@ -41,6 +42,7 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
             templates: CalledTemplates::new(program, implementations),
             held: FxHashMap::default(),
             run: FxHashSet::default(),
+            unfinished: FxHashSet::default(),
             code: CompiledCode::default(),
             reach: Reach::Compiled,
         }
@@ -118,7 +120,7 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
             TypedControl::Block(block) => self.enter_block(block),
             TypedControl::If(test, then, otherwise) => {
                 self.enter(test);
-                self.enter_branches([then, otherwise], |walk, branch| walk.enter(branch));
+                self.enter_branches([&**then, &**otherwise], Self::enter_result);
             }
             TypedControl::Match(matched) => {
                 self.enter(&matched.value);
@@ -152,8 +154,15 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
                     self.enter(value);
                     self.held.insert(binder.binding, value);
                 }
-                TypedBodyItem::Expr(expr) => self.enter(expr),
+                TypedBodyItem::Expr(expr) => self.enter_result(expr),
             }
+        }
+    }
+
+    fn enter_result(&mut self, result: &'p TypedExpr) {
+        self.enter(result);
+        if self.reach == Reach::PastAPossibleEnd {
+            self.unfinished.insert(result);
         }
     }
 
@@ -177,10 +186,16 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
             TypedExprKind::Fn(lambda) => self.run_lambda(lambda),
             TypedExprKind::Borrow(_, inner) | TypedExprKind::Deref(inner) => self.run(inner),
             TypedExprKind::Control(control) => {
-                self.enter_branches(control.reachable_results(), Self::run);
+                self.enter_branches(control.reachable_results(), Self::run_finished);
             }
             TypedExprKind::Call(callee, _) => self.run_lazy(callee, function),
             _ => {}
+        }
+    }
+
+    fn run_finished(&mut self, result: &'p TypedExpr) {
+        if !self.unfinished.contains(&std::ptr::from_ref(result)) {
+            self.run(result);
         }
     }
 
@@ -415,6 +430,33 @@ mod tests {
         for run in ["(f)", "(if flag (f) (f))"] {
             let body = format!("(let (f {chosen}) (println {run}))");
             assert!(WalkedBody::compiles_the_marked_call(&body), "{body}");
+        }
+    }
+
+    #[test]
+    fn a_function_that_a_branch_chooses_past_a_possible_end_shows_no_use() {
+        for body in [
+            r#"(let (f (if flag (do (one 1) (fn () (marked 1))) (fn () (str "")))) (println (f)))"#,
+            r#"(let (f (if flag (fn () (str "")) (do (one 1) (fn () (marked 1))))) (println (f)))"#,
+            r#"(let (g (fn () (marked 1)) f (if flag (do (one 1) g) (fn () (str "")))) (println (f)))"#,
+            r#"(let (f (if flag (let (n (one 1) g (fn () (marked 1))) g) (fn () (str "")))) (println (f)))"#,
+            r#"(let (f (if flag (do (stop) (fn () (marked 1))) (fn () (str "")))) (println (f)))"#,
+            r#"(let (f (match flag (true (do (one 1) (fn () (marked 1)))) (false (fn () (str ""))))) (println (f)))"#,
+            r#"(println (call-it (if flag (do (one 1) (fn () (marked 1))) (fn () (str "")))))"#,
+            r#"(println ((if flag (do (one 1) (fn () (marked 1))) (fn () (str "")))))"#,
+        ] {
+            assert!(!WalkedBody::compiles_the_marked_call(body), "{body}");
+        }
+    }
+
+    #[test]
+    fn a_function_that_a_branch_chooses_after_code_that_goes_on_is_compiled() {
+        for body in [
+            r#"(let (f (if flag (do (println 1) (fn () (marked 1))) (fn () (str "")))) (println (f)))"#,
+            r#"(let (f (if flag (do (one 1) (fn () (str ""))) (fn () (marked 1)))) (println (f)))"#,
+            r#"(let (g (fn () (marked 1)) f (if flag (do (one 1) g) g)) (println (f)))"#,
+        ] {
+            assert!(WalkedBody::compiles_the_marked_call(body), "{body}");
         }
     }
 

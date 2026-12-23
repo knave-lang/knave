@@ -7,6 +7,7 @@ use super::escaping_loans::EscapingLoans;
 use super::keeper::Keeper;
 use super::kept_loan::{KeptBorrow, KeptLoan};
 use super::labeled_spans::LabeledSpans;
+use super::lent_local::LentLocal;
 use super::loan_reports::{DroppedValueReport, LoanReports};
 use super::loan_rules::LoanRules;
 use crate::diagnostic::Diagnostic;
@@ -129,10 +130,12 @@ impl<'p> LoanConflicts<'p> {
         let returned = outliving.returned_temporaries().into_iter();
         let kept = outliving.kept_loans().into_iter();
         let stored = (outliving.places_stored_outside().into_iter()).filter_map(|stored| {
-            Some(KeptLoan {
+            let owner = owned.binder(stored.place.root())?;
+            let lent = LentLocal::of(owner, &self.rules);
+            (lent.drops_what_it_lends(stored.place.place())).then_some(KeptLoan {
                 lent: KeptBorrow::Local {
                     place: stored.place,
-                    owner: owned.of(stored.place.root())?.span(),
+                    owner: owner.span,
                     built_at: None,
                 },
                 keeper: Keeper::Value(stored.target),

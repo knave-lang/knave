@@ -36,6 +36,7 @@ mod labeled_spans;
 mod layer_placement;
 mod lender;
 mod lending;
+mod lent_local;
 mod lent_owner;
 mod lent_place;
 mod lent_temporaries;

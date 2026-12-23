@@ -26,6 +26,10 @@ impl<'e> OwnedValues<'e> {
         Some(self.owned_by(binding)?.dropped)
     }
 
+    pub fn binder(&self, binding: BindingId) -> Option<&'e TypedBinder> {
+        Some(self.owned_by(binding)?.binder)
+    }
+
     pub fn unless_held_as_view(
         &self,
         binding: BindingId,

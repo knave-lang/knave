@@ -1,0 +1,97 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defstruct view
+  :text (ref string))
+
+(defn text-of (v) (:text v))
+
+(defn in-a-let (names)
+  (local lengths (vec))
+  (for-each (iter names)
+    (fn (name)
+      (let (text name)
+        (push! lengths (fn () (len text))))))
+  (println (len lengths)))
+
+(defn in-a-local (names)
+  (local lengths (vec))
+  (for-each (iter names)
+    (fn (name)
+      (local text name)
+      (push! lengths (fn () (len text)))))
+  (println (len lengths)))
+
+(defn over-an-item (names)
+  (local lengths (vec))
+  (for-each (range 0 2)
+    (fn (i)
+      (let (text (at names i))
+        (push! lengths (fn () (len text))))))
+  (println (len lengths)))
+
+(defn over-the-whole-vector (names)
+  (local lengths (vec))
+  (for-each (range 0 2)
+    (fn (_i)
+      (let (all (ref names))
+        (push! lengths (fn () (len all))))))
+  (println (len lengths)))
+
+(defn over-a-field (cars)
+  (local years (vec))
+  (for-each (iter cars)
+    (fn (c)
+      (let (seen c)
+        (push! years (fn () (+ 1 (:year seen)))))))
+  (println (len years)))
+
+(defn over-half-of-a-pair (names)
+  (local lengths (vec))
+  (for-each (iter names)
+    (fn (name)
+      (let (half (pair name 1))
+        (push! lengths
+          (fn () (len (first half)))))))
+  (println (len lengths)))
+
+(defn over-a-match-binder (names)
+  (local lengths (vec))
+  (for-each (iter names)
+    (fn (name)
+      (match (some name)
+        ((some text) (push! lengths (fn () (len text))))
+        (none (do)))))
+  (println (len lengths)))
+
+(defn in-a-named-closure (names)
+  (local lengths (vec))
+  (local add
+    (fn (i)
+      (let (text (at names i))
+        (push! lengths (fn () (len text))))))
+  (add 1)
+  (println (len lengths)))
+
+(defn through-a-stored-reference (names)
+  (local texts (vec))
+  (for-each (range 0 2)
+    (fn (i)
+      (let (held (->view :text (at names i)))
+        (push! texts (text-of held)))))
+  (println (len (at texts 1))))
+
+(defn main ()
+  (local names (vec (str "a") (str "bb")))
+  (local cars
+    (vec (->car :make (str "Leaf") :year 2020)))
+  (in-a-let names)
+  (in-a-local names)
+  (over-an-item names)
+  (over-the-whole-vector names)
+  (over-a-field cars)
+  (over-half-of-a-pair names)
+  (over-a-match-binder names)
+  (in-a-named-closure names)
+  (through-a-stored-reference names))

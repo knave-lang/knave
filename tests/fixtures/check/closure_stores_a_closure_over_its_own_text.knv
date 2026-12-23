@@ -1,0 +1,7 @@
+(defn main ()
+  (local lengths (vec))
+  (for-each (range 0 2)
+    (fn (_i)
+      (let (text (str "Leaf"))
+        (push! lengths (fn () (len text))))))
+  (println (len lengths)))

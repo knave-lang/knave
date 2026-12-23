@@ -1,6 +1,6 @@
 use super::control_flow_graph::ControlFlowGraph;
+use super::lent_local::LentLocal;
 use super::loan_id::LoanId;
-use super::loan_place::{LoanPlace, RootTie};
 use super::loan_rules::LoanRules;
 use super::loan_table::LoanTable;
 use super::outlived_loans::OutlivedLoans;
@@ -21,7 +21,7 @@ pub struct ScopeStart {
 
 pub struct ScopeLocal {
     owner: LocalOwner,
-    holds_a_borrow: bool,
+    lent: LentLocal,
 }
 
 impl ScopeLocal {
@@ -33,25 +33,13 @@ impl ScopeLocal {
                 built_at: None,
                 may_be_read_past: false,
             },
-            holds_a_borrow: rules.borrow_holding_types().include(&binder.ty),
+            lent: LentLocal::of(binder, rules),
         }
     }
 
     pub fn built_at(mut self, span: Span) -> Self {
         self.owner.built_at = Some(span);
         self
-    }
-
-    fn may_be_read_past_by(&self, place: &LoanPlace) -> bool {
-        self.holds_a_borrow && place.tie() == RootTie::Lent
-    }
-
-    fn is_lent_by(&self, place: &LoanPlace) -> bool {
-        self.owner.binding == place.root()
-            && match place.tie() {
-                RootTie::Outlives => false,
-                RootTie::Lent | RootTie::Captured => true,
-            }
     }
 }
 
@@ -157,11 +145,11 @@ impl<'b> DropScope<'b> {
             .filter_map(|index| {
                 let loan = LoanId::new(index);
                 let place = self.loans.loan(loan).lending()?.lent().place();
-                let local = locals.iter().find(|local| local.is_lent_by(place))?;
+                let local = locals.iter().find(|local| local.lent.lends(place))?;
                 (!kept.contains(&local.owner.binding)).then_some(DroppedLoan {
                     loan,
                     value: DroppedOwner::Local(LocalOwner {
-                        may_be_read_past: local.may_be_read_past_by(place),
+                        may_be_read_past: local.lent.may_be_read_past_by(place),
                         ..local.owner
                     }),
                 })

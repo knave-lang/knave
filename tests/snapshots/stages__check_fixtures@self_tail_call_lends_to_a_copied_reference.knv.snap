@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/self_tail_call_lends_to_a_copied_reference.knv
+---
+error[L0506]: `previous` is taken as a copy, so this borrow cannot pass
+ --> check/self_tail_call_lends_to_a_copied_reference.knv:8:25
+  |
+8 |     (drop-text previous (ref current) (- count 1))))
+  |                         ^^^^^^^^^^^^^ this passes a borrow
+  |
+  = note: the callee's body decides whether the parameter takes a borrow
+  = help: pass the value without `ref`, or write the parameter's type
+  = note: run `knave doc L0506` for an explanation

@@ -3,6 +3,7 @@ use super::lent_temporaries::LentTemporaries;
 use super::stored_references::StoredReferences;
 use super::type_memo::TypeMemo;
 use crate::ownership::call_ties::CallTies;
+use crate::ownership::copied_parameters::CopiedParameters;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
 use crate::ownership::update_bases::UpdateBases;
@@ -50,6 +51,10 @@ impl<'p> LoanRules<'p> {
 
     pub fn update_bases(&self) -> UpdateBases<'_> {
         UpdateBases::new(self.program.declarations.types().structs(), &self.copy)
+    }
+
+    pub fn copied_parameters(&self) -> CopiedParameters<'_, 'p> {
+        CopiedParameters::new(self.program, &self.copy)
     }
 
     pub fn stored_references(&self) -> StoredReferences<'_> {

@@ -165,7 +165,7 @@ impl<'w> BodyWalk<'w> {
         let read = self.place_root(inner, at);
         let stored = self.rules().stored_references();
         let held = stored.held_by_a_borrow_of(inner, read.held);
-        match stored.parts().place_of(inner) {
+        match stored.parts().place_behind(kind, inner) {
             Some(place) => {
                 let lending = Lending::new(place, <dyn LoanKind>::of(kind), inner.span);
                 self.lend(Walked::holding(read.end, held), lending)

@@ -29,6 +29,7 @@ mod closure_results;
 mod closure_sinking;
 mod closure_value;
 mod constant_values;
+mod copied_parameters;
 mod copied_reads;
 mod deferred_closure_locals;
 mod deferred_temporaries;

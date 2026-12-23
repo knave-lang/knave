@@ -1,0 +1,8 @@
+(type go! (fn (i64 (ref i64) i64) unit))
+
+(defn go! (a b n)
+  (println b)
+  (if (= n 0) (do) (go! 9 a (- n 1))))
+
+(defn main ()
+  (go! 1 2 2))

@@ -1,0 +1,11 @@
+(defn grow! (make model count)
+  (println (len make))
+  (set! model (str model "x"))
+  (if (= count 0)
+    (do)
+    (recur (ref model) make (- count 1))))
+
+(defn main ()
+  (local make (str "Leaf"))
+  (local model (str "Bolt"))
+  (grow! make model 2))

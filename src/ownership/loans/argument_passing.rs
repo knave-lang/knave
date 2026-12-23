@@ -57,8 +57,28 @@ impl dyn Passing {
         }
     }
 
+    pub fn into_next_turn(
+        argument: &TypedArgument,
+        parameter: &Type,
+        rules: &LoanRules<'_>,
+    ) -> &'static dyn Passing {
+        if argument.is_written_through(parameter) {
+            <dyn Passing>::owned(argument, rules)
+        } else {
+            <dyn Passing>::of(argument, Some(parameter), rules)
+        }
+    }
+
     fn unadjusted(argument: &TypedArgument, rules: &LoanRules<'_>) -> &'static dyn Passing {
-        if argument.borrow == Borrow::None && rules.moves(&argument.value.ty) {
+        if argument.borrow == Borrow::None {
+            <dyn Passing>::owned(argument, rules)
+        } else {
+            &Holds
+        }
+    }
+
+    fn owned(argument: &TypedArgument, rules: &LoanRules<'_>) -> &'static dyn Passing {
+        if rules.moves(&argument.value.ty) {
             &Moves
         } else {
             &Holds

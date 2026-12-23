@@ -1,4 +1,4 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace};
 use crate::core::BindingId;
@@ -12,7 +12,7 @@ use crate::types::{
 pub struct TailLoop {
     function: Option<BindingId>,
     params: Vec<BindingId>,
-    borrowed_mutably: FxHashSet<BindingId>,
+    param_types: FxHashMap<BindingId, Type>,
     reassigned: FxHashSet<BindingId>,
 }
 
@@ -31,16 +31,13 @@ impl TailLoop {
         if calls.arguments().is_empty() {
             return None;
         }
-        let borrowed_mutably = lambda
-            .params
-            .iter()
-            .filter(|param| matches!(param.ty, Type::Mut(..)))
-            .map(|param| param.binding)
+        let param_types = (lambda.params.iter())
+            .map(|param| (param.binding, param.ty.clone()))
             .collect();
         let mut tail_loop = Self {
             function,
             params,
-            borrowed_mutably,
+            param_types,
             reassigned: FxHashSet::default(),
         };
         tail_loop.reassigned = tail_loop.reassigned_params(calls.arguments());
@@ -63,7 +60,7 @@ impl TailLoop {
     }
 
     fn writes_through(&self, param: BindingId, argument: &TypedArgument) -> bool {
-        self.borrowed_mutably.contains(&param) && !argument.value.ty.is_reference()
+        (self.param_types.get(&param)).is_some_and(|ty| argument.is_written_through(ty))
     }
 
     pub fn reassigns(&self, param: BindingId) -> bool {

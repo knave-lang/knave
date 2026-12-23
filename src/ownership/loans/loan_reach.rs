@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::body_record::BodyRecord;
 use super::loan_id::LoanId;
+use super::loan_place::RootTie;
 use super::point_id::PointId;
 use crate::core::BindingId;
 
@@ -22,11 +23,20 @@ impl<'b> LoanReach<'b> {
             if passed == point {
                 return true;
             }
-            if reached.insert(passed) && !self.is_replaced(holder, passed) {
+            let continues = !self.is_replaced(holder, passed) && !self.loses_its_reference(passed);
+            if reached.insert(passed) && continues {
                 pending.extend(self.record.graph.facts(passed).successors());
             }
         }
         false
+    }
+
+    fn loses_its_reference(&self, point: PointId) -> bool {
+        let lending = self.record.loans.loan(self.loan).lending();
+        lending.is_some_and(|lending| {
+            let place = lending.lent().place();
+            place.tie() == RootTie::Outlives && self.record.graph.defines(point, place.root())
+        })
     }
 
     fn is_replaced(&self, holder: BindingId, point: PointId) -> bool {

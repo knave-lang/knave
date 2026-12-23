@@ -90,7 +90,11 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         arguments: &'w [TypedArgument],
         at: PointId,
     ) -> PointId {
-        let (point, passed) = self.passed(parameters, arguments, at);
+        let rules = self.walk.rules();
+        let passings = (arguments.iter().zip(parameters))
+            .map(|(argument, parameter)| <dyn Passing>::of(argument, Some(&parameter.ty), rules))
+            .collect();
+        let (point, passed) = self.passed(arguments, passings, at);
         self.define(point, parameters, passed);
         point
     }
@@ -101,25 +105,29 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         arguments: &'w [TypedArgument],
         at: PointId,
     ) -> PointId {
-        let (point, mut passed) = self.passed(parameters, arguments, at);
-        self.lend_temporaries(&mut passed, arguments, point);
+        let rules = self.walk.rules();
+        let passings = (arguments.iter().zip(parameters))
+            .map(|(argument, parameter)| {
+                <dyn Passing>::into_next_turn(argument, &parameter.ty, rules)
+            })
+            .collect();
+        let (point, mut passed) = self.passed(arguments, passings, at);
+        let lent = (passed.iter_mut().zip(arguments).zip(parameters))
+            .filter(|((_, argument), parameter)| !argument.is_written_through(&parameter.ty))
+            .map(|(lent, _)| lent);
+        self.lend_temporaries(lent, point);
         self.define(point, parameters, passed);
         point
     }
 
     fn passed(
         &mut self,
-        parameters: &'w [TypedBinder],
         arguments: &'w [TypedArgument],
+        passings: Vec<&'static dyn Passing>,
         at: PointId,
     ) -> (PointId, Vec<PassedHoldings>) {
-        let rules = self.walk.rules();
-        let passings = arguments
-            .iter()
-            .zip(parameters)
-            .map(|(argument, parameter)| <dyn Passing>::of(argument, Some(&parameter.ty), rules))
-            .collect();
-        let values = ArgumentValues::new(arguments, passings, rules.stored_references());
+        let stored = self.walk.rules().stored_references();
+        let values = ArgumentValues::new(arguments, passings, stored);
         let evaluated = values.evaluate(self.walk, at);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
@@ -127,14 +135,13 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         (point, passed)
     }
 
-    fn lend_temporaries(
+    fn lend_temporaries<'p>(
         &mut self,
-        passed: &mut [PassedHoldings],
-        arguments: &'w [TypedArgument],
+        lent: impl Iterator<Item = (&'p mut PassedHoldings, &'w TypedArgument)>,
         point: PointId,
     ) {
         let temporaries = LentTemporaries::from(self.walk.rules());
-        for (passed, argument) in passed.iter_mut().zip(arguments) {
+        for (passed, argument) in lent {
             if let Some(temporary) = temporaries.lent_by(argument) {
                 let lent = LentTemporaryValue {
                     built: temporary.span,
@@ -146,9 +153,11 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
     }
 
     fn define(&mut self, point: PointId, parameters: &[TypedBinder], passed: Vec<PassedHoldings>) {
-        let holding = self.walk.rules().borrow_holding_types();
+        let rules = self.walk.rules();
+        let holding = rules.borrow_holding_types();
+        let copied = rules.copied_parameters();
         for (parameter, passed) in parameters.iter().zip(passed) {
-            let held = if holding.include(&parameter.ty) {
+            let held = if holding.include(&parameter.ty) && !copied.include(parameter) {
                 passed.into_all()
             } else {
                 Holdings::default()

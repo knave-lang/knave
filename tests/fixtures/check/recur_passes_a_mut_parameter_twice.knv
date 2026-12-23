@@ -1,0 +1,11 @@
+(defn fill! (years other count)
+  (push! years count)
+  (println (len other))
+  (if (= count 0)
+    (do)
+    (recur other other (- count 1))))
+
+(defn main ()
+  (local years (vec 1))
+  (local other (vec 2))
+  (fill! years other 2))

@@ -1,0 +1,58 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn fill! (years count)
+  (push! years count)
+  (if (= count 0)
+    (len years)
+    (fill! years (- count 1))))
+
+(defn trade! (left right count)
+  (push! left count)
+  (if (= count 0)
+    (len left)
+    (trade! right left (- count 1))))
+
+(defn refill! (years count)
+  (push! years count)
+  (if (= count 0)
+    (len years)
+    (refill! (mut years) (- count 1))))
+
+(defn collect-makes! (makes car count)
+  (push! makes (:make car))
+  (if (= count 0)
+    (len makes)
+    (collect-makes! makes car (- count 1))))
+
+(defn climb! (height count)
+  (set! height (+ height count))
+  (if (= count 0)
+    height
+    (climb! 7 (- count 1))))
+
+(defn show-previous (current previous count)
+  (println previous)
+  (if (= count 0)
+    (do)
+    (show-previous 9 current (- count 1))))
+
+(defn show-present (current previous count)
+  (println (some? current) (some? previous))
+  (if (= count 0)
+    (do)
+    (show-present none current (- count 1))))
+
+(defn main ()
+  (local years (vec 1))
+  (local other (vec 2 3))
+  (println (fill! years 2) (trade! years other 3))
+  (println (refill! years 1) (len other))
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local makes (vec))
+  (println (collect-makes! makes c 1) (at makes 1))
+  (local height 1)
+  (println (climb! height 2) height)
+  (show-previous 1 2 2)
+  (show-present (some 3) (some 4) 1))

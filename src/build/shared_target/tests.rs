@@ -655,3 +655,15 @@ fn output_that_was_too_new_to_remove_is_a_reason_to_sweep() {
         assert!(!fixture.output(name).exists(), "{name}");
     }
 }
+
+#[test]
+fn a_deleted_project_that_a_sweep_did_not_settle_is_a_reason_to_sweep() {
+    let fixture = SharedTargetFixture::new("mark_unsettled");
+    fixture.build(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.delete_project(SharedTargetFixture::FIRST);
+    fixture.wait_for_a_later_time();
+    fixture.sweep_before_building(SharedTargetFixture::FIRST, SharedTarget::MAXIMUM_BYTES);
+    assert!(fixture.holds_first());
+    fixture.sweep();
+    assert!(!fixture.holds_first());
+}

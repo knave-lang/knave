@@ -13,6 +13,7 @@ pub struct OutputSweep {
     kept: BTreeSet<String>,
     kept_bytes: u64,
     dropped: BTreeSet<String>,
+    settled_abandoned: BTreeSet<String>,
     is_full: bool,
 }
 
@@ -27,6 +28,7 @@ impl OutputSweep {
             kept: BTreeSet::new(),
             kept_bytes: 0,
             dropped: BTreeSet::new(),
+            settled_abandoned: BTreeSet::new(),
             is_full: false,
         }
     }
@@ -44,7 +46,7 @@ impl OutputSweep {
         self.settle_all(others);
         self.remove_unkept();
         if self.leaves_nothing_to_remove_later() {
-            self.records.sweep_mark().write(&self.records.abandoned());
+            self.records.sweep_mark().write(&self.settled_abandoned);
         }
     }
 
@@ -108,6 +110,7 @@ impl OutputSweep {
             self.drop_record(record, dependencies);
         } else {
             self.keep(dependencies);
+            self.settled_abandoned.insert(record.program().to_string());
         }
     }
 

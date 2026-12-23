@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use rustc_hash::FxHashSet;
 
@@ -7,21 +7,29 @@ use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::{ClosureFacts, ClosureKind};
 
+#[derive(Clone, Copy)]
+struct CaptureMove {
+    span: Span,
+    copying: Copying,
+}
+
 #[derive(Clone, Default)]
 pub(super) struct CaptureReport {
-    moved: BTreeMap<BindingId, Span>,
-    surely_moved: BTreeSet<BindingId>,
+    moved: BTreeMap<BindingId, CaptureMove>,
     changed: BTreeMap<BindingId, Span>,
 }
 
 impl CaptureReport {
     pub(super) fn take(&mut self, binding: BindingId, span: Span, copying: Copying) {
         if copying != Copying::Copies {
-            self.moved.entry(binding).or_insert(span);
+            self.add_move(binding, CaptureMove { span, copying });
         }
-        if copying == Copying::Moves {
-            self.surely_moved.insert(binding);
-        }
+    }
+
+    fn add_move(&mut self, binding: BindingId, found: CaptureMove) {
+        (self.moved.entry(binding))
+            .and_modify(|known| known.copying = known.copying.max(found.copying))
+            .or_insert(found);
     }
 
     pub(super) fn change(&mut self, binding: BindingId, span: Span) {
@@ -29,10 +37,9 @@ impl CaptureReport {
     }
 
     pub(super) fn merge(&mut self, other: Self) {
-        for (binding, span) in other.moved {
-            self.moved.entry(binding).or_insert(span);
+        for (binding, found) in other.moved {
+            self.add_move(binding, found);
         }
-        self.surely_moved.extend(other.surely_moved);
         for (binding, span) in other.changed {
             self.change(binding, span);
         }
@@ -40,25 +47,18 @@ impl CaptureReport {
 
     pub(super) fn outside(&self, own: &FxHashSet<BindingId>) -> Self {
         Self {
-            moved: Self::spans_outside(&self.moved, own),
-            surely_moved: self.surely_moved_outside(own),
-            changed: Self::spans_outside(&self.changed, own),
+            moved: Self::entries_outside(&self.moved, own),
+            changed: Self::entries_outside(&self.changed, own),
         }
     }
 
-    fn spans_outside(
-        spans: &BTreeMap<BindingId, Span>,
+    fn entries_outside<Entry: Copy>(
+        entries: &BTreeMap<BindingId, Entry>,
         own: &FxHashSet<BindingId>,
-    ) -> BTreeMap<BindingId, Span> {
-        (spans.iter())
+    ) -> BTreeMap<BindingId, Entry> {
+        (entries.iter())
             .filter(|(binding, _)| !own.contains(binding))
-            .map(|(binding, span)| (*binding, *span))
-            .collect()
-    }
-
-    fn surely_moved_outside(&self, own: &FxHashSet<BindingId>) -> BTreeSet<BindingId> {
-        (self.surely_moved.iter().copied())
-            .filter(|binding| !own.contains(binding))
+            .map(|(binding, entry)| (*binding, *entry))
             .collect()
     }
 
@@ -71,10 +71,10 @@ impl CaptureReport {
     }
 
     fn kind_when_taken(&self) -> ClosureKind {
-        if self.surely_moved.is_empty() {
-            self.kind_without_moves()
-        } else {
+        if (self.moved.values()).any(|found| found.copying == Copying::Moves) {
             ClosureKind::FnOnce
+        } else {
+            self.kind_without_moves()
         }
     }
 
@@ -90,7 +90,9 @@ impl CaptureReport {
         facts.kind_when_taken = self.kind_when_taken();
         facts.changed_capture =
             (self.changed.first_key_value()).map(|(binding, span)| (*binding, *span));
-        facts.moved_captures = self.moved.into_iter().collect();
+        facts.moved_captures = (self.moved.into_iter())
+            .map(|(binding, found)| (binding, found.span))
+            .collect();
     }
 
     #[cfg(test)]

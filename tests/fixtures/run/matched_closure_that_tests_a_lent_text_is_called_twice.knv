@@ -1,0 +1,13 @@
+(defstruct car
+  :name string
+  :year int)
+
+(defn main ()
+  (local c (->car (str "Civic") 2020))
+  (local held (pair (ref c) 1))
+  (match (some (fn ()
+                 (match held
+                   ((pair (car :name "Civic") n) n)
+                   (_ 0))))
+    ((some known) (println (+ (known) (known))))
+    (none (println 0))))

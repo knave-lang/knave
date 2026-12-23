@@ -2,27 +2,27 @@ use std::borrow::Borrow;
 
 use super::copying::Copying;
 use super::undecided_copies::UndecidedCopies;
-use crate::types::{
-    ClosureKind, CopyRules, SingleInstantiations, Type, TypeDeclarations, TypedProgram,
-};
+use crate::types::{ClosureKind, CopyRules, SingleInstantiations, Type, TypedProgram};
 
 pub struct InstantiatedCopies<'a> {
     copy: CopyRules<'a>,
-    types: &'a TypeDeclarations,
-    instantiations: &'a SingleInstantiations,
+    program: &'a TypedProgram,
 }
 
 impl<'a> InstantiatedCopies<'a> {
     pub fn new(program: &'a TypedProgram) -> Self {
         Self {
             copy: CopyRules::new(&program.declarations, &program.generics),
-            types: program.declarations.types(),
-            instantiations: &program.ownership.single_instantiations,
+            program,
         }
     }
 
     pub fn rules(&self) -> &CopyRules<'a> {
         &self.copy
+    }
+
+    pub(super) fn program(&self) -> &'a TypedProgram {
+        self.program
     }
 
     pub(super) fn of_type(&self, value: &Type) -> Copying {
@@ -51,21 +51,27 @@ impl<'a> InstantiatedCopies<'a> {
         match part {
             Type::Function(kind, _, _) => Some(*kind == ClosureKind::Fn),
             Type::Generic(generic) => {
-                let instance = self.instantiations.type_of(*generic)?;
+                let instance = self.instantiations().type_of(*generic)?;
                 (self.of_type(instance) != Copying::Moves).then_some(true)
             }
-            _ => (UndecidedCopies::new(&self.copy, self.types).include(part)).then_some(true),
+            _ => (UndecidedCopies::new(&self.copy, self.program.declarations.types())
+                .include(part))
+            .then_some(true),
         }
+    }
+
+    fn instantiations(&self) -> &'a SingleInstantiations {
+        &self.program.ownership.single_instantiations
     }
 
     fn is_instantiated_at_copy(&self, part: &Type) -> Option<bool> {
         let Type::Generic(generic) = part else {
             return None;
         };
-        if self.instantiations.is_undecided(*generic) {
+        if self.instantiations().is_undecided(*generic) {
             return Some(true);
         }
-        let instance = self.instantiations.type_of(*generic)?;
+        let instance = self.instantiations().type_of(*generic)?;
         self.copy.is_copy(instance).then_some(true)
     }
 }

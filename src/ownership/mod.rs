@@ -187,6 +187,7 @@ mod sunk_closures;
 mod taken_fields;
 mod taken_parts;
 mod taken_whole;
+mod tested_parts;
 mod text;
 mod tied_parts;
 mod trait_slices;

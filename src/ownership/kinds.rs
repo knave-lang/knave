@@ -32,6 +32,7 @@ use super::read_usage::ReadUsage;
 use super::received::Received;
 use super::required_kinds::RequiredKinds;
 use super::subtree::Subtree;
+use super::tested_parts::TestedParts;
 use super::update_bases::UpdateBases;
 use super::use_counts::UseCounts;
 use crate::core::{BindingArena, BindingId, FieldLabel, ReferenceKind};
@@ -295,9 +296,10 @@ impl<'a> ClosureKinds<'a> {
 
     fn scan_moved_field(&mut self, read: &TypedExpr, own: &FxHashSet<BindingId>) -> CaptureReport {
         match read.field_place() {
-            Some(place) if ReadUsage::Move.may_move_field(read, &place) => self
-                .take_place(&place, read.span, self.copy.of_type(&read.ty))
-                .outside(own),
+            Some(place) if own.contains(&place.root) => CaptureReport::default(),
+            Some(place) if ReadUsage::Move.may_move_field(read, &place) => {
+                self.take_place(&place, read.span, self.copy.of_type(&read.ty))
+            }
             _ => self.scan_nested(read, &read.kind, own),
         }
     }
@@ -429,7 +431,8 @@ impl<'a> ClosureKinds<'a> {
         own: &FxHashSet<BindingId>,
     ) -> CaptureReport {
         let mut report = match base.field_place() {
-            Some(place) => self.record_unlisted_moves(&place, base.span, update, fields, own),
+            Some(place) if own.contains(&place.root) => CaptureReport::default(),
+            Some(place) => self.record_unlisted_moves(&place, base.span, update, fields),
             None => self.scan_expression(base, own, ReadUsage::Move),
         };
         let values: Vec<&TypedExpr> = fields.iter().map(|(_, value)| value).collect();
@@ -443,12 +446,11 @@ impl<'a> ClosureKinds<'a> {
         span: Span,
         update: &TypedExpr,
         fields: &[(FieldLabel, TypedExpr)],
-        own: &FxHashSet<BindingId>,
     ) -> CaptureReport {
         let bases = UpdateBases::new(self.types.structs(), self.copy.rules());
         let unlisted = bases.unlisted_fields(update, fields);
         let copying = self.copy.of_parts(unlisted.iter().map(|(_, field)| field));
-        self.take_place(place, span, copying).outside(own)
+        self.take_place(place, span, copying)
     }
 
     fn take_place(&self, place: &FieldPlace, span: Span, copying: Copying) -> CaptureReport {
@@ -626,16 +628,19 @@ impl<'a> ClosureKinds<'a> {
         own: &FxHashSet<BindingId>,
     ) -> CaptureReport {
         match matched.value.field_place() {
+            Some(place) if own.contains(&place.root) => CaptureReport::default(),
             Some(place) if !matched.binds_whole_value() => {
-                let copying = self.copying_of_bound_parts(matched, held);
+                let copying = self.copying_of_matched_parts(matched, held);
                 self.take_place(&place, matched.value.span, copying)
-                    .outside(own)
             }
             _ => self.scan_expression(&matched.value, own, ReadUsage::Move),
         }
     }
 
-    fn copying_of_bound_parts(&self, matched: &TypedMatch, held: Option<&Type>) -> Copying {
+    fn copying_of_matched_parts(&self, matched: &TypedMatch, held: Option<&Type>) -> Copying {
+        if TestedParts::move_in(matched, self.copy.program()) {
+            return Copying::Moves;
+        }
         let patterns = matched.arms.iter().map(|arm| &arm.pattern);
         match held {
             Some(held) => {

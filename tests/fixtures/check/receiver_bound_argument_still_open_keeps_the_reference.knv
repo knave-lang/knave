@@ -1,0 +1,9 @@
+(def matched
+  (rust "{0}.eq(&{1}).then_some({1})"
+    (where ((a (partial-eq b)) b)
+      (fn ((ref a) b) (option b)))))
+
+(defn main ()
+  (local k 3)
+  (local r (ref k))
+  (println (some? (matched (ref r) 3))))

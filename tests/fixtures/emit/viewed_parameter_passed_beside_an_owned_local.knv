@@ -1,0 +1,14 @@
+(type same?
+  (where ((a eq))
+    (fn ((ref a) (ref a)) bool)))
+
+(defn same? (x y) (= x y))
+
+(type fig? (fn ((ref string)) bool))
+
+(defn fig? (name)
+  (let (fig (str "fig")) (same? name fig)))
+
+(defn main ()
+  (let (kiwi (str "kiwi"))
+    (println (fig? (ref kiwi)))))

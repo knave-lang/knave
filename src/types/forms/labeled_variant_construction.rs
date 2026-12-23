@@ -87,7 +87,7 @@ mod tests {
     };
     use crate::diagnostic::Diagnostic;
     use crate::types::expectation::Expectation;
-    use crate::types::field_order::FieldOrder;
+    use crate::types::fields::FieldOrder;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{Bindings, ExpectedChildTyping, ExpressionForm, VariantSites};
     use crate::types::problems::TypeProblems;

@@ -3,7 +3,7 @@
   :model str
   :year u16)
 
-(enum rule
+(defenum rule
   (keep (fn ((ref car)) bool))
   skip)
 

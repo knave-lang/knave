@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_returned_from_a_loop_copies_a_local_changed_later.knv
+---
+error[L0518]: `bonus` changes while `g` still borrows it
+ --> check/closure_returned_from_a_loop_copies_a_local_changed_later.knv:8:9
+  |
+7 |         (fn (y) (+ y i bonus)))))
+  |                        ----- `g` borrows `bonus` here
+8 |   (set! bonus 5)
+  |         ^^^^^ `bonus` changes here
+9 |   (println (g 2)))
+  |             - `g` is used here, after the change
+  |
+  = help: finish using `g` before changing `bonus`, or copy what you need out of `bonus` first
+  = note: run `knave doc L0518` for an explanation

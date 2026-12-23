@@ -114,27 +114,22 @@ mod tests {
         }
 
         fn last(&self) -> BindingId {
-            self.named("last-step")
+            self.source.binding_named("last-step")
         }
 
         fn middle(&self) -> BindingId {
-            self.named("middle-step")
+            self.source.binding_named("middle-step")
         }
 
         fn first(&self) -> BindingId {
-            self.named("first-step")
+            self.source.binding_named("first-step")
         }
 
         fn recursive_pair(&self) -> [BindingId; 2] {
-            [self.named("even-step"), self.named("odd-step")]
-        }
-
-        fn named(&self, name: &str) -> BindingId {
-            let bindings = &self.source.program().bindings;
-            bindings
-                .ids()
-                .find(|binding| bindings.get(*binding).name() == name)
-                .expect("the source defines the name")
+            [
+                self.source.binding_named("even-step"),
+                self.source.binding_named("odd-step"),
+            ]
         }
 
         fn is_blocked(&self, binding: BindingId) -> bool {
@@ -188,8 +183,8 @@ mod tests {
         let mut chain = CallChain::new();
         chain.outcomes.fail([chain.last()]);
         assert!(chain.fail_when_blocked(&chain.recursive_pair()));
-        assert!(chain.is_blocked(chain.named("calls-even")));
-        assert!(chain.is_blocked(chain.named("calls-odd")));
+        assert!(chain.is_blocked(chain.source.binding_named("calls-even")));
+        assert!(chain.is_blocked(chain.source.binding_named("calls-odd")));
     }
 
     #[test]

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/receiver_under_an_expected_result_type_takes_the_referent.knv
+---
+a a

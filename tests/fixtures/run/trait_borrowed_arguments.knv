@@ -9,7 +9,7 @@
   :model string
   :year i64)
 
-(trait garage
+(deftrait garage
   (label
     (fn ((ref self) (ref str))
       (pair self (ref str))))
@@ -62,7 +62,7 @@
       t
       (deref other))))
 
-(trait lot
+(deftrait lot
   (pick
     (fn ((ref self) (ref self)) (ref self)))
 

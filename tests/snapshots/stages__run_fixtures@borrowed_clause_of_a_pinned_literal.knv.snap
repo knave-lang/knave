@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_clause_of_a_pinned_literal.knv
+---
+42

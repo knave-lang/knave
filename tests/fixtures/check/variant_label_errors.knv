@@ -1,9 +1,9 @@
-(enum shape
+(defenum shape
   (circle f64)
   (corners f64 f64)
   (pairs f64 f64)
   (measured (fn ((ref point)) f64))
-  (labeled (struct (text str) (size f64)))
+  (labeled :text str :size f64)
   dot)
 
 (defstruct point
@@ -53,8 +53,7 @@
 (defn odd-keywords-on-positional ()
   (shape/corners :width 1.0 :height))
 
-(enum (tagged item)
-  (entry (struct (key str) (value item))))
+(defenum (tagged item) (entry :key str :value item))
 
 (type wrong-payload
   (fn () (tagged i64)))

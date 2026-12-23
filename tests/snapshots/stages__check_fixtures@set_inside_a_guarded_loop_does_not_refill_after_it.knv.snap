@@ -6,6 +6,9 @@ input_file: tests/fixtures/check/set_inside_a_guarded_loop_does_not_refill_after
 error[L0501]: use of moved value `kinds`
   --> check/set_inside_a_guarded_loop_does_not_refill_after_it.knv:10:17
    |
+ 1 | (defn consume (xs) xs)
+   |                    -- `consume` owns `xs` because of this use
+...
  5 |   (println (len (consume kinds)))
    |                          ----- value moved here
 ...

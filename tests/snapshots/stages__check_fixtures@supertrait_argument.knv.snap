@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/supertrait_argument.knv
 ---
-error[L0210]: malformed `trait`
- --> check/supertrait_argument.knv:1:15
+error[L0210]: malformed `deftrait`
+ --> check/supertrait_argument.knv:1:18
   |
-1 | (trait (shape (display i64))
-  |               ^^^^^^^^^^^^^ this does not fit the shape of `trait`
+1 | (deftrait (shape (display i64))
+  |                  ^^^^^^^^^^^^^ this does not fit the shape of `deftrait`
   |
   = help: write a trait name, such as `(display)`
   = note: run `knave doc L0210` for an explanation

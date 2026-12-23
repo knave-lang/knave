@@ -1,4 +1,4 @@
-(trait container
+(deftrait container
   (put (fn ((mut self) i64) unit)))
 
 (struct bag (items (vec i64)))

@@ -1,0 +1,21 @@
+(defstruct book
+  :title int
+  :age int)
+
+(defstruct film
+  :title string
+  :age int)
+
+(defn get (x) (:title x))
+
+(type show
+  (where (a) (fn ((ref a)) int)))
+
+(defn show (x)
+  (local seen (vec))
+  (push! seen (get x))
+  (len seen))
+
+(defn bad () (+ 1 "s"))
+
+(defn main () (println (bad)))

@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/missing_annotation_unshared_value_beside_error.knv
+---
+error[L0407]: type annotations needed
+ --> check/missing_annotation_unshared_value_beside_error.knv:1:12
+  |
+1 | (def cache none)
+  |            ^^^^ cannot infer the type `(option _)` of this value
+  |
+help: write the type with `the`, and replace each `_` with a type
+  |
+1 | (def cache (the (option _) none))
+  |            +++++++++++++++     +
+  = note: run `knave doc L0407` for an explanation
+
+error[L0401]: mismatched types
+ --> check/missing_annotation_unshared_value_beside_error.knv:3:21
+  |
+3 | (defn other () (+ 1 "s"))
+  |                     ^^^ expected an integer, found `str`
+  |
+  = note: run `knave doc L0401` for an explanation

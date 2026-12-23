@@ -2,6 +2,7 @@
           prepend rest string symbol?)
 
 (use prelude/macros defmacro defrule document module)
+(use prelude/definers deftrait)
 (use prelude/syntax let)
 (use prelude/types hash-map option slice sorted-map vec)
 (use prelude/pair pair)
@@ -16,7 +17,8 @@
 (export get hash-map into-hash-map into-sorted-map keys
         sorted-map vals)
 
-(rust-trait borrow "std::borrow::Borrow"
+(deftrait borrow
+  (rust "std::borrow::Borrow")
   (with string str)
   (with (ref str) str))
 
@@ -46,17 +48,17 @@
                 (list name (quote key) (quote value))))))
 
 (def map-form
-  (fn (rust-type name bounds pairs)
+  (fn (rust-path name bounds pairs)
     (if (empty? pairs)
       (list (quote rust)
-            (string rust-type "::new()")
+            (string rust-path "::new()")
             (list (quote where)
                   (list (prepend (quote key) bounds)
                         (quote value))
                   (list name (quote key) (quote value))))
       (let (count (len pairs))
         (prepend (list (quote rust)
-                       (string "{{ let mut map = " rust-type
+                       (string "{{ let mut map = " rust-path
                                "::new(); "
                                (map-inserts 0 count)
                                "map }}")

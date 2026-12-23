@@ -1,4 +1,4 @@
-(enum (expr)
+(defenum (expr)
   (call (expr) string)
   (name string))
 

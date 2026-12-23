@@ -31,8 +31,7 @@ struct ProgramRemoval<'k, Candidate, Kept> {
 }
 
 pub struct WarnedRemoval<'k, Candidate, Kept> {
-    pub candidates: &'k [Candidate],
-    pub warned: Vec<BindingId>,
+    pub candidates: Vec<&'k Candidate>,
     pub kept: Option<Kept>,
 }
 
@@ -64,21 +63,23 @@ impl<'k, Candidate: TrialCandidate, Kept> AgreedRemovals<'k, Candidate, Kept> {
         let mut warned_keys: FxHashSet<&DeclarationKey> = FxHashSet::default();
         removals
             .into_iter()
-            .map(|program| WarnedRemoval {
-                candidates: program.keyed.candidates(),
-                warned: program
+            .map(|program| {
+                let warned: Vec<BindingId> = program
                     .keyed
-                    .keyed()
-                    .filter(|(_, key)| unrefused.contains(key) && warned_keys.insert(*key))
+                    .iter()
+                    .filter(|(_, key)| unrefused.contains(key) && warned_keys.insert(key))
                     .map(|(candidate, _)| candidate.binding())
-                    .collect(),
-                kept: program.removal.kept,
+                    .collect();
+                WarnedRemoval {
+                    candidates: program.keyed.bound_to(&warned),
+                    kept: program.removal.kept,
+                }
             })
             .collect()
     }
 
     fn tried_keys(keyed: &[KeyedCandidates<Candidate>]) -> Vec<DeclarationKey> {
-        let every_candidate = || keyed.iter().flat_map(KeyedCandidates::keyed);
+        let every_candidate = || keyed.iter().flat_map(KeyedCandidates::iter);
         let untried: FxHashSet<&DeclarationKey> = every_candidate()
             .filter(|(candidate, _)| !candidate.needs_a_trial())
             .map(|(_, key)| key)
@@ -141,7 +142,7 @@ impl<Candidate: TrialCandidate, Kept> ProgramRemoval<'_, Candidate, Kept> {
 
     fn removed_keys(&self) -> impl Iterator<Item = (&DeclarationKey, bool)> {
         self.keyed
-            .keyed()
+            .iter()
             .map(|(candidate, key)| (key, self.removal.removable.contains(&candidate.binding())))
     }
 }

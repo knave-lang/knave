@@ -5,8 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::closure_facts::ClosureFacts;
 use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
-use super::field_order::FieldOrder;
-use super::field_place::FieldPlace;
+use super::fields::{FieldOrder, FieldPlace};
 use super::ownership_facts::OwnershipFacts;
 use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
@@ -563,8 +562,7 @@ impl TypedProgram {
     }
 
     fn type_display(&self) -> TypeDisplay<'_> {
-        TypeDisplay::new(&self.bindings, &self.generics)
-            .with_projections(self.declarations.traits().table().projections())
+        TypeDisplay::of_declarations(&self.bindings, &self.generics, &self.declarations)
     }
 
     fn writable_name(&self, binding: BindingId) -> Option<&str> {

@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/convert_function_value_overflow.knv
+---
+stderr:
+thread 'main' panicked at run/convert_function_value_overflow.knv:3:46:
+attempt to convert 18446744073709551615 to `int` with overflow
+exit code: 101

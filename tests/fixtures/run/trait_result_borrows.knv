@@ -5,9 +5,11 @@
 (defstruct truck
   :load i64)
 
-(enum ride (cab (ref str)) bike)
+(defenum ride
+  (cab (ref str))
+  bike)
 
-(trait garage
+(deftrait garage
   (echo
     (fn (self (ref str)) (ref str))))
 
@@ -15,7 +17,7 @@
 
 (impl garage truck (echo (t name) name))
 
-(trait lot
+(deftrait lot
   (show (fn ((ref self) (ref str)) (ref str))))
 
 (impl lot car
@@ -31,7 +33,7 @@
 (defn pick (c name)
   (if (> (:year c) 2000) name "old"))
 
-(trait dealer
+(deftrait dealer
   (greet
     (fn (self (ref str)) (ref str)))
 
@@ -58,7 +60,7 @@
 
   (wave (c name) ((fn (x) name) c)))
 
-(trait valet
+(deftrait valet
   (park
     (fn (self (ref str)) (ref str))))
 

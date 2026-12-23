@@ -4,24 +4,15 @@ use crate::source::Span;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
 use crate::types::forms::{
-    ClosureArguments, ClosureLiteral, ExpectedFunction, ExpressionForm, FunctionValueWrapping,
-    FunctionValues, GuidedChildTyping, IteratedArgument, IteratedArguments, ParameterSharing,
+    ClosureArguments, ClosureLiteral, CopiedOption, CopiedOptions, CopyValues, ExpectedFunction,
+    ExpressionForm, FunctionValueWrapping, FunctionValues, IteratedArgument, IteratedArguments,
+    ParameterSharing,
 };
 use crate::types::function_shape::FunctionShape;
 use crate::types::passing::SharedVariables;
 use crate::types::problems::MismatchContext;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
-
-impl GuidedChildTyping for TypeChecker {
-    fn type_child_guided_by(
-        &mut self,
-        child: &Expr,
-        expected: &Type,
-    ) -> Result<TypedExpr, Diagnostic> {
-        self.infer_expecting(child, expected, &MismatchContext::Plain)
-    }
-}
 
 impl ClosureArguments for TypeChecker {
     fn type_closure_argument(
@@ -62,6 +53,38 @@ impl IteratedArguments for TypeChecker {
         value: TypedExpr,
     ) -> Result<TypedExpr, Diagnostic> {
         IteratedArgument::new(parameter, site).iterate_collection(self, value)
+    }
+}
+
+impl CopiedOptions for TypeChecker {
+    fn returned_parameter_positions(&self, arguments: &[Expr]) -> &[usize] {
+        (self.scope.frame()).map_or(&[], |frame| frame.returned_parameter_positions(arguments))
+    }
+
+    fn default_beside_lent_copy(
+        &self,
+        parameters: &[Type],
+        position: usize,
+        option: &TypedExpr,
+    ) -> Option<usize> {
+        CopiedOption::of(self, option)?.default_position(self, parameters, position)
+    }
+
+    fn copy_out_if_allowed_beside(
+        &mut self,
+        default: &TypedExpr,
+        option: TypedExpr,
+    ) -> Result<TypedExpr, Diagnostic> {
+        match CopiedOption::of(self, &option) {
+            Some(copied) if copied.copies_beside(self, default) => copied.copy_out(self, option),
+            _ => Ok(option),
+        }
+    }
+}
+
+impl CopyValues for TypeChecker {
+    fn holds_copy_value(&self, value: &Type) -> bool {
+        self.passing_facts().holds_copy_value(value)
     }
 }
 

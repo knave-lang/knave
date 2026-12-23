@@ -1,0 +1,90 @@
+(defstruct garage
+  :cars (vec int))
+
+(defn open (cars) (->garage :cars cars))
+
+(defn reopen (cars) (open cars))
+
+(type written (fn ((vec int)) garage))
+
+(defn written (cars) (->garage :cars cars))
+
+(defn once (cars)
+  (println (len (:cars (open cars))))
+  (len cars))
+
+(defn through (cars)
+  (println (len (:cars (reopen cars))))
+  (len cars))
+
+(defn chosen (first? cars)
+  (println (len (:cars (open (if first? cars (vec))))))
+  (len cars))
+
+(defn pinned (cars)
+  (println (len (:cars (written cars))))
+  (len cars))
+
+(defn stored (cars)
+  (let (g (->garage :cars cars))
+    (println (len (:cars g)))
+    (len cars)))
+
+(defstruct owner
+  :name (own str))
+
+(defn register (name) (->owner :name name))
+
+(defn registered ((name (own str)))
+  (println (:name (register name)))
+  (println name))
+
+(defn peek (cars) (+ 1 (len cars)))
+
+(defmacro peek-then-open (cars)
+  (template (do
+              (println (peek (unquote cars)))
+              (println (len (:cars (open (unquote cars))))))))
+
+(defn moved-by-the-second-call (cars)
+  (peek-then-open cars)
+  (len cars))
+
+(defmacro store-then-open (cars)
+  (template (do
+              (let (g (->garage :cars (unquote cars)))
+                (println (len (:cars g))))
+              (println (len (:cars (open (unquote cars))))))))
+
+(defn moved-by-the-store ()
+  (let (cars (vec 1))
+    (store-then-open cars)))
+
+(defn countdown (count cars)
+  (if (= count 0)
+    (len cars)
+    (countdown (- count 1) (vec (len cars)))))
+
+(defn rebuilt (cars)
+  (println (countdown 2 cars))
+  (len cars))
+
+(defn restock (count cars)
+  (if (> count 0)
+    (restock (- count 1) (vec count))
+    (->garage :cars cars)))
+
+(defn rebuilt-and-stored (cars)
+  (println (len (:cars (restock 2 cars))))
+  (len cars))
+
+(defn keep-all (cars) (vec cars))
+
+(defmacro bind-kept (p)
+  (template (let (kept (keep-all (first (unquote p))))
+              (println (len kept)))))
+
+(defn moved-in-a-bound-call ()
+  (let (p (pair (vec 1) (vec 2)))
+    (bind-kept p)
+    (println (len (first p)))))

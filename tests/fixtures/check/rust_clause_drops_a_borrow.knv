@@ -20,7 +20,8 @@
     (where ((a clone)) (fn (a a) a))
     (i64 "{0}&{1}")))
 
-(rust-trait holds "crate::Holds"
+(deftrait holds
+  (rust "crate::Holds")
   (with str (ref str))
   (where ((item partial-eq))
     (with (vec item) item))
@@ -44,7 +45,8 @@
       (fn (a (vec b)) usize))
     (i64 "f({0}, {1})")))
 
-(rust-trait carries "crate::Carries"
+(deftrait carries
+  (rust "crate::Carries")
   (with str (ref str))
   (with string (ref str)))
 

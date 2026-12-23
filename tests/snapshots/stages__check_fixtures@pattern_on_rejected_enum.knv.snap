@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/pattern_on_rejected_enum.knv
 ---
 error[L0443]: no payload uses the type parameter `a`
- --> check/pattern_on_rejected_enum.knv:1:15
+ --> check/pattern_on_rejected_enum.knv:1:18
   |
-1 | (enum (holder a) (held i64))
-  |               ^ declared here
+1 | (defenum (holder a) (held i64))
+  |                  ^ declared here
   |
   = help: use `a` in a case payload, or remove it
   = note: run `knave doc L0443` for an explanation

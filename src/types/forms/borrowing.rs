@@ -3,7 +3,7 @@ use crate::core::{Expr, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
-use crate::types::mut_borrow_problems::MutBorrowProblems;
+use crate::types::problems::MutBorrowProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind};
 

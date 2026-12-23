@@ -1,0 +1,15 @@
+(def equal?
+  (rust "PartialEq::eq({&0}, {&1})"
+    (where ((a (partial-eq a)))
+      (fn (a a) bool))))
+
+(type matches?
+  (fn ((ref string) (ref string)) bool))
+
+(defn matches? (name other)
+  (equal? (clone (ref name)) other))
+
+(defn main ()
+  (local pear (str "pear"))
+  (local plum (str "plum"))
+  (println (matches? (ref pear) (ref plum))))

@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_first_statement.knv
+---
+stderr:
+thread 'main' panicked at run/panic_in_first_statement.knv:2:3:
+attempt to divide by zero
+exit code: 101

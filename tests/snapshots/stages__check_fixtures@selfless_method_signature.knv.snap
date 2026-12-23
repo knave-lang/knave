@@ -1,15 +1,15 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/selfless_method_signature.knv
 ---
 error[L0456]: cannot choose which implementor of `vetting` runs `check`
-  --> check/selfless_method_signature.knv:10:13
+  --> check/selfless_method_signature.knv:11:13
    |
- 4 | (trait vetting (check (fn (str) bool)))
-   |                       --------------- this signature never mentions `self`
+ 5 |   (check (fn (str) bool)))
+   |          --------------- this signature never mentions `self`
 ...
-10 |   (println (check "visitor")))
+11 |   (println (check "visitor")))
    |             ^^^^^ no type here picks an implementor of `vetting`
    |
    = note: a call picks an implementor from the type of a parameter or result that is `self`

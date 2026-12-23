@@ -1,7 +1,7 @@
 (defstruct alpha
   :score i64)
 
-(trait ranked
+(deftrait ranked
   (base (fn ((ref self)) i64))
 
   (rank (fn ((ref self) (ref (vec self))) i64)

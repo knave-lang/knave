@@ -90,6 +90,16 @@
           touch $out
         '';
 
+      workflowScripts =
+        pkgs: directory:
+        pkgs.runCommand "${directory}-scripts" { nativeBuildInputs = [ pkgs.jq ]; } ''
+          cp -r ${./.github} .github
+          chmod -R u+w .github
+          patchShebangs .github/testing
+          bash .github/${directory}/test.sh
+          touch $out
+        '';
+
       cargoWithBuildSlots =
         pkgs: realCargo:
         pkgs.writeShellApplication {
@@ -834,6 +844,22 @@
           : > "$out"
         '';
 
+      lintClean =
+        pkgs: package:
+        pkgs.runCommand "lint-clean" { } ''
+          mapfile -t linted_files < <(find ${./prelude/tests} ${./examples} -name '*.knv' | sort)
+          warned=0
+          for file in "''${linted_files[@]}"; do
+            if ! report=$(${pkgs.lib.getExe package} lint "$file" 2>&1) || [[ -n $report ]]; then
+              printf 'knave lint %s\n%s\n' "$file" "$report" >&2
+              warned=1
+            fi
+          done
+          (( warned == 0 )) ||
+            { echo "run knave lint on the files above and clear each warning" >&2; exit 1; }
+          touch $out
+        '';
+
       installedProfile =
         pkgs: package:
         let
@@ -945,6 +971,9 @@
         installed-profile =
           installedProfile nixpkgs.legacyPackages.${system}
             self.packages.${system}.default;
+        lint-clean = lintClean nixpkgs.legacyPackages.${system} self.packages.${system}.default;
+        macos-scripts = workflowScripts nixpkgs.legacyPackages.${system} "macos";
+        mutation-scripts = workflowScripts nixpkgs.legacyPackages.${system} "mutation";
         source-format = sourceFormat nixpkgs.legacyPackages.${system} self.packages.${system}.default;
       });
     };

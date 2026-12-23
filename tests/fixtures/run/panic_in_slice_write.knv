@@ -1,0 +1,7 @@
+(defn replace-fifth! (sizes)
+  (set! (at sizes 4) 3))
+
+(defn main ()
+  (let (sizes (vec 1 2))
+    (replace-fifth! sizes)
+    (println (at sizes 0))))

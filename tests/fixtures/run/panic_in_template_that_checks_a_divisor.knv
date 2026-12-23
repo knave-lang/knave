@@ -1,0 +1,10 @@
+(def check-divisor
+  (rust "assert!({0} % 2 == 0, \"attempt to divide by {{}}\", {0})"
+    (fn (int) unit)))
+
+(defn share (parts)
+  (println "sharing")
+  (check-divisor parts)
+  (/ 10 parts))
+
+(defn main () (println (share 3)))

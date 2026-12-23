@@ -1,0 +1,31 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defn read-through-a-reference ((car (ref car)))
+  (let (size (fn (make) (len (make)))
+        year (fn (make) (:year (make))))
+    (println (size (fn ()
+                     (deref (unwrap (get (hash-map (:make car) "Leaf")
+                                         "Micra"))))))
+    (println (size (fn ()
+                     (deref (unwrap (get (sorted-map (:make car) "Zoe")
+                                         "Micra"))))))
+    (println (size (fn ()
+                     (deref (unwrap (get (hash-map "a" "c" (:make car) "Ariya")
+                                         "Micra"))))))
+    (println (year (fn ()
+                     (deref (unwrap (get (hash-map (:make car)
+                                                   (->car "Leaf" 2019))
+                                         "Micra"))))))))
+
+(defn read-through-a-borrow-of-a-parameter ((car car))
+  (let (borrowed (ref car)
+        size (fn (make) (len (make))))
+    (println (size (fn ()
+                     (deref (unwrap (get (hash-map (:make borrowed) "Leaf")
+                                         "Micra"))))))))
+
+(defn main ()
+  (read-through-a-reference (ref (->car "Micra" 2021)))
+  (read-through-a-borrow-of-a-parameter (->car "Micra" 2021)))

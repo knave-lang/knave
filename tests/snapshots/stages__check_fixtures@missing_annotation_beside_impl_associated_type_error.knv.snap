@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/missing_annotation_beside_impl_associated_type_error.knv
+---
+error[L0415]: `vec` takes 1 type argument but 2 were given
+ --> check/missing_annotation_beside_impl_associated_type_error.knv:9:14
+  |
+9 |   (type item (vec int int))
+  |              ^^^^^^^^^^^^^ expected 1 type argument
+  |
+  = note: run `knave doc L0415` for an explanation

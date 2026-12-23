@@ -1,5 +1,5 @@
-(rust-type (parse-error-for target)
-  "<{0} as std::str::FromStr>::Err")
+(deftype (parse-error-for target)
+  (rust "<{0} as std::str::FromStr>::Err"))
 
 (def parse-int
   (rust "{0}.parse::<{target}>()"

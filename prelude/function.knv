@@ -1,0 +1,39 @@
+(use prelude/macros defrule document module)
+(use prelude/logic not)
+
+(module
+  "Makes functions to pass to other functions.")
+
+(export complement identity)
+
+(def identity
+  (rust "{0}" (where (a) (fn (a) a))))
+
+(defrule complement
+  ((test) (fn (item) (not (test item)))))
+
+(document (identity value)
+  "Returns its argument.
+
+  It is for a call that needs a function where no change is wanted.
+
+  (identity 3)
+  => 3
+
+  (-> (range 0 3) (map identity) collect)
+  => (vec 0 1 2)")
+
+(document (complement test)
+  "Makes a function that returns the opposite of a test of one argument.
+
+  A keyword such as `:paid` tests that field. A `test` written as a call, as in
+  `(complement (longer-than 3))`, runs that call each time the function runs,
+  so bind its result with `let` when the call is costly or takes a value over.
+
+  ((complement even?) 3)
+  => true
+
+  (-> (range 0 5)
+      (filter (complement even?))
+      collect)
+  => (vec 1 3)")

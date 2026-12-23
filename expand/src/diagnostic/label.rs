@@ -1,14 +1,13 @@
 use std::borrow::Cow;
 
-use super::FallbackHelp;
+use super::{FallbackHelp, LabelMark};
 use crate::source::Span;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Label {
     span: Span,
     message: String,
-    marks_a_macro_call: bool,
-    marks_a_definition: bool,
+    mark: Option<LabelMark>,
 }
 
 impl Label {
@@ -16,31 +15,31 @@ impl Label {
         Self {
             span,
             message: message.into(),
-            marks_a_macro_call: false,
-            marks_a_definition: false,
+            mark: None,
         }
     }
 
     pub fn at_macro_call(span: Span, message: impl Into<String>) -> Self {
-        Self {
-            marks_a_macro_call: true,
-            ..Self::new(span, message)
-        }
+        Self::new(span, message).marked(LabelMark::MacroCall)
     }
 
-    pub fn marks_a_macro_call(&self) -> bool {
-        self.marks_a_macro_call
+    pub fn at_cause(span: Span, message: impl Into<String>) -> Self {
+        Self::new(span, message).marked(LabelMark::Cause)
     }
 
     pub fn in_a_definition(self) -> Self {
+        self.marked(LabelMark::Definition)
+    }
+
+    fn marked(self, mark: LabelMark) -> Self {
         Self {
-            marks_a_definition: true,
+            mark: Some(mark),
             ..self
         }
     }
 
-    pub fn marks_a_definition(&self) -> bool {
-        self.marks_a_definition
+    pub fn marks(&self, mark: LabelMark) -> bool {
+        self.mark == Some(mark)
     }
 
     pub fn span(&self) -> Span {
@@ -200,7 +199,7 @@ impl From<&str> for Help {
 
 #[cfg(test)]
 mod tests {
-    use super::Label;
+    use super::{Label, LabelMark};
     use crate::source::{SourceId, Span};
 
     struct LabelFixture;
@@ -213,11 +212,11 @@ mod tests {
 
     #[test]
     fn a_label_at_a_macro_call_marks_the_call() {
-        assert!(Label::at_macro_call(LabelFixture::span(), "call").marks_a_macro_call());
+        assert!(Label::at_macro_call(LabelFixture::span(), "call").marks(LabelMark::MacroCall));
     }
 
     #[test]
     fn a_plain_label_marks_no_macro_call() {
-        assert!(!Label::new(LabelFixture::span(), "plain").marks_a_macro_call());
+        assert!(!Label::new(LabelFixture::span(), "plain").marks(LabelMark::MacroCall));
     }
 }

@@ -6,11 +6,11 @@ use super::check_order::CheckOrder;
 use super::conditionally_checked::ConditionallyChecked;
 use super::deferred_definitions::DeferredDefinitions;
 use super::dependency_graph::DependencyGraph;
+use super::fields::WrittenFieldBounds;
 use super::prelude_maps::PreludeMaps;
 use super::reached_traits::ReachedTraits;
 use super::traits::TraitReach;
 use super::written_bodies::WrittenBodies;
-use super::written_field_bounds::WrittenFieldBounds;
 use crate::core::{BindingArena, BindingId, Expr, ItemKind, References};
 use crate::expand::Program;
 use crate::source::Span;
@@ -423,15 +423,7 @@ mod tests {
         }
 
         fn position_of(&self, name: &str) -> usize {
-            let program = self.source.program();
-            let binding = program
-                .modules
-                .iter()
-                .flat_map(|module| module.definitions())
-                .map(|(binding, _)| binding)
-                .find(|binding| program.bindings.get(*binding).name() == name)
-                .expect("the source defines the name");
-            self.component_holding(binding)
+            self.component_holding(self.source.binding_named(name))
         }
 
         fn component_holding(&self, binding: BindingId) -> usize {

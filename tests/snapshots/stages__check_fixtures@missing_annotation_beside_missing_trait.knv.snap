@@ -1,0 +1,25 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/missing_annotation_beside_missing_trait.knv
+---
+error[L0404]: `pt` does not implement `display`
+ --> check/missing_annotation_beside_missing_trait.knv:7:14
+  |
+7 |     (println (->pt 1))
+  |              ^^^^^^^^ this needs `display`
+  |
+  = help: write `(display type (value) ...)`, or print the value with `prn`
+  = note: run `knave doc L0404` for an explanation
+
+error[L0407]: type annotations needed
+  --> check/missing_annotation_beside_missing_trait.knv:11:12
+   |
+11 |   (local v (vec))
+   |            ^^^^^ cannot infer the type `(vec _)` of this value
+   |
+help: write the type with `the`, and replace each `_` with a type
+   |
+11 |   (local v (the (vec _) (vec)))
+   |            ++++++++++++      +
+   = note: run `knave doc L0407` for an explanation

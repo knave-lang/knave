@@ -1,0 +1,39 @@
+(defstruct tick
+  :count i64
+  :size i64)
+
+(defstruct tock
+  :count string
+  :size string)
+
+(deftrait twins
+  (rust "crate::Twins")
+  (with (ref tick) (pair i64 str))
+
+  (with (ref tick) (pair bool str)))
+
+(deftrait settles
+  (rust "crate::Settles")
+  (with (ref tick) i64))
+
+(def settled-before-the-twins
+  (rust "std::mem::size_of_val(&{0}) as i64"
+    (where ((a (has :count (option b))
+               (has :size (option c))
+               (settles b)
+               (twins (pair b b)))
+            b c)
+      (fn (a) i64))
+    ((ref tick) "std::mem::size_of_val(&{0}) as i64 + 1000")))
+
+(def settled-after-the-twins
+  (rust "std::mem::size_of_val(&{0}) as i64"
+    (where ((a (has :count (option b))
+               (has :size (option c))
+               (twins (pair b b))
+               (settles b))
+            b c)
+      (fn (a) i64))
+    ((ref tick) "std::mem::size_of_val(&{0}) as i64 + 1000")))
+
+(defn main () (println "unreachable"))

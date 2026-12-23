@@ -2,7 +2,7 @@
   :make str
   :year u16)
 
-(trait badged
+(deftrait badged
   (badge
     (fn (i64 (ref self)) (ref str)))
 

@@ -1,4 +1,4 @@
-(trait maker
+(deftrait maker
   (label (fn ((ref self)) int))
 
   (make (fn () int)))

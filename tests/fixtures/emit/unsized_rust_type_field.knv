@@ -1,4 +1,5 @@
-(rust-type (shared (item unsized)) "std::rc::Rc<{0}>")
+(deftype (shared (item unsized))
+  (rust "std::rc::Rc<{0}>"))
 
 (def shared-str
   (rust "std::rc::Rc::from({0})"

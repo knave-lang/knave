@@ -1,0 +1,16 @@
+(deftrait container
+  (type item)
+  (size (fn ((ref self)) int)))
+
+(defstruct shelf
+  :width int)
+
+(impl container shelf
+  (type item (vec int int))
+  (size (s) (:width s)))
+
+(defn empty ()
+  (local v (vec))
+  0)
+
+(defn main () (println (empty)))

@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/missing_annotation_beside_impl_header_error.knv
+---
+error[L0415]: `pt` takes 0 type arguments but 1 was given
+ --> check/missing_annotation_beside_impl_header_error.knv:4:10
+  |
+4 | (display (pt int) (p) (str "point"))
+  |          ^^^^^^^^ expected 0 type arguments
+  |
+  = note: run `knave doc L0415` for an explanation

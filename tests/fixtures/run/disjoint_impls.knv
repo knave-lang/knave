@@ -1,4 +1,4 @@
-(trait describe
+(deftrait describe
   (describe-it
     (fn ((ref self)) string)))
 

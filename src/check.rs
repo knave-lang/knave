@@ -5,10 +5,10 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::core::{BindingId, StructDerives};
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
-use crate::ownership::{InPlaceChanges, OwnershipGate};
+use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, PostponedErrors};
 use crate::types::{
     DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
-    InferredCopies, InstantiationReport, LiteralDefaults, MainResult, Pinning,
+    InferredCopies, InstantiationReport, LiteralDefaults, MainResult, ParameterBorrows, Pinning,
     SingleInstantiations, Type, TypeChecker, TypedProgram,
 };
 
@@ -50,6 +50,7 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     graph: DefinitionGraph<'a>,
     blocked: FxHashSet<BindingId>,
     inferred_copies: InferredCopies,
+    postponed: PostponedErrors,
     pinning: Pinning,
     inferred_expressions: usize,
     gate: PhantomData<Gate>,
@@ -63,7 +64,7 @@ struct DefaultingRule {
 
 struct CheckedProgram {
     program: TypedProgram,
-    inferred_copies: InferredCopies,
+    ownership: OwnershipVerdict,
     instantiations: InstantiationReport,
     defaulting: DefaultingRule,
 }
@@ -75,6 +76,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             graph: DefinitionGraph::of(program),
             blocked: FxHashSet::default(),
             inferred_copies: InferredCopies::default(),
+            postponed: PostponedErrors::default(),
             pinning: Pinning::default(),
             inferred_expressions: 0,
             gate: PhantomData,
@@ -84,29 +86,37 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn typed(mut self) -> Result<TypedProgram, Diagnostics> {
         let first = self.open_run()?;
         let last = self.finish(first)?;
-        let mut typed = self.with_unpinned_type_texts(last)?;
+        let mut typed = self.with_final_type_texts(last)?;
         typed.checking.inferred_expressions = self.inferred_expressions;
-        Ok(typed)
+        self.without_postponed_errors(typed)
     }
 
-    fn with_unpinned_type_texts(
-        &mut self,
-        last: CheckedProgram,
-    ) -> Result<TypedProgram, Diagnostics> {
-        let mut typed = last.program;
-        if !self.needs_unpinned_type_texts(&typed) {
+    fn without_postponed_errors(self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+        if self.postponed.is_empty() {
             return Ok(typed);
         }
-        let unpinned = self.check_types(self.pinning.literal_pins(), last.defaulting)?;
-        self.inferred_expressions += unpinned.checking.inferred_expressions;
-        typed
-            .type_texts
-            .rewrite(&mut typed.modules, &unpinned.type_texts);
+        Err(self.postponed.joined_to(typed.warnings))
+    }
+
+    fn with_final_type_texts(&mut self, last: CheckedProgram) -> Result<TypedProgram, Diagnostics> {
+        let mut typed = last.program;
+        if typed.type_texts.is_empty() {
+            return Ok(typed);
+        }
+        let borrows = ParameterBorrows::of(&typed);
+        let shown = if self.needs_unpinned_type_texts() {
+            let unpinned = self.check_types(self.pinning.literal_pins(), last.defaulting)?;
+            self.inferred_expressions += unpinned.checking.inferred_expressions;
+            borrows.shown_texts(&unpinned)
+        } else {
+            borrows.shown_texts(&typed)
+        };
+        typed.type_texts.adopt(&mut typed.modules, shown);
         Ok(typed)
     }
 
-    fn needs_unpinned_type_texts(&self, typed: &TypedProgram) -> bool {
-        !typed.type_texts.is_empty() && self.pinning.pins_type_parameters()
+    fn needs_unpinned_type_texts(&self) -> bool {
+        self.pinning.pins_type_parameters()
     }
 
     fn finish(&mut self, first: CheckedProgram) -> Result<CheckedProgram, Diagnostics> {
@@ -124,7 +134,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
     fn learn_from(&mut self, first: &CheckedProgram) {
         self.blocked = Self::inferred_copy_changed(&first.program);
-        self.inferred_copies = first.inferred_copies.clone();
+        self.inferred_copies = first.ownership.inferred_copies.clone();
         self.pinning.extend(Pinning::of(&first.instantiations));
     }
 
@@ -189,11 +199,13 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                     .program
                     .warnings
                     .extend(self.program.warnings.clone());
+                self.postponed = std::mem::take(&mut self.postponed)
+                    .confirmed_by(std::mem::take(&mut checked.ownership.postponed));
                 Ok(checked)
             }
             Err(mut diagnostics) => {
                 diagnostics.extend(self.program.warnings.clone());
-                Err(diagnostics)
+                Err(std::mem::take(&mut self.postponed).joined_to(diagnostics))
             }
         }
     }
@@ -204,10 +216,10 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         FieldReadSettlement::new(&instantiations, self.program).settle(&mut typed)?;
         typed.ownership.single_instantiations =
             Self::single_instantiations(&instantiations, &typed);
-        let inferred_copies = Self::check_ownership(&mut typed)?;
+        let ownership = Self::check_ownership(&mut typed)?;
         Ok(CheckedProgram {
             program: typed,
-            inferred_copies,
+            ownership,
             instantiations,
             defaulting,
         })
@@ -218,12 +230,11 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         typed: &TypedProgram,
     ) -> SingleInstantiations {
         let definitions = typed.modules.iter().flat_map(|module| &module.definitions);
-        let substitutions = definitions
-            .filter_map(|definition| {
-                Some((definition.binding, report.one_type(definition.binding)?))
-            })
+        let substitution = definitions
+            .filter_map(|definition| report.one_type(definition.binding))
+            .flatten()
             .collect();
-        SingleInstantiations::new(substitutions)
+        SingleInstantiations::new(substitution)
     }
 
     fn check_types(
@@ -242,11 +253,11 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         )
     }
 
-    fn check_ownership(typed: &mut TypedProgram) -> Result<InferredCopies, Diagnostics> {
+    fn check_ownership(typed: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
         let mut diagnostics = std::mem::take(&mut typed.unnameable_types);
-        match Gate::inferred_copies(typed) {
-            Ok(inferred_copies) if diagnostics.is_empty() => return Ok(inferred_copies),
-            Ok(_) => {}
+        match Gate::verdict(typed) {
+            Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
+            Ok(verdict) => diagnostics.extend(verdict.postponed),
             Err(ownership_errors) => diagnostics.extend(ownership_errors),
         }
         diagnostics.extend(std::mem::take(&mut typed.warnings));
@@ -378,8 +389,8 @@ mod tests {
         fn needs_unpinned_type_texts(&self) -> bool {
             let mut runs = self.runs();
             let first = self.open_run(&mut runs);
-            let last = runs.finish(first).expect("the source checks");
-            runs.needs_unpinned_type_texts(&last.program)
+            runs.finish(first).expect("the source checks");
+            runs.needs_unpinned_type_texts()
         }
 
         fn inferred_expressions_of_the_unpinned_run(&self) -> usize {
@@ -387,8 +398,7 @@ mod tests {
             let first = self.open_run(&mut runs);
             let last = runs.finish(first).expect("the source checks");
             let before = runs.inferred_expressions;
-            runs.with_unpinned_type_texts(last)
-                .expect("the source checks");
+            runs.with_final_type_texts(last).expect("the source checks");
             runs.inferred_expressions - before
         }
 
@@ -486,9 +496,9 @@ mod tests {
     }
 
     #[test]
-    fn a_pinned_generic_without_a_type_text_needs_no_unpinned_run() {
+    fn a_pinned_generic_without_a_type_text_runs_no_unpinned_check() {
         let fixture = RunsFixture::new(RunsFixture::GENERIC_USED_AT_ONE_TYPE);
-        assert!(!fixture.needs_unpinned_type_texts());
+        assert_eq!(fixture.inferred_expressions_of_the_unpinned_run(), 0);
     }
 
     #[test]

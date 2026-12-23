@@ -1,4 +1,6 @@
-(enum app-error (io io-error) (read io-error))
+(defenum app-error
+  (io io-error)
+  (read io-error))
 
 (type source
   (fn () (result i64 io-error)))

@@ -1,0 +1,19 @@
+(deftrait container
+  (type item)
+  (size (fn ((ref self)) int)))
+
+(defstruct shelf
+  :width int)
+
+(defmacro mk (t)
+  (template (impl container (unquote t)
+              (type item (vec int int))
+              (size (s) 1))))
+
+(mk shelf)
+
+(defn empty ()
+  (local v (vec))
+  0)
+
+(defn main () (println (empty)))

@@ -1,0 +1,47 @@
+(defstruct card
+  :colors (vec color))
+
+(defenum color white)
+
+(defstruct counter
+  :count int)
+
+(defn color? (card (c color))
+  (contains? (:colors card) c))
+
+(defn bump! (counter)
+  (set! (:count counter)
+        (+ (:count counter) 1)))
+
+(defn increment! (n)
+  (set! n (+ n 1))
+  n)
+
+(defn first-of (items) (first items))
+
+(defn elements (items) (iter items))
+
+(defn main ()
+  (let (ancestral (->card :colors (vec color/white))
+        tally (->counter :count 0)
+        names (vec "a" "b")
+        numbers (vec 1 2)
+        total 1)
+    (do
+      (prn (color? ancestral color/white))
+      (prn (color? ancestral color/white))
+      (bump! tally)
+      (bump! tally)
+      (prn (:count tally))
+      (prn (increment! total))
+      (prn (increment! total))
+      (prn total)
+      (prn (first-of names))
+      (prn (first-of names))
+      (prn (count (elements numbers)))
+      (prn (count (elements numbers)))
+      (prn (infer color?))
+      (prn (infer bump!))
+      (prn (infer increment!))
+      (prn (infer first-of))
+      (prn (infer elements)))))

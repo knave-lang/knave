@@ -1,24 +1,27 @@
 (use prelude/macros document module template)
+(use prelude/definers deftrait deftype)
 (use prelude/types iterator option result vec)
 
 (use code bool-not fail len list nth number? prepend rest
           string string-strip-prefix symbol? value-eq)
 
 (module
-  "Reads standard input, files, the command line and the clock, sleeps, and
-  ends the process.")
+  "Reads standard input, files, the command line and the clock, writes files,
+  sleeps, and ends the process.")
 
 (export command-line-args duration elapsed exit instant
         io-error line-seq micros millis nanos now read-line
-        seconds sleep slurp source stdin)
+        seconds sleep slurp source spit stdin)
 
-(rust-type io-error "std::io::Error")
+(deftype io-error (rust "std::io::Error"))
 
-(rust-type stdin "std::io::Stdin")
+(deftype stdin (rust "std::io::Stdin"))
 
 (def stdin (rust "std::io::stdin()" stdin))
 
-(rust-trait source "crate::rt::Source" str string stdin)
+(deftrait source
+  (rust "crate::rt::Source")
+  str string stdin)
 
 (def slurp
   (rust "crate::rt::Source::slurp({0})"
@@ -27,6 +30,11 @@
     (str "std::fs::read_to_string({0})")
     (string "std::fs::read_to_string({0})")
     (stdin "std::io::Write::flush(&mut std::io::stdout()).and_then(|()| std::io::read_to_string({0}))")))
+
+(def spit
+  (rust "std::fs::write({0}, {1})"
+    (fn ((ref str) (ref str))
+      (result unit io-error))))
 
 (def line-seq
   (rust "crate::rt::lines({0})"
@@ -46,9 +54,11 @@
 (def exit
   (rust "crate::rt::exit({0})" (fn (i32) unit)))
 
-(rust-type duration "std::time::Duration" (format debug))
+(deftype duration
+  (rust "std::time::Duration")
+  (format debug))
 
-(rust-type instant "std::time::Instant")
+(deftype instant (rust "std::time::Instant"))
 
 (def sleep
   (rust "std::thread::sleep({0})" (fn (duration) unit)))
@@ -172,6 +182,18 @@
   ```
   (slurp \"notes.txt\")
   => (ok \"first line\\n\")
+  ```")
+
+(document (spit path text)
+  "Writes text to a file, which then holds nothing else.
+
+  It creates the file when it does not exist, and returns
+  `(result unit io-error)`. The path and the text are each a `(ref str)`, so
+  borrow a [string] with `as-str`. [slurp] reads the text back.
+
+  ```
+  (spit \"notes.txt\" \"first line\\n\")
+  => (ok (do))
   ```")
 
 (document (line-seq stdin)

@@ -1,12 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/match_unreachable_misspelled.knv
 ---
 warning[L0803]: unreachable `match` arm
- --> check/match_unreachable_misspelled.knv:4:25
+ --> check/match_unreachable_misspelled.knv:6:25
   |
-4 |   (match s (piont 0.0) (point 1.0)))
+6 |   (match s (piont 0.0) (point 1.0)))
   |             -----       ^^^^^ this arm can never match
   |             |
   |             this arm covers it

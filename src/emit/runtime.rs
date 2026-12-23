@@ -20,7 +20,8 @@ pub struct RuntimeModule {
 impl RuntimeModule {
     const START_UP_FUNCTION: &'static str =
         RuntimeFunction::first_public_function_in(RuntimeSource::SIGNAL);
-    const FIXED_PARTS: [(RuntimePart, &'static str); 41] = [
+    const INSTALL_PANIC_REPORT: &'static str = "PanicReport::install";
+    const FIXED_PARTS: [(RuntimePart, &'static str); 43] = [
         (RuntimePart::Signed, RuntimeSource::SIGNED),
         (RuntimePart::Float, RuntimeSource::FLOAT),
         (RuntimePart::Integer, RuntimeSource::INTEGER),
@@ -54,6 +55,8 @@ impl RuntimeModule {
         (RuntimePart::NoteUntested, RuntimeSource::NOTE_UNTESTED),
         (RuntimePart::RunMarker, RuntimeSource::RUN_MARKER),
         (RuntimePart::TestRun, RuntimeSource::TEST_RUN),
+        (RuntimePart::PanicMessage, RuntimeSource::PANIC_MESSAGE),
+        (RuntimePart::PanicReport, RuntimeSource::PANIC_REPORT),
         (RuntimePart::RunTest, RuntimeSource::RUN_TEST),
         (RuntimePart::Max, RuntimeSource::MAX),
         (RuntimePart::Min, RuntimeSource::MIN),
@@ -63,6 +66,7 @@ impl RuntimeModule {
         (RuntimePart::Length, RuntimeSource::LENGTH),
         (RuntimePart::Count, RuntimeSource::COUNT),
     ];
+    const HOOK_PANIC_MESSAGE: &'static str = "use panic_hook::panic_message;";
     const CONVERSIONS: &'static [Conversion] = &[
         Conversion {
             part: RuntimePart::FromLiteral,
@@ -86,9 +90,27 @@ impl RuntimeModule {
         let scanned = ScannedPart::ALL
             .iter()
             .filter(|scanned| scanned.found_in(&code, &named))
-            .map(ScannedPart::part);
+            .map(ScannedPart::part)
+            .chain(Self::panic_message_part(&named));
         let parts = Self::with_required(named.iter().copied().chain(scanned).collect());
         (!parts.is_empty()).then_some(RuntimeModule { parts })
+    }
+
+    fn panic_message_part(named: &BTreeSet<RuntimePart>) -> Option<RuntimePart> {
+        if !named.contains(&RuntimePart::RunTest) {
+            None
+        } else if named.contains(&RuntimePart::PanicReport) {
+            Some(RuntimePart::HookPanicMessage)
+        } else {
+            Some(RuntimePart::PanicMessage)
+        }
+    }
+
+    pub fn fixed_source(part: RuntimePart) -> Option<&'static str> {
+        Self::FIXED_PARTS
+            .iter()
+            .find(|(fixed, _)| *fixed == part)
+            .map(|(_, source)| *source)
     }
 
     fn with_required(mut parts: BTreeSet<RuntimePart>) -> BTreeSet<RuntimePart> {
@@ -103,18 +125,25 @@ impl RuntimeModule {
         parts
     }
 
+    pub fn panic_report_call() -> String {
+        Self::call(Self::INSTALL_PANIC_REPORT)
+    }
+
     pub fn start_up_call(&self) -> Option<String> {
-        self.parts.contains(&RuntimePart::Signal).then(|| {
-            format!(
-                "{}{}();",
-                EmittedCode::RUNTIME_PATH,
-                Self::START_UP_FUNCTION
-            )
-        })
+        self.parts
+            .contains(&RuntimePart::Signal)
+            .then(|| Self::call(Self::START_UP_FUNCTION))
+    }
+
+    fn call(function: &str) -> String {
+        format!("{}{function}();", EmittedCode::RUNTIME_PATH)
     }
 
     pub fn source(&self) -> String {
         let mut sections = Vec::new();
+        if self.parts.contains(&RuntimePart::HookPanicMessage) {
+            sections.push(Self::HOOK_PANIC_MESSAGE.to_string());
+        }
         if self.parts.contains(&RuntimePart::Number) {
             sections.push(self.arithmetic_imports());
             sections.push(self.number_trait());
@@ -203,6 +232,7 @@ impl RuntimeModule {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::emit::identifier::Identifier;
 
     #[test]
     fn each_standard_stream_write_restores_the_default_sigpipe() {
@@ -317,5 +347,91 @@ mod tests {
         assert!(RuntimeModule::of(map_alone).is_none());
         let module = RuntimeModule::of(measured).expect("the code needs the runtime");
         assert!(module.source().contains("HashMap"));
+    }
+
+    struct PanickingFunctions;
+
+    impl PanickingFunctions {
+        const PANIC: &str = "panic!(";
+        const TRACKED: &str = "#[track_caller]";
+
+        fn untracked() -> Vec<&'static str> {
+            let functions: Vec<(&str, &str)> = RuntimeModule::FIXED_PARTS
+                .iter()
+                .flat_map(|(_, source)| Self::functions_of(source))
+                .collect();
+            let mut panicking: Vec<&str> = Vec::new();
+            loop {
+                let found: Vec<&str> = functions
+                    .iter()
+                    .filter(|(name, _)| !panicking.contains(name))
+                    .filter(|(_, text)| Self::may_panic(text, &panicking))
+                    .map(|(name, _)| *name)
+                    .collect();
+                if found.is_empty() {
+                    break;
+                }
+                panicking.extend(found);
+            }
+            functions
+                .iter()
+                .filter(|(name, text)| panicking.contains(name) && !text.contains(Self::TRACKED))
+                .map(|(name, _)| *name)
+                .collect()
+        }
+
+        fn functions_of(
+            source: &'static str,
+        ) -> impl Iterator<Item = (&'static str, &'static str)> {
+            source.split("\n}\n").filter_map(|text| {
+                let (_, declared) = text.split_once("fn ")?;
+                let name = &declared[..Identifier::leading_length(declared.as_bytes())];
+                Some((name, text))
+            })
+        }
+
+        fn may_panic(text: &str, panicking: &[&str]) -> bool {
+            let calls = panicking.iter().any(|name| {
+                [format!(" {name}("), format!(" {name}::<")]
+                    .iter()
+                    .any(|call| text.contains(call) && !text.contains(&format!("fn{call}")))
+            });
+            text.contains(Self::PANIC) || calls
+        }
+    }
+
+    #[test]
+    fn each_runtime_function_that_panics_names_its_caller() {
+        assert_eq!(PanickingFunctions::untracked(), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn a_test_runner_without_the_panic_report_defines_the_panic_message() {
+        let module =
+            RuntimeModule::of("crate::rt::run_test()").expect("the code needs the runtime");
+        let source = module.source();
+        assert_eq!(source.matches("fn panic_message(").count(), 1);
+        assert!(!source.contains("panic_hook"));
+        assert!(!source.contains("PanicReport"));
+    }
+
+    #[test]
+    fn a_test_runner_with_the_panic_report_takes_the_panic_message_of_the_hook() {
+        let code = format!(
+            "{} crate::rt::run_test()",
+            RuntimeModule::panic_report_call()
+        );
+        let module = RuntimeModule::of(&code).expect("the code needs the runtime");
+        let source = module.source();
+        assert!(source.starts_with("use panic_hook::panic_message;"));
+        assert!(!source.contains("fn panic_message("));
+    }
+
+    #[test]
+    fn the_panic_report_call_brings_the_report() {
+        let call = RuntimeModule::panic_report_call();
+        let module = RuntimeModule::of(&call).expect("the call needs the runtime");
+        assert_eq!(module.source(), "pub struct PanicReport;");
+        assert!(module.start_up_call().is_none());
     }
 }

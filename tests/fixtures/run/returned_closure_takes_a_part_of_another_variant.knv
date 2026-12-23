@@ -1,4 +1,4 @@
-(enum (either-part a b)
+(defenum (either-part a b)
   (one b)
   (two a b))
 

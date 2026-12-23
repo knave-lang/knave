@@ -2,7 +2,9 @@
   :x i64
   :y i64)
 
-(enum shape (circle f64) dot)
+(defenum shape
+  (circle f64)
+  dot)
 
 (defn trailing (p)
   (match p ((point :x) 0)))

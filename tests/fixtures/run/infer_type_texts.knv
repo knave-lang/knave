@@ -8,7 +8,9 @@
 (defstruct (holder a)
   :item a)
 
-(enum shape empty (circle f64))
+(defenum shape
+  empty
+  (circle f64))
 
 (type greet
   (where ('a)

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+main() {
+  case "$*" in
+    "develop .#ci -c cargo xtask set-version --workspace "*) set_version "$8" "$9" ;;
+    *) refuse "$@" ;;
+  esac
+}
+
+set_version() {
+  if [[ -n ${SET_VERSION_FAILS:-} ]]; then
+    refuse "$@"
+  fi
+  sed -i "s/^version = .*/version = \"$2\"/" "$1/Cargo.toml" "$1/Cargo.lock"
+  if [[ -n ${AFTER_SET_VERSION:-} ]]; then
+    bash -c "$AFTER_SET_VERSION"
+  fi
+}
+
+refuse() {
+  echo "the stub refuses: nix $*" >&2
+  exit 1
+}
+
+main "$@"

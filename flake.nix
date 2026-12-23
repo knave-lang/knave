@@ -92,13 +92,20 @@
 
       workflowScripts =
         pkgs: directory:
-        pkgs.runCommand "${directory}-scripts" { nativeBuildInputs = [ pkgs.jq ]; } ''
-          cp -r ${./.github} .github
-          chmod -R u+w .github
-          patchShebangs .github/testing
-          bash .github/${directory}/test.sh
-          touch $out
-        '';
+        pkgs.runCommand "${directory}-scripts"
+          {
+            nativeBuildInputs = [
+              pkgs.git
+              pkgs.jq
+            ];
+          }
+          ''
+            cp -r ${./.github} .github
+            chmod -R u+w .github
+            patchShebangs .github/testing
+            bash .github/${directory}/test.sh
+            touch $out
+          '';
 
       cargoWithBuildSlots =
         pkgs: realCargo:
@@ -974,6 +981,7 @@
         lint-clean = lintClean nixpkgs.legacyPackages.${system} self.packages.${system}.default;
         macos-scripts = workflowScripts nixpkgs.legacyPackages.${system} "macos";
         mutation-scripts = workflowScripts nixpkgs.legacyPackages.${system} "mutation";
+        release-scripts = workflowScripts nixpkgs.legacyPackages.${system} "release";
         source-format = sourceFormat nixpkgs.legacyPackages.${system} self.packages.${system}.default;
       });
     };

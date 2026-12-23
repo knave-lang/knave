@@ -17,7 +17,20 @@
 
 **A merge to `main` releases nothing.** The project owner cuts a release with the Release workflow's `Run workflow` button on `main`.
 
-**The Release workflow refuses a commit unless CI and the `macOS checks` workflow both passed on it.** The macOS checks section says how to start the missing macOS run.
+**A release takes the newest commit of `main` since the latest release tag that passed both CI and the `macOS checks` workflow.** That commit need not be the head of `main`: other pull requests MAY merge before and during a release. To release another commit, put its hash in the button's `commit` input, or run `gh workflow run release.yml --ref main -f commit=<hash>`.
+
+**The Release workflow refuses a commit in each of these cases:**
+
+- CI did not pass on the commit.
+- The `macOS checks` workflow did not pass on the commit.
+- No push put the commit on `main` as its head, such as a commit of a pull request's branch.
+- The commit is a release commit such as `Release v0.8.22`, on which CI skips every job. To retry a release whose crates never reached crates.io, name the commit that it released.
+
+**A second release waits until the first one ends, crates included.**
+
+**The tag names the released commit plus one commit that changes only the version.** The release notes and the version number come from the pull requests up to the released commit. The next release takes the pull requests after it.
+
+**The same push that creates the tag gives `main` the new version.** If the released commit is the head of `main`, the tagged commit becomes the head. Otherwise, a merge commit such as `Merge v0.8.22 into main` changes only the version on the head of `main`. If a pull request merges during the push, the workflow makes that commit again on the new head, up to five attempts in all. If no attempt succeeds, the release fails with no tag, and the project owner dispatches it again.
 
 **The release takes the largest bump among the labels of the pull requests merged since the last version on crates.io.**
 
@@ -128,13 +141,13 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 
 - once a day at 06:17 UTC, on the head of `main`
 - on demand, when someone dispatches it
-- before each release, when the person who cuts the release dispatches it on the commit to release
+- before a release, when the person who cuts the release dispatches it on the head of `main`
 
 **A bug that shows only on macOS can stay on `main` for up to a day.** The project owner accepted this delay.
 
 **To start a run on the head of `main`, run `gh workflow run macos.yml --ref main`.** To check a pull request on macOS, give `--ref` its head branch.
 
-**Before a release, start a run unless one already passed on the head of `main`.** If `main` moves before the release, the new head needs its own run.
+**Before a release, start a run unless one already passed on the commit to release.** A run that passed still counts after `main` moves.
 
 **If GitHub assigns no Mac to a job, the run tries that job again, up to three attempts in all.** The `macOS checks retry` workflow starts each new attempt. A new attempt also reruns each job that failed. The run's summary says which jobs never ran because GitHub assigned no Mac, apart from the jobs that failed on a Mac. If the third attempt gets no Mac either, the summary says so, and the run ends as failed.
 

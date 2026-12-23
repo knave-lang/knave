@@ -1,0 +1,18 @@
+(struct view (text (ref str)))
+
+(struct entry (id int) (text (ref str)))
+
+(defn shown (s n)
+  (:text (assoc (new view (text (as-str (str s n))))
+                :text s)))
+
+(defn parse (s)
+  (new entry (id 1) (text (trim s))))
+
+(defn blanked (n)
+  (let (e (parse (as-str (str " a" n))))
+    (assoc e :text "z")))
+
+(defn main ()
+  (println (shown "a" 1))
+  (println (:text (blanked 1))))

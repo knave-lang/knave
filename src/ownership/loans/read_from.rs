@@ -9,6 +9,15 @@ pub struct ReadFrom<'w> {
     pub absent_references: usize,
 }
 
+impl<'w> ReadFrom<'w> {
+    pub fn value(part: DeclaredPart<'w>) -> Self {
+        Self {
+            part,
+            absent_references: 0,
+        }
+    }
+}
+
 impl LayerChange for ReadFrom<'_> {
     fn change(&self, layer: LoanLayer, shapes: &LoanShapes<'_>) -> Vec<LoanLayer> {
         self.read(layer, shapes)

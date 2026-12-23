@@ -66,6 +66,26 @@ impl<'p> StoredReferences<'p> {
         DeclaredParts::new(self.program).of_field(owner, &label.name)
     }
 
+    pub fn parts_holding_a_borrow(
+        &self,
+        owner: &Type,
+        holds_a_borrow: impl Fn(&Type) -> bool,
+    ) -> Vec<(&'p str, DeclaredPart<'p>)> {
+        let Some(found) = self.program.declarations.types().structs().behind(owner) else {
+            return Vec::new();
+        };
+        found
+            .definition
+            .fields
+            .iter()
+            .filter(|(_, ty)| holds_a_borrow(&found.definition.instantiated(ty, found.arguments)))
+            .map(|(field, ty)| {
+                let owner = found.binding;
+                (field.as_ref(), DeclaredPart { owner, ty })
+            })
+            .collect()
+    }
+
     fn declared_type(ty: &Type) -> Option<BindingId> {
         match ty {
             Type::Ref(_, inner) | Type::Mut(_, inner) => Self::declared_type(inner),

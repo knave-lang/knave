@@ -82,8 +82,9 @@ impl<'w> BodyWalk<'w> {
             }
             TypedExprKind::Struct(TypedStructExpr::Update(owner, base, fields)) => {
                 let read = self.expr(base, at);
+                let left = PartWalk::new(self).left_by_update(&base.ty, fields, read.held);
                 let stored = PartWalk::new(self).fields(*owner, fields, read.end);
-                Walked::holding(stored.end, read.held.merged(stored.held))
+                Walked::holding(stored.end, left.merged(stored.held))
             }
             TypedExprKind::Variant(variant, payload, _) => {
                 PartWalk::new(self).payload(*variant, payload, at)

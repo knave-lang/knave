@@ -1,0 +1,15 @@
+(struct entry
+        (id int)
+        (text (ref str))
+        (note (ref str)))
+
+(defn renumbered (s)
+  (let (own (str s "x")
+        e (new entry
+            (id 1)
+            (text (as-str own))
+            (note s)))
+    (assoc e :id 2 :note "z")))
+
+(defn main ()
+  (println (:text (renumbered "a"))))

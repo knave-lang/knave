@@ -4,15 +4,19 @@ use crate::source::Span;
 pub struct LabeledSpans(Vec<Span>);
 
 impl LabeledSpans {
+    pub fn of(diagnostics: &Diagnostics) -> Self {
+        Self::of_reports(diagnostics.into_iter())
+    }
+
     pub fn of_code(diagnostics: &Diagnostics, code: &DiagnosticCode) -> Self {
-        Self::of(
+        Self::of_reports(
             diagnostics
                 .into_iter()
                 .filter(|diagnostic| diagnostic.code() == Some(code)),
         )
     }
 
-    pub fn of<'d>(diagnostics: impl Iterator<Item = &'d Diagnostic>) -> Self {
+    fn of_reports<'d>(diagnostics: impl Iterator<Item = &'d Diagnostic>) -> Self {
         Self(
             diagnostics
                 .flat_map(Diagnostic::labels)
@@ -52,7 +56,7 @@ mod tests {
             .with_label(Label::new(span(3), "moved"))
             .with_label(Label::at_cause(span(5), "owned")),
         );
-        let labeled = LabeledSpans::of(diagnostics.into_iter());
+        let labeled = LabeledSpans::of(&diagnostics);
         assert!(labeled.cover_any(&[span(1)]) && labeled.cover_any(&[span(3)]));
         assert!(!labeled.cover_any(&[span(5)]));
     }

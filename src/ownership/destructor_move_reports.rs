@@ -1,5 +1,5 @@
 use super::destructor_moves::DestructorMove;
-use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::diagnostic::Diagnostics;
 
 #[derive(Default)]
 pub struct DestructorMoveReports {
@@ -26,9 +26,5 @@ impl DestructorMoveReports {
     pub fn into_all(mut self) -> Diagnostics {
         self.decided.extend(self.undecided);
         self.decided
-    }
-
-    pub fn all(&self) -> impl Iterator<Item = &Diagnostic> {
-        self.decided.into_iter().chain(&self.undecided)
     }
 }

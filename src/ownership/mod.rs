@@ -359,9 +359,7 @@ impl OwnershipChecker {
         }
         Self::record_regions(program);
         LoanConflicts::of(program)
-            .check(&LabeledSpans::of(
-                diagnostics.into_iter().chain(destructor_moves.all()),
-            ))
+            .check(&LabeledSpans::of(&diagnostics))
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);

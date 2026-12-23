@@ -55,8 +55,8 @@ impl<'a> PlaceTypes<'a> {
 
     pub(super) fn reference_depth_as_passed(&self, value: &TypedExpr) -> usize {
         match self.reference_depth_as_written(value) {
-            0 => self.depth_holding_views(&value.ty),
-            held_by_the_place => held_by_the_place,
+            0 if Self::reads_a_field(value) => self.depth_holding_views(&value.ty),
+            depth => depth,
         }
     }
 

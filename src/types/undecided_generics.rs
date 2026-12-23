@@ -28,9 +28,7 @@ impl<'r> UndecidedGenerics<'r> {
     }
 
     fn record_component(&mut self, component: &[BindingId]) {
-        let undecided =
-            (component.iter()).filter(|member| self.report.one_type(**member).is_none());
-        let members: Vec<(BindingId, &FunctionUses)> = undecided
+        let members: Vec<(BindingId, &FunctionUses)> = (component.iter())
             .filter_map(|member| Some((*member, self.report.uses_of(*member)?)))
             .collect();
         let functions = || members.iter().map(|(_, function)| *function);

@@ -1,20 +1,21 @@
+use super::declarations::TypeDeclarations;
 use super::enums::{EnumDefinition, VariantDefinition};
 use super::ty::Type;
-use super::typed::TypedProgram;
-use crate::core::{BindingId, BindingKind, VariantInfo};
+use crate::core::{BindingArena, BindingId, BindingKind, VariantInfo};
 
 #[derive(Clone, Copy)]
 pub struct EnumCases<'p> {
-    program: &'p TypedProgram,
+    types: &'p TypeDeclarations,
+    bindings: &'p BindingArena,
 }
 
 impl<'p> EnumCases<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
-        Self { program }
+    pub fn new(types: &'p TypeDeclarations, bindings: &'p BindingArena) -> Self {
+        Self { types, bindings }
     }
 
     pub fn enumeration(&self, binding: BindingId) -> Option<&'p EnumDefinition> {
-        self.program.declarations.types().enums().get(binding)
+        self.types.enums().get(binding)
     }
 
     pub fn owner_of(&self, variant: BindingId) -> Option<BindingId> {
@@ -39,7 +40,7 @@ impl<'p> EnumCases<'p> {
     }
 
     fn info(&self, variant: BindingId) -> Option<VariantInfo> {
-        match self.program.bindings.get(variant).kind() {
+        match self.bindings.get(variant).kind() {
             BindingKind::Variant(_, info) => Some(info),
             _ => None,
         }

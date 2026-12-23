@@ -1,26 +1,18 @@
 use super::held_closure_kinds::HeldClosureKinds;
 use super::held_type_arguments::HeldTypeArguments;
-use crate::core::{
-    BindingArena, BindingId, BindingKind, FieldLabel, FieldSpelling, PairPosition, VariantInfo,
-};
+use crate::core::{BindingId, FieldLabel};
 use crate::types::{
-    GenericParam, Type, TypeDeclarations, TypedBinder, TypedPattern, TypedPatternKind,
+    DeclaredHolders, DeclaredParts, Type, TypedBinder, TypedPattern, TypedPatternKind,
 };
-
-struct DeclaredParts<'a> {
-    parameters: &'a [GenericParam],
-    types: Vec<&'a Type>,
-}
 
 #[derive(Clone, Copy)]
 pub(super) struct HolderParts<'a> {
-    types: &'a TypeDeclarations,
-    bindings: &'a BindingArena,
+    declared: DeclaredHolders<'a>,
 }
 
 impl<'a> HolderParts<'a> {
-    pub(super) fn new(types: &'a TypeDeclarations, bindings: &'a BindingArena) -> Self {
-        Self { types, bindings }
+    pub(super) fn new(declared: DeclaredHolders<'a>) -> Self {
+        Self { declared }
     }
 
     pub(super) fn raise_from_payloads(
@@ -29,7 +21,7 @@ impl<'a> HolderParts<'a> {
         variant: BindingId,
         payloads: &[Type],
     ) {
-        if let Some(declared) = self.payloads(variant) {
+        if let Some(declared) = self.declared.payloads(variant) {
             Self::raise_from_parts(holder, &declared, payloads);
         }
     }
@@ -42,15 +34,10 @@ impl<'a> HolderParts<'a> {
 
     fn raise_from_parts(holder: &mut Type, declared: &DeclaredParts<'_>, used: &[Type]) {
         let mut arguments = HeldTypeArguments::default();
-        for (declared, used) in declared.types.iter().zip(used) {
+        for (declared, used) in declared.types().iter().zip(used) {
             arguments.bind(declared, used);
         }
-        let Type::Named(name, _) = holder else {
-            return;
-        };
-        let parameters = declared.parameters.iter().map(|param| param.id);
-        let declared_holder = Type::Named(*name, parameters.map(Type::Generic).collect());
-        arguments.raise_in(holder, &declared_holder);
+        arguments.raise_in(holder, &declared.holder());
     }
 
     pub(super) fn field_type(&self, holder: &Type, label: &FieldLabel) -> Option<Type> {
@@ -68,8 +55,8 @@ impl<'a> HolderParts<'a> {
         }
         let (declared, patterns) = match &pattern.kind {
             TypedPatternKind::Bind(binder) => return vec![(binder, holder.clone())],
-            TypedPatternKind::Variant(variant, parts) => (self.payloads(*variant), parts),
-            TypedPatternKind::Struct(structure, parts) => (self.fields(*structure), parts),
+            TypedPatternKind::Variant(variant, parts) => (self.declared.payloads(*variant), parts),
+            TypedPatternKind::Struct(structure, parts) => (self.declared.fields(*structure), parts),
             TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => return Vec::new(),
         };
         let held = declared.map_or_else(Vec::new, |declared| Self::held_parts(&declared, holder));
@@ -82,55 +69,16 @@ impl<'a> HolderParts<'a> {
         let Type::Named(_, arguments) = holder.referent() else {
             return Vec::new();
         };
-        let replacements = (declared.parameters.iter().map(|param| param.id))
-            .zip(arguments.iter().cloned())
-            .collect();
-        (declared.types.iter())
+        let replacements = declared.arguments(arguments);
+        (declared.types().iter())
             .map(|part| HeldClosureKinds::all_fn(part).substitute(&replacements))
             .collect()
     }
 
     fn field(&self, holder: &Type, label: &FieldLabel) -> Option<DeclaredParts<'a>> {
-        let Type::Named(owner, _) = holder.referent() else {
-            return None;
-        };
-        if let FieldSpelling::Pair(position) = label.spelling {
-            return self.pair_part(*owner, position);
+        match holder.referent() {
+            Type::Named(owner, _) => self.declared.field(*owner, label),
+            _ => None,
         }
-        let definition = self.types.structs().get(*owner)?;
-        Some(DeclaredParts {
-            parameters: &definition.params,
-            types: vec![definition.field(&label.name)?],
-        })
-    }
-
-    fn pair_part(&self, pair: BindingId, position: PairPosition) -> Option<DeclaredParts<'a>> {
-        let definition = self.types.enums().get(pair)?;
-        let parts = definition.variants.first()?.payload_types();
-        Some(DeclaredParts {
-            parameters: &definition.params,
-            types: vec![parts.get(position.index()).copied()?],
-        })
-    }
-
-    fn fields(&self, structure: BindingId) -> Option<DeclaredParts<'a>> {
-        let definition = self.types.structs().get(structure)?;
-        Some(DeclaredParts {
-            parameters: &definition.params,
-            types: definition.fields.iter().map(|(_, field)| field).collect(),
-        })
-    }
-
-    fn payloads(&self, variant: BindingId) -> Option<DeclaredParts<'a>> {
-        let BindingKind::Variant(_, VariantInfo { owner, index, .. }) =
-            self.bindings.get(variant).kind()
-        else {
-            return None;
-        };
-        let definition = self.types.enums().get(owner)?;
-        Some(DeclaredParts {
-            parameters: &definition.params,
-            types: definition.variants.get(index)?.payload_types(),
-        })
     }
 }

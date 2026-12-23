@@ -32,9 +32,10 @@ use crate::core::{BindingArena, BindingId, FieldLabel, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Borrow, ClosureKind, CopyRules, FieldPlace, PassedCall, Pipelines, TemplateBorrows, Type,
-    TypeDeclarations, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule, TypedPattern, TypedStructExpr,
+    Borrow, ClosureKind, CopyRules, DeclaredHolders, FieldPlace, PassedCall, Pipelines,
+    TemplateBorrows, Type, TypeDeclarations, TypedArgument, TypedBlock, TypedBodyItem,
+    TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule,
+    TypedPattern, TypedStructExpr,
 };
 
 struct LocalClosure {
@@ -378,7 +379,7 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn parts(&self) -> HolderParts<'a> {
-        HolderParts::new(self.types, self.bindings)
+        HolderParts::new(DeclaredHolders::new(self.types, self.bindings))
     }
 
     fn scan_expression(

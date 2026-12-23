@@ -1,6 +1,6 @@
 use super::key_match::KeyMatch;
 use super::key_match_trial::KeyMatchTrial;
-use super::query_literals::QueryLiterals;
+use super::open_query_types::OpenQueryTypes;
 use super::{
     DeferredKeyBorrows, LiteralKinds, MissingTraitReports, OpenUnknowns, ProgramRustTypeLookups,
     TraitSatisfaction, TypeUnification, UnificationTrials, UnknownResolution, Unknowns,
@@ -182,7 +182,7 @@ where
         }
         let candidates = self.candidates(&borrow);
         let trial = KeyMatchTrial::new(&*self.context, borrow.span);
-        let query = QueryLiterals::of_refused(&candidates, trial).typed(borrow.query());
+        let query = OpenQueryTypes::of_refused(&candidates, trial).typed(borrow.query());
         let bound = self.borrow_of(&query);
         self.context
             .report_missing_trait(&bound, &borrow.key, borrow.span);

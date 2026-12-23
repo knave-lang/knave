@@ -5,21 +5,21 @@ use super::key_match_trial::KeyMatchTrial;
 use super::{LiteralKinds, UnificationTrials};
 use crate::types::ty::{Type, TypeVar};
 
-pub(super) struct QueryLiterals<'c, C> {
+pub(super) struct OpenQueryTypes<'c, C> {
     trial: KeyMatchTrial<'c, C>,
     types: FxHashMap<TypeVar, Type>,
 }
 
-impl<'c, C: LiteralKinds + UnificationTrials> QueryLiterals<'c, C> {
+impl<'c, C: LiteralKinds + UnificationTrials> OpenQueryTypes<'c, C> {
     pub(super) fn of_refused(candidates: &[KeyMatch], trial: KeyMatchTrial<'c, C>) -> Self {
-        let mut literals = Self {
+        let mut open_types = Self {
             trial,
             types: FxHashMap::default(),
         };
         for candidate in candidates {
-            literals.take_types_of(candidate);
+            open_types.take_types_of(candidate);
         }
-        literals
+        open_types
     }
 
     pub(super) fn typed(&self, query: &Type) -> Type {
@@ -28,8 +28,8 @@ impl<'c, C: LiteralKinds + UnificationTrials> QueryLiterals<'c, C> {
 
     fn take_types_of(&mut self, candidate: &KeyMatch) {
         match candidate.query {
-            Type::Var(literal) if self.trial.accepts(candidate) => {
-                (self.types.entry(literal)).or_insert_with(|| candidate.key.clone());
+            Type::Var(open) if self.trial.accepts(candidate) => {
+                (self.types.entry(open)).or_insert_with(|| candidate.key.clone());
             }
             _ => (candidate.parts().iter()).for_each(|part| self.take_types_of(part)),
         }

@@ -31,7 +31,7 @@ pub struct ProjectReads<'f, 'r> {
 struct ReadModule<'p> {
     program: &'p Program,
     module: &'p CoreModule,
-    form: Span,
+    span: Span,
 }
 
 impl<'f, 'r> ProjectReads<'f, 'r> {
@@ -59,11 +59,11 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
             },
         );
         for module in program.project_modules() {
-            if let Some(form) = module.first_form() {
+            if let Some(span) = module.first_form() {
                 let read = ReadModule {
                     program,
                     module,
-                    form,
+                    span,
                 };
                 self.add_module(&read, &mut host)
                     .map_err(|failure| self.rules.failure(failure))?;
@@ -119,7 +119,7 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
     ) -> Result<(), Diagnostic> {
         self.add_definitions(read);
         self.add_test_code(read);
-        if self.files.role(read.form.source()) == FileRole::Test {
+        if self.files.role(read.span.source()) == FileRole::Test {
             return Ok(());
         }
         self.add_main(read);
@@ -128,7 +128,7 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
     }
 
     fn add_definitions(&mut self, read: &ReadModule<'_>) {
-        let home = self.files.first_loaded(read.form.source());
+        let home = self.files.first_loaded(read.span.source());
         for (binding, value) in read.module.definitions() {
             if let Some(key) = self.key(read.program, binding) {
                 let globals = References::of(value, &read.program.bindings).into_globals();
@@ -168,12 +168,12 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
         read: &ReadModule<'_>,
         host: &mut RuleHost<'_>,
     ) -> Result<(), Diagnostic> {
-        let notes = NoteForms::of(read.module, read.form);
+        let notes = NoteForms::of(read.module, read.span);
         if notes.is_empty() {
             return Ok(());
         }
-        let notes = ListNesting::form_list(notes, read.form).map_err(|deep| deep.at(read.form))?;
-        let functions = host.test_functions(notes, read.form)?;
+        let notes = ListNesting::form_list(notes, read.span).map_err(|deep| deep.at(read.span))?;
+        let functions = host.test_functions(notes, read.span)?;
         let tests: FxHashSet<&str> = functions
             .iter()
             .filter_map(Form::as_symbol)
@@ -197,7 +197,7 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
         for binding in read.exports() {
             if let Some(key) = self.key(read.program, binding) {
                 let name = read.program.bindings.get(binding).name();
-                let binder = SpannedForms::symbol(name, read.form);
+                let binder = SpannedForms::symbol(name, read.span);
                 if host.is_kept(binder, StepBudget::DEFAULT_LIMIT)? {
                     self.used_unseen.insert(key);
                 } else {

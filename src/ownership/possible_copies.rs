@@ -19,13 +19,13 @@ impl<'a, 'b> PossibleCopies<'a, 'b> {
 
     pub(super) fn may_copy(&self, part: &Type, root: BindingId) -> bool {
         self.copy
-            .of_the_trait()
+            .path_rules()
             .hold_when(part, |inner| self.answer(inner, root))
     }
 
     pub(super) fn may_copy_for_some_types(&self, part: &Type, root: BindingId) -> bool {
         self.copy
-            .of_the_trait()
+            .path_rules()
             .hold_for_some_instance_when(part, |inner| self.answer(inner, root))
     }
 
@@ -57,7 +57,7 @@ impl<'a, 'b> PossibleCopies<'a, 'b> {
 
     fn copies_with_its_parts(&self, whole: &Type) -> bool {
         self.copy
-            .of_the_trait()
+            .path_rules()
             .hold_when(whole, |inner| (inner != whole).then_some(true))
     }
 }

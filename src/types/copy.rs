@@ -65,7 +65,7 @@ impl<'a> CopyRules<'a> {
         self.copy.hold_for(value)
     }
 
-    pub fn of_the_trait(&self) -> &PathTraitRules<'a> {
+    pub fn path_rules(&self) -> &PathTraitRules<'a> {
         &self.copy
     }
 

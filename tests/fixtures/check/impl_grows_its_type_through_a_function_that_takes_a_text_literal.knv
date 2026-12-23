@@ -1,0 +1,10 @@
+(defstruct (a1 a)
+  :v a)
+
+(defn again (v n)
+  (if (= n 0) (str "") (str (->a1 :v v))))
+
+(display (a1 a) (x) (again (:v x) 1))
+
+(defn main ()
+  (println (str (->a1 :v "x"))))

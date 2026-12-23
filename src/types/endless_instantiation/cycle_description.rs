@@ -1,5 +1,7 @@
 use super::{GrowingCall, GrowingCycle, Implementations, InstantiationStep};
 use crate::types::display::TypeDisplay;
+use crate::types::spelled_apart::SpelledApart;
+use crate::types::ty::Type;
 use crate::types::typed::TypedProgram;
 
 pub(super) struct CycleDescription<'p> {
@@ -18,9 +20,13 @@ impl<'p> CycleDescription<'p> {
     pub(super) fn growing_call(&self, cycle: &GrowingCycle<'_>) -> GrowingCall {
         let grown = cycle.grown_argument();
         let [first, second] = cycle.rounds();
+        let (first_type, second_type) = SpelledApart::new(self.display()).pair(
+            &self.used_type(first, grown),
+            &self.used_type(second, grown),
+        );
         GrowingCall {
             subject: self.subject(first),
-            types: [self.used_type(first, grown), self.used_type(second, grown)],
+            types: [first_type, second_type],
             site: cycle.growing_site(),
             returning_site: cycle.returning_site(),
             grows_by_references: cycle.grows_by_references(),
@@ -34,16 +40,19 @@ impl<'p> CycleDescription<'p> {
         self.program.bindings.get(named).name().to_string()
     }
 
-    fn used_type(&self, step: &InstantiationStep, grown: usize) -> String {
+    fn display(&self) -> TypeDisplay<'p> {
+        TypeDisplay::new(&self.program.bindings, &self.program.generics)
+            .with_projections(self.program.declarations.traits().table().projections())
+    }
+
+    fn used_type(&self, step: &InstantiationStep, grown: usize) -> Type {
         let definition = step.instance.definition();
-        let display = TypeDisplay::new(&self.program.bindings, &self.program.generics)
-            .with_projections(self.program.declarations.traits().table().projections());
         match self.implementations.implementing(definition) {
             Some(implementation) => {
                 let replacements = step.instance.replacements(&implementation.params);
-                display.show(&implementation.implementor.substitute(&replacements))
+                implementation.implementor.substitute(&replacements)
             }
-            None => display.show(&step.instance.arguments()[grown]),
+            None => step.instance.arguments()[grown].clone(),
         }
     }
 }

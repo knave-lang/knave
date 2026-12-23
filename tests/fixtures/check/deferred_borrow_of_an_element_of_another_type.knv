@@ -1,0 +1,7 @@
+(defn main ()
+  (local names (vec))
+  (local items (vec))
+  (for-each (iter items)
+    (fn (x) (push! names x)))
+  (push! names (str "a"))
+  (push! items 1))

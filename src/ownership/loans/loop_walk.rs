@@ -3,6 +3,7 @@ use super::argument_values::ArgumentValues;
 use super::block_walk::BlockWalk;
 use super::drop_scope::ScopeLocal;
 use super::expression_walk::ExpressionWalk;
+use super::holdings::Holdings;
 use super::loop_heads::LoopHead;
 use super::point_id::PointId;
 use super::scope_end::{Yielding, YieldingForm};
@@ -88,7 +89,12 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let point = builder.join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, &mut builder.lender(point));
         for (parameter, passed) in parameters.iter().zip(passed) {
-            builder.define(point, parameter, &passed.all());
+            let held = if rules.borrow_holding_types().include(&parameter.ty) {
+                passed.into_all()
+            } else {
+                Holdings::default()
+            };
+            builder.define(point, parameter, &held);
         }
         point
     }

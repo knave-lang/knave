@@ -2,6 +2,7 @@ use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
+use super::named_closure::NamedClosure;
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
@@ -14,7 +15,10 @@ pub trait ExpressionWalk<'w> {
     fn builder(&mut self) -> &mut BodyBuilder<'w>;
 
     fn facts_apart(&self, lambda: &'w TypedLambda) -> BodyFacts<'_>;
-    fn name_closure(&mut self, lambda: &'w TypedLambda);
+
+    fn name_closure(&mut self, named: NamedClosure<'w>);
+
+    fn named_closure(&self, name: &TypedExpr) -> Option<&NamedClosure<'w>>;
 
     fn moved_after(&mut self, read: Walked, value: &'w TypedExpr) -> Walked {
         let point = self.builder().join(&[read.end]);

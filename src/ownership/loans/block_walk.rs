@@ -1,5 +1,6 @@
 use super::drop_scope::{ScopeLocal, ScopeStart};
 use super::expression_walk::ExpressionWalk;
+use super::named_closure::NamedClosure;
 use super::point_id::PointId;
 use super::result_spans::ResultSpans;
 use super::scope_end::{Yielding, YieldingForm};
@@ -73,7 +74,11 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
         let start = self.walk.builder().scopes().start();
         let read = self.walk.expr(value, at);
         if let TypedExprKind::Fn(lambda) = &value.kind {
-            self.walk.name_closure(lambda);
+            self.walk.name_closure(NamedClosure {
+                binding: binder.binding,
+                lambda,
+                held: read.held.clone(),
+            });
         }
         let bound = self.walk.moved_after(read, value);
         self.walk.builder().define(bound.end, binder, &bound.held);

@@ -5,9 +5,11 @@ use rustc_hash::FxHashSet;
 use super::borrow_origin::BorrowOrigin;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
+use super::item_roots::ItemRoots;
 use super::kept_captures::KeptCaptures;
 use super::lent_place::LentPlace;
 use super::loan_id::LoanId;
+use super::loan_place::RootTie;
 use super::loan_table::LoanTable;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
@@ -35,12 +37,15 @@ impl<'b> ValueOrigins<'b> {
             .collect()
     }
 
-    pub fn returned_roots(&self) -> FxHashSet<BindingId> {
-        let mut roots: FxHashSet<BindingId> = (self.regions.reached_from(self.returned))
-            .into_iter()
+    pub fn item_roots(&self) -> ItemRoots {
+        let places = self.returned_places();
+        let lent = (places.iter())
+            .filter(|lent| lent.place().tie() != RootTie::Outlives)
+            .map(LentPlace::root)
             .collect();
-        roots.extend(self.returned_places().iter().map(LentPlace::root));
-        roots
+        let mut held: FxHashSet<BindingId> = places.iter().map(LentPlace::root).collect();
+        held.extend(self.regions.reached_from(self.returned));
+        ItemRoots { lent, held }
     }
 
     pub fn of_result(&self) -> Vec<BorrowOrigin> {

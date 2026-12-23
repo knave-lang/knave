@@ -15,6 +15,7 @@ use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::match_walk::MatchWalk;
+use super::named_closure::NamedClosure;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
@@ -213,10 +214,12 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
         BodyWalk::new(self.rules).walk(lambda)
     }
 
-    fn name_closure(&mut self, lambda: &'w TypedLambda) {
-        for closure in &mut self.body.closures {
-            closure.name_if(lambda);
-        }
+    fn name_closure(&mut self, named: NamedClosure<'w>) {
+        self.body.name_closure(named);
+    }
+
+    fn named_closure(&self, name: &TypedExpr) -> Option<&NamedClosure<'w>> {
+        self.body.named_closure(name)
     }
 
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {

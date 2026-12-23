@@ -27,7 +27,13 @@ pub struct CaptureLoans {
 pub struct ComputingClosure<'c> {
     pub held: Holdings,
     pub computing_loans: Vec<LoanId>,
-    pub item_sources: &'c FxHashSet<BindingId>,
+    pub item_values: &'c FxHashSet<BindingId>,
+}
+
+pub struct HeldByName<'h> {
+    pub name: BindingId,
+    pub named: &'h Holdings,
+    pub held: Holdings,
 }
 
 pub struct OutermostLayer<'h>(pub &'h Holdings);
@@ -140,7 +146,7 @@ impl From<ComputingClosure<'_>> for Holdings {
         held.captures.only_compute(closure.computing_loans);
         held.values = (held.values.iter())
             .map(|value| {
-                if closure.item_sources.contains(&value.binding()) {
+                if closure.item_values.contains(&value.binding()) {
                     value
                 } else {
                     HeldRole::only_computing(value)
@@ -148,6 +154,16 @@ impl From<ComputingClosure<'_>> for Holdings {
             })
             .collect();
         held
+    }
+}
+
+impl From<HeldByName<'_>> for Holdings {
+    fn from(by_name: HeldByName<'_>) -> Self {
+        let mut held = by_name.held;
+        held.values = (held.values.iter())
+            .filter(|value| value.binding() != by_name.name)
+            .collect();
+        held.merged(by_name.named.clone())
     }
 }
 

@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/extended_vector_keeps_what_a_name_lends_its_items.knv
+---
+error[L0520]: `kept` keeps a borrow of a local value
+ --> check/extended_vector_keeps_what_a_name_lends_its_items.knv:5:21
+  |
+4 |   (let (make (str "Leaf"))
+  |         ---- this owns the value
+5 |     (let (lent (ref make))
+  |                     ^^^^ this value is dropped while `kept` still borrows it
+  |
+  = help: store a copy with `(clone ...)`, so `kept` owns its values
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/extended_vector_keeps_what_a_name_lends_its_items.knv:16:21
+   |
+15 |   (let (makes (vec (str "Leaf") (str "Bolt")))
+   |         ----- this owns the value
+16 |     (let (lent (ref makes))
+   |                     ^^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation

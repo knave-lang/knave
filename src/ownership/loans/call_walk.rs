@@ -3,7 +3,7 @@ use super::argument_values::ArgumentValues;
 use super::call_site::CallSite;
 use super::drop_scope::ScopeStart;
 use super::expression_walk::ExpressionWalk;
-use super::holdings::Holdings;
+use super::holdings::{HeldByName, Holdings};
 use super::item_sources::ItemSources;
 use super::kept_captures::KeptCaptures;
 use super::lent_temporaries::LentTemporaries;
@@ -40,7 +40,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         self.lend_temporaries(&mut passed, called.end);
         self.store(&passed);
         self.overwrite(&passed, called.end);
-        self.set_computing_closures_apart(&mut passed, called.end);
+        self.set_what_only_computes_apart(&mut passed, called.end);
         Walked::holding(called.end, self.site.result_holdings(called.held, passed))
     }
 
@@ -102,14 +102,28 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         }
     }
 
-    fn set_computing_closures_apart(&mut self, passed: &mut [PassedHoldings], point: PointId) {
-        for (passed, argument) in passed.iter_mut().zip(self.site.arguments()) {
-            let sources = ItemSources::of_an_iterator_from(self.site.callee(), self.walk)
-                .and_then(|sources| sources.of_closure(&argument.value));
-            if let Some(sources) = sources {
+    fn set_what_only_computes_apart(&mut self, passed: &mut [PassedHoldings], point: PointId) {
+        let Some(sources) = ItemSources::of_an_iterator_from(self.site.callee(), self.walk) else {
+            return;
+        };
+        let roots = sources.of_arguments(self.site.arguments());
+        for ((passed, argument), items) in passed.iter_mut().zip(self.site.arguments()).zip(roots) {
+            if let Some(items) = items {
+                let held = self.held_behind_a_name(&argument.value, passed.all());
                 let lender = self.walk.builder().lender(point);
-                *passed = PassedHoldings::kept(lender.only_computing(passed.all(), &sources));
+                *passed = PassedHoldings::kept(lender.only_computing(held, &items));
             }
+        }
+    }
+
+    fn held_behind_a_name(&self, closure: &TypedExpr, held: Holdings) -> Holdings {
+        match self.walk.named_closure(closure) {
+            Some(named) => Holdings::from(HeldByName {
+                name: named.binding,
+                named: &named.held,
+                held,
+            }),
+            None => held,
         }
     }
 

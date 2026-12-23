@@ -1,0 +1,56 @@
+(defstruct badge
+  :make string)
+
+(defstruct car
+  :badge badge)
+
+(defn passes-an-item-on ()
+  (local kept (vec))
+  (let (makes (vec (str "Leaf")))
+    (extend! kept
+             (map (iter makes)
+               (fn (make) (let (named make) named)))))
+  (println (len kept)))
+
+(defn passes-an-item-on-in-one-branch (others)
+  (local kept (vec))
+  (let (makes (vec (str "Leaf")))
+    (extend! kept
+             (map (iter makes)
+               (fn (make)
+                 (if (> (len make) 3) make (at others 0))))))
+  (println (len kept)))
+
+(defn names-the-closure ()
+  (local years (vec 2020 2021))
+  (local kept (vec))
+  (let (make (str "Leaf"))
+    (let (pick (fn (_year) (ref make)))
+      (extend! kept (map (iter years) pick))))
+  (println (len kept)))
+
+(defn keeps-a-text-in-each-closure ()
+  (local years (vec 2020 2021))
+  (local kept (vec))
+  (let (make (str "Leaf"))
+    (extend! kept
+             (map (iter years)
+               (fn (year)
+                 (fn () (+ (deref year) (len make)))))))
+  (println (len kept)))
+
+(defn reads-a-nested-field ()
+  (local years (vec 2020 2021))
+  (local kept (vec))
+  (let (car (->car :badge (->badge :make (str "Leaf"))))
+    (extend! kept
+             (map (iter years)
+               (fn (_year) (:make (:badge car))))))
+  (println (len kept)))
+
+(defn main ()
+  (passes-an-item-on)
+  (passes-an-item-on-in-one-branch (vec (str "Bolt")))
+  (names-the-closure)
+  (keeps-a-text-in-each-closure)
+  (reads-a-nested-field))

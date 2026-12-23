@@ -45,6 +45,10 @@ impl<'a> PlaceTypes<'a> {
         })
     }
 
+    pub(super) fn reads_a_field(value: &TypedExpr) -> bool {
+        Self::field_owner(value).is_some()
+    }
+
     pub(super) fn reference_depth_as_written(&self, value: &TypedExpr) -> usize {
         self.depth_holding_views(&self.read(value))
     }

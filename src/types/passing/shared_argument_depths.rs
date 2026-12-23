@@ -28,7 +28,7 @@ impl<'a> SharedArgumentDepths<'a> {
     }
 
     pub(super) fn of(&self, arguments: &[TypedArgument]) -> GroupDepths {
-        let reads_places = self.reads_places();
+        let reads_places = self.reads_a_field_of(arguments) && self.reads_places();
         let written = (self.call.group.positions()).map(|position| {
             let value = &arguments[position].value;
             WrittenArgument {
@@ -42,6 +42,11 @@ impl<'a> SharedArgumentDepths<'a> {
             }
         });
         GroupDepths::new(written.collect())
+    }
+
+    fn reads_a_field_of(&self, arguments: &[TypedArgument]) -> bool {
+        (self.call.group.positions())
+            .any(|position| PlaceTypes::reads_a_field(&arguments[position].value))
     }
 
     fn reads_places(&self) -> bool {

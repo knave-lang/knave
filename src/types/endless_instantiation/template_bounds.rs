@@ -1,4 +1,5 @@
-use crate::core::{BindingId, RustTemplate, TypeBinder, TypeExpr, TypeExprKind};
+use super::TemplateSignature;
+use crate::core::{BindingId, RustTemplate, TextOrigin, TypeBinder, TypeExpr, TypeExprKind};
 use crate::types::ty::Type;
 
 pub(super) struct TemplateBounds<'t> {
@@ -14,15 +15,13 @@ pub(super) struct MetBound {
 
 impl<'t> TemplateBounds<'t> {
     pub(super) fn of(template: &'t RustTemplate) -> Option<Self> {
-        let TypeExprKind::Where(binders, body) = template.type_expr.kind() else {
+        if template.origin == TextOrigin::Written {
             return None;
-        };
-        let TypeExprKind::Function(_, parameters, _) = body.kind() else {
-            return None;
-        };
+        }
+        let signature = TemplateSignature::of(template)?;
         Some(Self {
-            binders,
-            parameters,
+            binders: signature.binders,
+            parameters: signature.parameters,
         })
     }
 

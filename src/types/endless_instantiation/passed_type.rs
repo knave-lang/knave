@@ -2,7 +2,7 @@ use crate::types::ty::Type;
 
 pub(super) enum PassedType {
     Emitted(Type),
-    OfUnfinishedNeed { need: usize, held: Type },
+    OfUnfinishedNeed { need: Option<usize>, held: Type },
 }
 
 impl PassedType {

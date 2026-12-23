@@ -3,8 +3,8 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{
-    AggregateTypes, BodyNeeds, EmittedCalls, Implementations, Instance, InstantiationPath,
-    InstantiationStep, Need, NeededInstances,
+    AggregateTypes, BodyNeeds, CompiledBodies, EmittedCalls, Implementations, Instance,
+    InstantiationPath, InstantiationStep, Need, NeededInstances,
 };
 use crate::core::BindingId;
 use crate::types::lent_places::LentPlaces;
@@ -14,6 +14,7 @@ pub(super) struct InstantiationSearch<'p> {
     program: &'p TypedProgram,
     implementations: &'p Implementations<'p>,
     bodies: FxHashMap<BindingId, Rc<[Need]>>,
+    compiled: CompiledBodies<'p>,
     visited: FxHashSet<Instance>,
     steps: Vec<InstantiationStep>,
     pending: Vec<InstantiationStep>,
@@ -34,6 +35,7 @@ impl<'p> InstantiationSearch<'p> {
             program,
             implementations,
             bodies: FxHashMap::default(),
+            compiled: CompiledBodies::new(program, implementations),
             visited: FxHashSet::default(),
             steps: Vec::new(),
             pending: vec![first],
@@ -82,14 +84,16 @@ impl<'p> InstantiationSearch<'p> {
         }
     }
 
-    fn body_needs(&mut self, definition: &TypedDefinition) -> Rc<[Need]> {
+    fn body_needs(&mut self, definition: &'p TypedDefinition) -> Rc<[Need]> {
         let (program, implementations) = (self.program, self.implementations);
+        let compiled = &mut self.compiled;
         let needs = self.bodies.entry(definition.binding);
         Rc::clone(needs.or_insert_with(|| {
             let types = AggregateTypes::new(program);
             let places = LentPlaces::new(program);
             let calls = EmittedCalls::new(program, implementations);
-            let found = BodyNeeds::new(types, places, calls).of(&definition.value);
+            let code = compiled.of(definition);
+            let found = BodyNeeds::new(types, places, calls).of(&definition.value, code);
             found.into()
         }))
     }

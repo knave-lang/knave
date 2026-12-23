@@ -1,8 +1,8 @@
 use super::{
-    ContainerView, EmittedGenerics, EmittedResult, Implementations, LambdaParameters, PassedType,
-    TypeShape,
+    CalledTemplates, ContainerView, EmittedGenerics, EmittedResult, Implementations,
+    LambdaParameters, PassedType, TypeShape,
 };
-use crate::core::{AutoborrowedReceiver, ParsedTemplate, TextOrigin};
+use crate::core::{AutoborrowedReceiver, ParsedTemplate};
 use crate::types::borrowed_index::BorrowedIndex;
 use crate::types::clause_choice::ClauseChoice;
 use crate::types::ty::Type;
@@ -40,17 +40,10 @@ impl<'p> EmittedCalls<'p> {
         self.with_a_shown_result(function, held)
     }
 
-    fn fills_a_program_template(&self, function: &TypedExpr) -> bool {
-        let definition = self.called_definition(function);
-        let written = definition.map_or(function, |definition| &definition.value);
-        matches!(
-            &written.kind,
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) if template.origin == TextOrigin::Written
-        )
-    }
-
     fn with_a_shown_result(&self, function: &TypedExpr, called: Type) -> Type {
-        if self.fills_a_program_template(function) {
+        if CalledTemplates::new(self.program, self.implementations)
+            .fills_a_program_template(function)
+        {
             EmittedResult::without_references(called)
         } else {
             called
@@ -140,13 +133,6 @@ mod tests {
         fn of(parameter: Type, result: Type) -> Type {
             Type::Function(ClosureKind::Fn, vec![parameter], Box::new(result))
         }
-
-        fn fills_a_program_template(name: &str, source: &str) -> bool {
-            let typed = TypedProgramFixture::new(source);
-            let implementations = Implementations::new(typed.program());
-            let calls = EmittedCalls::new(typed.program(), &implementations);
-            calls.fills_a_program_template(typed.definition_value(name))
-        }
     }
 
     #[test]
@@ -154,7 +140,7 @@ mod tests {
         let (unit, lent) = (Type::unit(), Type::shared(Type::unit()));
         let checked = CallFixture::of(lent.clone(), lent.clone());
         let named = PassedType::OfUnfinishedNeed {
-            need: 0,
+            need: Some(0),
             held: lent.clone(),
         };
         assert_eq!(
@@ -174,19 +160,6 @@ mod tests {
         let called =
             EmittedCalls::called_as_checked(&checked, &[PassedType::Emitted(lent.clone())]);
         assert_eq!(called, CallFixture::of(lent, unit));
-    }
-
-    #[test]
-    fn a_template_is_the_programs_unless_the_prelude_writes_it() {
-        let template = r#"(rust "vec![{0}]" (where (a) (fn (a) (vec a))))"#;
-        let written = format!("(def kept {template})");
-        let expanded = format!("(defrule expanded (() {template})) (def kept (expanded))");
-        assert!(CallFixture::fills_a_program_template("kept", &written));
-        assert!(CallFixture::fills_a_program_template("kept", &expanded));
-        assert!(!CallFixture::fills_a_program_template(
-            "clone",
-            "(defn main () (println (clone 1)))"
-        ));
     }
 
     #[test]
@@ -234,12 +207,6 @@ mod tests {
         let passed = [action, lent.clone()].map(PassedType::Emitted);
         let called = EmittedCalls::called_as_declared(applied, &checked, &passed);
         assert_eq!(called.parameters().expect("a function")[1], lent);
-    }
-
-    #[test]
-    fn a_function_fills_no_template() {
-        let source = "(defn kept (x) x)";
-        assert!(!CallFixture::fills_a_program_template("kept", source));
     }
 
     #[test]

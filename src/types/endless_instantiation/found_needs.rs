@@ -1,25 +1,35 @@
 use std::rc::Rc;
 
-use super::{Need, PassedType};
-use crate::source::Span;
+use super::{CompiledCode, Need, PassedType};
 use crate::types::passing::PassedCall;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
 
 #[derive(Default)]
 pub(super) struct FoundNeeds {
+    code: Rc<CompiledCode>,
     needs: Vec<Need>,
 }
 
 impl FoundNeeds {
+    pub(super) fn within(code: Rc<CompiledCode>) -> Self {
+        Self {
+            code,
+            needs: Vec::new(),
+        }
+    }
+
     pub(super) fn into_needs(self) -> Vec<Need> {
         self.needs
     }
 
-    pub(super) fn add_call(&mut self, call: &PassedCall<'_>, site: Span) -> Option<usize> {
+    pub(super) fn add_call(&mut self, call: &PassedCall<'_>, used: &TypedExpr) -> Option<usize> {
+        if !self.code.surely_uses(used) {
+            return None;
+        }
         let arguments = call.arguments.iter();
         let argument_sites = arguments.map(|argument| argument.value.span).collect();
-        Some(self.push(Need::of(call.callee, site, argument_sites)?))
+        Some(self.push(Need::of(call.callee, used.span, argument_sites)?))
     }
 
     pub(super) fn add_held(&mut self, function: &TypedExpr, held: Type) -> Option<usize> {
@@ -29,6 +39,9 @@ impl FoundNeeds {
     }
 
     pub(super) fn add(&mut self, used: &TypedExpr) -> Option<usize> {
+        if !self.code.surely_uses(used) {
+            return None;
+        }
         Some(self.push(Need::of(used, used.span, Rc::default())?))
     }
 
@@ -41,7 +54,7 @@ impl FoundNeeds {
         let parameters = called.parameters().unwrap_or_default();
         for (passed, parameter) in passed.iter().zip(parameters) {
             if let PassedType::OfUnfinishedNeed { need, .. } = passed {
-                self.give_type(Some(*need), parameter.clone());
+                self.give_type(*need, parameter.clone());
             }
         }
     }

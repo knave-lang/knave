@@ -1,20 +1,9 @@
-(rust-trait texted "std::string::ToString"
-  (where ((item display)) (box item)))
-
-(def text-of
-  (rust "{0}.to_string()"
-    (where ((a texted))
-      (fn ((ref a)) string))))
-
-(def finish
-  (rust "Ok(drop({0}))"
-    (where (outcome) (fn (string) outcome))))
-
 (defstruct (tag a)
   :value a)
 
-(impl display (tag a)
-  (fmt (t formatter)
-    (finish (text-of (box (->tag (vec (clone (:value t)))))))))
+(impl show (tag a)
+  (write-form (t formatter)
+    (write-form (pr-str (box (->tag (vec (clone (:value t))))))
+                formatter)))
 
-(defn main () (println (->tag 1)))
+(defn main () (prn (->tag 1)))

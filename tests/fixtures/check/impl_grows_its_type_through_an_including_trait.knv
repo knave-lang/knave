@@ -1,14 +1,7 @@
-(rust-trait shown "std::fmt::Display" (includes display))
-
-(def shown-text
-  (rust "{0}.to_string()"
-    (where ((a shown))
-      (fn ((ref a)) string))))
-
 (defstruct (tag a)
   :value a)
 
 (display (tag a) (t)
-  (shown-text (->tag (vec (clone (:value t))))))
+  (str (->tag (vec (clone (:value t))))))
 
 (defn main () (println (->tag 1)))

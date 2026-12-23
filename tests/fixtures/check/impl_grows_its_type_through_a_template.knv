@@ -1,16 +1,9 @@
 (defstruct (tag a)
   :value a)
 
-(trait growing
-  (depth (fn ((ref self)) int)))
+(impl show (tag a)
+  (write-form (t formatter)
+    (write-form (pr-str (->tag (:value t)))
+                formatter)))
 
-(def depth-of
-  (rust "Growing::depth({0})"
-    (where ((a growing)) (fn ((ref a)) int))))
-
-(impl growing (tag a)
-  (depth (t)
-    (depth-of (->tag (:value t)))))
-
-(defn main ()
-  (println (depth-of (->tag 1))))
+(defn main () (prn (->tag 1)))

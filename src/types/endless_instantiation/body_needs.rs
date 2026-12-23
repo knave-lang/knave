@@ -1,9 +1,10 @@
+use std::rc::Rc;
+
 use super::{
-    AggregateTypes, Constructed, EmittedArgument, EmittedBranches, EmittedCalls, EmittedLocals,
-    EmittedResult, FoundNeeds, Need, NeedTarget, PassedType, TypeShape,
+    AggregateTypes, CompiledCode, Constructed, EmittedArgument, EmittedBranches, EmittedCalls,
+    EmittedLocals, EmittedResult, FoundNeeds, Need, NeedTarget, PassedType, TypeShape,
 };
 use crate::core::ReferenceKind;
-use crate::source::Span;
 use crate::types::lent_places::LentPlaces;
 use crate::types::passing::PassedCall;
 use crate::types::ty::Type;
@@ -36,7 +37,8 @@ impl<'p> BodyNeeds<'p> {
         }
     }
 
-    pub(super) fn of(mut self, definition: &TypedExpr) -> Vec<Need> {
+    pub(super) fn of(mut self, definition: &TypedExpr, code: Rc<CompiledCode>) -> Vec<Need> {
+        self.found = FoundNeeds::within(code);
         match &definition.kind {
             TypedExprKind::Fn(function) => {
                 let parameters = function.params.iter().map(|binder| binder.ty.clone());
@@ -49,7 +51,7 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit(&mut self, expr: &TypedExpr) -> Type {
         if let Some(call) = PassedCall::of(expr) {
-            return self.visit_call(&call, expr.span);
+            return self.visit_call(&call, expr);
         }
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.visit_leaf(leaf, expr),
@@ -125,8 +127,8 @@ impl<'p> BodyNeeds<'p> {
         EmittedResult::of_lambda(checked, parameters, result)
     }
 
-    fn visit_call(&mut self, call: &PassedCall<'_>, site: Span) -> Type {
-        let need = self.found.add_call(call, site);
+    fn visit_call(&mut self, call: &PassedCall<'_>, expr: &TypedExpr) -> Type {
+        let need = self.found.add_call(call, expr);
         let passed = self.visit_arguments(call);
         let called = self.visit_callee(call.callee, &passed);
         self.found.give_type(need, called.clone());
@@ -145,9 +147,8 @@ impl<'p> BodyNeeds<'p> {
         let argument = &call.arguments[position];
         if let TypedExprKind::Leaf(TypedLeaf::Global(_)) = &argument.value.kind {
             let held = self.calls.held(&argument.value);
-            if let Some(need) = self.found.add_held(&argument.value, held.clone()) {
-                return PassedType::OfUnfinishedNeed { need, held };
-            }
+            let need = self.found.add_held(&argument.value, held.clone());
+            return PassedType::OfUnfinishedNeed { need, held };
         }
         let emitted = EmittedArgument::new(argument, self.visit(&argument.value));
         let reads_a_member = self.calls.reads_a_member_of(position, call.callee);
@@ -277,7 +278,7 @@ impl<'p> BodyNeeds<'p> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::Implementations;
+    use super::super::{CompiledBodies, Implementations};
     use super::{AggregateTypes, BodyNeeds, EmittedCalls, LentPlaces, NeedTarget};
     use crate::types::ty::Type;
     use crate::types::typed_program_fixture::TypedProgramFixture;
@@ -295,8 +296,10 @@ mod tests {
             let implementations = Implementations::new(program);
             let types = AggregateTypes::new(program);
             let calls = EmittedCalls::new(program, &implementations);
-            let needs = BodyNeeds::new(types, LentPlaces::new(program), calls)
-                .of(typed.definition_value("caller"));
+            let caller = typed.definition("caller");
+            let code = CompiledBodies::new(program, &implementations).of(caller);
+            let needs =
+                BodyNeeds::new(types, LentPlaces::new(program), calls).of(&caller.value, code);
             let is_same = |target: &NeedTarget| match target {
                 NeedTarget::Definition(binding) => program.bindings.get(*binding).name() == "same",
                 _ => false,

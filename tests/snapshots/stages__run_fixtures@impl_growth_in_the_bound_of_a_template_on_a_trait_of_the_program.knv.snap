@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_growth_in_the_bound_of_a_template_on_a_trait_of_the_program.knv
+---
+32
+16

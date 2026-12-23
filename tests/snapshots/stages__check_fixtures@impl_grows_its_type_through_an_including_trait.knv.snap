@@ -4,11 +4,11 @@ expression: report
 input_file: tests/fixtures/check/impl_grows_its_type_through_an_including_trait.knv
 ---
 error[L0473]: this call needs `display` for infinitely many types
-  --> check/impl_grows_its_type_through_an_including_trait.knv:12:15
-   |
-12 |   (shown-text (->tag (vec (clone (:value t))))))
-   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
-   |
-   = note: `display` is compiled once for each type it is used with: `(tag (vec int))`, then `(tag (vec (vec int)))`, and so on without end
-   = help: keep the type the same each time, such as by passing the value without wrapping it again
-   = note: run `knave doc L0473` for an explanation
+ --> check/impl_grows_its_type_through_an_including_trait.knv:5:8
+  |
+5 |   (str (->tag (vec (clone (:value t))))))
+  |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
+  |
+  = note: `display` is compiled once for each type it is used with: `(tag (vec int))`, then `(tag (vec (vec int)))`, and so on without end
+  = help: keep the type the same each time, such as by passing the value without wrapping it again
+  = note: run `knave doc L0473` for an explanation

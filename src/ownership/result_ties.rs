@@ -122,6 +122,9 @@ impl<'p> ResultTies<'p> {
         let (stored, lent): (Vec<usize>, Vec<usize>) = (0..parameters.len())
             .filter(|position| ties.tie_at(*position).is_some())
             .partition(|position| lenders.include(definition.binding, *position));
+        if stored.is_empty() {
+            return ties;
+        }
         TemplateTies::new(&lent, &[]) | TemplateTies::holding(parameters, stored)
     }
 

@@ -14,6 +14,6 @@ pub(super) trait RustSchemeContext {
     ) -> Result<Scheme, Diagnostic>;
     fn clause_check(&mut self) -> ClauseCheck<'_>;
     fn record_clauses(&mut self, binding: BindingId, clauses: Vec<(ClauseTarget, Rc<str>)>);
-    fn register_declared(&mut self, binding: BindingId, text: &Rc<str>, scheme: &Scheme);
+    fn register_template(&mut self, binding: BindingId, text: &Rc<str>, scheme: &Scheme);
     fn settle_scheme(&mut self, binding: BindingId, scheme: Scheme);
 }

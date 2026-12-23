@@ -26,7 +26,7 @@ where
         };
         let scheme = self.declared_scheme(template, member.binding);
         self.collect_clauses(member.binding, template, &scheme);
-        (self.context).register_declared(member.binding, &template.template, &scheme);
+        (self.context).register_template(member.binding, &template.template, &scheme);
         self.context.settle_scheme(member.binding, scheme);
         true
     }

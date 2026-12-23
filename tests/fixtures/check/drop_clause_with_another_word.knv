@@ -1,0 +1,7 @@
+(deftype handle
+  (rust "std::fs::File")
+  (drop all))
+
+(enum guard (rust "Guard" (drop later)) held)
+
+(defn main () (do))

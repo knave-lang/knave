@@ -25,7 +25,7 @@ use crate::types::forms::{
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::InferredSpan;
 use crate::types::positional_read::{PairPart, PositionalRead};
-use crate::types::problems::TypeProblems;
+use crate::types::problems::{DestructorProblems, TypeProblems};
 use crate::types::recur_target::RecurTarget;
 use crate::types::result_reopening::ResultReopening;
 use crate::types::templates::TemplateName;
@@ -36,7 +36,7 @@ use crate::types::variant_arm_reference::VariantArmReference;
 
 impl ChildTyping for TypeChecker {
     fn type_child(&mut self, child: &Expr) -> Result<TypedExpr, Diagnostic> {
-        self.checking.inferred_expressions += 1;
+        self.records.checking.inferred_expressions += 1;
         InferredSpan::around(self, child.span(), |checker| {
             FormSelection::of(child).type_in(checker)
         })
@@ -49,7 +49,7 @@ impl GuidedChildTyping for TypeChecker {
         child: &Expr,
         expectation: &Expectation,
     ) -> Result<TypedExpr, Diagnostic> {
-        self.checking.inferred_expressions += 1;
+        self.records.checking.inferred_expressions += 1;
         InferredSpan::around(self, child.span(), |checker| {
             FormSelection::of_expected(child, expectation).type_in(checker)
         })
@@ -238,7 +238,7 @@ impl LiteralChecks for TypeChecker {
 impl TemplateSchemes for TypeChecker {
     fn lower_template(&mut self, template: &RustTemplate) -> Result<Scheme, Diagnostic> {
         let lowered = self.written_schemes().lower_inline_template(template)?;
-        Ok(lowered.reported_into(&mut self.diagnostics))
+        Ok(lowered.reported_into(&mut self.reports.diagnostics))
     }
 
     fn register_inline(&mut self, text: &Rc<str>, scheme: &Scheme) {
@@ -276,12 +276,17 @@ impl GlobalReferences for TypeChecker {
         self.schemes.order.is_unchecked(binding)
     }
 
-    fn selfless_method_problem(
+    fn uncallable_method_problem(
         &self,
         binding: BindingId,
         name: &str,
         span: Span,
     ) -> Option<Diagnostic> {
+        let traits = self.declarations.traits();
+        let defining_trait = traits.methods().trait_defining(binding);
+        if defining_trait.is_some_and(|defining| traits.rust_paths().is_destructor(defining)) {
+            return Some(DestructorProblems::called(name, span));
+        }
         let method = self
             .collected
             .checking_facts

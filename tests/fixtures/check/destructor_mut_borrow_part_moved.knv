@@ -1,0 +1,77 @@
+(defenum hold
+  (one (mut (vec int)))
+  nothing)
+
+(defenum (lent item)
+  (some-of (mut item))
+  none-of)
+
+(defstruct held
+  :name string
+  :items (mut (vec int))
+  :id int)
+
+(defenum outer
+  (inner hold)
+  bare)
+
+(defenum tree
+  (node tree (mut (vec int)))
+  leaf)
+
+(defenum trunk
+  (root tree)
+  stump)
+
+(impl destructor trunk
+  (drop (self) (println "trunk")))
+
+(impl destructor hold
+  (drop (self) (println "hold")))
+
+(impl destructor (lent item)
+  (drop (self) (println "lent")))
+
+(impl destructor held
+  (drop (self) (println "held")))
+
+(defn grow-hold! (from)
+  (match from
+    ((one items) (push! items 3))
+    (nothing (do))))
+
+(defn grow-lent! (from)
+  (match from
+    ((some-of items) (push! items 3))
+    (none-of (do))))
+
+(defn grow-held! (from)
+  (match from
+    ((held :items items) (push! items 3))))
+
+(defn grow-and-print! (from)
+  (match from
+    ((held :name name :items items)
+     (println name)
+     (push! items 3))))
+
+(defn grow-outer! (from)
+  (match from
+    ((inner (one items)) (push! items 3))
+    (_ (do))))
+
+(defn grow-branch! (from)
+  (match from
+    ((root (node (node _ items) _)) (push! items 3))
+    (_ (do))))
+
+(defn main ()
+  (let (items (vec 1 2))
+    (grow-hold! (hold/one (mut items)))
+    (grow-lent! (lent/some-of (mut items)))
+    (grow-held! (->held :name (str "a") :items (mut items) :id 1))
+    (grow-and-print! (->held :name (str "a") :items (mut items) :id 1))
+    (grow-outer! (outer/inner (hold/one (mut items))))
+    (grow-branch! (trunk/root (tree/node (tree/node tree/leaf (mut items))
+                                         (mut items))))
+    (println (len items))))

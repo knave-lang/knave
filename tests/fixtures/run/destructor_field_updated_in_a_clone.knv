@@ -1,0 +1,27 @@
+(defstruct point
+  :label string
+  :x int)
+
+(defstruct line
+  :start point
+  :items (vec int)
+  :id int)
+
+(impl destructor line
+  (drop (self) (println "line")))
+
+(defn main ()
+  (let (kept (->line :start (->point :label (str "p") :x 1)
+                     :items (vec 1 2)
+                     :id 1)
+        items (assoc (clone (:items kept)) 0 9)
+        start (assoc (clone (:start kept)) :x 3)
+        relabeled (assoc (:start kept) :label (str "q")))
+    (set! (:x (:start kept)) 4)
+    (println (at items 0)
+             " "
+             (:x start)
+             " "
+             (:x relabeled)
+             " "
+             (:x (:start kept)))))

@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_part_moved_in_a_default_method.knv
+---
+error[L0522]: cannot move `x` out of `cell`, which has a destructor
+  --> check/destructor_part_moved_in_a_default_method.knv:11:13
+   |
+11 |       ((has x) (let (kept x) (do)))
+   |             ^ this takes `x` out of the value
+   |
+   = help: match a borrow, `(ref argument-1)`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation

@@ -23,7 +23,7 @@ impl ImplBoundSeeds {
         if !absorbed
             .iter()
             .flatten()
-            .any(|bound| bound.origins.is_needed_by_impl_body())
+            .any(|bound| bound.origins.needed_in_impl_body().is_some())
         {
             return;
         }

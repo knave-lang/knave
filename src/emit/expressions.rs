@@ -26,6 +26,8 @@ use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
 use super::number_literal::NumberLiteral;
 use super::operator::{RustOperator, Side};
+use super::pattern_parts::PatternParts;
+use super::pattern_place::PatternPlace;
 use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
 use super::print_formats::PrintFormats;
@@ -118,29 +120,6 @@ struct PatternShape {
     destructure: Code,
     guards: Vec<Code>,
     prologue: Vec<Prologue>,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum GuardBox {
-    Arm,
-    Nested,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum BoxPosition {
-    Owned,
-    Shared,
-    Mutable,
-}
-
-impl BoxPosition {
-    fn of(ty: &Type) -> Self {
-        match ty {
-            Type::Ref(_, _) => BoxPosition::Shared,
-            Type::Mut(_, _) => BoxPosition::Mutable,
-            _ => BoxPosition::Owned,
-        }
-    }
 }
 
 impl PatternShape {
@@ -573,12 +552,12 @@ impl<'a> ExpressionEmitter<'a> {
         let mut fragments = vec![Fragment::Text("match ".to_string())];
         fragments.extend(value.fragments);
         fragments.push(Fragment::Text(" {".to_string()));
-        let position = BoxPosition::of(&matched.value.ty);
+        let place = PatternPlace::of(&matched.value.ty);
         let mut inner = Vec::new();
         for arm in &matched.arms {
             inner.push(Fragment::Newline);
             self.locals.enter();
-            let (head, prologue) = self.arm_head(&arm.pattern, position);
+            let (head, prologue) = self.arm_head(&arm.pattern, place);
             inner.extend(head);
             inner.push(Fragment::Text(" => ".to_string()));
             inner.extend(self.arm_body(&arm.body, prologue));
@@ -619,10 +598,10 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn sure_arm_contents(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
-        let position = BoxPosition::of(&value.ty);
+        let place = PatternPlace::of(&value.ty);
         let value = self.expr(value);
         self.locals.enter();
-        let PatternEmission { code, prologue, .. } = self.pattern(&arm.pattern, position);
+        let PatternEmission { code, prologue, .. } = self.pattern(&arm.pattern, place);
         let mut statements = vec![Fragment::Newline, Fragment::Text("let ".to_string())];
         statements.extend(code.fragments);
         statements.push(Fragment::Text(" = ".to_string()));
@@ -637,13 +616,13 @@ impl<'a> ExpressionEmitter<'a> {
     fn arm_head(
         &mut self,
         pattern: &TypedPattern,
-        position: BoxPosition,
+        place: PatternPlace<'_>,
     ) -> (Vec<Fragment>, Vec<Prologue>) {
         let PatternEmission {
             code,
             guards,
             prologue,
-        } = self.pattern(pattern, position);
+        } = self.pattern(pattern, place);
         let mut fragments = code.fragments;
         if !guards.is_empty() {
             fragments.push(Fragment::Text(" if ".to_string()));
@@ -748,8 +727,8 @@ impl<'a> ExpressionEmitter<'a> {
         fragments
     }
 
-    fn pattern(&mut self, pattern: &TypedPattern, position: BoxPosition) -> PatternEmission {
-        let shape = self.child_shape(pattern, position, GuardBox::Arm);
+    fn pattern(&mut self, pattern: &TypedPattern, place: PatternPlace<'_>) -> PatternEmission {
+        let shape = self.child_shape(pattern, place);
         PatternEmission {
             code: shape.binding,
             guards: shape.guards,
@@ -757,24 +736,14 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn child_shape(
-        &mut self,
-        pattern: &TypedPattern,
-        position: BoxPosition,
-        guard_box: GuardBox,
-    ) -> PatternShape {
+    fn child_shape(&mut self, pattern: &TypedPattern, place: PatternPlace<'_>) -> PatternShape {
         match pattern.boxed {
-            true => self.boxed_shape(pattern, position, guard_box),
-            false => self.shape(pattern, position, guard_box),
+            true => self.boxed_shape(pattern, place),
+            false => self.shape(pattern, place),
         }
     }
 
-    fn shape(
-        &mut self,
-        pattern: &TypedPattern,
-        position: BoxPosition,
-        guard_box: GuardBox,
-    ) -> PatternShape {
+    fn shape(&mut self, pattern: &TypedPattern, place: PatternPlace<'_>) -> PatternShape {
         match &pattern.kind {
             TypedPatternKind::Wildcard => PatternShape::plain(Code::atom("_")),
             TypedPatternKind::Bind(binder) => {
@@ -787,14 +756,19 @@ impl<'a> ExpressionEmitter<'a> {
                     prologue: Vec::new(),
                 }
             }
-            TypedPatternKind::Variant(binding, patterns) => {
-                self.variant_shape(*binding, patterns, position, guard_box)
+            TypedPatternKind::Variant(binding, _) => {
+                self.variant_shape(*binding, &self.parts(pattern, place))
             }
-            TypedPatternKind::Struct(binding, patterns) => {
-                self.struct_shape(*binding, patterns, position, guard_box)
+            TypedPatternKind::Struct(binding, _) => {
+                self.struct_shape(*binding, &self.parts(pattern, place))
             }
-            TypedPatternKind::Literal(literal, ty) => self.literal_shape(literal, ty),
+            TypedPatternKind::Literal(literal, ty) => self.literal_shape(literal, ty, place),
         }
+    }
+
+    fn parts<'t>(&self, pattern: &'t TypedPattern, place: PatternPlace<'t>) -> PatternParts<'t> {
+        let opened = place.opened(self.types.destroyed());
+        PatternParts::new(self.program, pattern, opened)
     }
 
     fn pattern_binding(&mut self, binder: &TypedBinder) -> String {
@@ -809,25 +783,24 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn boxed_shape(
-        &mut self,
-        pattern: &TypedPattern,
-        position: BoxPosition,
-        guard_box: GuardBox,
-    ) -> PatternShape {
+    fn boxed_shape(&mut self, pattern: &TypedPattern, place: PatternPlace<'_>) -> PatternShape {
         match &pattern.kind {
             TypedPatternKind::Wildcard => PatternShape::plain(Code::atom("_")),
-            TypedPatternKind::Bind(binder) => self.boxed_binding_shape(binder, position),
-            _ => self.boxed_value_shape(pattern, position, guard_box),
+            TypedPatternKind::Bind(binder) => self.boxed_binding_shape(binder, place),
+            _ => self.boxed_value_shape(pattern, place),
         }
     }
 
-    fn boxed_binding_shape(&mut self, binder: &TypedBinder, position: BoxPosition) -> PatternShape {
+    fn boxed_binding_shape(
+        &mut self,
+        binder: &TypedBinder,
+        place: PatternPlace<'_>,
+    ) -> PatternShape {
         let name = self.locals.bind(
             binder.binding,
             self.program.bindings.get(binder.binding).name(),
         );
-        let expression = Self::peel_expression(&name, position);
+        let expression = place.hidden(&name).unboxed();
         let peeled =
             match self.mutable_locals.contains(&binder.binding) && !binder.ty.is_reference() {
                 true => format!("mut {name}"),
@@ -849,14 +822,14 @@ impl<'a> ExpressionEmitter<'a> {
     fn boxed_value_shape(
         &mut self,
         pattern: &TypedPattern,
-        position: BoxPosition,
-        guard_box: GuardBox,
+        place: PatternPlace<'_>,
     ) -> PatternShape {
         let sure = pattern.is_sure(&self.program.bindings, self.types.enums());
         let name = self.locals.temporary(Self::BOX_BINDING);
-        let expression = Self::peel_expression(&name, position);
-        let guard = Self::guard_expression(&name, position, guard_box);
-        let inner = self.shape(pattern, position, GuardBox::Nested);
+        let hidden = place.hidden(&name);
+        let expression = hidden.unboxed();
+        let guard = hidden.tested_box();
+        let inner = self.shape(pattern, place.in_guard());
         let guard_condition = Self::matches_guard(&guard, &inner);
         let mut prologue = Vec::new();
         let destructure = match Self::needs_prologue(pattern) {
@@ -864,14 +837,14 @@ impl<'a> ExpressionEmitter<'a> {
                 let statement = Self::destructure_statement(&expression, &inner.destructure, sure);
                 prologue.push(Prologue::Destructure { statement });
                 prologue.extend(inner.prologue);
-                Code::atom(name.clone())
+                Code::atom(hidden.binding())
             }
             false => Code::atom("_"),
         };
         PatternShape {
             guards: vec![guard_condition],
-            guard: Code::atom(name.clone()),
-            binding: Code::atom(name),
+            binding: Code::atom(hidden.binding()),
+            guard: Code::atom(name),
             destructure,
             prologue,
         }
@@ -884,24 +857,6 @@ impl<'a> ExpressionEmitter<'a> {
             TypedPatternKind::Variant(_, patterns) | TypedPatternKind::Struct(_, patterns) => {
                 patterns.iter().any(Self::needs_prologue)
             }
-        }
-    }
-
-    fn peel_expression(name: &str, position: BoxPosition) -> String {
-        match position {
-            BoxPosition::Owned => format!("*{name}"),
-            BoxPosition::Shared => format!("&**{name}"),
-            BoxPosition::Mutable => format!("&mut **{name}"),
-        }
-    }
-
-    fn guard_expression(name: &str, position: BoxPosition, guard_box: GuardBox) -> String {
-        match guard_box {
-            GuardBox::Nested => format!("&**{name}"),
-            GuardBox::Arm => match position {
-                BoxPosition::Owned => format!("&*{name}"),
-                BoxPosition::Shared | BoxPosition::Mutable => format!("&**{name}"),
-            },
         }
     }
 
@@ -922,7 +877,12 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn literal_shape(&mut self, literal: &Literal, ty: &Type) -> PatternShape {
+    fn literal_shape(
+        &mut self,
+        literal: &Literal,
+        ty: &Type,
+        place: PatternPlace<'_>,
+    ) -> PatternShape {
         match literal {
             Literal::Number(number) => {
                 let code = Code::atom(NumberLiteral::new(number, ty).digits());
@@ -936,7 +896,7 @@ impl<'a> ExpressionEmitter<'a> {
                 let binding = self.locals.temporary(Self::STRING_GUARD_BINDING);
                 PatternShape {
                     guard: Code::atom(binding.clone()),
-                    binding: Code::atom(binding.clone()),
+                    binding: Code::atom(place.hidden(&binding).binding()),
                     destructure: Code::atom("_"),
                     guards: vec![Code::atom(format!("{binding} == {text:?}"))],
                     prologue: Vec::new(),
@@ -949,13 +909,7 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn struct_shape(
-        &mut self,
-        binding: BindingId,
-        patterns: &[TypedPattern],
-        position: BoxPosition,
-        guard_box: GuardBox,
-    ) -> PatternShape {
+    fn struct_shape(&mut self, binding: BindingId, parts: &PatternParts<'_>) -> PatternShape {
         let fields = self
             .types
             .structs()
@@ -964,16 +918,10 @@ impl<'a> ExpressionEmitter<'a> {
             .fields
             .clone();
         let path = self.types().struct_path(binding);
-        self.named_shape(path, &fields, patterns, position, guard_box)
+        self.named_shape(path, &fields, parts)
     }
 
-    fn variant_shape(
-        &mut self,
-        binding: BindingId,
-        patterns: &[TypedPattern],
-        position: BoxPosition,
-        guard_box: GuardBox,
-    ) -> PatternShape {
+    fn variant_shape(&mut self, binding: BindingId, parts: &PatternParts<'_>) -> PatternShape {
         let BindingKind::Variant(_, VariantInfo { owner, index, .. }) =
             self.program.bindings.get(binding).kind()
         else {
@@ -995,36 +943,30 @@ impl<'a> ExpressionEmitter<'a> {
         if let Some(template) = template
             && let VariantPayload::Positional(_) = &payload
         {
-            return self.template_shape(&template, patterns, position, guard_box);
+            return self.template_shape(&template, parts);
         }
         let bare = definition.rust.as_ref().is_some_and(|rust| rust.bare);
         let rust_path = definition.rust.as_ref().map(|rust| rust.path.clone());
         let path = Self::variant_path(self.types().struct_path(owner), rust_path, &name, bare);
         match &payload {
             VariantPayload::None => PatternShape::plain(Code::atom(path)),
-            VariantPayload::Positional(_) => {
-                self.positional_shape(path, patterns, position, guard_box)
-            }
-            VariantPayload::Named(fields) => {
-                self.named_shape(path, fields, patterns, position, guard_box)
-            }
+            VariantPayload::Positional(_) => self.positional_shape(path, parts),
+            VariantPayload::Named(fields) => self.named_shape(path, fields, parts),
         }
     }
 
     fn template_shape(
         &mut self,
         template: &ParsedTemplate,
-        patterns: &[TypedPattern],
-        position: BoxPosition,
-        guard_box: GuardBox,
+        parts: &PatternParts<'_>,
     ) -> PatternShape {
         let mut guard_arguments = Vec::new();
         let mut binding_arguments = Vec::new();
         let mut destructure_arguments = Vec::new();
         let mut guards = Vec::new();
         let mut prologue = Vec::new();
-        for pattern in patterns {
-            let shape = self.child_shape(pattern, position, guard_box);
+        for (pattern, place) in parts.iter() {
+            let shape = self.child_shape(pattern, place);
             guard_arguments.push(shape.guard);
             binding_arguments.push(shape.binding);
             destructure_arguments.push(shape.destructure);
@@ -1053,25 +995,19 @@ impl<'a> ExpressionEmitter<'a> {
         format!("{owner}::{}", NameMangler::variant_name(name))
     }
 
-    fn positional_shape(
-        &mut self,
-        path: String,
-        patterns: &[TypedPattern],
-        position: BoxPosition,
-        guard_box: GuardBox,
-    ) -> PatternShape {
+    fn positional_shape(&mut self, path: String, parts: &PatternParts<'_>) -> PatternShape {
         let mut guard_parts = vec![Code::atom(format!("{path}("))];
         let mut binding_parts = vec![Code::atom(format!("{path}("))];
         let mut destructure_parts = vec![Code::atom(format!("{path}("))];
         let mut guards = Vec::new();
         let mut prologue = Vec::new();
-        for (index, pattern) in patterns.iter().enumerate() {
+        for (index, (pattern, place)) in parts.iter().enumerate() {
             if index > 0 {
                 guard_parts.push(Code::atom(", "));
                 binding_parts.push(Code::atom(", "));
                 destructure_parts.push(Code::atom(", "));
             }
-            let shape = self.child_shape(pattern, position, guard_box);
+            let shape = self.child_shape(pattern, place);
             guard_parts.push(shape.guard);
             binding_parts.push(shape.binding);
             destructure_parts.push(shape.destructure);
@@ -1094,9 +1030,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         path: String,
         fields: &[(std::rc::Rc<str>, Type)],
-        patterns: &[TypedPattern],
-        position: BoxPosition,
-        guard_box: GuardBox,
+        parts: &PatternParts<'_>,
     ) -> PatternShape {
         let mut guard_parts = vec![Code::atom(format!("{path} {{ "))];
         let mut binding_parts = vec![Code::atom(format!("{path} {{ "))];
@@ -1105,7 +1039,7 @@ impl<'a> ExpressionEmitter<'a> {
         let mut prologue = Vec::new();
         let mut written = 0;
         let mut ignores = false;
-        for ((label, _), pattern) in fields.iter().zip(patterns) {
+        for ((label, _), (pattern, place)) in fields.iter().zip(parts.iter()) {
             if matches!(pattern.kind, TypedPatternKind::Wildcard) {
                 ignores = true;
                 continue;
@@ -1117,7 +1051,7 @@ impl<'a> ExpressionEmitter<'a> {
             }
             written += 1;
             let field = NameMangler::value(label);
-            let shape = self.child_shape(pattern, position, guard_box);
+            let shape = self.child_shape(pattern, place);
             Self::push_field(&mut guard_parts, &field, shape.guard);
             Self::push_field(&mut binding_parts, &field, shape.binding);
             Self::push_field(&mut destructure_parts, &field, shape.destructure);
@@ -1257,6 +1191,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn trait_object(&mut self, value: &TypedExpr, trait_binding: BindingId) -> Code {
         let box_binding = self
             .types
+            .rust_types()
             .box_binding()
             .expect("a trait object names the prelude's box type");
         let shown = {
@@ -1276,6 +1211,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn box_new(&self, argument: Code) -> Code {
         let binding = self
             .types
+            .rust_types()
             .box_binding()
             .expect("an inferred box names the prelude's box type");
         let rust_type = self

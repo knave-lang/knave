@@ -67,7 +67,7 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
                     |position| {
                         (matched.reached).part(&self.parts.variant_links(*variant, position))
                     },
-                    |position| payload.as_ref()?.get(position).cloned(),
+                    |position| payload.get(position).cloned(),
                 )
             }
             TypedPatternKind::Struct(structure, parts) => {

@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_of_one_instance.knv
+---
+error[L0476]: `destructor` must cover every `labeled`
+ --> check/destructor_of_one_instance.knv:8:18
+  |
+8 | (impl destructor (labeled int)
+  |                  ^^^^^^^^^^^^^ this covers only `(labeled int)`
+  |
+  = help: write `(labeled item)` here
+  = note: run `knave doc L0476` for an explanation
+
+error[L0476]: `destructor` must cover every `either`
+  --> check/destructor_of_one_instance.knv:11:18
+   |
+11 | (impl destructor (either item item)
+   |                  ^^^^^^^^^^^^^^^^^^ this covers only `(either item item)`
+   |
+   = help: write `(either left right)` here
+   = note: run `knave doc L0476` for an explanation

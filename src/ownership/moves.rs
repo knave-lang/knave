@@ -24,6 +24,7 @@ use super::pending_diagnostic::PendingDiagnostic;
 use super::read_usage::ReadUsage;
 use super::repeats::{NextPass, RepeatingBody};
 use super::stored_definitions::StoredDefinitions;
+use super::undivided_values::UndividedValues;
 use super::update_bases::UpdateBases;
 use super::update_order::StructUpdateOrder;
 use crate::core::{BindingArena, BindingId, FieldLabel};
@@ -31,17 +32,16 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
     CopyRules, FieldPlace, InferredCopies, PassedCall, Pipelines, TemplateBorrows, Type,
-    TypeDeclarations, TypedArgument, TypedAssignment, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
+    TypedArgument, TypedAssignment, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
 };
 
 pub struct MoveChecker<'a> {
     program: &'a TypedProgram,
     copy: CopyRules<'a>,
-    types: &'a TypeDeclarations,
+    undivided: &'a UndividedValues<'a>,
     bindings: &'a BindingArena,
     template_borrows: &'a TemplateBorrows,
-    pipelines: Pipelines<'a>,
     stored_definitions: &'a StoredDefinitions,
     changed: ChangedValues,
     moved: MovedValues,
@@ -58,18 +58,17 @@ pub struct MoveChecker<'a> {
 
 impl<'a> MoveChecker<'a> {
     pub fn new(
-        program: &'a TypedProgram,
         stored_definitions: &'a StoredDefinitions,
         results: ClosureResults<'a>,
+        undivided: &'a UndividedValues<'a>,
     ) -> Self {
-        let types = program.declarations.types();
+        let program = results.program();
         Self {
             program,
             copy: CopyRules::new(&program.declarations, &program.generics),
-            types,
+            undivided,
             bindings: &program.bindings,
             template_borrows: &program.template_borrows,
-            pipelines: Pipelines::new(types.rust_types()),
             stored_definitions,
             changed: ChangedValues::default(),
             moved: MovedValues::default(),
@@ -187,7 +186,8 @@ impl<'a> MoveChecker<'a> {
         if !moves_stored_value {
             return;
         }
-        let problems = MovedDefinitionProblems::new(self.pipelines, self.bindings);
+        let pipelines = Pipelines::new(self.undivided.types().rust_types());
+        let problems = MovedDefinitionProblems::new(pipelines, self.bindings);
         self.diagnostics.push(problems.moved(binding, expr).into());
     }
 
@@ -213,7 +213,7 @@ impl<'a> MoveChecker<'a> {
         match StructUpdateOrder::of(base) {
             StructUpdateOrder::FieldsBeforePlace(place) => {
                 self.field_values(fields);
-                let bases = UpdateBases::new(self.types.structs(), &self.copy);
+                let bases = UpdateBases::new(self.undivided.types().structs(), &self.copy);
                 let unlisted = bases.unlisted_fields(update, fields);
                 let moved = bases.moved_fields(&unlisted);
                 self.unlisted_read(&place, Self::root_span(base), &unlisted);
@@ -327,7 +327,7 @@ impl<'a> MoveChecker<'a> {
         let Some(place) = here else {
             return self.expr(value, usage);
         };
-        let parts = MatchedPlace::of(matched, self.types).read();
+        let parts = MatchedPlace::of(matched, self.undivided.types()).read();
         match self.moved.site_matched(&place, &parts) {
             Some(site) => self.use_after_move(&place, Self::root_span(value), &site),
             None => self.record_place_use(&place, value, usage),
@@ -356,7 +356,7 @@ impl<'a> MoveChecker<'a> {
     fn bind(&mut self, binding: BindingId, value: &TypedExpr) {
         self.bound_field_moves.bind(value.span, binding);
         self.bound_value(value);
-        let captures = MovedCaptures::new(&self.copy, self.types);
+        let captures = MovedCaptures::new(&self.copy, self.undivided);
         self.closure_kinds.record(binding, value, captures);
     }
 
@@ -372,7 +372,7 @@ impl<'a> MoveChecker<'a> {
         let enclosing = self.deferred_locals.enter(lambda);
         self.closure(lambda);
         self.deferred_locals.leave(enclosing);
-        let captures = MovedCaptures::new(&self.copy, self.types);
+        let captures = MovedCaptures::new(&self.copy, self.undivided);
         for captured in self.closure_kinds.moved_into(lambda, captures) {
             let (root, site) = (captured.root(), captured.site(self.bindings));
             self.moved.move_field(root, captured.into_path(), site);

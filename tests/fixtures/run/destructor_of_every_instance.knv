@@ -1,0 +1,43 @@
+(defstruct (labeled item)
+  :label string
+  :item item)
+
+(defstruct (view item)
+  :shown (ref item))
+
+(defstruct number
+  :item int)
+
+(defstruct ticket
+  :id int)
+
+(derive ticket clone)
+
+(impl destructor (labeled item)
+  (drop (self)
+    (println "labeled " (:label self))))
+
+(impl destructor (view item)
+  (drop (self) (println "view")))
+
+(impl destructor number
+  (drop (self)
+    (println "number " (:item self))))
+
+(impl destructor ticket
+  (drop (self)
+    (println "ticket " (:id self))))
+
+(defn main ()
+  (let (whole 1
+        text (->labeled :label (str "text") :item (str "a"))
+        count (->labeled :label (str "count") :item 2)
+        shown (->view :shown (ref whole))
+        number (->number :item 3)
+        first-ticket (->ticket :id 4)
+        second-ticket (clone first-ticket))
+    (println (:item text)
+             (:item count)
+             (:shown shown)
+             (:item number))
+    (println (:id first-ticket) (:id second-ticket))))

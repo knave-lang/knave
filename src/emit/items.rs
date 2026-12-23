@@ -1426,6 +1426,8 @@ impl<'a> ItemEmitter<'a> {
 
 #[cfg(test)]
 mod tests {
+    use rustc_hash::FxHashSet;
+
     use super::ItemEmitter;
     use crate::emit::emitted_types::EmittedTypes;
     use crate::emit::plan::EmitPlan;
@@ -1453,7 +1455,12 @@ mod tests {
             let plan = EmitPlan::build(&self.program, reach, definitions)
                 .unwrap_or_else(|_| panic!("the fixture plans"));
             let unsized_parameters = UnsizedParameters::of(&self.program, &plan);
-            let types = EmittedTypes::new(self.program.declarations.types(), &unsized_parameters);
+            let destroyed = FxHashSet::default();
+            let types = EmittedTypes::new(
+                self.program.declarations.types(),
+                &unsized_parameters,
+                &destroyed,
+            );
             let mut emitter = ItemEmitter::new(&self.program, &plan, types);
             let mut walked = 0;
             emitter.module_fragments(plan.emitted_modules().inspect(|_| walked += 1));

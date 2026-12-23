@@ -16,6 +16,7 @@ use super::traits::TraitArguments;
 use super::ty::Scheme;
 use super::unheld_at::UnheldAt;
 use super::unheld_binder::UnheldBinder;
+use super::unsized_arguments::UnsizedArguments;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_variables::WrittenTypeVariables;
@@ -31,6 +32,7 @@ pub(super) struct DefinitionSignatures<'l> {
     arguments: TraitArguments<'l>,
     bindings: &'l BindingArena,
     traits: &'l TraitDeclarations,
+    unsized_arguments: UnsizedArguments<'l>,
 }
 
 struct Signature<'s> {
@@ -50,6 +52,7 @@ impl<'l> DefinitionSignatures<'l> {
             arguments: TraitArguments::of(&traits.table),
             bindings: facts.bindings,
             traits,
+            unsized_arguments: UnsizedArguments::new(facts.bindings, facts.declarations),
         }
     }
 
@@ -59,6 +62,7 @@ impl<'l> DefinitionSignatures<'l> {
         binding: BindingId,
     ) -> Result<SignatureScheme, Diagnostic> {
         let scheme = self.schemes.lower_scheme(type_expr)?;
+        self.unsized_arguments.check(type_expr)?;
         self.check_held_binders(scheme, |signatures| {
             signatures.signature_of(type_expr, binding)
         })

@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/map_query_behind_reference_layers.knv
+---
+2
+1
+5
+1
+4
+1
+(some 3)
+(some 3)
+(some 3)
+(some 3)

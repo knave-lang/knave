@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/map_query_leaves_an_open_key_undecided.knv
+---
+error[L0407]: type annotations needed
+ --> check/map_query_leaves_an_open_key_undecided.knv:2:39
+  |
+2 |   (prn (get (hash-map (pair (str "a") none) 1)
+  |                                       ^^^^ cannot infer the type `(option _)` of this value
+  |
+help: write the type with `the`, and replace each `_` with a type
+  |
+2 |   (prn (get (hash-map (pair (str "a") (the (option _) none)) 1)
+  |                                       +++++++++++++++     +
+  = note: run `knave doc L0407` for an explanation

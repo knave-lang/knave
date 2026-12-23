@@ -1,0 +1,18 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(trait shown
+  (shown (fn ((ref self)) (own str))))
+
+(def one
+  (rust "1i64" (where (a) (fn (a) int))))
+
+(impl shown (tag a)
+  (shown (t)
+    (clone (:value t))
+    (println (one (shown (->tag (:value t) 1))))
+    (str "end")))
+
+(defn main ()
+  (println (shown (->tag 1 3))))

@@ -1,0 +1,16 @@
+(defenum (holder a)
+  (held a)
+  empty)
+
+(defn again (value depth)
+  (if (= depth 0)
+    (str "")
+    (str (holder/held value))))
+
+(display (holder a) (h)
+  (match h
+    ((holder/held value) (again value 1))
+    (holder/empty "empty")))
+
+(defn main ()
+  (println (holder/held (str "x"))))

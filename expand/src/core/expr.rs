@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use super::{
-    BindingId, ClausePassing, FieldLabel, LambdaOrigin, MapOperation, ReferenceKind, TypeExpr,
-    TypeExprKind,
+    BindingId, ClausePassing, FieldLabel, LambdaOrigin, MapOperation, ReferenceKind, TextOrigin,
+    TypeExpr, TypeExprKind,
 };
 use crate::reader::{Form, Number};
 use crate::source::Span;
@@ -214,9 +214,19 @@ pub struct RustTemplate {
     pub template: Rc<str>,
     pub type_expr: TypeExpr,
     pub clauses: Vec<RustClause>,
+    pub origin: TextOrigin,
 }
 
 impl RustTemplate {
+    pub fn without_clauses(text: &str, type_expr: TypeExpr, origin: TextOrigin) -> Self {
+        Self {
+            template: text.into(),
+            type_expr,
+            clauses: Vec::new(),
+            origin,
+        }
+    }
+
     pub fn has_written_type(&self) -> bool {
         !matches!(self.type_expr.kind(), TypeExprKind::Hole)
     }

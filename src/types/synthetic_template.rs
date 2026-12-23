@@ -100,21 +100,16 @@ impl SyntheticTemplate {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
     use super::SyntheticTemplate;
-    use crate::core::{PrimitiveType, RustTemplate, TypeExpr, TypeExprKind};
+    use crate::core::{PrimitiveType, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
     use crate::source::{SourceId, Span};
 
     struct TemplateFixture;
 
     impl TemplateFixture {
         fn template(text: &str, kind: TypeExprKind) -> RustTemplate {
-            RustTemplate {
-                template: Rc::from(text),
-                type_expr: TypeExpr::new(kind, Span::new(SourceId::new(0), 0..0)),
-                clauses: Vec::new(),
-            }
+            let type_expr = TypeExpr::new(kind, Span::new(SourceId::new(0), 0..0));
+            RustTemplate::without_clauses(text, type_expr, TextOrigin::Written)
         }
     }
 

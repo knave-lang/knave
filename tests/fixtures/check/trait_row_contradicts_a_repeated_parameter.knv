@@ -6,7 +6,8 @@
 
 (deftrait single
   (rust "crate::Single")
-  (with (ref tick) (pair i64 str)))
+  (where (held)
+    (with (ref held) (pair i64 str))))
 
 (def contradicted
   (rust "contradicted({0})"

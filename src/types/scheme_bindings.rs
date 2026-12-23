@@ -13,7 +13,7 @@ impl<'d> SchemeBindings<'d> {
     }
 
     pub fn of(&self, instantiated: &Type) -> Vec<(String, Type)> {
-        let mut bindings = self.bindings(instantiated);
+        let mut bindings = self.by_generic(instantiated);
         self.definition
             .scheme
             .params
@@ -23,10 +23,10 @@ impl<'d> SchemeBindings<'d> {
     }
 
     pub fn of_parameter(&self, instantiated: &Type, parameter: GenericId) -> Option<Type> {
-        self.bindings(instantiated).remove(&parameter)
+        self.by_generic(instantiated).remove(&parameter)
     }
 
-    fn bindings(&self, instantiated: &Type) -> FxHashMap<GenericId, Type> {
+    pub fn by_generic(&self, instantiated: &Type) -> FxHashMap<GenericId, Type> {
         let mut bindings = FxHashMap::default();
         Self::collect(&self.definition.scheme.body, instantiated, &mut bindings);
         bindings

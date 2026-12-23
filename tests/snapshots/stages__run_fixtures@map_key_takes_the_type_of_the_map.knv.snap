@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/map_key_takes_the_type_of_the_map.knv
+---
+(some "lobby")
+(some "lobby")
+none
+(some "stairs")
+(some 10)
+(some 10)
+(some 5)
+none
+none
+(some "attic")
+true
+true
+0

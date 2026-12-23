@@ -3,6 +3,7 @@
 
 (defn source () (ok 1))
 
-(type consumer (fn () (result i64 str)))
+(type consumer
+  (fn () (result i64 (ref str))))
 
 (defn consumer () (ok (try (source))))

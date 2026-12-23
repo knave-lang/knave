@@ -1,0 +1,14 @@
+(def one
+  (rust "1i64" (where (a) (fn (a) int))))
+
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(display (tag a) (t)
+  (let (label (if (= (:depth t) 0)
+                (fn (value) (str (one value)))
+                (fn (value) (str (->tag (vec value) 0)))))
+    (label (clone (:value t)))))
+
+(defn main () (println (->tag 1 2)))

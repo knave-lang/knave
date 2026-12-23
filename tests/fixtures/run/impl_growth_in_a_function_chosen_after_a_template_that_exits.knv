@@ -1,0 +1,17 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(def quit
+  (rust "std::process::exit(0)"
+    (fn () (own str))))
+
+(display (tag a) (t)
+  (let (label (if (= (:depth t) 0)
+                (do
+                  (quit)
+                  (fn (value) (str (->tag (vec value) 0))))
+                (fn (value) (str "end"))))
+    (label (clone (:value t)))))
+
+(defn main () (println (->tag 1 2)))

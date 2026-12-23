@@ -1,0 +1,21 @@
+(defstruct (tag a)
+  :value a)
+
+(defstruct holder
+  :inner (tag int))
+
+(impl show (tag a)
+  (write-form (self out)
+    (write-form (pr-str (->tag (:value self)))
+                out)))
+
+(trait (growing (show))
+  (depth (fn ((ref self)) int)))
+
+(impl growing holder (depth (h) 1))
+
+(defn boxed ((item (box growing)))
+  (depth item))
+
+(defn main ()
+  (println (boxed (box (->holder (->tag 1))))))

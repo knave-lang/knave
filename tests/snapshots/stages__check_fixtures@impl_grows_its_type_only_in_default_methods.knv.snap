@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/impl_grows_its_type_only_in_default_methods.knv
+---
+error[L0473]: this call needs `growing` for infinitely many types
+ --> check/impl_grows_its_type_only_in_default_methods.knv:9:5
+  |
+6 |     (deepen self))
+  |     ------------- this leads back to that call
+...
+9 |     (grow (->tag self))))
+  |     ^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
+  |
+  = note: `growing` is compiled once for each type it is used with: `(tag (ref (tag int)))`, then `(tag (ref (tag (ref (tag int)))))`, and so on without end
+  = help: keep the type the same each time, such as by passing the value without wrapping it again
+  = note: run `knave doc L0473` for an explanation

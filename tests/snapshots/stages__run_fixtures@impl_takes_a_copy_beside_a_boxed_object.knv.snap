@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_takes_a_copy_beside_a_boxed_object.knv
+---
+end
+end
+end

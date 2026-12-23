@@ -6,7 +6,7 @@ use super::definition_borrows::DefinitionBorrows;
 use super::short_borrows::ShortBorrows;
 use crate::core::BindingId;
 use crate::ownership::regions::LendingClosures;
-use crate::types::{Parameterized, PassedCall, TypedArgument, TypedLambda};
+use crate::types::{PassedCall, TypedArgument, TypedLambda};
 
 pub(super) struct ClosureNeeds<'n, 'e> {
     borrows: &'n DefinitionBorrows<'e>,
@@ -82,14 +82,15 @@ impl<'n, 'e> ClosureNeeds<'n, 'e> {
         callback: usize,
     ) -> bool {
         let lending = self.lending.parameters_of(closure);
-        (closure.parameter_bindings().enumerate())
-            .filter(|(_, parameter)| lending.contains(parameter))
-            .any(|(input, _)| {
-                self.search().passed_to_callback(CallbackInput {
+        (closure.params.iter().enumerate())
+            .filter(|(_, parameter)| lending.contains(&parameter.binding))
+            .any(|(input, parameter)| {
+                let passed = CallbackInput {
                     call,
                     callback,
                     input,
-                })
+                };
+                self.search().passed_to_callback(passed, &parameter.ty)
             })
     }
 

@@ -1,4 +1,5 @@
-use crate::types::{GenericId, Type, TypedProgram};
+use crate::core::BindingId;
+use crate::types::{Borrow, GenericId, Type, TypedArgument, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub(super) struct ReferenceLayers<'p> {
@@ -17,17 +18,40 @@ impl<'p> ReferenceLayers<'p> {
     }
 
     pub(super) fn hold_a_borrow(&self, ty: &Type, depth: usize) -> bool {
-        match ty {
-            Type::Ref(_, inner) | Type::Mut(_, inner) => {
-                depth == 0 || self.hold_a_borrow(inner, depth - 1)
-            }
-            Type::Named(binding, arguments) => {
-                self.program.has_lifetime_parameter(*binding)
-                    || (arguments.iter()).any(|argument| self.hold_a_borrow(argument, depth))
-            }
-            Type::Function(_, _, result) => self.hold_a_borrow(result, depth),
-            _ => false,
+        self.borrows_at(ty, depth) > 0
+    }
+
+    pub(super) fn hold_a_borrow_as_passed(&self, argument: &TypedArgument, depth: usize) -> bool {
+        match argument.borrow {
+            Borrow::Shared | Borrow::Mutable if depth == 0 => true,
+            Borrow::Shared | Borrow::Mutable => self.hold_a_borrow(&argument.value.ty, depth - 1),
+            _ => self.hold_a_borrow(&argument.value.ty, depth),
         }
+    }
+
+    pub(super) fn borrows_at(&self, ty: &Type, depth: usize) -> usize {
+        match ty {
+            Type::Ref(..) | Type::Mut(..) if depth == 0 => 1,
+            Type::Ref(_, inner) | Type::Mut(_, inner) => self.borrows_at(inner, depth - 1),
+            Type::Named(binding, arguments) => {
+                let in_arguments =
+                    (arguments.iter()).map(|argument| self.borrows_at(argument, depth));
+                self.lifetimes_of(*binding) + in_arguments.sum::<usize>()
+            }
+            Type::Function(_, _, result) => self.borrows_at(result, depth),
+            _ => 0,
+        }
+    }
+
+    fn lifetimes_of(&self, named: BindingId) -> usize {
+        let types = self.program.declarations.types();
+        let written = (types
+            .structs()
+            .get(named)
+            .map(|found| found.lifetimes.len()))
+        .or_else(|| types.enums().get(named).map(|found| found.lifetimes.len()));
+        let elided = usize::from(self.program.has_lifetime_parameter(named));
+        written.map_or(0, |written| written.max(elided))
     }
 
     pub(super) fn field_keeps_type(&self, owner: &Type, field: &str, read: &Type) -> bool {

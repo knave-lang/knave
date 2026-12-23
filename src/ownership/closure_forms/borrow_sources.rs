@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::callback_input::CallbackInput;
+use super::reference_layers::ReferenceLayers;
 use crate::core::BindingId;
 use crate::types::{
     ChangedArgument, PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
@@ -12,9 +13,19 @@ pub(super) enum BorrowSource<'e> {
     Definition,
     Value(&'e TypedExpr),
     Argument(&'e TypedArgument, &'e Type),
+    Stored(&'e TypedArgument),
     Callback(CallbackInput<'e>),
     Closure,
     AnyCaller,
+}
+
+impl BorrowSource<'_> {
+    pub(super) fn may_lend(&self, depth: usize, layers: ReferenceLayers) -> bool {
+        match self {
+            Self::Stored(argument) => layers.hold_a_borrow_as_passed(argument, depth),
+            _ => true,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -168,7 +179,7 @@ impl<'e> BorrowSources<'e> {
         };
         for (other, argument) in call.arguments.iter().enumerate() {
             if other != position {
-                self.flow_into(target, BorrowSource::Argument(argument, &argument.value.ty));
+                self.flow_into(target, BorrowSource::Stored(argument));
             }
         }
     }

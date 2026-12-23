@@ -4,8 +4,10 @@ mod callback_input;
 mod closure_needs;
 mod closure_uses;
 mod definition_borrows;
+mod local_verdicts;
 mod reference_layers;
 mod short_borrows;
+mod sought_borrow;
 
 use rustc_hash::FxHashSet;
 

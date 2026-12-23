@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_follows_a_text_through_a_local.knv
+---
+2019
+2020
+built
+2021
+5
+2023
+Micra
+2019
+2023
+Versa

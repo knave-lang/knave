@@ -41,7 +41,7 @@ impl UncoercedMethodParameters {
         parameters
             .iter()
             .enumerate()
-            .filter(|(_, parameter)| parameter.is_generic_behind_shared_references())
+            .filter(|(_, parameter)| matches!(parameter.innermost_referent(), Type::Generic(_)))
             .map(|(position, _)| position)
             .collect()
     }

@@ -1,0 +1,53 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_argument_errors_of_several_check_runs.knv
+---
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+ --> check/closure_argument_errors_of_several_check_runs.knv:4:11
+  |
+2 |   (let (name (str "Leaf")
+  |         ---- this local is dropped when the function returns
+3 |         size (fn (make) (len (make))))
+  |                   ---- `size` needs a closure whose result outlives the function that calls it
+4 |     (size (fn () (as-str name)))))
+  |           ^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+  |
+  = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+  = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `show`
+  --> check/closure_argument_errors_of_several_check_runs.knv:11:25
+   |
+ 9 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+10 |         show (fn (make) (println (len (make)))))
+   |                   ---- `show` needs a closure whose result outlives the function that calls it
+11 |     (each (fn (_) (show (fn () (as-str name)))))))
+   |                         ^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `show` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a parameter to `show`
+  --> check/closure_argument_errors_of_several_check_runs.knv:19:35
+   |
+18 |   (let (show (fn (make) (println (len (make)))))
+   |                   ---- `show` needs a closure whose result outlives the function that calls it
+19 |     (each-borrow (fn (name) (show (fn () name))))))
+   |                       ----        ^^^^^^^^^^^^ this closure returns a borrow of a parameter
+   |                       |
+   |                       the borrow in this parameter may not live long enough
+   |
+   = help: define `show` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0401]: mismatched types
+  --> check/closure_argument_errors_of_several_check_runs.knv:25:22
+   |
+25 |   (println (+ (zero) (the i32 4))))
+   |                      ^^^^^^^^^^^ expected `int`, found `i32`
+   |
+   = note: the result of `zero` defaulted to `int`, because uses of `zero` take its result as `int` and as `i32`
+   = help: give `zero` one result type with a `type` signature, such as `(type zero (fn () int))`, and use that type at every call
+   = note: run `knave doc L0401` for an explanation

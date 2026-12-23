@@ -2,8 +2,8 @@ use super::dropped_value::DroppedValue;
 use super::parameter_owner::ParameterOwner;
 use crate::core::BindingId;
 use crate::types::{
-    TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
-    TypedMatch,
+    DeclaredTypes, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedLambda, TypedMatch,
 };
 
 #[derive(Clone, Copy)]
@@ -12,12 +12,31 @@ pub(super) struct OwnedValues<'e> {
     owner: ParameterOwner,
 }
 
+struct OwnedValue<'e> {
+    binder: &'e TypedBinder,
+    dropped: DroppedValue,
+}
+
 impl<'e> OwnedValues<'e> {
     pub fn new(lambda: &'e TypedLambda, owner: ParameterOwner) -> Self {
         Self { lambda, owner }
     }
 
     pub fn of(&self, binding: BindingId) -> Option<DroppedValue> {
+        Some(self.owned_by(binding)?.dropped)
+    }
+
+    pub fn unless_held_as_view(
+        &self,
+        binding: BindingId,
+        declared: &DeclaredTypes<'_>,
+    ) -> Option<DroppedValue> {
+        self.owned_by(binding)
+            .filter(|owned| !declared.is_held_as_view(&owned.binder.ty))
+            .map(|owned| owned.dropped)
+    }
+
+    fn owned_by(&self, binding: BindingId) -> Option<OwnedValue<'e>> {
         match self
             .lambda
             .params
@@ -25,9 +44,14 @@ impl<'e> OwnedValues<'e> {
             .find(|parameter| parameter.binding == binding)
         {
             Some(parameter) if parameter.ty.is_reference() => None,
-            Some(parameter) => Some(self.owner.dropped_parameter(parameter.span)),
-            None => Self::owned_binder_in(&self.lambda.body, binding)
-                .map(|binder| DroppedValue::Local(binder.span)),
+            Some(parameter) => Some(OwnedValue {
+                binder: parameter,
+                dropped: self.owner.dropped_parameter(parameter.span),
+            }),
+            None => Self::owned_binder_in(&self.lambda.body, binding).map(|binder| OwnedValue {
+                binder,
+                dropped: DroppedValue::Local(binder.span),
+            }),
         }
     }
 

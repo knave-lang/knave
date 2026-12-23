@@ -1,0 +1,62 @@
+(defstruct (tagged a)
+  :label str
+  :value a)
+
+(defstruct (two a b)
+  :left a
+  :right b)
+
+(defn same (make) make)
+
+(defn pick (preferred other) preferred)
+
+(type left-of
+  (where ((a copy) b) (fn ((two a b)) a)))
+
+(defn left-of (both) (:left both))
+
+(type value-of
+  (where ((a copy)) (fn ((tagged a)) a)))
+
+(defn value-of (tag) (:value tag))
+
+(type copied-out
+  (where ((a copy))
+    (fn ((option (ref a))) a)))
+
+(defn copied-out (held)
+  (deref (unwrap held)))
+
+(type first-of
+  (where ((a copy))
+    (fn ((ref (vec a))) a)))
+
+(defn first-of (makes)
+  (deref (at makes 0)))
+
+(defn literal (_ignored) "Ariya")
+
+(defn used-at-another-type ()
+  (println (same 3)
+           (pick 3 4)
+           (left-of (->two 3 4))
+           (value-of (->tagged "count" 3))
+           (copied-out (some (ref 3)))
+           (first-of (vec 3))))
+
+(defn main ()
+  (let (name (str "Leaf")
+        make (as-str name)
+        makes (vec make)
+        plain "Ariya"
+        plains (vec "Ariya")
+        size (fn (build) (len (build))))
+    (used-at-another-type)
+    (println (size (fn () (same "Ariya"))))
+    (println (size (fn () (pick "Ariya" make))))
+    (println (size (fn () (left-of (->two "Ariya" make)))))
+    (println (size (fn ()
+                     (value-of (->tagged make "Ariya")))))
+    (println (size (fn () (copied-out (some (ref plain))))))
+    (println (size (fn () (first-of plains))))
+    (println (size (fn () (literal makes))))))

@@ -95,6 +95,8 @@ const UNWRAPPED_FAILURE: &str = "(defstruct failure :line i64)
 (defn main ()
   (println (unwrap-ok (the (result i64 failure) (err (->failure 3))))))
 ";
+const DIVISION_BY_ZERO: &str =
+    "(defn half (number) (/ 10 number))\n\n(defn main ()\n  (println (half 0)))\n";
 const UNBOUND_NAME: &str = "(defn main ()\n  (println greeting))\n";
 const PROJECT_LINT_RULES: &str = "(use prelude/macros document)\n\n(export check-rule rule-names)\n\n(document (fake-rule table)\n  \"Reports nothing.\")\n\n(def rule-names (quote (fake-rule)))\n\n(def fake-rule (fn (table) table))\n\n(def check-rule (fn (rule table) table))\n";
 const ECHO: &str = "(def first-argument (rust \"std::env::args().nth(1).unwrap_or_default()\" string))\n\n(defn main ()\n  (println first-argument))\n";
@@ -938,28 +940,11 @@ exit 101
         let output = Command::new(self.directory.join("compare/program"))
             .output()
             .expect("the built program starts");
-        let stderr = String::from_utf8_lossy(&output.stderr)
-            .lines()
-            .map(Self::without_panic_location)
-            .collect::<Vec<_>>()
-            .join("\n");
         (
             output.status.code().unwrap_or(-1),
             String::from_utf8_lossy(&output.stdout).into_owned(),
-            stderr,
+            String::from_utf8_lossy(&output.stderr).into_owned(),
         )
-    }
-
-    fn without_panic_location(line: &str) -> String {
-        match line.split_once(" panicked at ") {
-            Some((_, location)) => {
-                let position = location
-                    .rsplit_once("main.rs:")
-                    .map_or(location, |(_, at)| at);
-                format!("thread 'main' panicked at main.rs:{position}")
-            }
-            None => line.to_string(),
-        }
     }
 
     fn with_fake_registry(self) -> Self {
@@ -5311,6 +5296,122 @@ fn run_panics_with_the_printed_form_of_an_unwrapped_error() {
             .stderr()
             .contains("called unwrap-ok on (err (->failure :line 3))")
     );
+}
+
+struct PanickingProgram {
+    sandbox: Sandbox,
+}
+
+impl PanickingProgram {
+    const REPORT: &str = "thread 'main' panicked at halves.knv:1:21:\nattempt to divide by zero\n";
+    const BACKTRACE_VARIABLE: &str = "RUST_BACKTRACE";
+    const BACKTRACE_HEADER: &str = "stack backtrace:\n";
+
+    fn new(test_name: &str) -> Self {
+        Self {
+            sandbox: Sandbox::admitted(test_name).with_file("halves.knv", DIVISION_BY_ZERO),
+        }
+    }
+
+    fn stderr_with_backtrace(&self, value: &str) -> String {
+        self.stderr_of(self.run_command().env(Self::BACKTRACE_VARIABLE, value))
+    }
+
+    fn stderr_without_backtrace_variable(&self) -> String {
+        self.stderr_of(self.run_command().env_remove(Self::BACKTRACE_VARIABLE))
+    }
+
+    fn run_command(&self) -> Command {
+        self.sandbox
+            .command(Path::new(Sandbox::COMPILER), &["run", "halves.knv"])
+    }
+
+    fn stderr_of(&self, command: &mut Command) -> String {
+        Outcome::of(command).assert_exit_code(101).stderr()
+    }
+}
+
+#[test]
+fn a_panic_prints_its_source_location_and_no_backtrace_hint() {
+    let program = PanickingProgram::new("panic_location");
+    assert_eq!(
+        program.stderr_without_backtrace_variable(),
+        PanickingProgram::REPORT
+    );
+    assert_eq!(program.stderr_with_backtrace("0"), PanickingProgram::REPORT);
+}
+
+#[test]
+fn a_panic_prints_the_backtrace_that_the_environment_asks_for() {
+    let stderr = PanickingProgram::new("panic_backtrace").stderr_with_backtrace("1");
+    let backtrace = stderr
+        .strip_prefix(PanickingProgram::REPORT)
+        .and_then(|rest| rest.strip_prefix(PanickingProgram::BACKTRACE_HEADER))
+        .unwrap_or_else(|| panic!("{stderr}"));
+    assert!(backtrace.contains("halves::main"), "{stderr}");
+}
+
+#[test]
+fn emitted_rust_compiles_alone_and_panics_at_the_source_location() {
+    let program = PanickingProgram::new("emitted_panic_location");
+    let emit = program.sandbox.compiler(&["emit", "halves.knv"]);
+    let emitted = emit.assert_exit_code(0).stdout();
+    let sandbox = program.sandbox.with_file("emitted.rs", &emitted);
+    let rustc = ["--edition", "2024", "--cap-lints", "allow", "emitted.rs"];
+    Outcome::of(&mut sandbox.command(Path::new("rustc"), &rustc)).assert_exit_code(0);
+    let binary = sandbox.directory.join("emitted");
+    let run = Outcome::of(
+        sandbox
+            .command(&binary, &[])
+            .env_remove(PanickingProgram::BACKTRACE_VARIABLE),
+    );
+    assert_eq!(run.assert_exit_code(101).stderr(), PanickingProgram::REPORT);
+    let table = emitted.lines().last().expect("the emitted Rust has lines");
+    assert!(
+        table.starts_with("impl crate::rt::PanicReport {"),
+        "{table}"
+    );
+}
+
+#[test]
+fn a_release_build_panics_at_the_source_location() {
+    let sandbox = PanickingProgram::new("release_panic_location").sandbox;
+    sandbox
+        .compiler(&["build", "--release", "halves.knv", "-o", "halves"])
+        .assert_exit_code(0);
+    let run = Outcome::of(
+        sandbox
+            .command(&sandbox.directory.join("halves"), &[])
+            .env_remove(PanickingProgram::BACKTRACE_VARIABLE),
+    );
+    assert_eq!(run.assert_exit_code(101).stderr(), PanickingProgram::REPORT);
+}
+
+#[test]
+fn a_panic_prints_its_source_location_when_rustfmt_writes_windows_line_ends() {
+    let mut program = PanickingProgram::new("windows_line_ends");
+    program.sandbox = program
+        .sandbox
+        .with_file("rustfmt.toml", "newline_style = \"Windows\"\n");
+    assert_eq!(
+        program.stderr_without_backtrace_variable(),
+        PanickingProgram::REPORT
+    );
+}
+
+#[test]
+fn a_module_may_have_the_name_of_the_runtime() {
+    let sandbox = Sandbox::admitted("module_named_rt")
+        .with_file(
+            "rt.knv",
+            "(export half)\n\n(defn half (number) (/ number 2))\n",
+        )
+        .with_file(
+            "main.knv",
+            "(use rt half)\n\n(defn main () (println (half 6)))\n",
+        );
+    let run = sandbox.compiler(&["run", "main.knv"]);
+    assert_eq!(run.assert_exit_code(0).stdout(), "3\n");
 }
 
 #[test]
@@ -12226,8 +12327,11 @@ fn library_examples_check_without_emitting_or_checking_the_project() {
     let sandbox = Sandbox::admitted("library_examples_emit").with_fixture_tree("libraries");
     let emit = sandbox.compiler_in("library-examples-app", &["emit"]);
     let emitted = emit.assert_exit_code(0).stdout();
+    let (program, _) = emitted
+        .split_once("\nmod rt {")
+        .expect("the program carries the runtime");
     assert!(!emitted.contains("check_equal"), "{emitted}");
-    assert!(!emitted.contains("|| {"), "{emitted}");
+    assert!(!program.contains("|| {"), "{emitted}");
 }
 
 #[test]
@@ -12628,6 +12732,8 @@ const SHELF_LIBRARY_WITH_A_PRIVATE_FUNCTION: &str = "(export shelve)\n\n(defn sh
 const MISTYPED_PRIVATE_SHELF_LIBRARY: &str =
     "(export shelve)\n\n(defn shelve (count) (* 2 count))\n\n(defn spare () (+ 1 \"x\"))\n";
 const PRINTING_SHELF_LIBRARY: &str = "(export main)\n\n(defn main () (println 1))\n";
+const TESTED_SHELF_LIBRARY: &str = "(export check-shelf)\n\n(use prelude/test assert deftest run-tests)\n\n(deftest adds (assert (= (+ 1 1) 2)))\n\n(defn check-shelf () (run-tests))\n";
+const TESTED_SHELF_LIBRARY_WITH_A_MAIN: &str = "(export main)\n\n(use prelude/test assert deftest run-tests)\n\n(deftest adds (assert (= (+ 1 1) 2)))\n\n(defn main () (run-tests))\n";
 const GENERIC_SHELF_LIBRARY: &str = "(export keep)\n\n(defn keep (item) item)\n";
 const SHELF_TASK: &str = "(deftask stock () (println 1))\n";
 const STARTER_LIBRARY: &str =
@@ -12673,6 +12779,15 @@ impl LibraryProject {
 
     fn built_library(root: &Path, project: &str) -> PathBuf {
         Self::build_directory(root, project).join(format!("{}.rlib", Self::file_stem(project)))
+    }
+
+    fn assert_holds_only_the_panic_message(sandbox: &Sandbox) {
+        sandbox.compiler(&["build"]).assert_exit_code(0);
+        assert!(Self::built_library(&sandbox.directory, "shelf").is_file());
+        let emitted = Self::emitted_library(&sandbox.directory, "shelf");
+        assert_eq!(emitted.matches("fn panic_message(").count(), 1, "{emitted}");
+        assert!(!emitted.contains("panic_hook"), "{emitted}");
+        assert!(!emitted.contains("PanicReport"), "{emitted}");
     }
 
     fn emitted_library(root: &Path, project: &str) -> String {
@@ -12799,6 +12914,21 @@ fn build_in_a_library_project_builds_its_library_root_as_a_library_crate() {
     assert!(emitted.contains("pub fn shelve("), "{emitted}");
     assert!(emitted.contains("\nfn spare()"), "{emitted}");
     assert!(!emitted.contains("fn main("), "{emitted}");
+}
+
+#[test]
+fn build_in_a_library_project_builds_a_library_that_runs_its_tests() {
+    let sandbox = LibraryProject::of("library_project_runs_tests", TESTED_SHELF_LIBRARY);
+    LibraryProject::assert_holds_only_the_panic_message(&sandbox);
+}
+
+#[test]
+fn build_in_a_library_project_builds_an_exported_main_that_runs_the_tests() {
+    let sandbox = LibraryProject::of(
+        "library_project_main_runs_tests",
+        TESTED_SHELF_LIBRARY_WITH_A_MAIN,
+    );
+    LibraryProject::assert_holds_only_the_panic_message(&sandbox);
 }
 
 #[test]
@@ -13098,6 +13228,7 @@ fn build_of_a_library_project_starts_no_function_named_main() {
         !emitted.contains(LibraryProject::START_UP_CALL),
         "{emitted}"
     );
+    assert!(!emitted.contains("PanicReport"), "{emitted}");
 }
 
 #[test]

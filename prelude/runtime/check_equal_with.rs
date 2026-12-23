@@ -1,3 +1,4 @@
+#[track_caller]
 pub fn check_equal_with<A: Show + ?Sized, B: Show + ?Sized, M: std::fmt::Display>(
     location: &str,
     text: &str,

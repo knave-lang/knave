@@ -5,8 +5,6 @@ input_file: tests/fixtures/run/convert_overflow_to_generic_int.knv
 ---
 200
 stderr:
-
-thread 'main' panicked at main.rs:2:5:
+thread 'main' panicked at run/convert_overflow_to_generic_int.knv:5:20:
 attempt to convert 18446744073709551615 to `int` with overflow
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 exit code: 101

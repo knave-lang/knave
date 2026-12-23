@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_beside_shadowed_names.knv
+---
+stderr:
+thread 'main' panicked at run/panic_beside_shadowed_names.knv:10:14:
+attempt to divide by zero
+exit code: 101

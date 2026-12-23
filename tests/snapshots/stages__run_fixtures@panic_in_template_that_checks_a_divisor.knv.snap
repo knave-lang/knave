@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_template_that_checks_a_divisor.knv
+---
+sharing
+stderr:
+thread 'main' panicked at run/panic_in_template_that_checks_a_divisor.knv:7:3:
+attempt to divide by 3
+exit code: 101

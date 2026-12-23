@@ -12,13 +12,16 @@ use crate::types::{
 
 pub(super) struct ClosureUseSearch<'a> {
     parameters: &'a FunctionParameters,
-    signatures: &'a CallSignatures,
+    signatures: &'a CallSignatures<'a>,
     uses: ClosureUses,
     alias_origins: FxHashMap<BindingId, BindingId>,
 }
 
 impl<'a> ClosureUseSearch<'a> {
-    pub(super) fn new(parameters: &'a FunctionParameters, signatures: &'a CallSignatures) -> Self {
+    pub(super) fn new(
+        parameters: &'a FunctionParameters,
+        signatures: &'a CallSignatures<'a>,
+    ) -> Self {
         Self {
             parameters,
             signatures,

@@ -24,14 +24,14 @@ pub(super) struct FoundClosures<'k> {
 #[derive(Clone, Copy)]
 pub(super) struct ClosureValues<'k> {
     found: FoundClosures<'k>,
-    signatures: &'k CallSignatures,
+    signatures: &'k CallSignatures<'k>,
     parts: HolderParts<'k>,
 }
 
 impl<'k> ClosureValues<'k> {
     pub(super) fn new(
         found: FoundClosures<'k>,
-        signatures: &'k CallSignatures,
+        signatures: &'k CallSignatures<'k>,
         parts: HolderParts<'k>,
     ) -> Self {
         Self {

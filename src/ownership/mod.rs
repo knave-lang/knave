@@ -312,7 +312,7 @@ impl OwnershipChecker {
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
         let function_parameters = FunctionParameters::of(program);
-        let signatures = CallSignatures::of(&program.modules);
+        let signatures = CallSignatures::of(&program.modules, &program.template_borrows);
         let passes = KindSources::parameter_passes(program, &function_parameters, &signatures);
         let kinds = ClosureKinds::new(KindSources {
             declarations: &program.declarations,

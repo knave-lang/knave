@@ -18,7 +18,7 @@ pub struct KindSources<'a> {
     pub bindings: &'a BindingArena,
     pub template_borrows: &'a TemplateBorrows,
     pub function_parameters: FunctionParameters,
-    pub signatures: CallSignatures,
+    pub signatures: CallSignatures<'a>,
     pub written_parameter_kinds: FxHashMap<BindingId, ClosureKind>,
     pub passes: ParameterPasses,
     pub borrowing_lambdas: &'a FxHashMap<BindingId, FxHashSet<BindingId>>,
@@ -28,7 +28,7 @@ impl KindSources<'_> {
     pub(super) fn parameter_passes(
         program: &TypedProgram,
         parameters: &FunctionParameters,
-        signatures: &CallSignatures,
+        signatures: &CallSignatures<'_>,
     ) -> ParameterPasses {
         let written = Self::written_parameter_kinds(program);
         let search = ClosureUseSearch::new(parameters, signatures).over(program);

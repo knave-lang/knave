@@ -241,11 +241,11 @@ impl TemplateSchemes for TypeChecker {
         Ok(lowered.reported_into(&mut self.diagnostics))
     }
 
-    fn register_inline(&mut self, text: &Rc<str>, scheme: &Scheme) {
+    fn register_inline(&mut self, template: &Rc<RustTemplate>, scheme: &Scheme) {
         let rust_types = &self.declarations.types().rust_types;
         self.records
             .template_borrows
-            .register(TemplateName::Inline(text), scheme, rust_types);
+            .register(TemplateName::Inline(template), scheme, rust_types);
     }
 }
 

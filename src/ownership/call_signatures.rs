@@ -6,21 +6,26 @@ use super::held_closure_kinds::HeldClosureKinds;
 use super::inline_signature::InlineSignature;
 use crate::core::BindingId;
 use crate::types::{
-    ClosureKind, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedModule,
+    ClosureKind, TemplateBorrows, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedModule,
 };
 
-pub(super) struct CallSignatures {
+pub struct CallSignatures<'a> {
     declared: FxHashMap<BindingId, Type>,
+    templates: &'a TemplateBorrows,
 }
 
-impl CallSignatures {
-    pub(super) fn of(modules: &[TypedModule]) -> Self {
+impl<'a> CallSignatures<'a> {
+    pub(super) fn of(modules: &[TypedModule], templates: &'a TemplateBorrows) -> Self {
         let declared = (modules.iter())
             .flat_map(|module| &module.definitions)
             .filter(|definition| Self::is_generic_or_template(definition))
             .map(|definition| (definition.binding, definition.scheme.body.clone()))
             .collect();
-        Self { declared }
+        Self {
+            declared,
+            templates,
+        }
     }
 
     fn is_generic_or_template(definition: &TypedDefinition) -> bool {
@@ -37,7 +42,10 @@ impl CallSignatures {
                 self.declared.get(function).map(Cow::Borrowed)
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                InlineSignature::of(template, &callee.ty).map(Cow::Owned)
+                match self.templates.inline().lowered_scheme(template) {
+                    Some(scheme) => Some(Cow::Borrowed(&scheme.body)),
+                    None => InlineSignature::of(template, &callee.ty).map(Cow::Owned),
+                }
             }
             _ => None,
         }

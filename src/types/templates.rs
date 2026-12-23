@@ -10,13 +10,13 @@ use super::template_author::TemplateAuthor;
 use super::template_ties::TemplateTies;
 use super::ty::Scheme;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{BindingId, Conversion, ParsedTemplate, Piece};
+use crate::core::{BindingId, Conversion, ParsedTemplate, Piece, RustTemplate};
 
 pub type Conversions = Rc<[(usize, Conversion)]>;
 
 pub enum TemplateName<'a> {
     Declared(BindingId, &'a Rc<str>, TemplateAuthor),
-    Inline(&'a Rc<str>),
+    Inline(&'a Rc<RustTemplate>),
 }
 
 impl TemplateName<'_> {
@@ -62,7 +62,7 @@ impl TemplateBorrows {
                 }
                 self.declared.insert(binding, registered);
             }
-            TemplateName::Inline(text) => self.inline.register(text, scheme, ties),
+            TemplateName::Inline(template) => self.inline.register(template, scheme, ties),
         }
     }
 
@@ -95,7 +95,6 @@ impl TemplateBorrows {
         self.declared.iter()
     }
 
-    #[cfg(test)]
     pub fn inline(&self) -> &InlineTemplates {
         &self.inline
     }
@@ -110,10 +109,6 @@ impl TemplateBorrows {
 
     pub fn receives(&self, callee: &TypedExpr, position: usize) -> bool {
         self.read_template(callee, false, |parsed, _| parsed.receives(position))
-    }
-
-    pub fn inline_scheme(&self, text: &str) -> Option<&Scheme> {
-        self.inline.scheme(text)
     }
 
     pub fn read_template<T>(

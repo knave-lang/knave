@@ -4,6 +4,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::inline_scheme::InlineScheme;
+use super::lowered_templates::LoweredTemplates;
 use super::registered_template::RegisteredTemplate;
 use super::synthetic_template::SyntheticTemplate;
 use super::template_ties::TemplateTies;
@@ -14,6 +15,7 @@ use crate::core::RustTemplate;
 pub struct InlineTemplates {
     written: FxHashMap<Rc<str>, RegisteredTemplate>,
     schemes: Option<FxHashMap<Rc<str>, InlineScheme>>,
+    lowered: LoweredTemplates,
     compiler: RefCell<FxHashMap<Rc<str>, RegisteredTemplate>>,
 }
 
@@ -25,7 +27,18 @@ impl InlineTemplates {
         }
     }
 
-    pub fn register(&mut self, text: &Rc<str>, scheme: &Scheme, ties: Option<TemplateTies>) {
+    pub fn register(
+        &mut self,
+        template: &Rc<RustTemplate>,
+        scheme: &Scheme,
+        ties: Option<TemplateTies>,
+    ) {
+        self.lowered.record(template, scheme);
+        self.widen_scheme(&template.template, scheme);
+        self.widen_ties(&template.template, ties);
+    }
+
+    fn widen_scheme(&mut self, text: &Rc<str>, scheme: &Scheme) {
         if let Some(schemes) = &mut self.schemes {
             let widened = match schemes.remove(text) {
                 Some(known) => known.widened(scheme),
@@ -33,7 +46,6 @@ impl InlineTemplates {
             };
             schemes.insert(Rc::clone(text), widened);
         }
-        self.widen_ties(text, ties);
     }
 
     fn widen_ties(&mut self, text: &Rc<str>, ties: Option<TemplateTies>) {
@@ -44,6 +56,10 @@ impl InlineTemplates {
                 self.written.insert(Rc::clone(text), template);
             }
         }
+    }
+
+    pub fn lowered_scheme(&self, template: &Rc<RustTemplate>) -> Option<&Scheme> {
+        self.lowered.scheme(template)
     }
 
     pub fn scheme(&self, text: &str) -> Option<&Scheme> {
@@ -96,15 +112,15 @@ mod tests {
     struct InlineFixture;
 
     impl InlineFixture {
-        fn template(text: &str, kind: TypeExprKind) -> RustTemplate {
-            RustTemplate {
+        fn template(text: &str, kind: TypeExprKind) -> Rc<RustTemplate> {
+            Rc::new(RustTemplate {
                 template: Rc::from(text),
                 type_expr: TypeExpr::new(kind, Span::new(SourceId::new(0), 0..0)),
                 clauses: Vec::new(),
-            }
+            })
         }
 
-        fn written(text: &str) -> RustTemplate {
+        fn written(text: &str) -> Rc<RustTemplate> {
             Self::template(text, TypeExprKind::Primitive(PrimitiveType::I64))
         }
 
@@ -128,7 +144,7 @@ mod tests {
         let mut templates = InlineTemplates::default();
         let written = InlineFixture::written("{0}");
         templates.register(
-            &written.template,
+            &written,
             &InlineFixture::scheme(),
             Some(TemplateTies::new(&[], &[0])),
         );
@@ -137,7 +153,7 @@ mod tests {
             Some(TemplateTies::new(&[], &[0]))
         );
         templates.register(
-            &written.template,
+            &written,
             &InlineFixture::scheme(),
             Some(TemplateTies::new(&[0], &[])),
         );
@@ -151,8 +167,8 @@ mod tests {
     fn a_text_registered_twice_with_one_shape_keeps_its_scheme() {
         let mut templates = InlineTemplates::keeping_schemes();
         let written = InlineFixture::written("{0}");
-        templates.register(&written.template, &InlineFixture::scheme(), None);
-        templates.register(&written.template, &InlineFixture::scheme(), None);
+        templates.register(&written, &InlineFixture::scheme(), None);
+        templates.register(&written, &InlineFixture::scheme(), None);
         assert_eq!(
             templates.scheme("{0}").map(|scheme| &scheme.body),
             Some(&Type::unit())
@@ -165,8 +181,8 @@ mod tests {
         let written = InlineFixture::written("{0}");
         let mut other = InlineFixture::scheme();
         other.body = Type::bool();
-        templates.register(&written.template, &InlineFixture::scheme(), None);
-        templates.register(&written.template, &other, None);
+        templates.register(&written, &InlineFixture::scheme(), None);
+        templates.register(&written, &other, None);
         assert!(templates.scheme("{0}").is_none());
     }
 
@@ -174,7 +190,7 @@ mod tests {
     fn a_check_that_drops_schemes_keeps_none() {
         let mut templates = InlineTemplates::default();
         let written = InlineFixture::written("{0}");
-        templates.register(&written.template, &InlineFixture::scheme(), None);
+        templates.register(&written, &InlineFixture::scheme(), None);
         assert!(templates.scheme("{0}").is_none());
     }
 
@@ -183,7 +199,7 @@ mod tests {
         let text = SyntheticTemplate::LOOK_UP.text();
         let mut templates = InlineTemplates::default();
         let written = InlineFixture::written(text);
-        templates.register(&written.template, &InlineFixture::scheme(), None);
+        templates.register(&written, &InlineFixture::scheme(), None);
         let compiler = InlineFixture::template(text, TypeExprKind::Hole);
         assert_eq!(InlineFixture::ties(&templates, &written), None);
         assert_eq!(

@@ -16,13 +16,11 @@ impl<'a> ClosureCarriage<'a> {
     }
 
     fn can_carry(&self, scheme: &Scheme) -> bool {
-        match &scheme.body {
-            Type::Function(_, parameters, result) => {
-                Self::may_hold_function(result)
-                    || (parameters.iter()).any(|parameter| self.accepts(scheme, parameter))
-            }
-            constant => Self::may_hold_function(constant),
-        }
+        let Type::Function(_, parameters, result) = &scheme.body else {
+            return false;
+        };
+        Self::may_hold_function(result)
+            || (parameters.iter()).any(|parameter| self.accepts(scheme, parameter))
     }
 
     fn accepts(&self, scheme: &Scheme, parameter: &Type) -> bool {
@@ -112,6 +110,14 @@ mod tests {
         assert!(CarriageFixture::carries(
             "(where ((a callable)) (fn (a) unit))",
             "(fn () 1)"
+        ));
+    }
+
+    #[test]
+    fn a_bound_of_another_type_parameter_keeps_no_closure_out() {
+        assert!(CarriageFixture::carries(
+            "(where (a (b display)) (fn (a b) unit))",
+            "1 2"
         ));
     }
 

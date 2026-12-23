@@ -4,7 +4,7 @@ use super::loan_depth::LoanDepth;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct LayerPlacement {
-    offset: isize,
+    offset: i16,
     shallowest: LoanDepth,
     deepest: LoanDepth,
 }
@@ -18,23 +18,25 @@ impl LayerPlacement {
 
     pub fn within(self) -> Self {
         Self {
-            offset: self.offset + 1,
+            offset: self.offset.saturating_add(1),
             ..self
         }
     }
 
     pub fn referent(self) -> Option<Self> {
-        let offset = self.offset - 1;
+        let offset = self.offset.saturating_sub(1);
         Self {
             offset,
-            shallowest: self.shallowest.max(LoanDepth::first_kept_by(offset)),
+            shallowest: self
+                .shallowest
+                .max(LoanDepth::first_kept_by(isize::from(offset))),
             ..self
         }
         .unless_empty()
     }
 
     pub fn outermost(self) -> Option<Self> {
-        let top = LoanDepth::TOP.shifted(-self.offset)?;
+        let top = LoanDepth::TOP.shifted(-self.offset())?;
         Self {
             deepest: self.deepest.min(top),
             ..self
@@ -51,7 +53,7 @@ impl LayerPlacement {
     }
 
     pub fn offset(self) -> isize {
-        self.offset
+        isize::from(self.offset)
     }
 
     pub fn keeps(self, layer: LoanDepth) -> bool {
@@ -61,7 +63,7 @@ impl LayerPlacement {
     pub fn placed(self, layer: LoanDepth) -> Option<LoanDepth> {
         Some(layer)
             .filter(|layer| self.keeps(*layer))
-            .and_then(|layer| layer.shifted(self.offset))
+            .and_then(|layer| layer.shifted(self.offset()))
     }
 }
 

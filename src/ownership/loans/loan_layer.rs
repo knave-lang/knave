@@ -7,13 +7,25 @@ use super::shape_id::ShapeId;
 pub struct LoanLayer {
     depths: DepthSet,
     shape: Option<ShapedLayer>,
-    absent_references: usize,
+    absent_references: u8,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ShapedLayer {
     pub shape: ShapeId,
-    pub offset: isize,
+    offset: i8,
+}
+
+impl ShapedLayer {
+    pub fn offset(self) -> isize {
+        isize::from(self.offset)
+    }
+
+    fn shifted(self, offset: isize) -> Option<Self> {
+        let shifted = self.offset() + offset;
+        let offset = i8::try_from(shifted).ok()?;
+        (shifted.unsigned_abs() < LoanDepth::LAYERS).then_some(Self { offset, ..self })
+    }
 }
 
 impl LoanLayer {
@@ -41,13 +53,13 @@ impl LoanLayer {
 
     pub fn of_a_value_without(self, absent_references: usize) -> Self {
         Self {
-            absent_references,
+            absent_references: u8::try_from(absent_references).unwrap_or(u8::MAX),
             ..self
         }
     }
 
     pub fn collapsed(self, references: usize) -> Option<Self> {
-        let present = references.saturating_sub(self.absent_references);
+        let present = references.saturating_sub(usize::from(self.absent_references));
         (0..present).try_fold(self.of_a_value_without(0), |layer, _| layer.shifted(-1))
     }
 
@@ -63,13 +75,7 @@ impl LoanLayer {
 
     pub fn shifted(self, offset: isize) -> Option<Self> {
         let depths = self.depths.shifted(offset);
-        let shape = self
-            .shape
-            .map(|shaped| ShapedLayer {
-                offset: shaped.offset + offset,
-                ..shaped
-            })
-            .filter(|shaped| shaped.offset.unsigned_abs() < LoanDepth::LAYERS);
+        let shape = self.shape.and_then(|shaped| shaped.shifted(offset));
         (!depths.is_empty()).then_some(Self {
             depths,
             shape,
@@ -128,7 +134,7 @@ mod tests {
             shaped
                 .shifted(3)
                 .and_then(LoanLayer::shape)
-                .map(|kept| kept.offset),
+                .map(|kept| kept.offset()),
             Some(3)
         );
         let past = shaped.shifted(16);

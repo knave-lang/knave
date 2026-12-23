@@ -15,7 +15,7 @@ impl<'s, 'p> LocatedShapes<'s, 'p> {
 
     pub fn of(&self, layer: LoanLayer, ty: &Type) -> Option<Vec<LoanShape>> {
         if let Some(shape) = self.shapes.shape_of(layer) {
-            let offset = layer.shape().map_or(0, |shaped| shaped.offset);
+            let offset = layer.shape().map_or(0, |shaped| shaped.offset());
             return Some(vec![shape.as_ref().clone().shifted(offset)?]);
         }
         layer

@@ -1,13 +1,13 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct LoanDepth(usize);
+pub struct LoanDepth(u8);
 
 impl LoanDepth {
     pub const TOP: Self = Self(0);
-    pub const LAYERS: usize = 16;
-    pub const DEEPEST: Self = Self(Self::LAYERS - 1);
+    pub const DEEPEST: Self = Self(15);
+    pub const LAYERS: usize = Self::DEEPEST.0 as usize + 1;
 
     pub fn at(index: usize) -> Self {
-        Self(index.min(Self::DEEPEST.0))
+        u8::try_from(index).map_or(Self::DEEPEST, |index| Self(index).min(Self::DEEPEST))
     }
 
     pub fn first_kept_by(offset: isize) -> Self {
@@ -17,12 +17,12 @@ impl LoanDepth {
     pub fn shifted(self, offset: isize) -> Option<Self> {
         match self {
             Self::DEEPEST => Some(self),
-            _ => self.0.checked_add_signed(offset).map(Self::at),
+            _ => self.index().checked_add_signed(offset).map(Self::at),
         }
     }
 
     pub fn index(self) -> usize {
-        self.0
+        usize::from(self.0)
     }
 }
 

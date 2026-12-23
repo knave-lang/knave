@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/mutable_borrow_of_a_function_in_an_empty_vector.knv
+---
+15

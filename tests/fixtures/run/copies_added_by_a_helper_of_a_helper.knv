@@ -1,0 +1,10 @@
+(defn record-years! (years more)
+  (println "recording")
+  (add-years! years more))
+
+(defn add-years! (years more) (extend! years more))
+
+(defn main ()
+  (local years (vec))
+  (record-years! years (vec 2020 2021))
+  (prn (the (vec int) years)))

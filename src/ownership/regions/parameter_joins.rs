@@ -5,8 +5,7 @@ use super::lambda_flows::FunctionFlows;
 use super::region_rules::RegionRules;
 use super::store_sites::StoreSite;
 use crate::core::BindingId;
-use crate::ownership::TailCalls;
-use crate::types::{StoredFlows, TypedArgument, TypedBinder, TypedExpr, TypedLambda};
+use crate::types::{StoredFlows, TailCalls, TypedArgument, TypedBinder, TypedExpr, TypedLambda};
 
 pub(super) struct ParameterJoins<'r> {
     rules: &'r dyn RegionRules,

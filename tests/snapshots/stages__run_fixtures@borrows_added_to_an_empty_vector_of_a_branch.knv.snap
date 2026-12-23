@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrows_added_to_an_empty_vector_of_a_branch.knv
+---
+several
+2 2

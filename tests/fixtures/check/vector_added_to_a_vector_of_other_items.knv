@@ -1,0 +1,31 @@
+(defstruct point
+  :x int)
+
+(defstruct size
+  :width int)
+
+(defn options-to-pairs ()
+  (local spans (vec (pair 1 2)))
+  (extend! spans (vec (some 1))))
+
+(defn floats-to-integers ()
+  (local spans
+    (the (vec (pair int int))
+         (vec (pair 1 2))))
+  (extend! spans (vec (pair 1.5 2))))
+
+(defn owned-text-to-pairs ()
+  (local labels (vec (pair 1 (str "a"))))
+  (extend! labels
+           (vec (pair 2 (str "b")))))
+
+(defn sizes-to-points ()
+  (local points (vec (new point (:x 1))))
+  (extend! points
+           (vec (new size (:width 2)))))
+
+(defn main ()
+  (options-to-pairs)
+  (floats-to-integers)
+  (owned-text-to-pairs)
+  (sizes-to-points))

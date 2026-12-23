@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_lends_a_dereferenced_local.knv
+---
+end

@@ -1,0 +1,26 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(defenum (choice a)
+  (chosen a)
+  (skipped (vec int)))
+
+(trait shown
+  (shown (fn ((ref self)) (own str))))
+
+(defn again (value depth)
+  (if (= depth 0)
+    (str "end")
+    (shown (->tag (clone value) (- depth 1)))))
+
+(impl shown (tag a)
+  (shown (t)
+    (match (if (= (:depth t) 9)
+             (choice/skipped (vec 1))
+             (choice/chosen (:value t)))
+      ((choice/chosen v) (again v (:depth t)))
+      ((choice/skipped _) (str "none")))))
+
+(defn main ()
+  (println (shown (->tag 1 3))))

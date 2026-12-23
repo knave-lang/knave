@@ -1,0 +1,13 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(def label-of
+  (rust "{{ let _ = {0}; \"a tag\".to_string() }}"
+    (where ((a display))
+      (fn ((ref a)) (own str)))))
+
+(display (tag a) (t)
+  (label-of (->tag (:value t) 0)))
+
+(defn main () (println (->tag 1 2)))

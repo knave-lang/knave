@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_copies_a_written_borrow_of_a_result.knv
+---
+end

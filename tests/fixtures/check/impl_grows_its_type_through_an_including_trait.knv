@@ -1,0 +1,7 @@
+(defstruct (tag a)
+  :value a)
+
+(display (tag a) (t)
+  (str (->tag (vec (clone (:value t))))))
+
+(defn main () (println (->tag 1)))

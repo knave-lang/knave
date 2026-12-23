@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_copies_a_value_into_the_option_of_a_macro_template.knv
+---
+end

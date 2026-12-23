@@ -1,15 +1,15 @@
-use super::Expander;
-use super::clause_chooser_problems::ClauseChooserProblems;
-use super::clause_passing_problems::ClausePassingProblems;
-use super::conversion_problems::ConversionProblems;
-use super::problems::ExpandProblems;
-use super::shape::Shape;
-use super::type_parameter_problems::TypeParameterProblems;
 use crate::core::{
     ArgumentPositions, ClauseComparison, ParsedTemplate, PassingAllowance, Piece, ReferenceKind,
     RustClause, TypeBinder, TypeExpr, TypeExprKind,
 };
 use crate::diagnostic::Diagnostic;
+use crate::expand::Expander;
+use crate::expand::clause_chooser_problems::ClauseChooserProblems;
+use crate::expand::clause_passing_problems::ClausePassingProblems;
+use crate::expand::conversion_problems::ConversionProblems;
+use crate::expand::problems::ExpandProblems;
+use crate::expand::shape::Shape;
+use crate::expand::type_parameter_problems::TypeParameterProblems;
 use crate::reader::Form;
 use crate::source::Span;
 

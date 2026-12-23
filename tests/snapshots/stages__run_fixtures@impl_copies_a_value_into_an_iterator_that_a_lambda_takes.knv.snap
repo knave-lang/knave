@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_copies_a_value_into_an_iterator_that_a_lambda_takes.knv
+---
+end

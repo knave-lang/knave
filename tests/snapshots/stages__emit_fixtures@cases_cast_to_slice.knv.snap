@@ -53,6 +53,29 @@ fn matched(level: i64) -> &'static [Light] {
     }
 }
 
+fn pick(on: bool) -> &'static [Light] {
+    if on {
+        &[Light::Red, Light::Green]
+    } else {
+        &[Light::Red, Light::Green]
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Tally {
+    count: i64,
+}
+
+fn tally_of(lights: &[Light]) -> Tally {
+    Tally {
+        count: crate::rt::length(lights.len()),
+    }
+}
+
+fn counted_in_a_field() -> i64 {
+    tally_of(&[Light::Red, Light::Green]).count
+}
+
 fn coerced() {
     println!("{}", count_lights(&[Light::Red, Light::Green]));
     println!("{}", count_held(Some(&[Light::Red, Light::Green])));
@@ -93,9 +116,25 @@ fn main() {
     println!("{}", count_held(*HELD_LIGHTS));
     println!("{}", count_held(choose(true)));
     println!("{}", crate::rt::length(matched(0).len()));
+    println!("{}", crate::rt::length(pick(true).len()));
+    println!("{}", counted_in_a_field());
+    println!(
+        "{}",
+        tally_of(&[Light::Red, Light::Green]).shown_on(&[Light::Red, Light::Green] as &[_])
+    );
     match Panel::Dark {
         Panel::Lit(lights) => println!("{}", crate::rt::Shown(lights)),
         Panel::Dark => println!("dark"),
+    }
+}
+
+trait LampList {
+    fn shown_on(&self, _: &[Light]) -> i64;
+}
+
+impl LampList for Tally {
+    fn shown_on(&self, lights: &[Light]) -> i64 {
+        self.count + crate::rt::length(lights.len())
     }
 }
 
@@ -521,4 +560,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/cases_cast_to_slice.knv"]; const ENCODED: &'static str = r"'$#$.#$-')#$4#(/)$#0;#).''#06#)&'##(8#($'$%$%#($'&#$2#+-)$#,7#,+'(#:@#2E$'##(G$#2@'$%$%#2$'&#.4#8-'$#N$T$#9<'##<[$#97'$#45#:.'$&()#8&'$($%#7$'&#K$U$#<;'##W$C%#<;'##I$D%#<;'##D$E%#<5'#$$G%#<$'&#+-#?*'$#3=#?3'##?K$#?3'##1L$#?3'##,M$#?-'%#,0#?B'$'()#?&'$)$%#>$'&#.3#B-'$#3=#C$+'##?K$#C$+'##1L$#C$+'$#3=#D$+'##?K$#D$+'##1L$#D$+'$&()#B&'$($%#A$'&#7C$#G$0'##F$P$#G$='##R$^$#G$='##D$_$#G$='##7`$#G$/'##(a$#G$&'$#7A#H$0'##I$S$#H$A'##U$a$#H$A'##G$b$#H$A'##BC%#H$;'##7D%#H$/'##(E%#H$&'%#8B#I$2'##E$O$#I$;'##Q$]$#I$;'##C$^$#I$;'##8_$#I$2'$#C$M$#J$;'##O$[$#J$;'##A\$#J$;'##6]$#J$0'$#M$Y$#K$6'##;`$#K$1'##,a$#K$('$#25#L$/'$#G%M%#M$L$'##U$T%#M$G$'##F$U%#M$>'$#N$S$#N$?'##?T$#N$6'$&,-#L$('$+()#I$&'$#)3#O$0'##5A#O$0'$$(,#O$0#$%(,#O$0'##6W%#O$>##%(X%#O$&'$2$%#F$$'&#J$T$#R$+'##V$b$#R$+'##H$K%#R$+'##(M%#R$&'%#;E$#S$3'##G$S$#S$3'##9\$#S$3'$#>H$#T$7'##J$V$#T$7'##<_$#T$7'##7`$#T$1'$#L$R$#U$-'##,T$#U$('$#;E$#V$2'##F$J$#V$='##;K$#V$1'##,L$#V$('$(()#S$&'$#=B#W$<'$#3=#X$:'##?K$#X$:'##1T$#X$:'$#3=#Y$:'##?K$#Y$:'##1T$#Y$:'$&7)#W$5'$#H$P$#Z$-'##(R$#Z$('$0$%#Q$$'(#(/#]$''##(1#]$&'$#(,#^$''##(.#^$&'$#7A#_$0'##BN$#_$;'##7O$#_$/'##(P$#_$&'$#7A#`$0'##BH$#`$<'##I$M$#`$C$'##BN$#`$;'##7O$#`$/'##(P$#`$&'$#I$P$#a$5'##Q$R$#a$='##I$S$#a$4'##7Z$#a$/'##([$#a$&'$#.9#b$-'$#b$H%#C%A'##BJ%#C%<'$#;K$#D%4'$&()#b$&'$/$%#\$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/cases_cast_to_slice.knv"]; const ENCODED: &'static str = r"'$#$.#$-')#$4#(/)$#0;#).''#06#)&'##(8#($'$%$%#($'&#$2#+-)$#,7#,+'(#:@#2E$'##(G$#2@'$%$%#2$'&#.4#8-'$#N$T$#9<'##<[$#97'$#45#:.'$&()#8&'$($%#7$'&#K$U$#<;'##W$C%#<;'##I$D%#<;'##D$E%#<5'#$$G%#<$'&#+-#?*'$#3=#?3'##?K$#?3'##1L$#?3'##,M$#?-'%#,0#?B'$'()#?&'$)$%#>$'&#.3#B-'$#3=#C$+'##?K$#C$+'##1L$#C$+'$#3=#D$+'##?K$#D$+'##1L$#D$+'$&()#B&'$($%#A$'&#+-#J$*'$#.8#J$-'##:F$#J$-'##,G$#J$-'%#.8#J$;'##:F$#J$;'##,G$#J$;'$'()#J$&'$)$%#I$$'&#$0#L$/'$#/2#M$-'(#E$K$#S$>'##3R$#S$9'$%()#S$&'$'$%#R$$'&#(0#V$/'##3=#V$8'##?K$#V$8'##1L$#V$8'##(M$#V$.###(S$#V$&'$%$%#U$$'&#7C$#b$0'##F$P$#b$='##R$^$#b$='##D$_$#b$='##7`$#b$/'##(a$#b$&'$#7A#C%0'##I$S$#C%A'##U$a$#C%A'##G$b$#C%A'##BC%#C%;'##7D%#C%/'##(E%#C%&'%#8B#D%2'##E$O$#D%;'##Q$]$#D%;'##C$^$#D%;'##8_$#D%2'$#C$M$#E%;'##O$[$#E%;'##A\$#E%;'##6]$#E%0'$#M$Y$#F%6'##;`$#F%1'##,a$#F%('$#25#G%/'$#G%M%#H%L$'##U$T%#H%G$'##F$U%#H%>'$#N$S$#I%?'##?T$#I%6'$&,-#G%('$+()#D%&'$#)3#J%0'##5A#J%0'$$(,#J%0#$%(,#J%0'##6W%#J%>##%(X%#J%&'$2$%#a$$'&#J$T$#M%+'##V$b$#M%+'##H$K%#M%+'##(M%#M%&'%#;E$#N%3'##G$S$#N%3'##9\$#N%3'$#>H$#O%7'##J$V$#O%7'##<_$#O%7'##7`$#O%1'$#L$R$#P%-'##,T$#P%('$#;E$#Q%2'##F$J$#Q%='##;K$#Q%1'##,L$#Q%('$(()#N%&'$#=B#R%<'$#3=#S%:'##?K$#S%:'##1T$#S%:'$#3=#T%:'##?K$#T%:'##1T$#T%:'$&7)#R%5'$#H$P$#U%-'##(R$#U%('$0$%#L%$'(#(/#X%''##(1#X%&'$#(,#Y%''##(.#Y%&'$#7A#Z%0'##BN$#Z%;'##7O$#Z%/'##(P$#Z%&'$#7A#[%0'##BH$#[%<'##I$M$#[%C$'##BN$#[%;'##7O$#[%/'##(P$#[%&'$#I$P$#\%5'##Q$R$#\%='##I$S$#\%4'##7Z$#\%/'##([$#\%&'$#I$M$#]%5'##N$R$#]%:'##I$S$#]%4'##7Z$#]%/'##([$#]%&'$#7I$#^%0'##7K$#^%/'##(L$#^%&'&#,4#_%:'##7A#_%C$'##C$O$#_%C$'##5P$#_%C$'##,Q$#_%9'##]$G%#`%9'##I%U%#`%9'##[$^%#`%9#$$,(#_%/'#&()#_%&'$#.9#a%-'$#b$H%#b%A'##BJ%#b%<'$#;K$#C&4'$&()#a%&'$5$%#W%$'+#,6#_$+'##K$Q$#_$>'##9X$#_$9$##,X$#_$('$%()#^$&"; }

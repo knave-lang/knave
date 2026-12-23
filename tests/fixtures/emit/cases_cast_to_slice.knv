@@ -32,6 +32,33 @@
     (0 (cases light))
     (_ (cases light))))
 
+(type pick
+  (fn (bool) (ref (slice light))))
+
+(defn pick (on)
+  (if on (cases light) (cases light)))
+
+(defstruct tally
+  :count int)
+
+(type tally-of
+  (fn ((ref (slice light))) tally))
+
+(defn tally-of (lights)
+  (new tally (:count (len lights))))
+
+(defn counted-in-a-field ()
+  (:count (tally-of (cases light))))
+
+(deftrait lamp-list
+  (shown-on
+    (fn ((ref self) (ref (slice light)))
+      int)))
+
+(impl lamp-list tally
+  (shown-on (self lights)
+    (+ (:count self) (len lights))))
+
 (defn coerced ()
   (println (count-lights (cases light)))
   (println (count-held (some (cases light))))
@@ -60,6 +87,10 @@
   (println (count-held held-lights))
   (println (count-held (choose true)))
   (println (len (matched 0)))
+  (println (len (pick true)))
+  (println (counted-in-a-field))
+  (println (shown-on (tally-of (cases light))
+                     (cases light)))
   (match panel/dark
     ((panel/lit lights) (prn lights))
     (panel/dark (println "dark"))))

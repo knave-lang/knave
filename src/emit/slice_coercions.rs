@@ -16,7 +16,7 @@ use super::slice_place::SlicePlace;
 use crate::core::{ParsedTemplate, RustTemplate};
 use crate::source::Span;
 use crate::types::{
-    PassedCall, Type, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf,
+    PassedCall, Type, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
     TypedProgram, TypedStructExpr,
 };
 
@@ -183,18 +183,10 @@ impl<'a> SlicePlaceSearch<'a> {
     }
 
     fn argument_place(&self, callee: &TypedExpr, position: usize) -> SlicePlace {
-        if self.is_trait_method(callee) {
-            return SlicePlace::Inferred;
-        }
         match self.called_template(callee) {
             Some(template) => Self::template_place(&template.template, position),
             None => self.parameter_place(callee, position),
         }
-    }
-
-    fn is_trait_method(&self, callee: &TypedExpr) -> bool {
-        let methods = self.program.declarations.traits().methods();
-        matches!(&callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(binding)) if methods.get(binding).is_some())
     }
 
     fn template_place(template: &str, argument: usize) -> SlicePlace {

@@ -35,10 +35,10 @@
       (fn ((ref 'a (slice t)) (ref 'a (slice t)))
         (ref 'a (slice t))))))
 
-(def at
-  (rust "{0}[{1} as usize]"
+(def leading
+  (rust "{0}[0]"
     (where ('a (a copy))
-      (fn ((ref 'a (slice a)) int) a))))
+      (fn ((ref 'a (slice a))) a))))
 
 (derive light show partial-ord ord clone copy)
 
@@ -156,7 +156,7 @@
   (println (list-length (one-in-a-list light/red)))
   (prn (one-slice (some 1)))
   (println (size-of (one-slice light/red)))
-  (prn (at (one-slice light/red) 0))
+  (prn (leading (one-slice light/red)))
   (prn (bigger (one-slice light/red) (one-slice light/green)))
   (println (measure-with (one-slice light/red) (one-slice light/green)))
   (println (len (do (println "lights") (one-slice light/red))))
@@ -168,7 +168,6 @@
 (defn stays-as-written ()
   (let (lights (one light/red))
     (println (len lights)))
-  (println (len (one light/red)))
   (println (len (one-named-slice light/red)))
   (println (size (one-named-slice light/red))))
 

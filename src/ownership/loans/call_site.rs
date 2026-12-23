@@ -45,12 +45,13 @@ impl<'c> CallSite<'c> {
         argument: &TypedArgument,
         rules: &LoanRules<'_>,
     ) -> Option<LentTemporaryValue> {
-        let result = Self::result_of(self.callee)?;
-        if self.arguments.len() < 2 || !rules.holds_a_borrow(result) {
+        if self.arguments.len() < 2 {
             return None;
         }
+        let temporary = rules.temporary_lent_by(argument)?;
+        let result = Self::result_of(self.callee).filter(|result| rules.holds_a_borrow(result))?;
         Some(LentTemporaryValue {
-            built: rules.temporary_lent_by(argument)?.span,
+            built: temporary.span,
             borrower: self.callee.span,
             result_is_a_reference: result.is_reference(),
         })

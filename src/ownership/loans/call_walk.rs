@@ -33,32 +33,25 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let values = ArgumentValues::new(self.site.arguments(), passings);
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
-        let passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));
-        let passed = self.lend_temporaries(passed, point);
+        let mut passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));
+        self.lend_temporaries(&mut passed, point);
         self.store(&passed);
         Walked::holding(point, self.site.result_holdings(called.held, passed))
     }
 
-    fn lend_temporaries(
-        &mut self,
-        passed: Vec<PassedHoldings>,
-        point: PointId,
-    ) -> Vec<PassedHoldings> {
+    fn lend_temporaries(&mut self, passed: &mut [PassedHoldings], point: PointId) {
         let rules = self.walk.rules();
-        let mut lender = self.walk.builder().lender(point);
-        passed
-            .into_iter()
-            .zip(self.site.arguments())
-            .map(
-                |(passed, argument)| match self.site.lent_temporary(argument, rules) {
-                    Some(temporary) => passed.with_lent(lender.lend_temporary(temporary)),
-                    None => passed,
-                },
-            )
-            .collect()
+        for (passed, argument) in passed.iter_mut().zip(self.site.arguments()) {
+            if let Some(temporary) = self.site.lent_temporary(argument, rules) {
+                passed.lend(self.walk.builder().lender(point).lend_temporary(temporary));
+            }
+        }
     }
 
     fn store(&mut self, passed: &[PassedHoldings]) {
+        if passed.iter().all(PassedHoldings::is_empty) {
+            return;
+        }
         let ties = self.walk.rules().result_ties();
         for store in ties.stores(self.site.callee()) {
             let target = &self.site.arguments()[store.target].value;

@@ -1,3 +1,5 @@
+use std::mem;
+
 use super::holdings::Holdings;
 
 pub struct PassedHoldings {
@@ -17,11 +19,12 @@ impl PassedHoldings {
         Self { held, lent }
     }
 
-    pub fn with_lent(self, lent: Holdings) -> Self {
-        Self {
-            lent: self.lent.merged(lent),
-            ..self
-        }
+    pub fn lend(&mut self, lent: Holdings) {
+        self.lent = mem::take(&mut self.lent).merged(lent);
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.held == Holdings::default() && self.lent == Holdings::default()
     }
 
     pub fn held(&self) -> &Holdings {

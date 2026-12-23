@@ -15,8 +15,8 @@ use crate::types::forms::{
     AnnotationLowering, Bindings, ChildTyping, CollectionAssumptions, CollectionItems,
     CollectionLookups, DeferredKeyBorrows, ExpectedBorrows, ExpectedChild, ExpectedChildTyping,
     FieldMoves, FunctionFrames, GlobalReferences, GuidedChildTyping, IteratedArgument,
-    IteratorShapes, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope, LocalTypes,
-    MacroOriginLookups, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
+    IteratorShapes, KeyBorrowCheck, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
+    LocalTypes, MacroOriginLookups, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
     OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
     ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCall,
     SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
@@ -211,7 +211,7 @@ impl MapKeys for TypeChecker {
 
 impl KeyBorrows for TypeChecker {
     fn require_key_borrow(&mut self, map: &Collection, argument: &Type, span: Span) {
-        MapKeyRules::new(self).check_borrow(&KeyBorrow {
+        KeyBorrowCheck::new(self).check(&KeyBorrow {
             key: map.key().clone(),
             argument: argument.clone(),
             span,

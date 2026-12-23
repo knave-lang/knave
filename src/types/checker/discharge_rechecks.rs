@@ -2,7 +2,7 @@ use super::TypeChecker;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::discharge_rechecks::DischargeRechecks;
-use crate::types::forms::MapKeyRules;
+use crate::types::forms::KeyBorrowCheck;
 use crate::types::ty::Type;
 use crate::types::unifier::DeferredEquality;
 
@@ -17,7 +17,7 @@ impl DischargeRechecks for TypeChecker {
 
     fn recheck_key_borrows(&mut self) {
         for borrow in std::mem::take(&mut self.deferred.key_borrows) {
-            MapKeyRules::new(self).check_borrow(&borrow);
+            KeyBorrowCheck::new(self).check(&borrow);
         }
     }
 }

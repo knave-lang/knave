@@ -1,0 +1,4 @@
+(defn main ()
+  (let (seat (pair (the u8 1) (str "a"))
+        seats (hash-map (ref seat) 10))
+    (prn (get seats (pair 1 5)))))

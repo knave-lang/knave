@@ -41,7 +41,7 @@ impl VariableReference {
         if context.is_unchecked(self.binding) {
             return Err(TypeProblems::compile_time_only(name, self.span));
         }
-        if let Some(problem) = context.selfless_method_problem(self.binding, name, self.span) {
+        if let Some(problem) = context.uncallable_method_problem(self.binding, name, self.span) {
             return Err(problem);
         }
         let referenced = context.referenced_global(self.binding, self.span);
@@ -187,7 +187,7 @@ mod tests {
             self.unchecked
         }
 
-        fn selfless_method_problem(
+        fn uncallable_method_problem(
             &self,
             _binding: BindingId,
             _name: &str,

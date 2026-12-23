@@ -1,0 +1,33 @@
+(defstruct (tagged item)
+  :value item
+  :count int)
+
+(defstruct (holder item)
+  :tag (tagged item)
+  :id int)
+
+(defstruct basket
+  :items (vec int)
+  :id int)
+
+(impl destructor (holder item)
+  (drop (self) (println "holder")))
+
+(impl destructor basket
+  (drop (self) (println "basket")))
+
+(type recounted
+  (where (item)
+    (fn ((holder item)) (tagged item))))
+
+(defn recounted (from)
+  (assoc (:tag from) :count 2))
+
+(defn main ()
+  (println (:count (recounted (->holder :tag (->tagged :value 3 :count 1)
+                                        :id 1))))
+  (let (kept (->basket :items (vec 1 2) :id 1))
+    (println (len (assoc (:items kept) 0 9))))
+  (let (name (str "b")
+        moved name)
+    (println name moved)))

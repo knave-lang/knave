@@ -1,0 +1,49 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/map_query_behind_a_layer_rust_keeps.knv
+---
+error[L0404]: `(box int)` does not implement `(borrow (ref (box int)))`
+  --> check/map_query_behind_a_layer_rust_keeps.knv:15:44
+   |
+15 |         find (fn (query) (some? (get boxes query))))
+   |                                            ^^^^^ this needs `(borrow (ref (box int)))`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(box int)` does not implement `(borrow (ref (box int)))`
+  --> check/map_query_behind_a_layer_rust_keeps.knv:16:21
+   |
+16 |     (prn (get boxes (ref borrowed-item)))
+   |                     ^^^^^^^^^^^^^^^^^^^ this needs `(borrow (ref (box int)))`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(vec int)` does not implement `(borrow (ref (vec int)))`
+  --> check/map_query_behind_a_layer_rust_keeps.knv:17:21
+   |
+17 |     (prn (get steps (ref borrowed-path)))
+   |                     ^^^^^^^^^^^^^^^^^^^ this needs `(borrow (ref (vec int)))`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(own str)` does not implement `(borrow (ref (own str)))`
+  --> check/map_query_behind_a_layer_rust_keeps.knv:18:20
+   |
+18 |     (prn (get ages (ref borrowed-name)))
+   |                    ^^^^^^^^^^^^^^^^^^^ this needs `(borrow (ref (own str)))`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(ref int)` does not implement `(borrow (ref (ref int)))`
+  --> check/map_query_behind_a_layer_rust_keeps.knv:19:21
+   |
+19 |     (prn (get ranks (ref twice-borrowed-rank)))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^ this needs `(borrow (ref (ref int)))`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation

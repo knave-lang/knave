@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_matches_a_field_used_later.knv
+---
+error[L0501]: use of moved value `(:car g)`
+  --> check/returned_closure_matches_a_field_used_later.knv:17:27
+   |
+13 |                (match (:car g)
+   |                       -------- value moved here
+...
+17 |     (println (:year (:car g)))
+   |                           ^ value used here after it moved
+   |
+   = note: the closure that uses `(:car g)` first leaves the function with its result, so it takes `(:car g)` when it is made
+   = help: bind `(clone (:car g))` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation

@@ -1,0 +1,107 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_field_updated_by_a_macro.knv
+---
+error[L0522]: cannot move `:start` out of `ray`, which has a destructor
+  --> check/destructor_field_updated_by_a_macro.knv:46:18
+   |
+46 |     (println (:x (-> kept (:start) (assoc :x 3)))))
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this update takes `:start` out of the value
+   |
+   = help: update a `clone`, `(clone (:start kept))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:items` out of `line`, which has a destructor
+  --> check/destructor_field_updated_by_a_macro.knv:48:19
+   |
+48 |       (println (len (-> kept
+   |  ___________________^
+49 | |                       (:items)
+50 | |                       (assoc 0 4)
+51 | |                       (assoc 1 5)))))
+   | |__________________________________^ this update takes `:items` out of the value
+   |
+   = help: update a `clone`, `(clone (:items kept))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:start` out of `ray`, which has a destructor
+  --> check/destructor_field_updated_by_a_macro.knv:53:19
+   |
+53 |     (println (:id (assoc-in kept (:start :x) 3))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this update takes `:start` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:start`, `:items` out of `line`, which has a destructor
+  --> check/destructor_field_updated_by_a_macro.knv:55:19
+   |
+55 |     (println (:id (assoc-in kept (:start :x) 3))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this update takes `:start`, `:items` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:items`, `:start` out of `line`, which has a destructor
+  --> check/destructor_field_updated_by_a_macro.knv:57:19
+   |
+57 |     (println (:id (assoc-in kept (:items 0) 3))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this update takes `:items`, `:start` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:start`, `:items` out of `line` and `:title` out of `drawing`, which have destructors
+  --> check/destructor_field_updated_by_a_macro.knv:59:27
+   |
+59 |     (println (len (:title (assoc-in drawn (:line :start :x) 3)))))
+   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this update takes `:start`, `:items`, `:title` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:start` out of `ray`, which has a destructor
+  --> check/destructor_field_updated_by_a_macro.knv:60:17
+   |
+60 |   (println (:id (assoc-in (make-ray) (:start :x) 3)))
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this update takes `:start` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:start`, `:items` out of `line`, which has a destructor
+  --> check/destructor_field_updated_by_a_macro.knv:62:19
+   |
+62 |     (println (:id (-> kept (assoc :id 2) (assoc :id 3)))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this update takes `:start`, `:items` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:start`, `:items` out of `line`, which has a destructor
+  --> check/destructor_field_updated_by_a_macro.knv:64:19
+   |
+64 |     (println (:id (-> kept (assoc :id 2)))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^ this update takes `:start`, `:items` out of the value
+   |
+   = help: set `:start`, `:items` with `assoc` too, for example `:start (clone (:start kept)) :items (clone (:items kept))`
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:start` out of `ray`, which has a destructor
+  --> check/destructor_field_updated_by_a_macro.knv:65:12
+   |
+65 |   (println (moved-start 3) (renumbered 2)))
+   |            ^^^^^^^^^^^^^^^ this update takes `:start` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:start`, `:items` out of `line`, which has a destructor
+  --> check/destructor_field_updated_by_a_macro.knv:65:28
+   |
+65 |   (println (moved-start 3) (renumbered 2)))
+   |                            ^^^^^^^^^^^^^^ this update takes `:start`, `:items` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation

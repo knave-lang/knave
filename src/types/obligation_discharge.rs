@@ -25,6 +25,7 @@ where
 
     pub(super) fn discharge_obligations(&mut self, pass: ObligationPass) {
         AssociatedValueCheck::new(self.context).recheck_deferred_equalities();
+        self.context.recheck_key_borrows();
         for event in self.context.solve_obligations(pass) {
             match event {
                 SolverEvent::MissingTrait {

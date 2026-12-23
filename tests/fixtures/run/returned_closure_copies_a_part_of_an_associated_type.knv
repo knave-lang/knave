@@ -1,0 +1,23 @@
+(deftrait into-iterator
+  (rust "IntoIterator")
+  (associated (thing collection) "Item")
+  (where (a) (vec a) (thing a)))
+
+(def first-thing
+  (rust "{0}.into_iter().next().unwrap()"
+    (where ((c into-iterator))
+      (fn (c) (thing c)))))
+
+(defstruct (holder a)
+  :t a
+  :n int)
+
+(defn read-later (x)
+  (let (c (->holder :t (first-thing x) :n 3)
+        show (fn ()
+               (let (t (:t c))
+                 (println (some? (some t))))))
+    (println (some? (some (:t c))))
+    show))
+
+(defn main () ((read-later (vec 7 8))))

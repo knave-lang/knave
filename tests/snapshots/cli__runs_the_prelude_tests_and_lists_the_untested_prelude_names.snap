@@ -2,7 +2,7 @@
 source: tests/cli.rs
 expression: test.assert_silent_success().stdout()
 ---
-untested in prelude (60 of 272): copy debug def defenum defmacro defn defrule defstruct deftask deftest deftrait deftype derive display duration enum eprint eprintln eq exit export field floating fmt fn-once from-str has hash impl instant integer io-error macro mismatch-help module new number ord partial-eq partial-ord pattern quote run-tests rust-trait rust-type sequence show signed source spit struct template text-view trait type unit use where with write-form
+untested in prelude (62 of 274): copy debug def defenum defmacro defn defrule defstruct deftask deftest deftrait deftype derive destructor display drop duration enum eprint eprintln eq exit export field floating fmt fn-once from-str has hash impl instant integer io-error macro mismatch-help module new number ord partial-eq partial-ord pattern quote run-tests rust-trait rust-type sequence show signed source spit struct template text-view trait type unit use where with write-form
 running 263 tests
 test cases/cases-lists-an-enum-in-declaration-order ... ok
 test function/identity-returns-its-argument ... ok

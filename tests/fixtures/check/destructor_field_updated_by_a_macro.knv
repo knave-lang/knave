@@ -1,0 +1,65 @@
+(defstruct point
+  :label string
+  :x int)
+
+(defstruct line
+  :start point
+  :items (vec int)
+  :id int)
+
+(defstruct ray
+  :start point
+  :id int)
+
+(defstruct drawing
+  :line line
+  :title string)
+
+(impl destructor line
+  (drop (self) (println "line")))
+
+(impl destructor ray
+  (drop (self) (println "ray")))
+
+(impl destructor drawing
+  (drop (self) (println "drawing")))
+
+(defn origin ()
+  (->point :label (str "o") :x 1))
+
+(defn make-line ()
+  (->line :start (origin) :items (vec 1 2) :id 1))
+
+(defn make-ray ()
+  (->ray :start (origin) :id 1))
+
+(defrule moved-start
+  ((x)
+   (let (made (make-ray))
+     (:x (assoc (:start made) :x x)))))
+
+(defrule renumbered
+  ((id) (let (made (make-line)) (:id (assoc made :id id)))))
+
+(defn main ()
+  (let (kept (make-ray))
+    (println (:x (-> kept (:start) (assoc :x 3)))))
+  (let (kept (make-line))
+    (println (len (-> kept
+                      (:items)
+                      (assoc 0 4)
+                      (assoc 1 5)))))
+  (let (kept (make-ray))
+    (println (:id (assoc-in kept (:start :x) 3))))
+  (let (kept (make-line))
+    (println (:id (assoc-in kept (:start :x) 3))))
+  (let (kept (make-line))
+    (println (:id (assoc-in kept (:items 0) 3))))
+  (let (drawn (->drawing :line (make-line) :title (str "d")))
+    (println (len (:title (assoc-in drawn (:line :start :x) 3)))))
+  (println (:id (assoc-in (make-ray) (:start :x) 3)))
+  (let (kept (make-line))
+    (println (:id (-> kept (assoc :id 2) (assoc :id 3)))))
+  (let (kept (make-line))
+    (println (:id (-> kept (assoc :id 2)))))
+  (println (moved-start 3) (renumbered 2)))

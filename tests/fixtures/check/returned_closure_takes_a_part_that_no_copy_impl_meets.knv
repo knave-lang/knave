@@ -1,0 +1,40 @@
+(defstruct (tagged a b)
+  :value a
+  :tag b)
+
+(derive tagged clone)
+
+(impl copy (tagged int bool))
+
+(defstruct (cell a)
+  :named (tagged a string)
+  :items (option (vec a)))
+
+(defn make-cell (x)
+  (->cell :named (->tagged :value (clone x) :tag (str "a"))
+          :items (some (vec x))))
+
+(defn show-named (x)
+  (let (c (make-cell x)
+        show (fn ()
+               (let (named (:named c))
+                 (println (:tag named)))))
+    (println (:tag (:named c)))
+    show))
+
+(defn show-items (x)
+  (let (c (make-cell x)
+        show (fn () (println (some? (:items c)))))
+    (println (some? (:items c)))
+    show))
+
+(defn used-twice ()
+  (let (text (str "a")
+        moved text)
+    (println text)
+    moved))
+
+(defn main ()
+  ((show-named 5))
+  ((show-items 5))
+  (println (used-twice)))

@@ -1,0 +1,12 @@
+(defstruct session
+  :name string
+  :id int)
+
+(impl destructor session
+  (drop (self) (println "session")))
+
+(defn main ()
+  (let (old (->session :name (str "a") :id 1)
+        held (ref old)
+        new (update old :id inc))
+    (println (:id new) (:id held))))

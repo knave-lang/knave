@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closures_leave_the_rest_of_a_destructor_type.knv
+---
+Leaf2019
+dropLeaf
+2019
+Leaf
+dropLeaf
+2020
+dropLeaf
+20192020
+20194
+dropLeaf
+home
+4
+dropLeaf
+2019
+dropLeaf
+4
+2022
+dropZoe
+4
+dropLeaf
+2019
+2023
+dropLeaf

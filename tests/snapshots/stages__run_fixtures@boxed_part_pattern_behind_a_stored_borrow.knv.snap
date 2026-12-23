@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/boxed_part_pattern_behind_a_stored_borrow.knv
+---
+2 3
+9 3

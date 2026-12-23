@@ -1,0 +1,48 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_mut_borrow_inside_a_field_carried.knv
+---
+warning[L0804]: `make-lender` changes an argument, so its name should end with `!`
+ --> check/destructor_mut_borrow_inside_a_field_carried.knv:1:1
+  |
+1 | / (defstruct lender
+2 | |   :lent (mut (vec int))
+3 | |   :id int)
+  | |__________^ this function changes an argument
+  |
+  = help: rename it `make-lender!`
+  = note: run `knave doc L0804` for an explanation
+
+error[L0522]: cannot move `:lent` out of `optional`, which has a destructor
+  --> check/destructor_mut_borrow_inside_a_field_carried.knv:32:19
+   |
+32 |       (println (:id (assoc (->optional :lent (some (mut items)) :id 1)
+   |  ___________________^
+33 | |                          :id 2)))
+   | |_______________________________^ this update takes `:lent` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:loan` out of `nested`, which has a destructor
+  --> check/destructor_mut_borrow_inside_a_field_carried.knv:34:19
+   |
+34 |       (println (:id (assoc (->nested :loan (loan/open (->lender :lent (mut items)
+   |  ___________________^
+35 | |                                                               :id 1))
+36 | |                                    :id 1)
+37 | |                          :id 2)))
+   | |_______________________________^ this update takes `:loan` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:next` out of `listed`, which has a destructor
+  --> check/destructor_mut_borrow_inside_a_field_carried.knv:38:19
+   |
+38 |     (println (:id (assoc (->listed :next (vec) :id 1) :id 2)))
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this update takes `:next` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation

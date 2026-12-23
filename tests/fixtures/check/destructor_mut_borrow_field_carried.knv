@@ -1,0 +1,12 @@
+(defstruct held
+  :items (mut (vec int))
+  :id int)
+
+(impl destructor held
+  (drop (self) (println "held")))
+
+(defn main ()
+  (let (items (vec 1 2))
+    (println (:id (assoc (->held :items (mut items) :id 1) :id 2)))
+    (println (:id (update (->held :items (mut items) :id 1) :id inc)))
+    (println (len items))))

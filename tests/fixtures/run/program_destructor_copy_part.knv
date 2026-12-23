@@ -1,0 +1,16 @@
+(defenum (cell item)
+  (has item)
+  no)
+
+(deftrait releaser
+  (rust "Drop")
+  (method drop (fn ((mut self)) unit)))
+
+(impl releaser (cell item)
+  (drop (self) (println "closed")))
+
+(defn item-or (from fallback)
+  (match from ((has x) x) (no fallback)))
+
+(defn main ()
+  (println (item-or (cell/has 1) 2)))

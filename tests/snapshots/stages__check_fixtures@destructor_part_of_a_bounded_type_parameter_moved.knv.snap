@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_part_of_a_bounded_type_parameter_moved.knv
+---
+error[L0522]: cannot move `x` out of `cell`, which has a destructor
+  --> check/destructor_part_of_a_bounded_type_parameter_moved.knv:13:21
+   |
+13 |   (match from ((has x) x) (no fallback)))
+   |                     ^ this takes `x` out of the value
+   |
+   = help: match a borrow, `(ref from)`, which leaves the value whole, and `clone` a part that must be owned
+   = help: or, if every caller passes a `copy` type here, declare `(item copy)` in the `where` of a `type`
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `x` out of `cell`, which has a destructor
+  --> check/destructor_part_of_a_bounded_type_parameter_moved.knv:20:21
+   |
+20 |   (match from ((has x) x) (no fallback)))
+   |                     ^ this takes `x` out of the value
+   |
+   = help: match a borrow, `(ref from)`, which leaves the value whole
+   = help: or, if every caller passes a `copy` type here, declare `(item copy)` in the `where` of a `type`
+   = note: run `knave doc L0522` for an explanation

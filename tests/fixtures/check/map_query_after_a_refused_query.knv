@@ -1,0 +1,4 @@
+(defn main ()
+  (let (m (hash-map (pair 1 (str "a")) 10))
+    (prn (get m (pair (the u8 1) 5)))
+    (prn (get m (pair (the i64 1) (str "a"))))))

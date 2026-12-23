@@ -1457,6 +1457,8 @@ A construction is qualified. `(shape/circle 1.0)` constructs a payload case, and
 
 An enum gets the traits of a struct under 8.2, with its payloads in place of fields. Each structural trait that all payloads support is inferred, and `copy` is inferred when nothing changes the enum in place. A function type in a payload type, directly or inside another type such as `(vec (fn () int))`, allows `clone` and `copy`, and blocks comparison, hashing and `show`, because Rust compares function pointers unreliably and a function has no printed form. A written `derive` is exact, and an order follows the declared case order. A blocked trait names the case whose payload blocks it.
 
+`(cases light)` lists every case of an enum in declaration order, as a `(ref (slice light))`. It emits `&[Light::Red, Light::Green]`, which allocates nothing and which a function can return. `(collect (copied (cases light)))` gives a vector. A case with fields is not a value, so an enum that has one is `L0377`, which names the first such case. `cases` is a prelude macro. It finds the enum's cases by expanding the call that `type-definition-call` returns, so a definition stores nothing for it. A type whose call leads to no `enum` is `L0404`, whose help asks for an enum that a `defenum` defines: a type that is not an enum, or an enum that the kernel's `enum` defines. The macro leaves that error to the type stage, so a misspelled name is `L0201` with its suggestion, and an enum whose `defenum` failed reports nothing more.
+
 A payload that holds its own enum by value, directly or through another type that stores it by value, is stored in a `Box`. The compiler boxes the payload position, writes `Box::new` at construction, and a pattern binds the payload as if it were unboxed. A payload whose cycle passes through a `deftype`, such as `(vec type)`, is not boxed: the compiler does not look through a Rust type. A written `(box type)` is the exact form and stops inference for that position. A value cycle adds one box.
 
 `types` prints a line with the inferred boxes for each enum that has one. The line starts with the macro that the program wrote, and spells named fields flat when `defenum` is in that macro's expansion, as in `(defenum tree leaf (node :left (box tree)))`. An `enum` that no macro wrote prints as `enum`. `expand` always prints the kernel form.
@@ -1519,7 +1521,7 @@ A `match` must cover every value its type can hold. A missing value is an error 
 
 `enum` is a kernel form, because only the compiler can create a Rust type and its case bindings. The prelude cannot express a sum type, and a macro cannot register cases for construction or traits.
 
-`match` is a kernel form, because only the compiler can bind a payload without a clone and knows an enum's cases. A prelude function receives an enum as an opaque value, so it cannot take a case apart or choose an arm. A macro could expand to a Rust `match`, but it would have to restate every case and it could not bind a borrowed payload without writing a clone.
+`match` is a kernel form, because only the compiler can bind a payload without a clone. A prelude function receives an enum as an opaque value, so it cannot take a case apart or choose an arm. A macro could expand to a Rust `match`, but it could not bind a borrowed payload without writing a clone.
 
 ### 9.1 Propagating errors with `try`
 
@@ -1529,7 +1531,7 @@ A `try` conversion needs the function's error type to be known. An unwritten sig
 
 When a `try` converts no error and it is the whole argument of the `result` enum's `ok` constructor, `Ok(x?)` has the same value as `x`. The compiler emits `x` instead, so `(defn half (text) (ok (try (parse text))))` emits `text.parse::<i64>()`. A `try` that converts an error keeps `Ok(x?)`.
 
-Conversion belongs to the compiler: only type inference knows the enclosing function's error type, and only the compiler emits a Rust `impl From`. A macro sees neither the function's inferred error nor an enum's cases.
+Conversion belongs to the compiler: only type inference knows the enclosing function's error type, and only the compiler emits a Rust `impl From`. A macro sees the cases an enum is written with, but not the function's inferred error.
 
 `try` targets the nearest `fn`, as `recur` does. Inside a lambda it leaves the lambda, as Rust's `?` leaves a closure. A `try` outside every `fn` is an error, and in macro code it is the compile-time error for a form that only exists at runtime.
 

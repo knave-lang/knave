@@ -4,10 +4,10 @@
                                     header-shapes)
 
 (use code definition-call definition-symbol empty?
-          expand-call first len list? nth number-lt
+          expand-call first len list? located nth number-lt
           number-sub rest same-binding? symbol symbol? take)
 
-(export calls-header written-header)
+(export calls-header scoped-form written-header)
 
 (def written-header
   (fn (term)
@@ -30,7 +30,7 @@
 (def scoped-form
   (fn (context form)
     (if (symbol? form)
-      (symbol context form)
+      (located form (symbol context form))
       (if (list? form)
         (map-list form
           (fn (item) (scoped-form context item)))

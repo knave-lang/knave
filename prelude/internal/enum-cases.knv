@@ -1,0 +1,91 @@
+(use prelude/macros map-list template)
+
+(use prelude/internal/definer-parts after-rust-clause
+                                    head-name)
+
+(use prelude/internal/doc-headers scoped-form)
+
+(use code concat drop empty? expand-call fail first len list
+          list? nth number-lt rest same-binding? string
+          symbol? take type-definition-call
+          type-definition-symbol)
+
+(export case-values enum-definitions)
+
+(def enum-definitions
+  (fn (enum-name)
+    (if (symbol? enum-name)
+      (enum-definitions-in (type-definition-symbol enum-name enum-name)
+                           (type-definition-call enum-name))
+      (list))))
+
+(def enum-definitions-in
+  (fn (defined-name calls)
+    (find-enum-definition defined-name
+                          (scoped-form defined-name calls))))
+
+(def find-enum-definition
+  (fn (defined-name forms)
+    (if (empty? forms)
+      (list)
+      (if (defines-enum? (first forms) defined-name)
+        (take forms 1)
+        (recur defined-name
+               (concat (produced-forms (first forms))
+                       (rest forms)))))))
+
+(def defines-enum?
+  (fn (form defined-name)
+    (if (headed-by-kernel-form? form (quote enum))
+      (if (number-lt 1 (len form))
+        (same-binding? (head-name (nth form 1)) defined-name)
+        false)
+      false)))
+
+(def headed-by-kernel-form?
+  (fn (form kernel-form)
+    (if (list? form)
+      (if (empty? form)
+        false
+        (if (symbol? (first form))
+          (same-binding? (first form) kernel-form)
+          false))
+      false)))
+
+(def produced-forms
+  (fn (form)
+    (if (headed-by-kernel-form? form (quote do))
+      (rest form)
+      (expand-call form))))
+
+(def case-values
+  (fn (enum-name definition)
+    (map-list (after-rust-clause (drop definition 2))
+      (fn (case) (case-value enum-name case)))))
+
+(def case-value
+  (fn (enum-name case)
+    (if (has-fields? case)
+      (case-with-fields enum-name case)
+      (type-definition-symbol enum-name enum-name "/"
+                              (head-name case)))))
+
+(def has-fields?
+  (fn (case)
+    (if (list? case)
+      (number-lt 1 (len case))
+      false)))
+
+(def case-with-fields
+  (fn (enum-name case)
+    (fail (string "`cases` cannot list `" enum-name
+                  "`, because its case `"
+                  (head-name case)
+                  "` carries fields")
+      enum-name
+      (string "write the `" enum-name
+              "` values you need by hand, as the items of a `vec`")
+      (template (:code cases-with-fields
+                       :label "this enum has a case with fields"
+                       :earlier (unquote (head-name case))
+                       :earlier-label "this case carries fields")))))

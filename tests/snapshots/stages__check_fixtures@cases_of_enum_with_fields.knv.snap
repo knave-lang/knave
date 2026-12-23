@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/cases_of_enum_with_fields.knv
+---
+error[L0377]: `cases` cannot list `shape`, because its case `circle` carries fields
+  --> check/cases_of_enum_with_fields.knv:14:24
+   |
+ 3 |   (circle float)
+   |    ------ this case carries fields
+...
+14 |   (println (len (cases shape)))
+   |                        ^^^^^ this enum has a case with fields
+   |
+   = help: write the `shape` values you need by hand, as the items of a `vec`
+   = note: run `knave doc L0377` for an explanation
+
+error[L0377]: `cases` cannot list `lamp`, because its case `dimmed` carries fields
+  --> check/cases_of_enum_with_fields.knv:15:24
+   |
+ 9 |               (dimmed int))))
+   |                ------ this case carries fields
+...
+15 |   (println (len (cases lamp))))
+   |                        ^^^^ this enum has a case with fields
+   |
+   = help: write the `lamp` values you need by hand, as the items of a `vec`
+   = note: run `knave doc L0377` for an explanation

@@ -17,6 +17,10 @@ impl SpanMap {
             .map(|(_, span)| *span)
     }
 
+    pub(super) fn in_order_of_end(&self) -> impl Iterator<Item = (Range<usize>, Span)> + '_ {
+        self.entries.iter().cloned()
+    }
+
     pub fn moved(&self, boundaries: &[usize]) -> Self {
         let entries = self
             .entries

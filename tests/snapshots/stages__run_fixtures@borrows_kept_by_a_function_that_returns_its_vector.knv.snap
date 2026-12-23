@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrows_kept_by_a_function_that_returns_its_vector.knv
+---
+2020
+(vec true false)

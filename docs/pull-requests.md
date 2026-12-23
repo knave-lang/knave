@@ -17,6 +17,8 @@
 
 **A merge to `main` releases nothing.** The project owner cuts a release with the Release workflow's `Run workflow` button on `main`.
 
+**The Release workflow refuses a commit unless CI and the `macOS checks` workflow both passed on it.** The macOS checks section says how to start the missing macOS run.
+
 **The release takes the largest bump among the labels of the pull requests merged since the last version on crates.io.**
 
 | Label | The change | Example |
@@ -49,7 +51,7 @@ If the base commit is a release commit with no saved counts, the job looks for i
 
 **If the job fails on allocation growth, stop and report the programs and counters it names to the project owner.** NEVER add a `Counters-Accepted:` trailer before the project owner approves the rise.
 
-**The job fails when any stage of any corpus program rises more than 1% in instructions against the base counts.** The job's message names each program, stage and percentage, one per line. The job also fails when the pull request's counts lack a stage that the base counts measured. An `Instructions-Accepted: <program>` trailer in a commit of the pull request lets each program it names pass. The trailer accepts a rise and a removed stage. One trailer MAY list several programs. A `Counters-Accepted:` trailer accepts no instruction rise. An `Instructions-Accepted:` trailer accepts no counter rise.
+**The job fails when a stage of a corpus program rises in instructions by more than 1% of the stage and by more than 0.01% of the program's total.** Both percentages are of the base counts. The second bound changes the result only for a stage smaller than 1% of its program: the job gates that stage as if it were 1% of the program. A rise that the job lets pass still shows in the full table of the run summary, and in the counts comment when it is one of the 20 largest changes. The job's message names each program, stage and percentage, one per line. The job also fails when the pull request's counts lack a stage that the base counts measured. An `Instructions-Accepted: <program>` trailer in a commit of the pull request lets each program it names pass. The trailer accepts a rise and a removed stage. One trailer MAY list several programs. A `Counters-Accepted:` trailer accepts no instruction rise. An `Instructions-Accepted:` trailer accepts no counter rise.
 
 **If the job fails on instruction growth, stop and report each line of its message to the project owner.** Only the project owner approves an `Instructions-Accepted:` trailer. NEVER add an `Instructions-Accepted:` trailer before the project owner approves the rise.
 
@@ -108,11 +110,10 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 
 **A pull request run tests GitHub's test merge commit and not the head.** The `agreement` job records the tree of that commit as an artifact named `tested-tree-<tree>`. GitHub keeps the artifact for 30 days.
 
-**A skipped check counts as passing on `main`.** The pull request run passed that check on the same tree. The log of the `push scope` job names that run. A skipped shard or `flake (ubuntu-latest)` does not appear in the run on `main`.
+**A skipped check counts as passing on `main`.** The pull request run passed that check on the same tree. The log of the `push scope` job names that run. A skipped shard does not appear in the run on `main`.
 
 **These jobs run on `main` in both cases:**
 
-- the macOS jobs
 - `front-end instruction history`
 - `test build cache`
 - `lint` and `coverage (rest)`, which save the build caches
@@ -120,6 +121,24 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 **On a repeat, `lint` and `coverage (rest)` skip their check steps when their build cache is already saved.** Both jobs still show `success`. Otherwise, they run every step and save the cache.
 
 **The `File sizes` and `Design rules` steps of `lint` run on `main` in both cases.** A pull request run measures them on the head and not on the merged tree.
+
+## macOS checks
+
+**The `macOS checks` workflow holds every check that runs on macOS.** CI runs none of them. The workflow runs at these times:
+
+- once a day at 06:17 UTC, on the head of `main`
+- on demand, when someone dispatches it
+- before each release, when the person who cuts the release dispatches it on the commit to release
+
+**A bug that shows only on macOS can stay on `main` for up to a day.** The project owner accepted this delay.
+
+**To start a run on the head of `main`, run `gh workflow run macos.yml --ref main`.** To check a pull request on macOS, give `--ref` its head branch.
+
+**Before a release, start a run unless one already passed on the head of `main`.** If `main` moves before the release, the new head needs its own run.
+
+**If GitHub assigns no Mac to a job, the run tries that job again, up to three attempts in all.** The `macOS checks retry` workflow starts each new attempt. A new attempt also reruns each job that failed. The run's summary says which jobs never ran because GitHub assigned no Mac, apart from the jobs that failed on a Mac. If the third attempt gets no Mac either, the summary says so, and the run ends as failed.
+
+**The `macOS checks` GitHub issue reports each failed check of a scheduled run.** The manager reads that issue. A failed scheduled run opens the issue and adds the run's link to it. The next scheduled run that passes closes the issue. A run that only got no Mac leaves the issue alone, and so does a run that someone dispatched.
 
 ## Probe binaries
 

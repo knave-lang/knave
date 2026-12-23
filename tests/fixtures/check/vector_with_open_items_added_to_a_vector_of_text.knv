@@ -1,0 +1,17 @@
+(defn none-to-text ()
+  (local names (vec (some (str "ana"))))
+  (extend! names (vec none)))
+
+(defn text-to-none ()
+  (local names (vec none))
+  (extend! names (vec (some (str "ana")))))
+
+(defn none-to-none ()
+  (local missing (vec none))
+  (extend! missing (vec none))
+  (push! missing (some 1)))
+
+(defn main ()
+  (none-to-text)
+  (text-to-none)
+  (none-to-none))

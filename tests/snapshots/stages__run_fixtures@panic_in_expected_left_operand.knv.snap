@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_expected_left_operand.knv
+---
+stderr:
+thread 'main' panicked at run/panic_in_expected_left_operand.knv:4:17:
+attempt to divide by 3: (err "three parts")
+exit code: 101

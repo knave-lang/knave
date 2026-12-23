@@ -1,0 +1,57 @@
+{
+  "total_count": 24,
+  "jobs": [
+    {
+      "id": 157395579943,
+      "run_id": 50972984856,
+      "run_attempt": 1,
+      "name": "flake (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000050136,
+      "runner_name": "GitHub Actions 1000050136"
+    },
+    {
+      "id": 157395580012,
+      "run_id": 50972984856,
+      "run_attempt": 1,
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000050167,
+      "runner_name": "GitHub Actions 1000050167"
+    },
+    {
+      "id": 157395580013,
+      "run_id": 50972984856,
+      "run_attempt": 1,
+      "name": "cargo (macos-latest)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "labels": [
+        "macos-latest"
+      ],
+      "runner_id": 1000050115,
+      "runner_name": "GitHub Actions 1000050115"
+    },
+    {
+      "id": 157395580323,
+      "run_id": 50972984856,
+      "run_attempt": 1,
+      "name": "flake (macos-latest)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "labels": [
+        "macos-latest"
+      ],
+      "runner_id": 0,
+      "runner_name": ""
+    }
+  ]
+}

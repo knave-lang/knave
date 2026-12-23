@@ -1,0 +1,4 @@
+(defn small? (total parts)
+  (< (/ total parts) 3))
+
+(defn main () (println (small? 10 0)))

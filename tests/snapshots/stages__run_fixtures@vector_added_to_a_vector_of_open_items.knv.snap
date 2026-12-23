@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/vector_added_to_a_vector_of_open_items.knv
+---
+"(vec int)" 10124
+(vec (pair 1 true) (pair 2 false))
+"(vec str)" (vec "ana" "bo") (vec "ana" "bo")

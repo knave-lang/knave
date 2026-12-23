@@ -1,0 +1,21 @@
+---
+source: tests/cli.rs
+expression: lint.assert_exit_code(1).stderr()
+---
+warning[L0812]: `pad` is exported, but only tests read it outside its module
+ --> src/marks.knv:3:7
+  |
+3 | (defn pad (count) (+ count 2))
+  |       ^^^ exported only for tests
+  |
+  = help: remove it from `export`, and test it through the exported functions that use it
+  = note: run `knave doc L0812` for an explanation
+
+warning[L0812]: `stamp` is used only by tests
+ --> src/marks.knv:7:7
+  |
+7 | (defn stamp (count) (* count 3))
+  |       ^^^^^ used only by tests
+  |
+  = help: remove the definition and its tests
+  = note: run `knave doc L0812` for an explanation

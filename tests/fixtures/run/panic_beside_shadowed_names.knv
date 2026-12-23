@@ -1,0 +1,10 @@
+(defstruct box
+  :width int)
+
+(defstruct option
+  :ratio int)
+
+(defn main ()
+  (let (choice (->option :ratio 3)
+        crate (->box :width 0))
+    (println (/ (:ratio choice) (:width crate)))))

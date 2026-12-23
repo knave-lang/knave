@@ -1,0 +1,108 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defstruct plate
+  :label string)
+
+(defn owned-parameter ((name string))
+  (let (show (fn (make) (:year (make))))
+    (show (fn () (->car (as-str name) 2019)))))
+
+(defn captured-local ()
+  (let (name (str "Leaf")
+        show (fn (make) (:year (make))))
+    (show (fn () (->car (ref name) 2019)))))
+
+(defn borrow-in-a-captured-local ()
+  (let (name (str "Leaf")
+        leaf (->car (ref name) 2019)
+        show (fn (make) (:year (make))))
+    (show (fn () leaf))))
+
+(defn borrow-behind-aliases ()
+  (let (name (str "Leaf")
+        text (as-str name)
+        kept (some text)
+        size (fn (make) (len (make))))
+    (size (fn () (unwrap-or kept "Ariya")))))
+
+(defn field-of-a-local ()
+  (let (front (->plate (str "K 2019"))
+        size (fn (make) (len (make))))
+    (size (fn () (:label front)))))
+
+(defn named-closure ()
+  (let (name (str "Leaf")
+        build (fn () (->car (ref name) 2019))
+        show (fn (make) (:year (make))))
+    (show build)))
+
+(defn called-closure (flag)
+  (let (name (str "Leaf")
+        build (fn () (->car (ref name) 2019))
+        plain (fn () (->car "Ariya" 2022))
+        show (fn (make) (:year (make))))
+    (show (fn () (if flag (build) (plain))))))
+
+(defn called-closure-in-a-match (choice)
+  (let (name (str "Leaf")
+        build (fn () (->car (ref name) 2019))
+        plain (fn () (->car "Ariya" 2022))
+        show (fn (make) (:year (make))))
+    (show (fn ()
+            (match choice
+              ((some _) (do (build)))
+              (none (plain)))))))
+
+(defn chosen-closure (flag)
+  (let (name (str "Leaf")
+        build (fn () (->car (ref name) 2019))
+        show (fn (make) (:year (make))))
+    (show (if flag build build))))
+
+(defn iterated-local ()
+  (let (names (vec (str "Leaf"))
+        show (fn (make) (println (:year (make)))))
+    (for-each (iter names)
+      (fn (name)
+        (show (fn () (->car (as-str name) 2019)))))))
+
+(defn iterated-value ()
+  (let (name (str "Leaf")
+        size (fn (make) (println (len (make)))))
+    (for-each (vec (as-str name))
+      (fn (text) (size (fn () text))))))
+
+(defn with-value (visit value) (visit value))
+
+(defn passed-value ()
+  (let (name (str "Leaf")
+        size (fn (make) (println (len (make)))))
+    (with-value (fn (text) (size (fn () text)))
+                (as-str name))))
+
+(defn loop-parameter ()
+  (let (size (fn (make) (len (make))))
+    (loop (name (str "Leaf")
+           turn 0)
+      (if (< turn 2)
+        (do
+          (println (size (fn () (ref name))))
+          (recur (str "Ariya") (+ turn 1)))
+        (println name)))))
+
+(defn main ()
+  (println (owned-parameter (str "Leaf")))
+  (println (captured-local))
+  (println (borrow-in-a-captured-local))
+  (println (borrow-behind-aliases))
+  (println (field-of-a-local))
+  (println (named-closure))
+  (println (called-closure true))
+  (println (called-closure-in-a-match (some 1)))
+  (println (chosen-closure true))
+  (iterated-local)
+  (iterated-value)
+  (passed-value)
+  (loop-parameter))

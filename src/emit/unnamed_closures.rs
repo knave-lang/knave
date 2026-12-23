@@ -1,8 +1,8 @@
 use super::closure_hold::ClosureHold;
 use super::closure_holds::ClosureHolds;
-use super::generic_function_local::GenericFunctionLocal;
 use super::held_closures::HeldClosures;
 use super::let_annotation::LetAnnotation;
+use super::let_binder::LetBinder;
 use super::plan::EmitPlan;
 use super::written_closures::WrittenClosures;
 use crate::types::{
@@ -69,7 +69,7 @@ impl<'a> UnnamedClosures<'a> {
     }
 
     fn of_let(&self, binder: &TypedBinder, value: &TypedExpr) -> HeldClosures {
-        let binder = GenericFunctionLocal::new(self.plan).annotated(binder, value);
+        let binder = LetBinder::new(self.program, self.plan).annotated(binder, value);
         if LetAnnotation::new(self.program).is_emitted(&binder) {
             HeldClosures::all(&binder.ty, ClosureHold::Settled)
         } else {

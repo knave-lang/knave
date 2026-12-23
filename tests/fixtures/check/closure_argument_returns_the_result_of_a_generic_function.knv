@@ -1,0 +1,132 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defn same (make) make)
+
+(defn pick (preferred other) preferred)
+
+(defn first-copied (makes)
+  (deref (at makes 0)))
+
+(defn literal (_ignored) "Leaf")
+
+(defn numbered-literal (_ignored _number) "Leaf")
+
+(defstruct (two a b)
+  :left a
+  :right b)
+
+(defn left-of (both) (:left both))
+
+(type first-of
+  (where ((a copy))
+    (fn ((ref (vec a))) a)))
+
+(defn first-of (makes)
+  (deref (at makes 0)))
+
+(defn used-at-another-type ()
+  (println (same 3)
+           (pick 3 4)
+           (first-copied (vec 3))
+           (left-of (->two 3 4))
+           (left-of (->two 3 "Ariya"))
+           (first-of (vec 3))))
+
+(defn text ()
+  (let (name (str "Leaf")
+        make (as-str name)
+        size (fn (build) (len (build))))
+    (println (size (fn () (same make))))))
+
+(defn result-of-a-called-closure ()
+  (let (name (str "Leaf")
+        make (as-str name)
+        called (fn () make)
+        size (fn (build) (len (build))))
+    (println (size (fn () (same (called)))))))
+
+(defn field-of-the-result ()
+  (let (name (str "Leaf")
+        leaf (->car (as-str name) 2019)
+        size (fn (build) (len (build))))
+    (println (size (fn () (:make (same leaf)))))))
+
+(defn local-inside-the-closure ()
+  (let (name (str "Leaf")
+        make (as-str name)
+        size (fn (build) (len (build))))
+    (println (size (fn () (let (kept (same make)) kept))))))
+
+(defn local-outside-the-closure ()
+  (let (name (str "Leaf")
+        make (as-str name)
+        kept (same make)
+        size (fn (build) (len (build))))
+    (println (size (fn () kept)))))
+
+(defn one-of-two-arguments ()
+  (let (name (str "Leaf")
+        make (as-str name)
+        size (fn (build) (len (build))))
+    (println (size (fn () (pick make "Ariya"))))))
+
+(defn copied-element ()
+  (let (name (str "Leaf")
+        makes (vec (as-str name))
+        size (fn (build) (len (build))))
+    (println (size (fn () (first-copied makes))))))
+
+(defn annotated-parameter ((make (ref str)))
+  (let (size (fn (build) (len (build))))
+    (println (size (fn () (same make))))))
+
+(defn show (build)
+  (let (greeting (str "Hello"))
+    (println (len (build (as-str greeting))))))
+
+(defn function-that-lends-its-local ()
+  (let (name (str "Leaf")
+        make (as-str name))
+    (show (fn (_) (same make)))))
+
+(defn ignored-argument ()
+  (let (name (str "Leaf")
+        leaf (->car (as-str name) 2019)
+        size (fn (build) (len (build))))
+    (println (size (fn () (literal leaf))))))
+
+(defn ignored-argument-beside-a-number ()
+  (let (name (str "Leaf")
+        leaf (->car (as-str name) 2019)
+        size (fn (build) (len (build))))
+    (println (size (fn () (numbered-literal leaf 3))))))
+
+(defn part-beside-a-number ()
+  (let (name (str "Leaf")
+        both (->two (as-str name) 3)
+        size (fn (build) (len (build))))
+    (println (size (fn () (left-of both))))))
+
+(defn element-of-an-annotated-reference ()
+  (let (name (str "Leaf")
+        makes (vec (as-str name))
+        size (fn (build) (len (build))))
+    (println (size (fn () (first-of makes))))))
+
+(defn main ()
+  (used-at-another-type)
+  (text)
+  (result-of-a-called-closure)
+  (field-of-the-result)
+  (local-inside-the-closure)
+  (local-outside-the-closure)
+  (one-of-two-arguments)
+  (copied-element)
+  (annotated-parameter "Leaf")
+  (function-that-lends-its-local)
+  (ignored-argument)
+  (ignored-argument-beside-a-number)
+  (part-beside-a-number)
+  (element-of-an-annotated-reference))

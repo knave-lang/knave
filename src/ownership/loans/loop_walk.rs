@@ -49,7 +49,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
             .zip(parameters)
             .map(|(argument, parameter)| <dyn Passing>::of(argument, Some(&parameter.ty), rules))
             .collect();
-        let values = ArgumentValues::new(arguments, passings);
+        let values = ArgumentValues::new(arguments, passings, rules.stored_references());
         let evaluated = values.evaluate(self.walk, at);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);

@@ -1,0 +1,36 @@
+(use rates base-rate kept-rate)
+
+(export _kept discounted main-tested quoted round-up scaled
+        spare tasked total trimmed with-scale)
+
+(defn round-up (cents)
+  (* 5 (/ (+ cents 4) 5)))
+
+(defn total (cents count)
+  (round-up (* cents count)))
+
+(defn spare (cents) (+ cents 1))
+
+(defn quoted (cents)
+  (* cents (base-rate)))
+
+(defn _kept (cents)
+  (* cents (kept-rate)))
+
+(defn main-tested (cents) (- cents 1))
+
+(defn tasked (cents) (+ cents 2))
+
+(defn discounted (cents) (- cents 2))
+
+(defn trimmed (cents) (- cents 3))
+
+(defn scaled (cents) (* cents 100))
+
+(defmacro with-scale (cents)
+  (template (scaled (unquote cents))))
+
+(defn halved (cents) (/ cents 2))
+
+(deftest halves-a-price
+  (assert (= (halved 4) 2)))

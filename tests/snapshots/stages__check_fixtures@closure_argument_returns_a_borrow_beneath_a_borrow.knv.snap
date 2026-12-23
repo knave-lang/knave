@@ -1,0 +1,67 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_argument_returns_a_borrow_beneath_a_borrow.knv
+---
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+ --> check/closure_argument_returns_a_borrow_beneath_a_borrow.knv:6:11
+  |
+2 |   (let (name (str "Leaf")
+  |         ---- this local is dropped when the function returns
+3 |         makes (vec (as-str name))
+4 |         size (fn ((make (fn () (ref str))))
+  |                   ------------------------ `size` needs a closure whose result outlives the function that calls it
+5 |                (len (make))))
+6 |     (size (fn () (unwrap (first makes))))))
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+  |
+  = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+  = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_returns_a_borrow_beneath_a_borrow.knv:13:11
+   |
+ 9 |     (let (name (str "Leaf")
+   |           ---- this local is dropped when the function returns
+10 |           makes (vec "Micra")
+11 |           size (fn ((make (fn () (ref str))))
+   |                     ------------------------ `size` needs a closure whose result outlives the function that calls it
+12 |                  (len (make))))
+13 |       (size (fn ()
+   |  ___________^
+14 | |             (match (first makes)
+15 | |               ((some make) make)
+16 | |               (none (as-str name)))))))
+   | |____________________________________^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_returns_a_borrow_beneath_a_borrow.knv:24:11
+   |
+19 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+...
+22 |         size (fn ((make (fn () (ref str))))
+   |                   ------------------------ `size` needs a closure whose result outlives the function that calls it
+23 |                (len (make))))
+24 |     (size (fn () (element)))))
+   |           ^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_returns_a_borrow_beneath_a_borrow.knv:33:11
+   |
+30 |   (let (makes (vec "Leaf" "Ariya")
+   |         ----- this local is dropped when the function returns
+31 |         size (fn ((make (fn () (ref str))))
+   |                   ------------------------ `size` needs a closure whose result outlives the function that calls it
+32 |                (len (make))))
+33 |     (size (fn () (head makes)))))
+   |           ^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation

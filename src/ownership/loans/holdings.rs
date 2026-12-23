@@ -3,13 +3,14 @@ use std::iter;
 use super::capture_sets::CaptureSets;
 use super::held_value::HeldValue;
 use super::kept_captures::KeptCaptures;
-use super::loan_depth::LoanDepth;
 use super::loan_id::LoanId;
-use super::loan_layers::LoanLayers;
+use super::slotted_loans::SlottedLoans;
 use super::sorted_set::SortedSet;
+use crate::ownership::loan_slots::{Slot, SlotLinks};
+
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct Holdings {
-    loans: LoanLayers,
+    loans: SlottedLoans,
     captures: CaptureSets,
     values: SortedSet<HeldValue>,
 }
@@ -36,7 +37,7 @@ impl Holdings {
         }
     }
 
-    fn loans_kept(loans: LoanLayers, captures: &CaptureSets, kept: KeptCaptures) -> LoanLayers {
+    fn loans_kept(loans: SlottedLoans, captures: &CaptureSets, kept: KeptCaptures) -> SlottedLoans {
         if captures.is_empty() {
             return loans;
         }
@@ -53,19 +54,22 @@ impl Holdings {
         self
     }
 
-    pub fn referent(&self) -> Self {
-        Self {
-            loans: self.loans.referent(),
-            captures: self.captures.clone(),
-            values: self.values.iter().map(HeldValue::referent).collect(),
-        }
+    pub fn is_empty(&self) -> bool {
+        self.loans.is_empty() && self.values.is_empty()
     }
 
-    pub fn within(self) -> Self {
+    pub fn moved(&self, links: &SlotLinks) -> Self {
+        if self.is_empty() {
+            return self.clone();
+        }
         Self {
-            loans: self.loans.within(),
-            captures: self.captures,
-            values: self.values.iter().map(HeldValue::within).collect(),
+            loans: self.loans.moved(links),
+            captures: self.captures.clone(),
+            values: self
+                .values
+                .iter()
+                .flat_map(|value| links.moves().filter_map(move |link| value.moved(link)))
+                .collect(),
         }
     }
 
@@ -73,7 +77,7 @@ impl Holdings {
         &self.captures
     }
 
-    pub fn loans(&self) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
+    pub fn loans(&self) -> impl Iterator<Item = (Slot, LoanId)> + '_ {
         self.loans.loans()
     }
 
@@ -85,7 +89,7 @@ impl Holdings {
 impl From<HeldValue> for Holdings {
     fn from(value: HeldValue) -> Self {
         Self {
-            loans: LoanLayers::default(),
+            loans: SlottedLoans::default(),
             captures: CaptureSets::default(),
             values: iter::once(value).collect(),
         }
@@ -111,7 +115,7 @@ impl From<CaptureLoans> for Holdings {
 impl From<LoanId> for Holdings {
     fn from(loan: LoanId) -> Self {
         Self {
-            loans: iter::once((LoanDepth::TOP, loan)).collect(),
+            loans: iter::once((Slot::TOP, loan)).collect(),
             captures: CaptureSets::default(),
             values: SortedSet::default(),
         }
@@ -122,9 +126,9 @@ impl From<LoanId> for Holdings {
 mod tests {
     use super::{CaptureLoans, Holdings};
     use crate::core::BindingId;
+    use crate::ownership::loan_slots::{Slot, SlotMove, SlotPath};
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::kept_captures::KeptCaptures;
-    use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_id::LoanId;
 
     struct HoldingsFixture;
@@ -133,9 +137,13 @@ mod tests {
         fn layer(holdings: &Holdings, depth: usize) -> Vec<LoanId> {
             holdings
                 .loans()
-                .filter(|(at, _)| *at == LoanDepth::at(depth))
+                .filter(|(slot, _)| *slot == Self::behind_references(depth))
                 .map(|(_, loan)| loan)
                 .collect()
+        }
+
+        fn behind_references(depth: usize) -> Slot {
+            (0..depth).fold(Slot::TOP, |slot, _| slot.under(SlotPath::REFERENT))
         }
 
         fn values(holdings: &Holdings) -> Vec<HeldValue> {
@@ -156,24 +164,31 @@ mod tests {
         let value = BindingId::from_index(2);
         let referent = Holdings::from(LoanId::new(1))
             .merged(Holdings::from(HeldValue::of(value)))
-            .referent();
+            .moved(&SlotMove::TO_THE_REFERENT.into());
         assert_eq!(referent.loans().count(), 0);
         assert_eq!(
             HoldingsFixture::values(&referent),
-            [HeldValue::of(value).referent()]
+            [HeldValue::of(value)
+                .moved(SlotMove::TO_THE_REFERENT)
+                .expect("a value may hold a reference")]
         );
     }
 
     #[test]
     fn each_reference_a_loan_is_held_within_keeps_it_one_layer_deeper() {
         let twice = Holdings::from(LoanId::new(1))
-            .within()
+            .moved(&SlotMove::INTO_A_REFERENCE.into())
             .merged(Holdings::from(LoanId::new(2)))
-            .within();
+            .moved(&SlotMove::INTO_A_REFERENCE.into());
         assert_eq!(HoldingsFixture::layer(&twice, 1), [LoanId::new(2)]);
         assert_eq!(HoldingsFixture::layer(&twice, 2), [LoanId::new(1)]);
         assert_eq!(
-            HoldingsFixture::layer(&twice.referent().referent(), 0),
+            HoldingsFixture::layer(
+                &twice
+                    .moved(&SlotMove::TO_THE_REFERENT.into())
+                    .moved(&SlotMove::TO_THE_REFERENT.into()),
+                0
+            ),
             [LoanId::new(1)]
         );
     }

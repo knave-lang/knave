@@ -2,6 +2,7 @@ use super::holdings::Holdings;
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
+use crate::ownership::loan_slots::{SlotLinks, SlotMove};
 use crate::types::{
     PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLambda,
 };
@@ -12,22 +13,26 @@ pub struct CallSite<'c> {
     ties: Option<TemplateTies>,
     result_keeps_closures: bool,
     kept_arguments: Vec<usize>,
+    rules: &'c LoanRules<'c>,
 }
 
 impl<'c> CallSite<'c> {
     pub fn new(
         callee: &'c TypedExpr,
         arguments: &'c [TypedArgument],
-        rules: &LoanRules<'_>,
+        rules: &'c LoanRules<'c>,
     ) -> Self {
         let result_keeps_closures =
             Self::result_of(callee).is_some_and(|result| rules.can_keep_a_closure(result));
         Self {
             callee,
             arguments,
-            ties: rules.ties(callee),
+            ties: rules.result_ties().of(callee),
             result_keeps_closures,
-            kept_arguments: rules.opaque_result_captures(callee),
+            kept_arguments: rules
+                .result_ties()
+                .opaque_result_captures(callee, |ty| rules.can_keep_a_closure(ty)),
+            rules,
         }
     }
 
@@ -61,23 +66,29 @@ impl<'c> CallSite<'c> {
     }
 
     pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
-        let held =
-            passed
-                .into_iter()
-                .enumerate()
-                .fold(Holdings::default(), |held, (position, passed)| {
-                    match self.tie_at(position) {
-                        Some(PositionTie::Lent) => held.merged(passed.all()),
-                        Some(PositionTie::HeldBeneath) => held.merged(passed.held().referent()),
-                        Some(PositionTie::Held) => held.merged(passed.all()),
-                        None => held,
-                    }
-                });
+        let held = passed
+            .iter()
+            .enumerate()
+            .filter_map(|(position, passed)| self.kept_by_result(position, passed))
+            .fold(Holdings::default(), Holdings::merged);
         if self.result_keeps_closures {
-            held.merged(called.narrowed(KeptCaptures::ResultCaptures))
+            let captured = called.narrowed(KeptCaptures::ResultCaptures);
+            held.merged(captured.moved(&SlotLinks::everywhere()))
         } else {
             held.narrowed(KeptCaptures::Nothing)
         }
+    }
+
+    fn kept_by_result(&self, position: usize, passed: &PassedHoldings) -> Option<Holdings> {
+        let held = match self.tie_at(position)? {
+            PositionTie::HeldBeneath => passed.held().moved(&SlotMove::BENEATH_THE_TOP.into()),
+            PositionTie::Lent | PositionTie::Held => passed.all(),
+        };
+        if held.is_empty() {
+            return None;
+        }
+        let links = self.rules.result_ties().links(self.callee, position);
+        Some(held.moved(&links))
     }
 
     fn tie_at(&self, position: usize) -> Option<PositionTie> {
@@ -98,9 +109,9 @@ mod tests {
     struct SiteFixture;
 
     impl SiteFixture {
-        fn with_site<T>(
-            call: &TypedExpr,
-            rules: &LoanRules<'_>,
+        fn with_site<'c, T>(
+            call: &'c TypedExpr,
+            rules: &'c LoanRules<'c>,
             read: impl FnOnce(CallSite<'_>) -> T,
         ) -> T {
             match &call.kind {

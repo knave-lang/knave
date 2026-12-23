@@ -1,0 +1,19 @@
+(type second
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (ref 'b str))))
+
+(defn second (p)
+  (let-match ((pair a b) p) b))
+
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p
+    (loop (i 0)
+      (if (< i 2)
+        (recur (+ i 1))
+        (pair (as-str x) (as-str y)))))
+  (local r (second p))
+  (set! y (str "c"))
+  (println r x y))

@@ -1,11 +1,11 @@
 use super::kept_captures::KeptCaptures;
-use super::loan_depth::LoanDepth;
 use crate::core::BindingId;
+use crate::ownership::loan_slots::{Slot, SlotMove};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct HeldValue {
     binding: BindingId,
-    depth: isize,
+    placement: SlotMove,
     kept_captures: KeptCaptures,
 }
 
@@ -13,7 +13,7 @@ impl HeldValue {
     pub fn of(binding: BindingId) -> Self {
         Self {
             binding,
-            depth: 0,
+            placement: SlotMove::STAY,
             kept_captures: KeptCaptures::All,
         }
     }
@@ -33,22 +33,15 @@ impl HeldValue {
         }
     }
 
-    pub fn within(self) -> Self {
-        Self {
-            depth: self.depth + 1,
+    pub fn moved(self, link: SlotMove) -> Option<Self> {
+        Some(Self {
+            placement: self.placement.then(link)?,
             ..self
-        }
+        })
     }
 
-    pub fn referent(self) -> Self {
-        Self {
-            depth: self.depth - 1,
-            ..self
-        }
-    }
-
-    pub fn placed(&self, layer: LoanDepth) -> Option<LoanDepth> {
-        layer.shifted(self.depth)
+    pub fn placed(&self, slot: Slot) -> Option<Slot> {
+        self.placement.carry(slot)
     }
 }
 
@@ -56,19 +49,16 @@ impl HeldValue {
 mod tests {
     use super::HeldValue;
     use crate::core::BindingId;
-    use crate::ownership::loans::loan_depth::LoanDepth;
+    use crate::ownership::loan_slots::{Slot, SlotMove, SlotPath};
 
     #[test]
-    fn a_value_held_within_places_each_layer_one_deeper_and_its_referent_one_higher() {
+    fn a_moved_value_places_each_slot_where_its_moves_carry_it() {
         let value = HeldValue::of(BindingId::from_index(1));
-        assert_eq!(
-            value.within().placed(LoanDepth::TOP),
-            Some(LoanDepth::at(1))
-        );
-        assert_eq!(
-            value.referent().placed(LoanDepth::at(1)),
-            Some(LoanDepth::TOP)
-        );
-        assert_eq!(value.referent().placed(LoanDepth::TOP), None);
+        let within = Slot::exact(SlotPath::REFERENT);
+        let held = value.moved(SlotMove::INTO_A_REFERENCE);
+        let read = value.moved(SlotMove::TO_THE_REFERENT);
+        assert_eq!(held.and_then(|held| held.placed(Slot::TOP)), Some(within));
+        assert_eq!(read.and_then(|read| read.placed(within)), Some(Slot::TOP));
+        assert_eq!(read.and_then(|read| read.placed(Slot::TOP)), None);
     }
 }

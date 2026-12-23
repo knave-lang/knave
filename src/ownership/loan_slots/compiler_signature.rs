@@ -1,0 +1,205 @@
+use super::signature_links::Signature;
+use crate::types::{GenericId, Lifetime, SyntheticTemplate, Type};
+
+pub struct CompilerSignature {
+    parameters: Vec<Type>,
+    result: Type,
+}
+
+impl CompilerSignature {
+    pub fn of(template: &str, function: &Type) -> Option<Self> {
+        let Signature { parameters, result } = Signature::of(function)?;
+        let first = parameters.first()?;
+        if template == SyntheticTemplate::MAP_UPDATE.text() {
+            Self::updating(first)
+        } else if template == SyntheticTemplate::COPY_OUT_OF_OPTION.text() {
+            Self::copying_out(first)
+        } else if [
+            SyntheticTemplate::LOOK_UP.text(),
+            SyntheticTemplate::SLICE_LOOK_UP.text(),
+        ]
+        .contains(&template)
+        {
+            Self::looking_up(first, result)
+        } else {
+            None
+        }
+    }
+
+    pub fn signature(&self) -> Signature<'_> {
+        Signature {
+            parameters: self.parameters.iter().collect(),
+            result: &self.result,
+        }
+    }
+
+    fn looking_up(collection: &Type, option: &Type) -> Option<Self> {
+        let Type::Ref(_, held) = collection else {
+            return None;
+        };
+        let (held, parts) = Self::generalized(held)?;
+        Some(Self {
+            result: Self::holding(option, Self::shared(parts.last()?.clone()))?,
+            parameters: vec![Self::shared(held)],
+        })
+    }
+
+    fn updating(map: &Type) -> Option<Self> {
+        let (map, parts) = Self::generalized(map)?;
+        Some(Self {
+            result: map.clone(),
+            parameters: vec![map, parts.first()?.clone()],
+        })
+    }
+
+    fn copying_out(option: &Type) -> Option<Self> {
+        let (copied, parts) = Self::generalized(option)?;
+        let lent = Self::shared(parts.first()?.clone());
+        Some(Self {
+            parameters: vec![Self::holding(option, lent)?],
+            result: copied,
+        })
+    }
+
+    fn generalized(ty: &Type) -> Option<(Type, Vec<Type>)> {
+        let Type::Named(binding, arguments) = ty else {
+            return None;
+        };
+        let parts: Vec<Type> = (0..arguments.len())
+            .map(|index| Type::Generic(GenericId::new(index)))
+            .collect();
+        Some((Type::Named(*binding, parts.clone()), parts))
+    }
+
+    fn holding(option: &Type, held: Type) -> Option<Type> {
+        match option {
+            Type::Named(binding, _) => Some(Type::Named(*binding, vec![held])),
+            _ => None,
+        }
+    }
+
+    fn shared(ty: Type) -> Type {
+        Type::Ref(Lifetime::Elided, Box::new(ty))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CompilerSignature;
+    use crate::core::BindingId;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loan_slots::{SignatureLinks, Slot, SlotPath, SlotStep, TypeSlots};
+    use crate::types::{ClosureKind, SyntheticTemplate, Type};
+
+    struct LookupFixture {
+        source: LambdaSource,
+    }
+
+    impl LookupFixture {
+        const MAP: BindingId = BindingId::from_index(0);
+        const OPTION: BindingId = BindingId::from_index(1);
+        const KEY: SlotStep = SlotStep::Argument(0);
+        const VALUE: SlotStep = SlotStep::Argument(1);
+
+        fn new() -> Self {
+            Self {
+                source: LambdaSource::new("(defn main ())"),
+            }
+        }
+
+        fn borrow() -> Type {
+            CompilerSignature::shared(Type::unit())
+        }
+
+        fn map() -> Type {
+            Type::Named(Self::MAP, vec![Self::borrow(), Self::borrow()])
+        }
+
+        fn option(held: Type) -> Type {
+            Type::Named(Self::OPTION, vec![held])
+        }
+
+        fn carried(
+            &self,
+            template: &SyntheticTemplate,
+            (parameters, result): (Vec<Type>, Type),
+            steps: &[SlotStep],
+        ) -> Vec<Slot> {
+            let function = Type::Function(ClosureKind::Fn, parameters, Box::new(result));
+            let known = CompilerSignature::of(template.text(), &function)
+                .expect("the compiler knows this template");
+            SignatureLinks::new(&known.signature(), TypeSlots::new(self.source.program()))
+                .parameter_links(0)
+                .carry(Self::slot(steps))
+                .collect()
+        }
+
+        fn slot(steps: &[SlotStep]) -> Slot {
+            steps
+                .iter()
+                .fold(Slot::exact(SlotPath::TOP), |slot, step| slot.step(*step))
+        }
+    }
+
+    #[test]
+    fn a_lookup_keeps_a_value_s_borrow_behind_the_borrow_it_returns() {
+        let fixture = LookupFixture::new();
+        let types = || {
+            (
+                vec![CompilerSignature::shared(LookupFixture::map())],
+                LookupFixture::option(CompilerSignature::shared(LookupFixture::borrow())),
+            )
+        };
+        let read = |part| {
+            let held = [SlotStep::Referent, part];
+            fixture.carried(&SyntheticTemplate::LOOK_UP, types(), &held)
+        };
+        let returned = LookupFixture::slot(&[SlotStep::Argument(0)]);
+        assert_eq!(read(LookupFixture::KEY), [returned]);
+        assert_eq!(
+            read(LookupFixture::VALUE),
+            [returned.step(SlotStep::Referent)]
+        );
+    }
+
+    #[test]
+    fn an_updated_map_keeps_each_borrow_where_it_was() {
+        let fixture = LookupFixture::new();
+        for part in [LookupFixture::KEY, LookupFixture::VALUE] {
+            let types = (vec![LookupFixture::map()], LookupFixture::map());
+            assert_eq!(
+                fixture.carried(&SyntheticTemplate::MAP_UPDATE, types, &[part]),
+                [LookupFixture::slot(&[part])]
+            );
+        }
+    }
+
+    #[test]
+    fn a_value_copied_out_of_an_option_leaves_the_borrow_it_was_behind() {
+        let fixture = LookupFixture::new();
+        let carried = |steps: &[SlotStep]| {
+            let lent = CompilerSignature::shared(LookupFixture::borrow());
+            let types = (
+                vec![LookupFixture::option(lent)],
+                LookupFixture::option(LookupFixture::borrow()),
+            );
+            fixture.carried(&SyntheticTemplate::COPY_OUT_OF_OPTION, types, steps)
+        };
+        let copied = SlotStep::Argument(0);
+        assert_eq!(carried(&[copied]), []);
+        assert_eq!(
+            carried(&[copied, SlotStep::Referent]),
+            [LookupFixture::slot(&[copied])]
+        );
+    }
+
+    #[test]
+    fn a_template_the_program_writes_has_no_compiler_signature() {
+        let function = Type::Function(
+            ClosureKind::Fn,
+            vec![LookupFixture::map()],
+            Box::new(LookupFixture::map()),
+        );
+        assert!(CompilerSignature::of("{0}", &function).is_none());
+    }
+}

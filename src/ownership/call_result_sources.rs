@@ -1,3 +1,4 @@
+use super::loan_slots::WantedSlots;
 use super::result_source::ResultSource;
 use super::result_ties::ResultTies;
 use crate::types::{PassedCall, TypedExpr, TypedProgram};
@@ -15,7 +16,11 @@ impl<'p> CallResultSources<'p> {
         }
     }
 
-    pub fn of<'e>(&self, call: &'e TypedExpr) -> Option<Vec<ResultSource<'e>>> {
+    pub fn of<'e>(
+        &self,
+        call: &'e TypedExpr,
+        wanted: &WantedSlots,
+    ) -> Option<Vec<ResultSource<'e>>> {
         let PassedCall { callee, arguments } = PassedCall::of(call)?;
         let ties = self.ties.of(callee)?;
         let sources = arguments
@@ -23,11 +28,9 @@ impl<'p> CallResultSources<'p> {
             .enumerate()
             .filter_map(|(position, argument)| {
                 let tie = ties.tie_at(position)?;
-                Some(ResultSource::kept_by_call(
-                    tie,
-                    &argument.value,
-                    self.program,
-                ))
+                let passed = wanted.reaching(&self.ties.links(callee, position));
+                let kept = (argument, passed);
+                (!kept.1.is_empty()).then(|| ResultSource::kept_by_call(tie, kept, self.program))
             })
             .collect();
         Some(sources)

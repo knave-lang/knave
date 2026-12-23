@@ -1,13 +1,16 @@
 use std::cell::OnceCell;
 use std::rc::Rc;
 
+use super::inline_scheme::InlineScheme;
 use super::synthetic_template::SyntheticTemplate;
 use super::template_ties::TemplateTies;
+use super::ty::Scheme;
 use crate::core::ParsedTemplate;
 
 pub struct RegisteredTemplate {
     text: Rc<str>,
     ties: Option<TemplateTies>,
+    signature: Option<InlineScheme>,
     parsed: OnceCell<Option<Box<ParsedTemplate>>>,
 }
 
@@ -16,6 +19,7 @@ impl RegisteredTemplate {
         Self {
             text: Rc::clone(text),
             ties,
+            signature: None,
             parsed: OnceCell::new(),
         }
     }
@@ -27,8 +31,29 @@ impl RegisteredTemplate {
         )
     }
 
-    pub fn widen(&mut self, ties: Option<TemplateTies>) {
+    pub fn inline(text: &Rc<str>, scheme: &Scheme, ties: Option<TemplateTies>) -> Self {
+        let signature = Self::ties_an_argument(ties.as_ref())
+            .then(|| InlineScheme::One(Rc::new(scheme.clone())));
+        Self {
+            signature,
+            ..Self::declared(text, ties)
+        }
+    }
+
+    pub fn widen(&mut self, scheme: &Scheme, ties: Option<TemplateTies>) {
+        self.signature = match self.signature.take() {
+            Some(known) => Some(known.widened(scheme)),
+            None => Self::ties_an_argument(ties.as_ref()).then_some(InlineScheme::Several),
+        };
         self.ties = TemplateTies::widened(self.ties.take(), ties);
+    }
+
+    pub fn signature(&self) -> Option<&Scheme> {
+        self.signature.as_ref()?.single()
+    }
+
+    fn ties_an_argument(ties: Option<&TemplateTies>) -> bool {
+        ties.is_some_and(|ties| *ties != TemplateTies::default())
     }
 
     pub fn read<T>(
@@ -59,12 +84,29 @@ mod tests {
     use std::rc::Rc;
 
     use super::RegisteredTemplate;
-    use crate::types::SyntheticTemplate;
     use crate::types::template_ties::TemplateTies;
+    use crate::types::{ClosureKind, GenericId, GenericParam, Scheme, SyntheticTemplate, Type};
 
     struct RegisteredFixture;
 
     impl RegisteredFixture {
+        fn returning_its(argument: usize) -> Scheme {
+            let ids = [0, 1].map(GenericId::new);
+            let generics = ids.map(Type::Generic);
+            let result = Box::new(generics[argument].clone());
+            Scheme {
+                lifetimes: Vec::new(),
+                params: ids
+                    .map(|id| GenericParam {
+                        id,
+                        name: Rc::from("part"),
+                        bounds: Vec::new(),
+                    })
+                    .to_vec(),
+                body: Type::Function(ClosureKind::Fn, generics.to_vec(), result),
+            }
+        }
+
         fn ties_read(template: &RegisteredTemplate) -> Option<Option<TemplateTies>> {
             template.read(None, |_, ties| Some(ties.cloned()))
         }
@@ -91,7 +133,32 @@ mod tests {
     fn widening_a_template_keeps_the_ties_of_both_types() {
         let mut template =
             RegisteredTemplate::declared(&Rc::from("{0}"), Some(TemplateTies::new(&[0], &[])));
-        template.widen(Some(TemplateTies::new(&[], &[0])));
+        let scheme = RegisteredFixture::returning_its(0);
+        template.widen(&scheme, Some(TemplateTies::new(&[], &[0])));
         assert_eq!(template.ties(), Some(&TemplateTies::new(&[0], &[0])));
+    }
+
+    #[test]
+    fn a_template_keeps_its_type_until_it_is_written_with_another() {
+        let ties = || Some(TemplateTies::new(&[], &[0]));
+        let first = RegisteredFixture::returning_its(0);
+        let mut template = RegisteredTemplate::inline(&Rc::from("{0}"), &first, ties());
+        template.widen(&first, ties());
+        assert_eq!(
+            template.signature().map(|kept| &kept.body),
+            Some(&first.body)
+        );
+        template.widen(&RegisteredFixture::returning_its(1), ties());
+        assert!(template.signature().is_none());
+    }
+
+    #[test]
+    fn a_template_that_ties_no_argument_keeps_no_type() {
+        let scheme = RegisteredFixture::returning_its(0);
+        let untied = Some(TemplateTies::default());
+        let mut template = RegisteredTemplate::inline(&Rc::from("{0}"), &scheme, untied);
+        assert!(template.signature().is_none());
+        template.widen(&scheme, Some(TemplateTies::new(&[], &[0])));
+        assert!(template.signature().is_none());
     }
 }

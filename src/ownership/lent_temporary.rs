@@ -1,7 +1,9 @@
 use super::bound_locals::{BoundLocal, BoundLocals};
 use super::call_result_sources::CallResultSources;
+use super::held_parts::HeldParts;
 use super::kept_call::KeptCall;
 use super::kept_temporary_problems::{KeptValue, WrittenParameterUse};
+use super::loan_slots::WantedSlots;
 use super::owned_parameters::OwnedParameters;
 use super::promoted_constants::PromotedConstants;
 use super::result_scope::ResultScope;
@@ -16,6 +18,7 @@ use crate::types::{
 pub struct LentTemporary<'p> {
     program: &'p TypedProgram,
     sources: CallResultSources<'p>,
+    holders: HeldParts<'p>,
     parts: &'p BuiltParts<'p>,
     constants: PromotedConstants<'p>,
     copy: CopyRules<'p>,
@@ -30,6 +33,7 @@ impl<'p> LentTemporary<'p> {
         Self {
             program,
             sources,
+            holders: HeldParts::new(program),
             parts,
             constants: PromotedConstants::new(program),
             copy: CopyRules::new(&program.declarations, &program.generics),
@@ -302,10 +306,26 @@ struct ArgumentWalk<'w, 'b, 'p, 'e> {
 }
 
 type Follow<'w, 'b, 'p, 'e> =
-    fn(&ArgumentWalk<'w, 'b, 'p, 'e>, &'e TypedExpr) -> Option<&'e TypedExpr>;
+    fn(&ArgumentWalk<'w, 'b, 'p, 'e>, &'e TypedExpr, &WantedSlots) -> Option<&'e TypedExpr>;
 
 impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
-    fn lent_by(&self, argument: &'e TypedExpr) -> Option<&'e TypedExpr> {
+    fn lent_by(&self, argument: &'e TypedExpr, wanted: &WantedSlots) -> Option<&'e TypedExpr> {
+        if wanted.take_the_reference() {
+            self.borrowed_whole(argument)
+        } else {
+            self.held_behind(argument, wanted)
+        }
+    }
+
+    fn held_behind(&self, argument: &'e TypedExpr, wanted: &WantedSlots) -> Option<&'e TypedExpr> {
+        match &argument.kind {
+            TypedExprKind::Borrow(_, value) => self.held_in(value, &wanted.of_the_referent()),
+            _ if argument.ty.is_reference() => self.borrowed_through(argument, wanted),
+            _ => self.held_in(argument, &wanted.of_the_referent()),
+        }
+    }
+
+    fn borrowed_whole(&self, argument: &'e TypedExpr) -> Option<&'e TypedExpr> {
         let value = match &argument.kind {
             TypedExprKind::Borrow(_, value) => value,
             _ => argument,
@@ -316,11 +336,12 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         {
             return Some(owned);
         }
-        if let Some(found) = self.through_bound(value, Self::lent_by) {
+        let wanted = WantedSlots::all();
+        if let Some(found) = self.through_bound(value, &wanted, Self::lent_by) {
             return found;
         }
         if value.ty.is_reference() {
-            return self.borrowed_through(value);
+            return self.borrowed_through(value, &wanted);
         }
         let temporary = !value.is_place() && !self.lent.constants.is_promoted(value);
         (temporary || self.owned_parameters.hold(value)).then_some(value)
@@ -362,42 +383,61 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         self.lent.program.ownership.parameter_modes.borrows(binding)
     }
 
-    fn held_in(&self, value: &'e TypedExpr) -> Option<&'e TypedExpr> {
+    fn held_in(&self, value: &'e TypedExpr, wanted: &WantedSlots) -> Option<&'e TypedExpr> {
+        if wanted.is_empty() {
+            return None;
+        }
         if value.ty.is_reference() {
-            return self.borrowed_through(value);
+            return self.borrowed_through(value, wanted);
         }
         if !self.lent.program.type_holds_borrow(&value.ty) {
             return None;
         }
-        if let Some(found) = self.through_bound(value, Self::held_in) {
+        if let Some(found) = self.through_bound(value, wanted, Self::held_in) {
             return found;
         }
-        if let Some(sources) = self.lent.sources.of(value) {
+        if let Some(sources) = self.lent.sources.of(value, wanted) {
             return self.first_temporary(sources);
         }
         if let Some(chosen) = self.chosen_values(value) {
-            return chosen.into_iter().find_map(|value| self.held_in(value));
+            return chosen
+                .into_iter()
+                .find_map(|value| self.held_in(value, wanted));
         }
-        value
-            .children()
-            .into_iter()
-            .find_map(|child| self.held_in(child))
+        self.first_held(value, wanted)
     }
 
-    fn borrowed_through(&self, reference: &'e TypedExpr) -> Option<&'e TypedExpr> {
+    fn borrowed_through(
+        &self,
+        reference: &'e TypedExpr,
+        wanted: &WantedSlots,
+    ) -> Option<&'e TypedExpr> {
         if self.borrows_into_owned_parameter(reference) {
             return Some(reference);
         }
-        if let Some(found) = self.through_bound(reference, Self::lent_by) {
+        if let Some(found) = self.through_bound(reference, wanted, Self::lent_by) {
             return found;
         }
         if let TypedExprKind::Borrow(..) = reference.kind {
-            return self.lent_by(reference);
+            return self.lent_by(reference, wanted);
         }
         if let Some(chosen) = self.chosen_values(reference) {
-            return chosen.into_iter().find_map(|value| self.lent_by(value));
+            return chosen
+                .into_iter()
+                .find_map(|value| self.lent_by(value, wanted));
         }
-        self.first_temporary(self.lent.sources.of(reference)?)
+        if let Some(sources) = self.lent.sources.of(reference, wanted) {
+            return self.first_temporary(sources);
+        }
+        self.first_held(reference, wanted)
+    }
+
+    fn first_held(&self, holder: &'e TypedExpr, wanted: &WantedSlots) -> Option<&'e TypedExpr> {
+        self.lent
+            .holders
+            .of(holder, wanted)
+            .into_iter()
+            .find_map(|(part, wanted)| self.held_in(part, &wanted))
     }
 
     fn borrows_into_owned_parameter(&self, reference: &TypedExpr) -> bool {
@@ -410,16 +450,17 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     fn through_bound(
         &self,
         value: &'e TypedExpr,
+        wanted: &WantedSlots,
         same_mode: Follow<'w, 'b, 'p, 'e>,
     ) -> Option<Option<&'e TypedExpr>> {
         match self.bound.of(value)? {
-            BoundLocal::Value(bound) => Some(same_mode(self, bound)),
+            BoundLocal::Value(bound) => Some(same_mode(self, bound, wanted)),
             BoundLocal::LoopBinder(binder, _) if self.type_holds_no_borrow(&binder.ty) => {
                 Some(None)
             }
-            BoundLocal::LoopBinder(_, start) => Some(same_mode(self, start)),
+            BoundLocal::LoopBinder(_, start) => Some(same_mode(self, start, wanted)),
             BoundLocal::Whole(scrutinee) | BoundLocal::PartOf(scrutinee) => {
-                Some(self.held_in(scrutinee))
+                Some(self.held_in(scrutinee, &WantedSlots::all()))
             }
             BoundLocal::Unresolved => Some(None),
         }
@@ -438,8 +479,10 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         sources: impl IntoIterator<Item = ResultSource<'e>>,
     ) -> Option<&'e TypedExpr> {
         sources.into_iter().find_map(|source| match source.tie() {
-            PositionTie::Lent => self.lent_by(source.argument()),
-            PositionTie::Held | PositionTie::HeldBeneath => self.held_in(source.argument()),
+            PositionTie::Lent => self.lent_by(source.argument(), source.wanted()),
+            PositionTie::Held | PositionTie::HeldBeneath => {
+                self.held_in(source.argument(), source.wanted())
+            }
         })
     }
 }

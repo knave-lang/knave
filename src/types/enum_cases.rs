@@ -27,6 +27,12 @@ impl<'p> EnumCases<'p> {
         Some((definition, definition.variants.get(info.index)?))
     }
 
+    pub fn payload_of(&self, variant: BindingId, arguments: &[Type]) -> Option<Vec<Type>> {
+        let info = self.info(variant)?;
+        self.enumeration(info.owner)?
+            .instantiated_payload(info.index, arguments)
+    }
+
     pub fn type_parameter_of(&self, variant: BindingId, field: usize) -> Option<usize> {
         let (definition, case) = self.case(variant)?;
         let Type::Generic(generic) = case.payload_types().get(field).copied()? else {

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/loans/second_half_from_a_try_keeps_the_second.knv
+---
+show-second
+  18:41 borrow `x`: no live loan
+  18:52 borrow `y`: no live loan
+  19:9 change `y`: `y` lent at 18:52, held by `r`
+  20:14 borrow `x`: `y` lent at 18:52, held by `r`; `y` lent at 20:16, passed to the call
+  20:16 borrow `y`: `y` lent at 18:52, held by `r`; `x` lent at 20:14, passed to the call

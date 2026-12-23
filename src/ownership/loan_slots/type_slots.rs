@@ -1,0 +1,117 @@
+use super::slot::Slot;
+use super::slot_origin::{SlotOrigin, TypeSlot};
+use super::slot_path::SlotPath;
+use super::slot_step::SlotStep;
+use crate::core::BindingId;
+use crate::types::{Lifetime, Pipelines, Type, TypedProgram};
+
+#[derive(Clone, Copy)]
+pub struct TypeSlots<'p> {
+    program: &'p TypedProgram,
+    pipelines: Pipelines<'p>,
+}
+
+impl<'p> TypeSlots<'p> {
+    pub fn new(program: &'p TypedProgram) -> Self {
+        Self {
+            program,
+            pipelines: Pipelines::new(program.declarations.types().rust_types()),
+        }
+    }
+
+    pub fn of<'t>(&self, ty: &'t Type) -> Vec<TypeSlot<'t>> {
+        let mut slots = Vec::new();
+        self.collect(ty, Slot::exact(SlotPath::TOP), &mut slots);
+        slots
+    }
+
+    fn collect<'t>(&self, ty: &'t Type, slot: Slot, slots: &mut Vec<TypeSlot<'t>>) {
+        let own = match ty {
+            Type::Named(_, arguments) if self.program.is_box(ty) => {
+                return arguments
+                    .iter()
+                    .for_each(|content| self.collect(content, slot, slots));
+            }
+            Type::Ref(lifetime, _) | Type::Mut(lifetime, _) => SlotOrigin::Lifetime(*lifetime),
+            Type::Generic(generic) => SlotOrigin::Generic(*generic),
+            Type::Function(..) => SlotOrigin::Function(ty),
+            Type::TraitObject(_) => SlotOrigin::Captures,
+            Type::Named(binding, arguments) => {
+                slots.extend(self.own_slots(ty, *binding, slot));
+                return Self::steps_into(arguments, slot)
+                    .for_each(|(argument, slot)| self.collect(argument, slot, slots));
+            }
+            Type::Var(_) | Type::Primitive(_) => return,
+        };
+        slots.push(TypeSlot { slot, origin: own });
+        if let Type::Ref(_, referent) | Type::Mut(_, referent) = ty {
+            self.collect(referent, slot.step(SlotStep::Referent), slots);
+        }
+    }
+
+    fn steps_into(arguments: &[Type], slot: Slot) -> impl Iterator<Item = (&Type, Slot)> {
+        arguments
+            .iter()
+            .enumerate()
+            .map(move |(index, argument)| (argument, slot.step(SlotStep::Argument(index))))
+    }
+
+    fn own_slots<'t>(&self, ty: &Type, binding: BindingId, slot: Slot) -> Vec<TypeSlot<'t>> {
+        let unnamed = slot.step(SlotStep::Unnamed);
+        if self.pipelines.is_pipeline(ty) {
+            return vec![TypeSlot {
+                slot: unnamed,
+                origin: SlotOrigin::Captures,
+            }];
+        }
+        if !self.program.has_lifetime_parameter(binding) {
+            return Vec::new();
+        }
+        (0..self.written_lifetimes(binding))
+            .map(|index| slot.step(SlotStep::Lifetime(index)))
+            .chain([unnamed])
+            .map(|slot| TypeSlot {
+                slot,
+                origin: SlotOrigin::Lifetime(Lifetime::Elided),
+            })
+            .collect()
+    }
+
+    fn written_lifetimes(&self, binding: BindingId) -> usize {
+        let types = self.program.declarations.types();
+        let of_a_struct = types
+            .structs()
+            .get(binding)
+            .map(|definition| definition.lifetimes.len());
+        let of_an_enum = || {
+            types
+                .enums()
+                .get(binding)
+                .map(|definition| definition.lifetimes.len())
+        };
+        of_a_struct.or_else(of_an_enum).unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::TypeSlots;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loan_slots::{Slot, SlotPath, SlotStep};
+
+    #[test]
+    fn a_box_holds_its_content_in_the_content_s_own_slots() {
+        let source = LambdaSource::new(
+            "(defn main ()\n  (local n 1)\n  (local content (some (ref n)))\n  (local boxed (box content)))",
+        );
+        let slots = TypeSlots::new(source.program());
+        let of_the_box: Vec<Slot> = slots
+            .of(&source.bound("boxed").ty)
+            .iter()
+            .map(|held| held.slot)
+            .collect();
+        let payload = Slot::exact(SlotPath::TOP).step(SlotStep::Argument(0));
+        assert!(source.program().is_box(&source.bound("boxed").ty));
+        assert_eq!(of_the_box, [payload]);
+    }
+}

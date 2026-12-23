@@ -1,0 +1,118 @@
+use std::rc::Rc;
+
+use super::expression_walk::ExpressionWalk;
+use super::point_id::PointId;
+use super::walked::Walked;
+use crate::core::{BindingId, FieldLabel};
+use crate::ownership::loan_slots::{PartLinks, Slot, SlotLinks, SlotMove, SlotPath, SlotStep};
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
+
+pub struct BuiltValueWalk<'c, 'w> {
+    walk: &'c mut dyn ExpressionWalk<'w>,
+}
+
+impl<'c, 'w> BuiltValueWalk<'c, 'w> {
+    pub fn new(walk: &'c mut dyn ExpressionWalk<'w>) -> Self {
+        Self { walk }
+    }
+
+    pub fn walk(&mut self, built: &'w TypedExpr, at: PointId) -> Walked {
+        let start = Walked::at(at);
+        match &built.kind {
+            TypedExprKind::Struct(TypedStructExpr::New(structure, fields)) => {
+                self.fields(*structure, fields, start)
+            }
+            TypedExprKind::Struct(TypedStructExpr::Update(structure, base, fields)) => {
+                let base = self.walk.expr(base, at);
+                self.fields(*structure, fields, base)
+            }
+            TypedExprKind::Variant(variant, payloads, order) => {
+                payloads
+                    .iter()
+                    .enumerate()
+                    .fold(start, |walked, (written, payload)| {
+                        self.part(walked, payload, |parts| {
+                            parts.variant_links(*variant, order.field_of(written))
+                        })
+                    })
+            }
+            TypedExprKind::Assoc(collection, keys, item) => {
+                self.updated(collection, (keys, item), at)
+            }
+            TypedExprKind::Try { value, .. } => {
+                self.part(start, value, |_| Rc::new(SlotLinks::unwrapping(0)))
+            }
+            _ => built
+                .children()
+                .into_iter()
+                .fold(start, |walked, child| self.scattered(walked, child)),
+        }
+    }
+
+    fn fields(
+        &mut self,
+        structure: BindingId,
+        fields: &'w [(FieldLabel, TypedExpr)],
+        start: Walked,
+    ) -> Walked {
+        fields.iter().fold(start, |walked, (label, value)| {
+            self.part(walked, value, |parts| {
+                parts.field_links(structure, &label.name)
+            })
+        })
+    }
+
+    fn updated(
+        &mut self,
+        collection: &'w TypedExpr,
+        (keys, item): (&'w [TypedExpr], &'w TypedExpr),
+        at: PointId,
+    ) -> Walked {
+        let read = self.walk.expr(collection, at);
+        let moved = self.walk.moved_after(read, collection);
+        let keyed = keys
+            .iter()
+            .fold(moved, |walked, key| self.scattered(walked, key));
+        self.part(keyed, item, |_| {
+            Rc::new(Self::into_item(&collection.ty, keys.len()))
+        })
+    }
+
+    fn into_item(collection: &Type, keys: usize) -> SlotLinks {
+        let mut item = Slot::TOP;
+        let mut held = collection;
+        for _ in 0..keys {
+            let Type::Named(_, arguments) = held else {
+                return SlotLinks::everywhere();
+            };
+            let Some((last, others)) = arguments.split_last() else {
+                return SlotLinks::everywhere();
+            };
+            item = item.step(SlotStep::Argument(others.len()));
+            held = last;
+        }
+        if item.is_exact() {
+            SlotMove::subtree(SlotPath::TOP, item.path()).into()
+        } else {
+            SlotLinks::everywhere()
+        }
+    }
+
+    fn scattered(&mut self, walked: Walked, value: &'w TypedExpr) -> Walked {
+        self.part(walked, value, |_| Rc::new(SlotLinks::everywhere()))
+    }
+
+    fn part(
+        &mut self,
+        walked: Walked,
+        value: &'w TypedExpr,
+        links: impl FnOnce(&PartLinks) -> Rc<SlotLinks>,
+    ) -> Walked {
+        let next = self.walk.expr(value, walked.end);
+        if next.held.is_empty() {
+            return Walked::holding(next.end, walked.held);
+        }
+        let links = links(self.walk.rules().fields().parts());
+        Walked::holding(next.end, walked.held.merged(next.held.moved(&links)))
+    }
+}

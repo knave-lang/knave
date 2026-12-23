@@ -1,8 +1,9 @@
 use super::argument_passing::{PassedArgument, Passing};
 use super::expression_walk::ExpressionWalk;
-use super::holdings::Holdings;
 use super::lender::Lender;
 use super::passed_holdings::PassedHoldings;
+use super::place_holdings::PlaceHoldings;
+use super::place_walk::{PlaceWalk, WalkedPlace};
 use super::point_id::PointId;
 use crate::types::TypedArgument;
 
@@ -13,7 +14,7 @@ pub struct ArgumentValues<'w> {
 
 pub struct EvaluatedArguments {
     pub end: PointId,
-    pub held: Vec<Holdings>,
+    pub held: Vec<PlaceHoldings>,
 }
 
 impl<'w> ArgumentValues<'w> {
@@ -32,9 +33,15 @@ impl<'w> ArgumentValues<'w> {
         for (position, argument) in self.arguments.iter().enumerate() {
             let walked = match self.passings.get(position) {
                 Some(passing) if passing.takes_the_place() => {
-                    walk.place_root(&argument.value, evaluated.end)
+                    PlaceWalk::new(walk).walk(&argument.value, evaluated.end)
                 }
-                _ => walk.expr(&argument.value, evaluated.end),
+                _ => {
+                    let read = walk.expr(&argument.value, evaluated.end);
+                    WalkedPlace {
+                        end: read.end,
+                        held: PlaceHoldings::from(read.held),
+                    }
+                }
             };
             evaluated.end = walked.end;
             evaluated.held.push(walked.held);
@@ -42,7 +49,7 @@ impl<'w> ArgumentValues<'w> {
         evaluated
     }
 
-    pub fn pass(&self, held: Vec<Holdings>, lender: &mut Lender<'_>) -> Vec<PassedHoldings> {
+    pub fn pass(&self, held: Vec<PlaceHoldings>, lender: &mut Lender<'_>) -> Vec<PassedHoldings> {
         self.arguments
             .iter()
             .zip(&self.passings)

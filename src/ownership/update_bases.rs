@@ -32,10 +32,6 @@ impl<'r> UpdateBases<'r> {
             .collect()
     }
 
-    pub fn moves_any(&self, unlisted: &[(Rc<str>, Type)]) -> bool {
-        unlisted.iter().any(|field| self.moves(field))
-    }
-
     pub fn moved_fields(&self, unlisted: &[(Rc<str>, Type)]) -> Vec<Rc<str>> {
         unlisted
             .iter()

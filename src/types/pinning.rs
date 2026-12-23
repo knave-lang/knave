@@ -22,19 +22,30 @@ pub(super) struct UseTypes {
     pub(super) kind: UseKind,
 }
 
-struct UseSite {
-    enclosing: BindingId,
+pub(super) struct UseSite {
+    pub(super) enclosing: BindingId,
     actual: Type,
     kind: UseKind,
 }
 
 pub(super) struct FunctionUses {
-    params: Vec<GenericId>,
-    literal: Vec<(GenericId, PrimitiveType)>,
+    pub(super) params: Vec<GenericId>,
+    pub(super) literal: Vec<(GenericId, PrimitiveType)>,
     body: Type,
-    sites: Vec<UseSite>,
+    pub(super) sites: Vec<UseSite>,
     pub(super) uses: Vec<UseTypes>,
     pub(super) written: bool,
+}
+
+impl FunctionUses {
+    pub(super) fn passed_types(&self) -> impl Iterator<Item = (GenericId, Option<&Type>)> {
+        (self.uses.iter()).flat_map(|used| {
+            self.params
+                .iter()
+                .copied()
+                .zip(used.types.iter().map(Option::as_ref))
+        })
+    }
 }
 
 pub type SitedUse = (BindingId, Option<Type>);

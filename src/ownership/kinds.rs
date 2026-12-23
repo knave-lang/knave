@@ -17,6 +17,7 @@ use super::function_parameters::FunctionParameters;
 use super::held_closure_kinds::HeldClosureKinds;
 use super::held_types::HeldTypes;
 use super::holder_parts::HolderParts;
+use super::instantiated_copies::InstantiatedCopies;
 use super::kind_map::KindMap;
 use super::kind_maps::KindMaps;
 use super::kind_sources::KindSources;
@@ -36,10 +37,9 @@ use crate::core::{BindingArena, BindingId, FieldLabel, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Borrow, ClosureKind, CopyRules, DeclaredHolders, FieldPlace, PassedCall, Pipelines,
-    TemplateBorrows, Type, TypeDeclarations, TypedArgument, TypedBlock, TypedBodyItem,
-    TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule,
-    TypedPattern, TypedStructExpr,
+    Borrow, ClosureKind, DeclaredHolders, FieldPlace, PassedCall, Pipelines, TemplateBorrows, Type,
+    TypeDeclarations, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule, TypedPattern, TypedStructExpr,
 };
 
 struct LocalClosure {
@@ -114,7 +114,7 @@ pub struct KindReport {
 }
 
 pub struct ClosureKinds<'a> {
-    copy: CopyRules<'a>,
+    copy: InstantiatedCopies<'a>,
     types: &'a TypeDeclarations,
     bindings: &'a BindingArena,
     template_borrows: &'a TemplateBorrows,
@@ -140,7 +140,7 @@ impl<'a> ClosureKinds<'a> {
 
     pub fn new(sources: KindSources<'a>) -> Self {
         Self {
-            copy: CopyRules::new(sources.declarations, sources.generics),
+            copy: sources.copy,
             types: sources.declarations.types(),
             bindings: sources.bindings,
             template_borrows: sources.template_borrows,
@@ -347,11 +347,15 @@ impl<'a> ClosureKinds<'a> {
 
     fn scan_moved_field(&mut self, read: &TypedExpr, own: &FxHashSet<BindingId>) -> CaptureReport {
         match read.field_place() {
-            Some(place) if ReadUsage::Move.moves_field(read, &place, &self.copy) => {
+            Some(place) if self.moves_part(read, &place) => {
                 self.record_field_move(&place, read.span, own)
             }
             _ => self.scan_nested(read, &read.kind, own),
         }
+    }
+
+    fn moves_part(&self, read: &TypedExpr, place: &FieldPlace) -> bool {
+        ReadUsage::Move.may_move_field(read, place) && !self.copy.is_copy(&read.ty)
     }
 
     fn scan_leaf(
@@ -497,8 +501,9 @@ impl<'a> ClosureKinds<'a> {
         fields: &[(FieldLabel, TypedExpr)],
         own: &FxHashSet<BindingId>,
     ) -> CaptureReport {
-        let bases = UpdateBases::new(self.types.structs(), &self.copy);
-        if !bases.moves_any(&bases.unlisted_fields(update, fields)) {
+        let bases = UpdateBases::new(self.types.structs(), self.copy.rules());
+        let unlisted = bases.unlisted_fields(update, fields);
+        if (unlisted.iter()).all(|(_, field_type)| self.copy.is_copy(field_type)) {
             return CaptureReport::default();
         }
         self.record_field_move(place, span, own)

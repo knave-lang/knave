@@ -4,16 +4,16 @@ use super::call_signatures::CallSignatures;
 use super::closure_passes::ClosurePasses;
 use super::closure_use_search::ClosureUseSearch;
 use super::function_parameters::FunctionParameters;
+use super::instantiated_copies::InstantiatedCopies;
 use super::parameter_passes::ParameterPasses;
 use crate::core::{BindingArena, BindingId};
 use crate::types::{
-    ClosureKind, Declarations, GenericId, GenericParam, TemplateBorrows, Type, TypedExprKind,
-    TypedModule, TypedProgram,
+    ClosureKind, Declarations, TemplateBorrows, Type, TypedExprKind, TypedModule, TypedProgram,
 };
 
 pub struct KindSources<'a> {
     pub declarations: &'a Declarations,
-    pub generics: &'a FxHashMap<GenericId, GenericParam>,
+    pub copy: InstantiatedCopies<'a>,
     pub bindings: &'a BindingArena,
     pub template_borrows: &'a TemplateBorrows,
     pub function_parameters: FunctionParameters,
@@ -33,7 +33,7 @@ impl<'a> KindSources<'a> {
             .taken_by_functions(program, modules);
         Self {
             declarations: &program.declarations,
-            generics: &program.generics,
+            copy: InstantiatedCopies::new(program),
             bindings: &program.bindings,
             template_borrows: &program.template_borrows,
             function_parameters,

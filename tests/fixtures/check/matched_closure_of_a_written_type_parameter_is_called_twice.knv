@@ -1,0 +1,8 @@
+(type twice (where (a) (fn (a) int)))
+
+(defn twice (n)
+  (match (some (fn () n))
+    ((some g) (len (vec (g) (g))))
+    (none 0)))
+
+(defn main () (println (twice 4)))

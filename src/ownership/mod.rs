@@ -68,6 +68,7 @@ mod helper_value;
 mod holder_parts;
 mod inferred_modes;
 mod inline_signature;
+mod instantiated_copies;
 mod joined_map;
 mod kept_borrows;
 mod kept_by_result;

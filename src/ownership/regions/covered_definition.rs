@@ -1,9 +1,5 @@
-use crate::types::{Type, TypedDefinition, TypedLambda};
-
-pub(super) struct BorrowingClosure<'e> {
-    pub lambda: &'e TypedLambda,
-    pub ty: &'e Type,
-}
+use super::borrowing_closure::BorrowingClosure;
+use crate::types::TypedDefinition;
 
 pub(super) struct CoveredDefinition<'e> {
     pub definition: &'e TypedDefinition,

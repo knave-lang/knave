@@ -1,8 +1,9 @@
 use rustc_hash::FxHashMap;
 
 use super::body_lets::BodyLets;
+use super::named_closure::NamedClosure;
 use crate::core::BindingId;
-use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct LetAliases<'e> {
     values: FxHashMap<BindingId, &'e TypedExpr>,
@@ -12,12 +13,6 @@ pub struct LetAlias<'e> {
     pub alias: BindingId,
     pub target: BindingId,
     pub bound: &'e TypedExpr,
-}
-
-pub struct NamedClosure<'e> {
-    pub name: BindingId,
-    pub bound: &'e TypedExpr,
-    pub lambda: &'e TypedLambda,
 }
 
 impl<'e> LetAliases<'e> {

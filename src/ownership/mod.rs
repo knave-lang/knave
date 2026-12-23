@@ -74,6 +74,7 @@ mod moving_read;
 mod mutable_reference_passing;
 mod mutation;
 mod named_callee;
+mod named_closure;
 mod names;
 mod needs_ownership_problems;
 mod one_lifetime_structs;

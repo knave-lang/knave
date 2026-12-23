@@ -9,7 +9,8 @@ mod short_borrows;
 
 use rustc_hash::FxHashSet;
 
-use super::aliases::{LetAliases, NamedClosure};
+use super::aliases::LetAliases;
+use super::named_closure::NamedClosure;
 use super::promoted_constants::PromotedConstants;
 use super::regions::LendingClosures;
 use super::signatures::SharedParameters;

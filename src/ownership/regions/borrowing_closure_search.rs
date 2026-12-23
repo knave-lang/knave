@@ -1,4 +1,5 @@
-use super::covered_definition::{BorrowingClosure, CoveredDefinition};
+use super::borrowing_closure::BorrowingClosure;
+use super::covered_definition::CoveredDefinition;
 use crate::types::{
     BorrowingTypes, RecordedClosures, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram,
 };

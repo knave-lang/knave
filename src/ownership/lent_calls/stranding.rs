@@ -3,6 +3,7 @@ use super::kept_functions::KeptFunctions;
 use super::lend_flows::LendFlows;
 use super::lent_arguments::LentArguments;
 use super::lent_fields::LentFields;
+use super::lent_roots::LentRoots;
 use super::settled_types::SettledTypes;
 use super::stranded_result::StrandedResult;
 use super::stranded_values::StrandedValues;
@@ -49,6 +50,8 @@ impl<'r, 'p> Stranding<'r, 'p> {
         let result = StrandedResult {
             program: self.program,
             settled: &self.settled,
+            fields: self.fields,
+            roots: LentRoots::within(definition, &self.ties),
         };
         values
             .within(lambda)

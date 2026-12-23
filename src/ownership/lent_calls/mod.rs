@@ -6,6 +6,7 @@ mod kept_functions;
 mod lend_flows;
 mod lent_arguments;
 mod lent_fields;
+mod lent_roots;
 mod settled_types;
 mod stranded_lends;
 mod stranded_result;

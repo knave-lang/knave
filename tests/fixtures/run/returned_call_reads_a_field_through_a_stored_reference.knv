@@ -1,0 +1,29 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defstruct entry
+  :car (ref car)
+  :rank i64)
+
+(defn best-of ((c (ref car)) (d (ref car)))
+  (local first (->entry :car c :rank 1))
+  (larger (:make (:car first)) (:make d)))
+
+(defn all-of ((c (ref car)) (d (ref car)))
+  (local same c)
+  (vec (larger (:make same) (:make d))))
+
+(defn length-of (c)
+  (local same c)
+  (fn ()
+    (len (larger (:make same) (str "Zed")))))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local d (->car :make (str "Bolt") :year 2021))
+  (println (best-of (ref c) (ref d)))
+  (println (at (all-of (ref c) (ref d)) 0))
+  (println ((length-of c))))

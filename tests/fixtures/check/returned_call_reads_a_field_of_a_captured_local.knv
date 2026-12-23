@@ -1,0 +1,17 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn best-of (c d)
+  (local cars (vec c))
+  (local best
+    (fn ()
+      (larger (:make (at cars 0)) (:make d))))
+  (best))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local d (->car :make (str "Bolt") :year 2021))
+  (println (best-of c d)))

@@ -1,0 +1,18 @@
+(defstruct page
+  :file string)
+
+(defn made (text) (str text))
+
+(defmacro print-both (a b)
+  (template (do
+              (println (max (max (unquote a) (unquote b))
+                            (unquote b)))
+              (println (max (max (unquote b) (unquote b))
+                            (unquote b))))))
+
+(defn print-beside-file (t p)
+  (print-both t (:file p)))
+
+(defn main ()
+  (print-beside-file (made "a")
+                     (->page (made "b"))))

@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/lent_field_beside_a_viewed_branch_needs_its_own_text.knv
+---
+error[L0503]: `(:file p)` is a reference to `p`'s text, but `same?` owns `y`
+  --> check/lent_field_beside_a_viewed_branch_needs_its_own_text.knv:11:10
+   |
+ 4 | (defn same? (x y) (= x y))
+   |                - `same?` takes `y` as owned text
+...
+11 |          (:file p)))
+   |          ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:file p))`
+   = note: run `knave doc L0503` for an explanation

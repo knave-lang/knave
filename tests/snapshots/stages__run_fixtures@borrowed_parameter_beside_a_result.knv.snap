@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_parameter_beside_a_result.knv
+---
+false
+true
+false

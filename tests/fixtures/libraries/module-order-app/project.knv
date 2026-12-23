@@ -1,0 +1,1 @@
+(defproject app (libraries (checked :path "../checked")))

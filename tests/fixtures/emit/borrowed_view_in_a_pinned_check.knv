@@ -20,6 +20,8 @@
       (and (= target (at (:tags p) 0))
            (= (as-str suffix) (as-str (:html p)))))))
 
+(defn made (text) (str text))
+
 (defn main ()
   (local all
     (->site (vec (->page (str "a")
@@ -27,4 +29,4 @@
                          (vec (str "t"))))))
   (local target (str "a"))
   (println (holds? (ref all) (as-str target) "x"))
-  (println (tagged? (ref all) (str "t") "x")))
+  (println (tagged? (ref all) (made "t") "x")))

@@ -1,0 +1,79 @@
+(type same?
+  (where ((a eq)) (fn ((ref a) a) bool)))
+
+(defn same? (x y) (= x y))
+
+(defn made (text) (str text))
+
+(defenum label
+  (named string)
+  blank)
+
+(defstruct tag
+  :text string)
+
+(trait titled
+  (title (fn (self) string)))
+
+(impl titled tag
+  (title (t) (clone (:text t))))
+
+(type beside-parameter
+  (fn ((ref string) string) bool))
+
+(defn beside-parameter (target w) (same? target w))
+
+(type beside-result
+  (fn ((ref string)) bool))
+
+(defn beside-result (target)
+  (same? target (made "a")))
+
+(type beside-local
+  (fn ((ref string)) bool))
+
+(defn beside-local (target)
+  (let (created (made "a"))
+    (same? target created)))
+
+(type beside-clone
+  (fn ((ref string) (ref string)) bool))
+
+(defn beside-clone (target other)
+  (and (same? target (clone other))
+       (same? other (made "a"))))
+
+(type beside-payload
+  (fn ((ref string) label) bool))
+
+(defn beside-payload (target w)
+  (match w
+    ((label/named text) (same? target text))
+    (label/blank false)))
+
+(type beside-ok
+  (fn ((ref string) (result string string))
+    bool))
+
+(defn beside-ok (target w)
+  (match w
+    ((ok text) (same? target text))
+    ((err _) false)))
+
+(type beside-method
+  (fn ((ref string) tag) bool))
+
+(defn beside-method (target t)
+  (same? target (title t)))
+
+(defn main ()
+  (println (beside-parameter (made "a") (made "a")))
+  (println (beside-result (made "a")))
+  (println (beside-local (made "a")))
+  (println (beside-clone (made "a") (made "a")))
+  (println (beside-payload (made "a")
+                           (label/named (made "a"))))
+  (println (beside-payload (made "a") label/blank))
+  (println (beside-ok (made "a") (ok (made "a"))))
+  (println (beside-method (made "a")
+                          (->tag (made "a")))))

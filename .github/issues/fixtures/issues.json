@@ -18,6 +18,15 @@
     "body": "Fixture body."
   },
   {
+    "number": 900,
+    "title": "macOS checks",
+    "state": "open",
+    "user": {
+      "login": "a-contributor"
+    },
+    "body": "Fixture body."
+  },
+  {
     "number": 1100,
     "title": "macOS checks",
     "state": "open",

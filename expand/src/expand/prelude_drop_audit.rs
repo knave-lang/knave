@@ -1,6 +1,8 @@
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 use std::mem::needs_drop;
 use std::path::PathBuf;
+
+use rustc_hash::FxHashMap;
 
 use super::{Expander, Program};
 use crate::core::{BindingId, ItemKind, ModulePath, RustDrop};
@@ -54,7 +56,7 @@ impl PreludeDropAudit {
 
     fn changes_text_that_a_hash_map_holds() {
         let mut text = String::from("a");
-        let _holder: HashMap<&String, &String> = HashMap::from([(&text, &text)]);
+        let _holder: FxHashMap<&String, &String> = FxHashMap::from_iter([(&text, &text)]);
         text.push('b');
     }
 

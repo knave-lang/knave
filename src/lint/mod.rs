@@ -15,6 +15,7 @@ mod definition_key;
 mod definition_reach;
 mod derive_declaration;
 mod derived_traits;
+mod export_readers;
 mod export_use;
 mod file_role;
 mod form_reader;

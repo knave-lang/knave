@@ -2,12 +2,11 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bound_names::BoundNames;
 use super::definition_key::DefinitionKey;
-use super::export_use::ExportUse;
+use super::export_readers::ExportReaders;
 use super::file_role::FileRole;
 use super::note_forms::NoteForms;
 use super::project_files::ProjectFiles;
 use super::public_exports::PublicExports;
-use super::reference_graph::ReferenceGraph;
 use super::rule_failure::RuleFailure;
 use super::rule_host::{ProgramFacts, RuleHost};
 use super::rule_program::RuleProgram;
@@ -18,16 +17,13 @@ use crate::diagnostic::Diagnostic;
 use crate::expand::Program;
 use crate::interpret::{ListNesting, StepBudget};
 use crate::reader::{Form, Symbol};
-use crate::source::{SourceId, SourceMap, Span};
+use crate::source::{SourceMap, Span};
 
 pub struct ProjectReads<'f, 'r> {
     files: &'f ProjectFiles,
     rules: &'r RuleProgram,
     sources: &'r SourceMap,
-    graph: ReferenceGraph<DefinitionKey, SourceId>,
-    tests: FxHashSet<DefinitionKey>,
-    used_unseen: FxHashSet<DefinitionKey>,
-    exported: FxHashSet<DefinitionKey>,
+    readers: ExportReaders,
 }
 
 struct ReadModule<'p> {
@@ -42,10 +38,7 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
             files,
             rules,
             sources,
-            graph: ReferenceGraph::default(),
-            tests: FxHashSet::default(),
-            used_unseen: FxHashSet::default(),
-            exported: FxHashSet::default(),
+            readers: ExportReaders::default(),
         }
     }
 
@@ -76,42 +69,7 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
     }
 
     pub fn into_test_only(self) -> TestOnlyExports<'f> {
-        let other_code = self.reached_by_other_code();
-        let uses = self
-            .exported
-            .iter()
-            .filter(|export| self.only_tests_read(export, &other_code))
-            .map(|export| {
-                let used = if other_code.contains(export) {
-                    ExportUse::ItsModuleAndTests
-                } else {
-                    ExportUse::TestsAlone
-                };
-                (export.clone(), used)
-            })
-            .collect();
-        TestOnlyExports::new(self.files, uses)
-    }
-
-    fn reached_by_other_code(&self) -> FxHashSet<DefinitionKey> {
-        let reached_by_tests = self.graph.reached_from(self.tests.iter().cloned());
-        let outside_tests = self
-            .graph
-            .definitions()
-            .filter(|definition| !reached_by_tests.contains(*definition));
-        let roots = outside_tests.chain(&self.used_unseen).cloned();
-        self.graph.reached_around(&self.tests, roots)
-    }
-
-    fn only_tests_read(
-        &self,
-        export: &DefinitionKey,
-        other_code: &FxHashSet<DefinitionKey>,
-    ) -> bool {
-        let mut readers = self.graph.outside_readers(export).peekable();
-        !self.used_unseen.contains(export)
-            && readers.peek().is_some()
-            && readers.all(|reader| !other_code.contains(reader))
+        self.readers.into_test_only(self.files)
     }
 
     fn add_module(
@@ -138,7 +96,7 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
                     .into_iter()
                     .filter_map(|global| self.key(read.program, global))
                     .collect();
-                self.graph.add(key, home, reads);
+                self.readers.add_definition(key, home, reads);
             }
         }
     }
@@ -146,13 +104,13 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
     fn add_test_file(&mut self, read: &ReadModule<'_>) {
         for binding in read.definitions() {
             let key = self.key(read.program, binding);
-            self.tests.extend(key);
+            self.readers.add_tests(key);
         }
     }
 
     fn add_main(&mut self, read: &ReadModule<'_>) {
         let key = read.main().and_then(|main| self.key(read.program, main));
-        self.used_unseen.extend(key);
+        self.readers.add_used_unseen(key);
     }
 
     fn add_misplaced_tests(
@@ -175,7 +133,7 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
             let name = read.program.bindings.get(binding).name();
             if tests.contains(name) {
                 let key = self.key(read.program, binding);
-                self.tests.extend(key);
+                self.readers.add_tests(key);
             }
         }
         Ok(())
@@ -191,9 +149,9 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
                 let name = read.program.bindings.get(binding).name();
                 let binder = SpannedForms::symbol(name, read.span);
                 if host.is_kept(binder, StepBudget::DEFAULT_LIMIT)? {
-                    self.used_unseen.insert(key);
+                    self.readers.add_used_unseen([key]);
                 } else {
-                    self.exported.insert(key);
+                    self.readers.add_export(key);
                 }
             }
         }
@@ -210,7 +168,7 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
             .chain(ran)
             .filter_map(|binding| self.key(program, binding))
             .collect();
-        self.used_unseen.extend(unseen);
+        self.readers.add_used_unseen(unseen);
     }
 
     fn key(&self, program: &Program, binding: BindingId) -> Option<DefinitionKey> {

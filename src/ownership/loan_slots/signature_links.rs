@@ -30,37 +30,34 @@ impl<'t> Signature<'t> {
     }
 }
 
-pub struct SignatureLinks<'t> {
-    parameters: Vec<Vec<TypeSlot<'t>>>,
+pub struct SignatureLinks<'t, 'p> {
+    slots: TypeSlots<'p>,
+    parameters: Vec<&'t Type>,
     result: Vec<TypeSlot<'t>>,
     elided: ElidedLifetimes,
 }
 
-impl<'t> SignatureLinks<'t> {
-    pub fn new(signature: &Signature<'t>, slots: TypeSlots<'_>) -> Self {
+impl<'t, 'p> SignatureLinks<'t, 'p> {
+    pub fn new(signature: &Signature<'t>, slots: TypeSlots<'p>) -> Self {
         Self {
-            parameters: signature
-                .parameters
-                .iter()
-                .map(|parameter| slots.of(parameter))
-                .collect(),
+            slots,
+            parameters: signature.parameters.clone(),
             result: slots.of(signature.result),
             elided: signature.elided,
         }
     }
 
     pub fn parameter_links(&self, position: usize) -> SlotLinks {
-        let Some(sources) = self.parameters.get(position) else {
+        let Some(parameter) = self.parameters.get(position) else {
             return SlotLinks::everywhere();
         };
-        let links: SlotLinks = sources
-            .iter()
-            .flat_map(|source| {
-                self.result
-                    .iter()
-                    .flat_map(move |target| self.links_between(source, target, sources))
-            })
-            .collect();
+        let sources = &self.slots.of(parameter);
+        let mut links = SlotLinks::default();
+        for source in sources {
+            for target in &self.result {
+                self.add_links_between(source, target, (sources, &mut links));
+            }
+        }
         if links.is_empty() {
             SlotLinks::everywhere()
         } else {
@@ -68,17 +65,18 @@ impl<'t> SignatureLinks<'t> {
         }
     }
 
-    fn links_between(
+    fn add_links_between(
         &self,
         source: &TypeSlot<'t>,
         target: &TypeSlot<'t>,
-        sources: &[TypeSlot<'t>],
-    ) -> Vec<SlotMove> {
-        match self.link(source, target) {
-            Some(link) if Self::ends_on_a_reference(source, target) => std::iter::once(link)
-                .chain(self.outlived_beneath(source, target, sources))
-                .collect(),
-            link => link.into_iter().collect(),
+        (sources, links): (&[TypeSlot<'t>], &mut SlotLinks),
+    ) {
+        let Some(link) = self.link(source, target) else {
+            return;
+        };
+        links.extend([link]);
+        if Self::ends_on_a_reference(source, target) {
+            links.extend(self.outlived_beneath(source, target, sources));
         }
     }
 
@@ -89,18 +87,17 @@ impl<'t> SignatureLinks<'t> {
         )
     }
 
-    fn outlived_beneath(
-        &self,
-        source: &TypeSlot<'t>,
-        target: &TypeSlot<'t>,
-        sources: &[TypeSlot<'t>],
-    ) -> Vec<SlotMove> {
+    fn outlived_beneath<'s>(
+        &'s self,
+        source: &'s TypeSlot<'t>,
+        target: &'s TypeSlot<'t>,
+        sources: &'s [TypeSlot<'t>],
+    ) -> impl Iterator<Item = SlotMove> + 's {
         sources
             .iter()
             .filter(|held| Self::is_beneath(held, source))
             .filter(|held| !self.reaches_beneath(held, target))
             .map(|held| SlotMove::onto(Self::region(held), target.slot.path()))
-            .collect()
     }
 
     fn is_beneath(held: &TypeSlot, reference: &TypeSlot) -> bool {
@@ -178,7 +175,7 @@ impl<'t> SignatureLinks<'t> {
     fn a_function_turns(&self, held: GenericId, kept: GenericId) -> bool {
         self.parameters
             .iter()
-            .flatten()
+            .flat_map(|parameter| self.slots.of(parameter))
             .filter_map(|slot| match slot.origin {
                 SlotOrigin::Function(function) => Signature::of_template(function),
                 _ => None,

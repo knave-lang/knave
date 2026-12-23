@@ -3,7 +3,8 @@ use super::slot_move::SlotMove;
 
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct SlotLinks {
-    moves: Vec<SlotMove>,
+    first: Option<SlotMove>,
+    others: Vec<SlotMove>,
 }
 
 impl SlotLinks {
@@ -12,11 +13,19 @@ impl SlotLinks {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.moves.is_empty()
+        self.first.is_none()
+    }
+
+    fn add(&mut self, link: SlotMove) {
+        if self.first.is_none() {
+            self.first = Some(link);
+        } else {
+            self.others.push(link);
+        }
     }
 
     pub fn moves(&self) -> impl Iterator<Item = SlotMove> + '_ {
-        self.moves.iter().copied()
+        self.first.into_iter().chain(self.others.iter().copied())
     }
 
     pub fn carry(&self, slot: Slot) -> impl Iterator<Item = Slot> + '_ {
@@ -24,13 +33,17 @@ impl SlotLinks {
     }
 
     pub fn then(&self, next: &Self) -> Self {
-        self.moves()
-            .flat_map(|first| next.moves().filter_map(move |second| first.then(second)))
-            .collect()
+        let mut links = Self::default();
+        for first in self.moves() {
+            for second in next.moves() {
+                links.extend(first.then(second));
+            }
+        }
+        links
     }
 
     pub fn merged(mut self, other: Self) -> Self {
-        self.moves.extend(other.moves);
+        self.extend(other.moves());
         self
     }
 
@@ -41,14 +54,25 @@ impl SlotLinks {
 
 impl From<SlotMove> for SlotLinks {
     fn from(link: SlotMove) -> Self {
-        Self { moves: vec![link] }
+        Self {
+            first: Some(link),
+            others: Vec::new(),
+        }
+    }
+}
+
+impl Extend<SlotMove> for SlotLinks {
+    fn extend<T: IntoIterator<Item = SlotMove>>(&mut self, moves: T) {
+        for link in moves {
+            self.add(link);
+        }
     }
 }
 
 impl FromIterator<SlotMove> for SlotLinks {
     fn from_iter<T: IntoIterator<Item = SlotMove>>(moves: T) -> Self {
-        Self {
-            moves: moves.into_iter().collect(),
-        }
+        let mut links = Self::default();
+        links.extend(moves);
+        links
     }
 }

@@ -25,9 +25,11 @@ impl SlottedLoans {
     }
 
     pub fn moved(&self, links: &SlotLinks) -> Self {
-        self.loans()
-            .flat_map(|(slot, loan)| links.carry(slot).map(move |moved| (moved, loan)))
-            .collect()
+        let mut moved = Self::default();
+        for (slot, loan) in self.loans() {
+            moved.extend(links.carry(slot).map(|slot| (slot, loan)));
+        }
+        moved
     }
 }
 

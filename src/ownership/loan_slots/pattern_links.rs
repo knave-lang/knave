@@ -50,7 +50,12 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
             TypedPatternKind::Bind(binder) => vec![(binder, matched.bound_to(binder))],
             TypedPatternKind::Variant(variant, parts) => {
                 let matched = self.unboxed(matched.referent(), *variant);
-                self.bound_parts(parts, |position| self.payload(&matched, *variant, position))
+                let payload = self.cases.payload_of(*variant, matched.arguments());
+                self.bound_parts(parts, |position| {
+                    let ty = payload.as_ref().and_then(|types| types.get(position));
+                    let links = self.parts.variant_links(*variant, position);
+                    matched.part(ty.cloned().unwrap_or_else(Type::unit), &links.reversed())
+                })
             }
             TypedPatternKind::Struct(structure, parts) => {
                 let matched = matched.referent();
@@ -84,15 +89,6 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
             }
             _ => matched,
         }
-    }
-
-    fn payload(&self, matched: &Matched, variant: BindingId, position: usize) -> Matched {
-        let ty = self
-            .cases
-            .payload_of(variant, matched.arguments())
-            .and_then(|payload| payload.into_iter().nth(position));
-        let links = self.parts.variant_links(variant, position);
-        matched.part(ty.unwrap_or_else(Type::unit), &links.reversed())
     }
 
     fn field(&self, matched: &Matched, structure: BindingId, position: usize) -> Matched {

@@ -6,6 +6,7 @@ use super::call_walk::CallWalk;
 use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
 use super::expression_walk::ExpressionWalk;
+use super::followed_calls::FollowedCalls;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::item_callback::ItemCallback;
@@ -30,6 +31,7 @@ pub struct BodyWalk<'w> {
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
     bound_closures: BoundClosures<'w>,
+    followed_calls: Option<FollowedCalls>,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -39,6 +41,7 @@ impl<'w> BodyWalk<'w> {
             builder: BodyBuilder::default(),
             closures: Vec::new(),
             bound_closures: BoundClosures::default(),
+            followed_calls: None,
         }
     }
 
@@ -109,10 +112,22 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn call(&mut self, site: CallSite<'w>, at: PointId) -> Walked {
-        match site.repeated_lambda() {
-            Some(lambda) => LoopWalk::new(self).repeated(lambda, site.arguments(), at),
-            None => CallWalk::new(self, site).walk(at),
+        if let Some(lambda) = site.repeated_lambda() {
+            return LoopWalk::new(self).repeated(lambda, site.arguments(), at);
         }
+        let followed = self
+            .followed_calls
+            .as_mut()
+            .map(|calls| calls.follow(site.callee(), &self.bound_closures))
+            .unwrap_or_default();
+        if followed.is_empty() {
+            return CallWalk::new(self, site).walk(at);
+        }
+        let results: Vec<Walked> = followed
+            .into_iter()
+            .map(|lambda| LoopWalk::new(self).repeated(lambda, site.arguments(), at))
+            .collect();
+        self.joined(results)
     }
 
     fn borrowed(&mut self, kind: ReferenceKind, inner: &'w TypedExpr, at: PointId) -> Walked {
@@ -176,6 +191,7 @@ impl<'w> BodyWalk<'w> {
         }
         let mut walk = Self {
             bound_closures: self.bound_closures.clone(),
+            followed_calls: Some(FollowedCalls::default()),
             ..Self::new(self.rules)
         };
         let item = ItemReads::probing(walk.builder.lender(PointId::ENTRY).lend_probe());
@@ -183,7 +199,10 @@ impl<'w> BodyWalk<'w> {
             walk.builder.define(PointId::ENTRY, parameter, &item);
         }
         let coerced_layers = ItemCallback::new(lambda).coerced_layers();
-        ItemReads::of_probe(&walk.walk(lambda)).beneath(coerced_layers)
+        let returned = walk.block(&lambda.body, PointId::ENTRY).held;
+        let calls = walk.followed_calls.take().unwrap_or_default();
+        let facts = walk.builder.into_facts(returned, walk.closures);
+        ItemReads::of_probe(&facts, &calls).beneath(coerced_layers)
     }
 
     fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {
@@ -265,6 +284,9 @@ impl<'w> BodyWalk<'w> {
 
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
+        if let Some(calls) = &mut self.followed_calls {
+            calls.note(expr);
+        }
         let walked = self.expr_holding(expr, at);
         match self.rules.held_layers(expr) {
             HeldLayers::Nothing => Walked::at(walked.end),

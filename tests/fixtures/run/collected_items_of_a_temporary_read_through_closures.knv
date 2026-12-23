@@ -1,0 +1,54 @@
+(defn name-of (n)
+  (if (= n 1) "one" "more"))
+
+(defn call-back (f) (f))
+
+(defn named-by-a-closure ()
+  (collect (map (vec 1 2)
+             (fn (x)
+               (let (name (fn () (name-of (deref x))))
+                 (name))))))
+
+(defn named-by-an-outer-closure ()
+  (let (name (fn ((y (ref int))) (name-of (deref y))))
+    (collect (map (vec 1 2) (fn (x) (name x))))))
+
+(defn named-by-a-passed-closure (n)
+  (collect (map (vec (str n))
+             (fn (x) (call-back (fn () "passed"))))))
+
+(defn named-from-a-kept-temporary (n)
+  (let (v (ref (vec (str n))))
+    (collect (map v
+               (fn (x) (call-back (fn () "kept")))))))
+
+(defn named-beside-a-changed-vector (n)
+  (collect (map (vec (str n))
+             (fn (x)
+               (let (stack (vec "low"))
+                 (push! stack "high")
+                 (unwrap (pop! stack)))))))
+
+(defn trimmed-by-a-closure (s)
+  (collect (map (vec (trim s))
+             (fn (x)
+               (let (read (fn () (trim x))) (read))))))
+
+(defn show-all ((names (vec (ref str))))
+  (for-each names
+    (fn (name) (println name))))
+
+(defn main ()
+  (show-all (named-by-a-closure))
+  (show-all (named-by-an-outer-closure))
+  (show-all (named-by-a-passed-closure 1))
+  (show-all (named-from-a-kept-temporary 1))
+  (show-all (named-beside-a-changed-vector 1))
+  (show-all (trimmed-by-a-closure " d "))
+  (let (counts (vec 1)
+        names (collect (map counts
+                         (fn (c)
+                           (let (name (fn () (name-of (deref c))))
+                             (name))))))
+    (push! counts 2)
+    (println (len names) (len counts))))

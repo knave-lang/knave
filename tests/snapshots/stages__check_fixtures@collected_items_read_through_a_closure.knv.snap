@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/collected_items_read_through_a_closure.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/collected_items_read_through_a_closure.knv:2:17
+  |
+2 |   (collect (map (vec (str n))
+  |                 ^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/collected_items_read_through_a_closure.knv:7:17
+  |
+7 |   (collect (map (vec (str n))
+  |                 ^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/collected_items_read_through_a_closure.knv:14:17
+   |
+14 |   (collect (map (vec (str n))
+   |                 ^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/collected_items_read_through_a_closure.knv:24:19
+   |
+24 |     (collect (map (vec (str n)) (fn (x) (read x))))))
+   |                   ^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

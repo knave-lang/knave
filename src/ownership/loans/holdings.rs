@@ -24,6 +24,10 @@ pub struct LazyItems {
     pub items: Holdings,
 }
 
+pub struct LentByPlaces {
+    pub held: Holdings,
+}
+
 impl Holdings {
     pub fn narrowed(self, kept: KeptCaptures) -> Self {
         if self.captures.is_empty() && self.values.is_empty() {
@@ -49,6 +53,13 @@ impl Holdings {
             .loans()
             .filter(|(_, loan)| captures.keeps(kept, *loan))
             .collect()
+    }
+
+    fn with_values_of_places(self) -> Self {
+        Self {
+            values: self.values.iter().map(HeldValue::of_places).collect(),
+            ..self
+        }
     }
 
     pub fn merged(mut self, other: Self) -> Self {
@@ -113,6 +124,17 @@ impl From<CaptureLoans> for Holdings {
     }
 }
 
+impl From<LentByPlaces> for Holdings {
+    fn from(lent: LentByPlaces) -> Self {
+        let held = lent.held.with_values_of_places();
+        let loans = held
+            .loans()
+            .filter(|(_, loan)| !loan.lends_a_temporary())
+            .collect();
+        Self { loans, ..held }
+    }
+}
+
 impl From<LazyItems> for Holdings {
     fn from(lazy: LazyItems) -> Self {
         let kept_by_items: SortedSet<LoanId> = lazy.items.loans().map(|(_, loan)| loan).collect();
@@ -122,7 +144,7 @@ impl From<LazyItems> for Holdings {
             .map(|(_, loan)| loan)
             .filter(|loan| !kept_by_items.contains(loan))
             .collect();
-        let mut held = lazy.source.merged(lazy.items);
+        let mut held = lazy.source.with_values_of_places().merged(lazy.items);
         held.captures
             .extend(&CaptureSets::new(kept_until_read.clone(), kept_until_read));
         held

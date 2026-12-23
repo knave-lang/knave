@@ -17,7 +17,9 @@ impl<'w> LoanTable<'w> {
     }
 
     pub fn record_temporary(&mut self, value: &'w TypedExpr) -> LoanId {
-        self.push(RecordedLoan::Temporary(value))
+        let id = LoanId::of_temporary(self.loans.len());
+        self.loans.push(RecordedLoan::Temporary(value));
+        id
     }
 
     pub fn record_probe(&mut self) -> LoanId {

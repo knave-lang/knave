@@ -61,8 +61,7 @@ impl ValueRegions {
 
     fn placed(&self, value: HeldValue) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
         self.layers_of(value.binding())
-            .filter(move |(_, loan)| self.captures.keeps(value.kept_captures(), *loan))
-            .filter_map(move |(depth, loan)| Some((value.placed(depth)?, loan)))
+            .filter_map(move |held| value.placed(held, &self.captures))
     }
 
     fn grow(&mut self) -> bool {

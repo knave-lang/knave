@@ -1,0 +1,8 @@
+(defn collected (n)
+  (let (names (vec (str n)))
+    (collect (map names
+               (fn (x)
+                 (let (read (fn () (as-str x))) (read)))))))
+
+(defn main ()
+  (println (len (the (vec (ref str)) (collected 1)))))

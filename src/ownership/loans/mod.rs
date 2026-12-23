@@ -18,6 +18,7 @@ mod control_flow_graph;
 mod escaped_temporaries;
 mod escaping_loans;
 mod expression_walk;
+mod followed_calls;
 mod held_value;
 mod holders_by_loan;
 mod holdings;

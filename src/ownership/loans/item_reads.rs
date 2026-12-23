@@ -1,7 +1,8 @@
 use std::collections::BTreeSet;
 
 use super::body_facts::BodyFacts;
-use super::holdings::Holdings;
+use super::followed_calls::FollowedCalls;
+use super::holdings::{Holdings, LentByPlaces};
 use super::loan_depth::LoanDepth;
 use super::loan_id::LoanId;
 use super::recorded_loan::RecordedLoan;
@@ -9,6 +10,7 @@ use super::recorded_loan::RecordedLoan;
 #[derive(Default)]
 pub struct ItemReads {
     offsets: BTreeSet<isize>,
+    any_of_a_place: bool,
 }
 
 impl ItemReads {
@@ -18,7 +20,7 @@ impl ItemReads {
         (0..Self::PROBE_LAYERS).fold(Holdings::from(probe), |held, _| held.within())
     }
 
-    pub fn of_probe(callback: &BodyFacts<'_>) -> Self {
+    pub fn of_probe(callback: &BodyFacts<'_>, calls: &FollowedCalls) -> Self {
         let probed = LoanDepth::at(Self::PROBE_LAYERS);
         Self {
             offsets: callback
@@ -27,6 +29,7 @@ impl ItemReads {
                 .filter(|(_, loan)| matches!(loan, RecordedLoan::Probe))
                 .map(|(depth, _)| depth.offset_from(probed))
                 .collect(),
+            any_of_a_place: calls.may_lose_the_item(),
         }
     }
 
@@ -37,24 +40,31 @@ impl ItemReads {
                 .into_iter()
                 .filter_map(|offset| offset.checked_sub_unsigned(layers))
                 .collect(),
+            ..self
         }
     }
 
     pub fn whole() -> Self {
         Self {
             offsets: BTreeSet::from([0]),
+            ..Self::default()
         }
     }
 
     pub fn merged(mut self, other: Self) -> Self {
         self.offsets.extend(other.offsets);
+        self.any_of_a_place |= other.any_of_a_place;
         self
     }
 
     pub fn of(&self, item: &Holdings) -> Holdings {
+        let unfollowed = self
+            .any_of_a_place
+            .then(|| Holdings::from(LentByPlaces { held: item.clone() }));
         self.offsets
             .iter()
             .map(|offset| Self::moved(item.clone(), *offset))
+            .chain(unfollowed)
             .fold(Holdings::default(), Holdings::merged)
     }
 

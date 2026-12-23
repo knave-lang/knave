@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/collected_items_of_a_temporary_read_through_closures.knv
+---
+one
+more
+one
+more
+passed
+kept
+high
+d
+12

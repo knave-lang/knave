@@ -2,10 +2,10 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
+use super::destroyed_holders::DestroyedHolders;
 use super::part_labels::PartLabels;
-use super::part_types::PartTypes;
 use crate::core::{BindingId, FieldLabel};
-use crate::types::{FieldPlace, Type, TypeDeclarations, TypedExpr};
+use crate::types::{FieldPlace, TypeDeclarations, TypedExpr};
 
 pub struct UndividedValues<'a> {
     types: &'a TypeDeclarations,
@@ -36,53 +36,37 @@ impl<'a> UndividedValues<'a> {
         if self.destroyed.is_empty() {
             return None;
         }
-        self.around_place(place).or_else(|| {
-            let value = self.inside_place(&read.ty, part)?;
-            let labels = PartLabels::new(self.types, read.span);
+        let holders = DestroyedHolders::new(self.types, self.destroyed);
+        Self::around_place(&holders, place).or_else(|| {
+            let value = self.inside_read(&holders, read, part)?;
             Some(UndividedValue {
                 depth: place.path.len() + value.depth,
-                labels_inside: labels.along(&read.ty, &part[..value.depth]),
                 ..value
             })
         })
     }
 
-    fn around_place(&self, place: &FieldPlace) -> Option<UndividedValue> {
-        let parts = PartTypes::new(self.types);
-        self.outermost(place.root_type, &place.path, |owner, label| {
-            parts.at(owner, label)
+    fn around_place(holders: &DestroyedHolders<'_>, place: &FieldPlace) -> Option<UndividedValue> {
+        let outermost = holders.around_place(place)?.into_iter().next()?;
+        Some(UndividedValue {
+            owner: outermost.owner,
+            depth: outermost.depth,
+            labels_inside: Vec::new(),
         })
     }
 
-    fn inside_place(&self, place_type: &Type, part: &[Rc<str>]) -> Option<UndividedValue> {
-        let parts = PartTypes::new(self.types);
-        self.outermost(place_type, part, |owner, name| parts.named(owner, name))
-    }
-
-    fn outermost<Step>(
+    fn inside_read(
         &self,
-        whole: &Type,
-        steps: &[Step],
-        part_at: impl Fn(&Type, &Step) -> Option<Type>,
+        holders: &DestroyedHolders<'_>,
+        read: &TypedExpr,
+        part: &[Rc<str>],
     ) -> Option<UndividedValue> {
-        let mut holder = whole.clone();
-        for (depth, step) in steps.iter().enumerate() {
-            if let Some(owner) = self.destroyed_type(&holder) {
-                return Some(UndividedValue {
-                    owner,
-                    depth,
-                    labels_inside: Vec::new(),
-                });
-            }
-            holder = part_at(&holder, step)?;
-        }
-        None
-    }
-
-    fn destroyed_type(&self, holder: &Type) -> Option<BindingId> {
-        match holder {
-            Type::Named(owner, _) => self.destroyed.get(owner).copied(),
-            _ => None,
-        }
+        let outermost = holders.inside_value(&read.ty, part)?.into_iter().next()?;
+        let labels = PartLabels::new(self.types, read.span);
+        Some(UndividedValue {
+            owner: outermost.owner,
+            depth: outermost.depth,
+            labels_inside: labels.along(&read.ty, &part[..outermost.depth]),
+        })
     }
 }

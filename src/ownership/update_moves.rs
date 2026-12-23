@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
+use super::destroyed_holders::{DestroyedHolder, DestroyedHolders};
 use super::destructor_move_problems::{MapField, UpdateFix};
 use super::destructor_rules::DestructorRules;
-use super::field_owners::FieldOwners;
 use super::update_bases::UpdateBases;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
@@ -98,22 +98,28 @@ impl<'r, 'p> UpdateMoves<'r, 'p> {
         base: &'p TypedExpr,
         types: Vec<Type>,
     ) -> Option<UpdateMove<'p>> {
-        let declared = self.rules.program.declarations.types();
-        let taken = FieldOwners::new(declared, self.rules.destroyed).destroyed_owner_of(base)?;
+        let holder = self.innermost_holder(base)?;
         let fix = match self.written_place(expr, base) {
             Some(read) if self.rules.clone.is_clone(&base.ty) => UpdateFix::CloneField { read },
             Some(read) => UpdateFix::ChangeFieldInPlace { read },
             None => UpdateFix::ChangeValueInPlace,
         };
         Some(UpdateMove {
-            names: vec![Rc::clone(&taken.label.name)],
-            owner: taken.owner,
+            names: vec![holder.label],
+            owner: holder.owner,
             types,
             base,
             span: base.span,
             fix,
             map: None,
         })
+    }
+
+    fn innermost_holder(&self, base: &TypedExpr) -> Option<DestroyedHolder> {
+        let declared = self.rules.program.declarations.types();
+        DestroyedHolders::new(declared, self.rules.destroyed)
+            .around_place(&base.field_place()?)?
+            .pop()
     }
 
     fn updated_collection(&self, expr: &TypedExpr, base: &'p TypedExpr) -> Option<UpdateMove<'p>> {

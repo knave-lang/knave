@@ -67,6 +67,7 @@ mod lent_borrows;
 mod lent_temporary;
 mod lent_text;
 mod lent_text_origin;
+mod lent_value;
 mod loan_slots;
 mod loans;
 mod local_borrows;

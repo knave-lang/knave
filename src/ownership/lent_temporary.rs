@@ -3,6 +3,7 @@ use super::call_result_sources::CallResultSources;
 use super::held_parts::HeldParts;
 use super::kept_call::KeptCall;
 use super::kept_temporary_problems::{KeptValue, WrittenParameterUse};
+use super::lent_value::LentValue;
 use super::loan_slots::WantedSlots;
 use super::owned_parameters::OwnedParameters;
 use super::promoted_constants::PromotedConstants;
@@ -282,22 +283,6 @@ impl<'b, 'p, 'e> ArgumentScope<'b, 'p, 'e> {
     }
 }
 
-pub struct LentValue<'e> {
-    pub labeled: &'e TypedExpr,
-    pub kept: &'e TypedExpr,
-    pub kind: KeptValue,
-}
-
-impl<'e> LentValue<'e> {
-    fn of(value: &'e TypedExpr, kind: KeptValue) -> Self {
-        Self {
-            labeled: value,
-            kept: value,
-            kind,
-        }
-    }
-}
-
 struct ArgumentWalk<'w, 'b, 'p, 'e> {
     lent: &'w LentTemporary<'p>,
     bound: &'w BoundLocals<'b, 'p, 'e>,
@@ -396,8 +381,8 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         if let Some(found) = self.through_bound(value, wanted, Self::held_in) {
             return found;
         }
-        if let Some(sources) = self.lent.sources.of(value, wanted) {
-            return self.first_temporary(sources);
+        if let Some(found) = self.kept_by_a_call(value, wanted) {
+            return found;
         }
         if let Some(chosen) = self.chosen_values(value) {
             return chosen
@@ -426,8 +411,8 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
                 .into_iter()
                 .find_map(|value| self.lent_by(value, wanted));
         }
-        if let Some(sources) = self.lent.sources.of(reference, wanted) {
-            return self.first_temporary(sources);
+        if let Some(found) = self.kept_by_a_call(reference, wanted) {
+            return found;
         }
         self.first_held(reference, wanted)
     }
@@ -473,6 +458,27 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
 
     fn chosen_values(&self, value: &'e TypedExpr) -> Option<Vec<&'e TypedExpr>> {
         ReturnedValues::new(self.lent.program).chosen_values(value)
+    }
+
+    fn kept_by_a_call(
+        &self,
+        call: &'e TypedExpr,
+        wanted: &WantedSlots,
+    ) -> Option<Option<&'e TypedExpr>> {
+        let sources = self.lent.sources.of(call, wanted)?;
+        let kept = self.first_temporary(sources);
+        Some(kept.or_else(|| self.dropped_early_by(call)))
+    }
+
+    fn dropped_early_by(&self, call: &'e TypedExpr) -> Option<&'e TypedExpr> {
+        let in_the_call = BoundLocals::in_value(call, self.lent.parts);
+        let walk = ArgumentWalk {
+            lent: self.lent,
+            bound: &in_the_call,
+            owned_parameters: &OwnedParameters::default(),
+            argument_locals: &in_the_call,
+        };
+        walk.first_temporary(self.lent.sources.dropped_early(call))
     }
 
     fn first_temporary(

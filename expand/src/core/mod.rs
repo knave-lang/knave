@@ -15,6 +15,7 @@ mod consulted_traits;
 mod conversion;
 mod deferred_arguments;
 mod deferred_placeholders;
+mod early_drops;
 mod expr;
 mod expression_operators;
 mod expression_tree;
@@ -91,6 +92,7 @@ pub use consulted_traits::{
 pub use conversion::Conversion;
 pub use deferred_arguments::DeferredArguments;
 pub use deferred_placeholders::DeferredPlaceholders;
+pub use early_drops::EarlyDrops;
 pub use expr::{
     Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, Literal,
     Pattern, PatternArguments, PatternKind, PatternPart, Push, RustClause, RustTemplate,

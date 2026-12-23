@@ -11,8 +11,8 @@ use super::update_bases::UpdateBases;
 use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    CopyRules, Destructors, GenericId, Type, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
-    TypedProgram, TypedStructExpr,
+    CopyRules, Destructors, GenericId, MutBorrows, Type, TypedControl, TypedExpr, TypedExprKind,
+    TypedMatch, TypedProgram, TypedStructExpr,
 };
 
 pub struct DestructorMoves<'p> {
@@ -93,7 +93,7 @@ impl<'p> DestructorMoves<'p> {
             name: self.name(taken.binder.binding),
             owner: self.name(taken.owner),
             span: taken.binder.span,
-            is_beside_mut_borrow: (parts.iter()).any(|part| Self::is_mut_borrow(&part.binder.ty)),
+            is_beside_mut_borrow: (parts.iter()).any(|part| self.holds_mut_borrow(&part.binder.ty)),
             copy_bounds: &self.copy_bounds(&[&taken.binder.ty]),
         };
         let diagnostic = DestructorMoveProblems::bound_part(&part, matched.value.span);
@@ -118,7 +118,7 @@ impl<'p> DestructorMoves<'p> {
             names: &names,
             owner: self.name(update.owner),
             span: update.expr.span,
-            hold_mut_borrow: types.iter().any(Self::is_mut_borrow),
+            hold_mut_borrow: types.iter().any(|ty| self.holds_mut_borrow(ty)),
             copy_bounds: &self.copy_bounds(&types.iter().collect::<Vec<_>>()),
         };
         (!names.is_empty()).then(|| DestructorMove {
@@ -128,8 +128,8 @@ impl<'p> DestructorMoves<'p> {
         })
     }
 
-    fn is_mut_borrow(ty: &Type) -> bool {
-        matches!(ty, Type::Mut(..))
+    fn holds_mut_borrow(&self, ty: &Type) -> bool {
+        MutBorrows::new(self.program.declarations.types()).are_held_by(ty)
     }
 
     fn copy_bounds(&self, moved: &[&Type]) -> Vec<CopyBound<'_>> {

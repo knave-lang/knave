@@ -23,20 +23,27 @@ impl LayerPlacement {
         }
     }
 
-    pub fn referent(self) -> Self {
+    pub fn referent(self) -> Option<Self> {
         let offset = self.offset - 1;
         Self {
             offset,
             shallowest: self.shallowest.max(LoanDepth::first_kept_by(offset)),
             ..self
         }
+        .unless_empty()
     }
 
     pub fn outermost(self) -> Option<Self> {
-        LoanDepth::TOP.shifted(-self.offset).map(|top| Self {
+        let top = LoanDepth::TOP.shifted(-self.offset)?;
+        Self {
             deepest: self.deepest.min(top),
             ..self
-        })
+        }
+        .unless_empty()
+    }
+
+    fn unless_empty(self) -> Option<Self> {
+        (self.shallowest <= self.deepest).then_some(self)
     }
 
     pub fn reach(self) -> impl Ord {
@@ -55,24 +62,31 @@ mod tests {
     use super::LayerPlacement;
     use crate::ownership::loans::loan_depth::LoanDepth;
 
+    struct PlacementFixture;
+
+    impl PlacementFixture {
+        fn referent() -> LayerPlacement {
+            LayerPlacement::UNMOVED
+                .referent()
+                .expect("a referent keeps the deeper layers")
+        }
+    }
+
     #[test]
     fn a_value_held_within_places_each_layer_one_deeper_and_its_referent_one_higher() {
         let unmoved = LayerPlacement::UNMOVED;
+        let referent = PlacementFixture::referent();
         assert_eq!(
             unmoved.within().placed(LoanDepth::TOP),
             Some(LoanDepth::at(1))
         );
-        assert_eq!(
-            unmoved.referent().placed(LoanDepth::at(1)),
-            Some(LoanDepth::TOP)
-        );
-        assert_eq!(unmoved.referent().placed(LoanDepth::TOP), None);
+        assert_eq!(referent.placed(LoanDepth::at(1)), Some(LoanDepth::TOP));
+        assert_eq!(referent.placed(LoanDepth::TOP), None);
     }
 
     #[test]
     fn the_outermost_places_only_the_layer_at_the_top() {
-        let outermost = LayerPlacement::UNMOVED
-            .referent()
+        let outermost = PlacementFixture::referent()
             .outermost()
             .expect("the referent has a top layer");
         assert_eq!(outermost.placed(LoanDepth::TOP), None);
@@ -82,24 +96,38 @@ mod tests {
 
     #[test]
     fn a_layer_that_a_referent_drops_stays_dropped_when_the_value_is_held_within() {
-        let placement = LayerPlacement::UNMOVED.referent().within();
+        let placement = PlacementFixture::referent().within();
         assert_eq!(placement.placed(LoanDepth::TOP), None);
         assert_eq!(placement.placed(LoanDepth::at(1)), Some(LoanDepth::at(1)));
         assert_eq!(
             LayerPlacement::UNMOVED.within().referent(),
-            LayerPlacement::UNMOVED
+            Some(LayerPlacement::UNMOVED)
         );
     }
 
     #[test]
     fn a_placement_that_drops_fewer_layers_reaches_further() {
         let unmoved = LayerPlacement::UNMOVED;
-        assert!(unmoved.reach() > unmoved.referent().reach());
-        assert!(unmoved.reach() > unmoved.referent().within().reach());
+        let referent = PlacementFixture::referent();
+        assert!(unmoved.reach() > referent.reach());
+        assert!(unmoved.reach() > referent.within().reach());
     }
 
     #[test]
     fn a_value_held_within_has_no_layer_at_the_top() {
         assert_eq!(LayerPlacement::UNMOVED.within().outermost(), None);
+    }
+
+    #[test]
+    fn a_referent_held_within_has_no_layer_at_the_top() {
+        assert_eq!(PlacementFixture::referent().within().outermost(), None);
+    }
+
+    #[test]
+    fn the_outermost_layer_has_no_referent() {
+        let outermost = LayerPlacement::UNMOVED
+            .outermost()
+            .expect("an unmoved value has a top layer");
+        assert_eq!(outermost.referent(), None);
     }
 }

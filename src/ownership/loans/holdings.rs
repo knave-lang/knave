@@ -61,7 +61,7 @@ impl Holdings {
         Self {
             loans: self.loans.referent(),
             captures: self.captures.clone(),
-            values: self.moved_values(|placement| Some(placement.referent())),
+            values: self.moved_values(LayerPlacement::referent),
         }
     }
 
@@ -185,7 +185,11 @@ mod tests {
         assert_eq!(referent.loans().count(), 0);
         assert_eq!(
             HoldingsFixture::values(&referent),
-            [HeldValue::of(value).moved_to(LayerPlacement::UNMOVED.referent())]
+            LayerPlacement::UNMOVED
+                .referent()
+                .map(|placement| HeldValue::of(value).moved_to(placement))
+                .into_iter()
+                .collect::<Vec<_>>()
         );
     }
 

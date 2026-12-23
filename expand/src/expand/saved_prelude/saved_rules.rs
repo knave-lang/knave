@@ -4,7 +4,7 @@ use super::reached_rules::ReachedRules;
 use super::rule_entries::RuleEntries;
 use super::rule_global::RuleGlobal;
 use crate::core::{BindingId, CoreModule};
-use crate::modules::{PreludeSourceFiles, PreludeSourceTables};
+use crate::modules::{EmbeddedSourceList, PreludeSourceFiles};
 use crate::scope::ScopeSupply;
 use crate::source::SourceMap;
 
@@ -12,7 +12,7 @@ use crate::source::SourceMap;
 pub(super) struct RuleTables {
     entries: RuleEntries,
     scopes: ScopeSupply,
-    sources: PreludeSourceTables,
+    sources: EmbeddedSourceList,
     globals: ValueTables,
 }
 
@@ -37,11 +37,11 @@ impl RuleTables {
         }
     }
 
-    fn sources<'m>(modules: impl Iterator<Item = &'m CoreModule>) -> PreludeSourceTables {
+    fn sources<'m>(modules: impl Iterator<Item = &'m CoreModule>) -> EmbeddedSourceList {
         let mut embedded: Vec<&CoreModule> =
             modules.filter(|module| module.is_embedded()).collect();
         embedded.sort_by_key(|module| module.id.index());
-        PreludeSourceTables::of(embedded.iter().map(|module| module.path.as_str()))
+        EmbeddedSourceList::of(embedded.iter().map(|module| module.path.as_str()))
     }
 }
 

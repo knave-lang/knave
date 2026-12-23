@@ -6,11 +6,11 @@ use crate::scope::{ModulePathBytes, PositionBytes, SavedModulePaths, SavedPositi
 use crate::source::EmbeddedSources;
 
 #[derive(serde::Serialize)]
-pub(super) struct PreludeSourceBytes {
+pub(super) struct EmbeddedRecordPositions {
     positions: PositionBytes,
 }
 
-impl PreludeSourceBytes {
+impl EmbeddedRecordPositions {
     pub(super) fn of(records: &[ModuleRecord]) -> Self {
         let embedded = records
             .iter()
@@ -24,12 +24,12 @@ impl PreludeSourceBytes {
 }
 
 #[derive(serde::Serialize)]
-pub struct PreludeSourceTables {
+pub struct EmbeddedSourceList {
     paths: ModulePathBytes,
     positions: PositionBytes,
 }
 
-impl PreludeSourceTables {
+impl EmbeddedSourceList {
     pub fn of<'a>(embedded: impl ExactSizeIterator<Item = &'a str>) -> Self {
         Self {
             positions: PositionBytes::of(0..embedded.len()),

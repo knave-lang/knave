@@ -194,6 +194,83 @@ mod tests {
     }
 
     #[test]
+    fn a_key_read_from_a_map_keeps_only_the_borrow_of_a_key() {
+        let fixture = LookupFixture::new();
+        let read = |part| {
+            let lent = CompilerSignature::shared(LookupFixture::borrow());
+            let types = (
+                vec![CompilerSignature::shared(LookupFixture::map())],
+                LookupFixture::option(lent),
+            );
+            fixture.carried(&SyntheticTemplate::KEYS, types, &[SlotStep::Referent, part])
+        };
+        let item = LookupFixture::slot(&[SlotStep::Argument(0)]);
+        assert_eq!(read(LookupFixture::KEY), [item.step(SlotStep::Referent)]);
+        assert_eq!(read(LookupFixture::VALUE), [item]);
+    }
+
+    #[test]
+    fn an_entry_iterated_out_of_a_map_keeps_each_borrow_on_its_side() {
+        let fixture = LookupFixture::new();
+        let sides = [LookupFixture::KEY, LookupFixture::VALUE];
+        for (part, other) in sides.into_iter().zip(sides.into_iter().rev()) {
+            let side = || CompilerSignature::shared(LookupFixture::borrow());
+            let types = (
+                vec![CompilerSignature::shared(LookupFixture::map())],
+                LookupFixture::option(Type::Named(LookupFixture::MAP, vec![side(), side()])),
+            );
+            let entry = LookupFixture::slot(&[SlotStep::Argument(0)]);
+            let carried = fixture.carried(
+                &SyntheticTemplate::ITERATE,
+                types,
+                &[SlotStep::Referent, part],
+            );
+            assert!(carried.contains(&entry.step(part).step(SlotStep::Referent)));
+            assert!(!carried.contains(&entry.step(other).step(SlotStep::Referent)));
+        }
+    }
+
+    #[test]
+    fn an_item_iterated_out_of_a_vector_keeps_its_borrow_behind_the_lent_one() {
+        let fixture = LookupFixture::new();
+        let item = SlotStep::Argument(0);
+        let types = (
+            vec![CompilerSignature::shared(LookupFixture::option(
+                LookupFixture::borrow(),
+            ))],
+            LookupFixture::option(CompilerSignature::shared(LookupFixture::borrow())),
+        );
+        assert_eq!(
+            fixture.carried(
+                &SyntheticTemplate::ITERATE,
+                types,
+                &[SlotStep::Referent, item]
+            ),
+            [LookupFixture::slot(&[item, SlotStep::Referent])]
+        );
+    }
+
+    #[test]
+    fn an_item_copied_out_of_a_vector_keeps_only_its_own_borrow() {
+        let fixture = LookupFixture::new();
+        let item = SlotStep::Argument(0);
+        let carried = |steps: &[SlotStep]| {
+            let types = (
+                vec![CompilerSignature::shared(LookupFixture::option(
+                    LookupFixture::borrow(),
+                ))],
+                LookupFixture::option(LookupFixture::borrow()),
+            );
+            fixture.carried(&SyntheticTemplate::ITERATE_COPIED, types, steps)
+        };
+        assert_eq!(carried(&[]), []);
+        assert_eq!(
+            carried(&[SlotStep::Referent, item]),
+            [LookupFixture::slot(&[item])]
+        );
+    }
+
+    #[test]
     fn an_updated_map_keeps_each_borrow_where_it_was() {
         let fixture = LookupFixture::new();
         for part in [LookupFixture::KEY, LookupFixture::VALUE] {

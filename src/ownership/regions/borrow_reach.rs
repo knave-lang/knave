@@ -1,35 +1,27 @@
 use std::borrow::Cow;
-use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
 use super::propagated_errors::PropagatedErrors;
 use super::region_rules::RegionRules;
+use super::traced_source::TracedSource;
 use crate::core::BindingId;
 use crate::ownership::aliases::LetAliases;
-use crate::ownership::definitions::LocalDefinitions;
 use crate::types::{
     Borrow, ChangedArgument, Parameterized, PassedCall, Pipelines, Type, TypedArgument, TypedBlock,
     TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
 };
 
-#[derive(Clone, Copy)]
-enum FunctionReach {
-    ThroughItsResult,
-    ThroughItsCaptures,
-}
-
 #[derive(Clone)]
-pub(super) struct CaptureReach<'r> {
+pub(super) struct BorrowReach<'r> {
     rules: &'r dyn RegionRules,
     aliases: &'r LetAliases<'r>,
-    functions: FunctionReach,
-    owned: Rc<FxHashSet<BindingId>>,
+    source: TracedSource,
     holders: FxHashSet<BindingId>,
 }
 
-impl<'r> CaptureReach<'r> {
-    pub(super) fn of(
+impl<'r> BorrowReach<'r> {
+    pub(super) fn of_captures(
         rules: &'r dyn RegionRules,
         aliases: &'r LetAliases<'r>,
         closure: &TypedLambda,
@@ -37,43 +29,39 @@ impl<'r> CaptureReach<'r> {
         let reach = Self {
             rules,
             aliases,
-            functions: FunctionReach::ThroughItsResult,
-            owned: LocalDefinitions::default().of(closure),
+            source: TracedSource::captures_of(closure),
             holders: FxHashSet::default(),
         };
-        CaptureHolders::new(reach).found_in(closure)
+        SourceHolders::new(reach).found_in(closure)
     }
 
-    pub(super) fn tracing_parameter(&self, closure: &TypedLambda, parameter: BindingId) -> Self {
-        let mut owned = FxHashSet::clone(&self.owned);
-        owned.remove(&parameter);
+    pub(super) fn of_parameter(&self, closure: &TypedLambda, parameter: BindingId) -> Self {
         let reach = Self {
-            functions: FunctionReach::ThroughItsCaptures,
-            owned: Rc::new(owned),
+            source: TracedSource::parameter_of(closure, parameter),
             holders: FxHashSet::default(),
-            ..self.clone()
+            ..*self
         };
-        CaptureHolders::new(reach).found_in(closure)
+        SourceHolders::new(reach).found_in(closure)
     }
 
-    pub(super) fn result_may_borrow_a_capture(&self, closure: &TypedLambda) -> bool {
+    pub(super) fn result_may_borrow_the_source(&self, closure: &TypedLambda) -> bool {
         self.block_lends(&closure.body)
             || (PropagatedErrors::new(self.rules).borrowing_values_tried_in(closure))
                 .into_iter()
                 .any(|tried| self.lends(tried))
     }
 
-    pub(super) fn captures_nothing(&self, closure: &TypedLambda) -> bool {
-        !(closure.body.expressions())
-            .any(|expr| expr.mentions_local(&|local| self.is_captured(local)))
+    pub(super) fn uses_the_source(&self, closure: &TypedLambda) -> bool {
+        (closure.body.expressions())
+            .any(|expr| expr.mentions_local(&|local| self.is_the_source(local)))
     }
 
-    pub(super) fn is_captured(&self, binding: BindingId) -> bool {
-        !self.owned.contains(&binding)
+    pub(super) fn is_the_source(&self, binding: BindingId) -> bool {
+        self.source.includes(binding)
     }
 
-    pub(super) fn holds_a_capture(&self, binding: BindingId) -> bool {
-        self.is_captured(binding) || self.holders.contains(&binding)
+    pub(super) fn may_hold_the_source(&self, binding: BindingId) -> bool {
+        self.is_the_source(binding) || self.holders.contains(&binding)
     }
 
     pub(super) fn rules(&self) -> &'r dyn RegionRules {
@@ -88,11 +76,10 @@ impl<'r> CaptureReach<'r> {
     }
 
     fn function_value_lends(&self, function: &TypedExpr) -> bool {
-        match self.functions {
-            FunctionReach::ThroughItsResult => self.function_lends(function),
-            FunctionReach::ThroughItsCaptures => {
-                function.mentions_local(&|local| self.holds_a_capture(local))
-            }
+        if self.source.reaches_through_function_captures() {
+            function.mentions_local(&|local| self.may_hold_the_source(local))
+        } else {
+            self.function_lends(function)
         }
     }
 
@@ -102,7 +89,7 @@ impl<'r> CaptureReach<'r> {
             Cow::Borrowed(self)
         } else {
             Cow::Owned(Self {
-                functions: FunctionReach::ThroughItsResult,
+                source: self.source.through_function_results(),
                 ..self.clone()
             })
         }
@@ -132,7 +119,7 @@ impl<'r> CaptureReach<'r> {
     fn root_lends(&self, place: &TypedExpr) -> bool {
         place
             .place_root()
-            .is_some_and(|root| self.holds_a_capture(root))
+            .is_some_and(|root| self.may_hold_the_source(root))
     }
 
     fn block_lends(&self, block: &TypedBlock) -> bool {
@@ -157,7 +144,7 @@ impl<'r> CaptureReach<'r> {
         match &function.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(_)) => self.local_function_lends(function),
             TypedExprKind::Leaf(_) => false,
-            TypedExprKind::Fn(inlined) => self.result_may_borrow_a_capture(inlined),
+            TypedExprKind::Fn(inlined) => self.result_may_borrow_the_source(inlined),
             _ => true,
         }
     }
@@ -167,9 +154,8 @@ impl<'r> CaptureReach<'r> {
             return false;
         }
         match &self.aliases.resolve(function).kind {
-            TypedExprKind::Fn(closure) => {
-                Self::of(self.rules, self.aliases, closure).result_may_borrow_a_capture(closure)
-            }
+            TypedExprKind::Fn(closure) => Self::of_captures(self.rules, self.aliases, closure)
+                .result_may_borrow_the_source(closure),
             _ => true,
         }
     }
@@ -191,20 +177,20 @@ impl<'r> CaptureReach<'r> {
     }
 }
 
-struct CaptureHolders<'r> {
-    reach: CaptureReach<'r>,
+struct SourceHolders<'r> {
+    reach: BorrowReach<'r>,
     recurring: Vec<BindingId>,
 }
 
-impl<'r> CaptureHolders<'r> {
-    fn new(reach: CaptureReach<'r>) -> Self {
+impl<'r> SourceHolders<'r> {
+    fn new(reach: BorrowReach<'r>) -> Self {
         Self {
             reach,
             recurring: Vec::new(),
         }
     }
 
-    fn found_in(mut self, closure: &TypedLambda) -> CaptureReach<'r> {
+    fn found_in(mut self, closure: &TypedLambda) -> BorrowReach<'r> {
         while self.finds_more(closure) {}
         self.reach
     }

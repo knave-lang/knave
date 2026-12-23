@@ -1,30 +1,14 @@
 use rustc_hash::FxHashSet;
 
-use super::borrow_sources::{BorrowSource, BorrowSources, CallbackInput};
-use super::call_borrows::{BorrowingArgument, CallBorrows, InputBorrow};
+use super::borrow_sources::BorrowSource;
+use super::call_borrows::{BorrowingArgument, InputBorrow};
+use super::callback_input::CallbackInput;
+use super::definition_borrows::DefinitionBorrows;
 use super::reference_layers::ReferenceLayers;
 use crate::core::BindingId;
-use crate::ownership::promoted_constants::PromotedConstants;
 use crate::types::{
     Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
 };
-
-pub(super) struct DefinitionBorrows<'e> {
-    pub sources: BorrowSources<'e>,
-    pub calls: &'e CallBorrows<'e>,
-    pub layers: ReferenceLayers<'e>,
-    pub constants: PromotedConstants<'e>,
-    pub shares_a_lifetime: bool,
-    pub long_lived: FxHashSet<BindingId>,
-}
-
-impl DefinitionBorrows<'_> {
-    pub(super) fn elided_parameters(&self) -> impl Iterator<Item = BindingId> + '_ {
-        self.sources
-            .definition_parameters()
-            .filter(|parameter| !self.long_lived.contains(parameter))
-    }
-}
 
 pub(super) struct ShortBorrows<'s, 'e> {
     borrows: &'s DefinitionBorrows<'e>,

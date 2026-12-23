@@ -1,4 +1,4 @@
-use super::capture_reach::CaptureReach;
+use super::borrow_reach::BorrowReach;
 use super::known_functions::KnownFunctions;
 use super::lending_closures::LendingClosures;
 use super::storing_types::StoringTypes;
@@ -8,7 +8,7 @@ use crate::types::{
 };
 
 pub(super) struct EscapingBorrows<'r> {
-    reach: &'r CaptureReach<'r>,
+    captures: &'r BorrowReach<'r>,
     storing: StoringTypes<'r>,
     traced: TracedUses<'r>,
 }
@@ -17,12 +17,12 @@ impl<'r> EscapingBorrows<'r> {
     pub(super) fn new(
         known: &'r KnownFunctions<'r>,
         lending: &'r LendingClosures,
-        reach: &'r CaptureReach<'r>,
+        captures: &'r BorrowReach<'r>,
     ) -> Self {
         Self {
-            reach,
-            storing: StoringTypes::new(reach.rules()),
-            traced: TracedUses::new(known, lending, reach),
+            captures,
+            storing: StoringTypes::new(captures.rules()),
+            traced: TracedUses::new(known, lending, captures),
         }
     }
 
@@ -48,7 +48,7 @@ impl<'r> EscapingBorrows<'r> {
             return false;
         };
         let is_parameter = closure.parameter_bindings().any(|param| param == local);
-        !is_parameter && !self.reach.is_captured(local) && self.storing.include(&expr.ty)
+        !is_parameter && !self.captures.is_the_source(local) && self.storing.include(&expr.ty)
     }
 
     fn stores_outside(&self, call: &PassedCall, closure: &TypedLambda) -> bool {
@@ -61,7 +61,7 @@ impl<'r> EscapingBorrows<'r> {
 
     fn is_outside(&self, changed: &ChangedArgument, closure: &TypedLambda) -> bool {
         changed.root().is_none_or(|root| {
-            self.reach.holds_a_capture(root)
+            self.captures.may_hold_the_source(root)
                 || closure.parameter_bindings().any(|param| param == root)
         })
     }

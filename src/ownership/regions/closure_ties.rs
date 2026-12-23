@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::body_flows::BodyFlows;
-use super::capture_reach::CaptureReach;
+use super::borrow_reach::BorrowReach;
 use super::escaping_borrows::EscapingBorrows;
 use super::kept_borrow_rules::KeptBorrowRules;
 use super::known_functions::KnownFunctions;
@@ -48,7 +48,7 @@ impl<'a> ClosureTies<'a> {
         }
         let rules = KeptBorrowRules::new(self.rules);
         let known = KnownFunctions::new(self.rules.program(), self.definitions, self.aliases);
-        let captures = CaptureReach::of(&rules, self.aliases, closure);
+        let captures = BorrowReach::of_captures(&rules, self.aliases, closure);
         if EscapingBorrows::new(&known, lending, &captures).may_leave(closure) {
             return FxHashSet::default();
         }
@@ -81,9 +81,9 @@ impl<'a> ClosureTies<'a> {
     fn of_named_result(
         &self,
         closure: &TypedLambda,
-        captures: &CaptureReach,
+        captures: &BorrowReach,
     ) -> FxHashSet<BindingId> {
-        if captures.result_may_borrow_a_capture(closure) {
+        if captures.result_may_borrow_the_source(closure) {
             return FxHashSet::default();
         }
         let flows = BodyFlows::of(self.rules, closure, None).flows;
@@ -106,16 +106,16 @@ impl<'a> ClosureTies<'a> {
         &self,
         closure: &TypedLambda,
         ty: &Type,
-        captures: &CaptureReach,
+        captures: &BorrowReach,
     ) -> FxHashSet<BindingId> {
-        if !captures.captures_nothing(closure) || !self.can_infer_generics(closure, ty) {
+        if captures.uses_the_source(closure) || !self.can_infer_generics(closure, ty) {
             return FxHashSet::default();
         }
         let reaching: Vec<&TypedBinder> = (closure.params.iter())
             .filter(|param| Self::is_function(param) || self.rules.carries_borrow(&param.ty))
             .filter(|param| {
-                (captures.tracing_parameter(closure, param.binding))
-                    .result_may_borrow_a_capture(closure)
+                (captures.of_parameter(closure, param.binding))
+                    .result_may_borrow_the_source(closure)
             })
             .collect();
         if reaching.iter().any(|param| Self::is_function(param)) {

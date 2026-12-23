@@ -1,122 +1,55 @@
-use rustc_hash::{FxHashMap, FxHashSet};
-
-use super::closure_ties::ClosureTies;
+use super::covered_definition::CoveredDefinition;
 use super::lambda_flows::{FunctionFlows, LambdaFlows};
 use super::left_out_parameters::LeftOutParameters;
-use super::lending_closures::LendingClosures;
-use super::meeting_values::MeetingValues;
 use super::region_rules::RegionRules;
 use super::result_borrows::ResultBorrows;
 use super::result_held_parameters::ResultHeldParameters;
 use crate::core::BindingId;
-use crate::ownership::aliases::LetAliases;
-use crate::ownership::lambda_address::LambdaAddress;
 use crate::types::{
-    BorrowingTypes, DefinitionTable, ParameterRole, RecordedClosures, Regions, ResultRegions, Type,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedProgram,
+    DefinitionTable, ParameterRole, RecordedClosures, Regions, ResultRegions, TypedExprKind,
+    TypedLambda, TypedProgram,
 };
 
-pub struct RegionRecord<'a> {
+pub(super) struct RegionRecord<'a> {
     program: &'a TypedProgram,
-    definitions: &'a DefinitionTable<'a>,
-    analysis: ResultBorrows<'a>,
+    flows: &'a ResultBorrows<'a>,
     held: ResultHeldParameters<'a>,
     left_out: LeftOutParameters<'a>,
     regions: Regions,
-    lending: LendingClosures,
 }
 
-struct BorrowingClosure<'e> {
-    lambda: &'e TypedLambda,
-    ty: &'e Type,
-}
-
-impl RegionRecord<'_> {
-    pub fn of(
-        program: &TypedProgram,
-        definitions: &DefinitionTable<'_>,
-        covered: &FxHashSet<BindingId>,
-    ) -> (Regions, LendingClosures) {
-        let mut record = RegionRecord {
+impl<'a> RegionRecord<'a> {
+    pub(super) fn new(
+        program: &'a TypedProgram,
+        definitions: &'a DefinitionTable<'a>,
+        flows: &'a ResultBorrows<'a>,
+    ) -> Self {
+        Self {
             program,
-            definitions,
-            analysis: ResultBorrows::new(program, definitions),
+            flows,
             held: ResultHeldParameters::new(program, definitions),
             left_out: LeftOutParameters::new(program),
             regions: Regions::default(),
-            lending: LendingClosures::default(),
-        };
-        for definition in covered
-            .iter()
-            .filter_map(|binding| definitions.definition(*binding))
-        {
-            record.definition(definition);
         }
-        (record.regions, record.lending)
     }
 
-    fn definition(&mut self, definition: &TypedDefinition) {
-        if let TypedExprKind::Fn(lambda) = &definition.value.kind
+    pub(super) fn of(mut self, covered: &[CoveredDefinition]) -> Regions {
+        for definition in covered {
+            self.definition(definition);
+        }
+        self.regions
+    }
+
+    fn definition(&mut self, covered: &CoveredDefinition) {
+        if let TypedExprKind::Fn(lambda) = &covered.definition.value.kind
             && !lambda.params.is_empty()
         {
-            self.function(definition.binding, lambda);
+            self.function(covered.definition.binding, lambda);
         }
-        let mut closures = Vec::new();
-        for child in definition.value.children() {
-            self.collect_borrowing_closures(child, &mut closures);
-        }
-        if !closures.is_empty() {
-            self.closures(definition, &closures);
-        }
-    }
-
-    fn collect_borrowing_closures<'e>(
-        &self,
-        expr: &'e TypedExpr,
-        closures: &mut Vec<BorrowingClosure<'e>>,
-    ) {
-        for child in expr.children() {
-            self.collect_borrowing_closures(child, closures);
-        }
-        if let TypedExprKind::Fn(lambda) = &expr.kind
-            && !lambda.params.is_empty()
-            && self.may_return_borrow(&expr.ty)
-        {
-            closures.push(BorrowingClosure {
-                lambda,
-                ty: &expr.ty,
-            });
-        }
-    }
-
-    fn may_return_borrow(&self, closure: &Type) -> bool {
-        matches!(closure, Type::Function(_, _, result)
-            if BorrowingTypes::of(self.program).keeps_borrow(result))
-            || RecordedClosures::new(self.program).includes(closure)
-    }
-
-    fn closures(&mut self, definition: &TypedDefinition, closures: &[BorrowingClosure<'_>]) {
-        for closure in closures {
-            if RecordedClosures::new(self.program).includes(closure.ty) {
-                self.lambda(closure.lambda, self.analysis.analyse(closure.lambda));
-            }
-        }
-        let aliases = LetAliases::unannotated_in(&definition.value);
-        let ties = ClosureTies::new(&self.analysis, &aliases, self.definitions);
-        let meeting =
-            MeetingValues::in_value(self.definitions, self.program, &aliases).of(&definition.value);
-        let names: FxHashMap<LambdaAddress, BindingId> = (aliases.closures())
-            .map(|closure| (LambdaAddress::of(closure.lambda), closure.name))
-            .collect();
-        for closure in closures {
-            let Some(name) = names.get(&LambdaAddress::of(closure.lambda)) else {
-                continue;
-            };
-            let parameters = ties.of(closure.lambda, closure.ty, &self.lending);
-            if meeting.include(*name, closure.ty) {
-                self.lending.add_meeting(definition.binding, &parameters);
-            } else {
-                self.lending.add(definition.binding, &parameters);
+        let recorded = RecordedClosures::new(self.program);
+        for closure in &covered.closures {
+            if recorded.includes(closure.ty) {
+                self.lambda(closure.lambda, self.flows.analyse(closure.lambda));
             }
         }
     }
@@ -125,9 +58,9 @@ impl RegionRecord<'_> {
         let FunctionFlows {
             flows,
             reassigned_parameters,
-        } = self.analysis.analyse_function(function, lambda);
+        } = self.flows.analyse_function(function, lambda);
         self.lambda(lambda, flows);
-        let shared = self.analysis.analyse_shared_arguments(lambda);
+        let shared = self.flows.analyse_shared_arguments(lambda);
         self.regions
             .record(ParameterRole::FlowsThroughSharedArguments, lambda, shared);
         self.regions
@@ -140,7 +73,7 @@ impl RegionRecord<'_> {
         );
         self.regions
             .record(ParameterRole::Reassigned, lambda, reassigned_parameters);
-        let stored = self.analysis.stores_of(function).flows.clone();
+        let stored = self.flows.stores_of(function).flows.clone();
         self.regions
             .record(ParameterRole::StoredValue, lambda, stored.values);
         self.regions

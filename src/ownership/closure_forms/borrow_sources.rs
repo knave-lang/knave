@@ -1,17 +1,11 @@
 use rustc_hash::FxHashMap;
 
+use super::callback_input::CallbackInput;
 use crate::core::BindingId;
 use crate::types::{
     ChangedArgument, PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
     TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedMatch,
 };
-
-#[derive(Clone, Copy)]
-pub(super) struct CallbackInput<'e> {
-    pub call: PassedCall<'e>,
-    pub callback: usize,
-    pub input: usize,
-}
 
 #[derive(Clone, Copy)]
 pub(super) enum BorrowSource<'e> {

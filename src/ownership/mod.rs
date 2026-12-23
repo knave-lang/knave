@@ -187,7 +187,7 @@ pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
-use regions::RegionRecord;
+use regions::RegionAnalysis;
 pub use signatures::{
     MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
     TraitMethodElisions,
@@ -238,8 +238,9 @@ impl OwnershipChecker {
     pub fn record_regions(program: &mut TypedProgram) {
         let definitions = DefinitionTable::of(program);
         let reaches = ReachSearch::of_main_and_user_definitions(program, &definitions);
-        let (regions, lending) =
-            RegionRecord::of(program, &definitions, &reaches.from_user_definitions);
+        let analysis = RegionAnalysis::new(program, &definitions, &reaches.from_user_definitions);
+        let regions = analysis.regions();
+        let lending = analysis.lending_closures();
         program.ownership.reach = reaches.main;
         program.ownership.regions = regions;
         let forms = ClosureFormChoice::of(program, &lending);

@@ -1,5 +1,5 @@
 use super::body_flows::BodyFlows;
-use super::capture_reach::CaptureReach;
+use super::borrow_reach::BorrowReach;
 use super::known_functions::KnownFunctions;
 use super::lending_closures::LendingClosures;
 use super::region_rules::RegionRules;
@@ -13,7 +13,7 @@ use crate::types::{
 pub(super) struct TracedUses<'r> {
     rules: &'r dyn RegionRules,
     lending: &'r LendingClosures,
-    reach: &'r CaptureReach<'r>,
+    captures: &'r BorrowReach<'r>,
     storing: StoringTypes<'r>,
     known: &'r KnownFunctions<'r>,
 }
@@ -22,13 +22,13 @@ impl<'r> TracedUses<'r> {
     pub(super) fn new(
         known: &'r KnownFunctions<'r>,
         lending: &'r LendingClosures,
-        reach: &'r CaptureReach<'r>,
+        captures: &'r BorrowReach<'r>,
     ) -> Self {
-        let rules = reach.rules();
+        let rules = captures.rules();
         Self {
             rules,
             lending,
-            reach,
+            captures,
             storing: StoringTypes::new(rules),
             known,
         }
@@ -93,7 +93,7 @@ impl<'r> TracedUses<'r> {
             TypedExprKind::Leaf(TypedLeaf::Rust(_)) => {
                 !UserRust::of(self.rules.program()).writes_template(function)
             }
-            TypedExprKind::Leaf(TypedLeaf::Local(local)) if self.reach.is_captured(*local) => {
+            TypedExprKind::Leaf(TypedLeaf::Local(local)) if self.captures.is_the_source(*local) => {
                 self.is_traced_capture(function)
             }
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => {

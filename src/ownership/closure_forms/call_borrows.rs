@@ -1,4 +1,4 @@
-use super::borrow_sources::CallbackInput;
+use super::callback_input::CallbackInput;
 use super::reference_layers::ReferenceLayers;
 use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;

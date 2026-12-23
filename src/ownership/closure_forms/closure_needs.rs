@@ -1,8 +1,9 @@
 use rustc_hash::FxHashSet;
 
-use super::borrow_sources::CallbackInput;
+use super::callback_input::CallbackInput;
 use super::closure_uses::ClosureUse;
-use super::short_borrows::{DefinitionBorrows, ShortBorrows};
+use super::definition_borrows::DefinitionBorrows;
+use super::short_borrows::ShortBorrows;
 use crate::core::BindingId;
 use crate::ownership::regions::LendingClosures;
 use crate::types::{Parameterized, PassedCall, TypedArgument, TypedLambda};

@@ -1,7 +1,9 @@
 mod borrow_sources;
 mod call_borrows;
+mod callback_input;
 mod closure_needs;
 mod closure_uses;
+mod definition_borrows;
 mod reference_layers;
 mod short_borrows;
 
@@ -20,8 +22,8 @@ use borrow_sources::BorrowSources;
 use call_borrows::CallBorrows;
 use closure_needs::ClosureNeeds;
 use closure_uses::{ClosureUse, ClosureUses};
+use definition_borrows::DefinitionBorrows;
 use reference_layers::ReferenceLayers;
-use short_borrows::DefinitionBorrows;
 
 pub(super) struct ClosureFormChoice<'p> {
     program: &'p TypedProgram,
@@ -72,7 +74,7 @@ impl ClosureFormChoice<'_> {
         let (tied, refused) = ClosureNeeds::new(&borrows, self.lending, uses).settled();
         if !refused.is_empty() {
             forms.refusing_definitions.insert(definition.binding);
-            forms.elided_parameters.extend(borrows.elided_parameters());
+            (forms.elided_parameters).extend(Self::elided_parameters(&borrows));
         }
         forms.tied.extend(tied);
         forms.refused.extend(refused);
@@ -107,6 +109,11 @@ impl ClosureFormChoice<'_> {
         } else {
             self.lending.parameters_of(closure.lambda)
         }
+    }
+
+    fn elided_parameters(borrows: &DefinitionBorrows) -> impl Iterator<Item = BindingId> {
+        (borrows.sources.definition_parameters())
+            .filter(|parameter| !borrows.long_lived.contains(parameter))
     }
 
     fn record_name(forms: &mut ClosureForms, name: BindingId, closure: &TypedLambda) {

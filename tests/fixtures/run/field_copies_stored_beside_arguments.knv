@@ -8,6 +8,10 @@
   :note string
   :tag str)
 
+(defstruct summary
+  :tag str
+  :length int)
+
 (def without-prefix
   (rust "{0}.trim_start_matches({1})"
     (where ('text)
@@ -37,6 +41,12 @@
   (local same x)
   (:tag same))
 
+(defn summary-of (x)
+  (println (:size x))
+  (local noted
+    (->summary (as-str (:note x)) 3))
+  (->summary (:tag x) (:length noted)))
+
 (defn a-film ()
   (->film 1 (str "k") "kind"))
 
@@ -52,6 +62,10 @@
   (local f (a-film))
   (renamed-tag f))
 
+(defn film-summary ()
+  (local f (a-film))
+  (summary-of f))
+
 (defn main ()
   (local b (->book 2 (str "j") "join"))
   (println (film-short-tag))
@@ -59,4 +73,6 @@
   (println (film-renamed-tag))
   (println (short-tag b))
   (println (measured-tag b))
+  (println (:tag (film-summary)))
+  (println (:length (summary-of b)))
   (println (renamed-tag b)))

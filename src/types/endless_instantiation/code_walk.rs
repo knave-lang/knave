@@ -176,7 +176,7 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
             TypedExprKind::Fn(lambda) => self.run_lambda(lambda),
             TypedExprKind::Borrow(_, inner) | TypedExprKind::Deref(inner) => self.run(inner),
             TypedExprKind::Control(control) => {
-                (control.reachable_results().into_iter()).for_each(|result| self.run(result));
+                self.enter_branches(control.reachable_results(), Self::run);
             }
             TypedExprKind::Call(callee, _) => self.run_lazy(callee, function),
             _ => {}
@@ -385,6 +385,15 @@ mod tests {
         let chain = links.collect::<Vec<_>>().join(" ");
         let body = format!("(let (f0 (fn () (marked 1)) {chain}) (f{}))", LENGTH - 1);
         assert!(WalkedBody::compiles_the_marked_call(&body));
+    }
+
+    #[test]
+    fn each_function_that_a_local_chooses_counts_when_another_one_may_end() {
+        let chosen = r#"(if flag (fn () (str (one 1))) (fn () (marked 1)))"#;
+        for run in ["(f)", "(if flag (f) (f))"] {
+            let body = format!("(let (f {chosen}) (println {run}))");
+            assert!(WalkedBody::compiles_the_marked_call(&body), "{body}");
+        }
     }
 
     #[test]

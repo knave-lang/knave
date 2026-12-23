@@ -31,7 +31,7 @@
 
 **The tag names the released commit plus one commit that changes only the version.** The release notes and the version number come from the pull requests up to the released commit. The next release takes the pull requests after it.
 
-**The same push that creates the tag gives `main` the new version.** If the released commit is the head of `main`, the tagged commit becomes the head. Otherwise, a merge commit such as `Merge v0.8.22 into main` changes only the version on the head of `main`. If a pull request merges during the push, the workflow makes that commit again on the new head, up to five attempts in all. If no attempt succeeds, the release fails with no tag, and the project owner dispatches it again.
+**The same push that creates the tag gives `main` the new version.** If the released commit is the head of `main`, the tagged commit becomes the head. Otherwise, a merge commit such as `Merge v0.8.22 into main` changes only the version on the head of `main`. If a pull request merges during the push, the workflow makes that commit again on the new head, up to five attempts in all. If no attempt succeeds, the release fails with no tag, and the project owner dispatches it again. If a push reports a failure and the workflow cannot read whether the tag landed, the release stops and names the released commit. The project owner then dispatches the release again with that hash in the `commit` input.
 
 **The release takes the largest bump among the labels of the pull requests merged since the last version on crates.io.**
 

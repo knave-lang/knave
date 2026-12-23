@@ -41,6 +41,7 @@ main() {
     a_main_that_moves_at_each_push_gets_no_tag \
     a_push_refused_for_another_reason_is_not_repeated \
     a_push_that_lands_and_reports_a_failure_is_a_release \
+    a_failed_read_of_the_remote_tag_stops_the_release \
     a_remote_tag_of_another_commit_is_no_release \
     a_failed_read_of_main_pushes_nothing \
     a_release_leaves_no_worktree \
@@ -238,6 +239,14 @@ a_push_that_lands_and_reports_a_failure_is_a_release() {
   PATH=$scratch/failing:$PATH push "$released" 2> /dev/null
   expect_only_the_version_changed "$newer" "$(remote_head)"
   expect_output 'pushed=true'
+}
+
+a_failed_read_of_the_remote_tag_stops_the_release() {
+  cut "$released"
+  make_git_report_failure_of 'push*|ls-remote*'
+  PATH=$scratch/failing:$PATH expect_refusal "$TAG may be on the remote" push "$released"
+  [[ $refusal == *"name the commit $released."* ]] || fail "the refusal reads: $refusal"
+  ! grep -q pushed "$GITHUB_OUTPUT" || fail "the output says that the release was pushed"
 }
 
 a_remote_tag_of_another_commit_is_no_release() {

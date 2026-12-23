@@ -21,7 +21,8 @@ main() {
 
 remote_has_release() {
   local remote_tag
-  remote_tag=$(git ls-remote "$REMOTE" "refs/tags/$TAG" | cut -f1)
+  remote_tag=$(git ls-remote "$REMOTE" "refs/tags/$TAG" | cut -f1) ||
+    refuse "the push of $TAG reported a failure and the read of its tag failed, so $TAG may be on the remote. To recover, dispatch the release again and name the commit $COMMIT."
   [[ $remote_tag == "$(git rev-parse "refs/tags/$TAG")" ]]
 }
 

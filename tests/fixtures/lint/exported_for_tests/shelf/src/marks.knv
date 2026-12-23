@@ -1,0 +1,7 @@
+(export mark pad stamp)
+
+(defn pad (count) (+ count 2))
+
+(defn mark (count) (* 2 (pad count)))
+
+(defn stamp (count) (* count 3))

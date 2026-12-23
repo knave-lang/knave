@@ -1,0 +1,8 @@
+(use lib label)
+(use marks mark pad stamp)
+
+(deftest marks-a-shelf
+  (assert (= (label 1) 2))
+  (assert (= (mark 1) 6))
+  (assert (= (pad 1) 3))
+  (assert (= (stamp 1) 3)))

@@ -1,0 +1,5 @@
+(export first-factor second-factor)
+
+(defn first-factor () 2)
+
+(defn second-factor () 3)

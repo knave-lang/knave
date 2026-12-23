@@ -1,0 +1,4 @@
+(defn zero () 0)
+
+(defn main ()
+  (println (* 2 (/ 10 (zero)))))

@@ -1,0 +1,9 @@
+(defn largest-integer-that-an-int-can-hold-without-any-overflow ()
+  9223372036854775807)
+
+(def twice-the-following-integer
+  (* 2
+     (+ (largest-integer-that-an-int-can-hold-without-any-overflow)
+        1)))
+
+(defn main () (println twice-the-following-integer))

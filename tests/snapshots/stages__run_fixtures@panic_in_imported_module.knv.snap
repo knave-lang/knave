@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_imported_module.knv
+---
+stderr:
+thread 'main' panicked at run/panic_in_imported_module/remainders.knv:3:28:
+attempt to calculate the remainder with a divisor of zero
+exit code: 101

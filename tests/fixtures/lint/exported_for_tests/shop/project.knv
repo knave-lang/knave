@@ -1,0 +1,3 @@
+(defproject shop
+  (libraries (coins :path "coins"))
+  (lints (test-outside-tests allow)))

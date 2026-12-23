@@ -33,6 +33,19 @@ jobs:
     name: heavy tests
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    concurrency:
+      group: >-
+        agent-job-slot-${{ endsWith(github.run_number, '1') && '1'
+        || endsWith(github.run_number, '2') && '2'
+        || endsWith(github.run_number, '3') && '3'
+        || endsWith(github.run_number, '4') && '4'
+        || endsWith(github.run_number, '5') && '5'
+        || endsWith(github.run_number, '6') && '6'
+        || endsWith(github.run_number, '7') && '7'
+        || endsWith(github.run_number, '8') && '8'
+        || endsWith(github.run_number, '9') && '9'
+        || '0' }}
+      queue: max
     env:
       RESULTS: target/heavy-tests
       OUTPUT: target/heavy-tests/output.txt

@@ -22,6 +22,8 @@ mod copied_reads;
 mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definitions;
+mod destructor_move_problems;
+mod destructor_moves;
 mod dropped_value;
 mod dropped_value_problems;
 mod escaping_lambdas;
@@ -151,6 +153,7 @@ use closure_arguments::ClosureArguments;
 use closure_marks::ClosureMarks;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
+use destructor_moves::{DestructorMove, DestructorMoves};
 use escaping_lambdas::EscapingLambdas;
 use functions::{FunctionTable, ParamMode};
 use held_view_arguments::HeldViewArguments;
@@ -309,6 +312,7 @@ impl OwnershipChecker {
         let returned_borrows = ReturnedBorrows::new(program);
         let owners = OwningParameters::new(program, &functions, &inferred);
         let causes = MoveCauses::new(program, &owners);
+        let destructor_moves = DestructorMoves::new(program);
         let callees = CalleeParameters {
             types: rewrite.function_params(),
             owners: &owners,
@@ -334,8 +338,13 @@ impl OwnershipChecker {
                 _ => MoveReport::default(),
             };
             inferred_copies.extend(report.inferred_copies);
+            let refused = destructor_moves.check(&definition.value);
             (report.problems.into_iter())
+                .filter(|problem| !refused.iter().any(|refused| refused.explains(problem)))
                 .map(|problem| causes.explained(problem, &definition.value))
+                .for_each(|diagnostic| diagnostics.push(diagnostic));
+            (refused.into_iter())
+                .map(DestructorMove::into_diagnostic)
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
             let needs = OwnershipNeeds::new(program, &callees, pipelines)
                 .check(definition.binding, &definition.value);

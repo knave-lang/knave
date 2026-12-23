@@ -1556,11 +1556,12 @@ A `deftrait` with a `rust` clause that declares a method can also be implemented
 
 The prelude's `destructor` trait is Rust's `Drop`. Its one method is `drop`, which takes `(mut self)`, so `(impl destructor session (drop (self) (println "closed")))` emits `impl Drop for Session`. The method runs when a `session` is dropped, before its fields are. A program cannot call the method, `L0475`, because Rust refuses such a call. A value is dropped when the name that owns it goes out of scope, and names of one scope drop in the reverse of the order that binds them.
 
-Rust limits where a destructor may stand. The compiler reports each limit itself, for `destructor` and for every `deftrait` that names Rust's `Drop`:
+Rust limits where a destructor may stand and what may leave a value that has one. The compiler reports each limit itself, for `destructor` and for every `deftrait` that names Rust's `Drop`:
 
 - An `impl` covers every type that a generic struct or enum can hold, so `(impl destructor (labeled int) ...)` is `L0476`, and so is an `impl` that names one type parameter twice.
 - The body needs no trait of a type parameter, `L0477`, because a struct or an enum declares no trait for its parameters. The compiler infers such traits for the `impl` of any other trait.
 - A type with a destructor is not `copy`, by a `derive` or by an `impl`, `L0478`.
+- No part moves out of a value that has a destructor, `L0522`. A `match` that binds a part that is not `copy` moves it, even if the arm only reads the name, and an `assoc` or an `update` moves each field that is not `copy` and that it takes from the old value. A `match` on `(ref value)`, a pattern that binds only `copy` parts, a name for the whole value and a field read take nothing out.
 
 The prelude's `display` trait declares `fmt`, and the prelude's `display` macro writes the implementation from printing parts:
 

@@ -1,0 +1,32 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/program_destructor_type_parts_moved.knv
+---
+warning[L0217]: `releaser` binds the Rust trait that `destructor` already binds
+ --> check/program_destructor_type_parts_moved.knv:1:11
+  |
+1 | (deftrait releaser
+  |           ^^^^^^^^ this also binds `Drop`
+  |
+  = note: two traits that bind one Rust trait can disagree about its implementors
+  = help: use `destructor`, or give `releaser` a different Rust trait
+  = note: run `knave doc L0217` for an explanation
+
+error[L0522]: cannot move `text` out of `slot`, which has a destructor
+  --> check/program_destructor_type_parts_moved.knv:22:12
+   |
+22 |     ((full text) text)
+   |            ^^^^ this takes `text` out of the value
+   |
+   = help: match a borrow, `(ref from)`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:name`, `:tag` out of `session`, which has a destructor
+  --> check/program_destructor_type_parts_moved.knv:28:13
+   |
+28 |         new (assoc old :id 2))
+   |             ^^^^^^^^^^^^^^^^^ the new value takes `:name`, `:tag` from the old one
+   |
+   = help: set `:name`, `:tag` with `assoc` too, for example to a `clone` of the old value
+   = note: run `knave doc L0522` for an explanation

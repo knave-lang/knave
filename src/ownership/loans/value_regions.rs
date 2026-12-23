@@ -247,4 +247,18 @@ mod tests {
             [LoanId::new(2)]
         );
     }
+
+    #[test]
+    fn a_loan_that_arrives_through_a_computing_value_is_no_part_of_an_item() {
+        let mut regions = ValueRegions::default();
+        let (captured, iterator) = (RegionFixture::value(1), RegionFixture::value(2));
+        regions.flow_into(captured, &Holdings::from(LoanId::new(0)));
+        let computing = HeldRole::only_computing(HeldValue::of(captured));
+        regions.flow_into(iterator, &Holdings::from(computing));
+        let resolved = regions.resolved();
+        let held = Holdings::from(HeldValue::of(iterator));
+        assert_eq!(resolved.of_holdings(&held).len(), 1);
+        let item = held.narrowed(KeptCaptures::Items);
+        assert!(resolved.of_holdings(&item).is_empty());
+    }
 }

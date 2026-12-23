@@ -1,0 +1,18 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defstruct (box a)
+  :in a)
+
+(defn inside (kept) (:in kept))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local texts (vec))
+  (let (add (fn (count)
+              (let (held (->box :in (ref (:make c))))
+                (push! texts (inside held)))
+              count))
+    (println (add 1)))
+  (println (len texts) (at texts 0)))

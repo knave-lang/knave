@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/loop_result_reads_a_vector_the_loop_drops.knv
+---
+error[L0520]: the loop's result keeps a borrow of a local value
+ --> check/loop_result_reads_a_vector_the_loop_drops.knv:8:18
+  |
+7 |   (println (loop (held (vec (ref (:make c))))
+  |                   ---- this owns the value
+8 |              (at held 0))))
+  |                  ^^^^ this value is dropped while the loop's result still borrows it
+  |
+  = help: store a copy with `(clone ...)`, so the loop's result owns its values
+  = note: run `knave doc L0520` for an explanation

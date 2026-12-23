@@ -1,0 +1,19 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defstruct view
+  :text (ref string))
+
+(defstruct (box a)
+  :in a)
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local d (->car :make (str "Bolt") :year 2021))
+  (local shown (->view :text (:make c)))
+  (local other (->view :text (:make d)))
+  (local kept
+    (->box :in (max (:text shown) (:text other))))
+  (set! (:in kept) (:make d))
+  (println (:in kept)))

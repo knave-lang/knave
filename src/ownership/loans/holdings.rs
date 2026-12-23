@@ -189,7 +189,7 @@ impl From<LoanId> for Holdings {
 
 #[cfg(test)]
 mod tests {
-    use super::{CaptureLoans, Holdings, OutermostLayer};
+    use super::{CaptureLoans, HeldByName, Holdings, OutermostLayer};
     use crate::core::BindingId;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::kept_captures::KeptCaptures;
@@ -312,6 +312,24 @@ mod tests {
         assert_eq!(
             HoldingsFixture::values(&held),
             [HeldValue::of(value).narrowed(KeptCaptures::ResultCaptures)]
+        );
+    }
+
+    #[test]
+    fn a_named_closure_passes_what_it_holds_in_place_of_its_name() {
+        let (name, captured, beside) = (
+            BindingId::from_index(1),
+            BindingId::from_index(2),
+            BindingId::from_index(3),
+        );
+        let passed = Holdings::from(HeldByName {
+            name,
+            named: &Holdings::from(HeldValue::of(captured)),
+            held: Holdings::from(HeldValue::of(name)).merged(Holdings::from(HeldValue::of(beside))),
+        });
+        assert_eq!(
+            HoldingsFixture::values(&passed),
+            [HeldValue::of(captured), HeldValue::of(beside)]
         );
     }
 }

@@ -133,3 +133,81 @@ impl<'p, 'e> LiftedOwners<'p, 'e> {
         self.visit(temporary, TemporaryScope::Statement);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{LiftedOwners, OwnerLifting};
+    use crate::types::{TypedExpr, TypedProgramFixture};
+
+    struct LiftingFixture {
+        program: TypedProgramFixture,
+    }
+
+    impl LiftingFixture {
+        const SOURCE: &str = "
+            (defstruct page :title string)
+            (type make-page (fn ((ref str)) page))
+            (defn make-page (name) (->page :title (str name)))
+            (type title-of (fn ((ref page)) (ref string)))
+            (defn title-of (p) (ref (:title p)))
+            (defn through-a-borrow (name)
+              (local t (some (:title (ref (ref (make-page name)))))) t)
+            (defn passed-on (name)
+              (local t (some (title-of (ref (make-page name))))) t)
+            (defn without-a-temporary (name)
+              (local t (some (title-of name))) t)
+            (defn main ())";
+
+        fn new() -> Self {
+            Self {
+                program: TypedProgramFixture::new(Self::SOURCE),
+            }
+        }
+
+        fn kept_by_the_binding_of(&self, function: &str) -> Vec<&'static str> {
+            let bound = self.program.last_let_value(function);
+            let owners = OwnerLifting::new(self.program.program()).for_binding(bound);
+            Self::kept_within(bound, &owners)
+        }
+
+        fn kept_within(expr: &TypedExpr, owners: &LiftedOwners<'_, '_>) -> Vec<&'static str> {
+            let kept = (owners.keep_value(expr.span)).then(|| &Self::SOURCE[expr.span.range()]);
+            (kept.into_iter())
+                .chain(
+                    (expr.children().into_iter())
+                        .flat_map(|child| Self::kept_within(child, owners)),
+                )
+                .collect()
+        }
+    }
+
+    #[test]
+    fn a_field_read_through_two_borrows_keeps_the_value_that_they_borrow() {
+        assert!(
+            LiftingFixture::new()
+                .kept_by_the_binding_of("through-a-borrow")
+                .contains(&"(make-page name)")
+        );
+    }
+
+    #[test]
+    fn an_operand_that_reads_a_kept_value_is_kept_with_it() {
+        assert_eq!(
+            LiftingFixture::new().kept_by_the_binding_of("passed-on"),
+            [
+                "(title-of (ref (make-page name)))",
+                "(ref (make-page name))",
+                "(make-page name)"
+            ]
+        );
+    }
+
+    #[test]
+    fn an_operand_without_a_temporary_is_not_kept() {
+        assert!(
+            LiftingFixture::new()
+                .kept_by_the_binding_of("without-a-temporary")
+                .is_empty()
+        );
+    }
+}

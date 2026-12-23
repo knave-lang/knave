@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/vector_keeps_a_local_that_a_block_result_borrows.knv
+---
+error[L0520]: `out` keeps a borrow of a local value
+  --> check/vector_keeps_a_local_that_a_block_result_borrows.knv:11:34
+   |
+10 |   (let (best (let (other (str "Bolt"))
+   |                    ----- this owns the value
+11 |                (larger (:make c) other)))
+   |                                  ^^^^^ this value is dropped while `out` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `out` owns its values
+   = note: run `knave doc L0520` for an explanation

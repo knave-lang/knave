@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_stores_what_a_call_reads_past_a_local.knv
+---
+1
+1Leaf

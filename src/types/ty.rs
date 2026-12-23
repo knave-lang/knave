@@ -644,4 +644,11 @@ mod tests {
         );
         assert_ne!(written, Type::shared(fixture.replacement));
     }
+
+    #[test]
+    fn only_a_written_lifetime_is_not_elided() {
+        assert!(Lifetime::Elided.is_elided());
+        assert!(Lifetime::LentByCall.is_elided());
+        assert!(!Lifetime::written(Substitution::new().binding).is_elided());
+    }
 }

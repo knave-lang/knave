@@ -26,7 +26,7 @@ impl<'p> ReferenceLayers<'p> {
                     || (arguments.iter()).any(|argument| self.hold_a_borrow(argument, depth))
             }
             Type::Function(_, _, result) => self.hold_a_borrow(result, depth),
-            _ => depth == 0 && ty.is_held_as_view(),
+            _ => false,
         }
     }
 

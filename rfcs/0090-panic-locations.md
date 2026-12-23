@@ -58,6 +58,7 @@ A compiled program differs from the rule in these places:
 
 - A chain of `+`, `-`, `*`, `/` or `rem` that nests on the left names the outer form, because Rust gives the whole chain one location (decision rm-657d). The interpreter names the inner form.
 - An index into an element of a slice, such as `(at (at rows 0) 9)`, names the inner form when the outer read fails, because Rust gives both reads one location.
+- A `rust` template that panics with the message of a failed Rust operation or index, such as `attempt to divide by zero`, can name the form around it, because the hook tells these panics apart by their message.
 - A panic whose Rust location is outside `main.rs`, such as one inside a crate, keeps that location (ruling rm-71dc).
 - An overflow in `sum` names a line of `prelude/iterator.knv`. This is a limit to remove, not part of the rule (decision rm-6141).
 

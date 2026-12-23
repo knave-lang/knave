@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_template_that_checks_an_index.knv
+---
+picking
+stderr:
+thread 'main' panicked at run/panic_in_template_that_checks_an_index.knv:7:3:
+index out of bounds: 5
+exit code: 101

@@ -35,6 +35,10 @@ impl ClosureValues<'_> {
         if !matches!(value.ty, Type::Function(..)) {
             return ClosureKind::Fn;
         }
+        self.function_kind(value)
+    }
+
+    fn function_kind(&self, value: &TypedExpr) -> ClosureKind {
         match &value.kind {
             TypedExprKind::Fn(lambda) => lambda.kind,
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.binding_kind(*binding),
@@ -179,6 +183,12 @@ impl HeldValues<'_> {
                 (self.closures.parts).raise_from_payloads(held, *variant, &payloads);
             }
             TypedExprKind::Struct(structure) => self.raise_from_structure(held, structure),
+            _ => self.raise_from_inner(held, value),
+        }
+    }
+
+    fn raise_from_inner(&self, held: &mut Type, value: &TypedExpr) {
+        match &value.kind {
             TypedExprKind::Borrow(_, inner) => self.raise_from(held, inner),
             TypedExprKind::Try { value, .. } => self.raise_from_tried(held, value),
             _ => {}

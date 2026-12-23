@@ -51,3 +51,68 @@ impl FollowedCalls {
         matches!(&callee.kind, TypedExprKind::Leaf(leaf) if !matches!(leaf, TypedLeaf::Local(_)))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::FollowedCalls;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::bound_closures::BoundClosures;
+    use crate::types::{TypedExpr, TypedExprKind};
+
+    struct CallsFixture {
+        source: LambdaSource,
+    }
+
+    impl CallsFixture {
+        fn new() -> Self {
+            Self {
+                source: LambdaSource::new(
+                    "(defn main ()\n  (local n 1)\n  (local v (vec 1))\n  (local lent (mut v))\n  (local assigned (set! n 2))\n  (local changed (push! lent 2))\n  (local read (fn (x) (+ x 1)))\n  (local called (read n))\n  (println n called))",
+                ),
+            }
+        }
+
+        fn may_lose_the_item_after(&self, local: &str) -> bool {
+            let mut calls = FollowedCalls::default();
+            calls.note(self.source.bound(local));
+            calls.may_lose_the_item()
+        }
+
+        fn callee(&self) -> &TypedExpr {
+            match &self.source.bound("called").kind {
+                TypedExprKind::Call(callee, _) => callee,
+                _ => unreachable!("`called` is bound to a call"),
+            }
+        }
+    }
+
+    #[test]
+    fn a_callback_that_assigns_may_lose_its_item() {
+        assert!(CallsFixture::new().may_lose_the_item_after("assigned"));
+    }
+
+    #[test]
+    fn a_callback_that_passes_a_mutable_borrow_on_may_lose_its_item() {
+        assert!(CallsFixture::new().may_lose_the_item_after("changed"));
+    }
+
+    #[test]
+    fn a_callback_that_calls_a_closure_with_a_number_keeps_its_item() {
+        assert!(!CallsFixture::new().may_lose_the_item_after("called"));
+    }
+
+    #[test]
+    fn a_callback_that_calls_more_closures_than_the_limit_may_lose_its_item() {
+        let fixture = CallsFixture::new();
+        let mut bound = BoundClosures::default();
+        let read = fixture.source.binder("read").binding;
+        bound.bind(read, fixture.source.bound("read"));
+        let mut calls = FollowedCalls::default();
+        for _ in 0..FollowedCalls::MOST_FOLLOWED {
+            assert_eq!(calls.follow(fixture.callee(), &bound).len(), 1);
+        }
+        assert!(!calls.may_lose_the_item());
+        assert!(calls.follow(fixture.callee(), &bound).is_empty());
+        assert!(calls.may_lose_the_item());
+    }
+}

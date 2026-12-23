@@ -1,0 +1,9 @@
+(type same (where ('a) (fn ((ref 'a (ref 'a str))) (ref 'a (ref 'a str)))))
+
+(defn same (text) text)
+
+(defn chosen ((kept (ref str)) (short bool))
+  (deref (same (ref (if short kept (trim kept))))))
+
+(defn main ()
+  (println (chosen " kept" false)))

@@ -8,6 +8,7 @@ use crate::types::{Lifetime, Type};
 pub struct LentAtEveryLayer<'w> {
     pub ty: &'w Type,
 }
+
 impl LayerChange for LentAtEveryLayer<'_> {
     fn change(&self, layer: LoanLayer, shapes: &LoanShapes<'_>) -> Vec<LoanLayer> {
         let every = LentPositions::of_lifetimes(LentLifetimes::Every, Lifetime::Elided);

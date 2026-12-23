@@ -5,6 +5,8 @@ pub(super) enum SlicePlace {
     Expected,
     Read,
     Inferred,
+    Lent,
+    Unsliced,
 }
 
 impl SlicePlace {
@@ -19,6 +21,22 @@ impl SlicePlace {
         match self {
             Self::Expected => Self::Expected,
             Self::Read | Self::Inferred => declared,
+            Self::Lent => declared.lent(),
+            Self::Unsliced => Self::Unsliced,
+        }
+    }
+
+    pub(super) fn of_a_borrowed_place(self) -> Self {
+        match self {
+            Self::Unsliced => Self::Unsliced,
+            _ => Self::Lent,
+        }
+    }
+
+    pub(super) fn lent(self) -> Self {
+        match self {
+            Self::Inferred => Self::Lent,
+            place => place,
         }
     }
 }

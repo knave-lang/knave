@@ -1,5 +1,5 @@
 use super::slice_place::SlicePlace;
-use crate::core::BindingId;
+use crate::core::{BindingId, PrimitiveType};
 use crate::types::{Type, TypedProgram};
 
 #[derive(Clone, Copy)]
@@ -35,6 +35,51 @@ impl<'a> SliceTypes<'a> {
             }
             _ => false,
         }
+    }
+
+    pub(super) fn borrows_a_viewed_value(&self, ty: &Type) -> bool {
+        self.is_a_viewed_borrow(ty)
+            || ty
+                .parts()
+                .into_iter()
+                .any(|part| self.borrows_a_viewed_value(part))
+    }
+
+    fn is_a_viewed_borrow(&self, ty: &Type) -> bool {
+        let rust_types = self.program.declarations.types().rust_types();
+        match ty {
+            Type::Ref(_, referent) => match referent.as_ref() {
+                Type::Primitive(PrimitiveType::String) => true,
+                Type::Named(binding, _) => rust_types.is_vector(*binding),
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+
+    pub(super) fn holds_no_borrow(&self, ty: &Type) -> bool {
+        match ty {
+            Type::Primitive(_) => true,
+            Type::Named(binding, arguments) => {
+                (self.is_owning_container(*binding) || self.is_owning_definition(*binding, ty))
+                    && arguments
+                        .iter()
+                        .all(|argument| self.holds_no_borrow(argument))
+            }
+            _ => false,
+        }
+    }
+
+    fn is_owning_definition(&self, binding: BindingId, ty: &Type) -> bool {
+        let types = self.program.declarations.types();
+        let is_defined =
+            types.structs().get(binding).is_some() || types.enums().get(binding).is_some();
+        is_defined && !self.program.type_holds_borrow(ty)
+    }
+
+    fn is_owning_container(&self, binding: BindingId) -> bool {
+        let rust_types = self.program.declarations.types().rust_types();
+        rust_types.is_vector(binding) || rust_types.is_box(binding)
     }
 
     pub(super) fn is_nameable(&self, ty: &Type) -> bool {

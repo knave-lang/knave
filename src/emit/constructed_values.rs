@@ -33,24 +33,58 @@ impl<'a> ConstructedValues<'a> {
             .then(|| arguments.iter().map(|argument| &argument.value).collect())
     }
 
-    pub(super) fn is_constructor(template: &str) -> bool {
-        let parsed =
-            ParsedTemplate::parse(template).expect("the expansion stage checked the template");
-        parsed
-            .operation()
-            .expression()
-            .is_ok_and(|expression| !expression.any(&Self::computes))
+    pub(super) fn array_length(&self, value: &TypedExpr) -> Option<usize> {
+        let template = self.templates.of(PassedCall::of(value)?.callee)?;
+        Self::written_length(&template.template)
     }
 
-    fn computes(expression: &TemplateExpression) -> bool {
-        !matches!(
-            expression,
-            TemplateExpression::Placeholder(_)
-                | TemplateExpression::Reference { mutable: false, .. }
-                | TemplateExpression::Group(_)
-                | TemplateExpression::Tuple(_)
-                | TemplateExpression::Array(_)
-        )
+    pub(super) fn is_constructor(template: &str) -> bool {
+        Self::parsed(template)
+            .operation()
+            .expression()
+            .is_ok_and(Self::constructs)
+    }
+
+    fn written_length(template: &str) -> Option<usize> {
+        let parsed = Self::parsed(template);
+        let operation = parsed.operation();
+        let expression = operation.expression().ok()?;
+        Self::borrowed_items(expression).map(<[_]>::len)
+    }
+
+    fn parsed(template: &str) -> ParsedTemplate {
+        ParsedTemplate::parse(template).expect("the expansion stage checked the template")
+    }
+
+    fn constructs(expression: &TemplateExpression) -> bool {
+        let is_placeholder = |part: &TemplateExpression| part.placeholder().is_some();
+        if let Some(items) = Self::borrowed_items(expression) {
+            return items.iter().all(is_placeholder);
+        }
+        match expression.unwrapped() {
+            TemplateExpression::Placeholder(_) => true,
+            TemplateExpression::Reference {
+                mutable: false,
+                value,
+            } => is_placeholder(value),
+            TemplateExpression::Tuple(parts) => parts.iter().all(is_placeholder),
+            _ => false,
+        }
+    }
+
+    fn borrowed_items<'e, 't>(
+        expression: &'e TemplateExpression<'t>,
+    ) -> Option<&'e [TemplateExpression<'t>]> {
+        match expression.unwrapped() {
+            TemplateExpression::Reference {
+                mutable: false,
+                value,
+            } => match value.unwrapped() {
+                TemplateExpression::Array(items) => Some(items),
+                _ => None,
+            },
+            _ => None,
+        }
     }
 }
 
@@ -60,19 +94,40 @@ mod tests {
 
     #[test]
     fn a_template_of_delimiters_around_its_arguments_is_a_constructor() {
-        for template in ["{0}", "&{0}", "({0})", "({0}, {1})", "&[{0}, ({1},)]"] {
+        for template in ["{0}", "&{0}", "({0})", "({0}, {1})", "&[{0}, ({1})]", "&[]"] {
             assert!(ConstructedValues::is_constructor(template), "{template}");
         }
     }
 
     #[test]
-    fn a_template_that_computes_is_no_constructor() {
+    fn a_template_that_borrows_an_array_writes_its_length() {
+        for (template, length) in [("&[{0}]", 1), ("(&[{0}.len(), 2])", 2), ("&[&[{0}, 1]]", 1)] {
+            assert_eq!(
+                ConstructedValues::written_length(template),
+                Some(length),
+                "{template}"
+            );
+        }
+        for template in ["{0}", "[{0}]", "&{0}", "&mut [{0}]", "&[{0}].len()"] {
+            assert_eq!(
+                ConstructedValues::written_length(template),
+                None,
+                "{template}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_template_that_computes_or_nests_is_no_constructor() {
         for template in [
             "&mut {0}",
             "{0}[{1}]",
             "&[{0}, 1]",
             "{0}({1})",
             "&[{0}.len()]",
+            "&[&[{0}]]",
+            "&[({0}, {1})]",
+            "[{0}]",
         ] {
             assert!(!ConstructedValues::is_constructor(template), "{template}");
         }

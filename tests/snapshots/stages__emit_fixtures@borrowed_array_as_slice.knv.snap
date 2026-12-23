@@ -3,6 +3,10 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/emit/borrowed_array_as_slice.knv
 ---
+fn counts() -> Vec<i64> {
+    vec![1_i64, 2_i64]
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
@@ -19,9 +23,9 @@ fn main() {
     }
     {
         let amount: i64 = 1;
-        let unnamed = &[|value: i64| value + amount][..];
-        let owner = vec![1_i64, 2_i64];
-        let iterators = &[owner.iter()][..];
+        let unnamed = &[|value: i64| value + amount];
+        let owner = counts();
+        let iterators = &[owner.iter()];
         let kept = &[&[|value: i64| value + amount]];
         println!(
             "{}",
@@ -34,7 +38,7 @@ fn main() {
         let held: Option<i64> = Some(1);
         let text = format!("a{}", crate::rt::length("bc".len()));
         let locals = &[&[held] as &[Option<i64>]] as &[&[Option<i64>]];
-        let borrowed = &[&text] as &[&String];
+        let borrowed = &[&text];
         println!(
             "{}",
             crate::rt::length(locals.len()) + crate::rt::length(borrowed.len())

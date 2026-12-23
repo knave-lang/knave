@@ -8,6 +8,8 @@
     (where ('a a)
       (fn (a a) (ref 'a (slice a))))))
 
+(defn counts () (vec 1 2))
+
 (defn main ()
   (let (named (pick (some 1) none)
         mixed (pick (pair 1 none) (pair 2 (some 3)))
@@ -15,7 +17,7 @@
     (println (+ (len named) (len mixed) (len texts))))
   (let (amount 1
         unnamed (one (fn (value) (+ value amount)))
-        iterators (one (iter (vec 1 2)))
+        iterators (one (iter (counts)))
         kept (one (one (fn (value) (+ value amount)))))
     (println (+ (len unnamed)
                 (len iterators)

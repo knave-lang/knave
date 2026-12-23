@@ -2,12 +2,12 @@ use rustc_hash::FxHashMap;
 
 use super::linted_modules::LintedModules;
 use super::reference_graph::ReferenceGraph;
+use super::rule_failure::RuleFailure;
 use crate::core::{BindingId, CoreModule, Item, ItemKind, ModuleId, References};
-use crate::diagnostic::Diagnostic;
 use crate::expand::Program;
 use crate::source::Span;
 
-pub type KeptTest<'k> = dyn FnMut(BindingId, Span) -> Result<bool, Diagnostic> + 'k;
+pub type KeptTest<'k> = dyn FnMut(BindingId, Span) -> Result<bool, RuleFailure> + 'k;
 
 pub struct DefinitionReach {
     unreached: FxHashMap<ModuleId, Vec<UnreachedDefinition>>,
@@ -23,7 +23,7 @@ impl DefinitionReach {
         program: &Program,
         linted: &LintedModules<'_>,
         kept: &mut KeptTest<'_>,
-    ) -> Result<Self, Diagnostic> {
+    ) -> Result<Self, RuleFailure> {
         let candidates = Self::unkept_candidates(program, linted, kept)?;
         let graph = Self::graph(program, linted);
         let roots = graph.definitions().copied().filter(|binding| {
@@ -52,7 +52,7 @@ impl DefinitionReach {
         program: &Program,
         linted: &LintedModules<'_>,
         kept: &mut KeptTest<'_>,
-    ) -> Result<FxHashMap<BindingId, ModuleId>, Diagnostic> {
+    ) -> Result<FxHashMap<BindingId, ModuleId>, RuleFailure> {
         let mut unkept = FxHashMap::default();
         for module in linted.iter() {
             for item in &module.items {
@@ -101,6 +101,7 @@ mod tests {
     use crate::expand::Program;
     use crate::lint::expanded_source::ExpandedSource;
     use crate::lint::linted_modules::LintedModules;
+    use crate::lint::rule_failure::RuleFailure;
 
     struct ReachFixture;
 
@@ -165,10 +166,8 @@ mod tests {
             source.program(),
             &LintedModules::of_project(source.program()),
             &mut |_, span| {
-                Err(Diagnostic::note(
-                    "the kept test failed",
-                    Label::new(span, "here"),
-                ))
+                let failure = Diagnostic::note("the kept test failed", Label::new(span, "here"));
+                Err(RuleFailure::of(failure, source.sources()))
             },
         );
         assert!(reach.is_err());

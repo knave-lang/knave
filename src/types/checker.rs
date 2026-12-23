@@ -2,6 +2,7 @@ mod collection_capabilities;
 mod copy_check_context;
 mod discharge_rechecks;
 mod generalization_context;
+mod rust_scheme_context;
 mod structural_use_records;
 
 use std::ops::ControlFlow;
@@ -20,7 +21,6 @@ use super::checked_program_assembly::CheckedProgramAssembly;
 use super::checked_program_owners::CheckedProgramOwners;
 use super::chooser_bounds::ChooserBounds;
 use super::clause_check::ClauseCheck;
-use super::clause_lowering::ClauseLowering;
 use super::collected_facts::CollectedFacts;
 use super::component_generalization::ComponentGeneralization;
 use super::component_signatures::ComponentSignatures;
@@ -96,6 +96,7 @@ use super::round_errors::RoundErrors;
 use super::round_facts::RoundFacts;
 use super::row_settlement::RowSettlement;
 use super::rust_definition::RustDefinition;
+use super::rust_scheme_assignment::RustSchemeAssignment;
 use super::scheme_environment::SchemeEnvironment;
 use super::shared_definitions::SharedDefinitions;
 use super::signature_names::SignatureNames;
@@ -121,7 +122,7 @@ use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind};
-use crate::core::{BindingArena, BindingId, ClosureKind, Expr, ExprKind, Leaf, RustTemplate};
+use crate::core::{BindingArena, BindingId, ClosureKind, Expr, ExprKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 
@@ -502,10 +503,6 @@ impl TypeChecker {
         TypeDeclarationCollector::new(lowering, facts.bindings, facts.declarations.types())
     }
 
-    fn clause_lowering(&mut self) -> ClauseLowering<'_> {
-        ClauseLowering::new(self.written_types())
-    }
-
     fn trait_collector(&mut self) -> TraitDeclarationCollector<'_> {
         TraitDeclarationCollector::new(self.written_types())
     }
@@ -580,10 +577,11 @@ impl TypeChecker {
     }
 
     fn check_component(&mut self, members: &[&Definition]) -> Vec<(BindingId, TypedDefinition)> {
+        let mut assignment = RustSchemeAssignment::new(self);
         let inferred: Vec<&Definition> = members
             .iter()
             .copied()
-            .filter(|member| !self.assign_rust_scheme(member))
+            .filter(|member| !assignment.assign_rust_scheme(member))
             .collect();
         let mut signatures = ComponentSignatures::default();
         for member in &inferred {
@@ -665,39 +663,6 @@ impl TypeChecker {
         let borrowed = Type::Function(kind, parameters, Box::new(Type::shared(*result)));
         value.ty = borrowed.clone();
         self.schemes.component.expect(binding, borrowed);
-    }
-
-    fn assign_rust_scheme(&mut self, member: &Definition) -> bool {
-        let ExprKind::Leaf(Leaf::Rust(template)) = member.value.kind() else {
-            return false;
-        };
-        let lowered = (self.written_schemes()).lower_declared_template(template, member.binding);
-        let lowered = lowered.map(|lowered| lowered.reported_into(&mut self.diagnostics));
-        let scheme = lowered.unwrap_or_else(|diagnostic| {
-            self.diagnostics.push(diagnostic);
-            self.generic_declarations().failed_scheme()
-        });
-        self.collect_clauses(member.binding, template, &scheme);
-        let prelude = &self.collected.checking_facts.prelude_definitions;
-        let author = prelude.template_author(member.binding);
-        let name = super::TemplateName::Declared(member.binding, &template.template, author);
-        let rust_types = &self.declarations.types().rust_types;
-        self.records
-            .template_borrows
-            .register(name, &scheme, rust_types);
-        self.schemes.schemes.settle(member.binding, scheme);
-        true
-    }
-
-    fn collect_clauses(&mut self, binding: BindingId, template: &RustTemplate, scheme: &Scheme) {
-        match self.clause_lowering().lower(template) {
-            Ok(clauses) => {
-                let problems = self.clause_check().problems(scheme, template, &clauses);
-                self.diagnostics.extend(problems);
-                self.records.template_clauses.add(binding, clauses);
-            }
-            Err(diagnostic) => self.diagnostics.push(diagnostic),
-        }
     }
 
     fn prepare_member(&mut self, member: &Definition, signatures: &mut ComponentSignatures) {

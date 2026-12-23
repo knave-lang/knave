@@ -50,11 +50,12 @@ use crate::ownership::StructUpdateOrder;
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
-    Borrow, BorrowedIndex, ClosureKind, Collection, CopiedOut, FieldOrder, LentPlaces, OwnedPlace,
-    ParameterRole, PassedCall, RecordedClosures, SchemeBindings, SyntheticTemplate, Type,
-    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
-    TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
+    Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, FieldOrder,
+    LentPlaces, OwnedPlace, ParameterRole, PassedCall, RecordedClosures, SchemeBindings,
+    SyntheticTemplate, Type, TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock,
+    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion,
+    WrittenBorrows,
 };
 
 mod compound_assignment;
@@ -2210,10 +2211,7 @@ impl<'a> ExpressionEmitter<'a> {
         let scope = TryScope::of(lambda, ty, &self.types());
         let previous = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
         self.locals.enter();
-        let inferred = lambda
-            .params
-            .iter()
-            .any(|param| self.is_boxed_object_reference(&param.ty));
+        let inferred = ClosureAnnotations::new(self.program).are_left_out(lambda);
         let params: Vec<String> = lambda
             .params
             .iter()
@@ -2237,11 +2235,6 @@ impl<'a> ExpressionEmitter<'a> {
             .unwrap_or_default();
         let head = Code::atom(format!("{capture}|{}| {result}", params.join(", ")));
         Code::joined(vec![head, body], Precedence::Operator)
-    }
-
-    fn is_boxed_object_reference(&self, ty: &Type) -> bool {
-        let declared = self.program.declarations.types();
-        matches!(ty, Type::Ref(_, inner) | Type::Mut(_, inner) if declared.boxed_object(inner).is_some())
     }
 
     fn closure_body(&mut self, lambda: &TypedLambda, annotated: bool) -> Code {

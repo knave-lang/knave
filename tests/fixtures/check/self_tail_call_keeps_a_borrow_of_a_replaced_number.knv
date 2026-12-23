@@ -4,5 +4,4 @@
   (println b)
   (if (= n 0) (do) (go! 9 a (- n 1))))
 
-(defn main ()
-  (go! 1 2 2))
+(defn main () (go! 1 2 2))

@@ -4,10 +4,11 @@
 
 (defn main ()
   (local c (->car (str "Civic") 2020))
-  (local held (pair (ref c) 1))
+  (local held
+    (pair (ref c) (str "Honda")))
   (match (some (fn ()
                  (match held
-                   ((pair (car :name "Civic") n) n)
+                   ((pair (car :name "Civic") _) 1)
                    (_ 0))))
     ((some known) (println (+ (known) (known))))
     (none (println 0))))

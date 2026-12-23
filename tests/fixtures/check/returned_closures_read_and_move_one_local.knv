@@ -1,0 +1,7 @@
+(defn f (x)
+  (let (name (str x)
+        size (fn () (len name))
+        take (fn () name))
+    (fn () (+ (size) (len (take))))))
+
+(defn main () (println ((f "abc"))))

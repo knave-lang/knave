@@ -28,6 +28,12 @@ impl LoanLayers {
         self.shifted(1)
     }
 
+    pub fn outermost(&self) -> Self {
+        self.loans()
+            .filter(|(depth, _)| *depth == LoanDepth::TOP)
+            .collect()
+    }
+
     fn shifted(&self, offset: isize) -> Self {
         self.loans()
             .filter_map(|(depth, loan)| Some((depth.shifted(offset)?, loan)))

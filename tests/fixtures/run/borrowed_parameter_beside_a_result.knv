@@ -1,0 +1,30 @@
+(defstruct page
+  :file string
+  :tags (vec string))
+
+(type file-of
+  (fn ((ref page)) (ref string)))
+
+(defn file-of (p) (:file p))
+
+(defn tags-of (p) (:tags p))
+
+(def names (vec (str "a") (str "b")))
+
+(defn after-file? (p target)
+  (< target (file-of p)))
+
+(defn after-first-tag? (p target)
+  (< target (at (tags-of p) 0)))
+
+(defn after-first-name? (target)
+  (< target (at names 0)))
+
+(defn made (text) (str text))
+
+(defn main ()
+  (local page
+    (->page (str "a") (vec (str "t"))))
+  (println (after-file? page (made "b")))
+  (println (after-first-tag? page (str "b")))
+  (println (after-first-name? (str "b"))))

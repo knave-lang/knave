@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_ordered_element_sum.knv
+---
+stderr:
+thread 'main' panicked at run/panic_in_ordered_element_sum.knv:8:11:
+attempt to add with overflow
+exit code: 101

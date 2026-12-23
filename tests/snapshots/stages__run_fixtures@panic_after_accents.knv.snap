@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_after_accents.knv
+---
+stderr:
+thread 'main' panicked at run/panic_after_accents.knv:3:22:
+attempt to divide by zero
+exit code: 101

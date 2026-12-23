@@ -1,11 +1,11 @@
-(use prelude/internal/macros head-of map-list)
+(use prelude/internal/macros head-of scoped-form)
 
 (use prelude/internal/shape-markers header-shape?
                                     header-shapes)
 
 (use code definition-call definition-symbol empty?
-          expand-call first len list? nth number-lt
-          number-sub rest same-binding? symbol symbol? take)
+          expand-call first len nth number-lt number-sub
+          rest same-binding? symbol? take)
 
 (export calls-header written-header)
 
@@ -26,15 +26,6 @@
                    header-expansion-limit))))
 
 (def header-expansion-limit 32)
-
-(def scoped-form
-  (fn (context form)
-    (if (symbol? form)
-      (symbol context form)
-      (if (list? form)
-        (map-list form
-          (fn (item) (scoped-form context item)))
-        form))))
 
 (def call-header
   (fn (term call expand expansions-left)

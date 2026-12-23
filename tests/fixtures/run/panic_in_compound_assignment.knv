@@ -1,0 +1,4 @@
+(defn main ()
+  (let (total 9223372036854775807)
+    (set! total (+ total 2))
+    (println total)))

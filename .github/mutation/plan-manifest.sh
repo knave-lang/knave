@@ -4,6 +4,7 @@ set -euo pipefail
 readonly MANIFEST_FILE=$RUNNER_TEMP/manifest.json
 readonly COMMIT_PATTERN='^[0-9a-f]{40}$'
 readonly WHOLE_SECONDS_PATTERN='^[1-9][0-9]*$'
+readonly AGENT_JOB_SLOTS=10
 
 main() {
   require_inputs
@@ -13,6 +14,7 @@ main() {
   require_complete_entries
   write_mutants
   echo "shards=$(shard_list)" >> "$GITHUB_OUTPUT"
+  echo "slots=$(slot_of_each_shard)" >> "$GITHUB_OUTPUT"
 }
 
 require_inputs() {
@@ -131,6 +133,10 @@ replace_text() {
 
 shard_list() {
   find "$MUTANTS" -name shard -exec cat {} + | sort -nu | jq -cs .
+}
+
+slot_of_each_shard() {
+  jq -cn "[range($SHARDS) | (. + $GITHUB_RUN_NUMBER) % $AGENT_JOB_SLOTS]"
 }
 
 fail() {

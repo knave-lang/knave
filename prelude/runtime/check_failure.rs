@@ -1,3 +1,4 @@
+#[track_caller]
 fn fail_check(head: &str, location: &str, text: &str, sides: &[String], message: Option<&str>) {
     let parts = [location, text]
         .into_iter()

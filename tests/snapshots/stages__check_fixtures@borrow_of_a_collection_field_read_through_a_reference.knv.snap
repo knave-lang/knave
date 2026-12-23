@@ -1,0 +1,110 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrow_of_a_collection_field_read_through_a_reference.knv
+---
+warning[L0804]: `make-rental` changes an argument, so its name should end with `!`
+  --> check/borrow_of_a_collection_field_read_through_a_reference.knv:12:1
+   |
+12 | / (defstruct rental
+13 | |   :car (mut car))
+   | |_________________^ this function changes an argument
+   |
+   = help: rename it `make-rental!`
+   = note: run `knave doc L0804` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/borrow_of_a_collection_field_read_through_a_reference.knv:17:21
+   |
+16 |   (let (garages (vec (->garage (vec "Leaf"))))
+   |         ------- this local is dropped when the function returns
+17 |     (at (:makes (at garages 0)) 0)))
+   |                     ^^^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/borrow_of_a_collection_field_read_through_a_reference.knv:21:21
+   |
+20 |   (let (garage (->garage (vec "Leaf"))
+   |         ------ this local is dropped when the function returns
+21 |         shared (ref garage))
+   |                     ^^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/borrow_of_a_collection_field_read_through_a_reference.knv:26:30
+   |
+25 |   (let (streets (vec (->street (->garage (vec "Leaf")) 1)))
+   |         ------- this local is dropped when the function returns
+26 |     (at (:makes (:garage (at streets 0))) 0)))
+   |                              ^^^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/borrow_of_a_collection_field_read_through_a_reference.knv:30:31
+   |
+29 |   (let (car (->car (str "Leaf") 2019)
+   |         --- this local is dropped when the function returns
+30 |         rental (->rental (mut car))
+   |                               ^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/borrow_of_a_collection_field_read_through_a_reference.knv:31:21
+   |
+30 |         rental (->rental (mut car))
+   |         ------ this local is dropped when the function returns
+31 |         shared (ref rental))
+   |                     ^^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0518]: `garages` changes while `make` still borrows it
+  --> check/borrow_of_a_collection_field_read_through_a_reference.knv:37:12
+   |
+36 |         make (at (:makes (at garages 0)) 0))
+   |                              ------- `make` borrows `garages` here
+37 |     (push! garages (->garage (vec "Ariya")))
+   |            ^^^^^^^ `garages` changes here
+38 |     (println make)))
+   |              ---- `make` is used here, after the change
+   |
+   = help: finish using `make` before changing `garages`, or copy what you need out of `garages` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `garages` changes while `makes` still borrows it
+  --> check/borrow_of_a_collection_field_read_through_a_reference.knv:43:12
+   |
+42 |         makes (iter (:makes (at garages 0))))
+   |                                 ------- `makes` borrows `garages` here
+43 |     (push! garages (->garage (vec "Ariya")))
+   |            ^^^^^^^ `garages` changes here
+44 |     (println (count makes))))
+   |                     ----- `makes` is used here, after the change
+   |
+   = help: finish using `makes` before changing `garages`, or copy what you need out of `garages` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `rental.car.make` changes while `make` still borrows it
+  --> check/borrow_of_a_collection_field_read_through_a_reference.knv:51:11
+   |
+49 |         shared (ref rental)
+   |                     ------ `make` borrows `rental` here
+50 |         make (as-str (:make (:car shared))))
+51 |     (set! (:make (:car rental))
+   |           ^^^^^^^^^^^^^^^^^^^^^ `rental.car.make` changes here
+52 |           (str "Ariya"))
+53 |     (println make)))
+   |              ---- `make` is used here, after the change
+   |
+   = help: finish using `make` before changing `rental.car.make`, or copy what you need out of `rental` first
+   = note: run `knave doc L0518` for an explanation

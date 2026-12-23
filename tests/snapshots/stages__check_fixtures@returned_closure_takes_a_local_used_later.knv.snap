@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_takes_a_local_used_later.knv
+---
+error[L0501]: use of moved value `name`
+ --> check/returned_closure_takes_a_local_used_later.knv:4:14
+  |
+3 |         size (fn () (len name)))
+  |                          ---- value moved here
+4 |     (println name)
+  |              ^^^^ value used here after it moved
+  |
+  = note: the closure that uses `name` first leaves the function with its result, so it takes `name` when it is made
+  = help: bind `(clone name)` to a local before the closure, and read that local in the closure
+  = note: run `knave doc L0501` for an explanation

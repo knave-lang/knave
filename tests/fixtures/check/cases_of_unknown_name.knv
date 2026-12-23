@@ -1,0 +1,6 @@
+(defenum light
+  red
+  green)
+
+(defn main ()
+  (println (len (cases lihgt))))

@@ -2,15 +2,15 @@ use super::embedded_files::EmbeddedModules;
 use super::registry::ModuleRecord;
 use crate::core::ModulePath;
 use crate::language::Language;
-use crate::scope::{PositionBytes, SavedModulePaths, SavedPositions};
+use crate::scope::{ModulePathBytes, PositionBytes, SavedModulePaths, SavedPositions};
 use crate::source::EmbeddedSources;
 
 #[derive(serde::Serialize)]
-pub(super) struct PreludeSourceBytes {
+pub(super) struct EmbeddedRecordPositions {
     positions: PositionBytes,
 }
 
-impl PreludeSourceBytes {
+impl EmbeddedRecordPositions {
     pub(super) fn of(records: &[ModuleRecord]) -> Self {
         let embedded = records
             .iter()
@@ -23,7 +23,23 @@ impl PreludeSourceBytes {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(serde::Serialize)]
+pub struct EmbeddedSourceList {
+    paths: ModulePathBytes,
+    positions: PositionBytes,
+}
+
+impl EmbeddedSourceList {
+    pub fn of<'a>(embedded: impl ExactSizeIterator<Item = &'a str>) -> Self {
+        Self {
+            positions: PositionBytes::of(0..embedded.len()),
+            paths: ModulePathBytes::of(embedded),
+        }
+    }
+}
+
+#[derive(Clone, Copy, serde::Deserialize)]
+#[serde(bound(deserialize = "'de: 'static"))]
 pub struct PreludeSourceFiles {
     paths: SavedModulePaths,
     positions: SavedPositions,

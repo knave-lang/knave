@@ -11,6 +11,7 @@ use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
 use super::emitted_value::EmittedValue;
+use super::expected_types::ExpectedTypes;
 use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
 use super::fragment::{Code, Fragment, Precedence};
@@ -24,7 +25,6 @@ use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
 use super::number_literal::NumberLiteral;
-use super::open_literals::OpenLiterals;
 use super::operator::{RustOperator, Side};
 use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
@@ -40,7 +40,7 @@ use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
-use super::{bound_literal::BoundLiteral, bound_value::BoundValue};
+use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
 use crate::core::{
     BinderRenames, BindingId, BindingKind, FieldLabel, Literal, ModuleId, ParsedTemplate,
     PrimitiveType, ReferenceKind, RustTemplate, VariantInfo,
@@ -166,7 +166,7 @@ pub struct ExpressionEmitter<'a> {
     stored_functions: StoredFunctions<'a>,
     local_closures: LocalClosures<'a>,
     reused_locals: ReusedLocals,
-    open_literals: OpenLiterals,
+    expected_types: ExpectedTypes<'a>,
     enclosing_lifetime: Option<String>,
     result_parameters: FxHashSet<BindingId>,
     tail_loop: Option<TailLoop>,
@@ -215,7 +215,7 @@ impl<'a> ExpressionEmitter<'a> {
             stored_functions: StoredFunctions::new(program),
             local_closures: LocalClosures::new(program),
             reused_locals: ReusedLocals::empty(),
-            open_literals: OpenLiterals::default(),
+            expected_types: ExpectedTypes::default(),
             enclosing_lifetime: None,
             result_parameters: FxHashSet::default(),
             tail_loop: None,
@@ -247,8 +247,8 @@ impl<'a> ExpressionEmitter<'a> {
         self
     }
 
-    pub fn with_open_literals(mut self, open_literals: OpenLiterals) -> Self {
-        self.open_literals = open_literals;
+    pub fn with_expected_types(mut self, expected_types: ExpectedTypes<'a>) -> Self {
+        self.expected_types = expected_types;
         self
     }
 
@@ -428,7 +428,8 @@ impl<'a> ExpressionEmitter<'a> {
     fn leaf(&mut self, leaf: &TypedLeaf, expr: &TypedExpr, context: TypeContext) -> Code {
         match leaf {
             TypedLeaf::Literal(literal) => {
-                self.literal(literal, &expr.ty, self.literal_context(expr, context))
+                let context = self.expected_types.literal_context(expr, context);
+                self.literal(literal, &expr.ty, context)
             }
             TypedLeaf::Local(binding) => {
                 Code::atom(self.locals.get(*binding).unwrap_or("_").to_string())
@@ -444,12 +445,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn propagate(&mut self, value: &TypedExpr) -> Code {
-        let value = self.expr_in(value, TypeContext::Known);
-        let value = if value.is_atomic() {
-            value
-        } else {
-            value.parenthesized()
-        };
+        let value = WrappedCall::located_atom(value, self.expr_in(value, TypeContext::Known));
         Code::joined_outside_delimiters(vec![value, Code::atom("?")], Precedence::Atom)
     }
 
@@ -464,7 +460,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn value(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         if let Some(value) = self.bound_value().emitted_alone(expr) {
-            return self.expr_in(value, context);
+            return WrappedCall::located(value, self.expr_in(value, context));
         }
         self.compound_value(expr)
     }
@@ -518,7 +514,10 @@ impl<'a> ExpressionEmitter<'a> {
             TypedExprKind::Call(callee, _) if self.borrowed_index_template(callee).is_some() => {
                 self.place(value, TypeContext::Known)
             }
-            _ => Self::prefixed("*", self.expr_in(value, TypeContext::Known)),
+            _ => {
+                let value = WrappedCall::located(value, self.expr_in(value, TypeContext::Known));
+                Self::prefixed("*", value)
+            }
         }
     }
 
@@ -539,8 +538,9 @@ impl<'a> ExpressionEmitter<'a> {
                 Some(template) => {
                     let types = self.callee_type_arguments(callee);
                     self.template_call(&template, arguments, types, value.span)
+                        .spanned(value.span)
                 }
-                None => self.expr_in(value, context),
+                None => WrappedCall::located(value, self.expr_in(value, context)),
             },
             _ => self.expr_in(value, context),
         }
@@ -1429,14 +1429,6 @@ impl<'a> ExpressionEmitter<'a> {
             .of(ParameterRole::FlowsToResult, lambda)
     }
 
-    fn literal_context(&self, literal: &TypedExpr, context: TypeContext) -> TypeContext {
-        if self.open_literals.contains(literal) {
-            TypeContext::Unknown
-        } else {
-            context
-        }
-    }
-
     fn literal(&self, literal: &Literal, ty: &Type, context: TypeContext) -> Code {
         match (literal, ty) {
             (Literal::String(text), _) => Code::atom(format!("{text:?}")),
@@ -1588,7 +1580,8 @@ impl<'a> ExpressionEmitter<'a> {
         }
         super::call_order::CallOrder::of(&template.template, arguments).assert_kept();
         let types = self.callee_type_arguments(callee);
-        self.template_call(template, arguments, types, span)
+        let array = self.expected_types.array_template(template, span);
+        self.template_call(array.as_ref().unwrap_or(template), arguments, types, span)
     }
 
     fn is_inline_with_clauses(callee: &TypedExpr) -> bool {
@@ -1773,12 +1766,8 @@ impl<'a> ExpressionEmitter<'a> {
         if template.template.as_ref() == SyntheticTemplate::MAP_UPDATE.text() {
             return self.map_update_call(arguments);
         }
-        if let Some(compound) = self.compound_assignment(template, arguments, &types, span) {
-            let rewritten = RustTemplate {
-                template: compound.template.into(),
-                ..RustTemplate::clone(template)
-            };
-            return self.template_call(&rewritten, &compound.arguments, types, span);
+        if let Some(assignment) = self.compound_assignment(template, arguments, &types, span) {
+            return assignment;
         }
         self.locals.enter();
         let formats = PrintFormats::new(self.types.rust_types(), arguments);
@@ -2578,7 +2567,9 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn field_place(&mut self, value: &TypedExpr, label: &FieldLabel) -> Code {
         if FieldGetter::reads_generic_owner(&value.ty) {
-            let receiver = self.expr_in(FieldGetter::receiver_of(value), TypeContext::Known);
+            let receiver = FieldGetter::receiver_of(value);
+            let receiver =
+                WrappedCall::located(receiver, self.expr_in(receiver, TypeContext::Known));
             return FieldGetter::new(self.program, self.module).call(value, receiver, label);
         }
         let value = self.field_owner(value);

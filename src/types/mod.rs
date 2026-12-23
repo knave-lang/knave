@@ -132,6 +132,7 @@ mod instantiation;
 mod instantiation_target;
 mod key_borrow;
 mod labeled_fields;
+mod lifetime_ties;
 mod link_sources;
 mod literal_default;
 mod literal_defaults;
@@ -246,6 +247,8 @@ mod round_failure;
 mod row_settlement;
 mod rust_definition;
 mod rust_leaf;
+mod rust_scheme_assignment;
+mod rust_scheme_context;
 mod rust_types;
 mod scheme_bindings;
 mod scheme_environment;
@@ -310,6 +313,7 @@ mod typed_argument;
 mod typed_assignment;
 mod typed_associated_type;
 mod typed_binder;
+mod typed_conversion;
 mod typed_impl_method;
 mod typed_module_builder;
 mod typed_pattern;
@@ -380,6 +384,7 @@ pub use constant_definitions::ConstantDefinitions;
 pub use copied_out::CopiedOut;
 pub use copy::{CopyRules, InferredCopies};
 pub use declarations::Declarations;
+pub use declarations::DeclaredTypes;
 pub use declarations::TraitDeclarations;
 pub use declarations::TypeDeclarations;
 pub use definition_entry::DefinitionEntry;
@@ -397,6 +402,7 @@ pub use graph::DefinitionGraph;
 pub use held_generics::{CheckedParameters, HeldGenerics};
 pub use held_view_borrow::{HeldViewBorrow, PassedReference};
 pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes};
+pub use lifetime_ties::LifetimeTies;
 pub use literal_defaults::LiteralDefaults;
 pub use literal_primitives::LiteralPrimitives;
 pub use main_result::MainResult;
@@ -450,10 +456,11 @@ pub use type_paster::TypePaster;
 pub use typed::{
     AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
     TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedConversion, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-    TypedModule, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, WrappedFunction,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule,
+    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, WrappedFunction,
 };
 pub use typed_associated_type::TypedAssociatedType;
+pub use typed_conversion::TypedConversion;
 pub use typed_impl_method::TypedImplMethod;
 #[cfg(test)]
 pub use typed_program_fixture::TypedProgramFixture;

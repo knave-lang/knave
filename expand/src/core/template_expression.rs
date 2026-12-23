@@ -22,8 +22,30 @@ impl<'t> TemplateExpression<'t> {
         }
     }
 
+    pub fn borrowed_items(&self) -> Option<&[Self]> {
+        match self.unwrapped() {
+            Self::Reference {
+                mutable: false,
+                value,
+            } => match value.unwrapped() {
+                Self::Array(items) => Some(items),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     pub fn any(&self, matches: &impl Fn(&Self) -> bool) -> bool {
         matches(self) || self.children().into_iter().any(|child| child.any(matches))
+    }
+
+    pub fn passes_on(&self, argument: usize) -> bool {
+        self.any(&|node| match node {
+            Self::Call(_, passed) | Self::MethodCall(_, passed) => passed
+                .iter()
+                .any(|value| value.placeholder() == Some(argument)),
+            _ => false,
+        })
     }
 
     pub fn operator_operands(&self) -> Vec<&Self> {

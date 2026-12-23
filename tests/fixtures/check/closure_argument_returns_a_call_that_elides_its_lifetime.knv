@@ -1,0 +1,8 @@
+(defn labeled (note)
+  (println note)
+  "Leaf")
+
+(defn main ()
+  (let (note (str "sold")
+        size (fn (make) (len (make))))
+    (println (size (fn () (labeled (as-str note)))))))

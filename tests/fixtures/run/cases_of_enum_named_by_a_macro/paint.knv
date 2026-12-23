@@ -1,0 +1,10 @@
+(export with-tint)
+
+(defmacro with-tint (list-both name)
+  (template (do
+              (defenum tint
+                pale
+                deep)
+              (defn (unquote list-both) ()
+                (for-each (cases tint) prn)
+                (for-each (cases (unquote name)) prn)))))

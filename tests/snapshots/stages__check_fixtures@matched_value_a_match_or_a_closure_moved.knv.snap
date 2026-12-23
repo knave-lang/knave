@@ -1,0 +1,57 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/matched_value_a_match_or_a_closure_moved.knv
+---
+error[L0501]: use of moved value `w`
+ --> check/matched_value_a_match_or_a_closure_moved.knv:5:21
+  |
+4 |   (let (text (match w ((only _ s) s)))
+  |                     - value moved here
+5 |     (println (match w ((only _ s) (len s))))
+  |                     ^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+4 -   (let (text (match w ((only _ s) s)))
+4 +   (let (text (match (clone w) ((only _ s) s)))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `p`
+  --> check/matched_value_a_match_or_a_closure_moved.knv:10:21
+   |
+ 9 |   (let (test (fn () (match p ((pair "a" _) 7) (_ 9))))
+   |                            - value moved here
+10 |     (println (match p ((pair "b" 1) 3) (_ 9)))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `p` first leaves the function with its result, so it takes `p` when it is made
+   = help: bind `(clone p)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `(second p)`
+  --> check/matched_value_a_match_or_a_closure_moved.knv:15:21
+   |
+14 |   (let (text (second p))
+   |              ---------- value moved here
+15 |     (println (match p ((pair 1 _) 1) (_ 2)))
+   |                     ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+14 -   (let (text (second p))
+14 +   (let (text (clone (second p)))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `(second p)`
+  --> check/matched_value_a_match_or_a_closure_moved.knv:20:19
+   |
+19 |   (let (text (second p))
+   |              ---------- value moved here
+20 |     (set! (second p) (str "new"))
+   |                   ^ value used here after it moved
+   |
+   = help: change the value in place instead of moving it, so both uses see the change
+   = note: run `knave doc L0501` for an explanation

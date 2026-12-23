@@ -1,0 +1,47 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defstruct bag
+  :item (option str))
+
+(defstruct lot
+  :car car)
+
+(defstruct sticker
+  :item (pair str int))
+
+(defn size-beside-a-local (make)
+  (let (name (str "Micra"))
+    (len (make (as-str name)))))
+
+(defn main ()
+  (let (bag (->bag (some "a"))
+        borrowed (ref bag)
+        bags (vec (->bag (some "ab")))
+        outside (:item (at bags 0))
+        lots (vec (->lot (->car "Leaf" 2019)))
+        stickers (vec (->sticker (pair "abc" 1)))
+        size (fn (make) (len (make)))
+        show (fn (make) (println (len (make))))
+        year (fn (make) (:year (make))))
+    (println (size (fn () (unwrap (:item (at bags 0))))))
+    (println (size (fn () (unwrap (:item borrowed)))))
+    (for-each (iter bags)
+      (fn (each)
+        (show (fn () (unwrap-or (:item each) "z")))))
+    (println (size (fn ()
+                     (match (:item (at bags 0))
+                       ((some text) text)
+                       (none "z")))))
+    (println (size (fn ()
+                     (let (inside (:item (at bags 0)))
+                       (unwrap inside)))))
+    (println (size (fn () (unwrap outside))))
+    (println (size (fn ()
+                     (unwrap (clone (:item (at bags 0)))))))
+    (println (size (fn ()
+                     (unwrap (clone (:item borrowed))))))
+    (println (year (fn () (:car (at lots 0)))))
+    (println (size (fn () (first (:item (at stickers 0))))))
+    (println (size-beside-a-local (fn (_) (unwrap (:item (at bags 0))))))))

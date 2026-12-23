@@ -1,0 +1,12 @@
+(defn main ()
+  (let (name (str "leaf")
+        text (as-str name)
+        makes ((rust "std::collections::HashMap::from([({0}, {1}), (*{2}, {1})])"
+                 (where ((key hash eq copy) (value copy))
+                   (fn (key value (ref key))
+                     (hash-map key value))))
+               "ariya" "Nissan"
+               (ref text))
+        size (fn (make) (len (make))))
+    (println (size (fn ()
+                     (deref (unwrap (get makes "leaf"))))))))

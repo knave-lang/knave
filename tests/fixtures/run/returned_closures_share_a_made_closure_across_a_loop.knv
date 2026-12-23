@@ -1,0 +1,14 @@
+(defn make (x)
+  (let (name (str x)) (fn () (len name))))
+
+(defn after-a-loop (x)
+  (let (size (make x))
+    (loop (i 0)
+      (if (< i 2)
+        (recur (+ i 1))
+        (let (low (fn () (size))
+              high (fn () (+ i (size))))
+          (fn () (+ (low) (high))))))))
+
+(defn main ()
+  (println ((after-a-loop "abc"))))

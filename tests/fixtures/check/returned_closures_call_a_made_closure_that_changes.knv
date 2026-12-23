@@ -1,0 +1,11 @@
+(defn counter ()
+  (let (count 0)
+    (fn () (set! count (+ count 1)) count)))
+
+(defn build ()
+  (let (next (counter)
+        low (fn () (next))
+        high (fn () (* 2 (next))))
+    (fn () (+ (low) (high)))))
+
+(defn main () (println ((build))))

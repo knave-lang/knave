@@ -1,7 +1,6 @@
 use super::argument_role::ArgumentRole;
 use super::plan::EmitPlan;
-use crate::core::BindingId;
-use crate::types::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) struct CoercedParameters<'a> {
     plan: &'a EmitPlan<'a>,
@@ -28,17 +27,20 @@ impl<'a> CoercedParameters<'a> {
 
     fn accepts_deref_coercion(&self, callee: &TypedExpr, position: usize) -> bool {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
-                self.declares_concrete_parameter(*function, position)
+            TypedExprKind::Leaf(TypedLeaf::Global(_)) => {
+                self.declares_concrete_parameter(callee, position)
             }
             _ => true,
         }
     }
 
-    fn declares_concrete_parameter(&self, function: BindingId, position: usize) -> bool {
+    pub(super) fn declares_concrete_parameter(&self, callee: &TypedExpr, position: usize) -> bool {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &callee.kind else {
+            return false;
+        };
         self.plan
-            .definition(function)
+            .definition(*function)
             .and_then(|definition| definition.scheme.body.parameters()?.get(position))
-            .is_some_and(|parameter| parameter.is_concrete())
+            .is_some_and(Type::is_concrete)
     }
 }

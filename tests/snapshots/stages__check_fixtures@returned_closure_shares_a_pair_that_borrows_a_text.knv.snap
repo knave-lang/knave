@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_shares_a_pair_that_borrows_a_text.knv
+---
+(type bytes (where (a) (fn ((ref a)) int)))
+(type f (fn (str) (fn () int)))
+(type main (fn () unit))

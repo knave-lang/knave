@@ -19,7 +19,8 @@ impl<'b> EscapingLoans<'b> {
     pub fn diagnostics(&self, labeled: &LabeledSpans) -> Vec<Diagnostic> {
         let mut dropped_spans = FxHashSet::default();
         self.facts
-            .escapes()
+            .origins()
+            .returned_places()
             .into_iter()
             .filter_map(|lent| Some((lent, self.owned.of(lent.root())?)))
             .filter(|(lent, dropped)| !labeled.cover_any(&[lent.span(), dropped.span()]))

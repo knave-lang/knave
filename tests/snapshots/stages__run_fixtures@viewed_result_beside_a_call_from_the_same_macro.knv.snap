@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/viewed_result_beside_a_call_from_the_same_macro.knv
+---
+true
+b
+b

@@ -32,7 +32,7 @@ pub(super) use declarations_fixture::DeclarationsFixture;
 pub(super) use declared_generics::DeclaredGenerics;
 pub(super) use declared_row::DeclaredRow;
 pub(super) use declared_traits::DeclaredTraits;
-pub(super) use declared_types::DeclaredTypes;
+pub use declared_types::DeclaredTypes;
 pub(super) use declared_variant::DeclaredVariant;
 pub(super) use generic_declarations::GenericDeclarations;
 pub(super) use trait_declaration_collector::TraitDeclarationCollector;

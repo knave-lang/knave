@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/emit/borrowed_parameter_beside_a_field.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -13,12 +13,12 @@ fn make_page(file: String, tags: Vec<String>) -> Page {
     Page { file, tags }
 }
 
-fn is_holds(pages: &[Page], target: &String) -> bool {
-    pages.iter().any(|p: &Page| p.file == *target)
+fn is_holds(pages: &[Page], target: &str) -> bool {
+    pages.iter().any(|p: &Page| p.file == target)
 }
 
-fn is_names(p: &Page, target: &String) -> bool {
-    p.file == *target
+fn is_names(p: &Page, target: &str) -> bool {
+    p.file == target
 }
 
 fn is_views(p: &Page, target: &str) -> bool {
@@ -34,24 +34,24 @@ fn is_printed(p: &Page, target: &str) -> bool {
     p.file.as_str() == target
 }
 
-fn is_reversed(p: &Page, target: &String) -> bool {
-    *target == p.file
+fn is_reversed(p: &Page, target: &str) -> bool {
+    target == p.file
 }
 
-fn is_before(p: &Page, target: &String) -> bool {
-    *target < p.file
+fn is_before(p: &Page, target: &str) -> bool {
+    target < p.file.as_str()
 }
 
-fn is_first_is(names: &[String], target: &String) -> bool {
-    names[0] == *target
+fn is_first_is(names: &[String], target: &str) -> bool {
+    names[0] == target
 }
 
-fn is_tag_first(p: &Page, target: &String) -> bool {
-    *target == p.tags[0]
+fn is_tag_first(p: &Page, target: &str) -> bool {
+    target == p.tags[0]
 }
 
-fn is_any_tag(pages: &[Page], target: &String) -> bool {
-    pages.iter().any(|p: &Page| p.tags[0] == *target)
+fn is_any_tag(pages: &[Page], target: &str) -> bool {
+    pages.iter().any(|p: &Page| p.tags[0] == target)
 }
 
 fn is_same_three(p: &Page, target: String) -> bool {
@@ -92,9 +92,9 @@ fn is_titled_a(windows: &[Window<'_>]) -> bool {
     windows.iter().any(|w: &Window<'_>| w.title == "a")
 }
 
-fn retitle(p: &mut Page, target: &String) -> bool {
+fn retitle(p: &mut Page, target: &str) -> bool {
     p.file = "b".to_string();
-    p.file == *target
+    p.file == target
 }
 
 fn is_owned_match(p: &Page, target: &str) -> bool {
@@ -111,7 +111,7 @@ fn is_written_match(p: &Page) -> bool {
     p.file == title
 }
 
-fn is_reversed_owned(p: &Page, target: &String) -> bool {
+fn is_reversed_owned(p: &Page, target: &str) -> bool {
     target == &p.file
 }
 
@@ -128,19 +128,24 @@ fn is_holds_view(h: &Holder<&str>, target: &str) -> bool {
     h.item == target
 }
 
+fn made(text: &str) -> String {
+    text.to_string()
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
     let items = vec![make_page("a".to_string(), vec!["t".to_string()])];
-    println!("{}", is_holds(&items, &"a".to_string()));
-    println!("{}", is_names(&items[0], &"b".to_string()));
+    println!("{}", is_holds(&items, &made("a")));
+    println!("{}", is_names(&items[0], &made("b")));
     println!("{}", is_views(&items[0], "a"));
     println!("{}", labeled(&items[0], "x"));
     println!("{}", is_printed(&items[0], "a"));
-    println!("{}", is_reversed(&items[0], &"a".to_string()));
-    println!("{}", is_before(&items[0], &"0".to_string()));
-    println!("{}", is_first_is(&items[0].tags, &"t".to_string()));
-    println!("{}", is_tag_first(&items[0], &"t".to_string()));
-    println!("{}", is_any_tag(&items, &"u".to_string()));
+    println!("{}", is_reversed(&items[0], &made("a")));
+    println!("{}", is_before(&items[0], "0"));
+    println!("{}", is_first_is(&items[0].tags, &made("t")));
+    println!("{}", is_tag_first(&items[0], &made("t")));
+    println!("{}", is_any_tag(&items, &made("u")));
     println!("{}", is_same_three(&items[0], "a".to_string()));
     println!("{}", is_announced(&items[0], &"a".to_string()));
     println!("{}", is_named_a(&items[0]));
@@ -151,10 +156,10 @@ fn main() {
     windows.push(make_window("a"));
     println!("{}", is_titled_a(&windows));
     let mut page = make_page("a".to_string(), vec!["t".to_string()]);
-    println!("{}", retitle(&mut page, &"b".to_string()));
+    println!("{}", retitle(&mut page, &made("b")));
     println!("{}", is_owned_match(&items[0], &title));
     println!("{}", is_written_match(&items[0]));
-    println!("{}", is_reversed_owned(&items[0], &"a".to_string()));
+    println!("{}", is_reversed_owned(&items[0], &made("a")));
     println!("{}", is_holds_view(&make_holder("a"), "a"));
     println!("{}", is_borrowed_match(&items[0]))
 }
@@ -174,4 +179,148 @@ mod rt {
 
     #[cfg(not(unix))]
     pub fn restore_default_sigpipe() {}
+
+    pub struct PanicReport;
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
 }
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_parameter_beside_a_field.knv"]; const ENCODED: &'static str = r"'$#$/#$/'$#.4#%,'$#.9#&,''#/3#%&'##59#&&'##(;#$$'$%$%#$$'&#(-#)2###(4#),'##D$J$#*3'##N$T$#*=###D$T$#*0'##9T$#*(###(U$#)&'$%$%#($'&#(.#-)'##28#-3###(8#-&'$%$%#,$'&#(.#01###(7#0)'##;A#0<###(A#0&'$%$%#/$'&#:@#3+'##BH$#3:'##(I$#3&'$%$%#2$'&#9?#6/'##AG$#69'##(H$#6&'$#(.#71###(7#7)'##;A#7<###(A#7&'$&$%#5$'&#(.#:)'##28#:0###(8#:&'$%$%#9$'&#(.#=)'##17#=0###1@#=0###(@#=&'$%$%#<$'&#(-#@-%##(0#@)'##4:#@6###(:#@&'$%$%#?$'&#(.#C$)'##28#C$4%##2;#C$0###(;#C$&'$%$%#B$'&#(-#F$2###(4#F$,'##D$J$#G$7%##D$M$#G$3'##Q$W$#G$D$###D$W$#G$0'##9W$#G$(###(X$#F$&'$%$%#E$$'&#3:#J$)'$#5;#J$3'$#)-#J$&'##(-#J$&'##17#J$&###(7#J$&'##;A#J$&'##E$K$#J$:###;K$#J$&###(K$#J$&'$'$%#I$$'&#9?#M$/'##AG$#M$9'##(H$#M$&'$#(.#N$)'##39#N$3'##29#N$3###(9#N$&'$&$%#L$$'&#(.#P$:'##25#P$D$###(5#P$7'$%$%#P$$'&#3B#S$2'$#38#T$2'$#)-#U$)'##(-#U$)'##17#U$.###(7#U$&'$'$%#R$$'&#$5#W$/'$#/6#X$-''#16#X$&'##(8#W$$'$%$%#W$$'&#(/#[$)'##39#[$4###(9#[$&'$%$%#Z$$'&#(/#^$2###(6#^$,'##L$S$#_$3'##W$Z$#_$>###L$Z$#_$0'##;Z$#_$(###([$#^$&'$%$%#]$$'&#(.#b$,'##1@#b$6###(@#b$&'$#(.#C%)'##28#C%3###(8#C%&'$&$%#a$$'&#(.#K%4'##28#K%>###(8#K%&'$%$%#J%$'&#4C$#S%3'$#(.#T%7'##27#T%A###(7#T%&'$&$%#R%$'&#4C$#W%3'$#(.#X%4###(7#X%&'$&$%#V%$'&#(.#[%4'##29#[%;###(9#[%&'$%$%#Z%$'&#$7#]%0'$#.2#^%,''#15#^%&'##(7#]%$'$%$%#]%$'&#(.#E&)'##28#E&3###(8#E&&'$%$%#D&$'&#(,#G&;###(8#G&6'$%$%#G&$'(#9B#K&-'##C$R$#K&5'##Y$H%#K&D$'##T$I%#K&?'##9J%#K&-'##4K%#K&('$#7?#L&0'##AF$#L&7'##@F$#L&7'##I$M$#L&>'##N$Q$#L&C$'##I$R$#L&='##H$R$#L&='##7S$#L&/'##(T$#L&&'$#7?#M&0'##AF$#M&;)##@I$#M&7'##L$P$#M&E$'##Q$T$#M&J$'##L$U$#M&D$'##K$U$#M&D$'##7V$#M&/'##(W$#M&&'$#7?#N&0'##AF$#N&;)##@I$#N&7'##K$N$#N&D$'##7O$#N&/'##(P$#N&&'$#7>#O&0'##@E$#O&<)##?H$#O&8'##J$M$#O&E$'##7N$#O&/'##(O$#O&&'$#7A#P&0'##C$H$#P&=)##BK$#P&9'##M$P$#P&F$'##7Q$#P&/'##(R$#P&&'$#7B#Q&0'##D$I$#Q&>)##C$L$#Q&:'##O$S$#Q&H$'##T$W$#Q&M$'##O$X$#Q&G$'##N$X$#Q&G$'##7Y$#Q&/'##(Z$#Q&&'$#7@#R&0'##BG$#R&<)##AJ$#R&8'##L$O$#R&E$'##7P$#R&/'##(Q$#R&&'$#7B#S&0'##D$I$#S&E$%##D$L$#S&A'##C$Q$#S&:'##T$X$#T&;'##Y$\$#T&@'##T$]$#T&:'##S$]$#T&:'##7^$#S&/'##(_$#S&&'$#7C$#U&0'##E$J$#U&?)##D$M$#U&;'##P$T$#U&I$'##U$X$#U&N$'##P$Y$#U&H$'##O$Y$#U&H$'##7Z$#U&/'##([$#U&&'$#7A#V&0'##C$H$#V&9'##BH$#V&9'##K$O$#V&@'##P$S$#V&E$'##K$T$#V&?'##J$T$#V&?'##7U$#V&/'##(V$#V&&'$#7D$#W&0'##F$K$#W&@)##E$N$#W&<'##P$_$#W&I$'##7`$#W&/'##(a$#W&&'$#7C$#X&0'##E$J$#X&?)##D$M$#X&;'##P$_$#X&H$'##O$_$#X&H$'##7`$#X&/'##(a$#X&&'$#7A#Y&0'##C$H$#Y&=)##BK$#Y&9'##7L$#Y&/'##(M$#Y&&'$#7C$#Z&0'##E$J$#Z&?)##D$M$#Z&;'##7N$#Z&/'##(O$#Z&&'$#4C$#[&3'$#7@#\&0'##AL$#\&8'##M$P$#\&B'##AQ$#\&8'##S$X$#\&O$###S$a$#\&G$'##7b$#\&/'##(C%#\&&'$#?J$#]&:'##K$N$#]&D$'##?O$#]&:'##:P$#]&5'$#(/#^&-'##5@#^&5'##AD$#^&?'##5E$#^&5###(F$#^&&'$#7B#_&0'##D$K$#_&:'##C$K$#_&:'##7L$#_&/'##(M$#_&&'$#7@#a&('##AP$#a&0'##W$F%#a&?'##R$G%#a&:'##7H%#a&('$#7>#b&0'##?H$#b&9'##K$O$#b&E$'##P$S$#b&J$'##K$T$#b&D$'##J$T$#b&D$'##7U$#b&/'##(V$#b&&'$#7E$#C'0'##G$L$#C'A)##F$O$#C'='##Q$W$#C'J$'##7X$#C'/'##(Y$#C'&'$#7G$#D'0'##I$N$#D'C$)##H$Q$#D'?'##7R$#D'/'##(S$#D'&'$#7H$#E'0'##J$O$#E'D$)##I$R$#E'@'##U$Y$#E'N$'##Z$]$#E'S$'##U$^$#E'M$'##T$^$#E'M$'##7_$#E'/'##(`$#E'&'$#7D$#F'0'##F$Q$#F'<'##R$U$#F'F$'##F$V$#F'<'##E$V$#F'<'##X$[$#F'K$'##7\$#F'/'##(]$#F'&'$#7H$#G'0'##J$O$#G'D$)##I$R$#G'@'##7S$#G'/'##(T$#G'&'$A$%#I&$"; }

@@ -54,6 +54,7 @@
                   whitespace?)
 
 (use prelude/struct defstruct)
+(use prelude/cases cases)
 (use prelude/definers defenum deftrait deftype)
 (use prelude/ownership clone copy)
 
@@ -72,7 +73,7 @@
 
 (export * + - -> ->> / < <= = > >= _ alphanumeric? and any?
         apropos as-str assert assoc assoc-at assoc-in at
-        bool box char char chars chunks clone collect
+        bool box cases char char chars chunks clone collect
         command-line-args comment complement cond contains?
         convert copied copy count debug dec dedup! def
         defenum defmacro defn defrule defstruct deftask

@@ -1,0 +1,8 @@
+(def share-of
+  (rust "{0}[{1} as usize] / {2}"
+    (fn ((ref (vec int)) int int) int)))
+
+(defn main ()
+  (let (sizes (vec 1 2)
+        parts (- 1 1))
+    (println (share-of sizes 1 parts))))

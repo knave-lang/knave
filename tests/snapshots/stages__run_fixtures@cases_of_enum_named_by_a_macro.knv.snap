@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/cases_of_enum_named_by_a_macro.knv
+---
+hidden/x
+hidden/x
+hidden/y
+hidden/z
+7
+shade/light
+shade/dark
+shade/black
+shade/light
+shade/dark
+tint/pale
+tint/deep
+tint/own
+2
+3
+shade/light
+shade/dark

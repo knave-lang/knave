@@ -21,17 +21,27 @@
   (fn (form)
     (check-library-examples-shape form)
     (local examples
-      (program-doc-tests (library-modules (project-modules))))
+      (program-doc-tests (library-modules (program-modules)
+                                          (project-modules)
+                                          (list))))
     (template (do
                 (splice (library-example-definitions examples 0 (list)))))))
 
 (def library-modules
-  (fn (own)
-    (mapped-concat (fn (module)
-                     (if (loaded-module? own module)
-                       (list)
-                       (list module)))
-                   (program-modules))))
+  (fn (loaded own found)
+    (if (empty? loaded)
+      found
+      (if (next-module? own (first loaded))
+        (recur (rest loaded) (rest own) found)
+        (recur (rest loaded)
+               own
+               (concat found (list (first loaded))))))))
+
+(def next-module?
+  (fn (modules path)
+    (if (empty? modules)
+      false
+      (same-module? (first modules) path))))
 
 (def library-example-definitions
   (fn (notes index found)
@@ -74,10 +84,13 @@
   (fn (modules path)
     (if (empty? modules)
       false
-      (if (value-eq (symbol-name (first modules))
-                    (symbol-name path))
+      (if (same-module? (first modules) path)
         true
         (recur (rest modules) path)))))
+
+(def same-module?
+  (fn (module path)
+    (value-eq (symbol-name module) (symbol-name path))))
 
 (def module-doc-tests
   (fn (target context)

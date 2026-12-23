@@ -7,14 +7,14 @@ mod short_borrows;
 
 use rustc_hash::FxHashSet;
 
-use super::aliases::LetAliases;
+use super::aliases::{LetAliases, NamedClosure};
 use super::promoted_constants::PromotedConstants;
 use super::regions::LendingClosures;
 use super::signatures::SharedParameters;
 use crate::core::BindingId;
 use crate::types::{
     ClosureForms, DefinitionTable, ParameterRole, Parameterized, RecordedClosures, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedProgram,
+    TypedExprKind, TypedLambda, TypedProgram,
 };
 use borrow_sources::BorrowSources;
 use call_borrows::CallBorrows;
@@ -85,39 +85,27 @@ impl ClosureFormChoice<'_> {
     }
 
     fn mixing_lifetimes<'e>(&self, aliases: &LetAliases<'e>) -> Vec<ClosureUse<'e>> {
-        (aliases.entries())
-            .filter_map(|(_, bound)| match &bound.kind {
-                TypedExprKind::Fn(closure) => Some((bound, closure)),
-                _ => None,
+        (aliases.closures())
+            .filter(|closure| {
+                let written = self.lending_parameters(closure);
+                !(self.lending.parameters_of(closure.lambda)).is_subset(&written)
             })
-            .filter(|(bound, closure)| {
-                let written = self.lending_parameters(bound, closure);
-                !self
-                    .lending
-                    .parameters_of(closure.as_ref())
-                    .is_subset(&written)
-            })
-            .map(|(_, closure)| ClosureUse::NeedsAnyLength(closure))
+            .map(|closure| ClosureUse::NeedsAnyLength(closure.lambda))
             .collect()
     }
 
     fn lending_in(&self, aliases: &LetAliases) -> FxHashSet<BindingId> {
-        aliases
-            .entries()
-            .filter_map(|(_, bound)| match &bound.kind {
-                TypedExprKind::Fn(closure) => Some(self.lending_parameters(bound, closure)),
-                _ => None,
-            })
-            .flatten()
+        (aliases.closures())
+            .flat_map(|closure| self.lending_parameters(&closure))
             .collect()
     }
 
-    fn lending_parameters(&self, bound: &TypedExpr, closure: &TypedLambda) -> FxHashSet<BindingId> {
-        if RecordedClosures::new(self.program).includes(&bound.ty) {
+    fn lending_parameters(&self, closure: &NamedClosure) -> FxHashSet<BindingId> {
+        if RecordedClosures::new(self.program).includes(&closure.bound.ty) {
             let regions = &self.program.ownership.regions;
-            regions.of(ParameterRole::FlowsToResult, closure)
+            regions.of(ParameterRole::FlowsToResult, closure.lambda)
         } else {
-            self.lending.parameters_of(closure)
+            self.lending.parameters_of(closure.lambda)
         }
     }
 

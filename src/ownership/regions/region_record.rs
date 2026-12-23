@@ -105,7 +105,9 @@ impl RegionRecord<'_> {
         let ties = ClosureTies::new(&self.analysis, &aliases, self.definitions);
         let meeting =
             MeetingValues::in_value(self.definitions, self.program, &aliases).of(&definition.value);
-        let names = Self::names_by_closure(&aliases);
+        let names: FxHashMap<LambdaAddress, BindingId> = (aliases.closures())
+            .map(|closure| (LambdaAddress::of(closure.lambda), closure.name))
+            .collect();
         for closure in closures {
             let Some(name) = names.get(&LambdaAddress::of(closure.lambda)) else {
                 continue;
@@ -117,16 +119,6 @@ impl RegionRecord<'_> {
                 self.lending.add(definition.binding, &parameters);
             }
         }
-    }
-
-    fn names_by_closure(aliases: &LetAliases) -> FxHashMap<LambdaAddress, BindingId> {
-        aliases
-            .entries()
-            .filter_map(|(name, bound)| match &bound.kind {
-                TypedExprKind::Fn(closure) => Some((LambdaAddress::of(closure), name)),
-                _ => None,
-            })
-            .collect()
     }
 
     fn function(&mut self, function: BindingId, lambda: &TypedLambda) {

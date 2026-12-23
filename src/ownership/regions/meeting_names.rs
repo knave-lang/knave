@@ -21,16 +21,9 @@ impl MeetingNames {
             values: FxHashSet::default(),
             results: FxHashSet::default(),
             held: FxHashSet::default(),
-            closures: Self::closures(aliases),
+            closures: aliases.closures().map(|closure| closure.name).collect(),
             held_results: Placement::Alone,
         }
-    }
-
-    fn closures(aliases: &LetAliases) -> FxHashSet<BindingId> {
-        (aliases.entries())
-            .filter(|(_, bound)| matches!(bound.kind, TypedExprKind::Fn(_)))
-            .map(|(name, _)| name)
-            .collect()
     }
 
     pub(super) fn count(&self) -> usize {

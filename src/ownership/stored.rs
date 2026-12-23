@@ -3,6 +3,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::aliases::LetAliases;
+use super::body_lets::BodyLets;
 use super::callers::Callers;
 use super::held::{HeldClosures, RustTemplates};
 use super::named_callee::NamedCallee;
@@ -137,7 +138,7 @@ impl<'e> DefinitionTree<'e> {
                 _ => None,
             },
             aliases: LetAliases::in_expressions(&expressions),
-            local_functions: LetAliases::functions_in(&expressions),
+            local_functions: BodyLets::new(&expressions).functions(),
             expressions,
         }
     }

@@ -2,6 +2,7 @@ mod aliased_changes;
 mod aliases;
 mod assigned_place;
 mod binding_closures;
+mod body_lets;
 mod borrowing_lambdas;
 mod bound_closure_kinds;
 mod bound_closures;

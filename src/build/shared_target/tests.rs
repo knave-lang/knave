@@ -21,6 +21,7 @@ impl SharedTargetFixture {
     const SECOND_UNIT: &str = "bbbbbbbbbbbbbbbb";
     const DEPENDENCY: &str = "deps/libserde-cccccccccccccccc.rlib";
     const DEPENDENCY_UNIT: &str = "cccccccccccccccc";
+    const INCREMENTAL_DATA: &str = "incremental/answer-0gqmmxg59a61m";
     const FILE_BYTES: usize = 100;
     const ONE_PROGRAM_BYTES: u64 = 350;
     const LONG_AGO: Duration = Duration::from_secs(24 * 60 * 60);
@@ -30,8 +31,7 @@ impl SharedTargetFixture {
             std::env::temp_dir().join(format!("shared-target-{}-{test_name}", std::process::id()));
         fs::remove_dir_all(&root).ok();
         let fixture = Self { root };
-        fs::create_dir_all(fixture.target().join("debug/.fingerprint"))
-            .expect("the temporary directory is writable");
+        fixture.write(".cargo-lock");
         fixture
     }
 
@@ -113,6 +113,24 @@ impl SharedTargetFixture {
             maximum_bytes,
         }
         .remove_unused_output(Self::PROFILE, target_name);
+    }
+
+    fn build_with_path_crate(&self, target_name: &str, unit: &str) {
+        self.build(target_name, unit);
+        self.write("deps/libanswer-cccccccccccccccc.rlib");
+        self.write(".fingerprint/answer-cccccccccccccccc/invoked.timestamp");
+        self.write(".fingerprint/answer-cccccccccccccccc/dep-lib-answer");
+        self.wait_for_a_later_time();
+        self.write(&format!("{}/dep-graph.bin", Self::INCREMENTAL_DATA));
+        self.record(
+            target_name,
+            &self.directory_of(target_name),
+            &[Self::DEPENDENCY_UNIT],
+        );
+    }
+
+    fn holds_incremental_data(&self) -> bool {
+        self.output(Self::INCREMENTAL_DATA).exists()
     }
 
     fn holds_program(&self, target_name: &str, unit: &str) -> bool {
@@ -286,8 +304,7 @@ fn output_with_a_name_that_no_unit_has_stays() {
 #[test]
 fn output_under_a_platform_directory_goes_too() {
     let fixture = SharedTargetFixture::new("platform");
-    fs::create_dir_all(fixture.target().join("fake-platform/debug/.fingerprint"))
-        .expect("the target is writable");
+    fixture.write("../fake-platform/debug/.cargo-lock");
     let old = "../fake-platform/debug/deps/libold-eeeeeeeeeeeeeeee.rlib";
     fixture.write_long_ago(old);
     fixture.sweep();
@@ -392,6 +409,54 @@ fn a_program_that_passes_the_limit_alone_stays_while_it_is_built_next() {
     fixture.sweep_before_building(SharedTargetFixture::FIRST, 0);
     assert!(fixture.holds_first());
     assert!(fixture.output(SharedTargetFixture::DEPENDENCY).exists());
+}
+
+#[test]
+fn incremental_data_of_a_path_crate_stays_with_a_program_that_uses_it() {
+    let fixture = SharedTargetFixture::new("incremental_kept");
+    fixture.build_with_path_crate(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.sweep();
+    assert!(fixture.holds_incremental_data());
+}
+
+#[test]
+fn incremental_data_of_a_path_crate_goes_with_the_programs_that_used_it() {
+    let fixture = SharedTargetFixture::new("incremental_gone");
+    fixture.build_with_path_crate(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.delete_project(SharedTargetFixture::FIRST);
+    fixture.sweep();
+    assert!(!fixture.holds_incremental_data());
+}
+
+#[test]
+fn incremental_data_of_a_path_crate_counts_toward_the_limit() {
+    let fixture = SharedTargetFixture::new("incremental_counted");
+    fixture.build_with_path_crate(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    let crate_bytes = 300;
+    fixture.sweep_to(SharedTargetFixture::ONE_PROGRAM_BYTES + crate_bytes);
+    assert!(!fixture.holds_first());
+    assert!(!fixture.holds_incremental_data());
+}
+
+#[test]
+fn incremental_data_belongs_to_the_last_crate_that_started_before_it() {
+    let fixture = SharedTargetFixture::new("incremental_writer");
+    fixture.build_with_path_crate(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.wait_for_a_later_time();
+    fixture.write(".fingerprint/answer-dddddddddddddddd/invoked.timestamp");
+    fixture.write(".fingerprint/answer-dddddddddddddddd/dep-lib-answer");
+    fixture.build(
+        SharedTargetFixture::SECOND,
+        SharedTargetFixture::SECOND_UNIT,
+    );
+    fixture.record(
+        SharedTargetFixture::SECOND,
+        &fixture.directory_of(SharedTargetFixture::SECOND),
+        &["dddddddddddddddd"],
+    );
+    fixture.delete_project(SharedTargetFixture::FIRST);
+    fixture.sweep();
+    assert!(!fixture.holds_incremental_data());
 }
 
 #[test]

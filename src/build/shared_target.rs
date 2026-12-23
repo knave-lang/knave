@@ -1,3 +1,4 @@
+mod crate_invocations;
 mod output_group;
 mod output_inventory;
 mod output_name;

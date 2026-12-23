@@ -46,9 +46,7 @@ struct CargoReport<'m> {
 impl<'w> CargoCompiler<'w> {
     const CARGO: &'static str = "cargo";
     const TARGET_VARIABLE: &'static str = "CARGO_TARGET_DIR";
-    const BUILD_VARIABLE: &'static str = "CARGO_BUILD_BUILD_DIR";
     const INCREMENTAL_VARIABLE: &'static str = "CARGO_INCREMENTAL";
-    const INCREMENTAL_OFF: &'static str = "0";
     const USER_TARGET_VARIABLES: [&'static str; 2] = ["CARGO_TARGET_DIR", "CARGO_BUILD_TARGET_DIR"];
     const TARGET_DIRECTORY: &'static str = "target";
     const TARGET_LOCKS: [&'static str; 2] = [
@@ -180,9 +178,7 @@ impl<'w> CargoCompiler<'w> {
         let user_choice = env::var_os(Self::INCREMENTAL_VARIABLE);
         command
             .args(self.plan.incremental_flags(user_choice.as_deref()))
-            .env(Self::TARGET_VARIABLE, shared.root())
-            .env(Self::BUILD_VARIABLE, shared.root())
-            .env(Self::INCREMENTAL_VARIABLE, Self::INCREMENTAL_OFF);
+            .env(Self::TARGET_VARIABLE, shared.root());
     }
 
     fn watched(&self, command: &mut Command) -> io::Result<Output> {

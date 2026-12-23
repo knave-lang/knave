@@ -1,7 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use super::crate_invocations::CrateInvocations;
 use super::output_group::OutputGroup;
 use super::output_name::OutputName;
 use super::profile_directory::ProfileDirectory;
@@ -12,6 +13,7 @@ pub struct OutputInventory {
     groups: BTreeMap<String, OutputGroup>,
     keys_by_program: BTreeMap<String, BTreeSet<String>>,
     keys_by_package: BTreeMap<String, BTreeSet<String>>,
+    incremental_keys_by_unit: BTreeMap<String, BTreeSet<String>>,
     temporary_keys: BTreeSet<String>,
 }
 
@@ -55,6 +57,15 @@ impl OutputInventory {
             .collect()
     }
 
+    pub fn incremental_keys(&self, units: &BTreeSet<String>) -> BTreeSet<String> {
+        units
+            .iter()
+            .filter_map(|unit| self.incremental_keys_by_unit.get(unit))
+            .flatten()
+            .cloned()
+            .collect()
+    }
+
     pub fn temporary_keys_younger_than(&self, age: Duration) -> BTreeSet<String> {
         self.temporary_keys
             .iter()
@@ -81,9 +92,9 @@ impl OutputInventory {
         for path in profile.compiler_temporaries() {
             self.add_temporary(path);
         }
+        let invocations = CrateInvocations::of(profile);
         for path in profile.incremental_data() {
-            let key = path.to_string_lossy().into_owned();
-            self.group(&key).add_unmeasured(path);
+            self.add_incremental_data(invocations.writer_of(&path), &path);
         }
     }
 
@@ -112,6 +123,18 @@ impl OutputInventory {
         let key = path.to_string_lossy().into_owned();
         self.group(&key).add_whole(path);
         self.temporary_keys.insert(key);
+    }
+
+    fn add_incremental_data(&mut self, writer: Option<&str>, path: &Path) {
+        let key = path.to_string_lossy().into_owned();
+        let Some(unit) = writer else {
+            return self.group(&key).add_unmeasured(path.to_path_buf());
+        };
+        self.group(&key).add_whole(path.to_path_buf());
+        self.incremental_keys_by_unit
+            .entry(unit.to_string())
+            .or_default()
+            .insert(key);
     }
 
     fn claim(&mut self, programs: Vec<String>, key: &str) {

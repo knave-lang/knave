@@ -925,8 +925,8 @@ exit 101
 
     fn leave_old_output(target: &Path) -> Vec<PathBuf> {
         let a_month = Duration::from_secs(30 * 24 * 60 * 60);
-        fs::create_dir_all(target.join("debug/.fingerprint"))
-            .expect("the sandbox accepts directories");
+        fs::create_dir_all(target.join("debug")).expect("the sandbox accepts directories");
+        fs::write(target.join("debug/.cargo-lock"), "").expect("the sandbox accepts files");
         Self::OLD_OUTPUT
             .iter()
             .map(|name| {
@@ -951,6 +951,17 @@ exit 101
         fs::File::open(path)
             .and_then(|file| file.set_modified(time))
             .expect("the sandbox sets times");
+    }
+
+    fn assert_a_user_build_dir_took_the_crates(&self, build_directory: &Path) {
+        assert!(build_directory.join("debug/deps").is_dir());
+        assert!(!self.shared_target().join("debug/deps").exists());
+        let programs: Vec<String> = self
+            .shared_names("debug")
+            .into_iter()
+            .filter(|name| name.starts_with("app-") && !name.ends_with(".d"))
+            .collect();
+        assert_eq!(programs.len(), 1, "{programs:?}");
     }
 
     fn assert_an_old_dependency_stays(self) {
@@ -12462,8 +12473,20 @@ fn projects_in_deleted_directories_leave_one_program_in_the_shared_target() {
     let programs = sandbox.programs_in_the_shared_target();
     assert_eq!(programs.len(), 1, "{programs:?}");
     assert_eq!(sandbox.built_libraries_of("answer"), 1);
-    let incremental = fs::read_dir(sandbox.shared_target().join("debug/incremental"));
-    assert_eq!(incremental.map_or(0, Iterator::count), 0);
+}
+
+#[test]
+fn path_crates_in_deleted_directories_leave_the_incremental_data_of_one_build() {
+    let sandbox = Sandbox::admitted("crate_deleted_path_crates");
+    for copy in ["first-copy", "second-copy", "third-copy"] {
+        sandbox
+            .build_in_a_copy_of_the_crates(copy)
+            .assert_exit_code(0);
+        sandbox.delete_directory(copy);
+    }
+    let data = sandbox.shared_names("debug/incremental");
+    assert_eq!(data.len(), 1, "{data:?}");
+    assert!(data[0].starts_with("answer-"), "{data:?}");
 }
 
 #[test]
@@ -12498,6 +12521,23 @@ fn an_unchanged_build_of_the_older_of_two_programs_past_the_limit_keeps_its_crat
         .assert_exit_code(0);
     let left = sandbox.built_crate_files();
     assert!(built.iter().all(|file| left.contains(file)), "{left:?}");
+}
+
+#[test]
+fn a_user_choice_of_incremental_compilation_reaches_a_path_crate() {
+    let sandbox = Sandbox::admitted("crate_incremental_choice");
+    let build = |copy, arguments: &[&str], choice| {
+        let environment = [(Sandbox::INCREMENTAL_VARIABLE, Path::new(choice))];
+        sandbox
+            .build_in_a_copy_of_the_crates_with(copy, arguments, &environment)
+            .assert_exit_code(0);
+    };
+    build("off-copy", &["build"], "0");
+    assert!(sandbox.shared_names("debug/incremental").is_empty());
+    build("on-copy", &["build", "--release"], "1");
+    let data = sandbox.shared_names("release/incremental");
+    assert_eq!(data.len(), 1, "{data:?}");
+    assert!(data[0].starts_with("answer-"), "{data:?}");
 }
 
 #[test]
@@ -12560,16 +12600,32 @@ fn an_old_dependency_whose_files_have_no_hash_stays_while_a_project_uses_it() {
 }
 
 #[test]
-fn a_user_cargo_build_dir_keeps_no_output_out_of_the_shared_target() {
-    let sandbox = Sandbox::admitted("crate_own_build_dir").with_fixture_tree("crates");
+fn a_user_cargo_build_dir_keeps_its_output_and_the_shared_target_stays_bounded() {
+    let sandbox = Sandbox::admitted("crate_own_build_dir");
     let own_build = sandbox.directory.join("own-build");
-    let mut command = sandbox.command(Path::new(Sandbox::COMPILER), &["build"]);
-    command
-        .current_dir(sandbox.directory.join("app"))
-        .env("CARGO_BUILD_BUILD_DIR", &own_build);
-    Outcome::of(&mut command).assert_exit_code(0);
-    assert!(!own_build.exists());
-    assert_eq!(sandbox.programs_in_the_shared_target().len(), 1);
+    let old_output = Sandbox::leave_old_output(&own_build);
+    for copy in ["first-copy", "second-copy", "third-copy"] {
+        let environment = [("CARGO_BUILD_BUILD_DIR", own_build.as_path())];
+        sandbox
+            .build_in_a_copy_of_the_crates_with(copy, &["build"], &environment)
+            .assert_exit_code(0);
+        sandbox.delete_directory(copy);
+    }
+    assert!(old_output.iter().all(|path| path.exists()));
+    sandbox.assert_a_user_build_dir_took_the_crates(&own_build);
+}
+
+#[test]
+fn a_build_dir_in_a_cargo_config_file_reaches_cargo() {
+    let sandbox = Sandbox::admitted("crate_config_build_dir").with_file(
+        ".cargo/config.toml",
+        "[build]\nbuild-dir = \"config-build\"\n",
+    );
+    sandbox
+        .build_in_a_copy_of_the_crates("copy")
+        .assert_exit_code(0);
+    let config_build = sandbox.directory.join("config-build");
+    sandbox.assert_a_user_build_dir_took_the_crates(&config_build);
 }
 
 #[test]

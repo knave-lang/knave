@@ -20,9 +20,15 @@ impl ProfileDirectory {
         let platform_profiles = children.iter().flat_map(|child| Self::entries(child));
         platform_profiles
             .chain(children.iter().cloned())
-            .filter(|path| path.join(Self::FINGERPRINTS).is_dir())
             .map(|path| Self { path })
+            .filter(Self::is_used_by_cargo)
             .collect()
+    }
+
+    fn is_used_by_cargo(&self) -> bool {
+        Self::CARGO_LOCKS
+            .iter()
+            .any(|lock| self.path.join(lock).is_file())
     }
 
     pub fn lock_all(profiles: &[Self]) -> Option<Vec<FileLock>> {
@@ -42,6 +48,10 @@ impl ProfileDirectory {
             .iter()
             .flat_map(|directory| Self::entries(&self.path.join(directory)))
             .collect()
+    }
+
+    pub fn fingerprints(&self) -> Vec<PathBuf> {
+        Self::entries(&self.path.join(Self::FINGERPRINTS))
     }
 
     pub fn compiler_temporaries(&self) -> Vec<PathBuf> {
@@ -69,7 +79,7 @@ impl ProfileDirectory {
             .into_owned()
     }
 
-    fn entries(directory: &Path) -> Vec<PathBuf> {
+    pub fn entries(directory: &Path) -> Vec<PathBuf> {
         fs::read_dir(directory)
             .into_iter()
             .flatten()

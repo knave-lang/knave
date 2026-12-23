@@ -83,6 +83,8 @@ impl OutputSweep {
         let mut dependencies = self.inventory.dependency_keys(record);
         dependencies.retain(|key| !program.contains(key));
         self.dropped.extend(program);
+        self.dropped
+            .extend(self.inventory.incremental_keys(&dependencies));
         if dependencies.is_subset(&self.kept) || !self.fits(&dependencies) {
             self.drop_record(record, dependencies);
         } else {
@@ -92,6 +94,7 @@ impl OutputSweep {
 
     fn used_keys(&self, record: &ProgramRecord) -> BTreeSet<String> {
         let mut keys = self.inventory.dependency_keys(record);
+        keys.extend(self.inventory.incremental_keys(&keys));
         keys.extend(self.inventory.program_keys(record));
         keys
     }

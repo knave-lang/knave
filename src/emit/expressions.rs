@@ -25,9 +25,9 @@ use super::lifted_statement_writer::LiftedStatementWriter;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
+use super::matches_call::MatchesCall;
 use super::number_literal::NumberLiteral;
 use super::operator::{RustOperator, Side};
-use super::pattern_guard::PatternGuard;
 use super::pattern_shape::{PatternEmission, PatternShape};
 use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
@@ -778,7 +778,7 @@ impl<'a> ExpressionEmitter<'a> {
         let expression = position.peel_expression(&name);
         let guard = position.guard_expression(&name, guard_box);
         let inner = self.shape(pattern, position, GuardBox::Nested);
-        let guard_condition = PatternGuard::new(&inner).matches(&guard);
+        let guard_condition = MatchesCall::new(&inner).matches(&guard);
         let mut prologue = Vec::new();
         let destructure = match Self::needs_prologue(pattern) {
             true => {

@@ -13,7 +13,6 @@ use super::field_trait_items::FieldTraitItems;
 use super::fragment::{Code, Fragment};
 use super::fresh_lifetimes::FreshLifetimes;
 use super::generic_callees::GenericCallees;
-use super::generic_declarations::GenericDeclarations;
 use super::item_info::ItemInfo;
 use super::item_kind::ItemKind;
 use super::item_lifetimes::ItemLifetimes;
@@ -33,6 +32,7 @@ use super::structural_impls::StructuralImpls;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unlent_parameters::UnlentParameters;
 use super::untied_borrows::{ShownMethod, UntiedBorrows};
+use super::written_generics::WrittenGenerics;
 use crate::core::{BindingId, ModuleId, StructDerives};
 use crate::diagnostic::Diagnostic;
 use crate::ownership::{
@@ -534,7 +534,7 @@ impl<'a> ItemEmitter<'a> {
                 let types = RustTypes::new(self.program, self.plan, self.types, module);
                 let scope = LifetimeScope::default().with_elided(lifetime.clone());
                 let type_name = types.show_in(&implementor, TypePosition::Signature, &scope);
-                let declared = GenericDeclarations::new(self.program, self.types, &types)
+                let declared = WrittenGenerics::new(self.program, self.types, &types)
                     .of_implementor(&params, &implementor);
                 let lifetimes: Vec<String> = lifetime.iter().cloned().collect();
                 (type_name, Self::with_lifetimes(&lifetimes, declared))
@@ -940,7 +940,7 @@ impl<'a> ItemEmitter<'a> {
             _ => String::new(),
         };
         let literal_generics = LiteralGenerics::of(&definition.value);
-        let declarations = GenericDeclarations::new(self.program, self.types, &types);
+        let declarations = WrittenGenerics::new(self.program, self.types, &types);
         let mut lifetimes = self.declared_lifetimes(inferred.as_deref(), &written);
         lifetimes.extend(opaque_lifetimes.issued());
         let generics = Self::with_lifetimes(

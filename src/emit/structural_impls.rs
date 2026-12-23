@@ -5,11 +5,11 @@ use knave_expand::mangle::NameMangler;
 
 use super::emitted_types::EmittedTypes;
 use super::fragment::Fragment;
-use super::generic_declarations::GenericDeclarations;
 use super::item_lifetimes::ItemLifetimes;
 use super::items::ItemEmitter;
 use super::plan::EmitPlan;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::written_generics::WrittenGenerics;
 use crate::core::{BindingArena, BindingId, ModuleId, ModulePath, StructuralKey, StructuralValues};
 use crate::types::{
     Bound, BoxedPayload, GenericParam, PayloadPosition, StructuralTrait, StructuralUse, Type,
@@ -279,7 +279,7 @@ impl<'a> StructuralImpls<'a> {
                 ..param.clone()
             })
             .collect();
-        let declared = GenericDeclarations::new(self.program, self.types, types)
+        let declared = WrittenGenerics::new(self.program, self.types, types)
             .of_implementor(&bounded, &Self::implementor(implemented));
         let lifetimes: Vec<String> = self.implementor_lifetime(implemented).into_iter().collect();
         ItemEmitter::with_lifetimes(&lifetimes, declared)

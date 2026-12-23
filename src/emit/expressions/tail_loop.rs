@@ -3,8 +3,8 @@ use rustc_hash::FxHashSet;
 use super::{ArgumentRole, BoxPosition, ExpressionEmitter, LoopExit};
 use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
-use crate::emit::generic_declarations::GenericDeclarations;
 use crate::emit::type_context::TypeContext;
+use crate::emit::written_generics::WrittenGenerics;
 use crate::types::{
     TailCalls, Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
@@ -445,7 +445,7 @@ impl ExpressionEmitter<'_> {
             return None;
         };
         let types = self.types();
-        if !GenericDeclarations::new(self.program, self.types, &types).is_number(ty) {
+        if !WrittenGenerics::new(self.program, self.types, &types).is_number(ty) {
             return None;
         }
         let template = self.called_templates().of_definition(binding, &callee.ty)?;

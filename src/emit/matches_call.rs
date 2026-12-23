@@ -1,11 +1,11 @@
 use super::fragment::Code;
 use super::pattern_shape::PatternShape;
 
-pub(super) struct PatternGuard<'a> {
+pub(super) struct MatchesCall<'a> {
     shape: &'a PatternShape,
 }
 
-impl<'a> PatternGuard<'a> {
+impl<'a> MatchesCall<'a> {
     pub(super) fn new(shape: &'a PatternShape) -> Self {
         Self { shape }
     }

@@ -5,14 +5,14 @@ use super::runtime_supertraits::RuntimeSupertraits;
 use super::types::RustTypes;
 use crate::types::{Bound, GenericId, GenericParam, Scheme, TraitTable, Type, TypedProgram};
 
-pub(super) struct GenericDeclarations<'t, 'a> {
+pub(super) struct WrittenGenerics<'t, 'a> {
     program: &'a TypedProgram,
     traits: &'a TraitTable,
     emitted: EmittedTypes<'a>,
     types: &'t RustTypes<'a>,
 }
 
-impl<'t, 'a> GenericDeclarations<'t, 'a> {
+impl<'t, 'a> WrittenGenerics<'t, 'a> {
     const MAYBE_UNSIZED: &'static str = "?Sized";
     const SIZED_TRAITS: [&'static str; 3] = ["Clone", "Copy", "Default"];
     const PREDICATE_SUBJECT: &'static str = "{0}";

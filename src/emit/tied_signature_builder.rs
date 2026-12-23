@@ -2,7 +2,6 @@ use rustc_hash::FxHashSet;
 
 use super::emitted_types::EmittedTypes;
 use super::fresh_lifetimes::FreshLifetimes;
-use super::generic_declarations::GenericDeclarations;
 use super::helper_generics::HelperGenerics;
 use super::literal_generics::LiteralGenerics;
 use super::local_closures::LocalClosures;
@@ -10,6 +9,7 @@ use super::nested_generics::NestedGenerics;
 use super::signature_parts::SignatureParts;
 use super::tied_signature::TiedSignature;
 use super::types::{LifetimeScope, RustTypes, SelfNames, TypePosition};
+use super::written_generics::WrittenGenerics;
 use crate::core::{BindingId, ClosureKind};
 use crate::types::{
     OpaqueTypes, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedProgram,
@@ -190,7 +190,7 @@ impl<'a> TiedSignatureBuilder<'a> {
 
     fn generics(&self, closure: &TypedExpr) -> HelperGenerics {
         let params = NestedGenerics::of(self.program, &closure.ty);
-        let bounds = GenericDeclarations::new(self.program, self.emitted, &self.helper_types);
+        let bounds = WrittenGenerics::new(self.program, self.emitted, &self.helper_types);
         let names = |types: &RustTypes| params.iter().map(|param| types.name_of(param)).collect();
         HelperGenerics::new(
             bounds.each(&params, &closure.ty, &LiteralGenerics::of(closure)),

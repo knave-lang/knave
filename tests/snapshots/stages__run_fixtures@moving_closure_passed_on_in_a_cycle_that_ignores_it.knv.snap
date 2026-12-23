@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/moving_closure_passed_on_in_a_cycle_that_ignores_it.knv
+---
+3

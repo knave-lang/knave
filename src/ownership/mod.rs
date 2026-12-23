@@ -77,6 +77,7 @@ mod moved_captures;
 mod moved_definition_problems;
 mod moved_place;
 mod moved_use;
+mod moved_use_help;
 mod moved_value_problems;
 mod moved_values;
 mod moves;

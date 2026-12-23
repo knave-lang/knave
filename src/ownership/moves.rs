@@ -4,7 +4,6 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bound_closure_kinds::BoundClosureKinds;
 use super::bound_field_moves::BoundFieldMoves;
-use super::captured_use::CapturedUse;
 use super::closure_results::ClosureResults;
 use super::deferred_closure_locals::DeferredClosureLocals;
 use super::lambda_parameters::LambdaParameters;
@@ -13,14 +12,14 @@ use super::moved_captures::MovedCaptures;
 use super::moved_definition_problems::MovedDefinitionProblems;
 use super::moved_place::MovedPlace;
 use super::moved_use::MovedUse;
-use super::moved_value_problems::{CopyBound, MovedValueProblems};
+use super::moved_use_help::MovedUseHelp;
+use super::moved_value_problems::MovedValueProblems;
 use super::moved_values::{FieldPath, MoveSite, MovedValues};
 use super::moving_read::MovingRead;
 use super::mutation::ChangedValues;
 use super::owned_bindings::OwnedBindings;
 use super::owned_closures::OwnedClosures;
 use super::pending_diagnostic::PendingDiagnostic;
-use super::problems::OwnershipProblems;
 use super::read_usage::ReadUsage;
 use super::repeats::{NextPass, RepeatingBody};
 use super::stored_definitions::StoredDefinitions;
@@ -470,25 +469,15 @@ impl<'a> MoveChecker<'a> {
     }
 
     fn use_after_move_diagnostic(&self, moved_use: &MovedUse) -> Diagnostic {
-        let moved = self.moved_value(moved_use);
-        if let Some(captured) = CapturedUse::of(moved_use, &self.changed) {
-            return captured.explained(moved);
+        MovedUseHelp {
+            copy: &self.copy,
+            bindings: self.bindings,
+            generics: self.generics,
+            pipelines: self.pipelines,
+            parameters: &self.parameters,
+            changed: &self.changed,
         }
-        if let Some(diagnostic) = self.bound_help(moved_use, &moved) {
-            return diagnostic;
-        }
-        let place = moved_use.place;
-        self.ownership_help(place.root, place.root_type, &moved)
-            .unwrap_or_else(|| self.reuse_help(moved, moved_use))
-    }
-
-    fn reuse_help(&self, moved: Diagnostic, moved_use: &MovedUse) -> Diagnostic {
-        let name = self.bindings.get(moved_use.place.root).name();
-        if self.pipelines.is_pipeline(moved_use.place.root_type) {
-            return OwnershipProblems::pipeline_help(moved, name);
-        }
-        let site = moved_use.site;
-        MovedValueProblems::reuse_suggestions(moved, site, name)
+        .explained(moved_use, self.moved_value(moved_use))
     }
 
     fn moved_value(&self, moved_use: &MovedUse) -> Diagnostic {
@@ -499,48 +488,6 @@ impl<'a> MoveChecker<'a> {
         } else {
             MovedValueProblems::use_after_move(moved_place, moved_use.spans())
         }
-    }
-
-    fn bound_help(&self, moved_use: &MovedUse, moved: &Diagnostic) -> Option<Diagnostic> {
-        let place = moved_use.place;
-        if matches!(place.root_type, Type::Function(..)) {
-            return Some(OwnershipProblems::closure_move_help(moved.clone()));
-        }
-        let Some(Type::Generic(generic)) = place.pair_part_type() else {
-            return None;
-        };
-        if !self.parameters.contains(place.root) {
-            return None;
-        }
-        let parameter = self.generics.get(generic)?;
-        let bound = CopyBound {
-            parameter: &parameter.name,
-            copy_trait: self.copy.copy_trait_name(self.bindings),
-        };
-        let name = self.bindings.get(place.root).name();
-        Some(MovedValueProblems::missing_copy_bound(
-            moved_use.site.moved_place(name),
-            &bound,
-            moved_use.spans(),
-        ))
-    }
-
-    fn ownership_help(
-        &self,
-        binding: BindingId,
-        ty: &Type,
-        moved: &Diagnostic,
-    ) -> Option<Diagnostic> {
-        if matches!(ty, Type::Mut(_, _)) {
-            return Some(OwnershipProblems::mut_parameter_move_help(moved.clone()));
-        }
-        if self.changed.is_changed(binding) {
-            return Some(OwnershipProblems::changed_value_help(moved.clone()));
-        }
-        if self.parameters.contains(binding) && self.changed.is_recursive_argument(binding) {
-            return Some(OwnershipProblems::recursive_parameter_help(moved.clone()));
-        }
-        None
     }
 
     fn record_use(&mut self, binding: BindingId, read: &TypedExpr, usage: ReadUsage) {

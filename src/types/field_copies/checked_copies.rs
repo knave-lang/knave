@@ -1,7 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::copies::FieldCopies;
 use super::copy_key::CopyKey;
-use super::field_copies::FieldCopies;
 use crate::core::BindingId;
 use crate::types::typed::{TypedDefinition, TypedModule};
 

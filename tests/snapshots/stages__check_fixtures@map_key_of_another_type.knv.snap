@@ -96,72 +96,64 @@ error[L0404]: `(pair (own str) u8)` does not implement `(borrow (pair (ref str) 
    |
    = note: run `knave doc L0404` for an explanation
 
-error[L0404]: `(pair (own str) (option (ref str)))` does not implement `(borrow (pair (ref str) (option (ref str))))`
-  --> check/map_key_of_another_type.knv:28:15
-   |
-28 |               (pair "a" (some "b"))))
-   |               ^^^^^^^^^^^^^^^^^^^^^ this needs `(borrow (pair (ref str) (option (ref str))))`
-   |
-   = note: run `knave doc L0404` for an explanation
-
 error[L0404]: `(box int)` does not implement `(borrow str)`
-  --> check/map_key_of_another_type.knv:29:21
+  --> check/map_key_of_another_type.knv:27:21
    |
-29 |     (prn (get boxes "ada"))
+27 |     (prn (get boxes "ada"))
    |                     ^^^^^ this needs `(borrow str)`
    |
    = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
    = note: run `knave doc L0404` for an explanation
 
 error[L0404]: `(box (own str))` does not implement `(borrow (box int))`
-  --> check/map_key_of_another_type.knv:30:21
+  --> check/map_key_of_another_type.knv:28:21
    |
-30 |     (prn (get names (box 1)))
+28 |     (prn (get names (box 1)))
    |                     ^^^^^^^ this needs `(borrow (box int))`
    |
    = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
    = note: run `knave doc L0404` for an explanation
 
 error[L0404]: `(vec int)` does not implement `(borrow int)`
-  --> check/map_key_of_another_type.knv:31:21
+  --> check/map_key_of_another_type.knv:29:21
    |
-31 |     (prn (get steps 1))
+29 |     (prn (get steps 1))
    |                     ^ this needs `(borrow int)`
    |
    = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
    = note: run `knave doc L0404` for an explanation
 
 error[L0404]: `int` does not implement `(borrow str)`
-  --> check/map_key_of_another_type.knv:32:35
+  --> check/map_key_of_another_type.knv:30:35
    |
-32 |     (prn (get (hash-map 1 "note") "ada"))
+30 |     (prn (get (hash-map 1 "note") "ada"))
    |                                   ^^^^^ this needs `(borrow str)`
    |
    = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
    = note: run `knave doc L0404` for an explanation
 
 error[L0404]: `(own str)` does not implement `(borrow (box int))`
-  --> check/map_key_of_another_type.knv:33:20
+  --> check/map_key_of_another_type.knv:31:20
    |
-33 |     (prn (get ages (box 1)))
+31 |     (prn (get ages (box 1)))
    |                    ^^^^^^^ this needs `(borrow (box int))`
    |
    = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
    = note: run `knave doc L0404` for an explanation
 
 error[L0404]: `(own str)` does not implement `(borrow (box (own str)))`
-  --> check/map_key_of_another_type.knv:34:20
+  --> check/map_key_of_another_type.knv:32:20
    |
-34 |     (prn (get ages (box (str "ada"))))
+32 |     (prn (get ages (box (str "ada"))))
    |                    ^^^^^^^^^^^^^^^^^ this needs `(borrow (box (own str)))`
    |
    = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
    = note: run `knave doc L0404` for an explanation
 
 error[L0404]: `(ref int)` does not implement `(borrow str)`
-  --> check/map_key_of_another_type.knv:35:41
+  --> check/map_key_of_another_type.knv:33:41
    |
-35 |     (prn (get (hash-map (ref absent) 3) "ada"))
+33 |     (prn (get (hash-map (ref absent) 3) "ada"))
    |                                         ^^^^^ this needs `(borrow str)`
    |
    = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)

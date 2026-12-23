@@ -47,6 +47,7 @@ mod passed_argument;
 mod passed_query;
 mod pattern_match;
 mod propagation;
+mod query_literals;
 mod recurrence;
 mod sequence;
 mod slice_get;
@@ -93,9 +94,9 @@ pub(super) use capabilities::{
     StructConstructionTyping, StructDeclarations, StructUpdateTyping, SyntheticCallSteps,
     SyntheticCalls, TemplateSchemes, TextViewing, TraitSatisfaction, TryConversions, TrySources,
     TryTargets, TypeArguments, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
-    TypeUnification, UnknownResolution, Unknowns, UpdateBounds, VariableTyping, VariantArms,
-    VariantOwners, VariantSites, VectorBases, VectorPushTyping, VectorShapes, VectorWriteTyping,
-    WholePlaceWriteTyping, WriteCollectionTyping,
+    TypeUnification, UnificationTrials, UnknownResolution, Unknowns, UpdateBounds, VariableTyping,
+    VariantArms, VariantOwners, VariantSites, VectorBases, VectorPushTyping, VectorShapes,
+    VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
 };
 pub(super) use closure_literal::ClosureLiteral;
 pub(super) use collection_iteration::CollectionIteration;

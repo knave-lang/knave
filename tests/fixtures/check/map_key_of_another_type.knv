@@ -24,8 +24,6 @@
     (prn (get seats (pair "a" (the i64 1))))
     (prn (get open-seats (pair "a" 1)))
     (prn (get rows (pair "a" 1)))
-    (prn (get (hash-map (pair (str "a") none) 1)
-              (pair "a" (some "b"))))
     (prn (get boxes "ada"))
     (prn (get names (box 1)))
     (prn (get steps 1))

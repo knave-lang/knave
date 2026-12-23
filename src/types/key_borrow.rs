@@ -20,6 +20,10 @@ impl KeyBorrow {
         self.argument.referent()
     }
 
+    pub(super) fn is_of_a_type_parameter(&self) -> bool {
+        matches!(self.key, Type::Generic(_)) || matches!(self.query(), Type::Generic(_))
+    }
+
     pub(super) fn is_decided(&self) -> bool {
         !self.key.is_unknown() && !self.query().is_unknown()
     }

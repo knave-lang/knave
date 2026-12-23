@@ -47,8 +47,8 @@ impl RuleTarget {
 
     pub fn call(&self, rule: Form, entries: RuleEntries, step_limit: u64) -> RuleCall {
         let entry = match self.entry {
-            TargetEntry::Definition => entries.check,
-            TargetEntry::Module => entries.check_module,
+            TargetEntry::Definition => entries.check(),
+            TargetEntry::Module => entries.check_module(),
         };
         RuleCall {
             entry,

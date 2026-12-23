@@ -125,7 +125,7 @@ mod tests {
 
         fn check(&self) -> Value {
             self.host()
-                .global_value(self.rules.entries().check, self.definition())
+                .global_value(self.rules.entries().check(), self.definition())
                 .expect("the entry evaluates")
         }
 
@@ -192,14 +192,14 @@ mod tests {
     fn a_rule_program_decodes_no_definition_until_a_rule_reads_one() {
         let rules = RuleProgram::of_built_prelude();
         assert!(rules.decoded.borrow().is_empty());
-        RuleProgramFixture::definition(&rules, rules.entries().check);
+        RuleProgramFixture::definition(&rules, rules.entries().check());
         assert_eq!(rules.decoded.borrow().len(), 1);
     }
 
     #[test]
     fn two_reads_of_a_rule_definition_share_one_decoded_value() {
         let rules = RuleProgram::of_built_prelude();
-        let check = rules.entries().check;
+        let check = rules.entries().check();
         let first = RuleProgramFixture::definition(&rules, check);
         let second = RuleProgramFixture::definition(&rules, check);
         assert!(Rc::ptr_eq(&first, &second));
@@ -208,7 +208,7 @@ mod tests {
     #[test]
     fn a_name_outside_the_rules_is_refused_where_the_rule_reads_it() {
         let rules = RuleProgram::of_built_prelude();
-        let entry = RuleProgramFixture::definition(&rules, rules.entries().check);
+        let entry = RuleProgramFixture::definition(&rules, rules.entries().check());
         let outside = BindingId::from_index(u32::MAX);
         let Err(problem) = rules.global(outside, entry.span()) else {
             panic!("no rule defines the binding");

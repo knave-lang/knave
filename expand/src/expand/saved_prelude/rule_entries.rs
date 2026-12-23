@@ -2,11 +2,11 @@ use crate::core::{BindingArena, BindingId, CoreModule};
 
 #[derive(Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct RuleEntries {
-    pub check: BindingId,
-    pub check_module: BindingId,
-    pub kept: BindingId,
-    pub names: BindingId,
-    pub tests: BindingId,
+    check: BindingId,
+    check_module: BindingId,
+    kept: BindingId,
+    names: BindingId,
+    tests: BindingId,
 }
 
 impl RuleEntries {
@@ -29,6 +29,26 @@ impl RuleEntries {
             names: export_named(Self::NAMES),
             tests: export_named(Self::TESTS),
         }
+    }
+
+    pub fn check(&self) -> BindingId {
+        self.check
+    }
+
+    pub fn check_module(&self) -> BindingId {
+        self.check_module
+    }
+
+    pub fn kept(&self) -> BindingId {
+        self.kept
+    }
+
+    pub fn names(&self) -> BindingId {
+        self.names
+    }
+
+    pub fn tests(&self) -> BindingId {
+        self.tests
     }
 
     pub fn bindings(&self) -> [BindingId; 5] {

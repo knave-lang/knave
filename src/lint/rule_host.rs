@@ -47,12 +47,12 @@ impl<'h> RuleHost<'h> {
     }
 
     pub fn rule_names(&mut self, span: Span) -> Result<Vec<Form>, Diagnostic> {
-        let names = self.global_value(self.rules.entries().names, span)?;
+        let names = self.global_value(self.rules.entries().names(), span)?;
         ListedNames::of_entry(RuleEntries::NAMES, &names, span)
     }
 
     pub fn test_functions(&mut self, notes: Value, span: Span) -> Result<Vec<Form>, Diagnostic> {
-        let tests = self.global_value(self.rules.entries().tests, span)?;
+        let tests = self.global_value(self.rules.entries().tests(), span)?;
         let functions =
             Interpreter::new(self, span, StepBudget::full()).call(&tests, vec![notes], span)?;
         ListedNames::of_entry(RuleEntries::TESTS, &functions, span)
@@ -84,7 +84,7 @@ impl<'h> RuleHost<'h> {
         let span = binder.span();
         let budget = StepBudget::full();
         budget.set_limit(step_limit);
-        let kept = self.global_value(self.rules.entries().kept, span)?;
+        let kept = self.global_value(self.rules.entries().kept(), span)?;
         let answer =
             Interpreter::new(self, span, budget).call(&kept, vec![Value::Form(binder)], span)?;
         Ok(matches!(answer, Value::Bool(true)))

@@ -2,7 +2,7 @@ use super::holdings::Holdings;
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
-use super::returned_from::{AbsentGenerics, ReturnedFrom, UnnamedLoans};
+use super::returned_from::{ResultHolder, ReturnedFrom, UnnamedLoans};
 use super::returned_holdings::ReturnedHoldings;
 use crate::types::{
     PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLambda,
@@ -102,7 +102,8 @@ impl<'c> CallSite<'c> {
     }
 
     fn returned_from(&self, position: usize) -> Option<ReturnedFrom<'c>> {
-        if self.kept_arguments.contains(&position) {
+        let holder = self.result_holder();
+        if holder != ResultHolder::Iterator && self.kept_arguments.contains(&position) {
             return None;
         }
         let Type::Function(_, parameters, result) =
@@ -116,17 +117,17 @@ impl<'c> CallSite<'c> {
             argument: self.parameter(position)?,
             result,
             unnamed: UnnamedLoans::Kept,
-            absent: self.absent_generics(),
+            holder,
         })
     }
 
-    fn absent_generics(&self) -> AbsentGenerics {
+    fn result_holder(&self) -> ResultHolder {
         let returns_an_iterator = Self::result_of(self.callee)
             .is_some_and(|result| self.rules.pipelines().holds_an_iterator(result));
         if returns_an_iterator {
-            AbsentGenerics::Kept
+            ResultHolder::Iterator
         } else {
-            AbsentGenerics::Dropped
+            ResultHolder::Value
         }
     }
 

@@ -7,13 +7,14 @@ use super::loan_shapes::LoanShapes;
 use super::outliving_lifetimes::OutlivingLifetimes;
 use crate::types::{Lifetime, Type};
 
+#[derive(Clone, Copy)]
 pub struct ReturnedFrom<'w> {
     pub parameters: &'w [Type],
     pub parameter: &'w Type,
     pub argument: &'w Type,
     pub result: &'w Type,
     pub unnamed: UnnamedLoans,
-    pub absent: AbsentGenerics,
+    pub holder: ResultHolder,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -23,9 +24,10 @@ pub enum UnnamedLoans {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum AbsentGenerics {
-    Dropped,
-    Kept,
+pub enum ResultHolder {
+    Value,
+    Iterator,
+    Items,
 }
 
 impl LayerChange for ReturnedFrom<'_> {
@@ -46,9 +48,9 @@ impl ReturnedFrom<'_> {
             for lifetime in absorbed.lifetimes_kept_by(&outliving) {
                 let lent =
                     LentPositions::of_lifetimes(LentLifetimes::Only(lifetime), Lifetime::Elided);
-                let named = shapes.layer_of(shapes.of_type(self.result, &lent));
-                match named {
+                match shapes.layer_of(shapes.of_type(self.result, &lent)) {
                     Some(named) => returned.push(named),
+                    None if self.holder == ResultHolder::Items => {}
                     None => returned.extend(self.unnamed(LoanLayer::from(layer.depths()))),
                 }
             }
@@ -56,7 +58,7 @@ impl ReturnedFrom<'_> {
                 let lent = LentPositions::of_generic(*generic, shape.clone());
                 match shapes.layer_of(shapes.of_type(self.result, &lent)) {
                     Some(named) => returned.push(named),
-                    None if self.absent == AbsentGenerics::Dropped => {}
+                    None if self.holder != ResultHolder::Iterator => {}
                     None => returned.extend(self.unnamed(LoanLayer::from(layer.depths()))),
                 }
             }

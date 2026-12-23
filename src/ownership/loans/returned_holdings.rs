@@ -1,9 +1,10 @@
 use super::changed_holdings::ChangedHoldings;
 use super::holdings::{Holdings, LazyItems};
 use super::item_reads::ItemReads;
+use super::kept_captures::KeptCaptures;
 use super::layer_changes::LayerChanges;
 use super::passed_holdings::PassedHoldings;
-use super::returned_from::{ReturnedFrom, UnnamedLoans};
+use super::returned_from::{ResultHolder, ReturnedFrom, UnnamedLoans};
 use crate::types::PositionTie;
 
 pub struct ReturnedHoldings<'c, 'w> {
@@ -39,13 +40,33 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
             },
             PositionTie::HeldThroughCallbacks => {
                 let source = passed.all();
-                let items = self.items.of(&source, self.changes);
+                let held_by_items = source.clone().narrowed(KeptCaptures::Nothing);
+                let items = self.items.of(&held_by_items, self.changes);
                 Holdings::from(LazyItems { source, items })
             }
         }
     }
 
     fn changed(&mut self, passed: Holdings, returned: ReturnedFrom<'w>) -> Holdings {
+        match returned.holder {
+            ResultHolder::Iterator => self.iterated(passed, returned),
+            ResultHolder::Value | ResultHolder::Items => self.moved(passed, returned),
+        }
+    }
+
+    fn iterated(&mut self, passed: Holdings, returned: ReturnedFrom<'w>) -> Holdings {
+        let held_by_items = passed.clone().narrowed(KeptCaptures::Nothing);
+        let items = ReturnedFrom {
+            holder: ResultHolder::Items,
+            ..returned
+        };
+        Holdings::from(LazyItems {
+            source: self.moved(passed, returned),
+            items: self.moved(held_by_items, items),
+        })
+    }
+
+    fn moved(&mut self, passed: Holdings, returned: ReturnedFrom<'w>) -> Holdings {
         ChangedHoldings::new(passed, self.changes).by(returned)
     }
 }

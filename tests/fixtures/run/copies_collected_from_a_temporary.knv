@@ -1,0 +1,30 @@
+(struct bag
+        (items (vec (ref str)))
+        (size int))
+
+(defn words (s)
+  (collect (copied (vec (trim s)))))
+
+(defn words-of-a-field (s)
+  (collect (copied (:items (new bag
+                             (items (vec (trim s)))
+                             (size 1))))))
+
+(defn words-of-a-borrow (s)
+  (let (v (ref (vec (trim s))))
+    (collect (copied v))))
+
+(defn parts (s)
+  (collect (split s (as-str (str ",")))))
+
+(defn main ()
+  (println (join (the (vec (ref str)) (words " a"))
+                 "-"))
+  (println (join (the (vec (ref str))
+                      (words-of-a-field " b"))
+                 "-"))
+  (println (join (the (vec (ref str))
+                      (words-of-a-borrow " c"))
+                 "-"))
+  (println (join (the (vec (ref str)) (parts "d,e"))
+                 "-")))

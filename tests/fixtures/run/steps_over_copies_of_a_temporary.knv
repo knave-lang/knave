@@ -1,0 +1,37 @@
+(defn filtered (s)
+  (collect (filter (copied (vec (trim s) "b"))
+             (fn (word) (> (len word) 1)))))
+
+(defn taken (s)
+  (collect (take (copied (vec (trim s) "b")) 1)))
+
+(defn taken-while (s)
+  (collect (take-while (copied (vec (trim s) "b"))
+             (fn (word) (> (len word) 1)))))
+
+(defn numbered (s)
+  (match (first (collect (enumerate (copied (vec (trim s))))))
+    ((some (pair _ word)) (deref word))
+    (none "none")))
+
+(defn mapped (s)
+  (collect (map (copied (vec (trim s)))
+             (fn (word) (trim word)))))
+
+(defn named (s)
+  (collect (map (copied (vec (trim s)))
+             (fn (_) "word"))))
+
+(defn main ()
+  (println (join (the (vec (ref str)) (filtered " cc"))
+                 "-"))
+  (println (join (the (vec (ref str)) (taken " dd"))
+                 "-"))
+  (println (join (the (vec (ref str))
+                      (taken-while " ee"))
+                 "-"))
+  (println (numbered " f"))
+  (println (join (the (vec (ref str)) (mapped " g"))
+                 "-"))
+  (println (join (the (vec (ref str)) (named " h"))
+                 "-")))

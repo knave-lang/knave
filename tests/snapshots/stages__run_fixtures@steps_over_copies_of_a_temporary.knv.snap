@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/steps_over_copies_of_a_temporary.knv
+---
+cc
+dd
+ee
+f
+g
+word

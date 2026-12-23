@@ -1,0 +1,6 @@
+(defn first-word ((s (ref str)))
+  (let (words (copied (vec (trim s) "b")))
+    (take words 1)))
+
+(defn main ()
+  (println (count (first-word " a"))))

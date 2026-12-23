@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_step_over_an_iterator_of_a_temporary.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/returned_step_over_an_iterator_of_a_temporary.knv:2:23
+  |
+2 |   (let (words (copied (vec (trim s) "b")))
+  |                       ^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation

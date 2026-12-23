@@ -63,20 +63,25 @@ impl HeldValue {
     }
 
     pub fn steps_kept(&self, loan: LoanId, captures: &CaptureSets) -> Option<LayerSteps> {
-        let is_kept = captures.keeps(self.kept_captures, loan)
-            && !(self.only_of_places && loan.lends_a_temporary());
+        let is_kept = captures.keeps(self.kept_captures, loan) && !self.leaves_out(loan, captures);
         is_kept.then_some(self.steps)
+    }
+
+    fn leaves_out(&self, loan: LoanId, captures: &CaptureSets) -> bool {
+        let is_captured = !captures.keeps(KeptCaptures::Nothing, loan);
+        self.only_of_places && loan.lends_a_temporary() && !is_captured
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::HeldValue;
+    use super::{HeldValue, KeptCaptures};
     use crate::core::BindingId;
     use crate::ownership::loans::capture_sets::CaptureSets;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_id::LoanId;
     use crate::ownership::loans::loan_layer::LoanLayer;
+    use crate::ownership::loans::sorted_set::SortedSet;
 
     struct ValueFixture;
 
@@ -109,5 +114,20 @@ mod tests {
         let temporary = LoanId::of_temporary(0);
         assert!(of_places.steps_kept(LoanId::new(0), &captures).is_some());
         assert!(of_places.steps_kept(temporary, &captures).is_none());
+    }
+
+    #[test]
+    fn a_value_held_of_places_keeps_the_loan_of_a_captured_temporary() {
+        let of_places = ValueFixture::value().of_places();
+        let temporary = LoanId::of_temporary(0);
+        let captured = SortedSet::from_iter([temporary]);
+        let captures = CaptureSets::new(captured.clone(), captured);
+        assert!(of_places.steps_kept(temporary, &captures).is_some());
+        assert!(
+            of_places
+                .narrowed(KeptCaptures::Nothing)
+                .steps_kept(temporary, &captures)
+                .is_none()
+        );
     }
 }

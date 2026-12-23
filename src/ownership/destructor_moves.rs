@@ -7,6 +7,7 @@ use super::destructor_move_problems::{
     BoundPart, DestructorMoveProblems, PartBorrow, UpdatedValue,
 };
 use super::destructor_rules::DestructorRules;
+use super::found_move::FoundMove;
 use super::move_problem::MoveProblem;
 use super::moved_value_problems::CopyBound;
 use super::taken_parts::TakenParts;
@@ -14,7 +15,6 @@ use super::trait_methods::TraitMethods;
 use super::update_moves::UpdateMoves;
 use super::written_updates::{WrittenUpdate, WrittenUpdates};
 use crate::core::BindingId;
-use crate::diagnostic::Diagnostic;
 use crate::types::{
     GenericId, MutBorrows, Type, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedProgram,
 };
@@ -25,9 +25,8 @@ pub struct DestructorMoves<'p> {
 }
 
 pub struct DestructorMove<'p> {
-    diagnostic: Diagnostic,
+    found: FoundMove,
     moved: Vec<&'p TypedExpr>,
-    is_decided: bool,
 }
 
 impl DestructorMove<'_> {
@@ -35,12 +34,8 @@ impl DestructorMove<'_> {
         (problem.moved).is_some_and(|moved| self.moved.iter().any(|taken| moved.is(taken)))
     }
 
-    pub fn is_decided(&self) -> bool {
-        self.is_decided
-    }
-
-    pub fn into_diagnostic(self) -> Diagnostic {
-        self.diagnostic
+    pub fn into_found(self) -> FoundMove {
+        self.found
     }
 }
 
@@ -93,9 +88,11 @@ impl<'p> DestructorMoves<'p> {
             copy_bounds: &self.copy_bounds(&[&taken.binder.ty]),
         };
         Some(DestructorMove {
-            diagnostic: DestructorMoveProblems::bound_part(&part),
+            found: FoundMove {
+                diagnostic: DestructorMoveProblems::bound_part(&part),
+                is_decided: taken.binder.ty.is_concrete(),
+            },
             moved: vec![&matched.value],
-            is_decided: taken.binder.ty.is_concrete(),
         })
     }
 
@@ -125,9 +122,11 @@ impl<'p> DestructorMoves<'p> {
             copy_bounds: &self.copy_bounds(&types),
         };
         Some(DestructorMove {
-            diagnostic: DestructorMoveProblems::updated_value(&updated),
+            found: FoundMove {
+                diagnostic: DestructorMoveProblems::updated_value(&updated),
+                is_decided: types.iter().all(|ty| ty.is_concrete()),
+            },
             moved: update.moves().iter().map(|moved| moved.base).collect(),
-            is_decided: types.iter().all(|ty| ty.is_concrete()),
         })
     }
 

@@ -39,6 +39,7 @@ mod dropped_value_problems;
 mod escaping_lambdas;
 mod every_borrow_kept;
 mod field_read_use;
+mod found_move;
 mod function_value;
 mod function_values;
 mod functions;
@@ -77,6 +78,7 @@ mod matched_place;
 mod modes;
 mod move_causes;
 mod move_problem;
+mod move_reconciliation;
 mod move_report;
 mod moved_capture;
 mod moved_captures;
@@ -198,6 +200,7 @@ use kind_sources::KindSources;
 use kinds::{ClosureKinds, KindReport};
 use modes::ModeInference;
 use move_causes::MoveCauses;
+use move_reconciliation::MoveReconciliation;
 use move_report::MoveReport;
 use moves::MoveChecker;
 use names::ChangingFunctionNames;
@@ -354,8 +357,10 @@ impl OwnershipChecker {
         let returned_borrows = ReturnedBorrows::new(program);
         let owned_functions = OwnedFunctions::except(&program.ownership.stored_function_parameters);
         let owners = OwningParameters::new(program, &functions, &inferred);
-        let causes = MoveCauses::new(program, &owners);
-        let moves_out_of_destructors = DestructorMoves::among(program, &destroyed);
+        let reconciliation = MoveReconciliation::new(
+            MoveCauses::new(program, &owners),
+            DestructorMoves::among(program, &destroyed),
+        );
         let callees = CalleeParameters {
             types: rewrite.function_params(),
             owners: &owners,
@@ -382,20 +387,9 @@ impl OwnershipChecker {
                 _ => MoveReport::default(),
             };
             inferred_copies.extend(report.inferred_copies);
-            let refused = (moves_out_of_destructors.iter())
-                .flat_map(|moves| moves.check(&definition.value))
-                .collect::<Vec<_>>();
-            for problem in report.problems {
-                if refused.iter().any(|refused| refused.explains(&problem)) {
-                    continue;
-                }
-                if problem.is_decided {
-                    diagnostics.push(causes.explained(problem, &definition.value));
-                } else {
-                    part_moves.add_undecided(causes.explained(problem, &definition.value));
-                }
-            }
-            part_moves.add(refused);
+            let moves = reconciliation.of(&definition.value, report.problems);
+            diagnostics.extend(moves.refusals);
+            part_moves.extend(moves.part_moves);
             let needs = OwnershipNeeds::new(program, &callees, pipelines)
                 .check(definition.binding, &definition.value);
             needs

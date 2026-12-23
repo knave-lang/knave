@@ -1,5 +1,5 @@
-use super::destructor_moves::DestructorMove;
-use crate::diagnostic::{Diagnostic, Diagnostics};
+use super::found_move::FoundMove;
+use crate::diagnostic::Diagnostics;
 
 #[derive(Default)]
 pub struct PartMoveReports {
@@ -8,18 +8,21 @@ pub struct PartMoveReports {
 }
 
 impl PartMoveReports {
-    pub fn add(&mut self, moves: Vec<DestructorMove<'_>>) {
+    pub fn of(moves: impl Iterator<Item = FoundMove>) -> Self {
+        let mut reports = Self::default();
         for found in moves {
-            if found.is_decided() {
-                self.decided.push(found.into_diagnostic());
+            if found.is_decided {
+                reports.decided.push(found.diagnostic);
             } else {
-                self.add_undecided(found.into_diagnostic());
+                reports.undecided.push(found.diagnostic);
             }
         }
+        reports
     }
 
-    pub fn add_undecided(&mut self, diagnostic: Diagnostic) {
-        self.undecided.push(diagnostic);
+    pub fn extend(&mut self, other: Self) {
+        self.decided.extend(other.decided);
+        self.undecided.extend(other.undecided);
     }
 
     pub fn into_decided(self) -> Diagnostics {
@@ -29,5 +32,13 @@ impl PartMoveReports {
     pub fn into_all(mut self) -> Diagnostics {
         self.decided.extend(self.undecided);
         self.decided
+    }
+
+    pub fn split_decided(self) -> (Diagnostics, Self) {
+        let undecided = Self {
+            decided: Diagnostics::default(),
+            undecided: self.undecided,
+        };
+        (self.decided, undecided)
     }
 }

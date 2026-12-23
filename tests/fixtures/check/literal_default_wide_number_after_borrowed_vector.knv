@@ -1,0 +1,7 @@
+(defn add-to (xs x)
+  (println (at xs 0))
+  (+ x 300))
+
+(defn main ()
+  (println (add-to (vec "a") (the u8 5)))
+  (println (add-to (vec "b") (the u16 5))))

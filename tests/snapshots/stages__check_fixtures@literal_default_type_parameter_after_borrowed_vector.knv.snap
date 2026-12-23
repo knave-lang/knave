@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_type_parameter_after_borrowed_vector.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_type_parameter_after_borrowed_vector.knv:8:32
+  |
+8 | (defn go (x) (add-to (vec "a") x))
+  |                                ^ expected `int`, found `a`
+  |
+  = note: `x` defaulted to `int`, because `add-to` is called with `a` and with `u8`
+  = help: give `add-to` a type parameter with a `type` signature, such as `(type add-to (where ((a display) (b number)) (fn ((ref (slice a)) b) b)))`, so that each use takes its own type
+  = note: run `knave doc L0401` for an explanation

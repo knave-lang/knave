@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_wide_number_after_borrowed_vector.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_wide_number_after_borrowed_vector.knv:6:30
+  |
+6 |   (println (add-to (vec "a") (the u8 5)))
+  |                              ^^^^^^^^^^ expected `int`, found `u8`
+  |
+  = note: `x` defaulted to `int`, because `add-to` is called with `u8` and with `u16`
+  = help: give `add-to` one parameter type with a `type` signature, such as `(type add-to (where ((a display)) (fn ((ref (slice a)) u16) u16)))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

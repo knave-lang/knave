@@ -1,7 +1,8 @@
 use super::captured_use_problems::CapturedUseProblems;
 use super::moved_use::MovedUse;
-use super::moved_values::{MoveSite, TakenWhole};
+use super::moved_values::MoveSite;
 use super::mutation::ChangedValues;
+use super::taken_whole::TakenWhole;
 use crate::diagnostic::Diagnostic;
 use crate::types::Type;
 

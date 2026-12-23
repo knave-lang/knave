@@ -1,26 +1,18 @@
 use std::rc::Rc;
 
-use super::destroyed_holders::{DestroyedHolder, DestroyedHolders};
+use super::destroyed_holder::DestroyedHolder;
+use super::destroyed_holders::DestroyedHolders;
 use super::destructor_rules::DestructorRules;
 use super::map_field::MapField;
 use super::update_bases::UpdateBases;
 use super::update_fix::UpdateFix;
+use super::update_move::UpdateMove;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr, WrittenRoot};
 
 pub struct UpdateMoves<'r, 'p> {
     rules: &'r DestructorRules<'p>,
-}
-
-pub struct UpdateMove<'p> {
-    pub names: Vec<Rc<str>>,
-    pub owner: BindingId,
-    pub types: Vec<Type>,
-    pub base: &'p TypedExpr,
-    pub span: Span,
-    pub fix: UpdateFix,
-    pub map: Option<MapField>,
 }
 
 struct StructUpdate<'p> {

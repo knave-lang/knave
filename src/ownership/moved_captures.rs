@@ -1,9 +1,10 @@
 use std::rc::Rc;
 
 use super::captured_extent::CapturedExtent;
+use super::captured_part::CapturedPart;
 use super::captured_reads::{CapturedRead, CapturedReads};
 use super::matched_place::MatchedPlace;
-use super::moved_capture::{CapturedPart, MovedCapture};
+use super::moved_capture::MovedCapture;
 use super::moved_values::FieldPath;
 use super::owned_bindings::OwnedBindings;
 use super::part_types::PartTypes;

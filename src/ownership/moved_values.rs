@@ -4,6 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::moved_place::MovedPlace;
 use super::moving_read::MovingRead;
+use super::taken_whole::TakenWhole;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::FieldPlace;
@@ -21,12 +22,6 @@ pub enum MoveSite {
         whole: Option<TakenWhole>,
         is_decided: bool,
     },
-}
-
-#[derive(Clone)]
-pub struct TakenWhole {
-    pub place: MovedPlace,
-    pub type_name: Rc<str>,
 }
 
 impl MoveSite {

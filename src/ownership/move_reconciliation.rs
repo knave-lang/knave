@@ -1,4 +1,5 @@
-use super::destructor_moves::{DestructorMove, DestructorMoves};
+use super::destructor_move::DestructorMove;
+use super::destructor_moves::DestructorMoves;
 use super::found_move::FoundMove;
 use super::move_causes::MoveCauses;
 use super::move_problem::MoveProblem;

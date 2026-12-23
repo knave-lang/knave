@@ -3,17 +3,18 @@ use std::collections::BTreeSet;
 
 use rustc_hash::FxHashSet;
 
+use super::destructor_move::DestructorMove;
 use super::destructor_move_problems::{
     BoundPart, DestructorMoveProblems, PartBorrow, UpdatedValue,
 };
 use super::destructor_rules::DestructorRules;
 use super::found_move::FoundMove;
-use super::move_problem::MoveProblem;
 use super::moved_value_problems::CopyBound;
 use super::taken_parts::TakenParts;
 use super::trait_methods::TraitMethods;
 use super::update_moves::UpdateMoves;
-use super::written_updates::{WrittenUpdate, WrittenUpdates};
+use super::written_update::WrittenUpdate;
+use super::written_updates::WrittenUpdates;
 use crate::core::BindingId;
 use crate::types::{
     GenericId, MutBorrows, Type, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedProgram,
@@ -22,21 +23,6 @@ use crate::types::{
 pub struct DestructorMoves<'p> {
     rules: DestructorRules<'p>,
     method_parameters: OnceCell<FxHashSet<GenericId>>,
-}
-
-pub struct DestructorMove<'p> {
-    found: FoundMove,
-    moved: Vec<&'p TypedExpr>,
-}
-
-impl DestructorMove<'_> {
-    pub fn explains(&self, problem: &MoveProblem) -> bool {
-        (problem.moved).is_some_and(|moved| self.moved.iter().any(|taken| moved.is(taken)))
-    }
-
-    pub fn into_found(self) -> FoundMove {
-        self.found
-    }
 }
 
 impl<'p> DestructorMoves<'p> {
@@ -87,13 +73,13 @@ impl<'p> DestructorMoves<'p> {
             borrow: self.part_borrow(&types),
             copy_bounds: &self.copy_bounds(&[&taken.binder.ty]),
         };
-        Some(DestructorMove {
-            found: FoundMove {
+        Some(DestructorMove::new(
+            FoundMove {
                 diagnostic: DestructorMoveProblems::bound_part(&part),
                 is_decided: taken.binder.ty.is_concrete(),
             },
-            moved: vec![&matched.value],
-        })
+            vec![&matched.value],
+        ))
     }
 
     fn part_borrow(&self, types: &[&Type]) -> PartBorrow {
@@ -121,13 +107,13 @@ impl<'p> DestructorMoves<'p> {
             map: update.map(),
             copy_bounds: &self.copy_bounds(&types),
         };
-        Some(DestructorMove {
-            found: FoundMove {
+        Some(DestructorMove::new(
+            FoundMove {
                 diagnostic: DestructorMoveProblems::updated_value(&updated),
                 is_decided: types.iter().all(|ty| ty.is_concrete()),
             },
-            moved: update.moves().iter().map(|moved| moved.base).collect(),
-        })
+            update.moves().iter().map(|moved| moved.base).collect(),
+        ))
     }
 
     fn copy_bounds(&self, moved: &[&Type]) -> Vec<CopyBound<'_>> {

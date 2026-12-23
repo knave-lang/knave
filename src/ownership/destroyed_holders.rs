@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
+use super::destroyed_holder::DestroyedHolder;
 use super::part_types::PartTypes;
 use crate::core::BindingId;
 use crate::types::{FieldPlace, Type, TypeDeclarations};
@@ -9,12 +10,6 @@ use crate::types::{FieldPlace, Type, TypeDeclarations};
 pub struct DestroyedHolders<'a> {
     parts: PartTypes<'a>,
     destroyed: &'a FxHashSet<BindingId>,
-}
-
-pub struct DestroyedHolder {
-    pub owner: BindingId,
-    pub depth: usize,
-    pub label: Rc<str>,
 }
 
 impl<'a> DestroyedHolders<'a> {

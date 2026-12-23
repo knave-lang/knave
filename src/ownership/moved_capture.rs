@@ -1,9 +1,11 @@
 use std::rc::Rc;
 
+use super::captured_part::CapturedPart;
 use super::moved_place::MovedPlace;
-use super::moved_values::{FieldPath, MoveSite, TakenWhole};
+use super::moved_values::{FieldPath, MoveSite};
 use super::moving_read::MovingRead;
-use super::undivided_values::UndividedValue;
+use super::taken_whole::TakenWhole;
+use super::undivided_value::UndividedValue;
 use crate::core::{BindingArena, BindingId};
 use crate::types::{FieldPlace, TypedExpr};
 
@@ -11,12 +13,6 @@ pub struct MovedCapture<'l> {
     place: Rc<FieldPlace<'l>>,
     read: &'l TypedExpr,
     part: CapturedPart,
-}
-
-pub struct CapturedPart {
-    pub path: FieldPath,
-    pub undivided: Option<UndividedValue>,
-    pub is_decided: bool,
 }
 
 impl<'l> MovedCapture<'l> {

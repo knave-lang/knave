@@ -4,18 +4,13 @@ use rustc_hash::FxHashSet;
 
 use super::destroyed_holders::DestroyedHolders;
 use super::part_labels::PartLabels;
-use crate::core::{BindingId, FieldLabel};
+use super::undivided_value::UndividedValue;
+use crate::core::BindingId;
 use crate::types::{FieldPlace, TypeDeclarations, TypedExpr};
 
 pub struct UndividedValues<'a> {
     types: &'a TypeDeclarations,
     destroyed: &'a FxHashSet<BindingId>,
-}
-
-pub struct UndividedValue {
-    pub owner: BindingId,
-    pub depth: usize,
-    pub labels_inside: Vec<FieldLabel>,
 }
 
 impl<'a> UndividedValues<'a> {

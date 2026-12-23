@@ -31,8 +31,10 @@
     (vec (split "a b" " ")
          (by-space (as-str line))))
   (println (len in-a-vec))
+  (local replaced
+    (fn ((s (ref str))) (chars s)))
   (local set-later (chars "none"))
-  (set! set-later (letters (as-str line)))
+  (set! set-later (replaced (as-str line)))
   (println (count set-later))
   (println (loop (parts (split "a b" " ")
                   n 0)

@@ -32,6 +32,13 @@
     (shared other)
     (shared text)))
 
+(defn choose-size ((first (ref lot)) (other (ref lot)))
+  (local of-a-shared-field
+    (fn ((n (ref i64))) n))
+  (if (= (:size first) 0)
+    (of-a-shared-field (ref (:size other)))
+    (of-a-shared-field (ref (:size first)))))
+
 (defn print-name ((text (ref str)))
   (local elided (fn ((s (ref str))) s))
   (println (elided text)))
@@ -195,6 +202,8 @@
 
 (defn main ()
   (println (choose-name "a" "b"))
+  (println (choose-size (ref (->lot 1))
+                        (ref (->lot 2))))
   (print-name "a")
   (println ((keep-name) "Leaf"))
   (stored-uses)

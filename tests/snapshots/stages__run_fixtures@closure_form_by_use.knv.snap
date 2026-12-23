@@ -4,6 +4,7 @@ expression: report
 input_file: tests/fixtures/run/closure_form_by_use.knv
 ---
 a
+1
 a
 Elantra
 Leaf

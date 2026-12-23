@@ -68,17 +68,11 @@ impl<'s, 'e> ShortBorrows<'s, 'e> {
 
     fn place(&mut self, place: &'e TypedExpr) -> bool {
         match &place.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.local_place(*local, &place.ty),
+            TypedExprKind::Leaf(TypedLeaf::Local(_)) => true,
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.lent_by_field_of(owner),
             TypedExprKind::Deref(reference) => self.value(reference, 0),
             _ => self.borrows.constants.dropped_temporary(place).is_some(),
         }
-    }
-
-    fn local_place(&mut self, local: BindingId, ty: &Type) -> bool {
-        let lends_what_it_holds = !ty.is_reference()
-            && (self.borrows.sources.type_of(local)).is_some_and(Type::is_reference);
-        !lends_what_it_holds || self.local(local, 0)
     }
 
     fn lent_by_field_of(&mut self, owner: &'e TypedExpr) -> bool {

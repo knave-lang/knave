@@ -9,6 +9,10 @@
   (local same (fn ((s (ref string))) s))
   (println (same (ref (:make lent)))))
 
+(defn show-year ((lent (ref car)))
+  (local same (fn ((n (ref i64))) n))
+  (println (same (ref (:year lent)))))
+
 (defn print-later ()
   (fn ((later (ref string)))
     (local same (fn ((s (ref string))) s))
@@ -22,6 +26,10 @@
     (fn ((s (ref string))) s))
   (println (of-a-field (ref (:make (:best own)))))
   (show-make (ref (:best own)))
+  (local of-a-number-field
+    (fn ((n (ref i64))) n))
+  (println (of-a-number-field (ref (:year (:best own)))))
+  (show-year (ref (:best own)))
   (local year 2019)
   (local lent (ref year))
   (local through-a-dereference

@@ -1,6 +1,7 @@
 use super::passing_tables::PassingTables;
 use super::shared_call::SharedCall;
 use crate::core::CloneTrait;
+use crate::types::call_loans::CallLoans;
 use crate::types::group_depths::GroupDepths;
 use crate::types::place_types::PlaceTypes;
 use crate::types::ty::Bound;
@@ -29,6 +30,7 @@ impl<'a> SharedArgumentDepths<'a> {
 
     pub(super) fn of(&self, arguments: &[TypedArgument]) -> GroupDepths {
         let reads_places = self.reads_a_field_of(arguments) && self.reads_places();
+        let loans = CallLoans::new(self.places(), self.unifier);
         let written = (self.call.group.positions()).map(|position| {
             let value = &arguments[position].value;
             WrittenArgument {
@@ -39,6 +41,7 @@ impl<'a> SharedArgumentDepths<'a> {
                 } else {
                     self.value_depth(value)
                 },
+                lent_by_call: loans.may_lend(value),
             }
         });
         GroupDepths::new(written.collect())

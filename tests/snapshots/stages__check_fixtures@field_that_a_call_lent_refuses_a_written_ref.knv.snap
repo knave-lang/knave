@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_that_a_call_lent_refuses_a_written_ref.knv
+---
+error[L0401]: mismatched types
+  --> check/field_that_a_call_lent_refuses_a_written_ref.knv:13:16
+   |
+13 |   (set! (:t b) (ref (:make d)))
+   |                ^^^^^^^^^^^^^^^ expected `(own str)`, found `(ref (own str))`
+   |
+   = note: run `knave doc L0401` for an explanation

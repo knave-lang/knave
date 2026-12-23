@@ -7,6 +7,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::RustType;
 use crate::types::borrow_rules::BorrowRules;
+use crate::types::call_loans::CallLoans;
 use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::pending::PendingBorrow;
 use crate::types::pending_borrow_decision::PendingBorrowDecision;
@@ -192,7 +193,7 @@ impl<'a> ArgumentPassing<'a> {
         value: &TypedExpr,
     ) -> Result<Borrow, Diagnostic> {
         let place = PlaceTypes::new(self.unifier, self.tables.declared_types()).changed(value);
-        if value.is_place() && !place.is_reference() {
+        if value.is_place() && (!place.is_reference() || CallLoans::lent(&place)) {
             return self
                 .rules()
                 .fit(inner, &place, value.span)

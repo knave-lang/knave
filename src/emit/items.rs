@@ -1359,7 +1359,7 @@ impl<'a> ItemEmitter<'a> {
 
     fn receiver_lifetime(&self, first: &TypedBinder, scope: &LifetimeScope) -> Option<String> {
         match first.ty.reference_lifetime() {
-            Some(Lifetime::Elided) => scope.elided().map(str::to_string),
+            Some(lifetime) if lifetime.is_elided() => scope.elided().map(str::to_string),
             _ => None,
         }
     }

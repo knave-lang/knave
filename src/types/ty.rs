@@ -1,3 +1,4 @@
+use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
@@ -27,15 +28,41 @@ impl GenericId {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug)]
 pub enum Lifetime {
     Elided,
+    LentByCall,
     Written(BindingId),
 }
 
 impl Lifetime {
     pub fn written(binding: BindingId) -> Self {
         Self::Written(binding)
+    }
+
+    pub fn is_elided(self) -> bool {
+        self.binding().is_none()
+    }
+
+    fn binding(self) -> Option<BindingId> {
+        match self {
+            Self::Written(binding) => Some(binding),
+            Self::Elided | Self::LentByCall => None,
+        }
+    }
+}
+
+impl PartialEq for Lifetime {
+    fn eq(&self, other: &Self) -> bool {
+        self.binding() == other.binding()
+    }
+}
+
+impl Eq for Lifetime {}
+
+impl Hash for Lifetime {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.binding().hash(state);
     }
 }
 
@@ -606,5 +633,15 @@ mod tests {
             fixture.substitute(&Type::Primitive(PrimitiveType::Bool)),
             Type::Primitive(PrimitiveType::Bool)
         );
+    }
+
+    #[test]
+    fn a_borrow_with_a_written_lifetime_equals_no_other_borrow() {
+        let fixture = Substitution::new();
+        let written = Type::Ref(
+            Lifetime::written(fixture.binding),
+            Box::new(fixture.replacement.clone()),
+        );
+        assert_ne!(written, Type::shared(fixture.replacement));
     }
 }

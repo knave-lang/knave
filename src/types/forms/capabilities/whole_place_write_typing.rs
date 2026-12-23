@@ -1,5 +1,11 @@
-use super::{PlaceWrites, Unknowns};
+use super::{PlaceReads, PlaceWrites, TypeFitting, UnknownResolution, Unknowns};
 
-pub(in crate::types) trait WholePlaceWriteTyping: Unknowns + PlaceWrites {}
+pub(in crate::types) trait WholePlaceWriteTyping:
+    Unknowns + PlaceReads + PlaceWrites + TypeFitting + UnknownResolution
+{
+}
 
-impl<C> WholePlaceWriteTyping for C where C: Unknowns + PlaceWrites {}
+impl<C> WholePlaceWriteTyping for C where
+    C: Unknowns + PlaceReads + PlaceWrites + TypeFitting + UnknownResolution
+{
+}

@@ -1,0 +1,14 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defstruct (box a)
+  :t a)
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local d (->car :make (str "Bolt") :year 2021))
+  (local b
+    (->box :t (max (:make c) (:make d))))
+  (set! (:t b) (ref (:make d)))
+  (println (:t b)))

@@ -55,7 +55,7 @@ impl TiedParts {
                 .into_iter()
                 .filter_map(|lifetime| match lifetime {
                     Lifetime::Written(binding) => Some(TypeSource::Lifetime(binding)),
-                    Lifetime::Elided => None,
+                    Lifetime::Elided | Lifetime::LentByCall => None,
                 });
         let mut sources: FxHashSet<TypeSource> = lifetimes.collect();
         Self::collect_generics(ty, &mut sources);

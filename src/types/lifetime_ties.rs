@@ -34,7 +34,7 @@ impl LifetimeTies {
                     .map(|(position, _)| *position)
                     .collect(),
             ),
-            Lifetime::Elided => match inputs.as_slice() {
+            Lifetime::Elided | Lifetime::LentByCall => match inputs.as_slice() {
                 [(position, _)] => Some(vec![*position]),
                 _ => None,
             },

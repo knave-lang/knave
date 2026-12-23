@@ -89,7 +89,7 @@ where
         let target = (self.context.shared_variable_group(group, self.callee))
             .target_depth(&referent, &depths);
         let span = arguments[depths.first().position].value.span;
-        let chosen = target.wrap(referent);
+        let chosen = depths.wrap(target, referent);
         for member in group.members() {
             self.context
                 .fit(Expectation::plain(&Type::Var(member.var)), &chosen, span)?;

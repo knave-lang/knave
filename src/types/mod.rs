@@ -18,6 +18,7 @@ mod bounds;
 mod boxed_object_bounds;
 mod boxed_payload;
 mod boxes;
+mod call_loans;
 mod called_function;
 mod callee_borrows;
 mod changed_operand;

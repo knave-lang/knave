@@ -2,10 +2,12 @@ use super::{SyntheticCall, WholePlaceWriteTyping};
 use crate::core::KeyedPath;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::call_loans::CallLoans;
+use crate::types::expectation::Expectation;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
-use crate::types::ty::Type;
-use crate::types::typed::{AssignmentPath, TypedExpr};
+use crate::types::ty::{Lifetime, Type};
+use crate::types::typed::{AssignmentPath, TypedExpr, TypedExprKind};
 
 pub(in crate::types) struct WholePlaceWrite<'e> {
     path: &'e KeyedPath,
@@ -22,6 +24,7 @@ impl<'e> WholePlaceWrite<'e> {
         context: &mut C,
         place: TypedExpr,
     ) -> Result<TypedExpr, Diagnostic> {
+        let replaced = context.resolve(&context.changed_type(&place));
         let item = context.fresh();
         let arguments = self.path.keys_and_item();
         let call = SyntheticCall {
@@ -34,7 +37,32 @@ impl<'e> WholePlaceWrite<'e> {
             arguments: &arguments,
             span: self.span,
         };
-        context.type_place_write(call, AssignmentPath::Whole)
+        let write = context.type_place_write(call, AssignmentPath::Whole)?;
+        Self::refuse_a_value_no_call_lent(context, &replaced, &write)?;
+        Ok(write)
+    }
+
+    fn refuse_a_value_no_call_lent<C: WholePlaceWriteTyping>(
+        context: &mut C,
+        replaced: &Type,
+        write: &TypedExpr,
+    ) -> Result<(), Diagnostic> {
+        let (Type::Ref(Lifetime::LentByCall, referent), TypedExprKind::Assign(assignment)) =
+            (replaced, &write.kind)
+        else {
+            return Ok(());
+        };
+        let value = &assignment.value().value;
+        let written = context.resolve(&value.ty);
+        if CallLoans::lent(&written) {
+            return Ok(());
+        }
+        let expected = if written.is_reference() {
+            referent
+        } else {
+            replaced
+        };
+        context.fit(Expectation::plain(expected), &written, value.span)
     }
 }
 
@@ -43,8 +71,12 @@ mod tests {
     use super::WholePlaceWrite;
     use crate::core::{Expr, KeyedPath, Literal};
     use crate::diagnostic::Diagnostic;
+    use crate::source::Span;
+    use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{PlaceWrites, SyntheticCall, Unknowns};
+    use crate::types::forms::{
+        PlaceReads, PlaceWrites, SyntheticCall, TypeFitting, UnknownResolution, Unknowns,
+    };
     use crate::types::synthetic_template::SyntheticTemplate;
     use crate::types::ty::{Type, TypeVar};
     use crate::types::typed::{AssignmentPath, TypedExpr};
@@ -77,6 +109,32 @@ mod tests {
     impl Unknowns for WholeFixture {
         fn fresh(&mut self) -> Type {
             Self::item()
+        }
+    }
+
+    impl PlaceReads for WholeFixture {
+        fn read_type(&self, value: &TypedExpr) -> Type {
+            value.ty.clone()
+        }
+
+        fn changed_type(&self, value: &TypedExpr) -> Type {
+            self.read_type(value)
+        }
+
+        fn field_place(&self, _: &TypedExpr) -> Option<String> {
+            None
+        }
+    }
+
+    impl UnknownResolution for WholeFixture {
+        fn resolve(&self, value: &Type) -> Type {
+            value.clone()
+        }
+    }
+
+    impl TypeFitting for WholeFixture {
+        fn fit(&mut self, _: Expectation, _: &Type, _: Span) -> Result<(), Diagnostic> {
+            Ok(())
         }
     }
 

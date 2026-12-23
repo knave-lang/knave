@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_that_a_call_lent_is_set_to_another.knv
+---
+Bolt
+Bolt
+Leaf
+Bolt
+Bolt
+Leaf
+Bolt
+Bolt
+Bolt
+Bolt

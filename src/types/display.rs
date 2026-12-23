@@ -129,7 +129,7 @@ impl<'a> TypeDisplay<'a> {
     }
 
     fn reference(&self, reference: &Type, lifetime: Lifetime, inner: &Type) -> String {
-        if lifetime == Lifetime::Elided && self.shows_one_text_type(reference) {
+        if lifetime.is_elided() && self.shows_one_text_type(reference) {
             return Self::TEXT.to_string();
         }
         let mut parts = vec![Self::reference_keyword(reference).to_string()];

@@ -17,7 +17,7 @@ impl LoadedPrograms {
         self.results.extend(passed.err().map(Err));
     }
 
-    pub fn within_project(&mut self, roles: ProjectRoles) {
+    pub fn keep_roles(&mut self, roles: ProjectRoles) {
         self.roles = Some(roles);
     }
 

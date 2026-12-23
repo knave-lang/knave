@@ -34,7 +34,7 @@ impl<'t> ProjectPrograms<'t> {
     }
 
     pub fn with_project(mut self, project: LocatedProject) -> Self {
-        self.loaded.within_project(ProjectRoles::of(&project));
+        self.loaded.keep_roles(ProjectRoles::of(&project));
         self.load_entry_and_library_root(&project);
         let project = self.load_tests(project);
         let project = self.load_tasks(project);

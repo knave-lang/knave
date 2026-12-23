@@ -95,21 +95,11 @@ impl<'a> MovedCaptures<'a> {
         matches!(part, Type::Mut(..))
     }
 
-    fn captured_part<'l>(
-        &self,
-        mut captured: CapturedRead<'l>,
-    ) -> Option<(CapturedRead<'l>, Type)> {
+    fn captured_part<'l>(&self, captured: CapturedRead<'l>) -> Option<(CapturedRead<'l>, Type)> {
         let held = HeldTypes::new(self.types.structs());
-        let mut part = captured.place.root_type.clone();
-        let mut depth = 0;
-        for label in &captured.place.path {
-            if part.is_reference() {
-                break;
-            }
-            part = held.at(&part, label)?;
-            depth += 1;
-        }
-        captured.place.path.truncate(depth);
+        let root = captured.place.root_type.clone();
+        let part =
+            (captured.place.path.iter()).try_fold(root, |owner, label| held.at(&owner, label))?;
         Some((captured, part))
     }
 }

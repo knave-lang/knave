@@ -1,5 +1,5 @@
 (defstruct badge
-  :label (ref str)
+  :label str
   :year int)
 
 (defenum shape
@@ -39,7 +39,7 @@
   (let (c (->car :make (str "Leaf") :year 2019)
         recent (fn ()
                  (match c ((car :year 2019) 1) (_ 0))))
-    (println (:make c))
+    (println (:make c) (:year c))
     recent))
 
 (defn tested-nested-variant ()

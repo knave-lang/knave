@@ -74,13 +74,6 @@ impl HelperCalls {
                     .expressions()
                     .all(|inner| self.only_called_in(inner))
             }
-            TypedExprKind::Call(callee, arguments)
-                if let TypedExprKind::Fn(inlined) = &callee.kind =>
-            {
-                let passed = arguments.iter().map(|argument| &argument.value);
-                (inlined.body.expressions().chain(passed))
-                    .all(|inner| self.only_inside_closures(inner))
-            }
             _ => {
                 !self.is_helper(expr)
                     && expr

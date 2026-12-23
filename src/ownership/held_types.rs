@@ -41,12 +41,8 @@ impl<'a> HeldTypes<'a> {
         let Type::Named(binding, arguments) = owner else {
             return None;
         };
-        let definition = self.structs.get(*binding)?;
-        let field_type = definition.instantiated_field(field, arguments)?;
-        Some(if definition.holds_reference_in(field, arguments) {
-            Type::shared(field_type)
-        } else {
-            field_type
-        })
+        self.structs
+            .get(*binding)?
+            .instantiated_field(field, arguments)
     }
 }

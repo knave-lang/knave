@@ -82,7 +82,7 @@ impl<'p, 'a> HostSearch<'p, 'a> {
         for helper in self.helpers.iter().rev() {
             if self.shares_a_moved_capture(helper, &bound)
                 && movable.contains(&helper.binding)
-                && let Some(host) = self.only_host(helper, &hosts)
+                && let Some(host) = self.only_host(helper)
             {
                 hosts.insert(LambdaAddress::of(helper.closure), host);
             }
@@ -132,16 +132,8 @@ impl<'p, 'a> HostSearch<'p, 'a> {
             .any(|expr| expr.mentions_local(local))
     }
 
-    fn only_host(
-        &self,
-        helper: &HelperClosure,
-        hosts: &FxHashMap<LambdaAddress, LambdaAddress>,
-    ) -> Option<LambdaAddress> {
-        let callers: FxHashSet<LambdaAddress> = helper
-            .calling_closures()?
-            .into_iter()
-            .map(|caller| hosts.get(&caller).copied().unwrap_or(caller))
-            .collect();
+    fn only_host(&self, helper: &HelperClosure) -> Option<LambdaAddress> {
+        let callers: FxHashSet<LambdaAddress> = helper.calling_closures()?.into_iter().collect();
         let mut callers = callers.into_iter();
         match (callers.next(), callers.next()) {
             (Some(host), None) => Some(host),

@@ -38,6 +38,10 @@ impl CollectedRecords for TypeChecker {
         self.collected.type_arities.record(modules);
     }
 
+    fn record_program_rust_types(&mut self, modules: &[CoreModule]) {
+        (self.collected.checking_facts.program_rust_types).record(modules);
+    }
+
     fn record_trait_arguments(&mut self, modules: &[CoreModule], reached: &ReachedTraits) {
         (self.collected.checking_facts.trait_arguments).record_written(modules, reached);
     }

@@ -208,6 +208,7 @@ mod program_definitions;
 mod program_end_checks;
 mod program_end_sources;
 mod program_reach;
+mod program_rust_types;
 mod program_type;
 mod projection;
 mod projection_check;

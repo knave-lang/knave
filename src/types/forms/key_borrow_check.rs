@@ -1,7 +1,7 @@
 use super::integer_literal_keys::IntegerLiteralKeys;
 use super::{
-    DeferredKeyBorrows, LiteralKinds, MissingTraitReports, OpenUnknowns, TraitSatisfaction,
-    TypeUnification, UnknownResolution, Unknowns,
+    DeferredKeyBorrows, LiteralKinds, MissingTraitReports, OpenUnknowns, ProgramRustTypeLookups,
+    TraitSatisfaction, TypeUnification, UnknownResolution, Unknowns,
 };
 use crate::core::BorrowTrait;
 use crate::source::Span;
@@ -22,26 +22,40 @@ where
         + LiteralKinds
         + TypeUnification
         + Unknowns
-        + DeferredKeyBorrows,
+        + DeferredKeyBorrows
+        + ProgramRustTypeLookups,
 {
     pub(in crate::types) fn new(context: &'c mut C) -> Self {
         Self { context }
     }
 
     pub(in crate::types) fn check(&mut self, borrow: &KeyBorrow) {
-        let key = self.context.resolve(&borrow.key);
-        let argument = self.context.resolve(&borrow.argument);
-        let resolved = KeyBorrow {
-            key,
-            argument,
-            span: borrow.span,
-        };
+        let resolved = self.resolved(borrow);
+        if !resolved.is_decided() {
+            self.check_undecided(&resolved);
+        } else if !self.is_borrowed(&resolved) {
+            self.refuse(resolved);
+        }
+    }
+
+    pub(in crate::types) fn check_undecided(&mut self, borrow: &KeyBorrow) {
+        let resolved = self.resolved(borrow);
         if self.waits_for_a_type(&resolved) {
             self.context.defer_key_borrow(resolved);
-        } else if !self.is_borrowed(&resolved) {
+        } else if !self.is_borrowed(&resolved) && !self.may_dereference_in_rust(&resolved) {
             self.settle_literals_beside_text(&resolved);
             self.refuse(resolved);
         }
+    }
+
+    fn resolved(&self, borrow: &KeyBorrow) -> KeyBorrow {
+        borrow.resolved_with(|side| self.context.resolve(side))
+    }
+
+    fn may_dereference_in_rust(&self, borrow: &KeyBorrow) -> bool {
+        [&borrow.key, borrow.query()]
+            .into_iter()
+            .any(|side| self.context.holds_a_rust_type_of_the_program(side))
     }
 
     fn waits_for_a_type(&self, borrow: &KeyBorrow) -> bool {

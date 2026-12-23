@@ -17,7 +17,7 @@ impl DischargeRechecks for TypeChecker {
 
     fn recheck_key_borrows(&mut self) {
         for borrow in std::mem::take(&mut self.deferred.key_borrows) {
-            KeyBorrowCheck::new(self).check(&borrow);
+            KeyBorrowCheck::new(self).check_undecided(&borrow);
         }
     }
 }

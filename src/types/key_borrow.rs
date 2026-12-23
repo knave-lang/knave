@@ -8,7 +8,19 @@ pub(super) struct KeyBorrow {
 }
 
 impl KeyBorrow {
+    pub(super) fn resolved_with(&self, resolve: impl Fn(&Type) -> Type) -> Self {
+        Self {
+            key: resolve(&self.key),
+            argument: resolve(&self.argument),
+            span: self.span,
+        }
+    }
+
     pub(super) fn query(&self) -> &Type {
         self.argument.referent()
+    }
+
+    pub(super) fn is_decided(&self) -> bool {
+        !self.key.is_unknown() && !self.query().is_unknown()
     }
 }

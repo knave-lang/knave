@@ -2,7 +2,7 @@ use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::GenericAnswer;
 use crate::types::checker::TypeChecker;
-use crate::types::forms::{MissingTraitReports, TraitSatisfaction};
+use crate::types::forms::{MissingTraitReports, ProgramRustTypeLookups, TraitSatisfaction};
 use crate::types::obligation_discharge::ObligationDischarge;
 use crate::types::ty::{Bound, Type};
 
@@ -22,6 +22,13 @@ impl TraitSatisfaction for TypeChecker {
         (rows.fitting_rows(bound, implementor).into_iter())
             .map(|row| row.argument)
             .collect()
+    }
+}
+
+impl ProgramRustTypeLookups for TypeChecker {
+    fn holds_a_rust_type_of_the_program(&self, ty: &Type) -> bool {
+        let program_rust_types = &self.collected.checking_facts.program_rust_types;
+        program_rust_types.occur_in(ty)
     }
 }
 

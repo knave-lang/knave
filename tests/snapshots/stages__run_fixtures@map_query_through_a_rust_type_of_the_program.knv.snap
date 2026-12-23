@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/map_query_through_a_rust_type_of_the_program.knv
+---
+(some 3)
+(some 4)
+(some 4)
+(some 4)
+(some 4)
+(some 3)
+(some 5)
+(some 7)
+(some 4)

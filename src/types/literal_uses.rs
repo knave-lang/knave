@@ -73,6 +73,7 @@ mod tests {
     use crate::core::PrimitiveType;
     use crate::types::display::TypeDisplay;
     use crate::types::function_uses_fixture::FunctionUsesFixture;
+    use crate::types::lazy_literal_flow::LazyLiteralFlow;
     use crate::types::shown_program::ShownProgram;
     use crate::types::{GenericId, Type, TypeVar};
 
@@ -87,6 +88,7 @@ mod tests {
             let program = ShownProgram {
                 latest: open,
                 unpinned: open,
+                unpinned_flow: &LazyLiteralFlow::new(open),
                 display: &TypeDisplay::new(&open.typed().bindings, &open.typed().generics),
             };
             !LiteralUses::new(&entry, program).shown(literal).is_empty()

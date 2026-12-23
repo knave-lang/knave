@@ -1,6 +1,7 @@
 use rustc_hash::{FxBuildHasher, FxHashMap};
 
 use super::display::TypeDisplay;
+use super::lazy_literal_flow::LazyLiteralFlow;
 use super::literal_default::LiteralDefault;
 use super::literal_uses::LiteralUses;
 use super::open_program::OpenProgram;
@@ -30,6 +31,7 @@ impl LiteralDefaults {
         let program = ShownProgram {
             latest,
             unpinned,
+            unpinned_flow: &LazyLiteralFlow::new(unpinned),
             display: &display,
         };
         let mut defaults = Self::default();
@@ -164,7 +166,7 @@ impl<'a> LiteralSignature<'a> {
         bindings.get(binding).name().to_string()
     }
 
-    fn suggested_signature(&self) -> SuggestedSignature<'_> {
+    fn suggested_signature(&self) -> SuggestedSignature<'_, 'a> {
         SuggestedSignature::new(self.definition, &self.uses, self.program)
     }
 

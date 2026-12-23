@@ -14,16 +14,16 @@ use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{BindingId, PrimitiveType};
 use crate::reader::NumberValue;
 
-pub(super) struct SuggestedSignature<'a> {
+pub(super) struct SuggestedSignature<'u, 'a> {
     definition: &'a TypedDefinition,
-    uses: &'a LiteralUses<'a>,
+    uses: &'u LiteralUses<'a>,
     program: ShownProgram<'a>,
 }
 
-impl<'a> SuggestedSignature<'a> {
+impl<'u, 'a> SuggestedSignature<'u, 'a> {
     pub(super) fn new(
         definition: &'a TypedDefinition,
-        uses: &'a LiteralUses<'a>,
+        uses: &'u LiteralUses<'a>,
         program: ShownProgram<'a>,
     ) -> Self {
         Self {
@@ -63,7 +63,7 @@ impl<'a> SuggestedSignature<'a> {
     fn fitting_use(&self, generic: GenericId) -> Option<&'a Type> {
         let unpinned = self.program.unpinned;
         let literal = unpinned.literal_for(generic, self.definition)?;
-        let hold = LiteralHold::of(literal, unpinned);
+        let hold = LiteralHold::of(literal, unpinned, self.program.unpinned_flow.get());
         (self.uses.concrete(generic)).find(|used| hold.fits(used))
     }
 

@@ -7,14 +7,17 @@ use super::ty::{GenericId, Type};
 
 pub(super) struct LiteralHold<'a> {
     program: OpenProgram<'a>,
-    flow: LiteralFlow<'a>,
+    flow: &'a LiteralFlow<'a>,
     joined: FxHashSet<GenericId>,
     callers: FxHashSet<GenericId>,
 }
 
 impl<'a> LiteralHold<'a> {
-    pub(super) fn of(literal: GenericId, program: OpenProgram<'a>) -> Self {
-        let flow = LiteralFlow::of(program);
+    pub(super) fn of(
+        literal: GenericId,
+        program: OpenProgram<'a>,
+        flow: &'a LiteralFlow<'a>,
+    ) -> Self {
         Self {
             program,
             joined: flow.joined_with(literal),

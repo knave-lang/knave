@@ -140,6 +140,7 @@ mod instantiation;
 mod instantiation_target;
 mod key_borrow;
 mod labeled_fields;
+mod lazy_literal_flow;
 mod lifetime_ties;
 mod link_sources;
 mod literal_default;

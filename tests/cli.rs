@@ -12732,6 +12732,8 @@ const SHELF_LIBRARY_WITH_A_PRIVATE_FUNCTION: &str = "(export shelve)\n\n(defn sh
 const MISTYPED_PRIVATE_SHELF_LIBRARY: &str =
     "(export shelve)\n\n(defn shelve (count) (* 2 count))\n\n(defn spare () (+ 1 \"x\"))\n";
 const PRINTING_SHELF_LIBRARY: &str = "(export main)\n\n(defn main () (println 1))\n";
+const TESTED_SHELF_LIBRARY: &str = "(export check-shelf)\n\n(use prelude/test assert deftest run-tests)\n\n(deftest adds (assert (= (+ 1 1) 2)))\n\n(defn check-shelf () (run-tests))\n";
+const TESTED_SHELF_LIBRARY_WITH_A_MAIN: &str = "(export main)\n\n(use prelude/test assert deftest run-tests)\n\n(deftest adds (assert (= (+ 1 1) 2)))\n\n(defn main () (run-tests))\n";
 const GENERIC_SHELF_LIBRARY: &str = "(export keep)\n\n(defn keep (item) item)\n";
 const SHELF_TASK: &str = "(deftask stock () (println 1))\n";
 const STARTER_LIBRARY: &str =
@@ -12777,6 +12779,15 @@ impl LibraryProject {
 
     fn built_library(root: &Path, project: &str) -> PathBuf {
         Self::build_directory(root, project).join(format!("{}.rlib", Self::file_stem(project)))
+    }
+
+    fn assert_holds_only_the_panic_message(sandbox: &Sandbox) {
+        sandbox.compiler(&["build"]).assert_exit_code(0);
+        assert!(Self::built_library(&sandbox.directory, "shelf").is_file());
+        let emitted = Self::emitted_library(&sandbox.directory, "shelf");
+        assert_eq!(emitted.matches("fn panic_message(").count(), 1, "{emitted}");
+        assert!(!emitted.contains("panic_hook"), "{emitted}");
+        assert!(!emitted.contains("PanicReport"), "{emitted}");
     }
 
     fn emitted_library(root: &Path, project: &str) -> String {
@@ -12903,6 +12914,21 @@ fn build_in_a_library_project_builds_its_library_root_as_a_library_crate() {
     assert!(emitted.contains("pub fn shelve("), "{emitted}");
     assert!(emitted.contains("\nfn spare()"), "{emitted}");
     assert!(!emitted.contains("fn main("), "{emitted}");
+}
+
+#[test]
+fn build_in_a_library_project_builds_a_library_that_runs_its_tests() {
+    let sandbox = LibraryProject::of("library_project_runs_tests", TESTED_SHELF_LIBRARY);
+    LibraryProject::assert_holds_only_the_panic_message(&sandbox);
+}
+
+#[test]
+fn build_in_a_library_project_builds_an_exported_main_that_runs_the_tests() {
+    let sandbox = LibraryProject::of(
+        "library_project_main_runs_tests",
+        TESTED_SHELF_LIBRARY_WITH_A_MAIN,
+    );
+    LibraryProject::assert_holds_only_the_panic_message(&sandbox);
 }
 
 #[test]

@@ -29,6 +29,8 @@ fn main() {
 }
 
 mod rt {
+    use panic_hook::panic_message;
+
     #[cfg(unix)]
     pub fn restore_default_sigpipe() {
         const SIGPIPE: i32 = 13;
@@ -363,7 +365,7 @@ mod rt {
             format!(
                 "panic {} {}",
                 Shown(location),
-                Shown(panic_hook::panic_message(payload))
+                Shown(panic_message(payload))
             )
         })
     }

@@ -5,16 +5,21 @@ pub struct PanicHook;
 
 impl PanicHook {
     const RUNTIME_END: char = '}';
-    const MODULE: [&'static str; 5] = [
+    const MODULE: [&'static str; 7] = [
         "\n    mod panic_hook {\n",
         Self::ENCODING,
         "\n",
         Self::SOURCE,
+        "\n",
+        Self::MESSAGE,
         "    }\n}\n\n",
     ];
     const SOURCE: &'static str = Self::utf8(&IndentedSource::of::<
         { IndentedSource::length_of(RuntimeSource::PANIC_HOOK) },
     >(RuntimeSource::PANIC_HOOK));
+    const MESSAGE: &'static str = Self::utf8(&IndentedSource::of::<
+        { IndentedSource::length_of(RuntimeSource::PANIC_MESSAGE) },
+    >(RuntimeSource::PANIC_MESSAGE));
     const ENCODING: &'static str = Self::utf8(&IndentedSource::of::<
         { IndentedSource::length_of(RuntimeSource::PANIC_SPAN_ENCODING) },
     >(RuntimeSource::PANIC_SPAN_ENCODING));

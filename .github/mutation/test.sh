@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source .github/testing/sandbox.sh
 source .github/testing/expectations.sh
 
 readonly NIGHTLY_TITLE='Nightly mutants'

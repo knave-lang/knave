@@ -94,7 +94,10 @@ impl<'a> ArgumentPassing<'a> {
         callee: &mut TypedExpr,
         arguments: &mut [TypedArgument],
     ) {
-        ViewArgumentBorrows::new(self.tables, self.unifier).write_borrows(callee, arguments);
+        let types = self.tables.declarations.types();
+        let body_held_types = &self.tables.collected.body_held_types;
+        ViewArgumentBorrows::new(types, body_held_types, self.unifier)
+            .write_borrows(callee, arguments);
     }
 
     fn layers_beside_held_view(

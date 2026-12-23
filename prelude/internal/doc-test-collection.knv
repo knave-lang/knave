@@ -43,10 +43,6 @@
       false
       (same-module? (first modules) path))))
 
-(def same-module?
-  (fn (module path)
-    (value-eq (symbol-name module) (symbol-name path))))
-
 (def library-example-definitions
   (fn (notes index found)
     (if (empty? notes)
@@ -91,6 +87,10 @@
       (if (same-module? (first modules) path)
         true
         (recur (rest modules) path)))))
+
+(def same-module?
+  (fn (module path)
+    (value-eq (symbol-name module) (symbol-name path))))
 
 (def module-doc-tests
   (fn (target context)

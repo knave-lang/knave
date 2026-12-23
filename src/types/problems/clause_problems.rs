@@ -1,6 +1,7 @@
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
 use crate::types::changed_operand::{ChangedOperand, OperandChange};
+use crate::types::needed_trait::NeededTrait;
 
 pub(in crate::types) struct ClauseProblems;
 
@@ -83,6 +84,23 @@ impl ClauseProblems {
     pub(in crate::types) fn repeated_clause(clause: Span, earlier: Span) -> Diagnostic {
         Self::unreachable_clause(clause, earlier, "an earlier clause has this target")
             .with_help("remove the repeated clause")
+    }
+
+    pub(in crate::types) fn unmet_bound(
+        clause: Span,
+        chooser: &str,
+        needed: &NeededTrait<'_>,
+    ) -> Diagnostic {
+        let bound = needed.bound();
+        Diagnostic::error(
+            DiagnosticCode::CLAUSE_MISSES_BOUND,
+            "this clause can never be chosen",
+            Label::new(clause, format!("this type does not implement `{bound}`")),
+        )
+        .with_note(format!(
+            "a call chooses a clause by the type of `{chooser}`, which must implement `{bound}`"
+        ))
+        .with_help("remove the clause")
     }
 
     fn unreachable_clause(clause: Span, earlier: Span, reason: &str) -> Diagnostic {

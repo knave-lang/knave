@@ -1,0 +1,10 @@
+(defenum light
+  red
+  amber
+  green)
+
+(defn all-lights () (cases light))
+
+(defn main ()
+  (println (len (all-lights)))
+  (println (len (cases light))))

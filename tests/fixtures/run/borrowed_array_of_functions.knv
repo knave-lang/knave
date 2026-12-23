@@ -1,0 +1,44 @@
+(def one
+  (rust "&[{0}]"
+    (where ('a a)
+      (fn (a) (ref 'a (slice a))))))
+
+(def apply-first
+  (rust "({0}[0])({1})"
+    (fn ((ref (slice (fn (int) int))) int)
+      int)))
+
+(def apply-nested
+  (rust "({0}[0][0])({1})"
+    (fn ((ref (slice (ref (slice (fn (int) int)))))
+         int)
+      int)))
+
+(defn adder (amount)
+  (fn (value) (+ value amount)))
+
+(type apply-given
+  (fn ((fn (int) int)) int))
+
+(defn apply-given (change)
+  (let (changes (one change))
+    (apply-first changes 5)))
+
+(defn main ()
+  (let (changes (one (fn (value) (+ value 1))))
+    (println (len changes))
+    (println (apply-first changes 1)))
+  (let (amount 10
+        changes (one (fn (value) (+ value amount))))
+    (println (apply-first changes 1)))
+  (let (changes (one (adder 20)))
+    (println (apply-first changes 1)))
+  (println (apply-given (fn (value) (* value 2))))
+  (let (changes (one (some (fn (value) (+ value 1)))))
+    (println (len changes)))
+  (let (amount 30
+        changes (one (one (fn (value) (+ value amount)))))
+    (println (apply-nested changes 1)))
+  (let (counted (pair (one (fn (value) (+ value 1))) 7))
+    (match counted
+      ((pair changes count) (println (+ (len changes) count))))))

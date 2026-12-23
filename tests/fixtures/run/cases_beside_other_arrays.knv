@@ -1,0 +1,34 @@
+(defenum light
+  red
+  green)
+
+(def pick
+  (rust "&[{0}, {1}]"
+    (where ('a a)
+      (fn (a a) (ref 'a (slice a))))))
+
+(type size
+  (fn ((option (ref (slice light)))) int))
+
+(defn size (lights)
+  (match lights
+    ((some listed) (len listed))
+    (none 0)))
+
+(type printed-after (fn (light) unit))
+
+(defn printed-after (current)
+  (let (chosen (pick current light/red))
+    (println (len chosen)))
+  (prn (cases light)))
+
+(type held-beside (fn (light) unit))
+
+(defn held-beside (current)
+  (let (chosen (pick current light/red)
+        held (some (cases light)))
+    (println (+ (size held) (len chosen)))))
+
+(defn main ()
+  (printed-after light/red)
+  (held-beside light/red))

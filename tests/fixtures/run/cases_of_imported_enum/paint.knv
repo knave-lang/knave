@@ -1,0 +1,13 @@
+(export hue print-finishes)
+
+(defenum hue
+  crimson
+  teal
+  ochre)
+
+(defenum finish
+  matte
+  gloss)
+
+(defmacro print-finishes ()
+  (template (for-each (cases finish) prn)))

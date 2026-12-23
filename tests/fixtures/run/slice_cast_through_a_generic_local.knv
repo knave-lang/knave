@@ -1,0 +1,43 @@
+(defenum light
+  red
+  green)
+
+(def cast2
+  (rust "&[{0}, {1}] as &[_]"
+    (where ('a a)
+      (fn (a a) (ref 'a (slice a))))))
+
+(type id (where (a) (fn (a) a)))
+
+(defn id (value) value)
+
+(type also-id (where (a) (fn (a) a)))
+
+(defn also-id (value) value)
+
+(type from-cases (fn (bool) unit))
+
+(defn from-cases (on)
+  (let (g id) (prn (g (cases light))))
+  (local kept id)
+  (prn (kept (cases light)))
+  (let (g id
+        h g)
+    (prn (h (cases light))))
+  (prn ((if on id also-id) (cases light))))
+
+(type from-a-template (fn (bool) unit))
+
+(defn from-a-template (on)
+  (let (g id)
+    (prn (g (cast2 light/green light/red))))
+  (local kept id)
+  (prn (kept (cast2 light/green light/red)))
+  (let (g id
+        h g)
+    (prn (h (cast2 light/green light/red))))
+  (prn ((if on id also-id) (cast2 light/green light/red))))
+
+(defn main ()
+  (from-cases true)
+  (from-a-template true))

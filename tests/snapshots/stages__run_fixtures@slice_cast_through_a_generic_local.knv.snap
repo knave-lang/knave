@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/slice_cast_through_a_generic_local.knv
+---
+(vec light/red light/green)
+(vec light/red light/green)
+(vec light/red light/green)
+(vec light/red light/green)
+(vec light/green light/red)
+(vec light/green light/red)
+(vec light/green light/red)
+(vec light/green light/red)

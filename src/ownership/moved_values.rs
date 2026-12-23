@@ -50,7 +50,7 @@ enum MovedValue {
 }
 
 #[derive(Clone)]
-struct MovedField {
+pub struct MovedField {
     path: FieldPath,
     site: MoveSite,
 }
@@ -97,8 +97,14 @@ impl MovedValues {
         MovedValues { values }
     }
 
-    pub fn retain(&mut self, mut keep: impl FnMut(BindingId) -> bool) {
-        self.values.retain(|binding, _| keep(*binding));
+    pub fn retain(&mut self, mut keep: impl FnMut(BindingId, Option<&MovedField>) -> bool) {
+        self.values.retain(|binding, moved| match moved {
+            MovedValue::Whole(_) => keep(*binding, None),
+            MovedValue::Fields(fields) => {
+                fields.retain(|field| keep(*binding, Some(field)));
+                !fields.is_empty()
+            }
+        });
     }
 
     pub fn is_empty(&self) -> bool {
@@ -177,6 +183,16 @@ impl MovedValue {
 }
 
 impl MovedField {
+    pub fn is_refilled_by(moved: Option<&Self>, place: &FieldPlace) -> bool {
+        !place.reads_field() || moved.is_some_and(|field| field.is_captured_under(place))
+    }
+
+    fn is_captured_under(&self, place: &FieldPlace) -> bool {
+        matches!(self.site, MoveSite::Captured { .. })
+            && self.path.len() >= place.path.len()
+            && self.overlaps(place.names())
+    }
+
     fn is_read_by_match(&self, place: &FieldPlace, parts: &[FieldPath]) -> bool {
         match self.site {
             MoveSite::Captured { .. } => parts

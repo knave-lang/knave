@@ -16,7 +16,7 @@ use super::moved_place::MovedPlace;
 use super::moved_use::MovedUse;
 use super::moved_use_help::MovedUseHelp;
 use super::moved_value_problems::MovedValueProblems;
-use super::moved_values::{FieldPath, MoveSite, MovedValues};
+use super::moved_values::{FieldPath, MoveSite, MovedField, MovedValues};
 use super::moving_read::MovingRead;
 use super::mutation::ChangedValues;
 use super::owned_bindings::OwnedBindings;
@@ -118,9 +118,9 @@ impl<'a> MoveChecker<'a> {
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, usage),
             TypedExprKind::Assign(assignment)
-                if let Some(local) = self.deferred_locals.refilled_local(assignment) =>
+                if let Some(place) = self.deferred_locals.refilled_place(assignment) =>
             {
-                self.refill(local, assignment)
+                self.refill(&place, assignment)
             }
             _ if let Some(call) = PassedCall::of(expr) => self.call(call.callee, call.arguments),
             TypedExprKind::Control(control) => self.control(control, usage),
@@ -129,11 +129,15 @@ impl<'a> MoveChecker<'a> {
         }
     }
 
-    fn refill(&mut self, local: BindingId, assignment: &TypedAssignment) {
+    fn refill(&mut self, place: &FieldPlace, assignment: &TypedAssignment) {
         let (position, value) = (assignment.value_position(), assignment.value());
         let usage = self.argument_usage(&assignment.template, position, value);
         self.expr(&value.value, usage);
-        self.moved.retain(|moved| moved != local);
+        self.moved
+            .retain(|root, field| root != place.root || !MovedField::is_refilled_by(field, place));
+        if place.reads_field() {
+            self.expr(&assignment.place().value, ReadUsage::Borrow);
+        }
     }
 
     fn nested_expr(&mut self, expr: &TypedExpr, kind: &TypedExprKind) {

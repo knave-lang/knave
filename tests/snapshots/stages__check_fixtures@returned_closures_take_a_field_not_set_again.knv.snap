@@ -1,0 +1,54 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closures_take_a_field_not_set_again.knv
+---
+error[L0501]: use of moved value `(:make c)`
+  --> check/returned_closures_take_a_field_not_set_again.knv:12:33
+   |
+11 |         size (fn () (len (:make c))))
+   |                          --------- value moved here
+12 |     (set! (:make c) (str (:make c)))
+   |                                 ^ value used here after it moved
+   |
+   = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `(:make c)` when it is made
+   = help: use `(:make c)` in only one closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `(:make (:car item))`
+  --> check/returned_closures_take_a_field_not_set_again.knv:20:27
+   |
+18 |         size (fn () (len (:make (:car item)))))
+   |                          ------------------- value moved here
+19 |     (set! (:tag item) (str "old"))
+20 |     (println (:make (:car item)))
+   |                           ^^^^ value used here after it moved
+   |
+   = note: the closure that uses `(:make (:car item))` first leaves the function with its result, so it takes `(:make (:car item))` when it is made
+   = help: use `(:make (:car item))` in only one closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `(:car item)`
+  --> check/returned_closures_take_a_field_not_set_again.knv:28:24
+   |
+27 |                (len (:make (clone (:car item))))))
+   |                                   ----------- value moved here
+28 |     (set! (:make (:car item)) (str "Leaf"))
+   |                        ^^^^ value used here after it moved
+   |
+   = note: the closure that uses `(:car item)` first leaves the function with its result, so it takes `(:car item)` when it is made
+   = help: use `(:car item)` in only one closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `(:make c)`
+  --> check/returned_closures_take_a_field_not_set_again.knv:37:21
+   |
+33 |         size (fn () (len (:make c))))
+   |                          --------- value moved here
+...
+37 |     (println (:make c))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `(:make c)` when it is made
+   = help: use `(:make c)` in only one closure
+   = note: run `knave doc L0501` for an explanation

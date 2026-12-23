@@ -109,6 +109,7 @@ mod place_arguments;
 mod place_origins;
 mod place_read;
 mod place_text;
+mod possible_copies;
 mod postponed_errors;
 mod problems;
 mod program_tables;

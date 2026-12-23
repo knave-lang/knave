@@ -7,6 +7,7 @@ use super::moved_capture::MovedCapture;
 use super::moved_values::FieldPath;
 use super::owned_bindings::OwnedBindings;
 use super::part_types::PartTypes;
+use super::possible_copies::PossibleCopies;
 use crate::types::{CopyRules, Type, TypeDeclarations, TypedLambda};
 
 #[derive(Clone, Copy)]
@@ -63,23 +64,30 @@ impl<'a> MovedCaptures<'a> {
         closure: &'l TypedLambda,
         bound: &OwnedBindings,
     ) -> Vec<MovedCapture<'l>> {
+        let copies = PossibleCopies::new(self.copy, self.types, bound);
         CapturedReads::of(closure)
             .into_iter()
             .filter_map(|captured| self.captured_part(captured))
-            .filter(|(captured, part)| self.moves(captured, part, bound))
-            .flat_map(|(captured, _)| self.moved_parts(captured))
+            .filter(|(captured, part)| Self::moves(captured, part, &copies))
+            .flat_map(|(captured, _)| self.moved_parts(captured, &copies))
             .collect()
     }
 
-    fn moved_parts<'l>(&self, captured: CapturedRead<'l>) -> Vec<MovedCapture<'l>> {
+    fn moved_parts<'l>(
+        &self,
+        captured: CapturedRead<'l>,
+        copies: &PossibleCopies,
+    ) -> Vec<MovedCapture<'l>> {
         let CapturedRead {
             place,
             read,
             extent,
         } = captured;
         let path: FieldPath = place.path.iter().map(|label| label.name.clone()).collect();
+        let may_copy = |part: &Type| copies.may_copy(part, place.root);
+        let fields = self.moved_fields(&extent, may_copy);
         let place = Rc::new(place);
-        self.moved_fields(&extent)
+        fields
             .into_iter()
             .map(|field| {
                 let path = path.iter().cloned().chain(field).collect();
@@ -88,21 +96,22 @@ impl<'a> MovedCaptures<'a> {
             .collect()
     }
 
-    fn moved_fields(&self, extent: &CapturedExtent) -> Vec<FieldPath> {
+    fn moved_fields(
+        &self,
+        extent: &CapturedExtent,
+        may_copy: impl Fn(&Type) -> bool,
+    ) -> Vec<FieldPath> {
         match extent {
             CapturedExtent::Whole => vec![FieldPath::new()],
             CapturedExtent::Updated => Vec::new(),
             CapturedExtent::Matched(matched) => {
-                MatchedPlace::of(matched, self.types).taken_when_tested(self.copy)
+                MatchedPlace::of(matched, self.types).taken_when_tested(may_copy)
             }
         }
     }
 
-    fn moves(&self, captured: &CapturedRead, part: &Type, bound: &OwnedBindings) -> bool {
-        match part {
-            Type::Function(..) => bound.is_owned(captured.place.root),
-            _ => !Self::is_refused_in_a_returned_closure(part) && !self.copy.is_copy(part),
-        }
+    fn moves(captured: &CapturedRead, part: &Type, copies: &PossibleCopies) -> bool {
+        !Self::is_refused_in_a_returned_closure(part) && !copies.may_copy(part, captured.place.root)
     }
 
     fn is_refused_in_a_returned_closure(part: &Type) -> bool {

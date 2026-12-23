@@ -198,6 +198,7 @@ use rewrite::ModeRewrite;
 use slices::ShrinkSelection;
 use stored::StoredClosures;
 use stored_definitions::StoredDefinitions;
+use sunk_closures::SunkClosures;
 use uncoerced_parameters::UncoercedMethodParameters;
 use values::FunctionValueModes;
 
@@ -314,6 +315,7 @@ impl OwnershipChecker {
         StoredClosures::check(program)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
+        SunkClosures::sink_all(program);
         ClosureMarks::mark(program);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);

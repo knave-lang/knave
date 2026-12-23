@@ -1,6 +1,7 @@
 use super::rust_types::RustTypeTable;
 use super::ty::Type;
 
+#[derive(Clone, Copy)]
 pub struct OpaqueTypes<'t> {
     rust_types: &'t RustTypeTable,
 }

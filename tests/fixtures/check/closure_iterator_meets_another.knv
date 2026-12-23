@@ -1,0 +1,43 @@
+(def twice-count
+  (rust "{{ let it = {0}; it.clone().count() + it.count() }} as i64"
+    (where (a) (fn ((iterator a)) i64))))
+
+(defn count-letters ((text (ref str)))
+  (local letters
+    (fn ((s (ref str))) (chars s)))
+  (println (count (if (empty? text)
+                    (chars "none")
+                    (letters text)))))
+
+(defn main ()
+  (local line (str "a,b"))
+  (local by-comma
+    (fn ((s (ref str))) (split s ",")))
+  (local by-space
+    (fn ((s (ref str))) (split s " ")))
+  (local letters
+    (fn ((s (ref str))) (chars s)))
+  (local in-an-if
+    (if (empty? line)
+      (split "a b" " ")
+      (by-comma (as-str line))))
+  (println (count in-an-if))
+  (local in-a-match
+    (match (len line)
+      (0 (chars "none"))
+      (_ (letters (as-str line)))))
+  (println (count in-a-match))
+  (local in-a-vec
+    (vec (split "a b" " ")
+         (by-space (as-str line))))
+  (println (len in-a-vec))
+  (local set-later (chars "none"))
+  (set! set-later (letters (as-str line)))
+  (println (count set-later))
+  (println (loop (parts (split "a b" " ")
+                  n 0)
+             (if (< n 1)
+               (recur (by-comma (as-str line)) (+ n 1))
+               (count parts))))
+  (println (twice-count (letters (as-str line))))
+  (count-letters (as-str line)))

@@ -1,13 +1,16 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::closure_ties::ClosureTies;
 use super::lambda_flows::{FunctionFlows, LambdaFlows};
 use super::left_out_parameters::LeftOutParameters;
+use super::lending_closures::LendingClosures;
+use super::meeting_values::MeetingValues;
 use super::region_rules::RegionRules;
 use super::result_borrows::ResultBorrows;
 use super::result_held_parameters::ResultHeldParameters;
 use crate::core::BindingId;
 use crate::ownership::aliases::LetAliases;
+use crate::ownership::lambda_address::LambdaAddress;
 use crate::types::{
     BorrowingTypes, DefinitionTable, ParameterRole, RecordedClosures, Regions, ResultRegions, Type,
     TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedProgram,
@@ -15,10 +18,12 @@ use crate::types::{
 
 pub struct RegionRecord<'a> {
     program: &'a TypedProgram,
+    definitions: &'a DefinitionTable<'a>,
     analysis: ResultBorrows<'a>,
     held: ResultHeldParameters<'a>,
     left_out: LeftOutParameters<'a>,
     regions: Regions,
+    lending: LendingClosures,
 }
 
 struct BorrowingClosure<'e> {
@@ -31,13 +36,15 @@ impl RegionRecord<'_> {
         program: &TypedProgram,
         definitions: &DefinitionTable<'_>,
         covered: &FxHashSet<BindingId>,
-    ) -> Regions {
+    ) -> (Regions, LendingClosures) {
         let mut record = RegionRecord {
             program,
+            definitions,
             analysis: ResultBorrows::new(program, definitions),
             held: ResultHeldParameters::new(program, definitions),
             left_out: LeftOutParameters::new(program),
             regions: Regions::default(),
+            lending: LendingClosures::default(),
         };
         for definition in covered
             .iter()
@@ -45,7 +52,7 @@ impl RegionRecord<'_> {
         {
             record.definition(definition);
         }
-        record.regions
+        (record.regions, record.lending)
     }
 
     fn definition(&mut self, definition: &TypedDefinition) {
@@ -59,7 +66,7 @@ impl RegionRecord<'_> {
             self.collect_borrowing_closures(child, &mut closures);
         }
         if !closures.is_empty() {
-            self.closures(&definition.value, &closures);
+            self.closures(definition, &closures);
         }
     }
 
@@ -88,23 +95,38 @@ impl RegionRecord<'_> {
             || RecordedClosures::new(self.program).includes(closure)
     }
 
-    fn closures(&mut self, definition: &TypedExpr, closures: &[BorrowingClosure<'_>]) {
+    fn closures(&mut self, definition: &TypedDefinition, closures: &[BorrowingClosure<'_>]) {
         for closure in closures {
             if RecordedClosures::new(self.program).includes(closure.ty) {
                 self.lambda(closure.lambda, self.analysis.analyse(closure.lambda));
             }
         }
-        let aliases = LetAliases::unannotated_in(definition);
+        let aliases = LetAliases::unannotated_in(&definition.value);
         let ties = ClosureTies::new(&self.analysis, &aliases);
+        let meeting =
+            MeetingValues::in_value(self.definitions, self.program, &aliases).of(&definition.value);
+        let names = Self::names_by_closure(&aliases);
         for closure in closures {
-            let tied = ties.of(closure.lambda, closure.ty, &self.regions);
-            self.regions.record_tied(tied);
-        }
-        for (name, bound) in aliases.entries() {
-            if let TypedExprKind::Fn(closure) = &aliases.resolve(bound).kind {
-                self.regions.record_bound_closure(name, closure.as_ref());
+            let Some(name) = names.get(&LambdaAddress::of(closure.lambda)) else {
+                continue;
+            };
+            let parameters = ties.of(closure.lambda, closure.ty, &self.lending);
+            if meeting.include(*name, closure.ty) {
+                self.lending.add_meeting(definition.binding, &parameters);
+            } else {
+                self.lending.add(definition.binding, &parameters);
             }
         }
+    }
+
+    fn names_by_closure(aliases: &LetAliases) -> FxHashMap<LambdaAddress, BindingId> {
+        aliases
+            .entries()
+            .filter_map(|(name, bound)| match &bound.kind {
+                TypedExprKind::Fn(closure) => Some((LambdaAddress::of(closure), name)),
+                _ => None,
+            })
+            .collect()
     }
 
     fn function(&mut self, function: BindingId, lambda: &TypedLambda) {

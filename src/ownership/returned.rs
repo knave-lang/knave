@@ -39,7 +39,7 @@ impl<'p> ReturnedBorrows<'p> {
     }
 
     fn lent_borrows(&self, definition: &TypedDefinition) -> Vec<Diagnostic> {
-        if self.owns_borrowing_closures(definition) {
+        if self.owns_borrowing_closures(definition) || self.refuses_a_closure(definition) {
             return LentBorrows::new(self.program).check_definition(definition);
         }
         Vec::new()
@@ -70,6 +70,11 @@ impl<'p> ReturnedBorrows<'p> {
             return LocalBorrows::closures_in(&definition.value);
         }
         Vec::new()
+    }
+
+    fn refuses_a_closure(&self, definition: &TypedDefinition) -> bool {
+        let forms = self.program.ownership.regions.closure_forms();
+        forms.refusing_definitions.contains(&definition.binding)
     }
 
     fn owns_borrowing_closures(&self, definition: &TypedDefinition) -> bool {

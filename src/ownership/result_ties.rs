@@ -26,7 +26,11 @@ impl<'p> ResultTies<'p> {
 
     pub fn of(&self, callee: &TypedExpr) -> Option<TemplateTies> {
         if let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = callee.kind {
-            let lent = self.regions().lent_by_closure(closure)?;
+            let lent = self
+                .regions()
+                .closure_forms()
+                .lent_positions
+                .get(&closure)?;
             return Some(TemplateTies::new(lent, &[]));
         }
         match self.called_function(callee) {

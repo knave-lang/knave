@@ -1,9 +1,12 @@
 use rustc_hash::FxHashMap;
 
 use super::aliases::{LetAlias, LetAliases};
+use super::bound_closures::BoundClosures;
+use super::lent_borrow_problems::{
+    AliasLabel, LentBorrowProblems, LentCall, LentLocal, LentParameter, PassedParameter,
+};
 use super::local_borrows::LocalBorrows;
 use super::parameter_owner::ParameterOwner;
-use super::problems::{AliasLabel, LentCall, LentParameter, OwnershipProblems};
 use super::promoted_constants::PromotedConstants;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
@@ -18,12 +21,22 @@ pub struct LentBorrows<'p> {
 
 struct LendingClosure<'d> {
     links: Vec<LetAlias<'d>>,
-    parameters: Vec<Option<&'d TypedBinder>>,
+    parameters: Vec<Option<LendingParameter<'d>>>,
 }
 
-impl LendingClosure<'_> {
-    fn origin(&self, called: BindingId) -> BindingId {
-        self.links.last().map_or(called, |link| link.target)
+#[derive(Clone, Copy)]
+struct LendingParameter<'d> {
+    closure: BindingId,
+    binder: &'d TypedBinder,
+    is_refused: bool,
+}
+
+impl LendingParameter<'_> {
+    fn refused_first(known: Option<Self>, other: Option<Self>) -> Option<Self> {
+        match (known, other) {
+            (Some(known), Some(other)) if other.is_refused && !known.is_refused => Some(other),
+            _ => known.or(other),
+        }
     }
 }
 
@@ -58,38 +71,60 @@ impl<'p> LentBorrows<'p> {
         aliases
             .entries()
             .map(|(binding, bound)| {
+                let parameters = BoundClosures::new(self.program, &aliases).of(binding, bound);
                 let closure = LendingClosure {
                     links: aliases.links(binding),
-                    parameters: self.lent_parameters(aliases.resolve(bound)),
+                    parameters: self.lent_by_any(&parameters),
                 };
                 (binding, closure)
             })
             .collect()
     }
 
-    fn lent_parameters<'d>(&self, value: &'d TypedExpr) -> Vec<Option<&'d TypedBinder>> {
-        let TypedExprKind::Fn(lambda) = &value.kind else {
-            return Vec::new();
-        };
-        if self.ties_its_result(lambda) {
+    fn lent_by_any<'d>(
+        &self,
+        closures: &[(BindingId, &'d TypedLambda)],
+    ) -> Vec<Option<LendingParameter<'d>>> {
+        let mut lent: Vec<Option<LendingParameter<'d>>> = Vec::new();
+        for (name, closure) in closures {
+            let parameters = self.lent_parameters(*name, closure);
+            lent.resize(lent.len().max(parameters.len()), None);
+            for (known, parameter) in lent.iter_mut().zip(parameters) {
+                *known = LendingParameter::refused_first(*known, parameter);
+            }
+        }
+        lent
+    }
+
+    fn lent_parameters<'d>(
+        &self,
+        name: BindingId,
+        closure: &'d TypedLambda,
+    ) -> Vec<Option<LendingParameter<'d>>> {
+        let regions = &self.program.ownership.regions;
+        if !regions.tied(closure).is_empty() {
             return Vec::new();
         }
-        let Some(tail) = LocalBorrows::tail_of(&lambda.body) else {
-            return Vec::new();
-        };
-        lambda
-            .params
-            .iter()
-            .map(|param| {
-                LocalBorrows::lent_by(lambda, param.binding)
-                    .returned(tail)
-                    .map(|_| param)
+        let refused = &regions.closure_forms().refused;
+        (closure.params.iter())
+            .map(|binder| {
+                let is_refused = refused.contains(&binder.binding);
+                let is_lent = is_refused || Self::returns(closure, binder.binding);
+                is_lent.then_some(LendingParameter {
+                    closure: name,
+                    binder,
+                    is_refused,
+                })
             })
             .collect()
     }
 
-    fn ties_its_result(&self, closure: &TypedLambda) -> bool {
-        !self.program.ownership.regions.tied(closure).is_empty()
+    fn returns(closure: &TypedLambda, parameter: BindingId) -> bool {
+        LocalBorrows::tail_of(&closure.body).is_some_and(|tail| {
+            LocalBorrows::lent_by(closure, parameter)
+                .returned(tail)
+                .is_some()
+        })
     }
 
     fn local_calls(expr: &TypedExpr) -> Vec<LocalCall<'_>> {
@@ -130,24 +165,52 @@ impl<'p> LentBorrows<'p> {
                 .map(|link| self.alias_label(link))
                 .collect(),
         };
-        let closure_name = self.name(closure.origin(called));
         arguments
             .iter()
             .zip(&closure.parameters)
             .filter_map(|(argument, parameter)| {
+                let parameter = (*parameter)?;
                 let lent = LentParameter {
-                    span: (*parameter)?.span,
-                    closure: closure_name,
+                    span: parameter.binder.span,
+                    closure: self.name(parameter.closure),
                 };
+                if let Some(passed) = self.elided_parameter(argument, parameter) {
+                    return Some(LentBorrowProblems::parameter(passed, lent, &call));
+                }
                 let dropped = borrows.borrowed_by(argument)?;
-                Some(OwnershipProblems::lent_local_borrow(
-                    argument.value.span,
-                    &dropped,
+                Some(LentBorrowProblems::local(
+                    LentLocal {
+                        borrowed: argument.value.span,
+                        dropped: &dropped,
+                    },
                     lent,
                     &call,
                 ))
             })
             .collect()
+    }
+
+    fn elided_parameter(
+        &self,
+        argument: &TypedArgument,
+        lending: LendingParameter,
+    ) -> Option<PassedParameter> {
+        let TypedExprKind::Leaf(TypedLeaf::Local(passed)) = argument.value.kind else {
+            return None;
+        };
+        let elided = &self
+            .program
+            .ownership
+            .regions
+            .closure_forms()
+            .elided_parameters;
+        let is_elided =
+            lending.is_refused && argument.value.ty.is_reference() && elided.contains(&passed);
+        let parameter = self.program.bindings.get(passed).span()?;
+        is_elided.then_some(PassedParameter {
+            borrowed: argument.value.span,
+            parameter,
+        })
     }
 
     fn alias_label(&self, link: &LetAlias) -> AliasLabel<'p> {

@@ -1,14 +1,11 @@
 ---
 source: tests/stages.rs
-expression: report
+expression: reports.report(path)
 input_file: tests/fixtures/emit/closure_borrowed_parameter_result.knv
 ---
 fn main() {
     crate::rt::restore_default_sigpipe();
-    fn first_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
-        closure
-    }
-    let first = first_signature(|s| s);
+    let first = |s: &'static str| s;
     println!("{}", first("Leaf"))
 }
 

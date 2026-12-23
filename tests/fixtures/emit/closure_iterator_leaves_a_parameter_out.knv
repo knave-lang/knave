@@ -27,12 +27,13 @@
   (count walk))
 
 (defn main ()
+  (local line (str "a,b,c"))
   (local years (vec 1 2))
   (local parts
     (fn ((s (ref str)) (items (ref (vec i64))))
       (println (len items))
       (split s ",")))
-  (local walk (parts "a,b" years))
+  (local walk (parts (as-str line) years))
   (push! years 3)
   (println (count walk) (len years))
   (local label (str "label"))
@@ -40,7 +41,8 @@
     (fn ((s (ref str)) (note (ref str)))
       (println note)
       (split s ",")))
-  (local walk-beside (parts-beside "a,b,c" (as-str label)))
+  (local walk-beside
+    (parts-beside (as-str line) (as-str label)))
   (local moved label)
   (println (count walk-beside) moved)
   (local parts-after-a-callback
@@ -50,7 +52,8 @@
                (fn (item) (< (deref item) (len items))))))
       (println (unwrap-or largest (at items 0)))
       (split s ",")))
-  (local walk-after (parts-after-a-callback "a" years))
+  (local walk-after
+    (parts-after-a-callback (as-str line) years))
   (push! years 4)
   (println (count walk-after) (len years))
   (local parts-of-a-make

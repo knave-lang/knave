@@ -41,12 +41,13 @@ fn count_beside_sizes<A>(values: &[A]) -> i64 {
 
 fn main() {
     crate::rt::restore_default_sigpipe();
+    let line = "a,b,c".to_string();
     let mut years: Vec<i64> = vec![1_i64, 2_i64];
     fn parts<'a>(s: &'a str, items: &[i64]) -> impl Iterator<Item = &'a str> + use<'a> {
         println!("{}", crate::rt::length(items.len()));
         s.split(",")
     }
-    let walk = parts("a,b", &years);
+    let walk = parts(line.as_str(), &years);
     years.push(3);
     println!(
         "{}{}",
@@ -58,7 +59,7 @@ fn main() {
         println!("{}", note);
         s.split(",")
     }
-    let walk_beside = parts_beside("a,b,c", label.as_str());
+    let walk_beside = parts_beside(line.as_str(), label.as_str());
     let moved = label;
     println!("{}{}", crate::rt::count(walk_beside), moved);
     fn parts_after_a_callback<'a>(
@@ -72,7 +73,7 @@ fn main() {
         println!("{}", largest.unwrap_or(&items[0]));
         s.split(",")
     }
-    let walk_after = parts_after_a_callback("a", &years);
+    let walk_after = parts_after_a_callback(line.as_str(), &years);
     years.push(4);
     println!(
         "{}{}",

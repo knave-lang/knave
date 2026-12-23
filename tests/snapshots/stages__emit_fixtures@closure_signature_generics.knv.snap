@@ -16,7 +16,7 @@ fn f<F>(xs: &[F]) -> i64 {
     fn each<F>(ys: &[F]) -> impl Iterator<Item = &F> {
         ys.iter()
     }
-    let mut held = Vec::new();
+    let mut held: Vec<&F> = Vec::new();
     held.push(first(xs));
     crate::rt::count(each(xs)) + crate::rt::length(held.len())
 }

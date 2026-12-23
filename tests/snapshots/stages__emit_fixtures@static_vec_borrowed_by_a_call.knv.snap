@@ -31,10 +31,7 @@ fn twice(n: i64) -> i64 {
 
 fn main() {
     crate::rt::restore_default_sigpipe();
-    fn last_year_signature<F: for<'a> Fn(&'a [i64]) -> &'a i64>(closure: F) -> F {
-        closure
-    }
-    let last_year = last_year_signature(|years| &years[1]);
+    let last_year = |years: &'static [i64]| &years[1];
     println!("{}", first_year(&FALLBACK_YEARS));
     println!("{}", last_year(&FALLBACK_YEARS));
     println!("{}", count_of(&*FALLBACK_YEARS));

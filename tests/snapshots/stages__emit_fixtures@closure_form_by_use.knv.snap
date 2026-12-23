@@ -1,0 +1,361 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/closure_form_by_use.knv
+---
+#[derive(Clone, Copy)]
+struct Rename {
+    with: fn(&str) -> &str,
+}
+
+fn make_rename(with: fn(&str) -> &str) -> Rename {
+    Rename { with }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Leaf<'a> {
+    name: &'a str,
+    model: String,
+}
+
+fn make_leaf(name: &str, model: String) -> Leaf<'_> {
+    Leaf { name, model }
+}
+
+const CIVIC: &str = "Civic";
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Lot {
+    size: i64,
+}
+
+fn make_lot(size: i64) -> Lot {
+    Lot { size }
+}
+
+fn show_changed<'a>(change: impl FnOnce(&'a str) -> &'a str) {
+    println!("{}", change("Leaf"))
+}
+
+fn show_own(change: impl FnOnce(&str) -> &str) {
+    let own = "own".to_string();
+    println!("{}", change(own.as_str()))
+}
+
+fn choose_name<'a>(text: &'a str, other: &'a str) -> &'a str {
+    let shared = |s: &'a str| s;
+    if text.is_empty() {
+        shared(other)
+    } else {
+        shared(text)
+    }
+}
+
+fn print_name(text: &str) {
+    fn elided_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let elided = elided_signature(|s| s);
+    println!("{}", elided(text))
+}
+
+fn keep_name() -> impl Fn(&str) -> &str {
+    fn returned_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let returned = returned_signature(move |s| s);
+    returned
+}
+
+fn stored_uses() {
+    fn in_a_field_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let in_a_field = in_a_field_signature(|s| s);
+    let kept = make_rename(in_a_field);
+    println!("{}", (kept.with)("Leaf"))
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Tree<'a> {
+    leaf: Leaf<'a>,
+    tag: Option<&'a str>,
+}
+
+fn make_tree<'a>(leaf: Leaf<'a>, tag: Option<&'a str>) -> Tree<'a> {
+    Tree { leaf, tag }
+}
+
+fn first_model(lent: &Leaf<'_>) {
+    fn of_a_parameter_field_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_parameter_field = of_a_parameter_field_signature(|s| s);
+    println!("{}", of_a_parameter_field(&lent.model));
+    println!("{}", of_a_parameter_field(lent.name))
+}
+
+fn nested_uses() {
+    let owned = make_tree(make_leaf("Leaf", "S".to_string()), Some("tag"));
+    let of_a_nested_name = |s: &'static str| s;
+    fn of_a_nested_model_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_nested_model = of_a_nested_model_signature(|s| s);
+    fn of_a_lent_leaf_signature<F: for<'a> Fn(&'a Leaf<'a>) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_lent_leaf = of_a_lent_leaf_signature(|l| l.name);
+    println!("{}", of_a_nested_name(owned.leaf.name));
+    println!("{}", of_a_nested_model(&owned.leaf.model));
+    println!("{}", of_a_lent_leaf(&owned.leaf))
+}
+
+fn field_uses() {
+    let owned = make_leaf("Leaf", "S".to_string());
+    let of_a_lent_field = |s: &'static str| s;
+    fn of_an_owned_field_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_an_owned_field = of_an_owned_field_signature(|s| s);
+    println!("{}", of_a_lent_field(owned.name));
+    println!("{}", of_an_owned_field(&owned.model))
+}
+
+fn callback_uses() {
+    let of_a_function = |s: &'static str| s;
+    fn of_a_local_of_a_function_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_local_of_a_function = of_a_local_of_a_function_signature(|s| s);
+    let of_a_method = |s: &'static str| s;
+    show_changed(of_a_function);
+    show_own(of_a_local_of_a_function);
+    make_lot(1).each_name(of_a_method)
+}
+
+fn item_uses() {
+    let names = vec!["Ariya", "Civic"];
+    let lines = vec!["a,b".to_string(), "c".to_string()];
+    let of_literal_items = |s: &'static str| s;
+    fn of_owned_items_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_owned_items = of_owned_items_signature(|s| s);
+    let mapped_literals = |s: &'static str| s;
+    fn mapped_items_signature<F: for<'a> Fn(&'a &'a str) -> &'a &'a str>(closure: F) -> F {
+        closure
+    }
+    let mapped_items = mapped_items_signature(|s| s);
+    let parts_of_a_literal = |s: &'static str| s.split(",");
+    fn parts_of_an_item(s: &str) -> impl Iterator<Item = &str> {
+        s.split(",")
+    }
+    fn parts_of_a_kept_closure(s: &str) -> impl Iterator<Item = &str> {
+        s.split(",")
+    }
+    names
+        .iter()
+        .for_each(|name: &&str| println!("{}", of_literal_items(*name)));
+    lines.iter().for_each(|line: &String| {
+        println!("{}", of_owned_items(line));
+        println!("{}", crate::rt::count(parts_of_an_item(line)))
+    });
+    println!(
+        "{}",
+        crate::rt::count(names.iter().copied().map(mapped_literals))
+    );
+    println!("{}", crate::rt::count(names.iter().map(mapped_items)));
+    println!("{}", crate::rt::count(parts_of_a_literal("a,b")));
+    match Some(parts_of_a_kept_closure) {
+        Some(kept) => println!("{}", crate::rt::count(kept(&lines[0]))),
+        None => println!("{}", 0_i64),
+    }
+}
+
+fn closure_uses(text: &str) {
+    fn passed_to_a_closure_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let mut passed_to_a_closure = passed_to_a_closure_signature(|s| s);
+    let on_a_parameter = |change: &mut dyn FnMut(&str) -> &str| change(text);
+    let on_a_literal = |change: &mut dyn FnMut(&str) -> &str| change("Leaf");
+    fn parts_of_a_stored_parameter<'a>(
+        s: &'a str,
+        other: &'a str,
+    ) -> impl Iterator<Item = &'a str> {
+        let mut kept = s;
+        *&mut kept = other;
+        kept.split(",")
+    }
+    fn parts_in_a_vec(s: &str) -> impl Iterator<Item = &str> {
+        s.split(",")
+    }
+    println!("{}", on_a_parameter(&mut passed_to_a_closure));
+    println!("{}", on_a_literal(&mut passed_to_a_closure));
+    println!(
+        "{}",
+        crate::rt::count(parts_of_a_stored_parameter("a", "b,c"))
+    );
+    println!("{}", crate::rt::length(vec![parts_in_a_vec(text)].len()))
+}
+
+fn flow_uses() {
+    let line = "a,b".to_string();
+    fn of_a_temporary_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_temporary = of_a_temporary_signature(|s| s);
+    let of_a_constant = |s: &'static str| s;
+    fn of_a_stored_borrow_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_stored_borrow = of_a_stored_borrow_signature(|s| s);
+    let of_stored_literals = |s: &'static str| s;
+    fn of_a_branch_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_branch = of_a_branch_signature(|s| s);
+    let of_literal_branches = |s: &'static str| s;
+    fn of_a_loop_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_loop = of_a_loop_signature(|s| s);
+    let of_a_literal_loop = |s: &'static str| s;
+    fn of_a_match_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_match = of_a_match_signature(|s| s);
+    fn first_of_two_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let first_of_two = first_of_two_signature(|s| s);
+    fn second_of_two_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let second_of_two = second_of_two_signature(|s| s);
+    println!("{}", of_a_temporary("Leaf".to_string().as_str()));
+    println!("{}", of_a_constant(CIVIC));
+    let mut names = vec!["Leaf"];
+    let mut literals = vec!["Leaf"];
+    names.push(line.as_str());
+    literals.push("Ariya");
+    println!("{}", of_a_stored_borrow(names[0]));
+    println!("{}", of_stored_literals(literals[0]));
+    println!(
+        "{}",
+        of_a_branch(if line.is_empty() {
+            "none"
+        } else {
+            line.as_str()
+        })
+    );
+    println!(
+        "{}",
+        of_literal_branches(if line.is_empty() { "none" } else { "some" })
+    );
+    println!("{}", {
+        let mut text: &str = "Leaf";
+        let mut n: i64 = 0;
+        loop {
+            if n < 1 {
+                (text, n) = (line.as_str(), n + 1);
+                continue;
+            } else {
+                break of_a_loop(text);
+            }
+        }
+    });
+    println!("{}", {
+        let mut text: &str = "Leaf";
+        let mut n: i64 = 0;
+        loop {
+            if n < 1 {
+                (text, n) = ("Ariya", n + 1);
+                continue;
+            } else {
+                break of_a_literal_loop(text);
+            }
+        }
+    });
+    match Some(line.as_str()) {
+        Some(text) => println!("{}", of_a_match(text)),
+        None => println!("none"),
+    }
+    println!("{}", second_of_two(first_of_two(line.as_str())))
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    println!("{}", choose_name("a", "b"));
+    print_name("a");
+    println!("{}", keep_name()("Leaf"));
+    stored_uses();
+    field_uses();
+    nested_uses();
+    first_model(&make_leaf("Leaf", "S".to_string()));
+    callback_uses();
+    item_uses();
+    closure_uses("Civic");
+    flow_uses()
+}
+
+trait Garage {
+    fn each_name<'a>(&self, _: impl Fn(&'a str) -> &'a str);
+}
+
+impl Garage for Lot {
+    fn each_name<'a>(&self, change: impl FnOnce(&'a str) -> &'a str) {
+        println!("{}", change("Leaf"))
+    }
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn count(items: impl Iterator) -> i64 {
+        let counted = items.count();
+        match i64::try_from(counted) {
+            Ok(count) => count,
+            Err(_) => count_overflow(counted),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn count_overflow(counted: usize) -> ! {
+        panic!("attempt to count with overflow: the count is {counted}")
+    }
+}

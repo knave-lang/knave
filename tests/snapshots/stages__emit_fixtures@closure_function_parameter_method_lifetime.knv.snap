@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: report
+expression: reports.report(path)
 input_file: tests/fixtures/emit/closure_function_parameter_method_lifetime.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -31,10 +31,7 @@ trait Showroom {
 impl Showroom for Depot {
     fn longer_make<'a>(first: &'a str, second: &'a str, lot: &Depot) -> &'a str {
         println!("{}", lot.size);
-        fn pick_signature<F: for<'a> Fn(&mut dyn FnMut() -> Car<'a>) -> &'a str>(closure: F) -> F {
-            closure
-        }
-        let pick = pick_signature(|build| build().make);
+        let pick = |build: &mut dyn FnMut() -> Car<'a>| build().make;
         pick(&mut || Car {
             make: if crate::rt::length(first.len()) > crate::rt::length(second.len()) {
                 first

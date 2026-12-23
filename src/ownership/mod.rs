@@ -4,6 +4,7 @@ mod assigned_place;
 mod binding_closures;
 mod borrowing_lambdas;
 mod bound_closure_kinds;
+mod bound_closures;
 mod bound_field_moves;
 mod bound_locals;
 mod call_result_sources;
@@ -13,6 +14,7 @@ mod captured_move;
 mod changed_locals;
 mod changes;
 mod checks;
+mod closure_forms;
 mod closure_marks;
 mod closure_value;
 mod constant_values;
@@ -21,6 +23,7 @@ mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definitions;
 mod dropped_value;
+mod dropped_value_problems;
 mod escaping_lambdas;
 mod field_read_use;
 mod function_value;
@@ -44,6 +47,7 @@ mod lambda_parameters;
 #[cfg(test)]
 mod lambda_source;
 mod later_change_reads;
+mod lent_borrow_problems;
 mod lent_borrows;
 mod lent_temporary;
 mod lent_text;
@@ -136,6 +140,7 @@ use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
 use callee_parameters::CalleeParameters;
 use checks::OwnershipNeeds;
+use closure_forms::ClosureFormChoice;
 use closure_marks::ClosureMarks;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
@@ -210,9 +215,12 @@ impl OwnershipChecker {
     pub fn record_regions(program: &mut TypedProgram) {
         let definitions = DefinitionTable::of(program);
         let reaches = ReachSearch::of_main_and_user_definitions(program, &definitions);
-        let regions = RegionRecord::of(program, &definitions, &reaches.from_user_definitions);
+        let (regions, lending) =
+            RegionRecord::of(program, &definitions, &reaches.from_user_definitions);
         program.ownership.reach = reaches.main;
         program.ownership.regions = regions;
+        let forms = ClosureFormChoice::of(program, &lending);
+        program.ownership.regions.record_closure_forms(forms);
     }
 
     fn findings(program: &mut TypedProgram) -> OwnershipFindings {

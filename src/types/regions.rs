@@ -1,5 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::closure_forms::ClosureForms;
 use super::parameterized::Parameterized;
 use super::passing::ParameterRole;
 use super::stored_flows::StoredFlows;
@@ -8,8 +9,7 @@ use crate::core::BindingId;
 #[derive(Default)]
 pub struct Regions {
     parameters: FxHashMap<ParameterRole, FxHashSet<BindingId>>,
-    tied: FxHashSet<BindingId>,
-    lent_by_closure: FxHashMap<BindingId, Vec<usize>>,
+    closure_forms: ClosureForms,
     #[cfg(debug_assertions)]
     analysed: FxHashMap<ParameterRole, FxHashSet<BindingId>>,
 }
@@ -36,31 +36,27 @@ impl Regions {
             .collect()
     }
 
-    pub fn record_tied(&mut self, parameters: FxHashSet<BindingId>) {
-        self.tied.extend(parameters);
+    pub fn lending(&self, closure: &impl Parameterized) -> FxHashSet<BindingId> {
+        Self::kept(&self.closure_forms.lending, closure)
+    }
+
+    pub fn record_closure_forms(&mut self, forms: ClosureForms) {
+        self.closure_forms = forms;
+    }
+
+    pub fn closure_forms(&self) -> &ClosureForms {
+        &self.closure_forms
     }
 
     pub fn tied(&self, closure: &impl Parameterized) -> FxHashSet<BindingId> {
+        Self::kept(&self.closure_forms.tied, closure)
+    }
+
+    fn kept(recorded: &FxHashSet<BindingId>, closure: &impl Parameterized) -> FxHashSet<BindingId> {
         closure
             .parameter_bindings()
-            .filter(|binding| self.tied.contains(binding))
+            .filter(|binding| recorded.contains(binding))
             .collect()
-    }
-
-    pub fn record_bound_closure(&mut self, name: BindingId, closure: &impl Parameterized) {
-        let lent: Vec<usize> = closure
-            .parameter_bindings()
-            .enumerate()
-            .filter(|(_, binding)| self.tied.contains(binding))
-            .map(|(position, _)| position)
-            .collect();
-        if !lent.is_empty() {
-            self.lent_by_closure.insert(name, lent);
-        }
-    }
-
-    pub fn lent_by_closure(&self, closure: BindingId) -> Option<&[usize]> {
-        self.lent_by_closure.get(&closure).map(Vec::as_slice)
     }
 
     pub fn stored(&self, lambda: &impl Parameterized) -> StoredFlows {

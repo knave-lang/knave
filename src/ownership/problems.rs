@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use super::dropped_value::DroppedValue;
+use super::dropped_value_problems::DroppedValueProblems;
 use super::functions::ParamMode;
 use super::moved_place::MovedPlace;
 use super::moved_value_problems::MovedValueProblems;
@@ -58,22 +59,6 @@ impl BorrowedStorage {
             | Self::NamedPayload { declared, .. } => *declared,
         }
     }
-}
-
-pub struct LentParameter<'n> {
-    pub span: Span,
-    pub closure: &'n str,
-}
-
-pub struct LentCall<'n> {
-    pub called: &'n str,
-    pub aliases: Vec<AliasLabel<'n>>,
-}
-
-pub struct AliasLabel<'n> {
-    pub span: Span,
-    pub alias: &'n str,
-    pub target: &'n str,
 }
 
 pub struct OwnershipProblems;
@@ -359,113 +344,20 @@ impl OwnershipProblems {
         }
     }
 
-    pub fn lent_local_borrow(
-        borrowed: Span,
-        dropped: &DroppedValue,
-        lent: LentParameter,
-        call: &LentCall,
-    ) -> Diagnostic {
-        let LentParameter { span, closure } = lent;
-        let called = call.called;
-        let (primary, dropped_label) =
-            Self::borrow_labels(borrowed, dropped, Self::lent_dropped_label(dropped));
-        let diagnostic = Diagnostic::error(
-            DiagnosticCode::LENT_LOCAL_BORROW,
-            format!(
-                "cannot pass a borrow of {} to `{called}`",
-                Self::dropped_noun(dropped)
-            ),
-            primary,
-        )
-        .with_label(Label::new(
-            span,
-            format!("`{closure}` ties this parameter to its result, so it needs a borrow that outlives the function"),
-        ));
-        dropped_label
-            .into_iter()
-            .chain(call.aliases.iter().map(Self::alias_label))
-            .fold(diagnostic, Diagnostic::with_label)
-            .with_help(format!(
-                "define `{closure}` with `defn`, where its result can borrow from its argument"
-            ))
-    }
-
-    fn alias_label(alias: &AliasLabel) -> Label {
-        Label::new(
-            alias.span,
-            format!("`{}` is `{}`", alias.alias, alias.target),
-        )
-    }
-
-    fn borrow_labels(
-        borrowed: Span,
-        dropped: &DroppedValue,
-        dropped_label: Label,
-    ) -> (Label, Option<Label>) {
-        if dropped.span() == borrowed {
-            return (dropped_label, None);
-        }
-        let primary = Label::new(
-            borrowed,
-            format!("this borrows {}", Self::dropped_noun(dropped)),
-        );
-        (primary, Some(dropped_label))
-    }
-
-    fn lent_dropped_label(dropped: &DroppedValue) -> Label {
-        match dropped {
-            DroppedValue::Temporary(built) | DroppedValue::InlinedTemplate(built) => Label::new(
-                *built,
-                "this temporary value is dropped at the end of the statement",
-            ),
-            DroppedValue::Local(_)
-            | DroppedValue::FunctionParameter(_)
-            | DroppedValue::ClosureParameter(_) => Self::dropped_label(dropped),
-        }
-    }
-
-    fn dropped_noun(dropped: &DroppedValue) -> &'static str {
-        match dropped {
-            DroppedValue::Temporary(_) | DroppedValue::InlinedTemplate(_) => "a temporary value",
-            DroppedValue::Local(_)
-            | DroppedValue::FunctionParameter(_)
-            | DroppedValue::ClosureParameter(_) => "a local value",
-        }
-    }
-
     fn returned_local_borrow(borrowed: Span, dropped: &DroppedValue) -> Diagnostic {
         let (primary, dropped_label) =
-            Self::borrow_labels(borrowed, dropped, Self::dropped_label(dropped));
+            DroppedValueProblems::borrow(borrowed, dropped, DroppedValueProblems::label(dropped));
         let diagnostic = Diagnostic::error(
             DiagnosticCode::LOCAL_BORROW,
-            format!("cannot return a borrow of {}", Self::dropped_noun(dropped)),
+            format!(
+                "cannot return a borrow of {}",
+                DroppedValueProblems::noun(dropped)
+            ),
             primary,
         );
         dropped_label
             .into_iter()
             .fold(diagnostic, Diagnostic::with_label)
-    }
-
-    fn dropped_label(dropped: &DroppedValue) -> Label {
-        match dropped {
-            DroppedValue::Local(defined) => {
-                Label::new(*defined, "this local is dropped when the function returns")
-            }
-            DroppedValue::Temporary(built) => Label::new(
-                *built,
-                "this temporary value is dropped when the function returns",
-            ),
-            DroppedValue::InlinedTemplate(built) => Label::new(
-                *built,
-                "this `def` is a `rust` template, so this use builds a temporary value that is dropped when the function returns",
-            ),
-            DroppedValue::FunctionParameter(defined) | DroppedValue::ClosureParameter(defined) => {
-                Label::new(
-                    *defined,
-                    "this parameter owns its value, which is dropped when the function returns",
-                )
-            }
-        }
     }
 
     pub fn function_value_mismatch(

@@ -5,15 +5,21 @@ mod capture_reach;
 #[cfg(test)]
 mod checked_program;
 mod closure_ties;
+mod declared_call;
 mod definition_stores;
 mod escaping_borrows;
+mod joining_call;
 mod kept_borrow_rules;
 mod lambda_flows;
 mod left_out_parameters;
+mod lending_closures;
 mod lending_parameters;
 mod local_borrow_calls;
 mod local_mentions;
+mod meeting_names;
+mod meeting_values;
 mod parameter_joins;
+mod placement;
 mod propagated_errors;
 mod region_record;
 mod region_rules;
@@ -25,4 +31,5 @@ mod storing_types;
 mod untraced_stores;
 mod user_rust;
 
+pub use lending_closures::LendingClosures;
 pub use region_record::RegionRecord;

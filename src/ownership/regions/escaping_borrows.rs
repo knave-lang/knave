@@ -1,18 +1,18 @@
 use super::body_flows::BodyFlows;
 use super::capture_reach::CaptureReach;
+use super::lending_closures::LendingClosures;
 use super::region_rules::RegionRules;
 use super::storing_types::StoringTypes;
 use super::untraced_stores::UntracedStores;
 use crate::ownership::aliases::LetAliases;
 use crate::types::{
-    ChangedArgument, Parameterized, PassedCall, Regions, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf,
+    ChangedArgument, Parameterized, PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
 };
 
 pub(super) struct EscapingBorrows<'r> {
     rules: &'r dyn RegionRules,
     aliases: &'r LetAliases<'r>,
-    regions: &'r Regions,
+    lending: &'r LendingClosures,
     reach: &'r CaptureReach<'r>,
     storing: StoringTypes<'r>,
     untraced: UntracedStores<'r>,
@@ -21,13 +21,13 @@ pub(super) struct EscapingBorrows<'r> {
 impl<'r> EscapingBorrows<'r> {
     pub(super) fn new(
         aliases: &'r LetAliases<'r>,
-        regions: &'r Regions,
+        lending: &'r LendingClosures,
         reach: &'r CaptureReach<'r>,
     ) -> Self {
         Self {
             rules: reach.rules(),
             aliases,
-            regions,
+            lending,
             reach,
             storing: StoringTypes::new(reach.rules()),
             untraced: UntracedStores::new(reach.rules()),
@@ -58,7 +58,7 @@ impl<'r> EscapingBorrows<'r> {
         }
         match &self.aliases.resolve(expr).kind {
             TypedExprKind::Fn(used) => {
-                self.regions.tied(used.as_ref()).is_empty()
+                !self.lending.may_tie(used.as_ref())
                     && !BodyFlows::of(self.rules, used, None).flows.is_empty()
             }
             _ => false,

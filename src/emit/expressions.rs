@@ -1371,13 +1371,12 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn result_parameters_of(&self, lambda: &TypedLambda, ty: &Type) -> FxHashSet<BindingId> {
-        if !RecordedClosures::new(self.program).includes(ty) {
-            return FxHashSet::default();
+        let regions = &self.program.ownership.regions;
+        if RecordedClosures::new(self.program).includes(ty) {
+            regions.of(ParameterRole::FlowsToResult, lambda)
+        } else {
+            regions.lending(lambda)
         }
-        self.program
-            .ownership
-            .regions
-            .of(ParameterRole::FlowsToResult, lambda)
     }
 
     fn literal_context(&self, literal: &TypedExpr, context: TypeContext) -> TypeContext {

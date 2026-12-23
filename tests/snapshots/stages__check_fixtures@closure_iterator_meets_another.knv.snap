@@ -1,0 +1,109 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_iterator_meets_another.knv
+---
+error[L0512]: cannot pass a borrow of a parameter to `letters`
+  --> check/closure_iterator_meets_another.knv:10:30
+   |
+ 5 | (defn count-letters ((text (ref str)))
+   |                       ---- the borrow this parameter takes can end when the function returns
+ 6 |   (local letters
+ 7 |     (fn ((s (ref str))) (chars s)))
+   |          ------------- `letters` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+10 |                     (letters text)))))
+   |                              ^^^^ this borrow comes from a parameter
+   |
+   = help: define `letters` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `by-comma`
+  --> check/closure_iterator_meets_another.knv:23:17
+   |
+13 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+14 |   (local by-comma
+15 |     (fn ((s (ref str))) (split s ",")))
+   |          ------------- `by-comma` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+23 |       (by-comma (as-str line))))
+   |                 ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `by-comma` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `letters`
+  --> check/closure_iterator_meets_another.knv:28:19
+   |
+13 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+...
+19 |     (fn ((s (ref str))) (chars s)))
+   |          ------------- `letters` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+28 |       (_ (letters (as-str line)))))
+   |                   ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `letters` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `by-space`
+  --> check/closure_iterator_meets_another.knv:32:20
+   |
+13 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+...
+17 |     (fn ((s (ref str))) (split s " ")))
+   |          ------------- `by-space` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+32 |          (by-space (as-str line))))
+   |                    ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `by-space` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `letters`
+  --> check/closure_iterator_meets_another.knv:35:28
+   |
+13 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+...
+19 |     (fn ((s (ref str))) (chars s)))
+   |          ------------- `letters` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+35 |   (set! set-later (letters (as-str line)))
+   |                            ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `letters` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `by-comma`
+  --> check/closure_iterator_meets_another.knv:40:33
+   |
+13 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+14 |   (local by-comma
+15 |     (fn ((s (ref str))) (split s ",")))
+   |          ------------- `by-comma` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+40 |                (recur (by-comma (as-str line)) (+ n 1))
+   |                                 ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `by-comma` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `letters`
+  --> check/closure_iterator_meets_another.knv:42:34
+   |
+13 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+...
+19 |     (fn ((s (ref str))) (chars s)))
+   |          ------------- `letters` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+42 |   (println (twice-count (letters (as-str line))))
+   |                                  ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `letters` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

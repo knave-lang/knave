@@ -4,13 +4,14 @@ use super::body_flows::BodyFlows;
 use super::capture_reach::CaptureReach;
 use super::escaping_borrows::EscapingBorrows;
 use super::kept_borrow_rules::KeptBorrowRules;
+use super::lending_closures::LendingClosures;
 use super::lending_parameters::LendingParameters;
 use super::region_rules::RegionRules;
 use crate::core::BindingId;
 use crate::ownership::aliases::LetAliases;
 use crate::types::{
-    GenericId, MentionedGenerics, OpaqueTypes, Regions, Type, TypeLifetimes, TypedBinder,
-    TypedExpr, TypedLambda,
+    GenericId, MentionedGenerics, OpaqueTypes, Type, TypeLifetimes, TypedBinder, TypedExpr,
+    TypedLambda,
 };
 
 pub(super) struct ClosureTies<'a> {
@@ -27,7 +28,7 @@ impl<'a> ClosureTies<'a> {
         &self,
         closure: &TypedLambda,
         ty: &Type,
-        regions: &Regions,
+        lending: &LendingClosures,
     ) -> FxHashSet<BindingId> {
         let Type::Function(_, parameters, result) = ty else {
             return FxHashSet::default();
@@ -37,7 +38,7 @@ impl<'a> ClosureTies<'a> {
         }
         let rules = KeptBorrowRules::new(self.rules);
         let captures = CaptureReach::of(&rules, self.aliases, closure);
-        if EscapingBorrows::new(self.aliases, regions, &captures).may_leave(closure) {
+        if EscapingBorrows::new(self.aliases, lending, &captures).may_leave(closure) {
             return FxHashSet::default();
         }
         if self.opaque_types().is_opaque(result) {
@@ -74,7 +75,20 @@ impl<'a> ClosureTies<'a> {
         if captures.result_may_borrow_a_capture(closure) {
             return FxHashSet::default();
         }
-        BodyFlows::of(self.rules, closure, None).flows
+        let flows = BodyFlows::of(self.rules, closure, None).flows;
+        let cannot_name_a_result = (closure.params.iter())
+            .filter(|param| flows.contains(&param.binding))
+            .any(|param| self.is_function_of_a_borrow(&param.ty));
+        if cannot_name_a_result {
+            FxHashSet::default()
+        } else {
+            flows
+        }
+    }
+
+    fn is_function_of_a_borrow(&self, ty: &Type) -> bool {
+        matches!(ty, Type::Function(_, inputs, _)
+            if inputs.iter().any(|input| self.rules.carries_borrow(input)))
     }
 
     fn of_opaque_result(

@@ -8,7 +8,7 @@ pub struct LentFields<'p> {
 impl<'p> LentFields<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
-            parts: StoredParts::new(program.declarations.types().structs()),
+            parts: StoredParts::new(program.declarations.types()),
         }
     }
 

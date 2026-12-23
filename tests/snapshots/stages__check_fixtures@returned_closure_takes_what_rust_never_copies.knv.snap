@@ -1,0 +1,76 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_takes_what_rust_never_copies.knv
+---
+error[L0501]: use of moved value `v`
+  --> check/returned_closure_takes_what_rust_never_copies.knv:17:21
+   |
+16 |   (let (size (fn () (bytes v)))
+   |                            - value moved here
+17 |     (println (bytes v))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `v` first leaves the function with its result, so it takes `v` when it is made
+   = help: bind `(clone v)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `v`
+  --> check/returned_closure_takes_what_rust_never_copies.knv:22:21
+   |
+21 |   (let (size (fn () (bytes v)))
+   |                            - value moved here
+22 |     (println (bytes v))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `v` first leaves the function with its result, so it takes `v` when it is made
+   = help: bind `(clone v)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `v`
+  --> check/returned_closure_takes_what_rust_never_copies.knv:27:21
+   |
+26 |   (let (size (fn () (bytes v)))
+   |                            - value moved here
+27 |     (println (bytes v))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `v` first leaves the function with its result, so it takes `v` when it is made
+   = help: bind `(clone v)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `v`
+  --> check/returned_closure_takes_what_rust_never_copies.knv:33:21
+   |
+32 |         size (fn () (bytes v)))
+   |                            - value moved here
+33 |     (println (bytes v))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `v` first leaves the function with its result, so it takes `v` when it is made
+   = help: bind `(clone v)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `v`
+  --> check/returned_closure_takes_what_rust_never_copies.knv:38:21
+   |
+37 |   (let (size (fn () (bytes v)))
+   |                            - value moved here
+38 |     (println (bytes v))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `v` first leaves the function with its result, so it takes `v` when it is made
+   = help: bind `(clone v)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `v`
+  --> check/returned_closure_takes_what_rust_never_copies.knv:44:21
+   |
+43 |         size (fn () (bytes v)))
+   |                            - value moved here
+44 |     (println (bytes v))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `v` first leaves the function with its result, so it takes `v` when it is made
+   = help: bind `(clone v)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation

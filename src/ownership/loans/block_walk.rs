@@ -60,11 +60,15 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
             .iter()
             .fold(Walked::at(at), |walked, item| match item {
                 TypedBodyItem::Let(binder, value) => self.bound(binder, value, walked.end),
-                TypedBodyItem::Expr(value) if block.ends_with(value) => {
+                TypedBodyItem::Expr(value) if Self::ends(block, value) => {
                     self.tail(value, walked.end)
                 }
                 TypedBodyItem::Expr(value) => self.statement(value, walked.end),
             })
+    }
+
+    fn ends(block: &TypedBlock, value: &TypedExpr) -> bool {
+        (block.tail()).is_some_and(|tail| std::ptr::eq(tail, value))
     }
 
     fn bound(&mut self, binder: &'w TypedBinder, value: &'w TypedExpr, at: PointId) -> Walked {

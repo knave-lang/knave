@@ -101,7 +101,7 @@ impl ChangedValues {
     fn written(&mut self, expr: &TypedExpr, enclosing: BindingId) {
         match &expr.kind {
             TypedExprKind::Borrow(ReferenceKind::Mutable, value) => {
-                if let Some(place) = ChangedRoot::of_borrow(expr) {
+                if let Some(place) = value.place_root() {
                     let root = self.root(place);
                     self.changed.insert(root);
                 }

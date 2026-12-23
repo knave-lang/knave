@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closures_read_a_local_changed_through_a_borrow_before.knv
+---
+2
+11
+3
+11
+1
+10

@@ -1,0 +1,62 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct tag
+  :label str)
+
+(defstruct sorter
+  :key (fn (int) int))
+
+(defn double (x) (* 2 x))
+
+(defn read-through-a-borrow ((c (ref car)))
+  (let (size (fn () (len (:make c)))
+        both (fn () (+ (len (:make c)) (:year c))))
+    (println (size))
+    (fn () (+ (size) (both)))))
+
+(defn parts-of-a-pair (left right)
+  (let (names (pair (str left) (str right))
+        size-of-left (fn () (len (first names)))
+        size-of-right (fn () (len (second names))))
+    (println (size-of-left))
+    (fn ()
+      (+ (size-of-left) (size-of-right)))))
+
+(defn different-fields ()
+  (let (c (->car :make (str "Leaf") :year 2019)
+        size (fn () (len (:make c)))
+        year (fn () (:year c)))
+    (println (size))
+    (fn () (+ (size) (year)))))
+
+(defn text-of-a-field ()
+  (let (t (->tag :label "new")
+        size (fn () (len (:label t)))
+        twice (fn () (* 2 (len (:label t)))))
+    (println (size))
+    (fn () (+ (size) (twice)))))
+
+(defn function-of-a-field ((s sorter))
+  (let (key (:key s)
+        low (fn (x) (key x))
+        high (fn (x) (+ 1 (key x))))
+    (println (low 1))
+    (fn (x) (+ (low x) (high x)))))
+
+(defn copied-closure (n)
+  (let (add (fn (x) (+ x n))
+        low (fn (x) (add x))
+        high (fn (x) (* 2 (add x))))
+    (println (low 1))
+    (fn (x) (+ (low x) (high x)))))
+
+(defn main ()
+  (let (c (->car :make (str "Zoe") :year 2020))
+    (println ((read-through-a-borrow c))))
+  (println ((parts-of-a-pair "a" "bc")))
+  (println ((different-fields)))
+  (println ((text-of-a-field)))
+  (println ((function-of-a-field (->sorter :key double)) 4))
+  (println ((copied-closure 1) 3)))

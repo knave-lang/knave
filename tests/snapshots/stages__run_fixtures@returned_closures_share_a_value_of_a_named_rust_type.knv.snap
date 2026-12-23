@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closures_share_a_value_of_a_named_rust_type.knv
+---
+0
+0
+true
+true
+0
+0
+true
+true

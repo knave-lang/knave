@@ -1,0 +1,8 @@
+(defn call (f) (f))
+
+(defn sizes (x)
+  (let (name (str x)
+        size (fn () (len name)))
+    (fn () (+ (call size) (len name)))))
+
+(defn main () (println ((sizes "abc"))))

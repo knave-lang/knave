@@ -1,0 +1,30 @@
+(defn increment! ((n (mut int)))
+  (set! n (+ (deref n) 1)))
+
+(defn bound-at-the-start (x)
+  (let (n 1
+        name (str x))
+    (loop ((cell (mut int)) (mut n)
+           i 0)
+      (let (a (fn () (+ n (len name)))
+            b (fn () (* 2 (len name))))
+        (increment! cell)
+        (println i)
+        (fn () (+ (a) (b)))))))
+
+(defn bound-by-recur (x)
+  (let (n 1
+        other 5
+        name (str x))
+    (loop ((held (mut int)) (mut other)
+           i 0)
+      (if (< i 2)
+        (recur (mut n) (+ i 1))
+        (let (a (fn () (+ n (len name)))
+              b (fn () (* 2 (len name))))
+          (increment! held)
+          (fn () (+ (a) (b))))))))
+
+(defn main ()
+  (println ((bound-at-the-start "abc")))
+  (println ((bound-by-recur "abc"))))

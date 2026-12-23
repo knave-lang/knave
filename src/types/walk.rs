@@ -382,6 +382,14 @@ impl TypedControl {
 }
 
 impl TypedBlock {
+    pub fn let_bindings(&self) -> LetBindings<'_> {
+        let mut bindings = LetBindings {
+            pending: Vec::new(),
+        };
+        bindings.visit_block(self);
+        bindings
+    }
+
     pub fn contains_try(&self) -> bool {
         self.expressions().any(Self::expression_contains_try)
     }
@@ -403,10 +411,6 @@ impl TypedBlock {
 
     pub fn repeats(&self) -> bool {
         self.expressions().any(TypedExpr::repeats)
-    }
-
-    pub fn ends_with(&self, value: &TypedExpr) -> bool {
-        self.tail().is_some_and(|tail| std::ptr::eq(tail, value))
     }
 
     pub fn tail(&self) -> Option<&TypedExpr> {
@@ -465,7 +469,7 @@ impl TypedBodyItem {
         }
     }
 
-    fn expr_mut(&mut self) -> &mut TypedExpr {
+    pub fn expr_mut(&mut self) -> &mut TypedExpr {
         match self {
             TypedBodyItem::Let(_, value) | TypedBodyItem::Expr(value) => value,
         }

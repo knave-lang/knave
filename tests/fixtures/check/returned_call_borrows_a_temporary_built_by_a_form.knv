@@ -31,6 +31,9 @@
 (defn pick-field (c)
   (larger (:make c) (:make (build 1))))
 
+(defn pick-reference (c)
+  (larger (:make c) (ref (str "Bolt"))))
+
 (defn pick-branch-field (c)
   (larger (:make c)
           (if (> (:year c) 0)
@@ -44,4 +47,5 @@
            (pick-do c))
   (println (pick-moved c)
            (pick-field c)
-           (pick-branch-field c)))
+           (pick-branch-field c)
+           (pick-reference c)))

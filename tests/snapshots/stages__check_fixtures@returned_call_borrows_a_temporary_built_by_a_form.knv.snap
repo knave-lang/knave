@@ -63,12 +63,23 @@ error[L0510]: cannot return a borrow of a temporary value
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a temporary value
-  --> check/returned_call_borrows_a_temporary_built_by_a_form.knv:37:13
+  --> check/returned_call_borrows_a_temporary_built_by_a_form.knv:35:26
    |
-35 |   (larger (:make c)
+35 |   (larger (:make c) (ref (str "Bolt"))))
+   |    ------                ^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |    |
+   |    the result of this call borrows the temporary
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_call_borrows_a_temporary_built_by_a_form.knv:40:13
+   |
+38 |   (larger (:make c)
    |    ------ the result of this call borrows the temporary
-36 |           (if (> (:year c) 0)
-37 |             (:make (build 1))
+39 |           (if (> (:year c) 0)
+40 |             (:make (build 1))
    |             ^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
    |
    = help: copy the result of the call with `(clone ...)`, so it owns its value

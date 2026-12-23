@@ -53,6 +53,7 @@ impl<'a> GrowthGate<'a> for InstructionGate<'a> {
             .flat_map(|(before, after)| {
                 before.rows().map(move |(stage, _)| {
                     GrowthChange::new(&candidate.program, stage, before.change_of(stage, after))
+                        .part_of(before.total())
                 })
             })
             .collect()
@@ -87,7 +88,7 @@ mod tests {
 
     impl InstructionGateFixture {
         const STAGE: &'static str = "check";
-        const OTHER_INSTRUCTIONS: u64 = 1_000_000;
+        const OTHER_INSTRUCTIONS: u64 = 10_000;
 
         fn checked(instructions: u64) -> ResultSet {
             ResultSet::new(vec![Self::program("warehouse", instructions)])
@@ -115,8 +116,19 @@ mod tests {
         }
 
         fn program(program: &str, instructions: u64) -> ProgramResult {
-            let stages = BTreeMap::from([(Self::STAGE.to_string(), instructions)]);
             let total = Self::OTHER_INSTRUCTIONS + instructions;
+            Self::program_of(program, instructions, total)
+        }
+
+        fn rise_in_program_of(total: u64, [before, after]: [u64; 2]) -> Result<String, String> {
+            let [baseline, candidate] = [before, after].map(|instructions| {
+                ResultSet::new(vec![Self::program_of("warehouse", instructions, total)])
+            });
+            Self::check(&baseline, &candidate, &[])
+        }
+
+        fn program_of(program: &str, instructions: u64, total: u64) -> ProgramResult {
+            let stages = BTreeMap::from([(Self::STAGE.to_string(), instructions)]);
             ProgramResult {
                 program: program.to_string(),
                 measurement: Some(Measurement::new(stages, total).unwrap()),
@@ -145,8 +157,8 @@ mod tests {
         );
         assert_eq!(
             checked.unwrap(),
-            "No stage of any program rose more than 1% outside the programs that \
-             `Instructions-Accepted:` trailers name.\n"
+            "No stage of any program rose more than 1% and by more than 0.01% of the program's \
+             instructions outside the programs that `Instructions-Accepted:` trailers name.\n"
         );
     }
 
@@ -165,6 +177,42 @@ mod tests {
     }
 
     #[test]
+    fn a_rise_of_a_few_instructions_in_a_tiny_stage_passes() {
+        let checked = InstructionGateFixture::rise_in_program_of(200_000_000, [147, 162]);
+        assert!(checked.is_ok(), "{checked:?}");
+    }
+
+    #[test]
+    fn a_tiny_stage_fails_only_past_a_ten_thousandth_of_its_program() {
+        let within = InstructionGateFixture::rise_in_program_of(1_000_000, [1_000, 1_100]);
+        let past = InstructionGateFixture::rise_in_program_of(1_000_000, [1_000, 1_101]);
+        assert!(within.is_ok(), "{within:?}");
+        assert!(past.is_err(), "{past:?}");
+    }
+
+    #[test]
+    fn a_tiny_stage_is_measured_against_the_program_of_the_base() {
+        let [baseline, candidate] =
+            [(1_000, 1_000_000), (1_101, 2_000_000)].map(|(instructions, total)| {
+                ResultSet::new(vec![InstructionGateFixture::program_of(
+                    "warehouse",
+                    instructions,
+                    total,
+                )])
+            });
+        let message = InstructionGateFixture::check(&baseline, &candidate, &[]).unwrap_err();
+        assert!(message.contains("- `warehouse` `check`"), "{message}");
+    }
+
+    #[test]
+    fn a_stage_of_one_percent_of_its_program_fails_past_one_percent() {
+        let within = InstructionGateFixture::rise_in_program_of(1_000_000, [10_000, 10_100]);
+        let past = InstructionGateFixture::rise_in_program_of(1_000_000, [10_000, 10_101]);
+        assert!(within.is_ok(), "{within:?}");
+        assert!(past.is_err(), "{past:?}");
+    }
+
+    #[test]
     fn the_failure_names_the_trailer_that_accepts_a_rise() {
         let message = InstructionGateFixture::check(
             &InstructionGateFixture::checked(1_000),
@@ -174,8 +222,9 @@ mod tests {
         .unwrap_err();
         assert_eq!(
             message,
-            "these stages' instruction counts rose more than 1%, and no `Instructions-Accepted:` \
-             trailer names their program:\n- `warehouse` `check`: 1,000 to 1,011 (+1.10%)"
+            "these stages' instruction counts rose more than 1% and by more than 0.01% of the \
+             program's instructions, and no `Instructions-Accepted:` trailer names their \
+             program:\n- `warehouse` `check`: 1,000 to 1,011 (+1.10%)"
         );
     }
 
@@ -278,8 +327,8 @@ mod tests {
             changes,
             [
                 "`warehouse` `check`: 1,000 to 1,011 (+1.10%)",
-                "`warehouse` `other`: 1,000,000 to 1,000,000 (+0.00%)",
-                "`warehouse` `total`: 1,001,000 to 1,001,011 (+0.00%)",
+                "`warehouse` `other`: 10,000 to 10,000 (+0.00%)",
+                "`warehouse` `total`: 11,000 to 11,011 (+0.10%)",
             ]
         );
     }

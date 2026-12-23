@@ -37,6 +37,14 @@ impl<'p> PartLinks<'p> {
         }
     }
 
+    pub fn slots(&self) -> TypeSlots<'p> {
+        self.slots
+    }
+
+    pub fn program(&self) -> &'p TypedProgram {
+        self.program
+    }
+
     pub fn variant_links(&self, variant: BindingId, field: usize) -> Rc<SlotLinks> {
         self.remembered((variant, field), || {
             let (definition, case) = self.cases.case(variant)?;

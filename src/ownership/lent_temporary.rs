@@ -480,7 +480,9 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         sources: impl IntoIterator<Item = ResultSource<'e>>,
     ) -> Option<&'e TypedExpr> {
         sources.into_iter().find_map(|source| match source.tie() {
-            PositionTie::Lent => self.lent_by(source.argument(), source.wanted()),
+            PositionTie::Lent | PositionTie::LentOutermost => {
+                self.lent_by(source.argument(), source.wanted())
+            }
             PositionTie::Held | PositionTie::HeldBeneath => {
                 self.held_in(source.argument(), source.wanted())
             }

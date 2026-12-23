@@ -10,6 +10,7 @@ mod slot_move;
 mod slot_origin;
 mod slot_path;
 mod slot_step;
+mod stored_parts;
 mod type_slots;
 mod wanted_slots;
 
@@ -24,5 +25,6 @@ pub use slot_links::SlotLinks;
 pub use slot_move::SlotMove;
 pub use slot_path::SlotPath;
 pub use slot_step::SlotStep;
+pub use stored_parts::StoredParts;
 pub use type_slots::TypeSlots;
 pub use wanted_slots::WantedSlots;

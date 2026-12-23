@@ -1,4 +1,5 @@
 use super::holdings::Holdings;
+use crate::ownership::loan_slots::SlotMove;
 
 pub struct PassedHoldings {
     held: Holdings,
@@ -13,12 +14,12 @@ impl PassedHoldings {
         }
     }
 
-    pub fn lending(held: Holdings, lent: Holdings) -> Self {
-        Self { held, lent }
+    pub fn lending(self, lent: Holdings) -> Self {
+        Self { lent, ..self }
     }
 
-    pub fn held(&self) -> &Holdings {
-        &self.held
+    pub fn beneath(&self) -> Holdings {
+        self.held.moved(&SlotMove::BENEATH_THE_TOP.into())
     }
 
     pub fn all(&self) -> Holdings {

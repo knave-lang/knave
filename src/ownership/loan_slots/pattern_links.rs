@@ -1,7 +1,7 @@
 use super::part_links::PartLinks;
 use super::place_links::PlaceLinks;
 use super::slot_links::SlotLinks;
-use crate::core::BindingId;
+use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::bound_locals::TakenPart;
 use crate::types::{EnumCases, Type, TypedBinder, TypedPattern, TypedPatternKind, TypedProgram};
 
@@ -20,7 +20,8 @@ struct Matched {
 }
 
 impl<'r, 'p> PatternLinks<'r, 'p> {
-    pub fn new(program: &'p TypedProgram, parts: &'r PartLinks<'p>) -> Self {
+    pub fn new(parts: &'r PartLinks<'p>) -> Self {
+        let program = parts.program();
         Self {
             program,
             cases: EnumCases::new(program),
@@ -116,14 +117,23 @@ impl Matched {
 
     fn referent(self) -> Self {
         match self.ty {
-            Type::Ref(_, referent) | Type::Mut(_, referent) => Self {
-                ty: *referent,
-                links: self.links.referent(),
-                behind_a_reference: true,
+            Type::Ref(_, referent) => {
+                Self::behind(*referent, self.links.referent(ReferenceKind::Shared))
             }
-            .referent(),
+            Type::Mut(_, referent) => {
+                Self::behind(*referent, self.links.referent(ReferenceKind::Mutable))
+            }
             _ => self,
         }
+    }
+
+    fn behind(referent: Type, links: PlaceLinks) -> Self {
+        Self {
+            ty: referent,
+            links,
+            behind_a_reference: true,
+        }
+        .referent()
     }
 
     fn arguments(&self) -> &[Type] {

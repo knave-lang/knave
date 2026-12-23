@@ -1,0 +1,10 @@
+(def push-one!
+  (rust "{{ {0}.push(1); 3 }}"
+    (fn ((mut (vec int))) int)))
+
+(defn main ()
+  (let (counts (vec 9223372036854775807 2))
+    (set! (at counts 0)
+          (+ (at counts 0)
+             (push-one! (mut counts))))
+    (println (len counts))))

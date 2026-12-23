@@ -1,0 +1,5 @@
+(use price discounted)
+
+(export sale)
+
+(defn sale (cents) (discounted cents))

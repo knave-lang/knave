@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use super::expression_walk::ExpressionWalk;
 use super::point_id::PointId;
+use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::loan_slots::{PartLinks, Slot, SlotLinks, SlotMove, SlotPath, SlotStep};
@@ -18,13 +19,12 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
 
     pub fn walk(&mut self, built: &'w TypedExpr, at: PointId) -> Walked {
         let start = Walked::at(at);
+        if let Some(update) = StructUpdate::of(built) {
+            return self.struct_updated(&update, at);
+        }
         match &built.kind {
             TypedExprKind::Struct(TypedStructExpr::New(structure, fields)) => {
                 self.fields(*structure, fields, start)
-            }
-            TypedExprKind::Struct(TypedStructExpr::Update(structure, base, fields)) => {
-                let base = self.walk.expr(base, at);
-                self.fields(*structure, fields, base)
             }
             TypedExprKind::Variant(variant, payloads, order) => {
                 payloads
@@ -47,6 +47,16 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
                 .into_iter()
                 .fold(start, |walked, child| self.scattered(walked, child)),
         }
+    }
+
+    fn struct_updated(&mut self, update: &StructUpdate<'w>, at: PointId) -> Walked {
+        let read = self.walk.expr(update.base(), at);
+        let base = if update.keeps_borrows_of_its_base(self.walk.rules()) {
+            read
+        } else {
+            Walked::at(read.end)
+        };
+        self.fields(update.structure(), update.fields(), base)
     }
 
     fn fields(

@@ -17,7 +17,9 @@ use super::place_walk::PlaceWalk;
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
-use crate::ownership::loan_slots::SlotMove;
+use crate::ownership::loan_slots::{
+    ElidedLifetimes, PatternLinks, Signature, SignatureLinks, SlotLinks, SlotMove,
+};
 use crate::source::Span;
 use crate::types::{
     PassedCall, Type, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
@@ -42,6 +44,33 @@ impl<'w> BodyWalk<'w> {
     pub fn walk(mut self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
         let tail = self.block(&lambda.body, PointId::ENTRY);
         self.builder.into_facts(tail.held, self.closures)
+    }
+
+    pub fn walk_beside(
+        mut self,
+        call: PassedCall<'w>,
+        closure: usize,
+        item: &Type,
+    ) -> BodyFacts<'w> {
+        let site = CallSite::new(call.callee, call.arguments, self.rules);
+        let links: Vec<SlotLinks> = (0..call.arguments.len())
+            .map(|position| self.links_to_an_item(&site, position, item))
+            .collect();
+        let (_, passed) = CallWalk::new(&mut self, site).passed(PointId::ENTRY);
+        let beside = (passed.iter().zip(&links).enumerate())
+            .filter(|(position, _)| *position != closure)
+            .map(|(_, (passed, links))| passed.all().moved(links))
+            .fold(Holdings::default(), Holdings::merged);
+        self.builder.into_facts(beside, self.closures)
+    }
+
+    fn links_to_an_item(&self, site: &CallSite<'w>, position: usize, item: &Type) -> SlotLinks {
+        let signature = Signature {
+            parameters: site.parameter(position).into_iter().collect(),
+            result: item,
+            elided: ElidedLifetimes::MatchByDepth,
+        };
+        SignatureLinks::new(&signature, self.rules.fields().parts().slots()).parameter_links(0)
     }
 
     fn expr_holding(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
@@ -88,7 +117,14 @@ impl<'w> BodyWalk<'w> {
 
     fn borrowed(&mut self, kind: ReferenceKind, inner: &'w TypedExpr, at: PointId) -> Walked {
         let read = PlaceWalk::new(self).walk(inner, at);
-        let held = Walked::holding(read.end, read.held.borrowed());
+        let held = Walked::holding(
+            read.end,
+            if self.rules.borrow_holding_types().is_a_view(&inner.ty) {
+                read.held.reference()
+            } else {
+                read.held.borrowed()
+            },
+        );
         match LoanPlace::of(inner) {
             Some(place) => self.lend_after(
                 held,
@@ -105,12 +141,15 @@ impl<'w> BodyWalk<'w> {
 
     fn field_read(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = PlaceWalk::new(self).walk(expr, at);
-        if !expr.ty.is_reference() {
-            return Walked::holding(walked.end, walked.held.read());
-        }
-        let read = Walked::holding(walked.end, walked.held.reference());
-        match LoanPlace::of(expr) {
-            Some(place) if self.rules.fields().reads_through_a_stored_reference(expr) => {
+        let fields = self.rules.fields();
+        let held = if expr.ty.is_reference() && !fields.copies_a_reference(expr) {
+            walked.held.reference()
+        } else {
+            walked.held.read()
+        };
+        let read = Walked::holding(walked.end, held);
+        match LoanPlace::of(expr).filter(|_| expr.ty.is_reference()) {
+            Some(place) if fields.reads_through_a_stored_reference(expr) => {
                 self.read_after(read, place, expr.span)
             }
             Some(place) => {
@@ -173,8 +212,14 @@ impl<'w> BodyWalk<'w> {
             }
             return;
         }
-        for (binder, links) in self.rules.pattern_links().of(pattern, matched) {
-            self.builder.define(at, binder, &held.moved(&links));
+        for (binder, links) in PatternLinks::new(self.rules.fields().parts()).of(pattern, matched) {
+            let kept = self.rules.kept_borrows();
+            let bound = if kept.part_keeps_every_borrow(&binder.ty, matched) {
+                held.moved(&links)
+            } else {
+                Holdings::default()
+            };
+            self.builder.define(at, binder, &bound);
         }
     }
 
@@ -209,8 +254,8 @@ impl<'w> BodyWalk<'w> {
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.expr_holding(expr, at);
-        if self.rules.holds_a_borrow(&expr.ty) {
-            walked
+        if self.rules.borrow_holding_types().include(&expr.ty) {
+            walked.beneath(self.rules.kept_borrows().layers_coerced_away(expr))
         } else {
             Walked::at(walked.end)
         }

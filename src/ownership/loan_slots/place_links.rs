@@ -1,5 +1,6 @@
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
+use crate::core::ReferenceKind;
 
 #[derive(Clone)]
 pub struct PlaceLinks {
@@ -17,11 +18,13 @@ impl PlaceLinks {
         }
     }
 
-    pub fn referent(self) -> Self {
+    pub fn referent(self, crossed: ReferenceKind) -> Self {
+        let reference = self.stored.then(&SlotMove::TOP_ONLY.into());
         Self {
-            through: self
-                .through
-                .merged(self.stored.then(&SlotMove::TOP_ONLY.into())),
+            through: match crossed {
+                ReferenceKind::Shared => reference,
+                ReferenceKind::Mutable => self.through.merged(reference),
+            },
             stored: self.stored.then(&SlotMove::TO_THE_REFERENT.into()),
             ..self
         }

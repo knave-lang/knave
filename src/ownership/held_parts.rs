@@ -6,7 +6,6 @@ use crate::types::{
 };
 
 pub struct HeldParts<'p> {
-    program: &'p TypedProgram,
     fields: FieldReads<'p>,
 }
 
@@ -15,7 +14,6 @@ type WantedPart<'e> = (&'e TypedExpr, WantedSlots);
 impl<'p> HeldParts<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
-            program,
             fields: FieldReads::new(program),
         }
     }
@@ -65,7 +63,7 @@ impl<'p> HeldParts<'p> {
         let TypedExprKind::Leaf(TypedLeaf::Local(binder)) = binder.kind else {
             return WantedSlots::all();
         };
-        let patterns = PatternLinks::new(self.program, self.fields.parts());
+        let patterns = PatternLinks::new(self.fields.parts());
         wanted.reaching(&patterns.to_binder(taken, binder))
     }
 
@@ -91,10 +89,10 @@ impl<'p> HeldParts<'p> {
         (owner, label): (&TypedExpr, &FieldLabel),
         stored: &WantedSlots,
     ) -> WantedSlots {
-        let links = self.fields.field_links(&owner.ty, &label.name);
+        let links = self.fields.field_links(&owner.ty, label);
         stored
             .reaching(&links.reversed())
-            .behind_references(self.fields.stored_references(owner))
+            .behind_references(self.fields.stored_references(owner).len())
     }
 
     fn of_fields<'e>(

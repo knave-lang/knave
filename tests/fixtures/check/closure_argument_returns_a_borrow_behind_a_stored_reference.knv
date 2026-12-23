@@ -1,0 +1,22 @@
+(defstruct tag
+  :label (ref (ref str)))
+
+(defstruct garage
+  :makes (vec str))
+
+(defstruct lot
+  :garage (ref garage))
+
+(defn main ()
+  (let (label "Leaf"
+        tag (->tag (ref label))
+        shared (ref tag)
+        garage (->garage (vec "Leaf"))
+        lot (->lot (ref garage))
+        size (fn (make) (len (make)))
+        count-of (fn (makes) (len (makes))))
+    (println (size (fn () (deref (:label tag)))))
+    (println (size (fn () (deref (:label shared)))))
+    (println (count-of (fn () (clone (:makes (:garage lot))))))
+    (println (size (fn ()
+                     (deref (at (:makes (:garage lot)) 0)))))))

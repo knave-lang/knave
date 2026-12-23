@@ -1,19 +1,25 @@
+use std::iter;
 use std::rc::Rc;
 
 use super::part_links::PartLinks;
 use super::slot_links::SlotLinks;
+use super::slot_move::SlotMove;
+use super::slot_path::SlotPath;
+use super::slot_step::SlotStep;
+use super::stored_parts::StoredParts;
+use crate::core::{FieldLabel, FieldSpelling, ReferenceKind};
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
 
 pub struct FieldReads<'p> {
-    program: &'p TypedProgram,
     parts: PartLinks<'p>,
+    stored: StoredParts<'p>,
 }
 
 impl<'p> FieldReads<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
-            program,
             parts: PartLinks::new(program),
+            stored: StoredParts::new(program.declarations.types().structs()),
         }
     }
 
@@ -24,7 +30,7 @@ impl<'p> FieldReads<'p> {
     pub fn reads_through_a_stored_reference(&self, read: &TypedExpr) -> bool {
         match &read.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                self.stores_reference(&owner.ty, &label.name)
+                self.stored.are_references_in(&owner.ty, label)
                     || self.reads_through_a_stored_reference(owner)
             }
             _ => read.ty.is_reference(),
@@ -34,36 +40,68 @@ impl<'p> FieldReads<'p> {
     pub fn borrows_its_field(&self, read: &TypedExpr) -> bool {
         match &read.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                read.ty.is_reference() && !self.stores_reference(&owner.ty, &label.name)
+                read.ty.is_reference() && !self.stored.are_references_in(&owner.ty, label)
             }
             _ => false,
         }
     }
 
-    pub fn stored_references(&self, place: &TypedExpr) -> usize {
-        Self::references_of(&place.ty) - usize::from(self.borrows_its_field(place))
+    pub fn stored_references(&self, place: &TypedExpr) -> Vec<ReferenceKind> {
+        let mut crossed: Vec<ReferenceKind> = Self::references_of(&place.ty).collect();
+        if self.borrows_its_field(place) {
+            crossed.remove(0);
+        } else if let Some(stored) = crossed.first_mut().filter(|_| self.stores_a_mut(place)) {
+            *stored = ReferenceKind::Mutable;
+        }
+        crossed
     }
 
-    pub fn field_links(&self, owner: &Type, field: &str) -> Rc<SlotLinks> {
-        match self.program.declarations.types().structs().behind(owner) {
-            Some(found) => self.parts.field_links(found.binding, field),
+    fn stores_a_mut(&self, place: &TypedExpr) -> bool {
+        match &place.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                self.stored.are_references_in(&owner.ty, label)
+                    && !self.stored.are_shared_in(&owner.ty, label)
+            }
+            _ => false,
+        }
+    }
+
+    pub fn copies_a_reference(&self, read: &TypedExpr) -> bool {
+        match &read.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                self.stored.are_shared_in(&owner.ty, label)
+            }
+            _ => false,
+        }
+    }
+
+    pub fn field_links(&self, owner: &Type, label: &FieldLabel) -> Rc<SlotLinks> {
+        if let FieldSpelling::Pair(position) = label.spelling {
+            return Rc::new(Self::into_argument(position.index()));
+        }
+        match self.stored.struct_behind(owner) {
+            Some(structure) => self.parts.field_links(structure, &label.name),
             None => Rc::new(SlotLinks::everywhere()),
         }
     }
 
-    fn references_of(ty: &Type) -> usize {
-        match ty {
-            Type::Ref(_, referent) | Type::Mut(_, referent) => 1 + Self::references_of(referent),
-            _ => 0,
-        }
+    fn into_argument(index: usize) -> SlotLinks {
+        let argument = SlotPath::TOP.step(SlotStep::Argument(index)).path();
+        SlotMove::subtree(SlotPath::TOP, argument).into()
     }
 
-    fn stores_reference(&self, owner: &Type, field: &str) -> bool {
-        self.program
-            .declarations
-            .types()
-            .structs()
-            .behind(owner)
-            .is_some_and(|found| found.definition.holds_reference_in(field, found.arguments))
+    fn references_of(ty: &Type) -> impl Iterator<Item = ReferenceKind> {
+        iter::successors(Self::reference(ty), |(_, referent)| {
+            Self::reference(referent)
+        })
+        .map(|(kind, _)| kind)
+    }
+
+    fn reference(ty: &Type) -> Option<(ReferenceKind, &Type)> {
+        match ty {
+            Type::Ref(_, referent) => Some((ReferenceKind::Shared, referent)),
+            Type::Mut(_, referent) => Some((ReferenceKind::Mutable, referent)),
+            _ => None,
+        }
     }
 }

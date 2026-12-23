@@ -1,10 +1,13 @@
+use super::held_value::HeldRole;
 use super::holdings::Holdings;
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
+use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::loan_slots::{SlotLinks, SlotMove};
 use crate::types::{
-    PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLambda,
+    PassedCall, PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind,
+    TypedLambda,
 };
 
 pub struct CallSite<'c> {
@@ -12,7 +15,7 @@ pub struct CallSite<'c> {
     arguments: &'c [TypedArgument],
     ties: Option<TemplateTies>,
     result_keeps_closures: bool,
-    kept_arguments: Vec<usize>,
+    kept: KeptByResult,
     rules: &'c LoanRules<'c>,
 }
 
@@ -22,16 +25,14 @@ impl<'c> CallSite<'c> {
         arguments: &'c [TypedArgument],
         rules: &'c LoanRules<'c>,
     ) -> Self {
-        let result_keeps_closures =
-            Self::result_of(callee).is_some_and(|result| rules.can_keep_a_closure(result));
+        let result_keeps_closures = Self::result_of(callee)
+            .is_some_and(|result| rules.borrow_holding_types().can_keep_a_closure(result));
         Self {
             callee,
             arguments,
-            ties: rules.result_ties().of(callee),
+            ties: rules.ties().of(PassedCall { callee, arguments }),
             result_keeps_closures,
-            kept_arguments: rules
-                .result_ties()
-                .opaque_result_captures(callee, |ty| rules.can_keep_a_closure(ty)),
+            kept: rules.ties().kept_by_the_result_of(callee),
             rules,
         }
     }
@@ -66,11 +67,14 @@ impl<'c> CallSite<'c> {
     }
 
     pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
+        let traced = (self.kept.traced_closures().iter())
+            .map(|closure| Holdings::from(HeldRole::CallResult.of(*closure)))
+            .fold(Holdings::default(), Holdings::merged);
         let held = passed
             .iter()
             .enumerate()
             .filter_map(|(position, passed)| self.kept_by_result(position, passed))
-            .fold(Holdings::default(), Holdings::merged);
+            .fold(traced, Holdings::merged);
         if self.result_keeps_closures {
             let captured = called.narrowed(KeptCaptures::ResultCaptures);
             held.merged(captured.moved(&SlotLinks::everywhere()))
@@ -81,18 +85,19 @@ impl<'c> CallSite<'c> {
 
     fn kept_by_result(&self, position: usize, passed: &PassedHoldings) -> Option<Holdings> {
         let held = match self.tie_at(position)? {
-            PositionTie::HeldBeneath => passed.held().moved(&SlotMove::BENEATH_THE_TOP.into()),
+            PositionTie::HeldBeneath => passed.beneath(),
+            PositionTie::LentOutermost => passed.all().moved(&SlotMove::TOP_ONLY.into()),
             PositionTie::Lent | PositionTie::Held => passed.all(),
         };
         if held.is_empty() {
             return None;
         }
-        let links = self.rules.result_ties().links(self.callee, position);
+        let links = self.rules.ties().links(self.callee, position);
         Some(held.moved(&links))
     }
 
     fn tie_at(&self, position: usize) -> Option<PositionTie> {
-        if self.kept_arguments.contains(&position) {
+        if self.kept.includes_argument(position) {
             return Some(PositionTie::Held);
         }
         self.ties.as_ref()?.tie_at(position)
@@ -102,8 +107,10 @@ impl<'c> CallSite<'c> {
 #[cfg(test)]
 mod tests {
     use super::CallSite;
+    use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::loan_rules::LoanRules;
+    use crate::ownership::result_ties::ResultTies;
     use crate::types::{TypedExpr, TypedExprKind};
 
     struct SiteFixture;
@@ -128,7 +135,11 @@ mod tests {
         let source = LambdaSource::new(
             "(defn main ()\n  (local v (vec 1))\n  (local r (at v 0))\n  (local n (len v))\n  (println r n))",
         );
-        let rules = LoanRules::of(source.program());
+        let rules = LoanRules::new(
+            source.program(),
+            ResultTies::new(source.program()),
+            EveryBorrowKept,
+        );
         SiteFixture::with_site(source.bound("r"), &rules, |site| {
             assert!(
                 site.parameter(0)

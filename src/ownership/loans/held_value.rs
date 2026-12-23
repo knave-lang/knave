@@ -3,19 +3,37 @@ use crate::core::BindingId;
 use crate::ownership::loan_slots::{Slot, SlotMove};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum HeldRole {
+    Value,
+    CallResult,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct HeldValue {
     binding: BindingId,
+    role: HeldRole,
     placement: SlotMove,
     kept_captures: KeptCaptures,
 }
 
-impl HeldValue {
-    pub fn of(binding: BindingId) -> Self {
-        Self {
+impl HeldRole {
+    pub fn of(self, binding: BindingId) -> HeldValue {
+        HeldValue {
             binding,
+            role: self,
             placement: SlotMove::STAY,
             kept_captures: KeptCaptures::All,
         }
+    }
+}
+
+impl HeldValue {
+    pub fn of(binding: BindingId) -> Self {
+        HeldRole::Value.of(binding)
+    }
+
+    pub fn role(&self) -> HeldRole {
+        self.role
     }
 
     pub fn binding(&self) -> BindingId {

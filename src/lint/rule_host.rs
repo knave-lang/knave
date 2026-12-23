@@ -3,12 +3,13 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::bound_names::BoundNames;
+use super::listed_names::ListedNames;
 use super::rule_call::RuleCall;
 use super::rule_global::RuleGlobal;
-use super::rule_names::RuleNames;
 use super::rule_program::RuleProgram;
+use super::spanned_forms::SpannedForms;
 use crate::core::{BindingArena, BindingId, BindingKind};
-use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics};
 use crate::expand::MacroCallLookup;
 use crate::interpret::{
     DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, Interpreter, ModuleNotes,
@@ -48,7 +49,14 @@ impl<'h> RuleHost<'h> {
 
     pub fn rule_names(&mut self, span: Span) -> Result<Vec<Form>, Diagnostic> {
         let names = self.global_value(self.rules.entries().names, span)?;
-        RuleNames::of(&names, span)
+        ListedNames::of_entry(RuleProgram::RULES, &names, span)
+    }
+
+    pub fn test_functions(&mut self, notes: Value, span: Span) -> Result<Vec<Form>, Diagnostic> {
+        let tests = self.global_value(self.rules.entries().tests, span)?;
+        let functions =
+            Interpreter::new(self, span, StepBudget::full()).call(&tests, vec![notes], span)?;
+        ListedNames::of_entry(RuleProgram::TESTS, &functions, span)
     }
 
     pub fn check_rule(&mut self, call: RuleCall) -> Result<(), Diagnostic> {
@@ -61,7 +69,19 @@ impl<'h> RuleHost<'h> {
             .map(|_| ())
     }
 
-    pub fn is_kept(&mut self, binder: Form, step_limit: u64) -> Result<bool, Diagnostic> {
+    pub fn is_kept(&mut self, name: &str, span: Span, step_limit: u64) -> Result<bool, Diagnostic> {
+        let binder = SpannedForms::symbol(name, span);
+        match self.answers_kept(binder, step_limit) {
+            Err(failure) if Self::passed_budget(&failure) => Ok(true),
+            answer => answer,
+        }
+    }
+
+    pub fn passed_budget(failure: &Diagnostic) -> bool {
+        failure.code() == Some(&DiagnosticCode::MACRO_STEP_LIMIT)
+    }
+
+    fn answers_kept(&mut self, binder: Form, step_limit: u64) -> Result<bool, Diagnostic> {
         let span = binder.span();
         let budget = StepBudget::full();
         budget.set_limit(step_limit);
@@ -203,6 +223,7 @@ mod tests {
     impl HostFixture {
         const TEXT: &str = "(defrule with-scratch ((body) (let (scratch 0) body)))\n(defn area (width) (with-scratch width))\n(def phrase \"(a b)\")\n";
         const CALL: &str = "(with-scratch width)";
+        const ONE_STEP: u64 = 1;
         const LITERAL: &str = "\"(a b)\"";
 
         fn new() -> Self {
@@ -372,24 +393,30 @@ mod tests {
                 "unused-binding",
                 "unused-parameter",
                 "unreachable-definition",
-                "unused-import"
+                "unused-import",
+                "exported-for-tests"
             ]
         );
     }
 
     #[test]
-    fn asks_the_kept_test_under_its_step_limit() {
+    fn a_kept_test_within_its_step_limit_gives_its_own_answer() {
         let fixture = HostFixture::new();
         let mut host = fixture.host();
         let span = Span::new(SourceId::new(0), 0..0);
-        let binder = Form::new(FormKind::Symbol(Symbol::new("_kept")), span);
+        let limit = StepBudget::DEFAULT_LIMIT;
+        assert!(matches!(host.is_kept("_kept", span, limit), Ok(true)));
+        assert!(matches!(host.is_kept("helper", span, limit), Ok(false)));
+    }
+
+    #[test]
+    fn a_kept_test_past_its_step_limit_keeps_the_name() {
+        let fixture = HostFixture::new();
+        let mut host = fixture.host();
+        let span = Span::new(SourceId::new(0), 0..0);
         assert!(matches!(
-            host.is_kept(binder.clone(), StepBudget::DEFAULT_LIMIT),
+            host.is_kept("helper", span, HostFixture::ONE_STEP),
             Ok(true)
         ));
-        let failure = host
-            .is_kept(binder, 1)
-            .expect_err("one step cannot finish the kept test");
-        assert_eq!(failure.code(), Some(&DiagnosticCode::MACRO_STEP_LIMIT));
     }
 }

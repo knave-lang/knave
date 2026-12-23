@@ -1,0 +1,3 @@
+(use shared shared)
+
+(defn main () (println (shared 1)))

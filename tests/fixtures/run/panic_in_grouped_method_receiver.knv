@@ -1,0 +1,5 @@
+(defn main ()
+  (let (items (vec -9223372036854775807 5))
+    (sort! items
+      (fn (left right) (- left right)))
+    (println (len items))))

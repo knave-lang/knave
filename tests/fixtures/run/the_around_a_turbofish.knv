@@ -1,9 +1,9 @@
 (def converted
-  (rust "crate::rt::convert::<{to}, _>({0})"
+  (rust "crate::rt::convert::<{to}, _>({0}, {name to})"
     (where (to from) (fn (from) to))))
 
 (def rewrapped
-  (rust "crate::rt::convert::<_, {a}>({0})"
+  (rust "crate::rt::convert::<_, {a}>({0}, {name a})"
     (where (a) (fn (a) a))))
 
 (def total

@@ -3,12 +3,13 @@ use super::slot_origin::{SlotOrigin, TypeSlot};
 use super::slot_path::SlotPath;
 use super::slot_step::SlotStep;
 use crate::core::BindingId;
-use crate::types::{Lifetime, Pipelines, Type, TypedProgram};
+use crate::types::{DeclaredTypes, Lifetime, Pipelines, Type, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub struct TypeSlots<'p> {
     program: &'p TypedProgram,
     pipelines: Pipelines<'p>,
+    declared: DeclaredTypes<'p>,
 }
 
 impl<'p> TypeSlots<'p> {
@@ -16,6 +17,7 @@ impl<'p> TypeSlots<'p> {
         Self {
             program,
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
+            declared: DeclaredTypes::new(program.declarations.types()),
         }
     }
 
@@ -26,6 +28,16 @@ impl<'p> TypeSlots<'p> {
     }
 
     fn collect<'t>(&self, ty: &'t Type, slot: Slot, slots: &mut Vec<TypeSlot<'t>>) {
+        if self.declared.is_held_as_view(ty) {
+            slots.push(TypeSlot {
+                slot,
+                origin: SlotOrigin::Lifetime(Lifetime::Elided),
+            });
+        }
+        self.collect_behind(ty, slot, slots);
+    }
+
+    fn collect_behind<'t>(&self, ty: &'t Type, slot: Slot, slots: &mut Vec<TypeSlot<'t>>) {
         let own = match ty {
             Type::Named(_, arguments) if self.program.is_box(ty) => {
                 return arguments
@@ -45,7 +57,7 @@ impl<'p> TypeSlots<'p> {
         };
         slots.push(TypeSlot { slot, origin: own });
         if let Type::Ref(_, referent) | Type::Mut(_, referent) = ty {
-            self.collect(referent, slot.step(SlotStep::Referent), slots);
+            self.collect_behind(referent, slot.step(SlotStep::Referent), slots);
         }
     }
 

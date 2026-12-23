@@ -1,4 +1,5 @@
 use super::holdings::Holdings;
+use crate::core::ReferenceKind;
 use crate::ownership::loan_slots::{PlaceLinks, SlotLinks};
 
 pub struct PlaceHoldings {
@@ -11,9 +12,9 @@ impl PlaceHoldings {
         self.root.is_empty()
     }
 
-    pub fn referent(self) -> Self {
+    pub fn referent(self, crossed: ReferenceKind) -> Self {
         Self {
-            links: self.links.referent(),
+            links: self.links.referent(crossed),
             ..self
         }
     }
@@ -57,6 +58,7 @@ impl From<Holdings> for PlaceHoldings {
 #[cfg(test)]
 mod tests {
     use super::PlaceHoldings;
+    use crate::core::ReferenceKind;
     use crate::ownership::loan_slots::{Slot, SlotMove, SlotPath};
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::loan_id::LoanId;
@@ -71,7 +73,7 @@ mod tests {
             let reference = Holdings::from(Self::INNER)
                 .moved(&SlotMove::INTO_A_REFERENCE.into())
                 .merged(Holdings::from(Self::OUTER));
-            PlaceHoldings::from(reference).referent()
+            PlaceHoldings::from(reference).referent(ReferenceKind::Shared)
         }
 
         fn loans(held: Holdings) -> Vec<(Slot, LoanId)> {

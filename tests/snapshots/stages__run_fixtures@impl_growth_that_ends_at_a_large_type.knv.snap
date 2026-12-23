@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_growth_that_ends_at_a_large_type.knv
+---
+7

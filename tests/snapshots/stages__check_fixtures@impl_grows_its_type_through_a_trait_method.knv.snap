@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/impl_grows_its_type_through_a_trait_method.knv
+---
+error[L0473]: this call needs `again` for infinitely many types
+  --> check/impl_grows_its_type_through_a_trait_method.knv:15:5
+   |
+11 |     (grow (->tag :value value) (- depth 1))))
+   |     --------------------------------------- this leads back to that call
+...
+15 |     (again (:value t) depth)))
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
+   |
+   = note: `again` is compiled once for each type it is used with: `(ref int)`, then `(ref (ref int))`, and so on without end
+   = help: keep the type the same each time, such as with a `clone` of the value in place of a borrow of it
+   = note: run `knave doc L0473` for an explanation

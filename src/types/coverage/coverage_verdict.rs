@@ -2,6 +2,7 @@ use super::exhaustiveness::Exhaustiveness;
 use super::unreachable_arm::UnreachableArm;
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;
+use crate::types::arm_coverage::ArmCoverage;
 use crate::types::problems::TypeProblems;
 
 pub(in crate::types) struct CoverageVerdict {
@@ -32,8 +33,12 @@ impl CoverageVerdict {
         self.exhaustiveness.report(span, diagnostics);
     }
 
-    pub(in crate::types) fn is_exhaustive_without_guards(&self) -> bool {
-        self.exhaustiveness.is_complete_without_guards()
+    pub(in crate::types) fn arm_coverage(&self) -> ArmCoverage {
+        let unreachable = self.unreachable_arms.iter();
+        ArmCoverage {
+            exhaustive_without_guards: self.exhaustiveness.is_complete_without_guards(),
+            unreachable_positions: unreachable.map(|arm| arm.position).collect(),
+        }
     }
 }
 
@@ -64,6 +69,7 @@ mod tests {
 
         fn unreachable_arm() -> UnreachableArm {
             UnreachableArm {
+                position: 1,
                 pattern: Self::span(4),
                 covered_by: Some(Self::span(1)),
             }
@@ -112,15 +118,22 @@ mod tests {
 
     #[test]
     fn only_a_complete_match_is_exhaustive_without_guards() {
-        let verdict = |exhaustiveness| CoverageVerdict::new(Vec::new(), exhaustiveness);
-        assert!(verdict(Exhaustiveness::Complete).is_exhaustive_without_guards());
-        assert!(!verdict(Exhaustiveness::OnlyWithGuards).is_exhaustive_without_guards());
-        assert!(
-            !verdict(Exhaustiveness::Missing {
-                shown: vec!["dot".to_string()],
-                count: 1,
-            })
-            .is_exhaustive_without_guards()
-        );
+        let is_exhaustive = |exhaustiveness| {
+            let verdict = CoverageVerdict::new(Vec::new(), exhaustiveness);
+            verdict.arm_coverage().exhaustive_without_guards
+        };
+        assert!(is_exhaustive(Exhaustiveness::Complete));
+        assert!(!is_exhaustive(Exhaustiveness::OnlyWithGuards));
+        assert!(!is_exhaustive(Exhaustiveness::Missing {
+            shown: vec!["dot".to_string()],
+            count: 1,
+        }));
+    }
+
+    #[test]
+    fn the_coverage_names_the_position_of_each_unreachable_arm() {
+        let arms = vec![VerdictFixture::unreachable_arm()];
+        let coverage = CoverageVerdict::new(arms, Exhaustiveness::Complete).arm_coverage();
+        assert_eq!(coverage.unreachable_positions, [1]);
     }
 }

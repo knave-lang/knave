@@ -1,0 +1,15 @@
+(trait measure
+  (small (fn ((ref self)) int))
+
+  (large (fn ((ref self)) int)))
+
+(defstruct (tag a)
+  :value a)
+
+(impl measure (tag a)
+  (small (t) 1)
+
+  (large (t) (small (->tag (:value t)))))
+
+(defn main ()
+  (println (large (->tag 1))))

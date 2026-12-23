@@ -1,7 +1,7 @@
 use super::field_trait_path::FieldTraitPath;
 use super::fragment::{Code, Precedence};
 use crate::core::{FieldLabel, ModuleId, ReferenceKind};
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedProgram, Unborrowed, WrittenBorrows};
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedProgram, WrittenBorrows};
 
 pub(super) struct FieldGetter<'a> {
     program: &'a TypedProgram,
@@ -9,10 +9,6 @@ pub(super) struct FieldGetter<'a> {
 }
 
 impl<'a> FieldGetter<'a> {
-    pub(super) fn reads_generic_owner(owner: &Type) -> bool {
-        matches!(Unborrowed::of(owner), Type::Generic(_))
-    }
-
     pub(super) fn new(program: &'a TypedProgram, module: ModuleId) -> Self {
         Self { program, module }
     }

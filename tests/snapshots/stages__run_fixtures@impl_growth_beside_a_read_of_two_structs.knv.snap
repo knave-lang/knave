@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_growth_beside_a_read_of_two_structs.knv
+---
+23
+end

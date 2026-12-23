@@ -1,0 +1,11 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(display (tag a) (t)
+  (if (= (:depth t) 0)
+    "end"
+    (str (->tag (:value t) 0))))
+
+(defn main ()
+  (println (->tag (str "x") 2)))

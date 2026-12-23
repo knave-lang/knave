@@ -1,0 +1,135 @@
+(defstruct (s0 a)
+  :v a)
+
+(defstruct (s1 a)
+  :v a)
+
+(defstruct (s2 a)
+  :v a)
+
+(defstruct (s3 a)
+  :v a)
+
+(defstruct (s4 a)
+  :v a)
+
+(defstruct (s5 a)
+  :v a)
+
+(defstruct (s6 a)
+  :v a)
+
+(defstruct (s7 a)
+  :v a)
+
+(defstruct (s8 a)
+  :v a)
+
+(defstruct (s9 a)
+  :v a)
+
+(defstruct (s10 a)
+  :v a)
+
+(defstruct (s11 a)
+  :v a)
+
+(defstruct (s12 a)
+  :v a)
+
+(defstruct (s13 a)
+  :v a)
+
+(defstruct (s14 a)
+  :v a)
+
+(defstruct (s15 a)
+  :v a)
+
+(defstruct (s16 a)
+  :v a)
+
+(defstruct (s17 a)
+  :v a)
+
+(defstruct (twin a b)
+  :left a
+  :right b)
+
+(trait deep
+  (deep (fn ((ref self)) int)))
+
+(defn again (value) (deep value))
+
+(impl deep (s0 a) (deep (t) 7))
+
+(impl deep (s1 a)
+  (deep (t)
+    (again (->s0 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s2 a)
+  (deep (t)
+    (again (->s1 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s3 a)
+  (deep (t)
+    (again (->s2 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s4 a)
+  (deep (t)
+    (again (->s3 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s5 a)
+  (deep (t)
+    (again (->s4 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s6 a)
+  (deep (t)
+    (again (->s5 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s7 a)
+  (deep (t)
+    (again (->s6 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s8 a)
+  (deep (t)
+    (again (->s7 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s9 a)
+  (deep (t)
+    (again (->s8 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s10 a)
+  (deep (t)
+    (again (->s9 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s11 a)
+  (deep (t)
+    (again (->s10 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s12 a)
+  (deep (t)
+    (again (->s11 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s13 a)
+  (deep (t)
+    (again (->s12 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s14 a)
+  (deep (t)
+    (again (->s13 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s15 a)
+  (deep (t)
+    (again (->s14 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s16 a)
+  (deep (t)
+    (again (->s15 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(impl deep (s17 a)
+  (deep (t)
+    (again (->s16 (->twin (clone (:v t)) (clone (:v t)))))))
+
+(defn main ()
+  (println (deep (->s17 1))))

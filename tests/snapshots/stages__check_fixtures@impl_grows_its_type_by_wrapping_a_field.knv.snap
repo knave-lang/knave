@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/impl_grows_its_type_by_wrapping_a_field.knv
+---
+error[L0473]: this call needs `display` for infinitely many types
+  --> check/impl_grows_its_type_by_wrapping_a_field.knv:8:10
+   |
+ 8 |       (str (->tag (pair (clone (:value t))
+   |  __________^
+ 9 | |                       (clone (:value t)))
+10 | |                 (- (:depth t) 1)))))
+   | |_________________________________^ the type grows each time this code runs
+   |
+   = note: `display` is compiled once for each type it is used with: `(tag (pair int int))`, then `(tag (pair (pair int int) (pair int int)))`, and so on without end
+   = help: keep the type the same each time, such as by passing the value without wrapping it again
+   = note: run `knave doc L0473` for an explanation

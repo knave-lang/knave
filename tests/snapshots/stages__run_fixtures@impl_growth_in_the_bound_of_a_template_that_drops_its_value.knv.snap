@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_growth_in_the_bound_of_a_template_that_drops_its_value.knv
+---
+a tag

@@ -9,6 +9,7 @@ pub(super) struct SurveyedReader<'r> {
 pub(super) enum SurveyedReads {
     Known(Vec<FieldRead>),
     OpenStruct,
+    NoStruct,
     ReadFromOwner,
 }
 

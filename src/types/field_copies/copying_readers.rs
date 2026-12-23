@@ -77,8 +77,12 @@ impl<'r> CopyingReaders<'r> {
     fn open_reads(&self, reader: &FieldReader, readers: &[FieldReader]) -> SurveyedReads {
         if (readers.iter()).any(|outer| self.passes_read(outer, reader)) {
             SurveyedReads::ReadFromOwner
-        } else {
+        } else if ReachingStructs::new(self.report)
+            .include_open_argument(reader.binding, reader.owner)
+        {
             SurveyedReads::OpenStruct
+        } else {
+            SurveyedReads::NoStruct
         }
     }
 

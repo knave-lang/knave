@@ -330,6 +330,7 @@ mod tests {
             r#"(call-it (fn () (marked 1)))"#,
             r#"(pass-on (fn () (marked 1)))"#,
             r#"(call-local (fn () (marked 1)))"#,
+            r#"(call-it (ref (fn () (marked 1))))"#,
             r#"(call-after-many (fn () (marked 1)) 2)"#,
             r#"((fn (f) (f)) (fn () (marked 1)))"#,
             r#"(let (run (fn (f) (f))) (run (fn () (marked 1))))"#,
@@ -353,6 +354,7 @@ mod tests {
             r#"(println (run-it 1 (fn () (marked 1))))"#,
             r#"(let (kept (map (iter (vec 1)) (fn (n) (marked n)))) (println 1))"#,
             r#"(let (kept (some (fn () (marked 1)))) (println 1))"#,
+            r#"(some (call-it (try (some (fn () (marked 1))))))"#,
         ] {
             assert!(!WalkedBody::compiles_the_marked_call(body), "{body}");
         }

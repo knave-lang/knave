@@ -1,0 +1,24 @@
+(defstruct (row a)
+  :cells (vec a)
+  :depth int)
+
+(defstruct (crate a)
+  :item a)
+
+(trait shown
+  (shown (fn ((ref self)) (own str))))
+
+(defn again (cell depth)
+  (if (= depth 0)
+    (str "end")
+    (shown (->row (vec (clone cell)) (- depth 1)))))
+
+(impl shown (row a)
+  (shown (r)
+    (clone (at (:cells r) 0))
+    (match (->crate (some (ref (at (:cells r) 0))))
+      ((crate (some v)) (again v (:depth r)))
+      (_ (str "none")))))
+
+(defn main ()
+  (println (shown (->row (vec 1 2) 3))))

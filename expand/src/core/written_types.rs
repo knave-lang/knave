@@ -47,8 +47,8 @@ mod tests {
     use crate::core::References;
     use crate::core::{
         Arm, Binder, BindingArena, BindingId, Block, BodyItem, ClausePassing, Control, Expr,
-        ExprKind, Lambda, Leaf, Literal, Pattern, PatternKind, RustClause, RustTemplate, TypeExpr,
-        TypeExprKind,
+        ExprKind, Lambda, Leaf, Literal, Pattern, PatternKind, RustClause, RustTemplate,
+        TextOrigin, TypeExpr, TypeExprKind,
     };
     use crate::source::{SourceId, Span};
 
@@ -94,6 +94,7 @@ mod tests {
             template: "{0}.len()".into(),
             type_expr: WrittenTypesFixture::named(1),
             clauses: Vec::new(),
+            origin: TextOrigin::Written,
         };
         let value = WrittenTypesFixture::expr(ExprKind::Leaf(Leaf::Rust(Rc::new(template))));
         assert_eq!(WrittenTypesFixture::typed(&value), vec![1]);
@@ -154,6 +155,7 @@ mod tests {
                 template: "{0}.size()".into(),
                 passing: ClausePassing::default(),
             }],
+            origin: TextOrigin::Written,
         };
         let value = WrittenTypesFixture::expr(ExprKind::Leaf(Leaf::Rust(Rc::new(template))));
         assert_eq!(WrittenTypesFixture::typed(&value), vec![1, 3]);

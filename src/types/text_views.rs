@@ -99,7 +99,7 @@ mod tests {
 
     use super::{TextViewRow, TextViews};
     use crate::core::{
-        BindingId, ClosureKind, PrimitiveType, RustTemplate, TypeExpr, TypeExprKind,
+        BindingId, ClosureKind, PrimitiveType, RustTemplate, TextOrigin, TypeExpr, TypeExprKind,
     };
     use crate::source::{SourceId, Span};
     use crate::types::ty::{Lifetime, Type};
@@ -128,6 +128,7 @@ mod tests {
                 template: Rc::from("{0}.as_str()"),
                 type_expr: TypeExpr::new(TypeExprKind::Hole, span),
                 clauses: Vec::new(),
+                origin: TextOrigin::Written,
             });
             TextViewRow::of_scheme(scheme, template, span)
         }

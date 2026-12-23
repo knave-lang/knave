@@ -1,0 +1,25 @@
+(defstruct (row a)
+  :cells (vec a)
+  :depth int)
+
+(defenum (choice a)
+  (chosen a)
+  (skipped (vec int)))
+
+(trait shown
+  (shown (fn ((ref self)) (own str))))
+
+(defn again (cell depth)
+  (if (= depth 0)
+    (str "end")
+    (shown (->row (vec (clone cell)) (- depth 1)))))
+
+(impl shown (row a)
+  (shown (r)
+    (clone (at (:cells r) 0))
+    (match (choice/chosen (ref (at (:cells r) 0)))
+      ((choice/chosen v) (again v (:depth r)))
+      ((choice/skipped _) (str "none")))))
+
+(defn main ()
+  (println (shown (->row (vec 1 2) 3))))

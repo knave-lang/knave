@@ -1,0 +1,14 @@
+(defstruct (tag a)
+  :value a)
+
+(defenum shape
+  (round (tag int))
+  flat)
+
+(impl show (tag a)
+  (write-form (self out)
+    (write-form (pr-str (->tag (:value self)))
+                out)))
+
+(defn main ()
+  (prn (vec shape/flat (shape/round (->tag 1)))))

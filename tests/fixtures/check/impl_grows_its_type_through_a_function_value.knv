@@ -1,0 +1,18 @@
+(defstruct (tag a)
+  :value a)
+
+(trait growing
+  (depth (fn ((ref self)) int)))
+
+(impl growing int (depth (n) 0))
+
+(defn depth-of (value) (depth value))
+
+(defn apply-to (action value) (action value))
+
+(impl growing (tag a)
+  (depth (t)
+    (apply-to depth-of (->tag t))))
+
+(defn main ()
+  (println (depth (->tag 1))))

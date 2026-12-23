@@ -7,10 +7,11 @@ use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, PostponedErrors};
 use crate::types::{
-    DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
-    InferredCopies, InstantiationReport, LiteralDefaults, LiteralRule, MainResult, OpenProgram,
-    OpenSchemes, ParameterBorrows, Pinning, Refusals, RefusedSignatures, RefusedTypes,
-    SignatureTrial, SingleInstantiations, SuggestedScheme, Type, TypeChecker, TypedProgram,
+    DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck, FieldReadSettlement,
+    FormResult, FormResults, InferredCopies, InstantiationReport, LiteralDefaults, LiteralRule,
+    MainResult, OpenProgram, OpenSchemes, ParameterBorrows, Pinning, Refusals, RefusedSignatures,
+    RefusedTypes, SignatureTrial, SingleInstantiations, SuggestedScheme, Type, TypeChecker,
+    TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -20,9 +21,13 @@ impl ProgramChecker {
     pub fn check<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
         let mut runs = CheckRuns::<Gate>::new(program, LiteralAssumptions::default());
         match runs.typed() {
-            Ok(typed) => MainResult::check(typed),
+            Ok(typed) => Self::whole_program(typed),
             Err(errors) => Err(Self::with_tried_signatures(runs, errors)),
         }
+    }
+
+    fn whole_program(typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+        MainResult::check(typed).and_then(EndlessInstantiationCheck::check)
     }
 
     fn with_tried_signatures<Gate: OwnershipGate>(
@@ -230,7 +235,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn errors(mut self) -> Diagnostics {
-        (self.typed().and_then(MainResult::check).err()).unwrap_or_default()
+        (self.typed().and_then(ProgramChecker::whole_program).err()).unwrap_or_default()
     }
 
     fn without_held_errors(&mut self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {

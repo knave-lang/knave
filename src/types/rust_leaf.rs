@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::ty::Type;
 use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{ClosureKind, RustTemplate, TypeExpr, TypeExprKind};
+use crate::core::{ClosureKind, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
 use crate::source::Span;
 
 pub struct RustLeaf {
@@ -19,6 +19,7 @@ impl RustLeaf {
             template: Rc::from(self.text),
             type_expr: TypeExpr::new(TypeExprKind::Hole, span),
             clauses: Vec::new(),
+            origin: TextOrigin::Embedded,
         };
         TypedExpr {
             kind: TypedExprKind::Leaf(TypedLeaf::Rust(Rc::new(template))),

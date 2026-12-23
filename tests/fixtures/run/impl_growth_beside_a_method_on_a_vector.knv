@@ -1,0 +1,15 @@
+(defstruct (tag a)
+  :value a)
+
+(trait growing
+  (total (fn ((vec self)) int))
+
+  (large (fn ((ref self)) int)))
+
+(impl growing (tag a)
+  (total (items) (len items))
+
+  (large (t) (large (->tag (:value t)))))
+
+(defn main ()
+  (println (total (vec (->tag 1) (->tag 2)))))

@@ -8,7 +8,8 @@ use super::shared_group::SharedGroup;
 use super::shared_member_passing::SharedMemberPassing;
 use super::shared_variable_group::SharedVariableGroup;
 use crate::core::{
-    BindingId, ClosureKind, PrimitiveType, ReferenceKind, RustTemplate, TypeExpr, TypeExprKind,
+    BindingId, ClosureKind, PrimitiveType, ReferenceKind, RustTemplate, TextOrigin, TypeExpr,
+    TypeExprKind,
 };
 use crate::source::{SourceId, Span};
 use crate::types::borrow_rules::BorrowRules;
@@ -325,6 +326,7 @@ impl PassingFixture {
             template: Rc::from(text),
             type_expr: TypeExpr::new(TypeExprKind::Hole, Self::span()),
             clauses: Vec::new(),
+            origin: TextOrigin::Written,
         };
         Self::expression(
             TypedExprKind::Leaf(TypedLeaf::Rust(Rc::new(template))),

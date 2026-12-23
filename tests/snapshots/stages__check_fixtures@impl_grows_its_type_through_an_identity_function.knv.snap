@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/impl_grows_its_type_through_an_identity_function.knv
+---
+error[L0473]: this call needs `again` for infinitely many types
+  --> check/impl_grows_its_type_through_an_identity_function.knv:17:5
+   |
+13 |     (shown (->tag (clone value) (- depth 1)))))
+   |     ----------------------------------------- this leads back to that call
+...
+17 |     (again (same (:value t)) (:depth t))))
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
+   |
+   = note: `again` is compiled once for each type it is used with: `(ref int)`, then `(ref (ref int))`, and so on without end
+   = help: keep the type the same each time, such as with a `clone` of the value in place of a borrow of it
+   = note: run `knave doc L0473` for an explanation

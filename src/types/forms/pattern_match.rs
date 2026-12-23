@@ -59,12 +59,12 @@ where
             body: hint.map(|hint| hint.expected),
         };
         let (arms, ty) = self.type_arms(context, &expectations)?.into_parts();
-        let unguarded_exhaustive = context.report_coverage(&value.ty, &arms, self.span);
+        let coverage = context.report_coverage(&value.ty, &arms, self.span);
         Ok(TypedExpr {
             kind: TypedExprKind::Control(TypedControl::Match(TypedMatch {
                 value: Box::new(value),
                 arms,
-                unguarded_exhaustive,
+                coverage: Box::new(coverage),
             })),
             ty,
             span: self.span,
@@ -322,6 +322,7 @@ mod tests {
     };
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
+    use crate::types::arm_coverage::ArmCoverage;
     use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
@@ -550,8 +551,8 @@ mod tests {
                 ..MatchFixture::default()
             };
             let typed = fixture.type_match(Type::bool(), Vec::new()).unwrap();
-            let judged = MatchFixture::typed_match(&typed).unguarded_exhaustive;
-            assert_eq!(judged, exhaustive_without_guards);
+            let judged = &MatchFixture::typed_match(&typed).coverage;
+            assert_eq!(judged.exhaustive_without_guards, exhaustive_without_guards);
         }
     }
 
@@ -835,9 +836,17 @@ mod tests {
     }
 
     impl MatchJudging for MatchFixture {
-        fn report_coverage(&mut self, _matched: &Type, _arms: &[TypedArm], span: Span) -> bool {
+        fn report_coverage(
+            &mut self,
+            _matched: &Type,
+            _arms: &[TypedArm],
+            span: Span,
+        ) -> ArmCoverage {
             self.coverage_spans.push(span);
-            self.exhaustive_without_guards
+            ArmCoverage {
+                exhaustive_without_guards: self.exhaustive_without_guards,
+                ..ArmCoverage::default()
+            }
         }
     }
 

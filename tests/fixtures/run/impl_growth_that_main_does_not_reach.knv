@@ -1,0 +1,8 @@
+(defstruct (tag a)
+  :value a)
+
+(display (tag a) (t)
+  (str (->tag :value (:value t))))
+
+(defn main ()
+  (println (:value (->tag :value 1))))

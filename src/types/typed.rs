@@ -14,7 +14,7 @@ pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
-use super::{Declarations, StructuralUses};
+use super::{Declarations, StructuralUses, arm_coverage::ArmCoverage};
 use super::{pasted_type::PastedType, type_paster::TypePaster};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
@@ -122,7 +122,7 @@ pub enum TypedControl {
 pub struct TypedMatch {
     pub value: Box<TypedExpr>,
     pub arms: Vec<TypedArm>,
-    pub unguarded_exhaustive: bool,
+    pub coverage: Box<ArmCoverage>,
 }
 
 #[derive(Clone, Debug)]

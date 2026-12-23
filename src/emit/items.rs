@@ -24,6 +24,7 @@ use super::main_start::MainStart;
 use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::mutable_locals::MutableLocals;
+use super::owner_rules::OwnerRules;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
 use super::reused_locals::ReusedLocals;
@@ -1381,7 +1382,8 @@ impl<'a> ItemEmitter<'a> {
         let changed = reused_locals.changed_locals(|parameter| mutable.contains(parameter));
         mutable.extend(changed);
         let locals = LocalNames::new(reserved.collect::<Vec<String>>());
-        ExpressionEmitter::new(self.program, self.plan, self.types, module, locals)
+        let owner_rules = OwnerRules::new(self.program, self.plan, value);
+        ExpressionEmitter::new(owner_rules, self.types, module, locals)
             .with_mutable_locals(mutable.into_set())
             .with_local_closures(local_closures)
             .with_reused_locals(reused_locals)

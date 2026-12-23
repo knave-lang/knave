@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/an_unused_writer_keeps_the_temporary_that_it_writes_to.knv
+---
+1
+body0
+body1
+closure
+end

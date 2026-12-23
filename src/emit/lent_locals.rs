@@ -1,30 +1,49 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::owner_rules::OwnerRules;
 use crate::core::BindingId;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
-    TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    PassedCall, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
 };
 
-pub struct LentLocals<'p, 'b> {
-    program: &'p TypedProgram,
-    values: FxHashMap<BindingId, &'b TypedExpr>,
+pub struct LentLocals {
     lent: FxHashSet<BindingId>,
 }
 
-impl<'p, 'b> LentLocals<'p, 'b> {
-    pub fn of(program: &'p TypedProgram, block: &'b TypedBlock) -> FxHashSet<BindingId> {
-        let mut search = Self {
-            program,
-            values: Self::bound_values(block),
-            lent: FxHashSet::default(),
+impl LentLocals {
+    pub fn of(rules: &OwnerRules<'_>, block: &TypedBlock) -> Self {
+        let mut search = LentLocalSearch {
+            rules,
+            values: LentLocalSearch::bound_values(block),
+            found: Self {
+                lent: FxHashSet::default(),
+            },
+            followed: FxHashSet::default(),
         };
         if let Some(tail) = block.tail() {
             search.flow(tail);
         }
-        search.lent
+        search.found
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.lent.is_empty()
+    }
+
+    pub fn lends(&self, local: BindingId) -> bool {
+        self.lent.contains(&local)
+    }
+}
+
+struct LentLocalSearch<'r, 'p, 'b> {
+    rules: &'r OwnerRules<'p>,
+    values: FxHashMap<BindingId, &'b TypedExpr>,
+    found: LentLocals,
+    followed: FxHashSet<BindingId>,
+}
+
+impl<'b> LentLocalSearch<'_, '_, 'b> {
     fn bound_values(block: &'b TypedBlock) -> FxHashMap<BindingId, &'b TypedExpr> {
         block
             .items
@@ -37,13 +56,22 @@ impl<'p, 'b> LentLocals<'p, 'b> {
     }
 
     fn flow(&mut self, expr: &'b TypedExpr) {
-        if !self.program.type_holds_borrow(&expr.ty) {
+        if !self.rules.program().type_holds_borrow(&expr.ty) {
             return;
         }
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.flow_from_local(*binding),
+            _ if let Some(call) = PassedCall::of(expr) => self.flow_from_call(call),
             _ => LendingExpression::new(expr)
                 .for_each_loan(TemporaryScope::Binding, |loan| self.take(loan)),
+        }
+    }
+
+    fn flow_from_call(&mut self, call: PassedCall<'b>) {
+        for (position, argument) in call.arguments.iter().enumerate() {
+            if !self.rules.is_untied(call.callee, position) {
+                self.take(Loan::of_argument(argument));
+            }
         }
     }
 
@@ -68,13 +96,15 @@ impl<'p, 'b> LentLocals<'p, 'b> {
 
     fn lend_local(&mut self, binding: BindingId) {
         if self.values.contains_key(&binding) {
-            self.lent.insert(binding);
+            self.found.lent.insert(binding);
         }
         self.flow_from_local(binding);
     }
 
     fn flow_from_local(&mut self, binding: BindingId) {
-        if let Some(value) = self.values.get(&binding).copied() {
+        if let Some(value) = self.values.get(&binding).copied()
+            && self.followed.insert(binding)
+        {
             self.flow(value);
         }
     }
@@ -83,6 +113,7 @@ impl<'p, 'b> LentLocals<'p, 'b> {
 #[cfg(test)]
 mod tests {
     use super::LentLocals;
+    use crate::emit::owner_rules::OwnerRules;
     use crate::emit::test_program::TestProgram;
     use crate::types::{TypedControl, TypedExprKind};
 
@@ -146,7 +177,10 @@ mod tests {
                 panic!("the local's value is a block");
             };
             let program = self.program.program();
-            let mut names: Vec<_> = LentLocals::of(program, block)
+            let plan = self.program.plan();
+            let rules = OwnerRules::new(program, &plan, self.program.last_let_value(function));
+            let mut names: Vec<_> = LentLocals::of(&rules, block)
+                .lent
                 .into_iter()
                 .map(|binding| program.bindings.get(binding).name())
                 .collect();

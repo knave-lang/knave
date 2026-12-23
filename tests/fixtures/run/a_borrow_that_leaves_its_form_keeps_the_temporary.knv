@@ -1,0 +1,33 @@
+(defn build (name)
+  (println "built" name)
+  (str name))
+
+(type first-letter
+  (fn ((ref str)) (ref str)))
+
+(defn first-letter (text) (subs text 0 1))
+
+(defn main ()
+  (let (s (str "a"))
+    (println (loop (p (as-str (str "loop")))
+               (loop (x "a"
+                      i 0)
+                 (if (< i 1) (recur p (+ i 1)) x))))
+    (println (let-match ((pair a _) (pair (as-str (str "match")) (as-str s)))
+               a))
+    (println (let (w (first-letter (as-str (str "block"))))
+               w))
+    (println ((fn (w) w) (as-str (str "closure"))))
+    (let (x (let-match ((pair a _) (pair (as-str (str "bound")) (as-str s)))
+              a))
+      (println x))
+    (let (shown (if (> (len s) 0)
+                  (loop (p (as-str (build "left"))) p)
+                  (loop (p (as-str (build "right"))) p)))
+      (println shown))
+    (println (if (> (len s) 1)
+               (loop (p (as-str (build "never"))) p)
+               "none"))
+    (println (match (len s)
+               (1 (first-letter (as-str (build "arm"))))
+               (_ "none")))))

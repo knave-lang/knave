@@ -4,6 +4,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
+use super::bound_names::BoundNames;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::conflicting_arguments::ConflictingArguments;
@@ -27,6 +28,7 @@ use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
 use super::number_literal::NumberLiteral;
 use super::operator::{RustOperator, Side};
+use super::owner_rules::OwnerRules;
 use super::pattern_parts::PatternParts;
 use super::pattern_place::PatternPlace;
 use super::plan::EmitPlan;
@@ -143,6 +145,7 @@ pub struct ExpressionEmitter<'a> {
     pub locals: LocalNames,
     pub problems: Vec<Diagnostic>,
     mutable_locals: FxHashSet<BindingId>,
+    owner_rules: OwnerRules<'a>,
     stored_functions: StoredFunctions<'a>,
     local_closures: LocalClosures<'a>,
     reused_locals: ReusedLocals,
@@ -177,20 +180,21 @@ impl<'a> ExpressionEmitter<'a> {
     const FLOAT_CONVERSION: &'static str = "from_float_literal";
 
     pub fn new(
-        program: &'a TypedProgram,
-        plan: &'a EmitPlan<'a>,
+        owner_rules: OwnerRules<'a>,
         types: EmittedTypes<'a>,
         module: ModuleId,
         locals: LocalNames,
     ) -> Self {
+        let program = owner_rules.program();
         Self {
             program,
-            plan,
+            plan: owner_rules.plan(),
             types,
             module,
             locals,
             problems: Vec::new(),
             mutable_locals: FxHashSet::default(),
+            owner_rules,
             stored_functions: StoredFunctions::new(program),
             local_closures: LocalClosures::new(program),
             reused_locals: ReusedLocals::empty(),
@@ -585,18 +589,21 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn sure_arm_contents(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
         let place = PatternPlace::of(&value.ty);
-        let value = self.expr(value);
+        let value = self.scrutinee(value, &arm.pattern);
         self.locals.enter();
         let PatternEmission { code, prologue, .. } = self.pattern(&arm.pattern, place);
-        let mut statements = vec![Fragment::Newline, Fragment::Text("let ".to_string())];
-        statements.extend(code.fragments);
-        statements.push(Fragment::Text(" = ".to_string()));
-        statements.extend(value.fragments);
-        statements.push(Fragment::Text(";".to_string()));
+        let mut statements = vec![Fragment::Newline];
+        statements.extend(value.bind(&code.text()));
         let body = self.block_contents(&arm.body);
         statements.extend(Self::with_prologue(body, &prologue));
         self.locals.leave();
         statements
+    }
+
+    fn scrutinee(&mut self, value: &TypedExpr, pattern: &TypedPattern) -> PrecededCode {
+        self.preceded(value, BoundNames::Pattern(pattern), |emitter, value| {
+            emitter.expr(value)
+        })
     }
 
     fn arm_head(
@@ -1291,7 +1298,7 @@ impl<'a> ExpressionEmitter<'a> {
             TypedBodyItem::Let(binder, value) => self.let_statement(binder, value),
             TypedBodyItem::Expr(expr) => {
                 let statement = place(expr);
-                let code = self.preceded(&statement, |emitter, statement| {
+                let code = self.preceded(&statement, BoundNames::Unbound, |emitter, statement| {
                     statement.terminated(emitter.expr(statement.expression()))
                 });
                 statement.enclosed(code)
@@ -1302,17 +1309,20 @@ impl<'a> ExpressionEmitter<'a> {
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
         let binder = &LetBinder::new(self.program, self.plan).annotated(binder, value);
         let value = value.let_block_value().unwrap_or(value);
-        let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
+        let value = self.preceded(value, BoundNames::Local(binder), |emitter, value| {
+            emitter.let_value(binder, value)
+        });
         Code::block(value.bind(&self.local_binding(binder)))
     }
 
     fn preceded<T: EmittedValue>(
         &mut self,
         value: &T,
+        names: BoundNames<'_>,
         emit: impl FnOnce(&mut Self, &T) -> Code,
     ) -> PrecededCode {
-        let mut names = |base: &str| self.locals.temporary(base);
-        let lifted = LentTemporaries::new(self.program, self.plan, &mut names).lift(value);
+        let mut owner_names = |base: &str| self.locals.temporary(base);
+        let lifted = LentTemporaries::new(&self.owner_rules, &mut owner_names).lift(value, names);
         let statements = lifted.statements(self);
         PrecededCode::new(statements, emit(self, lifted.value()))
     }
@@ -1603,7 +1613,7 @@ impl<'a> ExpressionEmitter<'a> {
                 continue;
             }
             let temporary = self.locals.temporary(&format!("call_argument_{position}"));
-            let value = self.preceded(argument, |emitter, argument| {
+            let value = self.preceded(argument, BoundNames::AlwaysUsed, |emitter, argument| {
                 emitter.call_argument(callee, position, argument)
             });
             statements.push(Fragment::Newline);
@@ -1727,9 +1737,11 @@ impl<'a> ExpressionEmitter<'a> {
         let positions = 0..arguments.len();
         let mut codes = if inlined.template().binds_arguments(&places) {
             let bind = |position: usize| {
-                self.preceded(&arguments[position], |emitter, value| {
-                    emit(emitter, value, position)
-                })
+                self.preceded(
+                    &arguments[position],
+                    BoundNames::AlwaysUsed,
+                    |emitter, value| emit(emitter, value, position),
+                )
             };
             TemplateArguments::Bound(positions.map(bind).collect())
         } else {
@@ -2219,13 +2231,13 @@ impl<'a> ExpressionEmitter<'a> {
                     return Vec::new();
                 }
                 let binding = emitter.bind_parameter(param, TypePosition::Value);
-                let value = emitter.annotated_binding_value(argument);
-                let mut statement = vec![
-                    Fragment::Newline,
-                    Fragment::Text(format!("let {binding} = ")),
-                ];
-                statement.extend(value.fragments);
-                statement.push(Fragment::Text(";".to_string()));
+                let value = emitter.preceded(
+                    argument,
+                    BoundNames::Parameter(param),
+                    |emitter, argument| emitter.annotated_binding_value(argument),
+                );
+                let mut statement = vec![Fragment::Newline];
+                statement.extend(value.bind(&binding));
                 statement
             },
             |emitter| Code::block(emitter.statements(&lambda.body)),

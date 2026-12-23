@@ -1,0 +1,71 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def pick-in-rust
+  (rust "{{ let _ = {0}; {1} }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'b str)))))
+
+(type pick
+  (where ('a 'b)
+    (fn ((ref 'a guard) (ref 'b str))
+      (ref 'b str))))
+
+(defn pick (g text) text)
+
+(defn pick-inferred (g text)
+  (held g)
+  (subs text 0 1))
+
+(defn main ()
+  (let (c (new-cell)
+        s "s")
+    (let (a (pick-in-rust (lock-it c) s))
+      (println a (free? c)))
+    (let-match ((pair a k) (pair (pick-in-rust (peek (lock-it c)) s)
+                                 1))
+      (println a k (free? c)))
+    (loop (a (pick-in-rust (lock-it c) s))
+      (println a (free? c)))
+    ((fn (a) (println a (free? c)))
+     (pick-in-rust (peek (lock-it c)) s))
+    (let (a (pick (peek (lock-it c)) s))
+      (println a (free? c)))
+    (let-match ((pair a k) (pair (pick (lock-it c) s) 1))
+      (println a k (free? c)))
+    (loop (a (pick (peek (lock-it c)) s))
+      (println a (free? c)))
+    ((fn (a) (println a (free? c)))
+     (pick (lock-it c) s))
+    (let (a (pick-inferred (lock-it c) s))
+      (println a (free? c)))
+    (let-match ((pair a k) (pair (pick-inferred (lock-it c) s) 1))
+      (println a k (free? c)))
+    (let-match ((pair a k) (pair (let (g (lock-it c)) (pick g s))
+                                 1))
+      (println a k (free? c)))
+    (let-match ((pair a k) (pair (pick (do (println "tail") (peek (lock-it c)))
+                                       s)
+                                 1))
+      (println a k))))

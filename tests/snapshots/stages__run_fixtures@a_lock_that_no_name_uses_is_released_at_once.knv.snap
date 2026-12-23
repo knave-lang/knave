@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_lock_that_no_name_uses_is_released_at_once.knv
+---
+matchtrue1
+roundtrue
+roundtrue
+end
+looptrue1
+closuretrue
+lettrue
+replacedtrue2
+replaced argumenttrue
+usedfalse71
+true

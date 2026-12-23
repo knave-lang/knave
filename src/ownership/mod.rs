@@ -169,6 +169,7 @@ mod typed_part;
 mod uncoerced_parameters;
 mod undivided_value;
 mod undivided_values;
+mod untied_arguments;
 mod update_bases;
 mod update_fix;
 mod update_move;
@@ -242,6 +243,7 @@ pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
+pub use promoted_constants::PromotedConstants;
 pub use reach_search::ReachSearch;
 use regions::RegionRecord;
 pub use signatures::{
@@ -250,6 +252,7 @@ pub use signatures::{
 };
 pub use text::TextDecisions;
 use text::TextRewrite;
+pub use untied_arguments::UntiedArguments;
 pub use update_order::StructUpdateOrder;
 pub use verdict::OwnershipVerdict;
 

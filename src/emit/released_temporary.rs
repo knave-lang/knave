@@ -1,0 +1,420 @@
+use super::borrow_reach::BorrowReach;
+use super::bound_names::BoundNames;
+use super::owner_rules::OwnerRules;
+use super::template_call_layouts::TemplateCallLayouts;
+use super::written_type_call::WrittenTypeCall;
+use crate::core::ReferenceKind;
+use crate::ownership::PromotedConstants;
+use crate::types::{
+    PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedLambda, TypedMatch,
+};
+
+#[derive(Clone, Copy)]
+pub struct ReleasedTemporary<'r, 'p> {
+    rules: &'r OwnerRules<'p>,
+    names: BoundNames<'r>,
+    spared: SparedTemporaries,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SparedTemporaries {
+    Plain,
+    None,
+}
+
+enum Step {
+    Carries,
+    Ends,
+    Escapes,
+}
+
+impl<'r, 'p> ReleasedTemporary<'r, 'p> {
+    pub fn new(rules: &'r OwnerRules<'p>, names: BoundNames<'r>) -> Self {
+        Self {
+            rules,
+            names,
+            spared: SparedTemporaries::Plain,
+        }
+    }
+
+    pub fn of_an_escaping_borrow(self) -> Self {
+        Self {
+            spared: SparedTemporaries::None,
+            ..self
+        }
+    }
+
+    pub fn is_last_of(self, path: &[&TypedExpr]) -> bool {
+        let Some(temporary) = path.last() else {
+            return false;
+        };
+        if self.leaves_constants_in_place() && self.is_borrowed_constant(path) {
+            return true;
+        }
+        let is_spared =
+            self.spared == SparedTemporaries::Plain && !self.may_drop_with_effect(temporary);
+        !is_spared && self.borrow_ends_along(path)
+    }
+
+    fn leaves_constants_in_place(self) -> bool {
+        self.spared == SparedTemporaries::None || self.names.leave_constants_in_place()
+    }
+
+    fn is_borrowed_constant(self, path: &[&TypedExpr]) -> bool {
+        let [.., lender, temporary] = path else {
+            return false;
+        };
+        let is_changed = matches!(
+            lender.kind,
+            TypedExprKind::Borrow(ReferenceKind::Mutable, _)
+        );
+        let constants = PromotedConstants::new(self.rules.program());
+        !is_changed && self.rules.drops_plainly(&temporary.ty) && constants.is_promoted(temporary)
+    }
+
+    fn may_drop_with_effect(self, temporary: &TypedExpr) -> bool {
+        !self.rules.drops_plainly(&temporary.ty) || self.lends_a_dropping_part(temporary)
+    }
+
+    fn lends_a_dropping_part(self, temporary: &TypedExpr) -> bool {
+        self.rules.program().type_holds_borrow(&temporary.ty)
+            && (temporary.children().into_iter())
+                .filter(|part| !part.is_place() && !matches!(part.kind, TypedExprKind::Leaf(_)))
+                .any(|part| self.may_drop_with_effect(part))
+    }
+
+    fn borrow_ends_along(self, path: &[&TypedExpr]) -> bool {
+        for start in (0..path.len() - 1).rev() {
+            match self.step(&path[start..]) {
+                Step::Carries => {}
+                Step::Ends => return true,
+                Step::Escapes => return false,
+            }
+        }
+        self.rules.end_their_borrows(self.names, path)
+    }
+
+    fn step(self, path: &[&TypedExpr]) -> Step {
+        let (parent, child) = (path[0], path[1]);
+        match &parent.kind {
+            _ if let Some(call) = PassedCall::of(parent) => self.call_step(parent, call, child),
+            TypedExprKind::Control(TypedControl::If(test, ..)) if std::ptr::eq(&**test, child) => {
+                Step::Ends
+            }
+            TypedExprKind::Control(TypedControl::If(..)) => Step::Escapes,
+            TypedExprKind::Control(TypedControl::Block(block)) => {
+                if self.is_emitted_alone(parent) {
+                    Step::Carries
+                } else {
+                    self.block_step(block, child)
+                }
+            }
+            TypedExprKind::Control(TypedControl::Match(matched)) => {
+                self.match_step(matched, &path[1..])
+            }
+            _ => Step::Carries,
+        }
+    }
+
+    fn is_emitted_alone(self, block: &TypedExpr) -> bool {
+        WrittenTypeCall::new(self.rules.program(), self.rules.plan())
+            .with_fixed_type(block)
+            .is_some()
+    }
+
+    fn call_step(self, parent: &TypedExpr, call: PassedCall<'_>, child: &TypedExpr) -> Step {
+        let PassedCall { callee, arguments } = call;
+        let layouts = TemplateCallLayouts::new(self.rules.plan());
+        let Some(position) = Self::position_of(arguments, child) else {
+            return Step::Carries;
+        };
+        if layouts.layout_of(parent).binds_arguments() {
+            return Step::Escapes;
+        }
+        if let Some(lambda) = TypedLambda::inlinable_literal(callee) {
+            let names =
+                (lambda.params.get(position)).map_or(BoundNames::Unbound, BoundNames::Parameter);
+            return self.inner_form_step(names, &[]);
+        }
+        if self.rules.is_untied(callee, position) {
+            Step::Ends
+        } else {
+            Step::Carries
+        }
+    }
+
+    fn position_of(arguments: &[TypedArgument], child: &TypedExpr) -> Option<usize> {
+        arguments
+            .iter()
+            .position(|argument| std::ptr::eq(&argument.value, child))
+    }
+
+    fn inner_form_step(self, names: BoundNames<'_>, path: &[&TypedExpr]) -> Step {
+        if self.rules.end_their_borrows(names, path) {
+            Step::Ends
+        } else {
+            Step::Escapes
+        }
+    }
+
+    fn block_step(self, block: &TypedBlock, child: &TypedExpr) -> Step {
+        let bound = block.items.iter().find_map(|item| match item {
+            TypedBodyItem::Let(binder, value) if std::ptr::eq(value, child) => Some(binder),
+            _ => None,
+        });
+        match bound {
+            Some(binder) if BorrowReach::of(self.rules, block).reaches(binder.binding) => {
+                self.inner_form_step(BoundNames::Local(binder), &[])
+            }
+            Some(_) => Step::Ends,
+            None => Step::Escapes,
+        }
+    }
+
+    fn match_step(self, matched: &TypedMatch, path: &[&TypedExpr]) -> Step {
+        let child = path[0];
+        if !std::ptr::eq(&*matched.value, child) {
+            return self.arm_step(matched, child);
+        }
+        match matched.sole_sure_arm(self.rules.program()) {
+            Some(arm) => self.inner_form_step(BoundNames::Pattern(&arm.pattern), path),
+            None => Step::Carries,
+        }
+    }
+
+    fn arm_step(self, matched: &TypedMatch, child: &TypedExpr) -> Step {
+        let holds_child = |body: &&TypedBlock| {
+            body.expressions()
+                .any(|expression| std::ptr::eq(expression, child))
+        };
+        let body = matched.arms.iter().map(|arm| &arm.body).find(holds_child);
+        body.map_or(Step::Escapes, |body| self.block_step(body, child))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ReleasedTemporary;
+    use crate::emit::bound_names::BoundNames;
+    use crate::emit::owner_rules::OwnerRules;
+    use crate::emit::test_program::TestProgram;
+    use crate::types::{TypedExpr, TypedExprKind, TypedLambda};
+
+    struct ReleaseFixture {
+        program: TestProgram,
+    }
+
+    impl ReleaseFixture {
+        const TEMPORARY: &'static str = "(make-file)";
+        const PLAIN_TEMPORARY: &'static str = "(make-text)";
+        const SOURCE: &'static str = "
+            (deftype file (rust \"std::fs::File\"))
+            (def make-file (rust \"std::fs::File::open(\\\"a\\\").unwrap()\" (fn () file)))
+            (type make-text (fn () string))
+            (defn make-text () (str \"a\"))
+            (type peek (fn ((ref file)) (ref file)))
+            (defn peek (f) f)
+            (type text-of (fn ((ref string)) (ref string)))
+            (defn text-of (t) t)
+            (type pick (where ('a 'b) (fn ((ref 'a file) (ref 'b str)) (ref 'b str))))
+            (defn pick (f text) text)
+            (def twice (rust \"{{ let _ = ({0}, {0}); {1} }}\"
+              (where ('a 'b) (fn ((ref 'a file) (ref 'b str)) (ref 'b str)))))
+            (defstruct cover :held (ref file))
+            (type cover-file (fn ((ref cover)) (ref file)))
+            (defn cover-file (c) (:held c))
+            (defn unused () (local x (peek (make-file))) 1)
+            (defn unused-plain () (local x (text-of (make-text))) 1)
+            (defn used () (local x (peek (make-file))) (println (free x)) 1)
+            (type free (fn ((ref file)) int))
+            (defn free (f) 1)
+            (defn untied () (local x (pick (make-file) \"s\")) (len x))
+            (defn untied-in-a-bound-argument () (local x (twice (make-file) \"s\")) (len x))
+            (defn untied-tail ()
+              (local x (pick (do (make-text) (peek (make-file))) \"s\")) (len x))
+            (defn branch (flag) (local x (if flag (some (peek (make-file))) none)) 1)
+            (defn tested ()
+              (local x (if (match (some (peek (make-file))) ((some f) true) (none false)) \"s\" \"t\"))
+              (len x))
+            (defn covered () (local x (cover-file (->cover :held (peek (make-file))))) 1)
+            (defn unused-arm ()
+              (local x (let-match ((pair _ k) (pair (peek (make-file)) (make-text))) k)) (len x))
+            (defn used-arm ()
+              (local x (let-match ((pair f _) (pair (peek (make-file)) \"s\")) f)) (free x))
+            (defn unused-argument ()
+              (local x ((fn (f text) text) (peek (make-file)) \"s\")) (len x))
+            (defn used-argument ()
+              (local x ((fn (f) f) (peek (make-file)))) (free x))
+            (defstruct point :x int)
+            (type point-of (fn ((ref point)) (ref point)))
+            (defn point-of (p) p)
+            (defn constant () (local x (point-of (->point :x 1))) (:x x))
+            (defn unreached-local ()
+              (local x (do (local f (peek (make-file))) (println (free f)) \"s\")) (len x))
+            (defn reached-local ()
+              (local x (do (local f (peek (make-file))) f)) (free x))
+            (defn unreached-arm-local (flag)
+              (local x (match flag (true (local f (peek (make-file))) (println (free f)) \"s\") (false \"t\")))
+              (len x))
+            (defn several-arms ()
+              (local x (match (some (peek (make-file))) ((some f) \"s\") (none \"t\"))) (len x))
+            (defn main ())";
+
+        fn new() -> Self {
+            Self {
+                program: TestProgram::new(Self::SOURCE),
+            }
+        }
+
+        fn releases(&self, function: &str, temporary: &str) -> bool {
+            let value = self.program.last_let_value(function);
+            let names = BoundNames::AlwaysUsed;
+            self.releases_for(function, &self.path_to(value, temporary), names)
+        }
+
+        fn releases_when_unbound(&self, function: &str, temporary: &str) -> bool {
+            let value = self.program.last_let_value(function);
+            let names = BoundNames::Unbound;
+            self.releases_for(function, &self.path_to(value, temporary), names)
+        }
+
+        fn releases_for(&self, function: &str, path: &[&TypedExpr], names: BoundNames<'_>) -> bool {
+            let plan = self.program.plan();
+            let definition = self.program.last_let_value(function);
+            let rules = OwnerRules::new(self.program.program(), &plan, definition);
+            ReleasedTemporary::new(&rules, names).is_last_of(path)
+        }
+
+        fn path_to<'e>(&self, expr: &'e TypedExpr, temporary: &str) -> Vec<&'e TypedExpr> {
+            let is_built = matches!(
+                expr.kind,
+                TypedExprKind::Call(..) | TypedExprKind::Struct(_)
+            );
+            if is_built && self.program.text(expr) == temporary {
+                return vec![expr];
+            }
+            for child in expr.children() {
+                let mut path = self.path_to(child, temporary);
+                if !path.is_empty() {
+                    path.insert(0, expr);
+                    return path;
+                }
+            }
+            Vec::new()
+        }
+
+        fn assert_released(function: &str) {
+            assert!(
+                Self::new().releases(function, Self::TEMPORARY),
+                "{function}"
+            );
+        }
+
+        fn assert_kept(function: &str) {
+            assert!(
+                !Self::new().releases_when_unbound(function, Self::TEMPORARY),
+                "{function}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_used_name_keeps_the_temporary() {
+        assert!(!ReleaseFixture::new().releases("used", ReleaseFixture::TEMPORARY));
+    }
+
+    #[test]
+    fn an_unbound_value_releases_the_temporary() {
+        let fixture = ReleaseFixture::new();
+        assert!(fixture.releases_when_unbound("unused", ReleaseFixture::TEMPORARY));
+    }
+
+    #[test]
+    fn a_plain_temporary_is_kept_without_a_use() {
+        let fixture = ReleaseFixture::new();
+        assert!(!fixture.releases_when_unbound("unused-plain", ReleaseFixture::PLAIN_TEMPORARY));
+    }
+
+    #[test]
+    fn a_plain_value_around_a_dropping_temporary_is_released_with_it() {
+        let cover = "(->cover :held (peek (make-file)))";
+        let fixture = ReleaseFixture::new();
+        let value = fixture.program.last_let_value("covered");
+        let argument = value.children()[1];
+        assert_eq!(fixture.program.text(argument), cover);
+        assert!(fixture.releases_for("covered", &[value, argument], BoundNames::Unbound));
+    }
+
+    #[test]
+    fn an_untied_argument_releases_the_temporary() {
+        ReleaseFixture::assert_released("untied");
+    }
+
+    #[test]
+    fn an_argument_that_the_template_binds_keeps_the_temporary() {
+        ReleaseFixture::assert_kept("untied-in-a-bound-argument");
+    }
+
+    #[test]
+    fn a_tail_inside_an_untied_argument_keeps_the_temporary() {
+        ReleaseFixture::assert_kept("untied-tail");
+    }
+
+    #[test]
+    fn a_branch_keeps_the_temporary() {
+        ReleaseFixture::assert_kept("branch");
+    }
+
+    #[test]
+    fn a_test_releases_the_temporary() {
+        ReleaseFixture::assert_released("tested");
+    }
+
+    #[test]
+    fn an_unused_name_of_an_inner_form_releases_the_temporary() {
+        ReleaseFixture::assert_released("unused-arm");
+        ReleaseFixture::assert_released("unused-argument");
+    }
+
+    #[test]
+    fn a_used_name_of_an_inner_form_keeps_the_temporary() {
+        ReleaseFixture::assert_kept("used-arm");
+        ReleaseFixture::assert_kept("used-argument");
+    }
+
+    #[test]
+    fn a_local_that_the_block_does_not_return_releases_the_temporary() {
+        ReleaseFixture::assert_released("unreached-local");
+        ReleaseFixture::assert_released("unreached-arm-local");
+    }
+
+    #[test]
+    fn a_local_that_the_block_returns_keeps_the_temporary() {
+        ReleaseFixture::assert_kept("reached-local");
+    }
+
+    #[test]
+    fn a_match_of_several_arms_leaves_the_temporary_to_the_outer_names() {
+        let fixture = ReleaseFixture::new();
+        assert!(fixture.releases_when_unbound("several-arms", ReleaseFixture::TEMPORARY));
+        assert!(!fixture.releases("several-arms", ReleaseFixture::TEMPORARY));
+    }
+
+    #[test]
+    fn a_constant_stays_in_place_for_a_pattern_and_an_escaping_borrow_alone() {
+        let fixture = ReleaseFixture::new();
+        let value = fixture.program.last_let_value("constant");
+        let path = fixture.path_to(value, "(->point :x 1)");
+        let call = fixture.program.last_let_value("used-argument");
+        let lambda = TypedLambda::inlinable_literal(TestProgram::callee(call));
+        let binder = &lambda.expect("the callee is a literal").params[0];
+        let plan = fixture.program.plan();
+        let rules = OwnerRules::new(fixture.program.program(), &plan, call);
+        let kept_by = |names| ReleasedTemporary::new(&rules, names);
+        assert!(kept_by(BoundNames::Parameter(binder)).is_last_of(&path));
+        assert!(!kept_by(BoundNames::Local(binder)).is_last_of(&path));
+        let escaping = kept_by(BoundNames::Local(binder)).of_an_escaping_borrow();
+        assert!(escaping.is_last_of(&path));
+    }
+}

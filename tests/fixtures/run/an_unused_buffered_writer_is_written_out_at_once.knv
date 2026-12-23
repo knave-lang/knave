@@ -1,0 +1,36 @@
+(deftype loud (rust "std::io::BufWriter<std::io::Stdout>"))
+
+(def make-loud
+  (rust "{{ use std::io::Write; let mut loud = std::io::BufWriter::new(std::io::stdout()); loud.write_all(b\"dropped\\n\").unwrap(); loud }}"
+    (fn () loud)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct (holder a)
+  :v a)
+
+(type wrap
+  (where (a) (fn (a) (holder a))))
+
+(defn wrap (x) (->holder :v x))
+
+(defn main ()
+  (let (p (peek (make-loud)))
+    (println "let"))
+  (let-match ((pair _ k) (pair (peek (make-loud)) 1))
+    (println "match" k))
+  (let-match ((holder :v _) (wrap (peek (make-loud))))
+    (println "wrapped"))
+  (loop (i 0)
+    (let-match ((pair _ k) (pair (peek (make-loud)) 1))
+      (println "round" i)
+      (if (< i k)
+        (recur (+ i 1))
+        (println "rounds end"))))
+  (loop (p (peek (make-loud))
+         i 0)
+    (println "body" i)
+    (if (< i 1) (recur p (+ i 1)) (do)))
+  (println "end"))

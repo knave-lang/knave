@@ -1,0 +1,33 @@
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct point
+  :x int
+  :y int)
+
+(defn matched ()
+  (let-match ((pair a _) (pair (peek (->point :x 1 :y 2)) 1))
+    a))
+
+(defn looped ()
+  (loop (a (peek (->point :x 3 :y 4))
+         i 0)
+    (if (< i 3) (recur a (+ i 1)) a)))
+
+(defn added ()
+  ((fn (a) a) (peek (+ 2 3))))
+
+(defn captured ()
+  (let-match ((pair a _) (pair (peek (->point :x 6 :y 7)) 1))
+    (fn () (:x a))))
+
+(defn main ()
+  (println (:x (matched))
+           (:x (looped))
+           (added)
+           ((captured)))
+  (let (points (vec))
+    (let-match ((pair a _) (pair (peek (->point :x 8 :y 9)) 1))
+      (push! points a))
+    (println (len points))))

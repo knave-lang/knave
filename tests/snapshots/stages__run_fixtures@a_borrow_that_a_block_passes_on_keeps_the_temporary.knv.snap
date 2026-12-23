@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrow_that_a_block_passes_on_keeps_the_temporary.knv
+---
+loop7false
+1
+called closure7false
+named closure7false
+assoc7false
+deref7false
+set2false
+push1false
+push in a closure1false
+push in an arm1false

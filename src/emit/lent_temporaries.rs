@@ -1,53 +1,51 @@
 use std::borrow::Cow;
+use std::cell::OnceCell;
 
 use rustc_hash::FxHashSet;
 
 use super::assigned_in_place::AssignedInPlace;
+use super::borrow_reach::BorrowReach;
 use super::bound_before::BoundBefore;
+use super::bound_names::BoundNames;
 use super::callee_definitions::CalleeDefinitions;
 use super::emitted_value::EmittedValue;
 use super::lent_locals::LentLocals;
 use super::lift_placement::LiftPlacement;
 use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
-use super::plan::EmitPlan;
+use super::owner_rules::OwnerRules;
+use super::released_temporary::ReleasedTemporary;
 use super::short_form::ShortForm;
 use super::template::call_layout::TemplateCallLayout;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use super::written_type_call::WrittenTypeCall;
-use crate::core::BindingId;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
     PassedCall, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedProgram,
+    TypedLambda, TypedProgram,
 };
 
-pub struct LentTemporaries<'p, 'n> {
-    program: &'p TypedProgram,
-    plan: &'p EmitPlan<'p>,
-    names: &'n mut dyn FnMut(&str) -> String,
+pub struct LentTemporaries<'r, 'p, 'n> {
+    rules: &'r OwnerRules<'p>,
+    owner_names: &'n mut dyn FnMut(&str) -> String,
 }
 
-impl<'p, 'n> LentTemporaries<'p, 'n> {
+impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
     const OWNER: &'static str = "owner";
 
-    pub fn new(
-        program: &'p TypedProgram,
-        plan: &'p EmitPlan<'p>,
-        names: &'n mut dyn FnMut(&str) -> String,
-    ) -> Self {
-        Self {
-            program,
-            plan,
-            names,
-        }
+    pub fn new(rules: &'r OwnerRules<'p>, owner_names: &'n mut dyn FnMut(&str) -> String) -> Self {
+        Self { rules, owner_names }
     }
 
-    pub fn lift<'v, T: EmittedValue>(mut self, value: &'v T) -> LiftedValue<'v, T> {
+    pub fn lift<'v, T: EmittedValue>(
+        mut self,
+        value: &'v T,
+        names: BoundNames<'r>,
+    ) -> LiftedValue<'v, T> {
         let (mut temporaries, kept_value) = self.kept_block(value);
         let expression = kept_value.as_ref().unwrap_or(value.expression());
-        let search = TemporarySearch::new(self.program, self.plan);
+        let search = TemporarySearch::new(self.rules, names);
         let lifts = if value.outlives_its_statement() {
             search.bound_lifts(expression)
         } else {
@@ -60,7 +58,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         temporaries.extend(
             lifts
                 .iter()
-                .map(|lift| lift.take(&mut rewritten, (self.names)(Self::OWNER))),
+                .map(|lift| lift.take(&mut rewritten, (self.owner_names)(Self::OWNER))),
         );
         LiftedValue::new(temporaries, Cow::Owned(value.with_expression(rewritten)))
     }
@@ -87,17 +85,18 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         let TypedExprKind::Control(TypedControl::Block(block)) = &value.kind else {
             return None;
         };
-        let is_emitted_alone = WrittenTypeCall::new(self.program, self.plan)
+        let is_emitted_alone = WrittenTypeCall::new(self.rules.program(), self.rules.plan())
             .with_fixed_type(value)
             .is_some();
-        if is_emitted_alone || !self.program.type_holds_borrow(&value.ty) {
+        if is_emitted_alone || !self.rules.program().type_holds_borrow(&value.ty) {
             return None;
         }
-        let lent = LentLocals::of(self.program, block);
+        let lent = LentLocals::of(self.rules, block);
+        let reach = OnceCell::new();
         let lifted: Vec<_> = block
             .items
             .iter()
-            .map(|item| self.lift_local(item))
+            .map(|item| self.lift_local(item, block, &reach))
             .collect();
         if lent.is_empty() && lifted.iter().flatten().all(LiftedValue::lifts_nothing) {
             return None;
@@ -109,22 +108,34 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         Some(kept)
     }
 
-    fn lift_local<'b>(&mut self, item: &'b TypedBodyItem) -> Option<LiftedValue<'b, TypedExpr>> {
-        let TypedBodyItem::Let(_, value) = item else {
+    fn lift_local<'b>(
+        &mut self,
+        item: &'b TypedBodyItem,
+        block: &TypedBlock,
+        reach: &OnceCell<BorrowReach>,
+    ) -> Option<LiftedValue<'b, TypedExpr>> {
+        let TypedBodyItem::Let(binder, value) = item else {
             return None;
         };
-        Some(LentTemporaries::new(self.program, self.plan, &mut *self.names).lift(value))
+        let reaches_the_value =
+            || (reach.get_or_init(|| BorrowReach::of(self.rules, block))).reaches(binder.binding);
+        let names = if !self.rules.held_borrows().may_hold(&binder.ty) || reaches_the_value() {
+            BoundNames::Local(binder)
+        } else {
+            BoundNames::Unbound
+        };
+        Some(LentTemporaries::new(self.rules, &mut *self.owner_names).lift(value, names))
     }
 }
 
 struct KeptBlock {
-    lent: FxHashSet<BindingId>,
+    lent: LentLocals,
     declarations: Vec<LiftedTemporary>,
     items: Vec<TypedBodyItem>,
 }
 
 impl KeptBlock {
-    fn new(lent: FxHashSet<BindingId>) -> Self {
+    fn new(lent: LentLocals) -> Self {
         Self {
             lent,
             declarations: Vec::new(),
@@ -146,7 +157,7 @@ impl KeptBlock {
             self.declarations.push(declaration);
             self.items.extend(assignment.map(TypedBodyItem::Expr));
         }
-        if self.lent.contains(&binder.binding) {
+        if self.lent.lends(binder.binding) {
             self.declare(binder, value);
         } else {
             self.items.push(TypedBodyItem::Let(binder.clone(), value));
@@ -171,8 +182,9 @@ impl KeptBlock {
     }
 }
 
-struct TemporarySearch<'p, 'e> {
+struct TemporarySearch<'r, 'p, 'e> {
     program: &'p TypedProgram,
+    released: ReleasedTemporary<'r, 'p>,
     short_form: ShortForm<'p>,
     template_call_layouts: TemplateCallLayouts<'p>,
     written_type_calls: WrittenTypeCall<'p>,
@@ -182,10 +194,14 @@ struct TemporarySearch<'p, 'e> {
     lifts: Vec<Box<dyn LiftPlacement>>,
 }
 
-impl<'p, 'e> TemporarySearch<'p, 'e> {
-    fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
+impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
+    const ROOT_LENGTH: usize = 1;
+
+    fn new(rules: &'r OwnerRules<'p>, names: BoundNames<'r>) -> Self {
+        let (program, plan) = (rules.program(), rules.plan());
         Self {
             program,
+            released: ReleasedTemporary::new(rules, names),
             short_form: ShortForm::new(CalleeDefinitions::new(plan)),
             template_call_layouts: TemplateCallLayouts::new(plan),
             written_type_calls: WrittenTypeCall::new(program, plan),
@@ -212,7 +228,13 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn binding_blocks(&mut self, expr: &'e TypedExpr) {
-        if self.is_lifted(expr) || self.emits_its_own_statements(expr) {
+        if self.is_lifted(expr) {
+            return;
+        }
+        if self.path.len() > Self::ROOT_LENGTH && self.ends_its_temporaries(expr) {
+            self.visit_escaping(expr);
+        }
+        if self.emits_its_own_statements(expr) {
             return;
         }
         let layout = self.template_call_layouts.layout_of(expr);
@@ -226,6 +248,21 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             }
             None => self.child_binding_blocks(expr.children(), &layout),
         }
+    }
+
+    fn ends_its_temporaries(&self, expr: &TypedExpr) -> bool {
+        match &expr.kind {
+            TypedExprKind::Control(_) => self.written_type_calls.with_fixed_type(expr).is_none(),
+            TypedExprKind::Call(callee, _) => TypedLambda::inlinable_literal(callee).is_some(),
+            _ => false,
+        }
+    }
+
+    fn visit_escaping(&mut self, expr: &'e TypedExpr) {
+        let within_the_value = self.released;
+        self.released = within_the_value.of_an_escaping_borrow();
+        self.visit(expr, TemporaryScope::Statement);
+        self.released = within_the_value;
     }
 
     fn child_binding_blocks(
@@ -288,9 +325,19 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         if self.binds_before() {
             return self.borrowed(inner);
         }
+        if self.releases(inner) {
+            return self.operand(inner, TemporaryScope::Statement);
+        }
         let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
         self.operand(inner, TemporaryScope::Statement);
         self.lifts.push(Box::new(in_place));
+    }
+
+    fn releases(&mut self, temporary: &'e TypedExpr) -> bool {
+        self.path.push(temporary);
+        let releases = self.released.is_last_of(&self.path);
+        self.path.pop();
+        releases
     }
 
     fn borrowed(&mut self, temporary: &'e TypedExpr) {
@@ -315,9 +362,13 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
 
     fn lift(&mut self, in_place: AssignedInPlace) {
         let temporary = self.path[self.path.len() - 1];
-        if !self.lifted.insert(std::ptr::from_ref(temporary)) {
+        if self.is_lifted(temporary) {
             return;
         }
+        if self.released.is_last_of(&self.path) {
+            return self.visit(temporary, TemporaryScope::Statement);
+        }
+        self.lifted.insert(std::ptr::from_ref(temporary));
         let placement = self.placement(in_place);
         let inner_scope = placement.inner_scope();
         let inner_root = (inner_scope == TemporaryScope::Binding).then_some(self.path.len() - 1);
@@ -345,7 +396,10 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
 mod tests {
     use super::LentTemporaries;
     use crate::emit::assigned_in_place::AssignedInPlace;
+    use crate::emit::bound_names::BoundNames;
     use crate::emit::expression_statement::ExpressionStatement;
+    use crate::emit::owner_rules::OwnerRules;
+    use crate::emit::plan::EmitPlan;
     use crate::emit::test_program::TestProgram;
     use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -637,8 +691,8 @@ mod tests {
         fn lifted(&self, function: &str) -> Vec<String> {
             let mut names = |base: &str| base.to_string();
             let plan = self.program.plan();
-            let lifted = LentTemporaries::new(self.program.program(), &plan, &mut names)
-                .lift(self.last_let_value(function));
+            let lifted = LentTemporaries::new(&self.rules(&plan, function), &mut names)
+                .lift(self.last_let_value(function), BoundNames::AlwaysUsed);
             let mut assigned = Vec::new();
             Self::collect_owned(lifted.value(), &mut assigned);
             let mut assigned = assigned.into_iter();
@@ -655,12 +709,16 @@ mod tests {
                 .collect()
         }
 
+        fn rules<'f>(&'f self, plan: &'f EmitPlan<'f>, function: &str) -> OwnerRules<'f> {
+            OwnerRules::new(self.program.program(), plan, self.last_let_value(function))
+        }
+
         fn lifted_statement(&self, function: &str) -> usize {
             let mut names = |base: &str| base.to_string();
             let plan = self.program.plan();
             let statement = ExpressionStatement::leading(self.last_let_value(function));
-            LentTemporaries::new(self.program.program(), &plan, &mut names)
-                .lift(&statement)
+            LentTemporaries::new(&self.rules(&plan, function), &mut names)
+                .lift(&statement, BoundNames::Unbound)
                 .temporaries()
                 .len()
         }
@@ -681,8 +739,8 @@ mod tests {
         fn rewritten(&self, function: &str) -> String {
             let mut names = |base: &str| base.to_string();
             let plan = self.program.plan();
-            let lifted = LentTemporaries::new(self.program.program(), &plan, &mut names)
-                .lift(self.last_let_value(function));
+            let lifted = LentTemporaries::new(&self.rules(&plan, function), &mut names)
+                .lift(self.last_let_value(function), BoundNames::AlwaysUsed);
             Self::named_leaves(lifted.value()).join(" ")
         }
 

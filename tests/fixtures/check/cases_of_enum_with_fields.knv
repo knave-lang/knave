@@ -57,7 +57,7 @@
 
 (expands-once ticket)
 
-(defmacro enum (& _forms)
+(defmacro enum (_forms ...)
   (template (do)))
 
 (defmacro after-short-enums (name)

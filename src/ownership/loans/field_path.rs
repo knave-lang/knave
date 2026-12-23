@@ -66,3 +66,25 @@ impl FieldPath {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::FieldPath;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::stored_parts::StoredParts;
+
+    #[test]
+    fn a_field_read_through_a_mutable_reference_crosses_it() {
+        let source = LambdaSource::new(
+            "(struct boxed (value int))
+            (defn main ()
+              (local owner (new boxed (value 1)))
+              (local borrow (mut owner))
+              (local part (:value borrow))
+              (println part))",
+        );
+        let types = source.program().declarations.types();
+        let path = FieldPath::of(source.bound("part"), &StoredParts::new(types));
+        assert!(path.crosses_a_reference());
+    }
+}

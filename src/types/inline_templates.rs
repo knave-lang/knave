@@ -3,8 +3,8 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::carried_schemes::CarriedSchemes;
 use super::inline_scheme::InlineScheme;
-use super::lowered_templates::LoweredTemplates;
 use super::registered_template::RegisteredTemplate;
 use super::synthetic_template::SyntheticTemplate;
 use super::template_ties::TemplateTies;
@@ -15,7 +15,7 @@ use crate::core::RustTemplate;
 pub struct InlineTemplates {
     written: FxHashMap<Rc<str>, RegisteredTemplate>,
     schemes: Option<FxHashMap<Rc<str>, InlineScheme>>,
-    lowered: LoweredTemplates,
+    carried: CarriedSchemes,
     compiler: RefCell<FxHashMap<Rc<str>, RegisteredTemplate>>,
 }
 
@@ -33,9 +33,12 @@ impl InlineTemplates {
         scheme: &Scheme,
         ties: Option<TemplateTies>,
     ) {
-        self.lowered.record(template, scheme);
         self.widen_scheme(&template.template, scheme);
         self.widen_ties(&template.template, ties);
+    }
+
+    pub fn record_carried(&mut self, template: &Rc<RustTemplate>, carried: Option<&Scheme>) {
+        self.carried.record(template, carried);
     }
 
     fn widen_scheme(&mut self, text: &Rc<str>, scheme: &Scheme) {
@@ -58,8 +61,8 @@ impl InlineTemplates {
         }
     }
 
-    pub fn lowered_scheme(&self, template: &Rc<RustTemplate>) -> Option<&Scheme> {
-        self.lowered.scheme(template)
+    pub fn carried_scheme(&self, template: &Rc<RustTemplate>) -> Option<&Scheme> {
+        self.carried.scheme(template)
     }
 
     pub fn scheme(&self, text: &str) -> Option<&Scheme> {

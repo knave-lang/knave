@@ -42,7 +42,7 @@ impl<'a> CallSignatures<'a> {
                 self.declared.get(function).map(Cow::Borrowed)
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                match self.templates.inline().lowered_scheme(template) {
+                match self.templates.inline().carried_scheme(template) {
                     Some(scheme) => Some(Cow::Borrowed(&scheme.body)),
                     None => InlineSignature::of(template, &callee.ty).map(Cow::Owned),
                 }

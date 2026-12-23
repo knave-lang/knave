@@ -12,9 +12,13 @@ pub enum InlineScheme {
 impl InlineScheme {
     pub fn widened(self, other: &Scheme) -> Self {
         match self {
-            Self::One(scheme) if SchemeShape::of(&scheme).matches(other) => Self::One(scheme),
+            Self::One(scheme) if Self::same_shape(&scheme, other) => Self::One(scheme),
             _ => Self::Several,
         }
+    }
+
+    pub fn same_shape(scheme: &Scheme, other: &Scheme) -> bool {
+        SchemeShape::of(scheme).matches(other)
     }
 
     pub fn single(&self) -> Option<&Scheme> {

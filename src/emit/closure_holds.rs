@@ -139,7 +139,7 @@ impl<'a> ClosureHolds<'a> {
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
                 let templates = self.program.template_borrows.inline();
-                Some(&templates.lowered_scheme(template)?.body)
+                Some(&templates.carried_scheme(template)?.body)
             }
             _ => None,
         }

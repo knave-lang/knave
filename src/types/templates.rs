@@ -16,14 +16,14 @@ pub type Conversions = Rc<[(usize, Conversion)]>;
 
 pub enum TemplateName<'a> {
     Declared(BindingId, &'a Rc<str>, TemplateAuthor),
-    Inline(&'a Rc<RustTemplate>),
+    Inline(&'a Rc<RustTemplate>, Option<&'a Scheme>),
 }
 
 impl TemplateName<'_> {
     fn author(&self) -> TemplateAuthor {
         match self {
             Self::Declared(_, _, author) => *author,
-            Self::Inline(_) => TemplateAuthor::User,
+            Self::Inline(..) => TemplateAuthor::User,
         }
     }
 }
@@ -62,7 +62,10 @@ impl TemplateBorrows {
                 }
                 self.declared.insert(binding, registered);
             }
-            TemplateName::Inline(template) => self.inline.register(template, scheme, ties),
+            TemplateName::Inline(template, carried) => {
+                self.inline.register(template, scheme, ties);
+                self.inline.record_carried(template, carried);
+            }
         }
     }
 

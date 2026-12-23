@@ -95,6 +95,7 @@ mod tests {
         template.widen(Some(TemplateTies::new(&[], &[0])));
         assert_eq!(template.ties(), Some(&TemplateTies::new(&[0], &[0])));
     }
+
     #[test]
     fn a_template_unsettled_at_one_type_is_unsettled() {
         let mut template =

@@ -10,10 +10,12 @@ use super::loan_layer::LoanLayer;
 use super::loan_shapes::LoanShapes;
 use super::sorted_set::SortedSet;
 
+type KnownLayers = FxHashMap<(ChangeId, LoanLayer), Rc<SortedSet<LoanLayer>>>;
+
 pub struct LayerChanges<'w> {
     shapes: &'w LoanShapes<'w>,
     changed: Vec<ChangedSteps<'w>>,
-    known: RefCell<FxHashMap<(ChangeId, LoanLayer), Rc<SortedSet<LoanLayer>>>>,
+    known: RefCell<KnownLayers>,
 }
 
 struct ChangedSteps<'w> {

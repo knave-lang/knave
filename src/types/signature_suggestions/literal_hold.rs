@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::literal_flow::LiteralFlow;
-use crate::types::open_program::OpenProgram;
+use crate::types::open_literals::OpenProgram;
 use crate::types::ty::{GenericId, Type};
 
 pub(in crate::types) struct LiteralHold<'a> {

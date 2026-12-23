@@ -2,6 +2,7 @@ use super::enums::VariantPayload;
 use super::expectation::Expectation;
 use super::forms::{LiteralUnknowns, LiteralValue};
 use super::locals::Locals;
+use super::open_literals::WrittenNumber;
 use super::passing::PassingTables;
 use super::peeling::ReferencePeeling;
 use super::short_pattern::ShortPattern;
@@ -13,7 +14,6 @@ use super::variant_arm_reference::VariantArmReference;
 use super::variant_candidates::VariantCandidates;
 use super::variant_payloads::VariantPayloads;
 use super::variant_target::VariantTarget;
-use super::written_number::WrittenNumber;
 use super::{BoxedPayload, PayloadPosition};
 use super::{pattern_fields::PatternFields, pattern_placement::PatternPlacement};
 use crate::core::{

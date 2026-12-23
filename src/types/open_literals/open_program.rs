@@ -1,12 +1,12 @@
 use rustc_hash::FxHashMap;
 
-use super::GenericAnswer;
-use super::function_uses::FunctionUses;
 use super::literal_kind::LiteralKind;
-use super::pinning::InstantiationReport;
-use super::ty::{GenericId, Type};
-use super::typed::{TypedDefinition, TypedProgram};
 use crate::core::BindingId;
+use crate::types::GenericAnswer;
+use crate::types::function_uses::FunctionUses;
+use crate::types::pinning::InstantiationReport;
+use crate::types::ty::{GenericId, Type};
+use crate::types::typed::{TypedDefinition, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub struct OpenProgram<'a> {
@@ -19,23 +19,23 @@ impl<'a> OpenProgram<'a> {
         Self { report, typed }
     }
 
-    pub(super) fn typed(&self) -> &'a TypedProgram {
+    pub(in crate::types) fn typed(&self) -> &'a TypedProgram {
         self.typed
     }
 
-    pub(super) fn uses_of(&self, function: BindingId) -> Option<&'a FunctionUses> {
+    pub(in crate::types) fn uses_of(&self, function: BindingId) -> Option<&'a FunctionUses> {
         self.report.uses_of(function)
     }
 
-    pub(super) fn literal_kind(&self, generic: GenericId) -> Option<LiteralKind> {
+    pub(in crate::types) fn literal_kind(&self, generic: GenericId) -> Option<LiteralKind> {
         self.typed.literal_generics.kind_of(generic)
     }
 
-    pub(super) fn is_open_literal(&self, generic: GenericId) -> bool {
+    pub(in crate::types) fn is_open_literal(&self, generic: GenericId) -> bool {
         self.literal_kind(generic).is_some()
     }
 
-    pub(super) fn literal_for(
+    pub(in crate::types) fn literal_for(
         &self,
         generic: GenericId,
         later: &TypedDefinition,
@@ -44,7 +44,7 @@ impl<'a> OpenProgram<'a> {
         (target.types_given(&later.scheme.body)).param_given(&Type::Generic(generic))
     }
 
-    pub(super) fn meets_bounds_of(&self, generic: GenericId, ty: &Type) -> bool {
+    pub(in crate::types) fn meets_bounds_of(&self, generic: GenericId, ty: &Type) -> bool {
         let traits = self.typed.declarations.traits().table();
         let replacement = FxHashMap::from_iter([(generic, ty.clone())]);
         (self.typed.generics.get(&generic).into_iter())

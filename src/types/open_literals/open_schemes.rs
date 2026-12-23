@@ -11,11 +11,11 @@ pub struct OpenSchemes {
 }
 
 impl OpenSchemes {
-    pub(super) fn of(&self, function: BindingId) -> Option<&OpenScheme> {
+    pub(in crate::types) fn of(&self, function: BindingId) -> Option<&OpenScheme> {
         self.by_function.get(&function)
     }
 
-    pub(super) fn with(&self, function: BindingId, scheme: Option<&OpenScheme>) -> Self {
+    pub(in crate::types) fn with(&self, function: BindingId, scheme: Option<&OpenScheme>) -> Self {
         let mut by_function = FxHashMap::clone(&self.by_function);
         by_function.remove(&function);
         by_function.extend(scheme.map(|scheme| (function, scheme.clone())));

@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::function_uses::UseTypes;
-use super::literal_generics::LiteralGenerics;
+use super::open_literals::LiteralGenerics;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedExprKind, TypedProgram};
 use super::written_signatures::WrittenSignatures;

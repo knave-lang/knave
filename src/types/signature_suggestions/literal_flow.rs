@@ -4,7 +4,7 @@ use super::open_number::OpenNumber;
 use super::open_numbers::OpenNumbers;
 use super::passed_literal::PassedLiteral;
 use crate::core::BindingId;
-use crate::types::open_program::OpenProgram;
+use crate::types::open_literals::OpenProgram;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 

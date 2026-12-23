@@ -2,7 +2,7 @@ use crate::core::Literal;
 use crate::reader::NumberValue;
 use crate::source::Span;
 use crate::types::literal_fit::LiteralFit;
-use crate::types::literal_kind::LiteralKind;
+use crate::types::open_literals::LiteralKind;
 use crate::types::ty::{GenericId, Type};
 
 #[derive(Clone, Copy)]

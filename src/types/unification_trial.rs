@@ -58,7 +58,7 @@ mod tests {
     use super::UnificationTrial;
     use crate::core::{BindingId, PrimitiveType};
     use crate::source::{SourceId, Span};
-    use crate::types::literal_kind::LiteralKind;
+    use crate::types::open_literals::LiteralKind;
     use crate::types::projection::ProjectionTable;
     use crate::types::result_reopening::{DefaultedResult, ResultReopening};
     use crate::types::ty::Type;

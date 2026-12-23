@@ -59,7 +59,6 @@ use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
 use super::index_checks::IndexChecks;
 use super::instantiation::Instantiation;
-use super::literal_kind::LiteralKind;
 use super::literal_rule::LiteralRule;
 use super::literal_state::LiteralState;
 use super::locals::Locals;
@@ -72,8 +71,9 @@ use super::obligations::{
 };
 use super::open_annotations::OpenAnnotations;
 use super::open_collections::OpenCollections;
+use super::open_literals::LiteralKind;
+use super::open_literals::OpenSchemes;
 use super::open_read_settlement::OpenReadSettlement;
-use super::open_schemes::OpenSchemes;
 use super::passing::ArgumentPassing;
 use super::passing::PassingFacts;
 use super::passing::PassingTables;

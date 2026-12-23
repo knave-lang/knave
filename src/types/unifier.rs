@@ -4,9 +4,9 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::link_sources::LinkSources;
-use super::literal_kind::LiteralKind;
 use super::obligation_queue::{Obligation, ObligationQueue, ObligationSite};
 use super::occurs_check::OccursCheck;
+use super::open_literals::LiteralKind;
 use super::projection::ProjectionTable;
 use super::result_reopening::{DefaultedResult, ResultReopening};
 use super::text_erasure::TextErasure;
@@ -454,7 +454,7 @@ mod tests {
     use super::{Unifier, UnifyError};
     use crate::core::{BindingId, ClosureKind, PrimitiveType};
     use crate::source::{SourceId, Span};
-    use crate::types::literal_kind::LiteralKind;
+    use crate::types::open_literals::LiteralKind;
     use crate::types::result_reopening::ResultReopening;
     use crate::types::ty::{Bound, Type, TypeVar};
 

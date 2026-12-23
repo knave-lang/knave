@@ -1,7 +1,7 @@
 use super::lazy_literal_flow::LazyLiteralFlow;
 use super::refusals::Refusals;
 use crate::types::display::TypeDisplay;
-use crate::types::open_program::OpenProgram;
+use crate::types::open_literals::OpenProgram;
 
 #[derive(Clone, Copy)]
 pub(in crate::types) struct ShownProgram<'a> {

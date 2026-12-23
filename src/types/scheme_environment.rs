@@ -4,7 +4,7 @@ use super::bounds::ImpliedBounds;
 use super::component_types::ComponentTypes;
 use super::definition_order::DefinitionOrder;
 use super::definition_outcomes::DefinitionOutcomes;
-use super::open_schemes::OpenSchemes;
+use super::open_literals::OpenSchemes;
 use super::schemes::Schemes;
 use super::ty::Type;
 use crate::core::BindingId;

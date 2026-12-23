@@ -5,7 +5,7 @@ use super::open_numbers::OpenNumbers;
 use crate::core::BindingId;
 use crate::types::admissible::Admissible;
 use crate::types::admissible_types::AdmissibleTypes;
-use crate::types::open_program::OpenProgram;
+use crate::types::open_literals::OpenProgram;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 

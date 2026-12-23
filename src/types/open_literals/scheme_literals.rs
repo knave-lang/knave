@@ -4,9 +4,9 @@ use rustc_hash::FxHashMap;
 
 use super::literal_kind::LiteralKind;
 use super::open_use::OpenUse;
-use super::ty::{GenericId, Type, TypeVar};
-use super::unifier::Unifier;
 use super::written_number::WrittenNumber;
+use crate::types::ty::{GenericId, Type, TypeVar};
+use crate::types::unifier::Unifier;
 
 #[derive(Default)]
 pub struct SchemeLiterals {
@@ -25,11 +25,15 @@ impl SchemeLiterals {
         self.kinds.get(&generic).copied()
     }
 
-    pub(super) fn mark(&mut self, generic: GenericId, kind: LiteralKind) {
+    pub(in crate::types) fn mark(&mut self, generic: GenericId, kind: LiteralKind) {
         self.kinds.insert(generic, kind);
     }
 
-    pub(super) fn instantiate(&mut self, generic: GenericId, unifier: &mut Unifier) -> Type {
+    pub(in crate::types) fn instantiate(
+        &mut self,
+        generic: GenericId,
+        unifier: &mut Unifier,
+    ) -> Type {
         let Some(kind) = self.kind_of(generic) else {
             return unifier.fresh();
         };
@@ -40,13 +44,13 @@ impl SchemeLiterals {
         instance
     }
 
-    pub(super) fn record_number(&mut self, ty: &Type, number: WrittenNumber) {
+    pub(in crate::types) fn record_number(&mut self, ty: &Type, number: WrittenNumber) {
         if let Type::Var(var) = ty {
             self.numbers.push((*var, number));
         }
     }
 
-    pub(super) fn settle_open_uses(&mut self, unifier: &Unifier) {
+    pub(in crate::types) fn settle_open_uses(&mut self, unifier: &Unifier) {
         let instances = std::mem::take(&mut self.instances);
         let numbers = std::mem::take(&mut self.numbers);
         if instances.is_empty() {
@@ -76,7 +80,7 @@ impl SchemeLiterals {
         open_uses
     }
 
-    pub(super) fn open_uses(&self) -> &[OpenUse] {
+    pub(in crate::types) fn open_uses(&self) -> &[OpenUse] {
         &self.open_uses
     }
 }
@@ -86,9 +90,9 @@ mod tests {
     use super::SchemeLiterals;
     use crate::core::PrimitiveType;
     use crate::source::{SourceId, Span};
-    use crate::types::literal_kind::LiteralKind;
+    use crate::types::open_literals::LiteralKind;
+    use crate::types::open_literals::WrittenNumber;
     use crate::types::unifier::Unifier;
-    use crate::types::written_number::WrittenNumber;
     use crate::types::{GenericId, Type};
 
     struct SchemeLiteralsFixture {

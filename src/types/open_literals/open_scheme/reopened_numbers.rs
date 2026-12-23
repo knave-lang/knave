@@ -1,13 +1,13 @@
-use crate::types::literal_kind::LiteralKind;
+use crate::types::open_literals::LiteralKind;
 use crate::types::ty::{Type, TypeVar};
 
 #[derive(Default)]
-pub(super) struct ReopenedNumbers {
+pub(in crate::types) struct ReopenedNumbers {
     count: usize,
 }
 
 impl ReopenedNumbers {
-    pub(super) fn reopen(&mut self, ty: &Type) -> Type {
+    pub(in crate::types) fn reopen(&mut self, ty: &Type) -> Type {
         match ty {
             Type::Primitive(primitive) if LiteralKind::Integer.accepts(*primitive) => self.next(),
             Type::Named(binding, arguments) => Type::Named(*binding, self.reopen_all(arguments)),
@@ -22,7 +22,7 @@ impl ReopenedNumbers {
         }
     }
 
-    pub(super) fn into_variables(self) -> Vec<TypeVar> {
+    pub(in crate::types) fn into_variables(self) -> Vec<TypeVar> {
         (0..self.count).map(TypeVar::new).collect()
     }
 

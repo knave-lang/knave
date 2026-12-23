@@ -6,7 +6,7 @@ use rustc_hash::FxHashMap;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::fields::FieldTraitBindings;
-use crate::types::open_scheme::OpenScheme;
+use crate::types::open_literals::OpenScheme;
 use crate::types::pasted_type::PastedType;
 use crate::types::ty::{Bound, Scheme};
 

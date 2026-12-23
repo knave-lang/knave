@@ -55,7 +55,7 @@ mod tests {
         CollectionLookups, OpenUnknowns, PlainTypeDisplays, ReferentCollections, TypeUnification,
         UnknownResolution, Unknowns, VectorShapes,
     };
-    use crate::types::literal_kind::LiteralKind;
+    use crate::types::open_literals::LiteralKind;
     use crate::types::ty::{Type, TypeVar};
     use crate::types::unifier::UnifyError;
 

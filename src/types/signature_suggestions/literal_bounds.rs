@@ -1,5 +1,5 @@
 use crate::core::PrimitiveType;
-use crate::types::open_program::OpenProgram;
+use crate::types::open_literals::OpenProgram;
 use crate::types::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 
 pub(in crate::types) struct LiteralBounds<'a> {

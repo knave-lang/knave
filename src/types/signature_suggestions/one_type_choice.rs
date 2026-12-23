@@ -6,7 +6,7 @@ use super::literal_uses::LiteralUses;
 use super::pasted_literals::PastedLiterals;
 use super::shown_program::ShownProgram;
 use crate::source::Span;
-use crate::types::literal_kind::LiteralKind;
+use crate::types::open_literals::LiteralKind;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedDefinition;
 

@@ -25,6 +25,7 @@ use crate::types::forms::{
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::InferredSpan;
 use crate::types::key_borrow::KeyBorrow;
+use crate::types::open_literals::WrittenNumber;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::{DestructorProblems, TypeProblems};
 use crate::types::recur_target::RecurTarget;
@@ -35,7 +36,6 @@ use crate::types::typed::{AssignmentPath, TypedAssignment, TypedExpr, TypedExprK
 use crate::types::unifier::UnifyError;
 use crate::types::unsized_arguments::UnsizedArguments;
 use crate::types::variant_arm_reference::VariantArmReference;
-use crate::types::written_number::WrittenNumber;
 
 impl ChildTyping for TypeChecker {
     fn type_child(&mut self, child: &Expr) -> Result<TypedExpr, Diagnostic> {

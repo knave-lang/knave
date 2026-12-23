@@ -1,7 +1,7 @@
 use super::shared_group::SharedGroup;
 use crate::core::ReferenceKind;
 use crate::types::callee_borrows::CalleeBorrows;
-use crate::types::literal_kind::LiteralKind;
+use crate::types::open_literals::LiteralKind;
 use crate::types::place_types::PlaceTypes;
 use crate::types::reference_depth::ReferenceDepth;
 use crate::types::ty::Type;

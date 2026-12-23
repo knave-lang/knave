@@ -12,7 +12,7 @@ use crate::types::forms::{
     LiteralKinds, MacroFieldReads, PlainTypeDisplays, ShallowResolution, StructDeclarations,
     TypeArguments, TypeFitting,
 };
-use crate::types::literal_kind::LiteralKind;
+use crate::types::open_literals::LiteralKind;
 use crate::types::open_read_facts::OpenReadFacts;
 use crate::types::read_kind::ReadKind;
 use crate::types::ty::{Type, TypeVar};

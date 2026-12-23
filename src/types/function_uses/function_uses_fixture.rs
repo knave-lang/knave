@@ -3,7 +3,7 @@ use super::use_kind::UseKind;
 use super::use_site::UseSite;
 use crate::core::{BindingId, ClosureKind, PrimitiveType};
 use crate::types::instantiation_target::InstantiationTarget;
-use crate::types::open_program::OpenProgram;
+use crate::types::open_literals::OpenProgram;
 use crate::types::pinning::InstantiationReport;
 use crate::types::ty::{GenericId, Type};
 use crate::types::written_signatures::WrittenSignatures;

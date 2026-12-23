@@ -35,7 +35,7 @@ impl LiteralKind {
         }
     }
 
-    pub(super) fn merge(
+    pub(in crate::types) fn merge(
         left: Option<LiteralKind>,
         right: Option<LiteralKind>,
     ) -> Option<LiteralKind> {

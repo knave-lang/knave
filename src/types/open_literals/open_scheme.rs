@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use self::reopened_numbers::ReopenedNumbers;
 use super::literal_kind::LiteralKind;
-use super::ty::{GenericId, GenericParam, Scheme, Type, TypeVar};
+use crate::types::ty::{GenericId, GenericParam, Scheme, Type, TypeVar};
 
 #[derive(Clone)]
 pub struct OpenScheme {
@@ -14,7 +14,10 @@ pub struct OpenScheme {
 }
 
 impl OpenScheme {
-    pub(super) fn written(scheme: Scheme, literals: FxHashMap<GenericId, LiteralKind>) -> Self {
+    pub(in crate::types) fn written(
+        scheme: Scheme,
+        literals: FxHashMap<GenericId, LiteralKind>,
+    ) -> Self {
         let params = (scheme.params.into_iter())
             .map(|param| Self::unbounded_literal(param, &literals))
             .collect();
@@ -25,7 +28,10 @@ impl OpenScheme {
         }
     }
 
-    pub(super) fn inferred(scheme: Scheme, literals: FxHashMap<GenericId, LiteralKind>) -> Self {
+    pub(in crate::types) fn inferred(
+        scheme: Scheme,
+        literals: FxHashMap<GenericId, LiteralKind>,
+    ) -> Self {
         let mut open = Self::written(scheme, literals);
         let mut numbers = ReopenedNumbers::default();
         let bounds = (open.scheme.params.iter_mut()).flat_map(|param| &mut param.bounds);
@@ -36,15 +42,15 @@ impl OpenScheme {
         open
     }
 
-    pub(super) fn params(&self) -> &[GenericParam] {
+    pub(in crate::types) fn params(&self) -> &[GenericParam] {
         &self.scheme.params
     }
 
-    pub(super) fn literal_kind(&self, generic: GenericId) -> Option<LiteralKind> {
+    pub(in crate::types) fn literal_kind(&self, generic: GenericId) -> Option<LiteralKind> {
         self.literals.get(&generic).copied()
     }
 
-    pub(super) fn with_numbers(&self, mut fresh: impl FnMut() -> Type) -> Scheme {
+    pub(in crate::types) fn with_numbers(&self, mut fresh: impl FnMut() -> Type) -> Scheme {
         let numbers = (self.numbers_in_bounds.iter())
             .map(|number| (*number, fresh()))
             .collect();

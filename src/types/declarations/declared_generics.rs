@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use crate::types::scheme_literals::SchemeLiterals;
+use crate::types::open_literals::SchemeLiterals;
 use crate::types::ty::{GenericId, GenericParam};
 
 pub(in crate::types) struct DeclaredGenerics {

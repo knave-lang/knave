@@ -331,7 +331,7 @@ mod tests {
         ShallowResolution, SmallCopies, TextViewing, TypeArguments, TypeFitting, TypeUnification,
         UnknownResolution, VariantOwners,
     };
-    use crate::types::literal_kind::LiteralKind;
+    use crate::types::open_literals::LiteralKind;
     use crate::types::problems::TypeProblems;
     use crate::types::ty::{GenericId, Type};
     use crate::types::typed::{

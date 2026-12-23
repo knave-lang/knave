@@ -1,7 +1,7 @@
 use std::cell::OnceCell;
 
 use super::literal_flow::LiteralFlow;
-use crate::types::open_program::OpenProgram;
+use crate::types::open_literals::OpenProgram;
 
 pub(in crate::types) struct LazyLiteralFlow<'a> {
     program: OpenProgram<'a>,

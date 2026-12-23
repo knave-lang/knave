@@ -8,10 +8,10 @@ use crate::types::checker::TypeChecker;
 use crate::types::forms::{
     MatchJudging, PatternLowering, SmallCopies, TypeArguments, VariantOwners,
 };
-use crate::types::literal_kind::LiteralKind;
+use crate::types::open_literals::LiteralKind;
+use crate::types::open_literals::WrittenNumber;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedArm, TypedPattern};
-use crate::types::written_number::WrittenNumber;
 
 impl PatternLowering for TypeChecker {
     fn lower_pattern(

@@ -4,9 +4,9 @@ use super::literal_flow::LiteralFlow;
 use super::shown_program::ShownProgram;
 use crate::core::{BindingId, PrimitiveType};
 use crate::source::Span;
-use crate::types::literal_kind::LiteralKind;
-use crate::types::open_program::OpenProgram;
-use crate::types::open_use::OpenUse;
+use crate::types::open_literals::LiteralKind;
+use crate::types::open_literals::OpenProgram;
+use crate::types::open_literals::OpenUse;
 use crate::types::ty::{GenericId, Type};
 
 pub(in crate::types) struct PastedLiterals<'a> {

@@ -8,7 +8,7 @@ use crate::core::{BindingId, Item, ItemKind};
 use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::expand::Program;
 use crate::source::Span;
-use crate::types::open_schemes::OpenSchemes;
+use crate::types::open_literals::OpenSchemes;
 
 type ErrorPlace = (Option<DiagnosticCode>, Span);
 
@@ -94,7 +94,7 @@ mod tests {
     use crate::source::{SourceId, Span};
     use crate::types::TypedSource;
     use crate::types::fields::FieldTraitBindings;
-    use crate::types::open_schemes::OpenSchemes;
+    use crate::types::open_literals::OpenSchemes;
     use crate::types::pasted_type::PastedType;
     use crate::types::signature_suggestions::SuggestedScheme;
     use crate::types::ty::{Scheme, Type};

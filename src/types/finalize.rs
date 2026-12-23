@@ -5,7 +5,7 @@ use super::bound_arguments::BoundArguments;
 use super::checker::TypeChecker;
 use super::definition_records::DefinitionRecords;
 use super::literal_fit::LiteralFit;
-use super::literal_kind::LiteralKind;
+use super::open_literals::LiteralKind;
 use super::passing::PassedCallMut;
 use super::problems::TypeProblems;
 use super::ty::{GenericId, Type, TypeVar};

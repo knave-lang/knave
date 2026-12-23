@@ -47,7 +47,7 @@
   (prn (cases light))
   (let (lights (cases light)
         held (some (cases light)))
-    (prn (clone lights))
+    (prn lights)
     (println (count-held held)))
   (let (matching (match 1
                    (1 (cases light))
@@ -59,4 +59,7 @@
   (cast)
   (println (count-held held-lights))
   (println (count-held (choose true)))
-  (println (len (matched 0))))
+  (println (len (matched 0)))
+  (match panel/dark
+    ((panel/lit lights) (prn lights))
+    (panel/dark (println "dark"))))

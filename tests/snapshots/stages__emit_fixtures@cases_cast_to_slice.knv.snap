@@ -78,7 +78,7 @@ fn cast() {
     {
         let lights = &[Light::Red, Light::Green] as &[Light];
         let held = Some(&[Light::Red, Light::Green] as &[Light]);
-        println!("{}", crate::rt::Shown(lights.clone()));
+        println!("{}", crate::rt::Shown(lights));
         println!("{}", count_held(held))
     }
     let matching = match 1_i64 {
@@ -95,7 +95,11 @@ fn main() {
     cast();
     println!("{}", count_held(*HELD_LIGHTS));
     println!("{}", count_held(choose(true)));
-    println!("{}", crate::rt::length(matched(0).len()))
+    println!("{}", crate::rt::length(matched(0).len()));
+    match Panel::Dark {
+        Panel::Lit(lights) => println!("{}", crate::rt::Shown(lights)),
+        Panel::Dark => println!("dark"),
+    }
 }
 
 impl crate::rt::Show for Light {

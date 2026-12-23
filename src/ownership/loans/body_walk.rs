@@ -120,7 +120,7 @@ impl<'w> BodyWalk<'w> {
             }
             TypedExprKind::Fn(lambda) => {
                 self.closures.push(Closure::new(lambda, expr.span));
-                ClosureCaptures::of(lambda).lend_at(&mut self.builder, at)
+                ClosureCaptures::of(lambda, self.rules).lend_at(&mut self.builder, at)
             }
             _ => Walked::at(at),
         }

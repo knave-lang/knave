@@ -1,0 +1,30 @@
+(defstruct view
+  :text (ref string)
+  :year i64)
+
+(defn later (n)
+  (local own (str "x"))
+  (local v (->view :text (ref own) :year n))
+  (println (:text v))
+  (fn (k) (+ k (:year v))))
+
+(defn later-half (n)
+  (local own (str "y"))
+  (local v (pair (ref own) n))
+  (println (first v))
+  (fn () (second v)))
+
+(def right
+  (rust "{0}.1"
+    (where (a b) (fn ((ref (pair a b))) b))))
+
+(defn later-right (n)
+  (local own (str "z"))
+  (local v (pair (ref own) n))
+  (println (first v))
+  (fn () (right v)))
+
+(defn main ()
+  (println ((later 3) 1))
+  (println ((later-half 5)))
+  (println ((later-right 7))))

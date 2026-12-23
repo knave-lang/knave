@@ -10,4 +10,8 @@ pub trait CallTies {
     fn stores(&self, _callee: &TypedExpr) -> Vec<Store> {
         Vec::new()
     }
+
+    fn reads_a_field(&self, _callee: &TypedExpr) -> bool {
+        false
+    }
 }

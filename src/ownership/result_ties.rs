@@ -7,7 +7,7 @@ use super::kept_by_result::KeptByResult;
 use super::regions::{Store, StoredArguments};
 use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
-use crate::core::BindingId;
+use crate::core::{BindingId, TemplatePlaceholders};
 use crate::types::{
     DefinitionTable, GenericId, LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions,
     ResultRegions, TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedLambda,
@@ -41,6 +41,13 @@ impl CallTies for ResultTies<'_> {
             Some((_, lambda)) => self.stores_of_function(lambda),
             None => StoredArguments::of(&callee.ty).stores(self.program),
         }
+    }
+
+    fn reads_a_field(&self, callee: &TypedExpr) -> bool {
+        let templates = &self.program.template_borrows;
+        templates.read_template(callee, false, |parsed, _| {
+            TemplatePlaceholders::of(parsed).are_read_by_field()
+        })
     }
 }
 

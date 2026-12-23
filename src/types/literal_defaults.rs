@@ -139,15 +139,15 @@ impl<'a> LiteralSignature<'a> {
     }
 
     fn advice(&self, generic: GenericId) -> SignatureAdvice {
-        let signature = self.suggested_signature();
+        let suggested = self.suggested_signature();
         let needs_type_parameter =
             self.uses.pass_as_value(generic) || self.uses.pass_type_parameter(generic);
         let type_parameter = needs_type_parameter
-            .then(|| signature.with_type_parameters())
+            .then(|| suggested.with_type_parameters())
             .flatten();
         match type_parameter {
-            Some(generic) => SignatureAdvice::TypeParameter(generic),
-            None => SignatureAdvice::OneType(signature.with_one_type()),
+            Some(signature) => SignatureAdvice::TypeParameter(signature),
+            None => SignatureAdvice::OneType(suggested.with_one_type()),
         }
     }
 

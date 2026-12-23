@@ -1,0 +1,9 @@
+(defn main ()
+  (local name (str "Civic"))
+  (local size (some (fn () (len name))))
+  (match (some (fn ()
+                 (match size
+                   ((some measure) (measure))
+                   (none 0))))
+    ((some g) (println (+ (g) (g))))
+    (none (println 0))))

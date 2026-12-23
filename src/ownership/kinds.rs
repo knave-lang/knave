@@ -609,7 +609,7 @@ impl<'a> ClosureKinds<'a> {
         usage: ReadUsage,
     ) -> CaptureReport {
         let held = self.values().held_type(&matched.value);
-        let mut report = self.scan_expression(&matched.value, own, ReadUsage::Move);
+        let mut report = self.scan_matched_value(matched, held.as_ref(), own);
         for arm in &matched.arms {
             if let Some(held) = &held {
                 self.register_pattern(&arm.pattern, held);
@@ -617,6 +617,36 @@ impl<'a> ClosureKinds<'a> {
             report.merge(self.scan_block(&arm.body, own, usage));
         }
         report
+    }
+
+    fn scan_matched_value(
+        &mut self,
+        matched: &TypedMatch,
+        held: Option<&Type>,
+        own: &FxHashSet<BindingId>,
+    ) -> CaptureReport {
+        match matched.value.field_place() {
+            Some(place) if !matched.binds_whole_value() => {
+                let copying = self.copying_of_bound_parts(matched, held);
+                self.take_place(&place, matched.value.span, copying)
+                    .outside(own)
+            }
+            _ => self.scan_expression(&matched.value, own, ReadUsage::Move),
+        }
+    }
+
+    fn copying_of_bound_parts(&self, matched: &TypedMatch, held: Option<&Type>) -> Copying {
+        let patterns = matched.arms.iter().map(|arm| &arm.pattern);
+        match held {
+            Some(held) => {
+                let bound = patterns.flat_map(|pattern| self.parts().bound_by(pattern, held));
+                self.copy.of_parts(bound.map(|(_, part)| part))
+            }
+            None => {
+                let binders = patterns.flat_map(TypedPattern::binders);
+                self.copy.of_parts(binders.map(|binder| &binder.ty))
+            }
+        }
     }
 
     fn copying(&self, binding: BindingId, ty: &Type) -> Copying {

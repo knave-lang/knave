@@ -36,7 +36,13 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
     }
 
     pub(super) fn with_type_parameters(&self) -> Option<PastedType> {
-        let decided = self.one_types(|generic| !self.is_decided_by_an_argument(generic));
+        let by_argument = |generic| self.is_decided_by_an_argument(generic);
+        self.keeping(|generic| by_argument(generic) || self.is_disputed_and_decided(generic))
+            .or_else(|| self.keeping(by_argument))
+    }
+
+    fn keeping(&self, keeps_type_parameter: impl Fn(GenericId) -> bool) -> Option<PastedType> {
+        let decided = self.one_types(|generic| !keeps_type_parameter(generic));
         let scheme = self.with_literal_bounds(self.scheme_with(&decided));
         let generics = (scheme.params.iter())
             .map(|param| (param.id, param.clone()))
@@ -57,6 +63,11 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
         }
     }
 
+    fn is_disputed_and_decided(&self, generic: GenericId) -> bool {
+        self.uses.disagree(generic)
+            && (self.hold_of(generic)).is_some_and(|hold| hold.every_use_decides())
+    }
+
     fn one_types(&self, takes_one_type: impl Fn(GenericId) -> bool) -> FxHashMap<GenericId, Type> {
         (self.definition.scheme.params.iter())
             .filter(|param| takes_one_type(param.id))
@@ -65,7 +76,12 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
     }
 
     fn one_type(&self, generic: GenericId) -> Option<Type> {
-        let literal = self.program.latest.typed().literal_generics.get(&generic)?;
+        let literal = self
+            .program
+            .latest
+            .typed()
+            .literal_generics
+            .kind_of(generic)?;
         let default = Type::Primitive(literal.default_type());
         if self.uses.concrete(generic).any(|used| *used == default) {
             return Some(default);
@@ -74,10 +90,18 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
     }
 
     fn fitting_use(&self, generic: GenericId) -> Option<&'a Type> {
+        let hold = self.hold_of(generic)?;
+        (self.uses.concrete(generic)).find(|used| hold.fits(used))
+    }
+
+    fn hold_of(&self, generic: GenericId) -> Option<LiteralHold<'a>> {
         let unpinned = self.program.unpinned;
         let literal = unpinned.literal_for(generic, self.definition)?;
-        let hold = LiteralHold::of(literal, unpinned, self.program.unpinned_flow.get());
-        (self.uses.concrete(generic)).find(|used| hold.fits(used))
+        Some(LiteralHold::of(
+            literal,
+            unpinned,
+            self.program.unpinned_flow.get(),
+        ))
     }
 
     fn scheme_with(&self, one_types: &FxHashMap<GenericId, Type>) -> Scheme {
@@ -122,7 +146,12 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
     }
 
     fn literal_bound(&self, generic: GenericId) -> Option<Bound> {
-        let literal = self.program.latest.typed().literal_generics.get(&generic)?;
+        let literal = self
+            .program
+            .latest
+            .typed()
+            .literal_generics
+            .kind_of(generic)?;
         let accepted: Vec<Type> = PrimitiveType::all()
             .filter(|primitive| literal.accepts(*primitive))
             .map(Type::Primitive)

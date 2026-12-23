@@ -3,14 +3,14 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::declarations::DeclaredGenerics;
+use super::scheme_literals::SchemeLiterals;
 use super::ty::{Bound, GenericId, GenericParam};
-use super::unifier::LiteralKind;
 
 #[derive(Default)]
 pub(super) struct GenericRegistry {
     params: FxHashMap<GenericId, GenericParam>,
     associated_types: FxHashMap<GenericId, Rc<str>>,
-    literals: FxHashMap<GenericId, LiteralKind>,
+    literals: SchemeLiterals,
 }
 
 impl GenericRegistry {
@@ -32,8 +32,8 @@ impl GenericRegistry {
         self.associated_types.insert(generic, name);
     }
 
-    pub(super) fn mark_literal(&mut self, generic: GenericId, literal: LiteralKind) {
-        self.literals.insert(generic, literal);
+    pub(super) fn literals_mut(&mut self) -> &mut SchemeLiterals {
+        &mut self.literals
     }
 
     pub(super) fn param(&self, generic: GenericId) -> Option<&GenericParam> {
@@ -44,8 +44,8 @@ impl GenericRegistry {
         &self.params
     }
 
-    pub(super) fn literal(&self, generic: GenericId) -> Option<LiteralKind> {
-        self.literals.get(&generic).copied()
+    pub(super) fn literals(&self) -> &SchemeLiterals {
+        &self.literals
     }
 }
 
@@ -115,15 +115,21 @@ mod tests {
     fn a_generic_marked_as_a_literal_reads_back_its_literal() {
         let mut fixture = RegistryFixture::new();
         let generic = fixture.declared("a");
-        fixture.registry.mark_literal(generic, LiteralKind::Float);
-        assert_eq!(fixture.registry.literal(generic), Some(LiteralKind::Float));
+        fixture
+            .registry
+            .literals_mut()
+            .mark(generic, LiteralKind::Float);
+        assert_eq!(
+            fixture.registry.literals().kind_of(generic),
+            Some(LiteralKind::Float)
+        );
     }
 
     #[test]
     fn an_unmarked_generic_is_no_literal() {
         let mut fixture = RegistryFixture::new();
         let generic = fixture.declared("a");
-        assert_eq!(fixture.registry.literal(generic), None);
+        assert_eq!(fixture.registry.literals().kind_of(generic), None);
     }
 
     #[test]
@@ -133,13 +139,19 @@ mod tests {
         fixture
             .registry
             .mark_associated_type(generic, "item".into());
-        fixture.registry.mark_literal(generic, LiteralKind::Integer);
+        fixture
+            .registry
+            .literals_mut()
+            .mark(generic, LiteralKind::Integer);
         let declared = DeclaredGenerics::from(fixture.registry);
         assert_eq!(
             declared.associated_types.get(&generic).map(|name| &**name),
             Some("item")
         );
-        assert_eq!(declared.literals.get(&generic), Some(&LiteralKind::Integer));
+        assert_eq!(
+            declared.literals.kind_of(generic),
+            Some(LiteralKind::Integer)
+        );
         assert!(declared.params.contains_key(&generic));
     }
 }

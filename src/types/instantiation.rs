@@ -6,14 +6,14 @@ use super::ty::{GenericId, Scheme, Type};
 use super::unifier::Unifier;
 
 pub(super) struct Instantiation<'a> {
-    generics: &'a GenericRegistry,
+    generics: &'a mut GenericRegistry,
     implied: &'a ImpliedBounds,
     unifier: &'a mut Unifier,
 }
 
 impl<'a> Instantiation<'a> {
     pub(super) fn new(
-        generics: &'a GenericRegistry,
+        generics: &'a mut GenericRegistry,
         implied: &'a ImpliedBounds,
         unifier: &'a mut Unifier,
     ) -> Self {
@@ -28,7 +28,11 @@ impl<'a> Instantiation<'a> {
         let fresh: Vec<Type> = scheme
             .params
             .iter()
-            .map(|param| self.fresh_instance(param.id))
+            .map(|param| {
+                self.generics
+                    .literals_mut()
+                    .instantiate(param.id, self.unifier)
+            })
             .collect();
         let replacements: FxHashMap<GenericId, Type> = scheme
             .params
@@ -57,13 +61,6 @@ impl<'a> Instantiation<'a> {
 
     pub(super) fn fresh(&mut self) -> Type {
         self.unifier.fresh()
-    }
-
-    fn fresh_instance(&mut self, generic: GenericId) -> Type {
-        match self.generics.literal(generic) {
-            Some(literal) => self.unifier.fresh_literal(literal),
-            None => self.unifier.fresh(),
-        }
     }
 }
 
@@ -104,7 +101,7 @@ mod tests {
                 params: vec![self.param.clone()],
                 body: Type::Generic(self.param.id),
             };
-            let instance = Instantiation::new(&self.registry, &self.implied, &mut self.unifier)
+            let instance = Instantiation::new(&mut self.registry, &self.implied, &mut self.unifier)
                 .instantiate(&scheme);
             let Type::Var(var) = instance else {
                 unreachable!("the scheme's body is its generic")
@@ -143,7 +140,8 @@ mod tests {
         let mut fixture = InstantiationFixture::new();
         fixture
             .registry
-            .mark_literal(fixture.param.id, LiteralKind::Integer);
+            .literals_mut()
+            .mark(fixture.param.id, LiteralKind::Integer);
         let var = fixture.instance();
         assert_eq!(
             fixture.unifier.literal_kind(var),

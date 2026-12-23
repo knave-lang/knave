@@ -76,7 +76,7 @@ impl<'a> Generalization<'a> {
         let param =
             GenericDeclarations::new(self.generics, self.unifier).generalize(var, &name, bounds);
         if let Some(literal) = literal {
-            self.generics.mark_literal(param.id, literal);
+            self.generics.literals_mut().mark(param.id, literal);
         }
         Some(param)
     }

@@ -15,6 +15,10 @@ impl<'a> LiteralUses<'a> {
         Self { entry, program }
     }
 
+    pub(super) fn disagree(&self, generic: GenericId) -> bool {
+        self.shown(generic).len() >= 2
+    }
+
     pub(super) fn shown(&self, generic: GenericId) -> Vec<PastedType> {
         self.distinct(self.known_types(generic).map(|(_, ty)| ty))
     }

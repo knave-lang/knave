@@ -275,6 +275,7 @@ mod rust_scheme_context;
 mod rust_types;
 mod scheme_bindings;
 mod scheme_environment;
+mod scheme_literals;
 mod scheme_lowering;
 mod schemes;
 mod selfless_method;

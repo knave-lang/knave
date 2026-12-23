@@ -540,12 +540,12 @@ impl TypeChecker {
 
     pub(super) fn instantiation(&mut self) -> Instantiation<'_> {
         let implied = &self.schemes.implied_bounds;
-        Instantiation::new(&self.generics, implied, &mut self.unifier)
+        Instantiation::new(&mut self.generics, implied, &mut self.unifier)
     }
 
     pub(super) fn global_types(&mut self) -> GlobalTypes<'_> {
         let implied = &self.schemes.implied_bounds;
-        let instantiation = Instantiation::new(&self.generics, implied, &mut self.unifier);
+        let instantiation = Instantiation::new(&mut self.generics, implied, &mut self.unifier);
         GlobalTypes::new(&self.schemes, &self.bindings, instantiation)
     }
 

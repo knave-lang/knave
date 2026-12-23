@@ -93,6 +93,8 @@ impl<'c> Finalizer<'c> {
         order: impl Iterator<Item = BindingId>,
         definitions: &mut FxHashMap<BindingId, TypedDefinition>,
     ) {
+        let literals = self.checker.generics.literals_mut();
+        literals.note_left_open(&self.checker.unifier);
         for binding in order {
             if let Some(definition) = definitions.get_mut(&binding) {
                 self.definition(definition);
@@ -274,7 +276,7 @@ impl<'c> Finalizer<'c> {
                 let diagnostic = TypeProblems::out_of_range(number.text(), widest, span);
                 self.checker.reports.diagnostics.push(diagnostic);
             }
-            Type::Generic(generic) if self.checker.generics.literal(*generic).is_none() => {
+            Type::Generic(generic) if !self.checker.generics.literals().contains(*generic) => {
                 self.check_generic_literal(number, *generic, span);
             }
             Type::Primitive(primitive) if !LiteralFit::fits(number.value(), ty) => {

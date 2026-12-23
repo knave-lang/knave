@@ -173,8 +173,13 @@ impl<'a> LiteralSignature<'a> {
         let Type::Generic(generic) = position else {
             return None;
         };
-        let literal = self.program.latest.typed().literal_generics.get(generic)?;
-        (self.uses.shown(*generic).len() >= 2).then_some((*generic, *literal))
+        let literal = self
+            .program
+            .latest
+            .typed()
+            .literal_generics
+            .kind_of(*generic)?;
+        (self.uses.disagree(*generic)).then_some((*generic, literal))
     }
 }
 

@@ -34,6 +34,17 @@
 (defn raise (x)
   (if (= x 1) none (some 3)))
 
+(type step
+  (where ((a partial-eq number) (b number))
+    (fn (a) b)))
+
+(defn step (x) (if (= x 1) 2 3))
+
+(type narrow
+  (where ((a number)) (fn (a) u8)))
+
+(defn narrow (x) (step x))
+
 (defn main ()
   (local shorts (the (vec i16) (vec 3 7)))
   (println (labeled 5 "plums"))
@@ -44,4 +55,6 @@
   (println (size (the u8 1)))
   (println (count (map (iter shorts) size)))
   (prn (raise (the u8 5)))
-  (prn (raise 1)))
+  (prn (raise 1))
+  (println (narrow 5))
+  (println (the u16 (step (the u8 1)))))

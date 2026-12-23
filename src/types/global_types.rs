@@ -94,7 +94,7 @@ mod tests {
 
         fn global_type(&mut self) -> Type {
             let implied = &self.environment.implied_bounds;
-            let instantiation = Instantiation::new(&self.generics, implied, &mut self.unifier);
+            let instantiation = Instantiation::new(&mut self.generics, implied, &mut self.unifier);
             GlobalTypes::new(&self.environment, &self.bindings, instantiation).of(self.global)
         }
     }

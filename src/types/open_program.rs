@@ -27,7 +27,7 @@ impl<'a> OpenProgram<'a> {
     }
 
     pub(super) fn is_open_literal(&self, generic: GenericId) -> bool {
-        self.typed.literal_generics.contains_key(&generic)
+        self.typed.literal_generics.contains(generic)
     }
 
     pub(super) fn literal_for(

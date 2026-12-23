@@ -35,7 +35,9 @@ impl FunctionUsesFixture {
     }
 
     pub(super) fn literal(&self) -> GenericId {
-        *(self.typed.literal_generics.keys().next()).expect("`x` is a literal")
+        (self.typed.generics.keys().copied())
+            .find(|generic| self.typed.literal_generics.contains(*generic))
+            .expect("`x` is a literal")
     }
 
     pub(super) fn called_with(&self, passed: Type) -> FunctionUses {

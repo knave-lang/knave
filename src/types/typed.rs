@@ -7,13 +7,13 @@ use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
 use super::fields::{FieldOrder, FieldPlace};
 use super::ownership_facts::OwnershipFacts;
+use super::scheme_literals::SchemeLiterals;
 use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
 pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
-use super::unifier::LiteralKind;
 use super::{Declarations, StructuralUses};
 use super::{pasted_type::PastedType, type_paster::TypePaster};
 use crate::core::{
@@ -279,7 +279,7 @@ pub struct TypedProgram {
     pub template_clauses: TemplateClauses,
     pub pending_mode_checks: Vec<PendingModeCheck>,
     pub ownership: OwnershipFacts,
-    pub literal_generics: FxHashMap<GenericId, LiteralKind>,
+    pub literal_generics: SchemeLiterals,
     pub unnameable_types: Diagnostics,
     pub closure_types: Vec<ClosureType>,
     pub type_texts: super::type_text::TypeTexts,

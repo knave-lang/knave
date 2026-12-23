@@ -26,7 +26,7 @@ main() {
   a_survivor_reopens_a_closed_backfill_issue
   a_failed_reopen_fails_the_backfill_report
   a_first_slice_comments_on_the_issue_it_creates
-  the_plan_reads_the_tested_commit_of_the_nightly_issue
+  the_last_tested_commit_comes_from_the_nightly_issue
   echo "every test of .github/mutation passed"
 }
 
@@ -112,13 +112,14 @@ a_first_slice_comments_on_the_issue_it_creates() {
   expect_call "gh issue comment $CREATED_ISSUE_NUMBER"
 }
 
-the_plan_reads_the_tested_commit_of_the_nightly_issue() {
+the_last_tested_commit_comes_from_the_nightly_issue() {
   local tested
-  jq --arg commit "$COMMIT_UNDER_TEST" 'map(.body = "<!-- tested: \($commit) -->")' "$RECORDED_ISSUES" > "$ISSUES"
+  jq --arg title "$NIGHTLY_TITLE" --arg commit "$COMMIT_UNDER_TEST" \
+    'map(select(.title == $title).body = "<!-- tested: \($commit) -->")' "$RECORDED_ISSUES" > "$ISSUES"
   tested=$(
     source .github/issues/issue.sh
     source .github/mutation/tested-commit.sh
-    issue_titled "$NIGHTLY_TITLE" | issue_body_text | tested_commit_in
+    ISSUE_TITLE=$NIGHTLY_TITLE last_tested_commit
   )
   [[ $tested == "$COMMIT_UNDER_TEST" ]] || fail "the tested commit reads: $tested"
 }

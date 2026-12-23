@@ -5,10 +5,6 @@ source .github/mutation/tested-commit.sh
 
 readonly OLDEST_BASE='3 days ago'
 
-last_tested_commit() {
-  issue_titled "$ISSUE_TITLE" | issue_body_text | tested_commit_in
-}
-
 is_usable_base() {
   [[ -n $1 ]] && git merge-base --is-ancestor "$1" HEAD && is_recent "$1"
 }

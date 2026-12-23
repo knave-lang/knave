@@ -1,5 +1,5 @@
-use super::ty::{Type, TypeVar};
-use super::unifier::LiteralKind;
+use crate::types::ty::{Type, TypeVar};
+use crate::types::unifier::LiteralKind;
 
 #[derive(Default)]
 pub(super) struct ReopenedNumbers {

@@ -264,7 +264,6 @@ mod refused_read;
 mod refused_signatures;
 mod regions;
 mod registered_template;
-mod reopened_numbers;
 mod reopened_position;
 mod reopened_positions;
 mod reports;

@@ -62,7 +62,6 @@ use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
 use super::index_checks::IndexChecks;
 use super::instantiation::Instantiation;
-use super::literal_state::LiteralState;
 use super::locals::Locals;
 use super::macro_origins::MacroOrigins;
 use super::obligation_discharge::ObligationDischarge;
@@ -826,11 +825,7 @@ impl TypeChecker {
             checker.checking = facts.checking();
             checker.records.changed_structs = changed_structs.clone();
             checker.schemes = SchemeEnvironment::new(pinned.clone());
-            checker.collected.literals = LiteralState::new(
-                defaulting.literal_defaults.clone(),
-                inferred_copies.clone(),
-                defaulting.literal_parameters,
-            );
+            checker.collected.literals = defaulting.literal_state(inferred_copies);
             checker.vector_bases = facts.vector_bases().clone();
             checker.open_annotations = OpenAnnotations::new(Rc::clone(facts.settled_reads()));
             checker.collected.copies = CopyContext::new(Rc::clone(facts.copies()));

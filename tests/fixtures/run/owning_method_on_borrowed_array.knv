@@ -1,0 +1,20 @@
+(def pick
+  (rust "&[{0}, {1}]"
+    (fn (int int) (ref (slice int)))))
+
+(def bigger
+  (rust "{0}.max({1})"
+    (where ('a (t ord))
+      (fn ((ref 'a (slice t)) (ref 'a (slice t)))
+        (ref 'a (slice t))))))
+
+(defenum light
+  red
+  amber
+  green)
+
+(derive light partial-ord ord)
+
+(defn main ()
+  (prn (len (bigger (pick 1 2) (pick 3 4))))
+  (prn (len (bigger (cases light) (cases light)))))

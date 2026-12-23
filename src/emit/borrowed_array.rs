@@ -1,3 +1,4 @@
+use super::argument_role::ArgumentRole;
 use super::fragment::{Code, Fragment, Precedence};
 
 pub struct BorrowedArray<'a> {
@@ -5,14 +6,16 @@ pub struct BorrowedArray<'a> {
 }
 
 impl<'a> BorrowedArray<'a> {
-    const OWNING_METHODS: [&'static str; 2] = [".into", ".try_into"];
+    const BORROWING_METHODS: [&'static str; 9] = [
+        "contains", "first", "get", "is_empty", "iter", "join", "last", "len", "windows",
+    ];
 
     pub fn new(code: &'a Code) -> Self {
         Self { code }
     }
 
     pub fn as_receiver_of(&self, member: &str) -> Option<Code> {
-        let borrows = member.starts_with('.') && !Self::is_owning_method(member);
+        let borrows = ArgumentRole::method_name(member).is_some_and(Self::is_borrowing);
         if !borrows || !self.is_one_borrow() {
             return None;
         }
@@ -27,10 +30,8 @@ impl<'a> BorrowedArray<'a> {
         self.code.precedence == Precedence::Prefix && self.code.text().ends_with(']')
     }
 
-    fn is_owning_method(member: &str) -> bool {
-        Self::OWNING_METHODS
-            .iter()
-            .any(|method| member.starts_with(method))
+    fn is_borrowing(method: &str) -> bool {
+        Self::BORROWING_METHODS.contains(&method)
     }
 
     fn without_borrow(text: &str) -> Option<&str> {
@@ -56,15 +57,32 @@ mod tests {
 
     #[test]
     fn a_method_that_borrows_takes_the_array_itself() {
-        assert_eq!(
-            ArrayFixture::receiver("&[a, b]", ".len()"),
-            Some("[a, b]".into())
-        );
+        for method in BorrowedArray::BORROWING_METHODS {
+            assert_eq!(
+                ArrayFixture::receiver("&[a, b]", &format!(".{method}()")),
+                Some("[a, b]".into()),
+                "{method}"
+            );
+        }
     }
 
     #[test]
-    fn a_method_that_owns_its_receiver_takes_the_borrow() {
-        for member in [".into_iter()", ".into()", ".try_into()"] {
+    fn a_method_not_known_to_borrow_takes_the_borrow() {
+        for member in [
+            ".into_iter()",
+            ".into()",
+            ".max(",
+            ".min(",
+            ".clamp(",
+            ".clone()",
+        ] {
+            assert_eq!(ArrayFixture::receiver("&[a, b]", member), None, "{member}");
+        }
+    }
+
+    #[test]
+    fn a_method_whose_name_only_starts_like_a_borrowing_one_takes_the_borrow() {
+        for member in [".iter_owned()", ".length()", ".get_all()"] {
             assert_eq!(ArrayFixture::receiver("&[a, b]", member), None, "{member}");
         }
     }

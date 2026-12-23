@@ -6,6 +6,7 @@ mod collection_toggles;
 mod compared_results;
 mod comparison;
 mod compiler;
+mod compiler_variant;
 mod corpus;
 mod counter_comparison;
 mod counter_gate;
@@ -17,6 +18,7 @@ mod gated_counters;
 mod growth_change;
 mod growth_finding;
 mod growth_policy;
+mod growth_tolerance;
 mod header;
 mod history;
 mod instruction_gate;
@@ -237,7 +239,7 @@ impl<'a> FrontEndBenchmark<'a> {
         let workspace = self.workspace()?;
         let target_directory = self.root.join(Self::TARGET_DIRECTORY);
         let build = CompilerBuild::new(&workspace, &target_directory)
-            .with_counters_over_plain_build()
+            .with_counters_over_plain_build(&(self.read_workspace)(&workspace)?)
             .run()?;
         Ok(CounterRun::new(build.executable, language_name))
     }

@@ -6,7 +6,7 @@
   :key (fn ((ref user)) u16)
   :label str)
 
-(enum order
+(defenum order
   (ascending (fn ((ref user)) u16))
   unordered)
 

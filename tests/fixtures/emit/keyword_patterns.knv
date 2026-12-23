@@ -3,12 +3,14 @@
   :y i64
   :label string)
 
-(enum shape
+(defenum shape
   (circle f64)
-  (labeled (struct (text string) (size f64)))
+  (labeled :text string :size f64)
   dot)
 
-(enum wrapper (wrapped point) empty)
+(defenum wrapper
+  (wrapped point)
+  empty)
 
 (defn x-of (p)
   (match p ((point :x a) a)))

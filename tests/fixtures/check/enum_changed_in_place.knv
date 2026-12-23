@@ -1,4 +1,4 @@
-(enum counter (value i64))
+(defenum counter (value i64))
 
 (type touch! (fn ((mut counter)) unit))
 

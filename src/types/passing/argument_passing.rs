@@ -2,6 +2,7 @@ use super::passed_types::PassedTypes;
 use super::passing_facts::PassingFacts;
 use super::passing_tables::PassingTables;
 use super::view_argument_borrows::ViewArgumentBorrows;
+use super::written_receiver::WrittenReceiver;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::RustType;
@@ -271,6 +272,10 @@ impl<'a> ArgumentPassing<'a> {
             && self
                 .facts()
                 .referent_unknown(&self.unifier.resolve(&value.ty))
+    }
+
+    pub(in crate::types) fn written_receiver(&mut self) -> WrittenReceiver<'_> {
+        WrittenReceiver::new(self.tables, self.unifier)
     }
 
     fn rules(&mut self) -> BorrowRules<'_, 'a> {

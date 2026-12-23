@@ -4,7 +4,7 @@
 (defstruct garage
   :years (vec i64))
 
-(trait survey
+(deftrait survey
   (tally
     (fn ((ref self)
          (fn ((iterator (ref i64))) int))
@@ -18,7 +18,7 @@
   (tally (lot counter)
     (counter (iter (:years lot)))))
 
-(trait census
+(deftrait census
   (counter
     (fn ((ref self))
       (fn ((iterator (ref i64))) int))))

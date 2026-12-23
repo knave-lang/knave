@@ -1,0 +1,24 @@
+(defstruct bill
+  :paid bool)
+
+(defn longer-than (limit)
+  (fn (n) (> n limit)))
+
+(defn year-after (year) (+ year 1))
+
+(defn main ()
+  (local years (vec 2020 2021 2022))
+  (retain! years even?)
+  (retain! years (complement (longer-than 2021)))
+  (insert-at! years 0 2019)
+  (local later-years (vec 2023 2024))
+  (extend! years later-years)
+  (extend! years (range 2025 2027))
+  (for-each (chunks years 2)
+    (fn (run) (println (len run))))
+  (local bills
+    (vec (->bill :paid true) (->bill :paid false)))
+  (retain! bills (complement :paid))
+  (println (unwrap-or-else (pop! years)
+             (fn () (year-after 2018))))
+  (println (count (filter (map bills :paid) identity))))

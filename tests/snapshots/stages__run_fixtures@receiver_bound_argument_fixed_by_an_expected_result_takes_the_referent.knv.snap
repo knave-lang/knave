@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/receiver_bound_argument_fixed_by_an_expected_result_takes_the_referent.knv
+---
+true

@@ -27,7 +27,7 @@
     n
     (recur (first-of (- n 1) 3000000000))))
 
-(trait weighed
+(deftrait weighed
   (weight-of (fn ((ref self)) i64)))
 
 (struct crate (weight i64))

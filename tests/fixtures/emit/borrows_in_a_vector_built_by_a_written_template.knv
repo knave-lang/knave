@@ -1,0 +1,4 @@
+(defn main ()
+  (local lent-years
+    (rust "Vec::from([&2020_i64, &2021_i64])" (vec (ref int))))
+  (println (len lent-years)))

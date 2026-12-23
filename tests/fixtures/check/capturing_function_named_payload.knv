@@ -3,9 +3,9 @@
   :model str
   :year u16)
 
-(enum rule
-  (keep (struct (test (fn ((ref car)) bool))
-                (label str)))
+(defenum rule
+  (keep :test (fn ((ref car)) bool)
+        :label str)
   skip)
 
 (defn main ()

@@ -1,28 +1,28 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/ownership_error_keeps_type_warnings.knv
 ---
 warning[L0803]: unreachable `match` arm
- --> check/ownership_error_keeps_type_warnings.knv:7:6
+ --> check/ownership_error_keeps_type_warnings.knv:9:6
   |
-7 |     (_ "unknown")))
+9 |     (_ "unknown")))
   |      ^ this arm can never match
   |
   = note: the earlier arms together cover every value this arm matches
   = note: run `knave doc L0803` for an explanation
 
 error[L0501]: use of moved value `model`
-  --> check/ownership_error_keeps_type_warnings.knv:12:12
+  --> check/ownership_error_keeps_type_warnings.knv:14:12
    |
-11 |   (local parked model)
+13 |   (local parked model)
    |                 ----- value moved here
-12 |   (println model parked (describe charge/full)))
+14 |   (println model parked (describe charge/full)))
    |            ^^^^^ value used here after it moved
    |
 help: clone the value if both places need it
    |
-11 -   (local parked model)
-11 +   (local parked (clone model))
+13 -   (local parked model)
+13 +   (local parked (clone model))
    |
    = note: run `knave doc L0501` for an explanation

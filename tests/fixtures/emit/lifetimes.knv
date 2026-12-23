@@ -27,11 +27,12 @@
 (defn label-of (source)
   (new label (text source)))
 
-(enum token
+(defenum token
   (symbol (ref str))
   (number (ref str)))
 
-(enum (tagged 'a) (value (ref 'a str)))
+(defenum (tagged 'a)
+  (value (ref 'a str)))
 
 (type choose
   (where (a)

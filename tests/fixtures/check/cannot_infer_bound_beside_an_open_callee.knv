@@ -1,4 +1,4 @@
-(trait named
+(deftrait named
   (name (fn ((ref self)) string)))
 
 (def named?

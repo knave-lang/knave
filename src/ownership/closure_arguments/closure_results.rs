@@ -19,7 +19,7 @@ impl<'w> ClosureResults<'w> {
             TypedExprKind::Fn(lambda) => {
                 ReturnedBorrows::from(BodyWalk::new(self.rules).walk(lambda))
             }
-            TypedExprKind::Control(control) => (control.tails().into_iter())
+            TypedExprKind::Control(control) => (control.results().into_iter())
                 .map(|tail| self.returned(tail))
                 .fold(ReturnedBorrows::default(), ReturnedBorrows::merged),
             _ => (self

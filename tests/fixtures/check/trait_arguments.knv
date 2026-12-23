@@ -1,4 +1,5 @@
-(rust-trait comparable "PartialEq"
+(deftrait comparable
+  (rust "PartialEq")
   i64
   (with i64 i64)
   (where ((a (comparable b)) b)

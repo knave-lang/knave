@@ -1,4 +1,5 @@
-(rust-type (shared (item unsized)) "std::rc::Rc<{0}>")
+(deftype (shared (item unsized))
+  (rust "std::rc::Rc<{0}>"))
 
-(rust-type (duo (first unsized) second)
-  "(Box<{0}>, Vec<{1}>)")
+(deftype (duo (first unsized) second)
+  (rust "(Box<{0}>, Vec<{1}>)"))

@@ -1,4 +1,5 @@
-(rust-trait holds "Holds"
+(deftrait holds
+  (rust "Holds")
   (with i64 bool)
   (with string char)
   (where (a) (with (vec a) (option a))))

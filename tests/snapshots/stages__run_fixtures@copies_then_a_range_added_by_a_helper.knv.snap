@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/copies_then_a_range_added_by_a_helper.knv
+---
+(vec 2020 2021 1 2)

@@ -238,16 +238,6 @@ impl TypedExprKind {
 }
 
 impl TypedControl {
-    pub fn tails(&self) -> Vec<&TypedExpr> {
-        match self {
-            TypedControl::Block(block) => block.tail().into_iter().collect(),
-            TypedControl::If(_, then, otherwise) => vec![then, otherwise],
-            TypedControl::Match(matched) => (matched.arms.iter())
-                .filter_map(|arm| arm.body.tail())
-                .collect(),
-        }
-    }
-
     fn children(&self) -> Vec<&TypedExpr> {
         match self {
             TypedControl::Block(block) => block.expressions().collect(),
@@ -347,6 +337,20 @@ impl TypedLambda {
             .iter_mut()
             .chain(self.body.binders_mut())
             .collect()
+    }
+}
+
+impl TypedControl {
+    pub fn results(&self) -> Vec<&TypedExpr> {
+        match self {
+            TypedControl::Block(block) => block.tail().into_iter().collect(),
+            TypedControl::If(_, then, otherwise) => vec![then, otherwise],
+            TypedControl::Match(matched) => matched
+                .arms
+                .iter()
+                .filter_map(|arm| arm.body.tail())
+                .collect(),
+        }
     }
 }
 

@@ -1,4 +1,4 @@
-(enum (either a b)
+(defenum (either a b)
   (left a)
   (right b)
   neither)
@@ -9,7 +9,9 @@
 (defn stray-either (value)
   (either/left (try value)))
 
-(enum (held a) (one a) (two a a))
+(defenum (held a)
+  (one a)
+  (two a a))
 
 (type stray-held
   (fn ((held i64)) (held i64)))

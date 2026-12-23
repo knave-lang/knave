@@ -95,7 +95,7 @@ impl CertainTies<'_> {
             {
                 vec![*closure]
             }
-            TypedExprKind::Control(control) => (control.tails().into_iter())
+            TypedExprKind::Control(control) => (control.results().into_iter())
                 .flat_map(|tail| self.closures_traced_through(tail))
                 .collect(),
             _ => Vec::new(),

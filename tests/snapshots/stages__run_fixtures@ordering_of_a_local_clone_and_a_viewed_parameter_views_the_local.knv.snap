@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/ordering_of_a_local_clone_and_a_viewed_parameter_views_the_local.knv
+---
+truefalse

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/receiver_named_twice_keeps_its_reference.knv
+---
+a

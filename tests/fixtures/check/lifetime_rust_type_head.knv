@@ -1,1 +1,1 @@
-(rust-type (stored 'a) "Stored<{0}>")
+(deftype (stored 'a) (rust "Stored<{0}>"))

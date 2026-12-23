@@ -1,27 +1,35 @@
 use super::change::Change;
 use super::growth_finding::GrowthFinding;
+use super::growth_tolerance::GrowthTolerance;
 
 pub struct GrowthChange<'a> {
     program: &'a str,
     subject: &'a str,
     change: Change,
+    whole: u64,
 }
 
 impl<'a> GrowthChange<'a> {
     pub fn new(program: &'a str, subject: &'a str, change: Change) -> Self {
+        let whole = change.before();
         Self {
             program,
             subject,
             change,
+            whole,
         }
+    }
+
+    pub fn part_of(self, whole: u64) -> Self {
+        Self { whole, ..self }
     }
 
     pub fn location(&self) -> (&'a str, &'a str) {
         (self.program, self.subject)
     }
 
-    pub fn exceeds(&self, tolerance_percent: u64) -> bool {
-        self.change.rises_more_than_percent(tolerance_percent)
+    pub fn exceeds(&self, tolerance: &GrowthTolerance) -> bool {
+        tolerance.is_exceeded_by(&self.change, self.whole)
     }
 }
 

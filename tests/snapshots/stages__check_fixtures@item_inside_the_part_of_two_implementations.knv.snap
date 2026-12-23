@@ -4,11 +4,11 @@ expression: report
 input_file: tests/fixtures/check/item_inside_the_part_of_two_implementations.knv
 ---
 error[L0407]: cannot infer the type of `x`
-  --> check/item_inside_the_part_of_two_implementations.knv:11:13
+  --> check/item_inside_the_part_of_two_implementations.knv:12:13
    |
-10 | (defn on-shelf? ((count int) x)
+11 | (defn on-shelf? ((count int) x)
    |                              - `x` has no written type
-11 |   (shelved? count (vec x)))
+12 |   (shelved? count (vec x)))
    |             ^^^^^ `shelved` has 2 implementations for `int`
    |
    = note: `shelved` is implemented for `int` by: (with int (vec int)), (with int (vec bool))

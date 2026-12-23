@@ -1,6 +1,5 @@
 mod aliased_changes;
 mod aliases;
-mod argument_context;
 mod assigned_place;
 mod binding_closures;
 mod borrowing_lambdas;
@@ -97,7 +96,6 @@ mod promoted_definitions;
 mod promoted_divisions;
 mod reach_search;
 mod read_usage;
-mod recurrence;
 mod reference_param_at_value;
 mod refusals;
 mod regions;
@@ -121,7 +119,6 @@ mod slots;
 mod stored;
 mod stored_definitions;
 mod subtree;
-mod tail_calls;
 mod text;
 mod tied_parts;
 mod trait_slices;
@@ -190,7 +187,6 @@ pub use signatures::{
     MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
     TraitMethodElisions,
 };
-pub use tail_calls::TailCalls;
 pub use text::TextDecisions;
 use text::TextRewrite;
 pub use update_order::StructUpdateOrder;

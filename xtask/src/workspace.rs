@@ -1,5 +1,5 @@
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use serde_json::Value;
 
@@ -45,6 +45,13 @@ impl CargoWorkspace {
         let mut directories = self.source_directories();
         directories.extend(self.directories_of(&self.tooling));
         directories
+    }
+
+    pub fn manifest_of(&self, package_name: &str) -> Option<PathBuf> {
+        self.packages
+            .iter()
+            .find(|package| package.name == package_name)
+            .map(|package| package.manifest.clone())
     }
 
     fn directories_of(&self, packages: &[MemberPackage]) -> BTreeSet<PathBuf> {
@@ -115,8 +122,23 @@ impl<'a> WorkspaceRoot<'a> {
     }
 
     fn within(&self, path: &str) -> PathBuf {
-        let path = Path::new(path);
-        path.strip_prefix(self.path).unwrap_or(path).to_path_buf()
+        let path = Self::without_parent_steps(Path::new(path));
+        path.strip_prefix(self.path)
+            .map(Path::to_path_buf)
+            .unwrap_or(path)
+    }
+
+    fn without_parent_steps(path: &Path) -> PathBuf {
+        path.components()
+            .fold(PathBuf::new(), |mut resolved, component| {
+                match component {
+                    Component::ParentDir => {
+                        resolved.pop();
+                    }
+                    _ => resolved.push(component),
+                }
+                resolved
+            })
     }
 }
 
@@ -200,12 +222,18 @@ pub struct WorkspaceFixture;
 #[cfg(test)]
 impl WorkspaceFixture {
     const METADATA: &'static str = include_str!("../fixtures/workspace/metadata.json");
+    const METADATA_WITH_COUNTING_COMPILER: &'static str =
+        include_str!("../fixtures/workspace/counting-metadata.json");
     const METADATA_WITHOUT_CRATES: &'static str =
         r#"{ "packages": [], "workspace_root": "/ledger" }"#;
     const DIRECTORY: &'static str = "fixtures/workspace";
 
     pub fn workspace() -> CargoWorkspace {
         Self::parsed(Self::METADATA)
+    }
+
+    pub fn with_counting_compiler() -> CargoWorkspace {
+        Self::parsed(Self::METADATA_WITH_COUNTING_COMPILER)
     }
 
     pub fn without_crates() -> CargoWorkspace {
@@ -276,6 +304,25 @@ mod tests {
                 root.join("xtask/src")
             ])
         );
+    }
+
+    #[test]
+    fn a_crate_that_borrows_the_source_of_another_adds_no_source_directory() {
+        let root = WorkspaceFixture::root();
+        assert_eq!(
+            WorkspaceFixture::with_counting_compiler().source_directories(),
+            BTreeSet::from([root.join("src")])
+        );
+    }
+
+    #[test]
+    fn finds_the_manifest_of_a_package_by_its_name() {
+        let workspace = WorkspaceFixture::workspace();
+        assert_eq!(
+            workspace.manifest_of("ledger-syntax"),
+            Some(PathBuf::from("syntax/Cargo.toml"))
+        );
+        assert_eq!(workspace.manifest_of("ledger-reports"), None);
     }
 
     #[test]

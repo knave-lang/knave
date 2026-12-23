@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_reference_parameter_beside_a_wrapped_clone_takes_the_borrow.knv
+---
+false
+true

@@ -1,4 +1,5 @@
-(rust-trait carried "Carried"
+(deftrait carried
+  (rust "Carried")
   (where ((t display))
     (with i64 (option t))))
 

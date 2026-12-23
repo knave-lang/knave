@@ -1,0 +1,11 @@
+(type before?
+  (fn ((ref string) (ref string)) bool))
+
+(defn before? (first second)
+  (< (clone first) second))
+
+(defn main ()
+  (local pear (str "pear"))
+  (local plum (str "plum"))
+  (println (before? (ref pear) (ref plum))
+           (before? (ref plum) (ref pear))))

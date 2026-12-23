@@ -41,7 +41,7 @@ impl<'c> NegativeIndexLiterals<'c> {
                 Self::report_literal(number, value.span, problems);
             }
             TypedExprKind::Control(control) => {
-                for tail in control.tails() {
+                for tail in control.results() {
                     Self::report_tails(tail, problems);
                 }
             }

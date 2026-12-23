@@ -6,13 +6,15 @@
   :model str
   :seats i64)
 
-(enum ride (cab (ref str)) bike)
+(defenum ride
+  (cab (ref str))
+  bike)
 
 (type model-of (fn (car) (ref str)))
 
 (defn model-of (c) (:model c))
 
-(trait garage
+(deftrait garage
   (echo
     (fn (self (ref str)) (ref str)))
 
@@ -67,7 +69,7 @@
 
   (trade (v other) v))
 
-(trait valet
+(deftrait valet
   (park
     (fn (self (ref str)) (ref str))))
 

@@ -2,7 +2,8 @@
   :model string
   :range u16)
 
-(trait retire (scrap (fn (self) u16)))
+(deftrait retire
+  (scrap (fn (self) u16)))
 
 (impl retire car
   (scrap (self) (:range self)))

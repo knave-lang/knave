@@ -1,6 +1,8 @@
 (use prelude/macros document header-shape map-list module
                     template)
 
+(use prelude/definers deftrait)
+
 (use prelude/internal/definition-forms docstring-before-body?
                                        holds-folder?)
 
@@ -797,7 +799,8 @@
            target)
         target))))
 
-(rust-trait task-outcome "std::process::Termination"
+(deftrait task-outcome
+  (rust "std::process::Termination")
   (help "end the task's body with a print or another call that returns `unit`, or return a `result`")
   unit
   (where (a (e display)) (result a e)))

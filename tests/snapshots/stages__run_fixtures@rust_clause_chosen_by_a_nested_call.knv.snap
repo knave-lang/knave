@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/rust_clause_chosen_by_a_nested_call.knv
+---
+1008
+1008
+1008
+1008
+1008
+1008

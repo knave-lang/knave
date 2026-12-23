@@ -1,6 +1,8 @@
-(enum (box a) (wrap a))
+(defenum (box a) (wrap a))
 
-(enum shape (circle f64) point)
+(defenum shape
+  (circle f64)
+  point)
 
 (defn circle-area (b)
   (match b

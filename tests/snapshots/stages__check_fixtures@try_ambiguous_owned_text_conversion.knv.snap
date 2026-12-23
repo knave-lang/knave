@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/try_ambiguous_owned_text_conversion.knv
 ---
 error[L0437]: `try` cannot choose an error case
-  --> check/try_ambiguous_owned_text_conversion.knv:11:23
+  --> check/try_ambiguous_owned_text_conversion.knv:13:23
    |
-11 | (defn consumer () (ok (try (source))))
+13 | (defn consumer () (ok (try (source))))
    |                       ^^^^^^^^^^^^^^ this error is `(own str)`
    |
    = note: this function returns a result whose error is `app-error`

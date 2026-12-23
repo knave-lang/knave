@@ -53,10 +53,10 @@ impl LintProblems {
         )
     }
 
-    pub fn malformed_rule_names(entry: &str, span: Span) -> Diagnostic {
+    pub fn malformed_names(entry: &str, span: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::COMPILE_TIME_ERROR,
-            format!("`{entry}` of the lint rules is not a list of rule names"),
+            format!("`{entry}` of the lint rules is not a list of names"),
             Label::new(span, "the lint rules were read for this definition"),
         )
     }

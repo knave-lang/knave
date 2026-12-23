@@ -1,0 +1,7 @@
+(export ->box ->lid box lid)
+
+(defstruct box
+  :side i64)
+
+(defstruct lid
+  :side i64)

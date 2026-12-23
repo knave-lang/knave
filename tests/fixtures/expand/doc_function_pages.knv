@@ -1,0 +1,3 @@
+(def identity-page (doc-page identity))
+
+(def complement-page (doc-page complement))

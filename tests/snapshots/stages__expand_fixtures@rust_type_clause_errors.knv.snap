@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/expand/rust_type_clause_errors.knv
 ---
 error[L0223]: a `rust-type` with clauses takes one type parameter
@@ -12,7 +12,7 @@ error[L0223]: a `rust-type` with clauses takes one type parameter
   = help: give the type one parameter, as in `(rust-type (pair item) ...)`
   = note: run `knave doc L0223` for an explanation
 
-error[L0222]: a `rust-type` template cannot name `a`
+error[L0222]: a `rust-type` template cannot name `{a}`
  --> expand/rust_type_clause_errors.knv:5:22
   |
 5 | (rust-type (named a) "{a}")

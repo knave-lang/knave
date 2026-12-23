@@ -4,13 +4,13 @@ expression: report
 input_file: tests/fixtures/emit/the_around_a_turbofish.knv
 ---
 fn result_written_by_the_turbofish() {
-    println!("{}", crate::rt::convert::<u8, _>(4_usize));
+    println!("{}", crate::rt::convert::<u8, _>(4_usize, "u8"));
     println!("{}", vec![1_i64, 2_i64].into_iter().sum::<i64>())
 }
 
 fn result_left_to_the_block() {
     println!("{}", {
-        let result: u8 = crate::rt::convert::<_, u8>(3_u8);
+        let result: u8 = crate::rt::convert::<_, u8>(3_u8, "u8");
         result
     });
     println!("{}", {
@@ -375,7 +375,7 @@ mod rt {
 
     #[inline]
     #[track_caller]
-    pub fn convert<To: Integer, From: Integer>(value: From) -> To {
+    pub fn convert<To: Integer, From: Integer>(value: From, shown_target: &str) -> To {
         let signed = From::try_from(-1_i128).is_ok();
         let converted = if signed {
             TryInto::<i128>::try_into(value)
@@ -388,17 +388,14 @@ mod rt {
         };
         match converted {
             Some(converted) => converted,
-            None => conversion_overflow::<To, From>(value),
+            None => conversion_overflow(value, shown_target),
         }
     }
 
     #[cold]
     #[inline(never)]
     #[track_caller]
-    fn conversion_overflow<To: Integer, From: Integer>(value: From) -> ! {
-        panic!(
-            "attempt to convert {value} to `{}` with overflow",
-            std::any::type_name::<To>()
-        )
+    fn conversion_overflow<From: Integer>(value: From, shown_target: &str) -> ! {
+        panic!("attempt to convert {value} to `{shown_target}` with overflow")
     }
 }

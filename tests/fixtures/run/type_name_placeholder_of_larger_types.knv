@@ -1,0 +1,29 @@
+(defstruct point
+  :x int)
+
+(def name-of
+  (rust "({0}, {name item}).1"
+    (where (item) (fn (item) (ref str)))))
+
+(type print-names
+  (where ((item copy))
+    (fn ((vec item)) unit)))
+
+(defn print-names (items)
+  (println (name-of (iter (ref items))))
+  (println (name-of (map items (fn (x) x))))
+  (println (name-of (vec (iter (ref items)))))
+  (println (name-of (ref (at items 0))))
+  (println (name-of (at items 0)))
+  (println (name-of items)))
+
+(type print-name
+  (where (item) (fn (item) unit)))
+
+(defn print-name (item)
+  (println (name-of item)))
+
+(defn main ()
+  (print-names (vec 1 2))
+  (print-name 1)
+  (print-name (->point :x 1)))

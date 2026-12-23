@@ -4,10 +4,10 @@ use crate::interpret::Value;
 use crate::reader::Form;
 use crate::source::Span;
 
-pub struct RuleNames;
+pub struct ListedNames;
 
-impl RuleNames {
-    pub fn listed_by(entry: &str, value: &Value, span: Span) -> Result<Vec<Form>, Diagnostic> {
+impl ListedNames {
+    pub fn of_entry(entry: &str, value: &Value, span: Span) -> Result<Vec<Form>, Diagnostic> {
         let names = value
             .to_form()
             .ok()
@@ -20,7 +20,7 @@ impl RuleNames {
 
 #[cfg(test)]
 mod tests {
-    use super::RuleNames;
+    use super::ListedNames;
     use crate::diagnostic::DiagnosticCode;
     use crate::interpret::Value;
     use crate::reader::{Form, FormKind, Symbol};
@@ -49,9 +49,9 @@ mod tests {
     }
 
     #[test]
-    fn a_list_of_symbols_names_the_rules() {
+    fn a_list_of_symbols_is_a_list_of_names() {
         let value = NamesFixture::names(vec![NamesFixture::symbol("unused-binding")]);
-        let names = RuleNames::listed_by(NamesFixture::ENTRY, &value, NamesFixture::span())
+        let names = ListedNames::of_entry(NamesFixture::ENTRY, &value, NamesFixture::span())
             .expect("the names read");
         assert_eq!(names.len(), 1);
     }
@@ -59,14 +59,14 @@ mod tests {
     #[test]
     fn a_name_that_is_no_symbol_is_reported() {
         let value = NamesFixture::names(vec![NamesFixture::form(FormKind::String("x".into()))]);
-        let failure = RuleNames::listed_by(NamesFixture::ENTRY, &value, NamesFixture::span())
-            .expect_err("a string names no rule");
+        let failure = ListedNames::of_entry(NamesFixture::ENTRY, &value, NamesFixture::span())
+            .expect_err("a string is no name");
         assert_eq!(failure.code(), Some(&DiagnosticCode::COMPILE_TIME_ERROR));
     }
 
     #[test]
     fn a_value_that_is_no_list_is_reported() {
         let value = Value::Form(NamesFixture::symbol("unused-binding"));
-        assert!(RuleNames::listed_by(NamesFixture::ENTRY, &value, NamesFixture::span()).is_err());
+        assert!(ListedNames::of_entry(NamesFixture::ENTRY, &value, NamesFixture::span()).is_err());
     }
 }

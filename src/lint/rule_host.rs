@@ -3,9 +3,9 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::bound_names::BoundNames;
+use super::listed_names::ListedNames;
 use super::rule_call::RuleCall;
 use super::rule_global::RuleGlobal;
-use super::rule_names::RuleNames;
 use super::rule_program::RuleProgram;
 use crate::core::{BindingArena, BindingId, BindingKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};
@@ -48,14 +48,14 @@ impl<'h> RuleHost<'h> {
 
     pub fn rule_names(&mut self, span: Span) -> Result<Vec<Form>, Diagnostic> {
         let names = self.global_value(self.rules.entries().names, span)?;
-        RuleNames::listed_by(RuleProgram::RULES, &names, span)
+        ListedNames::of_entry(RuleProgram::RULES, &names, span)
     }
 
     pub fn test_functions(&mut self, notes: Value, span: Span) -> Result<Vec<Form>, Diagnostic> {
         let tests = self.global_value(self.rules.entries().tests, span)?;
         let functions =
             Interpreter::new(self, span, StepBudget::full()).call(&tests, vec![notes], span)?;
-        RuleNames::listed_by(RuleProgram::TESTS, &functions, span)
+        ListedNames::of_entry(RuleProgram::TESTS, &functions, span)
     }
 
     pub fn check_rule(&mut self, call: RuleCall) -> Result<(), Diagnostic> {

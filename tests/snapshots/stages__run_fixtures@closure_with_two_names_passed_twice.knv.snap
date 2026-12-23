@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_with_two_names_passed_twice.knv
+---
+3
+4
+2
+4

@@ -1,0 +1,3 @@
+(defn main ()
+  (prn (get (hash-map (pair (str "a") none) 1)
+            (pair "a" (some "b")))))

@@ -1,0 +1,3 @@
+(defn main ()
+  (let (steps (hash-map (vec (the u8 1)) 10))
+    (prn (get steps (some 1)))))

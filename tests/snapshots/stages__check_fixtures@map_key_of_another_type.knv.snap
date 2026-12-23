@@ -1,0 +1,160 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/map_key_of_another_type.knv
+---
+error[L0404]: `(own str)` does not implement `(borrow int)`
+  --> check/map_key_of_another_type.knv:16:43
+   |
+16 |         known? (fn (key) (some? (get ages key))))
+   |                                           ^^^ this needs `(borrow int)`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(own str)` does not implement `(borrow int)`
+  --> check/map_key_of_another_type.knv:17:20
+   |
+17 |     (prn (get ages 1))
+   |                    ^ this needs `(borrow int)`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(own str)` does not implement `(borrow float)`
+  --> check/map_key_of_another_type.knv:18:20
+   |
+18 |     (prn (get ages 1.5))
+   |                    ^^^ this needs `(borrow float)`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(ref str)` does not implement `(borrow int)`
+  --> check/map_key_of_another_type.knv:19:21
+   |
+19 |     (prn (get ranks absent))
+   |                     ^^^^^^ this needs `(borrow int)`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `int` does not implement `(borrow str)`
+  --> check/map_key_of_another_type.knv:20:21
+   |
+20 |     (prn (get years "ada"))
+   |                     ^^^^^ this needs `(borrow str)`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(option (own str))` does not implement `(borrow (option int))`
+  --> check/map_key_of_another_type.knv:21:25
+   |
+21 |     (prn (get nicknames (some 1)))
+   |                         ^^^^^^^^ this needs `(borrow (option int))`
+   |
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(option (own str))` does not implement `(borrow int)`
+  --> check/map_key_of_another_type.knv:22:25
+   |
+22 |     (prn (get nicknames 1))
+   |                         ^ this needs `(borrow int)`
+   |
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(pair (own str) int)` does not implement `(borrow (box int))`
+  --> check/map_key_of_another_type.knv:23:26
+   |
+23 |     (prn (get open-seats (box 1)))
+   |                          ^^^^^^^ this needs `(borrow (box int))`
+   |
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(pair (own str) int)` does not implement `(borrow (pair (ref str) int))`
+  --> check/map_key_of_another_type.knv:24:21
+   |
+24 |     (prn (get seats (pair "a" (the i64 1))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^ this needs `(borrow (pair (ref str) int))`
+   |
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(pair (own str) int)` does not implement `(borrow (pair (ref str) int))`
+  --> check/map_key_of_another_type.knv:25:26
+   |
+25 |     (prn (get open-seats (pair "a" 1)))
+   |                          ^^^^^^^^^^^^ this needs `(borrow (pair (ref str) int))`
+   |
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(pair (own str) u8)` does not implement `(borrow (pair (ref str) u8))`
+  --> check/map_key_of_another_type.knv:26:20
+   |
+26 |     (prn (get rows (pair "a" 1)))
+   |                    ^^^^^^^^^^^^ this needs `(borrow (pair (ref str) u8))`
+   |
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(box int)` does not implement `(borrow str)`
+  --> check/map_key_of_another_type.knv:27:21
+   |
+27 |     (prn (get boxes "ada"))
+   |                     ^^^^^ this needs `(borrow str)`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(box (own str))` does not implement `(borrow (box int))`
+  --> check/map_key_of_another_type.knv:28:21
+   |
+28 |     (prn (get names (box 1)))
+   |                     ^^^^^^^ this needs `(borrow (box int))`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(vec int)` does not implement `(borrow int)`
+  --> check/map_key_of_another_type.knv:29:21
+   |
+29 |     (prn (get steps 1))
+   |                     ^ this needs `(borrow int)`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `int` does not implement `(borrow str)`
+  --> check/map_key_of_another_type.knv:30:35
+   |
+30 |     (prn (get (hash-map 1 "note") "ada"))
+   |                                   ^^^^^ this needs `(borrow str)`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(own str)` does not implement `(borrow (box int))`
+  --> check/map_key_of_another_type.knv:31:20
+   |
+31 |     (prn (get ages (box 1)))
+   |                    ^^^^^^^ this needs `(borrow (box int))`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(own str)` does not implement `(borrow (box (own str)))`
+  --> check/map_key_of_another_type.knv:32:20
+   |
+32 |     (prn (get ages (box (str "ada"))))
+   |                    ^^^^^^^^^^^^^^^^^ this needs `(borrow (box (own str)))`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(ref int)` does not implement `(borrow str)`
+  --> check/map_key_of_another_type.knv:33:41
+   |
+33 |     (prn (get (hash-map (ref absent) 3) "ada"))
+   |                                         ^^^^^ this needs `(borrow str)`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation

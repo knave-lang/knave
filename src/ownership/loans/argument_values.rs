@@ -28,7 +28,7 @@ impl<'w> ArgumentValues<'w> {
     pub fn evaluate(&self, walk: &mut dyn ExpressionWalk<'w>, at: PointId) -> EvaluatedArguments {
         let mut evaluated = EvaluatedArguments {
             end: at,
-            held: Vec::new(),
+            held: Vec::with_capacity(self.arguments.len()),
         };
         for (position, argument) in self.arguments.iter().enumerate() {
             let walked = match self.passings.get(position) {
@@ -56,7 +56,7 @@ impl<'w> ArgumentValues<'w> {
             .zip(held)
             .map(|((argument, passing), held)| {
                 let passed = passing.pass(PassedArgument::new(argument, held), lender);
-                lender.receive(&passed.all(), argument.value.span);
+                lender.receive(&passed.received(), argument.value.span);
                 passed
             })
             .collect()

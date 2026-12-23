@@ -6,7 +6,7 @@ use super::kept_captures::KeptCaptures;
 use super::loan_id::LoanId;
 use super::slotted_loans::SlottedLoans;
 use super::sorted_set::SortedSet;
-use crate::ownership::loan_slots::{Slot, SlotLinks};
+use crate::ownership::loan_slots::{Slot, SlotLinks, SlotMove};
 
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct Holdings {
@@ -58,13 +58,13 @@ impl Holdings {
         self.loans.is_empty() && self.values.is_empty()
     }
 
-    pub fn moved(&self, links: &SlotLinks) -> Self {
-        if self.is_empty() {
-            return self.clone();
+    pub fn moved(self, links: &SlotLinks) -> Self {
+        if self.is_empty() || *links == SlotMove::STAY.into() {
+            return self;
         }
         Self {
             loans: self.loans.moved(links),
-            captures: self.captures.clone(),
+            captures: self.captures,
             values: self
                 .values
                 .iter()

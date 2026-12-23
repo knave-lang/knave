@@ -1,10 +1,10 @@
 use super::holdings::Holdings;
 use crate::core::ReferenceKind;
-use crate::ownership::loan_slots::{PlaceLinks, SlotLinks};
+use crate::ownership::loan_slots::{PlaceLinks, SlotLinks, SlotMove};
 
 pub struct PlaceHoldings {
     root: Holdings,
-    links: PlaceLinks,
+    part: Option<Box<PlaceLinks>>,
 }
 
 impl PlaceHoldings {
@@ -13,45 +13,53 @@ impl PlaceHoldings {
     }
 
     pub fn referent(self, crossed: ReferenceKind) -> Self {
-        Self {
-            links: self.links.referent(crossed),
-            ..self
-        }
+        self.linked(|links| links.referent(crossed))
     }
 
     pub fn part(self, links: &SlotLinks) -> Self {
-        Self {
-            links: self.links.part(links),
-            ..self
-        }
+        self.linked(|place| place.part(links))
     }
 
     pub fn borrowed_when_read(self) -> Self {
+        self.linked(PlaceLinks::borrowed_when_read)
+    }
+
+    fn linked(self, link: impl FnOnce(PlaceLinks) -> PlaceLinks) -> Self {
+        if self.is_empty() {
+            return self;
+        }
+        let place = self.part.map_or_else(PlaceLinks::whole, |links| *links);
         Self {
-            links: self.links.borrowed_when_read(),
+            part: Some(Box::new(link(place))),
             ..self
         }
     }
 
     pub fn read(self) -> Holdings {
-        self.root.moved(&self.links.read())
+        match self.part {
+            Some(links) => self.root.moved(&links.read()),
+            None => self.root,
+        }
     }
 
     pub fn reference(self) -> Holdings {
-        self.root.moved(&self.links.reference())
+        match self.part {
+            Some(links) => self.root.moved(&links.reference()),
+            None => self.root,
+        }
     }
 
     pub fn borrowed(self) -> Holdings {
-        self.root.moved(&self.links.borrowed())
+        match self.part {
+            Some(links) => self.root.moved(&links.borrowed()),
+            None => self.root.moved(&SlotMove::INTO_A_REFERENCE.into()),
+        }
     }
 }
 
 impl From<Holdings> for PlaceHoldings {
     fn from(root: Holdings) -> Self {
-        Self {
-            root,
-            links: PlaceLinks::whole(),
-        }
+        Self { root, part: None }
     }
 }
 

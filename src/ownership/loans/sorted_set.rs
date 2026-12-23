@@ -11,6 +11,9 @@ impl<T> Default for SortedSet<T> {
 
 impl<T: Ord + Copy> SortedSet<T> {
     pub fn insert(&mut self, item: T) {
+        if self.items.is_empty() {
+            self.items.reserve_exact(1);
+        }
         if let Err(position) = self.items.binary_search(&item) {
             self.items.insert(position, item);
         }

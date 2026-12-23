@@ -13,6 +13,7 @@ use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
+use super::place_holdings::PlaceHoldings;
 use super::place_walk::PlaceWalk;
 use super::point_id::PointId;
 use super::walked::Walked;
@@ -57,7 +58,7 @@ impl<'w> BodyWalk<'w> {
             .map(|position| self.links_to_an_item(&site, position, item))
             .collect();
         let (_, passed) = CallWalk::new(&mut self, site).passed(PointId::ENTRY);
-        let beside = (passed.iter().zip(&links).enumerate())
+        let beside = (passed.into_iter().zip(&links).enumerate())
             .filter(|(position, _)| *position != closure)
             .map(|(_, (passed, links))| passed.all().moved(links))
             .fold(Holdings::default(), Holdings::merged);
@@ -142,7 +143,7 @@ impl<'w> BodyWalk<'w> {
     fn field_read(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = PlaceWalk::new(self).walk(expr, at);
         let fields = self.rules.fields();
-        let held = if expr.ty.is_reference() && !fields.copies_a_reference(expr) {
+        let held = if self.reborrows(expr, &walked.held) {
             walked.held.reference()
         } else {
             walked.held.read()
@@ -158,6 +159,10 @@ impl<'w> BodyWalk<'w> {
             }
             None => read,
         }
+    }
+
+    fn reborrows(&self, read: &TypedExpr, held: &PlaceHoldings) -> bool {
+        read.ty.is_reference() && !held.is_empty() && !self.rules.fields().copies_a_reference(read)
     }
 
     fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {
@@ -206,21 +211,27 @@ impl<'w> BodyWalk<'w> {
         (matched, held): (&Type, &Holdings),
         at: PointId,
     ) {
-        if held.is_empty() {
+        if held.is_empty() || !self.binds_a_borrow(pattern) {
+            let nothing = Holdings::default();
             for binder in pattern.binders() {
-                self.builder.define(at, binder, held);
+                self.builder.define(at, binder, &nothing);
             }
             return;
         }
         for (binder, links) in PatternLinks::new(self.rules.fields().parts()).of(pattern, matched) {
             let kept = self.rules.kept_borrows();
             let bound = if kept.part_keeps_every_borrow(&binder.ty, matched) {
-                held.moved(&links)
+                held.clone().moved(&links)
             } else {
                 Holdings::default()
             };
             self.builder.define(at, binder, &bound);
         }
+    }
+
+    fn binds_a_borrow(&self, pattern: &TypedPattern) -> bool {
+        let holding = self.rules.borrow_holding_types();
+        (pattern.binders().into_iter()).any(|binder| holding.include(&binder.ty))
     }
 
     fn moved_by(&self, arm: &'w TypedArm, scrutinee: &'w TypedExpr) -> Option<LoanPlace> {

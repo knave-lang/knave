@@ -71,7 +71,7 @@ impl<'c> CallSite<'c> {
             .map(|closure| Holdings::from(HeldRole::CallResult.of(*closure)))
             .fold(Holdings::default(), Holdings::merged);
         let held = passed
-            .iter()
+            .into_iter()
             .enumerate()
             .filter_map(|(position, passed)| self.kept_by_result(position, passed))
             .fold(traced, Holdings::merged);
@@ -83,7 +83,7 @@ impl<'c> CallSite<'c> {
         }
     }
 
-    fn kept_by_result(&self, position: usize, passed: &PassedHoldings) -> Option<Holdings> {
+    fn kept_by_result(&self, position: usize, passed: PassedHoldings) -> Option<Holdings> {
         let held = match self.tie_at(position)? {
             PositionTie::HeldBeneath => passed.beneath(),
             PositionTie::LentOutermost => passed.all().moved(&SlotMove::TOP_ONLY.into()),

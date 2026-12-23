@@ -323,7 +323,7 @@ mod tests {
             let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
             let held = Holdings::from(HeldValue::of(self.source.binder("v").binding));
             let passed = passing.pass(PassedArgument::new(&argument, held.into()), &mut lender);
-            passed.all().values().next().is_some()
+            passed.received().values().next().is_some()
         }
 
         fn outcome(&self, local: &str, borrow: Borrow, parameter: Option<&Type>) -> Outcome {
@@ -362,8 +362,8 @@ mod tests {
             Outcome {
                 takes_the_place: passing.takes_the_place(),
                 accesses,
-                passes_a_loan: passed.all().loans().next().is_some(),
-                passes_its_own_holdings: passed.all().values().next().is_some(),
+                passes_a_loan: passed.received().loans().next().is_some(),
+                passes_its_own_holdings: passed.received().values().next().is_some(),
             }
         }
     }

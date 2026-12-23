@@ -2,19 +2,20 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
+use super::part_labels::PartLabels;
 use super::part_types::PartTypes;
-use crate::core::BindingId;
-use crate::types::{FieldPlace, Type, TypeDeclarations};
+use crate::core::{BindingId, FieldLabel};
+use crate::types::{FieldPlace, Type, TypeDeclarations, TypedExpr};
 
 pub struct UndividedValues<'a> {
     types: &'a TypeDeclarations,
     destroyed: &'a FxHashSet<BindingId>,
 }
 
-#[derive(Clone, Copy)]
 pub struct UndividedValue {
     pub owner: BindingId,
     pub depth: usize,
+    pub labels_inside: Vec<FieldLabel>,
 }
 
 impl<'a> UndividedValues<'a> {
@@ -29,16 +30,18 @@ impl<'a> UndividedValues<'a> {
     pub fn around_part(
         &self,
         place: &FieldPlace,
-        place_type: &Type,
+        read: &TypedExpr,
         part: &[Rc<str>],
     ) -> Option<UndividedValue> {
         if self.destroyed.is_empty() {
             return None;
         }
         self.around_place(place).or_else(|| {
-            let value = self.inside_place(place_type, part)?;
+            let value = self.inside_place(&read.ty, part)?;
+            let labels = PartLabels::new(self.types, read.span);
             Some(UndividedValue {
                 depth: place.path.len() + value.depth,
+                labels_inside: labels.along(&read.ty, &part[..value.depth]),
                 ..value
             })
         })
@@ -65,7 +68,11 @@ impl<'a> UndividedValues<'a> {
         let mut holder = whole.clone();
         for (depth, step) in steps.iter().enumerate() {
             if let Some(owner) = self.destroyed_type(&holder) {
-                return Some(UndividedValue { owner, depth });
+                return Some(UndividedValue {
+                    owner,
+                    depth,
+                    labels_inside: Vec::new(),
+                });
             }
             holder = part_at(&holder, step)?;
         }

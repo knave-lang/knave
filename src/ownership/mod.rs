@@ -109,6 +109,7 @@ mod owning_parameters;
 mod parameter_adjustments;
 mod parameter_owner;
 mod parameter_uses;
+mod part_labels;
 mod part_types;
 mod pending_diagnostic;
 mod place_arguments;

@@ -9,7 +9,7 @@ use super::owned_bindings::OwnedBindings;
 use super::part_types::PartTypes;
 use super::possible_copies::PossibleCopies;
 use super::undivided_values::UndividedValues;
-use crate::types::{CopyRules, FieldPlace, Type, TypedLambda};
+use crate::types::{CopyRules, FieldPlace, Type, TypedExpr, TypedLambda};
 
 #[derive(Clone, Copy)]
 pub(super) struct MovedCaptures<'a> {
@@ -90,7 +90,7 @@ impl<'a> MovedCaptures<'a> {
         fields
             .into_iter()
             .map(|field| {
-                let part = self.captured_whole_or_part(&place, &read.ty, field);
+                let part = self.captured_whole_or_part(&place, read, field);
                 MovedCapture::new(Rc::clone(&place), read, part)
             })
             .collect()
@@ -99,13 +99,13 @@ impl<'a> MovedCaptures<'a> {
     fn captured_whole_or_part(
         &self,
         place: &FieldPlace,
-        place_type: &Type,
+        read: &TypedExpr,
         field: FieldPath,
     ) -> CapturedPart {
-        let undivided = self.undivided.around_part(place, place_type, &field);
+        let undivided = self.undivided.around_part(place, read, &field);
         let names = place.path.iter().map(|label| label.name.clone());
         let mut path: FieldPath = names.chain(field).collect();
-        if let Some(value) = undivided {
+        if let Some(value) = &undivided {
             path.truncate(value.depth);
         }
         CapturedPart { path, undivided }

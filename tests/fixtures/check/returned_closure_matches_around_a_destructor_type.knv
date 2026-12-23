@@ -1,0 +1,53 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct garage
+  :car car
+  :tag string)
+
+(defstruct street
+  :places (pair garage int))
+
+(impl destructor car
+  (drop (self) (println "drop car")))
+
+(defn home ()
+  (->garage :car (->car :make (str "Leaf") :year 2019)
+            :tag (str "home")))
+
+(defn in-a-struct ()
+  (let (g (home)
+        year (fn ()
+               (match g
+                 ((garage :car (car :make "Leaf" :year y)) y)
+                 (_ 0))))
+    (println (:tag g))
+    (println (:year (:car g)))
+    year))
+
+(defn in-a-pair ()
+  (let (p (pair (home) 1)
+        year (fn ()
+               (match p
+                 ((pair (garage :car (car :make "Leaf" :year y)) _) y)
+                 (_ 0))))
+    (println (second p))
+    (println (:year (:car (first p))))
+    year))
+
+(defn in-a-field ()
+  (let (s (->street :places (pair (home) 1))
+        year (fn ()
+               (match s
+                 ((street :places (pair _ 2)) 2)
+                 ((street :places (pair (garage :car (car :make "Leaf")) _))
+                  1)
+                 (_ 0))))
+    (println (:year (:car (first (:places s)))))
+    year))
+
+(defn main ()
+  (println ((in-a-struct)))
+  (println ((in-a-pair)))
+  (println ((in-a-field))))

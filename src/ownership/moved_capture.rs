@@ -35,13 +35,14 @@ impl<'l> MovedCapture<'l> {
         MoveSite::Captured {
             read: MovingRead::of(self.read),
             place: MovedPlace::of(&self.place, bindings).owned(),
-            whole: (self.part.undivided).map(|value| self.taken_whole(value, bindings)),
+            whole: (self.part.undivided.as_ref()).map(|value| self.taken_whole(value, bindings)),
         }
     }
 
-    fn taken_whole(&self, value: UndividedValue, bindings: &BindingArena) -> TakenWhole {
+    fn taken_whole(&self, value: &UndividedValue, bindings: &BindingArena) -> TakenWhole {
         let around: Vec<_> = (self.place.path.iter().copied())
             .take(value.depth)
+            .chain(&value.labels_inside)
             .collect();
         let taken = FieldPlace {
             path: around,

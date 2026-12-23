@@ -36,24 +36,16 @@ impl<'p> SharedLifetimes<'p> {
 
     fn span_the_result_of(&self, function: &TypedDefinition) -> bool {
         self.remembered(function.binding, || match &function.value.ty {
-            Type::Function(_, _, result) => self.span(&[result.as_ref()]),
+            Type::Function(_, _, result) => self.nest_as_written_in(result),
             _ => false,
         })
     }
 
     fn span_declared(&self, declared: BindingId) -> bool {
-        self.remembered(declared, || self.span(&self.stored_types(declared)))
-    }
-
-    fn span(&self, types: &[&Type]) -> bool {
-        let writes_lifetimes = types.iter().any(|ty| TypeLifetimes::of(ty).names_written());
-        let mut visiting = FxHashSet::default();
-        types.iter().any(|ty| {
-            if writes_lifetimes {
-                self.nest_as_written_in(ty)
-            } else {
-                self.nest_in(ty, &mut visiting)
-            }
+        self.remembered(declared, || {
+            self.stored_types(declared)
+                .into_iter()
+                .any(|stored| self.nest_as_written_in(stored))
         })
     }
 

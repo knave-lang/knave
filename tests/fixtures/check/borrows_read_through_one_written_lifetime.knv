@@ -7,6 +7,12 @@
 
 (struct (frame 'a) (view (ref 'a view)))
 
+(struct (gallery 'a)
+        (views (ref 'a (vec view))))
+
+(struct (row 'a)
+        (texts (vec (ref 'a (ref 'a str)))))
+
 (type first-of
   (where ('a)
     (fn ((ref 'a (vec (ref 'a str))))
@@ -30,7 +36,21 @@
         f (new frame (view (ref v))))
     (:text (:view f))))
 
+(defn through-a-hidden-lifetime-of-an-element (s)
+  (let (views (vec (new view
+                     (text (trim s))
+                     (tags (vec 1))))
+        g (new gallery (views (ref views))))
+    (:text (at (:views g) 0))))
+
+(defn through-an-element (s)
+  (let (t (trim s)
+        r (new row (texts (vec (ref t)))))
+    (deref (deref (at (:texts r) 0)))))
+
 (defn main ()
   (println (through-a-function " a"))
   (println (through-a-struct " b"))
-  (println (through-a-hidden-lifetime " c")))
+  (println (through-a-hidden-lifetime " c"))
+  (println (through-a-hidden-lifetime-of-an-element " d"))
+  (println (through-an-element " e")))

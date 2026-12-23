@@ -1,0 +1,62 @@
+(defenum light
+  red
+  green)
+
+(defstruct board
+  :lights (ref (slice light)))
+
+(defenum panel
+  (lit (ref (slice light)))
+  dark)
+
+(type count-lights
+  (fn ((ref (slice light))) int))
+
+(defn count-lights (lights) (len lights))
+
+(type count-held
+  (fn ((option (ref (slice light)))) int))
+
+(defn count-held (lights)
+  (match lights
+    ((some listed) (len listed))
+    (none 0)))
+
+(def held-lights (some (cases light)))
+
+(defn choose (on)
+  (if on (some (cases light)) none))
+
+(defn matched (level)
+  (match level
+    (0 (cases light))
+    (_ (cases light))))
+
+(defn coerced ()
+  (println (count-lights (cases light)))
+  (println (count-held (some (cases light))))
+  (let (shown (->board (cases light))
+        lit (panel/lit (cases light)))
+    (println (len (:lights shown)))
+    (match lit
+      ((panel/lit lights) (println (len lights)))
+      (panel/dark (println 0))))
+  (for-each (cases light) prn))
+
+(defn cast ()
+  (prn (cases light))
+  (let (lights (cases light)
+        held (some (cases light)))
+    (prn (clone lights))
+    (println (count-held held)))
+  (let (matching (match 1
+                   (1 (cases light))
+                   (_ (cases light))))
+    (prn matching)))
+
+(defn main ()
+  (coerced)
+  (cast)
+  (println (count-held held-lights))
+  (println (count-held (choose true)))
+  (println (len (matched 0))))

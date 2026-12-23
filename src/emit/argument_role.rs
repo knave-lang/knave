@@ -17,17 +17,21 @@ impl ArgumentRole {
     const METHOD_CALL_OPENERS: [char; 2] = ['(', ':'];
 
     pub(super) fn receiving(member: &str) -> Self {
-        let name = member.strip_prefix('.').unwrap_or(member);
-        let after_name = name
-            .trim_start_matches(|character: char| character.is_alphanumeric() || character == '_');
-        if after_name
-            .trim_start()
-            .starts_with(Self::METHOD_CALL_OPENERS)
-        {
+        if Self::method_name(member).is_some() {
             ArgumentRole::Receiver
         } else {
             ArgumentRole::FieldOwner
         }
+    }
+
+    pub(super) fn method_name(member: &str) -> Option<&str> {
+        let member = member.strip_prefix('.')?;
+        let after_name = member
+            .trim_start_matches(|character: char| character.is_alphanumeric() || character == '_');
+        after_name
+            .trim_start()
+            .starts_with(Self::METHOD_CALL_OPENERS)
+            .then(|| &member[..member.len() - after_name.len()])
     }
 
     pub(super) fn reads_a_member(self) -> bool {

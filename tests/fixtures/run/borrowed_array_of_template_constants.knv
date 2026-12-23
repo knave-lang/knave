@@ -1,0 +1,24 @@
+(def one
+  (rust "&[{0}]"
+    (where ('a a)
+      (fn (a) (ref 'a (slice a))))))
+
+(def pick
+  (rust "&[{0}, {1}]"
+    (where ('a a)
+      (fn (a a) (ref 'a (slice a))))))
+
+(def primes
+  (rust "&[2, 3, 5]" (ref (slice int))))
+
+(def origin (rust "(1, 2)" (pair int int)))
+
+(def count (rust "1" int))
+
+(defn main ()
+  (let (rows (one primes))
+    (println (len rows)))
+  (let (points (one origin))
+    (println (len points)))
+  (let (counts (pick (some count) none))
+    (println (len counts))))

@@ -1,0 +1,7 @@
+(defn wrap (f)
+  (let (once (fn () (f))
+        again (fn () (+ 1 (f))))
+    (fn () (+ (once) (again)))))
+
+(defn main ()
+  (println ((wrap (fn () 2)))))

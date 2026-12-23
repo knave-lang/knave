@@ -2,7 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::lambda_address::LambdaAddress;
 use super::returning::Returning;
-use crate::types::{TypedExpr, TypedExprKind, TypedProgram};
+use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LambdaNesting<'p> {
     lambdas: Vec<Returning<'p>>,
@@ -27,6 +27,17 @@ impl<'p> LambdaNesting<'p> {
 
     pub fn lambdas(&self) -> impl Iterator<Item = Returning<'p>> + '_ {
         self.lambdas.iter().copied()
+    }
+
+    pub fn outermost_around(&self, lambda: &'p TypedLambda) -> &'p TypedLambda {
+        let mut outermost = LambdaAddress::of(lambda);
+        while let Some(parent) = self.parents.get(&outermost) {
+            outermost = *parent;
+        }
+        self.lambdas()
+            .map(|returning| returning.lambda())
+            .find(|candidate| LambdaAddress::of(candidate) == outermost)
+            .unwrap_or(lambda)
     }
 
     pub fn ancestors_of(&self, marked: &FxHashSet<LambdaAddress>) -> FxHashSet<LambdaAddress> {

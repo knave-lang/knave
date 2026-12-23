@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/cases_of_imported_enum.knv
+---
+hue/crimson
+hue/teal
+hue/ochre
+finish/matte
+finish/gloss

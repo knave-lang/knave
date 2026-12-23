@@ -1,0 +1,56 @@
+(use code symbol)
+
+(defenum light
+  "A traffic light."
+  red
+  (amber)
+  green)
+
+(defenum never)
+
+(defenum order-side
+  (rust "std::cmp::Ordering")
+  less
+  equal
+  greater)
+
+(defmacro defswitch (name)
+  (template (do
+              (defstruct lever
+                :height int)
+              (defenum other unused)
+              (defenum (unquote name)
+                on
+                off))))
+
+(defswitch switch)
+
+(defmacro defstate (name)
+  (template (defenum (unquote (symbol name name "-state"))
+              open
+              shut)))
+
+(defstate door)
+
+(def all-lights (cases light))
+
+(defn returned-lights () (cases light))
+
+(defn no-values () (cases never))
+
+(defn main ()
+  (for-each (cases light) prn)
+  (prn (collect (copied all-lights)))
+  (prn (collect (copied (returned-lights))))
+  (let (light 3)
+    (prn (pair light (len (cases light)))))
+  (for-each (cases switch) prn)
+  (for-each (cases door-state) prn)
+  (prn (len (cases order-side)))
+  (prn (len (cases never)))
+  (prn (len (no-values)))
+  (prn (len (cases season))))
+
+(defenum season
+  spring
+  summer)

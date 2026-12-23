@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closures_call_one_function_parameter.knv
+---
+error[L0501]: use of moved value `f`
+ --> check/returned_closures_call_one_function_parameter.knv:3:28
+  |
+2 |   (let (once (fn () (f))
+  |                      - value moved here
+3 |         again (fn () (+ 1 (f))))
+  |                            ^ value used here after it moved
+  |
+  = note: the closure that uses `f` first leaves the function with its result, so it takes `f` when it is made
+  = help: use `f` in only one closure
+  = note: run `knave doc L0501` for an explanation

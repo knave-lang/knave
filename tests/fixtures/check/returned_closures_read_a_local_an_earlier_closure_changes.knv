@@ -1,0 +1,12 @@
+(defn called-directly (x)
+  (let (n 1
+        name (str x)
+        bump (fn () (set! n (+ n 1)))
+        a (fn () (+ n (len name)))
+        b (fn () (* 2 (len name))))
+    (bump)
+    (println n)
+    (fn () (+ (a) (b)))))
+
+(defn main ()
+  (println ((called-directly "abc"))))

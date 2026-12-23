@@ -1,0 +1,28 @@
+(defenum wrap (only int string))
+
+(defn by-an-earlier-match ((w wrap))
+  (let (text (match w ((only _ s) s)))
+    (println (match w ((only _ s) (len s))))
+    text))
+
+(defn by-a-returned-closure ((p (pair string int)))
+  (let (test (fn () (match p ((pair "a" _) 7) (_ 9))))
+    (println (match p ((pair "b" 1) 3) (_ 9)))
+    test))
+
+(defn in-one-part ((p (pair int string)))
+  (let (text (second p))
+    (println (match p ((pair 1 _) 1) (_ 2)))
+    text))
+
+(defn in-a-part-set-again ((p (pair int string)))
+  (let (text (second p))
+    (set! (second p) (str "new"))
+    (println (len (second p)))
+    text))
+
+(defn main ()
+  (println (by-an-earlier-match (wrap/only 1 (str "a"))))
+  (println ((by-a-returned-closure (pair (str "a") 3))))
+  (println (in-one-part (pair 1 (str "a"))))
+  (println (in-a-part-set-again (pair 1 (str "a")))))

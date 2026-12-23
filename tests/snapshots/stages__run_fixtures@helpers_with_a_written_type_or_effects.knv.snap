@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/helpers_with_a_written_type_or_effects.knv
+---
+9
+9
+9
+9
+first
+abc
+third
+fourth
+fifth
+11
+6
+9

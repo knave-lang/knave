@@ -1,0 +1,109 @@
+(use prelude/macros map-list template)
+(use prelude/internal/macros scoped-form)
+
+(use prelude/internal/definer-parts after-rust-clause
+                                    head-name headed-by?)
+
+(use prelude/internal/enum-definition noted-cases-key)
+
+(use code concat drop empty? expand-call fail first len list
+          list? module-notes nth number-lt prepend rest
+          same-binding? string symbol symbol? take
+          type-definition-call type-definition-symbol
+          value-eq)
+
+(export case-values enum-definitions)
+
+(def enum-definitions
+  (fn (enum-name)
+    (if (symbol? enum-name)
+      (definitions-of enum-name
+                      (module-notes (type-definition-symbol enum-name "cases")
+                                    (noted-cases-key enum-name)))
+      (list))))
+
+(def definitions-of
+  (fn (enum-name definitions)
+    (if (empty? definitions)
+      (list)
+      (if (same-binding? (first (first definitions)) enum-name)
+        (take definitions 1)
+        (recur enum-name (rest definitions))))))
+
+(def case-values
+  (fn (enum-name definition)
+    (map-list (rest definition)
+      (fn (case) (case-value enum-name definition case)))))
+
+(def case-value
+  (fn (enum-name definition case)
+    (if (has-fields? case)
+      (case-with-fields enum-name definition case)
+      (symbol enum-name enum-name "/" (head-name case)))))
+
+(def has-fields?
+  (fn (case)
+    (if (list? case)
+      (number-lt 1 (len case))
+      false)))
+
+(def case-with-fields
+  (fn (enum-name definition case)
+    (fail (string "`cases` cannot list `" enum-name
+                  "`, because its case `"
+                  (head-name case)
+                  "` carries fields")
+      enum-name
+      (string "write the `" enum-name
+              "` values you need by hand, as the items of a `vec`")
+      (template (:code cases-with-fields
+                       :label "this enum has a case with fields"
+                       :earlier (unquote (written-name enum-name definition))
+                       :earlier-label "this case carries fields")))))
+
+(def written-name
+  (fn (enum-name definition)
+    (local context (type-definition-symbol enum-name "cases"))
+    (local calls
+      (scoped-form context (type-definition-call enum-name)))
+    (local written (written-definition definition calls))
+    (head-name (first-case-with-fields (rest written)))))
+
+(def first-case-with-fields
+  (fn (cases)
+    (if (has-fields? (first cases))
+      (first cases)
+      (recur (rest cases)))))
+
+(def written-definition
+  (fn (definition forms)
+    (if (empty? forms)
+      definition
+      (if (defines? (first forms) definition)
+        (enum-definition-of (first forms))
+        (recur definition
+               (concat (produced-forms (first forms))
+                       (rest forms)))))))
+
+(def defines?
+  (fn (form definition)
+    (if (names-an-enum? form)
+      (value-eq (enum-definition-of form) definition)
+      false)))
+
+(def names-an-enum?
+  (fn (form)
+    (if (headed-by? form "enum")
+      (number-lt 1 (len form))
+      false)))
+
+(def enum-definition-of
+  (fn (form)
+    (prepend (head-name (nth form 1))
+             (after-rust-clause (drop form 2)))))
+
+(def produced-forms
+  (fn (form)
+    (if (headed-by? form "do")
+      (rest form)
+      (expand-call form))))

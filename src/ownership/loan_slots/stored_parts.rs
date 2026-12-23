@@ -1,13 +1,14 @@
-use crate::core::{BindingId, FieldLabel, FieldSpelling};
-use crate::types::{StructTable, Type};
+use crate::core::{BindingId, FieldLabel};
+use crate::ownership::part_types::PartTypes;
+use crate::types::{Type, TypeDeclarations};
 
 pub struct StoredParts<'r> {
-    structs: &'r StructTable,
+    types: &'r TypeDeclarations,
 }
 
 impl<'r> StoredParts<'r> {
-    pub fn new(structs: &'r StructTable) -> Self {
-        Self { structs }
+    pub fn new(types: &'r TypeDeclarations) -> Self {
+        Self { types }
     }
 
     pub fn are_references_in(&self, owner: &Type, label: &FieldLabel) -> bool {
@@ -20,7 +21,10 @@ impl<'r> StoredParts<'r> {
     }
 
     pub fn struct_behind(&self, owner: &Type) -> Option<BindingId> {
-        self.structs.behind(owner).map(|found| found.binding)
+        self.types
+            .structs()
+            .behind(owner)
+            .map(|found| found.binding)
     }
 
     pub fn behind_references(ty: &Type) -> &Type {
@@ -31,21 +35,6 @@ impl<'r> StoredParts<'r> {
     }
 
     fn stored_part<'t>(&'t self, owner: &'t Type, label: &FieldLabel) -> Option<&'t Type> {
-        match (label.spelling, Self::behind_references(owner)) {
-            (FieldSpelling::Pair(position), Type::Named(_, parts)) => position.part_of(parts),
-            _ => self.stored_field(owner, &label.name),
-        }
-    }
-
-    fn stored_field<'t>(&'t self, owner: &'t Type, field: &str) -> Option<&'t Type> {
-        let found = self.structs.behind(owner)?;
-        match found.definition.field(field)? {
-            Type::Generic(generic) => {
-                let position = (found.definition.params.iter())
-                    .position(|parameter| parameter.id == *generic)?;
-                found.arguments.get(position)
-            }
-            declared => Some(declared),
-        }
+        PartTypes::new(self.types).declared_at(Self::behind_references(owner), label)
     }
 }

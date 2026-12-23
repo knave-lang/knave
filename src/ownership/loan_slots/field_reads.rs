@@ -19,7 +19,7 @@ impl<'p> FieldReads<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             parts: PartLinks::new(program),
-            stored: StoredParts::new(program.declarations.types().structs()),
+            stored: StoredParts::new(program.declarations.types()),
         }
     }
 

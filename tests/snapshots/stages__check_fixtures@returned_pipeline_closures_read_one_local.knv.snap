@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_pipeline_closures_read_one_local.knv
+---
+error[L0501]: use of moved value `start`
+ --> check/returned_pipeline_closures_read_one_local.knv:5:40
+  |
+4 |            (fn (name) (> (len name) (len start))))
+  |                                          ----- value moved here
+5 |          (fn (name) (+ (len name) (len start))))))
+  |                                        ^^^^^ value used here after it moved
+  |
+  = note: the closure that uses `start` first leaves the function with its result, so it takes `start` when it is made
+  = help: bind `(clone start)` to a local before the closure, and read that local in the closure
+  = note: run `knave doc L0501` for an explanation

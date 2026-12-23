@@ -20,9 +20,7 @@ impl ParameterPasses {
     ) -> Self {
         let unwritten = (search.parameters()).filter(|parameter| !written.contains_key(parameter));
         let carried = CarriedClosures::of(search.uses(), unwritten);
-        let graph = PassGraph::of(search.uses(), |parameter| {
-            !written.contains_key(&parameter) && !carried.contains(parameter)
-        });
+        let graph = PassGraph::of(search.uses(), |parameter| !written.contains_key(&parameter));
         Self {
             carried,
             graph,

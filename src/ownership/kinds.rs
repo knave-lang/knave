@@ -852,7 +852,7 @@ impl<'a> ClosureKinds<'a> {
             uses.repeat(uses.counts().clone());
         }
         for param in &params {
-            if self.written_parameter_kinds.contains_key(param) || self.carried.contains(*param) {
+            if self.written_parameter_kinds.contains_key(param) {
                 continue;
             }
             uses.require_in(required, *param);

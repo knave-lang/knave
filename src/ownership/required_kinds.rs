@@ -38,7 +38,6 @@ impl RequiredKinds {
 
     pub(super) fn sharing_cycles(mut self, passes: &PassGraph) -> Self {
         passes.share_cycle_kinds(&mut self.kinds);
-        passes.share_kept(&mut self.kept);
         self
     }
 

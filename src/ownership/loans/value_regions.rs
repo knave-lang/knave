@@ -34,12 +34,31 @@ impl<'w> ValueRegions<'w> {
     }
 
     pub fn flow_into(&mut self, binding: BindingId, held: &Holdings) {
-        self.loans.entry(binding).or_default().extend(held.loans());
+        self.hold(binding, held);
         self.sources
             .entry(binding)
             .or_default()
             .extend(held.values());
         self.captures.extend(held.captures());
+    }
+
+    pub fn hold(&mut self, binding: BindingId, held: &Holdings) {
+        self.loans.entry(binding).or_default().extend(held.loans());
+    }
+
+    pub fn defines(&self, binding: BindingId) -> bool {
+        self.sources.contains_key(&binding)
+    }
+
+    pub fn captured(&self, returned: &Holdings) -> BTreeSet<BindingId> {
+        self.sources
+            .values()
+            .flatten()
+            .copied()
+            .chain(returned.values())
+            .map(|value| value.binding())
+            .filter(|binding| !self.defines(*binding))
+            .collect()
     }
 
     pub fn resolved(mut self) -> Self {

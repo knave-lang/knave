@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/changed_vector_captured_by_a_callback.knv
+---
+error[L0518]: `names` changes while `picked` still borrows it
+ --> check/changed_vector_captured_by_a_callback.knv:7:12
+  |
+6 |                                (fn (index) (at names (deref index)))))))
+  |                                                ----- `picked` borrows `names` here
+7 |     (push! names (str "b"))
+  |            ^^^^^ `names` changes here
+8 |     (println (len picked) (len names))))
+  |                   ------ `picked` is used here, after the change
+  |
+  = help: finish using `picked` before changing `names`, or copy what you need out of `names` first
+  = note: run `knave doc L0518` for an explanation

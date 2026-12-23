@@ -1,12 +1,14 @@
 use super::body_builder::BodyBuilder;
 use super::call_result::CallResult;
 use super::call_site::CallSite;
+use super::callback_items::CallbackItems;
 use super::followed_calls::FollowedCalls;
 use super::holdings::Holdings;
 use super::item_reads::ItemReads;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
+use super::probed_value::ProbedValue;
 use crate::types::{Type, TypedExpr};
 
 pub struct FunctionReads<'w> {
@@ -34,11 +36,13 @@ impl<'w> FunctionReads<'w> {
     fn returned_by(&self, callback: &'w TypedExpr, parameters: usize) -> ItemReads {
         let site = CallSite::new(callback, &[], self.rules);
         let mut builder = BodyBuilder::from(self.rules.shapes());
-        let probes = ItemReads::probes(&mut builder.lender(PointId::ENTRY));
+        let probes = builder
+            .lender(PointId::ENTRY)
+            .lend_probes(ProbedValue::Item);
         let passed = (0..parameters)
             .map(|_| PassedHoldings::kept(probes.clone()))
             .collect();
-        let items = ItemReads::whole();
+        let items = CallbackItems::from(ItemReads::whole());
         let held = CallResult::new(&site, self.rules).holdings(passed, &items, builder.changes());
         let held = site.kept_by_the_result(held, Holdings::default());
         let facts = builder.into_facts(held, Vec::new());

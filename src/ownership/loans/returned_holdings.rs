@@ -1,6 +1,6 @@
+use super::callback_items::CallbackItems;
 use super::changed_holdings::ChangedHoldings;
 use super::holdings::{Holdings, LazyItems};
-use super::item_reads::ItemReads;
 use super::kept_captures::KeptCaptures;
 use super::layer_changes::LayerChanges;
 use super::passed_holdings::PassedHoldings;
@@ -8,12 +8,12 @@ use super::returned_from::{ResultHolder, ReturnedFrom, UnnamedLoans};
 use crate::types::PositionTie;
 
 pub struct ReturnedHoldings<'c, 'w> {
-    items: &'c ItemReads,
+    items: &'c CallbackItems,
     changes: &'c mut LayerChanges<'w>,
 }
 
 impl<'c, 'w> ReturnedHoldings<'c, 'w> {
-    pub fn new(items: &'c ItemReads, changes: &'c mut LayerChanges<'w>) -> Self {
+    pub fn new(items: &'c CallbackItems, changes: &'c mut LayerChanges<'w>) -> Self {
         Self { items, changes }
     }
 

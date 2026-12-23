@@ -22,6 +22,7 @@ use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::matched_value::MatchedValue;
 use super::point_id::PointId;
+use super::probed_value::ProbedValue;
 use super::walk_rules::WalkRules;
 use super::walked::Walked;
 use crate::types::{
@@ -174,7 +175,10 @@ impl<'w> BodyWalk<'w> {
             followed_calls: Some(FollowedCalls::default()),
             ..Self::holding(self.rules, self.holding)
         };
-        let probes = ItemReads::probes(&mut walk.builder.lender(PointId::ENTRY));
+        let probes = walk
+            .builder
+            .lender(PointId::ENTRY)
+            .lend_probes(ProbedValue::Item);
         for parameter in &lambda.params {
             let changes = walk.builder.changes();
             let item = closure
@@ -185,6 +189,7 @@ impl<'w> BodyWalk<'w> {
         let coerced_layers = ItemCallback::new(lambda).coerced_layers();
         let kept = closure.kept_whole(self.rules.result_ties());
         let returned = walk.block(&lambda.body, PointId::ENTRY).held.merged(kept);
+        walk.builder.probe_captures(&returned);
         let calls = walk.followed_calls.take().unwrap_or_default();
         let facts = walk.builder.into_facts(returned, walk.closures);
         ItemReads::of_probes(&facts, &calls).beneath(coerced_layers)

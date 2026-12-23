@@ -1,11 +1,11 @@
 use super::loan::Loan;
-use super::loan_depth::LoanDepth;
+use super::probed_value::ProbedLayer;
 use crate::types::TypedExpr;
 
 pub enum RecordedLoan<'w> {
     Place(Loan),
     Temporary(&'w TypedExpr),
-    Probe(LoanDepth),
+    Probe(ProbedLayer),
 }
 
 impl RecordedLoan<'_> {

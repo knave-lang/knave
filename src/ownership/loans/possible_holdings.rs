@@ -1,6 +1,7 @@
 use super::argument_rules::ArgumentRules;
 use super::borrowed_value::BorrowedValue;
 use super::call_result::CallResult;
+use super::callback_items::CallbackItems;
 use super::called_holdings::CalledHoldings;
 use super::changed_holdings::ChangedHoldings;
 use super::collapsed_onto::CollapsedOntoOneReference;
@@ -88,7 +89,9 @@ impl HoldingRules for PossibleHoldings {
         call: CalledHoldings<'_, 'w>,
     ) -> Holdings {
         let result = CallResult::new(call.site, walk.rules());
-        let items = result.item_reads(walk);
+        let reads = result.item_reads(walk);
+        let captured = reads.captured().held_at(call.at, walk.builder());
+        let items = CallbackItems::new(reads, captured);
         let held = result.holdings(call.passed, &items, walk.builder().changes());
         call.site.kept_by_the_result(held, call.callee)
     }

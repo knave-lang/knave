@@ -1,0 +1,52 @@
+(defn picked ()
+  (let (names (vec (str "first") (str "second"))
+        order (vec 1 0))
+    (collect (map order
+               (fn (index) (at names (deref index)))))))
+
+(defn viewed (text)
+  (let (owned (str text "!")
+        words (vec text))
+    (collect (map words (fn (word) (as-str owned))))))
+
+(defn already-borrowed (text)
+  (let (owned (str text "!")
+        view (as-str owned)
+        words (vec text))
+    (collect (map words (fn (word) view)))))
+
+(defn found (text)
+  (let (owned (str text "!")
+        words (vec "a"))
+    (unwrap (find (map words (fn (word) (as-str owned)))
+              (fn (view) true)))))
+
+(defn largest (text)
+  (let (owned (str text "!")
+        words (vec "a"))
+    (unwrap (max (map words (fn (word) (as-str owned)))))))
+
+(defn through-a-bound-closure (text)
+  (let (owned (str text "!")
+        words (vec "a")
+        view (fn (word) (as-str owned)))
+    (collect (map words (fn (word) (view word))))))
+
+(defn through-a-nested-callback ((words (ref (vec (ref str)))) text)
+  (let (owned (str text "!")
+        others (vec "b"))
+    (collect (map words
+               (fn (word)
+                 (unwrap (max (map others (fn (other) (as-str owned))))))))))
+
+(defn main ()
+  (println (len (the (vec (ref string)) (picked)))
+           (len (the (vec (ref str)) (viewed "a")))
+           (len (the (vec (ref str))
+                     (already-borrowed "a")))
+           (found "a")
+           (largest "a")
+           (len (the (vec (ref str))
+                     (through-a-bound-closure "a")))
+           (len (the (vec (ref str))
+                     (through-a-nested-callback (vec "a") "a")))))

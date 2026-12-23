@@ -1,42 +1,74 @@
 use super::body_facts::BodyFacts;
+use super::captured_place::CapturedPlace;
+use super::captured_reads::CapturedReads;
 use super::changed_holdings::ChangedHoldings;
 use super::followed_calls::FollowedCalls;
 use super::holdings::{Holdings, LentByPlaces};
 use super::item_moves::ItemMoves;
 use super::layer_changes::LayerChanges;
-use super::lender::Lender;
 use super::loan_depth::LoanDepth;
+use super::probed_value::ProbedValue;
 use super::recorded_loan::RecordedLoan;
 
 #[derive(Default)]
 pub struct ItemReads {
     moves: ItemMoves,
+    captured: CapturedReads,
     any_of_a_place: bool,
 }
 
 impl ItemReads {
-    pub fn probes(lender: &mut Lender<'_, '_>) -> Holdings {
-        (0..LoanDepth::LAYERS)
-            .map(|depth| {
-                let probe = lender.lend_probe(LoanDepth::at(depth));
-                (0..depth).fold(Holdings::from(probe), |held, _| held.within())
-            })
-            .fold(Holdings::default(), Holdings::merged)
+    pub fn of_probes(callback: &BodyFacts<'_>, calls: &FollowedCalls) -> Self {
+        callback
+            .escapes()
+            .into_iter()
+            .flat_map(|(layer, loan)| layer.depths().depths().map(move |depth| (depth, loan)))
+            .map(|(depth, loan)| Self::of_escaped(loan, depth, callback))
+            .fold(
+                Self {
+                    any_of_a_place: calls.may_lose_the_item(),
+                    ..Self::default()
+                },
+                Self::merged,
+            )
     }
 
-    pub fn of_probes(callback: &BodyFacts<'_>, calls: &FollowedCalls) -> Self {
-        Self {
-            moves: callback
-                .escapes()
-                .into_iter()
-                .filter_map(|(layer, loan)| match loan {
-                    RecordedLoan::Probe(probed) => Some((*probed, layer.depths())),
-                    RecordedLoan::Place(_) | RecordedLoan::Temporary(_) => None,
-                })
-                .flat_map(|(probed, reached)| reached.depths().map(move |depth| (probed, depth)))
-                .collect(),
-            any_of_a_place: calls.may_lose_the_item(),
+    fn of_escaped(loan: &RecordedLoan<'_>, depth: LoanDepth, callback: &BodyFacts<'_>) -> Self {
+        match loan {
+            RecordedLoan::Probe(probed) => {
+                Self::of_probed(probed.value, ItemMoves::from_iter([(probed.depth, depth)]))
+            }
+            RecordedLoan::Place(loan) if callback.captures(loan.lending().lent().root()) => {
+                Self::capturing(CapturedReads::of_place(CapturedPlace {
+                    lending: loan.lending().clone(),
+                    depth,
+                }))
+            }
+            RecordedLoan::Place(_) | RecordedLoan::Temporary(_) => Self::default(),
         }
+    }
+
+    fn of_probed(value: ProbedValue, moves: ItemMoves) -> Self {
+        match value {
+            ProbedValue::Item => Self {
+                moves,
+                ..Self::default()
+            },
+            ProbedValue::Capture(captured) => {
+                Self::capturing(CapturedReads::of_value(captured, moves))
+            }
+        }
+    }
+
+    fn capturing(captured: CapturedReads) -> Self {
+        Self {
+            captured,
+            ..Self::default()
+        }
+    }
+
+    pub fn captured(&self) -> &CapturedReads {
+        &self.captured
     }
 
     pub fn whole() -> Self {
@@ -56,6 +88,7 @@ impl ItemReads {
     pub fn merged(self, other: Self) -> Self {
         Self {
             moves: self.moves.merged(other.moves),
+            captured: self.captured.merged(other.captured),
             any_of_a_place: self.any_of_a_place || other.any_of_a_place,
         }
     }

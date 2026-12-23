@@ -9,6 +9,7 @@ use super::loan_table::LoanTable;
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::point_id::PointId;
+use super::probed_value::ProbedValue;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 use crate::source::Span;
@@ -39,6 +40,15 @@ impl<'w> BodyBuilder<'w> {
     pub fn define(&mut self, point: PointId, binder: &TypedBinder, held: &Holdings) {
         self.graph.define(point, binder.binding);
         self.regions.flow_into(binder.binding, held);
+    }
+
+    pub fn probe_captures(&mut self, returned: &Holdings) {
+        for captured in self.regions.captured(returned) {
+            let probes = self
+                .lender(PointId::ENTRY)
+                .lend_probes(ProbedValue::Capture(captured));
+            self.regions.hold(captured, &probes);
+        }
     }
 
     pub fn lender(&mut self, point: PointId) -> Lender<'_, 'w> {

@@ -23,6 +23,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             site: &self.site,
             callee: called.held,
             passed,
+            at: called.end,
         });
         Walked::holding(called.end, held)
     }

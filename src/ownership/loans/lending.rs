@@ -6,11 +6,22 @@ use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use crate::source::Span;
 
+#[derive(Clone)]
 pub struct Lending {
     place: LoanPlace,
     kind: &'static dyn LoanKind,
     span: Span,
 }
+
+impl PartialEq for Lending {
+    fn eq(&self, other: &Self) -> bool {
+        self.place == other.place
+            && self.span == other.span
+            && self.kind.is_exclusive() == other.kind.is_exclusive()
+    }
+}
+
+impl Eq for Lending {}
 
 impl Lending {
     pub fn new(place: LoanPlace, kind: &'static dyn LoanKind, span: Span) -> Self {

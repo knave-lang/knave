@@ -1,8 +1,8 @@
 use super::lending::Lending;
 use super::loan::Loan;
-use super::loan_depth::LoanDepth;
 use super::loan_id::LoanId;
 use super::point_id::PointId;
+use super::probed_value::ProbedLayer;
 use super::recorded_loan::RecordedLoan;
 use crate::core::BindingId;
 use crate::types::TypedExpr;
@@ -23,8 +23,8 @@ impl<'w> LoanTable<'w> {
         id
     }
 
-    pub fn record_probe(&mut self, depth: LoanDepth) -> LoanId {
-        self.push(RecordedLoan::Probe(depth))
+    pub fn record_probe(&mut self, layer: ProbedLayer) -> LoanId {
+        self.push(RecordedLoan::Probe(layer))
     }
 
     fn push(&mut self, loan: RecordedLoan<'w>) -> LoanId {

@@ -1,0 +1,8 @@
+(defn main ()
+  (let (names (vec (str "a"))
+        order (vec 0)
+        picked (the (vec (ref string))
+                    (collect (map order
+                               (fn (index) (at names (deref index)))))))
+    (push! names (str "b"))
+    (println (len picked) (len names))))

@@ -1,4 +1,5 @@
 use super::call_site::CallSite;
+use super::callback_items::CallbackItems;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
 use super::item_reads::ItemReads;
@@ -45,7 +46,7 @@ impl<'c, 'w> CallResult<'c, 'w> {
     pub fn holdings(
         &self,
         passed: Vec<PassedHoldings>,
-        items: &ItemReads,
+        items: &CallbackItems,
         changes: &mut LayerChanges<'w>,
     ) -> Holdings {
         let mut returned = ReturnedHoldings::new(items, changes);

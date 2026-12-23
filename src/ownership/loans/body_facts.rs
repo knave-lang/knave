@@ -17,6 +17,7 @@ use super::recorded_loan::RecordedLoan;
 use super::result_loans::ResultLoans;
 use super::value_origins::ValueOrigins;
 use super::value_regions::ValueRegions;
+use crate::core::BindingId;
 
 struct LiveLoanFinder<'b> {
     loans: &'b LoanTable<'b>,
@@ -67,6 +68,10 @@ impl<'w> BodyFacts<'w> {
             .layers_of_holdings(&self.returned)
             .map(|(layer, loan)| (layer, self.loans.recorded(loan)))
             .collect()
+    }
+
+    pub fn captures(&self, binding: BindingId) -> bool {
+        !self.regions.defines(binding)
     }
 
     pub fn origins(&self) -> ValueOrigins<'_> {

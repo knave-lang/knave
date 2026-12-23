@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-source .github/macos/start-command.sh
 
 unmet_checks() {
   local commit=$1 ci_runs macos_runs

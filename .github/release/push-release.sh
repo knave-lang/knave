@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 shopt -s inherit_errexit
+source .github/release/refuse.sh
 source .github/release/version-commit.sh
 
 readonly MAXIMUM_ATTEMPTS=5

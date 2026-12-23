@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 shopt -s inherit_errexit
+source .github/macos/start-command.sh
 source .github/release/release-subject.sh
 source .github/release/passing-runs.sh
 source .github/release/refuse.sh
@@ -57,18 +58,18 @@ newest_passing_commit() {
 }
 
 require_unpublished_changes() {
-  local commit=$1 changes newer
+  local commit=$1 changes hint
   if git merge-base --is-ancestor "$commit" "$PUBLISHED"; then
     refuse "$commit holds nothing since $PUBLISHED."
   fi
   changes=$(unpublished_changes "$commit")
   if [[ -z $changes ]]; then
-    newer=$(newer_changes_without_a_pass)
-    refuse "$commit holds the same files as $PUBLISHED, apart from the version.$newer"
+    hint=$(hint_at_newer_changes)
+    refuse "$commit holds the same files as $PUBLISHED, apart from the version.$hint"
   fi
 }
 
-newer_changes_without_a_pass() {
+hint_at_newer_changes() {
   local head changes unmet
   head=$(git rev-parse origin/main)
   if is_release_commit "$head"; then

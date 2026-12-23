@@ -171,11 +171,25 @@ impl<'p> ResultTies<'p> {
     fn signature_lent(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {
         let lending = self.lending_parameters(lambda);
         let types: Vec<&Type> = lending.iter().map(|(_, ty)| *ty).collect();
+        let is_elided = !TypeLifetimes::of(result).names_written();
+        if is_elided && types.iter().any(|ty| self.hides_a_lifetime(ty)) {
+            return Vec::new();
+        }
         TemplateTies::lent_positions(&types, result)
             .unwrap_or_default()
             .into_iter()
             .map(|index| lending[index].0)
             .collect()
+    }
+
+    fn hides_a_lifetime(&self, ty: &Type) -> bool {
+        match ty {
+            Type::Named(named, _) if self.program.has_lifetime_parameter(*named) => true,
+            _ => ty
+                .parts()
+                .into_iter()
+                .any(|part| self.hides_a_lifetime(part)),
+        }
     }
 
     fn lending_parameters<'l>(&self, lambda: &'l TypedLambda) -> Vec<(usize, &'l Type)> {

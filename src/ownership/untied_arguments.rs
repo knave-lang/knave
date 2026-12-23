@@ -141,6 +141,12 @@ mod tests {
                 .expect("the source defines the name")
         }
 
+        fn carrying(signature: &str) -> Option<Vec<usize>> {
+            let source = format!("(def called (rust \"({{0}}, {{1}})\" {signature}))");
+            let fixture = Self::new(&source);
+            UntiedArguments::result_parts_that_carry(&fixture.definition("called").scheme, 0)
+        }
+
         fn untied(source: &str) -> Vec<usize> {
             let fixture = Self::new(source);
             let untied = UntiedArguments::new(fixture.typed.program())
@@ -217,5 +223,25 @@ mod tests {
         let written = "(where ('a 'b)
             (fn ((mut (vec (ref 'a str))) (ref 'a str) (ref 'b str)) (ref 'b str)))";
         assert!(UntiedFixture::untied_by_template(written).is_empty());
+    }
+
+    #[test]
+    fn a_bare_type_parameter_is_carried_by_the_parts_that_mention_it() {
+        let own = UntiedFixture::carrying("(where (a b) (fn (a b) (pair a b)))");
+        assert_eq!(own, Some(vec![0]));
+        let nested = UntiedFixture::carrying("(where (a b) (fn (a b) (pair b (vec a))))");
+        assert_eq!(nested, Some(vec![1]));
+    }
+
+    #[test]
+    fn a_parameter_that_may_link_to_another_part_is_carried_by_no_known_part() {
+        for signature in [
+            "(where (a b) (fn ((vec a) b) (pair (vec a) b)))",
+            "(where ('a a b) (fn (a (ref 'a b)) (pair a (ref 'a b))))",
+            "(where (a b) (fn (a (fn (a) b)) (pair a b)))",
+            "(where (a b) (fn (a b) a))",
+        ] {
+            assert_eq!(UntiedFixture::carrying(signature), None, "{signature}");
+        }
     }
 }

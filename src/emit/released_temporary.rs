@@ -3,7 +3,6 @@ use super::bound_names::BoundNames;
 use super::owner_rules::OwnerRules;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::written_type_call::WrittenTypeCall;
-use crate::core::ReferenceKind;
 use crate::ownership::PromotedConstants;
 use crate::types::{
     PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
@@ -49,7 +48,7 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         let Some(temporary) = path.last() else {
             return false;
         };
-        if self.leaves_constants_in_place() && self.is_borrowed_constant(path) {
+        if self.leaves_constants_in_place() && self.is_constant(temporary) {
             return true;
         }
         let is_spared =
@@ -61,16 +60,9 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         self.spared == SparedTemporaries::None || self.names.leave_constants_in_place()
     }
 
-    fn is_borrowed_constant(self, path: &[&TypedExpr]) -> bool {
-        let [.., lender, temporary] = path else {
-            return false;
-        };
-        let is_changed = matches!(
-            lender.kind,
-            TypedExprKind::Borrow(ReferenceKind::Mutable, _)
-        );
+    fn is_constant(self, temporary: &TypedExpr) -> bool {
         let constants = PromotedConstants::new(self.rules.program());
-        !is_changed && self.rules.drops_plainly(&temporary.ty) && constants.is_promoted(temporary)
+        self.rules.drops_plainly(&temporary.ty) && constants.is_promoted(temporary)
     }
 
     fn may_drop_with_effect(self, temporary: &TypedExpr) -> bool {
@@ -199,7 +191,7 @@ mod tests {
     use crate::emit::bound_names::BoundNames;
     use crate::emit::owner_rules::OwnerRules;
     use crate::emit::test_program::TestProgram;
-    use crate::types::{TypedExpr, TypedExprKind, TypedLambda};
+    use crate::types::{TypedBinder, TypedExpr, TypedExprKind, TypedLambda};
 
     struct ReleaseFixture {
         program: TestProgram,
@@ -250,6 +242,11 @@ mod tests {
             (type point-of (fn ((ref point)) (ref point)))
             (defn point-of (p) p)
             (defn constant () (local x (point-of (->point :x 1))) (:x x))
+            (defstruct loud :size int)
+            (impl destructor loud (drop (self) (println (:size self))))
+            (type loud-of (fn ((ref loud)) (ref loud)))
+            (defn loud-of (l) l)
+            (defn dropping-constant () (local x (loud-of (->loud :size 1))) (:size x))
             (defn unreached-local ()
               (local x (do (local f (peek (make-file))) (println (free f)) \"s\")) (len x))
             (defn reached-local ()
@@ -284,6 +281,21 @@ mod tests {
             let definition = self.program.last_let_value(function);
             let rules = OwnerRules::new(self.program.program(), &plan, definition);
             ReleasedTemporary::new(&rules, names).is_last_of(path)
+        }
+
+        fn used_binder(&self) -> &TypedBinder {
+            let call = self.program.last_let_value("used-argument");
+            let lambda = TypedLambda::inlinable_literal(TestProgram::callee(call));
+            &lambda.expect("the callee is a literal").params[0]
+        }
+
+        fn releases_constant(&self, function: &str, constant: &str, names: BoundNames<'_>) -> bool {
+            let call = self.program.last_let_value("used-argument");
+            let plan = self.program.plan();
+            let rules = OwnerRules::new(self.program.program(), &plan, call);
+            let value = self.program.last_let_value(function);
+            let path = self.path_to(value, constant);
+            ReleasedTemporary::new(&rules, names).is_last_of(&path)
         }
 
         fn path_to<'e>(&self, expr: &'e TypedExpr, temporary: &str) -> Vec<&'e TypedExpr> {
@@ -402,19 +414,36 @@ mod tests {
     }
 
     #[test]
-    fn a_constant_stays_in_place_for_a_pattern_and_an_escaping_borrow_alone() {
+    fn a_constant_stays_in_place_for_a_parameter() {
+        let fixture = ReleaseFixture::new();
+        let names = BoundNames::Parameter(fixture.used_binder());
+        let released = fixture.releases_constant("constant", "(->point :x 1)", names);
+        assert!(released);
+    }
+
+    #[test]
+    fn a_constant_that_a_local_borrows_gets_an_owner() {
+        let fixture = ReleaseFixture::new();
+        let names = BoundNames::Local(fixture.used_binder());
+        let released = fixture.releases_constant("constant", "(->point :x 1)", names);
+        assert!(!released);
+    }
+
+    #[test]
+    fn a_constant_of_an_escaping_borrow_stays_in_place() {
         let fixture = ReleaseFixture::new();
         let value = fixture.program.last_let_value("constant");
-        let path = fixture.path_to(value, "(->point :x 1)");
-        let call = fixture.program.last_let_value("used-argument");
-        let lambda = TypedLambda::inlinable_literal(TestProgram::callee(call));
-        let binder = &lambda.expect("the callee is a literal").params[0];
         let plan = fixture.program.plan();
-        let rules = OwnerRules::new(fixture.program.program(), &plan, call);
-        let kept_by = |names| ReleasedTemporary::new(&rules, names);
-        assert!(kept_by(BoundNames::Parameter(binder)).is_last_of(&path));
-        assert!(!kept_by(BoundNames::Local(binder)).is_last_of(&path));
-        let escaping = kept_by(BoundNames::Local(binder)).of_an_escaping_borrow();
-        assert!(escaping.is_last_of(&path));
+        let rules = OwnerRules::new(fixture.program.program(), &plan, value);
+        let released =
+            ReleasedTemporary::new(&rules, BoundNames::AlwaysUsed).of_an_escaping_borrow();
+        assert!(released.is_last_of(&fixture.path_to(value, "(->point :x 1)")));
+    }
+
+    #[test]
+    fn a_constant_that_drops_with_effect_gets_an_owner() {
+        let fixture = ReleaseFixture::new();
+        let names = BoundNames::Parameter(fixture.used_binder());
+        assert!(!fixture.releases_constant("dropping-constant", "(->loud :size 1)", names));
     }
 }

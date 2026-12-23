@@ -3,9 +3,29 @@
   (method count (fn (self) usize))
   (where (a) (iterator a)))
 
+(deftrait measure
+  (longer
+    (fn ((ref self)
+         (fn ((ref str)) (ref str))
+         (fn ((ref str)) (ref str)))
+      int)))
+
+(defstruct tool
+  :id i64)
+
+(impl measure tool
+  (longer (self first second)
+    (+ (len (first "k")) (len (second "k")))))
+
 (defn main ()
   (local own (str "a,b"))
   (local for-a-method
     (fn ((s (ref str))) (split s ",")))
   (println (the usize
-                (count (for-a-method (as-str own))))))
+                (count (for-a-method (as-str own)))))
+  (local beside-another-closure
+    (fn ((s (ref str))) s))
+  (local trimmed
+    (fn ((s (ref str))) (trim s)))
+  (println (longer (->tool 1) beside-another-closure trimmed))
+  (println (beside-another-closure (as-str own))))

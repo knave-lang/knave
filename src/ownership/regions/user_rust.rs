@@ -20,7 +20,9 @@ impl<'p> UserRust<'p> {
     pub(super) fn defines_template(&self, function: &TypedExpr) -> bool {
         match function.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
-                self.program.template_borrows.is_template(function) && self.writes(binding)
+                self.program.template_borrows.is_template(function)
+                    && self.writes(binding)
+                    && !self.declares_method(binding)
             }
             _ => false,
         }
@@ -30,6 +32,11 @@ impl<'p> UserRust<'p> {
         let written_in_knave = self.program.declarations.traits().definitions();
         !(written_in_knave.iter()).any(|definition| definition.binding == binding)
             && self.writes(binding)
+    }
+
+    fn declares_method(&self, binding: BindingId) -> bool {
+        let methods = self.program.declarations.traits().methods();
+        methods.trait_defining(binding).is_some()
     }
 
     pub(super) fn writes_template(&self, function: &TypedExpr) -> bool {

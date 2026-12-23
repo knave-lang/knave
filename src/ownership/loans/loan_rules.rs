@@ -53,16 +53,18 @@ impl<'p> LoanRules<'p> {
         UpdateBases::new(self.program.declarations.types().structs(), &self.copy)
     }
 
-    pub fn copied_parameters(&self) -> CopiedParameters<'_, 'p> {
-        CopiedParameters::new(self.program, &self.copy)
-    }
-
     pub fn stored_references(&self) -> StoredReferences<'_> {
         StoredReferences::new(self.program, self.kept.as_ref(), &self.one_lifetime)
     }
 
     pub fn borrow_holding_types(&self) -> &BorrowHoldingTypes<'p> {
         &self.borrow_holding
+    }
+}
+
+impl<'r, 'p> From<&'r LoanRules<'p>> for CopiedParameters<'r, 'p> {
+    fn from(rules: &'r LoanRules<'p>) -> Self {
+        Self::new(rules.program, &rules.copy)
     }
 }
 

@@ -12,7 +12,8 @@ use super::point_id::PointId;
 use super::scope_end::{Yielding, YieldingForm};
 use super::walked::Walked;
 use crate::core::BindingId;
-use crate::types::{TypedArgument, TypedBinder, TypedExprKind, TypedLambda, TypedLeaf};
+use crate::ownership::copied_parameters::CopiedParameters;
+use crate::types::{NextValue, TypedArgument, TypedBinder, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub struct LoopWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -113,7 +114,9 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
             .collect();
         let (point, mut passed) = self.passed(arguments, passings, at);
         let lent = (passed.iter_mut().zip(arguments).zip(parameters))
-            .filter(|((_, argument), parameter)| !argument.is_written_through(&parameter.ty))
+            .filter(|((_, argument), parameter)| {
+                !NextValue::new(argument, &parameter.ty).is_written_through()
+            })
             .map(|(lent, _)| lent);
         self.lend_temporaries(lent, point);
         self.define(point, parameters, passed);
@@ -155,7 +158,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
     fn define(&mut self, point: PointId, parameters: &[TypedBinder], passed: Vec<PassedHoldings>) {
         let rules = self.walk.rules();
         let holding = rules.borrow_holding_types();
-        let copied = rules.copied_parameters();
+        let copied = CopiedParameters::from(rules);
         for (parameter, passed) in parameters.iter().zip(passed) {
             let held = if holding.include(&parameter.ty) && !copied.include(parameter) {
                 passed.into_all()

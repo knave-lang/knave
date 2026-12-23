@@ -1,5 +1,5 @@
 use super::loan_place::{LoanPlace, RootTie};
-use crate::core::{BindingId, FieldLabel, ReferenceKind};
+use crate::core::{BindingId, FieldLabel};
 use crate::ownership::part_types::PartTypes;
 use crate::types::{Type, TypeDeclarations, TypedExpr, TypedExprKind, TypedStructExpr};
 
@@ -24,16 +24,6 @@ impl<'r> StoredParts<'r> {
     pub fn place_of(&self, read: &TypedExpr) -> Option<LoanPlace> {
         let place = LoanPlace::of(read)?;
         Some(if self.are_reached_through(read) {
-            place.tied(RootTie::Outlives)
-        } else {
-            place
-        })
-    }
-
-    pub fn place_behind(&self, kind: ReferenceKind, lent: &TypedExpr) -> Option<LoanPlace> {
-        let place = self.place_of(lent)?;
-        let reborrows = kind == ReferenceKind::Mutable && matches!(lent.ty, Type::Mut(..));
-        Some(if reborrows {
             place.tied(RootTie::Outlives)
         } else {
             place

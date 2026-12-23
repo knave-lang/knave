@@ -5,8 +5,8 @@ use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::type_context::TypeContext;
 use crate::types::{
-    SureArms, TailCalls, Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    NextValue, SureArms, TailCalls, Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem,
+    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
 };
 
 pub struct TailLoop {
@@ -60,7 +60,8 @@ impl TailLoop {
     }
 
     fn writes_through(&self, param: BindingId, argument: &TypedArgument) -> bool {
-        (self.param_types.get(&param)).is_some_and(|ty| argument.is_written_through(ty))
+        (self.param_types.get(&param))
+            .is_some_and(|ty| NextValue::new(argument, ty).is_written_through())
     }
 
     pub fn reassigns(&self, param: BindingId) -> bool {

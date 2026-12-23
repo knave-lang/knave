@@ -20,6 +20,7 @@ use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use super::walked_body::WalkedBody;
+use super::written_borrow::WrittenBorrow;
 use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;
 use crate::types::{
@@ -165,7 +166,7 @@ impl<'w> BodyWalk<'w> {
         let read = self.place_root(inner, at);
         let stored = self.rules().stored_references();
         let held = stored.held_by_a_borrow_of(inner, read.held);
-        match stored.parts().place_behind(kind, inner) {
+        match WrittenBorrow::new(kind, inner).place(stored.parts()) {
             Some(place) => {
                 let lending = Lending::new(place, <dyn LoanKind>::of(kind), inner.span);
                 self.lend(Walked::holding(read.end, held), lending)

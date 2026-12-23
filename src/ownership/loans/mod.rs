@@ -94,6 +94,7 @@ mod value_regions;
 mod value_use;
 mod walked;
 mod walked_body;
+mod written_borrow;
 
 pub use body_facts::BodyFacts;
 pub use body_walk::BodyWalk;

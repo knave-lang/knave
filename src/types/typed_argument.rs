@@ -61,10 +61,6 @@ impl TypedArgument {
         self.borrow = Borrow::None;
     }
 
-    pub fn is_written_through(&self, parameter: &Type) -> bool {
-        matches!(parameter, Type::Mut(..)) && !self.value.ty.is_reference()
-    }
-
     pub fn passes_local(&self, binding: BindingId) -> bool {
         let value = match &self.value.kind {
             TypedExprKind::Deref(copied) => copied,

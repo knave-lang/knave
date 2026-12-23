@@ -9,7 +9,7 @@ use super::passed_holdings::PassedHoldings;
 use super::stored_references::StoredReferences;
 use crate::core::ReferenceKind;
 use crate::source::Span;
-use crate::types::{Borrow, ChangedRoot, Type, TypedArgument};
+use crate::types::{Borrow, ChangedRoot, NextValue, Type, TypedArgument};
 
 pub trait Passing {
     fn takes_the_place(&self) -> bool;
@@ -62,7 +62,7 @@ impl dyn Passing {
         parameter: &Type,
         rules: &LoanRules<'_>,
     ) -> &'static dyn Passing {
-        if argument.is_written_through(parameter) {
+        if NextValue::new(argument, parameter).is_written_through() {
             <dyn Passing>::owned(argument, rules)
         } else {
             <dyn Passing>::of(argument, Some(parameter), rules)

@@ -1,5 +1,6 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
+use super::binder_sources::BinderSources;
 use crate::core::BindingId;
 use crate::ownership::regions::KeepingTypes;
 use crate::ownership::result_ties::ResultTies;
@@ -7,16 +8,14 @@ use crate::types::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedSt
 
 pub(super) struct LentRoots<'c, 'p> {
     ties: &'c ResultTies<'p>,
-    bound: FxHashMap<BindingId, &'p TypedExpr>,
+    sources: BinderSources<'p>,
 }
 
 impl<'c, 'p> LentRoots<'c, 'p> {
     pub(super) fn within(definition: &'p TypedDefinition, ties: &'c ResultTies<'p>) -> Self {
         Self {
             ties,
-            bound: (definition.value.let_bindings())
-                .map(|(binder, value)| (binder.binding, value))
-                .collect(),
+            sources: BinderSources::within(definition),
         }
     }
 
@@ -27,13 +26,13 @@ impl<'c, 'p> LentRoots<'c, 'p> {
             match &expr.kind {
                 TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                     if reached.insert(*binding) {
-                        pending.extend(self.bound.get(binding));
+                        pending.extend(self.sources.of(*binding));
                     }
                 }
                 _ => pending.extend(self.lenders_of(expr)),
             }
         }
-        reached.retain(|binding| !self.bound.contains_key(binding));
+        reached.retain(|binding| !self.sources.include(*binding));
         reached
     }
 

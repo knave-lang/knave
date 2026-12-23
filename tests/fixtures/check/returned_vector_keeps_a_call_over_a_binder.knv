@@ -1,0 +1,64 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn over-a-match-binder (o d)
+  (local found (vec (:make d)))
+  (match o
+    ((some c) (push! found (larger (:make c) (:make c))))
+    (none (do)))
+  found)
+
+(defn over-a-match-binder-in-a-closure (o d)
+  (local found (vec (:make d)))
+  (match o
+    ((some c)
+     (extend! found
+              (map (iter (vec 1 2))
+                (fn (_) (larger (:make c) (:make c))))))
+    (none (do)))
+  found)
+
+(defn over-an-item (cars d)
+  (local found (vec (:make d)))
+  (match (get cars 0)
+    ((some c) (push! found (larger (:make c) (:make c))))
+    (none (do)))
+  found)
+
+(defn over-each-item (cars d)
+  (local found (vec (:make d)))
+  (for-each (iter cars)
+    (fn (c)
+      (push! found
+             (larger (:make c) (:make c)))))
+  found)
+
+(defn over-a-branch (c d n)
+  (local same
+    (if (> n 0) (ref c) (ref d)))
+  (local found (vec))
+  (push! found
+         (larger (:make same) (:make same)))
+  found)
+
+(defn over-a-local-in-a-closure (c d)
+  (local same (ref c))
+  (local found (vec (:make d)))
+  (extend! found
+           (map (iter (vec 1 2))
+             (fn (_)
+               (larger (:make same) (:make same)))))
+  found)
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local d (->car :make (str "Bolt") :year 2021))
+  (println (len (over-a-local-in-a-closure c d))
+           (len (over-a-branch c d 1)))
+  (println (len (over-an-item (vec) d))
+           (len (over-each-item (vec) d)))
+  (println (len (over-a-match-binder none d))
+           (len (over-a-match-binder-in-a-closure none d))))

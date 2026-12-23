@@ -445,15 +445,19 @@ exit 101
         self
     }
 
-    fn with_modules_checked_in(self, count: usize, steps: usize) -> Self {
-        let uses: String = (0..count)
+    fn with_library_example_check_over_modules(
+        self,
+        module_count: usize,
+        step_limit: usize,
+    ) -> Self {
+        let uses: String = (0..module_count)
             .map(|index| format!("(use part{index} value{index})\n"))
             .collect();
         let main = format!(
             "(use prelude/test check-library-examples)\n{uses}(defn main ())\n\
-             (with-macro-steps {steps} (check-library-examples))\n"
+             (with-macro-steps {step_limit} (check-library-examples))\n"
         );
-        (0..count).fold(self.with_file("main.knv", &main), |sandbox, index| {
+        (0..module_count).fold(self.with_file("main.knv", &main), |sandbox, index| {
             sandbox.with_file(
                 &format!("part{index}.knv"),
                 &format!("(export value{index})\n(def value{index} {index})\n"),
@@ -12355,7 +12359,7 @@ fn library_examples_take_steps_in_proportion_to_the_modules_of_the_project() {
     const MODULES: usize = 200;
     const STEPS_PER_MODULE: usize = 100;
     let sandbox = Sandbox::admitted("library_examples_steps")
-        .with_modules_checked_in(MODULES, MODULES * STEPS_PER_MODULE);
+        .with_library_example_check_over_modules(MODULES, MODULES * STEPS_PER_MODULE);
     sandbox.compiler(&["check", "main.knv"]).assert_exit_code(0);
 }
 

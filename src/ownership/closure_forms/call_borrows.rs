@@ -90,6 +90,7 @@ impl<'p> CallBorrows<'p> {
 
     fn through_generics(parameters: &[Type], ty: &Type, depth: usize) -> Vec<BorrowingArgument> {
         MentionedGenerics::of(ty)
+            .into_ids()
             .into_iter()
             .flat_map(|generic| {
                 let layers = ReferenceLayers::above(ty, generic).unwrap_or_default();

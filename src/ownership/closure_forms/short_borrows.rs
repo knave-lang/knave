@@ -6,8 +6,7 @@ use super::reference_layers::ReferenceLayers;
 use crate::core::BindingId;
 use crate::ownership::promoted_constants::PromotedConstants;
 use crate::types::{
-    Borrow, PassedCall, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedStructExpr,
+    Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
 };
 
 pub(super) struct DefinitionBorrows<'e> {
@@ -100,7 +99,9 @@ impl<'s, 'e> ShortBorrows<'s, 'e> {
                 self.value(reference, ReferenceLayers::beneath(depth, 1))
             }
             TypedExprKind::Struct(TypedStructExpr::Field(..)) => self.field(value, depth),
-            TypedExprKind::Control(control) => self.control(control, depth),
+            TypedExprKind::Control(control) => {
+                (control.results().into_iter()).any(|result| self.value(result, depth))
+            }
             _ => match PassedCall::of(value) {
                 Some(call) => self.call(call, depth),
                 None => (value.children().into_iter()).any(|child| self.value(child, depth)),
@@ -119,20 +120,6 @@ impl<'s, 'e> ShortBorrows<'s, 'e> {
         let held = depth.saturating_sub(usize::from(owned));
         let within_owner = ReferenceLayers::beneath(held, owner.ty.reference_depth());
         (owned && depth == 0 && self.lent_by_field_of(owner)) || self.value(owner, within_owner)
-    }
-
-    fn control(&mut self, control: &'e TypedControl, depth: usize) -> bool {
-        match control {
-            TypedControl::Block(block) => {
-                (block.tail()).is_some_and(|tail| self.value(tail, depth))
-            }
-            TypedControl::If(_, then, otherwise) => {
-                self.value(then, depth) || self.value(otherwise, depth)
-            }
-            TypedControl::Match(matched) => (matched.arms.iter())
-                .filter_map(|arm| arm.body.tail())
-                .any(|tail| self.value(tail, depth)),
-        }
     }
 
     fn call(&mut self, call: PassedCall<'e>, depth: usize) -> bool {

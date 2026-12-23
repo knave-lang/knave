@@ -168,7 +168,11 @@ impl<'a> InlineCall<'a> {
             .iter()
             .enumerate()
             .filter(|(position, _)| *position != index)
-            .any(|(_, argument)| argument.value.mentions_local(local));
+            .any(|(_, argument)| {
+                argument
+                    .value
+                    .mentions_local(&|mentioned| mentioned == local)
+            });
         other_arguments || self.reads_in_the_call_or_after(local)
     }
 
@@ -177,10 +181,10 @@ impl<'a> InlineCall<'a> {
             .lambda
             .body
             .expressions()
-            .any(|expr| expr.mentions_local(local));
+            .any(|expr| expr.mentions_local(&|mentioned| mentioned == local));
         let after = self.body.items[self.position + 1..]
             .iter()
-            .any(|item| item.expr().mentions_local(local));
+            .any(|item| item.expr().mentions_local(&|mentioned| mentioned == local));
         in_body || after
     }
 
@@ -195,7 +199,7 @@ impl<'a> InlineCall<'a> {
             TypedExprKind::Recur(arguments) => arguments.as_slice(),
             _ => PassedCall::of(expr).map_or(&[][..], |call| call.arguments),
         };
-        let direct = matches!(&expr.kind, TypedExprKind::Borrow(_, value) if value.mentions_local(local))
+        let direct = matches!(&expr.kind, TypedExprKind::Borrow(_, value) if value.mentions_local(&|mentioned| mentioned == local))
             || (arguments.iter()).any(|argument| Self::borrowed_argument(argument, local));
         direct
             || expr
@@ -206,17 +210,22 @@ impl<'a> InlineCall<'a> {
 
     fn borrowed_argument(argument: &TypedArgument, local: BindingId) -> bool {
         matches!(argument.borrow, Borrow::Shared | Borrow::Mutable)
-            && argument.value.mentions_local(local)
+            && argument
+                .value
+                .mentions_local(&|mentioned| mentioned == local)
     }
 
     fn live_closure(&self, local: BindingId) -> bool {
         self.earlier_bindings()
-            .filter(|(binder, value)| binder.ty.holds_function() && value.mentions_local(local))
+            .filter(|(binder, value)| {
+                binder.ty.holds_function() && value.mentions_local(&|mentioned| mentioned == local)
+            })
             .any(|(binder, _)| {
-                let passed = self
-                    .arguments
-                    .iter()
-                    .any(|argument| argument.value.mentions_local(binder.binding));
+                let passed = self.arguments.iter().any(|argument| {
+                    argument
+                        .value
+                        .mentions_local(&|mentioned| mentioned == binder.binding)
+                });
                 passed || self.reads_in_the_call_or_after(binder.binding)
             })
     }

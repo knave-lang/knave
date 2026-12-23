@@ -2,17 +2,17 @@ use crate::types::{Bound, GenericId, GenericParam, MentionedGenerics, Type, Type
 
 pub(super) struct NestedGenerics<'a> {
     program: &'a TypedProgram,
-    params: Vec<GenericParam>,
+    declared: MentionedGenerics,
 }
 
 impl<'a> NestedGenerics<'a> {
     pub(super) fn of(program: &'a TypedProgram, signature: &Type) -> Vec<GenericParam> {
         let mut nested = Self {
             program,
-            params: Vec::new(),
+            declared: MentionedGenerics::default(),
         };
         let (associated, declared): (Vec<GenericId>, Vec<GenericId>) =
-            (MentionedGenerics::of(signature).into_iter())
+            (MentionedGenerics::of(signature).into_ids().into_iter())
                 .partition(|generic| nested.is_associated(*generic));
         for generic in declared {
             nested.declare(generic);
@@ -20,7 +20,7 @@ impl<'a> NestedGenerics<'a> {
         for generic in associated {
             nested.declare_implementor(generic);
         }
-        nested.params
+        nested.params().cloned().collect()
     }
 
     fn is_associated(&self, generic: GenericId) -> bool {
@@ -28,33 +28,24 @@ impl<'a> NestedGenerics<'a> {
     }
 
     fn declare(&mut self, generic: GenericId) {
-        if self.is_associated(generic) || self.params.iter().any(|param| param.id == generic) {
-            return;
-        }
-        let Some(param) = self.program.generics.get(&generic) else {
-            return;
-        };
-        self.params.push(param.clone());
-        for mentioned in self.mentioned_by_bounds(param) {
-            self.declare(mentioned);
-        }
+        let program = self.program;
+        self.declared
+            .reach(generic, &|reached| Self::bounds_of(program, reached));
     }
 
-    fn mentioned_by_bounds(&self, param: &GenericParam) -> Vec<GenericId> {
-        let implied = self.program.implied_bounds.get(&param.id);
-        (param.bounds.iter())
-            .chain(implied.into_iter().flatten())
-            .filter_map(|bound| bound.argument.as_ref())
-            .flat_map(MentionedGenerics::of)
-            .collect()
+    fn bounds_of(program: &'a TypedProgram, generic: GenericId) -> impl Iterator<Item = &'a Bound> {
+        let written = Self::declaration_of(program, generic).map(|param| &param.bounds);
+        let implied = written.and_then(|_| program.implied_bounds.get(&generic));
+        written.into_iter().chain(implied).flatten()
+    }
+
+    fn declaration_of(program: &'a TypedProgram, generic: GenericId) -> Option<&'a GenericParam> {
+        (program.generics.get(&generic))
+            .filter(|_| !program.associated_generics.contains_key(&generic))
     }
 
     fn declare_implementor(&mut self, associated: GenericId) {
-        if self
-            .params
-            .iter()
-            .any(|param| Self::binds(param, associated))
-        {
+        if (self.params()).any(|param| Self::binds(param, associated)) {
             return;
         }
         let implementor = (self.program.generics.values())
@@ -69,5 +60,11 @@ impl<'a> NestedGenerics<'a> {
     fn binds(param: &GenericParam, associated: GenericId) -> bool {
         let is_associated = |bound: &Bound| bound.argument == Some(Type::Generic(associated));
         param.bounds.iter().any(is_associated)
+    }
+
+    fn params(&self) -> impl Iterator<Item = &'a GenericParam> {
+        let program = self.program;
+        (self.declared.ids().iter())
+            .filter_map(move |generic| Self::declaration_of(program, *generic))
     }
 }

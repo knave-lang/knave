@@ -1,8 +1,7 @@
 use super::aliases::LetAliases;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, Type, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedProgram,
+    DefinitionTable, Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub(super) struct BoundClosures<'c, 'e> {
@@ -26,7 +25,7 @@ impl<'c, 'e> BoundClosures<'c, 'e> {
                 resolved if std::ptr::eq(resolved, value) => Vec::new(),
                 resolved => self.of(self.origin(*alias), resolved),
             },
-            TypedExprKind::Control(control) => (Self::results(control).into_iter())
+            TypedExprKind::Control(control) => (control.results().into_iter())
                 .flat_map(|result| self.of(name, result))
                 .collect(),
             TypedExprKind::Call(callee, arguments) if matches!(value.ty, Type::Function(..)) => {
@@ -57,16 +56,6 @@ impl<'c, 'e> BoundClosures<'c, 'e> {
                     .collect()
             }
             _ => Vec::new(),
-        }
-    }
-
-    fn results(control: &'e TypedControl) -> Vec<&'e TypedExpr> {
-        match control {
-            TypedControl::Block(block) => block.tail().into_iter().collect(),
-            TypedControl::If(_, then, otherwise) => vec![then.as_ref(), otherwise.as_ref()],
-            TypedControl::Match(matched) => (matched.arms.iter())
-                .filter_map(|arm| arm.body.tail())
-                .collect(),
         }
     }
 }

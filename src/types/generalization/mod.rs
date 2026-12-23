@@ -15,6 +15,6 @@ pub(super) use generalization::Generalization;
 #[cfg(test)]
 pub(super) use generalization_fixture::GeneralizationFixture;
 pub(super) use generalization_rules::GeneralizationRules;
-pub(super) use mentioned_generics::MentionedGenerics;
+pub use mentioned_generics::MentionedGenerics;
 pub(super) use read_variables::ReadVariables;
 pub(super) use scheme_generics::SchemeGenerics;

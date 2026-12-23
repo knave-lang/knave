@@ -1671,9 +1671,11 @@ impl<'a> ExpressionEmitter<'a> {
         if !self.mutable_locals.contains(&binding) {
             return None;
         }
-        arguments
-            .iter()
-            .rposition(|argument| argument.value.mentions_local(binding))
+        arguments.iter().rposition(|argument| {
+            argument
+                .value
+                .mentions_local(&|mentioned| mentioned == binding)
+        })
     }
 
     fn called_templates(&self) -> CalledTemplates<'a> {

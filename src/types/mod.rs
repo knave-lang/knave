@@ -153,7 +153,6 @@ mod macro_origins;
 mod main_result;
 mod map_type;
 mod meetable_bounds;
-mod mentioned_generics;
 mod method_receivers;
 mod method_signature;
 mod mismatch_helps;
@@ -397,6 +396,7 @@ pub use fields::{
     FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement, FieldTraitPlan, FieldTraits,
 };
 pub use form_results::{FormResult, FormResults};
+pub use generalization::MentionedGenerics;
 pub use graph::DefinitionGraph;
 pub use held_generics::{CheckedParameters, HeldGenerics};
 pub use held_view_borrow::{HeldViewBorrow, PassedReference};
@@ -406,7 +406,6 @@ pub use literal_defaults::LiteralDefaults;
 pub use literal_primitives::LiteralPrimitives;
 pub use main_result::MainResult;
 pub use map_type::MapType;
-pub use mentioned_generics::MentionedGenerics;
 pub use mode_demands::ModeDemands;
 pub use mode_walk::ModeWalk;
 pub use obligations::Implementor;

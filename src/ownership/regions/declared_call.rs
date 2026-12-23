@@ -51,6 +51,7 @@ impl<'d> DeclaredCall<'d> {
             Some(Type::Function(_, inputs, result)) => {
                 self.shares_a_generic(result, position)
                     || MentionedGenerics::of(result)
+                        .into_ids()
                         .into_iter()
                         .any(|generic| inputs.iter().any(|input| input.mentions(generic)))
             }
@@ -87,6 +88,7 @@ impl<'d> DeclaredCall<'d> {
 
     fn shares_a_generic(&self, ty: &Type, position: usize) -> bool {
         MentionedGenerics::of(ty)
+            .into_ids()
             .into_iter()
             .any(|generic| self.needs_a_lost_trait(generic) || self.is_beside(generic, position))
     }

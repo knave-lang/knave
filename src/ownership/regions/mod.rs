@@ -16,7 +16,6 @@ mod left_out_parameters;
 mod lending_closures;
 mod lending_parameters;
 mod local_borrow_calls;
-mod local_mentions;
 mod meeting_names;
 mod meeting_values;
 mod parameter_joins;

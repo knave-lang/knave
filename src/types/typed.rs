@@ -72,12 +72,11 @@ impl TypedExpr {
         }
     }
 
-    pub fn mentions_local(&self, binding: BindingId) -> bool {
-        matches!(self.kind, TypedExprKind::Leaf(TypedLeaf::Local(local)) if local == binding)
-            || self
-                .children()
-                .into_iter()
-                .any(|child| child.mentions_local(binding))
+    pub fn mentions_local(&self, is_sought: &impl Fn(BindingId) -> bool) -> bool {
+        match self.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(local)) => is_sought(local),
+            _ => (self.children().into_iter()).any(|child| child.mentions_local(is_sought)),
+        }
     }
 }
 

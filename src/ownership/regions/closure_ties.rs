@@ -130,7 +130,7 @@ impl<'a> ClosureTies<'a> {
     }
 
     fn can_infer_generics(&self, closure: &TypedLambda, ty: &Type) -> bool {
-        let inferred = MentionedGenerics::of(ty);
+        let inferred = MentionedGenerics::of(ty).into_ids();
         let is_inferred = |generic: &GenericId| {
             inferred.contains(generic) && self.rules.program().generics.contains_key(generic)
         };
@@ -141,7 +141,7 @@ impl<'a> ClosureTies<'a> {
     }
 
     fn mentions_only(expr: &TypedExpr, is_inferred: &impl Fn(&GenericId) -> bool) -> bool {
-        MentionedGenerics::of(&expr.ty).iter().all(is_inferred)
+        (MentionedGenerics::of(&expr.ty).into_ids().iter()).all(is_inferred)
             && expr
                 .children()
                 .into_iter()

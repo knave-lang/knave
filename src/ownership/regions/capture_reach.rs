@@ -3,7 +3,6 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
-use super::local_mentions::LocalMentions;
 use super::propagated_errors::PropagatedErrors;
 use super::region_rules::RegionRules;
 use crate::core::BindingId;
@@ -65,8 +64,8 @@ impl<'r> CaptureReach<'r> {
     }
 
     pub(super) fn captures_nothing(&self, closure: &TypedLambda) -> bool {
-        let captures = LocalMentions::of(|binding| self.is_captured(binding));
-        !(closure.body.expressions()).any(|expr| captures.appear_in(expr))
+        !(closure.body.expressions())
+            .any(|expr| expr.mentions_local(&|local| self.is_captured(local)))
     }
 
     pub(super) fn is_captured(&self, binding: BindingId) -> bool {
@@ -92,7 +91,7 @@ impl<'r> CaptureReach<'r> {
         match self.functions {
             FunctionReach::ThroughItsResult => self.function_lends(function),
             FunctionReach::ThroughItsCaptures => {
-                LocalMentions::of(|binding| self.holds_a_capture(binding)).appear_in(function)
+                function.mentions_local(&|local| self.holds_a_capture(local))
             }
         }
     }
@@ -112,7 +111,9 @@ impl<'r> CaptureReach<'r> {
     fn borrow_lends(&self, value: &TypedExpr) -> bool {
         match &value.kind {
             TypedExprKind::Borrow(_, place) => self.place_lends(place),
-            TypedExprKind::Control(control) => self.control_lends(control),
+            TypedExprKind::Control(control) => {
+                (control.results().into_iter()).any(|result| self.lends(result))
+            }
             _ if value.place_root().is_some() => self.root_lends(value),
             _ => match PassedCall::of(value) {
                 Some(call) => self.call_lends(&call),
@@ -132,16 +133,6 @@ impl<'r> CaptureReach<'r> {
         place
             .place_root()
             .is_some_and(|root| self.holds_a_capture(root))
-    }
-
-    fn control_lends(&self, control: &TypedControl) -> bool {
-        match control {
-            TypedControl::Block(block) => self.block_lends(block),
-            TypedControl::If(_, then, otherwise) => self.lends(then) || self.lends(otherwise),
-            TypedControl::Match(matched) => {
-                matched.arms.iter().any(|arm| self.block_lends(&arm.body))
-            }
-        }
     }
 
     fn block_lends(&self, block: &TypedBlock) -> bool {

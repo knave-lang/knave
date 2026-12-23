@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closures_share_copies.knv
+---
+3
+2026
+1
+3
+4
+2023
+3
+9
+2
+17
+2
+12

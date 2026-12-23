@@ -23,7 +23,7 @@ impl<'r> StoredReferences<'r> {
         one_lifetime: &'r OneLifetimeStructs<'r>,
     ) -> Self {
         Self {
-            parts: StoredParts::new(program.declarations.types().structs()),
+            parts: StoredParts::new(program.declarations.types()),
             shared: SharedLayers::new(program),
             kept,
             one_lifetime,

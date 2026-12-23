@@ -315,6 +315,7 @@ mod typed_argument;
 mod typed_assignment;
 mod typed_associated_type;
 mod typed_binder;
+mod typed_conversion;
 mod typed_impl_method;
 mod typed_module_builder;
 mod typed_pattern;
@@ -397,6 +398,7 @@ pub use enum_table::EnumTable;
 pub use enums::{EnumDefinition, VariantDefinition, VariantPayload};
 pub use fields::{
     FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement, FieldTraitPlan, FieldTraits,
+    WrittenRoot,
 };
 pub use form_results::{FormResult, FormResults};
 pub use graph::DefinitionGraph;
@@ -459,10 +461,11 @@ pub use type_paster::TypePaster;
 pub use typed::{
     AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
     TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedConversion, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-    TypedModule, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, WrappedFunction,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule,
+    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, WrappedFunction,
 };
 pub use typed_associated_type::TypedAssociatedType;
+pub use typed_conversion::TypedConversion;
 pub use typed_impl_method::TypedImplMethod;
 #[cfg(test)]
 pub use typed_program_fixture::TypedProgramFixture;

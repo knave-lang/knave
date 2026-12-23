@@ -1,0 +1,10 @@
+(defn grown (x)
+  (let (items (vec 1)
+        name (str x)
+        add (fn (item) (push! items item))
+        a (fn () (+ (len items) (len name)))
+        b (fn () (* 2 (len name))))
+    (add 5)
+    (fn () (+ (a) (b)))))
+
+(defn main () (println ((grown "abc"))))

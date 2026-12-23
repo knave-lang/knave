@@ -6,7 +6,7 @@ use super::field_owners::FieldOwners;
 use super::update_bases::UpdateBases;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr, WrittenRoot};
 
 pub struct UpdateMoves<'r, 'p> {
     rules: &'r DestructorRules<'p>,
@@ -132,7 +132,7 @@ impl<'r, 'p> UpdateMoves<'r, 'p> {
         (program.declarations.types().rust_types()).map_kind(*map)?;
         let place = base.field_place()?;
         let read = (self.written_place(update, base))
-            .unwrap_or_else(|| place.written_on(MapField::BOUND_VALUE));
+            .unwrap_or_else(|| WrittenRoot::named(MapField::BOUND_VALUE).with_fields(&place.path));
         Some(MapField {
             read,
             constructor: program.bindings.get(*map).name().into(),

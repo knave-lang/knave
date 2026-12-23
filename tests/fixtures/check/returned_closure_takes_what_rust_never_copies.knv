@@ -1,0 +1,51 @@
+(deftype stamp (rust "std::time::Instant"))
+
+(defstruct event
+  :at stamp)
+
+(def bytes
+  (rust "(std::mem::size_of_val({0}) as i64)"
+    (where (a) (fn ((ref a)) int))))
+
+(defn double (x) (* 2 x))
+
+(defn make-size ((name string))
+  (fn () (len name)))
+
+(defn take-a-vector ((v (vec (fn (int) int))))
+  (let (size (fn () (bytes v)))
+    (println (bytes v))
+    size))
+
+(defn take-a-box ((v (box (fn (int) int))))
+  (let (size (fn () (bytes v)))
+    (println (bytes v))
+    size))
+
+(defn take-a-map ((v (sorted-map int int)))
+  (let (size (fn () (bytes v)))
+    (println (bytes v))
+    size))
+
+(defn take-an-iterator ((items (ref (vec int))))
+  (let (v (copied items)
+        size (fn () (bytes v)))
+    (println (bytes v))
+    size))
+
+(defn take-a-struct ((v event))
+  (let (size (fn () (bytes v)))
+    (println (bytes v))
+    size))
+
+(defn take-an-owned-closure ()
+  (let (v (some (make-size (str "Leaf")))
+        size (fn () (bytes v)))
+    (println (bytes v))
+    size))
+
+(defn main ()
+  (println ((take-a-vector (vec double))))
+  (println ((take-a-box (box double))))
+  (println ((take-a-map (sorted-map 1 2))))
+  (println ((take-an-owned-closure))))

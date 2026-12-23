@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closures_read_a_vector_an_earlier_borrow_grows.knv
+---
+error[L0501]: use of moved value `name`
+ --> check/returned_closures_read_a_vector_an_earlier_borrow_grows.knv:6:28
+  |
+5 |         a (fn () (+ (len items) (len name)))
+  |                                      ---- value moved here
+6 |         b (fn () (* 2 (len name))))
+  |                            ^^^^ value used here after it moved
+  |
+  = note: the closure that uses `name` first leaves the function with its result, so it takes `name` when it is made
+  = help: bind `(clone name)` to a local before the closure, and read that local in the closure
+  = note: run `knave doc L0501` for an explanation

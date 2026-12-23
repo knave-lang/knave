@@ -1,0 +1,7 @@
+(defn f (x)
+  (let (p (pair (str x) 2)
+        size (fn () (len (first p))))
+    (println (len (first p)))
+    size))
+
+(defn main () (println ((f "abc"))))

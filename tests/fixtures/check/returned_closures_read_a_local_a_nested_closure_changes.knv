@@ -1,0 +1,12 @@
+(defn nested (x)
+  (let (n 1
+        name (str x)
+        bump (fn () (set! n (+ n 1)))
+        twice (fn () (bump) (bump))
+        a (fn () (+ n (len name)))
+        b (fn () (* 2 (len name))))
+    (twice)
+    (fn () (+ (a) (b)))))
+
+(defn main ()
+  (println ((nested "abc"))))

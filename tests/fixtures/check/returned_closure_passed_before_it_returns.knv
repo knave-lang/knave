@@ -1,0 +1,9 @@
+(defn call (g) (g))
+
+(defn f (x)
+  (let (name (str x)
+        a (fn () (len name)))
+    (println (call a))
+    a))
+
+(defn main () (println ((f "abc"))))

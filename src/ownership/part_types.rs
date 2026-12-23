@@ -1,0 +1,51 @@
+use std::rc::Rc;
+
+use crate::core::{BindingId, FieldLabel, FieldSpelling};
+use crate::types::{Type, TypeDeclarations};
+
+#[derive(Clone, Copy)]
+pub struct PartTypes<'a> {
+    types: &'a TypeDeclarations,
+}
+
+impl<'a> PartTypes<'a> {
+    pub fn new(types: &'a TypeDeclarations) -> Self {
+        Self { types }
+    }
+
+    pub fn at(&self, owner: &Type, label: &FieldLabel) -> Option<Type> {
+        match (label.spelling, owner) {
+            (FieldSpelling::Pair(position), Type::Named(_, parts)) => {
+                position.part_of(parts).cloned()
+            }
+            (_, Type::Named(binding, arguments)) => {
+                (self.types.structs().get(*binding)?).instantiated_field(&label.name, arguments)
+            }
+            _ => None,
+        }
+    }
+
+    pub fn in_every_value(&self, owner: &Type) -> Option<Vec<(Rc<str>, Type)>> {
+        let Type::Named(binding, arguments) = owner else {
+            return None;
+        };
+        match self.types.structs().get(*binding) {
+            Some(definition) => Some(definition.instantiated_fields(arguments)),
+            None => self.in_the_only_variant(*binding, arguments),
+        }
+    }
+
+    fn in_the_only_variant(
+        &self,
+        owner: BindingId,
+        arguments: &[Type],
+    ) -> Option<Vec<(Rc<str>, Type)>> {
+        let definition = self.types.enums().get(owner)?;
+        if definition.variants.len() != 1 {
+            return None;
+        }
+        let payload = definition.instantiated_payload(0, arguments)?;
+        let positions = (0..).map(|position: usize| Rc::from(position.to_string()));
+        Some(positions.zip(payload).collect())
+    }
+}

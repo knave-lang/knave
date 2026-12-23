@@ -1,7 +1,6 @@
 use rustc_hash::FxHashSet;
 
 use super::lambda_address::LambdaAddress;
-use super::lambda_nesting::LambdaNesting;
 use super::marked_lambda_walk::MarkedLambdaWalk;
 use super::result_captures::ResultCaptures;
 use super::returned_closures::ReturnedClosures;
@@ -11,33 +10,27 @@ use crate::types::{ClosureFacts, TypedProgram};
 pub struct ClosureMarks {
     moves: ReturnedLambdas,
     result_captures: ResultCaptures,
+    walk: MarkedLambdaWalk,
 }
 
 impl ClosureMarks {
-    pub fn mark(program: &mut TypedProgram) {
-        let (marks, walk) = Self::with_walk(program);
-        walk.write(program, |lambda, facts| marks.write(lambda, facts));
+    pub fn of(returned: &ReturnedClosures<'_>, program: &TypedProgram) -> Self {
+        let moves = ReturnedLambdas::of(returned, program);
+        let result_captures = ResultCaptures::of(returned);
+        let marked: FxHashSet<_> = moves.marked().chain(result_captures.marked()).collect();
+        Self {
+            walk: MarkedLambdaWalk::new(marked, returned.nesting()),
+            moves,
+            result_captures,
+        }
     }
 
-    fn with_walk(program: &TypedProgram) -> (Self, MarkedLambdaWalk) {
-        let nesting = LambdaNesting::of(program);
-        let returned = ReturnedClosures::of(&nesting, program);
-        let marks = Self {
-            moves: ReturnedLambdas::of(&returned, program),
-            result_captures: ResultCaptures::of(&returned),
-        };
-        let walk = MarkedLambdaWalk::new(marks.marked(), &nesting);
-        (marks, walk)
+    pub fn write(&self, program: &mut TypedProgram) {
+        self.walk
+            .write(program, |lambda, facts| self.write_facts(lambda, facts));
     }
 
-    fn marked(&self) -> FxHashSet<LambdaAddress> {
-        self.moves
-            .marked()
-            .chain(self.result_captures.marked())
-            .collect()
-    }
-
-    fn write(&self, lambda: LambdaAddress, facts: &mut ClosureFacts) {
+    fn write_facts(&self, lambda: LambdaAddress, facts: &mut ClosureFacts) {
         self.moves.write(lambda, facts);
         self.result_captures.write(lambda, facts);
     }

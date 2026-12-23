@@ -27,11 +27,12 @@ mod form_fixtures;
 mod function_value_wrapping;
 mod if_operands;
 mod inline_rust;
-mod integer_literal_keys;
 mod iterated_argument;
 #[cfg(test)]
 mod iteration_fixture;
 mod key_borrow_check;
+mod key_match;
+mod key_match_trial;
 mod labeled_variant_construction;
 mod literal_value;
 mod local_binding;

@@ -1,33 +1,37 @@
 use rustc_hash::FxHashMap;
 
-use super::LiteralKinds;
+use super::key_match::KeyMatch;
+use super::key_match_trial::KeyMatchTrial;
+use super::{LiteralKinds, UnificationTrials};
 use crate::types::ty::{Type, TypeVar};
 
 pub(super) struct QueryLiterals<'c, C> {
-    context: &'c C,
+    trial: KeyMatchTrial<'c, C>,
+    types: FxHashMap<TypeVar, Type>,
 }
 
-impl<'c, C: LiteralKinds> QueryLiterals<'c, C> {
-    pub(super) fn new(context: &'c C) -> Self {
-        Self { context }
-    }
-
-    pub(super) fn typed_as_in(&self, query: &Type, key: &Type) -> Type {
-        query.substitute_vars(&self.number_types(query, key))
-    }
-
-    fn number_types(&self, query: &Type, key: &Type) -> FxHashMap<TypeVar, Type> {
-        match query {
-            Type::Var(var) if self.takes(*var, key) => [(*var, key.clone())].into_iter().collect(),
-            _ if query.shares_head_with(key) => (query.parts().into_iter().zip(key.parts()))
-                .flat_map(|(query, key)| self.number_types(query, key))
-                .collect(),
-            _ => FxHashMap::default(),
+impl<'c, C: LiteralKinds + UnificationTrials> QueryLiterals<'c, C> {
+    pub(super) fn of_refused(candidates: &[KeyMatch], trial: KeyMatchTrial<'c, C>) -> Self {
+        let mut literals = Self {
+            trial,
+            types: FxHashMap::default(),
+        };
+        for candidate in candidates {
+            literals.take_types_of(candidate);
         }
+        literals
     }
 
-    fn takes(&self, literal: TypeVar, key: &Type) -> bool {
-        let kind = self.context.literal_kind(literal);
-        matches!((kind, key), (Some(kind), Type::Primitive(number)) if kind.accepts(*number))
+    pub(super) fn typed(&self, query: &Type) -> Type {
+        query.substitute_vars(&self.types)
+    }
+
+    fn take_types_of(&mut self, candidate: &KeyMatch) {
+        match candidate.query {
+            Type::Var(literal) if self.trial.accepts(candidate) => {
+                (self.types.entry(literal)).or_insert_with(|| candidate.key.clone());
+            }
+            _ => (candidate.parts().iter()).for_each(|part| self.take_types_of(part)),
+        }
     }
 }

@@ -1,4 +1,5 @@
-use super::integer_literal_keys::IntegerLiteralKeys;
+use super::key_match::KeyMatch;
+use super::key_match_trial::KeyMatchTrial;
 use super::query_literals::QueryLiterals;
 use super::{
     DeferredKeyBorrows, LiteralKinds, MissingTraitReports, OpenUnknowns, ProgramRustTypeLookups,
@@ -8,11 +9,6 @@ use crate::core::BorrowTrait;
 use crate::source::Span;
 use crate::types::key_borrow::KeyBorrow;
 use crate::types::ty::{Bound, Type};
-
-struct TypeMatch {
-    offered: Type,
-    wanted: Type,
-}
 
 pub(in crate::types) struct KeyBorrowCheck<'c, C> {
     context: &'c mut C,
@@ -70,10 +66,8 @@ where
         }
     }
 
-    fn settle_types(&mut self, accepted: &TypeMatch, span: Span) {
-        let unified = self
-            .context
-            .unify(&accepted.offered, &accepted.wanted, span);
+    fn settle_types(&mut self, accepted: &KeyMatch, span: Span) {
+        let unified = (self.context).unify(&accepted.key, &accepted.query, span);
         debug_assert!(unified.is_ok(), "the trial accepted the two types");
     }
 
@@ -83,21 +77,36 @@ where
             .any(|side| self.context.holds_a_rust_type_of_the_program(side))
     }
 
-    fn accepted_match(&mut self, borrow: &KeyBorrow) -> Option<TypeMatch> {
-        self.whole_key_match(borrow)
-            .or_else(|| self.lent_match(borrow))
-            .or_else(|| self.dereferenced_match(borrow))
+    fn accepted_match(&mut self, borrow: &KeyBorrow) -> Option<KeyMatch> {
+        self.first_accepted(vec![Self::whole_key(borrow)], borrow.span)
+            .or_else(|| {
+                let lent = self.lent_types(borrow);
+                self.first_accepted(lent, borrow.span)
+            })
+            .or_else(|| {
+                let dereferenced = self.dereferenced_queries(borrow);
+                self.first_accepted(dereferenced, borrow.span)
+            })
     }
 
-    fn whole_key_match(&self, borrow: &KeyBorrow) -> Option<TypeMatch> {
+    fn first_accepted(&self, candidates: Vec<KeyMatch>, span: Span) -> Option<KeyMatch> {
+        let trial = KeyMatchTrial::new(&*self.context, span);
+        (candidates.into_iter()).find(|candidate| trial.accepts(candidate))
+    }
+
+    fn candidates(&mut self, borrow: &KeyBorrow) -> Vec<KeyMatch> {
+        let mut candidates = vec![Self::whole_key(borrow)];
+        candidates.extend(self.lent_types(borrow));
+        candidates.extend(self.dereferenced_queries(borrow));
+        candidates
+    }
+
+    fn whole_key(borrow: &KeyBorrow) -> KeyMatch {
         let query = borrow.query();
-        let whole_key = Self::lent_key(&borrow.key, query).clone();
-        self.first_match(vec![whole_key], query, borrow.span)
-    }
-
-    fn lent_match(&mut self, borrow: &KeyBorrow) -> Option<TypeMatch> {
-        let lent = self.types_lent_by(&borrow.key);
-        self.first_match(lent, borrow.query(), borrow.span)
+        KeyMatch {
+            key: Self::lent_key(&borrow.key, query).clone(),
+            query: query.clone(),
+        }
     }
 
     fn lent_key<'k>(key: &'k Type, query: &Type) -> &'k Type {
@@ -108,13 +117,25 @@ where
         }
     }
 
-    fn dereferenced_match(&mut self, borrow: &KeyBorrow) -> Option<TypeMatch> {
-        let key = &borrow.key;
-        if !self.lends_only_itself(key) {
-            return None;
+    fn lent_types(&mut self, borrow: &KeyBorrow) -> Vec<KeyMatch> {
+        (self.types_lent_by(&borrow.key).into_iter())
+            .map(|key| KeyMatch {
+                key,
+                query: borrow.query().clone(),
+            })
+            .collect()
+    }
+
+    fn dereferenced_queries(&mut self, borrow: &KeyBorrow) -> Vec<KeyMatch> {
+        if !self.lends_only_itself(&borrow.key) {
+            return Vec::new();
         }
-        let held = self.types_held_by(borrow.query());
-        self.first_match(held, key, borrow.span)
+        (self.types_held_by(borrow.query()).into_iter())
+            .map(|query| KeyMatch {
+                key: borrow.key.clone(),
+                query,
+            })
+            .collect()
     }
 
     fn lends_only_itself(&mut self, key: &Type) -> bool {
@@ -147,19 +168,6 @@ where
             .collect()
     }
 
-    fn first_match(&self, offered: Vec<Type>, wanted: &Type, span: Span) -> Option<TypeMatch> {
-        let accepted = (offered.into_iter()).find(|offer| self.could_match(offer, wanted, span))?;
-        Some(TypeMatch {
-            offered: accepted,
-            wanted: wanted.clone(),
-        })
-    }
-
-    fn could_match(&self, offered: &Type, wanted: &Type, span: Span) -> bool {
-        !IntegerLiteralKeys::new(&*self.context).meet_a_float(offered, wanted)
-            && self.context.could_unify(offered, wanted, span)
-    }
-
     fn borrow_of(&self, query: &Type) -> Bound {
         let binding = self
             .context
@@ -172,7 +180,9 @@ where
         if borrow.key.has_vars() {
             return self.context.defer_key_borrow(borrow);
         }
-        let query = QueryLiterals::new(&*self.context).typed_as_in(borrow.query(), &borrow.key);
+        let candidates = self.candidates(&borrow);
+        let trial = KeyMatchTrial::new(&*self.context, borrow.span);
+        let query = QueryLiterals::of_refused(&candidates, trial).typed(borrow.query());
         let bound = self.borrow_of(&query);
         self.context
             .report_missing_trait(&bound, &borrow.key, borrow.span);

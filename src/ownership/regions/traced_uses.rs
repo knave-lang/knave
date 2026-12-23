@@ -39,12 +39,8 @@ impl<'r> TracedUses<'r> {
             return false;
         }
         match &expr.kind {
-            TypedExprKind::Leaf(_) => {
-                !self.takes_a_borrow(&expr.ty) || self.is_traced_function(expr, closure)
-            }
-            TypedExprKind::Call(..) => {
-                !self.takes_a_borrow(&expr.ty) && !self.passes_a_borrow_to_user_rust(expr)
-            }
+            TypedExprKind::Leaf(_) => self.is_traced_leaf(expr, closure),
+            TypedExprKind::Call(..) => self.is_traced_call(expr),
             TypedExprKind::Struct(_) | TypedExprKind::Control(_) => !self.takes_a_borrow(&expr.ty),
             TypedExprKind::Fn(_)
             | TypedExprKind::Recur(_)
@@ -57,6 +53,14 @@ impl<'r> TracedUses<'r> {
             | TypedExprKind::Assign(_) => true,
             TypedExprKind::TraitObject(value, _) => !self.storing.may_keep_a_borrow(&value.ty),
         }
+    }
+
+    fn is_traced_leaf(&self, leaf: &TypedExpr, closure: &TypedLambda) -> bool {
+        !self.takes_a_borrow(&leaf.ty) || self.is_traced_function(leaf, closure)
+    }
+
+    fn is_traced_call(&self, call: &TypedExpr) -> bool {
+        !self.takes_a_borrow(&call.ty) && !self.passes_a_borrow_to_user_rust(call)
     }
 
     fn computes_a_store(&self, expr: &TypedExpr) -> bool {

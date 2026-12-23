@@ -70,16 +70,17 @@ impl<'a> MeetingValues<'a> {
                 self.call(expr, PassedCall { callee, arguments }, placement);
             }
             TypedExprKind::Recur(arguments) => self.recur(arguments),
-            TypedExprKind::Assign(_) | TypedExprKind::Assoc(..) => {
-                self.each(expr.children(), Placement::Meeting);
-            }
-            _ => self.each(expr.children(), placement),
+            _ => self.parts(expr, placement),
         }
     }
 
-    fn each(&mut self, values: Vec<&'a TypedExpr>, placement: Placement) {
-        for value in values {
-            self.visit(value, placement);
+    fn parts(&mut self, expr: &'a TypedExpr, placement: Placement) {
+        let part_placement = match &expr.kind {
+            TypedExprKind::Assign(_) | TypedExprKind::Assoc(..) => Placement::Meeting,
+            _ => placement,
+        };
+        for part in expr.children() {
+            self.visit(part, part_placement);
         }
     }
 

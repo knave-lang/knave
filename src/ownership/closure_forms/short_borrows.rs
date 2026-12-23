@@ -68,20 +68,24 @@ impl<'s, 'e> ShortBorrows<'s, 'e> {
 
     fn place(&mut self, place: &'e TypedExpr) -> bool {
         match &place.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(local)) => {
-                let lends_what_it_holds = !place.ty.is_reference()
-                    && (self.borrows.sources.type_of(*local)).is_some_and(Type::is_reference);
-                !lends_what_it_holds || self.local(*local, 0)
-            }
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
-                if owner.ty.is_reference() {
-                    self.value(owner, 0)
-                } else {
-                    self.place(owner)
-                }
-            }
+            TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.local_place(*local, &place.ty),
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.lent_by_field_of(owner),
             TypedExprKind::Deref(reference) => self.value(reference, 0),
             _ => self.borrows.constants.dropped_temporary(place).is_some(),
+        }
+    }
+
+    fn local_place(&mut self, local: BindingId, ty: &Type) -> bool {
+        let lends_what_it_holds = !ty.is_reference()
+            && (self.borrows.sources.type_of(local)).is_some_and(Type::is_reference);
+        !lends_what_it_holds || self.local(local, 0)
+    }
+
+    fn lent_by_field_of(&mut self, owner: &'e TypedExpr) -> bool {
+        if owner.ty.is_reference() {
+            self.value(owner, 0)
+        } else {
+            self.place(owner)
         }
     }
 
@@ -91,7 +95,12 @@ impl<'s, 'e> ShortBorrows<'s, 'e> {
             TypedExprKind::Fn(function) => {
                 (function.body.tail()).is_some_and(|tail| self.value(tail, depth))
             }
-            _ if !self.borrows.layers.hold_a_borrow(&value.ty, depth) => false,
+            _ => self.borrows.layers.hold_a_borrow(&value.ty, depth) && self.held(value, depth),
+        }
+    }
+
+    fn held(&mut self, value: &'e TypedExpr, depth: usize) -> bool {
+        match &value.kind {
             TypedExprKind::Borrow(_, place) => self.borrowed(place, depth),
             TypedExprKind::Deref(reference) => {
                 self.value(reference, ReferenceLayers::beneath(depth, 1))
@@ -116,14 +125,6 @@ impl<'s, 'e> ShortBorrows<'s, 'e> {
         let held = depth.saturating_sub(usize::from(owned));
         let within_owner = ReferenceLayers::beneath(held, owner.ty.reference_depth());
         (owned && depth == 0 && self.lent_by_field_of(owner)) || self.value(owner, within_owner)
-    }
-
-    fn lent_by_field_of(&mut self, owner: &'e TypedExpr) -> bool {
-        if owner.ty.is_reference() {
-            self.value(owner, 0)
-        } else {
-            self.place(owner)
-        }
     }
 
     fn control(&mut self, control: &'e TypedControl, depth: usize) -> bool {
@@ -174,9 +175,7 @@ impl<'s, 'e> ShortBorrows<'s, 'e> {
     fn source(&mut self, local: BindingId, source: BorrowSource<'e>, depth: usize) -> bool {
         match source {
             BorrowSource::Definition => !self.borrows.long_lived.contains(&local),
-            BorrowSource::Closure => {
-                self.tied.contains(&local) || !self.borrows.long_lived.contains(&local)
-            }
+            BorrowSource::Closure => self.closure_parameter(local),
             BorrowSource::AnyCaller => true,
             BorrowSource::Value(value) => self.bound_to(value, depth),
             BorrowSource::Argument(argument, parameter) => {
@@ -184,6 +183,10 @@ impl<'s, 'e> ShortBorrows<'s, 'e> {
             }
             BorrowSource::Callback(input) => self.callback(input, depth),
         }
+    }
+
+    fn closure_parameter(&self, local: BindingId) -> bool {
+        self.tied.contains(&local) || !self.borrows.long_lived.contains(&local)
     }
 
     fn bound_to(&mut self, value: &'e TypedExpr, depth: usize) -> bool {

@@ -1,4 +1,5 @@
 use super::call_borrows::CallBorrows;
+use crate::core::FieldLabel;
 use crate::ownership::aliases::LetAliases;
 use crate::types::{
     PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition, TypedExpr,
@@ -62,15 +63,23 @@ impl<'c, 'e> ClosureUses<'c, 'e> {
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
             TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {
-                let stored = fields.iter().filter_map(|(_, value)| self.closure(value));
-                let stored: Vec<_> = stored.map(ClosureUse::NeedsAnyLength).collect();
-                self.uses.extend(stored);
+                self.stored_in_fields(fields);
                 self.each(expr);
             }
-            _ => match PassedCall::of(expr) {
-                Some(call) => self.call(call),
-                None => self.each(expr),
-            },
+            _ => self.call_or_parts(expr),
+        }
+    }
+
+    fn stored_in_fields(&mut self, fields: &'e [(FieldLabel, TypedExpr)]) {
+        let stored = fields.iter().filter_map(|(_, value)| self.closure(value));
+        let stored: Vec<_> = stored.map(ClosureUse::NeedsAnyLength).collect();
+        self.uses.extend(stored);
+    }
+
+    fn call_or_parts(&mut self, expr: &'e TypedExpr) {
+        match PassedCall::of(expr) {
+            Some(call) => self.call(call),
+            None => self.each(expr),
         }
     }
 

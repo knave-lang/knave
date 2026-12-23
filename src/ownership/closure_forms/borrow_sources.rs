@@ -103,10 +103,14 @@ impl<'e> BorrowSources<'e> {
                 self.pass(repeated, arguments);
                 self.each(expr);
             }
-            _ => match PassedCall::of(expr) {
-                Some(call) => self.call(call),
-                None => self.each(expr),
-            },
+            _ => self.call_or_parts(expr),
+        }
+    }
+
+    fn call_or_parts(&mut self, expr: &'e TypedExpr) {
+        match PassedCall::of(expr) {
+            Some(call) => self.call(call),
+            None => self.each(expr),
         }
     }
 

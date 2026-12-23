@@ -90,6 +90,16 @@
           touch $out
         '';
 
+      macosReport =
+        pkgs:
+        pkgs.runCommand "macos-report" { nativeBuildInputs = [ pkgs.jq ]; } ''
+          cp -r ${./.github} .github
+          chmod -R u+w .github
+          patchShebangs .github/macos/stub
+          bash .github/macos/test.sh
+          touch $out
+        '';
+
       cargoWithBuildSlots =
         pkgs: realCargo:
         pkgs.writeShellApplication {
@@ -945,6 +955,7 @@
         installed-profile =
           installedProfile nixpkgs.legacyPackages.${system}
             self.packages.${system}.default;
+        macos-report = macosReport nixpkgs.legacyPackages.${system};
         source-format = sourceFormat nixpkgs.legacyPackages.${system} self.packages.${system}.default;
       });
     };

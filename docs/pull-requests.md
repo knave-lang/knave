@@ -17,6 +17,8 @@
 
 **A merge to `main` releases nothing.** The project owner cuts a release with the Release workflow's `Run workflow` button on `main`.
 
+**The Release workflow refuses a commit unless CI and the `macOS checks` workflow both passed on it.** The macOS checks section says how to start the missing macOS run.
+
 **The release takes the largest bump among the labels of the pull requests merged since the last version on crates.io.**
 
 | Label | The change | Example |
@@ -75,6 +77,24 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 2. Take the newest run whose conclusion is not `cancelled` and whose title is not a release subject such as `Release v0.8.22`: CI skips every job of a release commit. If no run qualifies, treat `main` as passing.
 3. Run `gh run view <id> --json jobs --jq '.jobs[] | {name, conclusion}'` on that run.
 4. If the job that failed on the pull request shows `failure` there, `main` fails the same check.
+
+## macOS checks
+
+**The `macOS checks` workflow holds every check that runs on macOS.** CI runs none of them. The workflow runs at these times:
+
+- once a day at 06:17 UTC, on the head of `main`
+- on demand, when someone dispatches it
+- before each release, when the person who cuts the release dispatches it on the commit to release
+
+**A bug that shows only on macOS can stay on `main` for up to a day.** The project owner accepted this delay.
+
+**To start a run on the head of `main`, run `gh workflow run macos.yml --ref main`.** To check a pull request on macOS, give `--ref` its head branch.
+
+**Before a release, start a run unless one already passed on the head of `main`.** If `main` moves before the release, the new head needs its own run.
+
+**If GitHub assigns no Mac to a job, the run tries that job again, up to three attempts in all.** The `macOS checks retry` workflow starts each new attempt. A new attempt also reruns each job that failed. The run's summary says which jobs never ran because GitHub assigned no Mac, apart from the jobs that failed on a Mac. If the third attempt gets no Mac either, the summary says so, and the run ends as failed.
+
+**The `macOS checks` GitHub issue reports each failed check of a scheduled run.** The manager reads that issue. A failed scheduled run opens the issue and adds the run's link to it. The next scheduled run that passes closes the issue. A run that only got no Mac leaves the issue alone, and so does a run that someone dispatched.
 
 ## Probe binaries
 

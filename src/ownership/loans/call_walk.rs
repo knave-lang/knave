@@ -19,6 +19,9 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     pub fn walk(mut self, at: PointId) -> Walked {
         let (called, passed) = self.passed(at);
+        if !self.result_can_hold_a_borrow() {
+            return Walked::at(called.end);
+        }
         let held = self.walk.called(CalledHoldings {
             site: &self.site,
             callee: called.held,
@@ -26,6 +29,13 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             at: called.end,
         });
         Walked::holding(called.end, held)
+    }
+
+    fn result_can_hold_a_borrow(&self) -> bool {
+        let types = self.walk.rules().borrow_holding_types();
+        self.site
+            .result()
+            .is_none_or(|result| types.include(result))
     }
 
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {

@@ -192,23 +192,18 @@ impl<'a> SlicePlaceSearch<'a> {
     }
 
     fn parameter_place(&self, callee: &TypedExpr, position: usize) -> SlicePlace {
-        self.declared_type(callee)
-            .parameters()
+        self.global_type(callee)
+            .and_then(Type::parameters)
             .and_then(|parameters| parameters.get(position))
             .map_or(SlicePlace::Inferred, SlicePlace::declared_as)
     }
 
-    fn declared_type<'t>(&self, callee: &'t TypedExpr) -> &'t Type
-    where
-        'a: 't,
-    {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self
-                .plan
-                .definition(*binding)
-                .map_or(&callee.ty, |definition| &definition.scheme.body),
-            _ => &callee.ty,
-        }
+    fn global_type(&self, callee: &TypedExpr) -> Option<&'a Type> {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind else {
+            return None;
+        };
+        let definition = self.plan.definition(*binding)?;
+        Some(&definition.scheme.body)
     }
 
     fn value(&mut self, expr: &TypedExpr, place: SlicePlace) {

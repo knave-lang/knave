@@ -99,6 +99,16 @@
       ((panel/lit lights) (prn lights))
       ((panel/tagged count) (prn count)))))
 
+(defstruct sizer
+  :measure (fn ((ref (slice light))) int))
+
+(type measured-by
+  (fn ((fn ((ref (slice light))) int))
+    int))
+
+(defn measured-by (measure)
+  (measure (one-slice light/red)))
+
 (type keeps-the-cast (fn (bool) unit))
 
 (defn keeps-the-cast (on)
@@ -112,6 +122,11 @@
       ((panel/lit lights) (prn lights))
       ((panel/tagged lights) (prn lights)))
     (prn (listed)))
+  (let (sizer (new sizer (:measure size))
+        local-size size)
+    (println ((:measure sizer) (one-slice light/red)))
+    (println (local-size (one-slice light/red)))
+    (println (measured-by size)))
   (prn (one-slice (some 1)))
   (println (size-of (one-slice light/red)))
   (prn (at (one-slice light/red) 0))

@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::check_round::{CheckRound, RoundGrowth};
@@ -88,7 +90,9 @@ impl<'p> OpenReadSettlement<'p> {
             OpenReadOutcome::Settled(reads) => {
                 Self::grown(&typed, RoundGrowth::SettledReads(reads))
             }
-            OpenReadOutcome::Copied(plan) => Self::grown(&typed, RoundGrowth::Copies(plan)),
+            OpenReadOutcome::Copied(plan) => {
+                Self::grown(&typed, RoundGrowth::Copies(Rc::new(plan)))
+            }
             OpenReadOutcome::Unsettled(verdicts) => match verdicts.into_failure() {
                 Some(SettlementFailure::Refused(failure) | SettlementFailure::Waiting(failure)) => {
                     CheckRound::Failed(failure)
@@ -103,7 +107,9 @@ impl<'p> OpenReadSettlement<'p> {
             OpenReadOutcome::Settled(reads) => {
                 Self::grown(&typed, RoundGrowth::SettledReads(reads))
             }
-            OpenReadOutcome::Copied(plan) => Self::grown(&typed, RoundGrowth::Copies(plan)),
+            OpenReadOutcome::Copied(plan) => {
+                Self::grown(&typed, RoundGrowth::Copies(Rc::new(plan)))
+            }
             OpenReadOutcome::Unsettled(verdicts) => CheckRound::Failed(failure.ended(verdicts)),
         }
     }
@@ -171,6 +177,9 @@ impl ReaderSurvey<'_> {
         if self.is_copied(reader) {
             return ReaderRead::Copied;
         }
+        if self.awaits_a_call(reader) {
+            return ReaderRead::Unreached;
+        }
         match pinned {
             Some(owner) => ReaderRead::Pinned(owner),
             None => self.reaching_read(reader),
@@ -179,6 +188,12 @@ impl ReaderSurvey<'_> {
 
     fn is_copied(&self, reader: &FieldReader) -> bool {
         self.plan.serves(reader.binding) && !self.misfits.contains(&reader.binding)
+    }
+
+    fn awaits_a_call(&self, reader: &FieldReader) -> bool {
+        self.definitions.copying.contains(&reader.binding)
+            && !self.plan.serves(reader.binding)
+            && !self.misfits.contains(&reader.binding)
     }
 
     fn reaching_read(&self, reader: &FieldReader) -> ReaderRead {

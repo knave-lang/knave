@@ -8,6 +8,7 @@ use crate::source::Span;
 use crate::types::entry_success::EntrySuccess;
 use crate::types::generalization::{GeneralizableVariables, Generalization, GeneralizationRules};
 use crate::types::generalization_context::GeneralizationContext;
+use crate::types::literal_parameters::LiteralParameters;
 use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::type_variables::TypeVariables;
@@ -35,7 +36,12 @@ impl GeneralizationContext for TypeChecker {
     }
 
     fn generalization_rules(&self, pinnable: FxHashSet<TypeVar>) -> GeneralizationRules {
-        let literal_parameters = self.collected.literals.literal_parameters();
+        let checked = self.schemes.order.recursive_group();
+        let literal_parameters = if self.collected.copies.calls.copy_any(checked) {
+            LiteralParameters::KeepReadsOpen
+        } else {
+            self.collected.literals.literal_parameters()
+        };
         let inclusions = Rc::clone(self.declarations.traits().table.inclusions());
         GeneralizationRules::new(pinnable, literal_parameters, inclusions)
     }

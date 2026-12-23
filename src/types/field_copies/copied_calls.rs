@@ -34,6 +34,11 @@ impl CopiedCalls {
             .collect();
     }
 
+    pub(in crate::types) fn copy_any(&self, functions: &[BindingId]) -> bool {
+        let copying = self.plan.copying();
+        functions.iter().any(|function| copying.contains(function))
+    }
+
     pub(in crate::types) fn reads_openly(&self, read: Span) -> bool {
         self.open_reads.contains(&read)
     }

@@ -7,8 +7,8 @@ use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::ownership::{InPlaceChanges, OwnershipGate};
 use crate::types::{
-    DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
-    InferredCopies, InstantiationReport, LiteralDefaults, MainResult, ParameterBorrows, Pinning,
+    DefaultingRule, DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult,
+    FormResults, InferredCopies, InstantiationReport, MainResult, ParameterBorrows, Pinning,
     SingleInstantiations, Type, TypeChecker, TypedProgram,
 };
 
@@ -32,8 +32,7 @@ impl ProgramChecker {
             &FxHashSet::default(),
             &InferredCopies::default(),
             &FxHashMap::default(),
-            LiteralDefaults::default(),
-            false,
+            DefaultingRule::default(),
         )
         .map_err(Self::errors_only)?;
         Ok(FormResults::of(&typed, printer))
@@ -53,12 +52,6 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     pinning: Pinning,
     inferred_expressions: usize,
     gate: PhantomData<Gate>,
-}
-
-#[derive(Clone, Default)]
-struct DefaultingRule {
-    literal_defaults: LiteralDefaults,
-    default_literal_parameters: bool,
 }
 
 struct CheckedProgram {
@@ -121,7 +114,10 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             Some(open) => open,
             None => first,
         };
-        self.pin_until_stable(LiteralDefaults::of(&latest.instantiations, &latest.program))
+        self.pin_until_stable(&DefaultingRule::after(
+            &latest.instantiations,
+            &latest.program,
+        ))
     }
 
     fn learn_from(&mut self, first: &CheckedProgram) {
@@ -153,10 +149,10 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
     fn pin_until_stable(
         &mut self,
-        literal_defaults: LiteralDefaults,
+        defaulting: &DefaultingRule,
     ) -> Result<CheckedProgram, Diagnostics> {
         loop {
-            let checked = self.defaulting_run(literal_defaults.clone())?;
+            let checked = self.attempt(defaulting.clone())?;
             let next = self.new_pins(&checked.instantiations);
             if next.is_empty() {
                 return Ok(checked);
@@ -171,16 +167,6 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
     fn open_run(&mut self) -> Result<CheckedProgram, Diagnostics> {
         self.attempt(DefaultingRule::default())
-    }
-
-    fn defaulting_run(
-        &mut self,
-        literal_defaults: LiteralDefaults,
-    ) -> Result<CheckedProgram, Diagnostics> {
-        self.attempt(DefaultingRule {
-            literal_defaults,
-            default_literal_parameters: true,
-        })
     }
 
     fn attempt(&mut self, defaulting: DefaultingRule) -> Result<CheckedProgram, Diagnostics> {
@@ -238,8 +224,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             &self.blocked,
             &self.inferred_copies,
             pins,
-            defaulting.literal_defaults,
-            defaulting.default_literal_parameters,
+            defaulting,
         )
     }
 
@@ -286,7 +271,7 @@ mod tests {
     use super::{CheckRuns, CheckedProgram, ProgramChecker};
     use crate::core::BindingId;
     use crate::ownership::EnforcedOwnership;
-    use crate::types::{LiteralDefaults, TypedSource};
+    use crate::types::{DefaultingRule, TypedSource};
 
     struct RunsFixture {
         source: TypedSource,
@@ -437,8 +422,8 @@ mod tests {
 
         fn inferred_expressions_of_the_open_and_defaulting_runs(&self) -> [usize; 2] {
             let (mut runs, open) = self.learned_runs();
-            let defaults = LiteralDefaults::of(&open.instantiations, &open.program);
-            let defaulted = runs.defaulting_run(defaults).expect("the source checks");
+            let defaulting = DefaultingRule::after(&open.instantiations, &open.program);
+            let defaulted = runs.attempt(defaulting).expect("the source checks");
             [open, defaulted].map(|run| run.program.checking.inferred_expressions)
         }
     }

@@ -1,4 +1,4 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::copy_key::CopyKey;
 use super::copy_site::CopySite;
@@ -17,10 +17,6 @@ impl SiteCopies {
 
     pub(super) fn taken_at(&self, site: &CopySite, reading: usize) -> Option<&CopyKey> {
         self.by_site.get(site)?.get(reading)?.as_ref()
-    }
-
-    pub(super) fn keys(&self) -> FxHashSet<&CopyKey> {
-        self.taken().map(|(_, _, key)| key).collect()
     }
 
     pub(super) fn calls(&self, caller: &CopyKey, called: &CopyKey) -> bool {

@@ -30,7 +30,11 @@ impl GeneralizationRules {
     }
 
     pub(in crate::types) fn defaults_literal(&self, var: TypeVar) -> bool {
-        self.literal_parameters == LiteralParameters::Default || !self.pinnable.contains(&var)
+        match self.literal_parameters {
+            LiteralParameters::Default => true,
+            LiteralParameters::KeepOpen => !self.pinnable.contains(&var),
+            LiteralParameters::KeepReadsOpen => false,
+        }
     }
 }
 
@@ -61,5 +65,11 @@ mod tests {
         let var = fixture.literal_var();
         let rules = GeneralizationFixture::rules(&[], LiteralParameters::KeepOpen);
         assert!(rules.defaults_literal(var));
+    }
+
+    #[test]
+    fn a_literal_that_a_copied_reader_reads_stays_open() {
+        let rules = GeneralizationFixture::rules(&[], LiteralParameters::KeepReadsOpen);
+        assert!(!rules.defaults_literal(GeneralizationFixture::new().var()));
     }
 }

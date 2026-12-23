@@ -57,7 +57,7 @@ impl RoundFacts {
             RoundGrowth::VectorBases(found) => self.vector_bases.extend(found),
             RoundGrowth::SharedFields(fields) => self.shared_fields.extend(fields),
             RoundGrowth::SettledReads(reads) => self.settled_reads = Rc::new(reads),
-            RoundGrowth::Copies(plan) => self.copies = Rc::new(plan),
+            RoundGrowth::Copies(plan) => self.copies = plan,
         }
     }
 }

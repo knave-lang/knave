@@ -3,4 +3,5 @@ pub(super) enum LiteralParameters {
     Default,
     #[default]
     KeepOpen,
+    KeepReadsOpen,
 }

@@ -331,7 +331,12 @@ impl<'t> UseCollection<'t> {
     }
 
     fn record(&mut self, function: BindingId, site: UseSite) {
-        let target = self.typed.ownership.field_copies.reader_of(function);
+        let target = self
+            .typed
+            .ownership
+            .field_copies
+            .copied()
+            .reader_of(function);
         if self.groups.get(&site.enclosing) == self.groups.get(&target) {
             return;
         }

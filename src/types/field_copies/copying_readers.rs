@@ -1,7 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::copying_definitions::CopyingDefinitions;
-use super::literal_reads::LiteralReads;
 use super::surveyed_reader::{SurveyedReader, SurveyedReads};
 use crate::core::BindingId;
 use crate::source::Span;
@@ -44,11 +43,10 @@ impl<'r> CopyingReaders<'r> {
             })
             .collect();
         let blocked = Self::blocked(&surveyed);
-        let literal = self.reading_literals(&surveyed);
         let starts = Self::differing(&surveyed).chain(Self::disagreeing(&surveyed));
         let spreads = starts.map(|start| self.spread(start.reader, readers));
         let copying = spreads
-            .filter(|spread| spread.is_disjoint(&blocked) && spread.is_disjoint(&literal))
+            .filter(|spread| spread.is_disjoint(&blocked))
             .flatten()
             .collect();
         CopyingDefinitions { copying, blocked }
@@ -121,14 +119,6 @@ impl<'r> CopyingReaders<'r> {
         };
         open()
             .chain(surveyed.iter().filter(shares_an_open_read))
-            .map(|found| found.reader.binding)
-            .collect()
-    }
-
-    fn reading_literals(&self, surveyed: &[SurveyedReader]) -> FxHashSet<BindingId> {
-        let literals = LiteralReads::new(self.program);
-        (surveyed.iter())
-            .filter(|found| found.differs() && literals.differ(found))
             .map(|found| found.reader.binding)
             .collect()
     }

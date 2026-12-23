@@ -1,5 +1,3 @@
-use rustc_hash::FxHashSet;
-
 use super::copy_key::CopyKey;
 use super::planned_copy::PlannedCopy;
 use crate::core::BindingId;
@@ -26,13 +24,9 @@ impl PlannedCopies {
         self.copies.iter().find(|copy| copy.key == *key)
     }
 
-    pub(super) fn pinned(&self) -> usize {
-        (self.copies.iter()).filter(|copy| copy.is_pinned()).count()
-    }
-
-    pub(super) fn completed(mut self, known: &Self, taken: &FxHashSet<&CopyKey>) -> Self {
+    pub(super) fn completed(mut self, known: &Self) -> Self {
         let missing: Vec<PlannedCopy> = (known.copies.iter())
-            .filter(|copy| taken.contains(&copy.key) && self.get(&copy.key).is_none())
+            .filter(|copy| self.get(&copy.key).is_none())
             .cloned()
             .collect();
         self.copies.extend(missing);

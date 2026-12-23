@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{
-    DefinitionGraph, DroppedInlineSchemes, InferredCopies, LiteralDefaults, TypeChecker,
+    DefaultingRule, DefinitionGraph, DroppedInlineSchemes, InferredCopies, TypeChecker,
     TypedProgram,
 };
 use crate::core::{BindingId, CoreModule, ModulePath, TextOrigin};
@@ -98,8 +98,7 @@ impl TypedSource {
             &FxHashSet::default(),
             &InferredCopies::default(),
             &FxHashMap::default(),
-            LiteralDefaults::default(),
-            false,
+            DefaultingRule::default(),
         )
         .expect("the source checks")
     }

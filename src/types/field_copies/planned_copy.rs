@@ -16,10 +16,6 @@ impl PlannedCopy {
         self.starting.opened(fresh)
     }
 
-    pub(super) fn is_pinned(&self) -> bool {
-        self.starting.is_pinned()
-    }
-
     pub(super) fn read_at(&self, label: Span) -> Option<&CopiedRead> {
         self.owner_reads().find(|read| read.span == label)
     }

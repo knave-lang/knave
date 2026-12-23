@@ -25,7 +25,6 @@ mod copying_definitions;
 mod copying_reader;
 mod copying_readers;
 mod failed_copy;
-mod literal_reads;
 mod placed_copies;
 mod planned_copies;
 mod planned_copy;

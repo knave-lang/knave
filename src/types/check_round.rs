@@ -36,5 +36,5 @@ pub(super) enum RoundGrowth {
     VectorBases(FxHashSet<Span>),
     SharedFields(FxHashSet<Rc<str>>),
     SettledReads(FxHashMap<Span, SettledRead>),
-    Copies(CopyPlan),
+    Copies(Rc<CopyPlan>),
 }

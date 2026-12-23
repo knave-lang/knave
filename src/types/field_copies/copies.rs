@@ -29,6 +29,10 @@ impl FieldCopies {
         self.by_key.insert(key, copy);
     }
 
+    pub(in crate::types) fn plan(&self) -> Rc<CopyPlan> {
+        Rc::clone(&self.plan)
+    }
+
     pub fn is_copied(&self, reader: BindingId) -> bool {
         self.plan.copying().contains(&reader)
     }
@@ -37,12 +41,8 @@ impl FieldCopies {
         self.by_key.keys().any(|key| key.reader == reader)
     }
 
-    pub(super) fn key_of(&self, copy: BindingId) -> Option<&CopyKey> {
-        self.copied.key_of(copy)
-    }
-
-    pub(in crate::types) fn reader_of(&self, function: BindingId) -> BindingId {
-        self.copied.reader_of(function)
+    pub(in crate::types) fn copied(&self) -> &CopiedBindings {
+        &self.copied
     }
 
     pub(super) fn in_binding_order(&self) -> Vec<(CopyKey, BindingId)> {

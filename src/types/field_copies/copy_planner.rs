@@ -64,7 +64,7 @@ impl<'p> CopyPlanner<'p> {
     }
 
     fn follow_callers(&mut self) {
-        let copies = &self.program.ownership.field_copies;
+        let copies = self.program.ownership.field_copies.copied();
         for definition in ProgramDefinitions::new(self.program).iter() {
             let copy = copies.key_of(definition.binding);
             if copy.is_none() && self.readers.contains_key(&definition.binding) {
@@ -95,7 +95,7 @@ impl<'p> CopyPlanner<'p> {
     fn follow(&mut self, caller: &CopyCaller<'_, 'p>, varies: impl Fn(GenericId) -> bool) {
         let mut followed = SiteCopies::default();
         let mut readings = SiteReadings::default();
-        let copies = &self.program.ownership.field_copies;
+        let copies = self.program.ownership.field_copies.copied();
         for used in CopySites::of(&caller.definition.value) {
             let function = copies.reader_of(used.function);
             if !self.readers.contains_key(&function) {
@@ -124,9 +124,8 @@ impl<'p> CopyPlanner<'p> {
     }
 
     fn add(&mut self, key: CopyKey, site: FxHashMap<GenericId, SitedType>) {
-        let is_new = !self.pins.contains_key(&key);
-        let loosened = self.pins.entry(key.clone()).or_default().join(site);
-        if is_new || loosened {
+        let changed = self.pins.entry(key.clone()).or_default().join(site);
+        if changed {
             self.pending.push(key);
         }
     }

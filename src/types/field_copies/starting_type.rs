@@ -33,8 +33,4 @@ impl StartingType {
             (body, _) => body.clone(),
         }
     }
-
-    pub(super) fn is_pinned(&self) -> bool {
-        self.parts.iter().flatten().all(Type::is_concrete)
-    }
 }

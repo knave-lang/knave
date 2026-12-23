@@ -34,6 +34,7 @@ use super::declarations::DeclaredTypes;
 use super::declarations::GenericDeclarations;
 use super::declarations::TraitDeclarationCollector;
 use super::declarations::TypeDeclarationCollector;
+use super::defaulting_rule::DefaultingRule;
 use super::deferred_decisions::DeferredDecisions;
 use super::definition_facts::DefinitionFacts;
 use super::definition_order::DefinitionOrder;
@@ -61,8 +62,6 @@ use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
 use super::index_checks::IndexChecks;
 use super::instantiation::Instantiation;
-use super::literal_defaults::LiteralDefaults;
-use super::literal_parameters::LiteralParameters;
 use super::literal_state::LiteralState;
 use super::locals::Locals;
 use super::macro_origins::MacroOrigins;
@@ -855,23 +854,17 @@ impl TypeChecker {
         changed_structs: &FxHashSet<BindingId>,
         inferred_copies: &InferredCopies,
         pinned: &FxHashMap<BindingId, Type>,
-        literal_defaults: LiteralDefaults,
-        default_literal_parameters: bool,
+        defaulting: DefaultingRule,
     ) -> Result<TypedProgram, Diagnostics> {
-        let literal_parameters = if default_literal_parameters {
-            LiteralParameters::Default
-        } else {
-            LiteralParameters::KeepOpen
-        };
         let configured = |facts: &RoundFacts| {
             let mut checker = Self::new::<Inline>(program.bindings.clone());
             checker.checking = facts.checking();
             checker.records.changed_structs = changed_structs.clone();
             checker.schemes = SchemeEnvironment::new(pinned.clone());
             checker.collected.literals = LiteralState::new(
-                literal_defaults.clone(),
+                defaulting.literal_defaults.clone(),
                 inferred_copies.clone(),
-                literal_parameters,
+                defaulting.literal_parameters,
             );
             checker.vector_bases = facts.vector_bases().clone();
             checker.open_annotations = OpenAnnotations::new(Rc::clone(facts.settled_reads()));
@@ -880,6 +873,8 @@ impl TypeChecker {
             checker
         };
         let mut facts = RoundFacts::default();
+        let known = RoundGrowth::Copies(Rc::clone(&defaulting.copies));
+        facts.grow(known, facts.checking());
         loop {
             let round = configured(&facts).check_program(program, graph, &facts);
             let settled = OpenReadSettlement::new(program, graph, &facts).after(round);

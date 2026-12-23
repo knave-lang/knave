@@ -26,7 +26,7 @@ impl CopyPlan {
 
     pub(in crate::types) fn joined(self, known: &Self) -> Self {
         let sites = self.sites.joined(&known.sites);
-        let copies = self.copies.completed(&known.copies, &sites.keys());
+        let copies = self.copies.completed(&known.copies);
         let copying = self.copying.union(&known.copying).copied().collect();
         Self::new(copying, copies, sites)
     }
@@ -48,6 +48,6 @@ impl CopyPlan {
     }
 
     pub(in crate::types) fn extends(&self, known: &Self) -> bool {
-        self.sites.extends(&known.sites) || self.copies.pinned() < known.copies.pinned()
+        !self.copying.is_subset(&known.copying) || self.sites.extends(&known.sites)
     }
 }

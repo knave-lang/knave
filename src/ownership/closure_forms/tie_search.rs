@@ -3,6 +3,7 @@ use rustc_hash::FxHashSet;
 use super::callback_input::CallbackInput;
 use super::definition_borrows::DefinitionBorrows;
 use super::lending_closure_use::LendingClosureUse;
+use super::passed_argument::PassedArgument;
 use super::short_borrow_search::ShortBorrowSearch;
 use super::sought_borrow::SoughtBorrow;
 use crate::core::BindingId;
@@ -60,9 +61,8 @@ impl<'s, 'e> TieSearch<'s, 'e> {
         (closure.params.iter().zip(arguments))
             .filter(|(parameter, _)| lending.contains(&parameter.binding))
             .any(|(parameter, argument)| {
-                self.search
-                    .argument(argument, &parameter.ty, SoughtBorrow::OUTERMOST)
-                    .is_short
+                let passed = PassedArgument::bound_to(parameter, argument);
+                (self.search.argument(passed, SoughtBorrow::OUTERMOST)).is_short
             })
     }
 
@@ -89,13 +89,9 @@ impl<'s, 'e> TieSearch<'s, 'e> {
 
     fn passes_one_to_a_held_function(&mut self, uses: &[LendingClosureUse<'e>]) -> bool {
         uses.iter().any(|closure_use| match closure_use {
-            LendingClosureUse::HeldFunctionCalled(call) => {
-                (call.arguments.iter()).any(|argument| {
-                    self.search
-                        .argument(argument, &argument.value.ty, SoughtBorrow::OUTERMOST)
-                        .is_short
-                })
-            }
+            LendingClosureUse::HeldFunctionCalled(call) => (0..call.arguments.len())
+                .filter_map(|position| PassedArgument::in_call(*call, position))
+                .any(|passed| (self.search.argument(passed, SoughtBorrow::OUTERMOST)).is_short),
             _ => false,
         })
     }

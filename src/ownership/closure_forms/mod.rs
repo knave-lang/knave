@@ -19,6 +19,7 @@ mod lending_closure_use;
 mod lending_value;
 mod local_sources;
 mod passage;
+mod passed_argument;
 mod searched_borrow;
 mod short_borrow_search;
 mod shortness_decision;

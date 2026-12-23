@@ -13,15 +13,14 @@ use super::kept_parts::KeptParts;
 use super::lending_arguments::LendingArguments;
 use super::lending_value::LendingValue;
 use super::passage::Passage;
+use super::passed_argument::PassedArgument;
 use super::searched_borrow::SearchedBorrow;
 use super::shortness_decision::ShortnessDecision;
 use super::sought_borrow::SoughtBorrow;
 use super::value_lenders::ValueLenders;
 use super::verdict_search::VerdictSearch;
 use crate::core::BindingId;
-use crate::types::{
-    Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
-};
+use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
 
 pub(super) struct ShortBorrowSearch<'s, 'e> {
     borrows: &'s DefinitionBorrows<'e>,
@@ -40,18 +39,15 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
 
     pub(super) fn argument(
         &mut self,
-        argument: &'e TypedArgument,
-        parameter: &Type,
+        argument: PassedArgument<'e>,
         sought: SoughtBorrow,
     ) -> Judgement {
-        let value = &argument.value;
-        match argument.borrow {
-            Borrow::Shared | Borrow::Mutable => self.borrowed(value, sought),
-            _ => {
-                let layers = value.ty.reference_depth();
-                let removed = layers.saturating_sub(parameter.reference_depth());
-                self.value(value, sought.beneath(removed)).into()
-            }
+        let value = argument.value();
+        if argument.lends_a_place() {
+            self.borrowed(value, sought)
+        } else {
+            let sought = sought.beneath(argument.layers_removed());
+            self.value(value, sought).into()
         }
     }
 
@@ -186,10 +182,10 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
             depth,
             passage,
         } = borrowing;
-        let argument = (call.arguments.get(position))
-            .filter(|argument| self.borrows.layers.hold_a_borrow_as_passed(argument, depth))?;
+        let argument = PassedArgument::in_call(call, position)
+            .filter(|argument| argument.may_hold_a_borrow(depth, self.borrows.layers))?;
         let sought = sought.passed_at(depth, passage);
-        let judgement = self.argument(argument, &argument.value.ty, sought);
+        let judgement = self.argument(argument, sought);
         Some(FoundBorrow { passage, judgement })
     }
 
@@ -233,13 +229,8 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
                 self.value(value, parts.sought_in(&value.ty, bound, sought))
                     .into()
             }
-            BorrowSource::Argument(argument, parameter) => {
-                self.argument(argument, parameter, sought)
-            }
-            BorrowSource::Stored(stored) => {
-                let argument = stored.argument();
-                self.argument(argument, &argument.value.ty, sought)
-            }
+            BorrowSource::Argument(argument) => self.argument(argument, sought),
+            BorrowSource::Stored(stored) => self.argument(stored.argument(), sought),
             BorrowSource::Callback(input) => self.callback(input, sought),
         }
     }

@@ -2,6 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::borrow_source::BorrowSource;
 use super::callback_input::CallbackInput;
+use super::passed_argument::PassedArgument;
 use super::stored_argument::StoredArgument;
 use crate::core::BindingId;
 use crate::types::{
@@ -118,7 +119,8 @@ impl<'e> LocalSources<'e> {
 
     fn pass(&mut self, parameters: &'e [TypedBinder], arguments: &'e [TypedArgument]) {
         for (parameter, argument) in parameters.iter().zip(arguments) {
-            self.bind(parameter, BorrowSource::Argument(argument, &parameter.ty));
+            let passed = PassedArgument::bound_to(parameter, argument);
+            self.bind(parameter, BorrowSource::Argument(passed));
         }
     }
 
@@ -127,7 +129,8 @@ impl<'e> LocalSources<'e> {
             TypedExprKind::Fn(repeated) => {
                 self.function(repeated, |position| match call.arguments.get(position) {
                     Some(argument) => {
-                        BorrowSource::Argument(argument, &repeated.params[position].ty)
+                        let parameter = &repeated.params[position];
+                        BorrowSource::Argument(PassedArgument::bound_to(parameter, argument))
                     }
                     None => BorrowSource::AnyCaller,
                 });
@@ -158,8 +161,8 @@ impl<'e> LocalSources<'e> {
         let Some(target) = changed.and_then(|changed| changed.root()) else {
             return;
         };
-        for other in (0..call.arguments.len()).filter(|other| *other != position) {
-            let stored = StoredArgument::new(call, other, position);
+        let others = (0..call.arguments.len()).filter(|other| *other != position);
+        for stored in others.filter_map(|other| StoredArgument::new(call, other, position)) {
             self.flow_into(target, BorrowSource::Stored(stored));
         }
     }

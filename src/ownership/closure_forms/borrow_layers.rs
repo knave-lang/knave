@@ -1,6 +1,6 @@
 use super::borrow_depth::BorrowDepth;
 use crate::core::BindingId;
-use crate::types::{Borrow, Type, TypedArgument, TypedProgram};
+use crate::types::{Type, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub(super) struct BorrowLayers<'p> {
@@ -28,20 +28,6 @@ impl<'p> BorrowLayers<'p> {
             .filter(|argument| self.hold_a_borrow(argument, BorrowDepth::OUTERMOST));
         let only = holding.next()?;
         (holding.next().is_none() && self.lifetimes_of(*named) == 0).then_some(only)
-    }
-
-    pub(super) fn hold_a_borrow_as_passed(
-        &self,
-        argument: &TypedArgument,
-        depth: BorrowDepth,
-    ) -> bool {
-        match argument.borrow {
-            Borrow::Shared | Borrow::Mutable if depth.is_outermost() => true,
-            Borrow::Shared | Borrow::Mutable => {
-                self.hold_a_borrow(&argument.value.ty, depth.inside(1))
-            }
-            _ => self.hold_a_borrow(&argument.value.ty, depth),
-        }
     }
 
     fn borrows_from(&self, ty: &Type, depth: BorrowDepth) -> usize {

@@ -19,6 +19,8 @@
     (prn (get ranks absent))
     (prn (get years "ada"))
     (prn (get nicknames (some 1)))
+    (prn (get nicknames 1))
+    (prn (get open-seats (box 1)))
     (prn (get seats (pair "a" (the i64 1))))
     (prn (get open-seats (pair "a" 1)))
     (prn (get rows (pair "a" 1)))

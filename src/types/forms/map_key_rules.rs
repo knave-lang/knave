@@ -119,6 +119,9 @@ where
     }
 
     fn types_lent_by(&mut self, lender: &Type) -> Vec<Type> {
+        if matches!(lender, Type::Var(_)) {
+            return Vec::new();
+        }
         let any = self.context.fresh();
         self.context
             .fitting_arguments(&self.borrow_of(&any), lender)

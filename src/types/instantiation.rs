@@ -2,9 +2,10 @@ use rustc_hash::FxHashMap;
 
 use super::bounds::ImpliedBounds;
 use super::generic_registry::GenericRegistry;
+use super::literal_kind::LiteralKind;
 use super::open_scheme::OpenScheme;
 use super::ty::{Bound, GenericId, Scheme, Type};
-use super::unifier::{LiteralKind, Unifier};
+use super::unifier::Unifier;
 
 pub(super) struct Instantiation<'a> {
     generics: &'a mut GenericRegistry,
@@ -88,9 +89,10 @@ mod tests {
     use crate::core::BindingId;
     use crate::types::bounds::ImpliedBounds;
     use crate::types::generic_registry::GenericRegistry;
+    use crate::types::literal_kind::LiteralKind;
     use crate::types::open_scheme::OpenScheme;
     use crate::types::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
-    use crate::types::unifier::{LiteralKind, Unifier};
+    use crate::types::unifier::Unifier;
 
     struct InstantiationFixture {
         registry: GenericRegistry,

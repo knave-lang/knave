@@ -4,6 +4,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::link_sources::LinkSources;
+use super::literal_kind::LiteralKind;
 use super::obligation_queue::{Obligation, ObligationQueue, ObligationSite};
 use super::occurs_check::OccursCheck;
 use super::projection::ProjectionTable;
@@ -11,59 +12,8 @@ use super::result_reopening::{DefaultedResult, ResultReopening};
 use super::text_erasure::TextErasure;
 use super::text_meet::TextMeet;
 use super::ty::{Bound, GenericId, Type, TypeVar};
-use crate::core::{BindingId, PrimitiveType};
-use crate::reader::NumberValue;
+use crate::core::BindingId;
 use crate::source::Span;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LiteralKind {
-    Integer,
-    Float,
-}
-
-impl LiteralKind {
-    pub fn of(number: &NumberValue) -> Self {
-        match number {
-            NumberValue::Integer(_) => LiteralKind::Integer,
-            NumberValue::Float(_) => LiteralKind::Float,
-        }
-    }
-
-    pub fn default_type(self) -> PrimitiveType {
-        match self {
-            LiteralKind::Float => PrimitiveType::F64,
-            LiteralKind::Integer => PrimitiveType::I64,
-        }
-    }
-
-    pub fn defaulting_to(default: PrimitiveType) -> Option<Self> {
-        [Self::Integer, Self::Float]
-            .into_iter()
-            .find(|kind| kind.default_type() == default)
-    }
-
-    pub fn accepts(self, primitive: PrimitiveType) -> bool {
-        match self {
-            LiteralKind::Integer => primitive.is_integer() || primitive.is_float(),
-            LiteralKind::Float => primitive.is_float(),
-        }
-    }
-
-    pub(super) fn merge(
-        left: Option<LiteralKind>,
-        right: Option<LiteralKind>,
-    ) -> Option<LiteralKind> {
-        match (left, right) {
-            (Some(LiteralKind::Float), _) | (_, Some(LiteralKind::Float)) => {
-                Some(LiteralKind::Float)
-            }
-            (Some(LiteralKind::Integer), _) | (_, Some(LiteralKind::Integer)) => {
-                Some(LiteralKind::Integer)
-            }
-            (None, None) => None,
-        }
-    }
-}
 
 pub enum UnifyError {
     Mismatch,
@@ -501,9 +451,10 @@ impl ResultReopening for Unifier {
 
 #[cfg(test)]
 mod tests {
-    use super::{LiteralKind, Unifier, UnifyError};
+    use super::{Unifier, UnifyError};
     use crate::core::{BindingId, ClosureKind, PrimitiveType};
     use crate::source::{SourceId, Span};
+    use crate::types::literal_kind::LiteralKind;
     use crate::types::result_reopening::ResultReopening;
     use crate::types::ty::{Bound, Type, TypeVar};
 

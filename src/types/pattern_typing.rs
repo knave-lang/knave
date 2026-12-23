@@ -1,6 +1,7 @@
 use super::enums::VariantPayload;
 use super::expectation::Expectation;
 use super::forms::{LiteralUnknowns, LiteralValue};
+use super::literal_kind::LiteralKind;
 use super::locals::Locals;
 use super::passing::PassingTables;
 use super::peeling::ReferencePeeling;
@@ -8,7 +9,7 @@ use super::short_pattern::ShortPattern;
 use super::ty::Type;
 use super::typed::{TypedBinder, TypedPattern, TypedPatternKind};
 use super::unification::Unification;
-use super::unifier::{LiteralKind, Unifier};
+use super::unifier::Unifier;
 use super::variant_arm_reference::VariantArmReference;
 use super::variant_candidates::VariantCandidates;
 use super::variant_payloads::VariantPayloads;

@@ -12,11 +12,12 @@ use crate::types::forms::{
     LiteralKinds, MacroFieldReads, PlainTypeDisplays, ShallowResolution, StructDeclarations,
     TypeArguments, TypeFitting,
 };
+use crate::types::literal_kind::LiteralKind;
 use crate::types::open_read_facts::OpenReadFacts;
 use crate::types::read_kind::ReadKind;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;
-use crate::types::unifier::{LiteralKind, Unifier};
+use crate::types::unifier::Unifier;
 
 pub(in crate::types) struct FieldFixture {
     pub(in crate::types) owner: Type,

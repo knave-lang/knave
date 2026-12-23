@@ -53,9 +53,10 @@ impl<'a> VectorParameters<'a> {
 mod tests {
     use super::VectorParameters;
     use crate::types::generic_registry::GenericRegistry;
+    use crate::types::literal_kind::LiteralKind;
     use crate::types::rust_types::RustTypeTable;
     use crate::types::ty::Type;
-    use crate::types::unifier::{LiteralKind, Unifier};
+    use crate::types::unifier::Unifier;
     use crate::types::{TypedProgram, TypedSource};
 
     struct ParametersFixture {

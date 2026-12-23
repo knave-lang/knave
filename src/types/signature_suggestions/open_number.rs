@@ -1,8 +1,8 @@
 use crate::core::Literal;
 use crate::reader::NumberValue;
 use crate::types::literal_fit::LiteralFit;
+use crate::types::literal_kind::LiteralKind;
 use crate::types::ty::{GenericId, Type};
-use crate::types::unifier::LiteralKind;
 
 #[derive(Clone, Copy)]
 pub(in crate::types) struct OpenNumber<'a> {

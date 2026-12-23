@@ -2,10 +2,10 @@ use rustc_hash::FxHashMap;
 
 use super::GenericAnswer;
 use super::function_uses::FunctionUses;
+use super::literal_kind::LiteralKind;
 use super::pinning::InstantiationReport;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedProgram};
-use super::unifier::LiteralKind;
 use crate::core::BindingId;
 
 #[derive(Clone, Copy)]

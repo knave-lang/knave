@@ -4,12 +4,13 @@ use super::declarations::DeclaredTypes;
 use super::display::TypeDisplay;
 use super::expectation::Expectation;
 use super::literal_defaults::LiteralDefaults;
+use super::literal_kind::LiteralKind;
 use super::problems::{MismatchContext, TypeProblems};
 use super::result_reopening::ResultReopening;
 use super::spelled_apart::SpelledApart;
 use super::text_meet::TextMeet;
 use super::ty::{Type, TypeVar};
-use super::unifier::{LiteralKind, Unifier, UnifyError};
+use super::unifier::{Unifier, UnifyError};
 use super::view_coercion::ViewCoercion;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
@@ -235,11 +236,12 @@ mod tests {
     use crate::types::display::TypeDisplay;
     use crate::types::expectation::Expectation;
     use crate::types::literal_defaults::LiteralDefaults;
+    use crate::types::literal_kind::LiteralKind;
     use crate::types::open_program::OpenProgram;
     use crate::types::result_reopening::ResultReopening;
     use crate::types::signature_suggestions::RefusedSignatures;
     use crate::types::typed::TypedDefinition;
-    use crate::types::unifier::{LiteralKind, Unifier};
+    use crate::types::unifier::Unifier;
     use crate::types::{
         DefinitionGraph, GenericId, GenericParam, InstantiationReport, Type, TypedProgram,
         TypedSource,

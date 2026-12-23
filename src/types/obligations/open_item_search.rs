@@ -27,8 +27,9 @@ impl<'u> OpenItemSearch<'u> {
 mod tests {
     use super::OpenItemSearch;
     use crate::core::{BindingId, PrimitiveType};
+    use crate::types::literal_kind::LiteralKind;
     use crate::types::ty::{Bound, Type, TypeVar};
-    use crate::types::unifier::{LiteralKind, Unifier};
+    use crate::types::unifier::Unifier;
 
     struct SearchFixture {
         unifier: Unifier,

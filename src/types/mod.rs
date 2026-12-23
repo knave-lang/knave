@@ -147,6 +147,7 @@ mod literal_default;
 mod literal_defaults;
 mod literal_fit;
 mod literal_generics;
+mod literal_kind;
 mod literal_parameters;
 mod literal_primitives;
 mod literal_rule;

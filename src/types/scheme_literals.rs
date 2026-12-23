@@ -2,9 +2,10 @@ use std::collections::BTreeMap;
 
 use rustc_hash::FxHashMap;
 
+use super::literal_kind::LiteralKind;
 use super::open_use::OpenUse;
 use super::ty::{GenericId, Type, TypeVar};
-use super::unifier::{LiteralKind, Unifier};
+use super::unifier::Unifier;
 
 #[derive(Default)]
 pub struct SchemeLiterals {
@@ -84,7 +85,8 @@ mod tests {
     use super::SchemeLiterals;
     use crate::core::PrimitiveType;
     use crate::source::{SourceId, Span};
-    use crate::types::unifier::{LiteralKind, Unifier};
+    use crate::types::literal_kind::LiteralKind;
+    use crate::types::unifier::Unifier;
     use crate::types::{GenericId, Type};
 
     struct SchemeLiteralsFixture {

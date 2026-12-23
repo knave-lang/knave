@@ -7,9 +7,9 @@ use crate::types::checker::TypeChecker;
 use crate::types::forms::{
     MatchJudging, PatternLowering, SmallCopies, TypeArguments, VariantOwners,
 };
+use crate::types::literal_kind::LiteralKind;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedArm, TypedPattern};
-use crate::types::unifier::LiteralKind;
 
 impl PatternLowering for TypeChecker {
     fn lower_pattern(

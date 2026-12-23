@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
+use super::literal_kind::LiteralKind;
 use super::ty::GenericId;
-use super::unifier::LiteralKind;
 
 #[derive(Default)]
 pub(super) struct OpenUse {

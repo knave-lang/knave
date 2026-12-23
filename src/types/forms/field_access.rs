@@ -70,9 +70,9 @@ mod tests {
     use crate::types::fields::FieldOwnerProblems;
     use crate::types::forms::field_fixture::FieldFixture;
     use crate::types::forms::form_fixtures::FormFixtures;
+    use crate::types::literal_kind::LiteralKind;
     use crate::types::problems::TypeProblems;
     use crate::types::ty::Type;
-    use crate::types::unifier::LiteralKind;
 
     #[test]
     fn a_struct_field_read_has_the_declared_type() {

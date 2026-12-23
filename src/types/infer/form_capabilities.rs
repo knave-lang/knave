@@ -25,6 +25,7 @@ use crate::types::forms::{
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::InferredSpan;
 use crate::types::key_borrow::KeyBorrow;
+use crate::types::literal_kind::LiteralKind;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::{DestructorProblems, TypeProblems};
 use crate::types::recur_target::RecurTarget;
@@ -32,7 +33,7 @@ use crate::types::result_reopening::ResultReopening;
 use crate::types::templates::TemplateName;
 use crate::types::ty::{Scheme, Type};
 use crate::types::typed::{AssignmentPath, TypedAssignment, TypedExpr, TypedExprKind};
-use crate::types::unifier::{LiteralKind, UnifyError};
+use crate::types::unifier::UnifyError;
 use crate::types::unsized_arguments::UnsizedArguments;
 use crate::types::variant_arm_reference::VariantArmReference;
 

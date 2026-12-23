@@ -1,9 +1,10 @@
 use rustc_hash::FxHashMap;
 
 use crate::types::bounds::UnifiedBounds;
+use crate::types::literal_kind::LiteralKind;
 use crate::types::traits::{CandidateAnswer, TraitTable};
 use crate::types::ty::{Bound, Type, TypeVar};
-use crate::types::unifier::{LiteralKind, Unifier};
+use crate::types::unifier::Unifier;
 
 pub(in crate::types) struct ReferentTraits<'a> {
     unifier: &'a Unifier,

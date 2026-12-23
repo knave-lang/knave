@@ -3,10 +3,10 @@ use rustc_hash::FxHashSet;
 use super::literal_flow::LiteralFlow;
 use super::shown_program::ShownProgram;
 use crate::core::{BindingId, PrimitiveType};
+use crate::types::literal_kind::LiteralKind;
 use crate::types::open_program::OpenProgram;
 use crate::types::open_use::OpenUse;
 use crate::types::ty::{GenericId, Type};
-use crate::types::unifier::LiteralKind;
 
 pub(in crate::types) struct PastedLiterals<'a> {
     program: OpenProgram<'a>,

@@ -8,12 +8,12 @@ use super::pasted_literals::PastedLiterals;
 use super::shown_program::ShownProgram;
 use super::suggested_scheme::SuggestedScheme;
 use crate::types::admissible_types::AdmissibleTypes;
+use crate::types::literal_kind::LiteralKind;
 use crate::types::open_scheme::OpenScheme;
 use crate::types::pasted_type::PastedType;
 use crate::types::ty::{GenericId, GenericParam, Scheme, Type};
 use crate::types::type_paster::TypePaster;
 use crate::types::typed::TypedDefinition;
-use crate::types::unifier::LiteralKind;
 
 pub(in crate::types) struct SuggestedSignature<'u, 'a> {
     definition: &'a TypedDefinition,

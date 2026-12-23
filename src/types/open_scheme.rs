@@ -3,8 +3,8 @@ mod reopened_numbers;
 use rustc_hash::FxHashMap;
 
 use self::reopened_numbers::ReopenedNumbers;
+use super::literal_kind::LiteralKind;
 use super::ty::{GenericId, GenericParam, Scheme, Type, TypeVar};
-use super::unifier::LiteralKind;
 
 #[derive(Clone)]
 pub struct OpenScheme {

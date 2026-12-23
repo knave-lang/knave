@@ -3,9 +3,9 @@ use crate::types::checker::TypeChecker;
 use crate::types::forms::{
     ChangedArguments, CopyOnlyUnknowns, CopyTypes, LiteralKinds, PairShapes, PipelineShapes,
 };
+use crate::types::literal_kind::LiteralKind;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
-use crate::types::unifier::LiteralKind;
 
 impl PipelineShapes for TypeChecker {
     fn is_pipeline(&self, ty: &Type) -> bool {

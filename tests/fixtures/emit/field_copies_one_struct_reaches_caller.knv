@@ -1,0 +1,13 @@
+(defstruct film
+  :title string)
+
+(defstruct book
+  :title int)
+
+(defn inner (x) (clone (:title x)))
+
+(defn outer (x) (inner x))
+
+(defn main ()
+  (println (outer (->film (str "a"))))
+  (println (inner (->book 1))))

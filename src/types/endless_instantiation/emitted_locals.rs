@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::AggregateTypes;
+use super::{AggregateTypes, TypeShape};
 use crate::core::BindingId;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedPattern, TypedPatternKind};
@@ -19,8 +19,9 @@ impl<'p> EmittedLocals<'p> {
         }
     }
 
-    pub(super) fn get(&self, local: BindingId) -> Option<&Type> {
-        self.bound.get(&local)
+    pub(super) fn read(&self, local: BindingId, checked: &Type) -> Type {
+        let bound = self.bound.get(&local).cloned();
+        bound.unwrap_or_else(|| TypeShape::of(checked).without_references())
     }
 
     pub(super) fn bind(&mut self, local: BindingId, ty: Type) {
@@ -69,8 +70,21 @@ impl<'p> EmittedLocals<'p> {
 
 #[cfg(test)]
 mod tests {
-    use super::EmittedLocals;
+    use super::{AggregateTypes, EmittedLocals};
+    use crate::core::BindingId;
     use crate::types::ty::Type;
+    use crate::types::typed_program_fixture::TypedProgramFixture;
+
+    #[test]
+    fn a_local_keeps_its_references_only_if_the_walk_bound_it() {
+        let typed = TypedProgramFixture::new("(defn main () (println 1))");
+        let mut locals = EmittedLocals::new(AggregateTypes::new(typed.program()));
+        let (bound, unbound) = (BindingId::from_index(0), BindingId::from_index(1));
+        let lent = Type::shared(Type::unit());
+        locals.bind(bound, lent.clone());
+        assert_eq!(locals.read(bound, &Type::unit()), lent);
+        assert_eq!(locals.read(unbound, &lent), Type::unit());
+    }
 
     #[test]
     fn a_part_is_reached_through_the_borrow_of_the_whole() {

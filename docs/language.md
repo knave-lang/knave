@@ -1588,7 +1588,8 @@ The compiler compares the types that the emitted Rust passes, so a borrow that R
 - The growth starts after the same code ran at a much larger type, or the compiler stops at a limit before it reaches the growth.
 - The type grows in a value that `main` returns as its error.
 - The type grows through a `rust` template's use of a trait with several methods, because the template does not say which method it calls.
-- The type grows through a call of a function that a local holds, as in `(let (f again) (f (ref x) 1))`.
+- The type grows by a borrow in the result of a call through a function value, or by a borrow that such a call passes, because the call does not say which function runs. A function value is a function that is passed by name, held in a local or a field, returned, or chosen by an `if`. Examples are `(->tag (apply-to same (:value t)))` and `(let (f again) (f (ref x) 1))`.
+- The type grows by a borrow that is added to a container that starts empty, as in `(let (c (vec)) (push! c (ref x)) (again (at c 0)))`.
 - The type grows by the borrow of a field that is written as an item of a vector literal of several items, as in `(again (at (vec (:value t) (:value t)) 1))`.
 - The type grows by a borrow in the result of a template that calls a method on a written `ref`, as in `(->tag (clone (ref (same (:value t)))))`.
 - The type grows by a borrow in the result of a `rust` template that the program writes, itself or through a macro, because the template does not say whether its Rust keeps the borrow. An example is `(->tag (keep (same (:value t))))`, where `keep` is `(rust "{0}.clone()" (where ((a clone)) (fn (a) a)))` and nothing else in the `impl` clones an `a`.

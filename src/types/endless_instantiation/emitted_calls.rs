@@ -1,11 +1,14 @@
 use super::{
-    ContainerView, EmittedGenerics, EmittedResult, Implementations, PassedType, TypeShape,
+    ContainerView, EmittedGenerics, EmittedResult, Implementations, LambdaParameters, PassedType,
+    TypeShape,
 };
 use crate::core::{AutoborrowedReceiver, ParsedTemplate, TextOrigin};
 use crate::types::borrowed_index::BorrowedIndex;
 use crate::types::clause_choice::ClauseChoice;
 use crate::types::ty::Type;
-use crate::types::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::typed::{
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+};
 
 #[derive(Clone, Copy)]
 pub(super) struct EmittedCalls<'p> {
@@ -29,11 +32,15 @@ impl<'p> EmittedCalls<'p> {
         self.with_a_shown_result(callee, called)
     }
 
-    pub(super) fn held_as_a_value(&self, function: &TypedExpr) -> Type {
-        self.with_a_shown_result(function, function.ty.clone())
+    pub(super) fn held(&self, function: &TypedExpr) -> Type {
+        let held = match self.called_definition(function) {
+            Some(definition) => Self::called_as_declared(definition, &function.ty, &[]),
+            None => TypeShape::of(&function.ty).without_references(),
+        };
+        self.with_a_shown_result(function, held)
     }
 
-    pub(super) fn fills_a_program_template(&self, function: &TypedExpr) -> bool {
+    fn fills_a_program_template(&self, function: &TypedExpr) -> bool {
         let definition = self.called_definition(function);
         let written = definition.map_or(function, |definition| &definition.value);
         matches!(
@@ -48,6 +55,10 @@ impl<'p> EmittedCalls<'p> {
         } else {
             called
         }
+    }
+
+    pub(super) fn lambda_parameters(&self, lambda: &TypedLambda) -> Vec<Type> {
+        LambdaParameters::new(self.program).emitted(lambda)
     }
 
     pub(super) fn indexes_in_place(&self, callee: &TypedExpr) -> bool {
@@ -85,25 +96,26 @@ impl<'p> EmittedCalls<'p> {
         let passed = parameters
             .zip(passed)
             .filter_map(|(parameter, passed)| Some((parameter, passed.emitted()?)));
-        EmittedGenerics::filled_in(declared, checked, passed)
+        let (functions, values): (Vec<_>, Vec<_>) =
+            passed.partition(|(parameter, _)| matches!(parameter, Type::Function(..)));
+        EmittedGenerics::filled_in(declared, checked, values.into_iter().chain(functions))
     }
 
     pub(super) fn called_as_checked(checked: &Type, passed: &[PassedType]) -> Type {
         let Type::Function(kind, parameters, result) = checked else {
             return checked.clone();
         };
-        let emitted: Vec<Type> = parameters
+        let emitted: Vec<Type> = passed
             .iter()
-            .zip(passed)
-            .map(|(parameter, passed)| passed.emitted().unwrap_or(parameter))
-            .map(Type::without_written_lifetimes)
+            .map(|passed| passed.emitted_or_held().without_written_lifetimes())
             .collect();
+        let is_shown = passed.iter().all(|passed| passed.emitted().is_some());
         let mut pairs = parameters.iter().zip(&emitted);
         let is_as_checked = pairs.all(|(parameter, emitted)| {
             let parameter = parameter.without_written_lifetimes();
             ContainerView::new(emitted, &parameter).keeps_every_part()
         });
-        let result = if is_as_checked {
+        let result = if is_shown && is_as_checked {
             result.as_ref().clone()
         } else {
             TypeShape::of(result).without_references()
@@ -135,16 +147,20 @@ mod tests {
     }
 
     #[test]
-    fn a_call_with_the_checked_types_keeps_the_checked_result() {
-        let lent = Type::shared(Type::unit());
+    fn a_call_keeps_the_checked_result_only_if_each_argument_is_shown_to_have_its_checked_type() {
+        let (unit, lent) = (Type::unit(), Type::shared(Type::unit()));
         let checked = CallFixture::of(lent.clone(), lent.clone());
+        let named = PassedType::OfUnfinishedNeed {
+            need: 0,
+            held: lent.clone(),
+        };
         assert_eq!(
-            EmittedCalls::called_as_checked(&checked, &[PassedType::Emitted(lent)]),
+            EmittedCalls::called_as_checked(&checked, &[PassedType::Emitted(lent.clone())]),
             checked
         );
         assert_eq!(
-            EmittedCalls::called_as_checked(&checked, &[PassedType::OfUnfinishedNeed(0)]),
-            checked
+            EmittedCalls::called_as_checked(&checked, &[named]),
+            CallFixture::of(lent, unit)
         );
     }
 

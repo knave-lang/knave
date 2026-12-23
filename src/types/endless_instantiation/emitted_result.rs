@@ -4,11 +4,9 @@ use crate::types::ty::Type;
 pub(super) struct EmittedResult;
 
 impl EmittedResult {
-    pub(super) fn of_lambda(returned: Type, checked: &Type) -> Type {
+    pub(super) fn of_lambda(checked: &Type, parameters: Vec<Type>, returned: Type) -> Type {
         match checked {
-            Type::Function(kind, parameters, _) => {
-                Type::Function(*kind, parameters.clone(), Box::new(returned))
-            }
+            Type::Function(kind, ..) => Type::Function(*kind, parameters, Box::new(returned)),
             _ => checked.clone(),
         }
     }
@@ -26,15 +24,8 @@ impl EmittedResult {
                 let result = TypeShape::of(&result).without_references();
                 Type::Function(kind, parameters, Box::new(result))
             }
-            other => other,
+            value => TypeShape::of(&value).without_references(),
         }
-    }
-
-    pub(super) fn of_branches(branches: Vec<Type>) -> Type {
-        let smallest = branches
-            .into_iter()
-            .min_by_key(|branch| TypeShape::of(branch).size());
-        smallest.unwrap_or_else(Type::unit)
     }
 }
 
@@ -45,26 +36,15 @@ mod tests {
     use crate::types::ty::Type;
 
     #[test]
-    fn branches_agree_on_the_type_with_the_fewest_references() {
-        let unit = Type::unit();
-        let lent = Type::shared(unit.clone());
-        assert_eq!(
-            EmittedResult::of_branches(vec![lent.clone(), unit.clone()]),
-            unit
-        );
-        assert_eq!(EmittedResult::of_branches(vec![unit.clone(), lent]), unit);
-    }
-
-    #[test]
     fn a_lambda_returns_the_type_that_its_body_emits() {
         let (unit, lent) = (Type::unit(), Type::shared(Type::unit()));
         let returning = |result| Type::Function(ClosureKind::Fn, Vec::new(), Box::new(result));
         let checked = returning(lent.clone());
         assert_eq!(
-            EmittedResult::of_lambda(unit.clone(), &checked),
+            EmittedResult::of_lambda(&checked, Vec::new(), unit.clone()),
             returning(unit.clone())
         );
-        assert_eq!(EmittedResult::of_lambda(unit, &lent), lent);
+        assert_eq!(EmittedResult::of_lambda(&lent, Vec::new(), unit), lent);
     }
 
     #[test]
@@ -81,7 +61,7 @@ mod tests {
         let returning =
             |result| Type::Function(ClosureKind::Fn, vec![lent.clone()], Box::new(result));
         let called = EmittedResult::without_references(returning(lent.clone()));
-        assert_eq!(called, returning(unit));
-        assert_eq!(EmittedResult::without_references(lent.clone()), lent);
+        assert_eq!(called, returning(unit.clone()));
+        assert_eq!(EmittedResult::without_references(lent.clone()), unit);
     }
 }

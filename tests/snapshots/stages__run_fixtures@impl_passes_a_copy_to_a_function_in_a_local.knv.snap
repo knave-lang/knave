@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_passes_a_copy_to_a_function_in_a_local.knv
+---
+end
+end

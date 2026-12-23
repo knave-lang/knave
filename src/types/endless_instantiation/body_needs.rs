@@ -1,6 +1,6 @@
 use super::{
-    AggregateTypes, Constructed, EmittedArgument, EmittedCalls, EmittedLocals, EmittedResult,
-    FoundNeeds, Need, NeedTarget, PassedType,
+    AggregateTypes, Constructed, EmittedArgument, EmittedBranches, EmittedCalls, EmittedLocals,
+    EmittedResult, FoundNeeds, Need, NeedTarget, PassedType, TypeShape,
 };
 use crate::core::ReferenceKind;
 use crate::source::Span;
@@ -36,8 +36,14 @@ impl<'p> BodyNeeds<'p> {
         }
     }
 
-    pub(super) fn of(mut self, body: &TypedExpr) -> Vec<Need> {
-        self.visit(body);
+    pub(super) fn of(mut self, definition: &TypedExpr) -> Vec<Need> {
+        match &definition.kind {
+            TypedExprKind::Fn(function) => {
+                let parameters = function.params.iter().map(|binder| binder.ty.clone());
+                self.visit_lambda(function, &definition.ty, parameters.collect())
+            }
+            _ => self.visit(definition),
+        };
         self.found.into_needs()
     }
 
@@ -47,7 +53,10 @@ impl<'p> BodyNeeds<'p> {
         }
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.visit_leaf(leaf, expr),
-            TypedExprKind::Fn(lambda) => self.visit_lambda(lambda, &expr.ty),
+            TypedExprKind::Fn(lambda) => {
+                let parameters = self.calls.lambda_parameters(lambda);
+                self.visit_lambda(lambda, &expr.ty, parameters)
+            }
             TypedExprKind::Struct(structure) => self.visit_structure(structure, expr),
             TypedExprKind::Variant(binding, arguments, order) => {
                 let arguments = self.visit_all(arguments);
@@ -75,7 +84,7 @@ impl<'p> BodyNeeds<'p> {
             }
             _ => {
                 self.visit_all(expr.children());
-                expr.ty.clone()
+                TypeShape::of(&expr.ty).without_references()
             }
         }
     }
@@ -92,16 +101,28 @@ impl<'p> BodyNeeds<'p> {
     }
 
     fn visit_leaf(&mut self, leaf: &TypedLeaf, expr: &TypedExpr) -> Type {
-        if let TypedLeaf::Local(local) = leaf {
-            return self.locals.get(*local).unwrap_or(&expr.ty).clone();
+        match leaf {
+            TypedLeaf::Literal(_) => expr.ty.clone(),
+            TypedLeaf::Local(local) => self.locals.read(*local, &expr.ty),
+            TypedLeaf::Global(_) | TypedLeaf::Rust(_) => {
+                let held = self.calls.held(expr);
+                self.found.add_held(expr, held.clone());
+                held
+            }
         }
-        self.found.add_leaf(expr);
-        self.calls.held_as_a_value(expr)
     }
 
-    fn visit_lambda(&mut self, lambda: &TypedLambda, checked: &Type) -> Type {
+    fn visit_lambda(
+        &mut self,
+        lambda: &TypedLambda,
+        checked: &Type,
+        parameters: Vec<Type>,
+    ) -> Type {
+        for (binder, parameter) in lambda.params.iter().zip(&parameters) {
+            self.locals.bind(binder.binding, parameter.clone());
+        }
         let result = self.visit_block(&lambda.body);
-        EmittedResult::of_lambda(result, checked)
+        EmittedResult::of_lambda(checked, parameters, result)
     }
 
     fn visit_call(&mut self, call: &PassedCall<'_>, site: Span) -> Type {
@@ -122,11 +143,11 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit_argument(&mut self, call: &PassedCall<'_>, position: usize) -> PassedType {
         let argument = &call.arguments[position];
-        let fills_a_program_template = self.calls.fills_a_program_template(&argument.value);
-        if !fills_a_program_template
-            && let Some(need) = self.found.add_named_function(&argument.value)
-        {
-            return PassedType::OfUnfinishedNeed(need);
+        if let TypedExprKind::Leaf(TypedLeaf::Global(_)) = &argument.value.kind {
+            let held = self.calls.held(&argument.value);
+            if let Some(need) = self.found.add_held(&argument.value, held.clone()) {
+                return PassedType::OfUnfinishedNeed { need, held };
+            }
         }
         let emitted = EmittedArgument::new(argument, self.visit(&argument.value));
         let reads_a_member = self.calls.reads_a_member_of(position, call.callee);
@@ -138,12 +159,13 @@ impl<'p> BodyNeeds<'p> {
     }
 
     fn visit_callee(&mut self, callee: &TypedExpr, passed: &[PassedType]) -> Type {
-        let is_named = NeedTarget::named_by(callee).is_some();
-        let visited = (!is_named).then(|| self.visit(callee));
-        match (&callee.kind, visited) {
-            (TypedExprKind::Fn(_), Some(lambda)) => lambda,
-            (_, Some(held)) => EmittedCalls::called_as_checked(&held, passed),
-            _ => self.calls.called(callee, passed),
+        if NeedTarget::named_by(callee).is_some() {
+            return self.calls.called(callee, passed);
+        }
+        let held = self.visit(callee);
+        match &callee.kind {
+            TypedExprKind::Fn(_) => held,
+            _ => EmittedCalls::called_as_checked(&held, passed),
         }
     }
 
@@ -180,7 +202,7 @@ impl<'p> BodyNeeds<'p> {
     fn visit_field(&mut self, owner: &TypedExpr, field: &str, checked: &Type) -> Type {
         let owner = self.visit(owner);
         let declared = self.places.declared_field(&owner, field);
-        declared.unwrap_or_else(|| checked.clone())
+        declared.unwrap_or_else(|| TypeShape::of(checked).without_references())
     }
 
     fn visit_tried(&mut self, value: &TypedExpr) -> Type {
@@ -194,16 +216,20 @@ impl<'p> BodyNeeds<'p> {
             TypedControl::Block(block) => self.visit_block(block),
             TypedControl::If(test, then, otherwise) => {
                 self.visit(test);
-                let branches = self.visit_all([then.as_ref(), otherwise.as_ref()]);
-                EmittedResult::of_branches(branches)
+                let mut branches = EmittedBranches::default();
+                for branch in [then, otherwise] {
+                    branches.add(branch, self.visit(branch));
+                }
+                branches.agreed_type()
             }
             TypedControl::Match(matched) => {
                 let value = self.visit(&matched.value);
-                let arms = matched.arms.iter().map(|arm| {
+                let mut branches = EmittedBranches::default();
+                for arm in &matched.arms {
                     self.locals.bind_pattern(&arm.pattern, &value);
-                    self.visit_block(&arm.body)
-                });
-                EmittedResult::of_branches(arms.collect())
+                    branches.add_block(&arm.body, self.visit_block(&arm.body));
+                }
+                branches.agreed_type()
             }
         }
     }

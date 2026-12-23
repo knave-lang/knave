@@ -42,33 +42,11 @@ impl<'t> TypeShape<'t> {
         self.rebuilt(Self::without_references)
     }
 
-    pub(super) fn without_nested_references(self) -> Type {
-        match self.ty {
-            Type::Function(kind, parameters, result) => {
-                let parameters = parameters.iter().map(Self::of);
-                Type::Function(
-                    *kind,
-                    parameters.map(Self::behind_one_reference).collect(),
-                    Box::new(Self::of(result).behind_one_reference()),
-                )
-            }
-            _ => self.behind_one_reference(),
-        }
-    }
-
     fn constructor(self) -> Type {
         match self.ty {
             Type::Ref(..) => Type::shared(Type::unit()),
             Type::Mut(..) => Type::mutable(Type::unit()),
             _ => self.rebuilt(|_| Type::unit()),
-        }
-    }
-
-    fn behind_one_reference(self) -> Type {
-        match self.ty {
-            Type::Ref(..) => Type::shared(self.without_references()),
-            Type::Mut(..) => Type::mutable(self.without_references()),
-            _ => self.without_references(),
         }
     }
 
@@ -131,20 +109,5 @@ mod tests {
             (unit, 1),
         ];
         assert_eq!(counts, expected.into_iter().collect());
-    }
-
-    #[test]
-    fn a_function_keeps_one_reference_of_each_parameter() {
-        let unit = Type::unit();
-        let with_parameters =
-            |parameters| Type::Function(ClosureKind::Fn, parameters, Box::new(Type::unit()));
-        let nested = with_parameters(vec![
-            Type::shared(Type::shared(unit.clone())),
-            Type::mutable(Type::shared(unit.clone())),
-        ]);
-        assert_eq!(
-            TypeShape::of(&nested).without_nested_references(),
-            with_parameters(vec![Type::shared(unit.clone()), Type::mutable(unit)])
-        );
     }
 }

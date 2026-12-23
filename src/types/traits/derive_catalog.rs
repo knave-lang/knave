@@ -17,16 +17,17 @@ impl DeriveCatalog {
             .filter(|module| ModuleSources::is_prelude(&module.path))
             .flat_map(|module| &module.items)
             .filter_map(|item| match &item.kind {
-                ItemKind::RustTrait(declaration) => {
-                    Some((declaration.binding, declaration.path.as_ref()))
-                }
+                ItemKind::RustTrait(declaration) => Some((
+                    declaration.binding,
+                    StructDerives::derive_name(&declaration.path),
+                )),
                 _ => None,
             })
             .collect();
         let written = StructDerives::DERIVABLE.iter().flat_map(|derived| {
             prelude_traits
                 .iter()
-                .filter(move |(_, path)| StructDerives::derive_name(path) == *derived)
+                .filter(move |(_, derive_name)| derive_name == derived)
                 .map(move |(binding, _)| DerivableTrait {
                     binding: *binding,
                     derived: DerivedTrait::Written(derived),

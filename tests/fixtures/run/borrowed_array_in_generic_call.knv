@@ -1,0 +1,26 @@
+(def one
+  (rust "&[{0}]"
+    (where ('a a)
+      (fn (a) (ref 'a (slice a))))))
+
+(type next (fn (int) int))
+
+(defn next (n) (+ n 1))
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(type total
+  (fn ((pair (ref (slice (fn (int) int))) int))
+    int))
+
+(defn total (counted)
+  (match counted
+    ((pair changes n) (+ n (len changes)))))
+
+(defn main ()
+  (println (total (same (pair (one next) 1))))
+  (let (counted (same (pair (one next) 1)))
+    (match counted
+      ((pair changes n) (println (+ n (len changes)))))))

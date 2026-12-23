@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/viewed_result_in_one_of_two_macro_functions.knv
+---
+1
+1

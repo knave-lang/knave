@@ -23,7 +23,7 @@ impl EnumTable {
         self.enums.get(&binding)
     }
 
-    pub(super) fn is_rust(&self, binding: BindingId) -> bool {
+    pub fn is_rust(&self, binding: BindingId) -> bool {
         self.get(binding)
             .is_some_and(|definition| definition.rust.is_some())
     }

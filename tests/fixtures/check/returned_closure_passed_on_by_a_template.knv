@@ -1,0 +1,23 @@
+(def passed
+  (rust "std::convert::identity({0})()"
+    (fn ((fn () int)) int)))
+
+(def received
+  (rust "Some({1}).map_or(0, |_: i64| 0) + Some(0).map_or_else({0}, |n: i64| n)"
+    (fn ((fn () int) int) int)))
+
+(defn by-a-call (x)
+  (let (name (str x)
+        size (fn () (len name)))
+    (println (passed size))
+    size))
+
+(defn by-a-method (x)
+  (let (name (str x)
+        size (fn () (len name)))
+    (println (received size 1))
+    size))
+
+(defn main ()
+  (println ((by-a-call "abc")))
+  (println ((by-a-method "abc"))))

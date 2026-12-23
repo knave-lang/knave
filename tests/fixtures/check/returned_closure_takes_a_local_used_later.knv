@@ -1,0 +1,7 @@
+(defn sizes (x)
+  (let (name (str x)
+        size (fn () (len name)))
+    (println name)
+    size))
+
+(defn main () (println ((sizes "abc"))))

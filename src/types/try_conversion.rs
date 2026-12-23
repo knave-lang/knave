@@ -6,7 +6,7 @@ use super::passing::PassingTables;
 use super::problems::TypeProblems;
 use super::try_source::TrySource;
 use super::ty::Type;
-use super::typed::TypedConversion;
+use super::typed_conversion::TypedConversion;
 use super::unification::Unification;
 use super::unifier::Unifier;
 use crate::diagnostic::Diagnostic;

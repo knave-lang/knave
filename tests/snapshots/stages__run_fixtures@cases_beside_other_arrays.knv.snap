@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/cases_beside_other_arrays.knv
+---
+2
+(vec light/red light/green)
+4

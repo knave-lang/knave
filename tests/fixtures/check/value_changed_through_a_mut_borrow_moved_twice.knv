@@ -1,0 +1,9 @@
+(defn keep ((numbers (vec int)))
+  numbers)
+
+(defn main ()
+  (let (numbers (vec 1)
+        cell (mut numbers))
+    (push! cell 2)
+    (println (len (keep numbers)))
+    (println (len (keep numbers)))))

@@ -1,0 +1,9 @@
+(defn sizes (x)
+  (let (name (str x)
+        size (fn () (len name))
+        next (fn () (+ 1 (size)))
+        total (fn () (+ (size) (len name))))
+    (println (next))
+    (fn () (+ (next) (total)))))
+
+(defn main () (println ((sizes "abc"))))

@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closures_call_one_made_closure.knv
+---
+7
+7
+7
+7
+7
+7
+7

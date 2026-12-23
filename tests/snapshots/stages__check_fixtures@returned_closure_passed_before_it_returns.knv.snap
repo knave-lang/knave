@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_passed_before_it_returns.knv
+---
+error[L0501]: use of moved value `a`
+ --> check/returned_closure_passed_before_it_returns.knv:7:5
+  |
+6 |     (println (call a))
+  |                    - value moved here
+7 |     a))
+  |     ^ value used here after it moved
+  |
+  = help: this closure owns a captured value, so it cannot be copied
+  = note: run `knave doc L0501` for an explanation

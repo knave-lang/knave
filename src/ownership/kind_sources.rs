@@ -3,7 +3,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::core::{BindingArena, BindingId};
 use crate::types::{
     ClosureKind, Declarations, GenericId, GenericParam, TemplateBorrows, Type, TypedExprKind,
-    TypedLeaf, TypedProgram,
+    TypedLeaf, TypedModule, TypedProgram,
 };
 
 pub struct KindSources<'a> {
@@ -17,10 +17,22 @@ pub struct KindSources<'a> {
     pub borrowing_lambdas: &'a FxHashMap<BindingId, FxHashSet<BindingId>>,
 }
 
-impl KindSources<'_> {
-    pub fn function_parameters(program: &TypedProgram) -> FxHashMap<BindingId, Vec<BindingId>> {
-        program
-            .modules
+impl<'a> KindSources<'a> {
+    pub fn of(program: &'a TypedProgram, modules: &[TypedModule]) -> Self {
+        Self {
+            declarations: &program.declarations,
+            generics: &program.generics,
+            bindings: &program.bindings,
+            template_borrows: &program.template_borrows,
+            function_parameters: Self::function_parameters(modules),
+            rust_parameter_kinds: Self::rust_parameter_kinds(modules),
+            written_parameter_kinds: Self::written_parameter_kinds(modules),
+            borrowing_lambdas: &program.ownership.borrowing_lambdas,
+        }
+    }
+
+    fn function_parameters(modules: &[TypedModule]) -> FxHashMap<BindingId, Vec<BindingId>> {
+        modules
             .iter()
             .flat_map(|module| &module.definitions)
             .filter_map(|definition| match &definition.value.kind {
@@ -33,9 +45,8 @@ impl KindSources<'_> {
             .collect()
     }
 
-    pub fn written_parameter_kinds(program: &TypedProgram) -> FxHashMap<BindingId, ClosureKind> {
-        program
-            .modules
+    fn written_parameter_kinds(modules: &[TypedModule]) -> FxHashMap<BindingId, ClosureKind> {
+        modules
             .iter()
             .flat_map(|module| &module.definitions)
             .filter_map(|definition| match &definition.value.kind {
@@ -52,9 +63,8 @@ impl KindSources<'_> {
             .collect()
     }
 
-    pub fn rust_parameter_kinds(program: &TypedProgram) -> FxHashMap<BindingId, Vec<ClosureKind>> {
-        program
-            .modules
+    fn rust_parameter_kinds(modules: &[TypedModule]) -> FxHashMap<BindingId, Vec<ClosureKind>> {
+        modules
             .iter()
             .flat_map(|module| &module.definitions)
             .filter_map(|definition| {

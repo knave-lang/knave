@@ -1,0 +1,63 @@
+(defn written-on-one (x)
+  (let (name (str x)
+        size (the (fn () int) (fn () (len name)))
+        twice (fn () (* 2 (len name))))
+    (fn () (+ (size) (twice)))))
+
+(defn written-on-both (x)
+  (let (name (str x)
+        size (the (fn () int) (fn () (len name)))
+        twice (the (fn () int)
+                (fn () (* 2 (len name)))))
+    (fn () (+ (size) (twice)))))
+
+(defn in-a-do (x)
+  (let (name (str x)
+        size (do (fn () (len name)))
+        twice (fn () (* 2 (len name))))
+    (fn () (+ (size) (twice)))))
+
+(defn after-effects (x)
+  (let (n 1
+        name (str x)
+        size (do
+               (println "first")
+               (set! n (+ n 1))
+               (the (fn () int)
+                    (do
+                      (println name)
+                      (fn () (+ n (len name))))))
+        _ (println "third")
+        twice (the (fn () int)
+                   (do
+                     (println "fourth")
+                     (fn () (* 2 (len name))))))
+    (println "fifth")
+    (fn () (+ (size) (twice)))))
+
+(defn effect-with-its-own-helpers (x)
+  (let (name (str x)
+        size (do
+               (println (((fn (count)
+                            (let (text (str count)
+                                  one (fn () (len text))
+                                  two (fn () (* 2 (len text))))
+                              (fn () (+ (one) (two)))))
+                          12)))
+               (fn () (len name)))
+        twice (fn () (* 2 (len name))))
+    (fn () (+ (size) (twice)))))
+
+(defn called-by-a-helper (x)
+  (let (name (str x)
+        size (the (fn () int) (fn () (len name)))
+        twice (fn () (* 2 (size))))
+    (fn () (+ (size) (twice)))))
+
+(defn main ()
+  (println ((called-by-a-helper "abc")))
+  (println ((written-on-one "abc")))
+  (println ((written-on-both "abc")))
+  (println ((in-a-do "abc")))
+  (println ((after-effects "abc")))
+  (println ((effect-with-its-own-helpers "abc"))))

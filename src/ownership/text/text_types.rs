@@ -1,6 +1,6 @@
 use super::enum_payloads::EnumPayloads;
 use crate::core::BindingId;
-use crate::types::{Collection, MapType, Scheme, StructDefinition, Type, TypedProgram};
+use crate::types::{Collection, MapType, Scheme, StructDefinition, TextViews, Type, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub struct TextTypes<'p> {
@@ -32,6 +32,10 @@ impl<'p> TextTypes<'p> {
     pub fn map_key_of<'t>(&self, ty: &'t Type) -> Option<&'t Type> {
         let rust_types = self.program.declarations.types().rust_types();
         MapType::of(ty, rust_types).map(|map| map.key())
+    }
+
+    pub fn text_views(&self) -> &'p TextViews {
+        self.program.declarations.types().text_views()
     }
 
     pub fn collection_of(&self, ty: &Type) -> Option<Collection> {

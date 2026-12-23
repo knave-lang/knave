@@ -18,8 +18,8 @@ impl<'c, 'w> FieldReads<'c, 'w> {
     }
 
     pub fn path(&self, field: &TypedExpr) -> FieldPath {
-        let structs = self.program().declarations.types().structs();
-        FieldPath::of(field, &StoredParts::new(structs))
+        let types = self.program().declarations.types();
+        FieldPath::of(field, &StoredParts::new(types))
     }
 
     pub fn copied(&mut self, field: &TypedExpr, root: Holdings) -> Holdings {

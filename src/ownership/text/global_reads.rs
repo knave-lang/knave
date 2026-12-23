@@ -23,7 +23,7 @@ impl<'c, 'w, 'p> GlobalReads<'c, 'w, 'p> {
     }
 
     pub fn value(self, binding: BindingId) -> TextValue {
-        let program = self.context.program();
+        let program = self.context.scope().program();
         if program.written().is_value(binding) {
             let global = Slot::from(SlotOwner::Global(binding));
             return self

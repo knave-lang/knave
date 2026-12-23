@@ -1,17 +1,18 @@
 use super::aliases::LetAliases;
 use crate::core::BindingId;
-use crate::types::{
-    DefinitionTable, Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
-};
+use crate::types::{DefinitionTable, Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub(super) struct BoundClosures<'c, 'e> {
-    program: &'c TypedProgram,
+    definitions: &'c DefinitionTable<'c>,
     aliases: &'c LetAliases<'e>,
 }
 
 impl<'c, 'e> BoundClosures<'c, 'e> {
-    pub(super) fn new(program: &'c TypedProgram, aliases: &'c LetAliases<'e>) -> Self {
-        Self { program, aliases }
+    pub(super) fn new(definitions: &'c DefinitionTable<'c>, aliases: &'c LetAliases<'e>) -> Self {
+        Self {
+            definitions,
+            aliases,
+        }
     }
 
     pub(super) fn of(
@@ -47,8 +48,8 @@ impl<'c, 'e> BoundClosures<'c, 'e> {
         let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
             return Vec::new();
         };
-        let definitions = DefinitionTable::of(self.program);
-        let declared = (definitions.definition(function)).map(|definition| &definition.scheme.body);
+        let declared =
+            (self.definitions.definition(function)).map(|definition| &definition.scheme.body);
         match declared {
             Some(Type::Function(_, parameters, result)) if matches!(**result, Type::Generic(_)) => {
                 (0..parameters.len())

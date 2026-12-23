@@ -9,21 +9,23 @@ use super::slots::DeclaredSlots;
 use crate::core::{BindingId, FieldLabel, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    PastedType, RustType, Type, TypeDisplay, TypePaster, TypedDefinition, TypedExprKind,
-    TypedLambda, TypedProgram,
+    DefinitionTable, PastedType, RustType, Type, TypeDisplay, TypePaster, TypedDefinition,
+    TypedExprKind, TypedLambda, TypedProgram,
 };
 
 pub struct ReturnedBorrows<'p> {
     program: &'p TypedProgram,
+    definitions: &'p DefinitionTable<'p>,
     slots: DeclaredSlots<'p>,
     owners_of_borrowing_closures: FxHashSet<BindingId>,
     constants: PromotedConstants<'p>,
 }
 
 impl<'p> ReturnedBorrows<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
+    pub fn new(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
         Self {
             program,
+            definitions,
             slots: DeclaredSlots::new(program),
             owners_of_borrowing_closures: BorrowingClosures { program }.owners(),
             constants: PromotedConstants::new(program),
@@ -40,7 +42,7 @@ impl<'p> ReturnedBorrows<'p> {
 
     fn lent_borrows(&self, definition: &TypedDefinition) -> Vec<Diagnostic> {
         if self.owns_borrowing_closures(definition) || self.refuses_a_closure(definition) {
-            return LentBorrows::new(self.program).check_definition(definition);
+            return LentBorrows::new(self.program, self.definitions).check_definition(definition);
         }
         Vec::new()
     }

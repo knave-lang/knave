@@ -11,12 +11,13 @@ use super::promoted_constants::PromotedConstants;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    TypedArgument, TypedBinder, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedProgram,
+    DefinitionTable, TypedArgument, TypedBinder, TypedDefinition, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct LentBorrows<'p> {
     program: &'p TypedProgram,
+    definitions: &'p DefinitionTable<'p>,
 }
 
 struct LendingClosure<'d> {
@@ -43,8 +44,11 @@ impl LendingParameter<'_> {
 type LocalCall<'e> = (BindingId, &'e [TypedArgument]);
 
 impl<'p> LentBorrows<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
-        Self { program }
+    pub fn new(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
+        Self {
+            program,
+            definitions,
+        }
     }
 
     pub fn check_definition(&self, definition: &TypedDefinition) -> Vec<Diagnostic> {
@@ -71,7 +75,7 @@ impl<'p> LentBorrows<'p> {
         aliases
             .entries()
             .map(|(binding, bound)| {
-                let parameters = BoundClosures::new(self.program, &aliases).of(binding, bound);
+                let parameters = BoundClosures::new(self.definitions, &aliases).of(binding, bound);
                 let closure = LendingClosure {
                     links: aliases.links(binding),
                     parameters: self.lent_by_any(&parameters),

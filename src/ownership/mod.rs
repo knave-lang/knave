@@ -315,7 +315,8 @@ impl OwnershipChecker {
         let mut inferred_copies = InferredCopies::default();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let stored_definitions = StoredDefinitions::of(program);
-        let returned_borrows = ReturnedBorrows::new(program);
+        let definitions = DefinitionTable::of(program);
+        let returned_borrows = ReturnedBorrows::new(program, &definitions);
         let owners = OwningParameters::new(program, &functions, &inferred);
         let causes = MoveCauses::new(program, &owners);
         let callees = CalleeParameters {
@@ -356,7 +357,6 @@ impl OwnershipChecker {
             .check(&LabeledSpans::of(&diagnostics))
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
-        let definitions = DefinitionTable::of(program);
         let postponed = ClosureArguments::of(program, &definitions).check();
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);

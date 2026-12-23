@@ -1,0 +1,11 @@
+(defn total (x) (+ x 300))
+
+(type relay
+  (where ((a number signed)) (fn (a) a)))
+
+(defn relay (x) (total x))
+
+(defn main ()
+  (println (relay (the i16 9)))
+  (println (total (the u8 7)))
+  (println (total (the u16 5))))

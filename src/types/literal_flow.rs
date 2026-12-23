@@ -112,8 +112,7 @@ impl<'a> LiteralFlow<'a> {
     }
 
     fn collect_passes(&mut self, function: BindingId, actual: &Type) {
-        let report = self.program.report;
-        let Some(entry) = report.uses_of(function).filter(|entry| !entry.written) else {
+        let Some(entry) = self.program.report.uses_of(function) else {
             return;
         };
         let given = entry.types_given(actual, UseKind::Call);

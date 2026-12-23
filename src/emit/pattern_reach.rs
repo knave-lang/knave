@@ -13,7 +13,6 @@ pub struct PatternReach<'r, 'p> {
 }
 
 struct DeclaredParts<'d> {
-    owner: BindingId,
     params: &'d [GenericParam],
     types: Vec<&'d Type>,
 }
@@ -57,7 +56,7 @@ impl<'r, 'p> PatternReach<'r, 'p> {
             return None;
         };
         let (declared, parts) = self.matched_parts(pattern)?;
-        let carrying = self.carrying_parameters(value, child, declared.owner)?;
+        let carrying = self.carrying_parameters(value, child)?;
         let binders = parts.iter().zip(&declared.types).map(|(part, ty)| {
             let mut carried = carrying.iter().map(|index| &declared.params[*index]);
             if carried
@@ -95,7 +94,6 @@ impl<'r, 'p> PatternReach<'r, 'p> {
         };
         let definition = self.program.declarations.types().enums().get(owner)?;
         Some(DeclaredParts {
-            owner,
             params: &definition.params,
             types: definition.variants[index].payload_types(),
         })
@@ -104,29 +102,20 @@ impl<'r, 'p> PatternReach<'r, 'p> {
     fn struct_parts(self, owner: BindingId) -> Option<DeclaredParts<'p>> {
         let definition = self.program.declarations.types().structs().get(owner)?;
         Some(DeclaredParts {
-            owner,
             params: &definition.params,
             types: definition.fields.iter().map(|(_, ty)| ty).collect(),
         })
     }
 
-    fn carrying_parameters(
-        self,
-        value: &TypedExpr,
-        child: &TypedExpr,
-        owner: BindingId,
-    ) -> Option<Vec<usize>> {
-        if !matches!(value.ty, Type::Named(built, _) if built == owner) {
-            return None;
-        }
+    fn carrying_parameters(self, value: &TypedExpr, child: &TypedExpr) -> Option<Vec<usize>> {
         match &value.kind {
             TypedExprKind::Variant(variant, values, order) => {
                 self.variant_parameter(*variant, order.field_of(Self::position_of(values, child)?))
             }
-            TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {
+            TypedExprKind::Struct(TypedStructExpr::New(owner, fields)) => {
                 let values = fields.iter().map(|(_, field)| field);
                 let label = &fields[Self::position_of(values, child)?].0;
-                self.field_parameter(owner, &label.name)
+                self.field_parameter(*owner, &label.name)
             }
             TypedExprKind::Call(callee, arguments) => {
                 let values = arguments.iter().map(|argument| &argument.value);

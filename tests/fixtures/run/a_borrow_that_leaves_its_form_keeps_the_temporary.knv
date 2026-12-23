@@ -18,6 +18,8 @@
     (println (let (w (first-letter (as-str (str "block"))))
                w))
     (println ((fn (w) w) (as-str (str "closure"))))
+    (println (+ 1
+                (len ((fn (w) w) (as-str (str "counted"))))))
     (let (x (let-match ((pair a _) (pair (as-str (str "bound")) (as-str s)))
               a))
       (println x))

@@ -9,7 +9,6 @@ use crate::types::{
 
 pub struct BorrowReach {
     reached: FxHashSet<BindingId>,
-    meets_an_unknown_source: bool,
 }
 
 impl BorrowReach {
@@ -26,14 +25,13 @@ impl BorrowReach {
     }
 
     pub fn reaches(&self, local: BindingId) -> bool {
-        self.meets_an_unknown_source || self.reached.contains(&local)
+        self.reached.contains(&local)
     }
 }
 
 struct BorrowFlows<'r, 'p, 'e> {
     rules: &'r OwnerRules<'p>,
     sources: FxHashMap<BindingId, &'e TypedExpr>,
-    unknown_sources: FxHashSet<BindingId>,
     stored: Vec<&'e TypedExpr>,
 }
 
@@ -42,7 +40,6 @@ impl<'r, 'p, 'e> BorrowFlows<'r, 'p, 'e> {
         Self {
             rules,
             sources: FxHashMap::default(),
-            unknown_sources: FxHashSet::default(),
             stored: Vec::new(),
         }
     }
@@ -63,7 +60,7 @@ impl<'r, 'p, 'e> BorrowFlows<'r, 'p, 'e> {
         match &expr.kind {
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matching(matched),
-            TypedExprKind::Fn(lambda) => self.closure(lambda),
+            TypedExprKind::Fn(lambda) => self.block(&lambda.body),
             TypedExprKind::Call(callee, arguments)
                 if let Some(lambda) = TypedLambda::inlinable_literal(callee) =>
             {
@@ -97,12 +94,6 @@ impl<'r, 'p, 'e> BorrowFlows<'r, 'p, 'e> {
             }
             self.block(&arm.body);
         }
-    }
-
-    fn closure(&mut self, lambda: &'e TypedLambda) {
-        let parameters = lambda.params.iter().map(|parameter| parameter.binding);
-        self.unknown_sources.extend(parameters);
-        self.block(&lambda.body);
     }
 
     fn inlined_call(&mut self, lambda: &'e TypedLambda, arguments: &'e [TypedArgument]) {
@@ -148,7 +139,6 @@ impl<'f, 'r, 'p, 'e> ReachSearch<'f, 'r, 'p, 'e> {
             flows,
             found: BorrowReach {
                 reached: FxHashSet::default(),
-                meets_an_unknown_source: false,
             },
         }
     }
@@ -200,7 +190,6 @@ impl<'f, 'r, 'p, 'e> ReachSearch<'f, 'r, 'p, 'e> {
         if !self.found.reached.insert(binding) {
             return;
         }
-        self.found.meets_an_unknown_source |= self.flows.unknown_sources.contains(&binding);
         if let Some(source) = self.flows.sources.get(&binding) {
             self.expr(source);
         }
@@ -228,7 +217,9 @@ mod tests {
             (defn size (f) 1)
             (type pick (where ('a 'b) (fn ((ref 'a file) (ref 'b str)) (ref 'b str))))
             (defn pick (f text) text)
-            (defstruct opened :file (ref file) :count int)";
+            (defstruct opened :file (ref file) :count int)
+            (def fill! (rust \"{0}.file = {1}\"
+              (where ('a) (fn ((mut opened) (ref 'a file)) unit))))";
 
         fn new(block: &str) -> Self {
             Self {
@@ -308,6 +299,13 @@ mod tests {
                 "(local r (pair (peek (ref other)) 1)) (local h (pair g 2)) (set! r h) r",
                 "(local v (vec)) (local w (vec g)) (for-each (iter w) (fn (y) (push! v (deref y)))) v",
                 "(local v (vec)) (if flag (push! v g) (do)) v",
+                "(local v (vec)) (local f (fn (h) (push! v h))) (f g) v",
+                "(local o (->opened :file (peek (ref other)) :count 1)) (fill! o g) o",
+                "(local v (vec))
+                 (loop (h (peek (ref other)) i 0)
+                   (push! v h)
+                   (if (< i 2) (recur g (+ i 1)) (do)))
+                 v",
             ],
             true,
         );
@@ -321,6 +319,9 @@ mod tests {
                 "(println (size g)) \"s\"",
                 "(if (< (size g) 2) \"s\" \"t\")",
                 "(pick g \"s\")",
+                "(:count (->opened :file g :count 1))",
+                "(local w (vec g)) (println (len w)) \"s\"",
+                "((fn (h) (println (size h))) g) \"s\"",
                 "(match (size g) (1 \"s\") (_ \"t\"))",
                 "(loop (i 0) (if (< i (size g)) (recur (+ i 1)) \"s\"))",
             ],

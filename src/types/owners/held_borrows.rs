@@ -23,12 +23,11 @@ impl<'p> HeldBorrows<'p> {
     fn reaches_borrow(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
         match ty {
             Type::Primitive(_) => false,
-            Type::Named(_, arguments) => {
+            Type::Named(..) => {
                 let is_new = reached.insert(ty.clone());
                 is_new
                     && (self.structure.is_opaque(ty)
                         || !DropStructure::is_judged(ty)
-                        || self.any_reaches_borrow(arguments, reached)
                         || (self.structure.held_parts(ty))
                             .is_none_or(|parts| self.any_reaches_borrow(&parts, reached)))
             }
@@ -58,7 +57,6 @@ impl<'p> HeldBorrows<'p> {
 
     fn named_type_stores(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
         matches!(ty, Type::Named(binding, _) if self.rust_types.get(*binding).is_some())
-            || !DropStructure::is_judged(ty)
             || self
                 .structure
                 .held_parts(ty)
@@ -82,8 +80,7 @@ impl<'p> HeldBorrows<'p> {
     }
 
     fn named_drop_reaches_borrow(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
-        self.structure.is_opaque(ty)
-            || self.structure.has_destructor(ty)
+        self.structure.has_destructor(ty)
             || !DropStructure::is_judged(ty)
             || self.structure.dropped_parts(ty).is_none_or(|parts| {
                 parts

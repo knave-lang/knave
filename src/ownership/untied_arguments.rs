@@ -67,6 +67,7 @@ impl<'p> UntiedArguments<'p> {
         if self.hides_a_borrow(result)
             || Self::hides_a_link(scheme, parameters)
             || Self::ties_a_part(parameters, result)
+            || (parameters.iter()).any(|parameter| self.may_store_an_unnamed_borrow(parameter))
         {
             return FxHashSet::default();
         }
@@ -84,6 +85,13 @@ impl<'p> UntiedArguments<'p> {
         let is_function = |part: &Type| matches!(part, Type::Function(..));
         (scheme.params.iter()).any(Self::names_another_type)
             || (parameters.iter()).any(|parameter| Self::contains(parameter, &is_function))
+    }
+
+    fn may_store_an_unnamed_borrow(&self, parameter: &Type) -> bool {
+        Self::contains(parameter, &|part| match part {
+            Type::Ref(_, place) | Type::Mut(_, place) => self.program.borrow_lifetimes(place) > 0,
+            _ => false,
+        })
     }
 
     fn names_another_type(parameter: &GenericParam) -> bool {
@@ -127,6 +135,7 @@ mod tests {
             let mut typed = TypedProgramFixture::new(&format!(
                 "{source}
                  (defstruct label :text (ref str))
+                 (deftrait drawn (draw (fn ((ref self)) int)))
                  (defn main ())"
             ));
             OwnershipChecker::check(typed.program_mut()).expect("the source checks");
@@ -209,6 +218,26 @@ mod tests {
     fn a_function_argument_may_link_two_type_parameters() {
         let written = "(where (a b) (fn (a (fn (a) b)) b))";
         assert!(UntiedFixture::untied_by_template(written).is_empty());
+    }
+
+    #[test]
+    fn a_bound_that_names_another_type_may_link_the_two() {
+        let written = "(where ((a (partial-eq b)) b) (fn ((ref a) b) b))";
+        assert!(UntiedFixture::untied_by_template(written).is_empty());
+    }
+
+    #[test]
+    fn a_trait_object_in_the_result_ties_every_argument() {
+        let written = "(where ('a) (fn ((ref 'a str)) (box drawn)))";
+        assert!(UntiedFixture::untied_by_template(written).is_empty());
+    }
+
+    #[test]
+    fn a_place_that_hides_a_lifetime_may_store_another_argument() {
+        let written = "(where ('a 'b) (fn ((mut label) (ref 'a str) (ref 'b str)) (ref 'b str)))";
+        assert!(UntiedFixture::untied_by_template(written).is_empty());
+        let without_a_result = "(where ('a) (fn ((mut label) (ref 'a str)) unit))";
+        assert!(UntiedFixture::untied_by_template(without_a_result).is_empty());
     }
 
     #[test]

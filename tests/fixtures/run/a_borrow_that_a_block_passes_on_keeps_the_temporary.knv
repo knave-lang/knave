@@ -25,6 +25,14 @@
   :guard (ref guard)
   :count int)
 
+(def keep-guard
+  (rust "{{ {0}.guard = {1}; {2} }}"
+    (where ('a 'b)
+      (fn ((mut label)
+           (ref 'a guard)
+           (ref 'b str))
+        (ref 'b str)))))
+
 (defn main ()
   (let (c (new-cell)
         d (new-cell))
@@ -77,4 +85,16 @@
               (local g (peek (lock-it c)))
               (push! v g)
               v))
-      (println "push in an arm" (len x) (free? c)))))
+      (println "push in an arm" (len x) (free? c)))
+    (let (x (do
+              (local b
+                (->label :guard (peek (lock-it d)) :count 1))
+              (local g (peek (lock-it c)))
+              (keep-guard b g "")
+              b))
+      (println "field"
+               (held (:guard x))
+               (free? c)))
+    (let (b (->label :guard (peek (lock-it d)) :count 1))
+      (let (x (keep-guard b (peek (lock-it c)) "field of an outer name"))
+        (println x (held (:guard b)) (free? c))))))

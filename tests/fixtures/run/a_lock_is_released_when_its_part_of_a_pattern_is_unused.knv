@@ -25,6 +25,10 @@
   :one a
   :two b)
 
+(defstruct view
+  :guard (ref guard)
+  :count int)
+
 (defn show (c value)
   (let-match ((pair _ k) (pair (peek (lock-it c)) value))
     (println "generic" (free? c) k)))
@@ -59,4 +63,8 @@
                  (held (peek (lock-it c)))
                  k)
         (if (< i 1) (recur (+ i 1)) (do))))
+    (let-match ((view :guard _ :count n) (->view :guard (peek (lock-it c))
+                                                 :count 2))
+      (println "fixed field" n
+               (held (peek (lock-it c)))))
     (show c 3)))

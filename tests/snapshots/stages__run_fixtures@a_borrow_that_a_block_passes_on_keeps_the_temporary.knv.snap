@@ -13,3 +13,5 @@ set2false
 push1false
 push in a closure1false
 push in an arm1false
+field7false
+field of an outer name7false

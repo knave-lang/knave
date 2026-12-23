@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_returned_from_a_nested_block.knv
+---
+Leaf
+made
+Leaf
+nested
+Leaf

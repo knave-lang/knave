@@ -31,16 +31,22 @@ impl<'c, 'e> ClosureUses<'c, 'e> {
     }
 
     pub(super) fn in_definition(mut self, definition: &'e TypedDefinition) -> Vec<ClosureUse<'e>> {
-        self.returned_by(&definition.value);
+        if let Some(tail) = (definition.value.lambda_value()).and_then(|value| value.body.tail()) {
+            self.returned(tail);
+        }
         self.expression(&definition.value);
         self.uses
     }
 
-    fn returned_by(&mut self, function: &'e TypedExpr) {
-        let returned = (function.lambda_value())
-            .and_then(|function| function.body.tail())
-            .and_then(|tail| self.closure(tail));
-        self.uses.extend(returned.map(ClosureUse::Returned));
+    fn returned(&mut self, value: &'e TypedExpr) {
+        if let TypedExprKind::Control(control) = &value.kind {
+            for result in control.results() {
+                self.returned(result);
+            }
+            return;
+        }
+        let closure = self.closure(value);
+        self.uses.extend(closure.map(ClosureUse::Returned));
     }
 
     fn closure(&self, value: &'e TypedExpr) -> Option<&'e TypedLambda> {

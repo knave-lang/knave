@@ -1,0 +1,21 @@
+(defn from-a-let ()
+  (let (same (fn ((s (ref str))) s)) same))
+
+(defn from-a-do ()
+  (println "made")
+  (do
+    (local same (fn ((s (ref str))) s))
+    same))
+
+(defn from-a-do-in-a-let ()
+  (let (greeting "nested")
+    (println greeting)
+    (do
+      (local same (fn ((s (ref str))) s))
+      same)))
+
+(defn main ()
+  (local own (str "Leaf"))
+  (println ((from-a-let) (as-str own)))
+  (println ((from-a-do) (as-str own)))
+  (println ((from-a-do-in-a-let) (as-str own))))

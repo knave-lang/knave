@@ -1,0 +1,1238 @@
+diff --git a/src/check.rs b/src/check.rs
+index e35bf213d..1cad182b1 100644
+--- a/src/check.rs
++++ b/src/check.rs
+@@ -5,21 +5,31 @@ use rustc_hash::{FxHashMap, FxHashSet};
+ use crate::core::{BindingId, StructDerives};
+ use crate::diagnostic::Diagnostics;
+ use crate::expand::Program;
++use crate::module_rule::{ModuleRule, Variant};
+ use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, PostponedErrors};
+ use crate::types::{
+     DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck, FieldReadSettlement,
+-    FormResult, FormResults, InferredCopies, InstantiationReport, LiteralDefaults, MainResult,
++    FormResult, FormResults, InferredCopies, InstantiationReport, LiteralDefaults, RuleDriver, MainResult,
+     ParameterBorrows, Pinning, SingleInstantiations, Type, TypeChecker, TypedProgram,
+ };
+ 
++thread_local! {
++    static DRIVEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
++}
++
+ pub struct ProgramChecker;
+ 
+ impl ProgramChecker {
+     #[inline(never)]
+     pub fn check<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
+-        CheckRuns::<Gate>::new(program)
++        ModuleRule::learn(program);
++        let checked = CheckRuns::<Gate>::new(program)
+             .typed()
+-            .and_then(MainResult::check)
++            .and_then(MainResult::check);
++        if let (Ok(typed), Some(path)) = (&checked, std::env::var_os("DUMP")) {
++            std::fs::write(path, typed.dump(program)).expect("the dump is writable");
++        }
++        checked
+             .and_then(EndlessInstantiationCheck::check)
+     }
+ 
+@@ -75,7 +85,10 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
+     fn new(program: &'a Program) -> Self {
+         Self {
+             program,
+-            graph: DefinitionGraph::of(program),
++            graph: {
++                let _probe = crate::probe::Probe::start("definition graph");
++                DefinitionGraph::of(program)
++            },
+             blocked: FxHashSet::default(),
+             inferred_copies: InferredCopies::default(),
+             postponed: PostponedErrors::default(),
+@@ -87,6 +100,9 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
+     }
+ 
+     fn typed(mut self) -> Result<TypedProgram, Diagnostics> {
++        if ModuleRule::requested() != Variant::WholeProgram && !ModuleRule::applies() && !DRIVEN.replace(true) {
++            return self.typed_by_modules();
++        }
+         let first = self.open_run()?;
+         let last = self.finish(first)?;
+         let mut typed = self.with_final_type_texts(last)?;
+@@ -120,6 +136,171 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
+         Ok(typed)
+     }
+ 
++    fn typed_by_modules(self) -> Result<TypedProgram, Diagnostics> {
++        let program = self.program;
++        ModuleRule::switch(Variant::WholeProgram);
++        let today = CheckRuns::<Gate>::new(program).typed()?;
++        let driver = RuleDriver::new(&today, &self.graph, program);
++        let callees = RuleDriver::callees(&today);
++        ModuleRule::switch(ModuleRule::requested());
++        let path = std::env::var("DUMP").unwrap_or_default();
++        let mut written: FxHashSet<BindingId> = FxHashSet::default();
++        let name = |binding: BindingId| {
++            let home = ModuleRule::module_of(&program.bindings, binding);
++            let module = program.modules.iter().find(|module| Some(module.id) == home);
++            let path = module.map(|module| module.path.to_string()).unwrap_or_default();
++            format!("{path}\t{}", program.bindings.get(binding).name())
++        };
++        let mut trace = String::new();
++        let mut broad: FxHashSet<BindingId> = FxHashSet::default();
++        let mut signed: FxHashSet<BindingId> = FxHashSet::default();
++        for step in 0..60 {
++            driver.write(&written, &signed);
++            let mut newly_signed: FxHashSet<BindingId> = FxHashSet::default();
++            let runs = CheckRuns::<Gate>::new(program);
++            let mut chosen: FxHashSet<BindingId> = FxHashSet::default();
++            let outcome = runs.settled_by_modules();
++            let needs = match &outcome {
++                Ok(typed) => {
++                    if step == 0 {
++                        std::fs::write(format!("{path}.first"), typed.dump(program)).ok();
++                    }
++                    driver.needs(typed)
++                }
++                Err(errors) => {
++                    for error in (&errors.clone()).into_iter().filter(|error| error.severity().is_error()) {
++                        let span = error.primary().span();
++                        let home = driver.enclosing(span);
++                        trace += &format!(
++                            "E\t{step}\t{}\t{:?}\t{}\t{}\t{}\n",
++                            home.map(name).unwrap_or_default(),
++                            error.code(),
++                            error.title(),
++                            error.primary().message(),
++                            error.notes().join(" / ").replace('\n', " ")
++                        );
++                        let Some(home) = home else { continue };
++                        let open = |binding: BindingId| {
++                            driver.is_user(binding)
++                                && !written.contains(&binding)
++                                && driver.today.contains_key(&binding)
++                        };
++                        if open(home) {
++                            chosen.insert(home);
++                        } else if written.contains(&home) && !signed.contains(&home) {
++                            newly_signed.insert(home);
++                        } else {
++                            let called = callees.get(&home).into_iter().flatten().copied();
++                            let called: Vec<BindingId> = called.filter(|callee| open(*callee)).collect();
++                            if called.is_empty() {
++                                let called = callees.get(&home).into_iter().flatten().copied();
++                                newly_signed.extend(called.filter(|callee| {
++                                    written.contains(callee) && !signed.contains(callee)
++                                }));
++                            }
++                            broad.extend(called.iter().copied());
++                            chosen.extend(called);
++                        }
++                    }
++                    Vec::new()
++                }
++            };
++            for need in &needs {
++                trace += &format!(
++                    "N\t{step}\t{}\t{}\t{}\t{}\t{}\n",
++                    name(need.binding), need.cause, need.direct, need.detail,
++                    driver.shown.get(&need.binding).cloned().unwrap_or_default()
++                );
++            }
++            let needy: FxHashSet<BindingId> = (needs.iter().map(|need| need.binding))
++                .filter(|binding| !written.contains(binding))
++                .collect();
++            let leaves = needy.iter().copied().filter(|binding| {
++                let called = callees.get(binding).into_iter().flatten();
++                called.into_iter().all(|callee| callee == binding || !needy.contains(callee))
++            });
++            chosen.extend(leaves);
++            if chosen.is_empty() {
++                chosen.extend(needy);
++            }
++            eprintln!("rule step {step}: ok {}, {} needs, {} chosen, {} signed", outcome.is_ok(), needs.len(), chosen.len(), newly_signed.len());
++            for binding in &chosen {
++                trace += &format!(
++                    "W\t{step}\t{}\t{}\t{}\n",
++                    name(*binding), ModuleRule::is_exported(*binding),
++                    driver.shown.get(binding).cloned().unwrap_or_default()
++                );
++            }
++            newly_signed.retain(|binding| {
++                let has = driver.shown.get(binding).is_some_and(|shown| shown.contains("(has "));
++                !has && program.bindings.get(*binding).name() != "active-item?"
++            });
++            if chosen.is_empty() && newly_signed.is_empty() {
++                let mut suspects: Vec<Vec<BindingId>> = (written.iter().copied().collect::<Vec<_>>().chunks(6))
++                    .map(<[BindingId]>::to_vec)
++                    .collect();
++                while let Some(batch) = (suspects.pop())
++                    .filter(|_| outcome.is_ok() && std::env::var_os("PRUNE").is_some())
++                {
++                    if batch.is_empty() {
++                        continue;
++                    }
++                    let kept = written.iter().copied().filter(|binding| !batch.contains(binding));
++                    let kept: FxHashSet<BindingId> = kept.collect();
++                    driver.write(&kept, &signed);
++                    let checks = CheckRuns::<Gate>::new(program).settled_by_modules();
++                    let fits = checks.is_ok_and(|typed| {
++                        (driver.needs(&typed).iter()).all(|need| kept.contains(&need.binding))
++                    });
++                    if fits {
++                        written = kept;
++                    } else if batch.len() > 1 {
++                        let (left, right) = batch.split_at(batch.len() / 2);
++                        suspects.extend([left.to_vec(), right.to_vec()]);
++                    }
++                }
++                for binding in &written {
++                    trace += &format!(
++                        "F\t{step}\t{}\t{}\t{}\t{}\n",
++                        name(*binding), ModuleRule::is_exported(*binding), signed.contains(binding),
++                        driver.shown.get(binding).cloned().unwrap_or_default()
++                    );
++                }
++                eprintln!("rule end: {} written, {} chosen as callees", written.len(), broad.len());
++                std::fs::write(format!("{path}.trace"), &trace).ok();
++                driver.write(&written, &signed);
++                return CheckRuns::<Gate>::new(program).settled_by_modules();
++            }
++            written.extend(chosen);
++            signed.extend(newly_signed.into_iter().filter(|binding| {
++                let has = driver.shown.get(binding).is_some_and(|shown| shown.contains("(has "));
++                !has && program.bindings.get(*binding).name() != "active-item?"
++            }));
++        }
++        std::fs::write(format!("{path}.trace"), &trace).ok();
++        CheckRuns::<Gate>::new(program).settled_by_modules()
++    }
++
++    fn settled_by_modules(mut self) -> Result<TypedProgram, Diagnostics> {
++        let first = self.open_run()?;
++        self.learn_from(&first);
++        let mut latest = first;
++        loop {
++            latest = match ModuleRule::variant() {
++                Variant::DefaultsNumbers => {
++                    let defaults = LiteralDefaults::of(&latest.instantiations, &latest.program);
++                    self.defaulting_run(defaults)?
++                }
++                _ => self.open_run()?,
++            };
++            let next = self.new_pins(&latest.instantiations);
++            if next.is_empty() {
++                return self.without_postponed_errors(latest.program);
++            }
++            self.pinning.extend(next);
++        }
++    }
++
+     fn needs_unpinned_type_texts(&self) -> bool {
+         self.pinning.pins_type_parameters()
+     }
+@@ -217,12 +398,28 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
+     }
+ 
+     fn typed_and_owned(&self, defaulting: DefaultingRule) -> Result<CheckedProgram, Diagnostics> {
++        crate::probe::Probe::note(&format!(
++            "run: {} pins, defaulting {}",
++            self.pinning.pins().len(),
++            defaulting.default_literal_parameters
++        ));
+         let mut typed = self.check_types(self.pinning.pins(), defaulting.clone())?;
++        let probe = crate::probe::Probe::start("instantiation report");
+         let instantiations = InstantiationReport::of(self.program, &self.graph, &typed);
++        drop(probe);
++        let probe = crate::probe::Probe::start("field read settlement");
+         FieldReadSettlement::new(&instantiations, self.program).settle(&mut typed)?;
++        drop(probe);
+         typed.ownership.single_instantiations =
+             Self::single_instantiations(&instantiations, &typed);
+-        let ownership = Self::check_ownership(&mut typed)?;
++        let middle = std::env::var_os("SKIP").is_some()
++            && !self.pinning.is_empty()
++            && !defaulting.default_literal_parameters;
++        let ownership = if middle {
++            OwnershipVerdict::default()
++        } else {
++            Self::check_ownership(&mut typed)?
++        };
+         Ok(CheckedProgram {
+             program: typed,
+             ownership,
+@@ -248,6 +445,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
+         pins: &FxHashMap<BindingId, Type>,
+         defaulting: DefaultingRule,
+     ) -> Result<TypedProgram, Diagnostics> {
++        let _probe = crate::probe::Probe::start("types");
+         TypeChecker::check::<Gate::Schemes>(
+             self.program,
+             &self.graph,
+@@ -260,6 +458,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
+     }
+ 
+     fn check_ownership(typed: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
++        let _probe = crate::probe::Probe::start("ownership");
+         let mut diagnostics = std::mem::take(&mut typed.unnameable_types);
+         match Gate::verdict(typed) {
+             Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
+@@ -274,7 +473,15 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
+     }
+ 
+     fn inferred_copy_changed(typed: &TypedProgram) -> FxHashSet<BindingId> {
+-        InPlaceChanges::of(typed)
++        let changed = InPlaceChanges::of(typed);
++        let own = InPlaceChanges::within_own_module(typed);
++        if std::env::var_os("PROBE_COPY").is_some() {
++            for binding in changed.difference(&own) {
++                eprintln!("changed only outside its module: {}", typed.bindings.get(*binding).name());
++            }
++        }
++        let changed = if ModuleRule::applies() { own } else { changed };
++        changed
+             .into_iter()
+             .filter(|binding| {
+                 typed
+diff --git a/src/cli/terminal.rs b/src/cli/terminal.rs
+index 0f7c0f577..999a40ec2 100644
+--- a/src/cli/terminal.rs
++++ b/src/cli/terminal.rs
+@@ -111,8 +111,13 @@ impl Terminal {
+         &mut self,
+         file: &ProgramFile,
+     ) -> Result<TypedProgram, ExitStatus> {
++        let probe = crate::probe::Probe::start("load and read entry");
+         let entry = self.sources().load(file.path())?;
++        drop(probe);
++        let probe = crate::probe::Probe::start("read and expand modules");
+         let program = self.expansion().expand(file, entry)?;
++        drop(probe);
++        let _probe = crate::probe::Probe::start("check");
+         self.checking().check_showing::<Gate>(&program, |_| true)
+     }
+ }
+diff --git a/src/lib.rs b/src/lib.rs
+index a6c5c98e0..edbf07eee 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -4,7 +4,9 @@ pub mod cli;
+ pub mod counters;
+ pub mod emit;
+ pub mod lint;
++pub mod module_rule;
+ pub mod ownership;
++pub mod probe;
+ pub mod types;
+ 
+ pub use knave_expand::{
+diff --git a/src/module_rule.rs b/src/module_rule.rs
+new file mode 100644
+index 000000000..4b03ff471
+--- /dev/null
++++ b/src/module_rule.rs
+@@ -0,0 +1,117 @@
++use std::cell::{Cell, RefCell};
++
++use rustc_hash::{FxHashMap, FxHashSet};
++
++use crate::core::{BindingArena, BindingId, ModuleId};
++use crate::expand::Program;
++
++#[derive(Clone, Copy, PartialEq, Eq)]
++pub enum Variant {
++    WholeProgram,
++    DefaultsNumbers,
++    KeepsNumbersGeneric,
++}
++
++#[derive(Default)]
++struct Facts {
++    closure: FxHashMap<ModuleId, FxHashSet<ModuleId>>,
++    direct: FxHashMap<ModuleId, FxHashSet<ModuleId>>,
++    exported: FxHashSet<BindingId>,
++    homes: FxHashMap<BindingId, ModuleId>,
++}
++
++thread_local! {
++    static FACTS: RefCell<Facts> = RefCell::default();
++    static CURRENT: Cell<Option<ModuleId>> = const { Cell::new(None) };
++    static VARIANT: Cell<Option<Variant>> = const { Cell::new(None) };
++}
++
++pub struct ModuleRule;
++
++impl ModuleRule {
++    pub fn variant() -> Variant {
++        VARIANT.get().unwrap_or(Variant::WholeProgram)
++    }
++
++    pub fn requested() -> Variant {
++        match std::env::var("RULE").as_deref() {
++            Ok("a") => Variant::DefaultsNumbers,
++            Ok("b") => Variant::KeepsNumbersGeneric,
++            _ => Variant::WholeProgram,
++        }
++    }
++
++    pub fn switch(variant: Variant) {
++        VARIANT.set(Some(variant));
++    }
++
++    pub fn guesses() -> bool {
++        std::env::var_os("GUESS").is_some()
++    }
++
++    pub fn applies() -> bool {
++        Self::variant() != Variant::WholeProgram
++    }
++
++    pub fn module_of(bindings: &BindingArena, binding: BindingId) -> Option<ModuleId> {
++        bindings.get(binding).kind().defining_module()
++    }
++
++    pub fn learn(program: &Program) {
++        let mut facts = Facts::default();
++        for module in &program.modules {
++            for item in &module.items {
++                if let crate::core::ItemKind::Struct(declared, ..) = &item.kind {
++                    facts.homes.insert(*declared, module.id);
++                }
++            }
++            facts.exported.extend(module.exports().bindings());
++            let names = module.lint_facts.imports().iter().flat_map(|import| import.names.iter());
++            let direct: FxHashSet<ModuleId> = names
++                .flat_map(|name| name.written.bindings.iter())
++                .filter_map(|binding| Self::module_of(&program.bindings, binding))
++                .chain([module.id])
++                .collect();
++            facts.direct.insert(module.id, direct);
++        }
++        for module in &program.modules {
++            let mut seen = FxHashSet::default();
++            let mut waiting = vec![module.id];
++            while let Some(next) = waiting.pop() {
++                if seen.insert(next) {
++                    waiting.extend(facts.direct.get(&next).into_iter().flatten().copied());
++                }
++            }
++            facts.closure.insert(module.id, seen);
++        }
++        FACTS.set(facts);
++    }
++
++    pub fn is_exported(binding: BindingId) -> bool {
++        FACTS.with_borrow(|facts| facts.exported.contains(&binding))
++    }
++
++    pub fn mark_seen_outside(binding: BindingId) {
++        FACTS.with_borrow_mut(|facts| facts.exported.insert(binding));
++    }
++
++    pub fn enter(module: Option<ModuleId>) {
++        CURRENT.set(module);
++    }
++
++    pub fn sees(owner: BindingId) -> bool {
++        let owner = FACTS.with_borrow(|facts| facts.homes.get(&owner).copied());
++        let (Some(current), Some(owner)) = (CURRENT.get(), owner) else {
++            return true;
++        };
++        let direct = std::env::var("VISIBLE").is_ok_and(|visible| visible == "direct");
++        FACTS.with_borrow(|facts| {
++            let reach = if direct { &facts.direct } else { &facts.closure };
++            reach.get(&current).is_none_or(|seen| seen.contains(&owner))
++        })
++    }
++
++    pub fn direct_imports(module: ModuleId) -> Vec<ModuleId> {
++        FACTS.with_borrow(|facts| facts.direct.get(&module).into_iter().flatten().copied().collect())
++    }
++}
+diff --git a/src/ownership/changes.rs b/src/ownership/changes.rs
+index 1ca70246c..18022a6f5 100644
+--- a/src/ownership/changes.rs
++++ b/src/ownership/changes.rs
+@@ -9,6 +9,21 @@ use crate::types::{
+ pub struct InPlaceChanges;
+ 
+ impl InPlaceChanges {
++    pub fn within_own_module(program: &TypedProgram) -> FxHashSet<BindingId> {
++        let mut own = FxHashSet::default();
++        for definition in program.modules.iter().flat_map(|module| &module.definitions) {
++            let mut changed = FxHashSet::default();
++            Self::written_mut_types(&definition.scheme.body, &mut changed);
++            Self::expression(&definition.value, &mut changed);
++            let module_of = |binding| {
++                crate::module_rule::ModuleRule::module_of(&program.bindings, binding)
++            };
++            let home = module_of(definition.binding);
++            own.extend(changed.into_iter().filter(|binding| module_of(*binding) == home));
++        }
++        own
++    }
++
+     pub fn of(program: &TypedProgram) -> FxHashSet<BindingId> {
+         let mut changed = FxHashSet::default();
+         for definition in program
+diff --git a/src/probe.rs b/src/probe.rs
+new file mode 100644
+index 000000000..ff7c80dbe
+--- /dev/null
++++ b/src/probe.rs
+@@ -0,0 +1,36 @@
++use std::cell::Cell;
++use std::time::Instant;
++
++pub struct Probe {
++    name: String,
++    start: Instant,
++    depth: usize,
++}
++
++thread_local! {
++    static DEPTH: Cell<usize> = const { Cell::new(0) };
++}
++
++impl Probe {
++    pub fn start(name: impl Into<String>) -> Self {
++        let depth = DEPTH.get();
++        DEPTH.set(depth + 1);
++        Self { name: name.into(), start: Instant::now(), depth }
++    }
++
++    pub fn note(text: &str) {
++        if std::env::var_os("PROBE").is_some() {
++            eprintln!("probe {}{text}", "  ".repeat(DEPTH.get()));
++        }
++    }
++}
++
++impl Drop for Probe {
++    fn drop(&mut self) {
++        DEPTH.set(self.depth);
++        if std::env::var_os("PROBE").is_some() {
++            let milliseconds = self.start.elapsed().as_secs_f64() * 1000.0;
++            eprintln!("probe {}{:9.1} ms {}", "  ".repeat(self.depth), milliseconds, self.name);
++        }
++    }
++}
+diff --git a/src/types/check_round.rs b/src/types/check_round.rs
+index 195a98a29..64a28823a 100644
+--- a/src/types/check_round.rs
++++ b/src/types/check_round.rs
+@@ -36,3 +36,14 @@ pub(super) enum RoundGrowth {
+     SharedFields(FxHashSet<Rc<str>>),
+     SettledReads(FxHashMap<Span, SettledRead>),
+ }
++
++impl RoundGrowth {
++    pub(super) fn name(&self) -> String {
++        match self {
++            Self::ImplBounds(_) => "impl bounds".into(),
++            Self::VectorBases(found) => format!("{} vector bases", found.len()),
++            Self::SharedFields(found) => format!("{} shared fields", found.len()),
++            Self::SettledReads(found) => format!("{} settled reads", found.len()),
++        }
++    }
++}
+diff --git a/src/types/checker.rs b/src/types/checker.rs
+index 49e098de5..3dad4aeeb 100644
+--- a/src/types/checker.rs
++++ b/src/types/checker.rs
+@@ -651,6 +651,12 @@ impl TypeChecker {
+     }
+ 
+     fn prepare_member(&mut self, member: &Definition, signatures: &mut ComponentSignatures) {
++        if let Some(written) = super::rule_driver::RuleDriver::written(member.binding) {
++            let scheme = self.redeclared(&written);
++            self.schemes.component.expect(member.binding, scheme.body.clone());
++            signatures.record_lowered(member.binding, scheme);
++            return;
++        }
+         if let Some((signature, _)) = self.collected.signatures.get(&member.binding).cloned() {
+             let lowered = (self.written_schemes()).lower_signature(&signature, member.binding);
+             match lowered.map(|lowered| lowered.reported_into(&mut self.reports.diagnostics)) {
+@@ -690,6 +696,38 @@ impl TypeChecker {
+         self.schemes.component.expect(member.binding, shape);
+     }
+ 
++    fn redeclared(&mut self, written: &super::rule_driver::WrittenScheme) -> Scheme {
++        let scheme = &written.scheme;
++        let mut params: Vec<super::ty::GenericParam> = (scheme.params.iter())
++            .map(|param| self.generic_declarations().declare(&param.name, Vec::new()))
++            .collect();
++        let replacements: FxHashMap<_, Type> = (scheme.params.iter().zip(&params))
++            .map(|(old, new)| (old.id, Type::Generic(new.id)))
++            .collect();
++        for (old, new) in scheme.params.iter().zip(&mut params) {
++            let mut bounds = Vec::new();
++            for bound in &old.bounds {
++                let mut bound = bound.substituted(&replacements);
++                bound.origins = super::bounds::BoundOrigins::none();
++                if let Some(field) = written.fields.get(&bound.binding) {
++                    let traits = self.declarations.traits().rust_paths().field_traits();
++                    let Some(found) = traits.bindings().trait_of(field) else {
++                        self.open_field_reads().request(field);
++                        continue;
++                    };
++                    bound.binding = found;
++                }
++                bounds.push(bound);
++            }
++            self.generic_declarations().redeclare(new, bounds);
++        }
++        Scheme {
++            lifetimes: scheme.lifetimes.clone(),
++            params,
++            body: scheme.body.substitute(&replacements),
++        }
++    }
++
+     fn open_unpinned_parameters(&mut self, pinned: &Type) -> Type {
+         let fresh = MentionedGenerics::of(pinned)
+             .into_ids()
+@@ -708,6 +746,8 @@ impl TypeChecker {
+     }
+ 
+     fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {
++        let home = crate::module_rule::ModuleRule::module_of(&self.bindings, member.binding);
++        crate::module_rule::ModuleRule::enter(home);
+         self.scope.locals_mut().clear();
+         let expected = self.schemes.component.expected(member.binding).clone();
+         let signatures = &self.collected.signatures;
+@@ -826,13 +866,28 @@ impl TypeChecker {
+             checker.collected.call_origins = MacroOrigins::new(Rc::clone(&program.call_origins));
+             checker
+         };
+-        let mut facts = RoundFacts::default();
++        let mut facts = RoundFacts::starting(program);
++        if crate::module_rule::ModuleRule::applies() {
++            let initial = super::rule_driver::RuleDriver::initial();
++            facts.grow(super::check_round::RoundGrowth::SettledReads(initial), facts.checking());
++        }
+         loop {
++            let probe = crate::probe::Probe::start("round");
+             let round = configured(&facts).check_program(program, graph, &facts);
++            drop(probe);
++            let probe = crate::probe::Probe::start("open read settlement");
+             let settled =
+                 OpenReadSettlement::new(program, graph, facts.settled_reads()).after(round);
++            drop(probe);
++            if let CheckRound::Grown(growth, _) = &settled {
++                crate::probe::Probe::note(&format!("round grew by {}", growth.name()));
++            }
+             match settled.next() {
+-                ControlFlow::Break(checked) => return checked,
++                ControlFlow::Break(checked) => {
++                    super::rule_driver::RuleDriver::record_last(facts.settled_reads());
++                    facts.carry();
++                    return checked;
++                }
+                 ControlFlow::Continue((growth, checking)) => facts.grow(growth, checking),
+             }
+         }
+@@ -847,11 +902,18 @@ impl TypeChecker {
+         self.schemes.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
+         let prelude = &mut self.collected.checking_facts.prelude_definitions;
+         prelude.record_prelude(&program.modules, &program.pending_definitions);
++        let probe = crate::probe::Probe::start("declarations");
+         DeclarationCollection::new(&mut self).collect(&program.modules, graph, facts);
+         self.impl_bounds().seed(facts.seeds());
+         let mut round = ImplAbsorption::new(self.declarations.traits().impls());
++        drop(probe);
++        let probe = crate::probe::Probe::start("definitions");
+         let mut definitions = self.check_definitions(program.entry.function, graph, &mut round);
++        drop(probe);
++        let probe = crate::probe::Probe::start("finalizer");
+         super::finalize::Finalizer::new(&mut self).definitions(graph.order(), &mut definitions);
++        drop(probe);
++        let _probe = crate::probe::Probe::start("round end");
+         self.absorb_impls(&round.every_impl(), &definitions, &mut round);
+         if let Some(grown) = round.into_rerun() {
+             return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.records.checking);
+diff --git a/src/types/fields/field_read_settlement.rs b/src/types/fields/field_read_settlement.rs
+index 8406ec000..cb75eb2b2 100644
+--- a/src/types/fields/field_read_settlement.rs
++++ b/src/types/fields/field_read_settlement.rs
+@@ -223,6 +223,10 @@ impl Tally {
+             return Ok(());
+         };
+         if known.read != plan.read {
++            if crate::module_rule::ModuleRule::applies() {
++                eprintln!("one trait per field: two read types");
++                return Ok(());
++            }
+             return Err(WrittenRefusal::Read(ReadRefusal::Otherwise));
+         }
+         for implementor in plan.implementors {
+diff --git a/src/types/fields/open_field_reads.rs b/src/types/fields/open_field_reads.rs
+index f52d88f9b..fa7907d38 100644
+--- a/src/types/fields/open_field_reads.rs
++++ b/src/types/fields/open_field_reads.rs
+@@ -1,6 +1,7 @@
+ use std::rc::Rc;
+ 
+ use crate::core::{BindingId, FieldLabel};
++use crate::module_rule::ModuleRule;
+ use crate::source::Span;
+ use crate::types::bounds::BoundOrigin;
+ use crate::types::declarations::Declarations;
+@@ -32,6 +33,13 @@ impl<'c> OpenFieldReads<'c> {
+     pub(in crate::types) fn infer(&mut self, owner: &Type, label: &FieldLabel) -> Option<Type> {
+         let field_traits = self.declarations.traits().rust_paths().field_traits();
+         let binding = field_traits.bindings().trait_of(&label.name)?;
++        if ModuleRule::applies()
++            && ModuleRule::guesses()
++            && self.pinned_owner(label.span).is_none()
++            && self.candidates(label).len() == 1
++        {
++            return None;
++        }
+         let owner = self.open_owner(owner, label)?;
+         Some(self.open(owner, binding, label))
+     }
+@@ -39,7 +47,20 @@ impl<'c> OpenFieldReads<'c> {
+     pub(in crate::types) fn candidates(&self, label: &FieldLabel) -> Vec<BindingId> {
+         match self.pinned_owner(label.span) {
+             Some(owner) => vec![owner],
+-            None => self.declarations.types().structs.with_field(&label.name),
++            None => {
++                let declaring = self.declarations.types().structs.with_field(&label.name);
++                if !ModuleRule::applies() {
++                    return declaring;
++                }
++                let seen: Vec<BindingId> = (declaring.iter().copied())
++                    .filter(|owner| ModuleRule::sees(*owner))
++                    .collect();
++                if (seen.is_empty() || !ModuleRule::guesses()) && !declaring.is_empty() {
++                    vec![declaring[0], declaring[0]]
++                } else {
++                    seen
++                }
++            }
+         }
+     }
+ 
+diff --git a/src/types/fields/struct_field_traits.rs b/src/types/fields/struct_field_traits.rs
+index 8b346d397..7f0a75d99 100644
+--- a/src/types/fields/struct_field_traits.rs
++++ b/src/types/fields/struct_field_traits.rs
+@@ -46,7 +46,7 @@ impl<'a> StructFieldTraits<'a> {
+     fn is_shared(&self, field: &str) -> bool {
+         let mut declaring =
+             (self.structs.iter()).filter(|(_, definition)| definition.field(field).is_some());
+-        declaring.nth(1).is_some()
++        declaring.nth(usize::from(!crate::module_rule::ModuleRule::applies())).is_some()
+     }
+ 
+     fn implementors(&self, field: &str) -> Vec<(BindingId, Implementor)> {
+diff --git a/src/types/mod.rs b/src/types/mod.rs
+index 76542571b..b75392b20 100644
+--- a/src/types/mod.rs
++++ b/src/types/mod.rs
+@@ -373,7 +373,9 @@ mod written_impls;
+ mod written_parameters;
+ mod written_projection;
+ mod written_refusal;
++mod rule_driver;
+ mod written_signatures;
++pub use rule_driver::{Need, RuleDriver};
+ mod written_type_facts;
+ #[cfg(test)]
+ mod written_type_fixture;
+diff --git a/src/types/pinned_owners.rs b/src/types/pinned_owners.rs
+index d3060d6a0..ad230bc08 100644
+--- a/src/types/pinned_owners.rs
++++ b/src/types/pinned_owners.rs
+@@ -59,7 +59,10 @@ impl<'r> PinnedOwners<'r> {
+             .collect();
+         let owner = match Vec::from_iter(owners).as_slice() {
+             [sole]
+-                if structs.is_some()
++                if !(crate::module_rule::ModuleRule::applies()
++                    && ReachingStructs::new(self.report)
++                        .reaches_an_export(reader.binding, reader.owner))
++                    && structs.is_some()
+                     && self.declares(*sole, reader)
+                     && self.passes_inferred_owners(reader) =>
+             {
+diff --git a/src/types/pinning.rs b/src/types/pinning.rs
+index b2fcf61ae..458e953cf 100644
+--- a/src/types/pinning.rs
++++ b/src/types/pinning.rs
+@@ -9,6 +9,7 @@ use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+ use super::written_signatures::WrittenSignatures;
+ use crate::core::{BindingId, PrimitiveType};
+ use crate::expand::Program;
++use crate::module_rule::{ModuleRule, Variant};
+ 
+ #[derive(Clone, Copy, PartialEq, Eq)]
+ pub(super) enum UseKind {
+@@ -50,7 +51,23 @@ impl InstantiationReport {
+         let groups = graph.component_indexes();
+         let targets = InstantiationTarget::all_of(typed);
+         let mut entries = Self::entries(&targets, &written);
++        let home: FxHashMap<BindingId, _> = (typed.modules.iter())
++            .flat_map(|module| &module.definitions)
++            .map(|definition| {
++                let module = ModuleRule::module_of(&typed.bindings, definition.binding);
++                (definition.binding, module)
++            })
++            .collect();
+         Self::collect_uses(typed, &targets, &groups, &mut entries);
++        if ModuleRule::applies() {
++            for (binding, entry) in &mut entries {
++                let all = entry.sites.len();
++                (entry.sites).retain(|site| home.get(&site.enclosing) == home.get(binding));
++                if entry.sites.len() < all {
++                    ModuleRule::mark_seen_outside(*binding);
++                }
++            }
++        }
+         let substitutions = Self::group_substitutions(graph, &mut entries);
+         Self {
+             entries,
+@@ -353,6 +370,9 @@ impl InstantiationReport {
+         if members.iter().any(|member| entries[member].written) {
+             return None;
+         }
++        if ModuleRule::applies() && members.iter().any(|member| ModuleRule::is_exported(*member)) {
++            return Self::decide_numbers(members, entries);
++        }
+         let combined = Self::combined_uses(members, entries)?;
+         members
+             .iter()
+@@ -360,6 +380,34 @@ impl InstantiationReport {
+             .then_some(combined)
+     }
+ 
++    fn decide_numbers(
++        members: &[BindingId],
++        entries: &BTreeMap<BindingId, FunctionUses>,
++    ) -> Option<FxHashMap<GenericId, Type>> {
++        if ModuleRule::variant() != Variant::DefaultsNumbers {
++            return None;
++        }
++        let mut agreed: FxHashMap<GenericId, Option<Type>> = FxHashMap::default();
++        for member in members {
++            let entry = &entries[member];
++            for used in &entry.uses {
++                for (param, ty) in entry.params.iter().zip(&used.types) {
++                    let number = entry.literal.iter().any(|(literal, _)| literal == param);
++                    let Some(ty) = ty.as_ref().filter(|ty| number && ty.is_concrete()) else {
++                        continue;
++                    };
++                    let known = agreed.entry(*param).or_insert_with(|| Some(ty.clone()));
++                    if known.as_ref() != Some(ty) {
++                        *known = None;
++                    }
++                }
++            }
++        }
++        let agreed: FxHashMap<GenericId, Type> =
++            agreed.into_iter().filter_map(|(param, ty)| Some((param, ty?))).collect();
++        (!agreed.is_empty()).then_some(agreed)
++    }
++
+     fn combined_uses(
+         members: &[BindingId],
+         entries: &BTreeMap<BindingId, FunctionUses>,
+@@ -441,6 +489,11 @@ impl Pinning {
+             .insert(binding, entry.body.substitute(&literal_substitution));
+     }
+ 
++    pub fn write(&mut self, binding: BindingId, ty: Type) {
++        self.pins.insert(binding, ty.clone());
++        self.literal_pins.insert(binding, ty);
++    }
++
+     pub fn pins(&self) -> &FxHashMap<BindingId, Type> {
+         &self.pins
+     }
+diff --git a/src/types/reaching_structs.rs b/src/types/reaching_structs.rs
+index a424a204d..aa72495c4 100644
+--- a/src/types/reaching_structs.rs
++++ b/src/types/reaching_structs.rs
+@@ -42,6 +42,12 @@ impl<'r> ReachingStructs<'r> {
+         self.visited.into_iter().map(|(_, caller)| caller).collect()
+     }
+ 
++    pub(super) fn reaches_an_export(mut self, binding: BindingId, generic: GenericId) -> bool {
++        self.walk(binding, generic);
++        let exported = crate::module_rule::ModuleRule::is_exported;
++        exported(binding) || self.visited.into_iter().any(|(caller, _)| exported(caller))
++    }
++
+     pub(super) fn passing_callers(
+         mut self,
+         binding: BindingId,
+diff --git a/src/types/round_facts.rs b/src/types/round_facts.rs
+index 639409d9e..f4da60cdf 100644
+--- a/src/types/round_facts.rs
++++ b/src/types/round_facts.rs
+@@ -17,7 +17,57 @@ pub(super) struct RoundFacts {
+     settled_reads: Rc<FxHashMap<Span, SettledRead>>,
+ }
+ 
++thread_local! {
++    static PREVIOUS: std::cell::RefCell<Option<Carried>> = const { std::cell::RefCell::new(None) };
++}
++
++struct Carried {
++    vector_bases: FxHashSet<Span>,
++    shared_fields: FxHashSet<Rc<str>>,
++    settled_reads: Rc<FxHashMap<Span, SettledRead>>,
++}
++
+ impl RoundFacts {
++    pub(super) fn starting(program: &crate::expand::Program) -> Self {
++        let mut facts = Self::default();
++        if std::env::var_os("SEED").is_some() {
++            facts.shared_fields = Self::fields_of_two_structs(program);
++        }
++        if std::env::var_os("CARRY").is_some() {
++            PREVIOUS.with_borrow(|previous| {
++                if let Some(carried) = previous {
++                    facts.vector_bases = carried.vector_bases.clone();
++                    facts.shared_fields.extend(carried.shared_fields.iter().cloned());
++                    facts.settled_reads = Rc::clone(&carried.settled_reads);
++                }
++            });
++        }
++        facts
++    }
++
++    pub(super) fn carry(&self) {
++        PREVIOUS.set(Some(Carried {
++            vector_bases: self.vector_bases.clone(),
++            shared_fields: self.shared_fields.clone(),
++            settled_reads: Rc::clone(&self.settled_reads),
++        }));
++    }
++
++    fn fields_of_two_structs(program: &crate::expand::Program) -> FxHashSet<Rc<str>> {
++        let mut seen: FxHashSet<Rc<str>> = FxHashSet::default();
++        let mut shared = FxHashSet::default();
++        for item in program.modules.iter().flat_map(|module| &module.items) {
++            if let crate::core::ItemKind::Struct(_, _, fields) = &item.kind {
++                for (label, _) in fields {
++                    if !seen.insert(Rc::clone(&label.name)) {
++                        shared.insert(Rc::clone(&label.name));
++                    }
++                }
++            }
++        }
++        shared
++    }
++
+     pub(super) fn vector_bases(&self) -> &FxHashSet<Span> {
+         &self.vector_bases
+     }
+diff --git a/src/types/rule_driver.rs b/src/types/rule_driver.rs
+new file mode 100644
+index 000000000..3a6cd8d55
+--- /dev/null
++++ b/src/types/rule_driver.rs
+@@ -0,0 +1,208 @@
++use std::cell::RefCell;
++use std::rc::Rc;
++
++use rustc_hash::{FxHashMap, FxHashSet};
++
++use super::fields::FieldReaders;
++use super::graph::DefinitionGraph;
++use super::reader_shape::ReaderShape;
++use super::settled_read::SettledRead;
++use super::ty::{Scheme, Type};
++use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
++use crate::core::BindingId;
++use crate::expand::Program;
++use crate::module_rule::ModuleRule;
++use crate::source::Span;
++
++thread_local! {
++    static LAST: RefCell<FxHashMap<Span, SettledRead>> = RefCell::default();
++    static WRITTEN: RefCell<FxHashMap<BindingId, Rc<WrittenScheme>>> = RefCell::default();
++    static INITIAL: RefCell<FxHashMap<Span, SettledRead>> = RefCell::default();
++}
++
++pub struct WrittenScheme {
++    pub(super) scheme: Scheme,
++    pub(super) fields: FxHashMap<BindingId, Rc<str>>,
++}
++
++pub struct RuleDriver {
++    pub today: FxHashMap<BindingId, Rc<WrittenScheme>>,
++    pub shown: FxHashMap<BindingId, String>,
++    settled: FxHashMap<Span, SettledRead>,
++    spans: Vec<(Span, BindingId)>,
++    user: FxHashSet<BindingId>,
++}
++
++#[derive(Clone)]
++pub struct Need {
++    pub binding: BindingId,
++    pub cause: &'static str,
++    pub direct: bool,
++    pub detail: String,
++}
++
++impl RuleDriver {
++    pub(super) fn record_last(settled: &FxHashMap<Span, SettledRead>) {
++        LAST.set(settled.clone());
++    }
++
++    pub(super) fn initial() -> FxHashMap<Span, SettledRead> {
++        INITIAL.with_borrow(Clone::clone)
++    }
++
++    pub fn new(typed: &TypedProgram, graph: &DefinitionGraph, program: &Program) -> Self {
++        let written = super::written_signatures::WrittenSignatures::of(program);
++        let holed = super::written_signatures::WrittenSignatures::with_holes(program);
++        let user_modules = program.modules.iter().filter(|module| !module.is_embedded());
++        let user_modules: FxHashSet<_> = user_modules.map(|module| module.id).collect();
++        let definitions = || typed.modules.iter().flat_map(|module| &module.definitions);
++        let display = typed.rule_display();
++        let is_user = |binding: BindingId| {
++            ModuleRule::module_of(&typed.bindings, binding)
++                .is_some_and(|module| user_modules.contains(&module))
++        };
++        Self {
++            today: definitions()
++                .filter(|definition| {
++                    !written.contains(definition.binding) || holed.contains(definition.binding)
++                })
++                .map(|definition| (definition.binding, Rc::new(Self::written_scheme(&definition.scheme, typed))))
++                .collect(),
++            shown: definitions()
++                .map(|definition| (definition.binding, display.scheme(&definition.scheme)))
++                .collect(),
++            settled: {
++                let mut settled = LAST.with_borrow(Clone::clone);
++                for definition in definitions() {
++                    Self::owners(&definition.value, &mut settled);
++                }
++                settled
++            },
++            spans: (graph.definitions().iter())
++                .map(|definition| (definition.span, definition.binding))
++                .collect(),
++            user: graph.order().filter(|binding| is_user(*binding)).collect(),
++        }
++    }
++
++    fn written_scheme(scheme: &Scheme, typed: &TypedProgram) -> WrittenScheme {
++        let traits = typed.declarations.traits().rust_paths().field_traits().bindings();
++        let bounds = scheme.params.iter().flat_map(|param| &param.bounds);
++        let fields = bounds
++            .filter_map(|bound| Some((bound.binding, Rc::clone(traits.field_of(bound.binding)?))))
++            .collect();
++        WrittenScheme { scheme: scheme.clone(), fields }
++    }
++
++    pub(super) fn written(binding: BindingId) -> Option<Rc<WrittenScheme>> {
++        WRITTEN.with_borrow(|written| written.get(&binding).cloned())
++    }
++
++    pub(super) fn is_written(binding: BindingId) -> bool {
++        WRITTEN.with_borrow(|written| written.contains_key(&binding))
++    }
++
++    pub fn is_user(&self, binding: BindingId) -> bool {
++        self.user.contains(&binding)
++    }
++
++    fn owners(expr: &TypedExpr, settled: &mut FxHashMap<Span, SettledRead>) {
++        if let TypedExprKind::Struct(super::typed::TypedStructExpr::Field(value, label)) = &expr.kind
++            && let Type::Named(owner, _) = super::unborrowed::Unborrowed::of(&value.ty)
++        {
++            settled.entry(label.span).or_insert(SettledRead::Owner(*owner));
++        }
++        for child in expr.children() {
++            Self::owners(child, settled);
++        }
++    }
++
++    pub fn write(&self, functions: &FxHashSet<BindingId>, signed: &FxHashSet<BindingId>) {
++        let settled = (self.settled.iter())
++            .filter(|(span, _)| self.enclosing(**span).is_some_and(|home| functions.contains(&home)))
++            .map(|(span, read)| (*span, read.clone()));
++        INITIAL.set(settled.collect());
++        let written = (functions.intersection(signed))
++            .filter_map(|function| Some((*function, Rc::clone(self.today.get(function)?))));
++        WRITTEN.set(written.collect());
++    }
++
++    pub fn enclosing(&self, span: Span) -> Option<BindingId> {
++        let around = self.spans.iter().filter(|(outer, _)| outer.contains(span));
++        around.min_by_key(|(outer, _)| outer.range().len()).map(|(_, binding)| *binding)
++    }
++
++    pub fn needs(&self, typed: &TypedProgram) -> Vec<Need> {
++        let shape = ReaderShape::new(typed);
++        let display = typed.rule_display();
++        let mut needs = Vec::new();
++        for reader in FieldReaders::of(typed) {
++            if !self.is_user(reader.binding) || !reader.inferred_at.is_inferred() {
++                continue;
++            }
++            let cause = if matches!(reader.read.clone().without_reference(), Type::Function(..)) {
++                "a field that holds a function"
++            } else if shape.changes_a_field(&reader) {
++                "a changed field"
++            } else if !reader.read.is_concrete() {
++                "an open field type"
++            } else if let Some(leaves) = Self::leaving(typed, &shape, &reader) {
++                leaves
++            } else {
++                continue;
++            };
++            let direct = (reader.inferred_at.spans())
++                .any(|span| self.enclosing(span) == Some(reader.binding));
++            let detail = format!(":{} {}", reader.field, display.show(&reader.read));
++            needs.push(Need { binding: reader.binding, cause, direct, detail });
++        }
++        needs
++    }
++
++    fn leaving(
++        typed: &TypedProgram,
++        shape: &ReaderShape,
++        reader: &super::fields::FieldReader,
++    ) -> Option<&'static str> {
++        use super::read_kind::ReadKind;
++        use super::written_refusal::{UseRefusal, WrittenRefusal};
++        let owners = typed.declarations.types().structs.with_field(&reader.field);
++        let kind = match &reader.read {
++            Type::Ref(..) => ReadKind::BorrowOfStruct,
++            _ => ReadKind::Value,
++        };
++        let plan = super::fields::FieldTraitPlan {
++            read: reader.read.clone(),
++            kind,
++            implementors: owners.into_iter().map(|owner| Type::Named(owner, Vec::new())).collect(),
++        };
++        match shape.refusal(reader, &plan)? {
++            WrittenRefusal::Use(UseRefusal::MovesOwner) => Some("a moved struct"),
++            WrittenRefusal::Use(UseRefusal::BorrowLeaves | UseRefusal::ValueLeaves) => {
++                Some("a field that the function returns")
++            }
++            _ => None,
++        }
++    }
++
++    pub fn callees(typed: &TypedProgram) -> FxHashMap<BindingId, FxHashSet<BindingId>> {
++        let mut callees: FxHashMap<BindingId, FxHashSet<BindingId>> = FxHashMap::default();
++        for definition in typed.modules.iter().flat_map(|module| &module.definitions) {
++            let found = callees.entry(definition.binding).or_default();
++            Self::collect(&definition.value, found);
++        }
++        callees
++    }
++
++    fn collect(expr: &TypedExpr, found: &mut FxHashSet<BindingId>) {
++        if let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &expr.kind {
++            found.insert(*binding);
++        }
++        if let Some((binding, _)) = expr.function_value() {
++            found.insert(binding);
++        }
++        for child in expr.children() {
++            Self::collect(child, found);
++        }
++    }
++}
+diff --git a/src/types/typed.rs b/src/types/typed.rs
+index 682eaa06c..1aebe2ad5 100644
+--- a/src/types/typed.rs
++++ b/src/types/typed.rs
+@@ -498,6 +498,64 @@ impl TypedProgram {
+         }
+     }
+ 
++    pub(super) fn rule_display(&self) -> TypeDisplay<'_> {
++        self.type_display()
++    }
++
++    pub fn dump(&self, program: &crate::expand::Program) -> String {
++        use crate::module_rule::ModuleRule;
++        let display = self.type_display();
++        let written = super::written_signatures::WrittenSignatures::of(program);
++        let mut lines = String::new();
++        for (module, core) in self.modules.iter().zip(&program.modules) {
++            if core.is_embedded() {
++                continue;
++            }
++            for definition in &module.definitions {
++                lines += &format!(
++                    "D\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
++                    core.library.as_deref().unwrap_or("-"),
++                    core.path,
++                    self.bindings.get(definition.binding).name(),
++                    ModuleRule::is_exported(definition.binding),
++                    written.contains(definition.binding),
++                    matches!(definition.value.kind, TypedExprKind::Fn(_)),
++                    definition.span.source().index(),
++                    display.scheme(&definition.scheme)
++                );
++            }
++        }
++        for reader in super::fields::FieldReaders::of(self) {
++            let Some(home) = ModuleRule::module_of(&self.bindings, reader.binding) else {
++                continue;
++            };
++            let core = program.modules.iter().find(|module| module.id == home);
++            let Some(core) = core.filter(|core| !core.is_embedded()) else {
++                continue;
++            };
++            lines += &format!(
++                "R\t{}\t{}\t{}\t{}\t{}\t{}\n",
++                core.path,
++                self.bindings.get(reader.binding).name(),
++                reader.field,
++                reader.read.is_concrete(),
++                reader.inferred_at.is_inferred(),
++                display.show(&reader.read)
++            );
++        }
++        for core in &program.modules {
++            let imports = ModuleRule::direct_imports(core.id);
++            let paths = program.modules.iter().filter(|other| imports.contains(&other.id));
++            let paths: Vec<String> = (paths.filter(|other| !other.is_embedded()))
++                .map(|other| other.path.to_string())
++                .collect();
++            if !core.is_embedded() {
++                lines += &format!("M\t{}\t{}\n", core.path, paths.join(" "));
++            }
++        }
++        lines
++    }
++
+     pub fn entry_signatures(&self) -> String {
+         let display = self.type_display();
+         let structs = self
+diff --git a/src/types/written_signatures.rs b/src/types/written_signatures.rs
+index 726200d57..6f48601fa 100644
+--- a/src/types/written_signatures.rs
++++ b/src/types/written_signatures.rs
+@@ -15,7 +15,18 @@ impl WrittenSignatures {
+         Self(signed.collect())
+     }
+ 
++    pub(super) fn with_holes(program: &Program) -> Self {
++        let items = (program.modules.iter()).flat_map(|module| &module.items);
++        let signed = items.filter_map(|item| match &item.kind {
++            ItemKind::Signature(binding, written) if format!("{written:?}").contains("Hole") => {
++                Some(*binding)
++            }
++            _ => None,
++        });
++        Self(signed.collect())
++    }
++
+     pub(super) fn contains(&self, binding: BindingId) -> bool {
+-        self.0.contains(&binding)
++        self.0.contains(&binding) || super::rule_driver::RuleDriver::is_written(binding)
+     }
+ }

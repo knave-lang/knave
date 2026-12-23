@@ -2,6 +2,8 @@
 
 Roadmap item rm-4345. Measured on Kogworks `ff4e27505` and rmap `4508cacbf` with main `b5f1730a3` and 0.24.0.
 
+The prototype is `reports/module-settled-types.prototype.patch`, which applies to `b5f1730a3db4ce3e3fa8bc9760e5d36647dc4639`.
+
 ## Recommendation
 
 **Yes: a module's types come only from its own code and its imports. Use variant (b), where a function stays generic when its body allows it.** Build the fix for the repeated rounds first, because it needs no rule change and saves more of the time than the rule does.

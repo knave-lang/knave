@@ -6,8 +6,8 @@
 
 (deftrait joins
   (rust "crate::Joins")
-  (where ((left display) right)
-    (with (ref tick) (pair left right))))
+  (where ((left display) right held)
+    (with (ref held) (pair left right))))
 
 (def size-of
   (rust "std::mem::size_of_val(&{0}) as i64"

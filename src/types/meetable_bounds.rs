@@ -22,8 +22,7 @@ pub(super) struct MeetableBounds<'c> {
 
 impl<'c> MeetableBounds<'c> {
     pub(super) fn new(declarations: &'c Declarations, span: Span) -> Self {
-        let mut unifier = Unifier::default();
-        unifier.adopt_projections(Rc::clone(declarations.traits().table.projections()));
+        let unifier = Unifier::from(Rc::clone(declarations.traits().table.projections()));
         Self {
             declarations,
             unifier,

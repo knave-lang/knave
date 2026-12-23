@@ -19,10 +19,10 @@ impl ReachedTraits {
 
     pub fn declarations<'m>(
         &self,
-        modules: &'m [CoreModule],
+        modules: impl IntoIterator<Item = &'m CoreModule>,
     ) -> impl Iterator<Item = ReachedDeclaration<'m>> {
         modules
-            .iter()
+            .into_iter()
             .flat_map(|module| &module.items)
             .filter_map(|item| match &item.kind {
                 ItemKind::RustTrait(declaration) => Some(ReachedDeclaration {

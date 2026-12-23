@@ -1,0 +1,24 @@
+(defstruct catalog
+  :models (vec str))
+
+(rust-trait to-owned "std::borrow::ToOwned"
+  (associated (owned-form borrowed) "Owned")
+  (where () str (owned-form string)))
+
+(type shout
+  (fn ((ref str)) (owned-form str)))
+
+(defn shout (word) (str word "!"))
+
+(defn main ()
+  (println (shout "leaf"))
+  (let (views (the (vec (ref str)) (vec "Leaf"))
+        owned (the (vec string) (vec))
+        boxed (the (option (box str)) none)
+        catalog (->catalog :models (vec "Ariya")))
+    (println (len views)
+             " "
+             (len owned)
+             " "
+             (some? boxed))
+    (println (len (:models catalog)))))

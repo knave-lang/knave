@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/map_query_with_another_lifetime.knv
+---
+7
+0

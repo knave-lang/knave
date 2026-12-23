@@ -1,0 +1,62 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/trait_claim_inside_another_type.knv
+---
+error[L0421]: `point` does not derive `plus`
+  --> check/trait_claim_inside_another_type.knv:13:14
+   |
+13 |   (with (ref point) point)
+   |              ^^^^^ this struct does not derive `plus`
+   |
+   = help: remove the type that holds `point` from this `rust-trait`
+   = help: if Rust implements `plus` whatever type is in place of `point`, write a type parameter there, as in `(where (a) (vec a))`
+   = note: run `knave doc L0421` for an explanation
+
+error[L0421]: `shape` does not derive `plus`
+  --> check/trait_claim_inside_another_type.knv:14:9
+   |
+14 |   (with shape shape)
+   |         ^^^^^ this enum does not derive `plus`
+   |
+   = help: remove `shape` from this `rust-trait`, or list a type that Rust implements `plus` for
+   = note: run `knave doc L0421` for an explanation
+
+error[L0421]: `shape` does not derive `plus`
+  --> check/trait_claim_inside_another_type.knv:15:14
+   |
+15 |   (with (ref shape) shape)
+   |              ^^^^^ this enum does not derive `plus`
+   |
+   = help: remove the type that holds `shape` from this `rust-trait`
+   = help: if Rust implements `plus` whatever type is in place of `shape`, write a type parameter there, as in `(where (a) (vec a))`
+   = note: run `knave doc L0421` for an explanation
+
+error[L0421]: `point` does not derive `plus`
+  --> check/trait_claim_inside_another_type.knv:16:24
+   |
+16 |   (with (pair i64 (vec point)) i64)
+   |                        ^^^^^ this struct does not derive `plus`
+   |
+   = help: remove the type that holds `point` from this `rust-trait`
+   = help: if Rust implements `plus` whatever type is in place of `point`, write a type parameter there, as in `(where (a) (vec a))`
+   = note: run `knave doc L0421` for an explanation
+
+error[L0421]: `holder` does not derive `plus`
+  --> check/trait_claim_inside_another_type.knv:18:20
+   |
+18 |   (where (a) (with (holder a) a))
+   |                    ^^^^^^^^^^ this struct does not derive `plus`
+   |
+   = help: remove `holder` from this `rust-trait`, or list a type that Rust implements `plus` for
+   = note: run `knave doc L0421` for an explanation
+
+warning[L0217]: `copied` binds the Rust trait that `clone` already binds
+  --> check/trait_claim_inside_another_type.knv:22:13
+   |
+22 | (rust-trait copied "std::clone::Clone"
+   |             ^^^^^^ this also binds `std::clone::Clone`
+   |
+   = note: two traits that bind one Rust trait can disagree about its implementors
+   = help: use `clone`, or give `copied` a different Rust trait
+   = note: run `knave doc L0217` for an explanation

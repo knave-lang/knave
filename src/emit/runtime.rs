@@ -21,7 +21,7 @@ impl RuntimeModule {
     const START_UP_FUNCTION: &'static str =
         RuntimeFunction::first_public_function_in(RuntimeSource::SIGNAL);
     const INSTALL_PANIC_REPORT: &'static str = "PanicReport::install";
-    const FIXED_PARTS: [(RuntimePart, &'static str); 43] = [
+    const FIXED_PARTS: [(RuntimePart, &'static str); 42] = [
         (RuntimePart::Signed, RuntimeSource::SIGNED),
         (RuntimePart::Float, RuntimeSource::FLOAT),
         (RuntimePart::Integer, RuntimeSource::INTEGER),
@@ -55,7 +55,6 @@ impl RuntimeModule {
         (RuntimePart::NoteUntested, RuntimeSource::NOTE_UNTESTED),
         (RuntimePart::RunMarker, RuntimeSource::RUN_MARKER),
         (RuntimePart::TestRun, RuntimeSource::TEST_RUN),
-        (RuntimePart::PanicMessage, RuntimeSource::PANIC_MESSAGE),
         (RuntimePart::PanicReport, RuntimeSource::PANIC_REPORT),
         (RuntimePart::RunTest, RuntimeSource::RUN_TEST),
         (RuntimePart::Max, RuntimeSource::MAX),

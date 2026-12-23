@@ -14,5 +14,5 @@ pub fn run_test(marker: &str, name: &str, summary: &str, location: &str, test: i
 fn failure_record(payload: &(dyn std::any::Any + Send), location: &str) -> String {
     let failed_check = FAILED_RECORD.lock().unwrap().take();
     failed_check
-        .unwrap_or_else(|| format!("panic {} {}", Shown(location), Shown(panic_message(payload))))
+        .unwrap_or_else(|| format!("panic {} {}", Shown(location), Shown(panic_hook::panic_message(payload))))
 }

@@ -39,7 +39,6 @@ pub enum RuntimePart {
     NoteUntested,
     RunMarker,
     TestRun,
-    PanicMessage,
     PanicReport,
     RunTest,
     Max,
@@ -133,7 +132,7 @@ impl RuntimePart {
             RuntimePart::RunTest,
             &[
                 RuntimePart::TestRun,
-                RuntimePart::PanicMessage,
+                RuntimePart::PanicReport,
                 RuntimePart::FailedRecord,
                 RuntimePart::Show,
             ],

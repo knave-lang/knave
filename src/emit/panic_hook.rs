@@ -5,19 +5,10 @@ pub struct PanicHook;
 
 impl PanicHook {
     const RUNTIME_END: char = '}';
-    const MODULE: [&'static str; 5] = [
-        "\n    mod panic_hook {\n",
-        Self::MESSAGE,
-        "\n",
-        Self::SOURCE,
-        "    }\n}\n\n",
-    ];
+    const MODULE: [&'static str; 3] = ["\n    mod panic_hook {\n", Self::SOURCE, "    }\n}\n\n"];
     const SOURCE: &'static str = Self::utf8(&IndentedSource::of::<
         { IndentedSource::length_of(RuntimeSource::PANIC_HOOK) },
     >(RuntimeSource::PANIC_HOOK));
-    const MESSAGE: &'static str = Self::utf8(&IndentedSource::of::<
-        { IndentedSource::length_of(RuntimeSource::PANIC_MESSAGE) },
-    >(RuntimeSource::PANIC_MESSAGE));
 
     pub fn write_at_the_end_of_the_runtime(code: &mut String) {
         let ends_lines_as_windows_does = code.ends_with("\r\n");

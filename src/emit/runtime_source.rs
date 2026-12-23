@@ -37,7 +37,6 @@ impl RuntimeSource {
     pub const NOTE_UNTESTED: &'static str = include_str!("../../prelude/runtime/note_untested.rs");
     pub const RUN_MARKER: &'static str = include_str!("../../prelude/runtime/run_marker.rs");
     pub const TEST_RUN: &'static str = include_str!("../../prelude/runtime/test_run.rs");
-    pub const PANIC_MESSAGE: &'static str = include_str!("../../prelude/runtime/panic_message.rs");
     pub const PANIC_HOOK: &'static str = include_str!("../../prelude/runtime/panic_hook.rs");
     pub const PANIC_REPORT: &'static str = include_str!("../../prelude/runtime/panic_report.rs");
     pub const RUN_TEST: &'static str = include_str!("../../prelude/runtime/run_test.rs");

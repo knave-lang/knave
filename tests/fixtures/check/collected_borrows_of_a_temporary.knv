@@ -11,6 +11,14 @@
 (defn read-by-a-function (n)
   (collect (map (vec (str " b" n)) whole)))
 
+(defn read-by-a-chosen-closure (n short)
+  (let (whole (fn ((x (ref string))) (as-str x)))
+    (collect (map (vec (str " d" n))
+                  (if short (fn (x) "short") whole)))))
+
+(defn read-by-an-unknown-function (g)
+  (collect (map (vec 1 2) g)))
+
 (defn read-in-two-steps (n)
   (collect (map (map (vec (str " c" n))
                   (fn (x) (as-str x)))
@@ -19,7 +27,14 @@
 (defn still-lazy (n)
   (map (vec n 4) (fn (x) (+ x 1))))
 
+(defn name-of (n)
+  (if (= n 1) "one" "more"))
+
 (defn main ()
+  (println (len (the (vec (ref str))
+                     (read-by-a-chosen-closure 1 true))))
+  (println (len (the (vec (ref str))
+                     (read-by-an-unknown-function name-of))))
   (println (len (the (vec (ref str))
                      (read-by-a-closure 1))))
   (println (len (the (vec (ref str))

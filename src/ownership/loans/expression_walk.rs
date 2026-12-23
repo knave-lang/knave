@@ -3,7 +3,7 @@ use super::item_reads::ItemReads;
 use super::loan_rules::LoanRules;
 use super::point_id::PointId;
 use super::walked::Walked;
-use crate::types::{TypedBlock, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
+use crate::types::{TypedBlock, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub trait ExpressionWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked;
@@ -14,7 +14,7 @@ pub trait ExpressionWalk<'w> {
 
     fn builder(&mut self) -> &mut BodyBuilder<'w>;
 
-    fn item_reads(&self, callback: &'w TypedLambda) -> ItemReads;
+    fn item_reads(&self, callback: &'w TypedExpr) -> ItemReads;
 
     fn place_root(&mut self, place: &'w TypedExpr, at: PointId) -> Walked {
         match &place.kind {

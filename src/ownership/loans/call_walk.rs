@@ -42,10 +42,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     fn item_reads(&self) -> ItemReads {
         self.site
             .item_callbacks()
-            .map(|callback| match callback.lambda_value() {
-                Some(lambda) => self.walk.item_reads(lambda),
-                None => ItemReads::whole(),
-            })
+            .map(|callback| self.walk.item_reads(callback))
             .fold(ItemReads::default(), ItemReads::merged)
     }
 }

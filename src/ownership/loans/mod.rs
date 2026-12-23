@@ -5,6 +5,7 @@ mod argument_values;
 mod body_builder;
 mod body_facts;
 mod body_walk;
+mod bound_closures;
 mod call_site;
 mod call_walk;
 mod capture_sets;

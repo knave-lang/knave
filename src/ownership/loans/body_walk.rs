@@ -1,5 +1,6 @@
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
+use super::bound_closures::BoundClosures;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
 use super::closure::Closure;
@@ -28,6 +29,7 @@ pub struct BodyWalk<'w> {
     rules: &'w LoanRules<'w>,
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
+    bound_closures: BoundClosures<'w>,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -36,6 +38,7 @@ impl<'w> BodyWalk<'w> {
             rules,
             builder: BodyBuilder::default(),
             closures: Vec::new(),
+            bound_closures: BoundClosures::default(),
         }
     }
 
@@ -138,10 +141,10 @@ impl<'w> BodyWalk<'w> {
         let root = StoredReferences::path_root(owner);
         let read = self.expr(root, at);
         if !expr.ty.is_reference() {
-            return Self::copied_out_of(root, read);
+            return read.copied_out_of(root);
         }
         if self.rules.stored_references().lie_on(expr) {
-            return self.read_after(Self::copied_out_of(root, read), place, expr.span);
+            return self.read_after(read.copied_out_of(root), place, expr.span);
         }
         if root.ty.is_reference() {
             return self.read_after(read, place, expr.span);
@@ -158,7 +161,7 @@ impl<'w> BodyWalk<'w> {
     ) -> Walked {
         let read = self.expr(owner, at);
         if !expr.ty.is_reference() || self.rules.stored_references().are_read_by(expr) {
-            return Self::copied_out_of(owner, read);
+            return read.copied_out_of(owner);
         }
         if owner.ty.is_reference() || self.rules.stored_references().lie_on(owner) {
             return read;
@@ -166,12 +169,21 @@ impl<'w> BodyWalk<'w> {
         self.builder.lend_temporary_after(read, expr)
     }
 
-    fn copied_out_of(owner: &TypedExpr, read: Walked) -> Walked {
-        if owner.ty.is_reference() {
-            Walked::holding(read.end, read.held.referent())
-        } else {
-            read
+    fn lambda_reads(&self, lambda: &'w TypedLambda) -> ItemReads {
+        let result = lambda.body.tail().map(|tail| self.rules.held_layers(tail));
+        if matches!(result, None | Some(HeldLayers::Nothing)) {
+            return ItemReads::default();
         }
+        let mut walk = Self {
+            bound_closures: self.bound_closures.clone(),
+            ..Self::new(self.rules)
+        };
+        let item = ItemReads::probing(walk.builder.lender(PointId::ENTRY).lend_probe());
+        for parameter in &lambda.params {
+            walk.builder.define(PointId::ENTRY, parameter, &item);
+        }
+        let coerced_layers = ItemCallback::new(lambda).coerced_layers();
+        ItemReads::of_probe(&walk.walk(lambda)).beneath(coerced_layers)
     }
 
     fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {
@@ -270,6 +282,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
                     let read = self.expr(value, walked.end);
                     let bound = self.moved_after(read, value);
                     self.builder.define(bound.end, binder, &bound.held);
+                    self.bound_closures.bind(binder.binding, value);
                     Walked::at(bound.end)
                 }
                 TypedBodyItem::Expr(value) => self.expr(value, walked.end),
@@ -284,21 +297,14 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
         &mut self.builder
     }
 
-    fn item_reads(&self, callback: &'w TypedLambda) -> ItemReads {
-        let result = callback
-            .body
-            .tail()
-            .map(|tail| self.rules.held_layers(tail));
-        if matches!(result, None | Some(HeldLayers::Nothing)) {
-            return ItemReads::default();
+    fn item_reads(&self, callback: &'w TypedExpr) -> ItemReads {
+        match self.bound_closures.lambdas_of(callback) {
+            Some(lambdas) => lambdas
+                .into_iter()
+                .map(|lambda| self.lambda_reads(lambda))
+                .fold(ItemReads::default(), ItemReads::merged),
+            None => ItemReads::whole(),
         }
-        let mut walk = Self::new(self.rules);
-        let item = ItemReads::probing(walk.builder.lender(PointId::ENTRY).lend_probe());
-        for parameter in &callback.params {
-            walk.builder.define(PointId::ENTRY, parameter, &item);
-        }
-        let coerced_layers = ItemCallback::new(callback).coerced_layers();
-        ItemReads::of_probe(&walk.walk(callback)).beneath(coerced_layers)
     }
 }
 

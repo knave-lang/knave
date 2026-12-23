@@ -24,6 +24,20 @@
   (collect (map (vec (some (trim s)))
              (fn (x) (unwrap x)))))
 
+(defn read-by-a-chosen-closure (short)
+  (let (whole (fn ((c (ref color)))
+                (name-of (deref c)))
+        chosen (if short
+                 (fn ((c (ref color))) "c")
+                 whole))
+    (collect (map (vec color/blue) chosen))))
+
+(defn read-by-a-matched-closure (c)
+  (collect (map (vec color/blue)
+                (match c
+                  (color/red (fn (x) "red picked"))
+                  (color/blue (fn (x) (name-of (deref x))))))))
+
 (defn from-a-local (s)
   (let (parts (vec (trim s)))
     (collect (map parts (fn (x) (trim x))))))
@@ -38,6 +52,9 @@
   (show-all (tidied " a"))
   (show-all (captured " d"))
   (show-all (unwrapped " e"))
+  (show-all (read-by-a-chosen-closure true))
+  (show-all (read-by-a-chosen-closure false))
+  (show-all (read-by-a-matched-closure color/red))
   (show-all (from-a-local " f"))
   (let (colors (vec color/red)
         names (collect (map colors

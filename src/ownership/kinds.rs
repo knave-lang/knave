@@ -735,8 +735,9 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn settle_kept_limits(&mut self, modules: &[TypedModule]) -> RequiredKinds {
+        let closure_takers = Self::closure_takers(modules);
         loop {
-            let required = self.required_kinds(modules);
+            let required = self.required_kinds(&closure_takers);
             let limits = required.limits();
             let settled = limits == self.parameters.kept_limits;
             self.parameters.kept_limits = limits;
@@ -746,11 +747,34 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn required_kinds(&self, modules: &[TypedModule]) -> RequiredKinds {
+    fn closure_takers(modules: &[TypedModule]) -> Vec<&TypedLambda> {
+        let mut takers = Vec::new();
+        for definition in modules.iter().flat_map(|module| &module.definitions) {
+            Self::collect_closure_takers(&definition.value, &mut takers);
+        }
+        takers
+    }
+
+    fn collect_closure_takers<'e>(expr: &'e TypedExpr, takers: &mut Vec<&'e TypedLambda>) {
+        let TypedExprKind::Fn(lambda) = &expr.kind else {
+            for child in expr.children() {
+                Self::collect_closure_takers(child, takers);
+            }
+            return;
+        };
+        if (lambda.params.iter()).any(|param| param.ty.holds_function()) {
+            takers.push(lambda);
+        }
+        for child in lambda.body.expressions() {
+            Self::collect_closure_takers(child, takers);
+        }
+    }
+
+    fn required_kinds(&self, closure_takers: &[&TypedLambda]) -> RequiredKinds {
         let written = self.written_parameter_kinds.clone();
         let mut required = RequiredKinds::starting_from(written, &self.carried);
-        for definition in modules.iter().flat_map(|module| &module.definitions) {
-            self.requirements(&definition.value, &mut required);
+        for lambda in closure_takers {
+            self.lambda_requirements(lambda, &mut required);
         }
         required.sharing_cycles(&self.passes)
     }
@@ -794,27 +818,11 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn requirements(&self, expr: &TypedExpr, required: &mut RequiredKinds) {
-        if let TypedExprKind::Fn(lambda) = &expr.kind {
-            self.lambda_requirements(lambda, required);
-            for child in lambda.body.expressions() {
-                self.requirements(child, required);
-            }
-            return;
-        }
-        for child in expr.children() {
-            self.requirements(child, required);
-        }
-    }
-
     fn lambda_requirements(&self, lambda: &TypedLambda, required: &mut RequiredKinds) {
         let params: Vec<BindingId> = (lambda.params.iter())
             .filter(|param| param.ty.holds_function())
             .map(|param| param.binding)
             .collect();
-        if params.is_empty() {
-            return;
-        }
         let mut uses = ParameterUses::under(self.carried.kept_passes(&params));
         self.require_block(&lambda.body, &params, &mut uses);
         if lambda.body.repeats() {

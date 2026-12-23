@@ -2,7 +2,7 @@
 set -euo pipefail
 shopt -s inherit_errexit
 source .github/release/refuse.sh
-source .github/release/version-commit.sh
+source .github/release/version-tree.sh
 
 readonly MAXIMUM_ATTEMPTS=5
 
@@ -38,7 +38,7 @@ head_with_release() {
   if [[ $head == "$COMMIT" ]]; then
     git rev-parse "$TAG^{commit}"
   else
-    tree=$(versioned_tree "$head" "${TAG#v}")
+    tree=$(tree_with_new_version "$head" "$TAG")
     git commit-tree "$tree" -p "$head" -p "$TAG^{commit}" -m "Merge $TAG into main"
   fi
 }

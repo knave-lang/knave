@@ -88,6 +88,16 @@ a_failed_version_change_of_main_pushes_nothing() {
   expect_no_release
 }
 
+a_main_that_carries_the_version_gets_no_merge() {
+  cut "$released"
+  git checkout --quiet --detach "$newer"
+  git checkout --quiet "$TAG" -- Cargo.toml Cargo.lock
+  git commit --quiet -m 'Set the version by hand'
+  git push --quiet origin HEAD:main
+  expect_refusal "$(remote_head) already carries the version of $TAG" push "$released"
+  expect_no_release
+}
+
 a_merge_into_main_carries_the_identity_of_the_bot() {
   release "$released"
   expect_committer_of_the_bot "$(remote_head)"

@@ -13,12 +13,17 @@ a_failed_staging_of_the_version_cuts_no_tag() {
 
 a_version_change_in_another_file_is_refused() {
   AFTER_SET_VERSION='sed -i s/older/changed/ "$(git worktree list --porcelain | sed -n "s/^worktree //p" | tail -n 1)/older.txt"' \
-    expect_refusal "set-version changed 'Cargo.lock Cargo.toml older.txt'" cut "$released"
+    expect_refusal "set-version changed 'Cargo.lock Cargo.toml older.txt' instead of 'Cargo.lock Cargo.toml'" cut "$released"
+}
+
+the_output_of_a_version_change_stays_out_of_the_release() {
+  AFTER_SET_VERSION='echo "a line of output"' cut "$released" 2> /dev/null
+  expect_only_the_version_changed "$released" "$TAG"
 }
 
 a_release_of_the_version_that_the_commit_carries_is_refused() {
   release "$newer"
-  expect_refusal "set-version changed '' instead of Cargo.lock and Cargo.toml" cut "$TAG"
+  expect_refusal "$(git rev-parse "$TAG") already carries the version of $TAG" cut "$(git rev-parse "$TAG")"
 }
 
 the_release_commit_carries_the_identity_of_the_bot() {

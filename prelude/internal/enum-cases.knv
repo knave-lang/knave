@@ -1,9 +1,9 @@
 (use prelude/macros map-list template)
+(use prelude/internal/macros scoped-form)
+(use prelude/internal/rule-matching headed-by?)
 
 (use prelude/internal/definer-parts after-rust-clause
                                     head-name)
-
-(use prelude/internal/doc-headers scoped-form)
 
 (use code concat drop empty? expand-call fail first len list
           list? nth number-lt rest same-binding? string
@@ -36,25 +36,15 @@
 
 (def defines-enum?
   (fn (form defined-name)
-    (if (headed-by-kernel-form? form (quote enum))
+    (if (headed-by? form (quote enum))
       (if (number-lt 1 (len form))
         (same-binding? (head-name (nth form 1)) defined-name)
         false)
       false)))
 
-(def headed-by-kernel-form?
-  (fn (form kernel-form)
-    (if (list? form)
-      (if (empty? form)
-        false
-        (if (symbol? (first form))
-          (same-binding? (first form) kernel-form)
-          false))
-      false)))
-
 (def produced-forms
   (fn (form)
-    (if (headed-by-kernel-form? form (quote do))
+    (if (headed-by? form (quote do))
       (rest form)
       (expand-call form))))
 

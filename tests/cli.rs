@@ -12364,6 +12364,13 @@ fn library_examples_take_steps_in_proportion_to_the_modules_of_the_project() {
 }
 
 #[test]
+fn project_modules_keep_the_order_of_program_modules_around_a_library() {
+    let sandbox = Sandbox::admitted("module_order").with_fixture_tree("libraries");
+    let run = sandbox.compiler_in("module-order-app", &["run"]);
+    insta::assert_snapshot!(run.assert_exit_code(0).stdout());
+}
+
+#[test]
 fn run_tests_from_a_program_main_checks_only_project_examples() {
     let sandbox = Sandbox::admitted("own_runner_check").with_fixture_tree("libraries");
     sandbox

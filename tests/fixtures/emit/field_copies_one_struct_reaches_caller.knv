@@ -2,7 +2,7 @@
   :title string)
 
 (defstruct book
-  :title int)
+  :title (vec int))
 
 (defn inner (x) (clone (:title x)))
 
@@ -10,4 +10,4 @@
 
 (defn main ()
   (println (outer (->film (str "a"))))
-  (println (inner (->book 1))))
+  (println (len (inner (->book (vec 1 2))))))

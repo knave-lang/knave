@@ -12,12 +12,12 @@ fn make_film(title: String) -> Film {
     Film { title }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 struct Book {
-    title: i64,
+    title: Vec<i64>,
 }
 
-fn make_book(title: i64) -> Book {
+fn make_book(title: Vec<i64>) -> Book {
     Book { title }
 }
 
@@ -25,7 +25,7 @@ fn inner_film(x: &Film) -> String {
     x.title.clone()
 }
 
-fn inner_book(x: &Book) -> i64 {
+fn inner_book(x: &Book) -> Vec<i64> {
     x.title.clone()
 }
 
@@ -37,7 +37,10 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     println!("{}", outer(&make_film("a".to_string())));
-    println!("{}", inner_book(&make_book(1)))
+    println!(
+        "{}",
+        crate::rt::length(inner_book(&make_book(vec![1_i64, 2_i64])).len())
+    )
 }
 
 mod rt {
@@ -57,6 +60,22 @@ mod rt {
     pub fn restore_default_sigpipe() {}
 
     pub struct PanicReport;
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
 
     mod panic_hook {
         pub struct PanicSpanEncoding;
@@ -199,4 +218,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_copies_one_struct_reaches_caller.knv"]; const ENCODED: &'static str = r"'$#$/#$/'$#/5#%-''#/4#%&'##(6#$$'$%$%#$$'&#$/#'/'$#/2#(-''#/4#(&'##(6#'$'$%$%#'$'&#(/#*;###(7#*4'$%$%#*$'&#(/#*;###(7#*4'$%$%#*$'&#(2#,5'##34#,;'##(5#,4'$%$%#,$'(#7<#/0'##>G$#/6'##H$W$#/>'##>X$#/6'##=X$#/6'##7Y$#//'##(Z$#/&'$#7A#00'##C$L$#06'##M$N$#0>'##C$O$#06'##BO$#06'##7P$#0/'##(Q$#0&'$($%#.$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_copies_one_struct_reaches_caller.knv"]; const ENCODED: &'static str = r"'$#$/#$/'$#/5#%-''#/4#%&'##(6#$$'$%$%#$$'&#$/#'/'$#/7#(-''#/4#(&'##(6#'$'$%$%#'$'&#(/#*;###(7#*4'$%$%#*$'&#(/#*;###(7#*4'$%$%#*$'&#(2#,5'##34#,;'##(5#,4'$%$%#,$'(#7<#/0'##>G$#/6'##H$W$#/>'##>X$#/6'##=X$#/6'##7Y$#//'##(Z$#/&'&#>H$#05'##J$S$#0;'##Y$^$#0H$'##`$E%#0J$'##T$F%#0C$'##J$G%#0;'##I$G%#0;'##>H%#04'$$,(#0/'#&()#0&'$+$%#.$"; }

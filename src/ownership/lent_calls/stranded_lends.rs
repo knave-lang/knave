@@ -8,7 +8,7 @@ use crate::ownership::lambda_address::LambdaAddress;
 use crate::ownership::loans::LabeledSpans;
 use crate::ownership::needs_ownership_problems::NeedsOwnershipProblems;
 use crate::ownership::place_reads::PlaceReads;
-use crate::types::{Type, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram};
+use crate::types::{Type, TypedDefinition, TypedExpr, TypedProgram};
 
 pub struct StrandedLends<'p> {
     program: &'p TypedProgram,
@@ -47,10 +47,8 @@ impl<'p> StrandedLends<'p> {
     }
 
     fn may_pass_a_field(&self, definition: &TypedDefinition) -> bool {
-        match &definition.value.kind {
-            TypedExprKind::Fn(lambda) => self.field_passers.contains(&LambdaAddress::of(lambda)),
-            _ => definition.value.lambda_value().is_some(),
-        }
+        (definition.value.lambda_value())
+            .is_some_and(|lambda| self.field_passers.contains(&LambdaAddress::of(lambda)))
     }
 
     fn report(&self, argument: &TypedExpr) -> Diagnostic {

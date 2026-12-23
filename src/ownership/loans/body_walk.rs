@@ -131,7 +131,6 @@ impl<'w> BodyWalk<'w> {
 
     fn assigned(&mut self, assignment: &'w TypedAssignment, at: PointId) -> Walked {
         let site = CallSite::new(&assignment.template, &assignment.arguments, self.rules());
-        self.body.record_call(&site);
         CallWalk::new(self, site)
             .replacing(assignment.replaced_local())
             .walk(at)

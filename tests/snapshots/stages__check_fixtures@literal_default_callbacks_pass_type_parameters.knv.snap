@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_callbacks_pass_type_parameters.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_callbacks_pass_type_parameters.knv:8:21
+  |
+8 | (defn go (x) (twice x (fn (y) (+ y x))))
+  |                     ^ expected `int`, found `a`
+  |
+  = note: `x` defaulted to `int`, because `twice` is called with `a` and with `u8`
+  = help: give `twice` a type parameter with a `type` signature, such as `(type twice (where ((a number) (b number) c) (fn (a (fn (b) c)) a)))`, so that each use takes its own type
+  = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/literal_default_callbacks_pass_type_parameters.knv:14:10
+   |
+14 |   (twice (the u8 5) (fn (y) (+ y x))))
+   |          ^^^^^^^^^^ expected `int`, found `u8`
+   |
+   = note: `x` defaulted to `int`, because `twice` is called with `a` and with `u8`
+   = help: give `twice` a type parameter with a `type` signature, such as `(type twice (where ((a number) (b number) c) (fn (a (fn (b) c)) a)))`, so that each use takes its own type
+   = note: run `knave doc L0401` for an explanation

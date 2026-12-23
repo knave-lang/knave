@@ -235,7 +235,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **A run follows the workflow file of the branch it runs on.** If the branch's workflow file names no `agent-job-slot` group, merge `origin/main` before you dispatch.
 
-**If you add a job to one of the three workflows, give the job an `agent-job-slot` group with `queue: max`.**
+**The tests in `xtask/src/agent_job_slots.rs` fail when a job of the three workflows breaks the cap.**
 
 ## CRAP forecast
 

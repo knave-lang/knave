@@ -7,7 +7,7 @@ use super::function_parameters::FunctionParameters;
 use super::subtree::Subtree;
 use crate::core::BindingId;
 use crate::types::{
-    PassedCall, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    PassedCall, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedModule,
 };
 
 pub(super) struct ClosureUseSearch<'a> {
@@ -30,15 +30,15 @@ impl<'a> ClosureUseSearch<'a> {
         }
     }
 
-    pub(super) fn over(mut self, program: &TypedProgram) -> Self {
-        for definition in program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-        {
+    pub(super) fn over(mut self, modules: &[TypedModule]) -> Self {
+        for definition in modules.iter().flat_map(|module| &module.definitions) {
             self.search(definition);
         }
         self
+    }
+
+    pub(super) fn parameters(&self) -> impl Iterator<Item = BindingId> {
+        self.parameters.all()
     }
 
     pub(super) fn uses(&self) -> &ClosureUses {

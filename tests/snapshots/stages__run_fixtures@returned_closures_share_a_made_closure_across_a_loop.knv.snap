@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closures_share_a_made_closure_across_a_loop.knv
+---
+8

@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closures_call_a_made_closure_that_changes.knv
+---
+error[L0501]: use of moved value `next`
+ --> check/returned_closures_call_a_made_closure_that_changes.knv:8:27
+  |
+7 |         low (fn () (next))
+  |                     ---- value moved here
+8 |         high (fn () (* 2 (next))))
+  |                           ^^^^ value used here after it moved
+  |
+  = note: the closure that uses `next` first leaves the function with its result, so it takes `next` when it is made
+  = help: use `next` in only one closure
+  = note: run `knave doc L0501` for an explanation

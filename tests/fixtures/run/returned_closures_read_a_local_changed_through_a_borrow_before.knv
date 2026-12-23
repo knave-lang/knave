@@ -1,0 +1,37 @@
+(defn increment! ((n (mut int)))
+  (set! n (+ (deref n) 1)))
+
+(defn borrow-used-before (x)
+  (let (n 1
+        name (str x)
+        cell (mut n))
+    (increment! cell)
+    (let (a (fn () (+ n (len name)))
+          b (fn () (* 2 (len name))))
+      (println n)
+      (fn () (+ (a) (b))))))
+
+(defn popped-before (x)
+  (let (items (vec 1 2 3)
+        name (str x)
+        last (pop! items)
+        a (fn () (+ (len items) (len name)))
+        b (fn () (* 2 (len name))))
+    (println (unwrap last))
+    (fn () (+ (a) (b)))))
+
+(defn borrows-another-local (x)
+  (let (n 1
+        count 0
+        name (str x)
+        cell (mut count)
+        a (fn () (+ n (len name)))
+        b (fn () (* 2 (len name))))
+    (increment! cell)
+    (println count)
+    (fn () (+ (a) (b)))))
+
+(defn main ()
+  (println ((borrow-used-before "abc")))
+  (println ((popped-before "abc")))
+  (println ((borrows-another-local "abc"))))

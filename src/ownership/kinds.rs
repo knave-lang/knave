@@ -1425,12 +1425,9 @@ mod tests {
 
     use super::{CaptureReport, ClosureKinds};
     use crate::core::BindingId;
-    use crate::ownership::call_signatures::CallSignatures;
-    use crate::ownership::function_parameters::FunctionParameters;
     use crate::ownership::kind_sources::KindSources;
     use crate::ownership::lambda_address::LambdaAddress;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::parameter_passes::ParameterPasses;
 
     struct KindsFixture {
         source: LambdaSource,
@@ -1458,17 +1455,7 @@ mod tests {
 
         fn kinds(&self) -> ClosureKinds<'_> {
             let program = self.source.program();
-            ClosureKinds::new(KindSources {
-                declarations: &program.declarations,
-                generics: &program.generics,
-                bindings: &program.bindings,
-                template_borrows: &program.template_borrows,
-                function_parameters: FunctionParameters::of(program),
-                signatures: CallSignatures::of(&program.modules, &program.template_borrows),
-                written_parameter_kinds: KindSources::written_parameter_kinds(program),
-                passes: ParameterPasses::default(),
-                borrowing_lambdas: &program.ownership.borrowing_lambdas,
-            })
+            ClosureKinds::new(KindSources::of(program, &program.modules))
         }
 
         fn analyze(&self, kinds: &mut ClosureKinds, name: &str) -> CaptureReport {

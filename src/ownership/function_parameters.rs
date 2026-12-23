@@ -1,15 +1,15 @@
 use rustc_hash::FxHashMap;
 
 use crate::core::BindingId;
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedModule};
 
 pub struct FunctionParameters {
     by_function: FxHashMap<BindingId, Vec<BindingId>>,
 }
 
 impl FunctionParameters {
-    pub(super) fn of(program: &TypedProgram) -> Self {
-        let by_function = (program.modules.iter())
+    pub(super) fn of(modules: &[TypedModule]) -> Self {
+        let by_function = (modules.iter())
             .flat_map(|module| &module.definitions)
             .filter_map(|definition| match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => Some((

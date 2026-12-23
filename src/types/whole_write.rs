@@ -1,3 +1,4 @@
+use super::fields::FieldPlace;
 use super::owned_place::OwnedPlace;
 use super::typed::{AssignmentPath, TypedArgument, TypedAssignment, TypedExpr};
 use super::typed::{TypedExprKind, TypedLeaf};
@@ -18,8 +19,8 @@ impl<'a> WholeWrite<'a> {
         Self::local_of(&self.place.value)
     }
 
-    pub fn replaced_local(&self) -> Option<BindingId> {
-        OwnedPlace::of(self.place)?.local()
+    pub fn replaced_place(&self) -> Option<FieldPlace<'a>> {
+        OwnedPlace::of(self.place)?.field_place()
     }
 
     fn local_of(place: &TypedExpr) -> Option<BindingId> {
@@ -91,8 +92,9 @@ mod tests {
         }
 
         fn replaced(place: TypedExpr, borrow: Borrow) -> Option<BindingId> {
-            WholeWrite::of(&Self::assignment(AssignmentPath::Whole, place, borrow))?
-                .replaced_local()
+            let assignment = Self::assignment(AssignmentPath::Whole, place, borrow);
+            let replaced = WholeWrite::of(&assignment)?.replaced_place()?;
+            (!replaced.reads_field()).then_some(replaced.root)
         }
     }
 

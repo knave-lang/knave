@@ -1,0 +1,69 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defenum shape
+  (circle int)
+  (square string))
+
+(defenum label (only string int))
+
+(defstruct sign
+  :shape shape
+  :tag string)
+
+(defn one-variant (p)
+  (let (c (shape/circle (len p))
+        unit (fn () (match c ((circle 1) 1) (_ 3))))
+    (println (match c ((circle n) n) (_ 0)))
+    unit))
+
+(defn text-field (p)
+  (let (c (->car :make (str p) :year 2)
+        known (fn ()
+                (match c ((car :make "Leaf") 1) (_ 2))))
+    (println (len (:make c)))
+    known))
+
+(defn nested-variant (p)
+  (let (c (->sign :shape (shape/circle 1) :tag (str p))
+        size (fn ()
+               (match c
+                 ((sign :shape (circle n)) n)
+                 (_ 3))))
+    (println (match (:shape c) ((circle n) n) (_ 0)))
+    size))
+
+(defn text-of-a-pair ((p (pair string string)))
+  (let (known (fn () (match p ((pair "a" _) 1) (_ 2))))
+    (println (match p ((pair text _) (len text))))
+    known))
+
+(defn text-in-a-nested-pair ((p (pair int (pair string string))))
+  (let (known (fn ()
+                (match p
+                  ((pair _ (pair "a" _)) 1)
+                  (_ 2))))
+    (println (first (second p)))
+    known))
+
+(defn text-of-the-only-variant (p)
+  (let (c (label/only (str p) 3)
+        known (fn () (match c ((only "a" n) n) (_ 0))))
+    (println (match c ((only text _) (len text))))
+    known))
+
+(defn whole-pair-in-a-closure ((p (pair string string)))
+  (let (known (fn () (match p ((pair "a" _) 1) (_ 2)))
+        other (fn () (match p ((pair _ "b") 1) (_ 2))))
+    (println (other))
+    known))
+
+(defn main ()
+  (println ((one-variant "a")))
+  (println ((text-field "a")))
+  (println ((nested-variant "a")))
+  (println ((text-of-a-pair (pair (str "a") (str "b")))))
+  (println ((text-in-a-nested-pair (pair 1 (pair (str "a") (str "b"))))))
+  (println ((text-of-the-only-variant "a")))
+  (println ((whole-pair-in-a-closure (pair (str "a") (str "b"))))))

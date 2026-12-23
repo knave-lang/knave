@@ -1,0 +1,73 @@
+(defenum (duet a b) (two a b))
+
+(def first-of
+  (rust "{{ let _ = {1}; {0} }}"
+    (where (a b) (fn (a b) a))))
+
+(def second-of
+  (rust "{0}.1"
+    (where (a b) (fn ((pair a b)) b))))
+
+(def second-of-duet
+  (rust "{{ let Duet::Two(_, second) = {0}; second }}"
+    (where (a b) (fn ((duet a b)) b))))
+
+(def beside-double
+  (rust "({0}, {1})"
+    (where (a)
+      (fn (a (fn (int) int))
+        (pair a (fn (int) int))))))
+
+(def value-or
+  (rust "{0}.unwrap_or({1})"
+    (where (a b) (fn ((result a b) a) a))))
+
+(defn double ((i int)) (* 2 i))
+
+(defn add-size (x)
+  (let (name (str x))
+    (fn ((i int)) (+ i (len name)))))
+
+(defn beside-a-closure-the-call-drops (x)
+  (let (name (str x)
+        size (first-of (fn () (len name))
+               (fn ((i int)) (* i 2)))
+        low (fn () (size))
+        high (fn () (+ 1 (size))))
+    (fn () (+ (low) (high)))))
+
+(defn beside-a-number (x)
+  (let (name (str x)
+        size (second-of (pair 1 (fn () (len name))))
+        low (fn () (size))
+        high (fn () (+ 1 (size))))
+    (fn () (+ (low) (high)))))
+
+(defn a-function-beside-a-closure (x)
+  (let (name (str x)
+        twice (second-of (beside-double (fn () (len name))
+                                        double))
+        low (fn () (twice 1)))
+    (println (twice 2))
+    low))
+
+(defn a-function-in-a-variant-with-a-closure (x)
+  (let (twice (second-of-duet (duet/two (add-size x) double))
+        low (fn () (twice 1)))
+    (println (twice 2))
+    low))
+
+(defn a-function-in-place-of-an-error ()
+  (let (failed (the (result (fn (int) int) int)
+                    (err 3))
+        twice (value-or failed double)
+        low (fn () (twice 1)))
+    (println (twice 2))
+    low))
+
+(defn main ()
+  (println ((beside-a-closure-the-call-drops "abc")))
+  (println ((beside-a-number "abc")))
+  (println ((a-function-beside-a-closure "abc")))
+  (println ((a-function-in-a-variant-with-a-closure "abc")))
+  (println ((a-function-in-place-of-an-error))))

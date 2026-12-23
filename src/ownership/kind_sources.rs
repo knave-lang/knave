@@ -1,15 +1,13 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::call_signatures::CallSignatures;
-use super::carried_closures::CarriedClosures;
 use super::closure_use_search::ClosureUseSearch;
 use super::function_parameters::FunctionParameters;
 use super::parameter_passes::ParameterPasses;
-use super::pass_graph::PassGraph;
 use crate::core::{BindingArena, BindingId};
 use crate::types::{
     ClosureKind, Declarations, GenericId, GenericParam, TemplateBorrows, Type, TypedExprKind,
-    TypedProgram,
+    TypedModule, TypedProgram,
 };
 
 pub struct KindSources<'a> {
@@ -24,29 +22,29 @@ pub struct KindSources<'a> {
     pub borrowing_lambdas: &'a FxHashMap<BindingId, FxHashSet<BindingId>>,
 }
 
-impl KindSources<'_> {
-    pub(super) fn parameter_passes(
-        program: &TypedProgram,
-        parameters: &FunctionParameters,
-        signatures: &CallSignatures<'_>,
-    ) -> ParameterPasses {
-        let written = Self::written_parameter_kinds(program);
-        let search = ClosureUseSearch::new(parameters, signatures).over(program);
-        let unwritten = (parameters.all()).filter(|parameter| !written.contains_key(parameter));
-        let carried = CarriedClosures::of(program, search.uses(), unwritten);
-        let graph = PassGraph::of(search.uses(), |parameter| {
-            !written.contains_key(&parameter) && !carried.contains(parameter)
-        });
-        ParameterPasses {
-            carried,
-            graph,
-            alias_origins: search.into_alias_origins(),
+impl<'a> KindSources<'a> {
+    pub fn of(program: &'a TypedProgram, modules: &[TypedModule]) -> Self {
+        let function_parameters = FunctionParameters::of(modules);
+        let signatures = CallSignatures::of(modules, &program.template_borrows);
+        let written_parameter_kinds = Self::written_parameter_kinds(modules);
+        let search = ClosureUseSearch::new(&function_parameters, &signatures).over(modules);
+        let passes = ParameterPasses::of(search, &written_parameter_kinds)
+            .taken_by_functions(program, modules);
+        Self {
+            declarations: &program.declarations,
+            generics: &program.generics,
+            bindings: &program.bindings,
+            template_borrows: &program.template_borrows,
+            function_parameters,
+            signatures,
+            written_parameter_kinds,
+            passes,
+            borrowing_lambdas: &program.ownership.borrowing_lambdas,
         }
     }
 
-    pub fn written_parameter_kinds(program: &TypedProgram) -> FxHashMap<BindingId, ClosureKind> {
-        program
-            .modules
+    fn written_parameter_kinds(modules: &[TypedModule]) -> FxHashMap<BindingId, ClosureKind> {
+        modules
             .iter()
             .flat_map(|module| &module.definitions)
             .filter_map(|definition| match &definition.value.kind {

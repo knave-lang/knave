@@ -4,7 +4,7 @@ use super::closure_uses::ClosureUses;
 use super::kept_passes::KeptPasses;
 use super::names::ChangingFunctionNames;
 use crate::core::BindingId;
-use crate::types::{TypedDefinition, TypedExprKind, TypedProgram};
+use crate::types::{TypedDefinition, TypedExprKind, TypedModule, TypedProgram};
 
 #[derive(Default)]
 pub(super) struct CarriedClosures {
@@ -15,11 +15,7 @@ pub(super) struct CarriedClosures {
 }
 
 impl CarriedClosures {
-    pub(super) fn of(
-        program: &TypedProgram,
-        uses: &ClosureUses,
-        inferred: impl Iterator<Item = BindingId>,
-    ) -> Self {
+    pub(super) fn of(uses: &ClosureUses, inferred: impl Iterator<Item = BindingId>) -> Self {
         let parameters = if uses.callers().is_empty() {
             FxHashSet::default()
         } else {
@@ -28,15 +24,29 @@ impl CarriedClosures {
         Self {
             parameters,
             callers: uses.callers().clone(),
-            function_parameters: Self::closures_that_functions_take(program),
-            function_pointers: program.ownership.stored_function_parameters.clone(),
+            ..Self::default()
         }
     }
 
-    fn closures_that_functions_take(program: &TypedProgram) -> FxHashSet<BindingId> {
+    pub(super) fn taken_by_functions(
+        self,
+        program: &TypedProgram,
+        modules: &[TypedModule],
+    ) -> Self {
+        Self {
+            function_parameters: Self::closures_that_functions_take(program, modules),
+            function_pointers: program.ownership.stored_function_parameters.clone(),
+            ..self
+        }
+    }
+
+    fn closures_that_functions_take(
+        program: &TypedProgram,
+        modules: &[TypedModule],
+    ) -> FxHashSet<BindingId> {
         let mut methods = ChangingFunctionNames::impl_methods(program);
         methods.extend(ChangingFunctionNames::default_methods(program));
-        (program.modules.iter())
+        (modules.iter())
             .flat_map(|module| &module.definitions)
             .filter(|definition| !methods.contains(&definition.binding))
             .filter_map(|definition| match &definition.value.kind {

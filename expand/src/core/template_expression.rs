@@ -26,6 +26,15 @@ impl<'t> TemplateExpression<'t> {
         matches(self) || self.children().into_iter().any(|child| child.any(matches))
     }
 
+    pub fn passes_on(&self, argument: usize) -> bool {
+        self.any(&|node| match node {
+            Self::Call(_, passed) | Self::MethodCall(_, passed) => passed
+                .iter()
+                .any(|value| value.placeholder() == Some(argument)),
+            _ => false,
+        })
+    }
+
     pub fn operator_operands(&self) -> Vec<&Self> {
         match self {
             Self::Unary(_, value) | Self::Reference { value, .. } => vec![value],

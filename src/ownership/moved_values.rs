@@ -6,11 +6,13 @@ use super::moved_place::MovedPlace;
 use super::moving_read::MovingRead;
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::FieldPlace;
 
 #[derive(Clone)]
 pub enum MoveSite {
     Whole(MovingRead),
     Field { read: MovingRead, place: MovedPlace },
+    Captured { read: MovingRead, place: MovedPlace },
 }
 
 impl MoveSite {
@@ -20,21 +22,21 @@ impl MoveSite {
 
     pub fn read(&self) -> MovingRead {
         match self {
-            Self::Whole(read) | Self::Field { read, .. } => *read,
+            Self::Whole(read) | Self::Field { read, .. } | Self::Captured { read, .. } => *read,
         }
     }
 
     pub fn moved_place<'a>(&'a self, name: &'a str) -> &'a str {
         match self {
             Self::Whole(_) => name,
-            Self::Field { place, .. } => place.written(),
+            Self::Field { place, .. } | Self::Captured { place, .. } => place.written(),
         }
     }
 
     pub fn borrowed_place(&self) -> Option<&str> {
         match self {
             Self::Whole(_) => None,
-            Self::Field { place, .. } => place.borrowed(),
+            Self::Field { place, .. } | Self::Captured { place, .. } => place.borrowed(),
         }
     }
 
@@ -52,7 +54,7 @@ enum MovedValue {
 }
 
 #[derive(Clone)]
-struct MovedField {
+pub struct MovedField {
     path: FieldPath,
     site: MoveSite,
 }
@@ -63,16 +65,16 @@ pub struct MovedValues {
 }
 
 impl MovedValues {
-    pub fn site(&self, binding: BindingId) -> Option<MoveSite> {
-        self.site_overlapping(binding, std::iter::empty())
-    }
-
     pub fn site_overlapping<'p>(
         &self,
         binding: BindingId,
         read: impl Iterator<Item = &'p str> + Clone,
     ) -> Option<MoveSite> {
         self.values.get(&binding)?.site_overlapping(read)
+    }
+
+    pub fn site_matched(&self, place: &FieldPlace, parts: &[FieldPath]) -> Option<MoveSite> {
+        self.values.get(&place.root)?.site_matched(place, parts)
     }
 
     pub fn move_whole(&mut self, binding: BindingId, read: MovingRead) {
@@ -99,8 +101,14 @@ impl MovedValues {
         MovedValues { values }
     }
 
-    pub fn retain(&mut self, mut keep: impl FnMut(BindingId) -> bool) {
-        self.values.retain(|binding, _| keep(*binding));
+    pub fn retain(&mut self, mut keep: impl FnMut(BindingId, Option<&MovedField>) -> bool) {
+        self.values.retain(|binding, moved| match moved {
+            MovedValue::Whole(_) => keep(*binding, None),
+            MovedValue::Fields(fields) => {
+                fields.retain(|field| keep(*binding, Some(field)));
+                !fields.is_empty()
+            }
+        });
     }
 
     pub fn is_empty(&self) -> bool {
@@ -129,6 +137,16 @@ impl MovedValue {
             Self::Fields(fields) => fields
                 .iter()
                 .find(|field| field.overlaps(read.clone()))
+                .map(|field| field.site.clone()),
+        }
+    }
+
+    fn site_matched(&self, place: &FieldPlace, parts: &[FieldPath]) -> Option<MoveSite> {
+        match self {
+            Self::Whole(read) => Some(MoveSite::Whole(*read)),
+            Self::Fields(fields) => fields
+                .iter()
+                .find(|field| field.is_read_by_match(place, parts))
                 .map(|field| field.site.clone()),
         }
     }
@@ -169,6 +187,25 @@ impl MovedValue {
 }
 
 impl MovedField {
+    pub fn is_refilled_by(moved: Option<&Self>, place: &FieldPlace) -> bool {
+        !place.reads_field() || moved.is_some_and(|field| field.is_captured_under(place))
+    }
+
+    fn is_captured_under(&self, place: &FieldPlace) -> bool {
+        matches!(self.site, MoveSite::Captured { .. })
+            && self.path.len() >= place.path.len()
+            && self.overlaps(place.names())
+    }
+
+    fn is_read_by_match(&self, place: &FieldPlace, parts: &[FieldPath]) -> bool {
+        match self.site {
+            MoveSite::Captured { .. } => parts
+                .iter()
+                .any(|part| self.overlaps(place.names().chain(part.iter().map(|name| &**name)))),
+            _ => self.overlaps(place.names()),
+        }
+    }
+
     fn overlaps<'p>(&self, read: impl Iterator<Item = &'p str>) -> bool {
         self.path
             .iter()

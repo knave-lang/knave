@@ -1,0 +1,16 @@
+(defn passed! ((n (mut int))) n)
+
+(defn increment! ((n (mut int)))
+  (set! n (+ (deref n) 1)))
+
+(defn changed (x)
+  (let (n 1
+        name (str x)
+        cell (passed! (mut n))
+        a (fn () (+ n (len name)))
+        b (fn () (* 2 (len name))))
+    (increment! cell)
+    (fn () (+ (a) (b)))))
+
+(defn main ()
+  (println ((changed "abc"))))

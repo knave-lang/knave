@@ -1,0 +1,14 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defn aged (x)
+  (let (c (->car :make (str "Leaf") :year 1)
+        name (str x)
+        year (mut (:year c))
+        a (fn () (+ (:year c) (len name)))
+        b (fn () (* 2 (len name))))
+    (set! year 50)
+    (fn () (+ (a) (b)))))
+
+(defn main () (println ((aged "abc"))))

@@ -1,0 +1,15 @@
+(defn increment! ((n (mut int)))
+  (set! n (+ (deref n) 1)))
+
+(defn changed (x)
+  (let (n 1
+        name (str x)
+        cell (mut n)
+        bump (fn () (increment! cell))
+        a (fn () (+ n (len name)))
+        b (fn () (* 2 (len name))))
+    (bump)
+    (fn () (+ (a) (b)))))
+
+(defn main ()
+  (println ((changed "abc"))))

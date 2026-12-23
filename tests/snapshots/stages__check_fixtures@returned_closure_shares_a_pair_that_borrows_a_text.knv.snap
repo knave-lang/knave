@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_shares_a_pair_that_borrows_a_text.knv
+---
+error[L0503]: this value is a reference to text, but this use needs owned text
+ --> check/returned_closure_shares_a_pair_that_borrows_a_text.knv:6:37
+  |
+6 |   (let (v (the (pair str int) (pair "abc" 1))
+  |                                     ^^^^^ this needs owned text
+  |
+  = help: make owned text with `(str "abc")`
+  = note: run `knave doc L0503` for an explanation

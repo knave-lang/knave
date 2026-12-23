@@ -1,0 +1,10 @@
+(defn both (f x)
+  (let (name (str x)
+        size (fn () (+ (f) (len name)))
+        twice (fn () (* 2 (+ (f) (len name)))))
+    (fn () (+ (size) (twice)))))
+
+(defn main ()
+  (let (count 0)
+    (println ((both (fn () (set! count (+ count 1)) count)
+                    "abc")))))

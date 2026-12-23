@@ -1,20 +1,26 @@
 use std::rc::Rc;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
 use super::bound_closure_kinds::BoundClosureKinds;
 use super::bound_field_moves::BoundFieldMoves;
+use super::closure_passes::ClosurePasses;
+use super::closure_results::ClosureResults;
 use super::deferred_closure_locals::DeferredClosureLocals;
 use super::lambda_parameters::LambdaParameters;
+use super::matched_place::MatchedPlace;
 use super::move_report::MoveReport;
+use super::moved_captures::MovedCaptures;
 use super::moved_definition_problems::MovedDefinitionProblems;
 use super::moved_place::MovedPlace;
-use super::moved_value_problems::{CopyBound, MoveSpans, MovedValueProblems};
-use super::moved_values::{FieldPath, MoveSite, MovedValues};
+use super::moved_use::MovedUse;
+use super::moved_use_help::MovedUseHelp;
+use super::moved_value_problems::MovedValueProblems;
+use super::moved_values::{FieldPath, MoveSite, MovedField, MovedValues};
 use super::moving_read::MovingRead;
 use super::mutation::ChangedValues;
+use super::owned_bindings::OwnedBindings;
 use super::pending_diagnostic::PendingDiagnostic;
-use super::problems::OwnershipProblems;
 use super::read_usage::ReadUsage;
 use super::repeats::{NextPass, RepeatingBody};
 use super::stored_definitions::StoredDefinitions;
@@ -24,37 +30,24 @@ use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    ClosureKind, CopyRules, FieldPlace, GenericId, GenericParam, InferredCopies, PassedCall,
-    Pipelines, StructTable, TemplateBorrows, Type, TypedArgument, TypedAssignment, TypedBlock,
-    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    CopyRules, FieldPlace, InferredCopies, PassedCall, Pipelines, TemplateBorrows, Type,
+    TypeDeclarations, TypedArgument, TypedAssignment, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
 };
 
-struct MovedUse<'u> {
-    place: &'u FieldPlace<'u>,
-    span: Span,
-    site: &'u MoveSite,
-}
-
-impl MovedUse<'_> {
-    fn spans(&self) -> MoveSpans {
-        let (used, moved) = (self.span, self.site.span());
-        MoveSpans { used, moved }
-    }
-}
-
 pub struct MoveChecker<'a> {
+    program: &'a TypedProgram,
     copy: CopyRules<'a>,
-    structs: &'a StructTable,
+    types: &'a TypeDeclarations,
     bindings: &'a BindingArena,
     template_borrows: &'a TemplateBorrows,
-    generics: &'a FxHashMap<GenericId, GenericParam>,
     pipelines: Pipelines<'a>,
     stored_definitions: &'a StoredDefinitions,
     changed: ChangedValues,
     moved: MovedValues,
     repeating: Option<RepeatingBody>,
     moved_by_earlier_pass: MovedValues,
-    closure_kinds: BoundClosureKinds,
+    closure_kinds: BoundClosureKinds<'a>,
     deferred_locals: DeferredClosureLocals,
     reported: FxHashSet<BindingId>,
     parameters: LambdaParameters,
@@ -65,27 +58,27 @@ pub struct MoveChecker<'a> {
 
 impl<'a> MoveChecker<'a> {
     pub fn new(
-        copy: CopyRules<'a>,
-        structs: &'a StructTable,
-        bindings: &'a BindingArena,
-        template_borrows: &'a TemplateBorrows,
-        generics: &'a FxHashMap<GenericId, GenericParam>,
-        pipelines: Pipelines<'a>,
+        program: &'a TypedProgram,
         stored_definitions: &'a StoredDefinitions,
+        results: ClosureResults<'a>,
     ) -> Self {
+        let types = program.declarations.types();
         Self {
-            copy,
-            structs,
-            bindings,
-            template_borrows,
-            generics,
-            pipelines,
+            program,
+            copy: CopyRules::new(&program.declarations, &program.generics),
+            types,
+            bindings: &program.bindings,
+            template_borrows: &program.template_borrows,
+            pipelines: Pipelines::new(types.rust_types()),
             stored_definitions,
             changed: ChangedValues::default(),
             moved: MovedValues::default(),
             repeating: None,
             moved_by_earlier_pass: MovedValues::default(),
-            closure_kinds: BoundClosureKinds::default(),
+            closure_kinds: BoundClosureKinds::new(
+                OwnedBindings::new(results),
+                ClosurePasses::new(program),
+            ),
             deferred_locals: DeferredClosureLocals::default(),
             reported: FxHashSet::default(),
             parameters: LambdaParameters::default(),
@@ -93,6 +86,11 @@ impl<'a> MoveChecker<'a> {
             inferred_copies: InferredCopies::default(),
             diagnostics: Vec::new(),
         }
+    }
+
+    pub fn owning_functions(mut self, owned: impl Iterator<Item = BindingId>) -> Self {
+        owned.for_each(|binding| self.closure_kinds.record_owned_parameter(binding));
+        self
     }
 
     pub fn check(mut self, enclosing: BindingId, lambda: &TypedLambda) -> MoveReport {
@@ -118,9 +116,9 @@ impl<'a> MoveChecker<'a> {
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, usage),
             TypedExprKind::Assign(assignment)
-                if let Some(local) = self.deferred_locals.refilled_local(assignment) =>
+                if let Some(place) = self.deferred_locals.refilled_place(assignment) =>
             {
-                self.refill(local, assignment)
+                self.refill(&place, assignment)
             }
             _ if let Some(call) = PassedCall::of(expr) => self.call(call.callee, call.arguments),
             TypedExprKind::Control(control) => self.control(control, usage),
@@ -129,11 +127,15 @@ impl<'a> MoveChecker<'a> {
         }
     }
 
-    fn refill(&mut self, local: BindingId, assignment: &TypedAssignment) {
+    fn refill(&mut self, place: &FieldPlace, assignment: &TypedAssignment) {
         let (position, value) = (assignment.value_position(), assignment.value());
         let usage = self.argument_usage(&assignment.template, position, value);
         self.expr(&value.value, usage);
-        self.moved.retain(|moved| moved != local);
+        self.moved
+            .retain(|root, field| root != place.root || !MovedField::is_refilled_by(field, place));
+        if place.reads_field() {
+            self.expr(&assignment.place().value, ReadUsage::Borrow);
+        }
     }
 
     fn nested_expr(&mut self, expr: &TypedExpr, kind: &TypedExprKind) {
@@ -211,7 +213,7 @@ impl<'a> MoveChecker<'a> {
         match StructUpdateOrder::of(base) {
             StructUpdateOrder::FieldsBeforePlace(place) => {
                 self.field_values(fields);
-                let bases = UpdateBases::new(self.structs, &self.copy);
+                let bases = UpdateBases::new(self.types.structs(), &self.copy);
                 let unlisted = bases.unlisted_fields(update, fields);
                 let moved = bases.moved_fields(&unlisted);
                 self.unlisted_read(&place, Self::root_span(base), &unlisted);
@@ -235,32 +237,31 @@ impl<'a> MoveChecker<'a> {
             return self.expr(owner, ReadUsage::Borrow);
         };
         self.place_read(&place, Self::root_span(read));
-        if usage.moves_field(read, &place, &self.copy) {
-            self.move_field(&place, MovingRead::of(read));
+        self.record_place_use(&place, read, usage);
+    }
+
+    fn record_place_use(&mut self, place: &FieldPlace, read: &TypedExpr, usage: ReadUsage) {
+        if !place.reads_field() {
+            self.record_use(place.root, read, usage);
+        } else if usage.moves_field(read, place, &self.copy) {
+            self.move_field(place, MovingRead::of(read));
         }
     }
 
     fn place_read(&mut self, place: &FieldPlace, span: Span) {
-        if let Some(site) = self
-            .moved
-            .site_overlapping(place.root, Self::path_names(place))
-        {
+        if let Some(site) = self.moved.site_overlapping(place.root, place.names()) {
             self.use_after_move(place, span, &site);
         }
     }
 
     fn unlisted_read(&mut self, place: &FieldPlace, span: Span, unlisted: &[(Rc<str>, Type)]) {
         let site = unlisted.iter().find_map(|(field, _)| {
-            let field_path = Self::path_names(place).chain(std::iter::once(&**field));
+            let field_path = place.names().chain(std::iter::once(&**field));
             self.moved.site_overlapping(place.root, field_path)
         });
         if let Some(site) = site {
             self.use_after_move(place, span, &site);
         }
-    }
-
-    fn path_names<'p>(place: &'p FieldPlace) -> impl Iterator<Item = &'p str> + Clone {
-        place.path.iter().map(|label| &*label.name)
     }
 
     fn root_span(read: &TypedExpr) -> Span {
@@ -284,7 +285,7 @@ impl<'a> MoveChecker<'a> {
         if self.copy.is_copy(place.root_type) {
             return;
         }
-        let path = Self::path_names(place);
+        let path = place.names();
         let earlier = self.moved.site_overlapping(place.root, path);
         self.bound_field_moves.record_moved_again(earlier);
         let moved = MovedPlace::of(place, self.bindings);
@@ -302,7 +303,7 @@ impl<'a> MoveChecker<'a> {
             TypedControl::Block(block) => self.block(block, usage),
             TypedControl::If(test, then, otherwise) => self.branches(test, then, otherwise, usage),
             TypedControl::Match(matched) => {
-                self.expr(&matched.value, ReadUsage::of_scrutinee(matched, &self.copy));
+                self.scrutinee(matched);
                 let before = self.moved.clone();
                 let mut arm_moves = Vec::new();
                 for arm in &matched.arms {
@@ -316,6 +317,21 @@ impl<'a> MoveChecker<'a> {
                     self.moved.merge(moved);
                 }
             }
+        }
+    }
+
+    fn scrutinee(&mut self, matched: &TypedMatch) {
+        let (value, usage) = (&matched.value, ReadUsage::of_scrutinee(matched, &self.copy));
+        let here = value
+            .field_place()
+            .filter(|place| self.deferred_locals.owns(place.root));
+        let Some(place) = here else {
+            return self.expr(value, usage);
+        };
+        let parts = MatchedPlace::of(matched, self.types).read();
+        match self.moved.site_matched(&place, &parts) {
+            Some(site) => self.use_after_move(&place, Self::root_span(value), &site),
+            None => self.record_place_use(&place, value, usage),
         }
     }
 
@@ -340,28 +356,16 @@ impl<'a> MoveChecker<'a> {
 
     fn bind(&mut self, binding: BindingId, value: &TypedExpr) {
         self.bound_field_moves.bind(value.span, binding);
-        let kind = self.bound_function_kind(value);
-        self.closure_kinds.record(binding, kind);
+        self.bound_value(value);
+        let captures = MovedCaptures::new(&self.copy, self.types);
+        self.closure_kinds.record(binding, value, captures);
     }
 
-    fn bound_function_kind(&mut self, value: &TypedExpr) -> Option<ClosureKind> {
+    fn bound_value(&mut self, value: &TypedExpr) {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => {
-                self.deferred_closure(lambda);
-                Some(lambda.kind)
-            }
-            TypedExprKind::Leaf(TypedLeaf::Global(_)) | TypedExprKind::Leaf(TypedLeaf::Rust(_)) => {
-                matches!(value.ty, Type::Function(..)).then_some(ClosureKind::Fn)
-            }
-            TypedExprKind::Leaf(TypedLeaf::Local(other)) => {
-                let kind = self.closure_kinds.kind_of(*other);
-                self.expr(value, ReadUsage::Move);
-                kind
-            }
-            _ => {
-                self.expr(value, ReadUsage::Move);
-                BoundClosureKinds::of_taken_value(&value.ty)
-            }
+            TypedExprKind::Fn(lambda) => self.deferred_closure(lambda),
+            TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_)) => {}
+            _ => self.expr(value, ReadUsage::Move),
         }
     }
 
@@ -369,6 +373,11 @@ impl<'a> MoveChecker<'a> {
         let enclosing = self.deferred_locals.enter(lambda);
         self.closure(lambda);
         self.deferred_locals.leave(enclosing);
+        let captures = MovedCaptures::new(&self.copy, self.types);
+        for captured in self.closure_kinds.moved_into(lambda, captures) {
+            let (root, site) = (captured.root(), captured.site(self.bindings));
+            self.moved.move_field(root, captured.into_path(), site);
+        }
     }
 
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
@@ -400,7 +409,9 @@ impl<'a> MoveChecker<'a> {
         position: usize,
         argument: &TypedArgument,
     ) -> ReadUsage {
-        if self.template_borrows.borrows(callee, position) {
+        if self.template_borrows.borrows(callee, position)
+            || (self.closure_kinds).may_lend(&argument.value, callee, position)
+        {
             ReadUsage::Borrow
         } else {
             ReadUsage::of_argument(argument)
@@ -443,7 +454,7 @@ impl<'a> MoveChecker<'a> {
     }
 
     fn local(&mut self, binding: BindingId, read: &TypedExpr, usage: ReadUsage) {
-        match self.moved.site(binding) {
+        match self.moved.site_overlapping(binding, std::iter::empty()) {
             Some(site) => {
                 self.use_after_move(&FieldPlace::whole(binding, &read.ty), read.span, &site)
             }
@@ -456,91 +467,26 @@ impl<'a> MoveChecker<'a> {
         if self.records_inferred_copy(place, span) || !self.reported.insert(binding) {
             return;
         }
-        let moved_use = MovedUse { place, span, site };
+        let moved_use = MovedUse::new(place, span, site);
         let offered = self.use_after_move_diagnostic(&moved_use);
         let pending = self.bound_field_moves.offer(site, offered, |site| {
-            self.use_after_move_diagnostic(&MovedUse { site, ..moved_use })
+            self.use_after_move_diagnostic(&moved_use.after(site))
         });
         self.diagnostics.push(pending);
     }
 
     fn use_after_move_diagnostic(&self, moved_use: &MovedUse) -> Diagnostic {
-        let moved = self.moved_value(moved_use);
-        if let Some(diagnostic) = self.bound_help(moved_use, &moved) {
-            return diagnostic;
-        }
-        let place = moved_use.place;
-        self.ownership_help(place.root, place.root_type, &moved)
-            .unwrap_or_else(|| self.reuse_help(moved, moved_use))
-    }
-
-    fn reuse_help(&self, moved: Diagnostic, moved_use: &MovedUse) -> Diagnostic {
-        let name = self.bindings.get(moved_use.place.root).name();
-        if self.pipelines.is_pipeline(moved_use.place.root_type) {
-            return OwnershipProblems::pipeline_help(moved, name);
-        }
-        let site = moved_use.site;
-        MovedValueProblems::reuse_suggestions(moved, site, name)
+        MovedUseHelp::new(self.program, &self.parameters, &self.changed)
+            .explained(moved_use, self.moved_value(moved_use))
     }
 
     fn moved_value(&self, moved_use: &MovedUse) -> Diagnostic {
-        let site = moved_use.site;
-        let moved_place = site.moved_place(self.bindings.get(moved_use.place.root).name());
-        if self.moved_in_earlier_pass(moved_use) {
+        let moved_place = moved_use.moved_place(self.bindings);
+        if moved_use.moved_by(&self.moved_by_earlier_pass) {
             MovedValueProblems::use_after_earlier_pass_move(moved_place, moved_use.spans())
         } else {
             MovedValueProblems::use_after_move(moved_place, moved_use.spans())
         }
-    }
-
-    fn moved_in_earlier_pass(&self, moved_use: &MovedUse) -> bool {
-        let place = moved_use.place;
-        self.moved_by_earlier_pass
-            .site_overlapping(place.root, Self::path_names(place))
-            .is_some_and(|earlier| earlier.span() == moved_use.site.span())
-    }
-
-    fn bound_help(&self, moved_use: &MovedUse, moved: &Diagnostic) -> Option<Diagnostic> {
-        let place = moved_use.place;
-        let moved_closure = matches!(place.root_type, Type::Function(..));
-        if moved_closure || moved_use.site.moves_closure_part() {
-            return Some(OwnershipProblems::closure_move_help(moved.clone()));
-        }
-        let Some(Type::Generic(generic)) = place.pair_part_type() else {
-            return None;
-        };
-        if !self.parameters.contains(place.root) {
-            return None;
-        }
-        let parameter = self.generics.get(generic)?;
-        let bound = CopyBound {
-            parameter: &parameter.name,
-            copy_trait: self.copy.copy_trait_name(self.bindings),
-        };
-        let name = self.bindings.get(place.root).name();
-        Some(MovedValueProblems::missing_copy_bound(
-            moved_use.site.moved_place(name),
-            &bound,
-            moved_use.spans(),
-        ))
-    }
-
-    fn ownership_help(
-        &self,
-        binding: BindingId,
-        ty: &Type,
-        moved: &Diagnostic,
-    ) -> Option<Diagnostic> {
-        if matches!(ty, Type::Mut(_, _)) {
-            return Some(OwnershipProblems::mut_parameter_move_help(moved.clone()));
-        }
-        if self.changed.is_changed(binding) {
-            return Some(OwnershipProblems::changed_value_help(moved.clone()));
-        }
-        if self.parameters.contains(binding) && self.changed.is_recursive_argument(binding) {
-            return Some(OwnershipProblems::recursive_parameter_help(moved.clone()));
-        }
-        None
     }
 
     fn record_use(&mut self, binding: BindingId, read: &TypedExpr, usage: ReadUsage) {

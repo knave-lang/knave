@@ -1,0 +1,58 @@
+(defstruct job
+  :run (option (fn (int) int)))
+
+(defn double (x) (* 2 x))
+
+(defn read-an-option ((f (option (fn (int) int))))
+  (let (known (fn () (some? f)))
+    (println (some? f))
+    known))
+
+(defn read-a-result ((r (result (fn (int) int) int)))
+  (let (known (fn () (ok? r)))
+    (println (ok? r))
+    known))
+
+(defn read-a-part-of-a-pair ((p (pair (option (fn (int) int)) int)))
+  (let (known (fn () (some? (first p))))
+    (println (some? (first p)))
+    known))
+
+(defn test-a-part-of-a-pair ((p (pair (option (fn (int) int)) int)))
+  (let (known (fn ()
+                (match p ((pair none _) 1) (_ 2))))
+    (println (some? (first p)))
+    known))
+
+(defn read-a-field ((j job))
+  (let (known (fn () (some? (:run j))))
+    (println (some? (:run j)))
+    known))
+
+(defn read-a-local (is-given)
+  (let (f (the (option (fn (int) int))
+               (if is-given (some double) none))
+        known (fn () (some? f)))
+    (println (some? f))
+    known))
+
+(defn match-after-the-closure ((f (option (fn (int) int))))
+  (let (known (fn () (some? f)))
+    (println (match f ((some g) (g 2)) (none 0)))
+    known))
+
+(defn call-one-of-two-helpers ((f (option (fn (int) int))))
+  (let (low (fn () (if (some? f) 1 0))
+        high (fn () (if (some? f) 4 0)))
+    (println (low))
+    (fn () (+ (low) (high)))))
+
+(defn main ()
+  (println ((read-an-option (some double))))
+  (println ((read-a-result (ok double))))
+  (println ((read-a-part-of-a-pair (pair (some double) 1))))
+  (println ((test-a-part-of-a-pair (pair (some double) 1))))
+  (println ((read-a-field (->job :run (some double)))))
+  (println ((read-a-local true)))
+  (println ((match-after-the-closure (some double))))
+  (println ((call-one-of-two-helpers (some double)))))

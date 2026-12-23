@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closures_test_one_part_of_a_value.knv
+---
+3
+3
+2
+1
+ab
+10
+ab
+3
+ab
+1
+10
+a
+ab
+10
+a
+ab
+10
+ab
+10
+1
+ab
+10
+12

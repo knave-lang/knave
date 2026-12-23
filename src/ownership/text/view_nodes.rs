@@ -1,9 +1,11 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::argument_view::ArgumentView;
+use super::branch_views::BranchViews;
 use super::callee::Callee;
 use super::text_program::TextProgram;
+use super::text_view_node::TextViewNode;
 use super::tied_views::TiedViews;
+use super::viewed_values::ViewedValues;
 use crate::core::{BindingId, ClosureKind};
 use crate::types::{
     RustTypeTable, Scheme, TemplateBorrows, TemplateName, TextViews, Type, TypedExpr,
@@ -37,7 +39,8 @@ impl ViewNodes {
     ) -> ViewPlacement<'v> {
         ViewPlacement {
             signatures: &self.signatures,
-            tied: TiedViews::new(viewed, rows),
+            viewed: ViewedValues::new(viewed),
+            rows,
             placed: Vec::new(),
         }
     }
@@ -81,8 +84,9 @@ impl<'c, 't> Signatures<'c, 't> {
 
 pub struct ViewPlacement<'v> {
     signatures: &'v FxHashMap<CalleeKey, Type>,
-    tied: TiedViews<'v>,
-    placed: Vec<ArgumentView>,
+    viewed: ViewedValues<'v>,
+    rows: &'v TextViews,
+    placed: Vec<TextViewNode>,
 }
 
 impl ViewPlacement<'_> {
@@ -90,15 +94,24 @@ impl ViewPlacement<'_> {
         for child in expr.children_mut() {
             self.place(child);
         }
+        let branches = BranchViews::new(&self.viewed, self.rows).place(expr);
+        self.placed.extend(branches);
+        self.place_call(expr);
+    }
+
+    fn place_call(&mut self, expr: &mut TypedExpr) {
+        let tied = TiedViews::new(&self.viewed, self.rows);
         if let TypedExprKind::Call(callee, arguments) = &mut expr.kind
             && let Some(key) = CalleeKey::of(callee)
             && let Some(declared) = self.signatures.get(&key)
             && let Type::Function(_, parameters, _) = declared
-            && let Some(views) = self.tied.planned(arguments, parameters)
+            && let Some(views) = tied.planned(arguments, parameters)
         {
             views.place(declared, callee, arguments);
-            expr.ty = views.viewed_result(declared, &expr.ty);
-            self.placed.extend(views.nodes().iter().cloned());
+            let result = views.viewed_result(declared, &expr.ty);
+            self.placed
+                .extend(views.nodes().iter().map(|node| node.node().clone()));
+            expr.ty = result;
         }
     }
 
@@ -116,7 +129,7 @@ mod tests {
 
     use super::ViewNodes;
     use crate::core::BindingId;
-    use crate::ownership::text::argument_view::ArgumentView;
+    use crate::ownership::text::text_view_node::TextViewNode;
     use crate::types::{
         Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedProgramFixture,
     };
@@ -155,7 +168,7 @@ mod tests {
                 .collect()
         }
 
-        fn placed(&mut self, function: &str, parameters: &[&str]) -> Vec<ArgumentView> {
+        fn placed(&mut self, function: &str, parameters: &[&str]) -> Vec<TextViewNode> {
             let viewed = self.viewed(function, parameters);
             let nodes = ViewNodes::planned(self.program());
             let program = self.fixture.program_mut();

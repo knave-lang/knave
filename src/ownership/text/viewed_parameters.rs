@@ -1,10 +1,9 @@
 use rustc_hash::FxHashSet;
 
 use super::call_results::CallResults;
-use super::class_scope::ClassScope;
-use super::deciding_classes::DecidingClasses;
 use super::escaping_parameters::EscapingParameters;
 use super::flow_graph::FlowGraph;
+use super::parameter_rule::ParameterRule;
 use super::representation::Representation;
 use super::slot::Slot;
 use super::slot_classes::SlotClasses;
@@ -35,22 +34,42 @@ impl<'v> ViewedParameters<'v> {
     }
 
     pub fn decided(&self) -> FxHashSet<BindingId> {
-        let deciding = DecidingClasses::new(self.graph).of(self.lent);
-        self.decided_within(ClassScope::Within(deciding))
+        let escaping = EscapingParameters::new(self.graph, self.wrapped).found(self.lent);
+        let mut staying_lent = self.lent.intersection(&escaping).copied().collect();
+        loop {
+            let viewed = self.viewed_beside(&staying_lent);
+            let unviewed: FxHashSet<BindingId> = self.lent.difference(&viewed).copied().collect();
+            if unviewed == staying_lent {
+                return viewed;
+            }
+            staying_lent = unviewed;
+        }
     }
 
-    pub fn decided_within(&self, scope: ClassScope) -> FxHashSet<BindingId> {
-        let classes = SlotClasses::new(self.graph, scope);
+    fn viewed_beside(&self, staying_lent: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
+        let classes = SlotClasses::new(
+            self.graph,
+            ParameterRule::PerFunction {
+                settled: self.settled_beside(staying_lent),
+            },
+        );
         let calls = CallResults::of(self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
         let table = TextDecisionTable::decide(self.graph, &classes, &facts);
         let refused = TextRefusals::new(&classes, &facts, &table).refused_parameters(self.graph);
-        let escaping = EscapingParameters::new(self.graph, self.wrapped).found(self.lent);
         (self.lent.iter().copied())
             .filter(|parameter| {
                 table.of_slot(&Slot::from(SlotOwner::Parameter(*parameter))) == Representation::View
             })
-            .filter(|parameter| !refused.contains(parameter) && !escaping.contains(parameter))
+            .filter(|parameter| !refused.contains(parameter) && !staying_lent.contains(parameter))
+            .collect()
+    }
+
+    fn settled_beside(&self, staying_lent: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
+        (self.graph.partition().classes().values())
+            .flatten()
+            .filter_map(|node| self.graph.slot(*node).parameter())
+            .filter(|parameter| !self.lent.contains(parameter) || staying_lent.contains(parameter))
             .collect()
     }
 }
@@ -60,11 +79,12 @@ mod tests {
     use crate::ownership::text::flow_fixture::FlowFixture;
     use crate::ownership::text::need::Need;
     use crate::ownership::text::reaching_text::ReachingText;
+    use crate::ownership::text::representation::Representation;
     use crate::ownership::text::slot_owner::SlotOwner;
     use crate::ownership::text::transfer::Transfer;
 
     #[test]
-    fn a_refusal_upstream_of_a_lent_parameter_decides_it_alike_in_each_scope() {
+    fn a_refusal_upstream_of_a_lent_parameter_leaves_it_a_view() {
         let owned = SlotOwner::Argument(FlowFixture::span(80));
         let flows = FlowFixture::default()
             .required(owned.clone(), Need::Owned)
@@ -81,9 +101,28 @@ mod tests {
                 Transfer::Move,
                 8,
             );
-        let (whole, reached) = flows.viewed_in_each_scope();
         assert_eq!(flows.refused_at(), vec![4]);
-        assert_eq!(whole, reached);
-        assert!(reached.contains(&FlowFixture::PARAMETER_BINDING));
+        assert!(flows.viewed().contains(&FlowFixture::PARAMETER_BINDING));
+    }
+
+    #[test]
+    fn a_parameter_stored_through_a_local_stays_lent() {
+        let flows = FlowFixture::default()
+            .text(ReachingText::STATIC, (FlowFixture::PARAMETER, 0))
+            .flow(
+                (FlowFixture::PARAMETER, FlowFixture::LOCAL),
+                Transfer::Refer,
+                1,
+            )
+            .flow(
+                (FlowFixture::LOCAL, FlowFixture::field()),
+                Transfer::Refer,
+                2,
+            );
+        assert_eq!(
+            flows.representation(FlowFixture::PARAMETER),
+            Representation::View
+        );
+        assert!(flows.viewed().is_empty());
     }
 }

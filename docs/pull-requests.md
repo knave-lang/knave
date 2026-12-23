@@ -242,6 +242,20 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **If `gh run download` finds no artifact, run `gh pr checks <number> --watch --interval 60`, then rerun the block.** If the second run finds no artifact, stop and report the pull request to the project owner.
 
+## Agent job slots
+
+**The `Heavy tests`, `CRAP forecast` and `Pull request mutants` workflows together run at most 10 jobs at once.** GitHub runs at most 20 jobs at once for the account. These three workflows leave the other 10 to every other workflow, such as `CI` and `Release`. Every job of the three workflows counts, and each mutant shard is one job.
+
+**A run can wait for the cap.** GitHub shows its waiting job as `pending`. The run starts by itself when its slot frees. NEVER cancel a waiting run or dispatch it again because it waits.
+
+**The cap is 10 concurrency groups, `agent-job-slot-0` to `agent-job-slot-9`, that the three workflows share.** Each group runs one job at a time. The last digit of the run number picks the group of a job. The shards of one mutants run take consecutive groups. A job waits for its own group, even when another group is free.
+
+**At most 100 jobs can wait in one group.** GitHub cancels a job that joins a full group. If GitHub cancels a run that no newer run replaced, dispatch the run again once. If GitHub cancels that run too, report the branch to the project owner.
+
+**A run follows the workflow file of the branch it runs on.** If the branch's workflow file names no `agent-job-slot` group, merge `origin/main` before you dispatch.
+
+**The tests in `xtask/src/agent_job_slots.rs` fail when a job of the three workflows breaks the cap.**
+
 ## CRAP forecast
 
 **The CRAP forecast predicts which of the branch's changed functions fail CI's CRAP gate.** The `CRAP forecast` workflow runs the forecast on GitHub's runners. NEVER run the forecast locally.
@@ -278,7 +292,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **If `gh workflow run` prints no run URL, find the run's ID with `gh run list --workflow crap-forecast.yml --branch <branch> --limit 1 --json databaseId --jq '.[0].databaseId'`.** If the command prints nothing, rerun it after 60 seconds, at most six times. If the sixth run prints nothing, report the branch to the project owner.
 
-**If `gh run watch` reports the run cancelled, a newer run on the branch replaced it.** Find the newer run with `gh run list --workflow crap-forecast.yml --branch <branch> --limit 1 --json databaseId --jq '.[0].databaseId'`, then watch it from step 3.
+**If `gh run watch` reports the run cancelled, a newer run on the branch replaced it.** Find the newer run with `gh run list --workflow crap-forecast.yml --branch <branch> --limit 1 --json databaseId --jq '.[0].databaseId'`, then watch it from step 3. If the newest run is the cancelled run, follow the Agent job slots section.
 
 **If the forecast stopped before its verdict, read why at the end of `output.txt`.** If `output.txt` does not say why, read the failure with `gh run view <run id> --log-failed`. The forecast stops in each of these cases:
 
@@ -325,7 +339,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **If `gh workflow run` prints no run URL, find the run by its inputs.** If the command prints nothing, rerun it after 60 seconds, at most six times. If the sixth run prints nothing, report the branch to the project owner.
 
-**If `gh run watch` reports the run cancelled, a newer run with the same target, filter and glob replaced it.** Find the newer run by its inputs, then watch it from step 3.
+**If `gh run watch` reports the run cancelled, a newer run with the same target, filter and glob replaced it.** Find the newer run by its inputs, then watch it from step 3. If the newest run is the cancelled run, follow the Agent job slots section.
 
 **If the download finds no `heavy-tests` artifact, read the failure with `gh run view <run id> --log-failed`.**
 
@@ -391,6 +405,8 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 - `test-seconds` is less than 1.
 - The manifest is not a gzip compressed, base64 encoded JSON array.
 - The manifest is empty, or an entry breaks the manifest format.
+
+**If GitHub cancelled the run or a shard, follow the Agent job slots section.**
 
 **The run fails when a mutant is missed, unapplied or invalid, or when a shard does not finish.** Act on each verdict:
 

@@ -91,7 +91,7 @@ impl LintFixture {
     }
 
     fn lint_warnings(&self, program: &Program) -> Diagnostics {
-        let mut rules = RuleProgram::expand_from_sources().expect("the lint rules expand");
+        let mut rules = RuleProgram::new(EmbeddedPrelude::lint_rules());
         Linter::new(program, &self.sources)
             .lint(&mut rules)
             .expect("the lint rules run")

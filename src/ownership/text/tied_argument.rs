@@ -1,8 +1,7 @@
-use rustc_hash::FxHashSet;
-
 use super::tied_parameter::TiedParameter;
-use crate::core::{BindingId, PrimitiveType};
-use crate::types::{Borrow, Type, TypedArgument, TypedExprKind, TypedLeaf};
+use super::viewed_values::ViewedValues;
+use crate::core::PrimitiveType;
+use crate::types::{Borrow, Type, TypedArgument};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TiedArgument {
@@ -19,9 +18,9 @@ impl TiedArgument {
     pub fn of(
         argument: &TypedArgument,
         parameter: TiedParameter<'_>,
-        viewed: &FxHashSet<BindingId>,
+        viewed: &ViewedValues<'_>,
     ) -> Self {
-        if Self::reads_viewed(argument, viewed) {
+        if viewed.reads(&argument.value) {
             return Self::Viewed;
         }
         let value = &argument.value.ty;
@@ -40,10 +39,6 @@ impl TiedArgument {
             }
             Self::Owned | Self::Untied => None,
         }
-    }
-
-    fn reads_viewed(argument: &TypedArgument, viewed: &FxHashSet<BindingId>) -> bool {
-        matches!(argument.value.kind, TypedExprKind::Leaf(TypedLeaf::Local(binding)) if viewed.contains(&binding))
     }
 
     fn whole(value: &Type, borrow: Borrow) -> Self {
@@ -93,6 +88,7 @@ mod tests {
     use super::TiedArgument;
     use crate::core::{BindingId, PrimitiveType};
     use crate::ownership::text::tied_parameter::TiedParameter;
+    use crate::ownership::text::viewed_values::ViewedValues;
     use crate::source::{SourceId, Span};
     use crate::types::{
         Borrow, GenericId, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
@@ -139,7 +135,11 @@ mod tests {
         fn tied(declared: &Type, value: Type) -> TiedArgument {
             let viewed = FxHashSet::from_iter([Self::VIEWED]);
             let argument = Self::read(Self::OTHER, value);
-            TiedArgument::of(&argument, Self::parameter(declared), &viewed)
+            TiedArgument::of(
+                &argument,
+                Self::parameter(declared),
+                &ViewedValues::new(&viewed),
+            )
         }
     }
 
@@ -148,7 +148,11 @@ mod tests {
         let viewed = FxHashSet::from_iter([Arguments::VIEWED]);
         let argument = Arguments::read(Arguments::VIEWED, Arguments::lent());
         let declared = Type::Generic(Arguments::generic());
-        let tied = TiedArgument::of(&argument, Arguments::parameter(&declared), &viewed);
+        let tied = TiedArgument::of(
+            &argument,
+            Arguments::parameter(&declared),
+            &ViewedValues::new(&viewed),
+        );
         assert_eq!(tied, TiedArgument::Viewed);
     }
 

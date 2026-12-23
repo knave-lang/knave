@@ -1,0 +1,10 @@
+(defstruct page
+  :file string)
+
+(defn before? (p target)
+  (< target (:file p)))
+
+(defn main ()
+  (local page (->page (str "m")))
+  (local word (str "a"))
+  (println (before? page (ref word))))

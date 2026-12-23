@@ -27,7 +27,13 @@ impl<'c, 'w, 'p> ConstructionFlows<'c, 'w, 'p> {
     }
 
     pub fn field_read(self, structure_type: &Type, label: &FieldLabel) -> TextValue {
-        match self.context.program().types().structure_of(structure_type) {
+        match self
+            .context
+            .scope()
+            .program()
+            .types()
+            .structure_of(structure_type)
+        {
             Some((structure, _)) => {
                 let field = SlotOwner::Field(structure, label.name.clone());
                 self.read(&field, Transfer::Refer)
@@ -46,7 +52,7 @@ impl<'c, 'w, 'p> ConstructionFlows<'c, 'w, 'p> {
     }
 
     fn payload_slot(&self, variant: BindingId, field: usize) -> Slot {
-        let payloads = self.context.program().types().payloads();
+        let payloads = self.context.scope().program().types().payloads();
         match payloads.argument(variant, field) {
             Some(argument) => Slot::new(
                 SlotOwner::Value(self.expr.span),

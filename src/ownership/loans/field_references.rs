@@ -38,7 +38,7 @@ impl<'p> FieldReferences<'p> {
             return None;
         };
         let owner = Self::declared_type(&owner.ty)?;
-        DeclaredParts::new(self.program).of_field(owner, &label.name)
+        DeclaredParts::new(self.program).of_field(owner, label)
     }
 
     pub fn parts_holding_a_borrow(

@@ -77,7 +77,7 @@ impl HoldingRules for PossibleHoldings {
         matched: MatchedValue<'_>,
         changes: &mut LayerChanges<'w>,
     ) -> Vec<(&'w TypedBinder, Holdings)> {
-        PatternBinders::new(changes).holding(pattern, matched.held)
+        PatternBinders::new(changes).holding(pattern, matched)
     }
 
     fn called<'w>(

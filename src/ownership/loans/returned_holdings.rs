@@ -4,8 +4,9 @@ use super::holdings::{Holdings, LazyItems};
 use super::kept_captures::KeptCaptures;
 use super::layer_changes::LayerChanges;
 use super::passed_holdings::PassedHoldings;
+use super::possibly_kept::PossiblyKept;
 use super::returned::Returned;
-use super::returned_from::{ResultHolder, ReturnedFrom, UnnamedLoans};
+use super::returned_from::{PassedPart, ResultHolder, ReturnedFrom, UnnamedLoans};
 use crate::types::PositionTie;
 
 pub struct ReturnedHoldings<'c, 'w> {
@@ -29,7 +30,7 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
         }
         match returned {
             Returned::Whole => Self::whole(tie, passed),
-            Returned::CopiedItems => Self::copied_items(passed),
+            Returned::Possible => self.possible(tie, passed),
             Returned::Declared(returned) => self.declared(tie, passed, returned),
         }
     }
@@ -42,12 +43,8 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
         }
     }
 
-    fn copied_items(passed: PassedHoldings) -> Holdings {
-        let items = passed.beneath().narrowed(KeptCaptures::Nothing);
-        Holdings::from(LazyItems {
-            source: Holdings::from(passed),
-            items,
-        })
+    fn possible(&mut self, tie: PositionTie, passed: PassedHoldings) -> Holdings {
+        ChangedHoldings::new(Self::whole(tie, passed), self.changes).by(PossiblyKept)
     }
 
     fn declared(
@@ -56,14 +53,20 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
         passed: PassedHoldings,
         returned: ReturnedFrom<'w>,
     ) -> Holdings {
+        let (held, borrowed) = passed.into_parts();
         if tie == PositionTie::HeldBeneath {
             let beneath = ReturnedFrom {
                 unnamed: UnnamedLoans::KeptBeneath,
                 ..returned
             };
-            self.changed(passed.into_held(), beneath)
+            self.changed(held, beneath)
         } else {
-            self.changed(Holdings::from(passed), returned)
+            let lent = ReturnedFrom {
+                passed: PassedPart::Lent,
+                ..returned.clone()
+            };
+            let held = self.changed(held, returned);
+            held.merged(self.changed(borrowed, lent))
         }
     }
 
@@ -85,7 +88,7 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
         let held_by_items = passed.clone().narrowed(KeptCaptures::Nothing);
         let items = ReturnedFrom {
             holder: ResultHolder::Items,
-            ..returned
+            ..returned.clone()
         };
         Holdings::from(LazyItems {
             source: self.moved(passed, returned),
@@ -102,33 +105,31 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
 mod tests {
     use super::ReturnedHoldings;
     use crate::ownership::loans::callback_items::CallbackItems;
+    use crate::ownership::loans::certainty::Certainty;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::item_reads::ItemReads;
-    use crate::ownership::loans::kept_captures::KeptCaptures;
     use crate::ownership::loans::layer_changes::LayerChanges;
     use crate::ownership::loans::loan_id::LoanId;
+    use crate::ownership::loans::loan_layer::LoanLayer;
     use crate::ownership::loans::loan_shapes::LoanShapes;
     use crate::ownership::loans::passed_holdings::PassedHoldings;
     use crate::ownership::loans::returned::Returned;
     use crate::types::{PositionTie, TypedSource};
 
     #[test]
-    fn a_copied_iteration_holds_the_borrow_until_an_item_is_read() {
+    fn a_result_the_walk_cannot_place_a_loan_in_only_possibly_holds_it() {
         let program = TypedSource::expand("(defn main () (println 1))").typed();
         let shapes = LoanShapes::new(&program);
         let mut changes = LayerChanges::new(&shapes);
         let items = CallbackItems::from(ItemReads::default());
-        let stored = Holdings::from(LoanId::new(0));
-        let borrow = Holdings::from(LoanId::new(1));
-        let passed = PassedHoldings::lending(stored.within(), borrow);
-        let iterator = ReturnedHoldings::new(&items, &mut changes).through(
+        let passed = PassedHoldings::kept(Holdings::from(LoanId::new(0)));
+        let held = ReturnedHoldings::new(&items, &mut changes).through(
             PositionTie::Lent,
             passed,
-            Returned::CopiedItems,
+            Returned::Possible,
         );
-        let read = iterator.clone().narrowed(KeptCaptures::Nothing);
-        assert!(iterator.loans().any(|(_, loan)| loan == LoanId::new(1)));
-        assert!(read.loans().all(|(_, loan)| loan == LoanId::new(0)));
+        let possible = LoanLayer::TOP & Certainty::Possible;
+        assert!(held.loans().eq([(possible, LoanId::new(0))]));
     }
 
     #[test]

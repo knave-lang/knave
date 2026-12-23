@@ -1,3 +1,6 @@
+use std::ops::BitAnd;
+
+use super::certainty::Certainty;
 use super::depth_set::DepthSet;
 use super::layer_placement::LayerPlacement;
 use super::loan_depth::LoanDepth;
@@ -8,6 +11,7 @@ pub struct LoanLayer {
     depths: DepthSet,
     shape: Option<ShapedLayer>,
     absent_references: u8,
+    certainty: Certainty,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -33,13 +37,14 @@ impl LoanLayer {
         depths: DepthSet::TOP,
         shape: None,
         absent_references: 0,
+        certainty: Certainty::Certain,
     };
 
     pub fn shaped(shape: ShapeId, depths: DepthSet) -> Self {
         Self {
             depths,
             shape: Some(ShapedLayer { shape, offset: 0 }),
-            absent_references: 0,
+            ..Self::TOP
         }
     }
 
@@ -84,6 +89,23 @@ impl LoanLayer {
     }
 }
 
+impl BitAnd<Certainty> for LoanLayer {
+    type Output = Self;
+
+    fn bitand(self, certainty: Certainty) -> Self {
+        Self {
+            certainty: self.certainty & certainty,
+            ..self
+        }
+    }
+}
+
+impl From<LoanLayer> for Certainty {
+    fn from(layer: LoanLayer) -> Self {
+        layer.certainty
+    }
+}
+
 impl From<LoanDepth> for LoanLayer {
     fn from(depth: LoanDepth) -> Self {
         Self::from(DepthSet::from(depth))
@@ -94,8 +116,7 @@ impl From<DepthSet> for LoanLayer {
     fn from(depths: DepthSet) -> Self {
         Self {
             depths,
-            shape: None,
-            absent_references: 0,
+            ..Self::TOP
         }
     }
 }

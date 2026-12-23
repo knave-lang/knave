@@ -1,6 +1,7 @@
 use super::template_ties::TemplateTies;
 use crate::core::{Conversion, RustTemplate};
 
+#[derive(PartialEq, Eq)]
 pub struct SyntheticTemplate {
     text: &'static str,
     lifetime: &'static [usize],
@@ -84,8 +85,8 @@ impl SyntheticTemplate {
         Self::ALL.into_iter().find(|template| template.text == text)
     }
 
-    pub fn wrote(&self, template: &RustTemplate) -> bool {
-        !template.has_written_type() && *template.template == *self.text
+    pub fn that_wrote(template: &RustTemplate) -> Option<&'static Self> {
+        Self::named(&template.template).filter(|_| !template.has_written_type())
     }
 
     pub fn text(&self) -> &'static str {
@@ -119,11 +120,14 @@ mod tests {
 
     #[test]
     fn the_compiler_wrote_a_template_of_its_text_that_has_no_written_type() {
-        let copied = SyntheticTemplate::ITERATE_COPIED;
+        let copied = SyntheticTemplate::ITERATE_COPIED.text();
+        let written_by = |text, kind| {
+            let template = TemplateFixture::template(text, kind);
+            SyntheticTemplate::that_wrote(&template).map(SyntheticTemplate::text)
+        };
         let typed = TypeExprKind::Primitive(PrimitiveType::I64);
-        let hole = |text| TemplateFixture::template(text, TypeExprKind::Hole);
-        assert!(copied.wrote(&hole(copied.text())));
-        assert!(!copied.wrote(&hole(SyntheticTemplate::ITERATE.text())));
-        assert!(!copied.wrote(&TemplateFixture::template(copied.text(), typed)));
+        assert_eq!(written_by(copied, TypeExprKind::Hole), Some(copied));
+        assert_eq!(written_by(copied, typed), None);
+        assert_eq!(written_by("{0}.other()", TypeExprKind::Hole), None);
     }
 }

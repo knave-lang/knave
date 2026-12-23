@@ -1,14 +1,21 @@
 use super::captured_place::CapturedPlace;
 use super::captured_reads::CapturedReads;
+use super::certainty::Certainty;
 use super::changed_holdings::ChangedHoldings;
 use super::followed_calls::FollowedCalls;
 use super::holdings::{Holdings, LentByPlaces};
-use super::item_moves::ItemMoves;
+use super::item_moves::{ItemMove, ItemMoves};
 use super::layer_changes::LayerChanges;
 use super::loan_depth::LoanDepth;
 use super::probed_value::ProbedValue;
 use super::recorded_loan::RecordedLoan;
 use super::value_origins::ValueOrigins;
+
+#[derive(Clone, Copy)]
+struct EscapedLayer {
+    depth: LoanDepth,
+    certainty: Certainty,
+}
 
 #[derive(Clone, Default)]
 pub struct ItemReads {
@@ -22,8 +29,12 @@ impl ItemReads {
         callback
             .escapes()
             .into_iter()
-            .flat_map(|(layer, loan)| layer.depths().depths().map(move |depth| (depth, loan)))
-            .map(|(depth, loan)| Self::of_escaped(loan, depth, callback))
+            .flat_map(|(layer, loan)| {
+                let certainty = Certainty::from(layer);
+                let depths = layer.depths().depths();
+                depths.map(move |depth| (EscapedLayer { depth, certainty }, loan))
+            })
+            .map(|(escaped, loan)| Self::of_escaped(loan, escaped, callback))
             .fold(
                 Self {
                     any_of_a_place: calls.may_lose_the_item(),
@@ -33,15 +44,24 @@ impl ItemReads {
             )
     }
 
-    fn of_escaped(loan: &RecordedLoan<'_>, depth: LoanDepth, callback: &ValueOrigins<'_>) -> Self {
+    fn of_escaped(
+        loan: &RecordedLoan<'_>,
+        escaped: EscapedLayer,
+        callback: &ValueOrigins<'_>,
+    ) -> Self {
         match loan {
             RecordedLoan::Probe(probed) => {
-                Self::of_probed(probed.value, ItemMoves::from_iter([(probed.depth, depth)]))
+                let moved = ItemMove {
+                    from: probed.depth,
+                    to: escaped.depth,
+                    certainty: escaped.certainty,
+                };
+                Self::of_probed(probed.value, ItemMoves::from_iter([moved]))
             }
             RecordedLoan::Place(loan) if callback.captures(loan.lending().lent().root()) => {
                 Self::capturing(CapturedReads::of_place(CapturedPlace {
                     lending: loan.lending().clone(),
-                    depth,
+                    depth: escaped.depth,
                 }))
             }
             RecordedLoan::Place(_) | RecordedLoan::Temporary(_) => Self::default(),

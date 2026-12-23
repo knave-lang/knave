@@ -79,7 +79,7 @@ impl<'w> LayerChanges<'w> {
             .collect();
         before
             .iter()
-            .flat_map(|before| changed.change.change(before, self.shapes))
+            .flat_map(|before| changed.change.changed(before, self.shapes))
             .collect()
     }
 }

@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::body_facts::BodyFacts;
+use super::certainty::Certainty;
 use super::labeled_spans::LabeledSpans;
 use super::recorded_loan::RecordedLoan;
 use crate::diagnostic::Diagnostic;
@@ -10,7 +11,7 @@ use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::problems::OwnershipProblems;
 
 pub struct EscapingLoans<'b> {
-    escaped: Vec<&'b RecordedLoan<'b>>,
+    escaped: Vec<(Certainty, &'b RecordedLoan<'b>)>,
     owned: OwnedValues<'b>,
     temporaries: DroppedTemporaries<'b>,
 }
@@ -26,7 +27,7 @@ impl<'b> EscapingLoans<'b> {
                 .origins()
                 .escapes()
                 .into_iter()
-                .map(|(_, loan)| loan)
+                .map(|(layer, loan)| (Certainty::from(layer), loan))
                 .collect(),
             owned,
             temporaries,
@@ -37,7 +38,7 @@ impl<'b> EscapingLoans<'b> {
         let mut dropped_spans = FxHashSet::default();
         self.escaped
             .iter()
-            .filter_map(|loan| loan.of_place())
+            .filter_map(|(_, loan)| loan.of_place())
             .map(|loan| loan.lending().lent())
             .filter_map(|lent| Some((lent, self.owned.of(lent.root())?)))
             .filter(|(lent, dropped)| !labeled.cover_any(&[lent.span(), dropped.span()]))
@@ -49,7 +50,8 @@ impl<'b> EscapingLoans<'b> {
     pub fn of_temporaries(&self) -> Vec<DroppedValue> {
         self.escaped
             .iter()
-            .filter_map(|loan| match loan {
+            .filter(|(certainty, _)| *certainty == Certainty::Certain)
+            .filter_map(|(_, loan)| match loan {
                 RecordedLoan::Temporary(value) => self.temporaries.lent_to_a_call(value),
                 RecordedLoan::Place(_) | RecordedLoan::Probe(_) => None,
             })

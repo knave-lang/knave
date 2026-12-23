@@ -1,0 +1,29 @@
+(struct (labeled t)
+        (label (ref str))
+        (value t))
+
+(defn first-part (s)
+  (first (pair (as-str (str s)) (trim s))))
+
+(defn second-part (s)
+  (second (pair (trim s) (as-str (str s)))))
+
+(defn value-in-a-map (s)
+  (let (texts (hash-map s (as-str (str s))))
+    (deref (unwrap (get texts s)))))
+
+(defn numbered-item (s)
+  (let (numbered (enumerate (split (as-str (str s)) ",")))
+    (unwrap (max (map numbered
+                   (fn (p) (match p ((pair i text) text))))))))
+
+(defn label-beside-a-number (s)
+  (let (items (vec (new labeled
+                     (label (as-str (str s)))
+                     (value 1))))
+    (unwrap (max (map items (fn (item) (:label item)))))))
+
+(defn main ()
+  (println (first-part "a") (second-part "b"))
+  (println (value-in-a-map "c") (numbered-item "d"))
+  (println (label-beside-a-number "e")))

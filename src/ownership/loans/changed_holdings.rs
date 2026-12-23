@@ -23,7 +23,7 @@ impl<'c, 'w> ChangedHoldings<'c, 'w> {
         let loans = held
             .loans()
             .flat_map(|(layer, loan)| {
-                let changed = change.change(layer, shapes);
+                let changed = change.changed(layer, shapes);
                 changed.into_iter().map(move |layer| (layer, loan))
             })
             .collect();

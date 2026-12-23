@@ -7,7 +7,7 @@ use super::layer_changes::LayerChanges;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use super::returned::Returned;
-use super::returned_from::{ResultHolder, ReturnedFrom, UnnamedLoans};
+use super::returned_from::{PassedPart, ResultHolder, ReturnedFrom, UnnamedLoans};
 use super::returned_holdings::ReturnedHoldings;
 use crate::types::{PositionTie, TemplateTies, Type, TypedExpr};
 
@@ -67,32 +67,22 @@ impl<'c, 'w> CallResult<'c, 'w> {
     }
 
     fn returned_part(&self, position: usize) -> Returned<'w> {
-        if self
-            .rules
-            .result_ties()
-            .copies_the_items(self.site.callee())
-        {
-            return Returned::CopiedItems;
-        }
-        self.returned_from(position)
-            .map_or(Returned::Whole, Returned::Declared)
-    }
-
-    fn returned_from(&self, position: usize) -> Option<ReturnedFrom<'w>> {
         let holder = self.result_holder();
         if holder != ResultHolder::Iterator && self.kept_arguments.contains(&position) {
-            return None;
+            return Returned::Whole;
         }
-        let Type::Function(_, parameters, result) =
-            self.rules.result_ties().declared_type(self.site.callee())?
-        else {
-            return None;
-        };
+        self.returned_from(position, holder)
+            .map_or(Returned::Possible, Returned::Declared)
+    }
+
+    fn returned_from(&self, position: usize, holder: ResultHolder) -> Option<ReturnedFrom<'w>> {
+        let function = self.rules.result_ties().declared_type(self.site.callee())?;
+        function.parameters()?.get(position)?;
         Some(ReturnedFrom {
-            parameters,
-            parameter: parameters.get(position)?,
+            function,
+            position,
             argument: self.site.parameter(position)?,
-            result,
+            passed: PassedPart::Held,
             unnamed: UnnamedLoans::Kept,
             holder,
         })

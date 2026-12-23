@@ -1,12 +1,28 @@
-use crate::core::BindingId;
-use crate::types::{
-    EnumCases, EnumDefinition, GenericParam, Lifetime, StructDefinition, Type, TypedProgram,
-};
+use super::declared_lifetimes::DeclaredLifetimes;
+use crate::core::{BindingId, FieldLabel, FieldSpelling};
+use crate::types::{EnumCases, EnumDefinition, GenericParam, StructDefinition, Type, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub struct DeclaredPart<'p> {
     pub owner: BindingId,
     pub ty: &'p Type,
+}
+
+impl DeclaredPart<'_> {
+    pub fn type_within(&self, owner: &Type, parameters: &[GenericParam]) -> Type {
+        match owner {
+            Type::Ref(_, inner) | Type::Mut(_, inner) => self.type_within(inner, parameters),
+            Type::Named(_, arguments) => {
+                let replacements = parameters
+                    .iter()
+                    .map(|parameter| parameter.id)
+                    .zip(arguments.iter().cloned())
+                    .collect();
+                self.ty.substitute(&replacements)
+            }
+            _ => self.ty.clone(),
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -19,8 +35,16 @@ impl<'p> DeclaredParts<'p> {
         Self { program }
     }
 
-    pub fn of_field(&self, owner: BindingId, field: &str) -> Option<DeclaredPart<'p>> {
-        let ty = self.structure(owner)?.field(field)?;
+    pub fn of_field(&self, owner: BindingId, field: &FieldLabel) -> Option<DeclaredPart<'p>> {
+        let ty = match field.spelling {
+            FieldSpelling::Pair(position) => self
+                .enumeration(owner)?
+                .payload_types()
+                .nth(position.index())?,
+            FieldSpelling::Bare | FieldSpelling::Keyword => {
+                self.structure(owner)?.field(&field.name)?
+            }
+        };
         Some(DeclaredPart { owner, ty })
     }
 
@@ -57,17 +81,18 @@ impl<'p> DeclaredParts<'p> {
             .collect()
     }
 
-    pub fn elided_lifetime(&self, owner: BindingId) -> Lifetime {
+    pub fn lifetimes(&self, owner: BindingId) -> DeclaredLifetimes<'p> {
         let written = self
             .structure(owner)
-            .map(|definition| &definition.lifetimes)
+            .map(|definition| definition.lifetimes.as_slice())
             .or_else(|| {
                 self.enumeration(owner)
-                    .map(|definition| &definition.lifetimes)
+                    .map(|definition| definition.lifetimes.as_slice())
             });
-        written
-            .and_then(|lifetimes| lifetimes.first())
-            .map_or(Lifetime::Elided, |first| Lifetime::written(*first))
+        DeclaredLifetimes {
+            written: written.unwrap_or_default(),
+            hides_one: self.hides_a_lifetime(owner),
+        }
     }
 
     pub fn type_parameters(&self, owner: BindingId) -> Option<&'p [GenericParam]> {

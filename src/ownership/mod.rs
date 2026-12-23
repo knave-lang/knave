@@ -24,6 +24,7 @@ mod closure_passes;
 mod closure_results;
 mod closure_sinking;
 mod closure_value;
+mod compiler_signature;
 mod constant_values;
 mod copied_reads;
 mod deferred_closure_locals;

@@ -23,7 +23,7 @@ impl LayerChange for StoredIn<'_> {
 impl StoredIn<'_> {
     fn stored(&self, layer: LoanLayer, shapes: &LoanShapes<'_>) -> Option<Vec<LoanLayer>> {
         let owner = self.part.owner;
-        let elided = shapes.parts().elided_lifetime(owner);
+        let elided = shapes.parts().lifetimes(owner).elided();
         let parts = shapes.parts().of_owner(owner);
         let outliving = OutlivingLifetimes::eliding(elided, shapes.parts())
             .within(parts.iter().map(|part| part.ty));

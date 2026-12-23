@@ -4,8 +4,10 @@ use super::field_path::FieldPath;
 use super::field_references::FieldReferences;
 use super::holdings::Holdings;
 use super::layer_changes::LayerChanges;
+use super::matched_value::MatchedValue;
 use super::read_from::ReadFrom;
 use super::stored_parts::StoredParts;
+use super::unplaced_loans::UnplacedLoans;
 use crate::types::{TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
 
 pub struct FieldReads<'c, 'w> {
@@ -45,23 +47,30 @@ impl<'c, 'w> FieldReads<'c, 'w> {
         match &path.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
                 let read = self.along(owner, root);
-                self.read(path, read)
+                self.read(
+                    path,
+                    MatchedValue {
+                        ty: &owner.ty,
+                        held: &read,
+                    },
+                )
             }
             _ => root,
         }
     }
 
-    fn read(&mut self, field: &TypedExpr, owner: Holdings) -> Holdings {
+    fn read(&mut self, field: &TypedExpr, owner: MatchedValue<'_>) -> Holdings {
         let references = FieldReferences::new(self.program());
         match references.part_read_by(field) {
             Some(part) => {
                 let change = ReadFrom {
                     part,
                     absent_references: references.absent_from(field),
+                    unplaced: UnplacedLoans::new(self.program()).reach_a_part_of(owner.ty),
                 };
-                ChangedHoldings::new(owner, self.changes).by(change)
+                ChangedHoldings::new(owner.held.clone(), self.changes).by(change)
             }
-            None => owner,
+            None => owner.held.clone(),
         }
     }
 }

@@ -1,10 +1,12 @@
+use std::borrow::Cow;
 use std::cell::RefCell;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::compiler_signature::CompilerSignature;
 use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
-use crate::core::BindingId;
+use crate::core::{BindingId, RustTemplate};
 use crate::types::{
     DefinitionTable, LifetimeTies, ParameterRole, Pipelines, RecordedClosures, Regions,
     ResultRegions, SyntheticTemplate, TemplateTies, Type, TypeLifetimes, TypedDefinition,
@@ -79,23 +81,25 @@ impl<'p> ResultTies<'p> {
         Some((definition, definition.value.lambda_value()?))
     }
 
-    pub fn declared_type(&self, callee: &TypedExpr) -> Option<&'p Type> {
+    pub fn declared_type(&self, callee: &TypedExpr) -> Option<Cow<'p, Type>> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self
-                .program
-                .template_borrows
-                .inline_scheme(&template.template)
-                .map(|scheme| &scheme.body),
-            _ => Some(&self.definitions.called_definition(callee)?.value.ty),
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
+                match SyntheticTemplate::that_wrote(template) {
+                    Some(written) => CompilerSignature::of(written, &callee.ty).map(Cow::Owned),
+                    None => self.written_type(template).map(Cow::Borrowed),
+                }
+            }
+            _ => {
+                let definition = self.definitions.called_definition(callee)?;
+                Some(Cow::Borrowed(&definition.value.ty))
+            }
         }
     }
 
-    pub fn copies_the_items(&self, callee: &TypedExpr) -> bool {
-        matches!(
-            &callee.kind,
-            TypedExprKind::Leaf(TypedLeaf::Rust(template))
-                if SyntheticTemplate::ITERATE_COPIED.wrote(template)
-        )
+    fn written_type(&self, template: &RustTemplate) -> Option<&'p Type> {
+        let templates = &self.program.template_borrows;
+        let scheme = templates.inline_scheme(&template.template)?;
+        Some(&scheme.body)
     }
 
     fn remembered_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {

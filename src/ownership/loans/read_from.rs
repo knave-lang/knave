@@ -1,3 +1,4 @@
+use super::certainty::Certainty;
 use super::declared_parts::DeclaredPart;
 use super::layer_change::LayerChange;
 use super::loan_layer::LoanLayer;
@@ -7,6 +8,7 @@ use super::loan_shapes::LoanShapes;
 pub struct ReadFrom<'w> {
     pub part: DeclaredPart<'w>,
     pub absent_references: usize,
+    pub unplaced: Certainty,
 }
 
 impl<'w> ReadFrom<'w> {
@@ -14,6 +16,7 @@ impl<'w> ReadFrom<'w> {
         Self {
             part,
             absent_references: 0,
+            unplaced: Certainty::Certain,
         }
     }
 }
@@ -37,7 +40,7 @@ impl ReadFrom<'_> {
                 let offset = layer.shape().map_or(0, |shaped| shaped.offset());
                 shapes.layer_of(read)?.shifted(offset)
             }
-            None => Some(layer),
+            None => Some(layer & self.unplaced),
         }
     }
 

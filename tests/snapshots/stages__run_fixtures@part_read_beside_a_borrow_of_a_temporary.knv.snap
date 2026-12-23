@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/part_read_beside_a_borrow_of_a_temporary.knv
+---
+firstsecond
+nestedbound
+literal
+hashedsorted
+matched

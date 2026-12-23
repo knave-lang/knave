@@ -28,7 +28,7 @@ impl<'c, 'w> PartWalk<'c, 'w> {
         let parts = self.walk.rules().shapes().parts();
         let stored = fields
             .iter()
-            .filter_map(|(label, value)| Some((value, parts.of_field(owner, &label.name)?)));
+            .filter_map(|(label, value)| Some((value, parts.of_field(owner, label)?)));
         self.stored(stored, at)
     }
 

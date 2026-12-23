@@ -38,8 +38,8 @@ impl PassedHoldings {
         self.held.values().chain(self.lent.values())
     }
 
-    pub fn into_held(self) -> Holdings {
-        self.held
+    pub fn into_parts(self) -> (Holdings, Holdings) {
+        (self.held, self.lent)
     }
 }
 

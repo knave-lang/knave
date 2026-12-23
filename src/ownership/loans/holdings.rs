@@ -1,6 +1,7 @@
 use std::iter;
 
 use super::capture_sets::CaptureSets;
+use super::certainty::Certainty;
 use super::held_value::HeldValue;
 use super::kept_captures::KeptCaptures;
 use super::layer_placement::LayerPlacement;
@@ -194,7 +195,14 @@ impl From<LentByPlaces> for Holdings {
 
 impl From<LazyItems> for Holdings {
     fn from(lazy: LazyItems) -> Self {
-        let kept_by_items: SortedSet<LoanId> = lazy.items.loans().map(|(_, loan)| loan).collect();
+        let kept_by_items: SortedSet<LoanId> = lazy
+            .items
+            .loans()
+            .filter(|(layer, loan)| {
+                Certainty::from(*layer) == Certainty::Certain || !loan.lends_a_temporary()
+            })
+            .map(|(_, loan)| loan)
+            .collect();
         let kept_until_read: SortedSet<LoanId> = lazy
             .source
             .loans()
@@ -220,8 +228,9 @@ impl From<LoanId> for Holdings {
 
 #[cfg(test)]
 mod tests {
-    use super::{CaptureLoans, Holdings};
+    use super::{CaptureLoans, Holdings, LazyItems};
     use crate::core::BindingId;
+    use crate::ownership::loans::certainty::Certainty;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::kept_captures::KeptCaptures;
     use crate::ownership::loans::kept_loans::KeptLoans;
@@ -326,5 +335,32 @@ mod tests {
             HoldingsFixture::values(&held),
             [HeldValue::of(value).keeping(KeptLoans::ALL.narrowed(KeptCaptures::ResultCaptures))]
         );
+    }
+
+    #[test]
+    fn a_read_item_drops_the_loan_of_a_temporary_that_it_only_possibly_holds() {
+        let place = LoanId::new(1);
+        let temporary = LoanId::of_temporary(2);
+        let source = Holdings::from(place).merged(Holdings::from(temporary));
+        let layered = |loan, layer: LoanLayer| Holdings {
+            loans: [(layer, loan)].into_iter().collect(),
+            ..Holdings::default()
+        };
+        let possible = LoanLayer::TOP & Certainty::Possible;
+        let read = |temporary_layer| {
+            let items = layered(place, possible).merged(layered(temporary, temporary_layer));
+            let iterator = Holdings::from(LazyItems {
+                source: source.clone(),
+                items,
+            });
+            let held: Vec<LoanId> = iterator
+                .narrowed(KeptCaptures::Nothing)
+                .loans()
+                .map(|(_, loan)| loan)
+                .collect();
+            (held.contains(&place), held.contains(&temporary))
+        };
+        assert_eq!(read(possible), (true, false));
+        assert_eq!(read(LoanLayer::TOP), (true, true));
     }
 }

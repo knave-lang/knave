@@ -73,7 +73,7 @@ impl<'p> LoanShapes<'p> {
             .iter()
             .map(|parameter| parameter.id)
             .zip(owner.arguments.iter().cloned());
-        let elided = self.parts().elided_lifetime(part.owner);
+        let elided = self.parts().lifetimes(part.owner).elided();
         let lent = LentPositions::of_lifetimes(owner.lent, elided).with_generics(generics);
         self.of_type(part.ty, &lent)
     }

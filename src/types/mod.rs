@@ -177,6 +177,7 @@ mod open_read_facts;
 mod open_read_settlement;
 mod open_reports;
 mod open_round_end;
+mod open_type;
 mod open_write;
 mod owned_place;
 mod owner_uses;
@@ -205,7 +206,6 @@ mod place_types;
 mod placeholder_site;
 mod position_tie;
 mod positional_read;
-mod possible_instances;
 mod prelude_definitions;
 mod prelude_maps;
 mod prelude_types;
@@ -226,6 +226,7 @@ mod reaching_structs;
 mod read_kind;
 mod read_settlements;
 mod reader_shape;
+mod rebuilt_type;
 mod receiver_kind;
 mod recorded_closures;
 mod recur_target;
@@ -454,8 +455,8 @@ pub use template_ties::TemplateTies;
 pub use templates::{TemplateBorrows, TemplateName};
 pub use text_views::{TextViewRow, TextViews};
 pub use traits::{
-    CandidateAnswer, GenericAnswer, InferableDerives, LoweredRows, RustTrait, StructuralTrait,
-    TraitMethodInfo, TraitTable,
+    CandidateAnswer, GenericAnswer, InferableDerives, LoweredRows, OpenAnswer, RustTrait,
+    StructuralTrait, TraitMethodInfo, TraitTable,
 };
 pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;

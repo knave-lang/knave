@@ -1,11 +1,11 @@
 use rustc_hash::FxHashMap;
 
 use super::declarations::Declarations;
-use super::possible_instances::PossibleInstances;
+use super::open_type::OpenType;
 use super::traits::TraitTable;
 use super::ty::{Bound, GenericId, GenericParam, Type};
 use crate::core::BindingId;
-use crate::types::{CandidateAnswer, GenericAnswer};
+use crate::types::{CandidateAnswer, GenericAnswer, OpenAnswer};
 
 pub struct PathTraitRules<'a> {
     traits: &'a TraitTable,
@@ -40,8 +40,7 @@ impl<'a> PathTraitRules<'a> {
         let answer = |candidate: &Type, required: &Bound| {
             known(candidate).or_else(|| generics.answer(candidate, required))
         };
-        (self.path_traits.iter())
-            .any(|required| (self.traits).satisfies(&Bound::plain(*required), value, &answer))
+        self.any_satisfies(value, &answer)
     }
 
     pub fn hold_for_some_instance_when(
@@ -49,7 +48,13 @@ impl<'a> PathTraitRules<'a> {
         value: &Type,
         known: impl Fn(&Type) -> Option<bool>,
     ) -> bool {
-        PossibleInstances::new(self.traits, &self.path_traits, known).any_satisfies(value)
+        let open = OpenType::new(self.traits.projections()).of(value);
+        self.any_satisfies(&open, &OpenAnswer::new(known))
+    }
+
+    fn any_satisfies(&self, value: &Type, answer: &dyn CandidateAnswer) -> bool {
+        (self.path_traits.iter())
+            .any(|required| (self.traits).satisfies(&Bound::plain(*required), value, answer))
     }
 
     fn hold_for_generic(&self, generic: GenericId) -> bool {

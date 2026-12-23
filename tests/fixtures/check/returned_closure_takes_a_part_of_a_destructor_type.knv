@@ -1,0 +1,142 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct garage
+  :car car
+  :tag string)
+
+(defenum shape
+  (circle int)
+  (square string))
+
+(defstruct sign
+  :shape shape
+  :tag int)
+
+(defenum parked (space car))
+
+(defstruct shop
+  :name string
+  :size int)
+
+(defstruct street
+  :shop shop
+  :number int)
+
+(impl destructor car
+  (drop (self) (println "drop car")))
+
+(impl destructor sign
+  (drop (self) (println "drop sign")))
+
+(impl destructor street
+  (drop (self) (println "drop street")))
+
+(defn leaf ()
+  (->car :make (str "Leaf") :year 2019))
+
+(defn home ()
+  (->garage :car (leaf) :tag (str "home")))
+
+(defn read-later ()
+  (let (c (leaf)
+        size (fn () (len (:make c))))
+    (println (:year c))
+    size))
+
+(defn matched ()
+  (let (c (leaf)
+        year (fn ()
+               (match c
+                 ((car :make "Leaf" :year y) y)
+                 (_ 0))))
+    (println (:year c))
+    year))
+
+(defn matched-variant ()
+  (let (s (->sign :shape (shape/circle 3) :tag 7)
+        size (fn ()
+               (match s
+                 ((sign :shape (shape/circle n)) n)
+                 (_ 0))))
+    (println (:tag s))
+    size))
+
+(defn set-later ()
+  (let (c (leaf)
+        size (fn () (len (:make c))))
+    (set! (:make c) (str "Zoe"))
+    size))
+
+(defn two-closures ()
+  (let (c (leaf))
+    (pair (fn () (len (:make c)))
+      (fn () (:year c)))))
+
+(defn helper-used-before ()
+  (let (c (leaf)
+        size (fn () (len (:make c)))
+        year (fn () (:year c)))
+    (println (size))
+    (fn () (+ (size) (year)))))
+
+(defn nested ()
+  (let (g (home)
+        size (fn () (len (:make (:car g)))))
+    (println (:year (:car g)))
+    size))
+
+(defn nested-in-a-destructor-type ()
+  (let (s (->street :shop (->shop :name (str "Oak") :size 3)
+                    :number 9)
+        size (fn () (len (:name (:shop s)))))
+    (println (:number s))
+    size))
+
+(defn nested-match ()
+  (let (g (home)
+        year (fn ()
+               (match g
+                 ((garage :car (car :make "Leaf" :year y)) y)
+                 (_ 0))))
+    (println (:year (:car g)))
+    year))
+
+(defn only-variant ()
+  (let (p (parked/space (leaf))
+        year (fn ()
+               (match p
+                 ((space (car :make "Leaf" :year y)) y)
+                 (_ 0))))
+    (println (match p ((space (car :year y)) y)))
+    year))
+
+(defn pair-part ()
+  (let (p (pair (leaf) 1)
+        size (fn () (len (:make (first p)))))
+    (println (:year (first p)))
+    size))
+
+(defn matched-field-of-a-destructor-type ()
+  (let (s (->street :shop (->shop :name (str "Oak") :size 3)
+                    :number 9)
+        size (fn ()
+               (match (:shop s)
+                 ((shop :size n) (+ n 1)))))
+    (println (:number s))
+    size))
+
+(defn main ()
+  (println ((read-later)))
+  (println ((matched)))
+  (println ((matched-variant)))
+  (println ((set-later)))
+  (println ((first (two-closures))))
+  (println ((helper-used-before)))
+  (println ((nested)))
+  (println ((nested-in-a-destructor-type)))
+  (println ((nested-match)))
+  (println ((matched-field-of-a-destructor-type)))
+  (println ((only-variant)))
+  (println ((pair-part))))

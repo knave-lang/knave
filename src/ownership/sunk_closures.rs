@@ -13,6 +13,7 @@ use super::owned_closures::OwnedClosures;
 use super::owned_functions::OwnedFunctions;
 use super::reachable_changes::ReachableChanges;
 use super::returned_closures::{ClosuresReturnedBy, ReturnedClosures};
+use super::undivided_values::UndividedValues;
 use crate::core::BindingId;
 use crate::types::{CopyRules, DefinitionTable, TypedLambda, TypedProgram};
 
@@ -25,11 +26,12 @@ impl SunkClosures {
     pub fn among(returned: &ReturnedClosures<'_>, program: &TypedProgram) -> Option<Self> {
         let nesting = returned.nesting();
         let copy = CopyRules::new(&program.declarations, &program.generics);
+        let undivided = UndividedValues::of(program);
         let definitions = DefinitionTable::of(program);
         let searches = HostSearches {
             program,
             nesting,
-            captures: MovedCaptures::of_returned(&copy, program.declarations.types()),
+            captures: MovedCaptures::of_returned(&copy, &undivided),
             results: ClosureResults::new(program, &definitions),
             kinds: HelperKinds::new(program),
         };

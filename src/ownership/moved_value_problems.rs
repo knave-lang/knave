@@ -76,23 +76,6 @@ impl MovedValueProblems {
         )
     }
 
-    pub fn captured_clone_help(diagnostic: Diagnostic, name: &str) -> Diagnostic {
-        Self::with_capture_note(diagnostic, name).with_help(format!(
-            "bind `(clone {name})` to a local before the closure, and read that local in the closure"
-        ))
-    }
-
-    pub fn only_closure_help(diagnostic: Diagnostic, name: &str) -> Diagnostic {
-        Self::with_capture_note(diagnostic, name)
-            .with_help(format!("use `{name}` in only one closure"))
-    }
-
-    fn with_capture_note(diagnostic: Diagnostic, name: &str) -> Diagnostic {
-        diagnostic.with_note(format!(
-            "the closure that uses `{name}` first leaves the function with its result, so it takes `{name}` when it is made"
-        ))
-    }
-
     pub fn captured_move_help(capture: Option<&MovedPlace>) -> String {
         let Some(place) = capture else {
             return "clone the closure's captures, or borrow them instead".to_string();

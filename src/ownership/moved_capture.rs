@@ -1,20 +1,26 @@
 use std::rc::Rc;
 
 use super::moved_place::MovedPlace;
-use super::moved_values::{FieldPath, MoveSite};
+use super::moved_values::{FieldPath, MoveSite, TakenWhole};
 use super::moving_read::MovingRead;
+use super::undivided_values::UndividedValue;
 use crate::core::{BindingArena, BindingId};
 use crate::types::{FieldPlace, TypedExpr};
 
 pub struct MovedCapture<'l> {
     place: Rc<FieldPlace<'l>>,
     read: &'l TypedExpr,
-    path: FieldPath,
+    part: CapturedPart,
+}
+
+pub struct CapturedPart {
+    pub path: FieldPath,
+    pub undivided: Option<UndividedValue>,
 }
 
 impl<'l> MovedCapture<'l> {
-    pub fn new(place: Rc<FieldPlace<'l>>, read: &'l TypedExpr, path: FieldPath) -> Self {
-        Self { place, read, path }
+    pub fn new(place: Rc<FieldPlace<'l>>, read: &'l TypedExpr, part: CapturedPart) -> Self {
+        Self { place, read, part }
     }
 
     pub fn root(&self) -> BindingId {
@@ -22,13 +28,28 @@ impl<'l> MovedCapture<'l> {
     }
 
     pub fn into_path(self) -> FieldPath {
-        self.path
+        self.part.path
     }
 
     pub fn site(&self, bindings: &BindingArena) -> MoveSite {
         MoveSite::Captured {
             read: MovingRead::of(self.read),
             place: MovedPlace::of(&self.place, bindings).owned(),
+            whole: (self.part.undivided).map(|value| self.taken_whole(value, bindings)),
+        }
+    }
+
+    fn taken_whole(&self, value: UndividedValue, bindings: &BindingArena) -> TakenWhole {
+        let around: Vec<_> = (self.place.path.iter().copied())
+            .take(value.depth)
+            .collect();
+        let taken = FieldPlace {
+            path: around,
+            ..*self.place
+        };
+        TakenWhole {
+            place: MovedPlace::of(&taken, bindings).owned(),
+            type_name: bindings.get(value.owner).name().into(),
         }
     }
 }

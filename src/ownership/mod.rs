@@ -14,6 +14,7 @@ mod captured_extent;
 mod captured_move;
 mod captured_reads;
 mod captured_use;
+mod captured_use_problems;
 mod changed_locals;
 mod changed_places;
 mod changes;
@@ -153,6 +154,7 @@ mod text;
 mod tied_parts;
 mod trait_slices;
 mod uncoerced_parameters;
+mod undivided_values;
 mod update_bases;
 mod update_moves;
 mod update_order;
@@ -211,6 +213,7 @@ use stored::StoredClosures;
 use stored_definitions::StoredDefinitions;
 use sunk_closures::SunkClosures;
 use uncoerced_parameters::UncoercedMethodParameters;
+use undivided_values::UndividedValues;
 use values::FunctionValueModes;
 
 pub use changed_locals::ChangedLocals;
@@ -344,6 +347,7 @@ impl OwnershipChecker {
         let stored_definitions = StoredDefinitions::of(program);
         let definitions = DefinitionTable::of(program);
         let results = ClosureResults::new(program, &definitions);
+        let undivided = UndividedValues::of(program);
         let returned_borrows = ReturnedBorrows::new(program);
         let owned_functions = OwnedFunctions::except(&program.ownership.stored_function_parameters);
         let owners = OwningParameters::new(program, &functions, &inferred);
@@ -364,12 +368,12 @@ impl OwnershipChecker {
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
             let report = match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => {
-                    MoveChecker::new(program, &stored_definitions, results)
+                    MoveChecker::new(&stored_definitions, results, &undivided)
                         .owning_functions(owned_functions.passed_to(lambda))
                         .check(definition.binding, lambda)
                 }
                 _ if stored_definitions.contains(definition.binding) => {
-                    MoveChecker::new(program, &stored_definitions, results)
+                    MoveChecker::new(&stored_definitions, results, &undivided)
                         .check_value(&definition.value)
                 }
                 _ => MoveReport::default(),

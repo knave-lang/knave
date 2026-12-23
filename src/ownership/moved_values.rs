@@ -11,8 +11,21 @@ use crate::types::FieldPlace;
 #[derive(Clone)]
 pub enum MoveSite {
     Whole(MovingRead),
-    Field { read: MovingRead, place: MovedPlace },
-    Captured { read: MovingRead, place: MovedPlace },
+    Field {
+        read: MovingRead,
+        place: MovedPlace,
+    },
+    Captured {
+        read: MovingRead,
+        place: MovedPlace,
+        whole: Option<TakenWhole>,
+    },
+}
+
+#[derive(Clone)]
+pub struct TakenWhole {
+    pub place: MovedPlace,
+    pub type_name: Rc<str>,
 }
 
 impl MoveSite {
@@ -29,6 +42,9 @@ impl MoveSite {
     pub fn moved_place<'a>(&'a self, name: &'a str) -> &'a str {
         match self {
             Self::Whole(_) => name,
+            Self::Captured {
+                whole: Some(whole), ..
+            } => whole.place.written(),
             Self::Field { place, .. } | Self::Captured { place, .. } => place.written(),
         }
     }

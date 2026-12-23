@@ -16,8 +16,7 @@ pub(super) struct CalledWith {
 
 impl FailedCopy {
     pub(super) fn repeats(&self, other: &Self) -> bool {
-        self.reader == other.reader
-            && self.problem.primary().span() == other.problem.primary().span()
+        self.problem.primary().span() == other.problem.primary().span()
     }
 
     pub(super) fn join(&mut self, other: Self) {

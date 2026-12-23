@@ -55,9 +55,7 @@ impl<'d> ProblemCause<'d> {
     }
 
     fn is_operand(&self, form: &Expr) -> bool {
-        let inputs = self.inputs(form);
-        let is_constant = inputs.reads.is_empty() && !inputs.uses_locals;
-        is_constant || self.is_read(form)
+        self.inputs(form).reads.is_empty() || self.is_read(form)
     }
 
     fn inputs(&self, form: &Expr) -> FormInputs {

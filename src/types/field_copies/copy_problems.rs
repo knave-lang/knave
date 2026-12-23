@@ -42,7 +42,7 @@ impl<'d> CopyProblems<'d> {
 
     fn is_new(&self, failure: &CopyFailure<'_>) -> bool {
         let form = failure.problem.primary().span();
-        !(self.reported.iter()).any(|known| known.contains(form) || form.contains(*known))
+        !self.reported.contains(&form)
     }
 
     fn failed_copy(&self, failure: &CopyFailure<'_>) -> FailedCopy {

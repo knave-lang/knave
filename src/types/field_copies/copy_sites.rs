@@ -1,7 +1,7 @@
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::ty::Type;
-use crate::types::typed::{TypedExpr, TypedExprKind};
+use crate::types::typed::TypedExpr;
 
 pub(super) struct UsedFunction<'e> {
     pub(super) function: BindingId,
@@ -21,17 +21,16 @@ impl<'e> CopySites<'e> {
     }
 
     fn visit(&mut self, expr: &'e TypedExpr) {
-        let used = expr.function_value();
-        self.found.extend(used.map(|(function, ty)| UsedFunction {
-            function,
-            ty,
-            span: expr.span,
-        }));
-        let is_wrapper = used.is_some() && matches!(expr.kind, TypedExprKind::Fn(_));
-        if !is_wrapper {
-            for child in expr.children() {
-                self.visit(child);
-            }
+        if let Some((function, ty)) = expr.function_value() {
+            self.found.push(UsedFunction {
+                function,
+                ty,
+                span: expr.span,
+            });
+            return;
+        }
+        for child in expr.children() {
+            self.visit(child);
         }
     }
 }

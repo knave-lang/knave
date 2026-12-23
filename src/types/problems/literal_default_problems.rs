@@ -1,6 +1,6 @@
 use crate::types::literal_default::LiteralDefault;
 use crate::types::pasted_type::PastedType;
-use crate::types::signature_advice::SignatureAdvice;
+use crate::types::signature_suggestions::SignatureAdvice;
 
 pub struct LiteralDefaultProblems;
 

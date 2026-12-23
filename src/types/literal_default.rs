@@ -1,5 +1,5 @@
 use super::pasted_type::PastedType;
-use super::signature_advice::SignatureAdvice;
+use super::signature_suggestions::SignatureAdvice;
 
 #[derive(Clone)]
 pub struct LiteralDefault {

@@ -1,14 +1,14 @@
 use rustc_hash::FxHashSet;
 
 use super::literal_flow::LiteralFlow;
-use super::open_program::OpenProgram;
-use super::open_use::OpenUse;
 use super::shown_program::ShownProgram;
-use super::ty::{GenericId, Type};
-use super::unifier::LiteralKind;
 use crate::core::{BindingId, PrimitiveType};
+use crate::types::open_program::OpenProgram;
+use crate::types::open_use::OpenUse;
+use crate::types::ty::{GenericId, Type};
+use crate::types::unifier::LiteralKind;
 
-pub(super) struct PastedLiterals<'a> {
+pub(in crate::types) struct PastedLiterals<'a> {
     program: OpenProgram<'a>,
     flow: &'a LiteralFlow<'a>,
     still_literal: FxHashSet<GenericId>,
@@ -16,7 +16,7 @@ pub(super) struct PastedLiterals<'a> {
 }
 
 impl<'a> PastedLiterals<'a> {
-    pub(super) fn of(pasted: BindingId, shown: ShownProgram<'a>) -> Self {
+    pub(in crate::types) fn of(pasted: BindingId, shown: ShownProgram<'a>) -> Self {
         let program = shown.unpinned;
         let flow = shown.unpinned_flow.get();
         let written: FxHashSet<GenericId> = (program.uses_of(pasted).into_iter())
@@ -40,7 +40,7 @@ impl<'a> PastedLiterals<'a> {
         }
     }
 
-    pub(super) fn every_open_use_takes(
+    pub(in crate::types) fn every_open_use_takes(
         &self,
         literal: GenericId,
         given_one_type: &FxHashSet<GenericId>,
@@ -51,7 +51,7 @@ impl<'a> PastedLiterals<'a> {
             .all(|open| (self.kind_at(open)).is_some_and(|kind| accepts(kind.default_type())))
     }
 
-    pub(super) fn a_use_passes(&self, literal: GenericId, default: &Type) -> bool {
+    pub(in crate::types) fn a_use_passes(&self, literal: GenericId, default: &Type) -> bool {
         let receivers = self.flow.callers_of(literal);
         let taking_the_default = (self.flow.passes().iter())
             .filter(|pass| receivers.contains(&pass.receiver()))

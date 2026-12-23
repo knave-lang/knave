@@ -2,13 +2,13 @@ use std::cell::OnceCell;
 
 use rustc_hash::FxHashSet;
 
-use super::open_schemes::OpenSchemes;
 use super::signature_writer::SignatureWriter;
 use super::suggested_scheme::SuggestedScheme;
 use crate::core::{BindingId, Item, ItemKind};
 use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::expand::Program;
 use crate::source::Span;
+use crate::types::open_schemes::OpenSchemes;
 
 type ErrorPlace = (Option<DiagnosticCode>, Span);
 
@@ -89,7 +89,7 @@ mod tests {
     use crate::types::fields::FieldTraitBindings;
     use crate::types::open_schemes::OpenSchemes;
     use crate::types::pasted_type::PastedType;
-    use crate::types::suggested_scheme::SuggestedScheme;
+    use crate::types::signature_suggestions::SuggestedScheme;
     use crate::types::ty::{Scheme, Type};
 
     struct TrialFixture {

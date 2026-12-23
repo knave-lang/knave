@@ -1,10 +1,10 @@
 use rustc_hash::FxHashSet;
 
 use super::literal_flow::LiteralFlow;
-use super::open_program::OpenProgram;
-use super::ty::{GenericId, Type};
+use crate::types::open_program::OpenProgram;
+use crate::types::ty::{GenericId, Type};
 
-pub(super) struct LiteralHold<'a> {
+pub(in crate::types) struct LiteralHold<'a> {
     program: OpenProgram<'a>,
     flow: &'a LiteralFlow<'a>,
     joined: FxHashSet<GenericId>,
@@ -12,7 +12,7 @@ pub(super) struct LiteralHold<'a> {
 }
 
 impl<'a> LiteralHold<'a> {
-    pub(super) fn of(
+    pub(in crate::types) fn of(
         literal: GenericId,
         program: OpenProgram<'a>,
         flow: &'a LiteralFlow<'a>,
@@ -25,7 +25,7 @@ impl<'a> LiteralHold<'a> {
         }
     }
 
-    pub(super) fn fits(&self, ty: &Type) -> bool {
+    pub(in crate::types) fn fits(&self, ty: &Type) -> bool {
         self.fits_every_number(ty) && self.meets_every_bound(ty) && self.every_callee_takes(ty)
     }
 

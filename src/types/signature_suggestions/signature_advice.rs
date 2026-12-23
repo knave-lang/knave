@@ -1,5 +1,5 @@
-use super::pasted_type::PastedType;
 use super::suggested_scheme::SuggestedScheme;
+use crate::types::pasted_type::PastedType;
 
 #[derive(Clone)]
 pub enum SignatureAdvice {

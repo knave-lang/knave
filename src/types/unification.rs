@@ -236,8 +236,8 @@ mod tests {
     use crate::types::expectation::Expectation;
     use crate::types::literal_defaults::LiteralDefaults;
     use crate::types::open_program::OpenProgram;
-    use crate::types::refused_signatures::RefusedSignatures;
     use crate::types::result_reopening::ResultReopening;
+    use crate::types::signature_suggestions::RefusedSignatures;
     use crate::types::typed::TypedDefinition;
     use crate::types::unifier::{LiteralKind, Unifier};
     use crate::types::{

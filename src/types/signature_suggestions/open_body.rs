@@ -1,22 +1,22 @@
 use rustc_hash::FxHashMap;
 
-use super::admissible::Admissible;
-use super::admissible_types::AdmissibleTypes;
 use super::open_number::OpenNumber;
 use super::open_numbers::OpenNumbers;
-use super::open_program::OpenProgram;
-use super::ty::{GenericId, Type};
-use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::BindingId;
+use crate::types::admissible::Admissible;
+use crate::types::admissible_types::AdmissibleTypes;
+use crate::types::open_program::OpenProgram;
+use crate::types::ty::{GenericId, Type};
+use crate::types::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 
-pub(super) struct OpenBody<'a> {
+pub(in crate::types) struct OpenBody<'a> {
     definition: &'a TypedDefinition,
     program: OpenProgram<'a>,
     decided: &'a FxHashMap<GenericId, Type>,
 }
 
 impl<'a> OpenBody<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         definition: &'a TypedDefinition,
         program: OpenProgram<'a>,
         decided: &'a FxHashMap<GenericId, Type>,
@@ -28,7 +28,7 @@ impl<'a> OpenBody<'a> {
         }
     }
 
-    pub(super) fn accepts(&self, admissible: &AdmissibleTypes<'_>) -> bool {
+    pub(in crate::types) fn accepts(&self, admissible: &AdmissibleTypes<'_>) -> bool {
         let type_texts = &self.program.typed().type_texts;
         (type_texts.value_and_operands_of(self.definition))
             .all(|expr| self.accepts_in(expr, admissible))

@@ -3,21 +3,21 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::suggested_scheme::SuggestedScheme;
-use super::ty::{Bound, GenericId, GenericParam, Type};
 use crate::core::{
     BindingArena, BindingId, BindingInfo, BindingKind, BoundField, ClosureKind, ReferenceKind,
     TypeBinder, TypeBound, TypeExpr, TypeExprKind,
 };
 use crate::source::Span;
+use crate::types::ty::{Bound, GenericId, GenericParam, Type};
 
-pub(super) struct SignatureWriter<'s> {
+pub(in crate::types) struct SignatureWriter<'s> {
     suggested: &'s SuggestedScheme,
     variables: FxHashMap<GenericId, BindingId>,
     span: Span,
 }
 
 impl<'s> SignatureWriter<'s> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         suggested: &'s SuggestedScheme,
         bindings: &mut BindingArena,
         span: Span,
@@ -37,7 +37,7 @@ impl<'s> SignatureWriter<'s> {
         }
     }
 
-    pub(super) fn written(&self) -> TypeExpr {
+    pub(in crate::types) fn written(&self) -> TypeExpr {
         let scheme = self.suggested.scheme();
         let binders = (scheme.params.iter())
             .map(|param| self.binder(param))
@@ -117,7 +117,7 @@ mod tests {
     use crate::source::{SourceId, Span};
     use crate::types::fields::FieldTraitBindings;
     use crate::types::pasted_type::PastedType;
-    use crate::types::suggested_scheme::SuggestedScheme;
+    use crate::types::signature_suggestions::SuggestedScheme;
     use crate::types::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
 
     struct WriterFixture {

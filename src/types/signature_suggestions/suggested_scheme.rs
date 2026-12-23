@@ -3,11 +3,11 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::fields::FieldTraitBindings;
-use super::open_scheme::OpenScheme;
-use super::pasted_type::PastedType;
-use super::ty::{Bound, Scheme};
 use crate::core::BindingId;
+use crate::types::fields::FieldTraitBindings;
+use crate::types::open_scheme::OpenScheme;
+use crate::types::pasted_type::PastedType;
+use crate::types::ty::{Bound, Scheme};
 
 #[derive(Clone)]
 pub struct SuggestedScheme {
@@ -18,7 +18,11 @@ pub struct SuggestedScheme {
 }
 
 impl SuggestedScheme {
-    pub(super) fn new(scheme: Scheme, text: PastedType, fields: &FieldTraitBindings) -> Self {
+    pub(in crate::types) fn new(
+        scheme: Scheme,
+        text: PastedType,
+        fields: &FieldTraitBindings,
+    ) -> Self {
         let bounds = scheme.params.iter().flat_map(|param| &param.bounds);
         let bounded_fields = bounds
             .filter_map(|bound| Some((bound.binding, Rc::clone(fields.field_of(bound.binding)?))))
@@ -31,22 +35,22 @@ impl SuggestedScheme {
         }
     }
 
-    pub(super) fn open_to_callers(self, scheme: OpenScheme) -> Self {
+    pub(in crate::types) fn open_to_callers(self, scheme: OpenScheme) -> Self {
         Self {
             for_callers: Some(Box::new(scheme)),
             ..self
         }
     }
 
-    pub(super) fn for_callers(&self) -> Option<&OpenScheme> {
+    pub(in crate::types) fn for_callers(&self) -> Option<&OpenScheme> {
         self.for_callers.as_deref()
     }
 
-    pub(super) fn scheme(&self) -> &Scheme {
+    pub(in crate::types) fn scheme(&self) -> &Scheme {
         &self.scheme
     }
 
-    pub(super) fn field_of(&self, bound: &Bound) -> Option<&Rc<str>> {
+    pub(in crate::types) fn field_of(&self, bound: &Bound) -> Option<&Rc<str>> {
         self.bounded_fields.get(&bound.binding)
     }
 }

@@ -1,34 +1,37 @@
 use rustc_hash::FxHashMap;
 
 use super::open_number::OpenNumber;
-use super::ty::{GenericId, Type};
-use super::typed::{TypedControl, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::ty::{GenericId, Type};
+use crate::types::typed::{TypedControl, TypedExpr, TypedExprKind, TypedLeaf};
 
-pub(super) struct OpenNumbers<'a> {
+pub(in crate::types) struct OpenNumbers<'a> {
     written: Option<OpenNumber<'a>>,
     matched: Vec<OpenNumber<'a>>,
 }
 
 impl<'a> OpenNumbers<'a> {
-    pub(super) fn held_by(expr: &'a TypedExpr) -> Self {
+    pub(in crate::types) fn held_by(expr: &'a TypedExpr) -> Self {
         Self {
             written: Self::written_in(expr),
             matched: Self::matched_in(expr),
         }
     }
 
-    pub(super) fn without(mut self, decided: &FxHashMap<GenericId, Type>) -> Self {
+    pub(in crate::types) fn without(mut self, decided: &FxHashMap<GenericId, Type>) -> Self {
         let is_open = |number: &OpenNumber<'a>| !decided.contains_key(&number.generic());
         self.written = self.written.filter(is_open);
         self.matched.retain(is_open);
         self
     }
 
-    pub(super) fn all(&self) -> impl Iterator<Item = OpenNumber<'a>> {
+    pub(in crate::types) fn all(&self) -> impl Iterator<Item = OpenNumber<'a>> {
         self.written.iter().chain(&self.matched).copied()
     }
 
-    pub(super) fn fit_a_type_parameter(&self, fits: impl Fn(OpenNumber<'a>) -> bool) -> bool {
+    pub(in crate::types) fn fit_a_type_parameter(
+        &self,
+        fits: impl Fn(OpenNumber<'a>) -> bool,
+    ) -> bool {
         self.matched.is_empty() && self.written.is_none_or(fits)
     }
 

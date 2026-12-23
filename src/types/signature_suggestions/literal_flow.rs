@@ -2,20 +2,20 @@ use rustc_hash::FxHashSet;
 
 use super::open_number::OpenNumber;
 use super::open_numbers::OpenNumbers;
-use super::open_program::OpenProgram;
 use super::passed_literal::PassedLiteral;
-use super::ty::{GenericId, Type};
-use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::BindingId;
+use crate::types::open_program::OpenProgram;
+use crate::types::ty::{GenericId, Type};
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 
-pub(super) struct LiteralFlow<'a> {
+pub(in crate::types) struct LiteralFlow<'a> {
     program: OpenProgram<'a>,
     numbers: Vec<OpenNumber<'a>>,
     passes: Vec<PassedLiteral>,
 }
 
 impl<'a> LiteralFlow<'a> {
-    pub(super) fn of(program: OpenProgram<'a>) -> Self {
+    pub(in crate::types) fn of(program: OpenProgram<'a>) -> Self {
         let mut flow = Self {
             program,
             numbers: Vec::new(),
@@ -30,22 +30,22 @@ impl<'a> LiteralFlow<'a> {
         flow
     }
 
-    pub(super) fn numbers(&self) -> &[OpenNumber<'a>] {
+    pub(in crate::types) fn numbers(&self) -> &[OpenNumber<'a>] {
         &self.numbers
     }
 
-    pub(super) fn passes(&self) -> &[PassedLiteral] {
+    pub(in crate::types) fn passes(&self) -> &[PassedLiteral] {
         &self.passes
     }
 
-    pub(super) fn callers_of(&self, literal: GenericId) -> FxHashSet<GenericId> {
+    pub(in crate::types) fn callers_of(&self, literal: GenericId) -> FxHashSet<GenericId> {
         self.grown_from(
             FxHashSet::from_iter([literal]),
             |caller, receiver, reached| reached.contains(&receiver).then_some(caller),
         )
     }
 
-    pub(super) fn joined_with(&self, literal: GenericId) -> FxHashSet<GenericId> {
+    pub(in crate::types) fn joined_with(&self, literal: GenericId) -> FxHashSet<GenericId> {
         self.grown_from(
             FxHashSet::from_iter([literal]),
             |caller, receiver, reached| {
@@ -58,7 +58,7 @@ impl<'a> LiteralFlow<'a> {
         )
     }
 
-    pub(super) fn grown_from(
+    pub(in crate::types) fn grown_from(
         &self,
         mut reached: FxHashSet<GenericId>,
         step: impl Fn(GenericId, GenericId, &FxHashSet<GenericId>) -> Option<GenericId>,

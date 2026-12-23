@@ -4,17 +4,17 @@ use super::literal_hold::LiteralHold;
 use super::literal_uses::LiteralUses;
 use super::pasted_literals::PastedLiterals;
 use super::shown_program::ShownProgram;
-use super::ty::{GenericId, Type};
-use super::typed::TypedDefinition;
+use crate::types::ty::{GenericId, Type};
+use crate::types::typed::TypedDefinition;
 
-pub(super) struct OneTypeChoice<'u, 'a> {
+pub(in crate::types) struct OneTypeChoice<'u, 'a> {
     definition: &'a TypedDefinition,
     uses: &'u LiteralUses<'a>,
     program: ShownProgram<'a>,
 }
 
 impl<'u, 'a> OneTypeChoice<'u, 'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         definition: &'a TypedDefinition,
         uses: &'u LiteralUses<'a>,
         program: ShownProgram<'a>,
@@ -26,7 +26,7 @@ impl<'u, 'a> OneTypeChoice<'u, 'a> {
         }
     }
 
-    pub(super) fn one_types(
+    pub(in crate::types) fn one_types(
         &self,
         takes_one_type: impl Fn(GenericId) -> bool,
     ) -> FxHashMap<GenericId, Type> {

@@ -1,24 +1,24 @@
-use super::open_program::OpenProgram;
-use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 use crate::core::PrimitiveType;
+use crate::types::open_program::OpenProgram;
+use crate::types::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 
-pub(super) struct LiteralBounds<'a> {
+pub(in crate::types) struct LiteralBounds<'a> {
     program: OpenProgram<'a>,
 }
 
 impl<'a> LiteralBounds<'a> {
-    pub(super) fn new(program: OpenProgram<'a>) -> Self {
+    pub(in crate::types) fn new(program: OpenProgram<'a>) -> Self {
         Self { program }
     }
 
-    pub(super) fn added_to(&self, scheme: Scheme) -> Scheme {
+    pub(in crate::types) fn added_to(&self, scheme: Scheme) -> Scheme {
         let params = (scheme.params.iter())
             .map(|param| self.bounded(param))
             .collect();
         Scheme { params, ..scheme }
     }
 
-    pub(super) fn accept(&self, generic: GenericId, default: PrimitiveType) -> bool {
+    pub(in crate::types) fn accept(&self, generic: GenericId, default: PrimitiveType) -> bool {
         (self.program.literal_kind(generic)).is_some_and(|literal| literal.accepts(default))
     }
 

@@ -1,17 +1,17 @@
-use super::literal_fit::LiteralFit;
-use super::ty::{GenericId, Type};
-use super::unifier::LiteralKind;
 use crate::core::Literal;
 use crate::reader::NumberValue;
+use crate::types::literal_fit::LiteralFit;
+use crate::types::ty::{GenericId, Type};
+use crate::types::unifier::LiteralKind;
 
 #[derive(Clone, Copy)]
-pub(super) struct OpenNumber<'a> {
+pub(in crate::types) struct OpenNumber<'a> {
     generic: GenericId,
     value: &'a NumberValue,
 }
 
 impl<'a> OpenNumber<'a> {
-    pub(super) fn of(literal: &'a Literal, ty: &Type) -> Option<Self> {
+    pub(in crate::types) fn of(literal: &'a Literal, ty: &Type) -> Option<Self> {
         match (literal, ty) {
             (Literal::Number(number), Type::Generic(generic)) => Some(Self {
                 generic: *generic,
@@ -21,15 +21,15 @@ impl<'a> OpenNumber<'a> {
         }
     }
 
-    pub(super) fn generic(&self) -> GenericId {
+    pub(in crate::types) fn generic(&self) -> GenericId {
         self.generic
     }
 
-    pub(super) fn kind(&self) -> LiteralKind {
+    pub(in crate::types) fn kind(&self) -> LiteralKind {
         LiteralKind::of(self.value)
     }
 
-    pub(super) fn fits(&self, ty: &Type) -> bool {
+    pub(in crate::types) fn fits(&self, ty: &Type) -> bool {
         LiteralFit::fits(self.value, ty)
     }
 }

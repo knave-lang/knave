@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::parameter_place::ParameterPlace;
+use crate::types::parameter_place::ParameterPlace;
 
 #[derive(Default)]
 pub struct RefusedSignatures {
@@ -12,7 +12,7 @@ impl RefusedSignatures {
         self.counts.is_empty()
     }
 
-    pub(super) fn count_at(&self, place: ParameterPlace) -> usize {
+    pub(in crate::types) fn count_at(&self, place: ParameterPlace) -> usize {
         self.counts.get(&place).copied().unwrap_or_default()
     }
 }

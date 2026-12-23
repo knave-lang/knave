@@ -1,20 +1,20 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::display::TypeDisplay;
-use super::lazy_literal_flow::LazyLiteralFlow;
 use super::literal_default::LiteralDefault;
-use super::literal_uses::LiteralUses;
 use super::open_program::OpenProgram;
 use super::open_scheme::OpenScheme;
 use super::open_schemes::OpenSchemes;
 use super::parameter_place::ParameterPlace;
 use super::problems::{LiteralDefaultProblems, ResultLiteralDefaultProblems};
-use super::refused_signatures::RefusedSignatures;
 use super::result_literal_default::ResultLiteralDefault;
-use super::shown_program::ShownProgram;
-use super::signature_advice::SignatureAdvice;
-use super::suggested_scheme::SuggestedScheme;
-use super::suggested_signature::SuggestedSignature;
+use super::signature_suggestions::LazyLiteralFlow;
+use super::signature_suggestions::LiteralUses;
+use super::signature_suggestions::RefusedSignatures;
+use super::signature_suggestions::ShownProgram;
+use super::signature_suggestions::SignatureAdvice;
+use super::signature_suggestions::SuggestedScheme;
+use super::signature_suggestions::SuggestedSignature;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedExprKind, TypedLambda};
 use super::unifier::LiteralKind;

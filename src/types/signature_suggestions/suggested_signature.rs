@@ -1,28 +1,28 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::admissible_types::AdmissibleTypes;
 use super::literal_bounds::LiteralBounds;
 use super::literal_uses::LiteralUses;
 use super::one_type_choice::OneTypeChoice;
 use super::open_body::OpenBody;
-use super::open_scheme::OpenScheme;
 use super::pasted_literals::PastedLiterals;
-use super::pasted_type::PastedType;
 use super::shown_program::ShownProgram;
 use super::suggested_scheme::SuggestedScheme;
-use super::ty::{GenericId, GenericParam, Scheme, Type};
-use super::type_paster::TypePaster;
-use super::typed::TypedDefinition;
-use super::unifier::LiteralKind;
+use crate::types::admissible_types::AdmissibleTypes;
+use crate::types::open_scheme::OpenScheme;
+use crate::types::pasted_type::PastedType;
+use crate::types::ty::{GenericId, GenericParam, Scheme, Type};
+use crate::types::type_paster::TypePaster;
+use crate::types::typed::TypedDefinition;
+use crate::types::unifier::LiteralKind;
 
-pub(super) struct SuggestedSignature<'u, 'a> {
+pub(in crate::types) struct SuggestedSignature<'u, 'a> {
     definition: &'a TypedDefinition,
     uses: &'u LiteralUses<'a>,
     program: ShownProgram<'a>,
 }
 
 impl<'u, 'a> SuggestedSignature<'u, 'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         definition: &'a TypedDefinition,
         uses: &'u LiteralUses<'a>,
         program: ShownProgram<'a>,
@@ -34,12 +34,15 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
         }
     }
 
-    pub(super) fn with_one_type(&self) -> PastedType {
+    pub(in crate::types) fn with_one_type(&self) -> PastedType {
         let every_literal = self.one_type_choice().one_types(|_| true);
         self.pasted(&self.scheme_with(&every_literal))
     }
 
-    pub(super) fn with_type_parameters(&self, disputed: GenericId) -> Vec<SuggestedScheme> {
+    pub(in crate::types) fn with_type_parameters(
+        &self,
+        disputed: GenericId,
+    ) -> Vec<SuggestedScheme> {
         let kept: FxHashSet<GenericId> = (self.definition.scheme.params.iter())
             .map(|param| param.id)
             .filter(|generic| self.may_stay_generic(*generic) && self.body_accepts(*generic))
@@ -52,7 +55,7 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
         std::iter::once(widest).chain(narrower).collect()
     }
 
-    pub(super) fn open_scheme(&self) -> Option<OpenScheme> {
+    pub(in crate::types) fn open_scheme(&self) -> Option<OpenScheme> {
         let every_literal = |_| true;
         let is_disputed = (self.literals(every_literal).keys()).any(|id| self.uses.disagree(*id));
         is_disputed.then(|| {
@@ -105,7 +108,7 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
             .accepts(&AdmissibleTypes::new(&generics, traits))
     }
 
-    pub(super) fn a_parameter_mentions(&self, generic: GenericId) -> bool {
+    pub(in crate::types) fn a_parameter_mentions(&self, generic: GenericId) -> bool {
         (self.parameters().iter()).any(|parameter| parameter.mentions(generic))
     }
 

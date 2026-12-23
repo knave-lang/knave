@@ -1,45 +1,49 @@
-use super::function_uses::FunctionUses;
-use super::pasted_type::PastedType;
 use super::shown_program::ShownProgram;
-use super::ty::{GenericId, Type};
-use super::type_paster::TypePaster;
-use super::use_kind::UseKind;
+use crate::types::function_uses::FunctionUses;
+use crate::types::pasted_type::PastedType;
+use crate::types::ty::{GenericId, Type};
+use crate::types::type_paster::TypePaster;
+use crate::types::use_kind::UseKind;
 
-pub(super) struct LiteralUses<'a> {
+pub(in crate::types) struct LiteralUses<'a> {
     entry: &'a FunctionUses,
     program: ShownProgram<'a>,
 }
 
 impl<'a> LiteralUses<'a> {
-    pub(super) fn new(entry: &'a FunctionUses, program: ShownProgram<'a>) -> Self {
+    pub(in crate::types) fn new(entry: &'a FunctionUses, program: ShownProgram<'a>) -> Self {
         Self { entry, program }
     }
 
-    pub(super) fn disagree(&self, generic: GenericId) -> bool {
+    pub(in crate::types) fn disagree(&self, generic: GenericId) -> bool {
         self.shown(generic).len() >= 2
     }
 
-    pub(super) fn shown(&self, generic: GenericId) -> Vec<PastedType> {
+    pub(in crate::types) fn shown(&self, generic: GenericId) -> Vec<PastedType> {
         self.distinct(self.known_types(generic).map(|(_, ty)| ty))
     }
 
-    pub(super) fn concrete(&self, generic: GenericId) -> impl Iterator<Item = &'a Type> {
+    pub(in crate::types) fn concrete(&self, generic: GenericId) -> impl Iterator<Item = &'a Type> {
         self.known_types(generic)
             .map(|(_, ty)| ty)
             .filter(|ty| ty.is_concrete())
     }
 
-    pub(super) fn shown_of_kind(&self, generic: GenericId, kind: UseKind) -> Vec<PastedType> {
+    pub(in crate::types) fn shown_of_kind(
+        &self,
+        generic: GenericId,
+        kind: UseKind,
+    ) -> Vec<PastedType> {
         let of_kind = (self.known_types(generic)).filter(|(used_as, _)| *used_as == kind);
         self.distinct(of_kind.map(|(_, ty)| ty))
     }
 
-    pub(super) fn pass_as_value(&self, generic: GenericId) -> bool {
+    pub(in crate::types) fn pass_as_value(&self, generic: GenericId) -> bool {
         self.known_types(generic)
             .any(|(used_as, _)| used_as == UseKind::Value)
     }
 
-    pub(super) fn pass_type_parameter(&self, generic: GenericId) -> bool {
+    pub(in crate::types) fn pass_type_parameter(&self, generic: GenericId) -> bool {
         self.known_types(generic)
             .any(|(_, ty)| matches!(ty, Type::Generic(_)))
     }
@@ -77,9 +81,9 @@ mod tests {
     use crate::core::PrimitiveType;
     use crate::types::display::TypeDisplay;
     use crate::types::function_uses_fixture::FunctionUsesFixture;
-    use crate::types::lazy_literal_flow::LazyLiteralFlow;
-    use crate::types::refused_signatures::RefusedSignatures;
-    use crate::types::shown_program::ShownProgram;
+    use crate::types::signature_suggestions::LazyLiteralFlow;
+    use crate::types::signature_suggestions::RefusedSignatures;
+    use crate::types::signature_suggestions::ShownProgram;
     use crate::types::{GenericId, Type, TypeVar};
 
     struct UsesFixture;

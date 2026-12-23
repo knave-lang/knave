@@ -81,14 +81,17 @@ mod rt {
         }
 
         impl super::PanicReport {
-            const INDEX_PANIC: &'static str = "index out of bounds: ";
-            const ARITHMETIC_PANICS: [&'static str; 6] = [
-                "attempt to add ",
-                "attempt to subtract ",
-                "attempt to multiply ",
-                "attempt to divide ",
-                "attempt to calculate the remainder ",
-                "attempt to shift ",
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
             ];
 
             pub fn install() {
@@ -134,10 +137,7 @@ mod rt {
             fn kind_of(message: &str) -> usize {
                 if message.starts_with(Self::INDEX_PANIC) {
                     PanicSpanEncoding::INDEX
-                } else if Self::ARITHMETIC_PANICS
-                    .iter()
-                    .any(|panic| message.starts_with(panic))
-                {
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
                     PanicSpanEncoding::ARITHMETIC
                 } else {
                     PanicSpanEncoding::CALL

@@ -13,3 +13,5 @@ input_file: tests/fixtures/run/map_query_by_what_a_key_lends.knv
 (some "lobby")
 none
 (some "attic")
+(some "attic")
+(some "attic")

@@ -30,4 +30,5 @@
     (prn (get (hash-map 1 "note") "ada"))
     (prn (get ages (box 1)))
     (prn (get ages (box (str "ada"))))
+    (prn (get (hash-map (ref absent) 3) "ada"))
     (prn (known? 1))))

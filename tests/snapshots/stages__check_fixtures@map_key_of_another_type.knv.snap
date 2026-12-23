@@ -141,3 +141,12 @@ error[L0404]: `(own str)` does not implement `(borrow (box (own str)))`
    |
    = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
    = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(ref int)` does not implement `(borrow str)`
+  --> check/map_key_of_another_type.knv:33:41
+   |
+33 |     (prn (get (hash-map (ref absent) 3) "ada"))
+   |                                         ^^^^^ this needs `(borrow str)`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation

@@ -8,6 +8,7 @@ use super::helper_closures::HelperClosures;
 use super::lambda_address::LambdaAddress;
 use super::lambda_nesting::LambdaNesting;
 use super::moved_captures::MovedCaptures;
+use super::reachable_changes::ReachableChanges;
 use super::returned_closures::{ClosuresReturnedBy, ReturnedClosures};
 use crate::core::BindingId;
 use crate::types::{CopyRules, TypedLambda, TypedProgram};
@@ -47,6 +48,7 @@ impl SunkClosures {
 struct HostSearch<'p, 'a> {
     closures: Vec<&'p TypedLambda>,
     helpers: Vec<HelperClosure<'p>>,
+    changes: ReachableChanges<'p>,
     captures: MovedCaptures<'a>,
     consumed: ConsumedCaptures<'a>,
     generic_results: &'a FxHashSet<BindingId>,
@@ -70,6 +72,7 @@ impl<'p, 'a> HostSearch<'p, 'a> {
         let body = &returned.returning.lambda().body;
         Self {
             helpers: HelperClosures::bound_in(body, &addresses),
+            changes: ReachableChanges::in_function(returned.returning.lambda()),
             closures,
             captures,
             consumed: ConsumedCaptures::new(program),
@@ -106,13 +109,20 @@ impl<'p, 'a> HostSearch<'p, 'a> {
     fn movable_helpers(&self) -> FxHashSet<BindingId> {
         let mut movable = FxHashSet::default();
         for helper in &self.helpers {
-            if !helper.may_change_a_capture(&movable, &self.closures)
+            if helper.calls_only(&movable)
+                && self.reads_the_same(helper)
                 && !self.consumed.any_in(helper.closure)
             {
                 movable.insert(helper.binding);
             }
         }
         movable
+    }
+
+    fn reads_the_same(&self, helper: &HelperClosure<'p>) -> bool {
+        let closures = (self.closures.iter()).flat_map(|closure| closure.body.expressions());
+        let changed = (self.changes).made_by(closures.chain(helper.later_expressions()));
+        !helper.captures_any(&changed)
     }
 
     fn shares_a_moved_capture(&self, helper: &HelperClosure, bound: &BoundClosureKinds) -> bool {

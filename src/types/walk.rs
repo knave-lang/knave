@@ -355,6 +355,14 @@ impl TypedControl {
 }
 
 impl TypedBlock {
+    pub fn let_bindings(&self) -> LetBindings<'_> {
+        let mut bindings = LetBindings {
+            pending: Vec::new(),
+        };
+        bindings.visit_block(self);
+        bindings
+    }
+
     pub fn contains_try(&self) -> bool {
         self.expressions().any(Self::expression_contains_try)
     }

@@ -1,9 +1,8 @@
 use rustc_hash::FxHashSet;
 
-use super::captured_reads::{CapturedRead, CapturedReads};
+use super::captured_reads::CapturedReads;
 use super::lambda_address::LambdaAddress;
-use super::loans::CaptureUses;
-use crate::core::{BindingId, ReferenceKind};
+use crate::core::BindingId;
 use crate::types::{
     PassedCall, Type, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
 };
@@ -20,28 +19,17 @@ impl<'p> HelperClosure<'p> {
             .any(|expr| expr.mentions_local(local))
     }
 
-    pub fn may_change_a_capture(
-        &self,
-        unchanging: &FxHashSet<BindingId>,
-        closures: &[&TypedLambda],
-    ) -> bool {
-        let captured = CapturedReads::of(self.closure);
-        captured.iter().any(|captured| {
-            matches!(captured.read.ty, Type::Function(..))
-                && !unchanging.contains(&captured.place.root)
-        }) || self.changes_any(&captured, closures)
+    pub fn captures_any(&self, locals: &FxHashSet<BindingId>) -> bool {
+        CapturedReads::of(self.closure)
+            .iter()
+            .any(|captured| locals.contains(&captured.place.root))
     }
 
-    fn changes_any(&self, captured: &[CapturedRead], closures: &[&TypedLambda]) -> bool {
-        let bodies = closures
+    pub fn calls_only(&self, functions: &FxHashSet<BindingId>) -> bool {
+        CapturedReads::of(self.closure)
             .iter()
-            .flat_map(|closure| closure.body.expressions());
-        CaptureUses::in_expressions(bodies.chain(self.later_expressions()))
-            .iter()
-            .filter(|used| used.kind == ReferenceKind::Mutable)
-            .any(|changed| {
-                (captured.iter()).any(|captured| captured.place.root == changed.place.root())
-            })
+            .filter(|captured| matches!(captured.read.ty, Type::Function(..)))
+            .all(|captured| functions.contains(&captured.place.root))
     }
 
     pub fn calling_closures(&self) -> Option<Vec<LambdaAddress>> {
@@ -54,7 +42,7 @@ impl<'p> HelperClosure<'p> {
             .then_some(calls.callers)
     }
 
-    fn later_expressions(&self) -> impl Iterator<Item = &'p TypedExpr> + use<'p> {
+    pub fn later_expressions(&self) -> impl Iterator<Item = &'p TypedExpr> + use<'p> {
         self.later.iter().map(TypedBodyItem::expr)
     }
 }

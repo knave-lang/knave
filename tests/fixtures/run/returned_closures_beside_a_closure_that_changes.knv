@@ -1,0 +1,23 @@
+(defn changed-before (x)
+  (let (n 1
+        name (str x)
+        bump (fn () (set! n (+ n 1))))
+    (bump)
+    (let (a (fn () (+ n (len name)))
+          b (fn () (* 2 (len name))))
+      (fn () (+ (a) (b))))))
+
+(defn changes-another-local (x)
+  (let (n 1
+        count 0
+        name (str x)
+        bump (fn () (set! count (+ count 1)))
+        a (fn () (+ n (len name)))
+        b (fn () (* 2 (len name))))
+    (bump)
+    (println count)
+    (fn () (+ (a) (b)))))
+
+(defn main ()
+  (println ((changed-before "abc")))
+  (println ((changes-another-local "abc"))))

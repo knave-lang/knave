@@ -15,21 +15,11 @@ pub struct PassedFlows<'c> {
 
 impl<'c> PassedFlows<'c> {
     pub fn of(call: PassedCall<'c>, bodies: &dyn LambdaBodies<'c>) -> Option<Self> {
-        let Type::Function(_, parameters, result) = &call.callee.ty else {
-            return None;
-        };
         let rules = bodies.rules();
-        let holding = rules.borrow_holding_types();
-        let gives_a_borrow = |ty: &Type| match ty {
-            Type::Function(_, _, given) => holding.include(given),
-            _ => false,
-        };
-        if !parameters.iter().any(gives_a_borrow) || !holding.include(result) {
-            return None;
-        }
+        let parameters = Self::parameters_that_may_lend(call.callee, rules)?;
         let passed = || (call.arguments.iter().zip(parameters)).enumerate();
         let closures: Vec<_> = passed()
-            .filter(|(_, (_, parameter))| gives_a_borrow(parameter))
+            .filter(|(_, (_, parameter))| Self::gives_a_borrow(parameter, rules))
             .filter_map(|(position, (argument, _))| {
                 Some((position, Self::closure_flow(argument, bodies)?))
             })
@@ -39,7 +29,9 @@ impl<'c> PassedFlows<'c> {
                 let closure = closures.iter().find(|(known, _)| *known == position);
                 match closure {
                     Some((_, flow)) => Some(flow.links()),
-                    None if gives_a_borrow(parameter) => Self::named_links(&argument.value, rules),
+                    None if Self::gives_a_borrow(parameter, rules) => {
+                        Self::named_links(&argument.value, rules)
+                    }
                     None => None,
                 }
             })
@@ -50,6 +42,24 @@ impl<'c> PassedFlows<'c> {
             closures,
             functions: PassedFunctions::new(functions),
         })
+    }
+
+    fn parameters_that_may_lend<'t>(
+        callee: &'t TypedExpr,
+        rules: &LoanRules<'_>,
+    ) -> Option<&'t [Type]> {
+        let Type::Function(_, parameters, result) = &callee.ty else {
+            return None;
+        };
+        let takes_a_lender = (parameters.iter()).any(|taken| Self::gives_a_borrow(taken, rules));
+        (takes_a_lender && rules.borrow_holding_types().include(result)).then_some(parameters)
+    }
+
+    fn gives_a_borrow(parameter: &Type, rules: &LoanRules<'_>) -> bool {
+        match parameter {
+            Type::Function(_, _, given) => rules.borrow_holding_types().include(given),
+            _ => false,
+        }
     }
 
     fn closure_flow(

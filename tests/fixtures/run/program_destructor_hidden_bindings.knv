@@ -1,0 +1,19 @@
+(deftrait released
+  (rust "Drop")
+  (method drop (fn ((mut self)) unit)))
+
+(defenum tree
+  (node tree int)
+  (tagged string int)
+  leaf)
+
+(impl released tree
+  (drop (self) (println "released")))
+
+(defn main ()
+  (println (match (tree/tagged (str "a") 1)
+             ((tagged "a" id) id)
+             (_ 0)))
+  (println (match (tree/node (tree/tagged (str "b") 2) 3)
+             ((node (tagged "b" id) top) (+ id top))
+             (_ 0))))

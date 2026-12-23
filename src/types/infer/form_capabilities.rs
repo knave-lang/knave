@@ -26,7 +26,7 @@ use crate::types::forms::{
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::InferredSpan;
 use crate::types::positional_read::{PairPart, PositionalRead};
-use crate::types::problems::TypeProblems;
+use crate::types::problems::{DestructorProblems, TypeProblems};
 use crate::types::recur_target::RecurTarget;
 use crate::types::result_reopening::ResultReopening;
 use crate::types::templates::TemplateName;
@@ -279,12 +279,17 @@ impl GlobalReferences for TypeChecker {
         self.schemes.order.is_unchecked(binding)
     }
 
-    fn selfless_method_problem(
+    fn uncallable_method_problem(
         &self,
         binding: BindingId,
         name: &str,
         span: Span,
     ) -> Option<Diagnostic> {
+        let traits = self.declarations.traits();
+        let defining_trait = traits.methods().trait_defining(binding);
+        if defining_trait.is_some_and(|defining| traits.rust_paths().is_destructor(defining)) {
+            return Some(DestructorProblems::called(name, span));
+        }
         let method = self
             .collected
             .checking_facts

@@ -1,0 +1,10 @@
+(defstruct session
+  :name string)
+
+(impl destructor session
+  (drop (self)
+    (println "closed " (:name self))))
+
+(defn main ()
+  (->session :name (str "a"))
+  (do))

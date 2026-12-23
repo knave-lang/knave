@@ -1,12 +1,12 @@
 use rustc_hash::FxHashMap;
 
 use super::declarations::Declarations;
+use super::path_trait_rules::PathTraitRules;
 use super::size::TypeSizes;
 use super::traits::TraitTable;
-use super::ty::{Bound, GenericId, GenericParam, Type};
+use super::ty::{GenericId, GenericParam, Type};
 use crate::core::{BindingArena, BindingId, CopyTrait};
 use crate::source::Span;
-use crate::types::{CandidateAnswer, GenericAnswer};
 
 #[derive(Clone, Default)]
 pub struct InferredCopies {
@@ -35,9 +35,8 @@ impl InferredCopies {
 
 pub struct CopyRules<'a> {
     traits: &'a TraitTable,
-    generics: &'a FxHashMap<GenericId, GenericParam>,
     sizes: TypeSizes<'a>,
-    copy_traits: Vec<BindingId>,
+    copy: PathTraitRules<'a>,
 }
 
 impl<'a> CopyRules<'a> {
@@ -45,12 +44,10 @@ impl<'a> CopyRules<'a> {
         declarations: &'a Declarations,
         generics: &'a FxHashMap<GenericId, GenericParam>,
     ) -> Self {
-        let traits = declarations.traits().table();
         Self {
-            traits,
-            generics,
+            traits: declarations.traits().table(),
             sizes: TypeSizes::new(declarations.types().structs(), declarations.types().enums()),
-            copy_traits: traits.with_paths(&[CopyTrait::PATH]),
+            copy: PathTraitRules::new(declarations, generics, CopyTrait::PATH),
         }
     }
 
@@ -59,38 +56,21 @@ impl<'a> CopyRules<'a> {
     }
 
     pub fn copy_trait(&self) -> BindingId {
-        *self
-            .copy_traits
-            .first()
+        self.copy
+            .first_trait()
             .expect("the prelude defines a copy trait")
     }
 
     pub fn is_copy(&self, value: &Type) -> bool {
-        self.is_copy_when(value, |_| None)
+        self.copy.hold_for(value)
     }
 
-    pub fn is_copy_when(&self, value: &Type, known: impl Fn(&Type) -> Option<bool>) -> bool {
-        let generics = GenericAnswer::new(|generic, _| self.generic_is_copy(generic));
-        let answer = |candidate: &Type, required: &Bound| {
-            known(candidate).or_else(|| generics.answer(candidate, required))
-        };
-        self.copy_traits
-            .iter()
-            .any(|copy| (self.traits).satisfies(&Bound::plain(*copy), value, &answer))
+    pub fn path_rules(&self) -> &PathTraitRules<'a> {
+        &self.copy
     }
 
     pub fn is_small_copy(&self, value: &Type) -> bool {
         self.is_copy(value) && self.sizes.is_small(value)
-    }
-
-    fn generic_is_copy(&self, generic: GenericId) -> bool {
-        self.generics.get(&generic).is_some_and(|param| {
-            param.bounds.iter().any(|bound| {
-                self.traits.brings(bound, &|brought| {
-                    self.copy_traits.contains(&brought.binding)
-                })
-            })
-        })
     }
 
     pub fn bound_allows_only_copy_values(&self, bound: BindingId) -> bool {

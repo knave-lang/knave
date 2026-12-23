@@ -1,0 +1,17 @@
+(defenum tree
+  (node tree int)
+  leaf)
+
+(defn main ()
+  (let (kept (tree/node (tree/node tree/leaf 2) 3))
+    (match (some (ref kept))
+      ((some (node (node _ inner) outer))
+       (println inner " " outer))
+      (_ (do)))
+    (match (some (mut kept))
+      ((some (node (node _ inner) _)) (set! inner 9))
+      (_ (do)))
+    (match (ref (some (mut kept)))
+      ((some (node (node _ inner) outer))
+       (println inner " " outer))
+      (_ (do)))))

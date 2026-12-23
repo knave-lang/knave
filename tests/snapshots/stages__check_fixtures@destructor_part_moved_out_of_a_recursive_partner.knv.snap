@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_part_moved_out_of_a_recursive_partner.knv
+---
+error[L0522]: cannot move `name` out of `branch`, which has a destructor
+  --> check/destructor_part_moved_out_of_a_recursive_partner.knv:25:20
+   |
+25 |     ((limb (fork _ name) _) name)
+   |                    ^^^^ this takes `name` out of the value
+   |
+   = help: match a borrow, `(ref from)`, which leaves the value whole, and `clone` a part that must be owned
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `name` out of `branch`, which has a destructor
+  --> check/destructor_part_moved_out_of_a_recursive_partner.knv:30:20
+   |
+30 |     ((fork (limb _ name) _) name)
+   |                    ^^^^ this takes `name` out of the value
+   |
+   = help: match a borrow, `(ref from)`, which leaves the value whole, and `clone` a part that must be owned
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `name` out of `stem`, which has a destructor
+  --> check/destructor_part_moved_out_of_a_recursive_partner.knv:35:19
+   |
+35 |     ((seed (bud _ name) _) name)
+   |                   ^^^^ this takes `name` out of the value
+   |
+   = help: match a borrow, `(ref from)`, which leaves the value whole, and `clone` a part that must be owned
+   = note: run `knave doc L0522` for an explanation

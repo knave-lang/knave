@@ -33,6 +33,7 @@ mod checking_facts;
 mod chooser_bounds;
 mod clause_check;
 mod clause_choice;
+mod clone_rules;
 mod closure_carriage;
 mod closure_facts;
 mod collected_facts;
@@ -71,6 +72,8 @@ mod definition_records;
 mod definition_signatures;
 mod definition_table;
 mod dependency_graph;
+mod destructor_check;
+mod destructors;
 mod discharge_context;
 mod discharge_rechecks;
 mod display;
@@ -161,6 +164,7 @@ mod missing_annotations;
 mod missing_read;
 mod mode_demands;
 mod mode_walk;
+mod mut_borrows;
 mod needed_trait;
 mod negative_index_literals;
 mod obligation_discharge;
@@ -177,6 +181,7 @@ mod open_read_facts;
 mod open_read_settlement;
 mod open_reports;
 mod open_round_end;
+mod open_type;
 mod open_write;
 mod owned_place;
 mod owner_uses;
@@ -187,7 +192,9 @@ mod parameter_call;
 mod parameterized;
 mod passing;
 mod pasted_type;
+mod path_trait_rules;
 mod pattern_fields;
+mod pattern_part_types;
 mod pattern_placement;
 mod pattern_typing;
 mod payload_lowering;
@@ -223,6 +230,7 @@ mod reaching_structs;
 mod read_kind;
 mod read_settlements;
 mod reader_shape;
+mod rebuilt_type;
 mod receiver_kind;
 mod recorded_closures;
 mod recur_target;
@@ -377,6 +385,7 @@ pub use called_function::CalledFunction;
 pub use changed_root::ChangedRoot;
 pub use checker::TypeChecker;
 pub use clause_choice::ClauseChoice;
+pub use clone_rules::CloneRules;
 pub use closure_facts::ClosureFacts;
 pub use collection::Collection;
 pub use collection_kind::CollectionKind;
@@ -393,12 +402,14 @@ pub use declared_parts::DeclaredParts;
 pub use definition_entry::DefinitionEntry;
 pub use definition_lookup::DefinitionLookup;
 pub use definition_table::DefinitionTable;
+pub use destructors::Destructors;
 pub use display::{TextSpelling, TypeDisplay};
 pub use enum_cases::EnumCases;
 pub use enum_table::EnumTable;
 pub use enums::{EnumDefinition, VariantDefinition, VariantPayload};
 pub use fields::{
     FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement, FieldTraitPlan, FieldTraits,
+    WrittenRoot,
 };
 pub use form_results::{FormResult, FormResults};
 pub use graph::DefinitionGraph;
@@ -412,6 +423,7 @@ pub use main_result::MainResult;
 pub use map_type::MapType;
 pub use mode_demands::ModeDemands;
 pub use mode_walk::ModeWalk;
+pub use mut_borrows::MutBorrows;
 pub use obligations::Implementor;
 pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
@@ -421,6 +433,7 @@ pub use passing::{
     ParamMode, ParameterCopy, ParameterModes, ParameterRole, PassedCall, PassedCallMut,
 };
 pub use pasted_type::PastedType;
+pub use pattern_part_types::PatternPartTypes;
 pub use payload_position::PayloadPosition;
 pub use pinning::{InstantiationReport, Pinning};
 pub use pipelines::Pipelines;
@@ -451,8 +464,8 @@ pub use template_ties::TemplateTies;
 pub use templates::{TemplateBorrows, TemplateName};
 pub use text_views::{TextViewRow, TextViews};
 pub use traits::{
-    CandidateAnswer, GenericAnswer, InferableDerives, LoweredRows, RustTrait, StructuralTrait,
-    TraitMethodInfo, TraitTable,
+    CandidateAnswer, GenericAnswer, InferableDerives, LoweredRows, OpenAnswer, RustTrait,
+    StructuralTrait, TraitMethodInfo, TraitTable,
 };
 pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;

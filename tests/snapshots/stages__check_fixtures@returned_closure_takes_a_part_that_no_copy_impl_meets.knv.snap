@@ -1,0 +1,44 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_takes_a_part_that_no_copy_impl_meets.knv
+---
+error[L0501]: use of moved value `(:named c)`
+  --> check/returned_closure_takes_a_part_that_no_copy_impl_meets.knv:22:28
+   |
+20 |                (let (named (:named c))
+   |                            ---------- value moved here
+21 |                  (println (:tag named)))))
+22 |     (println (:tag (:named c)))
+   |                            ^ value used here after it moved
+   |
+   = note: the closure that uses `(:named c)` first leaves the function with its result, so it takes `(:named c)` when it is made
+   = help: bind `(clone (:named c))` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `(:items c)`
+  --> check/returned_closure_takes_a_part_that_no_copy_impl_meets.knv:28:29
+   |
+27 |         show (fn () (println (some? (:items c)))))
+   |                                     ---------- value moved here
+28 |     (println (some? (:items c)))
+   |                             ^ value used here after it moved
+   |
+   = note: the closure that uses `(:items c)` first leaves the function with its result, so it takes `(:items c)` when it is made
+   = help: bind `(clone (:items c))` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `text`
+  --> check/returned_closure_takes_a_part_that_no_copy_impl_meets.knv:34:14
+   |
+33 |         moved text)
+   |               ---- value moved here
+34 |     (println text)
+   |              ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+33 -         moved text)
+33 +         moved (clone text))
+   |
+   = note: run `knave doc L0501` for an explanation

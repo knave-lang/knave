@@ -11,8 +11,10 @@ use crate::interpret::InterpretProblems;
 use crate::source::Span;
 
 mod kernel_form_problems;
+pub(super) mod program_only_problems;
 
 use kernel_form_problems::KernelFormProblems;
+use program_only_problems::ProgramOnlyProblems;
 
 impl Expander<'_> {
     pub(super) fn check_compile_time(&mut self, lambda: &Lambda) -> Result<(), Diagnostic> {
@@ -53,7 +55,7 @@ impl Expander<'_> {
 
     fn macro_program_only(&self, span: Span) -> Option<Diagnostic> {
         let origin = self.tables.macro_origins.calls.introducing_macro(span)?;
-        Some(ExpandProblems::macro_program_only(
+        Some(ProgramOnlyProblems::expansion(
             &origin.name,
             span,
             origin.defined,
@@ -99,7 +101,7 @@ impl Expander<'_> {
         if let ExprKind::Leaf(Leaf::Rust(_)) = value.kind() {
             let problem = self
                 .macro_program_only(span)
-                .unwrap_or_else(|| ExpandProblems::program_only(&name, span, value.span()));
+                .unwrap_or_else(|| ProgramOnlyProblems::definition(&name, span, value.span()));
             return Err(Self::routed(problem, through));
         }
         match self.tables.globals.compile_time_check(binding) {

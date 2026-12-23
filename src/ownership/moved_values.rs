@@ -4,6 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::moved_place::MovedPlace;
 use super::moving_read::MovingRead;
+use super::taken_whole::TakenWhole;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::FieldPlace;
@@ -11,8 +12,16 @@ use crate::types::FieldPlace;
 #[derive(Clone)]
 pub enum MoveSite {
     Whole(MovingRead),
-    Field { read: MovingRead, place: MovedPlace },
-    Captured { read: MovingRead, place: MovedPlace },
+    Field {
+        read: MovingRead,
+        place: MovedPlace,
+    },
+    Captured {
+        read: MovingRead,
+        place: MovedPlace,
+        whole: Option<TakenWhole>,
+        is_decided: bool,
+    },
 }
 
 impl MoveSite {
@@ -26,9 +35,19 @@ impl MoveSite {
         }
     }
 
+    pub fn is_decided(&self) -> bool {
+        match self {
+            Self::Whole(_) | Self::Field { .. } => true,
+            Self::Captured { is_decided, .. } => *is_decided,
+        }
+    }
+
     pub fn moved_place<'a>(&'a self, name: &'a str) -> &'a str {
         match self {
             Self::Whole(_) => name,
+            Self::Captured {
+                whole: Some(whole), ..
+            } => whole.place.written(),
             Self::Field { place, .. } | Self::Captured { place, .. } => place.written(),
         }
     }

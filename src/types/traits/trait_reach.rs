@@ -149,9 +149,9 @@ mod tests {
         AssociatedValue, BindingArena, BindingId, BindingInfo, BindingKind, CoreModule, Expr,
         ExprKind, FieldLabel, FieldSpelling, ImplAssociatedType, ImplementorRows, Item, ItemKind,
         Leaf, ModuleId, ModulePath, ParsedTemplate, PrimitiveType, PrintFormat, References,
-        RustTraitAssociatedType, RustTraitDeclaration, RustTraitImplementor, RustTypeDeclaration,
-        TraitMethod, TraitRelations, TypeBinder, TypeBound, TypeExpr, TypeExprKind,
-        VariantDeclaration, VariantPayload,
+        RustDrop, RustTraitAssociatedType, RustTraitDeclaration, RustTraitImplementor,
+        RustTypeDeclaration, TraitMethod, TraitRelations, TypeBinder, TypeBound, TypeExpr,
+        TypeExprKind, VariantDeclaration, VariantPayload,
     };
     use crate::source::{SourceId, Span};
     use crate::types::TypedSource;
@@ -595,6 +595,7 @@ mod tests {
                 template: DeclaredTraits::template(),
                 clauses: vec![clause],
                 format: PrintFormat::Display,
+                drop: RustDrop::Unstated,
             })
         }));
     }

@@ -1,0 +1,31 @@
+(defstruct (tagged item)
+  :value item
+  :count int)
+
+(defstruct (holder item)
+  :tag (tagged item)
+  :id int)
+
+(impl destructor (holder item)
+  (drop (self) (println "holder")))
+
+(type recounted
+  (where (item)
+    (fn ((holder item)) (tagged item))))
+
+(defn recounted (from)
+  (assoc (:tag from) :count 2))
+
+(type recounted-copy
+  (where ((item copy))
+    (fn ((holder item)) (tagged item))))
+
+(defn recounted-copy (from)
+  (assoc (:tag from) :count 2))
+
+(defn main ()
+  (println (:count (recounted (->holder :tag (->tagged :value (str "a")
+                                                       :count 1)
+                                        :id 1))))
+  (println (:count (recounted-copy (->holder :tag (->tagged :value 3 :count 1)
+                                             :id 1)))))

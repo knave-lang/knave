@@ -25,6 +25,11 @@ impl<'a> PartTypes<'a> {
         }
     }
 
+    pub fn named(&self, owner: &Type, name: &str) -> Option<Type> {
+        (self.in_every_value(owner)?.into_iter())
+            .find_map(|(held, part_type)| (*held == *name).then_some(part_type))
+    }
+
     pub fn in_every_value(&self, owner: &Type) -> Option<Vec<(Rc<str>, Type)>> {
         let Type::Named(binding, arguments) = owner else {
             return None;

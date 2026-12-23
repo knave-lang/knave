@@ -1,0 +1,17 @@
+(defstruct drop
+  :size int)
+
+(deftype (holder item)
+  (rust "Vec<{0}>")
+  (drop "std::collections::VecDeque<{0}>"))
+
+(def no-drops
+  (rust "std::collections::VecDeque::new()"
+    (fn () (holder drop))))
+
+(defn keep ((drops (holder drop)))
+  drops)
+
+(defn main ()
+  (keep (no-drops))
+  (println "kept"))

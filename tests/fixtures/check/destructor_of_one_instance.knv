@@ -1,0 +1,14 @@
+(defstruct (labeled item)
+  :item item)
+
+(defenum (either left right)
+  (first-of left)
+  (second-of right))
+
+(impl destructor (labeled int)
+  (drop (self) (println "closed")))
+
+(impl destructor (either item item)
+  (drop (self) (println "closed")))
+
+(defn main () (do))

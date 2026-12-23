@@ -1,0 +1,44 @@
+(defenum trunk
+  (limb branch string)
+  stump)
+
+(defenum branch
+  (fork trunk string)
+  twig)
+
+(defenum stem
+  (bud pod string)
+  bare)
+
+(defenum pod
+  (seed stem string)
+  husk)
+
+(impl destructor stem
+  (drop (self) (println "stem")))
+
+(impl destructor branch
+  (drop (self) (println "branch")))
+
+(defn label (from)
+  (match from
+    ((limb (fork _ name) _) name)
+    (_ (str "none"))))
+
+(defn inner-label (from)
+  (match from
+    ((fork (limb _ name) _) name)
+    (_ (str "none"))))
+
+(defn pod-label (from)
+  (match from
+    ((seed (bud _ name) _) name)
+    (_ (str "none"))))
+
+(defn main ()
+  (println (pod-label (pod/seed (stem/bud pod/husk (str "e"))
+                                (str "f"))))
+  (println (label (trunk/limb (branch/fork trunk/stump (str "a"))
+                              (str "b")))
+           (inner-label (branch/fork (trunk/limb branch/twig (str "c"))
+                                     (str "d")))))

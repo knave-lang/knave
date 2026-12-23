@@ -1,0 +1,165 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_takes_a_part_of_a_destructor_type.knv
+---
+error[L0501]: use of moved value `c`
+  --> check/returned_closure_takes_a_part_of_a_destructor_type.knv:45:21
+   |
+44 |         size (fn () (len (:make c))))
+   |                          --------- value moved here
+45 |     (println (:year c))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `c` when it is made
+   = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+   = help: bind `(clone (:make c))` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `c`
+  --> check/returned_closure_takes_a_part_of_a_destructor_type.knv:54:21
+   |
+51 |                (match c
+   |                       - value moved here
+...
+54 |     (println (:year c))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `c` first leaves the function with its result, so it takes `c` when it is made
+   = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+   = help: bind `(clone c)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `s`
+  --> check/returned_closure_takes_a_part_of_a_destructor_type.knv:63:20
+   |
+60 |                (match s
+   |                       - value moved here
+...
+63 |     (println (:tag s))
+   |                    ^ value used here after it moved
+   |
+   = note: the closure that uses `s` first leaves the function with its result, so it takes `s` when it is made
+   = note: `sign` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+   = help: bind `(clone s)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `c`
+  --> check/returned_closure_takes_a_part_of_a_destructor_type.knv:69:18
+   |
+68 |         size (fn () (len (:make c))))
+   |                          --------- value moved here
+69 |     (set! (:make c) (str "Zoe"))
+   |                  ^ value used here after it moved
+   |
+   = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `c` when it is made
+   = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+   = help: use `c` in only one closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `c`
+  --> check/returned_closure_takes_a_part_of_a_destructor_type.knv:75:21
+   |
+74 |     (pair (fn () (len (:make c)))
+   |                       --------- value moved here
+75 |       (fn () (:year c)))))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `c` when it is made
+   = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+   = help: bind `(clone (:make c))` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `c`
+  --> check/returned_closure_takes_a_part_of_a_destructor_type.knv:80:28
+   |
+79 |         size (fn () (len (:make c)))
+   |                          --------- value moved here
+80 |         year (fn () (:year c)))
+   |                            ^ value used here after it moved
+   |
+   = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `c` when it is made
+   = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+   = help: bind `(clone (:make c))` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `(:car g)`
+  --> check/returned_closure_takes_a_part_of_a_destructor_type.knv:87:27
+   |
+86 |         size (fn () (len (:make (:car g)))))
+   |                          ---------------- value moved here
+87 |     (println (:year (:car g)))
+   |                           ^ value used here after it moved
+   |
+   = note: the closure that uses `(:make (:car g))` first leaves the function with its result, so it takes `(:car g)` when it is made
+   = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+   = help: bind `(clone (:make (:car g)))` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `s`
+  --> check/returned_closure_takes_a_part_of_a_destructor_type.knv:94:23
+   |
+93 |         size (fn () (len (:name (:shop s)))))
+   |                          ----------------- value moved here
+94 |     (println (:number s))
+   |                       ^ value used here after it moved
+   |
+   = note: the closure that uses `(:name (:shop s))` first leaves the function with its result, so it takes `s` when it is made
+   = note: `street` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+   = help: bind `(clone (:name (:shop s)))` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `(:car g)`
+   --> check/returned_closure_takes_a_part_of_a_destructor_type.knv:103:27
+    |
+100 |                (match g
+    |                       - value moved here
+...
+103 |     (println (:year (:car g)))
+    |                           ^ value used here after it moved
+    |
+    = note: the closure that uses `g` first leaves the function with its result, so it takes `(:car g)` when it is made
+    = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+    = help: bind `(clone g)` to a local before the closure, and read that local in the closure
+    = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `p`
+   --> check/returned_closure_takes_a_part_of_a_destructor_type.knv:112:21
+    |
+109 |                (match p
+    |                       - value moved here
+...
+112 |     (println (match p ((space (car :year y)) y)))
+    |                     ^ value used here after it moved
+    |
+    = note: the closure that uses `p` first leaves the function with its result, so it takes `p` when it is made
+    = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+    = help: bind `(clone p)` to a local before the closure, and read that local in the closure
+    = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `(first p)`
+   --> check/returned_closure_takes_a_part_of_a_destructor_type.knv:118:28
+    |
+117 |         size (fn () (len (:make (first p)))))
+    |                          ----------------- value moved here
+118 |     (println (:year (first p)))
+    |                            ^ value used here after it moved
+    |
+    = note: the closure that uses `(:make (first p))` first leaves the function with its result, so it takes `(first p)` when it is made
+    = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+    = help: bind `(clone (:make (first p)))` to a local before the closure, and read that local in the closure
+    = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `s`
+   --> check/returned_closure_takes_a_part_of_a_destructor_type.knv:127:23
+    |
+125 |                (match (:shop s)
+    |                       --------- value moved here
+126 |                  ((shop :size n) (+ n 1)))))
+127 |     (println (:number s))
+    |                       ^ value used here after it moved
+    |
+    = note: the closure that uses `(:shop s)` first leaves the function with its result, so it takes `s` when it is made
+    = note: `street` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+    = help: bind `(clone (:shop s))` to a local before the closure, and read that local in the closure
+    = note: run `knave doc L0501` for an explanation

@@ -1,0 +1,30 @@
+(defenum slot
+  (full string)
+  empty)
+
+(defenum hold
+  (one (mut (vec int)))
+  none-held)
+
+(impl destructor slot
+  (drop (self) (println "slot")))
+
+(impl destructor hold
+  (drop (self) (println "hold")))
+
+(defrule text-size
+  ((text)
+   (match (slot/full text)
+     ((full found) (len found))
+     (empty 0))))
+
+(defrule held-size
+  ((items)
+   (match (hold/one (mut items))
+     ((one lent) (len lent))
+     (none-held 0))))
+
+(defn main ()
+  (let (items (vec 1))
+    (println (text-size (str "a"))
+             (held-size items))))

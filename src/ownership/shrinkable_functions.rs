@@ -1,14 +1,14 @@
 use rustc_hash::FxHashSet;
 
 use super::functions::FunctionTable;
-use super::names::ChangingFunctionNames;
+use super::method_definitions::MethodDefinitions;
 use crate::core::BindingId;
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub struct ShrinkableFunctions<'a> {
     functions: &'a FunctionTable,
     fixed_signatures: FxHashSet<BindingId>,
-    trait_methods: FxHashSet<BindingId>,
+    trait_methods: MethodDefinitions,
 }
 
 impl<'a> ShrinkableFunctions<'a> {
@@ -21,12 +21,10 @@ impl<'a> ShrinkableFunctions<'a> {
         {
             Self::scan_values(&definition.value, &mut fixed_signatures);
         }
-        let mut trait_methods = ChangingFunctionNames::impl_methods(program);
-        trait_methods.extend(ChangingFunctionNames::default_methods(program));
         Self {
             functions,
             fixed_signatures,
-            trait_methods,
+            trait_methods: MethodDefinitions::of(program),
         }
     }
 
@@ -35,7 +33,7 @@ impl<'a> ShrinkableFunctions<'a> {
             .iter()
             .map(|(function, _)| *function)
             .filter(|function| !self.has_fixed_signature(*function))
-            .filter(|function| !self.trait_methods.contains(function))
+            .filter(|function| !self.trait_methods.contains(*function))
     }
 
     pub fn has_fixed_signature(&self, function: BindingId) -> bool {

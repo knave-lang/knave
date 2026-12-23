@@ -1,0 +1,16 @@
+(defenum (cell item)
+  (has item)
+  no)
+
+(impl destructor (cell item)
+  (drop (self) (println "cell")))
+
+(deftrait closable
+  (close (fn (self (cell self)) unit)
+    (match argument-1
+      ((has x) (let (kept x) (do)))
+      (no (do)))))
+
+(impl closable int)
+
+(defn main () (close 1 (cell/has 2)))

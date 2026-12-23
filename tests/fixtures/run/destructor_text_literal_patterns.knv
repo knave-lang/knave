@@ -1,0 +1,48 @@
+(defenum slot
+  (full string)
+  (counted string int)
+  empty)
+
+(defstruct session
+  :name string
+  :id int)
+
+(impl destructor slot
+  (drop (self) (println "slot")))
+
+(impl destructor session
+  (drop (self) (println "session")))
+
+(defn counted ()
+  (slot/counted (str "a") 4))
+
+(defn session ()
+  (->session :name (str "a") :id 1))
+
+(defn main ()
+  (println (match (slot/full (str "a"))
+             ((full "a") "x")
+             (_ "y")))
+  (println (match (counted)
+             ((counted "z" count) count)
+             ((counted "a" count) (+ count 1))
+             (_ 0)))
+  (println (match (session)
+             ((session :name "a" :id id) id)
+             (_ 0)))
+  (println (match (some (session))
+             ((some (session :name "a" :id id)) id)
+             (_ 0)))
+  (println (match (pair (session) (str "b"))
+             ((pair (session :name "a") label) label)
+             (_ (str "none"))))
+  (let (read (fn ((from slot))
+               (match from ((full "a") 1) (_ 0)))
+        kept (counted))
+    (println (read (slot/full (str "a"))))
+    (println (match kept
+               ((counted "a" count) count)
+               (_ 0)))
+    (println (match (some (ref kept))
+               ((some (counted "a" _)) 1)
+               (_ 0)))))

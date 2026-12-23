@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_field_updated_in_a_clone.knv
+---
+9 3 1 4
+line

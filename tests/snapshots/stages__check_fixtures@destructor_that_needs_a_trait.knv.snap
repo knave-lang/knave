@@ -1,0 +1,43 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_that_needs_a_trait.knv
+---
+error[L0477]: `destructor` of `labeled` cannot need `printable` of `item`
+  --> check/destructor_that_needs_a_trait.knv:8:18
+   |
+ 8 | (impl destructor (labeled item)
+   |                  ^^^^^^^^^^^^^^ `item` can be any type here
+ 9 |   (drop (self)
+10 |     (println "closed " (:item self))))
+   |                        ------------ this needs `printable`
+   |
+   = help: use only what works for every `item`, or define `labeled` with a concrete type in place of `item`
+   = note: run `knave doc L0477` for an explanation
+
+error[L0477]: `destructor` of `keyed` cannot need `partial-ord` of `key`
+  --> check/destructor_that_needs_a_trait.knv:12:18
+   |
+12 | (impl destructor (keyed key item)
+   |                  ^^^^^^^^^^^^^^^^ `key` can be any type here
+...
+15 |       (println (< (:key self) (:key self))
+   |                   ----------- this needs `partial-ord`
+   |
+   = help: use only what works for every `key`, or define `keyed` with a concrete type in place of `key`
+   = note: run `knave doc L0477` for an explanation
+
+error[L0477]: `destructor` of `keyed` cannot need `clone`, `partial-eq` of `item`
+  --> check/destructor_that_needs_a_trait.knv:12:18
+   |
+12 | (impl destructor (keyed key item)
+   |                  ^^^^^^^^^^^^^^^^ `item` can be any type here
+13 |   (drop (self)
+14 |     (let (copied (clone (:item self)))
+   |                         ------------ this needs `clone`
+15 |       (println (< (:key self) (:key self))
+16 |                (= copied copied)))))
+   |                   ------ this needs `partial-eq`
+   |
+   = help: use only what works for every `item`, or define `keyed` with a concrete type in place of `item`
+   = note: run `knave doc L0477` for an explanation

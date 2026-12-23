@@ -129,6 +129,22 @@ impl SharedTargetFixture {
         );
     }
 
+    fn compile_build_script(&self, target_name: &str, unit: &str) {
+        let fingerprint = format!(".fingerprint/answer-{unit}");
+        self.write(&format!("{fingerprint}/invoked.timestamp"));
+        self.write(&format!(
+            "{fingerprint}/dep-build-script-build-script-build"
+        ));
+        self.record(target_name, &self.directory_of(target_name), &[unit]);
+        self.wait_for_a_later_time();
+    }
+
+    fn write_build_script_data(&self) -> PathBuf {
+        let data = "incremental/build_script_build-1hb8ih4p4113e";
+        self.write(&format!("{data}/dep-graph.bin"));
+        self.output(data)
+    }
+
     fn holds_incremental_data(&self) -> bool {
         self.output(Self::INCREMENTAL_DATA).exists()
     }
@@ -467,19 +483,26 @@ fn incremental_data_of_a_build_script_belongs_to_the_newest_one_that_started_bef
         (SharedTargetFixture::FIRST, "cccccccccccccccc"),
         (SharedTargetFixture::SECOND, "dddddddddddddddd"),
     ] {
-        let fingerprint = format!(".fingerprint/answer-{unit}");
-        fixture.write(&format!("{fingerprint}/invoked.timestamp"));
-        fixture.write(&format!(
-            "{fingerprint}/dep-build-script-build-script-build"
-        ));
-        fixture.record(program, &fixture.directory_of(program), &[unit]);
-        fixture.wait_for_a_later_time();
+        fixture.compile_build_script(program, unit);
     }
-    let data = "incremental/build_script_build-1hb8ih4p4113e";
-    fixture.write(&format!("{data}/dep-graph.bin"));
+    let data = fixture.write_build_script_data();
     fixture.delete_project(SharedTargetFixture::FIRST);
     fixture.sweep();
-    assert!(fixture.output(data).exists());
+    assert!(data.exists());
+}
+
+#[test]
+fn incremental_data_of_a_build_script_goes_with_the_programs_that_used_it() {
+    let fixture = SharedTargetFixture::new("incremental_build_script_gone");
+    fixture.build(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.compile_build_script(
+        SharedTargetFixture::FIRST,
+        SharedTargetFixture::DEPENDENCY_UNIT,
+    );
+    let data = fixture.write_build_script_data();
+    fixture.delete_project(SharedTargetFixture::FIRST);
+    fixture.sweep();
+    assert!(!data.exists());
 }
 
 #[test]

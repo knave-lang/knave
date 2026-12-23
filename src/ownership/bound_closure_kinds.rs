@@ -1,9 +1,12 @@
 use rustc_hash::FxHashSet;
 
 use super::closure_passes::ClosurePasses;
+use super::moved_capture::MovedCapture;
+use super::moved_captures::MovedCaptures;
 use super::owned_bindings::OwnedBindings;
+use super::owned_closures::OwnedClosures;
 use crate::core::BindingId;
-use crate::types::{ClosureKind, Type, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{ClosureKind, Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub(super) struct BoundClosureKinds<'a> {
     copied: FxHashSet<BindingId>,
@@ -22,25 +25,19 @@ impl<'a> BoundClosureKinds<'a> {
         }
     }
 
-    pub(super) fn of_call_result(ty: &Type) -> Option<ClosureKind> {
-        match ty {
-            Type::Function(ClosureKind::FnOnce, _, _) => Some(ClosureKind::FnOnce),
-            _ => None,
-        }
-    }
-
     pub(super) fn record(
         &mut self,
         binding: BindingId,
-        kind: Option<ClosureKind>,
         value: &TypedExpr,
+        captures: MovedCaptures,
     ) {
-        self.passes.record(binding, value);
-        match kind {
+        match self.kind_of(value) {
             Some(ClosureKind::Fn) => self.copied.insert(binding),
             Some(ClosureKind::FnOnce) => self.once.insert(binding),
             _ => false,
         };
+        self.passes.record(binding, value);
+        OwnedClosures::new(captures, &mut self.owned).record(binding, value);
     }
 
     pub(super) fn may_lend(
@@ -55,25 +52,52 @@ impl<'a> BoundClosureKinds<'a> {
         self.copied.contains(&closure) && self.passes.may_lend(callee, position)
     }
 
-    pub(super) fn owned(&self) -> &OwnedBindings<'a> {
-        &self.owned
+    pub(super) fn record_owned_parameter(&mut self, parameter: BindingId) {
+        self.owned.record_owned(parameter);
     }
 
-    pub(super) fn owned_mut(&mut self) -> &mut OwnedBindings<'a> {
-        &mut self.owned
+    pub(super) fn moved_into<'l>(
+        &self,
+        closure: &'l TypedLambda,
+        captures: MovedCaptures,
+    ) -> Vec<MovedCapture<'l>> {
+        captures.when_made(closure, &self.owned)
     }
 
-    pub(super) fn kind_of(&self, binding: BindingId) -> Option<ClosureKind> {
-        if self.is_copied(binding) {
+    pub(super) fn is_copied(&self, binding: BindingId) -> bool {
+        self.copied.contains(&binding) && !self.owned.is_owned(binding)
+    }
+
+    pub(super) fn is_once(&self, binding: BindingId) -> bool {
+        self.once.contains(&binding)
+    }
+
+    fn kind_of(&self, value: &TypedExpr) -> Option<ClosureKind> {
+        match &value.kind {
+            TypedExprKind::Fn(lambda) => Some(lambda.kind),
+            TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_)) => {
+                matches!(value.ty, Type::Function(..)).then_some(ClosureKind::Fn)
+            }
+            TypedExprKind::Leaf(TypedLeaf::Local(aliased)) => self.kind_of_alias(*aliased),
+            TypedExprKind::Call(..) => Self::kind_of_call_result(&value.ty),
+            _ => None,
+        }
+    }
+
+    fn kind_of_alias(&self, aliased: BindingId) -> Option<ClosureKind> {
+        if self.is_copied(aliased) {
             Some(ClosureKind::Fn)
-        } else if self.once.contains(&binding) {
+        } else if self.is_once(aliased) {
             Some(ClosureKind::FnOnce)
         } else {
             None
         }
     }
 
-    fn is_copied(&self, binding: BindingId) -> bool {
-        self.copied.contains(&binding) && !self.owned.is_owned(binding)
+    fn kind_of_call_result(ty: &Type) -> Option<ClosureKind> {
+        match ty {
+            Type::Function(ClosureKind::FnOnce, _, _) => Some(ClosureKind::FnOnce),
+            _ => None,
+        }
     }
 }

@@ -20,7 +20,6 @@ use super::moved_values::{FieldPath, MoveSite, MovedField, MovedValues};
 use super::moving_read::MovingRead;
 use super::mutation::ChangedValues;
 use super::owned_bindings::OwnedBindings;
-use super::owned_closures::OwnedClosures;
 use super::pending_diagnostic::PendingDiagnostic;
 use super::read_usage::ReadUsage;
 use super::repeats::{NextPass, RepeatingBody};
@@ -31,10 +30,9 @@ use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    ClosureKind, CopyRules, FieldPlace, InferredCopies, PassedCall, Pipelines, TemplateBorrows,
-    Type, TypeDeclarations, TypedArgument, TypedAssignment, TypedBlock, TypedBodyItem,
-    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram,
-    TypedStructExpr,
+    CopyRules, FieldPlace, InferredCopies, PassedCall, Pipelines, TemplateBorrows, Type,
+    TypeDeclarations, TypedArgument, TypedAssignment, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
 };
 
 pub struct MoveChecker<'a> {
@@ -91,7 +89,7 @@ impl<'a> MoveChecker<'a> {
     }
 
     pub fn owning_functions(mut self, owned: impl Iterator<Item = BindingId>) -> Self {
-        owned.for_each(|binding| self.closure_kinds.owned_mut().record_owned(binding));
+        owned.for_each(|binding| self.closure_kinds.record_owned_parameter(binding));
         self
     }
 
@@ -357,34 +355,16 @@ impl<'a> MoveChecker<'a> {
 
     fn bind(&mut self, binding: BindingId, value: &TypedExpr) {
         self.bound_field_moves.bind(value.span, binding);
-        let kind = self.bound_function_kind(value);
-        self.closure_kinds.record(binding, kind, value);
+        self.bound_value(value);
         let captures = MovedCaptures::new(&self.copy, self.types);
-        OwnedClosures::new(captures, self.closure_kinds.owned_mut()).record(binding, value);
+        self.closure_kinds.record(binding, value, captures);
     }
 
-    fn bound_function_kind(&mut self, value: &TypedExpr) -> Option<ClosureKind> {
+    fn bound_value(&mut self, value: &TypedExpr) {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => {
-                self.deferred_closure(lambda);
-                Some(lambda.kind)
-            }
-            TypedExprKind::Leaf(TypedLeaf::Global(_)) | TypedExprKind::Leaf(TypedLeaf::Rust(_)) => {
-                matches!(value.ty, Type::Function(..)).then_some(ClosureKind::Fn)
-            }
-            TypedExprKind::Leaf(TypedLeaf::Local(other)) => {
-                let kind = self.closure_kinds.kind_of(*other);
-                self.expr(value, ReadUsage::Move);
-                kind
-            }
-            TypedExprKind::Call(..) => {
-                self.expr(value, ReadUsage::Move);
-                BoundClosureKinds::of_call_result(&value.ty)
-            }
-            _ => {
-                self.expr(value, ReadUsage::Move);
-                None
-            }
+            TypedExprKind::Fn(lambda) => self.deferred_closure(lambda),
+            TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_)) => {}
+            _ => self.expr(value, ReadUsage::Move),
         }
     }
 
@@ -392,11 +372,9 @@ impl<'a> MoveChecker<'a> {
         let enclosing = self.deferred_locals.enter(lambda);
         self.closure(lambda);
         self.deferred_locals.leave(enclosing);
-        for captured in
-            MovedCaptures::new(&self.copy, self.types).when_made(lambda, self.closure_kinds.owned())
-        {
-            let site = captured.site(self.bindings);
-            let root = captured.root();
+        let captures = MovedCaptures::new(&self.copy, self.types);
+        for captured in self.closure_kinds.moved_into(lambda, captures) {
+            let (root, site) = (captured.root(), captured.site(self.bindings));
             self.moved.move_field(root, captured.into_path(), site);
         }
     }
@@ -420,7 +398,7 @@ impl<'a> MoveChecker<'a> {
     fn callee_usage(&self, callee: &TypedExpr) -> ReadUsage {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding))
-                if self.closure_kinds.kind_of(*binding) == Some(ClosureKind::FnOnce) =>
+                if self.closure_kinds.is_once(*binding) =>
             {
                 ReadUsage::Move
             }
@@ -515,8 +493,7 @@ impl<'a> MoveChecker<'a> {
     }
 
     fn record_use(&mut self, binding: BindingId, read: &TypedExpr, usage: ReadUsage) {
-        let is_copy = self.copy.is_copy(&read.ty)
-            || self.closure_kinds.kind_of(binding) == Some(ClosureKind::Fn);
+        let is_copy = self.copy.is_copy(&read.ty) || self.closure_kinds.is_copied(binding);
         if usage == ReadUsage::Move && !is_copy {
             self.moved.move_whole(binding, MovingRead::of(read));
             self.bound_field_moves.record_move(binding);

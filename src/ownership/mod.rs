@@ -42,6 +42,7 @@ mod held_view_arguments;
 mod helper_closure;
 mod helper_closures;
 mod helper_kinds;
+mod helper_value;
 mod inferred_modes;
 mod kept_borrows;
 mod kept_by_result;

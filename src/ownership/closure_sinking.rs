@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::helper_value::HelperValue;
 use super::lambda_address::LambdaAddress;
 use crate::types::{
     TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedProgram,
@@ -65,19 +66,29 @@ impl ClosureSinking {
 
     fn block(&mut self, block: &mut TypedBlock) {
         for mut item in std::mem::take(&mut block.items) {
-            let host = self.host_of(&item);
-            self.expr(item.expr_mut());
-            match host {
-                Some(host) => self.carried.entry(host).or_default().push(item),
-                None => block.items.push(item),
+            match self.take_host_of(&item) {
+                Some(host) => {
+                    block.items.extend(self.effects_of(&mut item));
+                    self.expr(item.expr_mut());
+                    self.carried.entry(host).or_default().push(item);
+                }
+                None => {
+                    self.expr(item.expr_mut());
+                    block.items.push(item);
+                }
             }
         }
     }
 
-    fn host_of(&self, item: &TypedBodyItem) -> Option<LambdaAddress> {
-        match &item.expr().kind {
-            TypedExprKind::Fn(closure) => self.hosts.get(&LambdaAddress::of(closure)).copied(),
-            _ => None,
+    fn take_host_of(&mut self, item: &TypedBodyItem) -> Option<LambdaAddress> {
+        self.hosts.remove(&HelperValue::address_in(item.expr())?)
+    }
+
+    fn effects_of(&mut self, helper: &mut TypedBodyItem) -> Vec<TypedBodyItem> {
+        let mut effects = HelperValue::take_effects(helper.expr_mut());
+        for effect in &mut effects {
+            self.expr(effect.expr_mut());
         }
+        effects
     }
 }

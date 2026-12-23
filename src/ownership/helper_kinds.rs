@@ -2,6 +2,7 @@ use std::cell::OnceCell;
 
 use rustc_hash::FxHashMap;
 
+use super::helper_value::HelperValue;
 use super::kind_sources::KindSources;
 use super::kinds::ClosureKinds;
 use crate::core::BindingId;
@@ -48,7 +49,9 @@ impl<'p> HelperKinds<'p> {
             .iter()
             .flat_map(|module| &module.definitions)
             .flat_map(|definition| definition.value.let_bindings())
-            .filter_map(|(binder, value)| Some((binder.binding, value.lambda_value()?.kind)))
+            .filter_map(|(binder, value)| {
+                Some((binder.binding, HelperValue::closure_in(value)?.kind))
+            })
             .collect()
     }
 }

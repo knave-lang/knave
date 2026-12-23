@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::helper_closure::HelperClosure;
+use super::helper_value::HelperValue;
 use super::lambda_address::LambdaAddress;
 use crate::types::{TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind};
 
@@ -26,7 +27,7 @@ impl<'p, 'r> HelperClosures<'p, 'r> {
         for (position, item) in block.items.iter().enumerate() {
             self.expr(item.expr());
             if let TypedBodyItem::Let(binder, value) = item
-                && let TypedExprKind::Fn(closure) = &value.kind
+                && let Some(closure) = HelperValue::closure_in(value)
                 && self.returned.contains(&LambdaAddress::of(closure))
             {
                 self.helpers.push(HelperClosure {

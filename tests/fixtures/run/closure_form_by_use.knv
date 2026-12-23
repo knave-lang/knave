@@ -38,6 +38,7 @@
 
 (defn keep-name ()
   (local returned (fn ((s (ref str))) s))
+  (println (returned "Elantra"))
   returned)
 
 (defn stored-uses ()
@@ -94,6 +95,8 @@
   (local names (vec "Ariya" "Civic"))
   (local lines
     (vec (str "a,b") (str "c")))
+  (push! names "Leaf")
+  (push! lines (str "d,e"))
   (local of-literal-items
     (fn ((s (ref str))) s))
   (local of-owned-items
@@ -110,7 +113,8 @@
     (fn ((s (ref str))) (split s ",")))
   (for-each names
     (fn (name)
-      (println (of-literal-items (deref name)))))
+      (local item (deref name))
+      (println (of-literal-items item))))
   (for-each lines
     (fn (line)
       (println (of-owned-items line))
@@ -131,9 +135,9 @@
     (fn (change) (change "Leaf")))
   (local parts-of-a-stored-parameter
     (fn ((s (ref str)) (other (ref str)))
-      (local kept s)
-      (set! (mut kept) other)
-      (split kept ",")))
+      (local kept (vec s))
+      (push! kept other)
+      (split (at kept 1) ",")))
   (local parts-in-a-vec
     (fn ((s (ref str))) (split s ",")))
   (println (on-a-parameter passed-to-a-closure))

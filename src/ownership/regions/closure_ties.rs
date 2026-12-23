@@ -4,24 +4,34 @@ use super::body_flows::BodyFlows;
 use super::capture_reach::CaptureReach;
 use super::escaping_borrows::EscapingBorrows;
 use super::kept_borrow_rules::KeptBorrowRules;
+use super::known_functions::KnownFunctions;
 use super::lending_closures::LendingClosures;
 use super::lending_parameters::LendingParameters;
 use super::region_rules::RegionRules;
 use crate::core::BindingId;
 use crate::ownership::aliases::LetAliases;
 use crate::types::{
-    GenericId, MentionedGenerics, OpaqueTypes, Type, TypeLifetimes, TypedBinder, TypedExpr,
-    TypedLambda,
+    DefinitionTable, GenericId, MentionedGenerics, OpaqueTypes, Type, TypeLifetimes, TypedBinder,
+    TypedExpr, TypedLambda,
 };
 
 pub(super) struct ClosureTies<'a> {
     rules: &'a dyn RegionRules,
     aliases: &'a LetAliases<'a>,
+    definitions: &'a DefinitionTable<'a>,
 }
 
 impl<'a> ClosureTies<'a> {
-    pub(super) fn new(rules: &'a dyn RegionRules, aliases: &'a LetAliases<'a>) -> Self {
-        Self { rules, aliases }
+    pub(super) fn new(
+        rules: &'a dyn RegionRules,
+        aliases: &'a LetAliases<'a>,
+        definitions: &'a DefinitionTable<'a>,
+    ) -> Self {
+        Self {
+            rules,
+            aliases,
+            definitions,
+        }
     }
 
     pub(super) fn of(
@@ -37,8 +47,9 @@ impl<'a> ClosureTies<'a> {
             return FxHashSet::default();
         }
         let rules = KeptBorrowRules::new(self.rules);
+        let known = KnownFunctions::new(self.rules.program(), self.definitions, self.aliases);
         let captures = CaptureReach::of(&rules, self.aliases, closure);
-        if EscapingBorrows::new(self.aliases, lending, &captures).may_leave(closure) {
+        if EscapingBorrows::new(&known, lending, &captures).may_leave(closure) {
             return FxHashSet::default();
         }
         if self.opaque_types().is_opaque(result) {

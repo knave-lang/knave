@@ -26,7 +26,7 @@ impl<'a> JoiningCall<'a> {
             passed,
             result: &call.ty,
             is_user_rust: user_rust.defines_template(passed.callee)
-                || user_rust.writes_called_template(passed.callee, call.span),
+                || user_rust.writes_template(passed.callee),
         })
     }
 

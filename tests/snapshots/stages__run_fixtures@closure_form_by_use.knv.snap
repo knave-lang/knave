@@ -5,6 +5,7 @@ input_file: tests/fixtures/run/closure_form_by_use.knv
 ---
 a
 a
+Elantra
 Leaf
 Leaf
 Leaf
@@ -19,12 +20,15 @@ own
 Leaf
 Ariya
 Civic
+Leaf
 a,b
 2
 c
 1
+d,e
 2
-2
+3
+3
 2
 2
 Civic

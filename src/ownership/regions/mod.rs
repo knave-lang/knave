@@ -10,6 +10,7 @@ mod definition_stores;
 mod escaping_borrows;
 mod joining_call;
 mod kept_borrow_rules;
+mod known_functions;
 mod lambda_flows;
 mod left_out_parameters;
 mod lending_closures;
@@ -28,7 +29,7 @@ mod result_held_parameters;
 mod store_sites;
 mod stored_arguments;
 mod storing_types;
-mod untraced_stores;
+mod traced_uses;
 mod user_rust;
 
 pub use lending_closures::LendingClosures;

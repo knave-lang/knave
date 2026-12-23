@@ -64,6 +64,7 @@ fn keep_name() -> impl Fn(&str) -> &str {
         closure
     }
     let returned = returned_signature(move |s| s);
+    println!("{}", returned("Elantra"));
     returned
 }
 
@@ -135,8 +136,10 @@ fn callback_uses() {
 }
 
 fn item_uses() {
-    let names = vec!["Ariya", "Civic"];
-    let lines = vec!["a,b".to_string(), "c".to_string()];
+    let mut names = vec!["Ariya", "Civic"];
+    let mut lines = vec!["a,b".to_string(), "c".to_string()];
+    names.push("Leaf");
+    lines.push("d,e".to_string());
     let of_literal_items = |s: &'static str| s;
     fn of_owned_items_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
         closure
@@ -154,9 +157,10 @@ fn item_uses() {
     fn parts_of_a_kept_closure(s: &str) -> impl Iterator<Item = &str> {
         s.split(",")
     }
-    names
-        .iter()
-        .for_each(|name: &&str| println!("{}", of_literal_items(*name)));
+    names.iter().for_each(|name: &&str| {
+        let item = *name;
+        println!("{}", of_literal_items(item))
+    });
     lines.iter().for_each(|line: &String| {
         println!("{}", of_owned_items(line));
         println!("{}", crate::rt::count(parts_of_an_item(line)))
@@ -184,9 +188,9 @@ fn closure_uses(text: &str) {
         s: &'a str,
         other: &'a str,
     ) -> impl Iterator<Item = &'a str> {
-        let mut kept = s;
-        *&mut kept = other;
-        kept.split(",")
+        let mut kept = vec![s];
+        kept.push(other);
+        (kept[1]).split(",")
     }
     fn parts_in_a_vec(s: &str) -> impl Iterator<Item = &str> {
         s.split(",")

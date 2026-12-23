@@ -1,0 +1,74 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/closure_stored_keeps_its_form.knv
+---
+fn only_stored() {
+    let in_a_vec = |s: &'static str| s;
+    println!("{}", crate::rt::length(vec![in_a_vec].len()));
+    println!("{}", in_a_vec("Leaf"));
+    let measured = |s: &'static str| s;
+    println!("{}", std::mem::size_of_val(&measured));
+    println!("{}", measured("Leaf"))
+}
+
+fn called_by_a_template() {
+    fn called_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let called = called_signature(|s| s);
+    println!("{}", called(&String::from("own")))
+}
+
+fn taken_back() {
+    let line = "a".to_string();
+    fn stored_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let stored = stored_signature(|s| s);
+    let mut kept = vec![stored];
+    match kept.pop() {
+        Some(change) => println!("{}", change(line.as_str())),
+        None => println!("none"),
+    }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    only_stored();
+    called_by_a_template();
+    taken_back()
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+}

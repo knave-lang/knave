@@ -102,7 +102,7 @@ impl RegionRecord<'_> {
             }
         }
         let aliases = LetAliases::unannotated_in(&definition.value);
-        let ties = ClosureTies::new(&self.analysis, &aliases);
+        let ties = ClosureTies::new(&self.analysis, &aliases, self.definitions);
         let meeting =
             MeetingValues::in_value(self.definitions, self.program, &aliases).of(&definition.value);
         let names = Self::names_by_closure(&aliases);

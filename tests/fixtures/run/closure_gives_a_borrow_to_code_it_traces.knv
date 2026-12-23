@@ -1,0 +1,71 @@
+(deftrait shape
+  (area (fn ((ref self)) i64)))
+
+(defstruct tag
+  :name (ref str))
+
+(impl shape tag
+  (area (t) (len (:name t))))
+
+(defstruct square
+  :side i64)
+
+(impl shape square
+  (area (s) (* (:side s) (:side s))))
+
+(defn show ((text (ref str)))
+  (println text))
+
+(defn show-it ((boxed (box shape)))
+  (println (area boxed)))
+
+(defn boxed-square ((side i64))
+  (the (box shape) (box (->square side))))
+
+(defn main ()
+  (local own (str "z"))
+  (local through-a-function
+    (fn ((s (ref str))) (show s) s))
+  (println (through-a-function (as-str own)))
+  (local shown show)
+  (local through-a-named-function
+    (fn ((s (ref str))) (shown s) s))
+  (println (through-a-named-function (as-str own)))
+  (local first-half
+    (fn ((s (ref str))) (subs s 0 1)))
+  (local through-a-closure
+    (fn ((s (ref str)))
+      (println (first-half s))
+      s))
+  (println (through-a-closure (as-str own)))
+  (local through-a-closure-of-its-own
+    (fn ((s (ref str)))
+      (local tell
+        (fn ((t (ref str))) (println t)))
+      (tell s)
+      s))
+  (println (through-a-closure-of-its-own (as-str own)))
+  (local through-a-parameter
+    (fn ((change (fn ((ref str)) unit))
+         (s (ref str)))
+      (change s)
+      s))
+  (println (through-a-parameter show (as-str own)))
+  (local through-a-method
+    (fn ((s (ref str)))
+      (println (area (->tag s)))
+      s))
+  (println (through-a-method (as-str own)))
+  (local through-a-vec-of-its-own
+    (fn ((s (ref str)))
+      (local seen (vec "x"))
+      (push! (mut seen) s)
+      (println (len seen))
+      s))
+  (println (through-a-vec-of-its-own (as-str own)))
+  (local beside-a-trait-object
+    (fn ((s (ref str)))
+      (show-it (box (->square (len s))))
+      (show-it (boxed-square 3))
+      s))
+  (println (beside-a-trait-object (as-str own))))

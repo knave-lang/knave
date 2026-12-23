@@ -323,12 +323,14 @@ impl Expander<'_> {
     fn macro_origin(&self, binding: BindingId, call_site: Span) -> MacroOrigin {
         let info = self.tables.bindings.get(binding);
         let module = self.macro_module(binding);
+        let is_prelude = module.is_some_and(ModuleSources::is_prelude);
         let library = module.and_then(|path| self.text_modules.owner_of(path));
         MacroOrigin {
             name: info.shared_name(),
             defined: info.span().unwrap_or(call_site),
             call_site,
-            through_prelude: module.is_some_and(ModuleSources::is_prelude),
+            through_prelude: is_prelude,
+            only_through_prelude: is_prelude,
             in_project: module
                 .is_some_and(|path| ModuleOrigin::new(path, library.as_deref()).is_project()),
         }

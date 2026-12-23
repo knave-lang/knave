@@ -62,6 +62,9 @@ impl<'p> CallBorrows<'p> {
     }
 
     pub(super) fn declares_a_function(&self, call: PassedCall, position: usize) -> bool {
+        if let TypedExprKind::Leaf(TypedLeaf::Rust(template)) = &call.callee.kind {
+            return template.takes_a_function(position);
+        }
         let ty = (self.declared_type(call.callee)).unwrap_or(&call.callee.ty);
         ty.parameters()
             .and_then(|parameters| parameters.get(position))

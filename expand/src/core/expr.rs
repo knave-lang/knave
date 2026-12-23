@@ -221,6 +221,14 @@ impl RustTemplate {
         !matches!(self.type_expr.kind(), TypeExprKind::Hole)
     }
 
+    pub fn takes_a_function(&self, position: usize) -> bool {
+        let TypeExprKind::Function(_, parameters, _) = self.type_expr.where_body().kind() else {
+            return false;
+        };
+        (parameters.get(position))
+            .is_some_and(|parameter| matches!(parameter.kind(), TypeExprKind::Function(..)))
+    }
+
     pub fn texts(&self) -> impl Iterator<Item = &Rc<str>> {
         std::iter::once(&self.template).chain(self.clauses.iter().map(|clause| &clause.template))
     }

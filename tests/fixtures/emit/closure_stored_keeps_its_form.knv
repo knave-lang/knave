@@ -1,0 +1,28 @@
+(defn only-stored ()
+  (local in-a-vec (fn ((s (ref str))) s))
+  (println (len (vec in-a-vec)))
+  (println (in-a-vec "Leaf"))
+  (local measured (fn ((s (ref str))) s))
+  (println ((rust "std::mem::size_of_val(&{0})"
+              (where (a) (fn (a) usize)))
+            measured))
+  (println (measured "Leaf")))
+
+(defn called-by-a-template ()
+  (local called (fn ((s (ref str))) s))
+  ((rust "println!(\"{{}}\", {0}(&String::from(\"own\")))"
+     (fn ((fn ((ref str)) (ref str))) unit))
+   called))
+
+(defn taken-back ()
+  (local line (str "a"))
+  (local stored (fn ((s (ref str))) s))
+  (local kept (vec stored))
+  (match (pop! kept)
+    ((some change) (println (change (as-str line))))
+    (none (println "none"))))
+
+(defn main ()
+  (only-stored)
+  (called-by-a-template)
+  (taken-back))

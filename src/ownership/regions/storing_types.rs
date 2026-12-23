@@ -32,6 +32,12 @@ impl<'r> StoringTypes<'r> {
         self.rules.carries_borrow(ty) || self.pipelines().may_hold_a_closure(ty)
     }
 
+    pub(super) fn may_hold_a_trait_object(&self, ty: &Type) -> bool {
+        self.any_part(ty, &mut FxHashSet::default(), &|part| {
+            matches!(part, Type::TraitObject(_))
+        })
+    }
+
     pub(super) fn may_receive_a_borrow(&self, target: usize, call: &PassedCall) -> bool {
         let is_store = (call.arguments.get(target))
             .and_then(ChangedArgument::of)

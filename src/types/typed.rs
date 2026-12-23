@@ -272,7 +272,7 @@ pub struct TypedProgram {
     pub entry: ModuleId,
     pub entry_function: Option<BindingId>,
     pub bindings: BindingArena,
-    pub macro_field_reads: FxHashMap<Span, Rc<str>>,
+    pub macros: super::macro_facts::MacroFacts,
     pub declarations: Declarations,
     pub structural_uses: StructuralUses,
     pub conversions: Vec<TypedConversion>,

@@ -15,6 +15,10 @@ impl MacroOrigins {
     pub(super) fn macro_name(&self, span: Span) -> Option<Rc<str>> {
         Some(self.lookup.introducing_macro(span)?.name)
     }
+
+    pub(super) fn is_introduced_by_the_prelude(&self, span: Span) -> bool {
+        (self.lookup.introducing_macro(span)).is_some_and(|origin| origin.only_through_prelude)
+    }
 }
 
 impl Default for MacroOrigins {

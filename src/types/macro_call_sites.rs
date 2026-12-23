@@ -23,6 +23,7 @@ impl MacroCallSites {
             defined: Self::span(0),
             call_site,
             through_prelude: false,
+            only_through_prelude: false,
             in_project: true,
         }
     }

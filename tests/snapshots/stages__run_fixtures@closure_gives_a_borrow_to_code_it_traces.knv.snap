@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_gives_a_borrow_to_code_it_traces.knv
+---
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+1
+z
+2
+z
+1
+9
+z

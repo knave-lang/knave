@@ -458,6 +458,7 @@ mod tests {
                 defined: call_site,
                 call_site,
                 through_prelude: false,
+                only_through_prelude: false,
                 in_project: true,
             };
             expander

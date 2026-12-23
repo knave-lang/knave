@@ -44,6 +44,9 @@ impl<'w> BodyFacts<'w> {
     }
 
     pub fn conflicts(&self) -> Vec<LoanConflict<'_>> {
+        if self.record.loans.is_empty() {
+            return Vec::new();
+        }
         self.accesses()
             .iter()
             .flat_map(|access| access.conflicts(&self.record.graph))

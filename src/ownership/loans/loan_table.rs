@@ -36,6 +36,10 @@ impl LoanTable {
         &self.temporaries
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.loans.is_empty()
+    }
+
     pub fn len(&self) -> usize {
         self.loans.len()
     }

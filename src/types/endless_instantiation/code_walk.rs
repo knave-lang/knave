@@ -184,6 +184,9 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
     }
 
     fn run_local(&mut self, local: BindingId) {
+        if self.code.surely_runs(local) {
+            return;
+        }
         self.code.record_run(local);
         if let Some(held) = self.held.get(&local).copied() {
             self.run(held);
@@ -385,6 +388,32 @@ mod tests {
         let chain = links.collect::<Vec<_>>().join(" ");
         let body = format!("(let (f0 (fn () (marked 1)) {chain}) (f{}))", LENGTH - 1);
         assert!(WalkedBody::compiles_the_marked_call(&body));
+    }
+
+    #[test]
+    fn a_long_chain_of_locals_that_each_choose_the_previous_one_is_walked_in_time() {
+        const LENGTH: usize = 40;
+        for choice in [
+            "(if flag PREVIOUS PREVIOUS)",
+            "(match flag (true PREVIOUS) (false PREVIOUS))",
+            "(if flag (do (println 1) PREVIOUS) (let (g PREVIOUS) g))",
+        ] {
+            let previous = |link| choice.replace("PREVIOUS", &format!("f{}", link - 1));
+            let links = (1..LENGTH).map(|link| format!("f{link} {}", previous(link)));
+            let chain = links.collect::<Vec<_>>().join(" ");
+            let body = format!("(let (f0 (fn () (marked 1)) {chain}) (f{}))", LENGTH - 1);
+            assert!(WalkedBody::compiles_the_marked_call(&body), "{choice}");
+        }
+    }
+
+    #[test]
+    fn a_local_that_first_runs_in_code_that_may_not_run_still_counts_later() {
+        for body in [
+            r#"(let (f (fn () (marked 1)) later (fn () (f))) (println (f)))"#,
+            r#"(let (f (fn () (marked 1))) (println (if flag (do (one 1) (f)) (str ""))) (println (f)))"#,
+        ] {
+            assert!(WalkedBody::compiles_the_marked_call(body), "{body}");
+        }
     }
 
     #[test]

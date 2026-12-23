@@ -62,17 +62,13 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
 
     fn keeping(&self, kept: &FxHashSet<GenericId>) -> SuggestedScheme {
         let suggested = self.suggested(self.bounded_scheme(|generic| !kept.contains(&generic)));
-        let disputed = self.literals(|id| !kept.contains(&id) && self.defaults_against_a_use(id));
+        let disputed = self.literals(|id| !kept.contains(&id) && self.uses.disagree(id));
         if disputed.is_empty() {
             return suggested;
         }
         let for_callers = self
             .bounded_scheme(|generic| !kept.contains(&generic) && !disputed.contains_key(&generic));
         suggested.open_to_callers(OpenScheme::written(for_callers, disputed))
-    }
-
-    fn defaults_against_a_use(&self, literal: GenericId) -> bool {
-        self.definition.scheme.body.mentions(literal) && self.uses.disagree(literal)
     }
 
     fn bounded_scheme(&self, takes_one_type: impl Fn(GenericId) -> bool) -> Scheme {

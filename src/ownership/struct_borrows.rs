@@ -70,25 +70,40 @@ impl<'a> StructBorrows<'a> {
     fn value(&self, expr: &TypedExpr) -> bool {
         match &expr.kind {
             TypedExprKind::Fn(_) => self.captured_by(expr),
-            _ if !self.may_carry(&expr.ty) => false,
+            _ => self.may_carry(&expr.ty) && self.carried_by(expr),
+        }
+    }
+
+    fn carried_by(&self, expr: &TypedExpr) -> bool {
+        match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.holders.contains(local),
             TypedExprKind::Borrow(_, place) => self.place(place),
             TypedExprKind::Deref(owner) => self.beneath(owner),
+            TypedExprKind::Control(control) => {
+                (control.tails().into_iter()).any(|tail| self.value(tail))
+            }
+            _ => self.carried_by_part(expr),
+        }
+    }
+
+    fn carried_by_part(&self, expr: &TypedExpr) -> bool {
+        match &expr.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                if self.borrows_field(expr, owner, label) {
-                    self.storage_of(owner)
-                } else {
-                    self.beneath(owner)
-                }
+                self.carried_by_field(expr, owner, label)
             }
             TypedExprKind::Struct(TypedStructExpr::Update(_, base, fields)) => {
                 self.beneath(base) || fields.iter().any(|(_, value)| self.value(value))
             }
-            TypedExprKind::Control(control) => {
-                (control.tails().into_iter()).any(|tail| self.value(tail))
-            }
             _ if let Some(call) = PassedCall::of(expr) => self.call(&call),
             _ => (expr.children().into_iter()).any(|child| self.value(child)),
+        }
+    }
+
+    fn carried_by_field(&self, read: &TypedExpr, owner: &TypedExpr, label: &FieldLabel) -> bool {
+        if self.borrows_field(read, owner, label) {
+            self.storage_of(owner)
+        } else {
+            self.beneath(owner)
         }
     }
 

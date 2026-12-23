@@ -9,18 +9,20 @@ pub(in crate::types) struct LiteralHold<'a> {
     flow: &'a LiteralFlow<'a>,
     joined: FxHashSet<GenericId>,
     callers: FxHashSet<GenericId>,
+    siblings: FxHashSet<GenericId>,
 }
 
 impl<'a> LiteralHold<'a> {
     pub(in crate::types) fn of(
         literal: GenericId,
-        program: OpenProgram<'a>,
+        siblings: FxHashSet<GenericId>,
         flow: &'a LiteralFlow<'a>,
     ) -> Self {
         Self {
-            program,
+            program: flow.program(),
             joined: flow.joined_with(literal),
             callers: flow.callers_of(literal),
+            siblings,
             flow,
         }
     }
@@ -46,6 +48,8 @@ impl<'a> LiteralHold<'a> {
     }
 
     fn is_callee(&self, generic: GenericId) -> bool {
-        self.joined.contains(&generic) && !self.callers.contains(&generic)
+        self.joined.contains(&generic)
+            && !self.callers.contains(&generic)
+            && !self.siblings.contains(&generic)
     }
 }

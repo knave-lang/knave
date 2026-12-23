@@ -35,11 +35,18 @@ impl<'a> SignatureTrial<'a> {
         suggested: &SuggestedScheme,
         errors_of: impl Fn(&Program, OpenSchemes) -> Diagnostics,
     ) -> bool {
+        if !self.reports_every_float(suggested.unfit_floats()) {
+            return true;
+        }
         let signed = self.with_signature(function, suggested);
         let open_schemes = (self.open_schemes).with(function, suggested.for_callers());
         let mut unreported = Self::places_of(&errors_of(&signed, open_schemes));
         unreported.retain(|place| !self.reported.contains(place));
         !unreported.is_empty() && !unreported.is_subset(self.hidden(errors_of))
+    }
+
+    fn reports_every_float(&self, floats: &[Span]) -> bool {
+        (floats.iter()).all(|float| (self.reported.iter()).any(|(_, span)| span.contains(*float)))
     }
 
     fn hidden(

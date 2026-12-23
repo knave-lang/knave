@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_caller_adds_float_after_reported_error.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_caller_adds_float_after_reported_error.knv:4:18
+  |
+4 |   (println (size (the u16 5)))
+  |                  ^^^^^^^^^^^ expected `int`, found `u16`
+  |
+  = note: `x` defaulted to `int`, because `size` is called with `u16` and with `float` and with `int`
+  = help: give `size` one parameter type with a `type` signature, such as `(type size (fn (float) int))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

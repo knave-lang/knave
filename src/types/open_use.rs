@@ -2,11 +2,14 @@ use rustc_hash::FxHashSet;
 
 use super::literal_kind::LiteralKind;
 use super::ty::GenericId;
+use super::written_number::WrittenNumber;
+use crate::source::Span;
 
 #[derive(Default)]
 pub(super) struct OpenUse {
     receivers: Vec<GenericId>,
     number: Option<LiteralKind>,
+    floats: Vec<Span>,
 }
 
 impl OpenUse {
@@ -14,12 +17,17 @@ impl OpenUse {
         self.receivers.push(generic);
     }
 
-    pub(super) fn meet_number(&mut self, kind: LiteralKind) {
-        self.number = LiteralKind::merge(self.number, Some(kind));
+    pub(super) fn meet_number(&mut self, number: WrittenNumber) {
+        self.number = LiteralKind::merge(self.number, Some(number.kind));
+        self.floats.extend(number.float_span());
     }
 
     pub(super) fn number(&self) -> Option<LiteralKind> {
         self.number
+    }
+
+    pub(super) fn floats(&self) -> &[Span] {
+        &self.floats
     }
 
     pub(super) fn meets_any(&self, generics: &FxHashSet<GenericId>) -> bool {

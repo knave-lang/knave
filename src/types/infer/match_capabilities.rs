@@ -10,6 +10,7 @@ use crate::types::forms::{
 use crate::types::literal_kind::LiteralKind;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedArm, TypedPattern};
+use crate::types::written_number::WrittenNumber;
 
 impl PatternLowering for TypeChecker {
     fn lower_pattern(
@@ -22,7 +23,11 @@ impl PatternLowering for TypeChecker {
             .lower_pattern(pattern, matched, None)?;
         for (literal, ty) in lowered.literals() {
             if let Literal::Number(number) = literal {
-                (self.generics.literals_mut()).record_number(ty, LiteralKind::of(number.value()));
+                let number = WrittenNumber {
+                    kind: LiteralKind::of(number.value()),
+                    span: pattern.span,
+                };
+                (self.generics.literals_mut()).record_number(ty, number);
             }
         }
         Ok(lowered)

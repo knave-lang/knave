@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_caller_passes_two_parameters.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_caller_passes_two_parameters.knv:3:26
+  |
+3 | (defn relay (z) (+ (size z 5) (size 1 z)))
+  |                          ^ expected `int`, found `float`
+  |
+  = note: `x` defaulted to `int`, because `size` is called with `float` and with `int` and with `u8` and with `i32`
+  = help: give `size` one parameter type with a `type` signature, such as `(type size (fn (float float) float))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+ --> check/literal_default_caller_passes_two_parameters.knv:5:30
+  |
+5 | (defn show () (println (size (the u8 1) 5)))
+  |                              ^^^^^^^^^^ expected `int`, found `u8`
+  |
+  = note: `x` defaulted to `int`, because `size` is called with `float` and with `int` and with `u8` and with `i32`
+  = help: give `size` one parameter type with a `type` signature, such as `(type size (fn (float float) float))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

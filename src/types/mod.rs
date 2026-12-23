@@ -377,6 +377,7 @@ mod written_bodies;
 mod written_borrows;
 mod written_derive;
 mod written_impls;
+mod written_number;
 mod written_parameters;
 mod written_projection;
 mod written_refusal;
@@ -464,7 +465,9 @@ pub use returned_values::ReturnedValues;
 pub use rust_leaf::RustLeaf;
 pub use rust_types::{RustType, RustTypeTable};
 pub use scheme_bindings::SchemeBindings;
-pub use signature_suggestions::{RefusedSignatures, SignatureTrial, SuggestedScheme};
+pub use signature_suggestions::{
+    Refusals, RefusedSignatures, RefusedTypes, SignatureTrial, SuggestedScheme,
+};
 pub use single_instantiations::SingleInstantiations;
 pub use spelled_apart::SpelledApart;
 pub use stored_flows::StoredFlows;

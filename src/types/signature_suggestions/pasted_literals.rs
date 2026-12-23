@@ -3,6 +3,7 @@ use rustc_hash::FxHashSet;
 use super::literal_flow::LiteralFlow;
 use super::shown_program::ShownProgram;
 use crate::core::{BindingId, PrimitiveType};
+use crate::source::Span;
 use crate::types::literal_kind::LiteralKind;
 use crate::types::open_program::OpenProgram;
 use crate::types::open_use::OpenUse;
@@ -62,6 +63,22 @@ impl<'a> PastedLiterals<'a> {
             .map(|open| open.count_of(&receivers))
             .sum();
         taking_the_default > left_open
+    }
+
+    pub(in crate::types) fn a_caller_adds_a_float(&self, literal: GenericId) -> bool {
+        !(self.still_float).is_disjoint(&self.flow.callers_of(literal))
+    }
+
+    pub(in crate::types) fn floats_met_by_uses_of(&self, literal: GenericId) -> Vec<Span> {
+        let receivers = self.flow.callers_of(literal);
+        let passed_on = (self.flow.numbers().iter())
+            .filter(|number| receivers.contains(&number.generic()))
+            .filter(|number| number.kind() == LiteralKind::Float)
+            .map(|number| number.span());
+        (self.open_uses_of(&receivers))
+            .flat_map(|open| open.floats().iter().copied())
+            .chain(passed_on)
+            .collect()
     }
 
     fn open_uses_of(&self, receivers: &FxHashSet<GenericId>) -> impl Iterator<Item = &OpenUse> {

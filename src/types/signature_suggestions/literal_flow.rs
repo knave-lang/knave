@@ -30,6 +30,10 @@ impl<'a> LiteralFlow<'a> {
         flow
     }
 
+    pub(in crate::types) fn program(&self) -> OpenProgram<'a> {
+        self.program
+    }
+
     pub(in crate::types) fn numbers(&self) -> &[OpenNumber<'a>] {
         &self.numbers
     }

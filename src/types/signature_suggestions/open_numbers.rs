@@ -37,7 +37,9 @@ impl<'a> OpenNumbers<'a> {
 
     fn written_in(expr: &'a TypedExpr) -> Option<OpenNumber<'a>> {
         match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Literal(literal)) => OpenNumber::of(literal, &expr.ty),
+            TypedExprKind::Leaf(TypedLeaf::Literal(literal)) => {
+                OpenNumber::of(literal, &expr.ty, expr.span)
+            }
             _ => None,
         }
     }
@@ -48,7 +50,7 @@ impl<'a> OpenNumbers<'a> {
         };
         (matched.arms.iter())
             .flat_map(|arm| arm.pattern.literals())
-            .filter_map(|(literal, ty)| OpenNumber::of(literal, ty))
+            .filter_map(|(literal, ty)| OpenNumber::of(literal, ty, expr.span))
             .collect()
     }
 }

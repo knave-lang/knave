@@ -6,6 +6,7 @@ use crate::types::expectation::Expectation;
 use crate::types::literal_kind::LiteralKind;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::written_number::WrittenNumber;
 
 pub(in crate::types) struct LiteralValue<'e> {
     literal: &'e Literal,
@@ -21,7 +22,10 @@ impl<'e> LiteralValue<'e> {
         match self.literal {
             Literal::String(_) => Type::str_ref(),
             Literal::Bool(_) => Type::Primitive(PrimitiveType::Bool),
-            Literal::Number(number) => context.fresh_literal(LiteralKind::of(number.value())),
+            Literal::Number(number) => context.fresh_literal(WrittenNumber {
+                kind: LiteralKind::of(number.value()),
+                span: self.span,
+            }),
         }
     }
 }
@@ -51,6 +55,7 @@ mod tests {
     use crate::types::forms::{ExpressionForm, LiteralUnknowns};
     use crate::types::literal_kind::LiteralKind;
     use crate::types::ty::Type;
+    use crate::types::written_number::WrittenNumber;
 
     #[derive(Default)]
     struct LiteralFixture {
@@ -71,8 +76,8 @@ mod tests {
     }
 
     impl LiteralUnknowns for LiteralFixture {
-        fn fresh_literal(&mut self, kind: LiteralKind) -> Type {
-            self.kinds.push(kind);
+        fn fresh_literal(&mut self, number: WrittenNumber) -> Type {
+            self.kinds.push(number.kind);
             Type::Primitive(PrimitiveType::U8)
         }
     }

@@ -1,0 +1,9 @@
+(defn size (x) (if (= x 1) 2 3))
+
+(defn relay (x)
+  (println (size (the u16 5)))
+  (println (size (+ x 1.5))))
+
+(defn main ()
+  (println (size (the int 5)))
+  (relay 5))

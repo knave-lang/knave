@@ -1,7 +1,6 @@
 use super::enums::VariantPayload;
 use super::expectation::Expectation;
 use super::forms::{LiteralUnknowns, LiteralValue};
-use super::literal_kind::LiteralKind;
 use super::locals::Locals;
 use super::passing::PassingTables;
 use super::peeling::ReferencePeeling;
@@ -14,6 +13,7 @@ use super::variant_arm_reference::VariantArmReference;
 use super::variant_candidates::VariantCandidates;
 use super::variant_payloads::VariantPayloads;
 use super::variant_target::VariantTarget;
+use super::written_number::WrittenNumber;
 use super::{BoxedPayload, PayloadPosition};
 use super::{pattern_fields::PatternFields, pattern_placement::PatternPlacement};
 use crate::core::{
@@ -413,8 +413,8 @@ impl<'a> PatternTyping<'a> {
 }
 
 impl LiteralUnknowns for PatternTyping<'_> {
-    fn fresh_literal(&mut self, kind: LiteralKind) -> Type {
-        self.unifier.fresh_literal(kind)
+    fn fresh_literal(&mut self, number: WrittenNumber) -> Type {
+        self.unifier.fresh_literal(number.kind)
     }
 }
 

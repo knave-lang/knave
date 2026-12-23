@@ -1,9 +1,12 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::literal_hold::LiteralHold;
+use super::literal_place::LiteralPlace;
 use super::literal_uses::LiteralUses;
 use super::pasted_literals::PastedLiterals;
 use super::shown_program::ShownProgram;
+use crate::source::Span;
+use crate::types::literal_kind::LiteralKind;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedDefinition;
 
@@ -30,35 +33,94 @@ impl<'u, 'a> OneTypeChoice<'u, 'a> {
         &self,
         takes_one_type: impl Fn(GenericId) -> bool,
     ) -> FxHashMap<GenericId, Type> {
-        (self.definition.scheme.params.iter())
-            .filter(|param| takes_one_type(param.id))
-            .filter_map(|param| Some((param.id, self.one_type(param.id)?)))
+        (self.types_in_order())
+            .filter(|(_, generic, _)| takes_one_type(*generic))
+            .map(|(place, generic, types)| (generic, self.first_not_refused(place, types)))
             .collect()
     }
 
-    fn one_type(&self, generic: GenericId) -> Option<Type> {
+    pub(in crate::types) fn types_in_order(
+        &self,
+    ) -> impl Iterator<Item = (LiteralPlace, GenericId, Vec<Type>)> {
+        (self.definition.scheme.params.iter().enumerate()).filter_map(|(type_parameter, param)| {
+            let place = LiteralPlace {
+                function: self.definition.binding,
+                type_parameter,
+            };
+            Some((place, param.id, self.types_for(param.id)?))
+        })
+    }
+
+    pub(in crate::types) fn floats_unfit_for(&self, generic: GenericId, ty: &Type) -> Vec<Span> {
+        match self.unpinned_literal(generic) {
+            Some(literal) if !Self::is_float(ty) => {
+                PastedLiterals::of(self.definition.binding, self.program)
+                    .floats_met_by_uses_of(literal)
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    fn is_float(ty: &Type) -> bool {
+        matches!(ty, Type::Primitive(primitive) if primitive.is_float())
+    }
+
+    fn first_not_refused(&self, place: LiteralPlace, mut types: Vec<Type>) -> Type {
+        let refused = self.program.refusals.types.count_at(place);
+        let first = if refused < types.len() { refused } else { 0 };
+        types.swap_remove(first)
+    }
+
+    fn types_for(&self, generic: GenericId) -> Option<Vec<Type>> {
         let literal = self.program.latest.literal_kind(generic)?;
         let default = Type::Primitive(literal.default_type());
+        let mut types = self.fitting_uses(generic, &default);
         if self.a_use_passes(generic, &default) {
-            return Some(default);
+            types.insert(0, default);
+        } else {
+            types.push(default);
         }
-        let fitting = self.fitting_use(generic, &default);
-        Some(fitting.cloned().unwrap_or(default))
+        Some(types)
     }
 
     fn a_use_passes(&self, generic: GenericId, default: &Type) -> bool {
-        self.uses.concrete(generic).any(|used| used == default)
-            && (self.unpinned_literal(generic)).is_none_or(|literal| {
-                PastedLiterals::of(self.definition.binding, self.program)
-                    .a_use_passes(literal, default)
-            })
+        (self.unpinned_literal(generic)).is_none_or(|literal| {
+            PastedLiterals::of(self.definition.binding, self.program).a_use_passes(literal, default)
+        })
     }
 
-    fn fitting_use(&self, generic: GenericId, default: &Type) -> Option<&'a Type> {
-        let literal = self.unpinned_literal(generic)?;
+    fn fitting_uses(&self, generic: GenericId, default: &Type) -> Vec<Type> {
+        let Some(literal) = self.unpinned_literal(generic) else {
+            return Vec::new();
+        };
         let flow = self.program.unpinned_flow.get();
-        let hold = LiteralHold::of(literal, self.program.unpinned, flow);
-        (self.uses.concrete(generic)).find(|used| *used != default && hold.fits(used))
+        let hold = LiteralHold::of(literal, self.unpinned_literals(), flow);
+        let mut fitting: Vec<Type> = Vec::new();
+        for used in
+            (self.uses.concrete(generic).cloned()).chain(self.float_added_by_a_caller(generic))
+        {
+            if used != *default && !fitting.contains(&used) && hold.fits(&used) {
+                fitting.push(used);
+            }
+        }
+        fitting
+    }
+
+    fn float_added_by_a_caller(&self, generic: GenericId) -> Option<Type> {
+        (self.a_caller_adds_a_float(generic))
+            .then(|| Type::Primitive(LiteralKind::Float.default_type()))
+    }
+
+    fn a_caller_adds_a_float(&self, generic: GenericId) -> bool {
+        (self.unpinned_literal(generic)).is_some_and(|literal| {
+            PastedLiterals::of(self.definition.binding, self.program).a_caller_adds_a_float(literal)
+        })
+    }
+
+    fn unpinned_literals(&self) -> FxHashSet<GenericId> {
+        (self.definition.scheme.params.iter())
+            .filter_map(|param| self.unpinned_literal(param.id))
+            .collect()
     }
 
     fn unpinned_literal(&self, generic: GenericId) -> Option<GenericId> {

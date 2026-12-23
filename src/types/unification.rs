@@ -239,7 +239,7 @@ mod tests {
     use crate::types::literal_kind::LiteralKind;
     use crate::types::open_program::OpenProgram;
     use crate::types::result_reopening::ResultReopening;
-    use crate::types::signature_suggestions::RefusedSignatures;
+    use crate::types::signature_suggestions::Refusals;
     use crate::types::typed::TypedDefinition;
     use crate::types::unifier::Unifier;
     use crate::types::{
@@ -615,7 +615,7 @@ mod tests {
             let graph = DefinitionGraph::of(source.program());
             let report = InstantiationReport::of(source.program(), &graph, &program);
             let open = OpenProgram::new(&report, &program);
-            let defaults = LiteralDefaults::of(open, open, &RefusedSignatures::default());
+            let defaults = LiteralDefaults::of(open, open, &Refusals::default());
             let types = program.declarations.take_types();
             Self {
                 program,

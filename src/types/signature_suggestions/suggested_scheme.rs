@@ -4,6 +4,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use crate::core::BindingId;
+use crate::source::Span;
 use crate::types::fields::FieldTraitBindings;
 use crate::types::open_scheme::OpenScheme;
 use crate::types::pasted_type::PastedType;
@@ -15,6 +16,7 @@ pub struct SuggestedScheme {
     bounded_fields: FxHashMap<BindingId, Rc<str>>,
     text: PastedType,
     for_callers: Option<Box<OpenScheme>>,
+    unfit_floats: Vec<Span>,
 }
 
 impl SuggestedScheme {
@@ -32,6 +34,7 @@ impl SuggestedScheme {
             bounded_fields,
             text,
             for_callers: None,
+            unfit_floats: Vec::new(),
         }
     }
 
@@ -42,8 +45,19 @@ impl SuggestedScheme {
         }
     }
 
+    pub(in crate::types) fn meeting_unfit_floats(self, unfit_floats: Vec<Span>) -> Self {
+        Self {
+            unfit_floats,
+            ..self
+        }
+    }
+
     pub(in crate::types) fn for_callers(&self) -> Option<&OpenScheme> {
         self.for_callers.as_deref()
+    }
+
+    pub(in crate::types) fn unfit_floats(&self) -> &[Span] {
+        &self.unfit_floats
     }
 
     pub(in crate::types) fn scheme(&self) -> &Scheme {

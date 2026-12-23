@@ -9,8 +9,8 @@ use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, Postpone
 use crate::types::{
     DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
     InferredCopies, InstantiationReport, LiteralDefaults, LiteralRule, MainResult, OpenProgram,
-    OpenSchemes, ParameterBorrows, Pinning, RefusedSignatures, SignatureTrial,
-    SingleInstantiations, Type, TypeChecker, TypedProgram,
+    OpenSchemes, ParameterBorrows, Pinning, Refusals, RefusedSignatures, RefusedTypes,
+    SignatureTrial, SingleInstantiations, SuggestedScheme, Type, TypeChecker, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -19,35 +19,81 @@ impl ProgramChecker {
     #[inline(never)]
     pub fn check<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
         let mut runs = CheckRuns::<Gate>::new(program, LiteralAssumptions::default());
-        let errors = match runs.typed() {
-            Ok(typed) => return MainResult::check(typed),
-            Err(errors) => errors,
-        };
+        match runs.typed() {
+            Ok(typed) => MainResult::check(typed),
+            Err(errors) => Err(Self::with_tried_signatures(runs, errors)),
+        }
+    }
+
+    fn with_tried_signatures<Gate: OwnershipGate>(
+        mut runs: CheckRuns<'_, Gate>,
+        mut errors: Diagnostics,
+    ) -> Diagnostics {
+        let refused_types = Self::refused_types(&runs, &errors);
+        if !refused_types.is_empty() {
+            runs = CheckRuns::new(
+                runs.program,
+                LiteralAssumptions::refusing_types(refused_types),
+            );
+            errors = runs.typed().err().unwrap_or_default();
+        }
         let refused = Self::refused_signatures(&runs, &errors);
         if refused.is_empty() {
-            return Err(errors);
+            return errors;
         }
-        Err(CheckRuns::<Gate>::new(program, LiteralAssumptions::refusing(refused)).errors())
+        let assumptions = runs.assumptions.refusing(refused);
+        CheckRuns::<Gate>::new(runs.program, assumptions).errors()
+    }
+
+    fn refused_types<Gate: OwnershipGate>(
+        runs: &CheckRuns<'_, Gate>,
+        errors: &Diagnostics,
+    ) -> RefusedTypes {
+        let trial = Self::signature_trial(runs, errors);
+        let shown = (runs.literal_defaults).type_trials_shown_in(errors, &runs.program.bindings);
+        (shown.into_iter())
+            .map(|trials| {
+                let place = trials.place();
+                let refused = trials.count_refused(|signature| {
+                    Self::adds_an_error::<Gate>(&trial, place.function, signature)
+                });
+                (place, refused)
+            })
+            .collect()
     }
 
     fn refused_signatures<Gate: OwnershipGate>(
         runs: &CheckRuns<'_, Gate>,
         errors: &Diagnostics,
     ) -> RefusedSignatures {
-        let defaults = &runs.literal_defaults;
-        let trial = SignatureTrial::new(runs.program, defaults.open_schemes().clone(), errors);
-        let shown = defaults.advice_shown_in(errors, &runs.program.bindings);
+        let trial = Self::signature_trial(runs, errors);
+        let shown = (runs.literal_defaults).advice_shown_in(errors, &runs.program.bindings);
         (shown.into_iter())
             .map(|(place, advice)| {
                 let refused = advice.count_refused(|signature| {
-                    trial.adds_an_error(place.function, signature, |tried, open_schemes| {
-                        CheckRuns::<Gate>::new(tried, LiteralAssumptions::opening(open_schemes))
-                            .errors()
-                    })
+                    Self::adds_an_error::<Gate>(&trial, place.function, signature)
                 });
                 (place, refused)
             })
             .collect()
+    }
+
+    fn signature_trial<'a, Gate: OwnershipGate>(
+        runs: &CheckRuns<'a, Gate>,
+        errors: &Diagnostics,
+    ) -> SignatureTrial<'a> {
+        let open_schemes = runs.literal_defaults.open_schemes().clone();
+        SignatureTrial::new(runs.program, open_schemes, errors)
+    }
+
+    fn adds_an_error<Gate: OwnershipGate>(
+        trial: &SignatureTrial<'_>,
+        function: BindingId,
+        signature: &SuggestedScheme,
+    ) -> bool {
+        trial.adds_an_error(function, signature, |tried, open_schemes| {
+            CheckRuns::<Gate>::new(tried, LiteralAssumptions::opening(open_schemes)).errors()
+        })
     }
 
     pub fn form_results(
@@ -76,7 +122,7 @@ impl ProgramChecker {
 #[derive(Default)]
 struct LiteralAssumptions {
     open_schemes: OpenSchemes,
-    refused_signatures: RefusedSignatures,
+    refusals: Refusals,
 }
 
 impl LiteralAssumptions {
@@ -87,11 +133,19 @@ impl LiteralAssumptions {
         }
     }
 
-    fn refusing(refused_signatures: RefusedSignatures) -> Self {
+    fn refusing_types(types: RefusedTypes) -> Self {
         Self {
-            refused_signatures,
+            refusals: Refusals {
+                types,
+                ..Refusals::default()
+            },
             ..Self::default()
         }
+    }
+
+    fn refusing(mut self, signatures: RefusedSignatures) -> Self {
+        self.refusals.signatures = signatures;
+        self
     }
 }
 
@@ -220,7 +274,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         self.literal_defaults = LiteralDefaults::of(
             latest.open_program(),
             first.open_program(),
-            &self.assumptions.refused_signatures,
+            &self.assumptions.refusals,
         );
         self.pin_until_stable()
     }
@@ -383,7 +437,7 @@ mod tests {
     use super::{CheckRuns, CheckedProgram, LiteralAssumptions, ProgramChecker};
     use crate::core::BindingId;
     use crate::ownership::EnforcedOwnership;
-    use crate::types::{LiteralDefaults, RefusedSignatures, TypedSource};
+    use crate::types::{LiteralDefaults, Refusals, TypedSource};
 
     struct RunsFixture {
         source: TypedSource,
@@ -592,7 +646,7 @@ mod tests {
             runs.literal_defaults = LiteralDefaults::of(
                 open.open_program(),
                 open.open_program(),
-                &RefusedSignatures::default(),
+                &Refusals::default(),
             );
             let defaulted = runs.defaulting_run().expect("the source checks");
             [open, defaulted].map(|run| run.program.checking.inferred_expressions)

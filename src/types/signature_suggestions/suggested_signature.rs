@@ -56,30 +56,45 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
     }
 
     pub(in crate::types) fn open_scheme(&self) -> Option<OpenScheme> {
-        let every_literal = |_| true;
-        let is_disputed = (self.literals(every_literal).keys()).any(|id| self.uses.disagree(*id));
-        is_disputed.then(|| {
-            OpenScheme::inferred(self.definition.scheme.clone(), self.literals(every_literal))
-        })
+        let disputed = self.literals(|id| self.uses.disagree(id));
+        if disputed.is_empty() {
+            return None;
+        }
+        let defaults = (self.literals(|id| !self.uses.disagree(id)).into_iter())
+            .map(|(id, literal)| (id, Type::Primitive(literal.default_type())))
+            .collect();
+        Some(OpenScheme::inferred(self.scheme_with(&defaults), disputed))
     }
 
     fn keeping(&self, kept: &FxHashSet<GenericId>) -> SuggestedScheme {
-        let suggested = self.suggested(self.bounded_scheme(|generic| !kept.contains(&generic)));
-        let disputed = self.literals(|id| !kept.contains(&id) && self.uses.disagree(id));
-        if disputed.is_empty() {
+        let one_types = (self.one_type_choice()).one_types(|generic| !kept.contains(&generic));
+        let left_open =
+            self.literals(|id| one_types.contains_key(&id) && self.a_parameter_mentions(id));
+        self.giving(one_types, left_open)
+    }
+
+    pub(super) fn giving(
+        &self,
+        mut one_types: FxHashMap<GenericId, Type>,
+        left_open: FxHashMap<GenericId, LiteralKind>,
+    ) -> SuggestedScheme {
+        let suggested = self.suggested(self.bounded_scheme(&one_types));
+        if left_open.is_empty() {
             return suggested;
         }
-        let for_callers = self
-            .bounded_scheme(|generic| !kept.contains(&generic) && !disputed.contains_key(&generic));
-        suggested.open_to_callers(OpenScheme::written(for_callers, disputed))
+        one_types.retain(|generic, _| !left_open.contains_key(generic));
+        let for_callers = self.bounded_scheme(&one_types);
+        suggested.open_to_callers(OpenScheme::written(for_callers, left_open))
     }
 
-    fn bounded_scheme(&self, takes_one_type: impl Fn(GenericId) -> bool) -> Scheme {
-        let one_types = self.one_type_choice().one_types(takes_one_type);
-        self.literal_bounds().added_to(self.scheme_with(&one_types))
+    fn bounded_scheme(&self, one_types: &FxHashMap<GenericId, Type>) -> Scheme {
+        self.literal_bounds().added_to(self.scheme_with(one_types))
     }
 
-    fn literals(&self, includes: impl Fn(GenericId) -> bool) -> FxHashMap<GenericId, LiteralKind> {
+    pub(super) fn literals(
+        &self,
+        includes: impl Fn(GenericId) -> bool,
+    ) -> FxHashMap<GenericId, LiteralKind> {
         (self.definition.scheme.params.iter())
             .filter(|param| includes(param.id))
             .filter_map(|param| Some((param.id, self.program.latest.literal_kind(param.id)?)))

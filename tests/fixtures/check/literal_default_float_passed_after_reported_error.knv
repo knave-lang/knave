@@ -1,0 +1,6 @@
+(defn size (x) (if (= x 1) 2 3))
+
+(defn main ()
+  (println (size (the u16 5)))
+  (println (size (the int 5)))
+  (println (size 2.5)))

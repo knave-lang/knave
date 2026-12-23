@@ -82,7 +82,7 @@ mod tests {
     use crate::types::display::TypeDisplay;
     use crate::types::function_uses::FunctionUsesFixture;
     use crate::types::signature_suggestions::LazyLiteralFlow;
-    use crate::types::signature_suggestions::RefusedSignatures;
+    use crate::types::signature_suggestions::Refusals;
     use crate::types::signature_suggestions::ShownProgram;
     use crate::types::{GenericId, Type, TypeVar};
 
@@ -99,7 +99,7 @@ mod tests {
                 unpinned: open,
                 unpinned_flow: &LazyLiteralFlow::new(open),
                 display: &TypeDisplay::new(&open.typed().bindings, &open.typed().generics),
-                refused: &RefusedSignatures::default(),
+                refusals: &Refusals::default(),
             };
             !LiteralUses::new(&entry, program).shown(literal).is_empty()
         }

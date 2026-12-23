@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
-use super::held_types::HeldTypes;
 use super::moved_values::FieldPath;
+use super::part_types::PartTypes;
 use crate::types::{CopyRules, Type, TypeDeclarations, TypedMatch, TypedPattern, TypedPatternKind};
 
 pub struct MatchedPlace<'a> {
@@ -51,7 +51,7 @@ impl<'a> MatchedPlace<'a> {
             TypedPatternKind::Bind(_) => self.reads(PartReading::Bound, place_type, path),
             TypedPatternKind::Literal(..) => self.reads(PartReading::Tested, place_type, path),
             TypedPatternKind::Variant(_, parts) | TypedPatternKind::Struct(_, parts) => {
-                match HeldTypes::new(self.types).in_every_value(place_type) {
+                match PartTypes::new(self.types).in_every_value(place_type) {
                     Some(held) => self.held_parts(parts, &held, path),
                     None => self.reads(PartReading::Tested, place_type, path),
                 }

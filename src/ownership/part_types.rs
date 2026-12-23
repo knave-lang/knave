@@ -4,11 +4,11 @@ use crate::core::{BindingId, FieldLabel, FieldSpelling};
 use crate::types::{Type, TypeDeclarations};
 
 #[derive(Clone, Copy)]
-pub struct HeldTypes<'a> {
+pub struct PartTypes<'a> {
     types: &'a TypeDeclarations,
 }
 
-impl<'a> HeldTypes<'a> {
+impl<'a> PartTypes<'a> {
     pub fn new(types: &'a TypeDeclarations) -> Self {
         Self { types }
     }

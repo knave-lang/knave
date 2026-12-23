@@ -2,11 +2,11 @@ use std::rc::Rc;
 
 use super::captured_extent::CapturedExtent;
 use super::captured_reads::{CapturedRead, CapturedReads};
-use super::held_types::HeldTypes;
 use super::matched_place::MatchedPlace;
 use super::moved_capture::MovedCapture;
 use super::moved_values::FieldPath;
 use super::owned_bindings::OwnedBindings;
+use super::part_types::PartTypes;
 use crate::types::{CopyRules, Type, TypeDeclarations, TypedLambda};
 
 #[derive(Clone, Copy)]
@@ -111,7 +111,7 @@ impl<'a> MovedCaptures<'a> {
     }
 
     fn captured_part<'l>(&self, captured: CapturedRead<'l>) -> Option<(CapturedRead<'l>, Type)> {
-        let held = HeldTypes::new(self.types);
+        let held = PartTypes::new(self.types);
         let root = captured.place.root_type.clone();
         let part =
             (captured.place.path.iter()).try_fold(root, |owner, label| held.at(&owner, label))?;

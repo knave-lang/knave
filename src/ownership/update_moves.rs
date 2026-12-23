@@ -1,9 +1,10 @@
 use std::rc::Rc;
 
 use super::destroyed_holders::{DestroyedHolder, DestroyedHolders};
-use super::destructor_move_problems::{MapField, UpdateFix};
 use super::destructor_rules::DestructorRules;
+use super::map_field::MapField;
 use super::update_bases::UpdateBases;
+use super::update_fix::UpdateFix;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr, WrittenRoot};

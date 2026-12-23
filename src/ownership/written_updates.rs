@@ -1,6 +1,8 @@
 use rustc_hash::FxHashMap;
 
-use super::destructor_move_problems::{MapField, TakenFields, UpdateFix};
+use super::map_field::MapField;
+use super::taken_fields::TakenFields;
+use super::update_fix::UpdateFix;
 use super::update_moves::{UpdateMove, UpdateMoves};
 use crate::core::BindingArena;
 use crate::source::Span;
@@ -70,12 +72,9 @@ impl<'p> WrittenUpdate<'p> {
         let mut taken: Vec<TakenFields<'n>> = Vec::new();
         for moved in &self.moves {
             let owner = bindings.get(moved.owner).name();
-            match taken.iter_mut().find(|fields| fields.owner == owner) {
+            match taken.iter_mut().find(|fields| fields.owner() == owner) {
                 Some(fields) => fields.add(&moved.names),
-                None => taken.push(TakenFields {
-                    names: moved.names.clone(),
-                    owner,
-                }),
+                None => taken.push(TakenFields::new(&moved.names, owner)),
             }
         }
         taken

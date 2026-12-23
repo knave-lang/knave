@@ -1,6 +1,9 @@
 use std::rc::Rc;
 
+use super::map_field::MapField;
 use super::moved_value_problems::CopyBound;
+use super::taken_fields::TakenFields;
+use super::update_fix::UpdateFix;
 use crate::core::Keyword;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
 use crate::source::Span;
@@ -29,37 +32,6 @@ pub struct UpdatedValue<'n> {
     pub fix: &'n UpdateFix,
     pub map: Option<&'n MapField>,
     pub copy_bounds: &'n [CopyBound<'n>],
-}
-
-pub struct TakenFields<'n> {
-    pub names: Vec<Rc<str>>,
-    pub owner: &'n str,
-}
-
-impl TakenFields<'_> {
-    pub fn add(&mut self, names: &[Rc<str>]) {
-        for name in names {
-            if !self.names.contains(name) {
-                self.names.push(Rc::clone(name));
-            }
-        }
-    }
-}
-
-pub struct MapField {
-    pub read: String,
-    pub constructor: Rc<str>,
-}
-
-impl MapField {
-    pub const BOUND_VALUE: &'static str = "old";
-}
-
-pub enum UpdateFix {
-    ChangeValueInPlace,
-    ChangeFieldInPlace { read: String },
-    CloneField { read: String },
-    SetFields { fields: Vec<Rc<str>>, owner: String },
 }
 
 impl DestructorMoveProblems {
@@ -96,10 +68,10 @@ impl DestructorMoveProblems {
 
     pub fn updated_value(updated: &UpdatedValue<'_>) -> Diagnostic {
         let moves: Vec<String> = (updated.taken.iter())
-            .map(|taken| format!("{} out of `{}`", Self::fields(&taken.names), taken.owner))
+            .map(|taken| format!("{} out of `{}`", Self::fields(taken.names()), taken.owner()))
             .collect();
         let names: Vec<String> = (updated.taken.iter())
-            .map(|taken| Self::fields(&taken.names))
+            .map(|taken| Self::fields(taken.names()))
             .collect();
         let diagnostic = Diagnostic::error(
             DiagnosticCode::MOVED_OUT_OF_DESTRUCTOR_TYPE,

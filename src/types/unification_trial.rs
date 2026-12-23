@@ -23,8 +23,7 @@ impl<'u> UnificationTrial<'u> {
     }
 
     pub(super) fn accepts(&self, left: &Type, right: &Type, span: Span) -> bool {
-        let mut copy = Unifier::default();
-        copy.adopt_projections(Rc::clone(self.projections));
+        let mut copy = Unifier::from(Rc::clone(self.projections));
         let copied_variables = self.copy_variables([left, right], &mut copy);
         let copied = |side| {
             let resolved: Type = self.unifier.resolve(side);

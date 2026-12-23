@@ -437,6 +437,15 @@ impl Unifier {
     }
 }
 
+impl From<Rc<ProjectionTable>> for Unifier {
+    fn from(projections: Rc<ProjectionTable>) -> Self {
+        Self {
+            projections,
+            ..Self::default()
+        }
+    }
+}
+
 impl LinkSources for Unifier {
     fn variable_bounds(&self) -> impl Iterator<Item = (Type, &Bound)> {
         let variables = self.vars.iter().enumerate();

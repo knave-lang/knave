@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use super::declarations::Declarations;
 use super::destructors::Destructors;
 use super::display::TypeDisplay;
-use super::problems::{DestructorProblems, DestructorSite, NeededTrait};
+use super::problems::{DestructorProblems, DestructorSite, TraitNeededByBody};
 use super::ty::{GenericParam, Type};
 use super::typed_trait_impl::TypedTraitImpl;
 use crate::core::{BindingArena, BindingId, CopyTrait, StructDerives};
@@ -76,9 +76,9 @@ impl<'a> DestructorCheck<'a> {
             .collect()
     }
 
-    fn traits_needed_of(&self, param: &GenericParam) -> Vec<NeededTrait<'_>> {
+    fn traits_needed_of(&self, param: &GenericParam) -> Vec<TraitNeededByBody<'_>> {
         (param.bounds.iter())
-            .map(|bound| NeededTrait {
+            .map(|bound| TraitNeededByBody {
                 name: self.name(bound.binding),
                 span: bound.origins.needed_in_impl_body(),
             })

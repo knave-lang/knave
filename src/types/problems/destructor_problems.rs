@@ -9,12 +9,12 @@ pub struct DestructorSite<'n> {
     pub span: Span,
 }
 
-pub struct NeededTrait<'n> {
+pub struct TraitNeededByBody<'n> {
     pub name: &'n str,
     pub span: Option<Span>,
 }
 
-impl NeededTrait<'_> {
+impl TraitNeededByBody<'_> {
     fn label(&self) -> Option<Label> {
         let used = self.span?;
         Some(Label::new(used, format!("this needs `{}`", self.name)))
@@ -52,7 +52,7 @@ impl DestructorProblems {
     pub fn needs_traits(
         site: &DestructorSite<'_>,
         parameter: &str,
-        needed: &[NeededTrait<'_>],
+        needed: &[TraitNeededByBody<'_>],
     ) -> Diagnostic {
         let DestructorSite {
             trait_name,
@@ -71,7 +71,7 @@ impl DestructorProblems {
             Label::new(*span, format!("`{parameter}` can be any type here")),
         );
         (needed.iter())
-            .filter_map(NeededTrait::label)
+            .filter_map(TraitNeededByBody::label)
             .fold(diagnostic, Diagnostic::with_label)
             .with_help(format!(
                 "use only what works for every `{parameter}`, or define `{type_name}` with a concrete type in place of `{parameter}`"

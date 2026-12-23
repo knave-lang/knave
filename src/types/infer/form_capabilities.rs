@@ -36,7 +36,7 @@ use crate::types::variant_arm_reference::VariantArmReference;
 
 impl ChildTyping for TypeChecker {
     fn type_child(&mut self, child: &Expr) -> Result<TypedExpr, Diagnostic> {
-        self.checking.inferred_expressions += 1;
+        self.records.checking.inferred_expressions += 1;
         InferredSpan::around(self, child.span(), |checker| {
             FormSelection::of(child).type_in(checker)
         })
@@ -49,7 +49,7 @@ impl GuidedChildTyping for TypeChecker {
         child: &Expr,
         expectation: &Expectation,
     ) -> Result<TypedExpr, Diagnostic> {
-        self.checking.inferred_expressions += 1;
+        self.records.checking.inferred_expressions += 1;
         InferredSpan::around(self, child.span(), |checker| {
             FormSelection::of_expected(child, expectation).type_in(checker)
         })
@@ -241,7 +241,7 @@ impl LiteralChecks for TypeChecker {
 impl TemplateSchemes for TypeChecker {
     fn lower_template(&mut self, template: &RustTemplate) -> Result<Scheme, Diagnostic> {
         let lowered = self.written_schemes().lower_inline_template(template)?;
-        Ok(lowered.reported_into(&mut self.diagnostics))
+        Ok(lowered.reported_into(&mut self.reports.diagnostics))
     }
 
     fn register_inline(&mut self, text: &Rc<str>, scheme: &Scheme) {

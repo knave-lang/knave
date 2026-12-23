@@ -168,12 +168,12 @@ impl WrittenTypeFixture {
 
     pub(super) fn enter_struct(&mut self, binding: BindingId, collected: CollectedStruct) {
         let types = self.checker.declarations.open_builder().types();
-        types.enter_struct(binding, collected, &mut self.checker.diagnostics);
+        types.enter_struct(binding, collected, &mut self.checker.reports.diagnostics);
     }
 
     pub(super) fn enter_enum(&mut self, binding: BindingId, collected: CollectedEnum) {
         let types = self.checker.declarations.open_builder().types();
-        types.enter_enum(binding, collected, &mut self.checker.diagnostics);
+        types.enter_enum(binding, collected, &mut self.checker.reports.diagnostics);
     }
 
     pub(super) fn declared_generics(&mut self) -> DeclaredGenerics {

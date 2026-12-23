@@ -25,31 +25,31 @@ impl CopyCheckContext for TypeChecker {
     }
 
     fn start_copies(&mut self, copies: &[&Definition]) -> StartedCopies {
-        let (reported, warned) = (self.diagnostics.len(), self.warnings.len());
+        let (reported, warned) = (self.reports.diagnostics.len(), self.reports.warnings.len());
         let waiting = self.unifier.obligations().take();
         self.definition_facts().record(copies.iter().copied());
         let typed = FxHashMap::from_iter(self.check_component(copies));
-        self.warnings.split_off(warned);
+        self.reports.warnings.split_off(warned);
         StartedCopies {
             typed,
             waiting: self.unifier.obligations().replace(waiting),
-            problems: self.diagnostics.split_off(reported),
+            problems: self.reports.diagnostics.split_off(reported),
         }
     }
 
     fn finish_copies(&mut self, copies: &[BindingId], started: &mut StartedCopies) {
-        let (reported, warned) = (self.diagnostics.len(), self.warnings.len());
+        let (reported, warned) = (self.reports.diagnostics.len(), self.reports.warnings.len());
         let waiting = std::mem::take(&mut started.waiting);
         self.unifier.obligations().replace(waiting);
         Finalizer::new(self).definitions(copies.iter().copied(), &mut started.typed);
         ObligationDischarge::new(self).discharge_obligations(ObligationPass::Final);
-        self.warnings.split_off(warned);
-        (started.problems).extend(self.diagnostics.split_off(reported));
+        self.reports.warnings.split_off(warned);
+        (started.problems).extend(self.reports.diagnostics.split_off(reported));
     }
 
     fn report_copies(&mut self, failures: &[CopyFailure<'_>]) {
-        let problems = CopyProblems::new(&self.bindings, self.display(), &self.diagnostics);
+        let problems = CopyProblems::new(&self.bindings, self.display(), &self.reports.diagnostics);
         let merged = problems.of(failures);
-        self.diagnostics.extend(merged);
+        self.reports.diagnostics.extend(merged);
     }
 }

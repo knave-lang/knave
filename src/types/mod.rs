@@ -232,6 +232,7 @@ mod regions;
 mod registered_template;
 mod reopened_position;
 mod reopened_positions;
+mod reports;
 mod result_borrow_source;
 mod result_literal_default;
 mod result_regions;

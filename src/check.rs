@@ -331,6 +331,56 @@ mod tests {
               (let-match ((pair left right) (twice 2.5)) (println left right))
               (println (listen (port))))";
 
+        const READ_OF_A_FIELD_OF_TWO_STRUCTS: &str = "
+            (defstruct cat :name string)
+            (defstruct dog :name string)
+            (defn yell (x) (upper-case (:name x)))
+            (defn main ()
+              (println (yell (->cat (str \"tom\"))))
+              (println (:name (->dog (str \"rex\")))))";
+
+        const READ_OF_A_FIELD_OF_ONE_STRUCT: &str = "
+            (defstruct cat :name string)
+            (defstruct dog :tag string)
+            (defn yell (x) (upper-case (:name x)))
+            (defn main ()
+              (println (yell (->cat (str \"tom\"))))
+              (println (:tag (->dog (str \"rex\")))))";
+
+        const IF_WITH_LITERAL_BRANCHES: &str = "
+            (defn pick (x) (if x 1 2))
+            (defn main () (println (pick true)))";
+
+        const IF_WITH_A_NESTED_IF: &str = "
+            (defn pick (x) (if x (if x 1 2) 2))
+            (defn main () (println (pick true)))";
+
+        const LOCAL_WITHOUT_A_WRITTEN_TYPE: &str = "
+            (defn main () (let (year 2025) (println year)))";
+
+        const LOCAL_WITH_A_WRITTEN_TYPE: &str = "
+            (defn main () (let ((year int) 2025) (println year)))";
+
+        const RECURSIVE_IMPL_WITHOUT_A_BODY_BOUND: &str = "
+            (defstruct (chain a) :value a :depth int)
+            (deftrait walk (walk (fn ((ref self)) bool)))
+            (impl walk (chain a)
+              (walk (link)
+                (if (= (:depth link) 0)
+                  true
+                  (walk (ref (->chain (identity (:depth link)) 0))))))
+            (defn main () (println (walk (ref (->chain 1 1)))))";
+
+        const RECURSIVE_IMPL_WITH_A_BODY_BOUND: &str = "
+            (defstruct (chain a) :value a :depth int)
+            (deftrait walk (walk (fn ((ref self)) bool)))
+            (impl walk (chain a)
+              (walk (link)
+                (if (= (:depth link) 0)
+                  true
+                  (walk (ref (->chain (clone (:value link)) 0))))))
+            (defn main () (println (walk (ref (->chain 1 1)))))";
+
         fn prelude_definitions(source: &TypedSource) -> Vec<BindingId> {
             source
                 .program()
@@ -431,6 +481,11 @@ mod tests {
                 .inferred_expressions
         }
 
+        fn inferred_expressions_of_the_open_run(&self) -> usize {
+            let open = self.open_run(&mut self.runs());
+            open.program.checking.inferred_expressions
+        }
+
         fn inferred_expressions_of_the_open_and_defaulting_runs(&self) -> [usize; 2] {
             let (mut runs, open) = self.learned_runs();
             let defaulting = DefaultingRule::after(&open.instantiations, &open.program);
@@ -457,6 +512,45 @@ mod tests {
             .iter()
             .sum();
         assert_eq!(fixture.checked_inferred_expressions(), separate_runs);
+    }
+
+    #[test]
+    fn each_operand_of_an_if_counts_as_an_inferred_expression() {
+        let flat = RunsFixture::new(RunsFixture::IF_WITH_LITERAL_BRANCHES);
+        let nested = RunsFixture::new(RunsFixture::IF_WITH_A_NESTED_IF);
+        let operands_of_an_if = 3;
+        assert_eq!(
+            nested.inferred_expressions_of_the_open_run(),
+            flat.inferred_expressions_of_the_open_run() + operands_of_an_if
+        );
+    }
+
+    #[test]
+    fn the_value_of_a_local_with_a_written_type_counts_as_an_inferred_expression() {
+        let inferred = RunsFixture::new(RunsFixture::LOCAL_WITHOUT_A_WRITTEN_TYPE);
+        let written = RunsFixture::new(RunsFixture::LOCAL_WITH_A_WRITTEN_TYPE);
+        assert_eq!(
+            written.inferred_expressions_of_the_open_run(),
+            inferred.inferred_expressions_of_the_open_run()
+        );
+    }
+
+    #[test]
+    fn the_rounds_for_a_field_of_two_structs_add_to_the_work_of_the_last_round() {
+        let one_round = RunsFixture::new(RunsFixture::READ_OF_A_FIELD_OF_ONE_STRUCT);
+        let three_rounds = RunsFixture::new(RunsFixture::READ_OF_A_FIELD_OF_TWO_STRUCTS);
+        let last_two_rounds = 2 * one_round.inferred_expressions_of_the_open_run();
+        assert!(three_rounds.inferred_expressions_of_the_open_run() > last_two_rounds);
+    }
+
+    #[test]
+    fn the_round_for_an_impl_body_bound_adds_to_the_work_of_the_last_round() {
+        let one_round = RunsFixture::new(RunsFixture::RECURSIVE_IMPL_WITHOUT_A_BODY_BOUND);
+        let two_rounds = RunsFixture::new(RunsFixture::RECURSIVE_IMPL_WITH_A_BODY_BOUND);
+        assert_eq!(
+            two_rounds.inferred_expressions_of_the_open_run(),
+            2 * one_round.inferred_expressions_of_the_open_run()
+        );
     }
 
     #[test]

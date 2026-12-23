@@ -39,10 +39,10 @@ impl CheckedProgramAssembly {
     }
 
     fn take_failure(&mut self, open: OpenRoundEnd) -> Option<RoundFailure> {
-        let reported = std::mem::take(&mut self.owners.diagnostics).distinct();
+        let reported = std::mem::take(&mut self.owners.reports.diagnostics).distinct();
         RoundFailure::fails(&reported, &open).then(|| {
             let mut trailing = std::mem::take(&mut self.owners.records.unnameable_types);
-            trailing.extend(std::mem::take(&mut self.owners.warnings));
+            trailing.extend(std::mem::take(&mut self.owners.reports.warnings));
             RoundFailure::new(reported, open, trailing)
         })
     }
@@ -74,8 +74,8 @@ impl CheckedProgramAssembly {
             unnameable_types: owners.records.unnameable_types,
             closure_types: owners.records.closure_types,
             type_texts: owners.records.type_texts,
-            warnings: owners.warnings,
-            checking: owners.checking,
+            warnings: owners.reports.warnings,
+            checking: owners.records.checking,
         }
     }
 }

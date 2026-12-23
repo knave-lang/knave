@@ -41,11 +41,10 @@ impl<'a> CallOrder<'a> {
                 Some((position, ChangedRoot::of_argument(argument)?))
             })
             .filter(|(position, root)| {
-                self.arguments.iter().skip(position + 1).any(|argument| {
-                    argument
-                        .value
-                        .mentions_local(&|mentioned| mentioned == *root)
-                })
+                self.arguments
+                    .iter()
+                    .skip(position + 1)
+                    .any(|argument| argument.value.mentions_local(*root))
             })
             .map(|(position, _)| position)
     }

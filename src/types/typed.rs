@@ -71,13 +71,6 @@ impl TypedExpr {
             _ => None,
         }
     }
-
-    pub fn mentions_local(&self, is_sought: &impl Fn(BindingId) -> bool) -> bool {
-        match self.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(local)) => is_sought(local),
-            _ => (self.children().into_iter()).any(|child| child.mentions_local(is_sought)),
-        }
-    }
 }
 
 #[derive(Clone, Debug)]

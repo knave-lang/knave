@@ -32,11 +32,9 @@ impl<'a> ConflictingArguments<'a> {
             .collect();
         (0..self.arguments.len()).rposition(|position| {
             !self.takes_mutably(position)
-                && lent.iter().any(|binding| {
-                    self.arguments[position]
-                        .value
-                        .mentions_local(&|mentioned| mentioned == *binding)
-                })
+                && lent
+                    .iter()
+                    .any(|binding| self.arguments[position].value.mentions_local(*binding))
         })
     }
 

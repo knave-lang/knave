@@ -3,6 +3,7 @@ use std::rc::Rc;
 use super::Type;
 use super::parameterized::Parameterized;
 use super::passing::PassedCall;
+use super::sought_locals::SoughtLocals;
 use super::typed::{
     LetValue, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
@@ -54,6 +55,10 @@ impl TypedExpr {
             TypedExprKind::Fn(_) => false,
             _ => self.children().into_iter().any(Self::repeats),
         }
+    }
+
+    pub fn mentions_local(&self, binding: BindingId) -> bool {
+        SoughtLocals::new(|local| local == binding).appear_in(self)
     }
 
     pub fn children(&self) -> Vec<&TypedExpr> {

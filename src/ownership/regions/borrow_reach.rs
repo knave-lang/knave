@@ -8,8 +8,9 @@ use super::traced_source::TracedSource;
 use crate::core::BindingId;
 use crate::ownership::aliases::LetAliases;
 use crate::types::{
-    Borrow, ChangedArgument, Parameterized, PassedCall, Pipelines, Type, TypedArgument, TypedBlock,
-    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    Borrow, ChangedArgument, Parameterized, PassedCall, Pipelines, SoughtLocals, Type,
+    TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedMatch,
 };
 
 #[derive(Clone)]
@@ -52,8 +53,8 @@ impl<'r> BorrowReach<'r> {
     }
 
     pub(super) fn uses_the_source(&self, closure: &TypedLambda) -> bool {
-        (closure.body.expressions())
-            .any(|expr| expr.mentions_local(&|local| self.is_the_source(local)))
+        let source = SoughtLocals::new(|local| self.is_the_source(local));
+        (closure.body.expressions()).any(|expr| source.appear_in(expr))
     }
 
     pub(super) fn is_the_source(&self, binding: BindingId) -> bool {
@@ -77,7 +78,7 @@ impl<'r> BorrowReach<'r> {
 
     fn function_value_lends(&self, function: &TypedExpr) -> bool {
         if self.source.reaches_through_function_captures() {
-            function.mentions_local(&|local| self.may_hold_the_source(local))
+            SoughtLocals::new(|local| self.may_hold_the_source(local)).appear_in(function)
         } else {
             self.function_lends(function)
         }
